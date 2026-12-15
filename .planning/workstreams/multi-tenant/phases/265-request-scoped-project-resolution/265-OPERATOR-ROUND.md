@@ -6,7 +6,7 @@
 
 Plan 265-01's first task reads this file. It stops and hands back only when a non-★ box is ticked whose change is marked **stop** below (a change the plans do not already cover). For every other non-★ box, the executor of the named task applies the named change and records it in its SUMMARY.
 
-Research references are to `265-RESEARCH.md` (Open Questions 1–8, Assumptions A1–A8). Plans: 01 resolution config and start-up rules; 02 host lookup, host memo and host route table; 03 infrastructure derivation and deployment docs; 04 the resolution handle in `hooks.server.ts`; 05 the project on every adapter and the root data; 06 project-keyed server state and the environment fallback removed; 07 the `PUBLIC_PROJECT_ID` guard; 08 the Admin App route carries the project; 09 the named project on the central host and projectless central pages; 10 the orchestrator's full run.
+Research references are to `265-RESEARCH.md` (Open Questions 1–8, Assumptions A1–A8). Plans: 01 resolution config and start-up rules; 02 host lookup, host memo and host route table; 03 infrastructure derivation and deployment docs; 04 the resolution handle in `hooks.server.ts`; 05 the adapter source contract, the root data and the nested loads; 06 the browser and server call sites, the default-locale handle and the required arms; 07 project-keyed server state and the environment fallback removed; 08 the `PUBLIC_PROJECT_ID` guard; 09 the Admin App route carries the project; 10 the named project on the central host and projectless central pages; 11 the orchestrator's full run.
 
 ---
 
@@ -14,11 +14,11 @@ Research references are to `265-RESEARCH.md` (Open Questions 1–8, Assumptions 
 
 ### Q1. How does a central-host request name the Admin App's project? (research Open Question 1, RES-06)
 
-- [x] ★ **An optional route segment** `/admin/[[project=uuid]]/…` over the protected group and `/api/admin/[[project=uuid]]/jobs/…`. `single`-mode and E2E URLs stay `/admin/questions` (param absent); the central host uses `/admin/<uuid>/questions`. `project` joins `ROUTE_PARAMS`, so every `buildRoute`-built link carries it; `<form action="?/name">` keeps the path; loads that read `params.project` rerun on a switch (plan 265-08; the grant check is plan 265-09).
+- [x] ★ **An optional route segment** `/admin/[[project=uuid]]/…` over the protected group and `/api/admin/[[project=uuid]]/jobs/…`. `single`-mode and E2E URLs stay `/admin/questions` (param absent); the central host uses `/admin/<uuid>/questions`. `project` joins `ROUTE_PARAMS`, so every `buildRoute`-built link carries it; `<form action="?/name">` keeps the path; loads that read `params.project` rerun on a switch (plan 265-09; the grant check is plan 265-10).
 - [ ] **A `reroute` hook strips `/admin/<uuid>`.**
-  - Change: `src/hooks.ts` is Phase 268's file (strategy registration), and every link builder would re-insert the segment by hand. Plan 265-08 is rewritten. **stop**.
+  - Change: `src/hooks.ts` is Phase 268's file (strategy registration), and every link builder would re-insert the segment by hand. Plan 265-09 is rewritten. **stop**.
 - [ ] **A `?project=` query value.**
-  - Change: the 17 admin forms whose `action="?/…"` drops the query string must be rewritten, and every link needs a persistent search param; plan 265-08 is rewritten. **stop**.
+  - Change: the 17 admin forms whose `action="?/…"` drops the query string must be rewritten, and every link needs a persistent search param; plan 265-09 is rewritten. **stop**.
 
 ### Q2. The host memo's windows (research Open Question 2, Assumption A6)
 
@@ -34,9 +34,9 @@ Research references are to `265-RESEARCH.md` (Open Questions 1–8, Assumptions 
 
 ### Q4. What does a projectless `/admin` on the central host do? (research Open Question 4, "one default way")
 
-- [x] ★ A signed-in caller who reaches a protected Admin App route with no project named is redirected to the Admin App home of the first project `get_user_projects()` lists in which they hold an admin role (ordered by name, then id); none → the existing not-authorized flow. No new UI, no new string. The downstream switcher replaces it (SEAM-02, Phase 271). (Plan 265-09 Task 1.)
+- [x] ★ A signed-in caller who reaches a protected Admin App route with no project named is redirected to the Admin App home of the first project `get_user_projects()` lists in which they hold an admin role (ordered by name, then id); none → the protected server layout answers `admitted: false` before building any writer, and the existing not-authorized flow runs (sign-out, the login page with `userNotAuthorized`). No new UI, no new string. The downstream switcher replaces it (SEAM-02, Phase 271). (Plan 265-10 Task 1.)
 - [ ] **404 until a project is named.**
-  - Change: plan 265-09 Task 1 drops the landing redirect, the `listCallerProjects` selector, `readUserProjects` and their tests; the handle answers 404 instead.
+  - Change: plan 265-10 Task 1 drops the landing redirect, the `listCallerProjects` selector, `readUserProjects` and their tests; the handle answers 404 instead.
 
 ### Q5. Where do the mode and the deployment hosts come from? (research Open Question 5, research flag "PUBLIC_PROJECT_ID optional in host mode")
 
@@ -48,21 +48,21 @@ Research references are to `265-RESEARCH.md` (Open Questions 1–8, Assumptions 
 
 ### Q6. Admin mailed links and invitation claims in `host` mode (research Open Question 6)
 
-- [x] ★ `/auth/confirm` is class `any` and safe on a projectless request: no grant read (the cancel route is the Admin App home), no invitation claim. The design of admin links on the central host (the project named in the landing path, the claim made there) goes to Phase 270 (EDGE-01/02) as a hand-over in plan 265-10's STATE entry. No 265 criterion depends on it (plan 265-09 Task 2).
+- [x] ★ `/auth/confirm` is class `any` and safe on a projectless request: no grant read (the cancel route is the Admin App home), no invitation claim. The design of admin links on the central host (the project named in the landing path, the claim made there) goes to Phase 270 (EDGE-01/02) as a hand-over in plan 265-11's STATE entry. No 265 criterion depends on it (plan 265-10 Task 2).
 - [ ] **Claim on the central host now**, for the project named in `next`.
-  - Change: a new parse of `next`, a grant-checked claim and its tests in plan 265-09; crosses Phase 270's mail-link design. **stop**.
+  - Change: a new parse of `next`, a grant-checked claim and its tests in plan 265-10; crosses Phase 270's mail-link design. **stop**.
 
 ### Q7. The boot-time default-locale check in `host` mode (research Open Question 7)
 
-- [x] ★ `single`: unchanged, for the pinned project. `host`: skipped (no single project); the per-request memo already refuses a disagreeing column and logs it, and Phase 268 replaces the rule (plan 265-05 Task 3).
+- [x] ★ `single`: unchanged, for the pinned project. `host`: skipped (no single project); the per-request memo already refuses a disagreeing column and logs it, and Phase 268 replaces the rule (plan 265-06 Task 2).
 - [ ] **Check every verified project at boot** in `host` mode.
   - Change: a new anon-readable list of served projects (SQL) and a boot loop. **stop**.
 
 ### Q8. Targeted E2E for the plans that touch every request (research Open Question 8, Pitfall 12)
 
-- [x] ★ Plans 265-04, 265-05, 265-06, 265-08 and 265-09 each make their targeted run as `--project perm-closed-project`, whose setup depends on every leaf, so the run is the whole suite (about 1125 tests, about 60 minutes here); plan 265-06 also runs `analytics-consent-free` under its own environment. Plans 265-01 and 265-02 make a `voter-journey` smoke run; plans 265-03 and 265-07 change no file the application serves and make no run. The final plan's full run is still made, per the ruling.
+- [x] ★ Plans 265-04, 265-05, 265-06, 265-07, 265-09 and 265-10 each make their targeted run as `--project perm-closed-project`, whose setup depends on every leaf, so the run is the whole suite (about 1125 tests, about 60 minutes here); plans 265-06 (the analytics memo's reader) and 265-07 (the stamp and relay) also run `analytics-consent-free` under its own environment. Plans 265-01 and 265-02 make a `voter-journey` smoke run; plans 265-03 and 265-08 change no file the application serves and make no run. The final plan's full run is still made, per the ruling.
 - [ ] **Named projects only** (the narrower lists in research § Targeted E2E projects).
-  - Change: the `<verification>` of plans 265-04 to 265-09 lists the named projects instead; a red outside them would surface only at plan 265-10.
+  - Change: the `<verification>` of plans 265-04 to 265-07, 265-09 and 265-10 lists the named projects instead; a red outside them would surface only at plan 265-11.
 
 ---
 
@@ -76,9 +76,9 @@ Research references are to `265-RESEARCH.md` (Open Questions 1–8, Assumptions 
 
 ### A2. A project the caller cannot reach answers 404, not 403
 
-- [x] ★ On the central host, a named project for which the caller holds no admin grant answers 404, so a caller cannot learn which project ids exist (plan 265-09 Task 1).
+- [x] ★ On the central host, a named project for which the caller holds no admin grant answers 404, so a caller cannot learn which project ids exist (plan 265-10 Task 1).
 - [ ] **403.**
-  - Change: plan 265-09 Task 1, the refusal status and two unit expectations.
+  - Change: plan 265-10 Task 1, the refusal status and two unit expectations.
 
 ### A3. The central host's label
 
@@ -94,15 +94,15 @@ Research references are to `265-RESEARCH.md` (Open Questions 1–8, Assumptions 
 
 ### A5. A single-mode request naming another project
 
-- [x] ★ In `single` mode a URL whose `project` param names a project other than the pinned one answers 404; one naming the pinned project is served as if unnamed (plan 265-09 Task 1).
+- [x] ★ In `single` mode a URL whose `project` param names a project other than the pinned one answers 404; one naming the pinned project is served as if unnamed (plan 265-10 Task 1).
 - [ ] **The param is ignored in `single` mode.**
-  - Change: plan 265-09 Task 1 drops the single-mode branch and its two unit cases.
+  - Change: plan 265-10 Task 1 drops the single-mode branch and its two unit cases.
 
 ### A6. The guard is a token-scan script
 
-- [x] ★ `scripts/assert-project-id-reads.mjs` in the repository's `assert:*` form, comment-masked, string literals included, run by `lint:check` (plan 265-07).
+- [x] ★ `scripts/assert-project-id-reads.mjs` in the repository's `assert:*` form, comment-masked, string literals included, run by `lint:check` (plan 265-08).
 - [ ] **An ESLint rule.**
-  - Change: plan 265-07 is rewritten against the three flat-config blocks the restricted-syntax arrays are replaced in. **stop**.
+  - Change: plan 265-08 is rewritten against the three flat-config blocks the restricted-syntax arrays are replaced in. **stop**.
 
 ---
 
@@ -110,15 +110,15 @@ Research references are to `265-RESEARCH.md` (Open Questions 1–8, Assumptions 
 
 ### P1. The plan split
 
-- [x] ★ The research's plan 02 (adapters) is split into 265-04 (the handle) and 265-05 (the adapter arms and root data), and its plan 03 (server call sites) becomes 265-06; its plan 05 (`host` mode and RES-06) is split into 265-08 (route move) and 265-09 (grant check and projectless pages). Plans run one at a time in plan order on the main checkout.
+- [x] ★ The research's plan 02 (adapters) is split into 265-04 (the handle), 265-05 (the adapter source contract, the root data and the nested loads) and 265-06 (the browser and server call sites, the default-locale handle, `init` per mode and the arms made required), so that no plan carries more than two code tasks of its size; its plan 03 (server call sites) becomes 265-07; its plan 05 (`host` mode and RES-06) is split into 265-09 (route move) and 265-10 (grant check and projectless pages). Plans run one at a time in plan order on the main checkout.
 - [ ] Fewer, larger plans.
   - Change: re-plan. **stop**.
 
 ### P2. The default-locale handle takes `createReader(event)`
 
-- [x] ★ `createProjectDefaultLocaleHandle(source, createReader: (event: RequestEvent) => ProjectDefaultLocaleReader)`, whose default reads `event.locals.projectId`, the signature Phase 268's research names as its seam. On a request with no project the handle applies the static fallback locale with no read (plan 265-05 Task 3).
+- [x] ★ `createProjectDefaultLocaleHandle(source, createReader: (event: RequestEvent) => ProjectDefaultLocaleReader)`, whose default reads `event.locals.projectId`, the signature Phase 268's research names as its seam. On a request with no project the handle applies the static fallback locale with no read (plan 265-06 Task 2).
 - [ ] `createReader(projectId)`.
-  - Change: plan 265-05 Task 3's signature; Phase 268 then changes it again.
+  - Change: plan 265-06 Task 2's signature; Phase 268 then changes it again.
 
 ### P3. The projectless root load returns an empty payload
 
@@ -126,12 +126,26 @@ Research references are to `265-RESEARCH.md` (Open Questions 1–8, Assumptions 
 - [ ] The projectless pages get their own layout group.
   - Change: a route-tree move of `admin/login`, `admin/forgot-password`, `admin/email-sent`, `admin/password-reset` and `auth/confirm`. **stop**.
 
+### P4. A projectless page keeps a session-only browser writer
+
+- [x] ★ The central host's projectless pages (the Admin App's login, forgot-password, email-sent and password-reset pages) mount the Admin and auth contexts, which subscribe to sign-out, log out and set a password: none of these reads a project. `prepareDataWriter()` therefore builds its writer with `projectId: page.data.projectId ?? null`, and from plan 265-07 a `null` project builds an adapter whose project-scoped methods throw `No project for this page` before any request. Admin password recovery on the central host (the `account-access` call names a project) is refused before any request, and the forgot-password page opens its "email sent" page as it does for every address, sending no mail, until Phase 270 designs the central host's mailed links (EDGE-01/02). `prepareAdminWriter`, the feedback writer and `readAnswersLocked` require a project and throw when it is absent (plans 265-06 Task 1, 265-07 Task 1).
+- [ ] Every browser writer requires a project, and the projectless pages build none.
+  - Change: `AdminContext`'s sign-out subscription and `AuthContext`'s logout and set-password move behind a project check, so a central-host sign-out from those pages does nothing; the Admin context is split. **stop**.
+
+### P5. The landing redirect's target is a literal path
+
+- [x] ★ The named-project handle runs before the Paraglide and default-locale handles, so it has no request locale. Its landing target is the request's own pathname up to its first `admin` segment followed by `/admin/<project>` (`/admin/questions` → `/admin/<A>`, `/fi/admin` → `/fi/admin/<A>`), answered 303 and asserted literally; it is not built from `AdminAppHome` or `buildRoute`. `AdminAppHome` is the protected root's id, so it builds `/admin/<project>` on a named page and `/admin` on an unnamed one (plans 265-09 Task 1, 265-10 Task 1).
+- [ ] The handle moves after the Paraglide handle and builds the target with `buildRoute` in the request's locale.
+  - Change: the sequence of plan 265-10 Task 1 and the landing cases; the default-locale handle then runs before the named project is known, so Phase 268's locale subset cannot follow it. **stop**.
+
 ---
 
 ## Informational (no choice)
 
 - **No migration, no pgTAP change.** `project_for_host` (Phase 262) is consumed as it is.
-- **No new E2E spec; expected delta 0.** Host-mode E2E, the preflight in `host` mode and `*.localhost` wiring are Phase 273's (RES-05). Plan 265-10 judges the full run against `tests/e2e-runs/restack-mt-full` (1125/1125) with `restack-mt-full-consent-free` 7/7.
+- **No new E2E spec; expected delta 0.** Host-mode E2E, the preflight in `host` mode and `*.localhost` wiring are Phase 273's (RES-05). Plan 265-11 judges the full run against `tests/e2e-runs/restack-mt-full` (1125/1125) with `restack-mt-full-consent-free` 7/7.
 - **`CLAUDE.md` § Project scoping** still reads "throws when the Supabase adapter is constructed". After the phase the same refusal comes from the resolution handle (naming `PUBLIC_PROJECT_ID` and the remedy, as before). No plan edits `CLAUDE.md`; the operator may reword the sentence.
+- **Usage events on the central host are not counted.** `/api/usage` is a `tenant` route, so a central-host Admin App page's tracking post is answered 404; the tracking client posts fire-and-forget and reports no client error for it (pinned by a unit case in plan 265-10 Task 2). Usage analytics of the central host belong to the phase that designs them.
+- **The guard's build-time residuals:** `apps/frontend/vite.projectIdEnv.ts` copies `PUBLIC_PROJECT_ID` from the root `.env` into the Vite process environment, and `apps/frontend/kit.config.js` names it in a comment; both are outside `apps/frontend/src` and outside the guard's scope by design, named in its header (plan 265-08).
 - **Accepted residue:** the client-error token bucket and the analytics queue are deployment-wide by design (a flood from one project can throttle another's error reports); both carry no project data. Documented in the deployment guide by plan 265-03.
-- **Phase 268 seams:** plan 265-04 places the resolution handle second in the sequence (before `basePrefixRedirectHandle`) and moves the `%lang%`/`%projectId%` substitution into one named function of the locals; plan 265-05 gives the default-locale handle `createReader(event)`; plan 265-05 adds `projectId` to the root layout data beside `defaultLocale`; plan 265-09 places the named-project handle before the default-locale handle (268 research A7).
+- **Phase 268 seams:** plan 265-04 places the resolution handle second in the sequence (before `basePrefixRedirectHandle`) and moves the `%lang%`/`%projectId%` substitution into one named function of the locals; plan 265-06 gives the default-locale handle `createReader(event)`; plan 265-05 adds `projectId` to the root layout data beside `defaultLocale`; plan 265-10 places the named-project handle before the default-locale handle (268 research A7).

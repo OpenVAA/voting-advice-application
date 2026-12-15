@@ -148,17 +148,18 @@ A wave's phases have no dependency on each other and can run at the same time. A
   3. In `host` mode the OIDC `redirect_uri`, the analytics same-origin check and the identity-provider route use the request's own origin from `HOST_HEADER`/`PROTOCOL_HEADER`, which are trusted only behind the deployment's proxy; `single` mode keeps `ORIGIN`.
   4. The admin job store, the `projectDefaultLocale` memo and every server cache this milestone adds are keyed by project, each with a unit test that interleaves two projects and is seen failing on an unkeyed variant.
   5. The E2E preflight passes in `single` mode, and the full E2E run in `single` mode is green against the last full run.
-**Plans**: 10 plans (written at the ★ of `265-OPERATOR-ROUND.md`)
+**Plans**: 11 plans (written at the ★ of `265-OPERATOR-ROUND.md`)
 - [ ] 265-01-PLAN.md — the resolution module (the one reader of `PUBLIC_PROJECT_ID`, `PROJECT_RESOLUTION`, `DEPLOYMENT_HOSTS`), host normalisation, mode-aware start-up rules, env templates and reference (wave 1)
-- [ ] 265-02-PLAN.md — `project_for_host` reader with a live test, the bounded host memo (interleave + single-slot control), the host route table with a totality test (wave 2)
+- [ ] 265-02-PLAN.md — `project_for_host` reader with a live test (superuser fixture), the bounded host memo (interleave + single-slot control), the host route table with a totality test (wave 2)
 - [ ] 265-03-PLAN.md — frontend-service module derives host mode from `tenant_zone` (`ORIGIN` omitted, `PROTOCOL_HEADER` unset), tftest, deployment guide (wave 2)
 - [ ] 265-04-PLAN.md — the project-resolution handle (404 before any session work, central/tenant split, hostless health), `App.Locals`, `data-project-id` per request (wave 3)
-- [ ] 265-05-PLAN.md — `projectId` required on every adapter source; root data and universal loads carry it, projectless root load; browser reads `page.data`; default-locale handle `createReader(event)` with interleave control; `init` per mode (wave 4)
-- [ ] 265-06-PLAN.md — the adapter's environment fallback and `constants.PUBLIC_PROJECT_ID` removed, `TEST_PROJECT_ID`; analytics and client-error stamps per request; job and analytics interleave controls (wave 5)
-- [ ] 265-07-PLAN.md — `assert:project-id-reads` guard in `lint:check`, seen failing on planted reads (wave 6)
-- [ ] 265-08-PLAN.md — Admin App under `/admin/[[project=uuid]]/…` and `/api/admin/[[project=uuid]]/jobs`, `project` route param, root load tracks `params.project` (wave 6)
-- [ ] 265-09-PLAN.md — named-project handle with the grant check (disabled-check control), default landing, projectless confirm, claim and login (wave 7)
-- [ ] 265-10-PLAN.md — orchestrator: targeted-run record, the phase-closing full run in `single` mode against `restack-mt-full` (wave 8)
+- [ ] 265-05-PLAN.md — adapter source contract (`locals`/`client`/`browser` carry the project), root data with `projectId` and the projectless root load, nested universal loads (wave 4)
+- [ ] 265-06-PLAN.md — browser writers read `page.data.projectId` (session-only writer on projectless pages), server call sites, OIDC and identity-provider origin cases, default-locale handle `createReader(event)` with interleave control, `init` per mode, arms required (wave 5)
+- [ ] 265-07-PLAN.md — the adapter's environment fallback and `constants.PUBLIC_PROJECT_ID` removed, projectless adapter form, `TEST_PROJECT_ID`; analytics and client-error stamps and origin checks per request; job and analytics interleave controls (wave 6)
+- [ ] 265-08-PLAN.md — `assert:project-id-reads` guard in `lint:check`, seen failing on planted reads, build-time residuals named (wave 7)
+- [ ] 265-09-PLAN.md — Admin App under `/admin/[[project=uuid]]/…` and `/api/admin/[[project=uuid]]/jobs`, `AdminAppHome` the protected root, server redirects carry `project`, root load tracks `params.project` (wave 7)
+- [ ] 265-10-PLAN.md — named-project handle with the grant check (disabled-check control), literal landing redirect, projectless protected layout, confirm, claim and login (wave 8)
+- [ ] 265-11-PLAN.md — orchestrator: targeted-run record, the phase-closing full run in `single` mode against `restack-mt-full` (wave 9)
 
 ### Phase 266: Authority, Queue and Audit RPCs
 **Goal**: A downstream multi-project admin UI has every database call it needs (who reaches what, who is in a project, revoking, one combined task page) and every such action is audited, under today's authority maps.
@@ -367,7 +368,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 | 262. Tenancy Data Model and Lifecycle | v2.22 | 6/6 | Complete | 2026-12-13 |
 | 263. Analytics Project Stamping | v2.22 | 2/2 | Complete | 2026-12-13 |
 | 264. Wildcard Tenant Zone Infrastructure | v2.22 | 4/5 | Built and tested; the operator's hosted apply (criterion 4) is pending | - |
-| 265. Request-Scoped Project Resolution | v2.22 | 0/10 | Planned | - |
+| 265. Request-Scoped Project Resolution | v2.22 | 0/11 | Planned | - |
 | 266. Authority, Queue and Audit RPCs | v2.22 | 7/7 | Complete    | 2026-12-14 |
 | 267. Per-Project Settings and Admin Contact | v2.22 | 9/9 | Complete    | 2026-12-14 |
 | 268. Per-Project Locale Subsets | v2.22 | 0/TBD | Not started | - |
