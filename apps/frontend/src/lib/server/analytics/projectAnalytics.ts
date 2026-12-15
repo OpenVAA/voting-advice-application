@@ -192,13 +192,14 @@ function withSignal(base: typeof fetch, signal: AbortSignal | undefined): typeof
     base(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, signal]) : signal });
 }
 
-/** This server's memo of each project's analytics settings, read with the anonymous client. */
+/** This server's memo of each project's analytics settings, read with the anonymous client through a provider built for the project asked about. */
 export const projectAnalytics = createProjectAnalyticsSource({
   read: createReportingRead((project, signal) => {
     const boundedFetch = withSignal(fetch, signal);
     return createDataProvider({
       fetch: boundedFetch,
-      client: createSupabaseAnonClient({ fetch: boundedFetch })
+      client: createSupabaseAnonClient({ fetch: boundedFetch }),
+      projectId: project
     }).getPublicAnalyticsSettings(project);
   })
 });

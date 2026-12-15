@@ -53,6 +53,7 @@ type FakeEvent = {
   fetch: typeof fetch;
   locals: {
     currentLocale: string;
+    projectId: string;
     safeGetSession: ReturnType<typeof vi.fn>;
     supabase: { auth: { setSession: ReturnType<typeof vi.fn> } };
   };
@@ -121,6 +122,7 @@ function makeEvent({
     fetch: fakeFetch,
     locals: {
       currentLocale: locale,
+      projectId: '00000000-0000-0000-0000-000000000001',
       safeGetSession: vi.fn(),
       supabase: { auth: requestAuth }
     },

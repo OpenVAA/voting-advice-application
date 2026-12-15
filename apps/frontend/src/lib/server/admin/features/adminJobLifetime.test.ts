@@ -196,15 +196,17 @@ function deferred(): { promise: Promise<void>; resolve: () => void } {
  *
  * The session helper is what makes the job's credential traceable to an ADMIN rather than to a call: the token it answers with names the admin, the job's client is built from that token, and the tag the writer reports is therefore the whole chain rather than a label attached at the end.
  * @param tag - The admin's identity, as it will be read back off a writer call.
+ * @param projectId - The request's project, `null` for a request that names none.
  * @returns The request context, in the shape both features take.
  */
-function taggedSource(tag: string): JobSource {
+function taggedSource(tag: string, projectId: string | null = projectOf(tag)): JobSource {
   const fetch = Object.assign(() => Promise.reject(new Error('the tagged fetch is an identity, not a transport')), {
     adminTag: tag
   }) as unknown as Fetch;
   return {
     fetch,
     locals: {
+      projectId: projectId ?? undefined,
       supabase: { adminTag: tag },
       safeGetSession: async () => {
         mocks.resolutions.push(tag);
@@ -212,6 +214,15 @@ function taggedSource(tag: string): JobSource {
       }
     }
   } as unknown as JobSource;
+}
+
+/**
+ * The project a tagged admin's request names.
+ * @param tag - The admin's identity.
+ * @returns The project id.
+ */
+function projectOf(tag: string): string {
+  return `project-of-${tag}`;
 }
 
 /**
@@ -224,9 +235,14 @@ function taggedSource(tag: string): JobSource {
  */
 function startJob(
   feature: 'condensation' | 'questionInfo',
-  { tag, jobId, electionId }: { tag: string; jobId: string | undefined; electionId: string }
+  {
+    tag,
+    jobId,
+    electionId,
+    projectId = projectOf(tag)
+  }: { tag: string; jobId: string | undefined; electionId: string; projectId?: string | null }
 ): Promise<unknown> {
-  const source = taggedSource(tag);
+  const source = taggedSource(tag, projectId);
   const common = { electionId, questionIds: [], source, locale: 'en', jobId: jobId as string };
   return feature === 'condensation' ? condenseArguments(common) : generateQuestionInfo({ ...common, operations: [] });
 }
@@ -403,6 +419,45 @@ describe('admin job lifetime — criterion C4, B4/D11', () => {
           { jobId: 'job-A', observedTag: 'job:session-token-of-A', carriesJarAdapter: false }
         ]);
         expect(mocks.loadElectionData).toHaveBeenCalledTimes(1);
+      }
+    );
+  });
+
+  describe('a job acts for the request’s project', () => {
+    const FEATURES = ['condensation', 'questionInfo'] as const;
+
+    it.each(FEATURES)('%s: the job’s writer and its data load name the request’s project', async (feature) => {
+      resetRecords();
+      mocks.loadElectionData.mockImplementation(async () => {
+        throw new Error('election data unavailable');
+      });
+
+      await startJob(feature, { tag: 'A', jobId: 'job-A', electionId: 'election-A' }).catch(() => undefined);
+
+      expect(
+        mocks.createAdminWriter.mock.calls.map(([source]) => (source as { projectId?: unknown }).projectId)
+      ).toEqual([projectOf('A')]);
+      expect(
+        mocks.loadElectionData.mock.calls.map(
+          ([args]) => (args as { source: { projectId?: unknown } }).source.projectId
+        )
+      ).toEqual([projectOf('A')]);
+    });
+
+    it.each(FEATURES)(
+      '%s: a request that names no project is refused before any job machinery exists',
+      async (feature) => {
+        resetRecords();
+
+        await expect(
+          startJob(feature, { tag: 'A', jobId: 'job-A', electionId: 'election-A', projectId: null })
+        ).rejects.toThrow(/No project/);
+
+        expect(mocks.resolutions).toEqual([]);
+        expect(mocks.constructed).toEqual([]);
+        expect(mocks.createAdminWriter).not.toHaveBeenCalled();
+        expect(mocks.writes).toEqual([]);
+        expect(mocks.loadElectionData).not.toHaveBeenCalled();
       }
     );
   });

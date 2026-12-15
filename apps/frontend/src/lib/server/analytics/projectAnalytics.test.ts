@@ -11,10 +11,23 @@ import {
   createReportingRead,
   DEFAULT_FIRST_READ_TIMEOUT_MS,
   DEFAULT_READ_TIMEOUT_MS,
-  DEFAULT_RETRY_BACKOFF_MS
+  DEFAULT_RETRY_BACKOFF_MS,
+  projectAnalytics
 } from './projectAnalytics';
 import type { ProjectAnalyticsSettings } from '#lib/analytics/effectiveProjection.ts';
+import type * as DataProviderModule from '#lib/api/dataProvider.ts';
 import type { ParseIssue } from '#lib/api/dataProvider.ts';
+
+// The server's own memo reads through a provider built here; the factories are replaced so a case can see which project the provider was built for.
+const { createDataProvider, getPublicAnalyticsSettings } = vi.hoisted(() => ({
+  createDataProvider: vi.fn(),
+  getPublicAnalyticsSettings: vi.fn()
+}));
+vi.mock('#lib/api/dataProvider.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof DataProviderModule>()),
+  createDataProvider,
+  createSupabaseAnonClient: () => ({ marker: 'anonymous client' })
+}));
 
 let clock = 0;
 function now(): number {
@@ -345,5 +358,18 @@ describe('createReportingRead', () => {
       ['p-1', MODE],
       ['p-2', MODE]
     ]);
+  });
+});
+
+describe('projectAnalytics', () => {
+  it('reads each project through a provider built for that project', async () => {
+    createDataProvider.mockReturnValue({ getPublicAnalyticsSettings });
+    getPublicAnalyticsSettings.mockResolvedValue({ settings: { enabled: false }, issues: [] });
+
+    await projectAnalytics.settingsFor('project-A');
+    await projectAnalytics.settingsFor('project-B');
+
+    expect(createDataProvider.mock.calls.map(([source]) => source.projectId)).toEqual(['project-A', 'project-B']);
+    expect(getPublicAnalyticsSettings.mock.calls.map(([project]) => project)).toEqual(['project-A', 'project-B']);
   });
 });

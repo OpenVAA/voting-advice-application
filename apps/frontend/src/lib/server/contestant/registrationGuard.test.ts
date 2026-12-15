@@ -31,16 +31,23 @@ vi.mock('#lib/api/dataProvider.ts', () => ({ createDataProvider, createSupabaseA
 /** What the guard touches of the request, and an address it must not read. */
 type FakeEvent = {
   fetch: typeof fetch;
-  locals: { currentLocale: string };
+  locals: { currentLocale: string; projectId: string | undefined };
   url: URL;
 };
 
+/** The project every request of this file names unless a case says otherwise. */
+const PROJECT_ID = 'P';
+
 const fakeFetch = vi.fn() as unknown as typeof fetch;
 
-function makeEvent({ locale = 'en', search = '' }: { locale?: string; search?: string } = {}): FakeEvent {
+function makeEvent({
+  locale = 'en',
+  search = '',
+  projectId = PROJECT_ID
+}: { locale?: string; search?: string; projectId?: string | null } = {}): FakeEvent {
   return {
     fetch: fakeFetch,
-    locals: { currentLocale: locale },
+    locals: { currentLocale: locale, projectId: projectId ?? undefined },
     url: new URL(`http://localhost/${locale}/contestant/register${search}`)
   };
 }
@@ -236,7 +243,7 @@ describe('the settings read', () => {
     getAppSettings.mockResolvedValue(CODE_ALONE);
     await refuseUnlessRegistrationOffered(makeEvent(), 'any');
     expect(createSupabaseAnonClient.mock.calls).toEqual([[{ fetch: fakeFetch }]]);
-    expect(createDataProvider.mock.calls).toEqual([[{ fetch: fakeFetch, client: ANON_CLIENT }]]);
+    expect(createDataProvider.mock.calls).toEqual([[{ fetch: fakeFetch, client: ANON_CLIENT, projectId: PROJECT_ID }]]);
     expect(getAppSettings).toHaveBeenCalledTimes(1);
   });
 
@@ -246,4 +253,25 @@ describe('the settings read', () => {
     expect(await isRegistrationOffered(makeEvent(), 'code')).toBe(false);
     expect(getAppSettings).toHaveBeenCalledTimes(2);
   });
+});
+
+describe('a request that names no project', () => {
+  it.each(['any', 'code', 'identityProvider'] as const)(
+    'is offered nothing for the need %s, building no provider',
+    async (need) => {
+      getAppSettings.mockResolvedValue(
+        settingsWith({
+          servedEntityTypes: { candidate: { registrationModes: ['identity_provider', 'email', 'code'] } }
+        })
+      );
+
+      expect(await isRegistrationOffered(makeEvent({ projectId: null }), need)).toBe(false);
+      expect(await redirectOf(makeEvent({ projectId: null }), need)).toMatchObject({
+        status: 303,
+        location: LOGIN_ROUTE
+      });
+      expect(createSupabaseAnonClient).not.toHaveBeenCalled();
+      expect(createDataProvider).not.toHaveBeenCalled();
+    }
+  );
 });

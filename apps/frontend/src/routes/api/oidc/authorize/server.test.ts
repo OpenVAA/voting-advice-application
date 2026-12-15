@@ -70,6 +70,9 @@ vi.mock('#lib/contestant/utils/registrationOffer.ts', async (importOriginal) => 
 /** The origin every request of this file is made on. */
 const ORIGIN = 'http://localhost:5173';
 
+/** The project every request of this file names unless a case says otherwise. */
+const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
+
 /** The redirect the endpoint must give the provider: its own origin and the callback's path. */
 const CALLBACK = `${ORIGIN}/api/oidc/callback`;
 
@@ -103,13 +106,19 @@ type MockEvent = Parameters<typeof POST>[0] & {
  * Build a mock RequestEvent for the POST handler.
  * @param body - The JSON body, or a raw string sent as it is.
  * @param currentLocale - The locale the request was resolved to.
+ * @param options.origin - The origin the request was made on.
+ * @param options.projectId - The request's project, `null` for a request that names none.
  */
-function createMockRequestEvent(body: Record<string, unknown> | string, currentLocale = 'en'): MockEvent {
+function createMockRequestEvent(
+  body: Record<string, unknown> | string,
+  currentLocale = 'en',
+  { origin = ORIGIN, projectId = PROJECT_ID }: { origin?: string; projectId?: string | null } = {}
+): MockEvent {
   return {
-    locals: { currentLocale },
-    url: new URL(`${ORIGIN}/api/oidc/authorize`),
+    locals: { currentLocale, projectId: projectId ?? undefined },
+    url: new URL(`${origin}/api/oidc/authorize`),
     fetch: vi.fn(),
-    request: new Request(`${ORIGIN}/api/oidc/authorize`, {
+    request: new Request(`${origin}/api/oidc/authorize`, {
       method: 'POST',
       body: typeof body === 'string' ? body : JSON.stringify(body),
       headers: { 'Content-Type': 'application/json' }
@@ -244,6 +253,31 @@ describe('POST /api/oidc/authorize', () => {
       expect(jarRedirectUri(authorizeUrl)).toBe(CALLBACK);
     });
 
+    it('gives the provider the callback on the origin the request was made on, and reads the request’s project', async () => {
+      const event = createMockRequestEvent({ entityType: 'candidate' }, 'en', {
+        origin: 'https://t1.vaalit.example',
+        projectId: 'P'
+      });
+      const { authorizeUrl } = await (await POST(event)).json();
+
+      expect(jarRedirectUri(authorizeUrl)).toBe('https://t1.vaalit.example/api/oidc/callback');
+      expect(createDataProvider).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'P' }));
+    });
+
+    it.each([
+      ['a registration', { entityType: 'candidate' }],
+      ['a sign-in', { intent: 'sign_in' }]
+    ])(
+      'answers 404 for %s on a request that names no project, building no adapter and setting no cookie',
+      async (_kind, body) => {
+        const event = createMockRequestEvent(body, 'en', { projectId: null });
+
+        await expect(POST(event)).rejects.toMatchObject({ status: 404 });
+        expect(createDataProvider).not.toHaveBeenCalled();
+        expect(event.cookies.set).not.toHaveBeenCalled();
+      }
+    );
+
     it('asks the provider for the locale the request was resolved to, as ui_locales in the JAR', async () => {
       const response = await POST(createMockRequestEvent({ entityType: 'candidate' }, 'fi'));
       const { authorizeUrl } = await response.json();
@@ -344,7 +378,11 @@ describe('POST /api/oidc/authorize', () => {
       const event = createMockRequestEvent({ entityType: 'candidate' });
       await POST(event);
       expect(createSupabaseAnonClient).toHaveBeenCalledWith({ fetch: event.fetch });
-      expect(createDataProvider).toHaveBeenCalledWith({ fetch: event.fetch, client: { marker: 'anonymous client' } });
+      expect(createDataProvider).toHaveBeenCalledWith({
+        fetch: event.fetch,
+        client: { marker: 'anonymous client' },
+        projectId: PROJECT_ID
+      });
     });
 
     it('returns 400 for a body that is not JSON, and sets no cookie', async () => {
