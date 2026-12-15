@@ -4,15 +4,15 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 1
 status: executing
-stopped_at: 219-10 complete (branding docs, todo #844 closed, visual check green with no baseline change, focus-reset fix found by the red full run 219-full; full run 219-full-2 green 1059/1059 at 1c8f39366 = 221-full-2 1041 + 18); Phase 219 complete (219-VERIFICATION 5/5, no gaps; post-deploy hosted Storage CORS check open); Phase 221 complete (CI evidence run 49267975370 green incl. webkit-video; 221-VERIFICATION passed 5/5)
-last_updated: "2026-12-14T22:45:00.000Z"
-last_activity: 2026-12-14
+stopped_at: 220-01 complete (measureThemeContrast/evaluateTheme in app-shared, deriveTheme built on it; readWoff2Metrics moved to the Node-only @openvaa/app-shared/fonts subpath; targeted run 220-01-perm-closed-project green 1059/1059 at 167bf03ce, delta 0 against 219-full-2); next 220-02
+last_updated: "2026-12-15T08:35:00.000Z"
+last_activity: 2026-12-15
 progress:
   total_phases: 13
   completed_phases: 4
   total_plans: 47
-  completed_plans: 34
-  percent: 72
+  completed_plans: 35
+  percent: 74
 ---
 
 # Project State
@@ -22,9 +22,13 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 220 — Admin Branding Editor and Branded Account Mail (13 plans, strictly sequential; ready to execute); Phases 219 and 221 complete; Phase 222 (video captions) awaits discussion
+**Current focus:** Phase 220 — Admin Branding Editor and Branded Account Mail (13 plans, strictly sequential; 1/13 done, next 220-02); Phases 219 and 221 complete; Phase 222 (video captions) awaits discussion
 
 ## Current Position
+
+Phase: 220 (Admin Branding Editor and Branded Account Mail) — EXECUTING
+Plan: 1 of 13 done (220-01 app-shared `measureThemeContrast`/`evaluateTheme`, `deriveTheme` built on it, and `readWoff2Metrics` moved to the Node-only `@openvaa/app-shared/fonts` subpath, eac9fbe00/e61b0de08/167bf03ce, targeted run 220-01-perm-closed-project green 1059/1059 at 167bf03ce, delta 0 and no title change against 219-full-2); next 220-02
+Last activity: 2026-12-15
 
 Phase: 219 (Runtime Per-Project Branding) — COMPLETE (219-VERIFICATION: 5/5, human_needed only for the post-deploy hosted Storage CORS check)
 Plan: 10 of 10 done (219-01 spike: verdicts in 219-SPIKE.md, 4b08607c2; 219-02 app-shared branding schemas, validator and fallback maths, e5fdafbc4; 219-03 migration 00027, get_public_app_settings answers the branding subset, 806214e47/9713d9cfb/747ed56cb, targeted run 219-03-perm-closed-project-4 green 1041/1041, delta 0 against 221-full-2); 219-04 provider derive/resolve and closed-project branding ladder, df2e2c081/5f3301ef6/da19607a3/c523f05ef, targeted run 219-04-perm-closed-project-2 green 1041/1041 at c1b06022c, delta 0 against 221-full-2); 219-05 dev-seed woff2/sfnt metrics reader, branding assets, admin-client branding methods, 5a74697a9/fb2722169/6fdce0860/f916c219e/a98bd7f51, no served change; 219-06 SSR emission (`projectThemeCss`, `ProjectTheme`, root head theme-color from `header.background`, project favicon, static font link only without a project font), 89fe4d8be/3fcfe434a/6a850ec4e/526645186/60fa2e742, targeted run 219-06-perm-closed-project green 1041/1041 at 60fa2e742, delta 0 against 219-04-perm-closed-project-2; 219-07 logo by prefers-color-scheme and colours on the project's base-300, 3d9293bc8/8e24b786b/b4ddbc3fd/344913812, targeted run 219-07-perm-closed-project green 1041/1041 at 344913812, delta 0 against 219-06-perm-closed-project; 219-08 dev-seed writer customization passes (validate before write, replace whole), perm-branding template, e2e/base customization {}, eae04b0cb/9e2dd7b4f/b41a3833f/d4fe5ccaf, targeted run 219-08-perm-closed-project green 1041/1041 at d4fe5ccaf, delta 0 against 219-07-perm-closed-project; 219-09 branded E2E proof (perm-branding triad second in PERM_CHAIN, 14 tests; setupFromTemplate step 3c; closed project branded, +2 tests), 5e0ec5b42/99090e502/ba6e6a8cd/898baae2d/48eb8127c/161a37952/5af2adb71/e017e533d, red runs 219-09-perm-branding-red-2/-red-contrast-drop/-red-axe-4 and 219-09-perm-closed-project-red-2, targeted run 219-09-perm-closed-project green 1059/1059 at 5af2adb71, delta +18 against 219-08-perm-closed-project; 219-10 docs (app-customization Branding section, styling/static-settings/publishers pointers, generated ProjectTheme/AppLogo pages) 114118c41, todo #844 closed 301ce8a38, visual check 219-10-visual-check exit 0 with no baseline written, focusNavigationTarget yields to a focus move or press before its first frame bcab5bf47/1c8f39366 (found by the red full run 219-full: 1 failed, 559 did not run), full run 219-full-2 green 1059/1059 at 1c8f39366, per-project counts = 219-09-perm-closed-project and = 221-full-2 + plan 09's +18; open post-deploy item: hosted Storage CORS curl check
@@ -39,7 +43,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** none (Phase 219 plans complete, awaiting verification); Phase 221 complete
+**Current Plan:** 220-02 (Phase 220, 1 of 13 done); Phases 219 and 221 complete
 
 ## Performance Metrics
 
@@ -65,6 +69,7 @@ Progress: [██████████] 100%
 - Phase 219 P07: 30 min plus a 64-min targeted E2E run, 4 tasks, 12 files
 - Phase 219 P09: about 6 h, almost all E2E runs (8 red, 1 green), 3 tasks, 12 files
 - Phase 219 P10: about 3 h 40 min, two full E2E runs (1 red, 1 green), 3 tasks, 10 files
+- Phase 220 P01: about 20 min plus a 55-min targeted E2E run, 3 tasks, 13 files
 
 ## Accumulated Context
 
@@ -96,6 +101,8 @@ Progress: [██████████] 100%
 - [Phase 219]: 219-09: perm-branding is not serial (beforeAll only reads; the afterAll emptying the column sits on the last describe); the closed project's branded tests are a top-level describe before its serial one; axe treats 1:1 text as incomplete, so the axe red mutation uses base-300 text
 - [Phase 219]: 219-10: the post-navigation focus reset (focusNavigationTarget) is cancelled by any focus move or pointer press after afterNavigate, also before its first animation frame (a View Transition holds frames back); focus that fell back to the body is not a move
 - [Phase 219]: 219-10: the docs state the Admin App has no customization editor; validateStoredCustomization is the writer's check and the dev-seed writer runs it
+- [Phase 220]: 220-01: evaluateTheme measures each scheme with measureThemeContrast and takes its failures from checkThemeContrast (the failing results of the same loop), so deriveTheme still reaches checkThemeContrast with the scheme label, as the 217 test pins
+- [Phase 220]: 220-01: readWoff2Metrics lives in the Node-only `@openvaa/app-shared/fonts` subpath (second tsup entry, `splitting: false`), never re-exported by the main barrel
 
 ### Base Tips
 
