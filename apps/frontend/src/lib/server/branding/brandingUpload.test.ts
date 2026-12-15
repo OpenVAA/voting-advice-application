@@ -295,6 +295,19 @@ describe('referencedBrandingPaths', () => {
     ).toBe(0);
     expect(referencedBrandingPaths({}, PROJECT_ID).size).toBe(0);
   });
+
+  test('reads the string paths of a row out of shape and ignores what is not a path', () => {
+    const stored: Record<string, unknown> = {
+      publisherLogo: { path: `${prefix}/a.svg`, width: 'wide' },
+      favicon: 'oops',
+      poster: { path: 7, pathDark: `${prefix}/b.png` },
+      font: { source: 'upload', faces: [{ path: `${prefix}/c.woff2`, weight: 300 }, 'x', null] }
+    };
+    expect([...referencedBrandingPaths(stored, PROJECT_ID)].sort()).toEqual(
+      ['a.svg', 'b.png', 'c.woff2'].map((name) => `${prefix}/${name}`)
+    );
+    expect(referencedBrandingPaths({ font: { source: 'upload', faces: 'x' } }, PROJECT_ID).size).toBe(0);
+  });
 });
 
 describe('BRANDING_FORM_MAX_BYTES', () => {

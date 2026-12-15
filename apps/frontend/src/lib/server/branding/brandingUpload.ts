@@ -4,6 +4,7 @@
  * A file's type is decided by its bytes alone. Its name and the type the browser claims are never read.
  */
 
+import { isPlainObject } from '@openvaa/app-shared';
 import { readWoff2Metrics, WOFF2_MAX_BYTES } from '@openvaa/app-shared/fonts';
 import { IMAGE_SLOTS } from '#lib/admin/branding/brandingGroups.ts';
 import { isSvgDocument, sanitizeSvg } from './sanitizeSvg';
@@ -210,19 +211,26 @@ export function brandingObjectPath(projectId: string, ext: BrandingExtension): s
 
 /**
  * Every branding file a customization references under the project's branding prefix: the light and dark paths of the four images and the paths of an uploaded font's faces. A path outside the prefix is not the project's branding file and is left out.
- * @param customization - The stored customization.
+ *
+ * The customization may be the stored row as read, unvalidated: a member out of shape contributes the string paths it holds where a valid one would hold them, and nothing else.
+ * @param customization - The customization, validated or as read.
  * @param projectId - The project's id.
  * @returns The referenced paths.
  */
-export function referencedBrandingPaths(customization: StoredCustomization, projectId: string): Set<string> {
+export function referencedBrandingPaths(
+  customization: StoredCustomization | Readonly<Record<string, unknown>>,
+  projectId: string
+): Set<string> {
   const prefix = brandingPrefix(projectId);
-  const paths: Array<string | undefined> = [];
+  const paths: Array<unknown> = [];
   for (const member of IMAGE_SLOTS) {
-    const image = customization[member];
-    if (image) paths.push(image.path, image.pathDark);
+    const image: unknown = customization[member];
+    if (isPlainObject(image)) paths.push(image.path, image.pathDark);
   }
-  if (customization.font?.source === 'upload') paths.push(...customization.font.faces.map(({ path }) => path));
-  return new Set(paths.filter((path): path is string => path !== undefined && path.startsWith(prefix)));
+  const font: unknown = customization.font;
+  if (isPlainObject(font) && font.source === 'upload' && Array.isArray(font.faces))
+    for (const face of font.faces as Array<unknown>) if (isPlainObject(face)) paths.push(face.path);
+  return new Set(paths.filter((path): path is string => typeof path === 'string' && path.startsWith(prefix)));
 }
 
 function ascii(text: string): Array<number> {

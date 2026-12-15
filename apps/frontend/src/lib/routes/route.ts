@@ -196,6 +196,8 @@ export const ROUTE = {
   AdminAppContestant: `${ADMIN_PROT}/contestants/[entityType=servedEntityType]/[entityId=uuid]`,
   /** The pending-tasks queue: requested parties and alliances, unconfirmed parties and nominations, and name changes that wait for an administrator, filtered, searched and paged by the address bar's query. */
   AdminAppPendingTasks: `${ADMIN_PROT}/pending-tasks`,
+  /** The branding editor: the project's colours, font, logos, favicon and front page images. */
+  AdminAppBranding: `${ADMIN_PROT}/branding`,
   AdminAppLogin: `${ADMIN}/login`,
   AdminAppForgotPassword: `${ADMIN}/forgot-password`,
   AdminAppEmailSent: `${ADMIN}/email-sent`,
