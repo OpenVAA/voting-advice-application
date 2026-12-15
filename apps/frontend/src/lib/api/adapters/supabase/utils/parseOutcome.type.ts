@@ -38,7 +38,7 @@ export type ParseIssue = {
  *
  * The `issues?: undefined` and `value?: undefined` members on the arms that do not carry them are deliberate: TypeScript allows a property access when every arm declares it, so `outcome.issues` is readable without narrowing. That is what keeps the ten `parseImageColumn` call sites from each needing a type guard just to compile.
  *
- * This is a plain object union, deliberately not a `class`. The value crosses SvelteKit's `devalue` load-data serialization boundary, where a constructed instance does not survive and a plain object does, and `CLAUDE.md` § "Instance Checks" records prior `instanceof` trouble in this repository (commit `87efe19a`). It is not a two-state `Result`-alike either: the point of the type is that `absent` is a THIRD state and not an error.
+ * This is a plain object union, deliberately not a `class`. The value crosses SvelteKit's `devalue` load-data serialization boundary, where a constructed instance does not survive and a plain object does, and the Instance Checks note of `CLAUDE.md` records prior `instanceof` trouble in this repository (commit `87efe19a`). It is not a two-state `Result`-alike either: the point of the type is that `absent` is a THIRD state and not an error.
  */
 export type ParseOutcome<TValue> =
   | { status: 'ok'; value: TValue; issues?: undefined }
