@@ -12,6 +12,7 @@ The project's question categories in stored order, each with its questions, thei
 - Each category header has one toggle, Publish category or Unpublish category, disabled with the category's readiness line while the category is a draft that is not ready. It opens a dialog stating the consequence: how many questions publishing makes visible and how many drafts stay hidden, or that voters stop seeing the category. A refusal stays inside the dialog.
 - Each question row has Delete. When the answer counts are known it opens a danger dialog naming how many answers the delete removes, offering Unpublish instead for a published question, and asking for the question's external id, or its name in the default locale when it has none, before Delete question can be pressed. When the counts are unknown it opens a dialog that says so and can only unpublish the question or close: no delete can be confirmed without the counts.
 - Each category header has Delete category, always enabled. For an empty category it opens a danger dialog that deletes it; for a category that still holds questions it opens a dialog explaining why it cannot be deleted, with one Close. A category that gained a question after the page was loaded is refused by the database, and the refusal is explained in the alert banner.
+- Import questions and Export questions follow Add category. Import is always enabled; Export is disabled, with its reason, while the project has no category. Each opens its dialog, which never navigates, and focus returns to the button when it closes. A saved import reloads the list and says what it created and updated in the page banner; an export names its file, its counts and the images it left out there.
 - Add category, the page's focal action, opens the new-category page; it is shown whenever the list was read, and again in the empty state of a project with no category. After a category is created the page says so. Each category header has Edit category, which opens the category's page.
 - Each category header's first action is Add question, described by the category's heading, which opens the new-question page with the category chosen; an empty category offers it again in its empty state. Each question's name is a link to its editor, and is plain text in reorder mode.
 - After a question is deleted focus moves to its category heading, or to the total line when that heading is not listed; after a category is deleted, to the next category's heading, or to Add category when there is none.
@@ -29,6 +30,7 @@ The project's question categories in stored order, each with its questions, thei
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { DeleteQuestionBody, QuestionCategorySection } from '#lib/admin/questions/components/index.ts';
+  import { ExportDialog, ImportDialog } from '#lib/admin/questions/import/components/index.ts';
   import { displayName } from '#lib/admin/questions/labels.ts';
   import { buildQuestionList } from '#lib/admin/questions/listModel.ts';
   import {
@@ -59,6 +61,8 @@ The project's question categories in stored order, each with its questions, thei
   import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
   import type { Attachment } from 'svelte/attachments';
   import type { ReorderDirection } from '#lib/admin/questions/components/index.ts';
+  import type { ExportOutcome } from '#lib/admin/questions/import/components/index.ts';
+  import type { ImportResult } from '#lib/admin/questions/import/importSession.svelte.ts';
   import type { QuestionListQuery } from '#lib/admin/questions/listQuery.ts';
   import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
   import type { ZoneSortable } from '#lib/admin/questions/reorderDrag.svelte.ts';
@@ -151,6 +155,25 @@ The project's question categories in stored order, each with its questions, thei
 
   const countsUnknownReasonId = $props.id();
   const addCategoryId = `${countsUnknownReasonId}-add-category`;
+  const exportReasonId = `${countsUnknownReasonId}-export-reason`;
+
+  let importDialog = $state<ImportDialog | undefined>();
+  let exportDialog = $state<ExportDialog | undefined>();
+
+  /** Once an import is saved: reload the list and say what it saved. */
+  async function handleImported({ created, updated }: ImportResult): Promise<void> {
+    await invalidateAll();
+    status = { text: t('adminApp.import.result.pageBanner', { created, updated }), error: false };
+  }
+
+  /** Once an export has started its download: name the file and its counts, and the images it left out. */
+  function handleExported({ fileName, categories, questions, imageCount }: ExportOutcome): void {
+    const done = t('adminApp.import.export.done', { fileName, categories, questions });
+    status = {
+      text: imageCount > 0 ? `${done} ${t('adminApp.import.export.doneImages', { count: imageCount })}` : done,
+      error: false
+    };
+  }
 
   /** The category a create has just named, announced once per category. */
   let announcedCreated: string | undefined;
@@ -888,6 +911,31 @@ The project's question categories in stored order, each with its questions, thei
           class="w-auto"
           text={t('adminApp.questions.actions.addCategory')}
           data-testid="admin-questions-add-category" />
+        <Button
+          type="button"
+          icon="upload"
+          class="w-auto"
+          text={t('adminApp.import.actions.import')}
+          onclick={() => {
+            status = null;
+            importDialog?.openModal();
+          }}
+          data-testid="admin-questions-import" />
+        <Button
+          type="button"
+          icon="download"
+          class="w-auto"
+          text={t('adminApp.import.actions.export')}
+          disabled={data.categories.length === 0}
+          disabledReasonId={data.categories.length === 0 ? exportReasonId : undefined}
+          onclick={() => {
+            status = null;
+            exportDialog?.openModal();
+          }}
+          data-testid="admin-questions-export" />
+        {#if data.categories.length === 0}
+          <p id={exportReasonId} class="small-info">{t('adminApp.import.export.nothing')}</p>
+        {/if}
         {#if list.categoryCount > 0}
           <Button
             id={reorderButtonId}
@@ -1148,4 +1196,22 @@ The project's question categories in stored order, each with its questions, thei
       </div>
     {/snippet}
   </AdminDialog>
+
+  <!-- bind: keep — importDialog is a $state single ref; the toolbar's Import opens it imperatively -->
+  <ImportDialog
+    bind:this={importDialog}
+    {postAction}
+    {locales}
+    defaultLocale={locales[0]}
+    onImported={handleImported}
+    data-testid="admin-import-dialog" />
+
+  <!-- bind: keep — exportDialog is a $state single ref; the toolbar's Export opens it imperatively -->
+  <ExportDialog
+    bind:this={exportDialog}
+    {postAction}
+    {locales}
+    counts={{ categories: data.categories.length, questions: data.questions.length }}
+    onExported={handleExported}
+    data-testid="admin-export-dialog" />
 </MainContent>
