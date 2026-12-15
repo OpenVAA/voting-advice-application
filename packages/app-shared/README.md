@@ -48,4 +48,6 @@ yarn workspace @openvaa/app-shared build
 
 ESM-only via `tsup`. All in-repo consumers (`@openvaa/frontend`, `@openvaa/docs`, `@openvaa/dev-seed`, `@openvaa/argument-condensation`, `@openvaa/llm`) declare `"type": "module"`. No `require()` consumers exist in the workspace, and Supabase Edge Functions do not import from this package.
 
+Every non-test source module is a `tsup` entry and `splitting: true` moves shared code into `chunk-*.js` files, so `dist/` mirrors `src/` module by module, with `dist/index.js` as the barrel and `dist/index.d.ts` its types. With `"sideEffects": false` in `package.json`, a bundler such as the frontend's Vite build leaves out every module a consumer does not import: Admin App code such as `orderKeys` stays out of the chunks voter pages load. A new module needs no build change, since the entry glob picks it up; it must keep the package free of import-time effects, or `sideEffects` must name its emitted file.
+
 A consumer that requires CommonJS needs `format: ['esm', 'cjs']` in `tsup.config.ts` and the matching `main` / `exports.require` entries in `package.json`.

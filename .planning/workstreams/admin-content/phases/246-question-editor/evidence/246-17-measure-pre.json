@@ -1,0 +1,74 @@
+{
+ "nodes": 73,
+ "voterNodes": 20,
+ "adminNodes": 22,
+ "voterJs": {
+  "files": 86,
+  "raw": 2137463,
+  "gzip": 631478,
+  "bitsUiFiles": 0,
+  "largest": [
+   {
+    "f": "_app/immutable/chunks/CuUV5wBf.js",
+    "raw": 1412790,
+    "gzip": 374395
+   },
+   {
+    "f": "_app/immutable/chunks/DSjeLWV6.js",
+    "raw": 158929,
+    "gzip": 44484
+   },
+   {
+    "f": "_app/immutable/chunks/DB_tUgOs.js",
+    "raw": 58973,
+    "gzip": 22270
+   },
+   {
+    "f": "_app/immutable/chunks/CdOkL_3d.js",
+    "raw": 47057,
+    "gzip": 14748
+   },
+   {
+    "f": "_app/immutable/chunks/DhjAZnYd.js",
+    "raw": 46393,
+    "gzip": 16868
+   }
+  ]
+ },
+ "adminOnlyJs": {
+  "files": 51,
+  "raw": 382546,
+  "gzip": 124622,
+  "bitsUiFiles": 0
+ },
+ "appCss": {
+  "files": 2,
+  "raw": 186172,
+  "gzip": 30492,
+  "bitsUiFiles": 0,
+  "largest": [
+   {
+    "f": "_app/immutable/assets/0.C2Rr1_Ym.css",
+    "raw": 183979,
+    "gzip": 29712
+   },
+   {
+    "f": "_app/immutable/assets/main.3TER8PAr.css",
+    "raw": 2193,
+    "gzip": 780
+   }
+  ]
+ },
+ "allClientCss": {
+  "files": 4,
+  "raw": 186680,
+  "gzip": 30824,
+  "bitsUiFiles": 0
+ },
+ "allClientJs": {
+  "files": 258,
+  "raw": 2746864,
+  "gzip": 851898,
+  "bitsUiFiles": 0
+ }
+}
