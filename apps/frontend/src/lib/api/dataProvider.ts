@@ -40,8 +40,8 @@ export type AdapterSource =
         projectId: App.Locals['projectId'];
       };
     } & AdapterLocales)
-  | ({ fetch: Fetch; client: SupabaseClient<SupabaseDatabase>; projectId?: string | null } & AdapterLocales)
-  | ({ fetch: Fetch; browser: true; projectId?: string | null } & AdapterLocales);
+  | ({ fetch: Fetch; client: SupabaseClient<SupabaseDatabase>; projectId: string | null } & AdapterLocales)
+  | ({ fetch: Fetch; browser: true; projectId: string | null } & AdapterLocales);
 
 /**
  * The locales an adapter extracts JSONB in, carried on every arm of {@link AdapterSource}.

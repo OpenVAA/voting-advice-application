@@ -6,10 +6,25 @@
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getFallbackDefaultLocale, locales } from '#lib/i18n/index.ts';
-import { createProjectDefaultLocaleSource } from './projectDefaultLocale';
+import { getDefaultLocale, getFallbackDefaultLocale, locales } from '#lib/i18n/index.ts';
+import {
+  createProjectDefaultLocaleHandle,
+  createProjectDefaultLocaleReader,
+  createProjectDefaultLocaleSource
+} from './projectDefaultLocale';
+import type { RequestEvent } from '@sveltejs/kit';
 import type { MockInstance } from 'vitest';
-import type { ProjectDefaultLocaleSourceOptions } from './projectDefaultLocale';
+import type { ProjectDefaultLocaleReader, ProjectDefaultLocaleSourceOptions } from './projectDefaultLocale';
+
+// The reader's provider is replaced: each project's column is a promise a case settles, so a case decides the order the reads settle in.
+const { createDataProvider, columns } = vi.hoisted(() => ({
+  createDataProvider: vi.fn(),
+  columns: new Map<string, Promise<string | null>>()
+}));
+vi.mock('#lib/api/dataProvider.ts', () => ({
+  createDataProvider,
+  createSupabaseAnonClient: () => ({ marker: 'anonymous client' })
+}));
 
 const fallback = getFallbackDefaultLocale();
 const PROJECT = '00000000-0000-0000-0000-000000000001';
@@ -55,11 +70,17 @@ function errorsWithDisagreement(): number {
 
 beforeEach(() => {
   clock = 0;
+  createDataProvider.mockImplementation(({ projectId }: { projectId: string }) => ({
+    projectId,
+    getProjectDefaultLocale: () => columns.get(projectId) ?? Promise.resolve(null)
+  }));
   warn = vi.spyOn(log, 'warn').mockImplementation(() => undefined);
   error = vi.spyOn(log, 'error').mockImplementation(() => undefined);
 });
 
 afterEach(() => {
+  columns.clear();
+  createDataProvider.mockReset();
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
@@ -230,5 +251,87 @@ describe('createProjectDefaultLocaleSource', () => {
 
     expect(source.disagreement(PROJECT)).toBeUndefined();
     expect(source.disagreement(OTHER_PROJECT)).toContain(`"${b}"`);
+  });
+});
+
+/** A promise with its resolve function exposed. */
+function deferred<TValue>() {
+  let resolve!: (value: TValue) => void;
+  const promise = new Promise<TValue>((res) => (resolve = res));
+  return { promise, resolve };
+}
+
+/** What a request saw inside the handle: the locale on its locals and the i18n scope's default. */
+type Seen = { locals: string | undefined; scope: string };
+
+/**
+ * Run one request of a project through the handle.
+ * @param handle - The handle.
+ * @param projectId - The request's project, `undefined` for a request that names none.
+ * @returns What the request saw.
+ */
+async function requestOf(
+  handle: ReturnType<typeof createProjectDefaultLocaleHandle>,
+  projectId: string | undefined
+): Promise<Seen> {
+  const event = { locals: { projectId } } as unknown as RequestEvent;
+  let seen: Seen | undefined;
+  await handle({
+    event,
+    resolve: async (resolved) => {
+      seen = { locals: resolved.locals.defaultLocale, scope: getDefaultLocale() };
+      return new Response('ok');
+    }
+  });
+  return seen!;
+}
+
+describe('createProjectDefaultLocaleReader', () => {
+  it('builds its provider for the project it is given', () => {
+    const reader = createProjectDefaultLocaleReader('P');
+
+    expect(createDataProvider).toHaveBeenCalledTimes(1);
+    expect(createDataProvider.mock.calls[0][0]).toMatchObject({ projectId: 'P' });
+    expect(reader.projectId).toBe('P');
+  });
+});
+
+describe('createProjectDefaultLocaleHandle', () => {
+  it("serves two interleaved requests of two projects their own project's default locale", async () => {
+    const source = createProjectDefaultLocaleSource({ now, baseLocale: a, firstReadTimeoutMs: 60_000 });
+    const handle = createProjectDefaultLocaleHandle(source);
+    const columnOfA = deferred<string | null>();
+    const columnOfB = deferred<string | null>();
+    columns.set(PROJECT, columnOfA.promise);
+    columns.set(OTHER_PROJECT, columnOfB.promise);
+
+    const first = requestOf(handle, PROJECT);
+    const second = requestOf(handle, OTHER_PROJECT);
+    // The second project's read settles first. Its column names a locale other than the build's base locale, so its own default is the fallback.
+    columnOfB.resolve(b);
+    const seenB = await second;
+    columnOfA.resolve(a);
+    const seenA = await first;
+
+    expect(seenA).toEqual({ locals: a, scope: a });
+    expect(seenB).toEqual({ locals: fallback, scope: fallback });
+    expect(createDataProvider.mock.calls.map(([options]) => options.projectId)).toEqual([PROJECT, OTHER_PROJECT]);
+  });
+
+  it('applies the fallback locale to a request that names no project, building no reader', async () => {
+    const source = createProjectDefaultLocaleSource({ now, baseLocale: a });
+    const resolve = vi.spyOn(source, 'resolve');
+    const createReader = vi.fn((): ProjectDefaultLocaleReader | undefined => undefined);
+
+    expect(await requestOf(createProjectDefaultLocaleHandle(source), undefined)).toEqual({
+      locals: fallback,
+      scope: fallback
+    });
+    expect(await requestOf(createProjectDefaultLocaleHandle(source, createReader), PROJECT)).toEqual({
+      locals: fallback,
+      scope: fallback
+    });
+    expect(createDataProvider).not.toHaveBeenCalled();
+    expect(resolve).not.toHaveBeenCalled();
   });
 });
