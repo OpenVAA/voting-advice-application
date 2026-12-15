@@ -46,16 +46,24 @@ const STAMP = { project: '00000000-0000-0000-0000-0000000000c1', host: 'vaa.exam
 /** The server's own origin. */
 const ORIGIN = 'https://vaa.example.org';
 
+/** The project the request is resolved to in a case that does not give its own. */
+const PROJECT = STAMP.project;
+
 /**
  * A same-origin JSON report.
  *
  * @param routeId - The route id it carries.
  * @param forward - Whether the browser allows the forward.
  */
-function report(routeId: string | null = '/(voters)/elections', forward = true): Request {
-  return new Request(`${ORIGIN}${CLIENT_ERROR_PATH}`, {
+function report(
+  routeId: string | null = '/(voters)/elections',
+  forward = true,
+  headers: Record<string, string> = { 'sec-fetch-site': 'same-origin' },
+  origin: string = ORIGIN
+): Request {
+  return new Request(`${origin}${CLIENT_ERROR_PATH}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
+    headers: { 'content-type': 'application/json', ...headers },
     body: JSON.stringify({
       kind: 'rejection',
       routeId,
@@ -101,14 +109,14 @@ describe('handleClientErrorRequest', () => {
 
     const statuses = new Array<number>();
     for (let i = 0; i <= CLIENT_ERROR_BUCKET_CAPACITY; i++)
-      statuses.push(await handleClientErrorRequest(report(), ORIGIN));
+      statuses.push(await handleClientErrorRequest(report(), ORIGIN, PROJECT));
     expect(statuses.slice(0, CLIENT_ERROR_BUCKET_CAPACITY).every((status) => status === 204)).toBe(true);
     expect(statuses[CLIENT_ERROR_BUCKET_CAPACITY]).toBe(429);
     expect(written).toHaveLength(CLIENT_ERROR_BUCKET_CAPACITY);
     expect(written.every((line) => JSON.parse(line).msg === CLIENT_ERROR_LOG_MESSAGE)).toBe(true);
 
     vi.advanceTimersByTime(1000);
-    expect(await handleClientErrorRequest(report(), ORIGIN)).toBe(204);
+    expect(await handleClientErrorRequest(report(), ORIGIN, PROJECT)).toBe(204);
     const [dropLine, reportLine] = written.slice(CLIENT_ERROR_BUCKET_CAPACITY).map((line) => JSON.parse(line));
     expect(dropLine).toMatchObject({ msg: CLIENT_ERROR_DROPPED_LOG_MESSAGE, attributes: { dropped: 1 } });
     expect(reportLine).toMatchObject({ msg: CLIENT_ERROR_LOG_MESSAGE, attributes: { build: 'test' } });
@@ -116,7 +124,7 @@ describe('handleClientErrorRequest', () => {
 
   it('queues an accepted voter report as one $exception event', async () => {
     const { handleClientErrorRequest } = await import('./runtime');
-    expect(await handleClientErrorRequest(report(), ORIGIN)).toBe(204);
+    expect(await handleClientErrorRequest(report(), ORIGIN, PROJECT)).toBe(204);
     await settle();
     expect(enqueueClientErrorEvents).toHaveBeenCalledOnce();
     const [events] = enqueueClientErrorEvents.mock.calls[0];
@@ -125,7 +133,7 @@ describe('handleClientErrorRequest', () => {
 
   it('queues nothing for a report the browser did not allow to be forwarded, and still writes its line', async () => {
     const { handleClientErrorRequest } = await import('./runtime');
-    expect(await handleClientErrorRequest(report(undefined, false), ORIGIN)).toBe(204);
+    expect(await handleClientErrorRequest(report(undefined, false), ORIGIN, PROJECT)).toBe(204);
     expect(written).toHaveLength(1);
     expect(enqueueClientErrorEvents).not.toHaveBeenCalled();
   });
@@ -136,11 +144,14 @@ describe('handleClientErrorRequest', () => {
     requestStamp.mockReturnValueOnce(stampA).mockReturnValueOnce(stampB);
     const { handleClientErrorRequest } = await import('./runtime');
 
-    expect(await handleClientErrorRequest(report(), ORIGIN)).toBe(204);
-    expect(await handleClientErrorRequest(report(), ORIGIN)).toBe(204);
+    expect(await handleClientErrorRequest(report(), ORIGIN, PROJECT)).toBe(204);
+    expect(await handleClientErrorRequest(report(), ORIGIN, PROJECT)).toBe(204);
     await settle();
 
-    expect(requestStamp.mock.calls).toEqual([[ORIGIN], [ORIGIN]]);
+    expect(requestStamp.mock.calls).toEqual([
+      [PROJECT, ORIGIN],
+      [PROJECT, ORIGIN]
+    ]);
     const queued = enqueueClientErrorEvents.mock.calls.map(([events]) => events);
     expect(queued.map((events) => events.map(({ name, project, host }) => ({ name, project, host })))).toEqual([
       [{ name: '$exception', ...stampA }],
@@ -150,7 +161,7 @@ describe('handleClientErrorRequest', () => {
 
   it('queues nothing for a report on a route that is not a page of the apps', async () => {
     const { handleClientErrorRequest } = await import('./runtime');
-    expect(await handleClientErrorRequest(report(null), ORIGIN)).toBe(204);
+    expect(await handleClientErrorRequest(report(null), ORIGIN, PROJECT)).toBe(204);
     await settle();
     expect(written).toHaveLength(1);
     expect(enqueueClientErrorEvents).not.toHaveBeenCalled();
@@ -158,10 +169,10 @@ describe('handleClientErrorRequest', () => {
 
   it('queues nothing for the report a burst refuses', async () => {
     const { handleClientErrorRequest } = await import('./runtime');
-    for (let i = 0; i < CLIENT_ERROR_BUCKET_CAPACITY; i++) await handleClientErrorRequest(report(), ORIGIN);
+    for (let i = 0; i < CLIENT_ERROR_BUCKET_CAPACITY; i++) await handleClientErrorRequest(report(), ORIGIN, PROJECT);
     await settle();
     expect(enqueueClientErrorEvents).toHaveBeenCalledTimes(CLIENT_ERROR_BUCKET_CAPACITY);
-    expect(await handleClientErrorRequest(report(), ORIGIN)).toBe(429);
+    expect(await handleClientErrorRequest(report(), ORIGIN, PROJECT)).toBe(429);
     await settle();
     expect(enqueueClientErrorEvents).toHaveBeenCalledTimes(CLIENT_ERROR_BUCKET_CAPACITY);
   });
@@ -176,7 +187,7 @@ describe("handleClientErrorRequest: the project's analytics switch", () => {
   it('with the switch off, writes the line but queues no event', async () => {
     settingsFor.mockResolvedValue({ enabled: false });
     const { handleClientErrorRequest } = await import('./runtime');
-    expect(await handleClientErrorRequest(report(), ORIGIN)).toBe(204);
+    expect(await handleClientErrorRequest(report(), ORIGIN, PROJECT)).toBe(204);
     await settle();
     expect(reportLines()).toHaveLength(1);
     expect(settingsFor.mock.calls).toEqual([[STAMP.project]]);
@@ -185,7 +196,7 @@ describe("handleClientErrorRequest: the project's analytics switch", () => {
 
   it('control: with nothing stored, writes the line and queues the event', async () => {
     const { handleClientErrorRequest } = await import('./runtime');
-    expect(await handleClientErrorRequest(report(), ORIGIN)).toBe(204);
+    expect(await handleClientErrorRequest(report(), ORIGIN, PROJECT)).toBe(204);
     await settle();
     expect(reportLines()).toHaveLength(1);
     expect(settingsFor.mock.calls).toEqual([[STAMP.project]]);
@@ -195,7 +206,7 @@ describe("handleClientErrorRequest: the project's analytics switch", () => {
   it('queues no event for a project whose settings were never read, and still writes the line', async () => {
     settingsFor.mockResolvedValue(undefined);
     const { handleClientErrorRequest } = await import('./runtime');
-    expect(await handleClientErrorRequest(report(), ORIGIN)).toBe(204);
+    expect(await handleClientErrorRequest(report(), ORIGIN, PROJECT)).toBe(204);
     await settle();
     expect(reportLines()).toHaveLength(1);
     expect(enqueueClientErrorEvents).not.toHaveBeenCalled();
@@ -206,7 +217,7 @@ describe("handleClientErrorRequest: the project's analytics switch", () => {
     async (provider) => {
       analyticsConfig.provider = provider;
       const { handleClientErrorRequest } = await import('./runtime');
-      expect(await handleClientErrorRequest(report(), ORIGIN)).toBe(204);
+      expect(await handleClientErrorRequest(report(), ORIGIN, PROJECT)).toBe(204);
       await settle();
       expect(reportLines()).toHaveLength(1);
       expect(settingsFor).not.toHaveBeenCalled();
@@ -216,8 +227,50 @@ describe("handleClientErrorRequest: the project's analytics switch", () => {
   it('answers without waiting for the settings', async () => {
     settingsFor.mockReturnValue(new Promise(() => {}));
     const { handleClientErrorRequest } = await import('./runtime');
-    expect(await handleClientErrorRequest(report(), ORIGIN)).toBe(204);
+    expect(await handleClientErrorRequest(report(), ORIGIN, PROJECT)).toBe(204);
     expect(reportLines()).toHaveLength(1);
     expect(enqueueClientErrorEvents).not.toHaveBeenCalled();
+  });
+});
+
+describe("handleClientErrorRequest: the request's project", () => {
+  it('with no project, writes the line, queues nothing and reads no settings', async () => {
+    requestStamp.mockImplementation((projectId: string | undefined, origin: string) => ({
+      project: projectId ?? '',
+      host: new URL(origin).host
+    }));
+    const { handleClientErrorRequest } = await import('./runtime');
+    expect(await handleClientErrorRequest(report(), ORIGIN, undefined)).toBe(204);
+    await settle();
+    expect(written.filter((line) => JSON.parse(line).msg === CLIENT_ERROR_LOG_MESSAGE)).toHaveLength(1);
+    expect(settingsFor).not.toHaveBeenCalled();
+    expect(enqueueClientErrorEvents).not.toHaveBeenCalled();
+  });
+
+  describe("the request's own host", () => {
+    const TENANT = 'https://t1.vaalit.example';
+
+    it('queues the event of a report from its own host', async () => {
+      const { handleClientErrorRequest } = await import('./runtime');
+      expect(await handleClientErrorRequest(report(undefined, true, { origin: TENANT }, TENANT), TENANT, PROJECT)).toBe(
+        204
+      );
+      await settle();
+      expect(enqueueClientErrorEvents).toHaveBeenCalledOnce();
+    });
+
+    it('refuses a report from another tenant host as it refuses any cross-origin post', async () => {
+      const { handleClientErrorRequest } = await import('./runtime');
+      expect(
+        await handleClientErrorRequest(
+          report(undefined, true, { origin: 'https://t2.vaalit.example' }, TENANT),
+          TENANT,
+          PROJECT
+        )
+      ).toBe(403);
+      await settle();
+      expect(written).toHaveLength(0);
+      expect(enqueueClientErrorEvents).not.toHaveBeenCalled();
+    });
   });
 });

@@ -3,7 +3,7 @@
  *
  * This is the only module of client error reporting that touches the process's own error stream. The bucket is shared by every request the process serves and keyed by nothing, because a per-visitor key would need the client's address.
  *
- * A report's line is always written. Its event reaches the analytics queue only on a deployment that forwards client errors, provider `posthog`, and only for a project whose stored analytics switch is on: the project's settings are read from the same memo the usage relay reads, after the answer, and a project whose settings have never been read gets no event.
+ * A report's line is always written. Its event reaches the analytics queue only on a deployment that forwards client errors, provider `posthog`, only for a request that has a project, and only for a project whose stored analytics switch is on: the project's settings are read from the same memo the usage relay reads, after the answer, and a project whose settings have never been read gets no event.
  */
 import { CLIENT_ERROR_BUCKET_CAPACITY, CLIENT_ERROR_REFILL_PER_SECOND } from '#lib/clientErrors/clientErrorReport.ts';
 import { analyticsConfig } from '#lib/server/analytics/env.ts';
@@ -23,13 +23,18 @@ const limiter = createTokenBucket({
 });
 
 /**
- * Judge one client error report with the handler, write it to the process's error stream, and hand its event, stamped with the project and host asked for on this request, to the analytics queue when the deployment forwards client errors and the project's analytics switch is on.
+ * Judge one client error report with the handler, write it to the process's error stream, and hand its event, stamped with the request's project and host, to the analytics queue when the deployment forwards client errors, the request has a project and that project's analytics switch is on.
  *
  * @param request - The incoming request; its body is read by the handler, never before.
  * @param origin - The server's own origin.
+ * @param projectId - The request's project, `locals.projectId`; a report of a request with none is written but never queued.
  * @returns The status the endpoint answers with.
  */
-export async function handleClientErrorRequest(request: Request, origin: string): Promise<ClientErrorStatus> {
+export async function handleClientErrorRequest(
+  request: Request,
+  origin: string,
+  projectId: string | undefined
+): Promise<ClientErrorStatus> {
   return handleClientError(
     { request, origin },
     {
@@ -40,7 +45,8 @@ export async function handleClientErrorRequest(request: Request, origin: string)
       build: version,
       forward: (record) => {
         if (analyticsConfig.provider !== 'posthog') return;
-        const stamp = requestStamp(origin);
+        const stamp = requestStamp(projectId, origin);
+        if (stamp.project === '') return;
         const event = toExceptionEvent(record, stamp);
         if (event) void enqueueWhenAnalyticsOn(event, stamp.project);
       }

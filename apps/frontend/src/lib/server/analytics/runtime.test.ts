@@ -6,7 +6,9 @@
  * @vitest-environment node
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { VALID_EXCEPTION_EVENT } from '#lib/analytics/events.fixtures.ts';
+import { RELAY_PATH } from '#lib/analytics/constants.ts';
+import { VALID_EVENTS, VALID_EXCEPTION_EVENT } from '#lib/analytics/events.fixtures.ts';
+import { ROUTE } from '#lib/routes/route.ts';
 import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
 import type { AnalyticsConfig } from './config';
 import type { RelayDeps, RelayInput } from './relay';
@@ -78,17 +80,24 @@ describe('handleUsageRequest', () => {
   const STAMP_A = { project: '00000000-0000-0000-0000-00000000000a', host: 'a.vaa.example.org' };
   const STAMP_B = { project: '00000000-0000-0000-0000-00000000000b', host: 'b.vaa.example.org' };
 
-  it("asks for the stamp on every request and hands the relay that request's project and host", async () => {
+  it("asks for the stamp of each request's own project and hands the relay that request's project and host", async () => {
     const requestStamp = vi.fn().mockReturnValueOnce(STAMP_A).mockReturnValueOnce(STAMP_B);
     const relay = vi.fn<(input: RelayInput) => Promise<number>>(async () => 204);
     vi.doMock('./stamp', () => ({ requestStamp }));
     vi.doMock('./relay', () => ({ relay }));
     const { handleUsageRequest } = await loadRuntime('log');
 
-    expect(await handleUsageRequest(new Request(`${ORIGIN}/api/usage`, { method: 'POST' }), ORIGIN)).toBe(204);
-    expect(await handleUsageRequest(new Request(`${ORIGIN}/api/usage`, { method: 'POST' }), ORIGIN)).toBe(204);
+    expect(
+      await handleUsageRequest(new Request(`${ORIGIN}/api/usage`, { method: 'POST' }), ORIGIN, STAMP_A.project)
+    ).toBe(204);
+    expect(
+      await handleUsageRequest(new Request(`${ORIGIN}/api/usage`, { method: 'POST' }), ORIGIN, STAMP_B.project)
+    ).toBe(204);
 
-    expect(requestStamp.mock.calls).toEqual([[ORIGIN], [ORIGIN]]);
+    expect(requestStamp.mock.calls).toEqual([
+      [STAMP_A.project, ORIGIN],
+      [STAMP_B.project, ORIGIN]
+    ]);
     expect(relay.mock.calls.map(([{ project, host }]) => ({ project, host }))).toEqual([STAMP_A, STAMP_B]);
   });
 
@@ -100,9 +109,30 @@ describe('handleUsageRequest', () => {
     vi.doMock('./projectAnalytics', () => ({ projectAnalytics: { settingsFor } }));
     const { handleUsageRequest } = await loadRuntime('log');
 
-    await handleUsageRequest(new Request(`${ORIGIN}/api/usage`, { method: 'POST' }), ORIGIN);
+    await handleUsageRequest(new Request(`${ORIGIN}/api/usage`, { method: 'POST' }), ORIGIN, STAMP_A.project);
 
     expect(relay).toHaveBeenCalledTimes(1);
     expect(relay.mock.calls[0][1].settingsFor).toBe(settingsFor);
+  });
+
+  it('queues the events of two usage requests of projects A and B each stamped with its own project', async () => {
+    vi.doMock('./projectAnalytics', () => ({ projectAnalytics: { settingsFor: async () => ({}) } }));
+    const { handleUsageRequest } = await loadRuntime('log');
+
+    /** A same-origin batch with one pageview. */
+    function usage(): Request {
+      return new Request(`${ORIGIN}${RELAY_PATH}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
+        body: JSON.stringify({ routeId: ROUTE.Questions, locale: 'en', events: [VALID_EVENTS.pageview] })
+      });
+    }
+    expect(await handleUsageRequest(usage(), ORIGIN, STAMP_A.project)).toBe(204);
+    expect(await handleUsageRequest(usage(), ORIGIN, STAMP_B.project)).toBe(204);
+
+    expect(enqueue.mock.calls.map(([events]) => events.map(({ project }) => project))).toEqual([
+      [STAMP_A.project],
+      [STAMP_B.project]
+    ]);
   });
 });

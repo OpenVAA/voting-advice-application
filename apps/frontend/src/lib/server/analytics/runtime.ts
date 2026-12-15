@@ -44,15 +44,20 @@ export const enqueueClientErrorEvents: (events: ReadonlyArray<ExceptionEvent>) =
   analyticsConfig.provider === 'posthog' ? enqueue : () => 0;
 
 /**
- * Judge one usage request with the relay and queue what it carries, stamped with the project and host asked for on this request, under that project's stored analytics settings.
+ * Judge one usage request with the relay and queue what it carries, stamped with the request's project and host, under that project's stored analytics settings.
  *
  * @param request - The incoming request; its body is read by the relay, never before.
  * @param origin - The server's own origin.
+ * @param projectId - The request's project, `locals.projectId`; a request with none is dropped by the relay.
  * @returns The status the endpoint answers with.
  */
-export async function handleUsageRequest(request: Request, origin: string): Promise<number> {
+export async function handleUsageRequest(
+  request: Request,
+  origin: string,
+  projectId: string | undefined
+): Promise<number> {
   return relay(
-    { request, origin, ...requestStamp(origin) },
+    { request, origin, ...requestStamp(projectId, origin) },
     { config: analyticsConfig, enqueue, settingsFor: projectAnalytics.settingsFor }
   );
 }
