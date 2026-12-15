@@ -9,18 +9,18 @@ current_phase_name: Operator Rulings Follow-ups
 total_phases: 1
 completed_phases: 0
 total_plans: 5
-completed_plans: 1
-percent: 20
+completed_plans: 2
+percent: 40
 ---
 
 # Project State
 
 ## Current Position
 
-**Status:** Phase 256 executing — plan 01 complete, 4 of 5 plans left
-**Current Phase:** 256 (Operator Rulings Follow-ups), plan 2 of 5 next
+**Status:** Phase 256 executing — plans 01 and 02 complete, 3 of 5 plans left
+**Current Phase:** 256 (Operator Rulings Follow-ups), plan 3 of 5 next
 **Last Activity:** 2026-12-15
-**Last Activity Description:** Plan 256-01 complete (inlang plugins vendored into `apps/frontend/i18n-plugins/`). Before that: milestone v2.22.2 opened (the operator's rulings of 2026-12-15 on the inlang plugins, `getLinkText`, the demo election name and the embedding spike); phase 256 planned in `.planning/workstreams/test-speed-debt/phases/256-operator-rulings-follow-ups/` (CONTEXT, RESEARCH, VALIDATION, plans 01-05). v2.22.1 is archived in `.planning/milestones/v2.22.1-*`.
+**Last Activity Description:** Plan 256-02 complete (`getLinkText` by a suffix heuristic without `tldts`; InfoAnswer's link list in the SSR HTML; client gzip 910,815 → 799,129 B, bar 808,080; `256-02-perm-closed-project` 1034/1034, delta 0). Before that: plan 256-01 complete (inlang plugins vendored into `apps/frontend/i18n-plugins/`). Before that: milestone v2.22.2 opened (the operator's rulings of 2026-12-15 on the inlang plugins, `getLinkText`, the demo election name and the embedding spike); phase 256 planned in `.planning/workstreams/test-speed-debt/phases/256-operator-rulings-follow-ups/` (CONTEXT, RESEARCH, VALIDATION, plans 01-05). v2.22.1 is archived in `.planning/milestones/v2.22.1-*`.
 
 ## Branch and Base
 
@@ -44,7 +44,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 ## Progress
 
 **Phases Complete:** v2.22 4/4 (archived to `.planning/milestones/v2.22-phases/`); v2.22.1 2/2 (archived to `.planning/milestones/v2.22.1-phases/`); v2.22.2 0/1
-**Current Plan:** 256-02 (1 of 5 plans complete, 20 %)
+**Current Plan:** 256-03 (2 of 5 plans complete, 40 %)
 **Last full run on record:** `tests/e2e-runs/255-final`, 1034/1034 in 139 projects at `e7033ba1a` (gate tip `a756d6f87`), title multiset equal to `254-final`'s, Playwright 54.8 min; the baseline the next closing run is judged against. Before it, `254-final`, 1034/1034 at `885457405`.
 **akita-ship-wip:** fast-forwarded from `04b6fd763` to `250cfc550` on 2026-12-15 by plan 255-10 (`git merge-base --is-ancestor` held; plain push, no force), equal to this branch's green tip at phase 255's close. Before that, `04b6fd763`, this branch's tip at phase 254's verification. Earlier `6896a4cbf`, also this branch's own commit. Both pushes were intended: the operator authorised fast-forwarding `akita-ship-wip` after each green phase (recorded 2026-12-15, phase 255 CONTEXT D-21).
 
@@ -57,7 +57,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 
 ## Session Continuity
 
-**Stopped At:** Completed 256-01-PLAN.md
+**Stopped At:** Completed 256-02-PLAN.md
 **Resume File:** `.planning/workstreams/test-speed-debt/phases/256-operator-rulings-follow-ups/256-02-PLAN.md`
 
 - 2026-12-13: Phase 250 complete. Full E2E 53.5 → 50.9 min wall on the same base and posture (queue order, identity-provider split); frontend unit suite −12.6 %; admin session reuse measured and reverted.
