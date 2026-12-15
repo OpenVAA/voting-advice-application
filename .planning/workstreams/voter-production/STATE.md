@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
-current_plan: 4
+current_plan: 5
 status: executing
-stopped_at: 220-04 complete (D-12 second half: PERM_BRANDING_POSTER_ALT seeded in perm-branding, expectPoster asserts the alt, docs; f52c34fa0..9e75698b5; red 220-04-perm-branding-red fails the poster tests on their alt alone, green 220-04-perm-closed-project 1059/1059 at 9e75698b5, delta 0 vs 219-full-2, evidence for 220-03 too); next 220-05
-last_updated: "2026-12-15T10:30:00.000Z"
+stopped_at: 220-05 complete (BRAND-06 Edge side: _shared/mailBranding.ts + _shared/escapeHtml.ts, render() branding hook for sign-in and recovery, PUBLIC_ASSETS_URL in env templates, E2E wrapper and Terraform; 413c6550a..dbb0f7a02; red 220-05-candidate-mail-red fails only the account-access test on the plain-html assertion, green 220-05-candidate-mail 5/5, green 220-05-perm-closed-project 1059/1059 at dbb0f7a02, delta 0 vs 219-full-2); next 220-06
+last_updated: "2026-12-15T11:50:00.000Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 13
   completed_phases: 4
   total_plans: 47
-  completed_plans: 38
-  percent: 81
+  completed_plans: 39
+  percent: 83
 ---
 
 # Project State
@@ -22,12 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 220 — Admin Branding Editor and Branded Account Mail (13 plans, strictly sequential; 4/13 done, next 220-05); Phases 219 and 221 complete; Phase 222 (video captions) awaits discussion
+**Current focus:** Phase 220 — Admin Branding Editor and Branded Account Mail (13 plans, strictly sequential; 5/13 done, next 220-06); Phases 219 and 221 complete; Phase 222 (video captions) awaits discussion
 
 ## Current Position
 
 Phase: 220 (Admin Branding Editor and Branded Account Mail) — EXECUTING
-Plan: 4 of 13 done (220-01 app-shared `measureThemeContrast`/`evaluateTheme`, `deriveTheme` built on it, and `readWoff2Metrics` moved to the Node-only `@openvaa/app-shared/fonts` subpath, eac9fbe00/e61b0de08/167bf03ce, targeted run 220-01-perm-closed-project green 1059/1059 at 167bf03ce, delta 0 and no title change against 219-full-2; 220-02 migration 00028, `account_access_mail_settings` answers `branding: {theme, logo}` (light theme inputs, light logo path), pgTAP 78 pins the subset and that non-holders of `project.edit_app_settings` cannot write branding through `app_settings` or Storage while project admins and editors can, d7dc32225/95650f86a/0058c82b2, targeted run 220-02-candidate-mail green 5/5 at 0058c82b2, delta 0 against 219-full-2; 220-03 localized poster alt (D-12 first half): `StoredPosterSchema` (alt a locale object on `poster`/`contestantPoster`), dev-seed `TemplatePosterRef`, `parseStoredPoster` in the provider, `PosterImage` alt on the voter front page and contestant login, ee297b854/0ef939d25/a2ea44bbf/65f4a0c61/7027b5123/bd2000378/1d03ce566, no E2E run of its own: 220-04's red and whole-suite runs cover it; 220-04 poster alt seeded (D-12 second half): `PERM_BRANDING_POSTER_ALT` (en/fi/sv) on the `perm-branding` poster, `expectPoster` alt assertion, app-customization docs and the regenerated PosterImage page, f52c34fa0/54b5e0f1b/545c1acd5/9e75698b5, red run 220-04-perm-branding-red failed only the two poster tests on their alt, targeted run 220-04-perm-closed-project green 1059/1059 at 9e75698b5, delta 0 and no title change against 219-full-2); next 220-05
+Plan: 5 of 13 done (220-01 app-shared `measureThemeContrast`/`evaluateTheme`, `deriveTheme` built on it, and `readWoff2Metrics` moved to the Node-only `@openvaa/app-shared/fonts` subpath, eac9fbe00/e61b0de08/167bf03ce, targeted run 220-01-perm-closed-project green 1059/1059 at 167bf03ce, delta 0 and no title change against 219-full-2; 220-02 migration 00028, `account_access_mail_settings` answers `branding: {theme, logo}` (light theme inputs, light logo path), pgTAP 78 pins the subset and that non-holders of `project.edit_app_settings` cannot write branding through `app_settings` or Storage while project admins and editors can, d7dc32225/95650f86a/0058c82b2, targeted run 220-02-candidate-mail green 5/5 at 0058c82b2, delta 0 against 219-full-2; 220-03 localized poster alt (D-12 first half): `StoredPosterSchema` (alt a locale object on `poster`/`contestantPoster`), dev-seed `TemplatePosterRef`, `parseStoredPoster` in the provider, `PosterImage` alt on the voter front page and contestant login, ee297b854/0ef939d25/a2ea44bbf/65f4a0c61/7027b5123/bd2000378/1d03ce566, no E2E run of its own: 220-04's red and whole-suite runs cover it; 220-04 poster alt seeded (D-12 second half): `PERM_BRANDING_POSTER_ALT` (en/fi/sv) on the `perm-branding` poster, `expectPoster` alt assertion, app-customization docs and the regenerated PosterImage page, f52c34fa0/54b5e0f1b/545c1acd5/9e75698b5, red run 220-04-perm-branding-red failed only the two poster tests on their alt, targeted run 220-04-perm-closed-project green 1059/1059 at 9e75698b5, delta 0 and no title change against 219-full-2; 220-05 branded sign-in and recovery mails (BRAND-06, D-07/D-08/D-13): `_shared/mailBranding.ts` (raster light logo by its public URL on `PUBLIC_ASSETS_URL`, else a bold app-name line; light-primary button with the `deriveTheme` content colour, dropped below 4.5:1; parity test against `evaluateTheme`/`deriveTheme`), `escapeHtml` moved to `_shared/escapeHtml.ts`, `render()` hook, `PUBLIC_ASSETS_URL` required in `account-access` link issues and wired in both env templates, the E2E wrapper and Terraform, candidate-mail plain-html assertions, 413c6550a/786ef8362/05ef62b9c/d4df76fc5/a227781e7/85ce4fac1/5c2d7d05e/dbb0f7a02, red run 220-05-candidate-mail-red failed only the account-access test, green 220-05-candidate-mail 5/5, targeted run 220-05-perm-closed-project green 1059/1059 at dbb0f7a02, delta 0 and no title change against 219-full-2 and 220-04-perm-closed-project); next 220-06
 Last activity: 2026-12-15
 
 Phase: 219 (Runtime Per-Project Branding) — COMPLETE (219-VERIFICATION: 5/5, human_needed only for the post-deploy hosted Storage CORS check)
@@ -43,7 +43,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 220-05 (Phase 220, 4 of 13 done); Phases 219 and 221 complete
+**Current Plan:** 220-06 (Phase 220, 5 of 13 done); Phases 219 and 221 complete
 
 ## Performance Metrics
 
@@ -71,6 +71,7 @@ Progress: [██████████] 100%
 - Phase 219 P10: about 3 h 40 min, two full E2E runs (1 red, 1 green), 3 tasks, 10 files
 - Phase 220 P01: about 20 min plus a 55-min targeted E2E run, 3 tasks, 13 files
 - Phase 220 P02: about 12 min plus a 1-min targeted E2E run, 3 tasks, 7 files
+- Phase 220 P05: about 30 min plus 60 min of E2E runs (59-min whole-closure run), 3 tasks, 23 files
 
 ## Accumulated Context
 
@@ -106,6 +107,8 @@ Progress: [██████████] 100%
 - [Phase 220]: 220-01: readWoff2Metrics lives in the Node-only `@openvaa/app-shared/fonts` subpath (second tsup entry, `splitting: false`), never re-exported by the main barrel
 - [Phase 220]: 220-02: `account_access_mail_settings` answers `branding: {theme, logo}` (the light theme inputs and the light logo path, JSON-type checked, null otherwise, null for a project with no settings row); the colours and path are validated by the Edge Function (plan 05)
 - [Phase 220]: 220-02: the D-05/D-10 database proof is pgTAP 78 against the unchanged `app_settings` and Storage policies: an entity editor, a no-grant user and another project's admin are refused, a project admin and a project editor admitted
+- [Phase 220]: 220-05: the mail's button colour is restated in `_shared/mailBranding.ts` and pinned to app-shared by a parity test over 8 inputs (`evaluateTheme` for all, `deriveTheme` for those it accepts); only raster light logos are mailed, SVG gives a bold app-name line; the address-confirmation mail and notices stay plain
+- [Phase 220]: 220-05: `PUBLIC_ASSETS_URL` is the browser-facing Supabase API origin (local: the root `.env`'s `PUBLIC_SUPABASE_URL`, which the E2E wrapper copies into edge.env; hosted: `https://<ref>.supabase.co` from Terraform), required only by `account-access` link issues; `apps/frontend/tsconfig.json` lists every module `mailTemplates.ts` imports
 
 ### Base Tips
 
