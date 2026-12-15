@@ -11,7 +11,7 @@
  * guard rather than a runtime one, because the tests simply would not exist
  * to fail). The shared scan core is `tests/tests/utils/axeScan.ts`.
  *
- * The same holds for the `admin-a11y-scan` project, whose 18 scans of the
+ * The same holds for the `admin-a11y-scan` project, whose scans of the
  * Admin App's protected pages Check 5 guards (see phase 241).
  *
  * FIVE checks, each a distinct way that green-but-blind could reoccur:
@@ -254,7 +254,7 @@ function main() {
   if (!adminProjectMatch) {
     violate(
       "tests/playwright.config.ts no longer declares an 'admin-a11y-scan' project (or its shape changed enough " +
-        "that this guard cannot find it). Losing this project drops the 18 scans of the Admin App's protected " +
+        "that this guard cannot find it). Losing this project drops the scans of the Admin App's protected " +
         'pages from the suite silently.'
     );
   } else {
