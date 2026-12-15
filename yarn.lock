@@ -1718,7 +1718,6 @@ __metadata:
     svelte-eslint-parser: "npm:^1.10.1"
     tailwind-merge: "npm:^3.7.0"
     tailwindcss: "catalog:"
-    tldts: "npm:^7.0.5"
     tsx: "catalog:"
     typescript: "catalog:"
     vite: "catalog:"
