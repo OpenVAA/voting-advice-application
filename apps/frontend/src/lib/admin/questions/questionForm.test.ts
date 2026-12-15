@@ -4,6 +4,7 @@ import {
   applyCustomDataPatch,
   changedQuestionFields,
   customDataPatch,
+  MAX_CHOICES,
   newQuestionFields,
   parseQuestionForm,
   readQuestionForm,
@@ -261,6 +262,21 @@ describe('validateQuestionModel', () => {
     expect(errorsOf(formFor('singleChoiceCategorical', categoricalChoices(1)))).toEqual([
       { field: 'choices', code: 'choicesTooFew' }
     ]);
+  });
+
+  it('refuses a choice question with more than the most choices', () => {
+    expect(errorsOf(formFor('singleChoiceCategorical', categoricalChoices(MAX_CHOICES)))).toEqual([]);
+    expect(errorsOf(formFor('singleChoiceCategorical', categoricalChoices(MAX_CHOICES + 1)))).toEqual([
+      { field: 'choices', code: 'choicesTooMany', params: { max: MAX_CHOICES } }
+    ]);
+  });
+
+  it('refuses a choice label over 200 characters in any locale', () => {
+    const form = formFor('singleChoiceCategorical', {
+      ...categoricalChoices(2),
+      'choices.c1.label.fi': 'x'.repeat(201)
+    });
+    expect(errorsOf(form)).toEqual([{ field: 'choice:c1:label', code: 'tooLong', params: { max: 200 } }]);
   });
 
   it('refuses a choice label missing in the default locale', () => {

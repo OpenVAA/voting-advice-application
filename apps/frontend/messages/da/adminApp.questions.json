@@ -466,6 +466,7 @@
         "typeMissing": "Vælg en svartype.",
         "categoryMissing": "Vælg en kategori.",
         "choicesTooFew": "Tilføj mindst to valgmuligheder.",
+        "choicesTooMany": "Brug højst {max} valgmuligheder.",
         "choiceLabelMissing": "Skriv etiketten for valgmulighed {position} på {language}.",
         "choiceValueMissing": "Giv valgmulighed {position} en værdi.",
         "wholeNumber": "Brug et heltal.",

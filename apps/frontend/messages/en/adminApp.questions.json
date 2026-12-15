@@ -466,6 +466,7 @@
         "typeMissing": "Choose an answer type.",
         "categoryMissing": "Choose a category.",
         "choicesTooFew": "Add at least two choices.",
+        "choicesTooMany": "Use at most {max} choices.",
         "choiceLabelMissing": "Write the label of choice {position} in {language}.",
         "choiceValueMissing": "Give choice {position} a value.",
         "wholeNumber": "Use a whole number.",

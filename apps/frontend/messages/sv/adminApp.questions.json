@@ -466,6 +466,7 @@
         "typeMissing": "Välj en svarstyp.",
         "categoryMissing": "Välj en kategori.",
         "choicesTooFew": "Lägg till minst två alternativ.",
+        "choicesTooMany": "Använd högst {max} alternativ.",
         "choiceLabelMissing": "Skriv etiketten för alternativ {position} på {language}.",
         "choiceValueMissing": "Ge alternativ {position} ett värde.",
         "wholeNumber": "Använd ett heltal.",
