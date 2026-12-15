@@ -145,7 +145,7 @@ Plans:
 - [x] 220-07-PLAN.md — Admin writer: `getBranding`, conditional `saveBranding`, branding storage upload/remove (no served change)
 
 **Wave 8** *(blocked on Wave 7 completion)*
-- [ ] 220-08-PLAN.md — `/admin/branding` server: `requireBrandingEditor`, load and the five actions
+- [x] 220-08-PLAN.md — `/admin/branding` server: `requireBrandingEditor`, load and the five actions
 
 **Wave 9** *(blocked on Wave 8 completion)*
 - [ ] 220-09-PLAN.md — `adminApp.branding` catalogues in 7 locales, `ContrastCheck`, `ColourForm`
@@ -319,7 +319,7 @@ Plans:
 | 217. Theme Derivation Foundation | v2.20 | 6/6 | Complete    | 2026-12-12 |
 | 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
 | 219. Runtime Per-Project Branding | v2.20 | 10/10 | Complete | 2026-12-14 |
-| 220. Admin Branding Editor and Branded Account Mail | v2.20 | 7/13 | In Progress | - |
+| 220. Admin Branding Editor and Branded Account Mail | v2.20 | 8/13 | In Progress | - |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
 | 222. App-Rendered Captions | v2.20 | 0/TBD | Not started | - |
 | 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
