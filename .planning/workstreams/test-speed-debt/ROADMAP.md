@@ -12,7 +12,7 @@ This file is the roadmap of the `test-speed-debt` workstream (branch `feat/test-
 
 ## v2.22.2 Operator Rulings Follow-ups (Phase 256)
 
-The four operator rulings of 2026-12-15, each written up as a todo with its exact shape: the inlang plugins come from `node_modules` as devDependencies (vendored only if the inlang SDK refuses a local path); `getLinkText` drops `tldts` for a heuristic with a short two-part suffix list and is imported eagerly again; the default template's demo election name takes its year from `SEED_ELECTION_DATE`; and a spike measures what the Voter App keeps inside a third-party iframe, so the operator can choose between iframe and script embedding. Phase numbers 260-267 belong to `feat/multi-tenant-foundations`; 257-259 stay free.
+The four operator rulings of 2026-12-15, each written up as a todo with its exact shape: the inlang plugins are vendored as two hash-pinned bundles beside `project.inlang/` (the operator's ruling D-01c, which replaced the devDependency option); `getLinkText` drops `tldts` for a heuristic with a short two-part suffix list and is imported eagerly again; the default template's demo election name takes its year from `SEED_ELECTION_DATE`; and a spike measures what the Voter App keeps inside a third-party iframe, so the operator can choose between iframe and script embedding. Phase numbers 260-267 belong to `feat/multi-tenant-foundations`; 257-259 stay free.
 
 - [ ] **Phase 256: Operator Rulings Follow-ups** — the three rulings implemented, the embedding spike, then the follow-up's full run
 
@@ -20,7 +20,7 @@ The four operator rulings of 2026-12-15, each written up as a todo with its exac
 **Goal**: The inlang plugins, the link labels and the demo election name follow the operator's rulings of 2026-12-15, and the operator has measured evidence to decide how the Voter App is embedded
 **Depends on**: Phase 255
 **Success Criteria** (what must be TRUE):
-  1. `project.inlang/settings.json` loads both inlang plugins from exact-pinned frontend devDependencies in `node_modules` (or from vendored bundles, with the SDK's refusal recorded); a compile and a build with the CDN unreachable and no `project.inlang/cache` produce the full catalogue; `yarn install`, `yarn dedupe --check` and `turboBuildInputsGate` are clean
+  1. Per D-01c, `project.inlang/settings.json` loads both inlang plugins from vendored, git-tracked bundles in `apps/frontend/i18n-plugins/` beside `project.inlang/` (D-18) — `@inlang/plugin-message-format` 4.6.4 and `@inlang/plugin-m-function-matcher` 2.4.6, byte-identical to the CDN's files — with a provenance record `i18n-plugins/PROVENANCE.json` giving each bundle's jsDelivr URL, npm tarball URL, version, size and SHA-256 (D-19), and a guard test that fails on any non-local, untracked or hash-mismatched entry; no `package.json`, `resolutions` or `yarn.lock` change; a compile and a build with the CDN unreachable (proved by a failing control) and no `project.inlang/cache` produce output byte-identical to the online compile; `turboBuildInputsGate` asserts the bundles are frontend build inputs
   2. `getLinkText` labels links by the heuristic with an in-code two-part suffix list and `punycode`, `tldts` is no frontend dependency, `InfoAnswer` imports it eagerly so a link list is in the SSR HTML, and the client bundle sizes are checked against the 254-08 figures
   3. The default template's election `name` and `short_name` end with the year of `SEED_ELECTION_DATE`, pinned by a unit test that was red first
   4. A spike note records, measured in Chromium with a cross-site iframe harness, what the Voter App keeps in a third-party iframe (localStorage, the auth cookies with SameSite and CHIPS, a `frame-ancestors` allowlist), records Firefox and Safari from their documented policies marked not measured with the operator's measurement list, and recommends iframe or script embedding; the todo stays `needs_decision: yes` and no product file changes
@@ -29,7 +29,7 @@ The four operator rulings of 2026-12-15, each written up as a todo with its exac
 **Plans**: 5 plans (sequential: one checkout, one stack)
 
 Plans:
-- [ ] 256-01-PLAN.md — inlang plugins as exact-pinned devDependencies loaded from node_modules; instance rebasing; offline compile and build proofs
+- [ ] 256-01-PLAN.md — inlang plugins vendored per D-01c into apps/frontend/i18n-plugins/ with PROVENANCE.json and a hash guard; instance rebasing; tool exclusions; offline compile and build proofs; Turbo inputs
 - [ ] 256-02-PLAN.md — getLinkText by heuristic without tldts; InfoAnswer eager and in the SSR HTML; bundle against 254-08
 - [ ] 256-03-PLAN.md — the demo election name and short name take the year of SEED_ELECTION_DATE
 - [ ] 256-04-PLAN.md — embedding spike: Chromium cross-site iframe measurements, documented Firefox/Safari, recommendation

@@ -5,10 +5,12 @@
 
 ## 1. Inlang plugins (item 1)
 
+> **Revision (2026-12-15).** The operator ruled vendoring (CONTEXT D-01c) and the bundles' place beside `project.inlang/` (D-18), with a provenance record (D-19). The findings on the SDK's local-path loading, its resolution base, the bundles' self-containment and hashes, and the texts that name the CDN still apply. The hoisting, declared-dependency, dedupe-hazard and age-gate findings below belong to the superseded option (b) and drive no task. `project.inlang/.gitignore` is `*` / `!settings.json` (written by the SDK), which is why D-18 keeps the bundles out of that directory.
+
 - **The SDK accepts a local path.** `@inlang/sdk` 3.0.6 (`node_modules/@inlang/sdk/dist/project/loadProjectFromDirectory.js`, `importLocalPlugins`) skips every `modules` entry that starts with `http` and, for any other, reads the file as UTF-8 and imports it as a `data:application/javascript,` URL. `loadProjectInMemory`'s own `importPlugins` then fails to `fetch` the relative entry, and `filterLocalPluginImportErrors` drops that error. Both Paraglide paths go through `loadProjectFromDirectory`: `compile()` (`@inlang/paraglide-js` 2.25.4 `dist/compiler/compile.js:36`) and the Vite plugin, which calls `compile()` (`dist/bundler-plugins/unplugin.js:258`). The plan's first task confirms it by running.
 - **The base of a local path is the project's parent.** `absolutePathFromProject(projectPath, file)` resolves against `dirname(projectPath)`: `apps/frontend/` for `./project.inlang`, `apps/frontend/.instance/` for the generated instance project. `instanceInlangProject` (`apps/frontend/scripts/i18n/instanceMessages.ts:41-65`) already rebases `pathPattern` for that reason (its comment says so) and copies `modules` unchanged, which is right only for URLs. It must rebase local `modules` entries too.
 - **The bundles are self-contained.** `dist/index.js` of `@inlang/plugin-message-format` 4.6.4 (170,540 B) and `@inlang/plugin-m-function-matcher` 2.4.6 (846,090 B) have no `import` statement, and their SHA-256 (`e0759894…d704`, `0c15be7f…2d65`) equals the two files in `apps/frontend/project.inlang/cache/plugins/`, so the CDN's `@4` and `@2` serve these versions today.
-- **Hoisting.** With `nodeLinker: node-modules`, a frontend devDependency is normally hoisted to the root `node_modules`, so the entry is likely `../../node_modules/@inlang/plugin-message-format/dist/index.js` relative to `apps/frontend/`. The executor reads where yarn placed each package; the guard test asserts it.
+- **Hoisting** (option (b) only, superseded by D-01c; kept as the record). With `nodeLinker: node-modules`, a frontend devDependency is normally hoisted to the root `node_modules`, so the entry is likely `../../node_modules/@inlang/plugin-message-format/dist/index.js` relative to `apps/frontend/`. The executor reads where yarn placed each package; the guard test asserts it.
 - **Declared dependencies (never loaded, but installed):**
 
 | Package | Version (latest) | Published | Declared dependencies |
@@ -20,7 +22,7 @@
 
   Already in the lock under the same descriptors: `@sinclair/typebox ^0.31.17`, `uuid ^14.0.0`, `kysely ^0.28.12`, `fflate ^0.8.3`. New: `@inlang/sdk` 4.3.x beside 3.0.6, `@lix-js/sdk` 0.20.1 beside 0.17.0, `binaryen`, `jco-transpile` and its closure, `@babel/parser` 7.x and `@babel/types`. **Dedupe hazard:** the lock resolves `svelte@npm:^5.57.1` to 5.57.1; `^5.57.2` would resolve to a newer svelte (5.60.2 under the gate today) and `yarn dedupe --check` would then report `^5.57.1` as dedupable, i.e. ask to bump the app's svelte. Per CONTEXT D-13 a parent-scoped `resolutions` entry in the root `package.json` pins the plugin's svelte back to the app's resolution instead.
 - **Age gate:** 4.6.4, 2.4.6 and `@inlang/sdk` 4.3.2 pass `npmMinimalAgeGate: 7d` from about 2026-12-15 22:37 UTC; before that yarn admits 4.6.3, 2.4.5 and 4.3.1.
-- **Turbo.** `apps/frontend/turbo.json` hashes `$TURBO_DEFAULT$` (git-tracked files, `package.json` included); Turbo also hashes each workspace's resolved external dependencies from the lockfile (`hashOfExternalDependencies` in `turbo run build --dry=json`). With the plugins as frontend devDependencies, a plugin version change moves that hash. `turboBuildInputsGate.test.ts` asserts the inputs; it must still pass.
+- **Turbo.** `apps/frontend/turbo.json` hashes `$TURBO_DEFAULT$`, the git-tracked files of `apps/frontend/`. Under D-01c/D-18 the vendored bundles are tracked files under `apps/frontend/i18n-plugins/`, so they are keys of the `@openvaa/frontend#build` task's `inputs` in `turbo run build --dry=json`, and `turboBuildInputsGate.test.ts` (whose "hashes every file git tracks" case covers them generically) gains a case that names them. The devDependency route would have covered them through `hashOfExternalDependencies`; that is not the proof now.
 - **Texts that name the CDN:** `apps/frontend/scripts/i18n/assertCompiledMessages.ts:21,34-35` (TSDoc and the error's remedy: "Make the plugin URLs reachable, or restore a populated … cache"), its test (`:9-10` the URLs, `:70` expects `project.inlang/cache`), and `.claude/cloud-environment/README.md:15` (`cdn.jsdelivr.net` allowed for "Paraglide's inlang plugins"). `tests/tests/specs/visual/visual-regression.spec.ts:71` names jsDelivr for `@fontsource` fonts, unrelated.
 - **Offline recipe (254-05):** for the one process only, `HTTPS_PROXY`, `https_proxy`, `HTTP_PROXY`, `http_proxy` and `GLOBAL_AGENT_HTTPS_PROXY` set to `http://127.0.0.1:1` (`NODE_USE_ENV_PROXY=1` is already set, so Node's `fetch` honours them); `apps/frontend/project.inlang/cache` moved to the scratchpad and moved back afterwards. The host proxy and `/root/.ccr` are never touched.
 
@@ -56,7 +58,7 @@
 | `@lix-js/sdk` | 0.20.1 (transitive) | registry | VERIFIED | 0.17.0 already locked. |
 | `binaryen`, `@bytecodealliance/jco-transpile`, `oxc-minify`, `@bytecodealliance/preview2-shim`, `@bytecodealliance/preview3-shim`, `@babel/parser`, `@babel/types` | transitive | registry (well-known publishers: WebAssembly/binaryen, Bytecode Alliance, oxc-project, Babel) | VERIFIED | Installed, never executed by the build. |
 
-None is `[ASSUMED]`, `[SUS]` or `[SLOP]`, so no legitimacy checkpoint. The executor re-reads each resolved version's publish date against the gate after `yarn install` and records it.
+None is `[ASSUMED]`, `[SUS]` or `[SLOP]`, so no legitimacy checkpoint. The executor re-reads each resolved version's publish date against the gate after `yarn install` and records it. **Revision (D-01c):** the operator ruled vendoring, so this phase installs none of these packages; the audit is kept as the record of option (b). The two bundles are the same code the build already ran from the CDN, pinned by SHA-256 in `PROVENANCE.json` (D-19).
 
 ## 6. Overlap with the parallel branches (D-12, at `ceaa24c27`)
 
@@ -64,14 +66,16 @@ None is `[ASSUMED]`, `[SUS]` or `[SLOP]`, so no legitimacy checkpoint. The execu
 
 | File | v2.20 `feat/voter-production-readiness` (`4b62e03f2`) | v2.21 `feat/admin-content-editing` (`06ed76e2d`) | `feat/multi-tenant-foundations` (`4a95dcd7c`) | Plan |
 |------|---|---|---|---|
-| `apps/frontend/package.json` | yes (adds `axe-core`) | - | - | 01, 02 |
-| `yarn.lock` | yes | - | - | 01, 02 |
-| `package.json` (root) | yes (a `lint:check` assert) | yes | yes | 01 (only if a `resolutions` entry is needed) |
+| `apps/frontend/package.json` | yes (adds `axe-core`) | - | - | 02 only |
+| `yarn.lock` | yes | - | - | 02 only |
+| `package.json` (root) | yes (a `lint:check` assert) | yes | yes | none (D-01c: no `resolutions` entry) |
 | `apps/frontend/project.inlang/settings.json` | - | yes (`pathPattern` lines only) | yes (`pathPattern` line only) | 01 (the `modules` lines, a different hunk) |
 | `apps/frontend/src/lib/components/infoAnswer/InfoAnswer.svelte` and `.svelte.test.ts` | yes (41 and 86 lines) | - | - | 02 |
 | InfoAnswer's generated docs page | yes | - | - | 02 |
 | `packages/dev-seed/src/templates/default.ts` | yes (16 lines; not the name lines) | - | - | 03 |
 | `packages/dev-seed/tests/templates/default.test.ts` | yes (134 lines) | - | - | 03 (put the new case in its own file to avoid it) |
+| `.prettierignore` | - | - | yes | 01 (one appended line, D-19) |
+| `apps/frontend/eslint.config.mjs`, `scripts/assert-comment-hygiene.mjs`, `scripts/report-planning-refs.mjs`, `packages/dev-seed/tests/turboBuildInputsGate.test.ts`, `apps/frontend/scripts/i18n/*`, `apps/frontend/tsconfig.json`, `.claude/cloud-environment/README.md`, `apps/frontend/i18n-plugins/` | - | - | - | 01 (measured at revision with the local `origin/*` refs; re-measured after `git fetch` by the plan) |
 
 Each plan re-measures after fetching and records the result in its SUMMARY's restack note.
 
