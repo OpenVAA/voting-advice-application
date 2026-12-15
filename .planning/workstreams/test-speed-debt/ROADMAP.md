@@ -65,7 +65,7 @@ Plans:
 
 Plans:
 - [x] 255-01-PLAN.md — the comment-scoped census and the comments-only proof (TS printer, Svelte compile, comment-stripped text, directives)
-- [ ] 255-02-PLAN.md — the rewrite ledger: extract, replay, resolve, simulate, verify, for the parallel branches' restack
+- [x] 255-02-PLAN.md — the rewrite ledger: extract, replay, resolve, simulate, verify, for the parallel branches' restack
 - [ ] 255-03-PLAN.md — sweep the frontend's lib/_guards and lib/api (14 files: 76 gate-row references and 66 escape-row lines)
 - [ ] 255-04-PLAN.md — sweep the rest of the frontend (30 files: 35 gate-row references, 26 escape-row lines and a milestone tag)
 - [ ] 255-05-PLAN.md — sweep the Supabase functions, lint-schema.mjs and config.toml (7 files: 50 gate-row references and 20 escape-row lines)
@@ -84,4 +84,4 @@ Plans:
 | 252. Low-Attention Bug Fixes | v2.22 | 6/6 | Complete | 2026-12-14 |
 | 253. Tech Debt, Test Hardening and Milestone Close | v2.22 | 6/6 | Complete | 2026-12-14 |
 | 254. Milestone Code Debt | v2.22.1 | 13/13 | Complete | 2026-12-15 |
-| 255. Planning-Reference Comment Sweep and Close | v2.22.1 | 1/10 | In progress | - |
+| 255. Planning-Reference Comment Sweep and Close | v2.22.1 | 2/10 | In progress | - |
