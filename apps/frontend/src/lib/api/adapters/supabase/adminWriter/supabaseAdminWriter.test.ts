@@ -1761,7 +1761,7 @@ describe('SupabaseAdminWriter', () => {
         const [maxChain] = chainsOf('question_categories');
         expect(maxChain.select).toHaveBeenCalledWith('sort_order');
         expect(maxChain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
-        expect(maxChain.order).toHaveBeenCalledWith('sort_order', { ascending: false, nullsFirst: false });
+        expect(maxChain.order).toHaveBeenCalledWith('sort_order', { ascending: false, nullsFirst: true });
         expect(maxChain.limit).toHaveBeenCalledWith(1);
         const [payload] = insertPayloadsFor(mockSupabase, 'question_categories');
         expect(payload).toEqual({
@@ -1804,6 +1804,46 @@ describe('SupabaseAdminWriter', () => {
         ];
         await expect(writer.createQuestionCategory({ ...FIELDS })).resolves.toEqual({ type: 'failure' });
         expect(insertPayloadsFor(mockSupabase, 'question_categories')).toHaveLength(2);
+      });
+
+      it('first keys the categories without a key, keeping their stored order, and places the new one after them', async () => {
+        const KEYED = '33333333-3333-4333-8333-333333333331';
+        const UNKEYED = '33333333-3333-4333-8333-333333333332';
+        mockSupabase._mockResponses.question_categories = { data: [{ sort_order: null }], error: null };
+        mockSupabase._pages.question_categories = [
+          {
+            data: [
+              { id: KEYED, sort_order: 2 },
+              { id: UNKEYED, sort_order: null }
+            ],
+            error: null
+          }
+        ];
+        mockSupabase._pages.questions = [{ data: [], error: null }];
+        mockSupabase._inserts.question_categories = [{ data: { id: CATEGORY_ID }, error: null }];
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
+        await expect(writer.createQuestionCategory({ ...FIELDS })).resolves.toEqual({
+          type: 'created',
+          id: CATEGORY_ID
+        });
+        expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_reorder_questions', {
+          p_project_id: PROJECT_ID,
+          p_order: [
+            { category_id: KEYED, question_ids: [] },
+            { category_id: UNKEYED, question_ids: [] }
+          ],
+          p_keys: { categories: [{ id: UNKEYED, sort_order: 3 }], questions: [] }
+        });
+        expect(insertPayloadsFor(mockSupabase, 'question_categories')[0].sort_order).toBe(4);
+      });
+
+      it('answers failure with no insert when keying the categories without a key is refused', async () => {
+        mockSupabase._mockResponses.question_categories = { data: [{ sort_order: null }], error: null };
+        mockSupabase._pages.question_categories = [{ data: [{ id: CATEGORY_ID, sort_order: null }], error: null }];
+        mockSupabase._pages.questions = [{ data: [], error: null }];
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'x' } });
+        await expect(writer.createQuestionCategory({ ...FIELDS })).resolves.toEqual({ type: 'failure' });
+        expect(insertPayloadsFor(mockSupabase, 'question_categories')).toHaveLength(0);
       });
 
       it('answers forbidden for 42501 and failure for a failed order read', async () => {
@@ -1899,8 +1939,59 @@ describe('SupabaseAdminWriter', () => {
           expect(chain.select).toHaveBeenCalledWith('sort_order');
           expect(chain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
           expect(chain.eq).toHaveBeenCalledWith('category_id', CATEGORY_ID);
-          expect(chain.order).toHaveBeenCalledWith('sort_order', { ascending: false, nullsFirst: false });
+          expect(chain.order).toHaveBeenCalledWith('sort_order', { ascending: false, nullsFirst: true });
           expect(chain.limit).toHaveBeenCalledWith(1);
+          expect(mockSupabase.rpc).not.toHaveBeenCalled();
+        });
+
+        it("keys the category's questions without a key, keeping their stored order, and answers the highest key", async () => {
+          const OTHER_CATEGORY = '33333333-3333-4333-8333-333333333339';
+          const Q1 = '44444444-4444-4444-8444-444444444441';
+          const Q2 = '44444444-4444-4444-8444-444444444442';
+          const Q3 = '44444444-4444-4444-8444-444444444443';
+          const Q4 = '44444444-4444-4444-8444-444444444444';
+          mockSupabase._mockResponses.questions = { data: [{ sort_order: null }], error: null };
+          mockSupabase._pages.question_categories = [
+            {
+              data: [
+                { id: CATEGORY_ID, sort_order: 0 },
+                { id: OTHER_CATEGORY, sort_order: 1 }
+              ],
+              error: null
+            }
+          ];
+          mockSupabase._pages.questions = [
+            {
+              data: [
+                { id: Q1, category_id: CATEGORY_ID, sort_order: 1 },
+                { id: Q2, category_id: CATEGORY_ID, sort_order: 2 },
+                { id: Q3, category_id: CATEGORY_ID, sort_order: null },
+                { id: Q4, category_id: OTHER_CATEGORY, sort_order: null }
+              ],
+              error: null
+            }
+          ];
+          mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
+          await expect(writer.lastQuestionSortOrder(CATEGORY_ID)).resolves.toEqual({ type: 'success', sortOrder: 3 });
+          expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
+          expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_reorder_questions', {
+            p_project_id: PROJECT_ID,
+            p_order: [
+              { category_id: CATEGORY_ID, question_ids: [Q1, Q2, Q3] },
+              { category_id: OTHER_CATEGORY, question_ids: [Q4] }
+            ],
+            p_keys: { categories: [], questions: [{ id: Q3, sort_order: 3 }] }
+          });
+        });
+
+        it('answers failure when keying the questions without a key is refused', async () => {
+          mockSupabase._mockResponses.questions = { data: [{ sort_order: null }], error: null };
+          mockSupabase._pages.question_categories = [{ data: [{ id: CATEGORY_ID, sort_order: 0 }], error: null }];
+          mockSupabase._pages.questions = [
+            { data: [{ id: QUESTION_ID, category_id: CATEGORY_ID, sort_order: null }], error: null }
+          ];
+          mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'x' } });
+          await expect(writer.lastQuestionSortOrder(CATEGORY_ID)).resolves.toEqual({ type: 'failure' });
         });
 
         it('answers null for an empty category and failure for a read error', async () => {
