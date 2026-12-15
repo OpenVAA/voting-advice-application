@@ -8,6 +8,7 @@ import {
   CustomizationValidationError,
   evaluateTheme,
   log,
+  staticSettings,
   StoredFontSchema,
   StoredImageSchema,
   StoredPosterSchema,
@@ -17,8 +18,15 @@ import {
 import { BRANDING_GROUPS, IMAGE_SLOTS, issuesOutsideGroup } from '#lib/admin/branding/brandingGroups.ts';
 import { themeFormValues, themeInputFromFields } from '#lib/admin/branding/themeForm.ts';
 import { toPublicAssetUrl } from '#lib/api/adminWriter.ts';
-import { referencedBrandingPaths } from './brandingUpload';
-import type { CustomizationValidationIssue, StoredCustomization } from '@openvaa/app-shared';
+import {
+  BRANDING_CONTENT_TYPES,
+  brandingObjectPath,
+  checkImageUpload,
+  describeFontUpload,
+  FONT_SLOTS,
+  referencedBrandingPaths
+} from './brandingUpload';
+import type { CustomizationValidationIssue, StoredCustomization, StoredImage, StoredPoster } from '@openvaa/app-shared';
 import type {
   BrandingActionFailure,
   BrandingActionSuccess,
@@ -27,6 +35,7 @@ import type {
 import type { BrandingGroup, ImageSlot } from '#lib/admin/branding/brandingGroups.ts';
 import type { ThemeFormValues } from '#lib/admin/branding/themeForm.ts';
 import type { createAdminWriter } from '#lib/api/adminWriter.ts';
+import type { FontSlot, UploadedFile } from './brandingUpload';
 
 /** The prefix of every record this module logs. */
 const LOG_PREFIX = '[Admin App branding]';
@@ -186,6 +195,181 @@ export async function reset({ writer, projectId, form }: BrandingActionInput): P
 }
 
 /**
+ * Save the font: the posted font replaces the stored `font`.
+ *
+ * A stylesheet font is stored with its URL. An upload stores the posted woff2 files as faces with the regular face's metrics; with no file posted, the stored upload font keeps its faces and takes the posted name and style. The files are described, and the whole row validated with their paths, before any is uploaded.
+ * @param input - The writer, the project and the form: `fontSource`, `family`, `fontStyle`, `stylesheetUrl` and the files `regular`, `bold`, `italic` and `boldItalic`.
+ * @returns `fontSaved`, or `file` naming a refused file or the stylesheet URL, `invalid` naming the font's issues, or a refusal of the save.
+ */
+export async function saveFont({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
+  const current = await readForSave(writer, form);
+  if (!current.ok) return current;
+
+  const source = form.get('fontSource');
+  const family = textOf(form, 'family');
+  const style = textOf(form, 'fontStyle');
+  const row: CurrentBranding = current;
+  function save(font: Record<string, unknown>, objects: ReadonlyArray<PendingObject> = []) {
+    return uploadAndCommit({
+      writer,
+      projectId,
+      current: row,
+      next: { ...row.customization, font },
+      group: 'font',
+      notice: 'fontSaved',
+      objects
+    });
+  }
+
+  if (source === 'stylesheet')
+    return save({ source: 'stylesheet', family, style, stylesheetUrl: textOf(form, 'stylesheetUrl') });
+  if (source !== 'upload')
+    return refused(400, {
+      type: 'invalid',
+      issues: [{ path: 'font.source', message: 'Expected upload or stylesheet' }]
+    });
+
+  const files: Partial<Record<FontSlot, UploadedFile>> = {};
+  for (const slot of FONT_SLOTS) {
+    const file = await uploadedFileOf(form, slot);
+    if (file) files[slot] = file;
+  }
+  if (Object.keys(files).length === 0) {
+    const stored = StoredFontSchema.safeParse(current.customization.font);
+    if (!stored.success || stored.data.source !== 'upload')
+      return refused(400, { type: 'file', reason: 'fontWeights' });
+    return save({ ...stored.data, family, style });
+  }
+
+  const described = describeFontUpload(files);
+  if (described.type === 'refused')
+    return refused(
+      400,
+      described.reason === 'fontWeights'
+        ? { type: 'file', reason: 'fontWeights' }
+        : { type: 'file', reason: described.reason, file: described.file }
+    );
+  const objects = described.faces.map(({ bytes }) => ({
+    path: brandingObjectPath(projectId, 'woff2'),
+    bytes,
+    contentType: BRANDING_CONTENT_TYPES.woff2
+  }));
+  const faces = described.faces.map(({ weight, italic }, index) => ({
+    path: objects[index].path,
+    weight,
+    ...(italic ? { italic } : {})
+  }));
+  return save({ source: 'upload', family, style, faces, metrics: described.metrics }, objects);
+}
+
+/**
+ * Save an image slot: a posted light or dark file replaces the stored one, and a poster's alt text is replaced by the posted one, the empty locales left out. A slot needs a light image, posted or stored. Every posted file is checked, and the whole row validated with the new paths, before any is uploaded.
+ * @param input - The writer, the project and the form: `slot`, the files `light` and `dark`, and for a poster `alt.<locale>` for each supported locale.
+ * @returns `imageSaved`, or `file` naming a refused file, `invalid`, or a refusal of the save.
+ */
+export async function saveImage({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
+  const current = await readForSave(writer, form);
+  if (!current.ok) return current;
+
+  const slot = form.get('slot');
+  if (!isImageSlot(slot)) return refused(400, { type: 'invalid' });
+  const objects: Partial<Record<ImageVariant, PendingObject>> = {};
+  for (const variant of IMAGE_VARIANTS) {
+    const file = await uploadedFileOf(form, variant);
+    if (!file) continue;
+    const checked = checkImageUpload(slot, file);
+    if (checked.type === 'refused') return refused(400, { type: 'file', reason: checked.reason, file: variant, slot });
+    objects[variant] = {
+      path: brandingObjectPath(projectId, checked.ext),
+      bytes: checked.bytes,
+      contentType: checked.contentType
+    };
+  }
+
+  const stored = storedImageOf(slot, current.customization[slot]);
+  const path = objects.light?.path ?? stored?.path;
+  if (!path)
+    return refused(400, { type: 'invalid', issues: [{ path: `${slot}.path`, message: 'Expected a light image' }] });
+  const pathDark = objects.dark?.path ?? stored?.pathDark;
+  const kept: Record<string, unknown> = {};
+  if (stored && !objects.light) {
+    const { path: _path, pathDark: _pathDark, alt, ...rest } = stored;
+    Object.assign(kept, rest, POSTER_SLOTS.has(slot) || alt === undefined ? {} : { alt });
+  }
+  const alt = POSTER_SLOTS.has(slot) ? altOf(form) : undefined;
+  const image = { ...kept, path, ...(pathDark ? { pathDark } : {}), ...(alt ? { alt } : {}) };
+
+  return uploadAndCommit({
+    writer,
+    projectId,
+    current,
+    next: { ...current.customization, [slot]: image },
+    group: 'images',
+    notice: 'imageSaved',
+    objects: Object.values(objects)
+  });
+}
+
+/**
+ * Remove an image of a slot: the light image removes the slot's member, its dark variant with it, because a stored image needs a light path; the dark image removes the variant alone. Once the write lands, the removed files are deleted.
+ * @param input - The writer, the project and the form: `slot` and `variant`, `light` or `dark`.
+ * @returns `imageRemoved`, or `invalid`, or a refusal of the save.
+ */
+export async function removeImage({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
+  const current = await readForSave(writer, form);
+  if (!current.ok) return current;
+
+  const slot = form.get('slot');
+  const variant = form.get('variant');
+  if (!isImageSlot(slot) || !isImageVariant(variant)) return refused(400, { type: 'invalid' });
+  let next: Readonly<Record<string, unknown>>;
+  if (variant === 'light') {
+    next = Object.fromEntries(Object.entries(current.customization).filter(([member]) => member !== slot));
+  } else {
+    const stored = storedImageOf(slot, current.customization[slot]);
+    if (stored) {
+      const { pathDark: _pathDark, ...rest } = stored;
+      next = { ...current.customization, [slot]: rest };
+    } else next = current.customization;
+  }
+  return commit({ writer, projectId, current, next, group: 'images', notice: 'imageRemoved' });
+}
+
+/** The variants of an image slot, each a file input of its form. */
+const IMAGE_VARIANTS = ['light', 'dark'] as const;
+
+/** A variant of an image slot. */
+type ImageVariant = (typeof IMAGE_VARIANTS)[number];
+
+/** A file to upload: its fresh path, its bytes and the content type it is served with. */
+type PendingObject = { path: string; bytes: Uint8Array; contentType: string };
+
+/**
+ * Validate the next row with the paths its new files will take, upload them, and commit.
+ *
+ * Nothing is uploaded when the row is refused. When an upload fails, the files uploaded before it are removed.
+ */
+async function uploadAndCommit({
+  objects,
+  ...options
+}: Omit<Parameters<typeof commit>[0], 'uploads'> & {
+  objects: ReadonlyArray<PendingObject>;
+}): Promise<BrandingActionResult> {
+  const checked = checkCustomization(options.next, options.group);
+  if (!checked.ok) return checked;
+  const uploads: Array<string> = [];
+  for (const object of objects) {
+    const outcome = await options.writer.uploadBrandingObject(object).catch(() => ({ type: 'failure' as const }));
+    if (outcome.type !== 'ok') {
+      await removeObjects(options.writer, uploads);
+      return internalError('uploadBrandingObject');
+    }
+    uploads.push(object.path);
+  }
+  return commit({ ...options, uploads });
+}
+
+/**
  * The stored row as a save reads it, with the version the form posted.
  */
 type CurrentBranding = {
@@ -331,6 +515,45 @@ function imageSummary(slot: ImageSlot, stored: unknown, supabaseUrl: string): Br
     urlDark: image.data.pathDark ? toPublicAssetUrl(image.data.pathDark, supabaseUrl) : null,
     alt: null
   };
+}
+
+/** A stored image slot parsed with the slot's schema, or undefined when absent or out of shape. */
+function storedImageOf(slot: ImageSlot, stored: unknown): StoredImage | StoredPoster | undefined {
+  const parsed = (POSTER_SLOTS.has(slot) ? StoredPosterSchema : StoredImageSchema).safeParse(stored);
+  return parsed.success ? parsed.data : undefined;
+}
+
+/** A poster's posted alt text by supported locale, the empty ones left out, or undefined when every one is empty. */
+function altOf(form: FormData): Record<string, string> | undefined {
+  const alt: Record<string, string> = {};
+  for (const { code } of staticSettings.supportedLocales) {
+    const text = textOf(form, `alt.${code}`);
+    if (text !== '') alt[code] = text;
+  }
+  return Object.keys(alt).length > 0 ? alt : undefined;
+}
+
+/** A posted file that is not empty, with its bytes. */
+async function uploadedFileOf(form: FormData, name: string): Promise<UploadedFile | undefined> {
+  const value = form.get(name);
+  if (!(value instanceof File) || value.size === 0) return undefined;
+  return { name: value.name, bytes: new Uint8Array(await value.arrayBuffer()) };
+}
+
+/** A posted text field, trimmed, or `''` when absent or a file. */
+function textOf(form: FormData, name: string): string {
+  const value = form.get(name);
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+/** Whether a form value names an image slot. */
+function isImageSlot(value: unknown): value is ImageSlot {
+  return typeof value === 'string' && (IMAGE_SLOTS as ReadonlyArray<string>).includes(value);
+}
+
+/** Whether a form value names an image variant. */
+function isImageVariant(value: unknown): value is ImageVariant {
+  return typeof value === 'string' && (IMAGE_VARIANTS as ReadonlyArray<string>).includes(value);
 }
 
 /** Whether a form value names a branding group. */

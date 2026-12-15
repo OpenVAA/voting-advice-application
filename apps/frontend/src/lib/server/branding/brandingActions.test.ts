@@ -3,13 +3,14 @@
  *
  * @vitest-environment node
  */
-import { evaluateTheme } from '@openvaa/app-shared';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { evaluateTheme } from '@openvaa/app-shared';
 import { describe, expect, it, vi } from 'vitest';
 import { themeFormValues } from '#lib/admin/branding/themeForm.ts';
 import { loadBranding, removeImage, reset, saveColours, saveFont, saveImage } from './brandingActions';
+import type { StoredCustomization } from '@openvaa/app-shared';
 import type { BrandingSaveOutcome } from '#lib/api/adminWriter.ts';
 import type { BrandingWriter } from './brandingActions';
 
@@ -74,8 +75,11 @@ function fakeWriter(
 ) {
   return {
     getBranding: vi.fn(async () => ({ type: 'ok' as const, customization, version })),
-    saveBranding: vi.fn(async () => save),
-    uploadBrandingObject: vi.fn(async ({ path }: { path: string }) => ({ type: 'ok' as const, path })),
+    saveBranding: vi.fn(async (_customization: StoredCustomization, _version: string | null) => save),
+    uploadBrandingObject: vi.fn(async ({ path }: { path: string; bytes: Uint8Array; contentType: string }) => ({
+      type: 'ok' as const,
+      path
+    })),
     removeBrandingObjects: vi.fn(async (_paths: ReadonlyArray<string>) => undefined),
     callerMayOnProject: vi.fn(async () => may)
   } satisfies BrandingWriter;
@@ -350,10 +354,9 @@ describe('reset', () => {
 /** The dev-seed branding assets: two static woff2 faces, SVG logos and PNG posters. */
 const ASSETS = join(dirname(fileURLToPath(import.meta.url)), '../../../../../../packages/dev-seed/src/assets/branding');
 
-/** A file of a dev-seed asset, or of the given bytes. */
-function fileOf(name: string, bytes?: Uint8Array | string): File {
-  const content = bytes ?? new Uint8Array(readFileSync(join(ASSETS, name)));
-  return new File([content], name);
+/** A file of a dev-seed asset, or of the given text. */
+function fileOf(name: string, text?: string): File {
+  return new File([text ?? new Uint8Array(readFileSync(join(ASSETS, name)))], name);
 }
 
 /** A form of string fields and files. */
