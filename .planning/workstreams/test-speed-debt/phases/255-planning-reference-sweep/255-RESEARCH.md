@@ -68,6 +68,37 @@ Consequence: comments-only, the raw `--assert-clean` cannot reach zero. After th
 - No `.snap`, `__snapshots__`, JSON or generated file carries a gate-row match in a comment.
 - Extensions carrying matches: `ts` 119 files, `md` 23, `sql` 14, `svelte` 6, `mjs` 4, `sh` 3, `toml` 1, `tf` 1, `tfvars` 1 (any row, any class).
 
+## 2a. Escape census at `04b6fd763` (CONTEXT D-23, D-24)
+
+The nine gate rows miss id shapes the goal names. Seven escape patterns, run over the same four trees and classified with the comment-span classifier (hash family opening only at line start or after whitespace or `;`, D-25):
+
+| Escape row | Pattern (shape) | Rule 3 |
+| --- | --- | --- |
+| doc-name | `\d{2,3}(\.\d+)?-(REVIEW\|RESEARCH\|CONTEXT\|VALIDATION\|VERIFICATION\|SUMMARY\|PLAN\|UAT)` | yes |
+| criterion-id | `D\d+-C\d+` | yes |
+| decision-1digit | `D-\d\b` | yes |
+| ruling-word | `(ruling\|decision) D-?\d+` | yes |
+| threat-id | `T-\d{3}(\.\d+)*-\d{2}` (17 hits, 10 files; added by the planner) | yes |
+| decision-nodash | `\bD\d{1,2}[a-z]?\b` | census only (ambiguous) |
+| task-1digit | `\b[A-Z]{2,}-\d\b` | census only (ambiguous) |
+
+Genuine planning ids in comments: **94 distinct lines in 31 files**. Per batch: 03 = 52 lines in 10 files; 04 = 16 in 10; 05 = 17 in 4; 06 = 1 in 1; 07 = 7 in 5; 08 = 1 in 1. Examples the checker named: `parseJsonbColumn.test.ts:7,9`; `job.test.ts:5,83`; `hooks.client.ts:18`; `adminJobLifetime.test.ts:7,411`; `routes/+layout.ts:13` and both admin `+layout.ts:6` (`OB-1`); `parseJsonbColumn.ts:182` and `isValidResult(.test).ts` (`DISC-3`, `DISC-8`); `supabaseAdapter.concurrency.test.ts:26` (`D-8`); `send-email/templateVars.ts` (`D4`); about 26 `NNN-REVIEW`/`-RESEARCH`/`-CONTEXT` names.
+
+Six files no gate row reaches join the batch of their tree:
+
+| File | Lines | Batch | Overlap |
+| --- | --- | --- | --- |
+| `apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.test.ts` | 4 | 03 | |
+| `apps/frontend/src/hooks.client.ts` | 2 | 04 | |
+| `apps/frontend/src/lib/supabase/job.test.ts` | 2 | 04 | |
+| `apps/frontend/src/lib/utils/settings.test.ts` | 3 | 04 | |
+| `packages/dev-seed/tests/template/permittedKeys.test.ts` | 2 | 07 | A |
+| `tests/tests/utils/testKeys.ts` | 1 | 08 | |
+
+The sweep set therefore covers 93 files plus `(located)/+layout.server.ts`, which batch 04 visits for its `v2.15` milestone tag (D-01). Plan 07 grows to 20 files and about 81 hits and stays one plan (D-29).
+
+False positives in comments (94 hits), allowlisted by name with a reason (D-24): `UTF-8` 19; `CG-1` 17, `CG-2` 15, `EL-1` 9, `AA-1` 9, `EL-2` 7, `MULTITEXT-1/2`, and `BA-1`, `SW-1` inside compound seed ids (dev-seed templates); `D3` 4 (d3.js, argument-condensation visualisation); `NET-1/2/3` (RFC 5737 `TEST-NET`); `D8` (`assets.test.ts`, `FF D8 FF`); `D5` (`apps/frontend/eslint.config.mjs`, a fixture name). The singleton guard's `D1`..`D5` near line 284 are fixture-shape names; once its genuine `D1(a)`/`D2(a)` ids are rewritten, plan 03 adds a path-scoped entry for what remains.
+
 ## 3. Batches (file lists, comment occurrences, overlap)
 
 Overlap: each file's presence in `git diff --name-only $(git merge-base HEAD origin/<b>) origin/<b>` after `git fetch` today. V = `origin/feat/voter-production-readiness` (v2.20, tip `6d773006b`, 697 files changed since its merge base `990f5f4ee`), A = `origin/feat/admin-content-editing` (v2.21, `93b14db25`, 606 files since `42560169a`), M = `origin/feat/multi-tenant-foundations` (`4a95dcd7c`, 454 files since `146c14b1d`). File-level only; plan 02's `simulate` measures the conflict hunks.
@@ -81,6 +112,8 @@ Overlap: each file's presence in `git diff --name-only $(git merge-base HEAD ori
 | 07 | `packages/` | 19 | 74 | 7 | 0 | 2 | 7 |
 | 08 | `tests/`, `infra/` | 15 | 39 | 3 | 0 | 0 | 3 |
 | **Total** | | **87** | **361** | 13 | 8 | 7 | 22 |
+
+With the escape rows (§ 2a) the batches gain the six new files and these genuine escape lines: 03 +1 file, 52 lines in 10 files; 04 +3 files, 16 lines in 10 files; 05 17 lines in 4 files; 06 1 line; 07 +1 file, 7 lines in 5 files; 08 +1 file, 1 line. Total 93 files; overlap 23 files (A gains `permittedKeys.test.ts`).
 
 Batch 03 files (occ, overlap): `_guards/eslint-adapter-singleton-guard.test.ts` 20; `_guards/eslint-parse-posture-guard.test.ts` 17; `api/adapters/supabase/supabaseAdapter.concurrency.test.ts` 13 (M); `api/adapters/supabase/dataProvider/supabaseDataProvider.test.ts` 7 (V, M); `api/adminWriter.ts` 4 (A); `api/adapters/supabase/utils/parseOutcome.test.ts` 3; `api/utils/isValidResult.test.ts` 3; `api/adapters/supabase/utils/parseJsonbColumn.ts` 2; `api/dataProvider.test.ts` 2; `api/utils/isValidResult.ts` 2; `api/adapters/supabase/utils/convertFilterValue.test.ts` 1; `api/adapters/supabase/utils/parseOutcome.type.ts` 1; `api/utils/auth/fetchJwksLeakSafe.ts` 1. Read for the whole-tree todo: `_guards/eslint-adapter-boundary-guard.test.ts` (no gate match today) and `api/README.md` (Markdown, no gate match today).
 
