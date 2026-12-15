@@ -7,6 +7,8 @@ source: "phase 255 CONTEXT D-35, filed by plan 255-10"
 files:
   - packages/dev-seed/src/template/collectionNames.ts
   - tests/tests/specs/voter/cold-entry-dataroot.spec.ts
+  - packages/dev-seed/tests/template/permittedKeys.test.ts
+  - apps/frontend/src/lib/layouts/main/MainContent.svelte
 resolves_phase: null
 tags: [hygiene, comments]
 keywords: [comment-hygiene, planning-references, historical-narrative, found-after-close, ledger]
@@ -36,6 +38,8 @@ The canonical table, which is the one definition of every row, is `255-CONTEXT.m
 
 - `packages/dev-seed/src/template/collectionNames.ts:17`: `MOVED here from ...`, historical narrative (plan 255-07).
 - `tests/tests/specs/voter/cold-entry-dataroot.spec.ts:6`: `they FAIL against the pre-fix (aliased) source`, historical narrative (plan 255-08).
+- `packages/dev-seed/tests/template/permittedKeys.test.ts:246`: cites `162-07b` and says it "used to be a `RELATIONSHIP_REFS` entry" (phase 255 verification).
+- `apps/frontend/src/lib/layouts/main/MainContent.svelte:90`: an HTML comment ending `— NAVA11Y-02 app-wide.` (phase 255 verification).
 
 ## Shapes the canonical rows miss, which reading caught
 
