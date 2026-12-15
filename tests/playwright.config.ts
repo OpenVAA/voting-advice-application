@@ -321,6 +321,8 @@ const PERM_CHAIN: Array<Omit<DataTriadOptions, 'after'>> = [
   { name: 'perm-1e1cg1co' },
   // Branded first paint with no script, the brand font from storage, the per-scheme assets and axe in light and dark; its `afterAll` restores an empty customization.
   { name: 'perm-branding' },
+  // The Admin App's branding editor as a project admin and a project editor, the voter app on its next load, the refusals of users without the permission and axe in light and dark; each test starts from an empty customization and its `afterAll` restores one.
+  { name: 'perm-branding-editor' },
   { name: 'perm-2e-shared' },
   { name: 'perm-2e-asymmetric' },
   // A voter's walk and a contestant's nomination editor under "start from the constituency"; its setup stores one contestant session.
