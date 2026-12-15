@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
-current_plan: 6
+current_plan: 7
 status: executing
-stopped_at: 220-06 complete (branding building blocks: themeForm/brandingGroups, server sanitizeSvg (XML parse, DOMPurify on its own jsdom window, XMLSerializer, output post-check) and brandingUpload (magic bytes, per-slot limits, font faces, object paths, BRANDING_FORM_MAX_BYTES), ENV BODY_SIZE_LIMIT=11M with a unit guard; b326be37e..0195628ca; no E2E run, no served change, delta 0 vs 219-full-2); next 220-07
-last_updated: "2026-12-15T12:10:00.000Z"
+stopped_at: 220-07 complete (admin writer branding methods: getBranding (raw customization + updated_at version), conditional saveBranding (updated_at filter, user_can tells changed from silent RLS refusal, insert with 23505 changed / 42501 forbidden), uploadBrandingObject (upsert false, STORED_IMAGE_CACHE_CONTROL) and removeBrandingObjects confined to <project>/project/branding/; 7e79877d0..7dd61dd3e; no E2E run, no served change, delta 0 vs 219-full-2); next 220-08
+last_updated: "2026-12-15T12:25:00.000Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 13
   completed_phases: 4
   total_plans: 47
-  completed_plans: 40
-  percent: 85
+  completed_plans: 41
+  percent: 87
 ---
 
 # Project State
@@ -22,12 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 220 — Admin Branding Editor and Branded Account Mail (13 plans, strictly sequential; 6/13 done, next 220-07); Phases 219 and 221 complete; Phase 222 (video captions) awaits discussion
+**Current focus:** Phase 220 — Admin Branding Editor and Branded Account Mail (13 plans, strictly sequential; 7/13 done, next 220-08); Phases 219 and 221 complete; Phase 222 (video captions) awaits discussion
 
 ## Current Position
 
 Phase: 220 (Admin Branding Editor and Branded Account Mail) — EXECUTING
-Plan: 6 of 13 done (220-01 app-shared `measureThemeContrast`/`evaluateTheme`, `deriveTheme` built on it, and `readWoff2Metrics` moved to the Node-only `@openvaa/app-shared/fonts` subpath, eac9fbe00/e61b0de08/167bf03ce, targeted run 220-01-perm-closed-project green 1059/1059 at 167bf03ce, delta 0 and no title change against 219-full-2; 220-02 migration 00028, `account_access_mail_settings` answers `branding: {theme, logo}` (light theme inputs, light logo path), pgTAP 78 pins the subset and that non-holders of `project.edit_app_settings` cannot write branding through `app_settings` or Storage while project admins and editors can, d7dc32225/95650f86a/0058c82b2, targeted run 220-02-candidate-mail green 5/5 at 0058c82b2, delta 0 against 219-full-2; 220-03 localized poster alt (D-12 first half): `StoredPosterSchema` (alt a locale object on `poster`/`contestantPoster`), dev-seed `TemplatePosterRef`, `parseStoredPoster` in the provider, `PosterImage` alt on the voter front page and contestant login, ee297b854/0ef939d25/a2ea44bbf/65f4a0c61/7027b5123/bd2000378/1d03ce566, no E2E run of its own: 220-04's red and whole-suite runs cover it; 220-04 poster alt seeded (D-12 second half): `PERM_BRANDING_POSTER_ALT` (en/fi/sv) on the `perm-branding` poster, `expectPoster` alt assertion, app-customization docs and the regenerated PosterImage page, f52c34fa0/54b5e0f1b/545c1acd5/9e75698b5, red run 220-04-perm-branding-red failed only the two poster tests on their alt, targeted run 220-04-perm-closed-project green 1059/1059 at 9e75698b5, delta 0 and no title change against 219-full-2; 220-05 branded sign-in and recovery mails (BRAND-06, D-07/D-08/D-13): `_shared/mailBranding.ts` (raster light logo by its public URL on `PUBLIC_ASSETS_URL`, else a bold app-name line; light-primary button with the `deriveTheme` content colour, dropped below 4.5:1; parity test against `evaluateTheme`/`deriveTheme`), `escapeHtml` moved to `_shared/escapeHtml.ts`, `render()` hook, `PUBLIC_ASSETS_URL` required in `account-access` link issues and wired in both env templates, the E2E wrapper and Terraform, candidate-mail plain-html assertions, 413c6550a/786ef8362/05ef62b9c/d4df76fc5/a227781e7/85ce4fac1/5c2d7d05e/dbb0f7a02, red run 220-05-candidate-mail-red failed only the account-access test, green 220-05-candidate-mail 5/5, targeted run 220-05-perm-closed-project green 1059/1059 at dbb0f7a02, delta 0 and no title change against 219-full-2 and 220-04-perm-closed-project; 220-06 branding building blocks (BRAND-05 groundwork, D-01/D-04/D-06/D-11): `themeInputFromFields`/`themeFormValues` and `brandingGroups` (browser-safe), `sanitizeSvg` (strict XML parse, DOMPurify SVG profile on its own jsdom window with `<use>` added, XMLSerializer, refusal decided on the re-parsed output), `brandingUpload` (magic-byte types, per-slot limits, `describeFontUpload`, `brandingObjectPath`, `referencedBrandingPaths`, `BRANDING_FORM_MAX_BYTES` 10.25 MiB), jsdom moved to frontend dependencies, `ENV BODY_SIZE_LIMIT=11M` with a guard test that fails at 512K, b326be37e/ffe797631/40c58bffd/f554c59b4/0195628ca, no E2E run (no served change), delta 0 against 219-full-2); next 220-07
+Plan: 7 of 13 done (220-01 app-shared `measureThemeContrast`/`evaluateTheme`, `deriveTheme` built on it, and `readWoff2Metrics` moved to the Node-only `@openvaa/app-shared/fonts` subpath, eac9fbe00/e61b0de08/167bf03ce, targeted run 220-01-perm-closed-project green 1059/1059 at 167bf03ce, delta 0 and no title change against 219-full-2; 220-02 migration 00028, `account_access_mail_settings` answers `branding: {theme, logo}` (light theme inputs, light logo path), pgTAP 78 pins the subset and that non-holders of `project.edit_app_settings` cannot write branding through `app_settings` or Storage while project admins and editors can, d7dc32225/95650f86a/0058c82b2, targeted run 220-02-candidate-mail green 5/5 at 0058c82b2, delta 0 against 219-full-2; 220-03 localized poster alt (D-12 first half): `StoredPosterSchema` (alt a locale object on `poster`/`contestantPoster`), dev-seed `TemplatePosterRef`, `parseStoredPoster` in the provider, `PosterImage` alt on the voter front page and contestant login, ee297b854/0ef939d25/a2ea44bbf/65f4a0c61/7027b5123/bd2000378/1d03ce566, no E2E run of its own: 220-04's red and whole-suite runs cover it; 220-04 poster alt seeded (D-12 second half): `PERM_BRANDING_POSTER_ALT` (en/fi/sv) on the `perm-branding` poster, `expectPoster` alt assertion, app-customization docs and the regenerated PosterImage page, f52c34fa0/54b5e0f1b/545c1acd5/9e75698b5, red run 220-04-perm-branding-red failed only the two poster tests on their alt, targeted run 220-04-perm-closed-project green 1059/1059 at 9e75698b5, delta 0 and no title change against 219-full-2; 220-05 branded sign-in and recovery mails (BRAND-06, D-07/D-08/D-13): `_shared/mailBranding.ts` (raster light logo by its public URL on `PUBLIC_ASSETS_URL`, else a bold app-name line; light-primary button with the `deriveTheme` content colour, dropped below 4.5:1; parity test against `evaluateTheme`/`deriveTheme`), `escapeHtml` moved to `_shared/escapeHtml.ts`, `render()` hook, `PUBLIC_ASSETS_URL` required in `account-access` link issues and wired in both env templates, the E2E wrapper and Terraform, candidate-mail plain-html assertions, 413c6550a/786ef8362/05ef62b9c/d4df76fc5/a227781e7/85ce4fac1/5c2d7d05e/dbb0f7a02, red run 220-05-candidate-mail-red failed only the account-access test, green 220-05-candidate-mail 5/5, targeted run 220-05-perm-closed-project green 1059/1059 at dbb0f7a02, delta 0 and no title change against 219-full-2 and 220-04-perm-closed-project; 220-06 branding building blocks (BRAND-05 groundwork, D-01/D-04/D-06/D-11): `themeInputFromFields`/`themeFormValues` and `brandingGroups` (browser-safe), `sanitizeSvg` (strict XML parse, DOMPurify SVG profile on its own jsdom window with `<use>` added, XMLSerializer, refusal decided on the re-parsed output), `brandingUpload` (magic-byte types, per-slot limits, `describeFontUpload`, `brandingObjectPath`, `referencedBrandingPaths`, `BRANDING_FORM_MAX_BYTES` 10.25 MiB), jsdom moved to frontend dependencies, `ENV BODY_SIZE_LIMIT=11M` with a guard test that fails at 512K, b326be37e/ffe797631/40c58bffd/f554c59b4/0195628ca, no E2E run (no served change), delta 0 against 219-full-2; 220-07 admin writer branding methods (BRAND-05, D-04/D-05/D-06/D-10/D-11): `getBranding` (raw customization, `updated_at` version, null with no row), `saveBranding` (update filtered by `updated_at` selecting it back; 0 rows answers `changed` or `forbidden` by `user_can('project.edit_app_settings')`; insert with no row, 23505 `changed`, 42501 `forbidden`), `uploadBrandingObject` (`upsert: false`, `STORED_IMAGE_CACHE_CONTROL`, throws outside `<project>/project/branding/`), `removeBrandingObjects` (this project's branding files only, best effort, logged by step), 7e79877d0/36fcf947e/fd644238a/7dd61dd3e, no E2E run (no served change), delta 0 against 219-full-2); next 220-08
 Last activity: 2026-12-15
 
 Phase: 219 (Runtime Per-Project Branding) — COMPLETE (219-VERIFICATION: 5/5, human_needed only for the post-deploy hosted Storage CORS check)
@@ -43,7 +43,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 220-07 (Phase 220, 6 of 13 done); Phases 219 and 221 complete
+**Current Plan:** 220-08 (Phase 220, 7 of 13 done); Phases 219 and 221 complete
 
 ## Performance Metrics
 
@@ -73,6 +73,7 @@ Progress: [██████████] 100%
 - Phase 220 P02: about 12 min plus a 1-min targeted E2E run, 3 tasks, 7 files
 - Phase 220 P05: about 30 min plus 60 min of E2E runs (59-min whole-closure run), 3 tasks, 23 files
 - Phase 220 P06: about 20 min, no E2E run (no served change), 3 tasks, 12 files
+- Phase 220 P07: about 15 min, no E2E run (no served change), 2 tasks, 3 files
 
 ## Accumulated Context
 
@@ -111,6 +112,7 @@ Progress: [██████████] 100%
 - [Phase 220]: 220-05: the mail's button colour is restated in `_shared/mailBranding.ts` and pinned to app-shared by a parity test over 8 inputs (`evaluateTheme` for all, `deriveTheme` for those it accepts); only raster light logos are mailed, SVG gives a bold app-name line; the address-confirmation mail and notices stay plain
 - [Phase 220]: 220-05: `PUBLIC_ASSETS_URL` is the browser-facing Supabase API origin (local: the root `.env`'s `PUBLIC_SUPABASE_URL`, which the E2E wrapper copies into edge.env; hosted: `https://<ref>.supabase.co` from Terraform), required only by `account-access` link issues; `apps/frontend/tsconfig.json` lists every module `mailTemplates.ts` imports
 - [Phase 220]: 220-06: an uploaded SVG is parsed as strict XML and the parsed node is handed to DOMPurify (its own instance on its own jsdom window, `<use>` added), serialised with XMLSerializer and accepted only if the re-parsed output passes the post-check; XHTML parser mode was not used because it drops camel-cased SVG names. jsdom moved to the frontend's runtime dependencies (`jsdom.d.ts` types the constructor). `BODY_SIZE_LIMIT=11M` in the Dockerfile, guarded against `BRANDING_FORM_MAX_BYTES` (10.25 MiB); infra sets no override
+- [Phase 220]: 220-07: `saveBranding` writes `app_settings.customization` only while `updated_at` equals the version read; a 0-row update is `changed` or `forbidden` by `user_can('project.edit_app_settings')` (RLS UPDATE denial is silent). Branding object paths are accepted only as one file name directly under `<projectId>/project/branding/` (upload throws otherwise, removal ignores the rest); the prefix is inline in the adapter, not imported from `#lib/server/branding`
 
 ### Base Tips
 
