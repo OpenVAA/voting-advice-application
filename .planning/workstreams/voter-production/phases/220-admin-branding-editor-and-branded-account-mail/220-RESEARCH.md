@@ -468,7 +468,7 @@ All five are resolved; the decisions are in 220-CONTEXT.md.
 3. **Invalid non-branding members in the stored row.** Refuse the save naming them (recommended), or validate only the edited group? Refusing keeps the single validator's guarantee.
    - **RESOLVED → D-11:** the editor refuses the save and names the invalid member.
 4. **Poster `alt` text** is a plain string in `StoredImageSchema`, not localized. The editor should either not offer it or treat posters as decorative; check `PosterImage.svelte` before planning the field.
-   - **RESOLVED → D-12:** poster alt text becomes a localized string; the editor offers an alt field per locale (plan 03).
+   - **RESOLVED → D-12:** poster alt text becomes a localized string; the editor offers an alt field per locale (shape in plan 03, editor fields in plan 10).
 5. **Admin variants of the mails** exist on `origin/akita-ship-wip` only; when the stacks meet, they should take the same branding hook.
    - **RESOLVED (deferred to the restack onto `akita-ship-wip`):** the admin sign-in/recovery render functions there get the same branding hook; recorded in plan 05's output section (the branded-mail plan).
 
