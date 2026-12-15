@@ -6,6 +6,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { themeFormValues } from '#lib/admin/branding/themeForm.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
+import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { Component } from 'svelte';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -180,6 +181,16 @@ describe('the page states', () => {
     expect(byTestId(target, 'branding-status')?.getAttribute('aria-live')).toBe('polite');
   });
 
+  it('has no axe violations with every group customized and an invalid member', async () => {
+    const { target } = render(
+      editorData({
+        customized: { colours: true, font: true, images: true },
+        invalidMembers: [{ path: 'favicon', message: 'Expected an object' }]
+      })
+    );
+    await expectNoAxeViolations(target);
+  });
+
   it('offers a Reset for each customized group and says what the font is', () => {
     const { target } = render(
       editorData({
@@ -247,6 +258,7 @@ describe('the action results', () => {
     let alertWhenReloaded: HTMLElement | null | undefined;
     mocks.invalidateAll.mockImplementation(async () => {
       alertWhenReloaded = byTestId(target, 'branding-changed');
+      return undefined;
     });
     await deliver('form[action="?/saveFont"]', { type: 'failure', status: 409, data: { type: 'changed' } });
     expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
@@ -292,7 +304,10 @@ describe('the action results', () => {
   it('moves focus to the group heading when a Reset hides its button', async () => {
     const customized = editorData({ customized: { colours: true, font: false, images: false } });
     const { target, setData } = render(customized);
-    mocks.invalidateAll.mockImplementation(async () => setData(editorData()));
+    mocks.invalidateAll.mockImplementation(async () => {
+      setData(editorData());
+      return undefined;
+    });
     byTestId(target, 'branding-reset-colours')!.focus();
     await deliver('form[action="?/reset"]', {
       type: 'success',

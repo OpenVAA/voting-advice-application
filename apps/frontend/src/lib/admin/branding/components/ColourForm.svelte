@@ -30,7 +30,7 @@ The colours group of the branding editor: the six brand colours and the tint of 
   version={data.version}
   method="POST"
   action="?/saveColours"
-  {@attach fromAction(enhance, () => submit)} />
+  {@attach (form) => enhance(form, submit).destroy} />
 ```
 -->
 
