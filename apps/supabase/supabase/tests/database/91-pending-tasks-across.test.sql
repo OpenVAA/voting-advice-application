@@ -1,6 +1,6 @@
 -- 91-pending-tasks-across.test.sql: admin_pending_tasks_across, one page of pending tasks over many projects
 --
--- Asserts who reads which project's tasks (a project where the caller lacks `project.edit_entities` contributes nothing and raises nothing, listed or not), the `projects` list and its `may_resolve`, the order across projects and the paging, that the call asked for one project answers the same task rows, in the same order and with the same total, as admin_pending_tasks for every kind, a search term and two offsets, and that the call asked for both projects at once answers, for every kind with and without the search term, each project's own queue in order and the sum of their totals.
+-- Asserts who reads which project's tasks (a project where the caller lacks `project.edit_entities` contributes nothing and raises nothing, listed or not), the `projects` list and its `may_resolve_nominations` and `may_resolve_names`, the order across projects and the paging, that the call asked for one project answers the same task rows, in the same order and with the same total, as admin_pending_tasks for every kind, a search term and two offsets, and that the call asked for both projects at once answers, for every kind with and without the search term, each project's own queue in order and the sum of their totals.
 --
 -- The fixture adds sixty tasks, six of each kind in each of projects A and B, with explicit `created_at` an hour apart and alternating between the two projects, so the oldest rows of a page interleave A, B, A, B. The first ten carry the search term `zebrafind`.
 --
@@ -88,7 +88,7 @@ CREATE FUNCTION pg_temp.x (p_table integer, p_i integer) RETURNS uuid LANGUAGE s
   SELECT format('87000000-0000-0000-%s-%s', lpad(p_table::text, 4, '0'), lpad(p_i::text, 12, '0'))::uuid;
 $fn$;
 
--- The sixty tasks: task i is in project A when i is odd and in B when it is even, of kind ((i - 1) / 2) % 5 (0 requested party, 1 requested alliance, 2 placeholder, 3 unconfirmed, 4 name change), created i hours after a point thirty days ago.
+-- The sixty tasks: task i is in project A when i is odd and in B when it is even, of kind ((i - 1) / 2) % 5 (0 requested party, 1 requested alliance, 2 provisional, 3 unconfirmed, 4 name change), created i hours after a point thirty days ago.
 CREATE TEMP TABLE task_plan AS
 SELECT
   i,
@@ -417,9 +417,9 @@ SELECT
 
 SELECT
   is (
-    pg_temp.across ('project_editor_a', NULL) -> 'projects' -> 0 -> 'may_resolve',
-    'false'::jsonb,
-    'PENDING-ACROSS: may_resolve is false for a project editor'
+    (pg_temp.across ('project_editor_a', NULL) -> 'projects' -> 0) - 'id' - 'name' - 'default_locale',
+    jsonb_build_object('may_resolve_nominations', false, 'may_resolve_names', true),
+    'PENDING-ACROSS: may_resolve_nominations is false and may_resolve_names true for a project editor'
   );
 
 SELECT
@@ -433,11 +433,13 @@ SELECT
         'Project A',
         'default_locale',
         public.project_default_locale (test_id ('project_a')),
-        'may_resolve',
+        'may_resolve_nominations',
+        true,
+        'may_resolve_names',
         true
       )
     ),
-    'PENDING-ACROSS: a project admin''s projects entry has the id, name, default locale and may_resolve true'
+    'PENDING-ACROSS: a project admin''s projects entry has the id, name, default locale and both resolve flags true'
   );
 
 SELECT
@@ -641,7 +643,7 @@ SELECT
           VALUES
             ('requested-party'),
             ('requested-alliance'),
-            ('placeholder'),
+            ('provisional'),
             ('unconfirmed'),
             ('name-change')
         ) AS k (kind)
@@ -670,7 +672,7 @@ FROM
       (1, NULL::text),
       (2, 'requested-party'),
       (3, 'requested-alliance'),
-      (4, 'placeholder'),
+      (4, 'provisional'),
       (5, 'unconfirmed'),
       (6, 'name-change')
   ) AS k (n, kind)
@@ -724,7 +726,7 @@ FROM
     VALUES
       (1, 'requested-party'),
       (2, 'requested-alliance'),
-      (3, 'placeholder'),
+      (3, 'provisional'),
       (4, 'unconfirmed'),
       (5, 'name-change')
   ) AS k (n, kind)
