@@ -6,11 +6,22 @@
 #
 # The identity-provider runs cover both sides of `identity_provider`: null sends no identity-provider secret, and set sends the six `identity-callback` reads, each with its variable's value. `identity_provider.identity_match_mask` is sent as IDENTITY_MATCH_MASK only when set, and a value that is not a JSON object fails the plan on the variable.
 #
+# Every run sends PUBLIC_ASSETS_URL, the project's API origin built on its ref.
+#
 # The key-name runs cover FUNCTIONS_SECRET_KEY_NAME and FUNCTIONS_PUBLISHABLE_KEY_NAME: every run sends both, with `default` unless a run sets another name, a rotated name is sent as given, and a name the platform would refuse fails the plan on its variable.
 #
 # Run with `terraform -chdir=infra/modules/supabase init -backend=false -lockfile=readonly` and then `terraform -chdir=infra/modules/supabase test`.
 
 mock_provider "supabase" {}
+
+# The project's ref is known at plan time, so PUBLIC_ASSETS_URL, which is built on it, can be compared with its expected value.
+override_resource {
+  target          = supabase_project.this
+  override_during = plan
+  values = {
+    id = "exampleref"
+  }
+}
 
 variables {
   organization_id   = "example-org"
@@ -67,7 +78,7 @@ run "defaults" {
   }
 
   assert {
-    condition     = length(supabase_settings.smtp_secret) == 0 && sort([for s in supabase_edge_function_secrets.this.secrets : s.name]) == sort(["PUBLIC_PROJECT_ID", "SITE_URL", "FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME"])
+    condition     = length(supabase_settings.smtp_secret) == 0 && sort([for s in supabase_edge_function_secrets.this.secrets : s.name]) == sort(["PUBLIC_PROJECT_ID", "SITE_URL", "PUBLIC_ASSETS_URL", "FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME"])
     error_message = "An SMTP credential or an SMTP function secret is sent although smtp is null, or a key-name secret is missing."
   }
 
@@ -225,7 +236,7 @@ run "smtp_with_send_email_hook" {
   }
 
   assert {
-    condition     = sort([for s in supabase_edge_function_secrets.this.secrets : s.name]) == sort(["PUBLIC_PROJECT_ID", "SITE_URL", "FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME", "SMTP_HOST", "SMTP_PORT", "SMTP_FROM", "SMTP_USER", "SMTP_PASS"])
+    condition     = sort([for s in supabase_edge_function_secrets.this.secrets : s.name]) == sort(["PUBLIC_PROJECT_ID", "SITE_URL", "PUBLIC_ASSETS_URL", "FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME", "SMTP_HOST", "SMTP_PORT", "SMTP_FROM", "SMTP_USER", "SMTP_PASS"])
     error_message = "The Edge Function secrets are not the project id, the site address, the two key names and the five SMTP secrets."
   }
 
@@ -240,6 +251,7 @@ run "smtp_with_send_email_hook" {
       nonsensitive(s.value) == lookup({
         PUBLIC_PROJECT_ID              = "00000000-0000-0000-0000-000000000001"
         SITE_URL                       = "https://staging.example.org"
+        PUBLIC_ASSETS_URL              = "https://exampleref.supabase.co"
         FUNCTIONS_SECRET_KEY_NAME      = "default"
         FUNCTIONS_PUBLISHABLE_KEY_NAME = "default"
         SMTP_HOST                      = "smtp.example.org"
@@ -329,7 +341,7 @@ run "identity_provider_set" {
   }
 
   assert {
-    condition     = sort([for s in supabase_edge_function_secrets.this.secrets : s.name]) == sort(["PUBLIC_PROJECT_ID", "SITE_URL", "FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME", "IDENTITY_PROVIDER_TYPE", "IDENTITY_PROVIDER_CLIENT_ID", "IDENTITY_PROVIDER_JWKS_URI", "IDENTITY_PROVIDER_ISSUER", "IDENTITY_PROVIDER_DECRYPTION_JWKS", "IDENTITY_CALLBACK_SERVER_SECRET"])
+    condition     = sort([for s in supabase_edge_function_secrets.this.secrets : s.name]) == sort(["PUBLIC_PROJECT_ID", "SITE_URL", "PUBLIC_ASSETS_URL", "FUNCTIONS_SECRET_KEY_NAME", "FUNCTIONS_PUBLISHABLE_KEY_NAME", "IDENTITY_PROVIDER_TYPE", "IDENTITY_PROVIDER_CLIENT_ID", "IDENTITY_PROVIDER_JWKS_URI", "IDENTITY_PROVIDER_ISSUER", "IDENTITY_PROVIDER_DECRYPTION_JWKS", "IDENTITY_CALLBACK_SERVER_SECRET"])
     error_message = "The Edge Function secrets are not the project id, the site address, the two key names and the six identity-provider secrets."
   }
 
@@ -344,6 +356,7 @@ run "identity_provider_set" {
       nonsensitive(s.value) == lookup({
         PUBLIC_PROJECT_ID                 = "00000000-0000-0000-0000-000000000001"
         SITE_URL                          = "https://staging.example.org"
+        PUBLIC_ASSETS_URL                 = "https://exampleref.supabase.co"
         FUNCTIONS_SECRET_KEY_NAME         = "default"
         FUNCTIONS_PUBLISHABLE_KEY_NAME    = "default"
         IDENTITY_PROVIDER_TYPE            = "signicat-ftn"

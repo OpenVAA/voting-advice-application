@@ -834,12 +834,12 @@ idp_fail() {
   exit 9
 }
 
-# Writes the Edge file, the dev server's environment and the JWKS document into $IDP_DIR, from the committed test keys and the mock issuer's constants. Prints nothing of what it writes.
+# Writes the Edge file, the dev server's environment and the JWKS document into $IDP_DIR, from the committed test keys and the mock issuer's constants. The Edge file's PUBLIC_ASSETS_URL is the PUBLIC_SUPABASE_URL the dev server reads, so a mailed logo is fetched from the origin the browser uses. Prints nothing of what it writes.
 generate_identity_provider_files() {
   (
     cd "$REPO_ROOT" &&
       IDP_OUT="$IDP_DIR" IDP_PROJECT_ID="$E2E_PROJECT_ID_RESOLVED" IDP_SITE_URL="http://127.0.0.1:$FRONTEND_PORT" \
-        IDP_JWKS_URI="http://host.docker.internal:$IDP_JWKS_PORT/jwks" npx --no-install tsx -e '
+        IDP_ASSETS_URL="$(read_env_var PUBLIC_SUPABASE_URL)" IDP_JWKS_URI="http://host.docker.internal:$IDP_JWKS_PORT/jwks" npx --no-install tsx -e '
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -853,6 +853,7 @@ const fromTemplate = (name) => {
   return line.trim();
 };
 const shellQuoted = (value) => "\x27" + value.replace(/\x27/g, "\x27\\\x27\x27") + "\x27";
+if (!process.env.IDP_ASSETS_URL) throw new Error("PUBLIC_SUPABASE_URL is set neither in the environment nor in the root .env");
 const serverSecret = randomBytes(32).toString("hex");
 writeFileSync(
   join(out, "edge.env"),
@@ -865,6 +866,7 @@ writeFileSync(
     "IDENTITY_CALLBACK_SERVER_SECRET=" + serverSecret,
     "PUBLIC_PROJECT_ID=" + process.env.IDP_PROJECT_ID,
     "SITE_URL=" + process.env.IDP_SITE_URL,
+    "PUBLIC_ASSETS_URL=" + process.env.IDP_ASSETS_URL,
     fromTemplate("SMTP_HOST"),
     fromTemplate("SMTP_PORT"),
     fromTemplate("SMTP_FROM"),
