@@ -2,11 +2,11 @@
 
 # Admin question editor
 
-One question's editor: its texts in every project locale, its type, choices and answer settings, its category and its scope. A save stays on the page and says the question was saved, and where it was moved when its category changed; the form is remounted with every new version of the question, so after a save or a reload it shows the question as stored, and focus stays on Save question. Reload question, offered after a save over a newer version, loads the current version, moves focus to the title and says so. Back to questions leaves, asking first while the form has unsaved changes.
+One question's editor: its texts in every project locale, its type, choices and answer settings, its category and its scope. Opened on a question just created, which `?created=1` says, it says the question was added as a draft and takes the parameter out of the address, so a reload does not say it again. A save stays on the page and says the question was saved, and where it was moved when its category changed; the form is remounted with every new version of the question, so after a save or a reload it shows the question as stored, and focus stays on Save question. Reload question, offered after a save over a newer version, loads the current version, moves focus to the title and says so. Back to questions leaves, asking first while the form has unsaved changes.
 -->
 
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { QuestionForm } from '#lib/admin/questions/components/index.ts';
@@ -14,6 +14,8 @@ One question's editor: its texts in every project locale, its type, choices and 
   import { projectLocales } from '#lib/admin/questions/readinessMessages.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import type { QuestionFormActionResult } from '#lib/admin/questions/components/index.ts';
   import type { ActionData, PageData } from './$types';
 
@@ -35,6 +37,18 @@ One question's editor: its texts in every project locale, its type, choices and 
   };
 
   let formHost = $state<HTMLElement | undefined>();
+
+  /** Whether the page was opened on a question just created. Set after mount, so the always-mounted live banner announces it. */
+  let created = $state(false);
+
+  onMount(() => {
+    const url = new URL(page.url.href);
+    if (url.searchParams.get('created') !== '1') return;
+    created = true;
+    url.searchParams.delete('created');
+    // A task, not a microtask: on a page loaded with the parameter, the router starts only after the first mount.
+    setTimeout(() => goto(url, { replace: true, shallow: true, state: page.state }));
+  });
 
   const questionName = $derived(
     (data.question && displayName(data.question.name, ctx.locale, DEFAULT_LOCALE)) ||
@@ -60,6 +74,7 @@ One question's editor: its texts in every project locale, its type, choices and 
 
   const outcome = $derived.by(() => {
     if (reloadedUnder && reloadedUnder.reply === form) return t('adminApp.questions.editor.reloaded');
+    if (!form && created) return t('adminApp.questions.editor.created', { question: questionName });
     if (form?.type !== 'saved') return '';
     const saved = t('adminApp.questions.editor.saved', { question: questionName });
     if (!form.movedTo) return saved;

@@ -1,0 +1,46 @@
+<!--@component
+
+# Admin new question
+
+The form a new question is created with: its texts in every project locale, its type, choices and answer settings, its category and its scope. The category named in the address is preselected when it is one of the project's. A saved question is created as a draft after every other question of its category, and the page then opens the question's editor, which says it was added. Back to questions leaves, asking first while the form has unsaved changes.
+-->
+
+<script lang="ts">
+  import { MainContent } from '#layouts/main/index.ts';
+  import { QuestionForm } from '#lib/admin/questions/components/index.ts';
+  import { Button } from '#lib/components/button/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import type { QuestionFormActionResult } from '#lib/admin/questions/components/index.ts';
+  import type { ActionData, PageData } from './$types';
+
+  let { data, form }: { data: PageData; form: ActionData } = $props();
+
+  // `t` and `getRoute` are stable references.
+  const { t, getRoute } = getAdminContext();
+
+  /** The reply as the form takes it. A refusal by the admin gate reads as a lost permission. */
+  const editorForm = $derived<QuestionFormActionResult | null | undefined>(
+    form?.type === 'error' ? { type: 'refused', reason: 'forbidden' } : form
+  );
+</script>
+
+<MainContent title={t('adminApp.questions.editor.newTitle')}>
+  <div class="gap-lg flex w-full flex-col">
+    <Button
+      href={getRoute.current('AdminAppQuestions')}
+      icon="previous"
+      iconPos="left"
+      class="w-auto self-start"
+      text={t('adminApp.questions.category.back')}
+      data-testid="admin-question-editor-back" />
+    <QuestionForm
+      mode="new"
+      question={null}
+      categories={data.categories}
+      counts={null}
+      initialCategoryId={data.initialCategoryId}
+      elections={data.elections}
+      constituencies={data.constituencies}
+      form={editorForm} />
+  </div>
+</MainContent>

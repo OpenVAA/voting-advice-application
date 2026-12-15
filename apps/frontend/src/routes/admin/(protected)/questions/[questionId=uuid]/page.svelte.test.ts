@@ -1,5 +1,5 @@
 /**
- * The question editor page, mounted for real with the real form against fake contexts: the title naming the question, Back to questions, the always-mounted outcome banner saying the question was saved, and where it moved when its category changed; the form remounted on a new version with focus on Save question after a save; Reload question announcing the current version and moving focus to the title; nothing but the layout when the user was not admitted; axe clean.
+ * The question editor page, mounted for real with the real form against fake contexts: the title naming the question, Back to questions, the always-mounted outcome banner saying a question opened with `?created=1` was added as a draft, the parameter then taken out of the address, and saying the question was saved, and where it moved when its category changed; the form remounted on a new version with focus on Save question after a save; Reload question announcing the current version and moving focus to the title; nothing but the layout when the user was not admitted; axe clean.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -22,7 +22,11 @@ const context = {
   }
 };
 
-const mocks = vi.hoisted(() => ({ invalidateAll: vi.fn(async () => undefined) }));
+const mocks = vi.hoisted(() => ({
+  invalidateAll: vi.fn(async () => undefined),
+  goto: vi.fn(async () => undefined),
+  page: { url: new URL('http://localhost/admin/questions/q'), state: {} }
+}));
 
 vi.mock('#lib/contexts/admin/index.ts', () => ({ getAdminContext: () => context }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
@@ -38,9 +42,10 @@ vi.mock('#layouts/main/index.ts', () => ({
 }));
 vi.mock('$app/navigation', () => ({
   beforeNavigate: () => undefined,
-  goto: vi.fn(),
+  goto: mocks.goto,
   invalidateAll: mocks.invalidateAll
 }));
+vi.mock('$app/state', () => ({ page: mocks.page }));
 vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => undefined }) }));
 
 const LOCALES = ['en', 'fi', 'sv'];
@@ -105,6 +110,8 @@ const QUESTION: AdminQuestionEditorRow = {
   required: true
 };
 
+const PAGE_URL = `http://localhost/admin/questions/${QUESTION.id}`;
+
 const Q = 'adminApp.questions';
 const E = `${Q}.editor`;
 
@@ -121,6 +128,8 @@ afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   mocks.invalidateAll.mockClear();
+  mocks.goto.mockClear();
+  mocks.page.url = new URL(PAGE_URL);
 });
 
 function dataOf(question: AdminQuestionEditorRow | null = QUESTION) {
@@ -164,6 +173,39 @@ describe('the question editor page', () => {
     expect(byTestId(target, 'admin-question-editor-summary')).not.toBeNull();
     expect((target.querySelector('input[name="expectedVersion"]') as HTMLInputElement).value).toBe(VERSION);
     await expectNoAxeViolations(target);
+  });
+
+  it('opened with ?created=1, says the question was added as a draft and takes the parameter out of the address', async () => {
+    mocks.page.url = new URL(`${PAGE_URL}?created=1&other=x`);
+    const { target } = render();
+    const banner = byTestId(target, 'admin-question-editor-status');
+    expect(banner?.getAttribute('role')).toBe('status');
+    expect(banner?.textContent?.trim()).toBe(`${E}.created{"question":"Taxes should rise"}`);
+    expect(mocks.goto).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(mocks.goto).toHaveBeenCalledTimes(1));
+    const [url, options] = mocks.goto.mock.calls[0] as unknown as [URL, Record<string, unknown>];
+    expect(url.href).toBe(`${PAGE_URL}?other=x`);
+    expect(options).toMatchObject({ replace: true, shallow: true });
+    await expectNoAxeViolations(target);
+  });
+
+  it('without ?created=1 says nothing and leaves the address alone', async () => {
+    mocks.page.url = new URL(`${PAGE_URL}?created=0`);
+    const { target } = render();
+    expect(byTestId(target, 'admin-question-editor-status')?.textContent?.trim()).toBe('');
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(mocks.goto).not.toHaveBeenCalled();
+  });
+
+  it('after a save, the saved outcome replaces the created one', () => {
+    mocks.page.url = new URL(`${PAGE_URL}?created=1`);
+    const { target, props } = render();
+    props.data = dataOf({ ...QUESTION, updated_at: NEWER });
+    props.form = { type: 'saved', version: NEWER, movedTo: null };
+    flushSync();
+    expect(byTestId(target, 'admin-question-editor-status')?.textContent?.trim()).toBe(
+      `${E}.saved{"question":"Taxes should rise"}`
+    );
   });
 
   it('an untitled question is named by the untitled text', () => {
