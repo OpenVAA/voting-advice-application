@@ -151,3 +151,36 @@ Not stale, but narrower than when it was filed.
 ## Left pending by phase 253 (2026-12-14)
 
 `needs_decision: yes`: the milestone (v2.22, phases 250-253) was run at low attention and decided nothing that needs the operator, so this todo stays pending as it stands. Its earlier dated notes still hold. Phase 253 changed no `.mjs` file and no lint-staged configuration; it added a `lint` script to `@openvaa/supabase` over the Edge Functions tree (`.ts` only), which leaves this todo's `.mjs` scope as it was.
+
+## Re-measured (phase 254, 2026-12-15)
+
+ESLint 10.15.0, Node 24, at `136a2955d`. Every tracked file the hook's code glob matches (3008) was linted twice with `-f json`: once as the hook lints it (`eslint <file>` from the root, configuration looked up from the file), and once as `yarn lint:check` lints it (each workspace's `lint` script from the workspace's directory, plus the root's `eslint tests`). A file is red when it has at least one error. Columns: files matched; root `eslint` passes / fails; files the repo-wide lint covers; repo-wide fails; disagreements (root red but repo-wide green or not linted; root green but repo-wide red).
+
+| Tree | Matched | Root pass | Root fail | Repo-wide covers | Repo-wide fail | Root red, repo-wide not | Root green, repo-wide red |
+| ---- | ------- | --------- | --------- | ---------------- | -------------- | ----------------------- | ------------------------- |
+| root files | 5 | 5 | 0 | 0 | 0 | 0 | 0 |
+| `.claude` | 68 | 60 | 8 | 0 | 0 | **8** | 0 |
+| `.github` | 9 | 9 | 0 | 0 | 0 | 0 | 0 |
+| `.planning` | 129 | 34 | 95 | 0 | 0 | **95** | 0 |
+| `.yarn` | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
+| `apps/docs` | 77 | 77 | 0 | 76 | 0 | 0 | 0 |
+| `apps/frontend` | 1523 | 1523 | 0 | 1521 | 0 | 0 | 0 |
+| `apps/supabase` | 90 | 89 | 1 | 84 | 0 | **1** | 0 |
+| `infra` | 44 | 43 | 1 | 0 | 0 | **1** | 0 |
+| `packages/*` with a `lint` script (10) | 622 | 622 | 0 | 590 | 0 | 0 | 0 |
+| `packages/shared-config` | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
+| `packages/supabase-types` | 5 | 1 | 4 | 0 | 0 | **4** | 0 |
+| `scripts` | 71 | 41 | 30 | 4 | 0 | **30** | 0 |
+| `tests` | 362 | 362 | 0 | 360 | 0 | 0 | 0 |
+
+Examples of the 139 disagreements, with the rules the root `eslint` reports:
+
+- `.planning`: `.planning/archive/phase-103-current-handle-codemod.mjs` (`func-style`, `import-x/no-duplicates`, `no-console`, `quotes`, `simple-import-sort/imports`, `unused-imports/no-unused-imports`); `.planning/archive/spike-009-store-codemod.mjs`; `.planning/spikes/024-derived-alias-stable-ref-skip/ctx.svelte.ts` (`@typescript-eslint/naming-convention`). Across the tree: `no-console` 86 files, `func-style` 70, `simple-import-sort/imports` 38.
+- `.claude`: `.claude/skills/ship-review-stack/sources/hygiene-codemod.mjs` (`func-style`, `no-console`, `no-control-regex`, `quotes`, `simple-import-sort/imports`); `.claude/skills/openvaa-review/scripts/tests/fixtures/sample.ts` (`unused-imports/no-unused-imports`).
+- `scripts`: `scripts/assert-comment-hygiene.mjs` (`func-style`, `no-console`, `quotes`, `simple-import-sort/imports`); `scripts/assert-adapter-casts.mjs` (`no-console`); `scripts/fixtures/declared-imports/src/index.ts` (`@typescript-eslint/naming-convention`, an expected-output fixture an autofix would disturb).
+- `packages/supabase-types`: the generated `src/database.ts` (`@typescript-eslint/array-type`, autofixable: the hook rewrote generated types) and `src/index.ts` (`simple-import-sort/exports`).
+- `apps/supabase/scripts/lint-schema.mjs` (`func-style`, `no-console`), outside the workspace's `supabase/functions` scope; `infra/scripts/load-check.test.ts` (`func-style`).
+
+Within the files both sides lint, they agree file for file: no file is green under the root `eslint` and red under the repo-wide lint, and none is red on both sides with different errors. The `apps/docs` abort stays gone. The whole disagreement is scope: the hook lints and autofixes files no repo-wide lint covers.
+
+**Verdict: disagree.**
