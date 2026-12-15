@@ -706,6 +706,10 @@ With `tenant_zone` set, the AWS root's `frontend-service` module adds:
 - **A CloudFront Function at viewer-request, on the default cache behaviour only.** Its code is
   [`modules/frontend-service/viewer-host.js`](modules/frontend-service/viewer-host.js), which
   `infra/scripts/viewer-host-function.test.ts` runs under Node.
+- **The host-mode task environment.** The task receives `PROJECT_RESOLUTION=host`,
+  `DEPLOYMENT_HOSTS=<central_host_label>.<tenant_zone>` (the module input `central_host_label`,
+  `admin` by default) and `HOST_HEADER=x-forwarded-host`, and neither `ORIGIN` nor
+  `PUBLIC_PROJECT_ID`; a root that sets one of the three derived names fails the plan.
 
 The viewer's `Host` is still not forwarded to the origin, because the origin certificate names
 `origin.<domain>`. The function writes the viewer's host into `x-forwarded-host` instead, and
@@ -714,10 +718,10 @@ balancer refuses every request that lacks the origin secret, and its security gr
 CloudFront's origin-facing addresses.
 
 With `tenant_zone` unset there is no function, no wildcard name and no wildcard record, and a
-viewer's own `x-forwarded-host` passes through to the origin, where nothing reads it. The
-application does not read the header at all until it resolves a request's project from its host;
-until then a tenant zone makes the distribution answer for the subdomains with the same
-single-domain application behind it.
+viewer's own `x-forwarded-host` passes through to the origin, where nothing reads it: the task
+receives no `HOST_HEADER`. With it set, the server reads the request's host from that header and
+resolves the project from it; the deployment guide's section on host mode describes what each host
+serves.
 
 Not yet observed on AWS. The module's tests run against mock providers and the function's test
 runs under Node, so the first apply of a tenant zone is the first observation of each of these:

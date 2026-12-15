@@ -336,9 +336,31 @@ A deployment without environments has no reviewer gate: any writer of its reposi
 
 A deployment serves one domain. With the optional input `tenant_zone`, a name strictly under that domain such as `vaa.<domain>`, the same service also answers for every subdomain of the zone: the viewer certificate, the distribution and the hosted zone gain one wildcard name, and a CloudFront Function writes the host the viewer asked for into `x-forwarded-host`, replacing whatever the viewer sent under that name. The hosted project's redirect list gains the confirm page on one wildcard host, `https://*.<tenant_zone>/auth/confirm` with or without one locale prefix, so a new subdomain needs no settings change. The input is unset by default, and a deployment that leaves it unset is unchanged.
 
-The application does not yet resolve a project from the host. Until it does, every host of the zone serves the pages of the deployment's one project.
+With a tenant zone the application resolves each request's project from its host, as [Serving several projects (host mode)](#serving-several-projects-host-mode) describes.
 
 The value goes in three places, applied in this order: the deployment's entry in `infra/bootstrap/deployments.auto.tfvars.json`, which gives the deploy role the grants the zone needs, then the AWS root's `terraform.tfvars`, then the Supabase root's. A unit test holds the three equal. [`infra/README.md` § Tenant zone](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#tenant-zone) has the steps, what each plan shows, and what the first apply observes for the first time. Locally, `config.toml` admits the confirm page of any one-label subdomain of `localhost` in the same way.
+
+## Serving several projects (host mode)
+
+In `host` mode the server chooses each request's project from the host the viewer asked for. A host is looked up in the project domains the database holds: a verified domain of a project that is not archived serves that project, and an unknown, unverified or archived host is answered 404. The deployment's central host, `admin.<tenant_zone>` by default, serves the Admin App and no voter or Contestant App route; a project's own host serves the Voter App and the Contestant App of that project and no Admin App. `/api/health` is served on every host, with no lookup, because the load balancer's health check reaches a task by its own address.
+
+**What the module sets.** The AWS root's `frontend-service` module turns a set `tenant_zone` into a host-mode task, and a root sets none of these names itself (the plan fails if it does):
+
+| Variable             | Value in the task                    |
+| -------------------- | ------------------------------------ |
+| `PROJECT_RESOLUTION` | `host`                               |
+| `DEPLOYMENT_HOSTS`   | `<central_host_label>.<tenant_zone>` |
+| `HOST_HEADER`        | `x-forwarded-host`                   |
+
+The module input `central_host_label`, `admin` by default, is the label of the central host under the zone, and must be one lower-case DNS label. The deployment's own `domain` is not a deployment host: in `host` mode it resolves through the project domains like any other host. A host-mode task receives neither `ORIGIN` nor `PUBLIC_PROJECT_ID`, and the module asks no value for them: a fixed `ORIGIN` would give every host one origin, and the server refuses to start with it set in `host` mode. The project id is unread there. [Environmental variables](/developers-guide/configuration/environmental-variables) describes each variable.
+
+**Why the host header is trusted.** The server takes the request's origin from `x-forwarded-host`. The distribution's viewer-request function writes that header from the viewer's host on every request, replacing whatever the viewer sent under that name, and the load balancer refuses every request that lacks the origin secret, which only the distribution adds. So only the distribution sets the header the server reads. That function exists only when `tenant_zone` is set, and without a tenant zone the task receives no `HOST_HEADER` and reads no forwarded host. `PROTOCOL_HEADER` is left unset: CloudFront redirects every viewer to HTTPS and talks HTTPS to the origin, so the server's default protocol, `https`, is always right. Set it only on a deployment that terminates plain HTTP in front of the server.
+
+**How soon a change in the domains is served.** The server keeps each host's answer in memory. A host that serves no project is read again after 10 s, so a newly verified domain is served within 10 s. A host that serves a project is refreshed after 60 s, so a domain made unverified, or whose project is archived, stops being served within 60 s.
+
+**Shared between projects.** The rate limit of client error reports and the analytics queue are one per task, shared by every project the task serves; neither carries project data.
+
+A deployment that leaves `tenant_zone` unset is unchanged: its task carries `ORIGIN` and `PUBLIC_PROJECT_ID` as before, and the server runs in `single` mode on that one project.
 
 ## Auth settings of a hosted project
 
