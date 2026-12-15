@@ -268,7 +268,6 @@ export function rowToFormModel(
           ? String(value)
           : '';
   }
-  const override = customData[ALLOW_OPEN_KEY];
   return {
     name: texts(row.name),
     short_name: texts(row.short_name),
@@ -282,7 +281,7 @@ export function rowToFormModel(
       value: choice.normalizableValue === undefined ? '' : String(choice.normalizableValue)
     })),
     settings,
-    allowOpen: typeof override === 'boolean' ? override : (row.allow_open ?? true),
+    allowOpen: effectiveAllowOpen(row),
     required: row.required ?? true,
     election_ids: row.election_ids ? [...row.election_ids] : null,
     constituency_ids: row.constituency_ids ? [...row.constituency_ids] : null,
@@ -320,7 +319,7 @@ export function newQuestionFields(model: QuestionFormModel, locales: ReadonlyArr
  *
  * - A localized field keeps every stored locale the form did not carry; a locale cleared in the form is removed.
  * - `choices` is named only when the built list differs from the stored one, order included. A stored choice keeps its id with its JSON type and every key it carries; its label is merged by locale and written back as stored when unchanged; its `normalizableValue` is the posted value on an ordinal question and the stored one otherwise. A non-choice type writes `null`.
- * - `custom_data` is merged by {@link customDataPatch}; `allow_open` is written whenever it differs from the effective flag, so the column and a stored override end equal.
+ * - `custom_data` is merged by {@link customDataPatch}; `allow_open` is written only when the model's flag differs from the effective one (the stored `custom_data.allowOpen` override, else the column, else on), and then the column and a stored override end equal.
  * - A scope is compared as a set, empty the same as `null`; stored entity types the form does not offer are kept.
  * @param stored - The question as stored.
  * @param model - A model {@link validateQuestionModel} accepted.
@@ -344,7 +343,7 @@ export function changedQuestionFields(
   const choices = buildChoices(stored.choices, model, locales);
   if (JSON.stringify(choices) !== JSON.stringify(stored.choices ?? null)) changes.choices = choices;
 
-  if (model.allowOpen !== (stored.allow_open ?? true)) changes.allow_open = model.allowOpen;
+  if (model.allowOpen !== effectiveAllowOpen(stored)) changes.allow_open = model.allowOpen;
   if (model.required !== (stored.required ?? true)) changes.required = model.required;
 
   const customData = applyCustomDataPatch(stored.custom_data, customDataPatch(stored, model));
@@ -596,6 +595,12 @@ function readChoices(form: FormData, locales: ReadonlyArray<string>): Array<Form
     if (!keys.has(key)) return null;
   }
   return choices;
+}
+
+/** Whether a stored question takes open answers: its `custom_data.allowOpen` override, else the column, else on. */
+function effectiveAllowOpen(row: AdminQuestionEditorRow): boolean {
+  const override = row.custom_data?.[ALLOW_OPEN_KEY];
+  return typeof override === 'boolean' ? override : (row.allow_open ?? true);
 }
 
 /** A choice id as compared for uniqueness: its JSON form, so the number 1 and the text "1" differ. */
