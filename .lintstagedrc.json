@@ -1,4 +1,7 @@
 {
-  "*.{html,js,jsx,cjs,mjs,svelte,ts,tsx,cts,mts,xml,yaml,yml}": ["prettier --write", "eslint --fix"],
+  "*.{html,js,jsx,cjs,mjs,svelte,ts,tsx,cts,mts,xml,yaml,yml}": [
+    "prettier --write",
+    "node scripts/lint-staged-eslint.mjs"
+  ],
   "*.{css,json,md,sql}": ["prettier --write"]
 }
