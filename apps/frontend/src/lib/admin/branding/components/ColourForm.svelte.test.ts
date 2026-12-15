@@ -242,7 +242,7 @@ describe('the contrast check and Save', () => {
 describe('the Advanced section', () => {
   it('is collapsed with no stored override', () => {
     render(undefined);
-    const toggle = form().querySelector(`button[aria-expanded]`);
+    const toggle = form().querySelector('button[aria-expanded]');
     expect(textOf(toggle)).toBe(`${KEY}.colours.advanced.title`);
     expect(toggle?.getAttribute('aria-expanded')).toBe('false');
     expect(form().querySelector('[name*=".overrides."]')).toBeNull();
@@ -250,7 +250,7 @@ describe('the Advanced section', () => {
 
   it('is expanded with a stored override, one field per calculated key, and posts it', () => {
     render({ light: { ...staticSettings.colors.light, overrides: { 'base-200': '#eeeeee' } } });
-    const toggle = form().querySelector(`button[aria-expanded]`);
+    const toggle = form().querySelector('button[aria-expanded]');
     expect(toggle?.getAttribute('aria-expanded')).toBe('true');
     expect(namesStartingWith('light.overrides.').sort()).toEqual(
       DERIVED_KEYS.map((key) => `light.overrides.${key}`).sort()
@@ -258,6 +258,16 @@ describe('the Advanced section', () => {
     expect(posted()['light.overrides.base-200']).toBe('#eeeeee');
     enter('light.overrides.primary-content', '#ffffff');
     expect(posted()['light.overrides.primary-content']).toBe('#ffffff');
+  });
+
+  it('drops an override entry it refused when collapsed, so the check no longer waits for it', () => {
+    render({ light: { ...staticSettings.colors.light, overrides: { 'base-200': '#eeeeee' } } });
+    enter('light.overrides.base-200', 'zzz');
+    expect(textOf(summary())).toBe(`${KEY}.contrast.waiting`);
+    form().querySelector<HTMLButtonElement>('button[aria-expanded]')!.click();
+    flushSync();
+    expect(textOf(summary())).toContain(`${KEY}.contrast.allPass`);
+    expect(posted()['light.overrides.base-200']).toBe('#eeeeee');
   });
 
   it('still posts the overrides once collapsed', () => {
