@@ -475,6 +475,7 @@
         "minAboveMax": "Väiksem piir ei tohi olla suuremast suurem.",
         "unknownScope": "Üht märgitud üksust ei ole enam olemas. Laadi leht uuesti.",
         "rangeEmpty": "Väikseim ja suurim väärtus peavad erinema.",
+        "rankingIdsNotText": "Eelistuste järjekorra küsimus ei saa neid valikuid säilitada: eemalda valikud {positions} ja lisa need uuesti.",
         "scaleFlat": "Anna valikutele vähemalt kaks erinevat väärtust."
       }
     }

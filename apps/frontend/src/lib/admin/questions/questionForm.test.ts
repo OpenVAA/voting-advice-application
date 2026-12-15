@@ -285,6 +285,29 @@ describe('validateQuestionModel', () => {
     ]);
   });
 
+  it('refuses a ranking question whose choices have numeric ids, naming their positions', () => {
+    const form = formFor(
+      'preferenceOrder',
+      choiceEntries([
+        { key: 'c0', id: 1 },
+        { key: 'c1', id: 'choice_b' },
+        { key: 'c2', id: 3 }
+      ])
+    );
+    expect(errorsOf(form)).toEqual([{ field: 'choices', code: 'rankingIdsNotText', params: { positions: '1, 3' } }]);
+  });
+
+  it('accepts numeric choice ids on a categorical question', () => {
+    const form = formFor(
+      'singleChoiceCategorical',
+      choiceEntries([
+        { key: 'c0', id: 1 },
+        { key: 'c1', id: 2 }
+      ])
+    );
+    expect(errorsOf(form)).toEqual([]);
+  });
+
   it('accepts an ordinal scale with a duplicated value among different ones', () => {
     expect(errorsOf(formFor('singleChoiceOrdinal', ordinalChoices(['1', '2', '2'])))).toEqual([]);
   });

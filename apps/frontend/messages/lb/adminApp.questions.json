@@ -475,6 +475,7 @@
         "minAboveMax": "Déi kleng Grenz däerf net iwwer der grousser leien.",
         "unknownScope": "Eent vun den ugehokten Elementer gëtt et net méi. Luet d’Säit nei.",
         "rangeEmpty": "De klengsten an de gréisste Wäert mussen ënnerschiddlech sinn.",
+        "rankingIdsNotText": "Eng Fro mat Präferenzuerdnung kann dës Wielméiglechkeeten net behalen: läscht d’Wielméiglechkeeten {positions} a setzt se nei derbäi.",
         "scaleFlat": "Gitt de Wielméiglechkeeten op d’mannst zwee verschidde Wäerter."
       }
     }

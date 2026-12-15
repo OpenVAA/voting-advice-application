@@ -595,6 +595,7 @@ export type TranslationKey =
   | 'adminApp.questions.editor.errors.nameMissing'
   | 'adminApp.questions.editor.errors.notNumber'
   | 'adminApp.questions.editor.errors.rangeEmpty'
+  | 'adminApp.questions.editor.errors.rankingIdsNotText'
   | 'adminApp.questions.editor.errors.scaleFlat'
   | 'adminApp.questions.editor.errors.tooLong'
   | 'adminApp.questions.editor.errors.typeMissing'

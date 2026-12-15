@@ -475,6 +475,7 @@
         "minAboveMax": "Pienempi raja ei saa olla suurempaa suurempi.",
         "unknownScope": "Yksi valituista kohteista ei ole enää olemassa. Lataa sivu uudelleen.",
         "rangeEmpty": "Pienimmän ja suurimman arvon on oltava eri.",
+        "rankingIdsNotText": "Tärkeysjärjestyskysymys ei voi säilyttää näitä vaihtoehtoja: poista vaihtoehdot {positions} ja lisää ne uudelleen.",
         "scaleFlat": "Anna vaihtoehdoille vähintään kaksi eri arvoa."
       }
     }
