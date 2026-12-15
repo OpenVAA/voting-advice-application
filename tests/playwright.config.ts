@@ -323,6 +323,8 @@ const PERM_CHAIN: Array<Omit<DataTriadOptions, 'after'>> = [
   { name: 'perm-branding' },
   // The Admin App's branding editor as a project admin and a project editor, the voter app on its next load, the refusals of users without the permission and axe in light and dark; each test starts from an empty customization and its `afterAll` restores one.
   { name: 'perm-branding-editor' },
+  // The account-access sign-in and recovery mails branded in every supported locale, the SVG logo's app-name fallback and the plain unbranded mail, read in Mailpit; its `afterAll` restores an empty customization.
+  { name: 'perm-branding-mail' },
   { name: 'perm-2e-shared' },
   { name: 'perm-2e-asymmetric' },
   // A voter's walk and a contestant's nomination editor under "start from the constituency"; its setup stores one contestant session.
