@@ -28,6 +28,7 @@
     "assert:rpc-nullability": "node scripts/assert-rpc-return-nullability.mjs",
     "assert:project-scoped-queries": "node scripts/assert-project-scoped-queries.mjs",
     "assert:comment-hygiene": "node scripts/assert-comment-hygiene.mjs",
+    "report:planning-refs": "node scripts/report-planning-refs.mjs",
     "assert:no-candidate-app-names": "node scripts/assert-no-candidate-app-names.mjs",
     "assert:e2e-coverage-tags": "node scripts/assert-e2e-coverage-tags.mjs",
     "assert:test-keys-scope": "node scripts/assert-test-keys-scope.mjs",
