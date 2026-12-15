@@ -10,6 +10,15 @@ import {
 } from '@openvaa/app-shared';
 import { fieldChanges, isUnchanged } from '#lib/admin/questions/import/fieldChanges.ts';
 import { mergeCategory, mergeQuestion } from '#lib/admin/questions/import/mergeItem.ts';
+import {
+  applyStatus,
+  assignOrderKeys,
+  autoCategories,
+  locateIssue,
+  rowNotices,
+  semanticAcknowledgement,
+  serverVerdicts
+} from '#lib/admin/questions/import/planPolicy.ts';
 import { questionSafetyIssues } from '#lib/admin/questions/questionSafety.ts';
 import type {
   CategoryPatch,
@@ -32,6 +41,7 @@ import type {
   ImportPlanRow,
   PlanQuestionImportInput
 } from '#lib/admin/questions/import/importPlan.type.ts';
+import type { ItemIssue, PlanningRow } from '#lib/admin/questions/import/planPolicy.ts';
 import type { QuestionSafetyCode } from '#lib/admin/questions/questionSafety.ts';
 
 /**
@@ -40,21 +50,8 @@ import type { QuestionSafetyCode } from '#lib/admin/questions/questionSafety.ts'
  * The browser runs it for the preview and the server runs it again, on rows it has just read, as the authority for the check and the commit, so the two never disagree. It answers codes and data, never text.
  */
 
-/** A document collection, as an issue path names it. */
-type Collection = 'question_categories' | 'questions';
-
 /** An item of either kind, read key by key. */
 type Item = Record<string, unknown>;
-
-/** A row while it is planned. */
-type PlanningRow = {
-  row: ImportPlanRow;
-  collection: Collection;
-  patchItem: Item;
-  paths: ReadonlyArray<ImportPathValue>;
-  storedItem?: Item;
-  merged: Item;
-};
 
 /** The voter-safety codes as plan issue codes; a choice without a value is the interchange code for it. */
 const SAFETY_CODES: Record<QuestionSafetyCode, ImportIssue['code']> = {
@@ -71,7 +68,7 @@ const SCOPE_KEYS = ['elections', 'constituencies'] as const;
 /**
  * Plan an import.
  *
- * Each item of the patch is matched by kind and external id to its stored row and merged with it; the merged item is validated whole with the document schemas, then a created or updated question with the voter-safety rule, and its scope references are checked against the project. A row with any issue is an error; a row with no stored match is a create; one whose merge changes nothing is unchanged; any other is an update. The commit carries whole items for creates and, for updates, the external id with only the changed values (a cleared value as `null`), and the stored version of every touched row, `null` for each created external id. The commit is `null` when any row has an error or no row would change.
+ * Each item of the patch is matched by kind and external id to its stored row and merged with it; the merged item is validated whole with the document schemas, then a created or updated question with the voter-safety rule, and its scope references are checked against the project. The policy steps follow in this order: the server's verdicts, the categories the import creates, the status, the order keys and the notices; the semantic acknowledgement is decided last, for the updates. A row with any issue is an error; a row with no stored match is a create; one whose merge changes nothing is unchanged; any other is an update. The commit carries whole items for creates and, for updates, the external id with only the changed values (a cleared value as `null`), and the stored version of every touched row, `null` for each created external id. The commit is `null` when any row has an error or no row would change.
  * @param input - The patch, the stored rows, the answer counts, the server's verdicts and the project's locales.
  * @returns The plan.
  */
@@ -89,9 +86,8 @@ export function planQuestionImport(input: PlanQuestionImportInput): ImportPlan {
   ): PlanningRow {
     const { item, source, paths } = entry;
     const externalId = String(item.external_id);
-    const collection: Collection = kind === 'category' ? 'question_categories' : 'questions';
-    const storedItem =
-      kind === 'category' ? storedCategories.get(externalId)?.item : storedQuestions.get(externalId)?.item;
+    const storedEntry = kind === 'category' ? storedCategories.get(externalId) : storedQuestions.get(externalId);
+    const storedItem: Item | undefined = storedEntry?.item;
     const merge =
       kind === 'category'
         ? mergeCategory(
@@ -110,15 +106,40 @@ export function planQuestionImport(input: PlanQuestionImportInput): ImportPlan {
           );
     const merged: Item = merge.merged;
     if (typeof item.sort_order === 'number') merged.sort_order = item.sort_order;
-    if (!storedItem && typeof item.draft === 'boolean') merged.draft = item.draft;
 
-    const where: Location = { collection, source, patchItem: item, paths, isCreate: !storedItem };
-    const issues: Array<ImportIssue> = merge.issues.map((issue) => locate(issue, { ...where, isCreate: true }));
+    const storedName = storedItem?.name as LocalizedString | undefined;
+    const fileName = fileTexts(item.name);
+    const planned: PlanningRow = {
+      collection: kind === 'category' ? 'question_categories' : 'questions',
+      patchItem: item,
+      paths,
+      storedItem,
+      ...(storedEntry && 'row' in storedEntry ? { storedRow: storedEntry.row } : {}),
+      merged,
+      cleared: merge.cleared,
+      row: {
+        kind,
+        externalId,
+        source,
+        outcome: 'unchanged',
+        changes: [],
+        issues: [],
+        notices: merge.noticeCandidates.map(({ code, field, column }) => ({
+          code,
+          params: { field },
+          ...(column ? { column } : {})
+        })),
+        names: { ...(fileName ? { file: fileName } : {}), ...(storedName ? { stored: storedName } : {}) }
+      }
+    };
+    const issues = planned.row.issues;
+    issues.push(...merge.issues.map((issue) => locateIssue(issue, planned, true)));
     if ((kind === 'category' ? duplicateCategories : duplicateQuestions).has(externalId))
       issues.push(
-        locate(
+        locateIssue(
           { code: 'duplicate_external_id', path: ['external_id'], params: { external_id: externalId } },
-          { ...where, isCreate: true }
+          planned,
+          true
         )
       );
     const schema = kind === 'category' ? InterchangeCategorySchema : InterchangeQuestionSchema;
@@ -126,44 +147,24 @@ export function planQuestionImport(input: PlanQuestionImportInput): ImportPlan {
     if (!parsed.success)
       issues.push(
         ...issuesFromZod(parsed.error.issues, INTERCHANGE_FORBIDDEN_KEYS).map((issue) =>
-          locate(missingAsType(issue, merged), where)
+          locateIssue(missingAsType(issue, merged), planned)
         )
       );
     else if (kind === 'question' && !isUnchanged(storedItem, merged, options))
-      issues.push(...safetyIssues(merged as InterchangeQuestion).map((issue) => locate(issue, where)));
-    issues.push(...scopeIssues(merged, stored.scope).map((issue) => locate(issue, where)));
-
-    const notices: Array<ImportNotice> = merge.noticeCandidates.map(({ code, field, column }) => ({
-      code,
-      params: { field },
-      ...(column ? { column } : {})
-    }));
-    const storedName = storedItem?.name as LocalizedString | undefined;
-    const fileName = fileTexts(item.name);
-    return {
-      collection,
-      patchItem: item,
-      paths,
-      storedItem,
-      merged,
-      row: {
-        kind,
-        externalId,
-        source,
-        outcome: 'unchanged',
-        changes: [],
-        issues,
-        notices,
-        names: { ...(fileName ? { file: fileName } : {}), ...(storedName ? { stored: storedName } : {}) },
-        ...(kind === 'question' && typeof merged.category === 'string' ? { categoryExternalId: merged.category } : {})
-      }
-    };
+      issues.push(...safetyIssues(merged as InterchangeQuestion).map((issue) => locateIssue(issue, planned)));
+    issues.push(...scopeIssues(merged, stored.scope).map((issue) => locateIssue(issue, planned)));
+    return planned;
   }
 
-  const planning: Array<PlanningRow> = [
+  const fileRows: Array<PlanningRow> = [
     ...patch.categories.map((entry) => planEntry('category', entry)),
     ...patch.questions.map((entry) => planEntry('question', entry))
   ];
+  serverVerdicts(fileRows, input);
+  const planning: Array<PlanningRow> = [...autoCategories(fileRows, input), ...fileRows];
+  applyStatus(planning, input);
+  assignOrderKeys(planning, input);
+  rowNotices(planning, input);
 
   const fileNotices = attachParseNotices(planning, patch.notices);
 
@@ -172,7 +173,12 @@ export function planQuestionImport(input: PlanQuestionImportInput): ImportPlan {
     row.changes = fieldChanges(storedItem, merged, options);
     row.outcome =
       row.issues.length > 0 ? 'error' : !storedItem ? 'create' : row.changes.length === 0 ? 'unchanged' : 'update';
+    if (row.kind === 'question' && typeof merged.category === 'string') row.categoryExternalId = merged.category;
   }
+  semanticAcknowledgement(
+    planning.filter(({ row }) => row.outcome === 'update' || row.kind !== 'question'),
+    input
+  );
 
   const rows = planning.map(({ row }) => row);
   const named = {
@@ -200,71 +206,6 @@ export function planQuestionImport(input: PlanQuestionImportInput): ImportPlan {
     acknowledgeSet,
     commit: buildCommit(planning, acknowledgeSet, stored)
   };
-}
-
-/** Where an item's issues are located. */
-type Location = {
-  collection: Collection;
-  source: ImportSource;
-  patchItem: Item;
-  paths: ReadonlyArray<ImportPathValue>;
-  /** Every value of a create came from the file. */
-  isCreate: boolean;
-};
-
-/** An issue with its path relative to the item. */
-type ItemIssue = { code: ImportIssue['code']; path: ReadonlyArray<string | number>; column?: string; params?: object };
-
-/**
- * An issue located in the file. A value the file gave carries its JSON path and, in a table, its row and column; a value that comes from the stored row carries the item's path and row alone, or the `type` column when the file changed the type, which is then what made the stored value invalid.
- */
-function locate(issue: ItemIssue, where: Location): ImportIssue {
-  const { collection, source, patchItem, paths } = where;
-  const base: Array<string | number> = [collection, source.position];
-  const row = source.row === undefined ? {} : { row: source.row };
-  const params = issue.params ? { params: issue.params } : {};
-  const column = issue.column ?? columnOf(issue.path, source, paths);
-  const key = issue.path[0];
-  const fromFile =
-    where.isCreate ||
-    column !== undefined ||
-    (typeof key === 'string' && (Object.hasOwn(patchItem, key) || paths.some(({ root }) => root === key)));
-  if (fromFile)
-    return {
-      code: issue.code,
-      path: [...base, ...issue.path],
-      ...row,
-      ...(column === undefined ? {} : { column }),
-      ...params
-    } as ImportIssue;
-  if (Object.hasOwn(patchItem, 'type'))
-    return {
-      code: issue.code,
-      path: [...base, 'type'],
-      ...row,
-      ...(source.columns.type === undefined ? {} : { column: source.columns.type }),
-      ...params
-    } as ImportIssue;
-  return { code: issue.code, path: base, ...row, ...params } as ImportIssue;
-}
-
-/** The table column a value at an item path came from: its localized column, its dotted column or its key's column. */
-function columnOf(
-  path: ReadonlyArray<string | number>,
-  source: ImportSource,
-  paths: ReadonlyArray<ImportPathValue>
-): string | undefined {
-  const [key, next] = path.map(String);
-  if (key === undefined) return undefined;
-  if (next !== undefined && Object.hasOwn(source.columns, `${key}.${next}`)) return source.columns[`${key}.${next}`];
-  const text = path.map(String);
-  const dotted = paths.find((entry) => {
-    const full = [entry.root, ...entry.path];
-    const length = Math.min(full.length, text.length);
-    return full.slice(0, length).every((segment, index) => segment === text[index]);
-  });
-  if (dotted) return dotted.column;
-  return Object.hasOwn(source.columns, key) ? source.columns[key] : undefined;
 }
 
 /** A required key the merge left absent as `invalid_type`, the code a missing value answers, whatever its schema (an enum answers `invalid_value`). */
