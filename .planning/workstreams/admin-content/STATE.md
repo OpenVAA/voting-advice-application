@@ -3,16 +3,16 @@ gsd_state_version: 1.0
 milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
-status: executing
-stopped_at: Completed 246-17-PLAN.md
-last_updated: "2026-12-15T08:03:02.547Z"
+status: verifying
+stopped_at: Completed 246-18-PLAN.md
+last_updated: "2026-12-15T09:23:50.791Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 9
-  completed_phases: 6
+  completed_phases: 7
   total_plans: 56
-  completed_plans: 55
-  percent: 67
+  completed_plans: 56
+  percent: 78
 ---
 
 # Project State
@@ -28,10 +28,10 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 
 Phase: 246 (Question Editor) — EXECUTING
 Plan: 18 of 18
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-15
 
-Progress: [██████████] 98%
+Progress: [██████████] 100%
 
 ## Progress
 
@@ -61,6 +61,8 @@ Progress: [██████████] 98%
 - [Phase ?]: [246-15] D-15: filling in an empty choice-label translation is not a semantic change (246-16)
 - [Phase 246]: 246-16: D-15 implemented: semanticDiff counts a choice-label locale only when its stored trimmed text is non-empty; filled-in translations are not choiceLabel, changed or cleared non-empty labels still are
 - [Phase 246]: 246-17: @openvaa/app-shared builds every non-test source module as a tsup entry with splitting and sideEffects:false (D-14); orderKeys and the question admin schemas left the voter closure, voter raw 2,137,463 -> 2,132,811
+- [Phase ?]: 246-18: phase 246 closed on 246-full, 1114/1114 green = 245-full 1088 + 26; project-pins OK, 0 removed
+- [Phase ?]: 246-18: origin/feat/multi-tenant-foundations collides on migrations 00029-00032 and pgTAP 80-89 (pre-246); operator merge-order item
 
 ### Coordination with v2.20
 
@@ -97,5 +99,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Completed 246-17-PLAN.md
+**Stopped At:** Completed 246-18-PLAN.md
 **Resume File:** None
