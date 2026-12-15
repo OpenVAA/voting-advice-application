@@ -6,7 +6,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import * as contrastPairs from './contrastPairs';
-import { deriveTheme, ThemeContrastError } from './deriveTheme';
+import { deriveTheme, evaluateTheme, ThemeContrastError } from './deriveTheme';
 import { THEME_INPUT_KEYS } from './themeKeys';
 import { calcContrast } from '../../utils/color/adjustContrast';
 import { luminance } from '../../utils/color/luminance';
@@ -40,6 +40,9 @@ const DARK: ThemeColorInput = {
 };
 
 const DEFAULT_INPUT: ThemeInput = { light: LIGHT, dark: DARK };
+
+/** Light inputs whose primary is the colour of `base-100`, written in upper case. */
+const PRIMARY_ON_ITSELF: ThemeInput = { light: { ...LIGHT, primary: '#FFFFFF' } };
 
 /** The derived shades of the default inputs. */
 const LIGHT_BASE_200 = '#e8f6f7';
@@ -269,5 +272,54 @@ describe('adversarial palettes', () => {
     const theme = deriveTheme({ light });
     expect(lum(theme.light['base-200'])).toBeGreaterThan(lum(theme.light['base-100']));
     expect(lum(theme.light['base-300'])).toBeGreaterThan(lum(theme.light['base-200']));
+  });
+});
+
+describe('the contrast error message', () => {
+  it('is pinned for a primary equal to base-100', () => {
+    const error = thrownBy(PRIMARY_ON_ITSELF);
+    expect(error).toBeInstanceOf(ThemeContrastError);
+    expect((error as ThemeContrastError).message).toBe(
+      "deriveTheme: the light scheme fails 'primary' on 'base-100': 1.00:1, below 4.5:1 and 6 more"
+    );
+    expect((error as ThemeContrastError).failures).toHaveLength(7);
+  });
+});
+
+describe('evaluateTheme', () => {
+  it('returns the theme, every pair of both schemes and no failures for the default inputs', () => {
+    const { theme, contrast, failures } = evaluateTheme(DEFAULT_INPUT);
+    expect(theme).toEqual(deriveTheme(DEFAULT_INPUT));
+    expect(contrast.light.scheme).toBe('light');
+    expect(contrast.dark.scheme).toBe('dark');
+    expect(contrast.light.results).toHaveLength(contrastPairs.THEME_CONTRAST_PAIRS.length);
+    expect(contrast.dark.results).toHaveLength(contrastPairs.THEME_CONTRAST_PAIRS.length);
+    expect(failures).toEqual([]);
+  });
+
+  it('does not throw on a contrast failure and reports it with the resolved theme', () => {
+    const { theme, contrast, failures } = evaluateTheme(PRIMARY_ON_ITSELF);
+    expect(failures.length).toBeGreaterThan(0);
+    expect(contrast.light.scheme).toBe('light');
+    expect(contrast.dark.scheme).toBe('dark (derived)');
+    expect(theme.light.primary).toBe('#ffffff');
+  });
+
+  it('lists the failures in light-then-dark order, exactly those deriveTheme throws', () => {
+    const input: ThemeInput = { light: { ...LIGHT, secondary: '#707070' }, dark: { ...DARK, warning: '#802020' } };
+    const { contrast, failures } = evaluateTheme(input);
+    const failing = [...contrast.light.results, ...contrast.dark.results]
+      .filter(({ passes }) => !passes)
+      .map(({ passes: _passes, ...failure }) => failure);
+    expect(failures).toEqual(failing);
+    expect(failures[0].scheme).toBe('light');
+    expect(failures.at(-1)!.scheme).toBe('dark');
+    expect((thrownBy(input) as ThemeContrastError).failures).toEqual(failures);
+  });
+
+  it('throws the schema error deriveTheme throws for malformed input', () => {
+    const input = { light: { ...LIGHT, primary: 'red' } };
+    expect(() => evaluateTheme(input)).toThrow(/^deriveTheme: invalid theme input:/);
+    expect(() => evaluateTheme(input)).toThrow((thrownBy(input) as Error).message);
   });
 });
