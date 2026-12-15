@@ -348,6 +348,10 @@ const NON_PROJECT_SCOPED_TABLES = {
  * argument, and the admin writer passes its own, so each is held to check 4. `set_project_features`
  * takes the project the caller names, not the adapter's, and asks `account.manage_projects` on that
  * project's account in its body, so it is dispositioned by identity, as `set_project_status` is.
+ *
+ * `project_for_host` is callable anonymously and answers, for the one host it is given, the id of
+ * the project that host serves, or NULL, and never a row. It derives its scope from that host, so
+ * it is dispositioned by identity.
  */
 const PROJECT_SCOPED_RPCS = {
   admin_create_invitation: 'scoped-by-identity: entity type + entity id + RLS',
@@ -395,6 +399,7 @@ const PROJECT_SCOPED_RPCS = {
   project_default_locale: 'requires p_project_id',
   get_public_app_settings: 'requires p_project_id',
   project_admin_contact: 'requires p_project_id',
+  project_for_host: 'scoped-by-identity: the host it is given; answers one project id or NULL and no row',
   user_can:
     'scoped-by-identity: the caller JWT grants claim, asked of the target the call names (the adapter passes its own project id)'
 };
@@ -455,6 +460,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/utils/parseJsonbColumn.ts`,
   `${ADAPTER_DIR}/utils/parseOutcome.ts`,
   `${ADAPTER_DIR}/utils/parseStoredCustomization.ts`,
+  `${ADAPTER_DIR}/utils/projectForHost.ts`,
   `${ADAPTER_DIR}/utils/refusalCodes.ts`,
   `${ADAPTER_DIR}/utils/rpcAnswer.ts`,
   `${ADAPTER_DIR}/utils/setEntityNominationsAnswer.ts`,
