@@ -7,7 +7,7 @@
  * - With no script, in a light and in a born-dark context, the voter home's root sets every theme variable to the derived brand theme, `--font-base` leads with the brand family, the header bar is the brand's `base-200`, both `theme-color` metas carry the brand's `base-200` of their scheme, and the header logo shows the light or the dark file. The default theme never paints.
  * - With script, the same after hydration and after one client navigation, with exactly one `#project-theme` element.
  * - The brand font is loaded from storage, its preloaded face requested once, and no request goes to a host other than the app and Supabase.
- * - The favicon links and the home poster name the uploaded light and dark files, and the browser picks the poster's file by scheme.
+ * - The favicon links and the home poster name the uploaded light and dark files, the browser picks the poster's file by scheme, and the poster carries its English alt text.
  * - axe finds no violation on the branded home, first question and results, in light and in a born-dark context, through the shared scan core.
  * - A stored theme that fails contrast is dropped alone: the page has no project colour block, and the brand font and logo still apply.
  *
@@ -21,7 +21,7 @@
  */
 
 import { deriveTheme, ThemeContrastError } from '@openvaa/app-shared';
-import { PERM_BRANDING_THEME } from '@openvaa/dev-seed';
+import { PERM_BRANDING_POSTER_ALT, PERM_BRANDING_THEME } from '@openvaa/dev-seed';
 import { expect, minimalVoterResultsTest as test } from '../../fixtures/voter/minimalVoterResultsPage.fixture';
 import { assertAxeScan, assertDarkThemeApplied } from '../../utils/axeScan';
 import {
@@ -167,7 +167,7 @@ test.describe('perm-branding: the project brand on the voter app', () => {
   test('the favicon links and the home poster name the uploaded files', async ({ page }) => {
     await page.goto(HOME_ROUTE);
     await expectBrandFavicon(page, urls.favicon);
-    await expectPoster(page, urls.poster, urls.poster.light);
+    await expectPoster(page, urls.poster, urls.poster.light, PERM_BRANDING_POSTER_ALT.en);
   });
 
   test.describe('the poster in a born-dark context', () => {
@@ -175,7 +175,7 @@ test.describe('perm-branding: the project brand on the voter app', () => {
 
     test('the browser shows the dark poster in the dark scheme', async ({ page }) => {
       await page.goto(HOME_ROUTE);
-      await expectPoster(page, urls.poster, urls.poster.dark);
+      await expectPoster(page, urls.poster, urls.poster.dark, PERM_BRANDING_POSTER_ALT.en);
     });
   });
 

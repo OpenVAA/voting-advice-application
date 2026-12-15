@@ -162,7 +162,7 @@ function headerLogoImage(page: Page): Locator {
  * @param lightUrl - The address of the poster's light file.
  */
 function posterPicture(page: Page, lightUrl: string): Locator {
-  // reason: a poster is decorative, with an empty `alt` and so no role, and carries no test id; its own `src` names it, locale-stably.
+  // reason: a poster without a stored alt is decorative, with an empty `alt` and so no role, and no poster carries a test id; its own `src` names it, locale-stably.
   // eslint-disable-next-line playwright/no-restricted-locators
   return page.locator(`picture:has(> img[src="${lightUrl}"])`);
 }
@@ -236,17 +236,20 @@ export async function expectProjectThemeCount(page: Page, count: number): Promis
 }
 
 /**
- * Assert that a poster offers its dark file for the dark scheme and that the browser shows the given one of its files.
+ * Assert that a poster offers its dark file for the dark scheme, that the browser shows the given one of its files, and that its image carries the given alt text.
  *
  * @param page - The page to read.
  * @param poster - The poster's addresses.
  * @param shown - The address the poster's current source must be.
+ * @param alt - The poster image's `alt`; the empty default is a decorative poster.
  */
-export async function expectPoster(page: Page, poster: SchemedUrls, shown: string): Promise<void> {
+export async function expectPoster(page: Page, poster: SchemedUrls, shown: string, alt = ''): Promise<void> {
   const picture = posterPicture(page, poster.light);
-  // reason: the `source` and `img` children of a `<picture>` have no role and no test id; tag sub-locators scoped to the picture its own `src` names are locale-stable.
+  // reason: a `<picture>`'s `source` has no role, its `img` has none when the poster is decorative and a localized name otherwise, and neither carries a test id; tag sub-locators scoped to the picture its own `src` names are locale-stable.
   // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
   await expect(picture.locator('source[media="(prefers-color-scheme: dark)"]')).toHaveAttribute('srcset', poster.dark);
   // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
-  await expect(picture.locator('img')).toHaveJSProperty('currentSrc', shown);
+  const image = picture.locator('img');
+  await expect(image).toHaveJSProperty('currentSrc', shown);
+  await expect(image).toHaveAttribute('alt', alt);
 }
