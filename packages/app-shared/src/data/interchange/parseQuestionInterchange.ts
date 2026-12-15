@@ -71,31 +71,58 @@ export function parseQuestionInterchange(
   return { success: true, data: canonicalise(parsed.data) };
 }
 
-/** Every localized value of an item, with its path relative to the item. */
-function localizedValues(
-  item: InterchangeCategory | InterchangeQuestion
-): Array<{ path: Array<string | number>; value: InterchangeLocalizedString }> {
-  const values: Array<{ path: Array<string | number>; value: InterchangeLocalizedString }> = [];
+/**
+ * An item as the checks across items and locales read it: its external id and the keys they look at, whatever else it holds. A localized value or a choice label that is not an object, such as the clear token of an import, is not checked.
+ */
+export type InterchangeCheckedItem = {
+  external_id: string;
+  name?: unknown;
+  short_name?: unknown;
+  info?: unknown;
+  choices?: unknown;
+  elections?: unknown;
+  constituencies?: unknown;
+};
+
+/** The two collections the checks read. An entry left `undefined` is skipped and keeps the index of the entries after it. */
+export type InterchangeCheckedCollections = {
+  question_categories: ReadonlyArray<InterchangeCheckedItem | undefined>;
+  questions: ReadonlyArray<InterchangeCheckedItem | undefined>;
+};
+
+/**
+ * Every localized value of an item that is an object, with its path relative to the item.
+ * @param item - A category or a question.
+ */
+export function localizedValues(
+  item: InterchangeCheckedItem
+): Array<{ path: Array<string | number>; value: Record<string, unknown> }> {
+  const values: Array<{ path: Array<string | number>; value: Record<string, unknown> }> = [];
   for (const key of LOCALIZED_KEYS) {
     const value = item[key];
-    if (value) values.push({ path: [key], value });
+    if (isPlainObject(value)) values.push({ path: [key], value });
   }
-  if ('choices' in item)
-    item.choices?.forEach(({ label }, index) => {
-      if (typeof label !== 'string') values.push({ path: ['choices', index, 'label'], value: label });
+  if (Array.isArray(item.choices))
+    item.choices.forEach((choice: unknown, index) => {
+      if (isPlainObject(choice) && isPlainObject(choice.label))
+        values.push({ path: ['choices', index, 'label'], value: choice.label });
     });
   return values;
 }
 
-/** The `invalid_locale` issues of a document. */
-function localeIssues(doc: QuestionInterchange, locales: ReadonlySet<string>): Array<InterchangeIssue> {
+/**
+ * The `invalid_locale` issues of the collections: one per locale key, of a localized value or a choice label, outside `locales`.
+ * @param collections - The categories and questions, e.g. a parsed document.
+ * @param locales - The locales a value may name.
+ */
+export function localeIssues(
+  collections: InterchangeCheckedCollections,
+  locales: ReadonlySet<string>
+): Array<InterchangeIssue> {
   const issues: Array<InterchangeIssue> = [];
-  const collections = [
-    ['question_categories', doc.question_categories],
-    ['questions', doc.questions]
-  ] as const;
-  for (const [collection, items] of collections)
+  for (const [collection, items] of collectionsOf(collections))
     items.forEach((item, index) => {
+      if (!item) return;
       for (const { path, value } of localizedValues(item))
         for (const locale of Object.keys(value))
           if (!locales.has(locale))
@@ -104,16 +131,16 @@ function localeIssues(doc: QuestionInterchange, locales: ReadonlySet<string>): A
   return issues;
 }
 
-/** The duplicate external ids per collection and the duplicate references within one list. */
-function crossItemIssues(doc: QuestionInterchange): Array<InterchangeIssue> {
+/**
+ * The duplicate external ids per collection (`duplicate_external_id` on every occurrence after the first) and the duplicate references within one `elections` or `constituencies` list (`duplicate_reference`), each with the external id as `params.external_id`.
+ * @param collections - The categories and questions, e.g. a parsed document.
+ */
+export function crossItemIssues(collections: InterchangeCheckedCollections): Array<InterchangeIssue> {
   const issues: Array<InterchangeIssue> = [];
-  const collections = [
-    ['question_categories', doc.question_categories],
-    ['questions', doc.questions]
-  ] as const;
-  for (const [collection, items] of collections) {
+  for (const [collection, items] of collectionsOf(collections)) {
     const externalIds = new Set<string>();
     items.forEach((item, index) => {
+      if (!item) return;
       if (externalIds.has(item.external_id))
         issues.push({
           code: 'duplicate_external_id',
@@ -122,9 +149,11 @@ function crossItemIssues(doc: QuestionInterchange): Array<InterchangeIssue> {
         });
       externalIds.add(item.external_id);
       for (const key of REFERENCE_LIST_KEYS) {
-        const seen = new Set<string>();
-        item[key]?.forEach((reference, position) => {
-          if (seen.has(reference))
+        const list = item[key];
+        if (!Array.isArray(list)) continue;
+        const seen = new Set<unknown>();
+        list.forEach((reference: unknown, position) => {
+          if (typeof reference === 'string' && seen.has(reference))
             issues.push({
               code: 'duplicate_reference',
               path: [collection, index, key, position],
@@ -136,6 +165,16 @@ function crossItemIssues(doc: QuestionInterchange): Array<InterchangeIssue> {
     });
   }
   return issues;
+}
+
+/** The collections with their names, categories first. */
+function collectionsOf(
+  collections: InterchangeCheckedCollections
+): Array<readonly ['question_categories' | 'questions', ReadonlyArray<InterchangeCheckedItem | undefined>]> {
+  return [
+    ['question_categories', collections.question_categories],
+    ['questions', collections.questions]
+  ];
 }
 
 /** A localized value without its empty translations. */

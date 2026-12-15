@@ -903,6 +903,22 @@ describe('readQuestionTableRows', () => {
     }
   });
 
+  it('answers the issues of the rows beside the row reads under rowIssues report, and refuses on a header issue', () => {
+    const rows = withCell(2, 'sort_order', 'x');
+    const result = readQuestionTableRows(rows, { mode: 'patch', rowIssues: 'report' });
+    expect(readsOf(result).map(({ row }) => row)).toEqual([1, 2]);
+    expect(result.success && result.issues).toEqual([
+      { code: 'invalid_number', path: [], row: 2, column: 'sort_order' }
+    ]);
+    expect(readIssuesOf(readQuestionTableRows(rows, { mode: 'patch' }))).toEqual([
+      { code: 'invalid_number', path: [], row: 2, column: 'sort_order' }
+    ]);
+    const unknown = rows.map((row, index) => [...row, index === 0 ? 'bogus' : '']);
+    expect(readIssuesOf(readQuestionTableRows(unknown, { mode: 'patch', rowIssues: 'report' }))).toEqual([
+      { code: 'unknown_column', path: [], column: 'bogus' }
+    ]);
+  });
+
   it('answers empty arrays in document mode', () => {
     const reads = readsOf(readQuestionTableRows(read.rows, { mode: 'document', locales: ['en', 'fi'] }));
     expect(reads.every(({ empty }) => empty.length === 0)).toBe(true);

@@ -162,6 +162,10 @@ export type QuestionTableRowsOptions = Omit<QuestionTableOptions, 'expansion'> &
    * How the table is read, `patch` by default. `patch` reads an import into stored questions: an empty cell or an absent column means unchanged, a cell holding exactly the clear token is read as the token in an item, localized or choice-label column and refused with `clear_not_allowed` in any other dotted column, a near miss of it is `near_clear_token`, and a column of a supported locale outside `locales` is dropped with an `unservedLocales` notice. `document` applies the rules of {@link unflattenQuestionTable}: the clear token is refused with `clear_not_allowed`, a column of a locale outside `locales` with `invalid_locale`, and a choice column for a choice id the row's `choices` cell lacks with `unknown_choice_id`.
    */
   mode?: 'document' | 'patch';
+  /**
+   * What an issue of a data row does, `refuse` by default. `refuse` refuses the whole table, as {@link unflattenQuestionTable} does. `report` answers the row reads together with the issues of the rows, each carrying its row, so the rows without issues can still be used; only the header's issues, `missing_version` and `mixed_versions` then refuse the table. A row of another length or kind has no read.
+   */
+  rowIssues?: 'refuse' | 'report';
 };
 
 /** One data row of a table, as {@link readQuestionTableRows} reads it. */
@@ -182,9 +186,15 @@ export type QuestionTableRowRead = {
   empty: Array<string>;
 };
 
-/** The result of {@link readQuestionTableRows}: the row reads, the table's notices and its version, or the issues that refuse the table. */
+/** The result of {@link readQuestionTableRows}: the row reads, the table's notices, its version and, under `rowIssues: 'report'`, the issues of its rows; or the issues that refuse the table. */
 export type QuestionTableRowsResult =
-  | { success: true; rows: Array<QuestionTableRowRead>; notices: Array<QuestionTableNotice>; version: number }
+  | {
+      success: true;
+      rows: Array<QuestionTableRowRead>;
+      notices: Array<QuestionTableNotice>;
+      version: number;
+      issues: Array<InterchangeIssue>;
+    }
   | { success: false; issues: Array<InterchangeIssue> };
 
 /**
@@ -423,7 +433,11 @@ const DOTTED_KINDS: Record<QuestionTablePathRoot, ReadonlyArray<QuestionTableKin
 };
 
 /** How a table is read: its mode and its file's delimiter. */
-type ReadContext = { mode: 'document' | 'patch'; delimiter: CsvDelimiter | undefined };
+type ReadContext = {
+  mode: 'document' | 'patch';
+  delimiter: CsvDelimiter | undefined;
+  rowIssues?: QuestionTableRowsOptions['rowIssues'];
+};
 
 /** Where an item of the unflattened document came from: its row and the column of each key path it set, as dot-joined document paths. */
 type ItemSource = { row: number; columns: ReadonlyMap<string, string> };
@@ -440,7 +454,13 @@ type RowRead = {
 
 /** A whole table read, before any folding: the rows, the version and the notices, or the issues that refuse it. */
 type TableRead =
-  | { success: true; rows: Array<RowRead>; version: number; notices: Array<QuestionTableNotice> }
+  | {
+      success: true;
+      rows: Array<RowRead>;
+      version: number;
+      notices: Array<QuestionTableNotice>;
+      issues: Array<InterchangeIssue>;
+    }
   | { success: false; issues: Array<InterchangeIssue> };
 
 /**
@@ -497,7 +517,11 @@ export function readQuestionTableRows(
   options: QuestionTableRowsOptions = {}
 ): QuestionTableRowsResult {
   const locales = options.locales ?? staticSettings.supportedLocales.map(({ code }) => code);
-  const read = readTable(rows, locales, { mode: options.mode ?? 'patch', delimiter: options.delimiter });
+  const read = readTable(rows, locales, {
+    mode: options.mode ?? 'patch',
+    delimiter: options.delimiter,
+    rowIssues: options.rowIssues
+  });
   if (!read.success) return read;
   return {
     success: true,
@@ -510,7 +534,8 @@ export function readQuestionTableRows(
       empty
     })),
     notices: read.notices,
-    version: read.version
+    version: read.version,
+    issues: read.issues
   };
 }
 
@@ -561,18 +586,22 @@ function readTable(
     });
   });
 
-  if (versions.size === 0) issues.push({ code: 'missing_version', path: ['version'], column: 'format_version' });
-  else if (versions.size > 1)
-    issues.push({
-      code: 'mixed_versions',
-      path: ['version'],
-      row: [...versions.values()][1],
-      column: 'format_version',
-      params: { versions: [...versions.keys()].join(',') }
-    });
+  const versionIssue: InterchangeIssue | undefined =
+    versions.size === 0
+      ? { code: 'missing_version', path: ['version'], column: 'format_version' }
+      : versions.size > 1
+        ? {
+            code: 'mixed_versions',
+            path: ['version'],
+            row: [...versions.values()][1],
+            column: 'format_version',
+            params: { versions: [...versions.keys()].join(',') }
+          }
+        : undefined;
+  if (versionIssue) issues.push(versionIssue);
   for (const { row, item, paths } of reads) issues.push(...foldPaths(item, paths, row, context.mode).issues);
-  if (issues.length) return { success: false, issues };
-  return { success: true, rows: reads, version: [...versions.keys()][0], notices };
+  if (issues.length && (versionIssue || context.rowIssues !== 'report')) return { success: false, issues };
+  return { success: true, rows: reads, version: [...versions.keys()][0], notices, issues };
 }
 
 /** The checked header: what each column holds, where `kind` is and the unserved locales it drops, or the issues that refuse it. */

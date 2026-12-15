@@ -3,6 +3,7 @@
  */
 
 export * from './fromStoredRows';
+export * from './parseQuestionImport';
 export * from './parseQuestionInterchange';
 export * from './questionImportPatch.schema';
 export * from './questionInterchange.schema';
