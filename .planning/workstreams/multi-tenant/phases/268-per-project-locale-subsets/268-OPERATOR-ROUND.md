@@ -28,9 +28,9 @@ Research references are to `268-RESEARCH.md` (Open Questions 1–8, Assumptions 
 
 ### Q3. Does "hides" filter the last fallback tier? (research Open Question 3)
 
-- [x] ★ **Yes.** `pickLocalized` and `getLocalized` take the offered locales; `translateObject` and the data adapters consider only the project's locales, so a field written only in a removed locale renders empty and returns when the locale is added back. SQL `get_localized` (admin sort keys, mail variables) is left as it is (plan 268-08; asserted in plan 268-11 Task 1).
+- [x] ★ **Yes.** `pickLocalized` and `getLocalized` take the offered locales; `translateObject` and the data adapters consider only the project's locales, so a field written only in a removed locale renders empty and returns when the locale is added back. SQL `get_localized` (admin sort keys, mail variables) is left as it is (plan 268-08; asserted in plan 268-11 Task 2).
 - [ ] **No:** hide only from the switcher, the inputs and readiness.
-  - Change: plan 268-08 is not executed (its SUMMARY records why); plan 268-11 Task 1 replaces the voter-side "text only in the removed locale disappears" assertion with the admin form's sv input disappearing and returning.
+  - Change: plan 268-08 is not executed (its SUMMARY records why); plan 268-11 Task 2 replaces the voter-side "text only in the removed locale disappears" assertion with the admin form's sv input disappearing and returning.
 
 ### Q4. Keep the `cookie` strategy? (research Open Question 4)
 
@@ -42,7 +42,7 @@ Research references are to `268-RESEARCH.md` (Open Questions 1–8, Assumptions 
 
 - [x] ★ **10 s** window (stale-while-revalidate), the same 2 s bound on a project's first read, the last good value kept on a failed refresh; `forget(projectId)` drops a project's entry, and the server helper `setProjectLocalesAndRefresh` calls it after a successful `setProjectLocales` (plans 268-03 Task 1, 268-10 Task 2). The E2E spec polls up to 30 s after each change (268-11).
 - [ ] **60 s** (as the default-locale memo has today).
-  - Change: plan 268-03 Task 1's default `maxAgeMs`; plan 268-11 Task 1, the polls grow to 75 s each and the spec sets `test.setTimeout(240_000)`.
+  - Change: plan 268-03 Task 1's default `maxAgeMs`; plan 268-11 Task 2, the polls grow to 75 s each and the spec sets `test.setTimeout(240_000)`.
 
 ### Q6. What counts as "a value in an unknown locale is refused" (research Open Question 6)
 
@@ -72,11 +72,11 @@ Research references are to `268-RESEARCH.md` (Open Questions 1–8, Assumptions 
 - [ ] Fewer, larger plans.
   - Change: re-plan. **stop**.
 
-### P2. Targeted E2E for the plans that change every request
+### P2. Targeted E2E for the plans that change every request, and the named projects of the others
 
-- [x] ★ Plans 268-03 (the locale handle serves every request) and 268-04 (the strategy, the redirect and the HTML root serve every page) each make their targeted run as `--project perm-closed-project`, whose setup depends on every leaf, so the run is the whole suite (about 1125 tests, about 60 minutes here), as Phase 265's operator round Q8 decided for its hooks plans. Every other plan runs the named projects in its `<verification>`.
-- [ ] **Named projects only** for 268-03 and 268-04 (`voter-locale-prefix`, `voter-journey`, `contestant-email-registration`, `contestant-password-recovery`, `admin-account-flows`, `auth-service-contract`).
-  - Change: the `<verification>` and the last task of plans 268-03 and 268-04 list those runs instead; a red outside them surfaces only at plan 268-13.
+- [x] ★ Plans 268-03 (the locale handle serves every request), 268-04 (the strategy, the redirect and the HTML root serve every page), 268-05 (`buildRoute`, the i18n context and the switcher in every navigation serve every route) and 268-08 (every adapter localization pick serves every page that shows data) each make their targeted run as `--project perm-closed-project`, whose setup depends on every leaf, so the run is the whole suite (about 1125 tests, about 60 minutes here), as Phase 265's operator round Q8 decided for its hooks plans. Every other plan runs the named projects in its `<verification>`, which include every project whose tests drive a route or helper the plan changes: 268-02 adds `perm-localisation-positive` (account-access mail in a candidate's locale); 268-07 adds `admin-a11y-scan` and `admin-nomination-review` (the admin entity page); 268-09 adds `perm-localisation-positive`, `admin-nomination-review`, `admin-contestants` and `contestant-journey` (contestant-admin and account-access mail).
+- [ ] **Named projects only** for 268-03, 268-04, 268-05 and 268-08 (for 03/04: `voter-locale-prefix`, `voter-journey`, `contestant-email-registration`, `contestant-password-recovery`, `admin-account-flows`, `auth-service-contract`; for 05 and 08: the six projects already listed in their `<verification>` plus `perm-localisation-positive`).
+  - Change: the `<verification>` and the last task of plans 268-03, 268-04, 268-05 and 268-08 list those runs instead; a red outside them surfaces only at plan 268-13. The added named projects of 02, 07 and 09 stay in either case.
 
 ### P3. How the spec of plan 268-11 is seen red first
 
@@ -94,7 +94,7 @@ Research references are to `268-RESEARCH.md` (Open Questions 1–8, Assumptions 
 
 - [x] ★ A GET or HEAD whose first path segment is the project's default locale, or a compiled locale outside the project's subset, answers 307 to the same path without the prefix, query kept, leading slashes collapsed (`//evil.example` can never be a target). Any other method is served where it was sent, in the project's default locale. 307 rather than 308, because the subset changes at run time (plan 268-04 Task 2).
 - [ ] **404 for a prefix outside the subset.**
-  - Change: plan 268-04 Task 2, the redirect target function answers `'not-found'` for an outside prefix and the handle answers a 404; two unit cases flip; plan 268-11 Task 1's `/sv/…` assertion expects 404.
+  - Change: plan 268-04 Task 2, the redirect target function answers `'not-found'` for an outside prefix and the handle answers a 404; two unit cases flip; plan 268-11 Task 2's `/sv/…` assertion expects 404.
 
 ### P6. The memo's reader
 
@@ -109,6 +109,7 @@ Research references are to `268-RESEARCH.md` (Open Questions 1–8, Assumptions 
 - **One migration, one pgTAP file.** `00042_per_project_locales.sql` (the next free number on this tree; Phase 265 adds none; plan 268-13 re-checks it at merge) and `95-project-locales.test.sql`.
 - **Expected E2E delta:** `+N` in the new `perm-locale-subset` project only (N recorded by plan 268-11); every other project 0. Plan 268-13 judges `268-full` against the last full run on record (`265-full` once Phase 265 has made it, else `restack-mt-full`, 1125/1125) plus the summed deltas.
 - **The question interchange has no caller in the application.** `parseQuestionInterchange` is called only by dev-seed's CLI, which seeds a project it is told about and reads no project's subset. Its existing `options.locales` stays the hook for a downstream import page; no 268 plan changes it.
+- **Revision 1 (checker round, 2026-12-15).** P2 ★ widened to plans 268-05 and 268-08 and to the named projects of 268-02, 268-07 and 268-09; the hide-not-delete half of criterion 4 is seen red on planted controls (a key-stripping `set_project_locales` in 268-02, a key-dropping `mergeLocalizedField` in 268-06 and 268-07); plan 268-08 has three tasks; plan 268-12 depends on 268-06, 268-07 and 268-11 (waves: 01, 02 | 03, 09 | 04 | 05, 06, 07, 08, 10 | 11 | 12 | 13); the wrapper refuses `--no-deps` without `--project`, and plan 268-13 rejects any `no_deps=1` run as a plan's targeted evidence.
 - **Not in this phase:** an Admin App page to edit a project's subset (downstream, SEAM-01); refusing a pool-external entry in SQL (Phase 269, STATIC-06; 268 refuses it in the adapter and ignores it at read time); mail origin, sender display name and reply-to (Phase 270); hreflang and sitemaps (none in the tree). `src/error.html` keeps `lang="en"`: it is served only when the root layout itself fails.
 - **Phase 270 meets this phase in `_shared/mailTemplates.ts`:** 268-09 adds the `locales` member to `MailSettings` and `parseMailSettings`; 270 adds `senderName` and `adminContact` to the same function. Whichever lands second merges both members.
 - **Phase 269 hand-over:** `effectiveProjectLocales` already treats `supportedLocales` as the pool and drops a stored entry outside it (logged once per project); 269's STATIC-06 adds the SQL refusal and the overlay documentation.
