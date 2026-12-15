@@ -139,7 +139,7 @@ Plans:
 - [x] 220-05-PLAN.md — `_shared/mailBranding.ts` (+ `_shared/escapeHtml.ts`) and the `render()` hook for sign-in and recovery; `PUBLIC_ASSETS_URL` in env example, E2E wrapper and Terraform; `candidate-mail` red/green, then `perm-closed-project`
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 220-06-PLAN.md — Form parsing, SVG sanitiser, upload limits, `BODY_SIZE_LIMIT` in the Dockerfile (no served change)
+- [x] 220-06-PLAN.md — Form parsing, SVG sanitiser, upload limits, `BODY_SIZE_LIMIT` in the Dockerfile (no served change)
 
 **Wave 7** *(blocked on Wave 6 completion)*
 - [ ] 220-07-PLAN.md — Admin writer: `getBranding`, conditional `saveBranding`, branding storage upload/remove (no served change)
@@ -319,7 +319,7 @@ Plans:
 | 217. Theme Derivation Foundation | v2.20 | 6/6 | Complete    | 2026-12-12 |
 | 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
 | 219. Runtime Per-Project Branding | v2.20 | 10/10 | Complete | 2026-12-14 |
-| 220. Admin Branding Editor and Branded Account Mail | v2.20 | 5/13 | In Progress | - |
+| 220. Admin Branding Editor and Branded Account Mail | v2.20 | 6/13 | In Progress | - |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
 | 222. App-Rendered Captions | v2.20 | 0/TBD | Not started | - |
 | 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
