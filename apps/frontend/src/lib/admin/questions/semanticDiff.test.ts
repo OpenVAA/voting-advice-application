@@ -109,16 +109,52 @@ describe('semanticDiff', () => {
     ]);
   });
 
-  it('reports a label filled where it was empty (the contract as written)', () => {
-    expect(diff(storedOrdinal(), (model) => (model.choices[1].label.sv = 'Neutral'))).toEqual([
-      { code: 'choiceLabel', position: 2, id: 'b', label: { en: 'Neutral', sv: 'Neutral' } }
-    ]);
+  it('finds nothing when a label is filled in a locale whose stored text was empty', () => {
+    expect(diff(storedOrdinal(), (model) => (model.choices[1].label.sv = 'Neutral'))).toEqual([]);
+  });
+
+  it('finds nothing when a label is filled in a locale the stored label lacks', () => {
+    const stored = storedRow({
+      type: 'singleChoiceOrdinal',
+      choices: [
+        { id: 'a', label: { en: 'No' }, normalizableValue: 1 },
+        { id: 'b', label: { en: 'Yes' }, normalizableValue: 2 }
+      ]
+    });
+    expect(diff(stored, (model) => (model.choices[0].label.sv = 'Nej'))).toEqual([]);
+  });
+
+  it('finds nothing when a label is filled in a locale whose stored text was whitespace only', () => {
+    const stored = storedRow({
+      type: 'singleChoiceOrdinal',
+      choices: [
+        { id: 'a', label: { en: 'No', sv: '  ' }, normalizableValue: 1 },
+        { id: 'b', label: { en: 'Yes', sv: 'Ja' }, normalizableValue: 2 }
+      ]
+    });
+    expect(diff(stored, (model) => (model.choices[0].label.sv = 'Nej'))).toEqual([]);
   });
 
   it('reads a plain-text stored label as the default locale', () => {
-    expect(diff(storedOrdinal(), (model) => (model.choices[2].label.sv = 'Enig'))).toEqual([
-      { code: 'choiceLabel', position: 3, id: 'c', label: { en: 'Agree', sv: 'Enig' } }
+    expect(diff(storedOrdinal(), (model) => (model.choices[2].label.sv = 'Enig'))).toEqual([]);
+    expect(diff(storedOrdinal(), (model) => (model.choices[2].label.en = 'Agree strongly'))).toEqual([
+      { code: 'choiceLabel', position: 3, id: 'c', label: { en: 'Agree strongly', sv: '' } }
     ]);
+  });
+
+  it('reports a cleared label in any locale', () => {
+    expect(diff(storedOrdinal(), (model) => (model.choices[0].label.sv = ''))).toEqual([
+      { code: 'choiceLabel', position: 1, id: 1, label: { en: 'Disagree', sv: '' } }
+    ]);
+  });
+
+  it('reports one change for a choice with one locale filled in and another changed', () => {
+    expect(
+      diff(storedOrdinal(), (model) => {
+        model.choices[1].label.sv = 'Neutral';
+        model.choices[1].label.en = 'Neither';
+      })
+    ).toEqual([{ code: 'choiceLabel', position: 2, id: 'b', label: { en: 'Neither', sv: 'Neutral' } }]);
   });
 
   it('reports an ordinal value change', () => {

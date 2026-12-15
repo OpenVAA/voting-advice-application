@@ -86,6 +86,13 @@ function storedOrdinal(): AdminQuestionEditorRow {
   });
 }
 
+/** The ordinal question with its middle choice's label stored in the default locale only. */
+function storedOrdinalMissingFi(): AdminQuestionEditorRow {
+  const row = storedOrdinal();
+  row.choices![1] = { id: 'choice-000001', label: { en: 'Maybe' }, normalizableValue: 2 };
+  return row;
+}
+
 function formOf(entries: Entries): FormData {
   const form = new FormData();
   for (const [key, value] of Object.entries(entries))
@@ -344,6 +351,26 @@ describe('saveQuestionEdit', () => {
     expect(reply.body).toMatchObject({ type: 'confirm', counts: null });
     if (reply.body.type !== 'confirm') throw new Error('not confirm');
     expect(reply.body.changes).toEqual([{ code: 'choiceValue', position: 3, id: 'choice-000002', from: 3, to: 4 }]);
+    expect(writer.saveQuestion).not.toHaveBeenCalled();
+  });
+
+  it('filling in a missing choice label translation of an answered question → written without confirmation', async () => {
+    writer.getQuestionForEditor.mockResolvedValue({ type: 'success', question: storedOrdinalMissingFi() });
+    const reply = await save(ordinalForm(['1', '2', '3'], { 'choices.c1.label.fi': 'Ehkä' }));
+    expect(reply).toEqual({ status: 200, body: { type: 'saved', version: NEW_VERSION, movedTo: null } });
+    expect(writer.saveQuestion).toHaveBeenCalledOnce();
+  });
+
+  it('changing a non-empty choice label of an answered question without the flag → 409 confirm with one choiceLabel', async () => {
+    writer.getQuestionForEditor.mockResolvedValue({ type: 'success', question: storedOrdinalMissingFi() });
+    const reply = await save(
+      ordinalForm(['1', '2', '3'], { 'choices.c1.label.en': 'Perhaps', 'choices.c1.label.fi': '' })
+    );
+    expect(reply.status).toBe(409);
+    if (reply.body.type !== 'confirm') throw new Error('not confirm');
+    expect(reply.body.changes).toEqual([
+      { code: 'choiceLabel', position: 2, id: 'choice-000001', label: { en: 'Perhaps', fi: '' } }
+    ]);
     expect(writer.saveQuestion).not.toHaveBeenCalled();
   });
 
