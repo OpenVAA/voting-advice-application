@@ -449,39 +449,47 @@ export function resolveMailLocale(input: unknown, settings: Pick<MailSettings, '
 | A6 | Locale switching never needs Paraglide's `setLocale` (it reloads the same URL without `url`) | E7 | A future caller would need an app `switchLocale` |
 | A7 | The central host's Admin App (265, RES-06) takes its locale subset from the project the request names, through the same `createReader(event)` | File ownership | 265 must place its admin-project resolution before the locale handle |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Approach (the spike).**
    - What we know: measured table above.
    - ★ **C:** `strategy: ['custom-project', 'baseLocale']`, server and client `custom-project` strategies over one pure `localeOfPath`, app-owned `localizeHref`, generalised 307 redirect, the default served at `/`.
    - Alternative: **B** (always-prefixed, `/` → 307 `/<project default>/`). Change: criterion 1's wording narrowed by the operator; every unprefixed URL in specs and mails changes; `urlpattern-polyfill` enters the client bundle. **stop** (re-plan of 03 and 07).
+   - RESOLVED: ★ C per 268-OPERATOR-ROUND.md Q1 (plans 268-01, 268-04, 268-05).
 2. **Who may change a project's subset, and through what?**
    - What we know: no writer exists after creation (Finding 5); `default_locale` is already a project admin's column; `features` and `status` are account-admin columns.
    - ★ `set_project_locales(project, locales, default)` gated on `project.edit_project_settings` (the project admin, like `default_locale`), one `project.locales` audit row per change, adapter method `setProjectLocales` refusing entries outside the pool; no Admin App page (downstream).
    - Alternative: `account.manage_projects` (account/global admin only, like `features`). Change: one literal in the RPC and its pgTAP; the adapter doc.
+   - RESOLVED: ★ `project.edit_project_settings` per 268-OPERATOR-ROUND.md Q2 (plans 268-02, 268-10).
 3. **Does "hides" filter the last fallback tier?**
    - What we know: `pickLocalized`'s "first remaining key" can show a removed locale's text when neither the current nor the default locale has one (Finding 7).
    - ★ **Yes:** `translateObject` and the adapter's localization consider only the project's locales (a field written only in a removed locale renders empty); SQL `get_localized` (admin sort keys and mail variables) is left as is.
    - Alternative: hide only from the switcher, the inputs and readiness, keep the fallback. Change: drop the filter tasks in plan 04 and soften criterion 4's E2E assertion to the admin/contestant forms.
+   - RESOLVED: ★ Yes per 268-OPERATOR-ROUND.md Q3 (plan 268-08).
 4. **Keep the `cookie` strategy?**
    - What we know: with `url` in the list the cookie never decided a locale; with C it would answer only while routing is unknown, i.e. wrongly (E7). Nothing else reads `PARAGLIDE_LOCALE`.
    - ★ **Drop it** (`['custom-project', 'baseLocale']`); CLAUDE.md's routing sentence is rewritten.
    - Alternative: keep `['custom-project','cookie','baseLocale']`. Change: one array entry; Pitfall 1 then needs the HTML read to be guaranteed first.
+   - RESOLVED: ★ Drop it per 268-OPERATOR-ROUND.md Q4 (plans 268-04, 268-12).
 5. **Memo window for the subset and default.**
    - What we know: XC-56 uses 60 s with background refresh; the E2E spec must observe two changes (remove, add back).
    - ★ **10 s** window, same first-read bound (2 s), and the frontend writer drops its own process's entry after a successful `setProjectLocales`; the spec polls `html[lang]` up to 30 s.
    - Alternative: keep 60 s. Change: the spec's polls grow to ~75 s each and the test needs `test.setTimeout(180_000)`.
+   - RESOLVED: ★ 10 s with `forget` per 268-OPERATOR-ROUND.md Q5 (plans 268-03, 268-10, 268-11).
 6. **What counts as "a value in an unknown locale is refused"?**
    - What we know: forms render only offered locales and ignore other inputs; contestant answers go to PostgREST carrying hidden keys (Finding 7).
    - ★ A locale outside the **project's subset** in a server-validated JSON input (identity-provider registration body, question interchange import) is refused with a message naming it; form posts read only the subset's fields (other fields ignored, as every unknown field is); stored hidden keys are kept by merge; no DB-level refusal.
    - Alternative: "unknown" = outside the pool only (a pool locale outside the subset is accepted and stored hidden). Change: the two parsers keep the pool; one unit case each.
+   - RESOLVED: ★ outside the project's subset per 268-OPERATOR-ROUND.md Q6, with one change from the line above: the question interchange is not touched, because `parseQuestionInterchange` has no caller in the application (only dev-seed's CLI); the refusal lands in the identity-provider registration body alone (plan 268-07).
 7. **Order of the offered locales.**
    - ★ Pool order (`supportedLocales` order) for the switcher and inputs, the project default first in admin forms (today's convention, now the project's default).
    - Alternative: the stored order of `projects.locales`. Change: `effectiveProjectLocales` keeps stored order; one unit case.
+   - RESOLVED: ★ pool order, the default first in admin question forms and readiness, per 268-OPERATOR-ROUND.md Q7 (plans 268-01, 268-06).
 8. **E2E placement of the subset spec.**
    - What we know: changing the served project's default breaks every concurrent spec (Pitfall 6); `perm-closed-project` is the terminal node and a `--project` run of it is the whole suite (~60 min here).
    - ★ A new `perm-locale-subset` triad chained **after** `perm-closed-project` on the terminal node, restoring `locales = NULL, default_locale = 'en'` in `afterAll` and in its teardown (and the next run's global setup, as the closed project does); red-first iterations with `--no-deps` after `data-setup-base`, the green proof is the phase's full run.
    - Alternative: a second seeded project and a second dev server for the spec. Change: harness work that belongs to 273's `host` mode; **stop**.
+   - RESOLVED: ★ per 268-OPERATOR-ROUND.md Q8, with two changes from the line above: `perm-locale-subset` is a single self-seeding project after `perm-closed-project`, not a triad, so a `--no-deps` run needs no `data-setup-base`; the restore has two layers (the spec's `afterAll` and the next run's global setup, no teardown project), and the green proof is plan 268-11's targeted whole-suite run before the phase's full run (plans 268-11, 268-13).
 
 ## Environment Availability
 
