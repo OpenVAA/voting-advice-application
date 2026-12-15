@@ -6,11 +6,11 @@
 
 import { describe, expect, it } from 'vitest';
 import { mailContentColor, parseAssetsOrigin, parseMailBranding, renderBrandedHtml } from './mailBranding.ts';
-import { PERM_BRANDING_THEME } from '../../../../../packages/dev-seed/src/templates/e2e/perm/perm-branding.ts';
-import { deriveTheme, evaluateTheme } from '../../../../../packages/app-shared/src/settings/theme/deriveTheme.ts';
 import { staticSettings } from '../../../../../packages/app-shared/src/settings/staticSettings.ts';
-import type { MailBranding } from './mailBranding.ts';
+import { deriveTheme, evaluateTheme } from '../../../../../packages/app-shared/src/settings/theme/deriveTheme.ts';
+import { PERM_BRANDING_THEME } from '../../../../../packages/dev-seed/src/templates/e2e/perm/perm-branding.ts';
 import type { ThemeColorInput, ThemeInput } from '../../../../../packages/app-shared/src/settings/theme/themeKeys.ts';
+import type { MailBranding } from './mailBranding.ts';
 
 const PROJECT = '7d3c1a52-4b6e-4f0a-9c1d-2e8f5a6b7c80';
 const OTHER_PROJECT = '11111111-2222-4333-8444-555555555555';
@@ -140,7 +140,10 @@ describe('parseMailBranding', () => {
     ['an object without members', {}],
     ['both members null', { theme: null, logo: null }],
     ['an array theme and no logo', { theme: ['#2546a8'], logo: null }],
-    ['an invalid primary and an svg logo', { theme: { primary: 'red' }, logo: `${PROJECT}/project/branding/${UUID}.svg` }]
+    [
+      'an invalid primary and an svg logo',
+      { theme: { primary: 'red' }, logo: `${PROJECT}/project/branding/${UUID}.svg` }
+    ]
   ])('answers null for %s', (_name, raw) => {
     expect(parseMailBranding(raw, OPTIONS)).toBeNull();
   });
@@ -210,9 +213,9 @@ describe('renderBrandedHtml', () => {
 
   it('renders the app name as a bold line when there is no logo', () => {
     const html = render({ logo: null, button: BUTTON });
-    expect(html.startsWith('<div lang="fi"><p style="margin:0 0 24px;font-size:20px;font-weight:bold">Vaalikone</p><p>')).toBe(
-      true
-    );
+    expect(
+      html.startsWith('<div lang="fi"><p style="margin:0 0 24px;font-size:20px;font-weight:bold">Vaalikone</p><p>')
+    ).toBe(true);
     expect(html).not.toContain('<img');
     expect(html).toContain('bgcolor="#6b2d7a"');
   });

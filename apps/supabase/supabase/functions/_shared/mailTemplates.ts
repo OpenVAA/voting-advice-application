@@ -6,7 +6,10 @@
  * Each of the five link mails (sign-in, recovery, address confirmation, and the administrators' sign-in and recovery) is five sentences per locale, the shipped defaults: a subject that starts with the app name, the sentence before the link, the link's label, the sentences after it and the sentence for a recipient who did not ask or did not expect it. A project may override the app name (`dynamic.appName`) and each sentence (`accountAccess.<mail>.<part>`) in its stored translation overrides, read through {@link parseMailSettings}; an override is used only in its own locale and enters the mail as text. `{appName}` in any sentence is replaced by the app name. The link is the only value the function builds, and it is inserted once, in its own paragraph, never into or from a sentence. The two notices carry no link, and a project overrides their sentences in the same way (`accountAccess.addressChangeNotice.<part>`, `accountAccess.requestOutcomeNotice.<part>`); the request-outcome notice inserts the requested name, the party name and the reason as text, escaped in the html part. An Edge Function is its own deployment unit and cannot import the application's message catalogues, so the defaults live here.
  */
 
+import { escapeHtml } from './escapeHtml.ts';
 import { isPlainObject } from './guards.ts';
+
+export { escapeHtml } from './escapeHtml.ts';
 
 /**
  * The locales the account mails exist in: one per message directory of the frontend, which covers every locale `staticSettings.supportedLocales` of `@openvaa/app-shared` can name.
@@ -462,21 +465,6 @@ function localizedOverride(
 /** Whether a value is one of the seven locales. */
 function isMailLocale(value: unknown): value is MailLocale {
   return typeof value === 'string' && (MAIL_LOCALES as ReadonlyArray<string>).includes(value);
-}
-
-/**
- * Escape the five characters HTML gives meaning to, so a value is inserted into markup as text.
- *
- * @param value - Any string, normally a variable value that originated in the database
- * @returns The value with `&`, `<`, `>`, `"` and `'` replaced by their character references
- */
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 /**
