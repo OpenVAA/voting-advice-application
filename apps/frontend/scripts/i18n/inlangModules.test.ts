@@ -1,5 +1,5 @@
 /**
- * Guards the inlang plugin modules of `project.inlang/settings.json`: every entry is a local file, tracked by git, whose SHA-256 and size equal the record in `i18n-plugins/PROVENANCE.json`. The inlang SDK reads a local entry relative to the parent of the `.inlang` folder and imports it as code at compile time, so an entry that is a URL, a missing file or a changed file would make the compiled catalogue depend on something git does not pin.
+ * Guards the inlang plugin modules of `project.inlang/settings.json`: every entry is a local file, tracked by git, whose SHA-256 and size equal the record in `i18n-plugins/PROVENANCE.json`, with the package's licence file beside it. The inlang SDK reads a local entry relative to the parent of the `.inlang` folder and imports it as code at compile time, so an entry that is a URL, a missing file or a changed file would make the compiled catalogue depend on something git does not pin.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -18,20 +18,19 @@ interface ProvenanceEntry {
   file: string;
   package: string;
   version: string;
+  license: string;
+  license_file: string;
   jsdelivr: string;
   tarball: string;
   path_in_tarball: string;
   bytes: number;
   sha256: string;
-  verified_against: string;
+  verified_against: Array<string>;
 }
 
 const URL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
-const EXPECTED_PACKAGES = [
-  { package: '@inlang/plugin-message-format', version: '4.6.4' },
-  { package: '@inlang/plugin-m-function-matcher', version: '2.4.6' }
-];
+const EXPECTED_PACKAGES = ['@inlang/plugin-message-format', '@inlang/plugin-m-function-matcher'];
 
 function readModules(): Array<string> {
   const settings = JSON.parse(fs.readFileSync(path.join(projectDir, 'settings.json'), 'utf8'));
@@ -85,15 +84,25 @@ describe('inlang plugin modules', () => {
     expect(readModules().map(resolveModule).sort()).toEqual(recorded);
   });
 
-  test('the provenance record covers each plugin at its exact version', () => {
+  test('each provenance record is consistent with its own version', () => {
     const provenance = readProvenance();
-    for (const { package: name, version } of EXPECTED_PACKAGES) {
+    for (const name of EXPECTED_PACKAGES) {
       const record = provenance.find((bundle) => bundle.package === name);
       expect(record, name).toBeDefined();
-      expect(record!.version).toBe(version);
+      const { version } = record!;
+      expect(version, name).toMatch(/^\d+\.\d+\.\d+$/);
       expect(record!.jsdelivr).toContain(`${name}@${version}/`);
       expect(record!.tarball).toContain(`-${version}.tgz`);
       expect(record!.sha256).toMatch(/^[0-9a-f]{64}$/);
+    }
+  });
+
+  test('every bundle has its licence file beside it', () => {
+    for (const bundle of readProvenance()) {
+      expect(bundle.license, bundle.file).toBe('MIT');
+      const licenseFile = path.join(path.dirname(provenancePath), bundle.license_file);
+      expect(fs.existsSync(licenseFile), `${bundle.file} -> ${bundle.license_file}`).toBe(true);
+      expect(fs.readFileSync(licenseFile, 'utf8'), bundle.license_file).toMatch(/^MIT License\b/);
     }
   });
 });

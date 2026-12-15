@@ -73,11 +73,11 @@ const VENDORED_EXCLUSIONS = new Map([
   ['apps/docs/src/lib/layouts/prism-vs.css', 'an upstream author credit for the VS Prism theme'],
   [
     'apps/frontend/i18n-plugins/plugin-message-format.js',
-    'a verbatim vendored build of @inlang/plugin-message-format@4.6.4 (see apps/frontend/i18n-plugins/PROVENANCE.json)'
+    'a verbatim vendored build of @inlang/plugin-message-format (version and SHA-256 in apps/frontend/i18n-plugins/PROVENANCE.json)'
   ],
   [
     'apps/frontend/i18n-plugins/plugin-m-function-matcher.js',
-    'a verbatim vendored build of @inlang/plugin-m-function-matcher@2.4.6 (see apps/frontend/i18n-plugins/PROVENANCE.json)'
+    'a verbatim vendored build of @inlang/plugin-m-function-matcher (version and SHA-256 in apps/frontend/i18n-plugins/PROVENANCE.json)'
   ]
 ]);
 

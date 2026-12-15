@@ -14,5 +14,5 @@ In components, `t`, `translate`, `locale` and `locales` are read from the contex
 
 - [Supported locales](/developers-guide/localization/supported-locales): which locales are compiled, which are offered, and how to add one.
 - [Locale resolution](/developers-guide/localization/locale-resolution): how a request gets its locale and how a user switches it.
-- [Translations and overrides](/developers-guide/localization/translations-and-overrides): editing messages, the checks that keep them consistent, and runtime overrides.
+- [Translations and overrides](/developers-guide/localization/translations-and-overrides): editing messages, the checks that keep them consistent, upgrading the inlang plugins, and runtime overrides.
 - [Multi-locale data](/developers-guide/localization/storing-multi-locale-data): how translated data is stored and read.
