@@ -30,6 +30,17 @@ variable "tenant_zone" {
   }
 }
 
+variable "central_host_label" {
+  description = "The label under tenant_zone of the deployment host that serves the Admin App, <central_host_label>.<tenant_zone>. Read only when tenant_zone is set."
+  type        = string
+  default     = "admin"
+
+  validation {
+    condition     = can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", var.central_host_label))
+    error_message = "central_host_label must be one lower-case DNS label: a-z, 0-9 and hyphens, with no dot and no hyphen at either end."
+  }
+}
+
 variable "aws_account_id" {
   description = "The AWS account of the resources, used to build the ARNs of the parameters the task reads."
   type        = string
