@@ -41,12 +41,13 @@ import type {
 } from '#lib/api/base/dataWriter.type.ts';
 import type { EntryHeldCode, EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
 import type { ActAsState } from '#lib/auth/index.ts';
+import type { TaskState, TaskStateInput } from '#lib/contestant/tasks/index.ts';
 import type { ContestantLoginError } from '#lib/contestant/utils/loginError.ts';
 import type { NameFieldValues } from '#lib/contestant/utils/nameRule.ts';
 import type { AppContext } from '../app';
 import type { AuthContext } from '../auth';
 import type { QuestionBlocks } from '../utils/questionBlocks';
-import type { ContestantContext } from './contestantContext.type';
+import type { ContestantContext, TaskStateOverrides } from './contestantContext.type';
 
 const context = defineContext<ContestantContext>('Contestant');
 
@@ -127,13 +128,13 @@ function actAsEntityOf(
  * `actAs` is the page data's `actAs`, which only the server load sets: the signed-in user edits the entity the route names under an administrator's grant. While it is set, `selectedEntity` is built from the entity-level read of that entity instead of the user's list, `entities` holds that one entity or none, and `answersLocked` and `nominationsLocked` are false whatever `access.contestantEditing` says, so every page, the store and the task state admit the administrator; the lock that holds for the entity's own users is `actAs.contestantLock`. The store, `getNominationParentOptions` and `getNotices` read the entity as the administrator, and `dismissNotice` refuses, since a notice is for the entity's own users to dismiss. The unsaved answers stay keyed by the signed-in user's id, so in act-as they are the administrator's own and never reach the entity's own users. `actAs` is a reactive accessor: read `ctx.actAs`, never destructure.
  *
  * ── The task state ───────────────────────────────────────────────────────────
- * `taskState` is one `$derived.by` that reads its inputs in its own scope and hands their values to the pure `taskStateOf`. Whether the entity has a nomination comes from the page data, so it is right on the server and on the first frame; the counts come from the store and the question lists, and count only while the store holds the entity the route names.
+ * `taskState` is the pure `taskStateOf` over one `$derived.by`, `#taskStateInput`, that reads its inputs in its own scope and hands over their values. `taskStateWith` asks `taskStateOf` the same input with the members a page's draft changes replaced, so a saving page states only what its draft changes. Whether the entity has a nomination comes from the page data, so it is right on the server and on the first frame; the counts come from the store and the question lists, and count only while the store holds the entity the route names.
  *
  * ── The entry flow ───────────────────────────────────────────────────────────
  * `entryFlow` is what the screens that lead to a mailed link keep between them: a registration code with the status its check answered, and the one link request the "email sent" screen can repeat. It is held by the private `EntryFlowHolder` `#entryFlow` of this instance, built with `#requestLink`, and nothing else. The server builds one context for each render, so a field of the instance is one visitor's alone, where a binding of the module would be every visitor's. It is written whole by `holdEntryCode`, `sendEntryLink` (which `resendEntryLink` calls) and `clearEntryFlow`, which forward to the holder, cleared by `#reset` on logout, and gone when the tab reloads. `sendEntryLink` is the one way a screen asks for a link: it resolves alike for a request that succeeded, failed or never answered, and holds nothing of an answer, so no screen can show what the server did with an address. It passes on only a refusal over the per-caller limit, as its wait, which the server makes before it reads the address. `entryFlow` is a reactive accessor replaced whole on every write: read `ctx.entryFlow`, never destructure. The four functions and the writer forward beside them are stable.
  *
  * ── Field-init order ─────────────────────────────────────────────────────────
- * The stable refs / persisted handles / `$state` / `$derived` fields + the `#userData` composite are field initializers (run in declaration order BEFORE the constructor body). `#actAs` is declared above the two locks, which read it. `#userData` is declared AFTER `#answersLocked`, `#actAs` + `#locale` because its getter-thunks read them, and `#loadedEntityType` AFTER `#userData` because it reads the store. `#nominationEntryOffered` is declared below `#electionShapes`, and `#taskState` below it, the unanswered lists and the name flag it reads. The 3 `$effect` blocks, the two member forwards and two `onMount`s are installed in the CONSTRUCTOR — legal because contestantContext is constructed during component init, an effect context. One `onMount` subscribes to the sign-outs the tab's client reports and the other listens for the Log out announcements of the other tabs; each stops when the layout that built the context is destroyed.
+ * The stable refs / persisted handles / `$state` / `$derived` fields + the `#userData` composite are field initializers (run in declaration order BEFORE the constructor body). `#actAs` is declared above the two locks, which read it. `#userData` is declared AFTER `#answersLocked`, `#actAs` + `#locale` because its getter-thunks read them, and `#loadedEntityType` AFTER `#userData` because it reads the store. `#nominationEntryOffered` is declared below `#electionShapes`, `#taskStateInput` below it, the unanswered lists and the name flag it reads, and `#taskState` below `#taskStateInput`. The 3 `$effect` blocks, the two member forwards and two `onMount`s are installed in the CONSTRUCTOR — legal because contestantContext is constructed during component init, an effect context. One `onMount` subscribes to the sign-outs the tab's client reports and the other listens for the Log out announcements of the other tabs; each stops when the layout that built the context is destroyed.
  *
  * @internal — test seam — do not construct directly; requires effect context; use `initContestantContext()`. Calling `new ContestantContextProvider()` outside `initContestantContext()` bypasses the double-init guard and will throw `effect_orphan` outside a component `<script>` or `$effect.root`.
  * @throws When constructed outside a Svelte effect context (effect_orphan).
@@ -289,8 +290,8 @@ export class ContestantContextProvider implements ContestantContext {
     );
   });
 
-  // Every input is read here, in this derived's own scope, and handed over as a value.
-  #taskState = $derived.by(() => {
+  // Every input of the task state is read here, in this derived's own scope, and handed over as a value.
+  #taskStateInput = $derived.by((): TaskStateInput => {
     const selected = this.#selectedEntity;
     const nominations = this.#nominations;
     // The page data's entity is compared with the one the route names, so one entity's nominations are never taken for another's.
@@ -301,7 +302,7 @@ export class ContestantContextProvider implements ContestantContext {
     const saved = this.#userData.savedEntityData;
     const storeHoldsSelected = !!selected && !!saved && saved.type === selected.type && saved.id === selected.id;
     const unansweredOpinionQuestions = this.#unansweredOpinionQuestions;
-    return taskStateOf({
+    return {
       entityKnown,
       hasNomination: hasNomination(nominations),
       nominationEntryOffered: this.#nominationEntryOffered,
@@ -311,8 +312,10 @@ export class ContestantContextProvider implements ContestantContext {
       opinionCount: this.#opinionQuestions.length,
       unansweredOpinionCount: unansweredOpinionQuestions.length,
       firstUnansweredOpinionId: unansweredOpinionQuestions[0]?.id
-    });
+    };
   });
+
+  #taskState = $derived(taskStateOf(this.#taskStateInput));
 
   ////////////////////////////////////////////////////////////
   // Inherited appContext members (declared for `implements ContestantContext`; INSTALLED via `Object.assign(this, this.#appContext)` in the constructor from the own-enumerable AppContextProvider instance). Definite-assignment `!`.
@@ -698,6 +701,9 @@ export class ContestantContextProvider implements ContestantContext {
   }
   get taskState() {
     return this.#taskState;
+  }
+  taskStateWith(overrides: TaskStateOverrides): TaskState {
+    return taskStateOf({ ...this.#taskStateInput, ...overrides });
   }
   get questionBlocks() {
     return this.#questionBlocks;

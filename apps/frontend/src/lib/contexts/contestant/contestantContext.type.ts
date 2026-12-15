@@ -16,7 +16,7 @@ import type {
 } from '#lib/api/base/dataWriter.type.ts';
 import type { EntryFlow, EntryHeldCode, EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
 import type { ActAsState } from '#lib/auth/index.ts';
-import type { TaskState } from '#lib/contestant/tasks/index.ts';
+import type { TaskState, TaskStateInput } from '#lib/contestant/tasks/index.ts';
 import type { ContestantLoginError } from '#lib/contestant/utils/loginError.ts';
 import type { AppContext } from '../app';
 import type { AuthContext } from '../auth';
@@ -255,4 +255,22 @@ export type ContestantContext = AppContext &
      * A reactive accessor replaced wholesale on every change: read it as `contestantCtx.taskState` inside the tracking scope and never destructure it.
      */
     taskState: TaskState;
+    /**
+     * The task state as it will be once a page's draft is saved: `taskStateOf` over the input `taskState` is built from, with `overrides` replacing the members the draft changes. While the entity is not known the state is not known, whatever the overrides.
+     *
+     * A stable method: call it as `contestantCtx.taskStateWith(...)` inside the tracking scope that reads its result, so the input it reads is tracked there.
+     * @param overrides - The counts, the first unanswered opinion question and the name flag as the draft leaves them. A member left out keeps the saved value.
+     * @returns A fresh state.
+     */
+    taskStateWith: (overrides: TaskStateOverrides) => TaskState;
   };
+
+/**
+ * The members of the task state's input that a saving page's draft can change: the required info and the name on the profile page, the opinion questions on a question page.
+ */
+export type TaskStateOverrides = Partial<
+  Pick<
+    TaskStateInput,
+    'unansweredRequiredInfoCount' | 'requiredNameMissing' | 'unansweredOpinionCount' | 'firstUnansweredOpinionId'
+  >
+>;
