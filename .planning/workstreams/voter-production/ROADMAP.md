@@ -130,7 +130,7 @@ Plans:
 - [x] 220-02-PLAN.md — Migration 00028: `account_access_mail_settings` returns the mail branding subset (theme, logo); pgTAP 78 holder/non-holder save refusals, pgTAP 63 key set [db]
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 220-03-PLAN.md — Localized poster alt text (D-12), schema and read side: `StoredPosterSchema`, `TemplatePosterRef`, `parseStoredPoster`, `PosterImage` alt (E2E in 220-04)
+- [x] 220-03-PLAN.md — Localized poster alt text (D-12), schema and read side: `StoredPosterSchema`, `TemplatePosterRef`, `parseStoredPoster`, `PosterImage` alt (E2E in 220-04)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 220-04-PLAN.md — Poster alt seeded in `perm-branding`, `expectPoster` alt, docs; red then `perm-closed-project` run for 03 and 04
@@ -319,7 +319,7 @@ Plans:
 | 217. Theme Derivation Foundation | v2.20 | 6/6 | Complete    | 2026-12-12 |
 | 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
 | 219. Runtime Per-Project Branding | v2.20 | 10/10 | Complete | 2026-12-14 |
-| 220. Admin Branding Editor and Branded Account Mail | v2.20 | 2/13 | In Progress | - |
+| 220. Admin Branding Editor and Branded Account Mail | v2.20 | 3/13 | In Progress | - |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
 | 222. App-Rendered Captions | v2.20 | 0/TBD | Not started | - |
 | 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
