@@ -198,6 +198,10 @@ describe('resolveTemplate — question interchange files', () => {
   const badCsvPath = join(dir, 'bad-questions.csv');
   const notUtf8CsvPath = join(dir, 'not-utf8.csv');
   const escapedCsvPath = join(dir, 'escaped-questions.csv');
+  const expandedCsvPaths = {
+    all: join(dir, 'questions-all.csv'),
+    none: join(dir, 'questions-none.csv')
+  } as const;
   const badDoc = {
     format: 'openvaa-questions',
     version: 1,
@@ -208,6 +212,8 @@ describe('resolveTemplate — question interchange files', () => {
   beforeAll(() => {
     writeFileSync(jsonPath, JSON.stringify(fixtureRaw));
     writeFileSync(csvPath, writeCsv(flattenQuestionTable(doc)));
+    for (const [expansion, path] of Object.entries(expandedCsvPaths))
+      writeFileSync(path, writeCsv(flattenQuestionTable(doc, { expansion: expansion as 'all' | 'none' })));
     writeFileSync(badJsonPath, JSON.stringify(badDoc));
     writeFileSync(
       badCsvPath,
@@ -242,11 +248,21 @@ describe('resolveTemplate — question interchange files', () => {
     });
   });
 
-  it('converts the same document written as CSV in the table form to an equal template', async () => {
+  it('converts the same document written as CSV in the Default layout to an equal template', async () => {
     const fromJson = await resolveTemplate(jsonPath, {}, { externalIdPrefix: 'ixq_' });
     const fromCsv = await resolveTemplate(csvPath, {}, { externalIdPrefix: 'ixq_' });
+    expect(readFileSync(csvPath, 'utf8')).toContain('choices.1.label.en');
     expect(fromCsv).toEqual(fromJson);
   });
+
+  it.each(['all', 'none'] as const)(
+    'converts the same document written as CSV in the %s layout to an equal template',
+    async (expansion) => {
+      const fromJson = await resolveTemplate(jsonPath, {}, { externalIdPrefix: 'ixq_' });
+      const fromCsv = await resolveTemplate(expandedCsvPaths[expansion], {}, { externalIdPrefix: 'ixq_' });
+      expect(fromCsv).toEqual(fromJson);
+    }
+  );
 
   it('refuses a malformed .json interchange file with one error listing each code at its path', async () => {
     const parsed = parseQuestionInterchange(badDoc);

@@ -147,10 +147,6 @@ export type QuestionTableOptions = {
    */
   locales?: ReadonlyArray<string>;
   /**
-   * How a table is read. `document` (the default) reads a whole document, as dev-seed and a backup load it: the clear token is refused with `clear_not_allowed` and a column of a locale outside `locales` with `invalid_locale`. `patch` reads an import into stored questions: an empty cell or an absent column means unchanged, a cell holding exactly the clear token is read as the token, a near miss of it is `near_clear_token`, and a column of a supported locale outside `locales` is dropped with an `unservedLocales` notice. Flatten ignores it.
-   */
-  mode?: 'document' | 'patch';
-  /**
    * The delimiter the file was read with, as `readCsv` answers it. A number cell with a decimal comma (`2,5`) is read only when it is `;`, with a `decimalComma` notice. Flatten ignores it.
    */
   delimiter?: CsvDelimiter;
@@ -159,6 +155,37 @@ export type QuestionTableOptions = {
    */
   expansion?: QuestionTableExpansion;
 };
+
+/** The options of {@link readQuestionTableRows}. */
+export type QuestionTableRowsOptions = Omit<QuestionTableOptions, 'expansion'> & {
+  /**
+   * How the table is read, `patch` by default. `patch` reads an import into stored questions: an empty cell or an absent column means unchanged, a cell holding exactly the clear token is read as the token in an item, localized or choice-label column and refused with `clear_not_allowed` in any other dotted column, a near miss of it is `near_clear_token`, and a column of a supported locale outside `locales` is dropped with an `unservedLocales` notice. `document` applies the rules of {@link unflattenQuestionTable}: the clear token is refused with `clear_not_allowed`, a column of a locale outside `locales` with `invalid_locale`, and a choice column for a choice id the row's `choices` cell lacks with `unknown_choice_id`.
+   */
+  mode?: 'document' | 'patch';
+};
+
+/** One data row of a table, as {@link readQuestionTableRows} reads it. */
+export type QuestionTableRowRead = {
+  /** The row's kind. */
+  kind: QuestionTableKind;
+  /** The 1-based data row. */
+  row: number;
+  /** The keys the row's item, localized and JSON columns give; a localized value holds the row's non-empty locales only. Dotted values are not folded in. */
+  item: Record<string, unknown>;
+  /** The header text of the column of each item key and localized key (`name.fi`) the row set. */
+  columns: Record<string, string>;
+  /** The values of the row's non-empty dotted columns, in header order. */
+  paths: Array<QuestionTablePathValue>;
+  /**
+   * In patch mode, every present column whose cell is empty on this row and that the row's kind admits, in header order: an item key (`color`), a localized cell as `<field>.<locale>` (`info.fi`) or a dotted column by its text (`choices.1.label.fi`, `custom_data.a`). `format_version`, `kind` and `external_id` never appear, nor a choice column for a choice id the row neither holds in its `choices` cell nor names in a filled dotted column. Empty in document mode.
+   */
+  empty: Array<string>;
+};
+
+/** The result of {@link readQuestionTableRows}: the row reads, the table's notices and its version, or the issues that refuse the table. */
+export type QuestionTableRowsResult =
+  | { success: true; rows: Array<QuestionTableRowRead>; notices: Array<QuestionTableNotice>; version: number }
+  | { success: false; issues: Array<InterchangeIssue> };
 
 /**
  * Something a table read notes without refusing it.
@@ -408,6 +435,7 @@ type RowRead = {
   item: Record<string, unknown>;
   columns: Map<string, string>;
   paths: Array<QuestionTablePathValue>;
+  empty: Array<string>;
 };
 
 /** A whole table read, before any folding: the rows, the version and the notices, or the issues that refuse it. */
@@ -420,7 +448,7 @@ type TableRead =
  *
  * The header is checked first: `missing_column` for a required column it lacks, `unknown_column`, `duplicate_column`, `invalid_value` for a dotted column naming an unsafe key, and `invalid_locale` for a localized or choice-label column of a locale outside `options.locales` (in patch mode, only of a locale outside `staticSettings.supportedLocales`; a supported but unserved one is dropped with an `unservedLocales` notice). Then every row: an all-empty row is skipped, a row of another length answers `ragged_row`, another kind `unknown_kind`, a filled cell of a column that does not apply to the row's kind `cell_not_allowed_for_kind`, a cell its column cannot read `invalid_json_cell`, `invalid_boolean` or `invalid_number`, the clear token `clear_not_allowed` in document mode and a near miss of it `near_clear_token` in patch mode. A dotted cell is folded into its JSON column: a value the row's JSON cell, a localized column or another dotted column already gives differently answers `conflicting_value`, and a choice id the row's `choices` cell lacks `unknown_choice_id`. The version comes from the non-empty `format_version` cells: a cell that is not a whole number answers `invalid_integer`, none answers `missing_version`, several values `mixed_versions`. Every issue of a row carries its 1-based data row and, where a column caused it, the header text of that column.
  * @param rows - The header row, then the data rows, e.g. the `rows` of `readCsv`.
- * @param options - The locales a column and a value may name, the mode and the file's delimiter.
+ * @param options - The locales a column and a value may name and the file's delimiter.
  * @returns The canonical document with the table's notices, or the issues that refuse it.
  */
 export function unflattenQuestionTable(
@@ -428,7 +456,7 @@ export function unflattenQuestionTable(
   options: QuestionTableOptions = {}
 ): QuestionTableParseResult {
   const locales = options.locales ?? staticSettings.supportedLocales.map(({ code }) => code);
-  const read = readTable(rows, locales, { mode: options.mode ?? 'document', delimiter: options.delimiter });
+  const read = readTable(rows, locales, { mode: 'document', delimiter: options.delimiter });
   if (!read.success) return read;
 
   const issues: Array<InterchangeIssue> = [];
@@ -456,6 +484,34 @@ export function unflattenQuestionTable(
   );
   if (result.success) return { ...result, notices: read.notices };
   return { success: false, issues: result.issues.map((issue) => withRowAndColumn(issue, sources)) };
+}
+
+/**
+ * Read the table form into one read per data row, without building a document: what an import into stored questions consumes. The header and row checks are those of {@link unflattenQuestionTable} in the chosen mode, and so are the `conflicting_value` checks of dotted values against their JSON cells; in patch mode a dotted choice column whose id the row's `choices` cell lacks is no issue, since the import resolves it against the stored choices. No document schema is applied.
+ * @param rows - The header row, then the data rows, e.g. the `rows` of `readCsv`.
+ * @param options - The mode (`patch` by default), the locales a column may name and the file's delimiter.
+ * @returns The row reads with the table's notices and version, or the issues that refuse the table.
+ */
+export function readQuestionTableRows(
+  rows: ReadonlyArray<ReadonlyArray<string>>,
+  options: QuestionTableRowsOptions = {}
+): QuestionTableRowsResult {
+  const locales = options.locales ?? staticSettings.supportedLocales.map(({ code }) => code);
+  const read = readTable(rows, locales, { mode: options.mode ?? 'patch', delimiter: options.delimiter });
+  if (!read.success) return read;
+  return {
+    success: true,
+    rows: read.rows.map(({ kind, row, item, columns, paths, empty }) => ({
+      kind,
+      row,
+      item,
+      columns: Object.fromEntries(columns),
+      paths,
+      empty
+    })),
+    notices: read.notices,
+    version: read.version
+  };
 }
 
 /** Read the header and every data row, with the checks of both modes that need no folding. */
@@ -495,7 +551,14 @@ function readTable(
     issues.push(...decoded.issues);
     notices.push(...decoded.notices);
     if (decoded.version !== undefined) versions.set(decoded.version, versions.get(decoded.version) ?? row);
-    reads.push({ kind: kindCell, row, item: decoded.item, columns: decoded.columns, paths: decoded.paths });
+    reads.push({
+      kind: kindCell,
+      row,
+      item: decoded.item,
+      columns: decoded.columns,
+      paths: decoded.paths,
+      empty: context.mode === 'patch' ? decoded.empty : []
+    });
   });
 
   if (versions.size === 0) issues.push({ code: 'missing_version', path: ['version'], column: 'format_version' });
@@ -593,8 +656,10 @@ function decodeRow(
   notices: Array<QuestionTableNotice>;
   columns: Map<string, string>;
   paths: Array<QuestionTablePathValue>;
+  empty: Array<string>;
 } {
   const item: Record<string, unknown> = {};
+  const emptyCells: Array<{ text: string; choiceId?: string }> = [];
   const keyColumns = new Map<string, string>();
   const issues: Array<InterchangeIssue> = [];
   const notices: Array<QuestionTableNotice> = [];
@@ -624,7 +689,12 @@ function decodeRow(
   columns.forEach((column, index) => {
     const cell = cells[index];
     const text = headerRow[index];
-    if (cell === '' || column.kind === 'kind' || column.kind === 'dropped') return;
+    if (cell === '') {
+      const empty = emptyCell(column, text, kind);
+      if (empty) emptyCells.push(empty);
+      return;
+    }
+    if (column.kind === 'kind' || column.kind === 'dropped') return;
     if (column.kind === 'version') {
       if (INTEGER_PATTERN.test(cell)) version = parseInt(cell, 10);
       else issues.push({ code: 'invalid_integer', path: ['version'], row, column: text });
@@ -689,7 +759,34 @@ function decodeRow(
     item[field] = { ...(base as Record<string, unknown> | undefined), [locale]: value };
     keyColumns.set(`${field}.${locale}`, column);
   }
-  return { item, version, issues, notices, columns: keyColumns, paths };
+  const named = new Set(paths.flatMap(({ choiceId }) => (choiceId === undefined ? [] : [choiceId])));
+  if (Array.isArray(item.choices))
+    for (const choice of item.choices) if (isPlainObject(choice)) named.add(String(choice.id));
+  const empty = emptyCells.flatMap(({ text, choiceId }) =>
+    choiceId === undefined || named.has(choiceId) ? [text] : []
+  );
+  return { item, version, issues, notices, columns: keyColumns, paths, empty };
+}
+
+/** The entry of an empty cell in a row's `empty` list, or `undefined` for a column the list never names or the row's kind does not admit. */
+function emptyCell(
+  column: HeaderColumn,
+  text: string,
+  kind: QuestionTableKind
+): { text: string; choiceId?: string } | undefined {
+  switch (column.kind) {
+    case 'item':
+      return column.column !== 'external_id' && ITEM_COLUMNS[column.column].kinds.includes(kind)
+        ? { text: column.column }
+        : undefined;
+    case 'localized':
+      return { text: `${column.field}.${column.locale}` };
+    case 'path':
+      if (!DOTTED_KINDS[column.dotted.root].includes(kind)) return undefined;
+      return column.dotted.root === 'choices' ? { text, choiceId: column.dotted.choiceId } : { text };
+    default:
+      return undefined;
+  }
 }
 
 /** The value of a dotted cell, with what its column names. */
