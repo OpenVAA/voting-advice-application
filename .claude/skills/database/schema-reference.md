@@ -131,7 +131,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - id: uuid PK DEFAULT gen_random_uuid()
 - project_id: uuid NOT NULL FK projects(id) ON DELETE CASCADE
 - name: jsonb, short_name: jsonb, info: jsonb, color: jsonb, image: jsonb
-- sort_order: double precision (00037), subtype: text, custom_data: jsonb
+- sort_order: double precision (00037), finite (CHECK question_categories_sort_order_finite, 00038), subtype: text, custom_data: jsonb
 - created_at: timestamptz NOT NULL DEFAULT now(), updated_at: timestamptz NOT NULL DEFAULT now()
 - category_type: category_type NOT NULL DEFAULT 'opinion' (`info` or `opinion`)
 - election_ids: jsonb, election_rounds: jsonb, constituency_ids: jsonb, entity_type: jsonb
@@ -143,7 +143,7 @@ Column listing for the OpenVAA Supabase schema. The applied `public` schema hold
 - id: uuid PK DEFAULT gen_random_uuid()
 - project_id: uuid NOT NULL FK projects(id) ON DELETE CASCADE
 - name: jsonb, short_name: jsonb, info: jsonb, color: jsonb, image: jsonb
-- sort_order: double precision (00037; orders the question within its category), subtype: text, custom_data: jsonb
+- sort_order: double precision (00037; orders the question within its category), finite (CHECK questions_sort_order_finite, 00038), subtype: text, custom_data: jsonb
 - created_at: timestamptz NOT NULL DEFAULT now(), updated_at: timestamptz NOT NULL DEFAULT now()
 - type: question_type NOT NULL
 - category_id: uuid NOT NULL FK question_categories(id)
