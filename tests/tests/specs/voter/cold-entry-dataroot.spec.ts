@@ -26,9 +26,9 @@
  *
  * ## A returning visitor's expired session
  *
- * The server builds a Supabase client for every request, and building it starts a task nobody awaits: it loads the session from the cookies and, when the session's `expires_at` has passed, refreshes it and writes the refreshed cookies through the request's cookie adapter. A data request answers before that refresh returns, so the write arrives after the response has been generated. The case sends the data request a client-side navigation to `/results` makes, carrying a real session whose `expires_at` lies in the past, and then asks the server for two more answers. Signing in the second session between the requests leaves the late write ample time to land first.
+ * The server reads the session from the cookies of every request before it generates the response, and when the session's `expires_at` has passed, that read refreshes it and writes the refreshed cookies through the request's cookie adapter. The case sends the data request a client-side navigation to `/results` makes, whose server loads read no session, carrying a real session whose `expires_at` lies in the past. It asserts that the data response's `set-cookie` headers carry the session cookie with a new value, and that the refreshed session is signed in: the contestant login page, an entry route, redirects it away. It then asks the server for two more answers.
  *
- * The second request goes to the contestant login page, whose session gate awaits the session and so writes its refresh on the response. That `Set-Cookie` proves the cookie name the case derives is the one the server reads: with a wrong name the case would pass without any refresh.
+ * The third request goes to the contestant login page with a second expired session, whose session gate writes its refresh on the response. That `Set-Cookie` proves the cookie name the case derives is the one the server reads: with a wrong name the case would pass without any refresh.
  *
  * ## The intro step list
  *
@@ -45,7 +45,7 @@ import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import { TEST_PASSWORD } from '../../utils/testCredentials';
 import { testIds } from '../../utils/testIds';
-import type { Page } from '@playwright/test';
+import type { APIResponse, Page } from '@playwright/test';
 
 /** The test id of the intro page's step list. */
 const INTRO_STEPS_TEST_ID = 'voter-intro-steps';
@@ -104,6 +104,27 @@ async function expiredSessionCookieHeader(email: string): Promise<string> {
     chunks.push(`${name}.${chunks.length}=${value.slice(start, start + SESSION_COOKIE_CHUNK)}`);
   }
   return chunks.join('; ');
+}
+
+/**
+ * The session cookies a response writes with a value, in the order it writes them. A cookie it clears, written with an empty value, is left out.
+ *
+ * The values are credentials: they go into no log, title or assertion message.
+ *
+ * @param response - The response whose `set-cookie` headers are read.
+ * @returns Each written session cookie's name and value: the cookie itself, or its `.0`, `.1`, … chunks.
+ */
+function writtenSessionCookies(response: APIResponse): Array<{ name: string; value: string }> {
+  const sessionCookie = sessionCookieName();
+  return response
+    .headersArray()
+    .filter(({ name }) => name.toLowerCase() === 'set-cookie')
+    .map(({ value }) => {
+      const pair = value.split(';', 1)[0];
+      const separator = pair.indexOf('=');
+      return { name: pair.slice(0, separator), value: pair.slice(separator + 1) };
+    })
+    .filter(({ name, value }) => value !== '' && (name === sessionCookie || name.startsWith(`${sessionCookie}.`)));
 }
 
 /**
@@ -206,11 +227,27 @@ test.describe('cold-entry-dataroot', () => {
     await admin.removeUsersByEmailPrefix(EXPIRED_SESSION_ADDRESS_PREFIX);
     await admin.forceRegisterUser(email, TEST_PASSWORD, { acceptTermsOfUse: false });
     try {
-      // The data request of a client-side navigation to /results: its server loads read no session, so the response is generated before the refresh returns.
-      const data = await request.get('/results/__data.json', {
-        headers: { cookie: await expiredSessionCookieHeader(email) }
-      });
+      // The data request of a client-side navigation to /results: its server loads read no session, yet the refresh of the expired session is written on its response.
+      const sent = await expiredSessionCookieHeader(email);
+      const data = await request.get('/results/__data.json', { headers: { cookie: sent } });
       expect(data.status()).toBe(200);
+      const refreshed = writtenSessionCookies(data);
+      expect(refreshed.length, 'set-cookie of the data response carries the refreshed session cookie').toBeGreaterThan(
+        0
+      );
+      const refreshedHeader = refreshed.map(({ name, value }) => `${name}=${value}`).join('; ');
+      expect(refreshedHeader !== sent, 'set-cookie of the data response carries a new session value').toBe(true);
+
+      // The refreshed session is a signed-in one: the contestant login page, an entry route, redirects it away rather than rendering the form.
+      const followUp = await request.get('/contestant/login', {
+        headers: { cookie: refreshedHeader },
+        maxRedirects: 0
+      });
+      expect(
+        followUp.status(),
+        'the refreshed session is signed in at the contestant login page'
+      ).toBeGreaterThanOrEqual(300);
+      expect(followUp.status(), 'the refreshed session is signed in at the contestant login page').toBeLessThan(400);
 
       // The session gate awaits the session, so this refresh is written on the response.
       const gate = await request.get('/contestant/login', {
