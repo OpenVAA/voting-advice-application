@@ -14,7 +14,7 @@ import { version } from '$app/env';
 import { handleClientError } from './handler';
 import { createTokenBucket } from './rateLimit';
 import { toExceptionEvent } from './toExceptionEvent';
-import type { AnalyticsEvent } from '#lib/analytics/analyticsEvent.type.ts';
+import type { ExceptionEvent } from '#lib/analytics/analyticsEvent.type.ts';
 import type { ClientErrorStatus } from './handler';
 
 const limiter = createTokenBucket({
@@ -54,7 +54,7 @@ export async function handleClientErrorRequest(request: Request, origin: string)
  * @param event - The report's event.
  * @param project - The project the request was stamped with.
  */
-async function enqueueWhenAnalyticsOn(event: AnalyticsEvent, project: string): Promise<void> {
+async function enqueueWhenAnalyticsOn(event: ExceptionEvent, project: string): Promise<void> {
   try {
     const settings = await projectAnalytics.settingsFor(project);
     if (settings === undefined || settings.enabled === false) return;

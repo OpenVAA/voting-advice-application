@@ -52,7 +52,6 @@ function createMockSupabaseClient() {
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       is: vi.fn().mockReturnThis(),
-      delete: vi.fn().mockReturnThis(),
       single: vi.fn().mockImplementation(() => Promise.resolve(mockResponses[table] ?? { data: null, error: null })),
       maybeSingle: vi
         .fn()
