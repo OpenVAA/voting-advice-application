@@ -35,11 +35,12 @@ export function classifyAuditRun({ status, stdout }) {
  */
 
 /**
- * Merge the Edge Function pins' findings into the lockfile audit's, one row per advisory id. An advisory both sources
- * report keeps the lockfile row and gains the Edge Functions' dependents, so the baseline is never handed the same id twice.
+ * Merge a pinned source's findings into earlier findings, one row per advisory id. An advisory both report keeps the
+ * earlier row and gains the pinned source's dependents, so the baseline is never handed the same id twice. The gate
+ * merges the Edge Functions' pins into the lockfile audit, then the vendored plugins' pins into that result.
  *
- * @param {Array<Finding>} lockfileFindings - From the `yarn npm audit` run.
- * @param {Array<Finding>} denoFindings - From the Edge Functions' `npm:` pins.
+ * @param {Array<Finding>} lockfileFindings - The earlier findings: the `yarn npm audit` run, or an earlier merge.
+ * @param {Array<Finding>} denoFindings - From pins: the Edge Functions' `npm:` pins or the vendored plugins.
  * @returns {Array<Finding>}
  */
 export function mergeFindings(lockfileFindings, denoFindings) {
@@ -56,8 +57,8 @@ export function mergeFindings(lockfileFindings, denoFindings) {
 }
 
 /**
- * Split the merged findings against the baseline's accepted ids. Run over both sources at once, so an accepted id only
- * the Edge Function pins report is accepted rather than stale.
+ * Split the merged findings against the baseline's accepted ids. Run over every source at once, so an accepted id only
+ * a pinned source reports is accepted rather than stale.
  *
  * - `accepted` -- findings whose id the baseline accepts.
  * - `fresh` -- findings whose id it does not: the gate's red.

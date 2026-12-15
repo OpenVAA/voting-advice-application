@@ -39,7 +39,7 @@
  * the pinned packages and their own dependencies alike. `scripts/lib/npm-bulk-advisories.mjs`
  * queries them in one POST to the npm bulk advisory endpoint, the registry's proxy over the GitHub
  * Advisory Database, chosen because its advisory ids are the same numeric ids the lockfile audit
- * reports, so one baseline subtracts both sources, and because it needs no token. The two sources'
+ * reports, so one baseline subtracts every source, and because it needs no token. The sources'
  * findings are merged before the accepted, new and stale partition, so an accepted id only a
  * function pins is not reported as stale. Property 4 holds for this source too: a `deno info` that
  * fails, a module Deno cannot resolve, a `jsr:` or `http(s):` module the npm audit cannot see, a
