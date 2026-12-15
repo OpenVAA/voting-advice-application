@@ -52,8 +52,12 @@ export const VOTER = '/(voters)';
 export const VOTER_LOCATED = `${VOTER}/(located)`;
 /** Root route id of the Admin App. */
 export const ADMIN = '/admin';
-/** Route-id prefix of the Admin App routes that require the admin role. */
-export const ADMIN_PROT = `${ADMIN}/${PROTECTED_GROUP}`;
+/**
+ * Route-id prefix of the Admin App routes that require the admin role.
+ *
+ * The optional `project` segment, admitted by the `uuid` matcher, names the project the Admin App serves on the central host. It is absent in `single` mode, where the project comes from the host, so every URL there reads `/admin/<page>`.
+ */
+export const ADMIN_PROT = `${ADMIN}/[[project=uuid]]/${PROTECTED_GROUP}`;
 
 /**
  * True when `routeId` names a route inside the Voter App.
@@ -179,7 +183,8 @@ export const ROUTE = {
   AuthLogout: UNIVERSAL_API_ROUTES.logout,
 
   // Admin App
-  AdminAppHome: ADMIN,
+  /** The Admin App's home, the protected root. Built on a page whose URL names a project it keeps that project; built with none it is `/admin`. */
+  AdminAppHome: ADMIN_PROT,
   AdminAppJobs: `${ADMIN_PROT}/jobs`,
   AdminAppQuestionInfo: `${ADMIN_PROT}/question-info`,
   AdminAppArgumentCondensation: `${ADMIN_PROT}/argument-condensation`,

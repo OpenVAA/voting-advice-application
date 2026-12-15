@@ -2,6 +2,8 @@ import { log } from '@openvaa/app-shared';
 import { ADMIN_FEATURES } from '#lib/admin/features.ts';
 import { UNIVERSAL_API_ROUTES } from '#lib/api/base/universalApiRoutes.ts';
 import { compareDates } from '#lib/utils/sorting.ts';
+import { resolve } from '$app/paths';
+import { page } from '$app/state';
 import type { AdminFeature } from '#lib/admin/features.ts';
 import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
 import type { JobStates } from './jobStates.type';
@@ -13,7 +15,7 @@ import type { JobStates } from './jobStates.type';
  *
  * `startPolling` / `stopPolling` are ARROW-FUNCTION FIELDS so they survive `const { startPolling } = instance` detach (they capture `this`) — both are returned to and called by consumers (`WithPolling.svelte`). `#fetchAndUpdateJobs` is a PRIVATE arrow field (read only by `startPolling`; not on the `JobStates` surface).
  *
- * Self-contained; no `$effect` → constructible outside any effect context, unlike the orchestrator providers (adminContext / contestantContext). It polls its own URLs and takes no constructor deps.
+ * Self-contained; no `$effect` → constructible outside any effect context, unlike the orchestrator providers (adminContext / contestantContext). It polls its own URLs, built with the current page's `project` param, and takes no constructor deps.
  *
  * Field-init order: `#pastJobs` is declared BEFORE `#pastJobsByFeature` because the latter reads the former.
  *
@@ -88,11 +90,14 @@ export class JobStatesProvider implements JobStates {
     try {
       log.debug('[JobPollingService] Fetching jobs...');
 
+      // The endpoints are addressed under the current page's project, read at each poll; in `single` mode the URL names none.
+      const project = page.params.project;
+
       // Always fetch all active jobs (no delta)
-      const activeUrl = new URL(UNIVERSAL_API_ROUTES.jobsActive, window.location.origin);
+      const activeUrl = new URL(resolve(UNIVERSAL_API_ROUTES.jobsActive, { project }), window.location.origin);
 
       // Use delta updates for past jobs
-      const pastUrl = new URL(UNIVERSAL_API_ROUTES.jobsPast, window.location.origin);
+      const pastUrl = new URL(resolve(UNIVERSAL_API_ROUTES.jobsPast, { project }), window.location.origin);
       if (this.#lastPastJobsUpdate) {
         pastUrl.searchParams.set('startFrom', this.#lastPastJobsUpdate);
       }

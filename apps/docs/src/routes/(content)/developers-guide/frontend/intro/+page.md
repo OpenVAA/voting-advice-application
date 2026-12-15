@@ -70,7 +70,7 @@ Both `hooks.server.ts` and `hooks.client.ts` also set the shared logger's level 
 | -------------- | ------------------------ | ------------------------------------------------------------------------------------------------------ |
 | Voter App      | `src/routes/(voters)/`   | `(voters)/(located)/` redirects to the selection pages until elections and constituencies are selected |
 | Contestant App | `src/routes/contestant/` | `contestant/(protected)/` needs a signed-in session                                                    |
-| Admin App      | `src/routes/admin/`      | `admin/(protected)/` needs a signed-in session                                                         |
+| Admin App      | `src/routes/admin/`      | `admin/[[project=uuid]]/(protected)/` needs a signed-in session                                                         |
 | Server routes  | `src/routes/api/`        | Each endpoint makes its own checks                                                                     |
 
 See [Routing](/developers-guide/frontend/routing), the Contestant App pages, starting with [Invitation](/developers-guide/contestant-app/invitation), and the [Admin app](/developers-guide/admin-app).

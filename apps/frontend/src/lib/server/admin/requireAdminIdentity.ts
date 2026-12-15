@@ -23,7 +23,7 @@ export type AdminIdentityVerdict = { outcome: 'allowed' } | { outcome: 'unauthen
  *
  * ## Why the decision lives here rather than inside one of its two presentations
  *
- * Every admin call site reaches it: the `/api/admin/jobs/**` endpoints through `requireVerifiedAdmin` and the Admin App's form actions through `requireAdminAction`. The gate is only honest while they all agree. Each site transcribing the two-step check itself would be free to keep only one step, verifying a session without testing a role or testing a role off an unverified token; this one decision keeps both.
+ * Every admin call site reaches it: the `/api/admin/[[project=uuid]]/jobs/**` endpoints through `requireVerifiedAdmin` and the Admin App's form actions through `requireAdminAction`. The gate is only honest while they all agree. Each site transcribing the two-step check itself would be free to keep only one step, verifying a session without testing a role or testing a role off an unverified token; this one decision keeps both.
  *
  * ## Why the authorisation vocabulary is not spelled here
  *

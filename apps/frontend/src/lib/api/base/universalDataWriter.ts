@@ -8,6 +8,7 @@ import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
 import type { IdentityProviderRegistrationResult } from '#lib/server/contestant/identityProviderRegistration.ts';
 import type { DataApiActionResult } from './actionResult.type';
 import type {
+  AbortAllJobsOptions,
   AbortJobOptions,
   AddressConfirmationResult,
   BasicUserData,
@@ -216,25 +217,33 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   async getActiveJobs(opts: GetActiveJobsOptions): Promise<Array<JobInfo>> {
     const params = buildGetJobParams(opts);
 
-    return (await this.get({ url: UNIVERSAL_API_ROUTES.jobsActive, params })) as Array<JobInfo>;
+    return (await this.get({
+      url: resolve(UNIVERSAL_API_ROUTES.jobsActive, { project: opts.project }),
+      params
+    })) as Array<JobInfo>;
   }
 
   async getPastJobs(opts: GetPastJobsOptions): Promise<Array<JobInfo>> {
     const params = buildGetJobParams(opts);
 
-    return (await this.get({ url: UNIVERSAL_API_ROUTES.jobsPast, params })) as Array<JobInfo>;
+    return (await this.get({
+      url: resolve(UNIVERSAL_API_ROUTES.jobsPast, { project: opts.project }),
+      params
+    })) as Array<JobInfo>;
   }
 
-  async getJobProgress({ jobId }: GetJobProgressOptions): Promise<JobInfo> {
-    return (await this.get({ url: resolve(UNIVERSAL_API_ROUTES.jobProgress, { jobId }) })) as JobInfo;
+  async getJobProgress({ jobId, project }: GetJobProgressOptions): Promise<JobInfo> {
+    return (await this.get({ url: resolve(UNIVERSAL_API_ROUTES.jobProgress, { jobId, project }) })) as JobInfo;
   }
 
-  async abortJob({ jobId }: AbortJobOptions): Promise<DataApiActionResult> {
-    return (await this.post({ url: resolve(UNIVERSAL_API_ROUTES.jobAbort, { jobId }) })) as DataApiActionResult;
+  async abortJob({ jobId, project }: AbortJobOptions): Promise<DataApiActionResult> {
+    return (await this.post({
+      url: resolve(UNIVERSAL_API_ROUTES.jobAbort, { jobId, project })
+    })) as DataApiActionResult;
   }
 
-  async abortAllJobs(): Promise<DataApiActionResult> {
-    return (await this.post({ url: UNIVERSAL_API_ROUTES.jobAbortAll })) as DataApiActionResult;
+  async abortAllJobs({ project }: AbortAllJobsOptions = {}): Promise<DataApiActionResult> {
+    return (await this.post({ url: resolve(UNIVERSAL_API_ROUTES.jobAbortAll, { project }) })) as DataApiActionResult;
   }
 
   /////////////////////////////////////////////////////////////////////

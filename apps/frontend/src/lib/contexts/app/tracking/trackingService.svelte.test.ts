@@ -531,7 +531,7 @@ describe('trackingService (pure-rune producer)', () => {
       expect(consentPreferenceKey('/contestant/(protected)/questions')).toBe('contestantDataConsent');
       expect(consentPreferenceKey('/contestants')).toBe('dataCollection');
       expect(consentPreferenceKey('/(voters)/privacy')).toBe('dataCollection');
-      expect(consentPreferenceKey('/admin/(protected)')).toBe('dataCollection');
+      expect(consentPreferenceKey('/admin/[[project=uuid]]/(protected)')).toBe('dataCollection');
       expect(consentPreferenceKey(null)).toBe('dataCollection');
       expect(consentPreferenceKey(undefined)).toBe('dataCollection');
     });
