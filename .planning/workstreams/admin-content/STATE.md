@@ -4,8 +4,8 @@ milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: verifying
-stopped_at: Completed 246-18-PLAN.md
-last_updated: "2026-12-15T09:23:50.791Z"
+stopped_at: Phase 247 context gathered
+last_updated: "2026-12-15T12:43:15.074Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 9
@@ -99,5 +99,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Completed 246-18-PLAN.md
-**Resume File:** None
+**Stopped At:** Phase 247 context gathered
+**Resume File:** .planning/workstreams/admin-content/phases/247-question-import-and-export/247-CONTEXT.md
