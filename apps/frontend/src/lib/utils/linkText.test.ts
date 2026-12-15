@@ -16,6 +16,26 @@ describe('getLinkText', () => {
     expect(getLinkText('https://user.github.io')).toBe('User');
   });
 
+  test.each([
+    ['https://news.bbc.co.uk', 'Bbc'],
+    ['https://www.oxfam.org.uk', 'Oxfam'],
+    ['https://www.ox.ac.uk', 'Ox'],
+    ['https://www.abc.com.au', 'Abc'],
+    ['https://www.nikkei.co.jp', 'Nikkei'],
+    ['https://www.globo.com.br', 'Globo'],
+    ['https://user.github.io', 'User'],
+    ['https://group.gitlab.io', 'Group'],
+    ['https://site.netlify.app', 'Site'],
+    ['https://app.vercel.app', 'App'],
+    ['https://x.pages.dev', 'X']
+  ])('reads the label before the listed two-part suffix of %s', (url, expected) => {
+    expect(getLinkText(url)).toBe(expected);
+  });
+
+  test('gives the first part of an unlisted multi-part suffix, an accepted mislabel: example.gov.pl gives Gov', () => {
+    expect(getLinkText('https://example.gov.pl')).toBe('Gov');
+  });
+
   test('gives an internationalised label in Unicode', () => {
     expect(getLinkText('https://xn--mnchen-3ya.de')).toBe('München');
     expect(getLinkText('https://www.münchen.de')).toBe('München');
@@ -39,6 +59,15 @@ describe('getLinkText', () => {
     expect(getLinkText('not a url')).toBeUndefined();
     expect(getLinkText('https://localhost')).toBeUndefined();
     expect(getLinkText('https://192.168.0.1')).toBeUndefined();
+    expect(getLinkText('https://[::1]')).toBeUndefined();
     expect(getLinkText('https://co.uk')).toBeUndefined();
+    expect(getLinkText('https://github.io')).toBeUndefined();
+    expect(getLinkText('https://com.')).toBeUndefined();
+    expect(getLinkText('https://intranet')).toBeUndefined();
+  });
+
+  test('gives undefined when the selected label is empty', () => {
+    expect(getLinkText('https://example..com')).toBeUndefined();
+    expect(getLinkText('https://x..co.uk')).toBeUndefined();
   });
 });
