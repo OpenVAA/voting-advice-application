@@ -550,6 +550,11 @@ describe('changedQuestionFields', () => {
     expect(changedQuestionFields(storedRow(), modelOf(form), LOCALES)).toEqual({ allow_open: false });
   });
 
+  it('writes nothing when the flag equals a stored override that differs from the column', () => {
+    const row = storedRow({ type: 'text', allow_open: false, custom_data: { allowOpen: true } });
+    expect(changedQuestionFields(row, modelOf(formFor('text')), LOCALES)).toEqual({});
+  });
+
   it('sends no scope change for null against nothing checked or the same ids in another order', () => {
     const row = storedRow({ constituency_ids: [CONSTITUENCY_ID], election_ids: [ELECTION_ID, OTHER_ELECTION_ID] });
     const model = modelOf(
