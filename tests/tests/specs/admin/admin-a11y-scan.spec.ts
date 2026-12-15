@@ -8,6 +8,7 @@ import {
 } from '../../fixtures/admin/adminContestants.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { LIST_TEST_IDS, PAGE_TEST_IDS } from '../../utils/adminContestantsData';
+import { EDITOR_TEST_IDS } from '../../utils/adminQuestionsData';
 import { buildRoute } from '../../utils/buildRoute';
 import { ADMIN_A11Y_SCAN_ADDRESS_PREFIX, freshInvitationAddress } from '../../utils/invitationConstants';
 import { messageOf } from '../../utils/messages';
@@ -20,9 +21,9 @@ import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
 /**
  * # The Admin App's accessibility scans
  *
- * The eight protected pages of the Admin App, each scanned as it loads, in the light theme and in a browser context created dark, through the shared scan core: the home, the contestant list, a contestant's page, Pending tasks, the question list, the jobs page, question info and argument condensation. Sixteen tests.
+ * The nine protected pages of the Admin App, each scanned as it loads, in the light theme and in a browser context created dark, through the shared scan core: the home, the contestant list, a contestant's page, Pending tasks, the question list, a question's editor, the jobs page, question info and argument condensation. Eighteen tests.
  *
- * The scans read and write nothing on the dataset. The contestant page scanned is that of a base-dataset candidate no other spec names, found by its external id. On the question-info page the scan first chooses an election and "Selected questions", so that the scrolling question list is laid out, and asserts that the list is capped at half the viewport's height.
+ * The scans read and write nothing on the dataset. The contestant page scanned is that of a base-dataset candidate no other spec names, and the question editor scanned is that of a base-dataset question no other spec edits, each found by its external id. On the question-info page the scan first chooses an election and "Selected questions", so that the scrolling question list is laid out, and asserts that the list is capped at half the viewport's height.
  *
  * The entry screens a visitor with no session meets are scanned by `admin-account-flows`, and the dialogs, banners and no-result states a page reaches only through an action by `admin-contestants` and `admin-nomination-review`.
  *
@@ -39,10 +40,14 @@ test.use({ storageState: { cookies: [], origins: [] } });
 /** External id of the base-dataset candidate whose contestant page is scanned. */
 const SUBJECT_EXTERNAL_ID = 'test-e2e-base-ca-ba-1';
 
+/** External id of the base-dataset question whose editor is scanned. */
+const QUESTION_SUBJECT_EXTERNAL_ID = 'test-e2e-base-qu-info-singleChoiceCategorical';
+
 const svc = new SupabaseAdminClient();
 
 let persona: Persona;
 let subjectId = '';
+let questionSubjectId = '';
 
 test.beforeAll(async () => {
   await svc.removeUsersByEmailPrefix(ADMIN_A11Y_SCAN_ADDRESS_PREFIX);
@@ -54,6 +59,10 @@ test.beforeAll(async () => {
   const rows = (await svc.findData('candidates', { external_id: { $eq: SUBJECT_EXTERNAL_ID } })).data ?? [];
   expect(rows, SUBJECT_EXTERNAL_ID).toHaveLength(1);
   subjectId = String(rows[0].id);
+  const questions =
+    (await svc.findData('questions', { external_id: { $eq: QUESTION_SUBJECT_EXTERNAL_ID } })).data ?? [];
+  expect(questions, QUESTION_SUBJECT_EXTERNAL_ID).toHaveLength(1);
+  questionSubjectId = String(questions[0].id);
 });
 
 test.afterAll(async () => {
@@ -151,6 +160,27 @@ declareLightAndDarkScans({
   reach: (page) => expectShown(page, 'admin-questions-total'),
   proveReach: async (page) => {
     await expect(page.getByTestId('admin-questions-category').first()).toBeVisible();
+  }
+});
+
+declareLightAndDarkScans({
+  name: 'admin-question-editor',
+  routeId: 'AdminAppQuestion',
+  contentTestId: EDITOR_TEST_IDS.form,
+  open: async (page) => {
+    await signInToAdminApp(page, persona);
+    await page.goto(
+      buildRoute({ route: 'AdminAppQuestion', locale: 'en', params: { questionId: questionSubjectId } }),
+      { waitUntil: 'domcontentloaded' }
+    );
+  },
+  reach: (page) => expectShown(page, EDITOR_TEST_IDS.form),
+  proveReach: async (page) => {
+    const name = page.getByTestId(`${EDITOR_TEST_IDS.namePrefix}-en`);
+    await expect(name).toBeVisible();
+    await expect(name).not.toHaveValue('');
+    await expect(page.getByTestId(EDITOR_TEST_IDS.type)).toHaveValue('singleChoiceCategorical');
+    await expect(page.getByTestId(EDITOR_TEST_IDS.choice).first()).toBeVisible();
   }
 });
 

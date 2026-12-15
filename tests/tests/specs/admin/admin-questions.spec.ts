@@ -64,6 +64,7 @@ import type { NewChoice, NewQuestion, QuestionListFilter } from '../../utils/adm
  * - `editor:` on an answered base question, a changed choice label opens the confirmation, which names the candidate and party answer counts and lists the change, and Cancel keeps what was typed, returns focus to Save question and writes nothing; a confirmed change of a base question's selection limit that its stored answers would not fit is refused by the database, the banner reads the catalogue's text and the page shows no id and no candidate's name, and the row is unchanged; a navigation away with unsaved changes opens the leave dialog, Cancel keeps the typed value and the address, and Leave without saving reaches the questions list.
  * - `admin-question-editor-confirm` and `admin-question-editor-leave`: the confirmation open on an answered base question and the leave dialog open on an owned question, scanned in both themes.
  * - `editor:` Add a question, opened with an owned category in its address, preselects that category; a question of each of the eight answer types is created there with its name in every editor locale, its settings and, on a choice type, its choices, each choice with a generated id, its labels and, on an ordinal question, its value; each is stored as a draft placed after every other question of the category, with a generated external id and with no locale key but the editor's, and the editor opens on it saying it was added as a draft, the `created` parameter gone from the address.
+ * - `editor:` on the questions list, each category's Add question, described by the category's heading, and an empty category's own Add question open the new-question page with that category chosen; a question's name is a link to its edit page; in reorder mode the names are plain text and no Add question is shown.
  * - `admin-question-editor-new`: the new-question page with a category preselected, scanned in both themes.
  *
  * ## What it writes
@@ -1743,6 +1744,62 @@ test.describe("the Admin App's question list", () => {
       const ids = (stored.choices ?? []).map(({ id }) => id);
       expect(new Set(ids).size).toBe(ids.length);
     }
+  });
+
+  test('editor: Add question opens the editor with its category chosen, an empty category offers it too, and a question name opens its editor', async ({
+    page,
+    adminQuestionsList: list,
+    adminQuestionEditor: editor
+  }) => {
+    await signInToAdminApp(page, persona);
+    const addQuestion = messageOf(MESSAGES, 'editor.addQuestion');
+    const newPath = editor.newPath();
+
+    const entries = [
+      { key: 'cat-a', testId: LIST_TEST_IDS.categoryAddQuestion },
+      { key: 'cat-empty', testId: LIST_TEST_IDS.categoryEmptyAddQuestion }
+    ] as const;
+    for (const { key, testId } of entries) {
+      const categoryId = owned.categories[key];
+      await list.goto();
+      await list.expectLoaded();
+      const section = list.section(categoryId);
+      const headerAction = section.getByTestId(LIST_TEST_IDS.categoryAddQuestion);
+      await expect(headerAction).toHaveAccessibleName(addQuestion);
+      await expect(headerAction).toHaveAccessibleDescription(ownedCategory(key).name.en);
+      await expect(section.getByTestId(LIST_TEST_IDS.categoryEmptyAddQuestion)).toHaveCount(
+        key === 'cat-empty' ? 1 : 0
+      );
+      const action = section.getByTestId(testId);
+      await expect(action).toHaveAccessibleName(addQuestion);
+      await action.click();
+      await expect(page).toHaveURL(
+        (url) => url.pathname === newPath && url.searchParams.get('category') === categoryId,
+        { timeout: TIMEOUTS.slowPage }
+      );
+      await editor.expectLoaded();
+      await expect(editor.title()).toHaveText(messageOf(MESSAGES, 'editor.newTitle'));
+      await expect(editor.categorySelect()).toHaveValue(categoryId);
+    }
+
+    const questionId = owned.questions['q-ready'];
+    const name = ownedQuestion('q-ready').name.en;
+    await list.goto();
+    await list.expectLoaded();
+    const link = list.row(list.section(owned.categories['cat-a']), name).getByTestId(LIST_TEST_IDS.rowEdit);
+    await expect(link).toHaveRole('link');
+    await expect(link).toHaveAccessibleName(name);
+    await link.click();
+    await expect(page).toHaveURL((url) => url.pathname === editor.path(questionId), { timeout: TIMEOUTS.slowPage });
+    await editor.expectLoaded();
+    await expect(editor.field('name', 'en')).toHaveValue(name);
+
+    await list.goto();
+    await list.expectLoaded();
+    await list.enterReorder();
+    await expect(list.rowsNamed(name)).toHaveCount(1);
+    await expect(page.getByTestId(LIST_TEST_IDS.rowEdit)).toHaveCount(0);
+    await expect(page.getByTestId(LIST_TEST_IDS.categoryAddQuestion)).toHaveCount(0);
   });
 
   declareLightAndDarkScans(
