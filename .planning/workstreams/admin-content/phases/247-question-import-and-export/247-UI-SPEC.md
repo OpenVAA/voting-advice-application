@@ -1,7 +1,8 @@
 ---
 phase: "247"
 slug: "question-import-and-export"
-status: draft
+status: approved
+reviewed_at: "2026-12-15"
 shadcn_initialized: false
 preset: none
 created: "2026-12-15"
@@ -99,7 +100,7 @@ Heading outline inside the Import dialog: `h2` title → `h3 class="text-md"` pe
 | Accent (10%) | `primary` `#2546a8` / `#6887e3` | Reserved list below |
 | Destructive | `warning` (= `error`) `#a82525` / `#e16060` | Error lines' `warning` icon (`text-error`), the Errors section's count, error banners. No destructive action exists in this phase: import never deletes or unpublishes (D-16). |
 
-Accent (`primary`) reserved for, in this phase: (1) the fill of each dialog's one `main` button — **Check file**, **Import changes**, **Download file**, **Close** (result step); (2) the label of default-variant `Button`s: **Import questions**, **Export questions** (toolbar), **Choose another file**, **Check the file again**, **Check again**; (3) checked radios and the acknowledgement checkbox; (4) the edge and icon of a `success` banner. **Not accent:** section headings, summary counts, row cards, the change table, notice icons (`info`, `text-secondary`), the `<summary>` of Unchanged (base-content, bold), the "(empty)" / "(cleared)" markers (`text-secondary`).
+Accent (`primary`) reserved for, in this phase: (1) the fill of each dialog's one `main` button — **Check file**, **Import changes**, **Download file**, **Close** (result step); (2) the label of `variant="normal"` `Button`s (the kit's default variant): **Import questions**, **Export questions** (toolbar), **Choose another file**, **Check the file again**, **Check again**; (3) checked radios and the acknowledgement checkbox (the DaisyUI form-control default, not a widening of the accent); (4) the edge and icon of a `success` banner. **Not accent:** section headings, summary counts, row cards, the change table, notice icons (`info`, `text-secondary`), the `<summary>` of Unchanged (base-content, bold), the "(empty)" / "(cleared)" markers (`text-secondary`).
 
 The Import changes button stays `primary` even when answered questions change (*Q-07*): the acknowledgement checkbox carries the weight, and nothing is destroyed.
 
@@ -574,11 +575,11 @@ Each is written into the contract at its recommended option.
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
+- [x] Dimension 1 Copywriting: FLAG (non-blocking: bare kit Cancel/Close reused from 245/246; some issue messages lack a fix hint)
+- [x] Dimension 2 Visuals: PASS — focal point of the preview step: the summary band, or the Errors section when the file has errors
+- [x] Dimension 3 Color: FLAG (non-blocking; toolbar button variant reconciled to `normal`)
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: FLAG (non-blocking: the project's ratified 4/8/10/20/44 scale)
+- [x] Dimension 6 Registry Safety: PASS
 
-**Approval:** pending
+**Approval:** approved 2026-12-15
