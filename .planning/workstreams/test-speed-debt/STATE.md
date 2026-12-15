@@ -5,27 +5,27 @@ milestone: v2.22.1
 milestone_name: Milestone Debt Follow-up
 created: 2026-12-13
 current_phase: 254
-current_plan: 254-08
+current_plan: 254-09
 status: executing
-stopped_at: Completed 254-07-PLAN.md
-last_updated: "2026-12-14T23:15:00.000Z"
-last_activity: 2026-12-14
+stopped_at: Completed 254-08-PLAN.md
+last_updated: "2026-12-15T00:30:00.000Z"
+last_activity: 2026-12-15
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 13
-  completed_plans: 7
-  percent: 54
+  completed_plans: 8
+  percent: 62
 ---
 
 # Project State
 
 ## Current Position
 
-**Status:** v2.22.1 follow-up: phase 254 executing, plans 01-07 of 13 complete
+**Status:** v2.22.1 follow-up: phase 254 executing, plans 01-08 of 13 complete
 **Current Phase:** 254
-**Last Activity:** 2026-12-14
-**Last Activity Description:** Plan 254-07 complete: `e2e/base` declares `externalIdPrefix: P` (`'test-e2e-base-'`) with bare row ids, by a recorded AST codemod; emitted rows byte-identical (digest pinned); `254-07-perm-closed-project` 1034/1034, deltas 0 (see below)
+**Last Activity:** 2026-12-15
+**Last Activity Description:** Plan 254-08 complete: `getLinkText` through `tldts` (private suffixes) and `punycode` (Unicode IDNs), lazy-loaded by `InfoAnswer`; ICU `TYPE` enum in the override formatter; three locked direct dependencies; `254-08-perm-closed-project` 1034/1034, deltas 0 (see below)
 
 ## Branch and Base
 
@@ -49,7 +49,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 ## Progress
 
 **Phases Complete:** 4/4 (archived to `.planning/milestones/v2.22-phases/`)
-**Current Plan:** 254-08
+**Current Plan:** 254-09
 **Last full run on record:** `tests/e2e-runs/253-final`, 1034/1034 at `bf51269ff`, the baseline the next closing run is judged against.
 
 ## Roadmap Evolution
@@ -59,7 +59,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 
 ## Session Continuity
 
-**Stopped At:** Completed 254-07-PLAN.md
+**Stopped At:** Completed 254-08-PLAN.md
 **Resume File:** None
 
 - 2026-12-13: Phase 250 complete. Full E2E 53.5 → 50.9 min wall on the same base and posture (queue order, identity-provider split); frontend unit suite −12.6 %; admin session reuse measured and reverted.
@@ -75,6 +75,8 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 - 2026-12-14: Plan 254-05 complete. The Turbo entry's 95-byte Paraglide index reproduced byte for byte: with jsDelivr unreachable and no `project.inlang/cache/`, Paraglide warns `PluginImportError`, compiles zero messages and exits 0, and the build is cached under a key that covers neither. `assertCompiledMessages` (red first) now fails `paraglide:compile` and `vite build` (build-only plugin, `buildStart` post + sequential after Paraglide's) on an index that exports no message; offline build and compile exit 1, the forced build is green. Dev server plugin list unchanged; `254-05-cold-entry-dataroot` 7/7, deltas 0. Vendoring the inlang plugins recorded as an option.
 - 2026-12-14: Plan 254-06 complete. `SEED_ELECTION_DATE` ('2027-06-15', `seedElectionDate(SEED_REF_DATE)` at a 165-day offset) replaces all 28 `election_date` literals in 18 template files; generated date answers are an adult's date of birth (18-80 years before refDate). The default template's `con_01`..`con_05` are now `con_uudenmaa_north` .. `con_pirkanmaa`, same order; the default pipeline's rows are byte-identical under the id mapping. `seedDates` and `fixedIdNamespace` guards red first. Info page renders 06/15/2027; visual baselines render no election date. `254-06-perm-closed-project` 1034/1034 in 54.6 min, per-project and title deltas 0.
 - 2026-12-14: Plan 254-07 complete. `e2e/base` declares `externalIdPrefix: P` (`P = 'test-e2e-base-'`); its 183 fixed rows' own ids are bare, refs and answer-map keys unchanged. Converted by a TypeScript-AST codemod recorded whole in the SUMMARY for the v2.20 restack (dry run on v2.20's base.ts: 183 ids, header found). `basePrefixEquivalence` pins the SHA-256 of the emitted rows recorded before the change (red first on the two structural cases). `setupFromTemplate` lost its e2e/base empty-prefix fallback. Closes 253's deferred literal-prefix item. `254-07-perm-closed-project` 1034/1034 in 55.8 min, per-project and title deltas 0.
+
+- 2026-12-15: Plan 254-08 complete. `getLinkText` reads the registrable label through `tldts` `getDomainWithoutSuffix` (`allowPrivateDomains: true`; `user.github.io` → User) after stripping a trailing dot, and shows it in Unicode through `punycode/punycode.js`; an IP host now gives undefined. The eager import added 112.6 kB gzip to 25 of 204 route closures (voter results among them), over the 50 kB bar, so `getLinkText` moved to `linkText.ts`, imported dynamically by `InfoAnswer` in an `{#await}` (0 route closures; a link list renders after the import, not in SSR). `ARGUMENT_TYPES`/`REQUIRED_TYPES` spelled with `TYPE`. `tldts ^7.0.5`, `punycode ^2.3.1`, `@formatjs/icu-messageformat-parser 3.5.23` merge into their existing lock keys (7.4.15, 2.3.1, 3.5.23); dedupe clean. All red first. `254-08-perm-closed-project` 1034/1034 in 53.0 min, per-project and title deltas 0.
 
 ## Operator Next Steps
 
