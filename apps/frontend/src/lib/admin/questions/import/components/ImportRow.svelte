@@ -1,0 +1,158 @@
+<!--@component
+
+# Import row
+
+One row of the question import's preview, as a card in a list.
+
+- The title is the row's name in the UI locale, else the file's name in the default locale, else the stored name, else the external id.
+- The meta line names the row's kind, its external id and where it is in the file: its row in a table file, its item and collection in a JSON file. An updated question adds its category. A category the import creates has no place in the file.
+- Each error has a warning icon and a visually hidden "Error:" prefix, each notice an info icon and a visually hidden "Notice:" prefix, so neither is told by colour alone.
+- A row whose changes alter what a question's stored answers mean shows the answer counts and those changes, worded as the question editor's confirmation words them.
+- A created or updated row shows its changes in a table.
+- The compact variant shows the title and the meta line only, without the card.
+
+### Properties
+
+- `row`: the plan row.
+- `defaultLocale`: the project's default locale.
+- `compact`: whether to show the title and the meta line only. @default false
+- `categoryName`: the display name of an updated question's category; by default its external id.
+- Any valid attributes of an `<li>` element.
+
+### Usage
+
+```tsx
+<ul>
+  <ImportRow row={plan.rows[0]} defaultLocale="en" categoryName="Economy" />
+</ul>
+```
+-->
+
+<script lang="ts">
+  import { SemanticChanges } from '#lib/admin/questions/components/index.ts';
+  import { displayName } from '#lib/admin/questions/labels.ts';
+  import { projectLocaleNames } from '#lib/admin/questions/readinessMessages.ts';
+  import { Icon } from '#lib/components/icon/index.ts';
+  import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { concatClass } from '#lib/utils/components.ts';
+  import ImportChangeTable from './ImportChangeTable.svelte';
+  import { issueMessage, noticeMessage } from '../importMessages';
+  import type { TranslationKey } from '#types/index.ts';
+  import type { ImportMessageContext } from '../importMessages';
+  import type { ImportPlanRowKind } from '../importPlan.type';
+  import type { ImportRowProps } from './ImportRow.type';
+
+  let { row, defaultLocale, compact = false, categoryName, ...restProps }: ImportRowProps = $props();
+
+  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAppContext();
+  const { t } = ctx;
+
+  const LOCALE_NAMES = projectLocaleNames();
+
+  const SEPARATOR = ' · ';
+
+  const KIND_KEYS: Readonly<Record<ImportPlanRowKind, TranslationKey>> = {
+    question: 'adminApp.import.row.kindQuestion',
+    category: 'adminApp.import.row.kindCategory',
+    autoCategory: 'adminApp.import.row.kindAutoCategory'
+  };
+
+  const itemKind = $derived(row.kind === 'question' ? 'question' : 'category');
+
+  const messageContext: ImportMessageContext = $derived({
+    t,
+    locale: ctx.locale,
+    localeNames: LOCALE_NAMES,
+    kind: itemKind
+  });
+
+  const title = $derived(
+    displayName(row.names.file ?? null, ctx.locale, defaultLocale) ||
+      displayName(row.names.stored ?? null, ctx.locale, defaultLocale) ||
+      row.externalId
+  );
+
+  const location = $derived.by(() => {
+    const source = row.source;
+    if (!source) return undefined;
+    if (source.row !== undefined) return t('adminApp.import.row.locationTable', { row: source.row });
+    return t('adminApp.import.row.locationJson', {
+      position: source.position + 1,
+      collection: t(
+        itemKind === 'category' ? 'adminApp.import.row.collectionCategories' : 'adminApp.import.row.collectionQuestions'
+      )
+    });
+  });
+
+  const meta = $derived.by(() => {
+    const kind = t(KIND_KEYS[row.kind]);
+    const base =
+      location === undefined
+        ? [kind, row.externalId].join(SEPARATOR)
+        : t('adminApp.import.row.meta', { kind, externalId: row.externalId, location });
+    const category = categoryName ?? row.categoryExternalId;
+    if (row.kind !== 'question' || row.outcome !== 'update' || !category) return base;
+    return [base, t('adminApp.import.row.inCategory', { category })].join(SEPARATOR);
+  });
+
+  const changesMode = $derived(row.outcome === 'create' ? 'create' : row.outcome === 'update' ? 'update' : undefined);
+</script>
+
+{#if compact}
+  <li
+    {...concatClass(restProps, 'gap-x-sm flex flex-wrap items-baseline')}
+    data-testid="admin-import-row"
+    data-external-id={row.externalId}
+    data-kind={row.kind}>
+    <h4>{title}</h4>
+    <p class="small-info">{meta}</p>
+  </li>
+{:else}
+  <li
+    {...concatClass(restProps, 'rounded-box border border-base-300 p-md gap-sm flex flex-col')}
+    data-testid="admin-import-row"
+    data-external-id={row.externalId}
+    data-kind={row.kind}>
+    <h4>{title}</h4>
+    <p class="small-info">{meta}</p>
+    {#if row.issues.length}
+      <ul class="gap-xs flex flex-col">
+        {#each row.issues as issue, index (index)}
+          <li class="gap-xs flex items-start" data-testid="admin-import-error">
+            <Icon name="warning" size="sm" class="text-error" aria-hidden="true" />
+            <span
+              ><span class="sr-only">{t('adminApp.import.issue.errorPrefix')}</span>
+              {issueMessage(issue, messageContext)}</span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    {#if row.notices.length}
+      <ul class="gap-xs flex flex-col">
+        {#each row.notices as notice, index (index)}
+          <li class="small-info gap-xs flex items-start" data-testid="admin-import-notice">
+            <Icon name="info" size="sm" class="text-secondary" aria-hidden="true" />
+            <span
+              ><span class="sr-only">{t('adminApp.import.issue.noticePrefix')}</span>
+              {noticeMessage(notice, messageContext)}</span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    {#if row.acknowledge}
+      <p>
+        {row.acknowledge.counts === null
+          ? t('adminApp.questions.editor.confirm.countsUnknown')
+          : t('adminApp.questions.editor.confirm.counts', {
+              candidates: row.acknowledge.counts.candidates,
+              parties: row.acknowledge.counts.parties
+            })}
+      </p>
+      <SemanticChanges changes={row.acknowledge.changes} data-testid="admin-import-semantic" />
+    {/if}
+    {#if changesMode && row.changes.length}
+      <ImportChangeTable changes={row.changes} mode={changesMode} name={title} kind={itemKind} />
+    {/if}
+  </li>
+{/if}
