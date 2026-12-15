@@ -17,6 +17,7 @@ import { getComponentContext } from '../component';
 import { getDataContext } from '../data';
 import { defineContext } from '../utils/defineContext';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
+import { requirePageProjectId } from '../utils/pageProject';
 import { localStorageState } from '../utils/persistedState.svelte';
 import type { DynamicSettings } from '@openvaa/app-shared';
 import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
@@ -292,7 +293,7 @@ export class AppContextProvider implements AppContext {
   sendFeedback = async (feedback: FeedbackData): Promise<DataApiActionResult> => {
     if (!browser) error(500, 'sendFeedback() called in a non-browser environment');
     // The guard above is what lets the `browser` arm be named here: the client is the tab's memoized one, and the writer around it exists for this submission only.
-    return createFeedbackWriter({ fetch, browser: true }).postFeedback(feedback);
+    return createFeedbackWriter({ fetch, browser: true, projectId: requirePageProjectId() }).postFeedback(feedback);
   };
 
   ////////////////////////////////////////////////////////////////////

@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { leaveByFullLoad } from '#lib/components/preventNavigation/navigationGuards.ts';
 import { AdminContextProvider } from './adminContext.svelte';
+import { prepareDataWriter } from '../utils/prepareDataWriter';
 import type { SignOutOrigin } from '#lib/api/base/dataWriter.type.ts';
 
 const authLogout = vi.fn(async (): Promise<void> => undefined);
@@ -38,13 +39,16 @@ vi.mock('../app', () => ({
   })
 }));
 
+/** The project of the page a case starts on. */
+const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
+
 /** The address the page is at when a case starts. */
 const PAGE_ADDRESS = 'http://localhost/route/AdminAppHome';
 
 // `page` is the one the box holds; the default `goto` moves it, as a navigation that went ahead does.
 const { navigationBox, pageBox } = vi.hoisted(() => ({
   navigationBox: { goto: vi.fn() },
-  pageBox: { page: { url: new URL('http://localhost/') } }
+  pageBox: { page: { url: new URL('http://localhost/'), data: {} as { projectId?: string | null } } }
 }));
 
 vi.mock('$app/state', () => ({
@@ -60,7 +64,7 @@ vi.mock('$app/navigation', async (importOriginal) => ({
 
 /** Put the page and the navigation back to what a case that sets nothing reads. */
 function resetNavigation(): void {
-  pageBox.page = { url: new URL(PAGE_ADDRESS) };
+  pageBox.page = { url: new URL(PAGE_ADDRESS), data: { projectId: PROJECT_ID } };
   navigationBox.goto.mockReset();
   navigationBox.goto.mockImplementation(async (address: string) => {
     pageBox.page.url = new URL(address, PAGE_ADDRESS);
@@ -109,21 +113,33 @@ vi.mock('#lib/auth/logoutAnnouncement.ts', () => ({
 vi.mock('../utils/prepareAdminWriter', () => ({ prepareAdminWriter: () => ({}) }));
 const { writerCalls } = vi.hoisted(() => ({ writerCalls: new Array<{ call: string; options: unknown }>() }));
 
-vi.mock('../utils/prepareDataWriter', () => ({
-  prepareDataWriter: () => ({
-    requestPasswordRecovery: async (options: unknown) => {
-      writerCalls.push({ call: 'requestPasswordRecovery', options });
-      return { type: 'success' };
-    },
-    requestSignInLink: async (options: unknown) => {
-      writerCalls.push({ call: 'requestSignInLink', options });
-      return { type: 'success' };
-    },
-    onSignOut: (handler: (origin: SignOutOrigin) => void) => {
-      signOutHandlers.push(handler);
-      return () => undefined;
-    }
-  })
+// The real `prepareDataWriter` runs, so the project it reads from the page is the one the writer is built for; the writer itself is a fake.
+const { writerSources, writerLogout, recoveryFailure } = vi.hoisted(() => ({
+  writerSources: new Array<unknown>(),
+  writerLogout: vi.fn(async (): Promise<void> => undefined),
+  recoveryFailure: { error: undefined as Error | undefined }
+}));
+
+vi.mock('#lib/api/dataWriter.ts', () => ({
+  createDataWriter: (source: unknown) => {
+    writerSources.push(source);
+    return {
+      requestPasswordRecovery: async (options: unknown) => {
+        writerCalls.push({ call: 'requestPasswordRecovery', options });
+        if (recoveryFailure.error) throw recoveryFailure.error;
+        return { type: 'success' };
+      },
+      requestSignInLink: async (options: unknown) => {
+        writerCalls.push({ call: 'requestSignInLink', options });
+        return { type: 'success' };
+      },
+      onSignOut: (handler: (origin: SignOutOrigin) => void) => {
+        signOutHandlers.push(handler);
+        return () => undefined;
+      },
+      logout: () => writerLogout()
+    };
+  }
 }));
 
 const FAILURE = new Error('the sign-out failed');
@@ -171,6 +187,10 @@ afterEach(() => {
   announcementBox.heard = false;
   announcementBox.listen.mockClear();
   writerCalls.length = 0;
+  writerSources.length = 0;
+  writerLogout.mockReset();
+  writerLogout.mockImplementation(async () => undefined);
+  recoveryFailure.error = undefined;
 });
 resetNavigation();
 
@@ -420,5 +440,40 @@ describe('a sign-out made in another tab', () => {
 
     expect(navigationBox.goto).not.toHaveBeenCalled();
     expect(leaveByFullLoad).not.toHaveBeenCalled();
+  });
+});
+
+describe('the admin context on a projectless page', () => {
+  it('mounts, subscribes to sign-outs and logs out through a session-only writer', async () => {
+    pageBox.page.data.projectId = null;
+    // The auth context's Log out, which the fake auth context stands in for, signs out through a writer the page builds.
+    authLogout.mockImplementation(async () => {
+      await prepareDataWriter().logout();
+    });
+
+    const { provider } = mountProvider();
+    await provider.logout();
+
+    expect(writerSources).toContainEqual({ fetch, browser: true, projectId: null });
+    expect(writerSources.every((source) => (source as { projectId: unknown }).projectId === null)).toBe(true);
+    expect(writerLogout).toHaveBeenCalledTimes(1);
+  });
+
+  it('resolves a forgot-password send whose recovery request is refused for want of a project', async () => {
+    pageBox.page.data.projectId = null;
+    recoveryFailure.error = new Error('No project for this page');
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+
+    try {
+      const provider = new AdminContextProvider();
+      await expect(provider.sendEntryLink({ origin: 'forgotPassword', email: ADDRESS })).resolves.toBeUndefined();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
+
+    expect(writerCalls.map(({ call }) => call)).toStrictEqual(['requestPasswordRecovery']);
+    expect(unhandled).not.toHaveBeenCalled();
   });
 });
