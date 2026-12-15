@@ -89,10 +89,16 @@ const INVALID_STATE = errorScreen('invalid_state');
  *
  * @param query - The callback query string, without the leading `?`.
  * @param initialCookies - Cookies present on the incoming request, in its `Cookie` header and in its cookies alike.
+ * @param options.origin - The origin the callback arrives on.
+ * @param options.projectId - The request's project, `null` for a request that names none.
  */
-function createEvent(query: string, initialCookies: Record<string, string> = {}) {
+function createEvent(
+  query: string,
+  initialCookies: Record<string, string> = {},
+  { origin = 'http://localhost', projectId = PROJECT_ID }: { origin?: string; projectId?: string | null } = {}
+) {
   const store = new Map(Object.entries(initialCookies));
-  const url = new URL(`http://localhost/api/oidc/callback?${query}`);
+  const url = new URL(`${origin}/api/oidc/callback?${query}`);
   const cookieHeader = Object.entries(initialCookies)
     .map(([name, value]) => `${name}=${value}`)
     .join('; ');
@@ -107,7 +113,11 @@ function createEvent(query: string, initialCookies: Record<string, string> = {})
       serialize: vi.fn()
     },
     fetch: vi.fn(),
-    locals: { currentLocale: 'en', supabase: { functions: { invoke }, auth: { verifyOtp } } }
+    locals: {
+      currentLocale: 'en',
+      projectId: projectId ?? undefined,
+      supabase: { functions: { invoke }, auth: { verifyOtp } }
+    }
   } as unknown as Parameters<typeof GET>[0] & {
     cookies: { set: ReturnType<typeof vi.fn>; delete: ReturnType<typeof vi.fn> };
   };
@@ -217,6 +227,27 @@ describe('GET /api/oidc/callback', () => {
       expect(tokenWasSetInACookie(event)).toBe(false);
       expect(event.cookies.delete).toHaveBeenCalledWith(COOKIE.oidcState, { path: '/' });
       expect(event.cookies.delete).toHaveBeenCalledWith(COOKIE.oidcNonce, { path: '/' });
+    });
+
+    it('exchanges the code for the callback on the origin it arrived on, reading the request’s project', async () => {
+      const event = createEvent(
+        'code=c-1&state=s-1',
+        { [COOKIE.oidcState]: 's-1', [COOKIE.oidcEntityType]: 'candidate' },
+        { origin: 'https://t1.vaalit.example', projectId: 'P' }
+      );
+      await expect(GET(event)).rejects.toMatchObject({ status: 303, location: HOME });
+      expect(exchange).toHaveBeenCalledWith({
+        authorizationCode: 'c-1',
+        redirectUri: 'https://t1.vaalit.example/api/oidc/callback'
+      });
+      expect(createDataProvider).toHaveBeenCalledWith(expect.objectContaining({ projectId: 'P' }));
+    });
+
+    it('answers 404 on a request that names no project, exchanging nothing and building no adapter', async () => {
+      const event = createEvent('code=c-1&state=s-1', { [COOKIE.oidcState]: 's-1' }, { projectId: null });
+      await expect(GET(event)).rejects.toMatchObject({ status: 404 });
+      expect(exchange).not.toHaveBeenCalled();
+      expect(createDataProvider).not.toHaveBeenCalled();
     });
 
     it("reports the provider's cancel as cancelled, before any binding check", async () => {

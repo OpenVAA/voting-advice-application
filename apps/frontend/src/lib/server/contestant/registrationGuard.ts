@@ -22,25 +22,27 @@ import type { DPDataType } from '#lib/api/base/dataTypes.ts';
  */
 export type RegistrationNeed = 'any' | 'code' | 'identityProvider';
 
-/** What the guard reads of a request: its fetch, and for the refusal its locale. */
+/** What the guard reads of a request: its fetch, its project, and for the refusal its locale. */
 type RegistrationGuardEvent = {
   fetch: typeof fetch;
-  locals: Pick<App.Locals, 'currentLocale'>;
+  locals: Pick<App.Locals, 'currentLocale' | 'projectId'>;
 };
 
 /**
  * Whether the project offers what a registration address needs.
  *
- * Reads the application settings once on every call, so a setting that was changed is honoured at the next request. Never rejects: a failed read is logged and answered with `false`.
- * @param event - The request, of which the fetch alone is read.
+ * Reads the request's project's application settings once on every call, so a setting that was changed is honoured at the next request. A request that names no project is offered nothing, and no provider is built for it. Never rejects: a failed read is logged and answered with `false`.
+ * @param event - The request, of which the fetch and the project are read.
  * @param need - What the address needs.
  * @returns `true` when at least one registration mode is listed, for the need `any`, when the code mode is listed, for the need `code`, or when the provider's mode is listed, for the need `identityProvider`.
  */
 export async function isRegistrationOffered(
-  { fetch }: Pick<RegistrationGuardEvent, 'fetch'>,
+  { fetch, locals }: { fetch: typeof globalThis.fetch; locals: Pick<App.Locals, 'projectId'> },
   need: RegistrationNeed
 ): Promise<boolean> {
-  const dataProvider = createDataProvider({ fetch, client: createSupabaseAnonClient({ fetch }) });
+  const { projectId } = locals;
+  if (projectId === undefined) return false;
+  const dataProvider = createDataProvider({ fetch, client: createSupabaseAnonClient({ fetch }), projectId });
   const appSettings: DPDataType['appSettings'] = await dataProvider
     .getAppSettings()
     .catch((e): DPDataType['appSettings'] => {
@@ -59,7 +61,7 @@ export async function isRegistrationOffered(
  * Serve a registration address only where the project offers what it needs, and lead to the login page otherwise.
  *
  * The redirect is built from the login page's route key and the request's locale. It carries no parameter, and nothing of it is taken from the request.
- * @param event - The request, of which the fetch and the locale are read.
+ * @param event - The request, of which the fetch, the project and the locale are read.
  * @param need - What the address needs.
  * @returns Nothing when the address is served.
  * @throws SvelteKit's 303 redirect to the Contestant App's login page when it is not.

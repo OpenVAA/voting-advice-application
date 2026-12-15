@@ -146,6 +146,24 @@ describe('who is served', () => {
     expect(deps.deleteArrivalMarker).not.toHaveBeenCalled();
   });
 
+  it('accepts a request from the origin the server was asked on and refuses another tenant’s origin', async () => {
+    const deps = depsWith({ origin: 'https://t1.vaalit.example' });
+
+    expect(
+      await handleIdentityProviderRegistration(
+        post({ intent: 'acknowledge' }, { origin: 'https://t1.vaalit.example' }),
+        deps
+      )
+    ).toEqual({ status: 200, body: { result: 'acknowledged' } });
+    expect(
+      await handleIdentityProviderRegistration(
+        post({ intent: 'acknowledge' }, { origin: 'https://t2.vaalit.example' }),
+        deps
+      )
+    ).toEqual({ status: 403, body: { result: 'failed' } });
+    expect(deps.deleteArrivalMarker).toHaveBeenCalledTimes(1);
+  });
+
   it('answers 413 failed for a body over the cap, with or without a declared length, and does nothing', async () => {
     const body = JSON.stringify({ intent: 'acknowledge', padding: 'x'.repeat(MAX_REGISTRATION_BODY_BYTES) });
     const declared = post(body, { 'content-length': String(body.length) });

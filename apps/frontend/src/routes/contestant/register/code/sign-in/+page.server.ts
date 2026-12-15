@@ -32,7 +32,7 @@ export async function load(event) {
 export const actions = {
   default: async (event) => {
     const { request, locals, fetch } = event;
-    if (!(await isRegistrationOffered({ fetch }, 'code'))) return fail(400, { status: 400 });
+    if (!(await isRegistrationOffered({ fetch, locals }, 'code'))) return fail(400, { status: 400 });
 
     const data = await request.formData();
 

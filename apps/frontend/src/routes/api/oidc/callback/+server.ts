@@ -1,12 +1,14 @@
 /**
  * The identity provider's callback: the provider redirects the browser here after identification, with an authorization code or an error in the query string.
  *
+ * A request that names no project answers 404 before anything else.
+ *
  * 1. An error the provider reports is mapped to a code first — its cancel to `cancelled`, every other value to `provider_error` — so no value the provider chose reaches an address. The flow cookies are cleared.
  * 2. A callback with no code is `missing_code`, and the flow cookies are cleared.
  * 3. The browser-bound proof is demanded: a `state` equal to the `oidc_state` cookie. A callback without it is `invalid_state`, before any token request, and the flow cookies are cleared.
  * 4. The code is exchanged for an id_token and the token's claims are verified. A rejected token is `invalid_token`; any other failure of the exchange is `token_exchange_failed`.
  * 5. For a registration, the entity type the flow was started for is checked against the registration matrix again, over the application settings read anonymously as the authorize endpoint reads them, by the function that endpoint decides by (`identityProviderEntityType`): a named type must be served and allow the provider's mode, an absent one is taken only when exactly one served type allows it, and while answers are locked every type is refused. A refusal is `mode_not_allowed`; a failed settings read is `registration_failed`. A flow the authorize endpoint started as a sign-in, which its intent cookie records, skips this step: it creates nothing, so neither the registration modes nor the answers lock refuse it.
- * 6. The `identity-callback` Edge Function is invoked with the id_token, the project and the type, or for a sign-in with the intent `sign_in` and no type, and with this server's secret in the credential header: the function answers this server alone. For a registration it decides again, finds or creates the account and its entity, and answers one closed `result` with a sign-in token; for a sign-in it signs in the account the identity already has, or answers `no_account`, which is reported as `no_account`. A failed answer is mapped to a code by `oidcErrorFromFunction`; an unset or malformed project, and an unset secret, are `configuration_error`, and nothing is invoked.
+ * 6. The `identity-callback` Edge Function is invoked with the id_token, the project and the type, or for a sign-in with the intent `sign_in` and no type, and with this server's secret in the credential header: the function answers this server alone. For a registration it decides again, finds or creates the account and its entity, and answers one closed `result` with a sign-in token; for a sign-in it signs in the account the identity already has, or answers `no_account`, which is reported as `no_account`. A failed answer is mapped to a code by `oidcErrorFromFunction`; a malformed project, and an unset secret, are `configuration_error`, and nothing is invoked.
  * 7. The session is established on this request's own client by verifying the function's token. A failure is `registration_failed`. Once it is set, and not before, every count of the logout modal the request carries is withdrawn in this response, so that no count a closed tab left can end the session just signed in. Every earlier failure leaves the count in place, because it signs nobody in.
  * 8. For a registration, the arrival marker is set as an httpOnly cookie, `created` when the function made the account's entity and `existing` when it found one; a sign-in sets none. The browser is sent to the Contestant App's root, where the protected layout shows what the account still lacks.
  *
@@ -16,7 +18,7 @@
  */
 
 import { log } from '@openvaa/app-shared';
-import { redirect } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { OIDC_ERROR, oidcErrorFromProvider } from '#contestant/utils/oidcError.ts';
 import { identityProviderEntityType } from '#contestant/utils/registrationOffer.ts';
 import { createDataProvider, createSupabaseAnonClient } from '#lib/api/dataProvider.ts';
@@ -38,6 +40,8 @@ const SIGN_IN_INTENT = 'sign_in';
 
 export async function GET(event: RequestEvent): Promise<never> {
   const { url, cookies, request, fetch, locals } = event;
+  const { projectId } = locals;
+  if (projectId === undefined) error(404);
   const code = url.searchParams.get('code');
   const returnedState = url.searchParams.get('state');
   const errorParam = url.searchParams.get('error');
@@ -101,6 +105,7 @@ export async function GET(event: RequestEvent): Promise<never> {
         url,
         fetch,
         locals,
+        projectId,
         locale
       })
     );
@@ -158,6 +163,7 @@ async function signInThroughIdentityCallback({
   url,
   fetch,
   locals,
+  projectId,
   locale
 }: {
   idToken: string;
@@ -168,6 +174,7 @@ async function signInThroughIdentityCallback({
   url: URL;
   fetch: typeof globalThis.fetch;
   locals: App.Locals;
+  projectId: string;
   locale: string | undefined;
 }): Promise<string> {
   function failed(error: OidcError, cause: string): string {
@@ -175,10 +182,10 @@ async function signInThroughIdentityCallback({
     return errorScreen(error, locale);
   }
 
-  // Building the provider resolves the project the application is scoped to, and refuses one that is unset or malformed.
+  // Building the provider checks the request's project, and refuses a malformed one.
   let dataProvider: ReturnType<typeof createDataProvider>;
   try {
-    dataProvider = createDataProvider({ fetch, client: createSupabaseAnonClient({ fetch }) });
+    dataProvider = createDataProvider({ fetch, client: createSupabaseAnonClient({ fetch }), projectId });
   } catch {
     return failed(OIDC_ERROR.configurationError, 'project id unset or malformed');
   }

@@ -49,7 +49,11 @@ const PROVIDER_APP_CLOSED = { ...PROVIDER_LISTED, access: { contestantApp: false
 function makeEvent(error?: string) {
   const url = new URL('http://localhost/contestant/register/identity-provider/error');
   if (error !== undefined) url.searchParams.set('error', error);
-  return { fetch: fakeFetch, url, locals: { currentLocale: 'en' } } as unknown as Parameters<typeof load>[0];
+  return {
+    fetch: fakeFetch,
+    url,
+    locals: { currentLocale: 'en', projectId: '00000000-0000-0000-0000-000000000001' }
+  } as unknown as Parameters<typeof load>[0];
 }
 
 async function run(error?: string): Promise<Record<string, unknown>> {
@@ -131,7 +135,11 @@ describe('Try again', () => {
   it("reads the settings through an anonymous client and the request's own fetch", async () => {
     await run('cancelled');
     expect(createSupabaseAnonClient).toHaveBeenCalledWith({ fetch: fakeFetch });
-    expect(createDataProvider).toHaveBeenCalledWith({ fetch: fakeFetch, client: ANON_CLIENT });
+    expect(createDataProvider).toHaveBeenCalledWith({
+      fetch: fakeFetch,
+      client: ANON_CLIENT,
+      projectId: '00000000-0000-0000-0000-000000000001'
+    });
   });
 });
 
