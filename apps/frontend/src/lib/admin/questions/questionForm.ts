@@ -236,7 +236,7 @@ export function validateQuestionModel(
  * @returns The model.
  */
 export function rowToFormModel(
-  row: AdminQuestionEditorRow | null,
+  row: Omit<AdminQuestionEditorRow, 'id' | 'updated_at'> | null,
   options: { locales: ReadonlyArray<string>; defaultLocale: string; category_id?: string }
 ): QuestionFormModel {
   const { locales, defaultLocale } = options;
@@ -571,7 +571,7 @@ function readChoices(form: FormData, locales: ReadonlyArray<string>): Array<Form
 }
 
 /** Whether a stored question takes open answers: its `custom_data.allowOpen` override, else the column, else on. */
-function effectiveAllowOpen(row: AdminQuestionEditorRow): boolean {
+function effectiveAllowOpen(row: Pick<AdminQuestionEditorRow, 'custom_data' | 'allow_open'>): boolean {
   const override = row.custom_data?.[ALLOW_OPEN_KEY];
   return typeof override === 'boolean' ? override : (row.allow_open ?? true);
 }

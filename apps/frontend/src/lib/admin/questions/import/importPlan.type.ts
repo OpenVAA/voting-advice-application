@@ -208,3 +208,7 @@ export type ImportPlan = {
   acknowledgeSet: Array<string>;
   commit: ImportCommit | null;
 };
+
+/** A question in the editor's row shape, as the import hands it to the editor's rules: a create has no row id and no version yet. */
+export type ImportEditorRow = Omit<AdminQuestionEditorRow, 'id' | 'updated_at'> &
+  Partial<Pick<AdminQuestionEditorRow, 'id' | 'updated_at'>>;
