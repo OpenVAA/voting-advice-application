@@ -151,7 +151,7 @@ A wave's phases have no dependency on each other and can run at the same time. A
 **Plans**: 11 plans (written at the ★ of `265-OPERATOR-ROUND.md`)
 - [x] 265-01-PLAN.md — the resolution module (the one reader of `PUBLIC_PROJECT_ID`, `PROJECT_RESOLUTION`, `DEPLOYMENT_HOSTS`), host normalisation, mode-aware start-up rules, env templates and reference (wave 1)
 - [x] 265-02-PLAN.md — `project_for_host` reader with a live test (superuser fixture), the bounded host memo (interleave + single-slot control), the host route table with a totality test (wave 2)
-- [ ] 265-03-PLAN.md — frontend-service module derives host mode from `tenant_zone` (`ORIGIN` omitted, `PROTOCOL_HEADER` unset), tftest, deployment guide (wave 2)
+- [x] 265-03-PLAN.md — frontend-service module derives host mode from `tenant_zone` (`ORIGIN` omitted, `PROTOCOL_HEADER` unset), tftest, deployment guide (wave 2)
 - [ ] 265-04-PLAN.md — the project-resolution handle (404 before any session work, central/tenant split, hostless health), `App.Locals`, `data-project-id` per request (wave 3)
 - [ ] 265-05-PLAN.md — adapter source contract (`locals`/`client`/`browser` carry the project), root data with `projectId` and the projectless root load, nested universal loads (wave 4)
 - [ ] 265-06-PLAN.md — browser writers read `page.data.projectId` (session-only writer on projectless pages), server call sites, OIDC and identity-provider origin cases, default-locale handle `createReader(event)` with interleave control, `init` per mode, arms required (wave 5)
@@ -382,7 +382,7 @@ Plans:
 | 262. Tenancy Data Model and Lifecycle | v2.22 | 6/6 | Complete | 2026-12-13 |
 | 263. Analytics Project Stamping | v2.22 | 2/2 | Complete | 2026-12-13 |
 | 264. Wildcard Tenant Zone Infrastructure | v2.22 | 4/5 | Built and tested; the operator's hosted apply (criterion 4) is pending | - |
-| 265. Request-Scoped Project Resolution | v2.22 | 2/11 | In Progress|  |
+| 265. Request-Scoped Project Resolution | v2.22 | 3/11 | In Progress|  |
 | 266. Authority, Queue and Audit RPCs | v2.22 | 7/7 | Complete    | 2026-12-14 |
 | 267. Per-Project Settings and Admin Contact | v2.22 | 9/9 | Complete    | 2026-12-14 |
 | 268. Per-Project Locale Subsets | v2.22 | 0/TBD | Not started | - |
