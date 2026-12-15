@@ -70,7 +70,7 @@ Symbols: `T`, `P`, `A` are the phase's `tools/`, the phase directory and `artefa
 
 At `04b6fd763` the census counted 361 comment occurrences of the ten gate rows and 251 genuine escape-row hits: 612 genuine comment hits in all. Every batch started from its own census, and each found exactly the files RESEARCH listed.
 
-| Batch | Scope | Gate before | Escape before | Files in the census | Files changed (with reading) | Lines in / out | After |
+| Batch | Scope | Gate before | Escape before | Files in the batch list | Files changed (with reading) | Lines in / out | After |
 |---|---|---|---|---|---|---|---|
 | 03 | `apps/frontend/src/lib/_guards`, `lib/api` | 76 | 127 (66 lines) | 14 + the boundary guard | 15 | 146 / 146 | 0 |
 | 04 | the rest of `apps/frontend` | 35 | 47 (26 lines), 1 milestone tag | 30 | 30 | 86 / 86 | 0 |
@@ -293,3 +293,58 @@ No gate was red, so there is no `style(255-10)` fix, no `ledger/255-10.json`, an
 | summed test busy time | 6314 s | 7186 s |
 
 The median per-project busy-time ratio against `254-final` is 0.894 (57 projects over 5 s, range 0.59 for `cold-entry-dataroot-contestant` to 1.07 for `data-setup-passwordless-session`). The six busiest projects run at 0.83-0.94. `e2e-timing.mjs --reference tests/e2e-runs/254-final`: not void, deps changed 0, reloading 0, cold-reopen 0, one forced re-optimisation line (as in 254-final), 0-150 s median ratio 0.87, 3 slots, 64 % utilisation. The phase changed only comments, so the 10 % gain is the host's. It is within the 55-61 min the brief expected.
+
+## Task 3: the ledger of todos
+
+| Item | Plan | Outcome | Commits |
+|---|---|---|---|
+| `2026-09-02-chain-d-n1-planning-reference-scan` | 255-01..09, closed in 255-10 | Resolved: the sweep, and rule 3 report-only at zero with a planted violation detected. Moved to `completed/` with `resolves_phase: 255`. Its remaining step, chaining rule 3 as enforcing, is carried by the enforcing todo below | sweeps `634b0053d` `3558d4b4b` `e238ee482` `77e4280a4` `9d7d0f126` `55af9b5b7` `9b6d9fa9c` `43b285d39`; rule 3 `ee6e867fe` `b8a853a62` `028c6fa65` `71ac716ce`; the close |
+| `comment-hygiene-whole-tree-pass` | 255-03, 255-04, closed in 255-10 | Resolved: all eight files handled (six read in full and rewritten, the boundary guard's narrative rewritten, the API README left as Markdown). Moved to `completed/` with `resolves_phase: 255` and a `## Resolution (phase 255, 2026-12-15)` | `634b0053d`, `e238ee482`; the close |
+| `2026-12-15-enforce-planning-reference-check-after-restacks` | filed by 255-10 (D-20) | Pending, `needs_decision: no`. Trigger: v2.20, v2.21 and multi-tenant restacked and swept, each at 0 findings. Shapes: an `--enforce` mode chained into `lint:check`, or the rule in the guard. Proof: red on a planted violation before chaining | the close |
+| `2026-12-15-hygiene-report-comments-only-mode` | filed by 255-10 (D-22) | Pending: a comments-only mode or a classified residue column in `hygiene-grep-report.sh`, so the ship gate agrees with rule 3 | the close |
+| `2026-12-15-planning-references-found-after-close` | filed by 255-10 (D-35) | Pending, `needs_decision: no`. Holds the two finds seen outside every block read (`collectionNames.ts:17`, `cold-entry-dataroot.spec.ts:6`), the shapes the canonical rows miss (`162-14:`, `162-07b`, `NAVA11Y-02`, `fact N`, `wave N`, `section N.N`, `per —` remnants), the location of the canonical table, the completeness standard, and the method: same proof, same ledger | the close |
+
+## SC1's record (D-35)
+
+SC1 is met by the completeness standard of CONTEXT D-35, and by no more than that:
+
+- **The canonical rows are at zero in comments.** Every row of CONTEXT D-23 (the ten gate rows and the eight escape rows) is at 0 in comments under `apps/`, `packages/`, `tests/` and `infra/`. Rule 3 (`yarn report:planning-refs`, the chain-d-n1 scan) reports 0 findings, and `census.mjs --assert-zero` reports 0.
+- **Every flagged block was read in context.** What reading found was rewritten too. It is listed per batch above and in each batch SUMMARY under "Found by reading": in all, 13 files were edited only because reading found something (07: 9, 08: 4).
+- **Regular expressions are not exhaustive.** A reference that no row flags, in a block no batch read, may remain. The found-after-close todo carries any such find, starting with the two seen during the sweep.
+- **The raw report's residue is classified, not swept.** `hygiene-grep-report.sh --assert-clean` exits 1. Its residue is classified row by row above: `see` survivors, non-comment strings, titles and descriptions, Markdown, and the allowlisted `UTF-16`. None of it is a genuine comment occurrence. Making rule 3 enforcing is the filed todo of D-20.
+
+SC2: only comments changed. The whole-range `comments-only.mjs` reports 122 files equal, and `ledger.mjs verify` reports all 122 byte-identical. Build, typecheck, unit and every other gate are green, and the counted full run `255-final` is green against `254-final`.
+
+## Operator follow-ups
+
+1. **Milestone v2.22.1 audit and close.** Both phases' plans are complete (23/23).
+2. **The parallel branches' restack and sweep.** v2.20 `feat/voter-production-readiness`, v2.21 `feat/admin-content-editing` and `feat/multi-tenant-foundations` follow `## Restack recipe` above. Expect 0, 2 and 1 sweep-caused conflict hunks respectively, all in comments the branch rewrote itself.
+3. **After those three restacks,** the enforcing todo applies: make rule 3 enforcing.
+4. The CI-only proofs of phase 251 are still owed. They are unchanged by this phase.
+
+## Deviations from Plan
+
+**1. [Commit split] The tool and the 254-final artefact were committed before the gates.** The plan puts `tools/run-titles.mjs` and the artefacts in the single commit `docs(255-10): record the gates and the full run`. They went in as `a756d6f87 chore(255-10): ...` instead, and the gate tip went in as `e7033ba1a docs(255-10): record the gate tip`. This kept the tree clean for the gates and for the run's `worktree-status.txt`. The run's `head` (`e7033ba1a`) differs from the gate tip (`a756d6f87`) in `.planning` only, which the plan's verify allows.
+
+**2. [Run flag] `--vite-debug` kept.** The brief's command line omits it. The plan has it, and so did `254-final`, so `e2e-timing.mjs` compares like with like. It adds logging only.
+
+**3. [Optional step] The rebase rehearsal was skipped,** for the reason in Task 1.
+
+**4. `yarn -s` not used.** No command of this plan used `-s`. `yarn report:planning-refs` ran plain.
+
+Nothing else. There was no auto-fix, no red gate and no rerun.
+
+## Known Stubs
+
+None.
+
+## Threat Flags
+
+None. This plan changed planning files only. The replay dry runs wrote to scratch exports only (T-255-28). The akita step is a checked fast-forward (T-255-32).
+
+## Self-Check: PASSED
+
+- FOUND: `tools/run-titles.mjs`, `artefacts/254-final-titles.txt` (1034 lines), `artefacts/255-final-titles.txt` (1034 lines), `artefacts/255-10-gate-tip.txt`
+- FOUND: both todos in `.planning/todos/completed/` with `resolves_phase: 255`; the three follow-ups in `.planning/todos/pending/`
+- FOUND: commits `a756d6f87`, `e7033ba1a`, `ced60a949`
+- The Task 2 verify (newest counted `255-final*`, counts, 139 projects, worktree-status, head against the gate tip, 1034 titles, equal to 254-final) passes

@@ -2,6 +2,7 @@
 title: Whole-tree comment-hygiene pass on old planning references
 priority: low
 source: v2.17 review-stack sweep, decision F5 (SWEEP-DECISIONS.md, 2026-12-04)
+resolves_phase: 255
 tags: [hygiene, comments, frontend, tests]
 keywords: [comment-hygiene, planning-references, historical-narrative]
 triage:
@@ -56,3 +57,14 @@ The remaining three files were read in full for historical narrative and plannin
 - `apps/frontend/src/lib/routes/routeConsistency.test.ts`: 2 blocks (6 lines): the header and the handler-identifier docblock. Example: "which is the shape the Admin App itself had before the table existed — protected in name, ungated by the hook" now ends at "no gate row — protected in name, ungated by the hook"; "no longer named for one of them" became "named for neither".
 
 All eight files are now done: six read in full and rewritten across plans 255-03 and 255-04, the adapter boundary guard's narrative rewritten in 255-03, and `apps/frontend/src/lib/api/README.md` read and left unchanged because it is Markdown (CONTEXT D-02). The todo is ready to move to `completed/` in plan 255-10.
+
+## Resolution (phase 255, 2026-12-15)
+
+Resolved by phase 255 (workstream `test-speed-debt`). All eight files were handled, as the progress notes above record:
+- Six were read in full and rewritten: plan 255-03, commit `634b0053d` (`supabaseAdapter.concurrency.test.ts`, `supabaseDataProvider.test.ts`, `parseOutcome.type.ts`), and plan 255-04, commit `e238ee482` (`Input.svelte.test.ts`, `adminJobLifetime.test.ts`, `routeConsistency.test.ts`).
+- The adapter boundary guard's narrative was rewritten in 255-03.
+- `apps/frontend/src/lib/api/README.md` was read and left unchanged, because it is Markdown, which the sweep does not edit (255 CONTEXT D-02).
+
+The whole-tree hygiene grep the note asks for was run as the phase's census over `apps/`, `packages/`, `tests/` and `infra/`. Every comment occurrence it found (361 gate-row and 251 escape-row hits in 107 files) was swept in plans 03-08. The census and rule 3 are at 0 at the tip.
+
+The proof is comments-only over the whole range (122 files equal), and the six ledgers replay byte-identically. The counted full run is `tests/e2e-runs/255-final`: 1034/1034 in 139 projects, titles equal to `254-final`'s. A reference found later in a comment outside the swept blocks goes to `.planning/todos/pending/2026-12-15-planning-references-found-after-close.md`.

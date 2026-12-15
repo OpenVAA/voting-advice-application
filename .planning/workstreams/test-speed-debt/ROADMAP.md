@@ -4,7 +4,7 @@ This file is the roadmap of the `test-speed-debt` workstream (branch `feat/test-
 
 ## Milestones
 
-- 🚧 **v2.22.1 Milestone Debt Follow-up** — Phases 254-255 (in progress)
+- 🚧 **v2.22.1 Milestone Debt Follow-up** — Phases 254-255 (plans complete, awaiting verification)
 - ✅ **v2.22 Faster Tests, CI Tooling and Low-Attention Debt** — Phases 250-253 (shipped 2026-12-14; Phase 251's CI-only proofs owed by the first CI runs)
 
 ## Phases
@@ -26,7 +26,7 @@ Full details: `.planning/milestones/v2.22-ROADMAP.md` · audit: `.planning/miles
 The tech debt and todos v2.22 deferred or filed, taken up on the operator's request of 2026-12-14 with these rulings: the dev-seed dates anchor to `SEED_REF_DATE` (option B); the server awaits the session in `handle` before `resolve` (WR-02, option 1); the pre-commit ESLint hook is re-measured under ESLint 10 and aligned with the workspaces' own lint if they still disagree; the planning-reference comment sweep (chain-d-n1) is in scope; parallel perm projects (D1/D2) stay deferred, with the option of generating several test projects to run in parallel added, to be evaluated after the multi-tenant milestone completes. `voter-app-embeddable` stays pending (needs a decision not asked).
 
 - [x] **Phase 254: Milestone Code Debt** — the deferred and filed code, tooling and test items of v2.22
-- [ ] **Phase 255: Planning-Reference Comment Sweep and Close** — chain-d-n1, then the follow-up's full run
+- [x] **Phase 255: Planning-Reference Comment Sweep and Close** — chain-d-n1, then the follow-up's full run
 
 ### Phase 254: Milestone Code Debt
 **Goal**: Every v2.22 tech-debt item and todo that needs no further decision is fixed, verified and its todo closed
@@ -73,7 +73,7 @@ Plans:
 - [x] 255-07-PLAN.md — sweep packages/ (23 files: 74 gate-row references and 14 escape-row lines)
 - [x] 255-08-PLAN.md — sweep tests/ and infra/ (21 files: 39 gate-row references and 29 escape-row lines), test list unchanged
 - [x] 255-09-PLAN.md — rule 3, the comments-only planning-reference check (the ten gate rows plus four escape rows of the canonical table), report-only and unchained, red first
-- [ ] 255-10-PLAN.md — ledger verification, replay dry runs on the parallel branches, restack recipe, gates, the full run 255-final (or its newest rerun) against 254-final, todos, SC1 recorded by the completeness standard, akita fast-forward
+- [x] 255-10-PLAN.md — ledger verification, replay dry runs on the parallel branches, restack recipe, gates, the full run 255-final (or its newest rerun) against 254-final, todos, SC1 recorded by the completeness standard, akita fast-forward
 
 ## Progress
 
@@ -84,4 +84,4 @@ Plans:
 | 252. Low-Attention Bug Fixes | v2.22 | 6/6 | Complete | 2026-12-14 |
 | 253. Tech Debt, Test Hardening and Milestone Close | v2.22 | 6/6 | Complete | 2026-12-14 |
 | 254. Milestone Code Debt | v2.22.1 | 13/13 | Complete | 2026-12-15 |
-| 255. Planning-Reference Comment Sweep and Close | v2.22.1 | 9/10 | In progress | - |
+| 255. Planning-Reference Comment Sweep and Close | v2.22.1 | 10/10 | Complete | 2026-12-15 |

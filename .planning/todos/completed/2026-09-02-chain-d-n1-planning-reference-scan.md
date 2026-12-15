@@ -1,4 +1,5 @@
 ---
+resolves_phase: 255
 tags: [ci, tooling, improvement]
 keywords: [comment-hygiene, planning-references, lint-check, guard]
 audit_acknowledged:
@@ -117,3 +118,5 @@ The totals are 416 planning references plus 364 supplementary ids, 780 in all, a
 - Step 3: detection is proven twice. The fixtures under `scripts/fixtures/report-planning-refs/` (one comment occurrence per rule-3 row, beside the shapes it must not count) made `--self-test` exit exactly 1 against a stub (7 of 7 fixtures failing, commit `ee6e867fe`) and 0 after the rule (commit `b8a853a62`); `scripts/tests/reportPlanningRefs.test.ts` runs it in `@openvaa/repo-gates`' unit suite, so it is proven on every `yarn test:unit`. A planted `// decided in D-08` on a comment line of `apps/frontend/src/lib/contexts/utils/questionRollup.ts` raised the report to 1 (`questionRollup.ts:79 decision-id-bare D-08`); the same id planted as a string literal reported 0; both were restored and the report returned to 0.
 - The allowlist is one entry, `UTF-16` ("a character-encoding name the task-id pattern cannot tell from an id"), with 2 hits (`batchBuilder.test.ts:216`, `compareIds.ts:2`). Widening it is an edit of the named constant `ALLOWLIST`.
 - Step 4, chaining it into `lint:check` as enforcing, is **not done here**: it moves to the todo plan 255-10 files (`2026-12-15-enforce-planning-reference-check-after-restacks.md`), to be done once v2.20, v2.21 and multi-tenant have restacked onto phase 255 and swept their own references.
+
+**Closed by plan 255-10 (2026-12-15).** The phase's counted full run is `tests/e2e-runs/255-final`: 1034/1034 in 139 projects, with a title multiset equal to `254-final`'s. At its tip `yarn report:planning-refs` reports 0 findings and `census.mjs --assert-zero` 0 comment occurrences. The six sweep ledgers replay byte-identically, and the whole range is comments-only (122 files equal). The remaining step 4, chaining rule 3 as enforcing, is carried by `.planning/todos/pending/2026-12-15-enforce-planning-reference-check-after-restacks.md`. Its trigger is the restack and sweep of the three parallel branches.
