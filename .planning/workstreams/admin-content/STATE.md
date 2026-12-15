@@ -4,14 +4,14 @@ milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
-stopped_at: Completed 246-16-PLAN.md
-last_updated: "2026-12-15T07:21:41.791Z"
+stopped_at: Completed 246-17-PLAN.md
+last_updated: "2026-12-15T08:03:02.547Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 9
   completed_phases: 6
   total_plans: 56
-  completed_plans: 54
+  completed_plans: 55
   percent: 67
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 246 (Question Editor) — EXECUTING
-Plan: 17 of 18
+Plan: 18 of 18
 Status: Ready to execute
 Last activity: 2026-12-15
 
-Progress: [██████████] 96%
+Progress: [██████████] 98%
 
 ## Progress
 
@@ -60,6 +60,7 @@ Progress: [██████████] 96%
 - [Phase ?]: [246-15] D-14: @openvaa/app-shared builds as separate modules so admin-only orderKeys leaves the voter closure (246-17)
 - [Phase ?]: [246-15] D-15: filling in an empty choice-label translation is not a semantic change (246-16)
 - [Phase 246]: 246-16: D-15 implemented: semanticDiff counts a choice-label locale only when its stored trimmed text is non-empty; filled-in translations are not choiceLabel, changed or cleared non-empty labels still are
+- [Phase 246]: 246-17: @openvaa/app-shared builds every non-test source module as a tsup entry with splitting and sideEffects:false (D-14); orderKeys and the question admin schemas left the voter closure, voter raw 2,137,463 -> 2,132,811
 
 ### Coordination with v2.20
 
@@ -96,5 +97,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Completed 246-16-PLAN.md
+**Stopped At:** Completed 246-17-PLAN.md
 **Resume File:** None
