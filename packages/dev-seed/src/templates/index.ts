@@ -19,6 +19,7 @@ import { permAnalyticsTrackingTemplate } from './e2e/perm/perm-analytics-trackin
 import { permAnswersLockedTemplate } from './e2e/perm/perm-answers-locked';
 import { permBrandingTemplate } from './e2e/perm/perm-branding';
 import { permBrandingEditorTemplate } from './e2e/perm/perm-branding-editor';
+import { permBrandingMailTemplate } from './e2e/perm/perm-branding-mail';
 import { permCandidateEditingTemplate } from './e2e/perm/perm-candidate-editing';
 import { permClosedProjectTemplate } from './e2e/perm/perm-closed-project';
 import { permContestantNominationsTemplate } from './e2e/perm/perm-contestant-nominations';
@@ -118,6 +119,9 @@ export const BUILT_IN_TEMPLATES: Record<string, Template> = {
   // The dataset the branding editor's spec brands through the Admin App; it declares no customization, so its setup empties the column. Distinct externalIdPrefix 'e2e-perm-brand-editor-'.
   'perm-branding-editor': permBrandingEditorTemplate,
 
+  // Branded with a raster light logo, the perm-branding theme and an app name per locale, for the account mails' branding. Distinct externalIdPrefix 'e2e-perm-brand-mail-'.
+  'perm-branding-mail': permBrandingMailTemplate,
+
   // Hosted-project smoke dataset: 1001 candidates and 1001 nominations in one project, no auth user. Prefix 'smoke_'.
   smoke: smokeTemplate,
 
@@ -156,6 +160,11 @@ export {
   permBrandingTemplate
 } from './e2e/perm/perm-branding';
 export { permBrandingEditorTemplate } from './e2e/perm/perm-branding-editor';
+export {
+  PERM_BRANDING_MAIL_APP_NAMES,
+  PERM_BRANDING_MAIL_CUSTOMIZATION,
+  permBrandingMailTemplate
+} from './e2e/perm/perm-branding-mail';
 export { permCandidateEditingTemplate } from './e2e/perm/perm-candidate-editing';
 export { permClosedProjectTemplate } from './e2e/perm/perm-closed-project';
 export { permContestantNominationsTemplate } from './e2e/perm/perm-contestant-nominations';

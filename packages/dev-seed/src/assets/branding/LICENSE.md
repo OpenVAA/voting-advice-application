@@ -9,6 +9,7 @@
 ## Logos and favicons
 
 - `logo.svg`, `logo-dark.svg`, `favicon.svg`, `favicon-dark.svg` — authored for this repository and covered by the repository's licence. Each carries a `data-brand-variant` attribute (`light` or `dark`) so a test can tell the variants apart.
+- `logo.png` — a rendering of `logo.svg` at 48 px height, on a transparent background, for the mails that show only a raster logo. Covered by the same licence as `logo.svg`.
 
 ## Posters
 
