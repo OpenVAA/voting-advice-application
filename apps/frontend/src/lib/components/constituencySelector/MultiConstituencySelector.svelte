@@ -48,7 +48,6 @@ Display, for each election, the constituencies to select from, each with a check
     onShadedBg,
     selected = $bindable({}),
     useSingleGroup,
-    // eslint-disable-next-line no-useless-assignment -- false positive on write-only $bindable prop; remove when https://github.com/sveltejs/eslint-plugin-svelte/issues/1478 is fixed
     selectionComplete = $bindable(false),
     onChange,
     ...restProps

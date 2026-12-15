@@ -61,7 +61,6 @@ A preference-order question renders `RankingInput` with its choices and effectiv
     answer = undefined,
     otherAnswer = undefined,
     otherLabel = undefined,
-    // eslint-disable-next-line no-useless-assignment -- false positive on write-only $bindable prop; remove when https://github.com/sveltejs/eslint-plugin-svelte/issues/1478 is fixed
     valid = $bindable(true),
     warnUnmetConstraint = false,
     onChange,
