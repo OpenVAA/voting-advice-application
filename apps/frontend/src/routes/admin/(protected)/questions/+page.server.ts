@@ -22,6 +22,8 @@
  * - `deleteQuestion`: `{ type: 'done', notice: 'questionDeleted', id }`;
  * - `deleteCategory`: `{ type: 'done', notice: 'categoryDeleted', id }`, or `fail(422, { type: 'refused', reason: 'notEmpty' })` while questions belong to the category;
  * - and either of them `fail(400)` for a malformed id, `fail(404, { type: 'refused', reason: 'not-found' })`, 401 or 403 from the gate or a forbidden delete, and 500 for a failed delete.
+ *
+ * Three form actions export and import the project's questions, each an `adminFormAction`: `exportQuestions` answers the whole project as an interchange document, `checkImport` re-validates a posted import against the stored rows and their answers, and `commitImport` plans it again and writes it in one transaction. Their handlers and every reply they give are in `importActions.server.ts`.
  */
 
 import { log, QuestionReorderPayloadSchema } from '@openvaa/app-shared';
@@ -33,6 +35,7 @@ import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
+import { checkImport, commitImport, exportQuestions } from './importActions.server';
 import { readScopeChoices } from './scopeChoices.server';
 import type { AdminQuestionCategoryRow, AdminQuestionRow, QuestionReorderPayload } from '@openvaa/app-shared';
 import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
@@ -172,7 +175,11 @@ export const actions = {
     if (outcome.type === 'invalid') return fail(400, { type: 'invalid' as const });
     log.error(`${LOG_PREFIX} An action did not complete.`, { call: 'reorder' });
     return fail(500, { type: 'failed' as const });
-  })
+  }),
+
+  exportQuestions: adminFormAction(exportQuestions),
+  checkImport: adminFormAction(checkImport),
+  commitImport: adminFormAction(commitImport)
 };
 
 /** The reorder payload a form field holds as JSON, or null when it is missing, not JSON or not a payload. */
