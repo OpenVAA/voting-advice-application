@@ -1,19 +1,26 @@
 ---
 workstream: test-speed-debt
-milestone: v2.22.1
-milestone_name: Milestone Code Debt and Planning-Reference Sweep
+milestone: v2.22.2
+milestone_name: Operator Rulings Follow-ups
 created: 2026-12-13
-status: milestone_complete
+status: planned
+current_phase: 256
+current_phase_name: Operator Rulings Follow-ups
+total_phases: 1
+completed_phases: 0
+total_plans: 5
+completed_plans: 0
+percent: 0
 ---
 
 # Project State
 
 ## Current Position
 
-**Status:** Milestone complete — v2.22.1 completed and archived
-**Current Phase:** none (awaiting next milestone)
+**Status:** Phase 256 planned — 5 plans, sequential, ready to execute
+**Current Phase:** 256 (Operator Rulings Follow-ups), plan 1 of 5 next
 **Last Activity:** 2026-12-15
-**Last Activity Description:** Milestone v2.22.1 completed and archived (audit `passed`; `.planning/milestones/v2.22.1-ROADMAP.md`, `v2.22.1-MILESTONE-AUDIT.md`, `v2.22.1-phases/`; entry at the top of `.planning/MILESTONES.md`). The per-plan detail of phases 254 and 255 is in the Session Continuity log below and in the archived SUMMARYs.
+**Last Activity Description:** Milestone v2.22.2 opened (the operator's rulings of 2026-12-15 on the inlang plugins, `getLinkText`, the demo election name and the embedding spike); phase 256 planned in `.planning/workstreams/test-speed-debt/phases/256-operator-rulings-follow-ups/` (CONTEXT, RESEARCH, VALIDATION, plans 01-05). v2.22.1 is archived in `.planning/milestones/v2.22.1-*`.
 
 ## Branch and Base
 
@@ -36,21 +43,22 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 
 ## Progress
 
-**Phases Complete:** v2.22 4/4 (archived to `.planning/milestones/v2.22-phases/`); v2.22.1 2/2 (archived to `.planning/milestones/v2.22.1-phases/`)
-**Current Plan:** N/A
+**Phases Complete:** v2.22 4/4 (archived to `.planning/milestones/v2.22-phases/`); v2.22.1 2/2 (archived to `.planning/milestones/v2.22.1-phases/`); v2.22.2 0/1
+**Current Plan:** 256-01 (0 of 5 plans complete, 0 %)
 **Last full run on record:** `tests/e2e-runs/255-final`, 1034/1034 in 139 projects at `e7033ba1a` (gate tip `a756d6f87`), title multiset equal to `254-final`'s, Playwright 54.8 min; the baseline the next closing run is judged against. Before it, `254-final`, 1034/1034 at `885457405`.
 **akita-ship-wip:** fast-forwarded from `04b6fd763` to `250cfc550` on 2026-12-15 by plan 255-10 (`git merge-base --is-ancestor` held; plain push, no force), equal to this branch's green tip at phase 255's close. Before that, `04b6fd763`, this branch's tip at phase 254's verification. Earlier `6896a4cbf`, also this branch's own commit. Both pushes were intended: the operator authorised fast-forwarding `akita-ship-wip` after each green phase (recorded 2026-12-15, phase 255 CONTEXT D-21).
 
 ## Roadmap Evolution
 
+- 2026-12-15: v2.22.2 Operator Rulings Follow-ups opened with phase 256 (5 plans): the inlang plugins from `node_modules`, `getLinkText` without `tldts`, the demo election name's year, the embedding spike, then the full run `256-final` against `255-final`. Phase numbers 260-267 are taken by `feat/multi-tenant-foundations`; 257-259 are free.
 - 2026-12-15: v2.22.1 completed and archived under the name "Milestone Code Debt and Planning-Reference Sweep" (opened as "Milestone Debt Follow-up"); this roadmap collapsed to its two milestone lines.
 - 2026-12-14: v2.22.1 follow-up opened on the operator's request: phases 254 (code debt) and 255 (planning-reference sweep and close). Phase numbers 260-267 are taken by `feat/multi-tenant-foundations`; 254-259 are free.
 - 2026-12-13: Workstream created by `/gsd-progress --do` (new workstream route) with phases 250 (test speed), 251 (CI speed and tooling), 252 (bug fixes), 253 (debt, test hardening, close).
 
 ## Session Continuity
 
-**Stopped At:** Milestone v2.22.1 completed and archived
-**Resume File:** None
+**Stopped At:** Phase 256 planned
+**Resume File:** `.planning/workstreams/test-speed-debt/phases/256-operator-rulings-follow-ups/256-01-PLAN.md`
 
 - 2026-12-13: Phase 250 complete. Full E2E 53.5 → 50.9 min wall on the same base and posture (queue order, identity-provider split); frontend unit suite −12.6 %; admin session reuse measured and reverted.
 - 2026-12-13: Phase 251 complete. CI: shared yarn-install everywhere, supabase-tests and supabase-types-drift folded into sql-lint, only .planning Markdown skips CI, dedupe and link-check gates, per-package test typechecks, `--no-restore` on the two CI runs followed by a stack stop. Full E2E `251-final` 1029/1029, 48.2 min (ref 49.9). Owed by CI: yarn cache hits on two runs, first green sql-lint, e2e-visual within 15 min. SC6 accepted by override (chain-d-n1 and pre-commit-eslint kept pending with reasons). Phase 252 adds the pgTAP test 79 cross-project link-audit count.
@@ -80,12 +88,11 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 
 - 2026-12-15: Plan 255-10 complete; phase 255 and the plans of milestone v2.22.1 complete. Whole-range proof: `ledger.mjs verify` over the six ledgers from `634b0053d^` is 562/562 applied and 122 files identical; `comments-only.mjs` is 122 equal. Exempt trees and migrations are unchanged since `04b6fd763`. Census and rule 3 are at 0. `--assert-clean` exits 1, with its residue classified. Replay dry runs: V 556/6, A 560/2, M 555/7 (applied/drifted). The sweep causes conflicts in 3 files (A `LanguageSelector.svelte`, `jobs/+page.svelte`; M `supabaseAdapter.concurrency.test.ts`). The rehearsal was skipped. Every gate is green at `a756d6f87`. `255-final` is 1034/1034 in 139 projects, titles equal to `254-final`, 54.8 min. Todos: chain-d-n1 and the whole-tree pass are closed; three follow-ups are filed.
 - 2026-12-15: Milestone v2.22.1 (Milestone Code Debt and Planning-Reference Sweep) completed and archived. Audit `passed` (8/8 success criteria; 14 tech-debt items, none blocking). Roadmap, audit and phase directories 254 and 255 moved to `.planning/milestones/`; the `MILESTONES.md` entry and a `PROJECT.md` section added; this roadmap collapsed to its milestone lines; the two pending todos linking into the moved directories now point at the archive. Closing run `255-final` 1034/1034. Owed by CI: Phase 251's four CI-only proofs. No tag.
+- 2026-12-15: v2.22.2 opened and phase 256 planned. Research: the inlang SDK accepts a local `modules` path, resolved against the parent of the `.inlang` folder, so the generated instance project must rebase it; the plugins' npm packages pull about 100 MB of never-loaded dependencies (`binaryen` through `@lix-js/sdk` 0.20.1) and a `svelte ^5.57.2` range that would make `yarn dedupe --check` ask for a svelte bump, pinned back by a parent-scoped resolution instead (CONTEXT D-01b, D-13). `tldts` stays in the lock for `tough-cookie`. No gate project seeds `default`. Plan list in the roadmap.
 
 ## Operator Next Steps
 
-- Watch the first CI runs of this branch for Phase 251's owed proofs (Yarn cache saved then restored, a green consolidated sql-lint, e2e-visual inside 15 min with `--no-restore`, the dedupe and link-check steps green on a pull request).
-- The parallel branches (v2.20 `feat/voter-production-readiness`, v2.21 `feat/admin-content-editing`, `feat/multi-tenant-foundations`) restack onto this branch with the recipe in `.planning/milestones/v2.22.1-phases/255-planning-reference-sweep/255-10-SUMMARY.md` § Restack recipe. Expect 0, 2 and 1 sweep-caused conflict hunks.
-- Once all three have restacked and their tips show `yarn report:planning-refs` at 0 findings, `.planning/todos/pending/2026-12-15-enforce-planning-reference-check-after-restacks.md` applies: make rule 3 enforcing.
-- Decide the two `needs_decision` todos when convenient: the voter-journey reload operator questions and the inlang plugins without the CDN.
-- Carried from the v2.22.1 audit: D1/D2 parallel perm projects (after the multi-tenant milestone), the hygiene report's comments-only mode, the four planning references found after the close, `voter-app-embeddable` (kept pending), the two `lint-schema.mjs` notes, and installing the pre-commit hook in a checkout that commits (it is not installed here).
-- Start the next milestone of this workstream with /gsd-new-milestone, if any.
+- Before plan 256-01 runs, optionally rule on the footprint of the devDependency route (256-CONTEXT D-01b): the plugins' packages install about 100 MB of dependencies the build never loads. Without a new ruling the plan follows option (b) as ruled and records the footprint; ruling (a) switches it to vendoring the two bundles.
+- Execute phase 256: `/gsd:execute-phase 256` (sequential, one checkout, no worktrees).
+- After plan 256-04: decide the embedding approach from `256-SPIKE-EMBEDDING.md`, and run its Firefox and Safari measurement list on your own machine.
+- Carried: watch the first CI runs of this branch for Phase 251's owed proofs; the restacks of v2.20, v2.21 and `feat/multi-tenant-foundations` (recipe in `.planning/milestones/v2.22.1-phases/255-planning-reference-sweep/255-10-SUMMARY.md` § Restack recipe; phase 256's plans add restack notes for `apps/frontend/package.json`, `yarn.lock`, `InfoAnswer.svelte` and `default.ts`); making rule 3 enforcing after the restacks; the voter-journey reload operator questions; D1/D2 after the multi-tenant milestone; installing the pre-commit hook in a checkout that commits.
