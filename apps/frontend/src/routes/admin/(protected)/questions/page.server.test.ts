@@ -590,3 +590,34 @@ describe('the reorder action', () => {
     expect(await post('reorder', { order: JSON.stringify(ORDER) })).toMatchObject({ status, data });
   });
 });
+
+describe('the export and import actions', () => {
+  it('are registered on the page', () => {
+    for (const name of ['exportQuestions', 'checkImport', 'commitImport'])
+      expect(actions).toHaveProperty(name, expect.any(Function));
+  });
+
+  it('run the admin gate before the form is read', async () => {
+    const order: Array<string> = [];
+    mocks.requireAdminIdentity.mockImplementation(async () => {
+      order.push('gate');
+      return { outcome: 'forbidden' };
+    });
+    const form = new FormData();
+    const event = {
+      fetch,
+      locals: {},
+      request: {
+        formData: async () => {
+          order.push('formData');
+          return form;
+        }
+      }
+    };
+    const registered = actions as unknown as Record<string, (event: unknown) => Promise<unknown>>;
+    for (const name of ['exportQuestions', 'checkImport', 'commitImport'])
+      expect(await registered[name](event)).toMatchObject({ status: 403 });
+    expect(order).toEqual(['gate', 'gate', 'gate']);
+    expect(mocks.createAdminWriter).not.toHaveBeenCalled();
+  });
+});
