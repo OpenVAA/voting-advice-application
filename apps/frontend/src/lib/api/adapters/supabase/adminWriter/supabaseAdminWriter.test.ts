@@ -1,4 +1,4 @@
-import { configureLogger } from '@openvaa/app-shared';
+import { configureLogger, STORED_IMAGE_CACHE_CONTROL } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SupabaseAdminWriter } from './supabaseAdminWriter';
 import type { LogRecord, NominationAction, StoredCustomization } from '@openvaa/app-shared';
@@ -1127,6 +1127,71 @@ describe('SupabaseAdminWriter', () => {
         await expect(writer.saveBranding(CUSTOMIZATION, VERSION)).resolves.toEqual({ type: 'failure' });
         mockSupabase._mockResponses.app_settings_insert = { data: { updated_at: 5 }, error: null };
         await expect(writer.saveBranding(CUSTOMIZATION, null)).resolves.toEqual({ type: 'failure' });
+      });
+    });
+
+    describe('branding objects', () => {
+      const OTHER_PROJECT = '00000000-0000-0000-0000-000000000002';
+      const OWN = `${PROJECT_ID}/project/branding/0b7e1c2a-5d1f-4a7e-9c4b-1f2e3d4c5b6a.png`;
+      const BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+      const OUTSIDE = [
+        `${OTHER_PROJECT}/project/branding/a.png`,
+        `${PROJECT_ID}/candidates/x/y.jpg`,
+        `${PROJECT_ID}/project/branding/`,
+        `${PROJECT_ID}/project/branding/../candidates/x/y.jpg`,
+        `${PROJECT_ID}/project/branding/nested/a.png`
+      ];
+
+      it('uploads the bytes at the given path without overwriting, with the content type and the stored cache control', async () => {
+        await expect(
+          writer.uploadBrandingObject({ path: OWN, bytes: BYTES, contentType: 'image/png' })
+        ).resolves.toEqual({ type: 'ok', path: OWN });
+        expect(mockSupabase.storage.from).toHaveBeenCalledWith('public-assets');
+        expect(mockSupabase._bucket.upload).toHaveBeenCalledWith(OWN, BYTES, {
+          contentType: 'image/png',
+          upsert: false,
+          cacheControl: STORED_IMAGE_CACHE_CONTROL
+        });
+      });
+
+      it('answers failure when Storage refuses the upload, logging no path', async () => {
+        mockSupabase._bucket.upload.mockResolvedValue({ data: null, error: { message: 'exists' } });
+        const { result, records } = await withCapturedLogs(() =>
+          writer.uploadBrandingObject({ path: OWN, bytes: BYTES, contentType: 'image/png' })
+        );
+        expect(result).toEqual({ type: 'failure' });
+        expect(JSON.stringify(records)).not.toContain('/project/branding/');
+      });
+
+      it("throws before any call for a path outside the project's branding prefix", async () => {
+        for (const path of OUTSIDE) {
+          await expect(writer.uploadBrandingObject({ path, bytes: BYTES, contentType: 'image/png' })).rejects.toThrow();
+        }
+        expect(mockSupabase._bucket.upload).not.toHaveBeenCalled();
+      });
+
+      it("removes only the paths under the project's branding prefix, in one call", async () => {
+        await writer.removeBrandingObjects([OWN, ...OUTSIDE]);
+        expect(mockSupabase._bucket.remove).toHaveBeenCalledTimes(1);
+        expect(mockSupabase._bucket.remove).toHaveBeenCalledWith([OWN]);
+      });
+
+      it('makes no call for an empty list or a list with no branding path of the project', async () => {
+        await writer.removeBrandingObjects([]);
+        await writer.removeBrandingObjects(OUTSIDE);
+        expect(mockSupabase._bucket.remove).not.toHaveBeenCalled();
+      });
+
+      it('logs a refused or thrown removal by its step alone and does not throw', async () => {
+        mockSupabase._bucket.remove.mockResolvedValueOnce({ data: null, error: { message: 'denied' } });
+        mockSupabase._bucket.remove.mockRejectedValueOnce(new Error('network'));
+        const { records } = await withCapturedLogs(async () => {
+          await writer.removeBrandingObjects([OWN]);
+          await writer.removeBrandingObjects([OWN]);
+        });
+        expect(records).toHaveLength(2);
+        for (const record of records) expect(record.attributes).toEqual({ step: 'remove-branding' });
+        expect(JSON.stringify(records)).not.toContain('/project/branding/');
       });
     });
   });
