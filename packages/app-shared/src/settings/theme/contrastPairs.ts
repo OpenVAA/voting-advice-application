@@ -63,8 +63,45 @@ export const THEME_CONTRAST_PAIRS: ReadonlyArray<ContrastPair> = [
   }))
 ];
 
+/** A measured pair, passing or failing. Plain data. */
+export type ContrastResult = ContrastFailure & {
+  /** Whether the unrounded ratio reaches the minimum. */
+  readonly passes: boolean;
+};
+
 /**
- * Check a palette against the contrast pairs.
+ * Measure a palette against every contrast pair.
+ * @param palette - The palette to measure.
+ * @param scheme - The scheme label the results carry.
+ * @param overridden - The keys pinned by overrides; a result involving one names it, passing or failing.
+ * @param pairs - The pairs to measure. Defaults to {@link THEME_CONTRAST_PAIRS}.
+ * @returns One result per pair, in table order. The ratio is compared unrounded.
+ * @throws An `Error` naming the key when a palette value is not a hex colour.
+ */
+export function measureThemeContrast(
+  palette: ResolvedPalette,
+  scheme: ContrastSchemeLabel,
+  overridden: ReadonlySet<PaletteKey> = new Set(),
+  pairs: ReadonlyArray<ContrastPair> = THEME_CONTRAST_PAIRS
+): Array<ContrastResult> {
+  return pairs.map(({ foreground, background, kind, minimum }) => {
+    const ratio = calcContrast(rgbOf(palette, foreground), rgbOf(palette, background)).contrast;
+    const override = [foreground, background].find((key) => overridden.has(key));
+    return {
+      scheme,
+      foreground,
+      background,
+      ratio,
+      minimum,
+      kind,
+      ...(override ? { override } : {}),
+      passes: ratio >= minimum
+    };
+  });
+}
+
+/**
+ * Check a palette against the contrast pairs: the failing results of {@link measureThemeContrast}.
  * @param palette - The palette to check.
  * @param scheme - The scheme label the failures carry.
  * @param overridden - The keys pinned by overrides; a failure involving one names it.
@@ -78,14 +115,9 @@ export function checkThemeContrast(
   overridden: ReadonlySet<PaletteKey> = new Set(),
   pairs: ReadonlyArray<ContrastPair> = THEME_CONTRAST_PAIRS
 ): Array<ContrastFailure> {
-  const failures = new Array<ContrastFailure>();
-  for (const { foreground, background, kind, minimum } of pairs) {
-    const ratio = calcContrast(rgbOf(palette, foreground), rgbOf(palette, background)).contrast;
-    if (ratio >= minimum) continue;
-    const override = [foreground, background].find((key) => overridden.has(key));
-    failures.push({ scheme, foreground, background, ratio, minimum, kind, ...(override ? { override } : {}) });
-  }
-  return failures;
+  return measureThemeContrast(palette, scheme, overridden, pairs)
+    .filter(({ passes }) => !passes)
+    .map(({ passes: _passes, ...failure }) => failure);
 }
 
 /**

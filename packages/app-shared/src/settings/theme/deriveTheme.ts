@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { checkThemeContrast, formatContrastFailure } from './contrastPairs';
+import { checkThemeContrast, formatContrastFailure, measureThemeContrast } from './contrastPairs';
 import { ThemeInputSchema } from './themeInput.schema';
 import { DERIVED_KEYS } from './themeKeys';
 import { calcContrast } from '../../utils/color/adjustContrast';
@@ -8,7 +8,7 @@ import { hexToOklch, oklchToHex } from '../../utils/color/oklch';
 import { parseColorString } from '../../utils/color/parseColorString';
 import type { Oklch } from '../../utils/color/oklch';
 import type { RGB } from '../../utils/color/rgb';
-import type { ContrastFailure } from './contrastPairs';
+import type { ContrastFailure, ContrastResult, ContrastSchemeLabel } from './contrastPairs';
 import type {
   DerivedKey,
   PaletteKey,
@@ -52,6 +52,21 @@ const DERIVED_DARK_TEXT_MINIMUM = 4.5;
 /** The minimum contrast of a derived dark brand colour against the derived dark `base-100`. */
 const DERIVED_DARK_NON_TEXT_MINIMUM = 3;
 
+/** One scheme's measured contrast pairs. */
+export type SchemeContrast = {
+  readonly scheme: ContrastSchemeLabel;
+  /** One result per pair of `THEME_CONTRAST_PAIRS`, in table order. */
+  readonly results: ReadonlyArray<ContrastResult>;
+};
+
+/** A derived theme with its contrast measured, whether or not it passes. */
+export type ThemeEvaluation = {
+  readonly theme: ResolvedTheme;
+  readonly contrast: { readonly light: SchemeContrast; readonly dark: SchemeContrast };
+  /** Every failing pair, light then dark; empty when the theme passes. */
+  readonly failures: ReadonlyArray<ContrastFailure>;
+};
+
 const BLACK = '#000000';
 const WHITE = '#ffffff';
 
@@ -79,7 +94,7 @@ export class ThemeContrastError extends Error {
  *
  * When `dark` is omitted it is derived from `light`: the base and tint take the inverted OKLCH lightness at a low chroma, and each brand colour keeps its hue, starts at the inverted lightness and moves away from the dark background until it reaches 4.5:1 on the dark `base-300` and 3:1 on the dark `base-100`.
  *
- * Every palette is then checked against `THEME_CONTRAST_PAIRS`. Brand colours and overrides are never altered to pass: only `*-content` colours are chosen.
+ * Every palette is then checked against `THEME_CONTRAST_PAIRS`. Brand colours and overrides are never altered to pass: only `*-content` colours are chosen. {@link evaluateTheme} is the non-throwing form, which reports every pair instead.
  *
  * @param input - The brand colour inputs.
  * @returns The resolved light and dark palettes, every value lowercase `#rrggbb`.
@@ -87,6 +102,18 @@ export class ThemeContrastError extends Error {
  * @throws A {@link ThemeContrastError} when a palette fails a contrast pair, with the message `deriveTheme: the <scheme> scheme fails '<foreground>' on '<background>': <ratio>:1, below <minimum>:1`, followed by ` (override '<key>')` when an overridden colour is in the pair and ` and <n> more` when more pairs fail. The scheme of a derived dark palette is `dark (derived)`.
  */
 export function deriveTheme(input: ThemeInput): ResolvedTheme {
+  const { theme, failures } = evaluateTheme(input);
+  if (failures.length > 0) throw new ThemeContrastError(failures);
+  return theme;
+}
+
+/**
+ * Derive the light and dark palettes as {@link deriveTheme} does and measure both against `THEME_CONTRAST_PAIRS`, without throwing on a failing pair.
+ * @param input - The brand colour inputs.
+ * @returns The resolved theme, each scheme's results under its label (`light`, `dark` or `dark (derived)`), and the failing pairs.
+ * @throws An `Error` listing each offending path when `input` does not match `ThemeInputSchema`, the same one {@link deriveTheme} throws.
+ */
+export function evaluateTheme(input: ThemeInput): ThemeEvaluation {
   const result = ThemeInputSchema.safeParse(input);
   if (!result.success) throw new Error(`deriveTheme: invalid theme input:\n${z.prettifyError(result.error)}`);
   const light = lowercased(result.data.light);
@@ -95,12 +122,18 @@ export function deriveTheme(input: ThemeInput): ResolvedTheme {
     light: derivePalette(light),
     dark: derivePalette(dark ?? deriveDarkInput(light))
   };
-  const failures = [
-    ...checkThemeContrast(theme.light, 'light', overriddenKeys(light)),
-    ...checkThemeContrast(theme.dark, dark ? 'dark' : 'dark (derived)', overriddenKeys(dark))
-  ];
-  if (failures.length > 0) throw new ThemeContrastError(failures);
-  return theme;
+  const schemes = [
+    { scheme: 'light', palette: theme.light, overridden: overriddenKeys(light) },
+    { scheme: dark ? 'dark' : 'dark (derived)', palette: theme.dark, overridden: overriddenKeys(dark) }
+  ] as const;
+  const [lightContrast, darkContrast] = schemes.map(({ scheme, palette, overridden }) => ({
+    scheme,
+    results: measureThemeContrast(palette, scheme, overridden)
+  }));
+  const failures = schemes.flatMap(({ scheme, palette, overridden }) =>
+    checkThemeContrast(palette, scheme, overridden)
+  );
+  return { theme, contrast: { light: lightContrast, dark: darkContrast }, failures };
 }
 
 /**
