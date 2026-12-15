@@ -15,6 +15,7 @@ import type { z } from 'zod';
  * - stored rows: `missing_external_id`, `unresolved_reference`, `image_omitted` (a notice, not a refusal)
  * - table form: `missing_column`, `unknown_column`, `duplicate_column`, `ragged_row`, `unknown_kind`, `cell_not_allowed_for_kind`, `invalid_json_cell`, `invalid_boolean`, `invalid_integer`, `invalid_number`, `missing_version`, `mixed_versions`
  * - CSV: `not_utf8`, `unclosed_quote`
+ * - import: `conflicting_value` (a JSON cell and a dotted column give one path different values), `unknown_choice_id` (a dotted choice column names an id the row neither stores nor declares), `clear_required` (the clear token on a value that cannot be empty), `clear_not_allowed` (the clear token where clearing is not offered, and anywhere in a document read whole), `near_clear_token` (the clear token apart from case or surrounding spaces)
  */
 export const INTERCHANGE_ERROR_CODES = [
   'not_an_object',
@@ -55,7 +56,12 @@ export const INTERCHANGE_ERROR_CODES = [
   'missing_version',
   'mixed_versions',
   'not_utf8',
-  'unclosed_quote'
+  'unclosed_quote',
+  'conflicting_value',
+  'unknown_choice_id',
+  'clear_required',
+  'clear_not_allowed',
+  'near_clear_token'
 ] as const;
 
 /** A code an interchange issue can carry. */
