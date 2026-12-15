@@ -25,6 +25,9 @@ vi.mock('#lib/supabase/browser.ts', () => ({
   createSupabaseBrowserClient: () => browserMocks.client
 }));
 
+/** The project the `locals` arm's cases name. */
+const PROJECT = '00000000-0000-0000-0000-000000000001';
+
 /** A stand-in client. Only its identity is ever asserted, so its shape is irrelevant. */
 function fakeClient(id: string) {
   return { id } as unknown as never;
@@ -33,7 +36,7 @@ function fakeClient(id: string) {
 describe('resolveAdapterConfig — every arm is named, and the fourth is a throw', () => {
   it('takes the request-scoped client from the `locals` arm', () => {
     const client = fakeClient('per-request');
-    const config = resolveAdapterConfig({ fetch: globalThis.fetch, locals: { supabase: client } });
+    const config = resolveAdapterConfig({ fetch: globalThis.fetch, locals: { supabase: client, projectId: PROJECT } });
     expect(config.client).toBe(client);
     expect(config.fetch).toBe(globalThis.fetch);
   });
@@ -41,7 +44,10 @@ describe('resolveAdapterConfig — every arm is named, and the fourth is a throw
   it("forwards the request's own verification from the `locals` arm, and no other arm carries one", () => {
     const client = fakeClient('per-request');
     const safeGetSession = vi.fn(async () => ({ session: null, user: null }));
-    const config = resolveAdapterConfig({ fetch: globalThis.fetch, locals: { supabase: client, safeGetSession } });
+    const config = resolveAdapterConfig({
+      fetch: globalThis.fetch,
+      locals: { supabase: client, safeGetSession, projectId: PROJECT }
+    });
     expect(config.verifySession).toBe(safeGetSession);
     expect(resolveAdapterConfig({ fetch: globalThis.fetch, client }).verifySession).toBeUndefined();
     expect(resolveAdapterConfig({ fetch: globalThis.fetch, browser: true }).verifySession).toBeUndefined();
@@ -65,9 +71,9 @@ describe('resolveAdapterConfig — every arm is named, and the fourth is a throw
       locale: 'fi',
       defaultLocale: 'sv'
     });
-    expect(resolveAdapterConfig({ fetch: globalThis.fetch, locals: { supabase: client }, locale: 'fi' })).toMatchObject(
-      { locale: 'fi' }
-    );
+    expect(
+      resolveAdapterConfig({ fetch: globalThis.fetch, locals: { supabase: client, projectId: PROJECT }, locale: 'fi' })
+    ).toMatchObject({ locale: 'fi' });
     expect(resolveAdapterConfig({ fetch: globalThis.fetch, browser: true, locale: 'fi' })).toMatchObject({
       locale: 'fi'
     });
@@ -95,7 +101,7 @@ describe('resolveAdapterConfig — every arm is named, and the fourth is a throw
       const client = fakeClient('from-parent');
       const sources: Array<AdapterSource> = [
         { fetch: globalThis.fetch, client },
-        { fetch: globalThis.fetch, locals: { supabase: client } },
+        { fetch: globalThis.fetch, locals: { supabase: client, projectId: PROJECT } },
         { fetch: globalThis.fetch, browser: true }
       ];
       for (const source of sources) {
@@ -111,6 +117,37 @@ describe('resolveAdapterConfig — every arm is named, and the fourth is a throw
       expect(resolveAdapterConfig({ fetch: globalThis.fetch, browser: true, defaultLocale: own }).defaultLocale).toBe(
         own
       );
+    });
+  });
+
+  describe("the request's project", () => {
+    const P = '00000000-0000-0000-0000-0000000000aa';
+
+    it('takes the project from the `locals` arm', () => {
+      const config = resolveAdapterConfig({
+        fetch: globalThis.fetch,
+        locals: { supabase: fakeClient('r'), projectId: P }
+      });
+      expect(config.projectId).toBe(P);
+    });
+
+    it('builds no adapter for a `locals` source with no project', () => {
+      expect(() =>
+        resolveAdapterConfig({ fetch: globalThis.fetch, locals: { supabase: fakeClient('r'), projectId: undefined } })
+      ).toThrow('No project for this request');
+    });
+
+    it('takes the project from the `client` and `browser` arms', () => {
+      expect(resolveAdapterConfig({ fetch: globalThis.fetch, client: fakeClient('c'), projectId: P }).projectId).toBe(
+        P
+      );
+      expect(resolveAdapterConfig({ fetch: globalThis.fetch, browser: true, projectId: P }).projectId).toBe(P);
+    });
+
+    it('passes a session-only `null` project as absent', () => {
+      expect(
+        resolveAdapterConfig({ fetch: globalThis.fetch, client: fakeClient('c'), projectId: null }).projectId
+      ).toBeUndefined();
     });
   });
 

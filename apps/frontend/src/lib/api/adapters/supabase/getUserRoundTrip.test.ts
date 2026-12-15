@@ -123,7 +123,12 @@ async function runProtectedRequest(
   const supabase = client as unknown as SupabaseClient<SupabaseDatabase>;
   const { safeGetSession, endRequest } = createSafeGetSession(supabase);
   // reason: App.Locals also declares members this request never reads.
-  const locals = { supabase, safeGetSession, currentLocale: getDefaultLocale() } as unknown as App.Locals;
+  const locals = {
+    supabase,
+    safeGetSession,
+    currentLocale: getDefaultLocale(),
+    projectId: '00000000-0000-0000-0000-000000000001'
+  } as unknown as App.Locals;
   try {
     // The request hook's gate.
     await locals.safeGetSession();

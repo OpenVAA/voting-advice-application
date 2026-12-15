@@ -27,6 +27,10 @@
  *
  * `defaultLocale` is the project's default locale the hooks applied to this request, a plain locale code and safe to serialise. `routes/+layout.ts` applies it in the browser.
  *
+ * ## The request's project
+ *
+ * `projectId` is the project the project-resolution handle resolved for this request, a public id and safe to serialise; it is already published on the document root's `data-project-id`. It is `null` on a deployment-host request that names no project, and `routes/+layout.ts` then builds no adapter. Every universal load builds its adapters for it.
+ *
  * ## ⚠ Shadowing
  *
  * `routes/+layout.ts` EXISTS, so it shadows this file: a missing layout module behaves as `({ data }) => data`, but a present one forwards only what it explicitly returns. Anything a descendant needs from here must appear in that file's return object. Its symptom when forgotten is an app that works on client-side navigation and 403s on refresh.
@@ -43,5 +47,10 @@ export function load({ cookies, locals }) {
     .filter(({ name }) => name.startsWith(SUPABASE_COOKIE_PREFIX))
     .map(({ name, value }) => ({ name, value }));
 
-  return { supabaseCookies, analytics: analyticsProjection, defaultLocale: locals.defaultLocale };
+  return {
+    supabaseCookies,
+    analytics: analyticsProjection,
+    defaultLocale: locals.defaultLocale,
+    projectId: locals.projectId ?? null
+  };
 }

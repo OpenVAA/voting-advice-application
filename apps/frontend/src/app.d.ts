@@ -36,6 +36,10 @@ declare global {
       analytics?: AnalyticsProjection;
       /** The project's default locale, from the root server load; the root universal load applies it in the browser. */
       defaultLocale?: string;
+      /** The request's project, from the root server load; `null` on a deployment-host request that names no project. Every universal load builds its adapters for it. */
+      projectId?: string | null;
+      /** Set by the root universal load when the request names no project: it built no adapter and its data members are empty. */
+      projectless?: boolean;
 
       // Voter App
       nominationData?: DPReturnType['nominations'] | Promise<Error>;

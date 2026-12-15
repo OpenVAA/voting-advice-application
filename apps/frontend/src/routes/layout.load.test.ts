@@ -11,8 +11,11 @@ import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
 
 const customization = vi.hoisted(() => ({ current: {} as Record<string, unknown> | Error }));
 
+const providers = vi.hoisted(() => ({ create: vi.fn() }));
+const universalClient = vi.hoisted(() => ({ id: 'the-universal-client' }));
+
 vi.mock('#lib/api/dataProvider.ts', () => ({
-  createDataProvider: () => ({
+  createDataProvider: providers.create.mockImplementation(() => ({
     getAppCustomization: async () => {
       if (customization.current instanceof Error) throw customization.current;
       return customization.current;
@@ -20,8 +23,8 @@ vi.mock('#lib/api/dataProvider.ts', () => ({
     getAppSettings: async () => ({}),
     getElectionData: async () => [],
     getConstituencyData: async () => ({ groups: [], constituencies: [] })
-  }),
-  createSupabaseUniversalClient: vi.fn(() => ({}))
+  })),
+  createSupabaseUniversalClient: vi.fn(() => universalClient)
 }));
 
 const environment = vi.hoisted(() => ({ browser: false }));
@@ -40,9 +43,12 @@ vi.mock('$app/env', () => ({
 
 const { load } = await import('./+layout');
 
-function runLoad(defaultLocale: string) {
+/** The project the root server load returned. */
+const PROJECT = '00000000-0000-0000-0000-000000000001';
+
+function runLoad(defaultLocale: string, projectId: string | null = PROJECT) {
   return load({
-    data: { supabaseCookies: [], analytics: { active: false }, defaultLocale },
+    data: { supabaseCookies: [], analytics: { active: false }, defaultLocale, projectId },
     fetch: (async () => new Response()) as typeof fetch
   } as unknown as Parameters<typeof load>[0]);
 }
@@ -52,7 +58,7 @@ describe('root universal load', () => {
     const analytics: AnalyticsProjection = { active: true, consentMode: 'free', visitIdMode: 'none' };
 
     const result = await load({
-      data: { supabaseCookies: [], analytics },
+      data: { supabaseCookies: [], analytics, projectId: PROJECT },
       fetch: (async () => new Response()) as typeof fetch
     } as unknown as Parameters<typeof load>[0]);
 
@@ -123,4 +129,47 @@ describe('the translation overrides', () => {
       });
     });
   }
+});
+
+describe("the request's project", () => {
+  afterEach(() => {
+    providers.create.mockClear();
+    customization.current = {};
+    clearOverrides();
+  });
+
+  it('builds every adapter for it and forwards it', async () => {
+    const result = await runLoad(getDefaultLocale());
+
+    expect(providers.create).toHaveBeenCalled();
+    for (const [source] of providers.create.mock.calls) expect(source).toMatchObject({ projectId: PROJECT });
+    expect(result.projectId).toBe(PROJECT);
+    expect(result.projectless).toBeUndefined();
+  });
+
+  it('builds no adapter for a request that names none, and returns the projectless payload', async () => {
+    customization.current = { translationOverrides: { dynamic: { appName: 'Overridden name' } } };
+    await runLoad(getDefaultLocale());
+    providers.create.mockClear();
+    const analytics = { active: false };
+
+    const result = await load({
+      data: { supabaseCookies: [], analytics, defaultLocale: getDefaultLocale(), projectId: null },
+      fetch: (async () => new Response()) as typeof fetch
+    } as unknown as Parameters<typeof load>[0]);
+
+    expect(providers.create).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      projectless: true,
+      projectId: null,
+      supabaseClient: universalClient,
+      appCustomizationData: {},
+      appSettingsData: {},
+      electionData: [],
+      constituencyData: [],
+      analytics
+    });
+    expect(result.supabaseClient).toBe(universalClient);
+    expect(t('dynamic.appName' as TranslationKey)).toBe('Compiled name');
+  });
 });

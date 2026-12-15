@@ -23,8 +23,25 @@ export async function load({ data, fetch }) {
   if (browser) setDefaultLocale(data.defaultLocale);
   const lang = getLocale();
   const supabaseClient = createSupabaseUniversalClient({ fetch, cookies: data.supabaseCookies });
-  // `locale` is set ONCE here so every read below inherits the request's language; each method's own `options.locale` remains an override. Without it, `this.locale` would be `''` on every adapter in production and `getAppSettings` — the one call that names no locale — would localize its notification copy against an empty key, falling through to English or, for a column with no `en` entry, to whichever key happens to come first.
-  const dataProvider = createDataProvider({ fetch, client: supabaseClient, locale: lang });
+
+  // A deployment-host request that names no project builds no adapter: its pages (the Admin App's login and recovery pages, the confirm page) read no project data, and the root layout admits the empty payload. The client is still forwarded, because building it needs no project and the Admin App's refusal signs the caller out through it.
+  if (data.projectId === null) {
+    clearOverrides();
+    return {
+      projectless: true,
+      projectId: null,
+      // Forwarded for the same reason as the members of the payload below.
+      supabaseClient,
+      appCustomizationData: {},
+      appSettingsData: {},
+      electionData: [],
+      constituencyData: [],
+      analytics: data.analytics
+    };
+  }
+
+  // `locale` is set ONCE here so every read below inherits the request's language; each method's own `options.locale` remains an override. Without it, `getAppSettings`, the one call that names no locale, would localize its notification copy against an empty key.
+  const dataProvider = createDataProvider({ fetch, client: supabaseClient, locale: lang, projectId: data.projectId });
 
   // Load app customization first, because it may contain translation overrides
   const appCustomizationData = await dataProvider.getAppCustomization({ locale: lang }).catch((e) => e);
@@ -52,6 +69,8 @@ export async function load({ data, fetch }) {
     electionData,
     constituencyData,
     // Forwarded for the same reason as the members above; a projection dropped here reads as inactive in every app.
-    analytics: data.analytics
+    analytics: data.analytics,
+    // Forwarded for the same reason: the nested universal loads that take their client from `parent()` build their adapters for this project.
+    projectId: data.projectId
   };
 }
