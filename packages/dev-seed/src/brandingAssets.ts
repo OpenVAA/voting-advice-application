@@ -26,6 +26,13 @@ export type TemplateImageRef = {
 };
 
 /**
+ * A poster a template names by its file in {@link BRANDING_ASSETS_DIR}. Its `alt` is a locale object, as a stored poster's is, and the writer stores it unchanged.
+ */
+export type TemplatePosterRef = Omit<TemplateImageRef, 'alt'> & {
+  alt?: Record<string, string>;
+};
+
+/**
  * One woff2 face a template names by its file in {@link BRANDING_ASSETS_DIR}.
  */
 export type TemplateFontFaceRef = {
@@ -52,8 +59,8 @@ export type TemplateCustomization = Omit<
   'publisherLogo' | 'poster' | 'contestantPoster' | 'favicon' | 'font'
 > & {
   publisherLogo?: TemplateImageRef | null;
-  poster?: TemplateImageRef | null;
-  contestantPoster?: TemplateImageRef | null;
+  poster?: TemplatePosterRef | null;
+  contestantPoster?: TemplatePosterRef | null;
   favicon?: TemplateImageRef | null;
   font?: TemplateUploadFont | Extract<StoredFont, { source: 'stylesheet' }>;
 };
