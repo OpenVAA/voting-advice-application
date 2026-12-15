@@ -103,7 +103,7 @@ describe('instanceInlangProject with instance messages', () => {
     writeInstanceFile('fi.json', { common: { hello: 'Moi {name}' } });
     instanceInlangProject({ frontendDir, repoRoot });
     expect(readMergedFile('fi', 'common.json')).toEqual({
-      common: { ...FRONTEND_MESSAGES.fi.common.common, hello: 'Moi {name}' }
+      common: { ...(FRONTEND_MESSAGES.fi.common as { common: object }).common, hello: 'Moi {name}' }
     });
     expect(readMergedFile('en', 'common.json')).toEqual(FRONTEND_MESSAGES.en.common);
     expect(fs.existsSync(path.join(frontendDir, '.instance', 'messages', 'fi', 'about.json'))).toBe(false);
@@ -135,7 +135,7 @@ describe('instanceInlangProject with instance messages', () => {
     instanceInlangProject({ frontendDir, repoRoot });
     expect(fs.existsSync(path.join(frontendDir, '.instance', 'messages', 'fi', 'common.json'))).toBe(false);
     expect(readMergedFile('fi', 'about.json')).toEqual({
-      about: { ...(FRONTEND_MESSAGES.fi.about.about as object), title: 'Meistä' }
+      about: { ...(FRONTEND_MESSAGES.fi.about as { about: object }).about, title: 'Meistä' }
     });
   });
 

@@ -124,7 +124,9 @@ theme: a colour and its `*-content` colour, or `base-content` and one of the thr
 ## Working with the overlay
 
 - **Development.** Restart `yarn dev` after changing anything under `instance/`: the merged static
-  directory and the generated message project are built when the Vite configuration loads.
+  directory and the generated message project are built when the Vite configuration loads. The same
+  holds for a frontend catalogue file that holds a key `instance/messages` overrides: the generated
+  project compiles a merged copy of that file, written to `apps/frontend/.instance/messages/`.
 - **Building.** `yarn build` rebuilds `@openvaa/app-shared` and the frontend when an overlay file
   changes; Turborepo hashes `instance/staticSettings.json`, `instance/static/**` and
   `instance/messages/**`. A cache hit writes its outputs over `apps/frontend/build/` without

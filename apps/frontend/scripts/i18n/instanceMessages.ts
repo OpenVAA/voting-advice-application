@@ -5,6 +5,7 @@ import {
   flattenMessageNodes,
   getHtmlTags,
   getPlaceholders,
+  isMessageBranch,
   readLocaleCatalog
 } from './messageCatalog.ts';
 
@@ -31,7 +32,7 @@ export interface InstanceMessagesOptions {
 }
 
 /**
- * Chooses the inlang project the Paraglide compiler reads. With instance message files, or a `defaultLocale` other than the frontend project's `baseLocale`, writes `.instance/project.inlang/settings.json` under the frontend directory: the frontend settings with each `pathPattern` entry and each local `modules` entry (a path, not a URL) rebased to the generated folder, `instance/messages/{locale}.json` appended last when instance message files exist, so an instance message overrides the frontend message of the same key, and `baseLocale` replaced by `defaultLocale` when that differs.
+ * Chooses the inlang project the Paraglide compiler reads. With instance message files, or a `defaultLocale` other than the frontend project's `baseLocale`, writes `.instance/project.inlang/settings.json` under the frontend directory: the frontend settings with each `pathPattern` entry and each local `modules` entry (a path, not a URL) rebased to the generated folder, except that a catalogue file holding a key an instance file overrides is replaced by merged copies under `.instance/messages/` (see {@link writeMergedCatalogFiles}), so an instance message overrides the frontend message of the same key, and `baseLocale` replaced by `defaultLocale` when that differs.
  *
  * Paraglide's `url` strategy serves the base locale without a prefix, so the given locale is the one served at `/`. The frontend catalogue the instance messages are validated against stays the frontend project's `baseLocale`.
  * @param options - See {@link InstanceProjectOptions}.
@@ -57,12 +58,16 @@ export function instanceInlangProject({ frontendDir, repoRoot, defaultLocale }: 
       URL_SCHEME.test(entry) ? entry : relativePattern(patternRoot, path.resolve(frontendDir, entry))
     );
   const format = settings['plugin.inlang.messageFormat'];
-  format.pathPattern = [
-    ...format.pathPattern.map((pattern) => relativePattern(patternRoot, path.resolve(frontendDir, pattern))),
-    ...(messageLocales.length === 0
-      ? []
-      : [relativePattern(patternRoot, path.join(repoRoot, INSTANCE_MESSAGES_DIR, '{locale}.json'))])
-  ];
+  const mergedPatterns = writeMergedCatalogFiles({
+    frontendDir,
+    repoRoot,
+    patternRoot,
+    settings: frontendSettings,
+    messageLocales
+  });
+  format.pathPattern = format.pathPattern.map((pattern) =>
+    relativePattern(patternRoot, path.resolve(mergedPatterns.has(pattern) ? patternRoot : frontendDir, pattern))
+  );
   fs.mkdirSync(generatedDir, { recursive: true });
   fs.writeFileSync(path.join(generatedDir, 'settings.json'), `${JSON.stringify(settings, null, 2)}\n`);
   return INSTANCE_PROJECT;
@@ -194,6 +199,92 @@ function isSymbolicLink(file: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Writes, for each frontend catalogue file that holds a key an instance file overrides, a copy of that file in every compiled locale to `<patternRoot>/<the file's path under the frontend directory>`, with the overrides of its locale in place, and removes the copies a previous run wrote. The generated project lists such a copy in the frontend file's place, so no key reaches the inlang SDK twice: its import of a duplicate key takes minutes on the full catalogue.
+ * @returns The `pathPattern` entries whose files were copied; each entry, resolved against `patternRoot`, names its copies.
+ */
+function writeMergedCatalogFiles({
+  frontendDir,
+  repoRoot,
+  patternRoot,
+  settings,
+  messageLocales
+}: InstanceMessagesOptions & {
+  patternRoot: string;
+  settings: InlangSettings;
+  messageLocales: ReadonlyArray<string>;
+}): Set<string> {
+  const mergedDir = path.join(patternRoot, MERGED_MESSAGES_DIR);
+  fs.rmSync(mergedDir, { recursive: true, force: true });
+  const overrides = new Map(
+    messageLocales.map((locale) => [
+      locale,
+      flattenMessageNodes(
+        parseObject(
+          path.join(repoRoot, INSTANCE_MESSAGES_DIR, `${locale}.json`),
+          `${INSTANCE_MESSAGES_DIR}/${locale}.json`
+        )
+      )
+    ])
+  );
+  const overriddenKeys = new Set([...overrides.values()].flatMap((messages) => Object.keys(messages)));
+  const merged = new Set<string>();
+  for (const pattern of settings['plugin.inlang.messageFormat'].pathPattern) {
+    const baseKeyPaths = messageKeyPaths(readCatalogFile(frontendDir, pattern, settings.baseLocale));
+    if (![...baseKeyPaths.keys()].some((key) => overriddenKeys.has(key))) continue;
+    const relative = path.relative(frontendDir, path.resolve(frontendDir, pattern));
+    if (!relative.startsWith(`${MERGED_MESSAGES_DIR}${path.sep}`))
+      throw new Error(
+        `The catalogue pattern ${pattern} is not under ${MERGED_MESSAGES_DIR}/, so no merged copy of it can be written.`
+      );
+    for (const locale of settings.locales) {
+      const content = readCatalogFile(frontendDir, pattern, locale);
+      for (const [key, message] of Object.entries(overrides.get(locale) ?? {})) {
+        const keyPath = messageKeyPaths(content).get(key) ?? baseKeyPaths.get(key);
+        if (keyPath) setAtPath(content, keyPath, message);
+      }
+      const target = path.join(patternRoot, relative.split('{locale}').join(locale));
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, `${JSON.stringify(content, null, 2)}\n`);
+    }
+    merged.add(pattern);
+  }
+  return merged;
+}
+
+/** The directory of the frontend catalogue files, relative to the frontend directory, and of their merged copies, relative to the generated project's parent. */
+const MERGED_MESSAGES_DIR = 'messages';
+
+function readCatalogFile(frontendDir: string, pattern: string, locale: string): Record<string, unknown> {
+  return JSON.parse(fs.readFileSync(path.resolve(frontendDir, pattern.split('{locale}').join(locale)), 'utf8'));
+}
+
+/**
+ * Maps each full translation key of a catalogue file to the property path that holds its message.
+ */
+function messageKeyPaths(content: Record<string, unknown>): Map<string, Array<string>> {
+  const paths = new Map<string, Array<string>>();
+  for (const [namespace, tree] of Object.entries(content)) collectKeyPaths(tree, namespace, [namespace], paths);
+  return paths;
+}
+
+function collectKeyPaths(tree: unknown, key: string, at: Array<string>, paths: Map<string, Array<string>>): void {
+  if (!isMessageBranch(tree)) {
+    paths.set(key, at);
+    return;
+  }
+  for (const [child, value] of Object.entries(tree)) collectKeyPaths(value, `${key}.${child}`, [...at, child], paths);
+}
+
+function setAtPath(content: Record<string, unknown>, at: ReadonlyArray<string>, value: unknown): void {
+  let node = content;
+  for (const segment of at.slice(0, -1)) {
+    if (!isMessageBranch(node[segment])) node[segment] = {};
+    node = node[segment] as Record<string, unknown>;
+  }
+  node[at[at.length - 1]] = value;
 }
 
 /**
