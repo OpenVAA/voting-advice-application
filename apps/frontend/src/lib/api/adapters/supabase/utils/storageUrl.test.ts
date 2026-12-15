@@ -28,8 +28,10 @@ describe('parseStoredPoster', () => {
 
   it('resolves the same URLs as `parseStoredImage`', () => {
     const { alt: _alt, ...image } = stored;
-    const { alt: _resolvedAlt, ...urls } = parseStoredPoster(stored, supabaseUrl, 'fi', 'en') ?? {};
-    expect(urls).toEqual(parseStoredImage(image, supabaseUrl));
+    expect(parseStoredPoster(stored, supabaseUrl, 'fi', 'en')).toEqual({
+      ...parseStoredImage(image, supabaseUrl),
+      alt: 'B'
+    });
   });
 
   it('returns undefined for an absent poster', () => {
