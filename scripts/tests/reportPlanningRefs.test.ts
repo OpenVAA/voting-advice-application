@@ -36,7 +36,8 @@ describe('the planning-reference report', () => {
     expect(result.stdout.trim().split('\n')).toHaveLength(14);
   });
 
-  it('reports on the tree and exits 0', () => {
+  // The scan reads every tracked source file: about a second alone, several when `yarn test:unit` runs the workspaces in parallel.
+  it('reports on the tree and exits 0', { timeout: 60_000 }, () => {
     const result = runReport();
     expect(result.status).toBe(0);
     expect(result.stdout).toMatch(/^planning-reference report: \d+ findings/m);
