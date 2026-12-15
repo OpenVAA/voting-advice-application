@@ -269,14 +269,14 @@ Fields under a `<fieldset>` with legend `editor.settings.legend` ("Settings for 
 |---|---|---|
 | `type` | `type` differs | "The answer type, from {from} to {to}." |
 | `categoryType` | the chosen category's `category_type` differs from the stored category's | "The category type, from {from} to {to}: Opinion questions are used in matching and Information questions are not." |
-| `choiceLabel` | a stored choice's label differs in any locale | "The label of choice {position} ({label})." |
+| `choiceLabel` | a stored choice's non-empty label text differs, or is cleared, in any locale; filling in a locale that had no text is not semantic (operator ruling D-15, 2026-12-15) | "The label of choice {position} ({label})." |
 | `choiceValue` | a stored ordinal choice's `normalizableValue` differs | "The value of choice {position}, from {from} to {to}." |
 | `choiceRemoved` | a stored choice id is absent | "Choice {label} is removed." |
 | `choiceAdded` | an id not stored is present | "{count} choices are added." (plural) |
 | `bounds` | `minSelections`/`maxSelections`, `min`/`max` (number), `minItems`/`maxItems` differ | "The limits on answers ({limits})." |
 | `scope` | `election_ids`, `constituency_ids` or `entity_type` differ (as sets) | "Where it applies: {parts}." (parts = elections / constituencies / who answers it) |
 
-A category change that keeps the category type, a choice **move**, and every text-only field (name, short name, description), `allow_open`, `required`, `longText`, `maxlength` are **not** semantic. The labels in the sentences are in the UI locale with the default-locale fallback; no item names a candidate or party.
+A category change that keeps the category type, a choice **move**, and every text-only field (name, short name, description), `allow_open`, `required`, `longText`, `maxlength` are **not** semantic, and neither is a filled-in choice label translation (a locale whose stored label text was empty, whitespace-only or missing) (D-15). The labels in the sentences are in the UI locale with the default-locale fallback; no item names a candidate or party.
 
 **Dialog.** `ConfirmDialog tone="danger"`, title `editor.confirm.title` ("Change what the stored answers mean?"), body: (1) `editor.confirm.counts` ("Candidates have given {candidates} answers to this question and parties {parties}.") — or `editor.confirm.countsUnknown` ("The number of answers could not be read, so it may have answers."); (2) `editor.confirm.listIntro` ("This save changes:") followed by `SemanticChanges` (`<ul class="list-disc ps-lg flex flex-col gap-xs">`); (3) `editor.confirm.consequence` ("The answers are kept, but they may no longer say what candidates and parties meant. A change that would make an answer invalid is refused."). Confirm `editor.confirm.confirm` ("Save changes"), `confirmTestId="admin-question-editor-confirm"`. No type-to-confirm (*Q-08*). Initial focus: Cancel (kit, danger).
 
