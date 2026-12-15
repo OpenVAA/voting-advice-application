@@ -62,8 +62,8 @@ created: 2026-12-14
 | 254-08-03 | 08 | 8 | SC-6 | — | N/A | E2E targeted | `254-08-*` runs, D-16a check | ✅ | ✅ green (`254-08-perm-closed-project` 1034/1034, 139 projects, deltas 0, titles unchanged) |
 | 254-09-01 | 09 | 9 | SC-3 | T-254-19, T-254-20 | rule stays on | lint | `TURBO_FORCE=true yarn lint:check`, zero disables | ✅ | ✅ green (parser 1.13.0, one lock entry, dedupe clean; 4 directives reported unused, then removed; 0 left; lint exit 0, findings equal to the baseline's 17) |
 | 254-09-02 | 09 | 9 | SC-3 | — | N/A | compile comparison | `yarn workspace @openvaa/frontend check` | ✅ | ✅ green (client and server output equal apart from the removed comment: no run, deltas 0; check 0/0, frontend unit 12251 passed) |
-| 254-10-01 | 10 | 10 | SC-3 | T-254-21 | N/A | unit | `yarn workspace @openvaa/frontend test:unit -- contestantContext taskState profile questions` | ✅ | ⬜ pending |
-| 254-10-02 | 10 | 10 | SC-6 | T-254-22 | N/A | E2E targeted | `254-10-*` runs, D-16a check | ✅ | ⬜ pending |
+| 254-10-01 | 10 | 10 | SC-3 | T-254-21 | N/A | unit | `yarn workspace @openvaa/frontend test:unit -- contestantContext taskState profile questions` | ✅ (cases created red first) | ✅ green (4 taskStateWith cases red, then green; frontend 12255 passed; page test cases unchanged, members-only verify clean; check 0/0, lint exit 0 with the baseline's 17 warnings, format clean) |
+| 254-10-02 | 10 | 10 | SC-6 | T-254-22 | N/A | E2E targeted | `254-10-*` runs, D-16a check | ✅ | ✅ green (`254-10-perm-closed-project-4` 1034/1034, 139 projects, deltas 0, identities equal to 253-final; a killed, a stopped and a red run on a stale raw-table DROP rule kept under `x-`) |
 | 254-11-01 | 11 | 11 | SC-4 | T-254-23, T-254-24 | rotated token always written | unit | `yarn workspace @openvaa/frontend test:unit -- hooks.server server safeGetSession` | ✅ | ⬜ pending |
 | 254-11-02 | 11 | 11 | SC-4 | T-254-23 | N/A | E2E red→green | red run read from results.json; green run D-16a | ✅ | ⬜ pending |
 | 254-11-03 | 11 | 11 | SC-6 | T-254-25 | session not in payload | E2E chain | `254-11-perm-closed-project` | ✅ | ⬜ pending |
