@@ -201,9 +201,7 @@ describe('the live region', () => {
     expect(textOf(liveRegion())).toBe('');
     vi.advanceTimersByTime(1);
     flushSync();
-    expect(textOf(liveRegion())).toBe(
-      `${KEY}.announceFailing${JSON.stringify({ count: failing.failures.length })}`
-    );
+    expect(textOf(liveRegion())).toBe(`${KEY}.announceFailing${JSON.stringify({ count: failing.failures.length })}`);
 
     props.evaluation = passing;
     flushSync();
@@ -212,9 +210,7 @@ describe('the live region', () => {
     flushSync();
     vi.advanceTimersByTime(500);
     flushSync();
-    expect(textOf(liveRegion())).toBe(
-      `${KEY}.announceFailing${JSON.stringify({ count: failing.failures.length })}`
-    );
+    expect(textOf(liveRegion())).toBe(`${KEY}.announceFailing${JSON.stringify({ count: failing.failures.length })}`);
 
     props.evaluation = passing;
     flushSync();
