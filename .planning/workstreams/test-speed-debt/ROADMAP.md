@@ -32,7 +32,7 @@ Plans:
 - [x] 256-01-PLAN.md — inlang plugins vendored per D-01c into apps/frontend/i18n-plugins/ with PROVENANCE.json and a hash guard; instance rebasing; tool exclusions; offline compile and build proofs; Turbo inputs
 - [x] 256-02-PLAN.md — getLinkText by heuristic without tldts; InfoAnswer eager and in the SSR HTML; bundle against 254-08
 - [x] 256-03-PLAN.md — the demo election name and short name take the year of SEED_ELECTION_DATE
-- [ ] 256-04-PLAN.md — embedding spike: Chromium cross-site iframe measurements, documented Firefox/Safari, recommendation
+- [x] 256-04-PLAN.md — embedding spike: Chromium cross-site iframe measurements, documented Firefox/Safari, recommendation
 - [ ] 256-05-PLAN.md — gates, the full run 256-final against 255-final, todo ledger, records, akita fast-forward
 
 <details>
@@ -67,4 +67,4 @@ Full details: `.planning/milestones/v2.22-ROADMAP.md` · audit: `.planning/miles
 | 253. Tech Debt, Test Hardening and Milestone Close | v2.22 | 6/6 | Complete | 2026-12-14 |
 | 254. Milestone Code Debt | v2.22.1 | 13/13 | Complete | 2026-12-15 |
 | 255. Planning-Reference Comment Sweep and Close | v2.22.1 | 10/10 | Complete | 2026-12-15 |
-| 256. Operator Rulings Follow-ups | v2.22.2 | 1/5 | In progress | - |
+| 256. Operator Rulings Follow-ups | v2.22.2 | 4/5 | In progress | - |
