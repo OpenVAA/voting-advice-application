@@ -32,7 +32,7 @@ triage:
 
 Phase 255 met SC1 by its completeness standard (CONTEXT D-35). Every canonical row of `255-CONTEXT.md` D-23 is at zero in comments under the four trees, and each sweep plan read every flagged block in context and also rewrote what reading found there. Regular expressions are not exhaustive. A reference that no row flags, in a block no batch read, may remain. This todo collects such finds.
 
-The canonical table, which is the one definition of every row, is `255-CONTEXT.md` D-23 (`.planning/workstreams/test-speed-debt/phases/255-planning-reference-sweep/`). The census (`tools/census.mjs`) and rule 3 (`scripts/report-planning-refs.mjs`) implement it.
+The canonical table, which is the one definition of every row, is `255-CONTEXT.md` D-23 (`.planning/milestones/v2.22.1-phases/255-planning-reference-sweep/`). The census (`tools/census.mjs`) and rule 3 (`scripts/report-planning-refs.mjs`) implement it.
 
 ## Seen during the sweep, outside every block read
 

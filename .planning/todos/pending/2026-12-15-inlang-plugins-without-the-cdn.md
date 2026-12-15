@@ -27,7 +27,7 @@ triage:
 
 ## Where this comes from
 
-Phase 254 plan 05 reproduced the cause of a stale Turbo entry that held an empty message catalogue: `apps/frontend/project.inlang/settings.json` loads `@inlang/plugin-message-format@4` and `@inlang/plugin-m-function-matcher@2` from jsDelivr, and the module cache `project.inlang/cache/` is ignored by git. When the CDN cannot be reached, Paraglide only warns and writes an empty catalogue. The plan added `assertCompiledMessages`, which fails the build and `paraglide:compile` on a catalogue with no message, so such a build is no longer cached. The build still needs the CDN, and the plugin code can change under an unchanged Turbo key, since the URLs carry only major-version ranges. See `.planning/workstreams/test-speed-debt/phases/254-milestone-code-debt/254-05-SUMMARY.md` § Option recorded.
+Phase 254 plan 05 reproduced the cause of a stale Turbo entry that held an empty message catalogue: `apps/frontend/project.inlang/settings.json` loads `@inlang/plugin-message-format@4` and `@inlang/plugin-m-function-matcher@2` from jsDelivr, and the module cache `project.inlang/cache/` is ignored by git. When the CDN cannot be reached, Paraglide only warns and writes an empty catalogue. The plan added `assertCompiledMessages`, which fails the build and `paraglide:compile` on a catalogue with no message, so such a build is no longer cached. The build still needs the CDN, and the plugin code can change under an unchanged Turbo key, since the URLs carry only major-version ranges. See `.planning/milestones/v2.22.1-phases/254-milestone-code-debt/254-05-SUMMARY.md` § Option recorded.
 
 ## Options
 

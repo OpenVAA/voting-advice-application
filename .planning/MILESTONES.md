@@ -1,5 +1,31 @@
 # Milestones
 
+## v2.22.1 Milestone Code Debt and Planning-Reference Sweep (Shipped: 2026-12-15)
+
+**Workstream:** `test-speed-debt` (branch `feat/test-speed-and-debt`)
+**Phases completed:** 2 phases (254-255), 23 plans, 56 tasks
+**Requirements:** 8/8 success criteria satisfied (no REQUIREMENTS.md; the criteria are the roadmap's); phase 255's SC1 by the completeness standard of its CONTEXT D-35, with the residue classified
+**Milestone audit:** `passed` — `.planning/milestones/v2.22.1-MILESTONE-AUDIT.md`
+**Milestone-close gate:** full E2E `tests/e2e-runs/255-final` **1034/1034** in 139 projects at `e7033ba1a` (exit 0, not void, 0 failed/flaky/skipped/did-not-run; test identities equal to `254-final`'s and `253-final`'s, summed deltas 0). Playwright 54.8 min, against 60.9 for `254-final` and 60.4 for `253-final`
+**Git range:** `01b252c07` (follow-up opened, 2026-12-14) → `6ca9521d8` (audit, 2026-12-15), 107 commits, no merges (the branch was rebased onto `akita-ship-wip` `cf200e601` before it opened); 219 files changed outside `.planning/` (+2,863 / −1,130), 196 of them under `apps/`, `packages/`, `tests/` and `infra/` (+2,094 / −1,115)
+**Archives:** `.planning/milestones/v2.22.1-ROADMAP.md`, `v2.22.1-MILESTONE-AUDIT.md`, `v2.22.1-phases/` (no requirements archive)
+
+**Delivered:** The tech debt and todos v2.22 deferred or filed are fixed or ruled with evidence, 13 todos are closed (11 by phase 254, 2 by phase 255), among them v2.22's SC6 override pair, and no comment under `apps/`, `packages/`, `tests/` or `infra/` cites planning beyond the bare `see phase N` form. `akita-ship-wip` was fast-forwarded to this branch's green tip after each phase, by the operator's authorisation.
+
+**Key accomplishments:**
+
+- **Slowdown ruled the host's (254)** — A-B-A `--project` runs of the head against the pre-slowdown tree were within 10 % of each other, so the 49 → 61 min full runs are the host's, not the tree's; the `voter-journey` category-intro red did not reproduce under five loaded cold-server runs, and its open questions went to a todo.
+- **Code debt (254)** — WR-02: `supabaseHandle` awaits the session before `resolve`, so a late refresh lands on the response (unit and cold-entry E2E red first); a Paraglide empty-catalogue guard (`assertCompiledMessages`) fails the compile and the build instead of caching an index with no messages; dev-seed dates derive from `SEED_REF_DATE` (`SEED_ELECTION_DATE`), the constituency ids are semantic and `e2e/base` declares its external-id prefix with its emitted rows pinned byte-identical; `getLinkText` reads the registrable label through `tldts` and shows IDNs in Unicode, loaded dynamically to keep it out of the route closures; the ICU `TYPE` enum, the `svelte-eslint-parser` bump that removes the four `no-useless-assignment` disables, the task state built once (`taskStateWith`), the 253 review's info items, `lint-schema.mjs` naming its database, the `examples/` and `tools/` typecheck, and the CI step printing the functions log. The pre-commit hook now runs ESLint through `scripts/lint-staged-eslint.mjs`, which follows the workspaces' own lint scopes. Full E2E `254-final` 1034/1034.
+- **Planning-reference sweep (255)** — 122 files' comments swept in six batches under one canonical pattern table, each batch proven comments-only (`comments-only.mjs`, 122/122 equal) and recorded in a replayable rewrite ledger (562 entries, `ledger.mjs verify` byte-identical) with a restack recipe for v2.20, v2.21 and multi-tenant (`255-10-SUMMARY.md` § Restack recipe; dry runs drift V 6, A 2, M 7 entries; the sweep causes 3 conflict hunks). Rule 3 lands as the report-only `yarn report:planning-refs`, at 0 findings. Full E2E `255-final` 1034/1034, 54.8 min.
+
+**Known gaps:** none. Owed instead:
+
+- **Phase 251's CI-only proofs**, carried from v2.22 — Yarn cache saved then restored on two consecutive `main.yaml` runs; the first consolidated `sql-lint` green inside 30 min; `e2e-visual` green under its 15-minute timeout with the `--no-restore` line; `yarn dedupe --check` and `validate:links --check` green on the first pull request. The branch still has no workflow runs.
+
+Known deferred items at close: 14 (see the audit's `tech_debt`) — six open todos (the voter-journey reload operator questions and the inlang plugins without the CDN, both `needs_decision`; D1/D2 parallel perm projects, deferred until the multi-tenant milestone completes; rule 3 made enforcing after the three restacks; a comments-only mode for the hygiene report; four planning references found after the close), `voter-app-embeddable` kept pending by ruling, the CI-only proofs above, the pre-commit hook not installed in this checkout, the two `lint-schema.mjs` notes (unquoted `DB_URL` in `execSync`, 21 ESLint errors outside every lint scope), 139 tracked files outside every lint scope, the `pre-fix` wording in `verifyConfig.test.ts`, and the restack exposure with its skipped rebase rehearsal.
+
+---
+
 ## v2.22 Faster Tests, CI Tooling and Low-Attention Debt (Shipped: 2026-12-14)
 
 **Workstream:** `test-speed-debt` (branch `feat/test-speed-and-debt`)
