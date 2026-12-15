@@ -6,12 +6,23 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseQuestionInterchange } from './parseQuestionInterchange';
 import { QUESTION_INTERCHANGE_CLEAR_TOKEN } from './questionInterchangeClear';
-import { flattenQuestionTable, QUESTION_TABLE_FIXED_COLUMNS, unflattenQuestionTable } from './questionInterchangeTable';
+import {
+  flattenQuestionTable,
+  QUESTION_TABLE_FIXED_COLUMNS,
+  readQuestionTableRows,
+  unflattenQuestionTable
+} from './questionInterchangeTable';
 import { readCsv, writeCsv } from '../../utils/csv';
 import type { QuestionInterchangeParseResult } from './parseQuestionInterchange';
 import type { InterchangeCategory, InterchangeQuestion, QuestionInterchange } from './questionInterchange.schema';
 import type { InterchangeIssue } from './questionInterchangeErrors';
-import type { QuestionTableNotice, QuestionTableParseResult } from './questionInterchangeTable';
+import type {
+  QuestionTableExpansion,
+  QuestionTableNotice,
+  QuestionTableParseResult,
+  QuestionTableRowRead,
+  QuestionTableRowsResult
+} from './questionInterchangeTable';
 
 const fixtureInput = JSON.parse(
   readFileSync(new URL('./fixtures/allQuestionTypes.v1.json', import.meta.url), 'utf8')
@@ -27,6 +38,18 @@ function dataOf(result: QuestionInterchangeParseResult): QuestionInterchange {
 function noticesOf(result: QuestionTableParseResult): Array<QuestionTableNotice> {
   if (!result.success) throw new Error(`Expected success, got ${JSON.stringify(result.issues)}`);
   return result.notices;
+}
+
+/** The row reads of a patch read that must succeed. */
+function readsOf(result: QuestionTableRowsResult): Array<QuestionTableRowRead> {
+  if (!result.success) throw new Error(`Expected success, got ${JSON.stringify(result.issues)}`);
+  return result.rows;
+}
+
+/** The issues of a row read that must fail. */
+function readIssuesOf(result: QuestionTableRowsResult): Array<InterchangeIssue> {
+  if (result.success) throw new Error('Expected the table to be refused');
+  return result.issues;
 }
 
 /** The bytes of a fixture file. */
@@ -64,9 +87,9 @@ function semicolonLfCsv(rows: ReadonlyArray<ReadonlyArray<string>>): Uint8Array 
   return new TextEncoder().encode(rows.map((row) => row.map(quote).join(';') + '\n').join(''));
 }
 
-/** Document to table to CSV bytes to table to document. */
-function roundTrip(document: QuestionInterchange): QuestionInterchange {
-  return dataOf(unflattenQuestionTable(rowsOf(writeCsv(flattenQuestionTable(document)))));
+/** Document to table to CSV bytes to table to document, under a Columns setting. */
+function roundTrip(document: QuestionInterchange, expansion?: QuestionTableExpansion): QuestionInterchange {
+  return dataOf(unflattenQuestionTable(rowsOf(writeCsv(flattenQuestionTable(document, { expansion })))));
 }
 
 /** A small valid table to break in the refusal cases: one category and one question. */
@@ -467,7 +490,13 @@ describe('formula neutralisation', () => {
   it('reads the escaped cells back to the original document, in both modes', () => {
     expect(roundTrip(FORMULAS)).toEqual(FORMULAS);
     const rows = rowsOf(writeCsv(flattenQuestionTable(FORMULAS)));
-    expect(dataOf(unflattenQuestionTable(rows, { mode: 'patch' }))).toEqual(FORMULAS);
+    const { item } = readsOf(readQuestionTableRows(rows, { mode: 'patch' }))[1];
+    expect(item).toMatchObject({
+      external_id: '+1',
+      name: FORMULAS.questions[0].name,
+      info: { fi: "'quoted" },
+      subtype: '-x'
+    });
   });
 
   it('exports a stored text equal to the clear token escaped and reads it back as text in both modes', () => {
@@ -475,7 +504,9 @@ describe('formula neutralisation', () => {
     const rows = flattenQuestionTable(stored);
     expect(rows[1][rows[0].indexOf('info.en')]).toBe("'#CLEAR");
     expect(dataOf(unflattenQuestionTable(rows))).toEqual(stored);
-    expect(dataOf(unflattenQuestionTable(rows, { mode: 'patch' }))).toEqual(stored);
+    expect(readsOf(readQuestionTableRows(rows, { mode: 'patch' }))[0].item.info).toEqual({
+      en: QUESTION_INTERCHANGE_CLEAR_TOKEN
+    });
   });
 });
 
@@ -488,25 +519,18 @@ describe('the clear token in a cell', () => {
   }
 
   it('reads the token as the value of its key in patch mode', () => {
-    const read = dataOf(unflattenQuestionTable(withSvCell(1, 'info.sv', '#CLEAR'), { mode: 'patch' }));
-    expect(read.question_categories[0].info).toEqual({ sv: QUESTION_INTERCHANGE_CLEAR_TOKEN });
+    const reads = readsOf(readQuestionTableRows(withSvCell(1, 'info.sv', '#CLEAR'), { mode: 'patch' }));
+    expect(reads[0].item.info).toEqual({ sv: QUESTION_INTERCHANGE_CLEAR_TOKEN });
   });
 
   it('reads the token in a JSON column before parsing the cell as JSON in patch mode', () => {
-    // The whole-document schema still wants an object here; the token reaches it instead of an invalid_json_cell.
-    expect(issuesOf(unflattenQuestionTable(withSvCell(1, 'color', '#CLEAR'), { mode: 'patch' }))).toEqual([
-      {
-        code: 'invalid_type',
-        path: ['question_categories', 0, 'color'],
-        row: 1,
-        column: 'color',
-        params: { expected: 'object' }
-      }
-    ]);
+    const reads = readsOf(readQuestionTableRows(withSvCell(1, 'color', '#CLEAR'), { mode: 'patch' }));
+    expect(reads[0].item.color).toBe(QUESTION_INTERCHANGE_CLEAR_TOKEN);
+    expect(reads[0].columns.color).toBe('color');
   });
 
   it.each(['#clear', ' #CLEAR', '#CLEAR '])('refuses the near miss %j with near_clear_token in patch mode', (cell) => {
-    expect(issuesOf(unflattenQuestionTable(withSvCell(1, 'info.sv', cell), { mode: 'patch' }))).toContainEqual({
+    expect(readIssuesOf(readQuestionTableRows(withSvCell(1, 'info.sv', cell), { mode: 'patch' }))).toContainEqual({
       code: 'near_clear_token',
       path: [],
       row: 1,
@@ -532,16 +556,16 @@ describe('decimal commas', () => {
     const read = readCsv(bytes);
     if (!read.success) throw new Error(read.code);
     expect(read.delimiter).toBe(';');
-    const result = unflattenQuestionTable(read.rows, {
+    const result = readQuestionTableRows(read.rows, {
       mode: 'patch',
       delimiter: read.delimiter,
       locales: ['en', 'fi']
     });
-    const data = dataOf(result);
-    expect(data.questions.map(({ sort_order }) => sort_order)).toEqual([2.5, 3]);
-    expect(data.questions[0].choices).toHaveLength(2);
-    expect(data.questions[1].info).toEqual({ fi: 'Ensimmäinen rivi;\nToinen rivi.' });
-    expect(noticesOf(result)).toEqual([
+    const questions = readsOf(result).filter(({ kind }) => kind === 'question');
+    expect(questions.map(({ item }) => item.sort_order)).toEqual([2.5, 3]);
+    expect(questions[0].item.choices).toHaveLength(2);
+    expect(questions[1].item.info).toEqual({ fi: 'Ensimmäinen rivi;\nToinen rivi.' });
+    expect(result.success && result.notices).toEqual([
       { code: 'decimalComma', row: 2, column: 'sort_order', params: { value: '2,5', number: 2.5 } }
     ]);
   });
@@ -551,7 +575,7 @@ describe('decimal commas', () => {
       'format_version,kind,external_id,category_type,sort_order,name.en\r\n1,category,c1,opinion,2,5,One\r\n';
     const read = readCsv(new TextEncoder().encode(text));
     if (!read.success) throw new Error(read.code);
-    expect(issuesOf(unflattenQuestionTable(read.rows, { mode: 'patch', delimiter: read.delimiter }))).toContainEqual(
+    expect(readIssuesOf(readQuestionTableRows(read.rows, { mode: 'patch', delimiter: read.delimiter }))).toContainEqual(
       expect.objectContaining({ code: 'ragged_row', row: 1 })
     );
   });
@@ -564,7 +588,7 @@ describe('decimal commas', () => {
 
   it('refuses a date-like sort order 2.5.2026 with invalid_number in a semicolon file', () => {
     expect(
-      issuesOf(unflattenQuestionTable(withCell(1, 'sort_order', '2.5.2026'), { mode: 'patch', delimiter: ';' }))
+      readIssuesOf(readQuestionTableRows(withCell(1, 'sort_order', '2.5.2026'), { mode: 'patch', delimiter: ';' }))
     ).toContainEqual(expect.objectContaining({ code: 'invalid_number', row: 1, column: 'sort_order' }));
   });
 });
@@ -575,9 +599,9 @@ describe('unserved locales', () => {
   rows[1][rows[0].indexOf('info.sv')] = 'Info';
 
   it('drops the cells of a known but unserved locale in patch mode, with one file-level notice', () => {
-    const result = unflattenQuestionTable(rows, { mode: 'patch', locales: ['en', 'fi'] });
-    expect(dataOf(result)).toEqual(SMALL);
-    expect(noticesOf(result)).toEqual([{ code: 'unservedLocales', params: { languages: ['sv'] } }]);
+    const result = readQuestionTableRows(rows, { mode: 'patch', locales: ['en', 'fi'] });
+    expect(readsOf(result)[0].item.name).toEqual({ en: 'One', fi: 'Yksi' });
+    expect(result.success && result.notices).toEqual([{ code: 'unservedLocales', params: { languages: ['sv'] } }]);
   });
 
   it('keeps refusing it with invalid_locale in document mode', () => {
@@ -588,7 +612,7 @@ describe('unserved locales', () => {
 
   it('refuses a language code no locale knows with invalid_locale in patch mode too', () => {
     const unknown = flattenQuestionTable(SMALL).map((row, i) => [...row, i === 0 ? 'name.xx' : 'X']);
-    expect(issuesOf(unflattenQuestionTable(unknown, { mode: 'patch' }))).toContainEqual(
+    expect(readIssuesOf(readQuestionTableRows(unknown, { mode: 'patch' }))).toContainEqual(
       expect.objectContaining({ code: 'invalid_locale', column: 'name.xx' })
     );
   });
@@ -603,7 +627,7 @@ describe('the spreadsheet pitfalls fixture', () => {
   if (!read.success) throw new Error(read.code);
 
   it('refuses its near-miss token cell with near_clear_token in patch mode', () => {
-    expect(issuesOf(unflattenQuestionTable(read.rows, { mode: 'patch', delimiter: read.delimiter }))).toEqual([
+    expect(readIssuesOf(readQuestionTableRows(read.rows, { mode: 'patch', delimiter: read.delimiter }))).toEqual([
       {
         code: 'near_clear_token',
         path: [],
@@ -617,9 +641,270 @@ describe('the spreadsheet pitfalls fixture', () => {
   it('keeps its ids and its unescaped formula as text once the near miss is gone', () => {
     const rows = read.rows.map((row) => [...row]);
     rows[2][rows[0].indexOf('info.en')] = '';
-    const data = dataOf(unflattenQuestionTable(rows, { mode: 'patch', delimiter: read.delimiter }));
-    expect(data.question_categories[0].external_id).toBe('007');
-    expect(data.questions[0].external_id).toBe('1.23E+15');
-    expect(data.questions[0].name).toEqual({ en: '=1+1', fi: 'Kaava' });
+    const reads = readsOf(readQuestionTableRows(rows, { mode: 'patch', delimiter: read.delimiter }));
+    expect(reads[0].item.external_id).toBe('007');
+    expect(reads[1].item.external_id).toBe('1.23E+15');
+    expect(reads[1].item.name).toEqual({ en: '=1+1', fi: 'Kaava' });
+  });
+});
+
+describe('every Columns setting round-trips through CSV bytes', () => {
+  /** A fixture question whose custom_data also carries keys an admin job writes. */
+  function withJobKeys(question: InterchangeQuestion): InterchangeQuestion {
+    return {
+      ...question,
+      custom_data: {
+        ...question.custom_data,
+        infoSections: {
+          en: [{ title: 'From a job', content: 'Generated.' }],
+          fi: [{ title: 'Työstä', content: 'Tuotettu.' }]
+        },
+        terms: { en: [{ triggers: ['tax'], title: 'Tax', content: 'A levy.' }] },
+        'odd.key': { empty: {} }
+      }
+    };
+  }
+
+  for (const expansion of ['default', 'all', 'none'] as const) {
+    for (const question of fixture.questions) {
+      it(`round-trips a ${question.type} question with job keys under ${expansion}`, () => {
+        const category = fixture.question_categories.find(({ external_id }) => external_id === question.category);
+        if (!category) throw new Error('Fixture question without its category');
+        const document = doc([category], [withJobKeys(question)]);
+        expect(roundTrip(document, expansion)).toEqual(document);
+      });
+    }
+
+    it(`round-trips the whole fixture under ${expansion}`, () => {
+      expect(roundTrip(fixture, expansion)).toEqual(fixture);
+    });
+  }
+
+  it('reads a table in the layout without dotted columns, labels inside the choices cell', () => {
+    const rows = flattenQuestionTable(fixture).map((row) => [...row]);
+    const header = rows[0];
+    const keep = header.map((column) => !column.startsWith('choices.'));
+    const choices = header.indexOf('choices');
+    fixture.questions.forEach((question, index) => {
+      const row = rows[fixture.question_categories.length + 1 + index];
+      row[choices] = question.choices ? JSON.stringify(question.choices) : '';
+    });
+    const legacy = rows.map((row) => row.filter((_, index) => keep[index]));
+    expect(legacy[0].some((column) => column.startsWith('choices.'))).toBe(false);
+    expect(dataOf(unflattenQuestionTable(rowsOf(writeCsv(legacy))))).toEqual(fixture);
+  });
+});
+
+describe('dotted columns read', () => {
+  /** The small table with extra columns appended, the given cells on the question row and empty cells elsewhere. */
+  function withColumns(cells: Record<string, string>, base = flattenQuestionTable(SMALL, { expansion: 'none' })) {
+    const columns = Object.keys(cells);
+    return base.map((row, index) => [
+      ...row,
+      ...columns.map((column) => (index === 0 ? column : index === 2 ? cells[column] : ''))
+    ]);
+  }
+
+  it('folds choice labels into the choice of the same String(id)', () => {
+    const rows = withColumns({ 'choices.a.label.fi': 'Ä' });
+    expect(dataOf(unflattenQuestionTable(rows)).questions[0].choices?.[0].label).toEqual({ en: 'A', fi: 'Ä' });
+  });
+
+  it('refuses a label for a choice id the row lacks with unknown_choice_id, and ignores an empty such cell', () => {
+    expect(issuesOf(unflattenQuestionTable(withColumns({ 'choices.x.label.en': 'X' })))).toEqual([
+      { code: 'unknown_choice_id', path: [], row: 2, column: 'choices.x.label.en', params: { id: 'x' } }
+    ]);
+    expect(dataOf(unflattenQuestionTable(withColumns({ 'choices.x.label.en': '' })))).toEqual(SMALL);
+  });
+
+  it('refuses a label the choices cell gives differently with conflicting_value, in both modes', () => {
+    const rows = withColumns({ 'choices.a.label.en': 'Other' });
+    const issue = {
+      code: 'conflicting_value',
+      path: [],
+      row: 2,
+      column: 'choices.a.label.en',
+      params: { column: 'choices.a.label.en', cell: 'choices', path: 'choices.a.label.en' }
+    };
+    expect(issuesOf(unflattenQuestionTable(rows))).toEqual([issue]);
+    expect(readIssuesOf(readQuestionTableRows(rows, { mode: 'patch' }))).toEqual([issue]);
+    expect(dataOf(unflattenQuestionTable(withColumns({ 'choices.a.label.en': 'A' })))).toEqual(SMALL);
+  });
+
+  it('refuses a custom_data value its JSON cell gives differently with conflicting_value, in both modes', () => {
+    const fixed = withColumns({ 'custom_data.a': '1' });
+    fixed[2][fixed[0].indexOf('custom_data')] = '{"a":2}';
+    const expected = expect.objectContaining({ code: 'conflicting_value', row: 2, column: 'custom_data.a' });
+    expect(issuesOf(unflattenQuestionTable(fixed))).toContainEqual(expected);
+    expect(readIssuesOf(readQuestionTableRows(fixed, { mode: 'patch' }))).toContainEqual(expected);
+    fixed[2][fixed[0].indexOf('custom_data')] = '{"a":1,"b":true}';
+    expect(dataOf(unflattenQuestionTable(fixed)).questions[0].custom_data).toEqual({ a: 1, b: true });
+  });
+
+  it('refuses a choice column on a row whose cell holds two choices sharing its String(id)', () => {
+    const rows = withColumns({ 'choices.1.label.en': 'One' });
+    rows[2][rows[0].indexOf('choices')] = '[{"id":1,"label":{"en":"A"}},{"id":"1","label":{"en":"B"}}]';
+    expect(issuesOf(unflattenQuestionTable(rows))).toContainEqual(
+      expect.objectContaining({ code: 'conflicting_value', row: 2, column: 'choices.1.label.en' })
+    );
+  });
+
+  it.each(['choices.a.label.en', 'settings.min'])(
+    'refuses %s on a category row with cell_not_allowed_for_kind',
+    (column) => {
+      const rows = withColumns({ [column]: '' });
+      rows[1][rows[0].indexOf(column)] = column === 'settings.min' ? '1' : 'A';
+      expect(issuesOf(unflattenQuestionTable(rows))).toContainEqual(
+        expect.objectContaining({ code: 'cell_not_allowed_for_kind', row: 1, column })
+      );
+    }
+  );
+
+  it('accepts every dotted header in the ragged and unknown-column checks', () => {
+    const rows = withColumns({
+      'choices.a.normalizableValue': '',
+      'custom_data.x.y': '',
+      'settings.min': '',
+      'color.normal': ''
+    });
+    expect(dataOf(unflattenQuestionTable(rows))).toEqual(SMALL);
+  });
+
+  it('refuses a choice-label column of an unknown language code with invalid_locale', () => {
+    expect(issuesOf(unflattenQuestionTable(withColumns({ 'choices.a.label.xx': '' })))).toContainEqual(
+      expect.objectContaining({ code: 'invalid_locale', column: 'choices.a.label.xx' })
+    );
+  });
+
+  it('refuses a dotted column naming an unsafe key with invalid_value', () => {
+    expect(issuesOf(unflattenQuestionTable(withColumns({ 'custom_data.__proto__.x': '1' })))).toContainEqual(
+      expect.objectContaining({ code: 'invalid_value', column: 'custom_data.__proto__.x' })
+    );
+    expect(({} as Record<string, unknown>).x).toBeUndefined();
+  });
+
+  it('carries the dotted column of a parse issue of a folded value', () => {
+    const rows = withColumns({ 'choices.a.normalizableValue': 'x' });
+    expect(issuesOf(unflattenQuestionTable(rows))).toContainEqual(
+      expect.objectContaining({ code: 'invalid_number', row: 2, column: 'choices.a.normalizableValue' })
+    );
+    const color = withColumns({ 'color.normal': '5' });
+    expect(issuesOf(unflattenQuestionTable(color))).toContainEqual(
+      expect.objectContaining({ code: 'invalid_type', row: 2, column: 'color.normal' })
+    );
+  });
+});
+
+describe('readQuestionTableRows', () => {
+  const read = readCsv(fixtureBytes('dottedColumns.csv'));
+  if (!read.success) throw new Error(read.code);
+
+  it('reads the dotted-columns fixture as a document', () => {
+    const data = dataOf(unflattenQuestionTable(read.rows, { locales: ['en', 'fi'] }));
+    expect(data.questions[0].choices).toEqual([
+      { id: 1, label: { en: 'Agree' }, normalizableValue: 1 },
+      { id: 2, label: { en: 'Disagree', fi: 'Eri mieltä' }, normalizableValue: 2 }
+    ]);
+    expect(data.questions[1].custom_data).toEqual({
+      infoSections: { en: [{ title: 'Background', content: 'Some background.' }] }
+    });
+  });
+
+  it('reads each row with its columns, its dotted values unfolded and its present-but-empty cells', () => {
+    const result = readQuestionTableRows(read.rows, {
+      mode: 'patch',
+      locales: ['en', 'fi'],
+      delimiter: read.delimiter
+    });
+    const [category, likert, text] = readsOf(result);
+    expect(result.success && result.version).toBe(1);
+    expect(result.success && result.notices).toEqual([]);
+    expect(category).toMatchObject({ kind: 'category', row: 1, paths: [] });
+    expect(category.empty).toEqual(['info.en', 'info.fi', 'custom_data', 'custom_data.infoSections', 'color']);
+    expect(likert.kind).toBe('question');
+    expect(likert.row).toBe(2);
+    expect(likert.item.choices).toEqual([
+      { id: 1, normalizableValue: 1 },
+      { id: 2, normalizableValue: 2 }
+    ]);
+    expect(likert.paths).toEqual([
+      {
+        root: 'choices',
+        choiceId: '1',
+        key: 'label',
+        locale: 'en',
+        path: ['1', 'label', 'en'],
+        value: 'Agree',
+        column: 'choices.1.label.en'
+      },
+      {
+        root: 'choices',
+        choiceId: '2',
+        key: 'label',
+        locale: 'en',
+        path: ['2', 'label', 'en'],
+        value: 'Disagree',
+        column: 'choices.2.label.en'
+      },
+      {
+        root: 'choices',
+        choiceId: '2',
+        key: 'label',
+        locale: 'fi',
+        path: ['2', 'label', 'fi'],
+        value: 'Eri mieltä',
+        column: 'choices.2.label.fi'
+      }
+    ]);
+    expect(likert.empty).toEqual([
+      'info.en',
+      'info.fi',
+      'choices.1.label.fi',
+      'custom_data',
+      'custom_data.infoSections',
+      'settings',
+      'color'
+    ]);
+    expect(likert.columns).toMatchObject({ external_id: 'external_id', 'name.en': 'name.en', choices: 'choices' });
+    expect(text.paths).toEqual([
+      {
+        root: 'custom_data',
+        path: ['infoSections'],
+        value: { en: [{ title: 'Background', content: 'Some background.' }] },
+        column: 'custom_data.infoSections'
+      }
+    ]);
+    expect(text.empty).toEqual(['info.en', 'info.fi', 'choices', 'custom_data', 'settings', 'color']);
+    expect(text.item.custom_data).toBeUndefined();
+  });
+
+  it('lists an empty info.fi beside a filled info.en and keeps it out of the item', () => {
+    const rows = flattenQuestionTable(SMALL).map((row) => [...row]);
+    rows[1][rows[0].indexOf('info.en')] = 'Info';
+    const [category] = readsOf(readQuestionTableRows(rows, { mode: 'patch' }));
+    expect(category.item.info).toEqual({ en: 'Info' });
+    expect(category.empty).toContain('info.fi');
+    expect(category.empty).not.toContain('info.en');
+    expect(category.empty).not.toContain('external_id');
+  });
+
+  it('reads the clear token in a choice-label cell and refuses it in other dotted cells with clear_not_allowed', () => {
+    const rows = flattenQuestionTable(SMALL, { locales: ['en', 'fi'], expansion: 'all' }).map((row) => [...row]);
+    rows[2][rows[0].indexOf('choices.a.label.en')] = '#CLEAR';
+    const [, question] = readsOf(readQuestionTableRows(rows, { mode: 'patch' }));
+    expect(question.paths).toContainEqual(
+      expect.objectContaining({ column: 'choices.a.label.en', value: QUESTION_INTERCHANGE_CLEAR_TOKEN })
+    );
+    for (const column of ['custom_data.a', 'settings.min', 'color.normal', 'choices.a.normalizableValue']) {
+      const withToken = rows.map((row, index) => [...row, index === 0 ? column : index === 2 ? '#CLEAR' : '']);
+      expect(readIssuesOf(readQuestionTableRows(withToken, { mode: 'patch' }))).toContainEqual(
+        expect.objectContaining({ code: 'clear_not_allowed', row: 2, column })
+      );
+    }
+  });
+
+  it('answers empty arrays in document mode', () => {
+    const reads = readsOf(readQuestionTableRows(read.rows, { mode: 'document', locales: ['en', 'fi'] }));
+    expect(reads.every(({ empty }) => empty.length === 0)).toBe(true);
   });
 });
