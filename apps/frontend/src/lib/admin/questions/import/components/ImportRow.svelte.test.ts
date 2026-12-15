@@ -120,6 +120,22 @@ describe('ImportRow', () => {
     await expectNoAxeViolations(target);
   });
 
+  it('titles a row without an external id or a name by its location', async () => {
+    const target = render({
+      row: row({
+        externalId: '',
+        names: {},
+        outcome: 'error',
+        issues: [{ code: 'invalid_value', path: ['questions', 1, 'type'], row: 2, column: 'type' }]
+      }),
+      defaultLocale: 'en'
+    });
+    const card = target.querySelector('li[data-testid="admin-import-row"]');
+    expect(card?.querySelector('h4')?.textContent?.trim()).toBe(TABLE_LOCATION);
+    expect(card?.querySelector('p.small-info')?.textContent?.trim()).toBe(`${R}.kindQuestion · ${TABLE_LOCATION}`);
+    await expectNoAxeViolations(target);
+  });
+
   it('locates a JSON row by its 1-based item and collection', async () => {
     const target = render({
       row: row({ kind: 'category', externalId: 'c-economy', source: { position: 0, columns: {}, empty: [] } }),

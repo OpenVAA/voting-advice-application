@@ -4,7 +4,7 @@
 
 One row of the question import's preview, as a card in a list.
 
-- The title is the row's name in the UI locale, else the file's name in the default locale, else the stored name, else the external id.
+- The title is the row's name in the UI locale, else the file's name in the default locale, else the stored name, else the external id, else, for an item the parse refused before its external id was read, its place in the file.
 - The meta line names the row's kind, its external id and where it is in the file: its row in a table file, its item and collection in a JSON file. An updated question adds its category. A category the import creates has no place in the file.
 - Each error has a warning icon and a visually hidden "Error:" prefix, each notice an info icon and a visually hidden "Notice:" prefix, so neither is told by colour alone.
 - A row whose changes alter what a question's stored answers mean shows the answer counts and those changes, worded as the question editor's confirmation words them.
@@ -67,12 +67,6 @@ One row of the question import's preview, as a card in a list.
     kind: itemKind
   });
 
-  const title = $derived(
-    displayName(row.names.file ?? null, ctx.locale, defaultLocale) ||
-      displayName(row.names.stored ?? null, ctx.locale, defaultLocale) ||
-      row.externalId
-  );
-
   const location = $derived.by(() => {
     const source = row.source;
     if (!source) return undefined;
@@ -85,12 +79,22 @@ One row of the question import's preview, as a card in a list.
     });
   });
 
+  const title = $derived(
+    displayName(row.names.file ?? null, ctx.locale, defaultLocale) ||
+      displayName(row.names.stored ?? null, ctx.locale, defaultLocale) ||
+      row.externalId ||
+      location ||
+      t(KIND_KEYS[row.kind])
+  );
+
   const meta = $derived.by(() => {
     const kind = t(KIND_KEYS[row.kind]);
     const base =
       location === undefined
         ? [kind, row.externalId].join(SEPARATOR)
-        : t('adminApp.import.row.meta', { kind, externalId: row.externalId, location });
+        : row.externalId
+          ? t('adminApp.import.row.meta', { kind, externalId: row.externalId, location })
+          : [kind, location].join(SEPARATOR);
     const category = categoryName ?? row.categoryExternalId;
     if (row.kind !== 'question' || row.outcome !== 'update' || !category) return base;
     return [base, t('adminApp.import.row.inCategory', { category })].join(SEPARATOR);
