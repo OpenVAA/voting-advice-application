@@ -27,7 +27,7 @@ describe('parseStoredCustomization', () => {
   it('returns a valid customization as parsed', () => {
     const stored = {
       publisherName: { en: 'Publisher' },
-      poster: { path: 'proj/poster.jpg' },
+      poster: { path: 'proj/poster.jpg', alt: { en: 'The poster', fi: 'Juliste' } },
       contestantAppFAQ: [{ question: { en: 'Q' }, answer: { en: 'A' } }]
     };
 
@@ -47,6 +47,23 @@ describe('parseStoredCustomization', () => {
     expect(records[0].severityText).toBe('ERROR');
     expect(records[0].attributes?.column).toBe('app_settings.customization');
     expect(records[0].attributes?.issues).toEqual(['contestantAppFAQ.0.answer']);
+    expect(records[0].attributes?.preserved).toBe(true);
+    expect(JSON.stringify(records[0])).not.toContain(SECRET);
+  });
+
+  it('drops a poster with a plain-string alt alone', () => {
+    const result = parseStoredCustomization({
+      publisherName: { en: 'Publisher' },
+      contestantPoster: { path: 'proj/cand.jpg', alt: { en: 'Kept' } },
+      poster: { path: 'proj/poster.jpg', alt: SECRET }
+    });
+
+    expect(result).toEqual({
+      publisherName: { en: 'Publisher' },
+      contestantPoster: { path: 'proj/cand.jpg', alt: { en: 'Kept' } }
+    });
+    expect(records).toHaveLength(1);
+    expect(records[0].attributes?.issues).toEqual(['poster.alt']);
     expect(records[0].attributes?.preserved).toBe(true);
     expect(JSON.stringify(records[0])).not.toContain(SECRET);
   });

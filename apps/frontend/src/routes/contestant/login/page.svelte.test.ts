@@ -20,6 +20,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import { page } from '$app/state';
+import type { AppCustomization } from '#lib/contexts/app/appCustomization.type.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
 const { goto, leaveByFullLoad } = vi.hoisted(() => ({ goto: vi.fn(), leaveByFullLoad: vi.fn() }));
@@ -44,9 +45,12 @@ const DEFAULT_SETTINGS = {
   projectClosed: true
 };
 
+/** The customization the fake context answers with. */
+const customization: { current: AppCustomization } = { current: {} };
+
 const { context, box } = fakeContestantContext(DEFAULT_SETTINGS, (held) => ({
   getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {}, url: page.url }) },
-  appCustomization: { current: {} },
+  appCustomization: customization,
   darkMode: false,
   get appSettings() {
     const settings = held.current;
@@ -137,6 +141,7 @@ function setAddress(address: string): void {
 
 beforeEach(() => {
   box.current = DEFAULT_SETTINGS;
+  customization.current = {};
   setAddress(LOGIN_ADDRESS);
   goto.mockResolvedValue(undefined);
   vi.stubGlobal('fetch', fetchMock);
@@ -244,6 +249,19 @@ describe('the frame', () => {
     const target = render();
     expect(target.querySelector('picture img')?.getAttribute('src')).toBe('/images/hero-contestant.png');
     expect(target.querySelector('header img')).toBeNull();
+  });
+
+  it('keeps the default poster decorative', () => {
+    const target = render();
+    expect(target.querySelector('picture img')?.getAttribute('alt')).toBe('');
+  });
+
+  it("describes the project's contestant poster with its alt", () => {
+    customization.current = { contestantPoster: { url: '/branded.png', alt: 'The branded poster' } };
+    const target = render();
+    const img = target.querySelector('picture img');
+    expect(img?.getAttribute('src')).toBe('/branded.png');
+    expect(img?.getAttribute('alt')).toBe('The branded poster');
   });
 });
 

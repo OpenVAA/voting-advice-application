@@ -1,8 +1,42 @@
 import { fontFallbackFace } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { getImageUrl } from '#lib/utils/image.ts';
-import { parseStoredFont, parseStoredImage, toPublicAssetUrl } from '../utils/storageUrl';
+import { parseStoredFont, parseStoredImage, parseStoredPoster, toPublicAssetUrl } from '../utils/storageUrl';
 import type { FontMetrics, StoredFont } from '@openvaa/app-shared';
+
+describe('parseStoredPoster', () => {
+  const supabaseUrl = 'http://localhost:54321';
+  const stored = { path: 'proj/poster.png', pathDark: 'proj/poster-dark.png', alt: { en: 'A', fi: 'B' } };
+
+  it('takes the alt of the requested locale', () => {
+    expect(parseStoredPoster(stored, supabaseUrl, 'fi', 'en')?.alt).toBe('B');
+  });
+
+  it("falls back to the default locale's alt", () => {
+    expect(parseStoredPoster(stored, supabaseUrl, 'sv', 'en')?.alt).toBe('A');
+  });
+
+  it('has no alt when none is stored', () => {
+    expect(parseStoredPoster({ path: 'proj/poster.png' }, supabaseUrl, 'fi', 'en')).not.toHaveProperty('alt');
+  });
+
+  it('has no alt when the stored one is empty in every locale', () => {
+    expect(parseStoredPoster({ path: 'proj/poster.png', alt: { en: '' } }, supabaseUrl, 'en', 'en')).not.toHaveProperty(
+      'alt'
+    );
+  });
+
+  it('resolves the same URLs as `parseStoredImage`', () => {
+    const { alt: _alt, ...image } = stored;
+    const { alt: _resolvedAlt, ...urls } = parseStoredPoster(stored, supabaseUrl, 'fi', 'en') ?? {};
+    expect(urls).toEqual(parseStoredImage(image, supabaseUrl));
+  });
+
+  it('returns undefined for an absent poster', () => {
+    expect(parseStoredPoster(null, supabaseUrl, 'fi', 'en')).toBeUndefined();
+    expect(parseStoredPoster(undefined, supabaseUrl, 'fi', 'en')).toBeUndefined();
+  });
+});
 
 describe('parseStoredImage', () => {
   const supabaseUrl = 'http://localhost:54321';
