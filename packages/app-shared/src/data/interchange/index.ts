@@ -5,6 +5,7 @@
 export * from './fromStoredRows';
 export * from './parseQuestionInterchange';
 export * from './questionInterchange.schema';
+export * from './questionInterchangeClear';
 export * from './questionInterchangeErrors';
 export * from './questionInterchangeTable';
 export * from './toBulkImportItems';

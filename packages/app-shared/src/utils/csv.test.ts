@@ -48,6 +48,36 @@ describe('readCsv', () => {
     });
   });
 
+  it('reads a UTF-8 tab-separated sheet, detected from the header row', () => {
+    const text = 'id\tcurrent\tcorrected\r\na\t"x\ty, z";w\t\r\nb\tsay\tHej\r\n';
+    expect(readCsv(encode(text))).toEqual({
+      success: true,
+      delimiter: '\t',
+      rows: [
+        ['id', 'current', 'corrected'],
+        ['a', 'x\ty, z;w', ''],
+        ['b', 'say', 'Hej']
+      ]
+    });
+  });
+
+  it('keeps the comma when a tab is only inside a quoted header field', () => {
+    expect(readCsv(encode('"a\tb",c\r\n1,2\r\n'))).toEqual({
+      success: true,
+      delimiter: ',',
+      rows: [
+        ['a\tb', 'c'],
+        ['1', '2']
+      ]
+    });
+  });
+
+  it('quotes a field holding a tab, so the written file stays unambiguous', () => {
+    const text = new TextDecoder().decode(writeCsv([['a\tb', 'c']]).slice(3));
+    expect(text).toBe('"a\tb",c\r\n');
+    expect(readCsv(writeCsv([['a\tb', 'c']]))).toEqual({ success: true, delimiter: ',', rows: [['a\tb', 'c']] });
+  });
+
   it('reads a sheet without a byte order mark and without a final line end', () => {
     expect(readCsv(encode('id,corrected\na,ä'))).toEqual({
       success: true,

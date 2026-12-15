@@ -1,12 +1,12 @@
 /**
- * The CSV form shared by every spreadsheet exchange: written as UTF-8 with a byte order mark, CRLF line ends and RFC 4180 quoting, which spreadsheet programs open with the right encoding; read back from whatever such a program saves, a comma- or semicolon-delimited file, as long as it is UTF-8. The reader answers codes, which the caller words for its own audience.
+ * The CSV form shared by every spreadsheet exchange: written as UTF-8 with a byte order mark, CRLF line ends and RFC 4180 quoting, which spreadsheet programs open with the right encoding; read back from whatever such a program saves, a comma-, semicolon- or tab-delimited file, as long as it is UTF-8. The reader answers codes, which the caller words for its own audience.
  */
 
 /** The byte order mark that tells a spreadsheet program the file is UTF-8. */
 const BOM = String.fromCharCode(0xfeff);
 
-/** The delimiters a saved sheet may use: a spreadsheet in a Finnish or Swedish locale saves with `;`. */
-const DELIMITERS = [',', ';'] as const;
+/** The delimiters a saved sheet may use: a spreadsheet in a Finnish or Swedish locale saves with `;`, and a tab-separated export with a tab. */
+const DELIMITERS = [',', ';', '\t'] as const;
 
 /** A delimiter {@link readCsv} accepts. */
 export type CsvDelimiter = (typeof DELIMITERS)[number];
@@ -32,11 +32,11 @@ export function writeCsv(rows: ReadonlyArray<ReadonlyArray<string>>): Uint8Array
  * Quote a field when it holds a quote, a delimiter or a line break, doubling its inner quotes.
  */
 function quoteField(field: string): string {
-  return /[",;\r\n]/.test(field) ? `"${field.replace(/"/g, '""')}"` : field;
+  return /[",;\t\r\n]/.test(field) ? `"${field.replace(/"/g, '""')}"` : field;
 }
 
 /**
- * Read a CSV file. The delimiter is the first `,` or `;` outside quotes on the header row.
+ * Read a CSV file. The delimiter is the first `,`, `;` or tab outside quotes on the header row.
  * @param bytes - The file's bytes, with or without a byte order mark.
  * @returns The records, each a list of fields, and the delimiter; or `not_utf8` when the bytes are not UTF-8 and `unclosed_quote` when a quoted field is never closed.
  */
@@ -54,7 +54,7 @@ export function readCsv(bytes: Uint8Array): CsvReadResult {
 }
 
 /**
- * The delimiter of the header row: the first `,` or `;` outside quotes, or `,` when the row has a single field.
+ * The delimiter of the header row: the first `,`, `;` or tab outside quotes, or `,` when the row has a single field.
  */
 function detectDelimiter(text: string): CsvDelimiter {
   let quoted = false;
