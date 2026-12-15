@@ -5,13 +5,13 @@ milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
 stopped_at: Completed 247-11-PLAN.md
-last_updated: "2026-12-15T18:02:31.859Z"
+last_updated: "2026-12-15T19:18:31.601Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 72
-  completed_plans: 67
+  completed_plans: 68
   percent: 78
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 247 (Question Import and Export) — EXECUTING
-Plan: 12 of 16
+Plan: 13 of 16
 Status: Ready to execute
 Last activity: 2026-12-15
 
-Progress: [█████████░] 93%
+Progress: [█████████░] 94%
 
 ## Progress
 
@@ -91,6 +91,8 @@ Progress: [█████████░] 93%
 - [Phase 247]: A file whose parse refused items is previewed as one error row per refused item with no commit and the server check pending; a parse issue naming no item stays on step 1 as the file field's error
 - [Phase 247]: Commit replies map to banners by type and status only: stale and nothing are stale, refusedAnswers its own, refusedInvalid/invalid/refusedRows refusedInvalid, 403 forbidden, else failed
 - [Phase 247]: The import summary's absent-rows sentence is left out while the server check is pending
+- [Phase 247]: The import/export E2E block removes the spec's owned rows (seven catalogue locales) and seeds rows in the project's locales, since the export refuses stored text in a locale the project lacks (422 refusedRows, invalid_locale)
+- [Phase 247]: Open product question for the verifier: a project holding stored text in a locale outside its own cannot be exported or import-checked at all
 
 ### Coordination with v2.20
 
