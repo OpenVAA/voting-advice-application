@@ -37,10 +37,13 @@
  *       - `readQuestion(id)` — a question of the project as stored, as {@link StoredQuestion}.
  *       - `questionsIn(categoryId)` — the id and `sort_order` of every question in a category, in stored order.
  *       - `bumpQuestionVersion(id)` — write a question's Danish description as another writer would, without naming `updated_at`, and assert its stored version moved on.
+ *       - `writeQuestionNameIn(id, locale, text)` — write a question's name in one locale, keeping the others, as another writer would, and assert it is stored.
  *       - `writeJobKey(id, key, value)` — merge one key into a question's `custom_data` through `merge_question_custom_data`, as a background job does, and assert the key is stored.
  *   - `adminQuestionsList` — the test-scoped page object of the question list, {@link createAdminQuestionsList}.
  *   - `adminQuestionCategoryPage` — the test-scoped page object of the category create and edit pages, {@link createAdminQuestionCategoryPage}.
  *   - `adminQuestionEditor` — the test-scoped page object of the question editor's new and edit pages, {@link createAdminQuestionEditorPage}: besides opening, filling and saving, `gotoNew(categoryId?)` opens the new-question page, `fillChoice(index, locale, label)` and `fillChoiceValue(index, value)` write a choice's label and value, `addChoice()` presses Add choice, and `setSetting(key, value)` writes a type setting.
+ *   - `adminQuestionImport` — the test-scoped page object of the import dialog, {@link createAdminQuestionImportDialog}: `open()`, `choose(file)`, `check()`, `section(kind)`, `rows(kind)`, `rowFor(externalIdOrName)`, `acknowledge()`, `commit()`, `recheck()`, `close()`, `cancel()` and `commitReason()`.
+ *   - `adminQuestionExport` — the test-scoped page object of the export dialog, {@link createAdminQuestionExportDialog}: `open()`, `chooseFormat(format)`, `chooseExpansion(expansion)`, `imagesNotice()` and `download()`, which answers the downloaded file's name and bytes.
  *   - `selectedMessageOf(file, key, values, locale)` — a catalogue message that varies with one or more of its inputs, filled for them.
  *   - `signInToAdminApp(page, persona)` — re-exported from the contestant-management fixture.
  *   - `expect` — re-exported from @playwright/test.
@@ -53,6 +56,7 @@
 import { staticSettings } from '@openvaa/app-shared';
 import { expect, test as base } from '@playwright/test';
 import { signInToAdminApp } from './adminContestants.fixture';
+import { createAdminQuestionExportDialog, createAdminQuestionImportDialog } from './adminQuestionImport';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import {
@@ -78,6 +82,7 @@ import type {
   QuestionListFilter
 } from '../../utils/adminQuestionsData';
 import type { Persona } from './adminContestants.fixture';
+import type { AdminQuestionExportDialogFixture, AdminQuestionImportDialogFixture } from './adminQuestionImport';
 
 export { signInToAdminApp };
 export type { Persona };
@@ -186,6 +191,8 @@ export const test = base.extend<
     adminQuestionsList: AdminQuestionsListFixture;
     adminQuestionCategoryPage: AdminQuestionCategoryPageFixture;
     adminQuestionEditor: AdminQuestionEditorPageFixture;
+    adminQuestionImport: AdminQuestionImportDialogFixture;
+    adminQuestionExport: AdminQuestionExportDialogFixture;
   },
   { adminQuestions: AdminQuestionsFixture }
 >({
@@ -203,6 +210,12 @@ export const test = base.extend<
   },
   adminQuestionEditor: async ({ page }, use) => {
     await use(createAdminQuestionEditorPage(page));
+  },
+  adminQuestionImport: async ({ page }, use) => {
+    await use(createAdminQuestionImportDialog(page));
+  },
+  adminQuestionExport: async ({ page }, use) => {
+    await use(createAdminQuestionExportDialog(page));
   }
 });
 
@@ -324,6 +337,23 @@ class AdminQuestionsClient extends SupabaseAdminClient {
     if (error) throw new Error(`${STEP}: reading the question ${id} failed: ${error.message}`);
     if (data.length !== 1) throw new Error(`${STEP}: the project holds ${data.length} questions ${id}`);
     return data[0] as unknown as StoredQuestion;
+  }
+
+  /**
+   * Write a question's name and nothing else.
+   *
+   * @throws Error if the write fails or names no row.
+   */
+  async writeQuestionName(id: string, name: Record<string, string>): Promise<void> {
+    const { data, error } = await this.client
+      .from('questions')
+      .update({ name })
+      .eq('id', id)
+      .eq('project_id', this.projectId)
+      .select('id');
+    if (error) throw new Error(`${STEP}: writing the name of the question ${id} failed: ${error.message}`);
+    if (data.length !== 1)
+      throw new Error(`${STEP}: writing the name of the question ${id} reached ${data.length} rows`);
   }
 
   /**
@@ -851,6 +881,12 @@ export function createAdminQuestions(admin: AdminQuestionsClient = new AdminQues
       await admin.writeQuestionInfo(id, info);
       const after = await admin.questionRow(id);
       expect(after.updated_at).not.toBe(before.updated_at);
+    },
+
+    async writeQuestionNameIn(id: string, locale: string, text: string): Promise<void> {
+      const before = await admin.questionRow(id);
+      await admin.writeQuestionName(id, { ...(before.name ?? {}), [locale]: text });
+      expect((await admin.questionRow(id)).name?.[locale]).toBe(text);
     },
 
     async writeJobKey(id: string, key: string, value: unknown): Promise<void> {

@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { staticSettings } from '@openvaa/app-shared';
 import {
   createAdminQuestionCategoryPage,
@@ -15,6 +17,7 @@ import {
   CATEGORY_PAGE_TEST_IDS,
   EDITOR_LOCALES,
   EDITOR_TEST_IDS,
+  IMPORT_TEST_IDS,
   LIST_TEST_IDS,
   NEW_QUESTIONS,
   OWNED,
@@ -29,6 +32,7 @@ import { routeUntilEnded } from '../../utils/endableRoute';
 import { fillMessage, messageOf } from '../../utils/messages';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
 import type { Page } from '@playwright/test';
+import type { AdminQuestionImportDialogFixture } from '../../fixtures/admin/adminQuestionImport';
 import type {
   AdminQuestionEditorPageFixture,
   AdminQuestionsFixture,
@@ -202,6 +206,29 @@ function defaultLocaleName(): string {
   const locale =
     staticSettings.supportedLocales.find(({ isDefault }) => isDefault) ?? staticSettings.supportedLocales[0];
   return locale.name;
+}
+
+/** The catalogue file of the import and export dialogs. */
+const IMPORT_MESSAGES = 'adminApp.import';
+
+/** The CSV a Nordic spreadsheet saves: semicolons, a decimal comma, CRLF lines and a byte-order mark. */
+const NORDIC_CSV = fileURLToPath(
+  new URL('../../../../packages/app-shared/src/data/interchange/fixtures/nordicExcel.csv', import.meta.url)
+);
+
+/** A stored name a spreadsheet would run as a formula. */
+const FORMULA = '=SUM(1)';
+
+/** Assert the import preview lists every row as unchanged and Import changes says there is nothing to import. */
+async function expectNoChanges(importDialog: AdminQuestionImportDialogFixture): Promise<void> {
+  await expect(importDialog.preview()).toBeVisible();
+  for (const kind of ['errors', 'confirm', 'create', 'update'] as const)
+    await expect(importDialog.section(kind)).toHaveCount(0);
+  await expect(importDialog.section('unchanged')).toBeVisible();
+  await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.noChanges)).toHaveText(
+    messageOf(IMPORT_MESSAGES, 'summary.noChanges')
+  );
+  expect(await importDialog.commitReason()).toBe(messageOf(IMPORT_MESSAGES, 'commit.reasonNothing'));
 }
 
 test.describe("the Admin App's question list", () => {
@@ -1930,4 +1957,110 @@ test.describe("the Admin App's question list", () => {
     },
     test
   );
+
+  test.describe('import and export', () => {
+    test('import: a project exported as JSON imports back with no changes', async ({
+      page,
+      adminQuestionsList: list,
+      adminQuestionExport: exportDialog,
+      adminQuestionImport: importDialog
+    }) => {
+      await signInToAdminApp(page, persona);
+      await list.goto();
+      await list.expectLoaded();
+
+      await exportDialog.open();
+      await exportDialog.chooseFormat('json');
+      const file = await exportDialog.download();
+      expect(file.fileName).toMatch(/\.json$/);
+
+      await importDialog.open();
+      await importDialog.choose({ name: file.fileName, mimeType: 'application/json', buffer: file.bytes });
+      await importDialog.check();
+      await expectNoChanges(importDialog);
+      await importDialog.cancel();
+    });
+
+    test('import: a project exported as CSV with each Columns setting imports back with no changes', async ({
+      page,
+      adminQuestionsList: list,
+      adminQuestionExport: exportDialog,
+      adminQuestionImport: importDialog
+    }) => {
+      await signInToAdminApp(page, persona);
+      await list.goto();
+      await list.expectLoaded();
+
+      for (const expansion of ['default', 'all', 'none'] as const) {
+        await exportDialog.open();
+        await exportDialog.chooseFormat('csv');
+        await exportDialog.chooseExpansion(expansion);
+        const file = await exportDialog.download();
+        expect(file.fileName).toMatch(/\.csv$/);
+        expect([...file.bytes.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+
+        await importDialog.open();
+        await importDialog.choose({ name: file.fileName, mimeType: 'text/csv', buffer: file.bytes });
+        await importDialog.check();
+        await expectNoChanges(importDialog);
+        await importDialog.cancel();
+      }
+    });
+
+    test('import: a CSV a Nordic spreadsheet saved, with semicolons, decimal commas and a byte-order mark, reads with its numbers parsed', async ({
+      page,
+      adminQuestions,
+      adminQuestionsList: list,
+      adminQuestionImport: importDialog
+    }) => {
+      const nordic = (await readFile(NORDIC_CSV, 'utf8')).replaceAll('nordic-', ownedExternalId('nordic-'));
+      expect(nordic.charCodeAt(0)).toBe(0xfeff);
+      const before = await adminQuestions.leftovers();
+      await signInToAdminApp(page, persona);
+      await list.goto();
+      await list.expectLoaded();
+
+      await importDialog.open();
+      await importDialog.choose({ name: 'nordic.csv', mimeType: 'text/csv', buffer: Buffer.from(nordic, 'utf8') });
+      await importDialog.check();
+      await expect(importDialog.section('errors')).toHaveCount(0);
+      await expect(importDialog.rows('create')).toHaveCount(3);
+      for (const key of ['nordic-cat', 'nordic-q-likert', 'nordic-q-text'])
+        await expect(importDialog.rowFor(ownedExternalId(key))).toHaveCount(1);
+      await expect(importDialog.dialog()).toContainText(
+        fillMessage(messageOf(IMPORT_MESSAGES, 'notices.decimalComma'), { value: '2,5', number: 2.5 })
+      );
+      await importDialog.cancel();
+      expect(await adminQuestions.leftovers()).toBe(before);
+    });
+
+    test('import: a name that reads as a formula is exported neutralised and imports back unchanged', async ({
+      page,
+      adminQuestions,
+      adminQuestionsList: list,
+      adminQuestionExport: exportDialog,
+      adminQuestionImport: importDialog
+    }) => {
+      const id = owned.questions['q-b1'];
+      await adminQuestions.writeQuestionNameIn(id, 'en', FORMULA);
+      await signInToAdminApp(page, persona);
+      await list.goto();
+      await list.expectLoaded();
+
+      await exportDialog.open();
+      await exportDialog.chooseFormat('csv');
+      await exportDialog.chooseExpansion('default');
+      const file = await exportDialog.download();
+      const cells = file.bytes.toString('utf8').split(/[,\r\n]/);
+      expect(cells).toContain(`'${FORMULA}`);
+      expect(cells).not.toContain(FORMULA);
+
+      await importDialog.open();
+      await importDialog.choose({ name: file.fileName, mimeType: 'text/csv', buffer: file.bytes });
+      await importDialog.check();
+      await expectNoChanges(importDialog);
+      await importDialog.cancel();
+      expect((await adminQuestions.readQuestion(id)).name?.en).toBe(FORMULA);
+    });
+  });
 });

@@ -77,6 +77,43 @@ export const LIST_TEST_IDS = Object.freeze({
   refused: 'admin-questions-refused'
 });
 
+/** The test ids of the import dialog and of the list's Import questions, as the page carries them. A section's id is `section` followed by its kind. */
+export const IMPORT_TEST_IDS = Object.freeze({
+  open: 'admin-questions-import',
+  dialog: 'admin-import-dialog',
+  file: 'admin-import-file',
+  check: 'admin-import-check',
+  checking: 'admin-import-checking',
+  preview: 'admin-import-preview',
+  summary: 'admin-import-summary',
+  noChanges: 'admin-import-no-changes',
+  fileNotice: 'admin-import-file-notice',
+  section: 'admin-import-section-',
+  row: 'admin-import-row',
+  notice: 'admin-import-notice',
+  acknowledge: 'admin-import-acknowledge',
+  commit: 'admin-import-commit',
+  stale: 'admin-import-stale',
+  recheck: 'admin-import-recheck',
+  result: 'admin-import-result',
+  close: 'admin-import-close',
+  cancel: 'admin-import-cancel',
+  chooseAnother: 'admin-import-choose-another'
+});
+
+/** A section of the import preview, by the kind of rows it lists. */
+export type ImportSectionKind = 'errors' | 'confirm' | 'create' | 'update' | 'unchanged';
+
+/** The test ids of the export dialog and of the list's Export questions, as the page carries them. */
+export const EXPORT_TEST_IDS = Object.freeze({
+  open: 'admin-questions-export',
+  dialog: 'admin-export-dialog',
+  format: 'admin-export-format',
+  expansion: 'admin-export-expansion',
+  imagesOmitted: 'admin-export-images-omitted',
+  download: 'admin-export-download'
+});
+
 /** A filter of the question list, by the key its value takes in the address. */
 export type QuestionListFilter = keyof typeof LIST_TEST_IDS.filter;
 
