@@ -121,33 +121,46 @@ Plans:
   2. The same editor uploads and replaces fonts, light and dark logos, favicon and images, and the Voter App shows the change on its next load
   3. A user without the project's admin grant cannot save branding, through the editor or by calling the write path directly
   4. Sign-in and recovery mails sent by `account-access` carry the project's logo and brand colours in every supported locale, as the local Mailpit inbox shows
-**Plans**: 12 plans
+**Plans**: 13 plans (executed strictly one at a time on one stack; each wave waits on the previous)
 
 **Wave 1**
-- [ ] 220-01-PLAN.md — app-shared: `measureThemeContrast`/`evaluateTheme` (deriveTheme built on it); woff2 reader moved to `@openvaa/app-shared/fonts`; `perm-branding` targeted run
-- [ ] 220-02-PLAN.md — Migration 00028: `account_access_mail_settings` returns the mail branding subset (theme, logo); pgTAP 78 holder/non-holder save refusals, pgTAP 63 key set [db]
-- [ ] 220-06-PLAN.md — Admin writer: `getBranding`, conditional `saveBranding`, branding storage upload/remove (no served change)
+- [ ] 220-01-PLAN.md — app-shared: `measureThemeContrast`/`evaluateTheme` (deriveTheme built on it); woff2 reader moved to `@openvaa/app-shared/fonts`; `perm-closed-project` (whole-suite) run
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 220-03-PLAN.md — Localized poster alt text (D-12): `StoredPosterSchema`, `PosterImage` alt, dev-seed and `perm-branding`; red then green
-- [ ] 220-04-PLAN.md — `_shared/mailBranding.ts` and the `render()` hook for sign-in and recovery; `PUBLIC_ASSETS_URL` in env example, E2E wrapper and Terraform; `candidate-mail` run
-- [ ] 220-05-PLAN.md — Form parsing, SVG sanitiser, upload limits, `BODY_SIZE_LIMIT` in the Dockerfile (no served change)
+- [ ] 220-02-PLAN.md — Migration 00028: `account_access_mail_settings` returns the mail branding subset (theme, logo); pgTAP 78 holder/non-holder save refusals, pgTAP 63 key set [db]
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 220-07-PLAN.md — `/admin/branding` server: `requireBrandingEditor`, load and the five actions
-- [ ] 220-08-PLAN.md — `adminApp.branding` catalogues in 7 locales, `ContrastCheck`, `ColourForm`
+- [ ] 220-03-PLAN.md — Localized poster alt text (D-12), schema and read side: `StoredPosterSchema`, `TemplatePosterRef`, `parseStoredPoster`, `PosterImage` alt (E2E in 220-04)
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 220-09-PLAN.md — `FontForm`, `ImageSlot`, the page, Admin navigation entry; `admin-access` run
+- [ ] 220-04-PLAN.md — Poster alt seeded in `perm-branding`, `expectPoster` alt, docs; red then `perm-closed-project` run for 03 and 04
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 220-10-PLAN.md — `perm-branding-editor` triad: editor E2E incl. refused non-holder writes; red then green
+- [ ] 220-05-PLAN.md — `_shared/mailBranding.ts` (+ `_shared/escapeHtml.ts`) and the `render()` hook for sign-in and recovery; `PUBLIC_ASSETS_URL` in env example, E2E wrapper and Terraform; `candidate-mail` red/green, then `perm-closed-project`
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 220-11-PLAN.md — `perm-branding-mail` triad: branded sign-in and recovery mail in Mailpit, en/fi/sv; red then green
+- [ ] 220-06-PLAN.md — Form parsing, SVG sanitiser, upload limits, `BODY_SIZE_LIMIT` in the Dockerfile (no served change)
 
 **Wave 7** *(blocked on Wave 6 completion)*
-- [ ] 220-12-PLAN.md — Docs, UI and mail human check, the phase's full E2E run
+- [ ] 220-07-PLAN.md — Admin writer: `getBranding`, conditional `saveBranding`, branding storage upload/remove (no served change)
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 220-08-PLAN.md — `/admin/branding` server: `requireBrandingEditor`, load and the five actions
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 220-09-PLAN.md — `adminApp.branding` catalogues in 7 locales, `ContrastCheck`, `ColourForm`
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 220-10-PLAN.md — `FontForm`, `ImageSlot`, the page, Admin navigation entry; `perm-closed-project` run
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 220-11-PLAN.md — `perm-branding-editor` triad: editor E2E incl. refused non-holder writes (403); red then green
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 220-12-PLAN.md — `perm-branding-mail` triad: branded sign-in and recovery mail in Mailpit, en/fi/sv; red then green
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 220-13-PLAN.md — Docs, UI and mail human check, the phase's full E2E run
 **UI hint**: yes
 
 ### Phase 221: Video Audit and Player Rework

@@ -453,17 +453,24 @@ html:
 | A6 | vitest in `apps/supabase` resolves `zod` when importing app-shared `deriveTheme.ts` source (root `node_modules/zod` exists) | Pattern 6 | Parity test cannot import; alternative is importing the built `@openvaa/app-shared` |
 | A7 | Recommended size limits (Pattern 4) | Pattern 4 | Discretionary; adjust freely |
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+All five are resolved; the decisions are in 220-CONTEXT.md.
 
 1. **Do project editors count as "the project's admin grant"?**
    - Known: the DB permission and the Admin App admission both include editors; the matrix comment assigns `app_settings` to editors deliberately.
    - Unclear: SC3/BRAND-05 wording says "admin grant".
    - Recommendation: allow `project.edit_app_settings` holders (no migration), state it in the docs and the Publishers' guide; ask the user to confirm before planning locks it. Negative tests: a candidate session, an admin of another project, and anon.
+   - **RESOLVED → D-10:** every holder of `project.edit_app_settings` (project admins and editors); no policy migration.
 2. **Name and hosted value of the public Storage origin for mail.**
    - Recommendation: a distinct name such as `PUBLIC_ASSETS_URL` (the planner chooses; avoid `PUBLIC_SUPABASE_URL`, which the pair registry already treats as the frontend twin of `SUPABASE_URL`); read it without a fallback, and when it is absent send no logo. Terraform sends `https://<ref>.supabase.co`. Check `assert:env-pair-registry` and `assert:env-names-current` expectations.
+   - **RESOLVED → D-13:** `PUBLIC_ASSETS_URL`, no fallback, in `functions/.env.example`, the E2E wrapper's edge env and Terraform `function-secrets.tf`; branded HTML in `_shared/mailBranding.ts`.
 3. **Invalid non-branding members in the stored row.** Refuse the save naming them (recommended), or validate only the edited group? Refusing keeps the single validator's guarantee.
+   - **RESOLVED → D-11:** the editor refuses the save and names the invalid member.
 4. **Poster `alt` text** is a plain string in `StoredImageSchema`, not localized. The editor should either not offer it or treat posters as decorative; check `PosterImage.svelte` before planning the field.
+   - **RESOLVED → D-12:** poster alt text becomes a localized string; the editor offers an alt field per locale (plan 03).
 5. **Admin variants of the mails** exist on `origin/akita-ship-wip` only; when the stacks meet, they should take the same branding hook.
+   - **RESOLVED (deferred to the restack onto `akita-ship-wip`):** the admin sign-in/recovery render functions there get the same branding hook; recorded in plan 05's output section (the branded-mail plan).
 
 ## Environment Availability
 
