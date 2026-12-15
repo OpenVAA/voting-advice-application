@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CATEGORY_EXTERNAL_ID_PATTERN,
   generateCategoryExternalId,
   generateQuestionExternalId,
-  QUESTION_EXTERNAL_ID_PATTERN
+  QUESTION_EXTERNAL_ID_PATTERN,
+  randomId
 } from './externalId';
 
 /** The uuid pattern the interchange format refuses as a reference, in any letter case. */
@@ -38,5 +39,25 @@ describe('generateQuestionExternalId', () => {
 
   it('is random', () => {
     expect(generateQuestionExternalId()).not.toBe(generateQuestionExternalId());
+  });
+});
+
+describe('randomId', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('draws again for a byte at or above the largest multiple of 36', () => {
+    const draws = [
+      [252, 0, 255],
+      [35, 253, 36]
+    ];
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation(
+      <TArray extends ArrayBufferView | null>(array: TArray): TArray => {
+        (array as unknown as Uint8Array).set(draws.shift() ?? []);
+        return array;
+      }
+    );
+    expect(randomId('x-', 3)).toBe('x-0z0');
   });
 });

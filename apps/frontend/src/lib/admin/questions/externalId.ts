@@ -31,12 +31,20 @@ export function generateQuestionExternalId(): string {
 }
 
 /**
- * A prefix followed by random base-36 characters.
+ * A prefix followed by random base-36 characters, each equally likely: a byte at or above the largest multiple of 36 is drawn again.
  * @param prefix - The text the id starts with.
  * @param length - The number of random characters.
  * @returns The id.
  */
 export function randomId(prefix: string, length: number): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  return `${prefix}${Array.from(bytes, (byte) => DIGITS[byte % DIGITS.length]).join('')}`;
+  const limit = 256 - (256 % DIGITS.length);
+  let id = prefix;
+  while (id.length < prefix.length + length) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(length))) {
+      if (byte >= limit) continue;
+      id += DIGITS[byte % DIGITS.length];
+      if (id.length === prefix.length + length) break;
+    }
+  }
+  return id;
 }
