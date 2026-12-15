@@ -1187,20 +1187,26 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   }
 
   /**
-   * Create a question category in the project on the admin's own session under row-level security: a draft, placed after every stored category, with a generated external id that is generated again once if it collides.
+   * Create a question category in the project on the admin's own session under row-level security: a draft, placed after every stored category, with a generated external id that is generated again once if it collides. When a stored category has no order key, the project's categories without one are first given keys that keep the stored order (see {@link lastQuestionSortOrder}).
    * @param fields - The category's editable columns.
-   * @returns The new category's id, `forbidden` (42501), or a failure, a second collision included.
+   * @returns The new category's id, `forbidden` (42501), or a failure, a second collision and a failed key read or keying write included.
    */
   async createQuestionCategory(fields: QuestionCategoryFields): Promise<CreateCategoryOutcome> {
     const { data: last, error: lastError } = await this.scopedFrom('question_categories')
       .select('sort_order')
-      .order('sort_order', { ascending: false, nullsFirst: false })
+      .order('sort_order', { ascending: false, nullsFirst: true })
       .limit(1);
     if (lastError) {
       reportRpcFailure('question_categories.select', lastError.code);
       return { type: 'failure' };
     }
-    const sortOrder = keyBetween(last[0]?.sort_order, undefined);
+    let lastKey = last[0]?.sort_order ?? null;
+    if (last.length > 0 && lastKey === null) {
+      const keyed = await this.#keyUnkeyedSiblings(null);
+      if (keyed.type === 'failure') return keyed;
+      lastKey = keyed.sortOrder;
+    }
+    const sortOrder = keyBetween(lastKey, undefined);
     if (sortOrder === undefined) {
       reportRpcFailure('question_categories.insert', 'key');
       return { type: 'failure' };
@@ -1292,25 +1298,62 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   }
 
   /**
-   * Read the highest order key of a category's questions, on the admin's own session under row-level security.
+   * The highest order key of a category's questions, on the admin's own session under row-level security, so that a key above it places a question after every one of them.
+   *
+   * Every reader orders a row without a key after every keyed one, so no key alone places a question after such a row. When the category holds a question without a key, the category's questions without one are therefore first given keys that keep the stored order, through `admin_reorder_questions`, and the highest key then stored is answered.
    * @param categoryId - The category.
-   * @returns The key, null when the category holds no question with one, or a failure.
+   * @returns The key, null when the category holds no question, or a failure for a read error or a refused keying write.
    */
   async lastQuestionSortOrder(categoryId: string): Promise<LastKeyOutcome> {
     const { data, error } = await this.scopedFrom('questions')
       .select('sort_order')
       .eq('category_id', categoryId)
-      .order('sort_order', { ascending: false, nullsFirst: false })
+      .order('sort_order', { ascending: false, nullsFirst: true })
       .limit(1);
     if (error) {
       reportRpcFailure('questions.select', error.code);
       return { type: 'failure' };
     }
-    return { type: 'success', sortOrder: data[0]?.sort_order ?? null };
+    if (data.length === 0) return { type: 'success', sortOrder: null };
+    if (data[0].sort_order != null) return { type: 'success', sortOrder: data[0].sort_order };
+    return this.#keyUnkeyedSiblings(categoryId);
   }
 
   /**
-   * Create a question in the project on the admin's own session under row-level security: a draft, placed after every question of its category, with a generated external id that is generated again once if it collides. Only the columns of {@link QUESTION_FIELD_KEYS} are taken from `fields`.
+   * Give every row of one sibling list that has no order key a key that keeps the stored order, and answer the list's highest key afterwards. The keys are written through `admin_reorder_questions` with the project's stored arrangement, and only the rows of this list are sent keys. A stale refusal is retried once with the keys read again.
+   * @param categoryId - The category whose questions are keyed, or `null` for the project's categories.
+   * @returns The list's highest key, null for an empty list, or a failure, which is reported.
+   */
+  async #keyUnkeyedSiblings(categoryId: string | null): Promise<LastKeyOutcome> {
+    let error: { code?: string } | null = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const stored = await this.#readOrderKeys();
+      if (!stored) return { type: 'failure' };
+      const siblings =
+        categoryId === null ? stored.categories : stored.questions.filter((row) => row.category_id === categoryId);
+      const moves = diffToMoves(siblings, siblings.map(({ id }) => id));
+      const lastRow = siblings[siblings.length - 1];
+      const sortOrder = lastRow ? (moves.find(({ id }) => id === lastRow.id)?.sort_order ?? lastRow.sort_order) : null;
+      if (moves.length === 0) return { type: 'success', sortOrder };
+      try {
+        ({ error } = await this.supabase.rpc('admin_reorder_questions', {
+          p_project_id: this.projectId,
+          p_order: storedArrangement(stored),
+          p_keys: categoryId === null ? { categories: moves, questions: [] } : { categories: [], questions: moves }
+        }));
+      } catch {
+        reportRpcFailure('admin_reorder_questions', 'threw');
+        return { type: 'failure' };
+      }
+      if (!error) return { type: 'success', sortOrder };
+      if (!isRefusal(error, 'questionSetChanged')) break;
+    }
+    reportRpcFailure('admin_reorder_questions', error?.code);
+    return { type: 'failure' };
+  }
+
+  /**
+   * Create a question in the project on the admin's own session under row-level security: a draft, placed after every question of its category (see {@link lastQuestionSortOrder}), with a generated external id that is generated again once if it collides. Only the columns of {@link QUESTION_FIELD_KEYS} are taken from `fields`.
    * @param fields - The question's editable columns; `category_id` and `type` are required.
    * @returns The new question's id; `forbidden` (42501); `invalid` for no category or type or a value the database does not take; or a failure, a second collision and a failed key read included.
    */
@@ -1601,6 +1644,14 @@ function orderKeyMoves(
     return sameIds(siblings, entry.question_ids) ? diffToMoves(siblings, entry.question_ids) : [];
   });
   return { categories, questions };
+}
+
+/** The project's stored arrangement: every category in its stored order, each with its questions in their stored order. */
+function storedArrangement(stored: StoredOrderKeys): QuestionReorderPayload {
+  return stored.categories.map(({ id }) => ({
+    category_id: id,
+    question_ids: stored.questions.filter((row) => row.category_id === id).map((row) => row.id)
+  }));
 }
 
 /** Whether `ids` names every stored row exactly once and nothing else. */
