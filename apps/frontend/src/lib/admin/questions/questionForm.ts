@@ -2,9 +2,11 @@ import { INTERCHANGE_QUESTION_TYPES } from '@openvaa/app-shared';
 import { mergeLocalizedField } from '#lib/admin/contestants/localizedField.ts';
 import { MAX_INFO_LENGTH, MAX_NAME_LENGTH } from '#lib/admin/questions/categoryForm.ts';
 import { CHOICE_ID_PATTERN, newChoiceId } from '#lib/admin/questions/choiceId.ts';
+import { boundRule, questionSafetyIssues } from '#lib/admin/questions/questionSafety.ts';
 import { FORM_ENTITY_TYPES, sameIdList, withUnofferedTypes } from '#lib/admin/questions/scopeFields.ts';
 import { sameLocalizedName } from '#lib/utils/localizedText.ts';
 import type { AdminChoice, AdminQuestionEditorRow, AdminQuestionFields, LocalizedString } from '@openvaa/app-shared';
+import type { SettingRule } from '#lib/admin/questions/questionSafety.ts';
 
 /**
  * The question editor's form: the posted inputs read into a model, the model validated into field codes, a stored question mapped to the model, and the model turned into the smallest write. The browser and the server use the same functions, so they never disagree about what a form says.
@@ -444,14 +446,24 @@ function mergedLabel(
   return sameLocalizedName(merged, stored) ? stored : (merged ?? {});
 }
 
-/** The errors of a choice question's choices. */
+/** The errors of a choice question's choices: the editor's own rules on count and labels, and the voter-safety rules of {@link questionSafetyIssues}. */
 function choiceErrors(model: QuestionFormModel, defaultLocale: string): Array<QuestionFormError> {
   const errors: Array<QuestionFormError> = [];
   if (model.choices.length < 2) errors.push({ field: 'choices', code: 'choicesTooFew' });
   else if (model.choices.length > MAX_CHOICES)
     errors.push({ field: 'choices', code: 'choicesTooMany', params: { max: MAX_CHOICES } });
   const ordinal = model.type === 'singleChoiceOrdinal';
-  const values: Array<number> = [];
+  const safety = questionSafetyIssues({
+    type: model.type as QuestionType,
+    choices: model.choices.map((choice) => ({
+      id: choice.id,
+      ...(ordinal ? { normalizableValue: numberOf(choice.value) } : {})
+    })),
+    settings: {}
+  });
+  const valueMissing = new Set(
+    safety.flatMap(({ code, params }) => (code === 'choiceValueMissing' ? [params?.position] : []))
+  );
   model.choices.forEach((choice, index) => {
     const position = index + 1;
     if (!choice.label[defaultLocale]?.trim())
@@ -462,40 +474,32 @@ function choiceErrors(model: QuestionFormModel, defaultLocale: string): Array<Qu
       });
     else if (Object.values(choice.label).some((text) => text.length > MAX_NAME_LENGTH))
       errors.push({ field: `choice:${choice.key}:label`, code: 'tooLong', params: { max: MAX_NAME_LENGTH } });
-    if (!ordinal) return;
-    const value = numberOf(choice.value);
-    if (value === undefined)
+    if (valueMissing.has(position))
       errors.push({ field: `choice:${choice.key}:value`, code: 'choiceValueMissing', params: { position } });
-    else values.push(value);
   });
-  if (ordinal && values.length >= 2 && values.length === model.choices.length && values.every((v) => v === values[0]))
-    errors.push({ field: 'choices', code: 'scaleFlat' });
-  if (model.type === 'preferenceOrder' && !errors.some(({ field }) => field === 'choices')) {
-    const positions = model.choices.flatMap((choice, index) => (typeof choice.id === 'string' ? [] : [index + 1]));
-    if (positions.length > 0)
-      errors.push({ field: 'choices', code: 'rankingIdsNotText', params: { positions: positions.join(', ') } });
-  }
+  if (safety.some(({ code }) => code === 'scaleFlat')) errors.push({ field: 'choices', code: 'scaleFlat' });
+  const ranking = safety.find(({ code }) => code === 'rankingIdsNotText');
+  if (ranking && !errors.some(({ field }) => field === 'choices'))
+    errors.push({
+      field: 'choices',
+      code: 'rankingIdsNotText',
+      params: { positions: (ranking.params?.positions as Array<number>).join(', ') }
+    });
   return errors;
 }
 
-/** What one numeric setting accepts: whether it is whole, and its lowest and highest value. */
-type SettingRule = { whole: boolean; min?: number; max?: number };
-
-/** The bound pair a type's settings form: the lower and upper key and the rule of each. */
-type BoundRule = { lower: string; upper: string; lowerRule: SettingRule; upperRule: SettingRule };
-
-/** The errors of a type's settings. */
+/** The errors of a type's settings: each value's format, then the voter-safety rules of {@link questionSafetyIssues} over the valid values. */
 function settingErrors(model: QuestionFormModel, type: QuestionType): Array<QuestionFormError> {
   const errors: Array<QuestionFormError> = [];
   if (type === 'text') checkedSetting(model, 'maxlength', { whole: true, min: 1 }, errors);
   const rule = boundRule(type, model.choices.length);
   if (!rule) return errors;
-  const lower = checkedSetting(model, rule.lower, rule.lowerRule, errors);
-  const upper = checkedSetting(model, rule.upper, rule.upperRule, errors);
-  if (lower !== undefined && upper !== undefined) {
-    if (lower > upper) errors.push({ field: `settings:${rule.lower}`, code: 'minAboveMax' });
-    else if (lower === upper && type === 'number') errors.push({ field: `settings:${rule.lower}`, code: 'rangeEmpty' });
-  }
+  const settings = {
+    [rule.lower]: checkedSetting(model, rule.lower, rule.lowerRule, errors),
+    [rule.upper]: checkedSetting(model, rule.upper, rule.upperRule, errors)
+  };
+  for (const { code, key } of questionSafetyIssues({ type, settings }))
+    if ((code === 'minAboveMax' || code === 'rangeEmpty') && key) errors.push({ field: `settings:${key}`, code });
   return errors;
 }
 
@@ -521,37 +525,6 @@ function checkedSetting(
     errors.push({ field, code: 'atMost', params: { max: rule.max } });
   else return value;
   return undefined;
-}
-
-/** The bound pair of a type, or undefined when it has none. */
-function boundRule(type: QuestionType, choiceCount: number): BoundRule | undefined {
-  switch (type) {
-    case 'number':
-      return { lower: 'min', upper: 'max', lowerRule: { whole: false }, upperRule: { whole: false } };
-    case 'multipleText':
-      return {
-        lower: 'minItems',
-        upper: 'maxItems',
-        lowerRule: { whole: true, min: 1 },
-        upperRule: { whole: true, min: 1 }
-      };
-    case 'multipleChoiceCategorical':
-      return {
-        lower: 'minSelections',
-        upper: 'maxSelections',
-        lowerRule: { whole: true, min: 0 },
-        upperRule: { whole: true, min: 1 }
-      };
-    case 'preferenceOrder':
-      return {
-        lower: 'minSelections',
-        upper: 'maxSelections',
-        lowerRule: { whole: true, min: 1, max: choiceCount },
-        upperRule: { whole: true, min: 1, max: choiceCount }
-      };
-    default:
-      return undefined;
-  }
 }
 
 /**
