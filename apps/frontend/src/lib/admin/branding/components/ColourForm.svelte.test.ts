@@ -278,3 +278,31 @@ describe('the Advanced section', () => {
     expect(posted()['light.overrides.base-200']).toBe('#eeeeee');
   });
 });
+
+describe('the scheme backgrounds', () => {
+  it('reports the light and the derived dark base-100 at once, and again after an edit', () => {
+    const reported: Array<{ light: string; dark: string }> = [];
+    render(undefined, { onBackgrounds: (backgrounds) => reported.push(backgrounds) });
+    expect(reported.at(-1)?.light).toBe(staticSettings.colors.light['base-100']);
+    expect(reported.at(-1)?.dark).toMatch(/^#[0-9a-f]{6}$/);
+    expect(reported.at(-1)?.dark).not.toBe(reported.at(-1)?.light);
+    enter('light.base-100', '#fafafa');
+    expect(reported.at(-1)?.light).toBe('#fafafa');
+  });
+
+  it('reports the dark base-100 as set by hand', () => {
+    const reported: Array<{ light: string; dark: string }> = [];
+    render(undefined, { onBackgrounds: (backgrounds) => reported.push(backgrounds) });
+    choose('custom');
+    enter('dark.base-100', '#101010');
+    expect(reported.at(-1)?.dark).toBe('#101010');
+  });
+
+  it('keeps the last backgrounds while a field is in error', () => {
+    const reported: Array<{ light: string; dark: string }> = [];
+    render(undefined, { onBackgrounds: (backgrounds) => reported.push(backgrounds) });
+    const count = reported.length;
+    enter('light.accent', 'zzz');
+    expect(reported.length).toBe(count);
+  });
+});
