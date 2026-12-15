@@ -5,27 +5,27 @@ milestone: v2.22.1
 milestone_name: Milestone Debt Follow-up
 created: 2026-12-13
 current_phase: 255
-current_plan: 255-03
-status: phase 255 executing, plans 01-02 complete
-stopped_at: Completed 255-02-PLAN.md
-last_updated: "2026-12-15T06:05:00.000Z"
+current_plan: 255-04
+status: phase 255 executing, plans 01-03 complete
+stopped_at: Completed 255-03-PLAN.md
+last_updated: "2026-12-15T06:20:00.000Z"
 last_activity: 2026-12-15
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 23
-  completed_plans: 15
-  percent: 65
+  completed_plans: 16
+  percent: 70
 ---
 
 # Project State
 
 ## Current Position
 
-**Status:** v2.22.1 follow-up: phase 254 complete and verified (6/6); phase 255 executing, plans 01-02 of 10 complete, next 255-03
+**Status:** v2.22.1 follow-up: phase 254 complete and verified (6/6); phase 255 executing, plans 01-03 of 10 complete, next 255-04
 **Current Phase:** 255
 **Last Activity:** 2026-12-15
-**Last Activity Description:** Plan 255-02 complete: the rewrite ledger (`tools/ledger.mjs`: extract, replay, resolve, simulate, verify), self-tested red first in a throwaway repository (50 checks); simulate runs on the three origin refs. Before that, plan 255-01 complete: the census (`tools/census.mjs`) and the comments-only proof (`tools/comments-only.mjs`), self-tested red first; the census reproduces RESEARCH § 2 and § 2a exactly. Before that, phase 255 planned: 10 sequential plans (census and comments-only proof, rewrite ledger, six sweep batches over 361 gate-row comment references in 87 files plus 162 escape-row comment lines (20 more files, 108 in all, under one canonical pattern table), the reference rule as a report-only check (enforcing after the parallel restacks), the full run `255-final` and close). Before that, plan 254-13 complete: the archive's records fixed, D1/D2 filed with the operator's several-test-projects option, every gate green, the full run `254-final` 1034/1034 against 253-final with deltas 0, 11 todos closed (see below)
+**Last Activity Description:** Plan 255-03 complete: the first sweep batch, the frontend's `lib/_guards` and `lib/api` (76 gate-row occurrences and 127 escape-row hits on 66 lines in 14 files, plus the boundary guard's narrative): 15 files changed, comments only (`comments-only.mjs` equal), census zero, `ledger/255-03.json` (144 entries) verified, frontend gates green, no E2E run (every served file equal); simulate shows one conflict hunk added by the sweep, on the multi-tenant branch. Before that, plan 255-02 complete: the rewrite ledger (`tools/ledger.mjs`: extract, replay, resolve, simulate, verify), self-tested red first in a throwaway repository (50 checks); simulate runs on the three origin refs. Before that, plan 255-01 complete: the census (`tools/census.mjs`) and the comments-only proof (`tools/comments-only.mjs`), self-tested red first; the census reproduces RESEARCH § 2 and § 2a exactly. Before that, phase 255 planned: 10 sequential plans (census and comments-only proof, rewrite ledger, six sweep batches over 361 gate-row comment references in 87 files plus 162 escape-row comment lines (20 more files, 108 in all, under one canonical pattern table), the reference rule as a report-only check (enforcing after the parallel restacks), the full run `255-final` and close). Before that, plan 254-13 complete: the archive's records fixed, D1/D2 filed with the operator's several-test-projects option, every gate green, the full run `254-final` 1034/1034 against 253-final with deltas 0, 11 todos closed (see below)
 
 ## Branch and Base
 
@@ -49,7 +49,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 ## Progress
 
 **Phases Complete:** 4/4 (archived to `.planning/milestones/v2.22-phases/`)
-**Current Plan:** 255-03 (sweep the frontend's lib/_guards and lib/api; 255-01 and 255-02 complete)
+**Current Plan:** 255-04 (sweep the rest of the frontend; 255-01 to 255-03 complete)
 **Last full run on record:** `tests/e2e-runs/254-final`, 1034/1034 in 139 projects at `885457405`, test identities equal to `253-final`'s; the baseline phase 255's full run is judged against.
 **akita-ship-wip:** at `04b6fd763` on 2026-12-15 (this branch's tip at phase 254's verification; an ancestor of HEAD, so nothing to integrate). Earlier `6896a4cbf`, also this branch's own commit. Both pushes were intended: the operator authorised fast-forwarding `akita-ship-wip` after each green phase (recorded 2026-12-15, phase 255 CONTEXT D-21).
 
@@ -60,7 +60,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 
 ## Session Continuity
 
-**Stopped At:** Completed 255-02-PLAN.md; next: execute 255-03
+**Stopped At:** Completed 255-03-PLAN.md; next: execute 255-04
 **Resume File:** None
 
 - 2026-12-13: Phase 250 complete. Full E2E 53.5 → 50.9 min wall on the same base and posture (queue order, identity-provider split); frontend unit suite −12.6 %; admin session reuse measured and reverted.
