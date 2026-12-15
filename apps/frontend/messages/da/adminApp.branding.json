@@ -181,6 +181,7 @@
       "resetConfirmLabel": "Gendan billederne",
       "save": "Gem: {slot}",
       "sizeInfo": "Højst {size}.",
+      "sizeInfoSvg": "Højst {size}; SVG-filer højst {svgSize}.",
       "slots": {
         "contestantPoster": "Billede på kandidatappens forside",
         "contestantPosterInfo": "Vises på kandidatappens forside. PNG, JPEG eller WebP.",

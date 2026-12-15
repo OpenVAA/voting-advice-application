@@ -181,6 +181,7 @@
       "resetConfirmLabel": "Återställ bilderna",
       "save": "Spara: {slot}",
       "sizeInfo": "Högst {size}.",
+      "sizeInfoSvg": "Högst {size}; SVG-filer högst {svgSize}.",
       "slots": {
         "contestantPoster": "Bild på kandidatappens startsida",
         "contestantPosterInfo": "Visas på kandidatappens startsida. PNG, JPEG eller WebP.",

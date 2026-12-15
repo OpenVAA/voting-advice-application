@@ -17,6 +17,7 @@ The colours group of the branding editor: the six brand colours and the tint of 
 - `pending`: whether a submit is in progress.
 - `version`: the settings row's version, posted as `expectedVersion`.
 - `blockedReasonId`: the id of the box saying why this group cannot be saved.
+- `onBackgrounds`: called with the light and dark `base-100` the current colours resolve to, e.g. for previews on them.
 - Any valid attributes of a `<form>` element.
 
 ### Usage
@@ -29,7 +30,7 @@ The colours group of the branding editor: the six brand colours and the tint of 
   version={data.version}
   method="POST"
   action="?/saveColours"
-  use:enhance={submit('colours')} />
+  {@attach fromAction(enhance, () => submit)} />
 ```
 -->
 
@@ -48,7 +49,8 @@ The colours group of the branding editor: the six brand colours and the tint of 
   import type { DarkMode, ThemeFieldError } from '../themeForm';
   import type { ColourFormProps } from './ColourForm.type';
 
-  let { values, hasStoredOverrides, pending, version, blockedReasonId, ...restProps }: ColourFormProps = $props();
+  let { values, hasStoredOverrides, pending, version, blockedReasonId, onBackgrounds, ...restProps }: ColourFormProps =
+    $props();
 
   const { t } = getAppContext();
 
@@ -112,6 +114,11 @@ The colours group of the branding editor: the six brand colours and the tint of 
   const evaluation = $derived(
     result.type === 'ok' && refusedNames.length === 0 ? evaluateTheme(result.input) : undefined
   );
+
+  $effect(() => {
+    const theme = evaluation?.theme;
+    if (theme) onBackgrounds?.({ light: theme.light['base-100'], dark: theme.dark['base-100'] });
+  });
 
   /** The fields in error, in the order they are shown. */
   const namesInError = $derived(

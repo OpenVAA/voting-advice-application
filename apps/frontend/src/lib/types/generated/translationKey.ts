@@ -129,6 +129,7 @@ export type TranslationKey =
   | 'adminApp.branding.images.resetConfirmLabel'
   | 'adminApp.branding.images.save'
   | 'adminApp.branding.images.sizeInfo'
+  | 'adminApp.branding.images.sizeInfoSvg'
   | 'adminApp.branding.images.slots.contestantPoster'
   | 'adminApp.branding.images.slots.contestantPosterInfo'
   | 'adminApp.branding.images.slots.favicon'

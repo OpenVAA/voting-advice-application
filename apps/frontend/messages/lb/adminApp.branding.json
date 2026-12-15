@@ -181,6 +181,7 @@
       "resetConfirmLabel": "Biller zrécksetzen",
       "save": "Späicheren: {slot}",
       "sizeInfo": "Bis zu {size}.",
+      "sizeInfoSvg": "Bis zu {size}; SVG-Fichieren bis zu {svgSize}.",
       "slots": {
         "contestantPoster": "Bild vun der Startsäit vun der Kandidaten-App",
         "contestantPosterInfo": "Gëtt op der Startsäit vun der Kandidaten-App gewisen. PNG, JPEG oder WebP.",

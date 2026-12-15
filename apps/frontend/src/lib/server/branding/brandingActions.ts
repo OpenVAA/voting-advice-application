@@ -30,6 +30,8 @@ import type { CustomizationValidationIssue, StoredCustomization, StoredImage, St
 import type {
   BrandingActionFailure,
   BrandingActionSuccess,
+  BrandingFontSummary,
+  BrandingImageSummary,
   BrandingNotice
 } from '#lib/admin/branding/brandingAction.type.ts';
 import type { BrandingGroup, ImageSlot } from '#lib/admin/branding/brandingGroups.ts';
@@ -39,6 +41,8 @@ import type { FontSlot, UploadedFile } from './brandingUpload';
 
 /** The prefix of every record this module logs. */
 const LOG_PREFIX = '[Admin App branding]';
+
+export type { BrandingFontSummary, BrandingImageSummary };
 
 /**
  * The admin writer methods the branding page uses.
@@ -62,22 +66,6 @@ export type BrandingActionInput = {
  */
 export type BrandingActionResult =
   { ok: true; data: BrandingActionSuccess } | { ok: false; status: 400 | 403 | 409 | 500; data: BrandingActionFailure };
-
-/**
- * The stored font, summarised for the page's current-state line.
- */
-export type BrandingFontSummary =
-  | { source: 'upload'; family: string; style: 'sans' | 'serif'; faces: number }
-  | { source: 'stylesheet'; family: string; style: 'sans' | 'serif'; stylesheetUrl: string };
-
-/**
- * One stored image slot for the page: the public URLs of its light and dark images, and a poster's alt text by locale.
- */
-export type BrandingImageSummary = {
-  url: string | null;
-  urlDark: string | null;
-  alt: Record<string, string> | null;
-};
 
 /**
  * The branding page's data.

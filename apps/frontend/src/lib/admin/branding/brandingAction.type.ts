@@ -1,9 +1,25 @@
 /**
- * The results the branding page's form actions answer, read by the page to show a notice, a refusal or the fields at fault.
+ * What the branding page loads for its groups, and the results its form actions answer, read by the page to show a notice, a refusal or the fields at fault.
  */
 
 import type { ContrastFailure, CustomizationValidationIssue } from '@openvaa/app-shared';
 import type { ThemeFieldError } from './themeForm';
+
+/**
+ * The stored font, summarised for the page's current-state line and the font form.
+ */
+export type BrandingFontSummary =
+  | { source: 'upload'; family: string; style: 'sans' | 'serif'; faces: number }
+  | { source: 'stylesheet'; family: string; style: 'sans' | 'serif'; stylesheetUrl: string };
+
+/**
+ * One stored image slot for the page: the public URLs of its light and dark images, and a poster's alt text by locale.
+ */
+export type BrandingImageSummary = {
+  url: string | null;
+  urlDark: string | null;
+  alt: Record<string, string> | null;
+};
 
 /**
  * The notice a saved action shows in the page's status line.

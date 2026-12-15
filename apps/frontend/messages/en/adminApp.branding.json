@@ -181,6 +181,7 @@
       "resetConfirmLabel": "Reset images",
       "save": "Save {slot}",
       "sizeInfo": "Up to {size}.",
+      "sizeInfoSvg": "Up to {size}; SVG files up to {svgSize}.",
       "slots": {
         "contestantPoster": "Contestant App front page image",
         "contestantPosterInfo": "Shown on the Contestant App's front page. PNG, JPEG or WebP.",

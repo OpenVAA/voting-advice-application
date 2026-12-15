@@ -1,0 +1,106 @@
+/**
+ * What the branding editor tells about each image slot in the browser: its names, the file types it accepts and its size limits. The server checks the files against its own rules regardless.
+ */
+
+import type { TranslationKey } from '#types/generated/translationKey.ts';
+import type { ImageSlot } from '../brandingGroups';
+
+/**
+ * A size limit: an amount and its unit.
+ */
+export type SizeLimit = { amount: number; unit: 'kilobyte' | 'megabyte' };
+
+/**
+ * What one slot accepts: whether SVG is among the types, and the size limits of raster and SVG files.
+ */
+export type ImageSlotLimits = { svg: false; raster: SizeLimit } | { svg: true; raster: SizeLimit; svgLimit: SizeLimit };
+
+/**
+ * The file types and size limits of each slot, as the editor states them; they mirror the server's rules.
+ */
+export const IMAGE_SLOT_LIMITS: Readonly<Record<ImageSlot, ImageSlotLimits>> = {
+  publisherLogo: {
+    svg: true,
+    raster: { amount: 2, unit: 'megabyte' },
+    svgLimit: { amount: 256, unit: 'kilobyte' }
+  },
+  favicon: { svg: true, raster: { amount: 512, unit: 'kilobyte' }, svgLimit: { amount: 64, unit: 'kilobyte' } },
+  poster: { svg: false, raster: { amount: 5, unit: 'megabyte' } },
+  contestantPoster: { svg: false, raster: { amount: 5, unit: 'megabyte' } }
+};
+
+const RASTER_TYPES = [
+  { mime: 'image/png', name: 'PNG' },
+  { mime: 'image/jpeg', name: 'JPEG' },
+  { mime: 'image/webp', name: 'WebP' }
+] as const;
+
+const SVG_TYPE = { mime: 'image/svg+xml', name: 'SVG' } as const;
+
+/**
+ * The name and the info line of each slot.
+ */
+export const SLOT_LABELS: Readonly<Record<ImageSlot, { name: TranslationKey; info: TranslationKey }>> = {
+  publisherLogo: { name: 'adminApp.branding.images.slots.logo', info: 'adminApp.branding.images.slots.logoInfo' },
+  favicon: { name: 'adminApp.branding.images.slots.favicon', info: 'adminApp.branding.images.slots.faviconInfo' },
+  poster: { name: 'adminApp.branding.images.slots.poster', info: 'adminApp.branding.images.slots.posterInfo' },
+  contestantPoster: {
+    name: 'adminApp.branding.images.slots.contestantPoster',
+    info: 'adminApp.branding.images.slots.contestantPosterInfo'
+  }
+};
+
+/**
+ * The file types a slot accepts.
+ * @param slot - The image slot.
+ * @returns The `accept` attribute of its file inputs and the types' names.
+ */
+export function imageTypes(slot: ImageSlot): { accept: string; names: Array<string> } {
+  const types = IMAGE_SLOT_LIMITS[slot].svg ? [...RASTER_TYPES, SVG_TYPE] : [...RASTER_TYPES];
+  return { accept: types.map(({ mime }) => mime).join(','), names: types.map(({ name }) => name) };
+}
+
+/**
+ * The names of the file types a slot accepts as one phrase of the locale, e.g. "PNG, JPEG or WebP".
+ * @param slot - The image slot.
+ * @param locale - The locale to join the names in.
+ */
+export function imageTypesText(slot: ImageSlot, locale: string): string {
+  return new Intl.ListFormat(locale, { type: 'disjunction' }).format(imageTypes(slot).names);
+}
+
+/**
+ * The size limits of a slot as the info line of its file inputs says them.
+ * @param slot - The image slot.
+ * @param locale - The locale the sizes are formatted in.
+ * @param t - The translation function.
+ */
+export function imageSizeText(
+  slot: ImageSlot,
+  locale: string,
+  t: (key: TranslationKey, params?: Record<string, unknown>) => string
+): string {
+  const rule = IMAGE_SLOT_LIMITS[slot];
+  const size = formatSize(rule.raster, locale);
+  return rule.svg
+    ? t('adminApp.branding.images.sizeInfoSvg', { size, svgSize: formatSize(rule.svgLimit, locale) })
+    : t('adminApp.branding.images.sizeInfo', { size });
+}
+
+/**
+ * The largest file a slot accepts, formatted in the locale, as a refusal of a too large file names it.
+ * @param slot - The image slot.
+ * @param locale - The locale the size is formatted in.
+ */
+export function imageMaxSizeText(slot: ImageSlot, locale: string): string {
+  return formatSize(IMAGE_SLOT_LIMITS[slot].raster, locale);
+}
+
+/**
+ * A size formatted in the locale, e.g. "2 MB".
+ * @param limit - The amount and its unit.
+ * @param locale - The locale.
+ */
+export function formatSize({ amount, unit }: SizeLimit, locale: string): string {
+  return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'short' }).format(amount);
+}
