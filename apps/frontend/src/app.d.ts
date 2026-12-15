@@ -5,6 +5,7 @@ import type { SupabaseDatabase } from '#lib/api/adapters/supabase/supabaseAdapte
 import type { DPReturnType } from '#lib/api/base/dataProvider.type.ts';
 import type { BasicUserData, EntityUserData, UserEntity } from '#lib/api/base/dataWriter.type.ts';
 import type { ActAsState } from '#lib/auth/actAs.ts';
+import type { HostClass } from '#lib/server/project/projectResolutionHandle.ts';
 
 // See https://kit.svelte.dev/docs/types#app for information about these interfaces and what to do when importing types
 declare global {
@@ -19,6 +20,10 @@ declare global {
       preferredLocale?: string;
       /** The project's default locale the hooks applied to this request, from `projects.default_locale`, or the static fallback while it is unknown. */
       defaultLocale: string;
+      /** The project this request is served for, set by the project-resolution handle; `undefined` on a deployment host until a project is named, and on a hostless route in host mode. */
+      projectId: string | undefined;
+      /** How the request's host was classified. */
+      hostClass: HostClass;
     }
     interface PageData {
       // Globally used data
