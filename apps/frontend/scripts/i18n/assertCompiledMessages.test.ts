@@ -7,11 +7,6 @@ import { assertCompiledMessages } from './assertCompiledMessages';
 
 const LOCAL_MODULES = ['./i18n-plugins/plugin-message-format.js', './i18n-plugins/plugin-m-function-matcher.js'];
 
-const PLUGIN_URLS = [
-  'https://cdn.jsdelivr.net/npm/@inlang/plugin-message-format@4/dist/index.js',
-  'https://cdn.jsdelivr.net/npm/@inlang/plugin-m-function-matcher@2/dist/index.js'
-];
-
 /** The `messages/_index.js` Paraglide writes when the inlang plugins could not be loaded, byte for byte. */
 const EMPTY_INDEX = "/* eslint-disable */\n/** @typedef {import('../runtime.js').LocalizedString} LocalizedString */\n";
 
@@ -47,10 +42,6 @@ function errorMessage(): string {
   return '';
 }
 
-function writeModules(modules: Array<string>): void {
-  fs.writeFileSync(path.join(project, 'settings.json'), JSON.stringify({ baseLocale: 'en', locales: ['en'], modules }));
-}
-
 function writeIndex(content: string): void {
   fs.mkdirSync(path.join(outdir, 'messages'), { recursive: true });
   fs.writeFileSync(path.join(outdir, 'messages', '_index.js'), content);
@@ -63,7 +54,7 @@ beforeEach(() => {
   fs.mkdirSync(project);
   fs.writeFileSync(
     path.join(project, 'settings.json'),
-    JSON.stringify({ baseLocale: 'en', locales: ['en'], modules: PLUGIN_URLS })
+    JSON.stringify({ baseLocale: 'en', locales: ['en'], modules: LOCAL_MODULES })
   );
 });
 
@@ -72,18 +63,7 @@ afterEach(() => {
 });
 
 describe('assertCompiledMessages', () => {
-  test('with URL modules, an index that exports no message throws, naming the outdir, the plugins and the CDN remedy', () => {
-    writeIndex(EMPTY_INDEX);
-    expect(() => assertCompiledMessages({ outdir, project })).toThrow(/compiled no message/);
-    const message = errorMessage();
-    expect(message).toContain(outdir);
-    for (const url of PLUGIN_URLS) expect(message).toContain(url);
-    expect(message).toContain('Make the plugin URLs reachable');
-    expect(message).toContain('project.inlang/cache');
-  });
-
-  test('with local modules, an index that exports no message throws, naming the vendored files and the git remedy', () => {
-    writeModules(LOCAL_MODULES);
+  test('an index that exports no message throws, naming the outdir, the vendored files and the git remedy', () => {
     writeIndex(EMPTY_INDEX);
     expect(() => assertCompiledMessages({ outdir, project })).toThrow(/compiled no message/);
     const message = errorMessage();
@@ -92,7 +72,6 @@ describe('assertCompiledMessages', () => {
     expect(message).toContain('vendored plugin bundles are missing or unreadable');
     expect(message).toContain('git restore --source=HEAD -- apps/frontend/i18n-plugins/');
     expect(message).toContain('apps/frontend/i18n-plugins/PROVENANCE.json');
-    expect(message).not.toContain('Make the plugin URLs reachable');
   });
 
   test('a missing index throws', () => {

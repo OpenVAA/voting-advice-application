@@ -8,7 +8,7 @@ import { assertSupportedLocalesCompiled, instanceInlangProject, validateInstance
 const FRONTEND_SETTINGS = {
   baseLocale: 'en',
   locales: ['en', 'fi'],
-  modules: ['https://example.invalid/plugin.js'],
+  modules: ['./i18n-plugins/plugin.js'],
   'plugin.inlang.messageFormat': {
     pathPattern: ['./messages/{locale}/about.json', './messages/{locale}/common.json']
   }
@@ -92,6 +92,7 @@ describe('instanceInlangProject with instance messages', () => {
     expect(written.endsWith('}\n')).toBe(true);
     expect(JSON.parse(written)).toEqual({
       ...FRONTEND_SETTINGS,
+      modules: ['../i18n-plugins/plugin.js'],
       'plugin.inlang.messageFormat': {
         pathPattern: ['../messages/{locale}/about.json', './messages/{locale}/common.json']
       }
@@ -139,10 +140,10 @@ describe('instanceInlangProject with instance messages', () => {
     });
   });
 
-  test('validateInstanceMessages returns the locales that have an instance file', () => {
+  test('validateInstanceMessages returns the overrides of each locale that has an instance file', () => {
     writeInstanceFile('fi.json', { common: { hello: 'Moi {name}' } });
     writeInstanceFile('en.json', { about: { title: 'About us' } });
-    expect(validateInstanceMessages({ frontendDir, repoRoot }).sort()).toEqual(['en', 'fi']);
+    expect([...validateInstanceMessages({ frontendDir, repoRoot }).keys()].sort()).toEqual(['en', 'fi']);
   });
 
   test('accepts nested and variant overrides that keep the frontend signature', () => {
@@ -150,7 +151,7 @@ describe('instanceInlangProject with instance messages', () => {
       about: { body: '<p>Please <strong>read</strong></p>' },
       common: { count: [{ declarations: ['input n'], selectors: ['n'], match: { 'n=*': '{n} things' } }] }
     });
-    expect(validateInstanceMessages({ frontendDir, repoRoot })).toEqual(['en']);
+    expect([...validateInstanceMessages({ frontendDir, repoRoot }).keys()]).toEqual(['en']);
   });
 });
 
@@ -165,6 +166,7 @@ describe('instanceInlangProject with a default locale', () => {
     expect(JSON.parse(fs.readFileSync(generatedSettingsPath(), 'utf8'))).toEqual({
       ...FRONTEND_SETTINGS,
       baseLocale: 'fi',
+      modules: ['../i18n-plugins/plugin.js'],
       'plugin.inlang.messageFormat': {
         pathPattern: ['../messages/{locale}/about.json', '../messages/{locale}/common.json']
       }
@@ -283,21 +285,19 @@ describe('assertSupportedLocalesCompiled', () => {
 
 describe('instanceInlangProject with local plugin modules', () => {
   const LOCAL_MODULES = ['./i18n-plugins/plugin-message-format.js', './i18n-plugins/plugin-m-function-matcher.js'];
-  const URL_MODULE = 'https://example.invalid/plugin.js';
 
   beforeEach(() => {
     fs.writeFileSync(
       path.join(frontendDir, 'project.inlang', 'settings.json'),
-      JSON.stringify({ ...FRONTEND_SETTINGS, modules: [LOCAL_MODULES[0], URL_MODULE, LOCAL_MODULES[1]] })
+      JSON.stringify({ ...FRONTEND_SETTINGS, modules: LOCAL_MODULES })
     );
   });
 
-  test('rebases local entries to the generated folder, keeps URL entries and their order', () => {
+  test('rebases local entries to the generated folder, keeping their order', () => {
     writeInstanceFile('fi.json', { common: { hello: 'Moi {name}' } });
     expect(instanceInlangProject({ frontendDir, repoRoot })).toBe('./.instance/project.inlang');
     expect(JSON.parse(fs.readFileSync(generatedSettingsPath(), 'utf8')).modules).toEqual([
       '../i18n-plugins/plugin-message-format.js',
-      URL_MODULE,
       '../i18n-plugins/plugin-m-function-matcher.js'
     ]);
   });
@@ -306,7 +306,7 @@ describe('instanceInlangProject with local plugin modules', () => {
     instanceInlangProject({ frontendDir, repoRoot, defaultLocale: 'fi' });
     const generatedRoot = path.dirname(path.dirname(generatedSettingsPath()));
     const rebased: Array<string> = JSON.parse(fs.readFileSync(generatedSettingsPath(), 'utf8')).modules;
-    expect(rebased.filter((entry) => entry !== URL_MODULE).map((entry) => path.resolve(generatedRoot, entry))).toEqual(
+    expect(rebased.map((entry) => path.resolve(generatedRoot, entry))).toEqual(
       LOCAL_MODULES.map((entry) => path.resolve(frontendDir, entry))
     );
   });
