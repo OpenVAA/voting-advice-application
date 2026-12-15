@@ -1,0 +1,407 @@
+<!--@component
+
+# Admin branding page
+
+The project's colours, font and images, in three groups that save and reset independently: Colours (`ColourForm`), Font (`FontForm`) and Images (four `ImageSlot`s). Each group's head says whether the app uses the default or custom values and, while it does not use the default, offers a Reset behind a dialog.
+
+- A caller without the permission sees the forbidden notice and no form; a load that failed says so and shows no group.
+- A stored member that does not validate is named in an alert above the groups, and every Save of a group it lies outside of is blocked and described by that alert: saving such a group would write the invalid member back. Saving the group that holds it replaces it.
+- Every form is enhanced: its result is announced in the page's polite status line, and a write that landed reloads the page's data while focus stays where it was. When the focused control is gone, such as a Reset that hid its button or a Remove that removed its image, focus moves to the group's heading.
+- A refusal over a newer row reloads the data first, so every form then shows the current row and carries its version, and only then shows the changed alert and moves focus to it.
+- The image previews are shown on the light and dark backgrounds of the colour form as it is being edited.
+-->
+
+<script lang="ts">
+  import { tick } from 'svelte';
+  import { MainContent } from '#layouts/main/index.ts';
+  import { IMAGE_SLOTS, issuesOutsideGroup } from '#lib/admin/branding/brandingGroups.ts';
+  import {
+    ColourForm,
+    FontForm,
+    formatSize,
+    imageMaxSizeText,
+    ImageSlot,
+    imageTypesText,
+    SLOT_LABELS
+  } from '#lib/admin/branding/components/index.ts';
+  import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { applyAction, enhance } from '$app/forms';
+  import { invalidateAll } from '$app/navigation';
+  import type { BrandingActionFailure, BrandingNotice } from '#lib/admin/branding/brandingAction.type.ts';
+  import type { BrandingGroup, ImageSlot as ImageSlotName } from '#lib/admin/branding/brandingGroups.ts';
+  import type { SchemeBackgrounds } from '#lib/admin/branding/components/index.ts';
+  import type { TranslationKey } from '#types/index.ts';
+  import type { SubmitFunction } from '$app/forms';
+  import type { PageData } from './$types';
+
+  let { data }: { data: PageData } = $props();
+
+  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  const ctx = getAdminContext();
+  const { t } = ctx;
+
+  const uid = $props.id();
+  const invalidStoredId = `${uid}-invalid-stored`;
+
+  const GROUPS: ReadonlyArray<BrandingGroup> = ['colours', 'font', 'images'];
+
+  const GROUP_KEYS: Record<
+    BrandingGroup,
+    { title: TranslationKey; reset: TranslationKey; resetConfirm: TranslationKey; resetConfirmLabel: TranslationKey }
+  > = {
+    colours: {
+      title: 'adminApp.branding.colours.title',
+      reset: 'adminApp.branding.colours.reset',
+      resetConfirm: 'adminApp.branding.colours.resetConfirm',
+      resetConfirmLabel: 'adminApp.branding.colours.resetConfirmLabel'
+    },
+    font: {
+      title: 'adminApp.branding.font.title',
+      reset: 'adminApp.branding.font.reset',
+      resetConfirm: 'adminApp.branding.font.resetConfirm',
+      resetConfirmLabel: 'adminApp.branding.font.resetConfirmLabel'
+    },
+    images: {
+      title: 'adminApp.branding.images.title',
+      reset: 'adminApp.branding.images.reset',
+      resetConfirm: 'adminApp.branding.images.resetConfirm',
+      resetConfirmLabel: 'adminApp.branding.images.resetConfirmLabel'
+    }
+  };
+
+  const NOTICE_KEYS: Record<BrandingNotice, TranslationKey> = {
+    coloursSaved: 'adminApp.branding.notices.coloursSaved',
+    fontSaved: 'adminApp.branding.notices.fontSaved',
+    imageSaved: 'adminApp.branding.notices.imageSaved',
+    imageRemoved: 'adminApp.branding.notices.imageRemoved',
+    resetColours: 'adminApp.branding.notices.resetColours',
+    resetFont: 'adminApp.branding.notices.resetFont',
+    resetImages: 'adminApp.branding.notices.resetImages'
+  };
+
+  const FONT_FILE_LABELS: Record<string, TranslationKey> = {
+    regular: 'adminApp.branding.font.files.regular',
+    bold: 'adminApp.branding.font.files.bold',
+    italic: 'adminApp.branding.font.files.italic',
+    boldItalic: 'adminApp.branding.font.files.boldItalic'
+  };
+
+  const IMAGE_VARIANT_LABELS: Record<string, TranslationKey> = {
+    light: 'adminApp.branding.images.chooseLight',
+    dark: 'adminApp.branding.images.chooseDark'
+  };
+
+  /** The largest font file the server takes. */
+  const FONT_MAX_SIZE = { amount: 2, unit: 'megabyte' } as const;
+
+  /** The editor's data, or `undefined` while the page shows the forbidden or load-failed state. */
+  const editor = $derived(data.mayEdit && !data.loadFailed ? data : undefined);
+
+  /** The latest result, as the status line announces it. */
+  let status = $state<{ text: string; error: boolean } | null>(null);
+  /** Whether the last refusal was over a newer row; cleared by the next save that lands. */
+  let changed = $state(false);
+  /** The form being submitted: its action, and an image save's slot. */
+  let submitting = $state<string | null>(null);
+  /** Counted up to draw a group's forms afresh from the reloaded data. */
+  let generations = $state<Record<BrandingGroup, number>>({ colours: 0, font: 0, images: 0 });
+  /** The light and dark backgrounds the colour form's current colours resolve to. */
+  let backgrounds = $state<SchemeBackgrounds | undefined>();
+
+  let changedAlert = $state<HTMLElement | undefined>();
+  let resetForms = $state<Partial<Record<BrandingGroup, HTMLFormElement>>>({});
+
+  const hasStoredOverrides = $derived(
+    !!editor?.customized.colours &&
+      Object.entries(editor.colours).some(
+        ([name, value]) =>
+          value !== '' &&
+          (name.startsWith('light.overrides.') ||
+            (editor.colours.darkMode === 'custom' && name.startsWith('dark.overrides.')))
+      )
+  );
+
+  const fontState = $derived.by(() => {
+    const font = editor?.font;
+    if (!font) return t('adminApp.branding.font.current.default');
+    if (font.source === 'upload')
+      return t('adminApp.branding.font.current.upload', { count: font.faces, family: font.family });
+    return t('adminApp.branding.font.current.stylesheet', { family: font.family, host: hostOf(font.stylesheetUrl) });
+  });
+
+  function hostOf(url: string): string {
+    try {
+      return new URL(url).host;
+    } catch {
+      return url;
+    }
+  }
+
+  /** The id of the alert that blocks the group's Save, while a stored member outside the group is invalid. */
+  function blockedReasonOf(group: BrandingGroup): string | undefined {
+    return editor && issuesOutsideGroup(editor.invalidMembers, group).length > 0 ? invalidStoredId : undefined;
+  }
+
+  function headingId(group: BrandingGroup): string {
+    return `${uid}-${group}`;
+  }
+
+  function announce(key: TranslationKey, error = false, params?: Record<string, unknown>): void {
+    status = { text: params ? t(key, params) : t(key), error };
+  }
+
+  /** The group a submitted form saves. */
+  function groupOf(action: string, formData: FormData): BrandingGroup | undefined {
+    if (action === 'saveColours') return 'colours';
+    if (action === 'saveFont') return 'font';
+    if (action === 'saveImage' || action === 'removeImage') return 'images';
+    const group = formData.get('group');
+    return GROUPS.find((each) => each === group);
+  }
+
+  function isImageSlot(value: unknown): value is ImageSlotName {
+    return (IMAGE_SLOTS as ReadonlyArray<unknown>).includes(value);
+  }
+
+  /** The name of a refused file: the chosen file's own, else its input's label. */
+  function fileName(file: string | undefined, formData: FormData): string {
+    if (!file) return '';
+    const posted = formData.get(file);
+    if (posted instanceof File && posted.name) return posted.name;
+    const label = FONT_FILE_LABELS[file] ?? IMAGE_VARIANT_LABELS[file];
+    return label ? t(label) : file;
+  }
+
+  /** Announce a refused action. */
+  function announceRefusal(body: BrandingActionFailure | undefined, status: number, formData: FormData): void {
+    switch (body?.type) {
+      case 'forbidden':
+        return announce('adminApp.branding.refusals.forbidden', true);
+      case 'invalid':
+        return announce('adminApp.branding.refusals.invalid', true);
+      case 'contrast':
+        return announce('adminApp.branding.refusals.contrast', true);
+      case 'invalidStored':
+        return announce('adminApp.branding.refusals.invalidStored', true);
+      case 'file': {
+        const file = fileName(body.file, formData);
+        const slot = isImageSlot(body.slot) ? body.slot : undefined;
+        switch (body.reason) {
+          case 'fileType':
+            return announce('adminApp.branding.refusals.fileType', true, {
+              file,
+              types: slot ? imageTypesText(slot, ctx.locale) : 'WOFF2'
+            });
+          case 'fileSize':
+            return announce('adminApp.branding.refusals.fileSize', true, {
+              file,
+              size: slot ? imageMaxSizeText(slot, ctx.locale) : formatSize(FONT_MAX_SIZE, ctx.locale)
+            });
+          case 'svgUnsafe':
+            return announce('adminApp.branding.refusals.svgUnsafe', true, { file });
+          case 'fontFile':
+            return announce('adminApp.branding.refusals.fontFile', true, { file });
+          case 'fontWeights':
+            return announce('adminApp.branding.refusals.fontWeights', true);
+          case 'stylesheetUrl':
+            return announce('adminApp.branding.refusals.stylesheetUrl', true);
+        }
+        return announce('adminApp.branding.refusals.invalid', true);
+      }
+    }
+    if (status === 401 || status === 403) return announce('adminApp.branding.refusals.forbidden', true);
+    if (status === 400) return announce('adminApp.branding.refusals.invalid', true);
+    announce('adminApp.branding.refusals.failure', true);
+  }
+
+  /** Empty a saved form's file inputs, including those tied to it by its id, telling each of the change. */
+  function clearFiles(form: HTMLFormElement): void {
+    for (const element of form.elements) {
+      if (element instanceof HTMLInputElement && element.type === 'file' && element.value !== '') {
+        element.value = '';
+        element.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+  }
+
+  /** The enhance callback of every form on the page. */
+  function submit({ action, formData }: Parameters<SubmitFunction>[0]): ReturnType<SubmitFunction> {
+    status = null;
+    const name = action.search.replace(/^\?\//, '');
+    const group = groupOf(name, formData);
+    const slot = formData.get('slot');
+    submitting = name === 'saveImage' ? `${name}:${slot}` : name;
+    return async ({ result, formElement }) => {
+      submitting = null;
+      if (result.type === 'redirect') return applyAction(result);
+      if (result.status === 413) return announce('adminApp.branding.refusals.tooLarge', true);
+      if (result.type === 'error') return announce('adminApp.branding.refusals.failure', true);
+
+      if (result.type === 'success') {
+        changed = false;
+        if (name === 'saveFont' || name === 'saveImage') clearFiles(formElement);
+        await invalidateAll();
+        if (name === 'reset' && group) generations[group]++;
+        const notice = result.data?.notice as BrandingNotice | undefined;
+        if (notice && Object.hasOwn(NOTICE_KEYS, notice))
+          announce(
+            NOTICE_KEYS[notice],
+            false,
+            notice === 'imageSaved' && isImageSlot(slot) ? { slot: t(SLOT_LABELS[slot].name) } : undefined
+          );
+        await tick();
+        const focused = document.activeElement;
+        if (group && (!focused || focused === document.body || !focused.isConnected))
+          document.getElementById(headingId(group))?.focus();
+        return;
+      }
+
+      const body = result.data as BrandingActionFailure | undefined;
+      // A refusal over a newer row reloads the page's data and is shown only then, so by the time it is shown every form shows the current row and carries its version.
+      if (body?.type === 'changed') {
+        try {
+          await invalidateAll();
+        } finally {
+          for (const each of GROUPS) generations[each]++;
+          changed = true;
+          announce('adminApp.branding.changed', true);
+          await tick();
+          changedAlert?.focus();
+        }
+        return;
+      }
+      announceRefusal(body, result.status, formData);
+    };
+  }
+</script>
+
+{#snippet groupHead(group: BrandingGroup, state: string, customized: boolean)}
+  <h2 id={headingId(group)} tabindex="-1">{t(GROUP_KEYS[group].title)}</h2>
+  <div class="gap-sm flex flex-wrap items-center justify-between">
+    <p class="text-secondary text-sm" data-testid="branding-{group}-state">{state}</p>
+    {#if customized && editor}
+      <!-- The form holds no button: the confirmation outside it submits it. -->
+      <form method="POST" action="?/reset" use:enhance={submit} bind:this={resetForms[group]} class="hidden">
+        <input type="hidden" name="group" value={group} />
+        <input type="hidden" name="expectedVersion" value={editor.version ?? ''} />
+      </form>
+      <ButtonWithConfirmation
+        variant="secondary"
+        color="warning"
+        icon="trash"
+        text={t(GROUP_KEYS[group].reset)}
+        modalTitle={t(GROUP_KEYS[group].resetConfirm)}
+        confirmLabel={t(GROUP_KEYS[group].resetConfirmLabel)}
+        onConfirm={() => resetForms[group]?.requestSubmit()}
+        data-testid="branding-reset-{group}" />
+    {/if}
+  </div>
+{/snippet}
+
+<MainContent title={t('adminApp.branding.title')}>
+  <div class="gap-lg flex w-full flex-col">
+    <p class="text-secondary">{t('adminApp.branding.intro')}</p>
+
+    <p role="status" aria-live="polite" class={status?.error ? 'text-error' : ''} data-testid="branding-status">
+      {status?.text ?? ''}
+    </p>
+
+    {#if !data.mayEdit}
+      <p class="text-error" role="alert" data-testid="branding-forbidden">
+        {t('adminApp.branding.refusals.forbidden')}
+      </p>
+    {:else if !editor}
+      <p class="text-error" role="alert" data-testid="branding-load-failed">{t('adminApp.branding.loadFailed')}</p>
+    {:else}
+      {#if editor.invalidMembers.length > 0}
+        <div
+          id={invalidStoredId}
+          role="alert"
+          tabindex="-1"
+          class="bg-warning text-warning-content rounded-lg p-16"
+          data-testid="branding-invalid-stored">
+          <p>{t('adminApp.branding.refusals.invalidStored')}</p>
+          <ul class="mt-sm list-disc ps-20">
+            {#each editor.invalidMembers as { path, message }, index (index)}
+              <li>{t('adminApp.branding.refusals.invalidMember', { member: path, problem: message })}</li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
+
+      {#if changed}
+        <div
+          role="alert"
+          tabindex="-1"
+          bind:this={changedAlert}
+          class="text-warning-content bg-warning p-md rounded-lg"
+          data-testid="branding-changed">
+          {t('adminApp.branding.changed')}
+        </div>
+      {/if}
+
+      <div class="gap-xl flex flex-col">
+        <section aria-labelledby={headingId('colours')} class="gap-lg flex flex-col" data-testid="branding-colours">
+          {@render groupHead(
+            'colours',
+            t(
+              editor.customized.colours
+                ? 'adminApp.branding.colours.current.custom'
+                : 'adminApp.branding.colours.current.default'
+            ),
+            editor.customized.colours
+          )}
+          {#key generations.colours}
+            <ColourForm
+              values={editor.colours}
+              {hasStoredOverrides}
+              pending={submitting === 'saveColours'}
+              version={editor.version}
+              blockedReasonId={blockedReasonOf('colours')}
+              onBackgrounds={(next) => (backgrounds = next)}
+              method="POST"
+              action="?/saveColours"
+              {@attach (form) => enhance(form, submit).destroy} />
+          {/key}
+        </section>
+
+        <section aria-labelledby={headingId('font')} class="gap-lg flex flex-col" data-testid="branding-font">
+          {@render groupHead('font', fontState, editor.customized.font)}
+          {#key generations.font}
+            <FontForm
+              font={editor.font}
+              pending={submitting === 'saveFont'}
+              version={editor.version}
+              blockedReasonId={blockedReasonOf('font')}
+              {submit} />
+          {/key}
+        </section>
+
+        <section aria-labelledby={headingId('images')} class="gap-lg flex flex-col" data-testid="branding-images">
+          {@render groupHead(
+            'images',
+            t(
+              editor.customized.images
+                ? 'adminApp.branding.images.current.custom'
+                : 'adminApp.branding.images.current.default'
+            ),
+            editor.customized.images
+          )}
+          {#key generations.images}
+            {#each IMAGE_SLOTS as imageSlot (imageSlot)}
+              <ImageSlot
+                {imageSlot}
+                current={editor.images[imageSlot]}
+                previewBackground={backgrounds}
+                pending={submitting === `saveImage:${imageSlot}`}
+                version={editor.version}
+                blockedReasonId={blockedReasonOf('images')}
+                {submit} />
+            {/each}
+          {/key}
+        </section>
+      </div>
+    {/if}
+  </div>
+</MainContent>
