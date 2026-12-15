@@ -11,6 +11,7 @@ files:
   - apps/frontend/src/lib/dynamic-components/entityList/EntityList.svelte (line 45, above `itemsShown = $bindable(0)`)
   - apps/frontend/src/lib/components/constituencySelector/MultiConstituencySelector.svelte (line 51)
   - yarn.lock
+resolves_phase: 254
 tags: [frontend, tooling, improvement]
 keywords: [eslint, no-useless-assignment, bindable, eslint-plugin-svelte, lint-disable]
 audit_acknowledged:
@@ -75,3 +76,5 @@ Resolved by plan 254-09 ahead of the v2.20 restack (D-08).
 - **Lint proof:** `git grep -n 'eslint-disable-next-line no-useless-assignment' -- ':!.planning'` finds 0 lines. `TURBO_FORCE=true yarn lint:check` exits 0, and its normalised findings list (file, line, column, severity, rule) is equal to the pre-bump baseline: 17 warnings, none from `no-useless-assignment`. `eslint --print-config` on a frontend `.svelte` file gives `no-useless-assignment: [2]` under `svelte-eslint-parser@1.13.0`, so the rule stays on.
 - **Served code:** each component compiled with `svelte/compiler` (client and server) before and after differs only by the removed comment line, so no E2E run was made (D-16).
 - **Restack note:** v2.20 (`feat/voter-production-readiness`) still asks `^1.6.0`, locks 1.8.1 and carries the directives in `OpinionQuestionInput.svelte` and `Video.svelte`; on its restack keep `^1.10.1` and the 1.13.0 entry, and drop those two lines.
+
+Closed at the phase's end (2026-12-15): the full run `tests/e2e-runs/254-final` (head `885457405`) is green, 1034/1034 in 139 projects, with the same test identities as `253-final`.

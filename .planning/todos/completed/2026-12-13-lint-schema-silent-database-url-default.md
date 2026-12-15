@@ -6,7 +6,7 @@ severity: low
 source: "Split from 2026-08-29-dev-seed-silent-supabase-url-defaults by phase 252 (its DATABASE_URL half, merged in 2026-11-28)"
 files:
   - apps/supabase/scripts/lint-schema.mjs
-resolves_phase: null
+resolves_phase: 254
 tags: [supabase, tooling, improvement]
 keywords: [database-url, silent-default, lint-schema, loopback, fail-loudly]
 triage:
@@ -48,3 +48,5 @@ Plan 254-03 Task 1, commits `880f93857` (resolver, notice and blank-value error)
 - **Red then green:** `apps/supabase/scripts/databaseUrl.test.ts` (5 cases: unset, three blank values, set) was red with the module missing and is green.
 - **Why the default stays:** CLAUDE.md documents `yarn db:lint:sql` as connecting to `127.0.0.1:54322` by default. `scripts/stack-slot.sh exec` exports `DATABASE_URL` only when the checkout has a slot, so CI and the shared stack run with it unset. Warning with the target's name fits that use better than throwing, so CLAUDE.md and the CI step are unchanged.
 - **Branch overlap:** v2.21 and multi-tenant change this file at the allow-lists (around line 46). This edit touches only the import block and the old line 28.
+
+Closed at the phase's end (2026-12-15): the full run `tests/e2e-runs/254-final` (head `885457405`) is green, 1034/1034 in 139 projects, with the same test identities as `253-final`.

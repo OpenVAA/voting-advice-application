@@ -9,7 +9,7 @@ files:
   - apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/(nominated)/questions/[questionId]/+page.svelte
   - apps/frontend/src/lib/contestant/tasks/taskState.ts
   - apps/frontend/src/lib/contexts/contestant/contestantContext.svelte.ts
-resolves_phase: null
+resolves_phase: 254
 tags: [contestant, frontend, contexts, improvement]
 keywords: [duplication, task-state, prospective-state, contestant-context, saving-button]
 triage:
@@ -41,3 +41,5 @@ v2.20 (`origin/feat/voter-production-readiness`, `de78d93bf`) changes the questi
 ## Resolution (phase 254, 2026-12-15)
 
 Resolved by plan 254-10 (`034300def` red, `832629660` the context, `f1e55291d` the pages, `8c2a299ff` Prettier's wrap of the profile page's call). The context keeps the task state's input in one private derived, `#taskStateInput`; `taskState` is `taskStateOf` over it, and the new method `taskStateWith(overrides)` answers `taskStateOf` over the same input with the members a draft changes (`TaskStateOverrides`: `unansweredRequiredInfoCount`, `requiredNameMissing`, `unansweredOpinionCount`, `firstUnansweredOpinionId`). The profile page passes the required info count and the name flag it shows; the question page passes the opinion count and first unanswered question without the question on the page, and reads the context's own name flag, which agrees with the old inference because the profile is not edited on that page. Neither page infers `entityKnown`, `questionsReady`, `hasNomination`, `nominationEntryOffered` or `requiredNameMissing` now, and neither imports `taskStateOf`. `taskState.ts` is unchanged (v2.20 changes it). The loose end about an optional `nominationsEditable` in `TaskStateInput` is left as it is: that type lives in `taskState.ts`, and at this checkout it carries `nominationEntryOffered` as a required member and no `nominationsEditable` at all. No project is named `perm-no-nomination`: the entity without a nomination is `perm-unnominated-entities` (76 tests), beside `perm-contestant-nominations`, `perm-candidate-editing`, `perm-organization-editing`, `contestant-journey` and the contestant entry projects. Browser proof: `tests/e2e-runs/254-10-perm-closed-project-4` at `8c2a299ff`, whose chain holds all 139 projects, 1034/1034 with zero deltas and the same test identities as `253-final`.
+
+Closed at the phase's end (2026-12-15): the full run `tests/e2e-runs/254-final` (head `885457405`) is green, 1034/1034 in 139 projects, with the same test identities as `253-final`.

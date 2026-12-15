@@ -5,6 +5,7 @@ area: dev-seed
 files:
   - packages/dev-seed/src/templates/default.ts
   - packages/dev-seed/src/generators/ConstituenciesGenerator.ts
+resolves_phase: 254
 tags: [dev-seed, bug]
 keywords: [external-id, namespace, collision, constituencies, templates]
 audit_acknowledged:
@@ -72,3 +73,5 @@ Option 1 (semantic slugs), done in plan 254-06.
 - Guard: `tests/templates/fixedIdNamespace.test.ts` over `BUILT_IN_TEMPLATES`. Red first (`5ccac1937`, `default: con_01` … `con_05`), green after the rename (`2c64ca5c5`). `default.test.ts` Test 31 pinned the `seed_con_\d{2}` form and now pins the semantic form.
 - Strand proof: the default template's pipeline output (1 election, 1 group, 5 constituencies, 8 organizations, 2 alliances, 5 categories, 29 questions, 327 candidates, 377 nominations, 1 settings row) before the rename, with the five ids mapped by text substitution, is byte-identical to the output after it (SHA-256 `3e2c7d1a…8655`). The derived alliance- and organization-nomination ids move with them, and no row is stranded.
 - Other collections, checked by hand against every generator's typecode (`alliance_`, `cand_`, `cg_`, `election_`, `faction_`, `nom_cand_`, `org_`, `cat_`, `q_`): no built-in template authors an id in another generator's namespace.
+
+Closed at the phase's end (2026-12-15): the full run `tests/e2e-runs/254-final` (head `885457405`) is green, 1034/1034 in 139 projects, with the same test identities as `253-final`.

@@ -6,6 +6,7 @@ source_phase: 153-build-tooling-config-correctness
 source_plan: 05
 priority: medium
 suggested_phase: future-build-tooling
+resolves_phase: 254
 tags: [tooling, bug]
 keywords: [lint-staged, pre-commit, eslint, no-console, func-style, no-control-regex, apps-docs, ERR_INTERNAL_ASSERTION, v10_config_lookup_from_file, REVIEW-CFG-08, churn, mjs, config-lookup, husky]
 github_issues: [756]
@@ -192,3 +193,5 @@ Within the files both sides lint, they agree file for file: no file is green und
 - **What the hook does now:** `.lintstagedrc.json` runs `node scripts/lint-staged-eslint.mjs` after `prettier --write` for the code glob. The runner reads every workspace's `lint` script (`eslint <paths>` only; any other form throws, naming the workspace) and the `eslint <paths>` commands of the root `lint:check`, maps each staged file to the scope that contains it, runs `eslint --fix --no-warn-ignored` once per scope from that scope's directory, and leaves a file no scope contains untouched. A file that passes the hook passes `yarn lint:check`, and a file `yarn lint:check` rejects is rejected by the hook. Proven with `yarn lint-staged --no-stash` on staged files: a copy of `.planning/archive/phase-103-current-handle-codemod.mjs` (24 root errors) passes and stays byte-identical; a frontend file importing `@supabase/supabase-js` fails with the frontend configuration's `no-restricted-imports`; a frontend file with `string[]` is fixed to `Array<string>` and passes. Cases: `scripts/tests/lintStagedEslint.test.ts`.
 - **Steps 1-3:** answered by the hook following the repo-wide lint's scopes. `.planning/**`, `.claude/**`, `scripts/**` outside `fixtures/project-scoped-queries`, `packages/supabase-types`, `infra/` and `apps/supabase/scripts` stay unlinted, as in `yarn lint:check`, and the hook no longer autofixes them (the `scripts/fixtures` expected-output files and the generated Supabase types included). No lint rule or scope changed. The `apps/docs` abort of step 3 no longer reproduces. Step 4's churn commit has nothing left to land.
 - **Bringing a tree into scope** (for example `scripts/*.mjs` with a `no-console` override) is a separate decision: it means giving that tree a lint script, after which the hook follows it with no further change.
+
+Closed at the phase's end (2026-12-15): the full run `tests/e2e-runs/254-final` (head `885457405`) is green, 1034/1034 in 139 projects, with the same test identities as `253-final`.

@@ -7,7 +7,7 @@ source: "Phase 252, plan 252-04 residue (cold /results crash fix)"
 files:
   - apps/frontend/src/hooks.server.ts
   - apps/frontend/src/lib/supabase/server.ts
-resolves_phase: null
+resolves_phase: 254
 tags: [frontend, auth, supabase-ssr, bug]
 keywords: [session-refresh, expires-at, set-all, cookies-set-after-response, refresh-token-reuse, supabase-handle]
 triage:
@@ -67,3 +67,5 @@ Option 1, per the operator's ruling of 2026-12-14 (phase 254, D-02). Resolved by
 - E2E, red then green: `a data request carrying an expired session leaves the server answering` (`cold-entry-dataroot`, title kept) now asserts that the `/results/__data.json` response's `set-cookie` carries the session cookie with a new value and that the refreshed session is signed in at the contestant login page. `tests/e2e-runs/254-11-cold-entry-red` (the old handle in the working tree) failed only that test, on `set-cookie of the data response carries the refreshed session cookie`, and its dev-server log holds the backstop's warn. `254-11-cold-entry-green` is 7/7.
 - Cost: a micro-benchmark of the real client with no session cookie measured about 25 µs per request with and without the awaited read (within noise: the read makes no network call and only joins the initial-session load the client starts anyway).
 - `tests/e2e-runs/254-11-perm-closed-project` at `5a7c1d868`: 1034/1034 in 139 projects, zero deltas, test identities equal to `253-final`, 52.3 min wall. Its dev-server log holds no backstop warn; `253-final`, `254-08` and `254-10`'s chain runs hold one each.
+
+Closed at the phase's end (2026-12-15): the full run `tests/e2e-runs/254-final` (head `885457405`) is green, 1034/1034 in 139 projects, with the same test identities as `253-final`.

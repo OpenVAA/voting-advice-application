@@ -1,7 +1,7 @@
 ---
 created: 2026-08-28
 source: Phase 154 (CONTEXT O-4)
-resolves_phase: null
+resolves_phase: 254
 severity: low
 area: packages/dev-seed templates
 tags: [data, dev-seed, improvement]
@@ -175,3 +175,5 @@ Option B, taken by the operator's ruling D-01 and done in plan 254-06.
 - The date-of-birth wrinkle: the `date` branch of `defaultRandomValidEmit` draws `faker.date.birthdate({ mode: 'age', min: 18, max: 80, refDate })`, still as an ISO timestamp.
 - Red first (`19b737444`): `tests/templates/seedDates.test.ts` failed with 46 offending fixed election rows (the 28 sites, multiplied through `buildMinimal`) and the missing constant; the new case in `tests/emitters/answers.test.ts` failed with 100/100 date answers days before refDate (for example `2026-12-31T08:59:19.892Z`). Green (`7d4f25b14`): dev-seed unit 83 files / 1370 tests, typecheck clean. No determinism or snapshot test changed.
 - The full E2E chain and the rendered info-page date are recorded in `254-06-SUMMARY.md`.
+
+Closed at the phase's end (2026-12-15): the full run `tests/e2e-runs/254-final` (head `885457405`) is green, 1034/1034 in 139 projects, with the same test identities as `253-final`.

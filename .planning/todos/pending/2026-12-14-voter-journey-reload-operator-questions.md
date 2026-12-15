@@ -27,7 +27,7 @@ triage:
 
 ## Where this comes from
 
-[`2026-10-10-voter-journey-category-intro-red-under-load-on-a-cold-server.md`](./2026-10-10-voter-journey-category-intro-red-under-load-on-a-cold-server.md)
+[`2026-10-10-voter-journey-category-intro-red-under-load-on-a-cold-server.md`](../completed/2026-10-10-voter-journey-category-intro-red-under-load-on-a-cold-server.md)
 (diagnosed in `.planning/debug/voter-journey-category-intro.md`) traced the red to a host sleep transition that
 closed the page's Vite socket; the Vite dev client reloaded the page and the voter's category selection, kept as
 plain `$state`, came back with every category. Phase 254 plan 02 made five loaded runs on a cold dev server

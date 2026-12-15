@@ -9,7 +9,7 @@ files:
   - apps/frontend/src/lib/api/adapters/supabase/supabaseDataWriter.ts
   - tests/tests/utils/contestantReachUrl.ts
   - apps/frontend/src/lib/routes/selectionOrder.ts
-resolves_phase: null
+resolves_phase: 254
 tags: [frontend, tests, cleanup]
 keywords: [closedReasonOf, column-map, contestant-reach, listedElections]
 triage:
@@ -48,3 +48,5 @@ Plan 254-04. Each item with its commit and its proof:
 - **IN-04** (`d483da192`): a group-first `listedElections` case with `regional` and `municipal` given and `region-1` chosen expects `[regional]`. Red against a temporary `listedElections` returning `[]` whenever `elections` is given under a group-first setting (only the new case failed, 1 of 49; the old `[]` case passed, which is the gap the review named), reverted, green on the real code.
 
 Served-project proof: `tests/e2e-runs/254-04-perm-closed-project` (its chain is the whole 1034-test suite).
+
+Closed at the phase's end (2026-12-15): the full run `tests/e2e-runs/254-final` (head `885457405`) is green, 1034/1034 in 139 projects, with the same test identities as `253-final`.
