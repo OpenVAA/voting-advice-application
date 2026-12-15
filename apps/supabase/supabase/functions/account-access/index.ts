@@ -13,13 +13,14 @@
  *
  * A `witness` names a completion record the service role opened, which the request's background work completes; it is a test instrument and is kept only on a request made with a privileged key, a secret key or, where the runtime gives no secret key, the legacy service-role key, as its `apikey` or its bearer. The record and its functions exist only in a database the test setup installed them in; where they are absent the request has no witness, and nothing is logged.
  *
- * Every mail carries the project's app name in its subject. The app name and the overrides of each mail's sentences come from the project's stored customisation, its translation overrides, read through `public.account_access_mail_settings`; a mail's locale is the request's, else the project's default locale, else `en`. A failed read sends the shipped texts.
+ * Every mail carries the project's app name in its subject. The app name and the overrides of each mail's sentences come from the project's stored customisation, its translation overrides, read through `public.account_access_mail_settings`; a mail's locale is the request's, else the project's default locale, else `en`. A failed read sends the shipped texts. The html part of the sign-in and recovery mails also carries the project's branding from the same read: its light logo, by its public Storage URL on PUBLIC_ASSETS_URL, and the link as a button in its light primary colour. The address-confirmation mail stays plain.
  *
  * No answer depends on whether an address, a code or an account exists, except the three words of the code check and the `in-use` and `invited` answers of `confirm-address`, which a signed-in caller gets about the address they typed for their own account, behind the account's and the address's slot. The function serves the deployment's one project, PUBLIC_PROJECT_ID, as send-email does: every link it mails lands on the one frontend SITE_URL names, which serves that project alone, so a request whose `project_id` names another project is refused with the bad-request answer before any operation is read. A request names no page, path or URL: every mailed link is built from SITE_URL, the locale and the token, and, for a recovery request that names an app from the closed set, the path the function takes for that app from its own constant map.
  *
  * Environment variables:
  * - PUBLIC_PROJECT_ID: the project the function serves (required; an unset value answers every request with the internal error)
  * - SITE_URL: the browser-facing site origin the mailed link points at (required; an unset value means no link is issued)
+ * - PUBLIC_ASSETS_URL: the browser-facing origin of the Supabase API, from which a mail client fetches the project's logo (required for a sign-in or recovery link; an unset value or one that is not a bare http(s) origin means no link is issued)
  * - SMTP_HOST, SMTP_PORT, SMTP_FROM: the mail transport and the sender (required; an unset value means no mail is sent and the slot is given back)
  * - SMTP_USER, SMTP_PASS: transport credentials (optional; without them the transport is the local mail catcher's)
  * - SUPABASE_URL: set by the platform
@@ -66,7 +67,9 @@ import { configuredSender, smtpTransportConfig } from '../_shared/mailTransport.
 import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
 import { describeFailure } from '../_shared/failureDetail.ts';
 import { isMissingFunction, issueRecoveryLink, issueSignInLink, readRecoveryEligibility } from './linkIssue.ts';
+import { parseAssetsOrigin, parseMailBranding } from '../_shared/mailBranding.ts';
 import { parseMailSettings } from '../_shared/mailTemplates.ts';
+import { isPlainObject } from '../_shared/guards.ts';
 import { isRedirectAdmitted } from '../_shared/signInLink.ts';
 import type { AddressConfirmationDeps } from './addressConfirmation.ts';
 import type {
@@ -274,6 +277,7 @@ async function checkCode(request: CheckCodeRequest): Promise<Response> {
 /** The effects of one link issue, each wired to the database, the auth service or the mail transport. */
 function linkIssueDeps(): LinkIssueDeps {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+  const assetsOrigin = configuredAssetsOrigin();
   const admin = createAdminClient();
 
   return {
@@ -298,7 +302,8 @@ function linkIssueDeps(): LinkIssueDeps {
       // The argument name is the SQL function's parameter name.
       const { data, error } = await admin.rpc('account_access_mail_settings', { p_project_id: projectId });
       if (error) throw error;
-      return parseMailSettings(data);
+      const branding = parseMailBranding(isPlainObject(data) ? data.branding : null, { projectId, assetsOrigin });
+      return { ...parseMailSettings(data), branding };
     },
 
     async redirectAdmitted(confirmPageUrl) {
@@ -494,6 +499,11 @@ function createAdminClient() {
 /** The site origin every mailed link points at. It comes from configuration only: nothing a request carries reaches it. */
 function configuredSiteUrl(): string {
   return requireEnv('SITE_URL', Deno.env.get('SITE_URL'));
+}
+
+/** The browser-facing origin of the Supabase API, on which a mailed logo's URL is built. It comes from configuration only. */
+function configuredAssetsOrigin(): string {
+  return parseAssetsOrigin(requireEnv('PUBLIC_ASSETS_URL', Deno.env.get('PUBLIC_ASSETS_URL')));
 }
 
 /** Hand one mail to the configured transport. Resolves once the transport has accepted it. */
