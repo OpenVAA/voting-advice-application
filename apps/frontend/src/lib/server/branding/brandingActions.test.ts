@@ -1,12 +1,15 @@
 /**
- * The branding page's load and actions over a fake writer: what the load answers, how a group's save merges into the stored customization and validates the whole, the refusals of an invalid form, a failing palette and an invalid member outside the group, lost-update protection, and which objects are removed after a write lands or does not.
+ * The branding page's load and actions over a fake writer: what the load answers, how a group's save merges into the stored customization and validates the whole, the refusals of an invalid form, a failing palette, an invalid member outside the group and a refused file, lost-update protection, that nothing is uploaded before every check has passed, and which objects are removed after a write lands or does not.
  *
  * @vitest-environment node
  */
 import { evaluateTheme } from '@openvaa/app-shared';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { themeFormValues } from '#lib/admin/branding/themeForm.ts';
-import { loadBranding, reset, saveColours } from './brandingActions';
+import { loadBranding, removeImage, reset, saveColours, saveFont, saveImage } from './brandingActions';
 import type { BrandingSaveOutcome } from '#lib/api/adminWriter.ts';
 import type { BrandingWriter } from './brandingActions';
 
@@ -340,6 +343,379 @@ describe('reset', () => {
       form: formOf({ group: 'images', expectedVersion: VERSION })
     });
     expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalidStored' } });
+    expect(writer.saveBranding).not.toHaveBeenCalled();
+  });
+});
+
+/** The dev-seed branding assets: two static woff2 faces, SVG logos and PNG posters. */
+const ASSETS = join(dirname(fileURLToPath(import.meta.url)), '../../../../../../packages/dev-seed/src/assets/branding');
+
+/** A file of a dev-seed asset, or of the given bytes. */
+function fileOf(name: string, bytes?: Uint8Array | string): File {
+  const content = bytes ?? new Uint8Array(readFileSync(join(ASSETS, name)));
+  return new File([content], name);
+}
+
+/** A form of string fields and files. */
+function multipart(fields: Record<string, string | File>): FormData {
+  const form = new FormData();
+  for (const [name, value] of Object.entries(fields)) form.set(name, value);
+  return form;
+}
+
+/** A fresh branding object path of this project with the given extension. */
+function freshPath(ext: string): RegExp {
+  return new RegExp(
+    `^${PROJECT}/project/branding/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[0-9a-f]{4}-[0-9a-f]{12}\\.${ext}$`
+  );
+}
+
+/** The paths the writer was asked to upload, in order. */
+function uploadedPaths(writer: ReturnType<typeof fakeWriter>): Array<string> {
+  return writer.uploadBrandingObject.mock.calls.map(([{ path }]) => path);
+}
+
+/** The paths the writer was asked to remove, over every call, sorted. */
+function removedPaths(writer: ReturnType<typeof fakeWriter>): Array<string> {
+  return writer.removeBrandingObjects.mock.calls.flatMap(([paths]) => [...paths]).sort();
+}
+
+/** The customization the writer was asked to save. */
+function saved(writer: ReturnType<typeof fakeWriter>): Record<string, unknown> {
+  return writer.saveBranding.mock.calls[0][0] as Record<string, unknown>;
+}
+
+const UNSAFE_SVG = '<svg xmlns="http://www.w3.org/2000/svg"><use href="https://evil.example/x.svg#a"/></svg>';
+
+describe('saveFont', () => {
+  const FONT_FIELDS = { expectedVersion: VERSION, fontSource: 'upload', fontStyle: 'serif', family: 'New Brand' };
+
+  it('uploads a regular and a bold face after validating, stores them with the metrics and removes the old faces', async () => {
+    const writer = fakeWriter({ font: UPLOAD_FONT, translationOverrides: OVERRIDES });
+    const result = await saveFont({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ ...FONT_FIELDS, regular: fileOf('brand-400.woff2'), bold: fileOf('brand-700.woff2') })
+    });
+    expect(result).toEqual({ ok: true, data: { type: 'saved', notice: 'fontSaved', version: NEW_VERSION } });
+    const paths = uploadedPaths(writer);
+    expect(paths).toHaveLength(2);
+    for (const path of paths) expect(path).toMatch(freshPath('woff2'));
+    for (const [{ contentType }] of writer.uploadBrandingObject.mock.calls) expect(contentType).toBe('font/woff2');
+    const next = saved(writer);
+    expect(next.translationOverrides).toEqual(OVERRIDES);
+    expect(next.font).toMatchObject({
+      source: 'upload',
+      family: 'New Brand',
+      style: 'serif',
+      faces: [
+        { path: paths[0], weight: 400 },
+        { path: paths[1], weight: 700 }
+      ]
+    });
+    expect((next.font as { metrics: Record<string, number> }).metrics.unitsPerEm).toBeGreaterThan(0);
+    expect(removedPaths(writer)).toEqual([...FONT_PATHS].sort());
+  });
+
+  it('refuses a regular face alone, naming the font, and uploads nothing', async () => {
+    const writer = fakeWriter({});
+    const result = await saveFont({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ ...FONT_FIELDS, regular: fileOf('brand-400.woff2') })
+    });
+    expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
+    if (result.ok || result.data.type !== 'invalid') throw new Error('expected invalid');
+    expect(result.data.issues?.every(({ path }) => path.startsWith('font'))).toBe(true);
+    expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
+    expect(writer.saveBranding).not.toHaveBeenCalled();
+  });
+
+  it('refuses a file that is not a woff2, naming its slot, and uploads nothing', async () => {
+    const writer = fakeWriter({});
+    const result = await saveFont({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ ...FONT_FIELDS, regular: fileOf('brand-400.woff2'), bold: fileOf('poster.png') })
+    });
+    expect(result).toEqual({ ok: false, status: 400, data: { type: 'file', reason: 'fontFile', file: 'bold' } });
+    expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
+  });
+
+  it('keeps the stored faces when only the name or the style changes', async () => {
+    const writer = fakeWriter({ font: UPLOAD_FONT });
+    const result = await saveFont({ writer, projectId: PROJECT, form: multipart(FONT_FIELDS) });
+    expect(result).toMatchObject({ ok: true, data: { notice: 'fontSaved' } });
+    expect(saved(writer).font).toEqual({ ...UPLOAD_FONT, family: 'New Brand', style: 'serif' });
+    expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
+    expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
+  });
+
+  it('refuses an upload with no files and no stored upload font, and uploads nothing', async () => {
+    const writer = fakeWriter({});
+    const result = await saveFont({ writer, projectId: PROJECT, form: multipart(FONT_FIELDS) });
+    expect(result).toEqual({ ok: false, status: 400, data: { type: 'file', reason: 'fontWeights' } });
+    expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
+  });
+
+  it('refuses a stylesheet URL that is not https', async () => {
+    const writer = fakeWriter({});
+    const result = await saveFont({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ ...FONT_FIELDS, fontSource: 'stylesheet', stylesheetUrl: 'http://x' })
+    });
+    expect(result).toEqual({ ok: false, status: 400, data: { type: 'file', reason: 'stylesheetUrl' } });
+    expect(writer.saveBranding).not.toHaveBeenCalled();
+  });
+
+  it('saves an https stylesheet font and removes the previous upload faces', async () => {
+    const writer = fakeWriter({ font: UPLOAD_FONT });
+    const result = await saveFont({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ ...FONT_FIELDS, fontSource: 'stylesheet', stylesheetUrl: 'https://fonts.example/a.css' })
+    });
+    expect(result).toMatchObject({ ok: true, data: { notice: 'fontSaved' } });
+    expect(saved(writer).font).toEqual({
+      source: 'stylesheet',
+      family: 'New Brand',
+      style: 'serif',
+      stylesheetUrl: 'https://fonts.example/a.css'
+    });
+    expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
+    expect(removedPaths(writer)).toEqual([...FONT_PATHS].sort());
+  });
+
+  it('refuses an unknown font source', async () => {
+    const writer = fakeWriter({});
+    const result = await saveFont({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ ...FONT_FIELDS, fontSource: 'cdn' })
+    });
+    expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
+    expect(writer.saveBranding).not.toHaveBeenCalled();
+  });
+
+  it('removes every new upload and answers 409 when the write finds the row changed', async () => {
+    const writer = fakeWriter({ font: UPLOAD_FONT }, { save: { type: 'changed' } });
+    const result = await saveFont({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ ...FONT_FIELDS, regular: fileOf('brand-400.woff2'), bold: fileOf('brand-700.woff2') })
+    });
+    expect(result).toEqual({ ok: false, status: 409, data: { type: 'changed' } });
+    expect(removedPaths(writer)).toEqual([...uploadedPaths(writer)].sort());
+    expect(removedPaths(writer)).toHaveLength(2);
+  });
+
+  it('removes the uploads made so far and answers 500 when an upload fails', async () => {
+    const writer = fakeWriter({});
+    writer.uploadBrandingObject
+      .mockResolvedValueOnce({ type: 'ok', path: '' })
+      .mockResolvedValueOnce({ type: 'failure' } as never);
+    const result = await saveFont({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ ...FONT_FIELDS, regular: fileOf('brand-400.woff2'), bold: fileOf('brand-700.woff2') })
+    });
+    expect(result).toEqual({ ok: false, status: 500, data: { type: 'error' } });
+    expect(removedPaths(writer)).toEqual([uploadedPaths(writer)[0]]);
+    expect(writer.saveBranding).not.toHaveBeenCalled();
+  });
+});
+
+describe('saveImage', () => {
+  it('uploads a poster, stores its alt text without the empty locales and removes the replaced light image', async () => {
+    const writer = fakeWriter({ poster: { path: branding('c1'), pathDark: branding('c2') }, contestantAppFAQ: FAQ });
+    const result = await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({
+        expectedVersion: VERSION,
+        slot: 'poster',
+        light: fileOf('poster.png'),
+        'alt.en': 'A',
+        'alt.fi': ' ',
+        'alt.sv': 'C'
+      })
+    });
+    expect(result).toEqual({ ok: true, data: { type: 'saved', notice: 'imageSaved', version: NEW_VERSION } });
+    const [path] = uploadedPaths(writer);
+    expect(path).toMatch(freshPath('png'));
+    expect(writer.uploadBrandingObject.mock.calls[0][0].contentType).toBe('image/png');
+    expect(saved(writer)).toEqual({
+      contestantAppFAQ: FAQ,
+      poster: { path, pathDark: branding('c2'), alt: { en: 'A', sv: 'C' } }
+    });
+    expect(removedPaths(writer)).toEqual([branding('c1')]);
+  });
+
+  it('saves the alt text alone and keeps the stored files', async () => {
+    const writer = fakeWriter({ poster: { path: branding('c1'), pathDark: branding('c2'), alt: { en: 'Old' } } });
+    const result = await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'poster', 'alt.en': 'New', 'alt.fi': '' })
+    });
+    expect(result).toMatchObject({ ok: true });
+    expect(saved(writer)).toEqual({ poster: { path: branding('c1'), pathDark: branding('c2'), alt: { en: 'New' } } });
+    expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
+    expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
+  });
+
+  it('stores a sanitised SVG logo with its content type', async () => {
+    const writer = fakeWriter({});
+    const result = await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'publisherLogo', light: fileOf('logo.svg') })
+    });
+    expect(result).toMatchObject({ ok: true });
+    const [{ path, contentType }] = writer.uploadBrandingObject.mock.calls[0];
+    expect(path).toMatch(freshPath('svg'));
+    expect(contentType).toBe('image/svg+xml');
+    expect(saved(writer)).toEqual({ publisherLogo: { path } });
+  });
+
+  it('refuses a dark image with no stored and no posted light one, and uploads nothing', async () => {
+    const writer = fakeWriter({});
+    const result = await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'favicon', dark: fileOf('favicon-dark.svg') })
+    });
+    expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
+    expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
+  });
+
+  it('refuses an SVG poster as a file type the slot does not accept, and uploads nothing', async () => {
+    const writer = fakeWriter({});
+    const result = await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'poster', light: fileOf('logo.svg') })
+    });
+    expect(result).toEqual({
+      ok: false,
+      status: 400,
+      data: { type: 'file', reason: 'fileType', file: 'light', slot: 'poster' }
+    });
+    expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
+  });
+
+  it('refuses an unsafe SVG logo, and uploads nothing', async () => {
+    const writer = fakeWriter({});
+    const result = await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({
+        expectedVersion: VERSION,
+        slot: 'publisherLogo',
+        light: fileOf('logo.svg'),
+        dark: fileOf('evil.svg', UNSAFE_SVG)
+      })
+    });
+    expect(result).toEqual({
+      ok: false,
+      status: 400,
+      data: { type: 'file', reason: 'svgUnsafe', file: 'dark', slot: 'publisherLogo' }
+    });
+    expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
+  });
+
+  it('refuses an unknown slot', async () => {
+    const writer = fakeWriter({});
+    const result = await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'banner', light: fileOf('poster.png') })
+    });
+    expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
+    expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
+  });
+
+  it('answers 409 before any upload when the row changed since the form was loaded', async () => {
+    const writer = fakeWriter({}, { version: NEW_VERSION });
+    const result = await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'poster', light: fileOf('poster.png') })
+    });
+    expect(result).toEqual({ ok: false, status: 409, data: { type: 'changed' } });
+    expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
+  });
+
+  it('removes the new uploads and answers 409 when the write finds the row changed', async () => {
+    const writer = fakeWriter({}, { save: { type: 'changed' } });
+    const result = await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({
+        expectedVersion: VERSION,
+        slot: 'poster',
+        light: fileOf('poster.png'),
+        dark: fileOf('poster-dark.png')
+      })
+    });
+    expect(result).toEqual({ ok: false, status: 409, data: { type: 'changed' } });
+    expect(uploadedPaths(writer)).toHaveLength(2);
+    expect(removedPaths(writer)).toEqual([...uploadedPaths(writer)].sort());
+  });
+
+  it('refuses to save over an invalid member outside the images, and uploads nothing', async () => {
+    const writer = fakeWriter({ contestantAppFAQ: 'oops' });
+    const result = await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'poster', light: fileOf('poster.png') })
+    });
+    expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalidStored' } });
+    expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
+  });
+});
+
+describe('removeImage', () => {
+  it('removes a light image with its dark variant, and both objects', async () => {
+    const writer = fakeWriter({ ...IMAGES });
+    const result = await removeImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'publisherLogo', variant: 'light' })
+    });
+    expect(result).toEqual({ ok: true, data: { type: 'saved', notice: 'imageRemoved', version: NEW_VERSION } });
+    const { publisherLogo: _removed, ...rest } = IMAGES;
+    expect(saved(writer)).toEqual(rest);
+    expect(removedPaths(writer)).toEqual([branding('a1', 'svg'), branding('a2', 'svg')].sort());
+  });
+
+  it('removes a dark variant alone, and its object', async () => {
+    const writer = fakeWriter({ ...IMAGES });
+    const result = await removeImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'poster', variant: 'dark' })
+    });
+    expect(result).toMatchObject({ ok: true, data: { notice: 'imageRemoved' } });
+    expect(saved(writer)).toEqual({
+      ...IMAGES,
+      poster: { path: branding('c1'), alt: { en: 'Poster', fi: 'Juliste' } }
+    });
+    expect(removedPaths(writer)).toEqual([branding('c2')]);
+  });
+
+  it.each([
+    ['an unknown slot', { slot: 'banner', variant: 'light' }],
+    ['an unknown variant', { slot: 'poster', variant: 'both' }]
+  ])('refuses %s', async (_, fields) => {
+    const writer = fakeWriter({ ...IMAGES });
+    const result = await removeImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, ...fields })
+    });
+    expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
     expect(writer.saveBranding).not.toHaveBeenCalled();
   });
 });

@@ -41,7 +41,7 @@ type ActionName = keyof typeof actions;
 const ACTIONS = Object.keys(actions) as Array<ActionName>;
 
 /** The actions the page posts, each named as the action logic it calls. */
-const NAMES = ['saveColours', 'reset'] as const;
+const NAMES = ['saveColours', 'saveFont', 'saveImage', 'removeImage', 'reset'] as const;
 
 /** Run an action with a form, recording when the form is read. */
 function run(name: ActionName, order: Array<string> = []) {
