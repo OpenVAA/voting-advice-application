@@ -565,7 +565,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     // Neither uuid is interpolated. The message names the condition, which is what an operator needs to act on; the pair of ids is exactly what a deployment in this state should not be putting into logs and error reporters.
     if (entityRow.project_id !== this.projectId)
       throw new Error(
-        'getEntityUserData: the authenticated entity belongs to a different project than this deployment is configured for. Check PUBLIC_PROJECT_ID against the account this session was issued for.'
+        "getEntityUserData: the authenticated entity belongs to a different project than this request's."
       );
 
     // The version every write of the entity carries. It is handed on exactly as received and compared by the database, never parsed here.

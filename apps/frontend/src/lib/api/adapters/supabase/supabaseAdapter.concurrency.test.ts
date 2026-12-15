@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
+import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseDataProvider } from './dataProvider/supabaseDataProvider';
@@ -11,8 +12,7 @@ import type { SupabaseAdapterConfig } from './supabaseAdapter.type';
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
-    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
@@ -179,6 +179,7 @@ async function driveTwoRequests<TKind extends AdapterKind, TResult>(
     const adapter = obtain(kind, {
       fetch: fetchA,
       client: asServerClient(clientA),
+      projectId: TEST_PROJECT_ID,
       locale: 'en',
       defaultLocale: 'en'
     });
@@ -192,6 +193,7 @@ async function driveTwoRequests<TKind extends AdapterKind, TResult>(
     const adapter = obtain(kind, {
       fetch: fetchB,
       client: asServerClient(clientB),
+      projectId: TEST_PROJECT_ID,
       locale: 'en',
       defaultLocale: 'en'
     });
@@ -221,6 +223,7 @@ describe('supabase adapter concurrency — criteria C1 and C2, D11', () => {
       const provider = obtain('provider', {
         fetch: fetchSpy,
         client: asServerClient(client),
+        projectId: TEST_PROJECT_ID,
         locale: 'en',
         defaultLocale: 'en'
       });

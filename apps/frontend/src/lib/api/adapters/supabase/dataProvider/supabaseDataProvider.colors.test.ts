@@ -3,6 +3,7 @@
  */
 
 import { describe, expect, test, vi } from 'vitest';
+import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import { ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { SupabaseDataProvider } from './supabaseDataProvider';
 import type { AnyEntityVariantData, ElectionData } from '@openvaa/data';
@@ -13,8 +14,7 @@ import type { SupabaseDatabase } from '../supabaseAdapter.type';
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
-    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
@@ -34,7 +34,12 @@ const LOW_CONTRAST = '#ffffff';
  */
 class TestProvider extends SupabaseDataProvider {
   constructor(private readonly stored: { elections?: Array<ElectionData>; entities?: Array<AnyEntityVariantData> }) {
-    super({ fetch: vi.fn<typeof fetch>(), client: {} as SupabaseClient<SupabaseDatabase>, defaultLocale: 'en' });
+    super({
+      fetch: vi.fn<typeof fetch>(),
+      client: {} as SupabaseClient<SupabaseDatabase>,
+      projectId: TEST_PROJECT_ID,
+      defaultLocale: 'en'
+    });
   }
 
   protected _getElectionData(): Promise<DPDataType['elections']> {

@@ -19,9 +19,9 @@ Every call returns a new adapter for one request, or one Admin App job. No adapt
 
 Every factory takes an `AdapterSource`, which names where the adapter's Supabase client comes from. There are three arms, and each one names a client, so a caller that supplies none does not compile:
 
-- **`{ fetch, locals }`**: a server load, form action or endpoint. The adapter uses the per-request client that `hooks.server.ts` put on `event.locals`.
-- **`{ fetch, client }`**: a caller that already holds a client. A universal load builds one with `createSupabaseUniversalClient` from the Supabase auth cookies that `routes/+layout.server.ts` passes down. An Admin App job passes the client from `createSupabaseJobClient`. A route that must run without a session passes `createSupabaseAnonClient({ fetch })`.
-- **`{ fetch, browser: true }`**: browser-only code. The adapter uses the tab's single client from `#lib/supabase/browser.ts`.
+- **`{ fetch, locals }`**: a server load, form action or endpoint. The adapter uses the per-request client that `hooks.server.ts` put on `event.locals`, and the request's project, `locals.projectId`.
+- **`{ fetch, client, projectId }`**: a caller that already holds a client. A universal load builds one with `createSupabaseUniversalClient` from the Supabase auth cookies that `routes/+layout.server.ts` passes down, and takes the project from the root data beside it. An Admin App job passes the client from `createSupabaseJobClient` and the project of the request that started it. A route that must run without a session passes `createSupabaseAnonClient({ fetch })`.
+- **`{ fetch, browser: true, projectId }`**: browser-only code. The adapter uses the tab's single client from `#lib/supabase/browser.ts`, and the page's project, `page.data.projectId`.
 
 Every arm also accepts `locale` and `defaultLocale`, the locales the adapter extracts localized values in. A method's own `locale` option overrides them.
 
@@ -34,7 +34,7 @@ import { getLocale } from '#lib/paraglide/runtime.js';
 export async function load({ data, fetch }) {
   const lang = getLocale();
   const supabaseClient = createSupabaseUniversalClient({ fetch, cookies: data.supabaseCookies });
-  const dataProvider = createDataProvider({ fetch, client: supabaseClient, locale: lang });
+  const dataProvider = createDataProvider({ fetch, client: supabaseClient, projectId: data.projectId, locale: lang });
   const appSettingsData = await dataProvider.getAppSettings({ locale: lang }).catch((e) => e);
   // …
 }
@@ -42,11 +42,17 @@ export async function load({ data, fetch }) {
 
 Outside `#lib/api` and `#lib/supabase`, code may not read a Supabase client off `locals` or an adapter: an ESLint adapter-boundary rule bans it, with an annotated allowlist in `apps/frontend/eslint.config.mjs`.
 
+## The project
+
+Every adapter is built for one project, the project of the request it serves. The project-resolution handle in `hooks.server.ts` decides it per request and puts it on `locals.projectId`; the root layout passes it to the page as `page.data.projectId`. Every `AdapterSource` arm requires it, and there is no environment fallback: an adapter never reads `PUBLIC_PROJECT_ID`. That variable is read only by `#lib/server/project/resolution.ts`, in `single` mode, to pin the one project the deployment serves.
+
+A `locals` source whose request names no project builds no adapter. On the `client` and `browser` arms, `projectId: null` builds the session-only writer of a projectless page, such as the central host's login and password pages: its sign-out, logout and set-password methods work, and every project-scoped method throws `No project for this page` before it sends a request.
+
 ## Reading data
 
 `SupabaseDataProvider` extends `UniversalAdapter` through the `supabaseAdapterMixin`.
 
-- **Project scope.** The mixin resolves the project id once, from the configuration or from `PUBLIC_PROJECT_ID`, and throws when it is unset or not a UUID. There is no fallback project. Every read and write on a project-scoped table goes through `scopedFrom(table)`, which appends the project filter to reads, updates and deletes and supplies the project column on inserts. See [Project scoping](/developers-guide/backend/intro#project-scoping).
+- **Project scope.** The mixin takes the project id from its configuration, once, and throws when it is empty or not a UUID. There is no fallback project. Every read and write on a project-scoped table goes through `scopedFrom(table)`, which appends the project filter to reads, updates and deletes and supplies the project column on inserts. See [Project scoping](/developers-guide/backend/intro#project-scoping).
 - **Row-level security.** Every client the frontend builds uses the publishable key, which acts as the `anon` role, and, when there is one, the user's session. Row-level security therefore decides what each read and write may touch. The secret key is never read under `apps/frontend/src`. See [Row-level security and column grants](/developers-guide/backend/authentication#row-level-security-and-column-grants).
 - **Paging.** Large reads are fetched page by page, `staticSettings.dataAdapter.pageSize` rows at a time. The page size must equal PostgREST's `max_rows`.
 - **Localization.** Localized JSONB columns are extracted in the adapter's locale with `getLocalized`, falling back to `defaultLocale`. See [Multi-locale data](/developers-guide/localization/storing-multi-locale-data).

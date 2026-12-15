@@ -69,7 +69,7 @@ export function resolveAdapterConfig(source: AdapterSource): SupabaseAdapterConf
   // Every arm forwards the same locales.
   const locales = { locale: source.locale, defaultLocale: source.defaultLocale };
   if ('locals' in source) {
-    if (source.locals.projectId === undefined)
+    if (source.locals.projectId == null)
       throw new Error('No project for this request: the request names no project, so no adapter is built for it.');
     return {
       ...locales,
@@ -79,8 +79,8 @@ export function resolveAdapterConfig(source: AdapterSource): SupabaseAdapterConf
       projectId: source.locals.projectId
     };
   }
-  // A `null` project names a session-only writer; it is passed as absent, so the adapter's own project stands in for it.
-  const projectId = source.projectId ?? undefined;
+  // A `null` project names a projectless page's session-only writer, whose project-scoped methods throw.
+  const projectId = source.projectId;
   if ('client' in source) return { ...locales, fetch: source.fetch, client: source.client, projectId };
   // The browser arm is matched explicitly rather than reached by `else`. A source that names no client (through an `as AdapterSource` cast, a JS caller, a spread that dropped an `undefined` `client`, or a new arm without a branch here) would otherwise get the process-lifetime browser client and, on the server, share one session across requests. It reaches the throw instead.
   if ('browser' in source) return { ...locales, fetch: source.fetch, client: createSupabaseBrowserClient(), projectId };
