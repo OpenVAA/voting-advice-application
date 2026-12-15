@@ -68,7 +68,7 @@ Plans:
 - [x] 255-02-PLAN.md — the rewrite ledger: extract, replay, resolve, simulate, verify, for the parallel branches' restack
 - [x] 255-03-PLAN.md — sweep the frontend's lib/_guards and lib/api (14 files: 76 gate-row references and 66 escape-row lines)
 - [x] 255-04-PLAN.md — sweep the rest of the frontend (30 files: 35 gate-row references, 26 escape-row lines and a milestone tag)
-- [ ] 255-05-PLAN.md — sweep the Supabase functions, lint-schema.mjs and config.toml (7 files: 50 gate-row references and 20 escape-row lines)
+- [x] 255-05-PLAN.md — sweep the Supabase functions, lint-schema.mjs and config.toml (7 files: 50 gate-row references and 20 escape-row lines)
 - [ ] 255-06-PLAN.md — sweep the pgTAP comments (13 files: 87 gate-row references and 7 escape-row lines), pgTAP totals equal before and after
 - [ ] 255-07-PLAN.md — sweep packages/ (23 files: 74 gate-row references and 14 escape-row lines)
 - [ ] 255-08-PLAN.md — sweep tests/ and infra/ (21 files: 39 gate-row references and 29 escape-row lines), test list unchanged
@@ -84,4 +84,4 @@ Plans:
 | 252. Low-Attention Bug Fixes | v2.22 | 6/6 | Complete | 2026-12-14 |
 | 253. Tech Debt, Test Hardening and Milestone Close | v2.22 | 6/6 | Complete | 2026-12-14 |
 | 254. Milestone Code Debt | v2.22.1 | 13/13 | Complete | 2026-12-15 |
-| 255. Planning-Reference Comment Sweep and Close | v2.22.1 | 4/10 | In progress | - |
+| 255. Planning-Reference Comment Sweep and Close | v2.22.1 | 5/10 | In progress | - |
