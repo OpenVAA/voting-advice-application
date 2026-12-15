@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readWoff2Metrics } from './fonts/readWoff2Metrics';
+import { readWoff2Metrics } from '@openvaa/app-shared/fonts';
 import type { FontMetrics, StoredCustomization, StoredFont } from '@openvaa/app-shared';
 import type { BrandingAssetExtension } from './supabaseAdminClient';
 

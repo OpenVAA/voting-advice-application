@@ -6,16 +6,20 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { brotliCompressSync } from 'node:zlib';
-import { FALLBACK_FONT_METRICS } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import {
-  parseFvarWghtRange,
-  readSfntMetrics,
-  readWoff2Metrics,
-  WOFF2_MAX_BYTES
-} from '../../src/fonts/readWoff2Metrics';
+import { parseFvarWghtRange, readSfntMetrics, readWoff2Metrics, WOFF2_MAX_BYTES } from './readWoff2Metrics';
+import { FALLBACK_FONT_METRICS } from '../settings/theme/fontFallback';
 
-const BRANDING_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'assets', 'branding');
+const BRANDING_DIR = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  '..',
+  'dev-seed',
+  'src',
+  'assets',
+  'branding'
+);
 const LIBERATION_DIR = '/usr/share/fonts/truetype/liberation';
 const LIBERATION_SANS = join(LIBERATION_DIR, 'LiberationSans-Regular.ttf');
 const LIBERATION_SERIF = join(LIBERATION_DIR, 'LiberationSerif-Regular.ttf');
