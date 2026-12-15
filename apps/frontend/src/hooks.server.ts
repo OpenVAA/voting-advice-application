@@ -81,7 +81,7 @@ const inFlightHandle: Handle = async ({ event, resolve }) => {
  * Creates a per-request server client and attaches it, with `safeGetSession`, to `event.locals`. `safeGetSession` verifies each access token once per request, so the gate below and the route loaders can all call it. Its memo is dropped once the response is resolved, so a caller that holds `locals` longer verifies afresh.
  * Runs before the other application handlers so every later handler can use `event.locals.supabase`.
  */
-const supabaseHandle: Handle = async ({ event, resolve }) => {
+export const supabaseHandle: Handle = async ({ event, resolve }) => {
   const supabase = createSupabaseServerClient(event);
 
   const { safeGetSession, endRequest } = createSafeGetSession(supabase);
