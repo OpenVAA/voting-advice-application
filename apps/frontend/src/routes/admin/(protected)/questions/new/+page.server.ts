@@ -3,7 +3,7 @@
  *
  * The load reads the project's categories through the admin's own row-level security, and the elections and constituencies the new question's scope is chosen from. The `category` query names the category to preselect; it is preselected only when it is one of the project's categories, and otherwise nothing is. A failed read of the categories or the scope choices is a 500, so the form is never shown without the choices a save is checked against. A user the protected layout did not admit is answered with empty choices and no call is made.
  *
- * `save` is an `adminFormAction`, which runs the admin gate before the form is read and before a writer is built. The editor's server logic parses the form and creates the question through the admin's own row-level security as a draft, after every question of its category, with an external id and choice ids it does not take from the form. It answers:
+ * `save` is an `adminFormAction`, which runs the admin gate before the form is read and before a writer is built. The editor's server logic parses the form and creates the question through the admin's own row-level security as a draft, after every question of its category, with an external id it generates. Each choice keeps the id the form generated for it, unless that id is not of the generated shape, when the server generates one instead. It answers:
  *
  * - a 303 redirect to the new question's editor with `?created=1`, which the editor reads to say the question was added;
  * - `fail(400, { type: 'malformed' })` for a post no form of the editor could have sent;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CHOICE_ID_PATTERN } from './choiceId';
 import {
   applyCustomDataPatch,
   changedQuestionFields,
@@ -570,6 +571,24 @@ describe('newQuestionFields', () => {
       allow_open: true,
       required: true
     });
+  });
+
+  it('generates the id of a new choice whose posted id is not of the generated shape', () => {
+    const model = modelOf(
+      formFor(
+        'singleChoiceCategorical',
+        choiceEntries([
+          { key: 'c0', id: 'choice-abc123' },
+          { key: 'c1', id: 'x'.repeat(500) },
+          { key: 'c2', id: 7 }
+        ])
+      )
+    );
+    const ids = (newQuestionFields(model, LOCALES).choices ?? []).map(({ id }) => id);
+    expect(ids[0]).toBe('choice-abc123');
+    expect(ids[1]).toMatch(CHOICE_ID_PATTERN);
+    expect(ids[2]).toMatch(CHOICE_ID_PATTERN);
+    expect(new Set(ids).size).toBe(3);
   });
 
   it('writes the set settings into custom_data', () => {

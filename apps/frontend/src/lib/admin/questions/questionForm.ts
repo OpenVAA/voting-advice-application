@@ -1,6 +1,7 @@
 import { INTERCHANGE_QUESTION_TYPES } from '@openvaa/app-shared';
 import { mergeLocalizedField } from '#lib/admin/contestants/localizedField.ts';
 import { MAX_INFO_LENGTH, MAX_NAME_LENGTH } from '#lib/admin/questions/categoryForm.ts';
+import { CHOICE_ID_PATTERN, newChoiceId } from '#lib/admin/questions/choiceId.ts';
 import { FORM_ENTITY_TYPES, sameIdList, withUnofferedTypes } from '#lib/admin/questions/scopeFields.ts';
 import { sameLocalizedName } from '#lib/utils/localizedText.ts';
 import type { AdminChoice, AdminQuestionEditorRow, AdminQuestionFields, LocalizedString } from '@openvaa/app-shared';
@@ -395,7 +396,9 @@ export function applyCustomDataPatch(
   return stored === null && Object.keys(result).length === 0 ? null : result;
 }
 
-/** The choices a save writes: `null` for a non-choice type, else each choice built over its stored self, if any. */
+/**
+ * The choices a save writes: `null` for a non-choice type, else each choice built over its stored self, if any. A choice that is not stored keeps its posted id only when it has the shape {@link newChoiceId} generates; any other id is replaced by a newly generated one, because a choice's id cannot be changed once it is stored.
+ */
 function buildChoices(
   stored: Array<AdminChoice> | null,
   model: QuestionFormModel,
@@ -404,10 +407,17 @@ function buildChoices(
   if (!model.type || !CHOICE_TYPES.includes(model.type)) return null;
   const ordinal = model.type === 'singleChoiceOrdinal';
   const byId = new Map((stored ?? []).map((choice) => [idKey(choice.id), choice]));
+  const usedIds: Array<string | number> = [...byId.values()]
+    .map(({ id }) => id)
+    .concat(model.choices.map(({ id }) => id));
   return model.choices.map((choice) => {
     const previous = byId.get(idKey(choice.id));
     const value = ordinal ? { normalizableValue: Number(choice.value) } : {};
-    if (!previous) return { id: choice.id, label: mergeLocalizedField(null, choice.label, locales) ?? {}, ...value };
+    if (!previous) {
+      const id = typeof choice.id === 'string' && CHOICE_ID_PATTERN.test(choice.id) ? choice.id : newChoiceId(usedIds);
+      usedIds.push(id);
+      return { id, label: mergeLocalizedField(null, choice.label, locales) ?? {}, ...value };
+    }
     return { ...previous, id: previous.id, label: mergedLabel(previous.label, choice.label, locales), ...value };
   });
 }
