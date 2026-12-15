@@ -218,7 +218,24 @@ Plans:
   3. An import upserts by external id: absent columns and empty cells leave stored values unchanged, localized fields and `custom_data` are merged with the stored row, new questions arrive as drafts and updated rows keep their status.
   4. A question naming a category external id the project lacks creates that category as a draft in the same transaction; the preview lists each such category with the closest existing external id. The server re-validates the normalised data, stamps the project and accepts only external-id references, and a refused commit writes nothing and is reported in the admin's language.
   5. As the phase's final, separable plan, an admin exports and imports XLSX in the same column layout as CSV, with the reader and writer lazy-loaded in the browser and never npm `xlsx`. The phase closes on a green full E2E run.
-**Plans**: TBD
+**Plans**: 16 plans (one per wave; plans run one at a time)
+Plans:
+- [ ] 247-01-PLAN.md — phase scripts, 246-full baseline, migration/pgTAP numbers, planning-record amendments; D-20 BODY_SIZE_LIMIT 16M; `adminApp.import` catalogue in 7 locales
+- [ ] 247-02-PLAN.md — [package] clear token, cell escape, new codes, tab files; table escape, decimal comma, patch mode
+- [ ] 247-03-PLAN.md — [package] dotted-path columns and the Columns setting; patch-mode row reader; round trips
+- [ ] 247-04-PLAN.md — [package] patch schemas and `parseQuestionImportJson` / `parseQuestionImportTable`
+- [ ] 247-05-PLAN.md — voter-safety rule extracted, closest external id, merge and field changes
+- [ ] 247-06-PLAN.md — the shared import planner: contract types, core plan, policy (status, order, auto categories, notices, semantics)
+- [ ] 247-07-PLAN.md — [db] pgTAP red first, then migration: answer-fit helper and check, `admin_import_questions` wrapper
+- [ ] 247-08-PLAN.md — writer reads and import RPC; `exportQuestions`, `checkImport`, `commitImport` actions
+- [ ] 247-09-PLAN.md — reading import files, writing export files, every code to a localized message
+- [ ] 247-10-PLAN.md — ImportSummary, ImportChangeTable, ImportRow
+- [ ] 247-11-PLAN.md — Export dialog, import session, Import dialog with preview, acknowledgement, stale and refusal handling
+- [ ] 247-12-PLAN.md — toolbar and dialogs on the question list; E2E page object; JSON/CSV round trips, Nordic CSV, formula cells
+- [ ] 247-13-PLAN.md — E2E: merge and clear, errors, auto categories, status and ordering rules
+- [ ] 247-14-PLAN.md — E2E: acknowledgement, answer fit, stale, absent rows; light/dark axe scans of every dialog state
+- [ ] 247-15-PLAN.md — IO-08 XLSX: human-verified packages at exact pins, lazy reader/writer, round trip (has checkpoint)
+- [ ] 247-16-PLAN.md — gates after the last code commit, number and bundle re-check, full E2E run 247-full
 **UI hint**: yes
 
 ### Phase 248: Question Management End to End — Sign-off and Docs
