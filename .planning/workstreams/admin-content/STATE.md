@@ -4,14 +4,14 @@ milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
-stopped_at: Phase 247 UI-SPEC approved
-last_updated: "2026-12-15T14:23:46.485Z"
-last_activity: 2026-12-15 -- Phase 247 execution started
+stopped_at: Completed 247-01-PLAN.md
+last_updated: "2026-12-15T14:38:14.842Z"
+last_activity: 2026-12-15
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 72
-  completed_plans: 56
+  completed_plans: 57
   percent: 78
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 247 (Question Import and Export) — EXECUTING
-Plan: 1 of 16
-Status: Executing Phase 247
-Last activity: 2026-12-15 -- Phase 247 execution started
+Plan: 2 of 16
+Status: Ready to execute
+Last activity: 2026-12-15
 
-Progress: [██████████] 100%
+Progress: [████████░░] 79%
 
 ## Progress
 
@@ -63,6 +63,8 @@ Progress: [██████████] 100%
 - [Phase 246]: 246-17: @openvaa/app-shared builds every non-test source module as a tsup entry with splitting and sideEffects:false (D-14); orderKeys and the question admin schemas left the voter closure, voter raw 2,137,463 -> 2,132,811
 - [Phase ?]: 246-18: phase 246 closed on 246-full, 1114/1114 green = 245-full 1088 + 26; project-pins OK, 0 removed
 - [Phase ?]: 246-18: origin/feat/multi-tenant-foundations collides on migrations 00029-00032 and pgTAP 80-89 (pre-246); operator merge-order item
+- [Phase 247]: 247-01: BODY_SIZE_LIMIT=16M is a task-environment value entry with required false (adapter-node default 512K); set in both AWS roots, the module test, docker-compose.dev.yml, .env.example and the docs
+- [Phase 247]: 247-01: migration 00039 and pgTAP 84 reserved; origin/feat/multi-tenant-foundations now collides on 00038-00041 and pgTAP 84-94 (operator merge-order item)
 
 ### Coordination with v2.20
 
@@ -99,5 +101,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Phase 247 UI-SPEC approved
-**Resume File:** .planning/workstreams/admin-content/phases/247-question-import-and-export/247-UI-SPEC.md
+**Stopped At:** Completed 247-01-PLAN.md
+**Resume File:** None

@@ -220,7 +220,7 @@ Plans:
   5. As the phase's final, separable plan, an admin exports and imports XLSX in the same column layout as CSV, with the reader and writer lazy-loaded in the browser and never npm `xlsx`. The phase closes on a green full E2E run.
 **Plans**: 16 plans (one per wave; plans run one at a time)
 Plans:
-- [ ] 247-01-PLAN.md — phase scripts, 246-full baseline, migration/pgTAP numbers, planning-record amendments; D-20 BODY_SIZE_LIMIT 16M; `adminApp.import` catalogue in 7 locales
+- [x] 247-01-PLAN.md — phase scripts, 246-full baseline, migration/pgTAP numbers, planning-record amendments; D-20 BODY_SIZE_LIMIT 16M; `adminApp.import` catalogue in 7 locales
 - [ ] 247-02-PLAN.md — [package] clear token, cell escape, new codes, tab files; table escape, decimal comma, patch mode
 - [ ] 247-03-PLAN.md — [package] dotted-path columns and the Columns setting; patch-mode row reader; round trips
 - [ ] 247-04-PLAN.md — [package] patch schemas and `parseQuestionImportJson` / `parseQuestionImportTable`
@@ -284,5 +284,5 @@ Plans:
 | 244. Question Interchange Format | v2.21 | 5/5 | Complete    | 2026-12-13 |
 | 245. Category and Question Management | v2.21 | 14/14 | Complete | 2026-12-14 |
 | 246. Question Editor | v2.21 | 18/18 | Complete   | 2026-12-15 |
-| 247. Question Import and Export | v2.21 | 0/TBD | Not started | - |
+| 247. Question Import and Export | v2.21 | 1/16 | In Progress|  |
 | 248. Question Management End to End — Sign-off and Docs | v2.21 | 0/TBD | Not started | - |
