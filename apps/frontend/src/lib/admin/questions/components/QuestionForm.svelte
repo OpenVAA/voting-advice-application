@@ -483,6 +483,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     if (read) model = read;
   }
 
+  /** Re-read the form on every `input` and `change`. A type switch is handled at the first of the two a browser fires, `input`, while the choices of the type left are still in the form. */
   async function handleChange(event: Event): Promise<void> {
     const previousType = model.type;
     reread();
@@ -699,7 +700,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     novalidate
     use:enhance={submit}
     bind:this={formElement}
-    oninput={reread}
+    oninput={handleChange}
     onchange={handleChange}
     {...concatClass(restProps, 'gap-lg flex flex-col')}
     data-testid="admin-question-editor-form">
