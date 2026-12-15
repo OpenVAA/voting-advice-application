@@ -6,7 +6,7 @@ The summary band of the question import's preview: what the import would do, cou
 
 - Seven counts in a fixed order, zeros included, so a file that changes nothing reads as such: to create, to update, needing confirmation, unchanged, with errors, new draft categories and notices.
 - The error count is marked by colour and a warning icon when it is above zero.
-- Under the counts, the sentence on the stored rows the file does not name, which the import leaves unchanged.
+- Under the counts, the sentence on the stored rows the file does not name, which the import leaves unchanged; not while the server check is pending, as the stored rows are not read yet.
 - When nothing would be created or updated and no row has an error, the sentence that the import would change nothing.
 - When the server check waits for the errors to be fixed, the sentence saying so.
 
@@ -58,9 +58,11 @@ The summary band of the question import's preview: what the import would do, cou
       </div>
     {/each}
   </dl>
-  <p class="small-info" data-testid="admin-import-absent">
-    {t('adminApp.import.summary.absent', { count: absentCount })}
-  </p>
+  {#if !serverCheckPending}
+    <p class="small-info" data-testid="admin-import-absent">
+      {t('adminApp.import.summary.absent', { count: absentCount })}
+    </p>
+  {/if}
   {#if serverCheckPending}
     <p class="small-info">{t('adminApp.import.summary.serverCheckPending')}</p>
   {/if}

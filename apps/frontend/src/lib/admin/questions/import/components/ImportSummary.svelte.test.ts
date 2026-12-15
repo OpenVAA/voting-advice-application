@@ -115,6 +115,7 @@ describe('ImportSummary', () => {
       id: 'summary'
     });
     expect(target.textContent).toContain(`${S}.serverCheckPending`);
+    expect(target.querySelector('[data-testid="admin-import-absent"]')).toBeNull();
     expect(target.firstElementChild?.id).toBe('summary');
     await expectNoAxeViolations(target);
   });
