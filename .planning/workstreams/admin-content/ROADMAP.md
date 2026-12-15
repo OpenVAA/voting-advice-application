@@ -16,8 +16,8 @@ This file is the roadmap of the `admin-content` workstream (branch `feat/admin-c
 - **D2 formats:** CSV and JSON; XLSX is the final, separable plan of Phase 247.
 - **D3 audit:** question and category edits are not audited. No phase touches `admin_audit_log`.
 - **D4 library:** decided by the audit of Phase 240 on evidence; default native HTML + DaisyUI, at most headless `bits-ui`, never its Dialog.
-- **D5 choices in CSV:** one JSON cell per row. JSON stays the lossless format.
-- **D6 import default:** new question rows are imported as drafts; updated rows keep their status; categories the file names but the project lacks are created as drafts.
+- **D5 choices in CSV:** one JSON cell per row. JSON stays the lossless format. Partly amended 2026-12-15 (Phase 247 D-18): the JSON cell stays the layout for choice structure; per-choice label columns `choices.<id>.label.<locale>` are exported by default, under a Columns setting Default / All / None.
+- **D6 import default:** new question rows are imported as drafts; updated rows keep their status; categories the file names but the project lacks are created as drafts. Amended 2026-12-15 (Phase 247 D-02/D-03): a new question or category row with `draft: false` is published when it passes 245's readiness checks, otherwise it is an error; a category auto-created from a missing reference is always a draft.
 - **D7 no server dry run:** there is no `import_questions` RPC with a rolled-back dry run. The preview is built in the browser (parse + zod), re-validated on the server against the stored rows; the commit is one all-or-nothing `bulk_import` transaction whose refusal is reported in the admin's language. SUMMARY's Phase 243 is therefore cut down to the interchange format and the `bulk_import` link keys (Phase 244 here), and the import logic (merge, preview, draft categories, commit) lives in the import phase (247).
 
 **Standing rules, inherited by every phase below.**
@@ -213,9 +213,9 @@ Plans:
 **Depends on**: Phase 244 (format, link keys, CSV reader), Phase 245 (routes, list, writer)
 **Requirements**: IO-02, IO-03, IO-04, IO-05, IO-06, IO-07, IO-08
 **Success Criteria** (what must be TRUE):
-  1. An admin exports the project's questions and categories as JSON, losslessly, and as CSV with one row per item, one column per localized field and locale and choices in one JSON cell, with formula-like cells neutralised; importing an unchanged export reports no changes and writes nothing.
+  1. An admin exports the project's questions and categories as JSON, losslessly, and as CSV with one row per item, one column per localized field and locale and choice structure in one JSON cell (per-choice label columns by default, D-18), with formula-like cells neutralised; importing an unchanged export reports no changes and writes nothing.
   2. An admin imports a CSV saved by Nordic Excel (byte-order mark, `;` delimiters) or a JSON file and sees a preview of rows to create, update and leave alone, the field-level changes and every row's errors; nothing is written until a valid preview is committed.
-  3. An import upserts by external id: absent columns and empty cells leave stored values unchanged, localized fields and `custom_data` are merged with the stored row, new questions arrive as drafts and updated rows keep their status.
+  3. An import upserts by external id: absent columns and empty cells leave stored values unchanged, localized fields and `custom_data` are merged with the stored row, new questions arrive as drafts unless the file says `draft: false` and the question is ready (D-02; a new category row likewise, D-03) and updated rows keep their status.
   4. A question naming a category external id the project lacks creates that category as a draft in the same transaction; the preview lists each such category with the closest existing external id. The server re-validates the normalised data, stamps the project and accepts only external-id references, and a refused commit writes nothing and is reported in the admin's language.
   5. As the phase's final, separable plan, an admin exports and imports XLSX in the same column layout as CSV, with the reader and writer lazy-loaded in the browser and never npm `xlsx`. The phase closes on a green full E2E run.
 **Plans**: 16 plans (one per wave; plans run one at a time)

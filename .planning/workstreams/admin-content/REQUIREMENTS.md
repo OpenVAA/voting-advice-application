@@ -9,10 +9,11 @@
 - Operator rulings (2026-12-12):
   - **D1 drafts:** a `draft` flag on both `questions` and `question_categories`, default published. A question is public only when neither it nor its category is a draft. `.agents/code-review-checklist.md`'s "no per-row publication column" line is amended in the same change: drafts are an editorial state; public visibility otherwise stays the section-3.4 all-of rule.
   - **D2 formats:** CSV and JSON; XLSX as a separable final plan.
+    - D-18 amendment (Phase 247, 2026-12-15): CSV and XLSX tables gain dotted-path columns `<col>.<key>[.<subkey>…]`; choice structure stays in one JSON cell, per-choice label columns are exported by default (Columns: Default / All / None) and import accepts any mix.
   - **D3 audit:** question and category edits are not audited in v2.21.
   - **D4 library:** decided by the audit on evidence (default: native HTML + DaisyUI; at most headless `bits-ui`, never its Dialog).
-  - **D5 choices in CSV:** one JSON cell per row (the researched per-choice columns were not chosen). JSON stays the lossless format.
-  - **D6 import default:** new question rows are imported as drafts; updated rows keep their status; categories the file names but the project lacks are created as drafts.
+  - **D5 choices in CSV:** one JSON cell per row (the researched per-choice columns were not chosen). JSON stays the lossless format. Partly amended 2026-12-15 (Phase 247 D-18): the JSON cell stays the layout for choice structure; per-choice label columns `choices.<id>.label.<locale>` are exported by default, under a Columns setting Default / All / None.
+  - **D6 import default:** new question rows are imported as drafts; updated rows keep their status; categories the file names but the project lacks are created as drafts. Amended 2026-12-15 (Phase 247 D-02/D-03): a new question or category row with `draft: false` is published when it passes 245's readiness checks, otherwise it is an error; a category auto-created from a missing reference is always a draft.
   - **D7 dry run:** no rolled-back database dry run. The preview is built from client-side parsing and zod validation, re-validated on the server against the stored rows; the commit is one all-or-nothing `bulk_import` transaction whose refusal is reported to the admin in their language.
 - Scope: the questions-and-categories item of todo `2026-10-08-admin-ui-first-update-the-most-crucial-admin-features`. Its app-settings, translation-override and contestant-user items stay pending.
 - Coordination: v2.20 (`voter-production`, phases 217–229) runs on the same base and builds an Admin branding editor (its BRAND-05) and the Admin front page (its FRONT-04). Phases 240+ are this workstream's.
@@ -59,7 +60,7 @@
 
 - [x] **IO-01**: One interchange format, defined by a zod schema in `@openvaa/app-shared` and versioned, describes question categories and questions with every reference given by external id (a question's category, elections, constituencies); dev-seed can load a file in it.
 - [ ] **IO-02**: An admin exports the project's questions and categories as JSON, losslessly, and re-importing an unchanged export changes nothing.
-- [ ] **IO-03**: An admin exports and imports CSV: one row per question or category, one column per localized field and locale, choices in one JSON cell; files with a byte-order mark or `;` delimiters (Nordic Excel) are read correctly, and exported cells are protected against formula injection.
+- [ ] **IO-03**: An admin exports and imports CSV: one row per question or category, one column per localized field and locale, choice structure in one JSON cell (per-choice label columns by default, D-18); files with a byte-order mark or `;` delimiters (Nordic Excel) are read correctly, and exported cells are protected against formula injection.
 - [ ] **IO-04**: An import upserts by external id: absent columns and empty cells leave stored values unchanged, and localized fields and `custom_data` are merged with the stored row.
 - [ ] **IO-05**: A question naming a category external id the project lacks creates that category as a draft, in the same transaction as the questions; the preview lists each such category with the closest existing external id.
 - [ ] **IO-06**: Before committing, the admin sees a preview: rows to create, update and leave alone, the field-level changes, and every row's errors; nothing is written until a valid preview is committed, and the commit is all-or-nothing.
@@ -75,8 +76,10 @@
 
 ## Future Requirements
 
+Note: per-choice CSV columns for translators (the D5 alternative) are no longer future (brought in by Phase 247 D-18).
+
 - Audit trail of question and category edits (D3), generalising `admin_audit_log`
-- Per-choice CSV columns for translators (D5 alternative) and a translation matrix / translator export
+- A translation matrix / translator export
 - A rolled-back server-side dry run (`import_questions` with `p_dry_run`, D7 alternative)
 - Ordinal scale presets, live preview of a question as a voter sees it, matching-impact warning on publish
 - Draft questions available to the admin LLM jobs (`p_include_drafts`)
