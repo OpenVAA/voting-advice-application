@@ -1,3 +1,4 @@
+import { staticSettings } from '@openvaa/app-shared';
 import { ADMIN_QUESTIONS_ADDRESS_PREFIX } from './invitationConstants';
 
 /**
@@ -267,3 +268,81 @@ export function ownedQuestion(key: string): OwnedQuestion {
   if (!found) throw new Error(`adminQuestionsData: no owned question ${key}`);
   return found;
 }
+
+/**
+ * The locales the question editor has inputs for: the project's locales, the default first, as `staticSettings.supportedLocales` gives them. A smaller set than {@link LOCALES}, which also holds catalogue locales the editor shows no input for.
+ */
+export const EDITOR_LOCALES: ReadonlyArray<string> = Object.freeze(
+  [
+    ...staticSettings.supportedLocales.filter((locale) => locale.isDefault),
+    ...staticSettings.supportedLocales.filter((locale) => !locale.isDefault)
+  ].map(({ code }) => code)
+);
+
+/**
+ * A text in every locale of {@link EDITOR_LOCALES}, each written as `<text> (<locale>)`.
+ *
+ * @param text - The text the locale is appended to.
+ */
+export function editorLocalized(text: string): LocalizedText {
+  return Object.freeze(Object.fromEntries(EDITOR_LOCALES.map((locale) => [locale, `${text} (${locale})`])));
+}
+
+/** One choice of a question a test creates through the editor: its label in every editor locale and, on an ordinal question, its value. */
+export interface NewChoice {
+  readonly label: LocalizedText;
+  readonly value?: number;
+}
+
+/** A question a test creates through the editor, with what it types into each field. */
+export interface NewQuestion {
+  readonly type:
+    | 'text'
+    | 'number'
+    | 'multipleText'
+    | 'boolean'
+    | 'singleChoiceOrdinal'
+    | 'singleChoiceCategorical'
+    | 'multipleChoiceCategorical'
+    | 'preferenceOrder';
+  /** The name in every editor locale. */
+  readonly name: LocalizedText;
+  /** The choices of a choice question, in the order typed. */
+  readonly choices?: ReadonlyArray<NewChoice>;
+  /** The type's settings by `custom_data` key, as they are stored: a number, or `true` for a checked box. */
+  readonly settings: Readonly<Record<string, number | boolean>>;
+}
+
+function newQuestion(
+  type: NewQuestion['type'],
+  settings: NewQuestion['settings'],
+  choices?: ReadonlyArray<NewChoice>
+): NewQuestion {
+  return Object.freeze({
+    type,
+    name: editorLocalized(`New ${type}`),
+    choices: choices && Object.freeze(choices.map((choice) => Object.freeze({ ...choice }))),
+    settings: Object.freeze({ ...settings })
+  });
+}
+
+/** Three choices labelled in every editor locale, with the values 1 … 3 when `valued`. */
+function newChoices(valued: boolean): Array<NewChoice> {
+  return [1, 2, 3].map((n) => ({ label: editorLocalized(`New choice ${n}`), ...(valued ? { value: n } : {}) }));
+}
+
+/** The eight question types a test creates through the editor, each with its settings and, on a choice type, its choices. */
+export const NEW_QUESTIONS: Readonly<Record<NewQuestion['type'], NewQuestion>> = Object.freeze({
+  text: newQuestion('text', { longText: true, maxlength: 280 }),
+  number: newQuestion('number', { min: 0, max: 100 }),
+  multipleText: newQuestion('multipleText', { maxItems: 3 }),
+  boolean: newQuestion('boolean', {}),
+  singleChoiceOrdinal: newQuestion('singleChoiceOrdinal', {}, newChoices(true)),
+  singleChoiceCategorical: newQuestion('singleChoiceCategorical', {}, newChoices(false)),
+  multipleChoiceCategorical: newQuestion(
+    'multipleChoiceCategorical',
+    { minSelections: 1, maxSelections: 2 },
+    newChoices(false)
+  ),
+  preferenceOrder: newQuestion('preferenceOrder', { minSelections: 2, maxSelections: 3 }, newChoices(false))
+});
