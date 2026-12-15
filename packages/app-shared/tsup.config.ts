@@ -6,8 +6,9 @@ import { resolveStaticSettings } from './src/settings/resolveStaticSettings';
 import type { Options } from 'tsup';
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  entry: { index: 'src/index.ts', fonts: 'src/fonts/index.ts' },
   format: ['esm'],
+  splitting: false,
   outDir: 'dist',
   clean: true,
   sourcemap: true,

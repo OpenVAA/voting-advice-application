@@ -1,13 +1,13 @@
 /**
  * Font metrics reader for WOFF2 and plain TrueType/OpenType (sfnt) files.
  *
- * Write-time tooling only: it runs in Node when a font is stored, so the fallback face can be size-matched from metrics computed once. It is never imported by `@openvaa/app-shared` or the frontend, and the read side never parses fonts.
+ * Node-only, and reachable only through the `@openvaa/app-shared/fonts` subpath, never the main barrel. It runs when a font is stored, so the fallback face can be size-matched from metrics computed once; the read side never parses fonts.
  *
  * Every read is bounds-checked, and every failure throws an error that names the file and what failed. A WOFF2 file is checked for its signature and its size before its Brotli stream is decompressed.
  */
 
 import { brotliDecompressSync } from 'node:zlib';
-import type { FontMetrics } from '@openvaa/app-shared';
+import type { FontMetrics } from '../data/schemas/storedFont.schema';
 
 /**
  * The largest WOFF2 file the reader accepts, in bytes (2 MiB).
