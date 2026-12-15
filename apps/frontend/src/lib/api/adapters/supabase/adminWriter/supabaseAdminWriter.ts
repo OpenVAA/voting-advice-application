@@ -1331,7 +1331,8 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       if (!stored) return { type: 'failure' };
       const siblings =
         categoryId === null ? stored.categories : stored.questions.filter((row) => row.category_id === categoryId);
-      const moves = diffToMoves(siblings, siblings.map(({ id }) => id));
+      const storedOrder = siblings.map(({ id }) => id);
+      const moves = diffToMoves(siblings, storedOrder);
       const lastRow = siblings[siblings.length - 1];
       const sortOrder = lastRow ? (moves.find(({ id }) => id === lastRow.id)?.sort_order ?? lastRow.sort_order) : null;
       if (moves.length === 0) return { type: 'success', sortOrder };
