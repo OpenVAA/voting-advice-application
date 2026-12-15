@@ -68,36 +68,68 @@ Consequence: comments-only, the raw `--assert-clean` cannot reach zero. After th
 - No `.snap`, `__snapshots__`, JSON or generated file carries a gate-row match in a comment.
 - Extensions carrying matches: `ts` 119 files, `md` 23, `sql` 14, `svelte` 6, `mjs` 4, `sh` 3, `toml` 1, `tf` 1, `tfvars` 1 (any row, any class).
 
-## 2a. Escape census at `04b6fd763` (CONTEXT D-23, D-24)
+## 2a. Escape census at `04b6fd763` (CONTEXT D-23, D-24, D-36)
 
-The nine gate rows miss id shapes the goal names. Seven escape patterns, run over the same four trees and classified with the comment-span classifier (hash family opening only at line start or after whitespace or `;`, D-25):
+The ten gate rows miss id shapes the goal names. The rows below are CONTEXT D-23's canonical table, cited verbatim; the census, rule 3 and these numbers all use exactly these expressions (each regex over one line with `matchAll`, a hit counted as a comment occurrence when it starts inside a comment span, hash-family comments opening only at line start or after whitespace or `;`, D-25):
 
-| Escape row | Pattern (shape) | Rule 3 |
-| --- | --- | --- |
-| doc-name | `\d{2,3}(\.\d+)?-(REVIEW\|RESEARCH\|CONTEXT\|VALIDATION\|VERIFICATION\|SUMMARY\|PLAN\|UAT)` | yes |
-| criterion-id | `D\d+-C\d+` | yes |
-| decision-1digit | `D-\d\b` | yes |
-| ruling-word | `(ruling\|decision) D-?\d+` | yes |
-| threat-id | `T-\d{3}(\.\d+)*-\d{2}` (17 hits, 10 files; added by the planner) | yes |
-| decision-nodash | `\bD\d{1,2}[a-z]?\b` | census only (ambiguous) |
-| task-1digit | `\b[A-Z]{2,}-\d\b` | census only (ambiguous) |
+- G1 · phase-ref · rule 3 · `/(?<!see\s)\bphases?\s+\d+/gi`
+- G2 · spike-ref · rule 3 · `/(?<!see\s)\bspikes?[\s\-/]\d+/gi`
+- G3 · decision-id-long · rule 3 · `/\bD-\d{2,3}-\d{2}\b/g`
+- G4 · decision-id-bare · rule 3 · `/\bD-\d{2}\b(?!-\d{2})/g`
+- G5 · section-anchor · rule 3 · `/§/g`
+- G6 · planning-path · rule 3 · `/\.planning\//g`
+- G7 · plan-number · rule 3 · `/\bplans?\s+\d+[-.]\d+/gi`
+- G8 · task-id · rule 3 · `/\b[A-Z]{2,}-\d{2}\b/g`
+- G9 · decision-id-alpha · rule 3 · `/\bD-[A-Z]{1,2}\d+\b/g`
+- G10 · phase-plan-id · rule 3 · `/(?<![\w.\-/:#])\d{3}(?:\.\d+)?-\d{2}\b(?![-:\d])/g`
+- R1 · milestone-ver · report only · `/\bv\d+\.\d+\b/g`
+- E1 · doc-name · rule 3 · `/\b\d{2,3}(?:\.\d+)*-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*\b(?:\.md)?/g`
+- E2 · criterion-id · rule 3 · `/\bD\d+-C\d+\b/g`
+- E3 · decision-1digit · rule 3 · `/\bD-\d\b/g`
+- E4 · threat-id · rule 3 · `/\bT-\d{3}(?:\.\d+)*-\d{2}\b/g`
+- E5 · ruling-word · census only · `/\b(?:ruling|decision|criterion|requirement|obligation|finding|correction|pitfall|pattern|item|question)s?(?:\s+|-)(?:\x60|\*\*)?[A-Z]{0,4}-?\d+\b|\bcriteri(?:on|a)\s+\d+/gi`
+- E6 · decision-nodash · census only · `/\bD\d{1,2}[a-z]?\b/g`
+- E7 · task-1digit · census only · `/\b[A-Z]{2,}-\d\b/g`
+- E8 · lettered-id · census only · `/\b[A-Z]\d+\([a-z]\)/g`
 
-Genuine planning ids in comments: **94 distinct lines in 31 files**. Per batch: 03 = 52 lines in 10 files; 04 = 16 in 10; 05 = 17 in 4; 06 = 1 in 1; 07 = 7 in 5; 08 = 1 in 1. Examples the checker named: `parseJsonbColumn.test.ts:7,9`; `job.test.ts:5,83`; `hooks.client.ts:18`; `adminJobLifetime.test.ts:7,411`; `routes/+layout.ts:13` and both admin `+layout.ts:6` (`OB-1`); `parseJsonbColumn.ts:182` and `isValidResult(.test).ts` (`DISC-3`, `DISC-8`); `supabaseAdapter.concurrency.test.ts:26` (`D-8`); `send-email/templateVars.ts` (`D4`); about 26 `NNN-REVIEW`/`-RESEARCH`/`-CONTEXT` names.
+Measurement script (planner scratch, re-run for this section): a copy of the comment-span state machine of `scripts/lib/comment-spans.mjs` with the D-25 opener rule, `ROWS` checked equal to the table above,, over `git ls-files -- apps/ packages/ tests/ infra/` minus the generated trees; the gate rows reproduce § 2 exactly (363 in comments, 168 non-comment, 194 Markdown).
 
-Six files no gate row reaches join the batch of their tree:
+Escape-row hits in comments: **355**, of which **251 genuine on 162 distinct lines in 64 files** and **104 allowlisted** (D-24).
 
-| File | Lines | Batch | Overlap |
-| --- | --- | --- | --- |
-| `apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.test.ts` | 4 | 03 | |
-| `apps/frontend/src/hooks.client.ts` | 2 | 04 | |
-| `apps/frontend/src/lib/supabase/job.test.ts` | 2 | 04 | |
-| `apps/frontend/src/lib/utils/settings.test.ts` | 3 | 04 | |
-| `packages/dev-seed/tests/template/permittedKeys.test.ts` | 2 | 07 | A |
-| `tests/tests/utils/testKeys.ts` | 1 | 08 | |
+| Escape row | Scope | Comment hits | Genuine | Allowlisted |
+| --- | --- | --- | --- | --- |
+| E1 doc-name | rule 3 | 45 | 45 | 0 |
+| E2 criterion-id | rule 3 | 2 | 2 | 0 |
+| E3 decision-1digit | rule 3 | 1 | 1 | 0 |
+| E4 threat-id | rule 3 | 17 | 17 | 0 |
+| E5 ruling-word | census only | 130 | 120 | 10 |
+| E6 decision-nodash | census only | 41 | 35 | 6 |
+| E7 task-1digit | census only | 96 | 8 | 88 |
+| E8 lettered-id | census only | 23 | 23 | 0 |
 
-The sweep set therefore covers 93 files plus `(located)/+layout.server.ts`, which batch 04 visits for its `v2.15` milestone tag (D-01). Plan 07 grows to 20 files and about 81 hits and stays one plan (D-29).
+Per batch (gate-row occurrences from § 3; escape rows as genuine lines / files; files new to the batch; the batch's source files in all):
 
-False positives in comments (94 hits), allowlisted by name with a reason (D-24): `UTF-8` 19; `CG-1` 17, `CG-2` 15, `EL-1` 9, `AA-1` 9, `EL-2` 7, `MULTITEXT-1/2`, and `BA-1`, `SW-1` inside compound seed ids (dev-seed templates); `D3` 4 (d3.js, argument-condensation visualisation); `NET-1/2/3` (RFC 5737 `TEST-NET`); `D8` (`assets.test.ts`, `FF D8 FF`); `D5` (`apps/frontend/eslint.config.mjs`, a fixture name). The singleton guard's `D1`..`D5` near line 284 are fixture-shape names; once its genuine `D1(a)`/`D2(a)` ids are rewritten, plan 03 adds a path-scoped entry for what remains.
+| Batch | Gate occ | Escape lines | Escape files | New files | Files |
+| --- | --- | --- | --- | --- | --- |
+| 03 | 76 | 66 | 11 | 1 | 14 |
+| 04 | 35 | 26 | 17 | 9 | 30 (incl. `(located)/+layout.server.ts`, milestone tag) |
+| 05 | 50 | 20 | 6 | 0 | 7 |
+| 06 | 87 | 7 | 6 | 0 | 13 |
+| 07 | 74 | 14 | 10 | 4 | 23 |
+| 08 | 39 | 29 | 14 | 6 | 21 |
+| **Total** | **361** | **162** | **64** | **20** | **108** |
+
+The twenty new files:
+- 03: `apps/frontend/src/lib/api/adapters/supabase/utils/parseJsonbColumn.test.ts`
+- 04: `apps/frontend/src/hooks.client.ts`; `apps/frontend/src/lib/admin/components/languageFeatures/LanguageSelector.svelte` (A); `apps/frontend/src/lib/components/constituencySelector/ConstituencySelector.svelte`; `apps/frontend/src/lib/components/constituencySelector/SingleGroupConstituencySelector.svelte`; `apps/frontend/src/lib/contexts/utils/settingsOverlay.svelte.ts`; `apps/frontend/src/lib/dynamic-components/feedback/popup/FeedbackPopup.svelte`; `apps/frontend/src/lib/dynamic-components/survey/banner/SurveyBanner.svelte`; `apps/frontend/src/lib/supabase/job.test.ts`; `apps/frontend/src/lib/utils/settings.test.ts`
+- 07: `packages/dev-seed/src/emitters/latent/centroids.ts`; `packages/dev-seed/src/templates/e2e/perm/perm-hide-category-tags.ts`; `packages/dev-seed/src/templates/e2e/perm/perm-hide-election-tags.ts`; `packages/dev-seed/tests/template/permittedKeys.test.ts` (A)
+- 08: `tests/tests/fixtures/contestant/perm-l10n.ts`; `tests/tests/fixtures/shared/theme.fixture.ts`; `tests/tests/specs/admin/admin-access.spec.ts`; `tests/tests/utils/axeScan.ts`; `tests/tests/utils/rawKeyScan.ts`; `tests/tests/utils/testKeys.ts`
+
+Overlap with the parallel branches grows by two files, both A (`LanguageSelector.svelte`, `permittedKeys.test.ts`): 24 of the 108 files in all.
+
+Files the checker named and where the canonical rows reach them: `admin-access.spec.ts` (E1 `158-ADMIN-BASELINE.md`), `rawKeyScan.ts` (E5 `finding F2`), `perm-hide-election-tags.spec.ts` (E5 `finding F9`; already in batch 08), `settingsOverlay.svelte.ts` (E5 `Pattern 3`), the dev-seed latent emitter `centroids.ts` (E5 `Pattern S-1`, `Pitfall-1`), `axeScan.ts` (E5 `criterion 6`), `parseOutcome.test.ts`, `appGates.test.ts` and the singleton guard (E1, E5, E8; already in batches 03 and 04). The `bind: keep — Pattern N` annotations in five `.svelte` files cite a numbered pattern list in a phase document and are genuine: the marker stays, the pattern number goes. Left to reading (D-35): one-letter-prefix ids such as `S-5` in `latent/project.ts:212` and `L-2` beside `Pattern 3`; the batch executor rewrites them when it reads the block.
+
+Allowlisted (104): task-1digit `UTF-8` 19, `CG-1` 17, `CG-2` 15, `AA-1` 9, `EL-1` 9, `EL-2` 7, `NET-1/2/3` 5, `BA-1` 2, `MULTITEXT-1/2` 4, `SW-1` 1; decision-nodash `D3` 4, `D5` 1, `D8` 1; ruling-word `item 2` 4, `Question 1`/`Questions 1` 2, `Question-10`/`question-10` 2, `question 294` 1, `QUESTIONS q1` 1. The singleton guard's `D1`/`D4` near line 284 are counted genuine (they sit in a narrative block the sweep rewrites).
 
 ## 3. Batches (file lists, comment occurrences, overlap)
 
@@ -113,7 +145,7 @@ Overlap: each file's presence in `git diff --name-only $(git merge-base HEAD ori
 | 08 | `tests/`, `infra/` | 15 | 39 | 3 | 0 | 0 | 3 |
 | **Total** | | **87** | **361** | 13 | 8 | 7 | 22 |
 
-With the escape rows (§ 2a) the batches gain the six new files and these genuine escape lines: 03 +1 file, 52 lines in 10 files; 04 +3 files, 16 lines in 10 files; 05 17 lines in 4 files; 06 1 line; 07 +1 file, 7 lines in 5 files; 08 +1 file, 1 line. Total 93 files; overlap 23 files (A gains `permittedKeys.test.ts`).
+With the escape rows (§ 2a, re-measured with CONTEXT D-23's canonical table) the batches become: 03 14 files, 04 30, 05 7, 06 13, 07 23, 08 21; 108 files in all, 24 overlapping the parallel branches.
 
 Batch 03 files (occ, overlap): `_guards/eslint-adapter-singleton-guard.test.ts` 20; `_guards/eslint-parse-posture-guard.test.ts` 17; `api/adapters/supabase/supabaseAdapter.concurrency.test.ts` 13 (M); `api/adapters/supabase/dataProvider/supabaseDataProvider.test.ts` 7 (V, M); `api/adminWriter.ts` 4 (A); `api/adapters/supabase/utils/parseOutcome.test.ts` 3; `api/utils/isValidResult.test.ts` 3; `api/adapters/supabase/utils/parseJsonbColumn.ts` 2; `api/dataProvider.test.ts` 2; `api/utils/isValidResult.ts` 2; `api/adapters/supabase/utils/convertFilterValue.test.ts` 1; `api/adapters/supabase/utils/parseOutcome.type.ts` 1; `api/utils/auth/fetchJwksLeakSafe.ts` 1. Read for the whole-tree todo: `_guards/eslint-adapter-boundary-guard.test.ts` (no gate match today) and `api/README.md` (Markdown, no gate match today).
 

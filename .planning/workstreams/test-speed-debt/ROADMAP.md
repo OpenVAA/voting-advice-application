@@ -66,14 +66,14 @@ Plans:
 Plans:
 - [ ] 255-01-PLAN.md — the comment-scoped census and the comments-only proof (TS printer, Svelte compile, comment-stripped text, directives)
 - [ ] 255-02-PLAN.md — the rewrite ledger: extract, replay, resolve, simulate, verify, for the parallel branches' restack
-- [ ] 255-03-PLAN.md — sweep the frontend's lib/_guards and lib/api (14 files: 76 gate-row references and 52 escape-row lines)
-- [ ] 255-04-PLAN.md — sweep the rest of the frontend (24 files: 35 gate-row references, 16 escape-row lines and a milestone tag)
-- [ ] 255-05-PLAN.md — sweep the Supabase functions, lint-schema.mjs and config.toml (7 files: 50 gate-row references and 17 escape-row lines)
-- [ ] 255-06-PLAN.md — sweep the pgTAP comments (13 files: 87 gate-row references and 1 escape-row line), pgTAP totals equal before and after
-- [ ] 255-07-PLAN.md — sweep packages/ (20 files: 74 gate-row references and 7 escape-row lines)
-- [ ] 255-08-PLAN.md — sweep tests/ and infra/ (16 files: 39 gate-row references and 1 escape-row line), test list unchanged
-- [ ] 255-09-PLAN.md — rule 3, the comments-only planning-reference check (gate rows plus the unambiguous escape rows), report-only and unchained, red first
-- [ ] 255-10-PLAN.md — ledger verification, replay dry runs on the parallel branches, restack recipe, gates, the full run 255-final (or its newest rerun) against 254-final, todos, akita fast-forward
+- [ ] 255-03-PLAN.md — sweep the frontend's lib/_guards and lib/api (14 files: 76 gate-row references and 66 escape-row lines)
+- [ ] 255-04-PLAN.md — sweep the rest of the frontend (30 files: 35 gate-row references, 26 escape-row lines and a milestone tag)
+- [ ] 255-05-PLAN.md — sweep the Supabase functions, lint-schema.mjs and config.toml (7 files: 50 gate-row references and 20 escape-row lines)
+- [ ] 255-06-PLAN.md — sweep the pgTAP comments (13 files: 87 gate-row references and 7 escape-row lines), pgTAP totals equal before and after
+- [ ] 255-07-PLAN.md — sweep packages/ (23 files: 74 gate-row references and 14 escape-row lines)
+- [ ] 255-08-PLAN.md — sweep tests/ and infra/ (21 files: 39 gate-row references and 29 escape-row lines), test list unchanged
+- [ ] 255-09-PLAN.md — rule 3, the comments-only planning-reference check (the ten gate rows plus four escape rows of the canonical table), report-only and unchained, red first
+- [ ] 255-10-PLAN.md — ledger verification, replay dry runs on the parallel branches, restack recipe, gates, the full run 255-final (or its newest rerun) against 254-final, todos, SC1 recorded by the completeness standard, akita fast-forward
 
 ## Progress
 
