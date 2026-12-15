@@ -30,6 +30,12 @@ A new Admin App page lets a holder of the project's admin grant edit the project
 - **D-08:** `account_access_mail_settings` is extended through a **new appended migration** (`00027_…` or the next free number after a restack) to return the theme's light inputs and the logo path as well. The Edge Function derives the content colour with the same `deriveTheme` logic, through `functions/_shared/` or a Deno-importable app-shared build; the planner checks which works under the Deno typecheck spike findings (037–040). SVG logos may not render in some mail clients, so the mail prefers a raster logo, falling back to text when the only logo is an SVG (planner to confirm with research).
 - **D-09:** Proof: Mailpit shows a branded sign-in mail and a branded recovery mail in every supported locale, for a branded project, and an unbranded project's mail stays unchanged.
 
+### Post-research decisions (user, 2026-12-15)
+- **D-10:** "The project's admin grant" (SC3, D-05) means every holder of `project.edit_app_settings`: project admins **and** project editors, the users the `app_settings` RLS policies, the Storage `<project>/project/...` policies and the Admin App's `ADMIN_GRANTS` already admit. No migration changes those policies. Negative tests cover a user without that permission (for example a candidate, or a user with no project grant).
+- **D-11:** If the stored settings row already holds an invalid member unrelated to branding (written by bulk import or by hand), the editor refuses to save and names the invalid member; it never writes an invalid row back.
+- **D-12:** Poster `alt` text becomes translatable (a localized string per supported locale). The stored shape changes accordingly; the read side, the dev-seed writer, templates and the docs follow. The editor offers an alt field per locale.
+- **D-13 (Claude's discretion, from research):** The Edge Function reads the browser-facing Storage origin from a new env var `PUBLIC_ASSETS_URL`, with no fallback (the `assert:edge-env-defaults` guard), declared in `functions/.env.example`, the E2E wrapper's edge env and Terraform `function-secrets.tf`. Branded mail HTML lives in a new `_shared/mailBranding.ts` with a narrow hook into `render()`, to keep the restack onto `akita-ship-wip` small.
+
 ### Claude's Discretion
 - The page route and layout in the Admin App, the colour input control, upload size limits, the SVG sanitiser (library or allow-list), and the shape of the mail HTML.
 
