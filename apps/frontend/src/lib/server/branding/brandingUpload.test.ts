@@ -1,9 +1,9 @@
 // @vitest-environment node
-import { BRANDING_ASSET_PATH } from '@openvaa/app-shared';
-import { readWoff2Metrics, WOFF2_MAX_BYTES } from '@openvaa/app-shared/fonts';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BRANDING_ASSET_PATH } from '@openvaa/app-shared';
+import { readWoff2Metrics, WOFF2_MAX_BYTES } from '@openvaa/app-shared/fonts';
 import { describe, expect, test, vi } from 'vitest';
 import {
   BRANDING_CONTENT_TYPES,
@@ -16,9 +16,10 @@ import {
   referencedBrandingPaths
 } from './brandingUpload';
 import type { StoredCustomization } from '@openvaa/app-shared';
+import type * as fonts from '@openvaa/app-shared/fonts';
 
 vi.mock('@openvaa/app-shared/fonts', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@openvaa/app-shared/fonts')>();
+  const original = await importOriginal<typeof fonts>();
   return { ...original, readWoff2Metrics: vi.fn(original.readWoff2Metrics) };
 });
 
