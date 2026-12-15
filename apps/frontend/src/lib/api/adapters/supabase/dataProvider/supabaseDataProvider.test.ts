@@ -639,7 +639,7 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result.analytics).toEqual({ ...dynamicSettings.analytics, enabled: false });
-        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false, voterApp: false });
+        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false });
         expect(result.contestantApp?.servedEntityTypes).toEqual({ organization: { registrationModes: ['email'] } });
         expect(records).toHaveLength(1);
       });
