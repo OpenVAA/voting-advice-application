@@ -49,6 +49,9 @@ const LOCALIZED_FIELDS = { name: MAX_NAME_LENGTH, short_name: MAX_NAME_LENGTH, i
 /** A localized field of the form. */
 type LocalizedFieldKey = keyof typeof LOCALIZED_FIELDS;
 
+/** The most choices a question may have. */
+export const MAX_CHOICES = 100;
+
 /** The shape of a form-local choice key. */
 const CHOICE_KEY_PATTERN = /^[A-Za-z0-9_-]+$/;
 
@@ -92,6 +95,7 @@ export type QuestionFormCode =
   | 'typeMissing'
   | 'categoryMissing'
   | 'choicesTooFew'
+  | 'choicesTooMany'
   | 'choiceLabelMissing'
   | 'choiceValueMissing'
   | 'wholeNumber'
@@ -185,7 +189,7 @@ export function parseQuestionForm(form: FormData, options: QuestionFormOptions):
  *
  * - `nameMissing` (`language`) for a blank default-locale name; `tooLong` (`max`) for a text over its bound.
  * - `typeMissing` for no type; `categoryMissing` for no category or one outside the project; `unknownScope` for an election, constituency or entity type outside what the form offers.
- * - For a choice type: `choicesTooFew` under two choices; `choiceLabelMissing` (`position`, `language`) for a blank default-locale label; for an ordinal question `choiceValueMissing` (`position`) for a value that is not a number, and `scaleFlat` when every value is the same; for a ranking question `rankingIdsNotText` (`positions`) when a choice's id is a number, which the database refuses for that type and the form cannot change.
+ * - For a choice type: `choicesTooFew` under two choices and `choicesTooMany` (`max`) over {@link MAX_CHOICES}; `choiceLabelMissing` (`position`, `language`) for a blank default-locale label and `tooLong` (`max`) for a label over the name's bound in any locale; for an ordinal question `choiceValueMissing` (`position`) for a value that is not a number, and `scaleFlat` when every value is the same; for a ranking question `rankingIdsNotText` (`positions`) when a choice's id is a number, which the database refuses for that type and the form cannot change.
  * - For the settings: `notNumber`, `wholeNumber`, `atLeast` (`min`), `atMost` (`max`), `minAboveMax`, and for a number question `rangeEmpty` when the lowest equals the highest value. A bound pair's error is shown on its lower bound.
  * @param model - The model.
  * @param options - The project's locales, default locale, categories, elections and constituencies.
@@ -445,6 +449,8 @@ function mergedLabel(
 function choiceErrors(model: QuestionFormModel, defaultLocale: string): Array<QuestionFormError> {
   const errors: Array<QuestionFormError> = [];
   if (model.choices.length < 2) errors.push({ field: 'choices', code: 'choicesTooFew' });
+  else if (model.choices.length > MAX_CHOICES)
+    errors.push({ field: 'choices', code: 'choicesTooMany', params: { max: MAX_CHOICES } });
   const ordinal = model.type === 'singleChoiceOrdinal';
   const values: Array<number> = [];
   model.choices.forEach((choice, index) => {
@@ -455,6 +461,8 @@ function choiceErrors(model: QuestionFormModel, defaultLocale: string): Array<Qu
         code: 'choiceLabelMissing',
         params: { position, language: defaultLocale }
       });
+    else if (Object.values(choice.label).some((text) => text.length > MAX_NAME_LENGTH))
+      errors.push({ field: `choice:${choice.key}:label`, code: 'tooLong', params: { max: MAX_NAME_LENGTH } });
     if (!ordinal) return;
     const value = numberOf(choice.value);
     if (value === undefined)

@@ -591,6 +591,7 @@ export type TranslationKey =
   | 'adminApp.questions.editor.errors.choiceLabelMissing'
   | 'adminApp.questions.editor.errors.choiceValueMissing'
   | 'adminApp.questions.editor.errors.choicesTooFew'
+  | 'adminApp.questions.editor.errors.choicesTooMany'
   | 'adminApp.questions.editor.errors.minAboveMax'
   | 'adminApp.questions.editor.errors.nameMissing'
   | 'adminApp.questions.editor.errors.notNumber'

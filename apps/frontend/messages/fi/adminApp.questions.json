@@ -466,6 +466,7 @@
         "typeMissing": "Valitse vastaustyyppi.",
         "categoryMissing": "Valitse kategoria.",
         "choicesTooFew": "Lisää vähintään kaksi vaihtoehtoa.",
+        "choicesTooMany": "Käytä enintään {max} vaihtoehtoa.",
         "choiceLabelMissing": "Kirjoita vaihtoehdon {position} nimike kielellä {language}.",
         "choiceValueMissing": "Anna vaihtoehdolle {position} arvo.",
         "wholeNumber": "Käytä kokonaislukua.",

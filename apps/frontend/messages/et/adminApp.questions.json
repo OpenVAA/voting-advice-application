@@ -466,6 +466,7 @@
         "typeMissing": "Vali vastuse tüüp.",
         "categoryMissing": "Vali kategooria.",
         "choicesTooFew": "Lisa vähemalt kaks valikut.",
+        "choicesTooMany": "Kasuta kõige rohkem {max} valikut.",
         "choiceLabelMissing": "Kirjuta valiku {position} silt keeles {language}.",
         "choiceValueMissing": "Anna valikule {position} väärtus.",
         "wholeNumber": "Kasuta täisarvu.",

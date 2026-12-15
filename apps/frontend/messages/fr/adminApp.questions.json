@@ -466,6 +466,7 @@
         "typeMissing": "Choisissez un type de réponse.",
         "categoryMissing": "Choisissez une catégorie.",
         "choicesTooFew": "Ajoutez au moins deux choix.",
+        "choicesTooMany": "Utilisez au plus {max} choix.",
         "choiceLabelMissing": "Rédigez le libellé du choix {position} en {language}.",
         "choiceValueMissing": "Donnez une valeur au choix {position}.",
         "wholeNumber": "Utilisez un nombre entier.",

@@ -466,6 +466,7 @@
         "typeMissing": "Wielt en Äntwerttyp.",
         "categoryMissing": "Wielt eng Kategorie.",
         "choicesTooFew": "Setzt op d’mannst zwou Wielméiglechkeeten derbäi.",
+        "choicesTooMany": "Benotzt héchstens {max} Wielméiglechkeeten.",
         "choiceLabelMissing": "Schreift d’Bezeechnung vun der Wielméiglechkeet {position} op {language}.",
         "choiceValueMissing": "Gitt der Wielméiglechkeet {position} e Wäert.",
         "wholeNumber": "Benotzt eng ganz Zuel.",
