@@ -1959,6 +1959,12 @@ test.describe("the Admin App's question list", () => {
   );
 
   test.describe('import and export', () => {
+    // The owned rows carry names in every catalogue locale, and the export refuses a stored text in a locale the project does not have, so these tests run on the base rows and on rows written in the project's locales.
+    test.beforeEach(async ({ adminQuestions }) => {
+      await adminQuestions.removeOwnedRows();
+      expect(await adminQuestions.leftovers()).toBe(0);
+    });
+
     test('import: a project exported as JSON imports back with no changes', async ({
       page,
       adminQuestionsList: list,
@@ -2041,7 +2047,7 @@ test.describe("the Admin App's question list", () => {
       adminQuestionExport: exportDialog,
       adminQuestionImport: importDialog
     }) => {
-      const id = owned.questions['q-b1'];
+      const id = await adminQuestions.seedProjectLocaleQuestion('formula');
       await adminQuestions.writeQuestionNameIn(id, 'en', FORMULA);
       await signInToAdminApp(page, persona);
       await list.goto();
