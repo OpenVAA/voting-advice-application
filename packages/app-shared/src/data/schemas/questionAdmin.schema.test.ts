@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
   ADMIN_QUESTION_CATEGORY_COLUMNS,
+  ADMIN_QUESTION_CATEGORY_INTERCHANGE_COLUMNS,
   ADMIN_QUESTION_COLUMNS,
   ADMIN_QUESTION_EDITOR_COLUMNS,
+  ADMIN_QUESTION_INTERCHANGE_COLUMNS,
   AdminChoiceSchema,
+  AdminQuestionCategoryInterchangeRowSchema,
   AdminQuestionCategoryRowSchema,
   AdminQuestionEditorRowSchema,
+  AdminQuestionInterchangeRowSchema,
   AdminQuestionRowSchema,
   QuestionAnswerCountsSchema,
+  QuestionAnswersFitSchema,
+  QuestionImportResultSchema,
   QuestionReorderPayloadSchema
 } from './questionAdmin.schema';
 
@@ -224,5 +230,85 @@ describe('QuestionReorderPayloadSchema', () => {
     expect(
       QuestionReorderPayloadSchema.safeParse([{ category_id: CATEGORY_ID, question_ids: questions }]).success
     ).toBe(false);
+  });
+});
+
+describe('the interchange read rows', () => {
+  /** A version with microseconds, which a pass through `Date` would truncate. */
+  const MICRO_VERSION = '2026-12-15T10:00:00.123456+00:00';
+
+  const CATEGORY_INTERCHANGE_ROW = {
+    ...CATEGORY_ROW,
+    updated_at: MICRO_VERSION,
+    color: { normal: '#aabbcc' },
+    image: null,
+    subtype: null,
+    custom_data: { jobs: 1 },
+    election_rounds: null
+  };
+
+  const QUESTION_INTERCHANGE_ROW = {
+    ...QUESTION_ROW,
+    updated_at: MICRO_VERSION,
+    custom_data: null,
+    allow_open: null,
+    required: true,
+    color: null,
+    image: { path: 'p/q.png' },
+    subtype: 'x',
+    settings: null,
+    election_rounds: [1]
+  };
+
+  it('parses a category row and keeps a microsecond version byte-identical', () => {
+    const parsed = AdminQuestionCategoryInterchangeRowSchema.parse(CATEGORY_INTERCHANGE_ROW);
+    expect(parsed).toEqual(CATEGORY_INTERCHANGE_ROW);
+    expect(parsed.updated_at).toBe(MICRO_VERSION);
+  });
+
+  it('parses a question row and keeps a microsecond version byte-identical', () => {
+    const parsed = AdminQuestionInterchangeRowSchema.parse(QUESTION_INTERCHANGE_ROW);
+    expect(parsed).toEqual(QUESTION_INTERCHANGE_ROW);
+    expect(parsed.updated_at).toBe(MICRO_VERSION);
+  });
+
+  it.each([
+    ['category', AdminQuestionCategoryInterchangeRowSchema, CATEGORY_INTERCHANGE_ROW],
+    ['question', AdminQuestionInterchangeRowSchema, QUESTION_INTERCHANGE_ROW]
+  ] as const)('refuses a %s row with an extra or a missing column', (_kind, schema, row) => {
+    expect(schema.safeParse({ ...row, created_at: MICRO_VERSION }).success).toBe(false);
+    const { election_rounds: _left, ...missing } = row;
+    expect(schema.safeParse(missing).success).toBe(false);
+  });
+
+  it('selects exactly the columns each parses', () => {
+    expect(ADMIN_QUESTION_CATEGORY_INTERCHANGE_COLUMNS.split(',').sort()).toEqual(
+      Object.keys(CATEGORY_INTERCHANGE_ROW).sort()
+    );
+    expect(ADMIN_QUESTION_INTERCHANGE_COLUMNS.split(',').sort()).toEqual(Object.keys(QUESTION_INTERCHANGE_ROW).sort());
+  });
+});
+
+describe('QuestionAnswersFitSchema', () => {
+  it('parses verdict rows and refuses an extra key or a non-boolean verdict', () => {
+    expect(QuestionAnswersFitSchema.safeParse([{ external_id: 'q', fits: false }]).success).toBe(true);
+    expect(QuestionAnswersFitSchema.safeParse([{ external_id: 'q', fits: false, reason: 'x' }]).success).toBe(false);
+    expect(QuestionAnswersFitSchema.safeParse([{ external_id: 'q', fits: 'no' }]).success).toBe(false);
+  });
+});
+
+describe('QuestionImportResultSchema', () => {
+  it('parses the counts of both collections, either of them absent', () => {
+    const counts = { question_categories: { created: 1, updated: 0 }, questions: { created: 2, updated: 3 } };
+    expect(QuestionImportResultSchema.parse(counts)).toEqual(counts);
+    expect(QuestionImportResultSchema.safeParse({ questions: { created: 0, updated: 1 } }).success).toBe(true);
+  });
+
+  it('refuses an unknown collection, an unknown count key or a negative count', () => {
+    expect(QuestionImportResultSchema.safeParse({ elections: { created: 1, updated: 0 } }).success).toBe(false);
+    expect(QuestionImportResultSchema.safeParse({ questions: { created: 1, updated: 0, deleted: 0 } }).success).toBe(
+      false
+    );
+    expect(QuestionImportResultSchema.safeParse({ questions: { created: -1, updated: 0 } }).success).toBe(false);
   });
 });

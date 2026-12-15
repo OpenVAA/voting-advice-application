@@ -1,7 +1,9 @@
 import {
   ADMIN_QUESTION_CATEGORY_COLUMNS,
+  ADMIN_QUESTION_CATEGORY_INTERCHANGE_COLUMNS,
   ADMIN_QUESTION_COLUMNS,
   ADMIN_QUESTION_EDITOR_COLUMNS,
+  ADMIN_QUESTION_INTERCHANGE_COLUMNS,
   configureLogger
 } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -2226,6 +2228,250 @@ describe('SupabaseAdminWriter', () => {
       expect(new Set(tablesReached(mockSupabase))).toEqual(new Set(['question_categories', 'questions']));
       expect(mockSupabase.rpc.mock.calls.map((call) => call[0])).toEqual(['admin_question_answer_counts']);
       expect(mockSupabase.functions.invoke).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('question import', () => {
+    /** A version with microseconds, which a pass through `Date` would truncate. */
+    const VERSION = '2026-12-15T10:00:00.123456+00:00';
+    const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
+    const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
+    /** Text a database message could carry, which must never reach a log record. */
+    const SECRET = 'answer of candidate Anna Example';
+
+    const CATEGORY_ROW = {
+      id: CATEGORY_ID,
+      external_id: 'economy',
+      name: { en: 'Economy' },
+      short_name: null,
+      info: null,
+      election_ids: null,
+      constituency_ids: null,
+      entity_type: null,
+      sort_order: 0,
+      draft: false,
+      updated_at: VERSION,
+      category_type: 'opinion',
+      color: null,
+      image: { path: 'p/category.png' },
+      subtype: null,
+      custom_data: null,
+      election_rounds: null
+    };
+
+    const QUESTION_ROW = {
+      id: QUESTION_ID,
+      external_id: 'q-1',
+      name: { en: 'Taxes should be raised.' },
+      short_name: null,
+      info: null,
+      election_ids: null,
+      constituency_ids: null,
+      entity_type: null,
+      sort_order: 0,
+      draft: true,
+      updated_at: VERSION,
+      category_id: CATEGORY_ID,
+      type: 'text',
+      choices: null,
+      custom_data: null,
+      allow_open: null,
+      required: null,
+      color: null,
+      image: null,
+      subtype: null,
+      settings: null,
+      election_rounds: null
+    };
+
+    const ITEMS = {
+      question_categories: [{ external_id: 'economy', name: { en: 'Economy' } }],
+      questions: [{ external_id: 'q-1', name: { en: 'Taxes should rise.' } }]
+    };
+    const VERSIONS = [
+      { kind: 'category' as const, external_id: 'economy', updated_at: VERSION },
+      { kind: 'question' as const, external_id: 'q-1', updated_at: null }
+    ];
+
+    describe('readQuestionInterchangeRows', () => {
+      it('reads every column through the project filter, counts the images and answers the rows without them', async () => {
+        mockSupabase._mockResponses.question_categories = { data: [CATEGORY_ROW], error: null };
+        mockSupabase._mockResponses.questions = { data: [QUESTION_ROW], error: null };
+        const result = await writer.readQuestionInterchangeRows();
+        if (result.type !== 'success') throw new Error(`Expected success, got ${result.type}`);
+        expect(result.imageCount).toBe(1);
+        expect(result.categories).toEqual([{ ...CATEGORY_ROW, image: undefined }].map(({ image: _, ...row }) => row));
+        expect(result.questions[0]).not.toHaveProperty('image');
+        expect(result.questions[0].updated_at).toBe(VERSION);
+        for (const [table, columns] of [
+          ['question_categories', ADMIN_QUESTION_CATEGORY_INTERCHANGE_COLUMNS],
+          ['questions', ADMIN_QUESTION_INTERCHANGE_COLUMNS]
+        ] as const) {
+          const chain = mockSupabase._chains.find((entry) => entry.table === table)!.chain;
+          expect(chain.select).toHaveBeenCalledWith(columns);
+          expect(chain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
+          expect(chain.eq).not.toHaveBeenCalledWith('draft', expect.anything());
+        }
+      });
+
+      it.each([
+        ['an extra column', { ...QUESTION_ROW, created_at: VERSION }],
+        ['a missing column', (({ settings: _, ...row }) => row)(QUESTION_ROW)]
+      ])('answers failure for a row with %s', async (_case, row) => {
+        mockSupabase._mockResponses.question_categories = { data: [CATEGORY_ROW], error: null };
+        mockSupabase._mockResponses.questions = { data: [row], error: null };
+        const { result, records } = await withCapturedLogs(() => writer.readQuestionInterchangeRows());
+        expect(result).toEqual({ type: 'failure' });
+        expect(records.length).toBeGreaterThan(0);
+      });
+
+      it('answers failure, without throwing, for a read error', async () => {
+        mockSupabase._mockResponses.question_categories = { data: null, error: { code: '42501', message: SECRET } };
+        mockSupabase._mockResponses.questions = { data: [QUESTION_ROW], error: null };
+        const { result, records } = await withCapturedLogs(() => writer.readQuestionInterchangeRows());
+        expect(result).toEqual({ type: 'failure' });
+        expect(JSON.stringify(records)).not.toContain(SECRET);
+      });
+    });
+
+    describe('readScopeExternalIds', () => {
+      it('reads the ids and external ids of both tables through the project filter', async () => {
+        const election = { id: 'e1', external_id: 'el-1' };
+        const constituency = { id: 'c1', external_id: null };
+        mockSupabase._mockResponses.elections = { data: [election], error: null };
+        mockSupabase._mockResponses.constituencies = { data: [constituency], error: null };
+        await expect(writer.readScopeExternalIds()).resolves.toEqual({
+          type: 'success',
+          elections: [election],
+          constituencies: [constituency]
+        });
+        for (const table of ['elections', 'constituencies']) {
+          const chain = mockSupabase._chains.find((entry) => entry.table === table)!.chain;
+          expect(chain.select).toHaveBeenCalledWith('id, external_id');
+          expect(chain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
+        }
+      });
+
+      it('answers failure for a row out of shape and for a read error', async () => {
+        mockSupabase._mockResponses.elections = { data: [{ id: 'e1', external_id: 'x', name: 'y' }], error: null };
+        mockSupabase._mockResponses.constituencies = { data: [], error: null };
+        await expect(writer.readScopeExternalIds()).resolves.toEqual({ type: 'failure' });
+        mockSupabase._mockResponses.elections = { data: null, error: { code: '42501', message: 'x' } };
+        await expect(writer.readScopeExternalIds()).resolves.toEqual({ type: 'failure' });
+      });
+    });
+
+    describe('readProjectName', () => {
+      it("reads the adapter's own project row and answers its name", async () => {
+        mockSupabase._mockResponses.projects = { data: { name: 'Example election' }, error: null };
+        await expect(writer.readProjectName()).resolves.toBe('Example election');
+        const chain = mockSupabase._chains.find((entry) => entry.table === 'projects')!.chain;
+        expect(chain.select).toHaveBeenCalledWith('name');
+        expect(chain.eq).toHaveBeenCalledWith('id', PROJECT_ID);
+      });
+
+      it.each([
+        ['no row', { data: null, error: null }],
+        ['a read error', { data: null, error: { code: '42501', message: 'x' } }],
+        ['a blank name', { data: { name: '  ' }, error: null }]
+      ])('answers null for %s', async (_case, response) => {
+        mockSupabase._mockResponses.projects = response;
+        await expect(writer.readProjectName()).resolves.toBeNull();
+      });
+    });
+
+    describe('questionAnswersFit', () => {
+      const FIT_ITEMS = [{ external_id: 'q-1', type: 'singleChoiceOrdinal', choices: [] }];
+
+      it("asks for the adapter's project and keys the verdicts by external id", async () => {
+        mockSupabase.rpc.mockResolvedValueOnce({
+          data: [
+            { external_id: 'q-1', fits: false },
+            { external_id: 'q-2', fits: true }
+          ],
+          error: null
+        });
+        await expect(writer.questionAnswersFit(FIT_ITEMS)).resolves.toEqual({
+          type: 'success',
+          fits: { 'q-1': false, 'q-2': true }
+        });
+        expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_question_answers_fit', {
+          p_project_id: PROJECT_ID,
+          p_questions: FIT_ITEMS
+        });
+      });
+
+      it.each([
+        [
+          'an error',
+          () => mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '22023', message: SECRET } })
+        ],
+        ['no answer', () => mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null })],
+        [
+          'a row out of shape',
+          () => mockSupabase.rpc.mockResolvedValueOnce({ data: [{ external_id: 'q-1' }], error: null })
+        ],
+        ['a thrown client', () => mockSupabase.rpc.mockRejectedValueOnce(new Error(SECRET))]
+      ])('answers failure for %s, logging no message text', async (_case, arrange) => {
+        arrange();
+        const { result, records } = await withCapturedLogs(() => writer.questionAnswersFit(FIT_ITEMS));
+        expect(result).toEqual({ type: 'failure' });
+        expect(JSON.stringify(records)).not.toContain(SECRET);
+      });
+    });
+
+    describe('importQuestions', () => {
+      it("sends the items and versions unchanged for the adapter's project and answers the summed counts", async () => {
+        mockSupabase.rpc.mockResolvedValueOnce({
+          data: { question_categories: { created: 0, updated: 1 }, questions: { created: 1, updated: 0 } },
+          error: null
+        });
+        await expect(writer.importQuestions(ITEMS, VERSIONS)).resolves.toEqual({
+          type: 'imported',
+          created: 1,
+          updated: 1
+        });
+        expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
+        const [name, args] = mockSupabase.rpc.mock.calls[0] as [string, Record<string, unknown>];
+        expect(name).toBe('admin_import_questions');
+        expect(args).toEqual({ p_project_id: PROJECT_ID, p_data: ITEMS, p_versions: VERSIONS });
+        expect((args.p_versions as typeof VERSIONS)[0].updated_at).toBe(VERSION);
+        expect(mockSupabase.from).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ['OV007', 'changed'],
+        ['OV012', 'answers'],
+        ['42501', 'forbidden'],
+        ['P0001', 'invalid'],
+        ['23514', 'invalid'],
+        ['22023', 'invalid'],
+        ['XX000', 'failure'],
+        ['57014', 'failure']
+      ])('maps the SQLSTATE %s to %s and logs the code alone', async (code, type) => {
+        mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code, message: SECRET, details: SECRET } });
+        const { result, records } = await withCapturedLogs(() => writer.importQuestions(ITEMS, VERSIONS));
+        expect(result).toEqual({ type });
+        expect(records).toHaveLength(1);
+        expect(records[0].attributes).toEqual({ call: 'admin_import_questions', code });
+        expect(JSON.stringify(records)).not.toContain(SECRET);
+      });
+
+      it('answers failure for a thrown client, logging no message text', async () => {
+        mockSupabase.rpc.mockRejectedValueOnce(new Error(SECRET));
+        const { result, records } = await withCapturedLogs(() => writer.importQuestions(ITEMS, VERSIONS));
+        expect(result).toEqual({ type: 'failure' });
+        expect(JSON.stringify(records)).not.toContain(SECRET);
+      });
+
+      it.each([
+        ['no answer', null],
+        ['an unknown collection', { elections: { created: 1, updated: 0 } }],
+        ['a negative count', { questions: { created: -1, updated: 0 } }]
+      ])('answers failure for %s', async (_case, data) => {
+        mockSupabase.rpc.mockResolvedValueOnce({ data, error: null });
+        await expect(writer.importQuestions(ITEMS, VERSIONS)).resolves.toEqual({ type: 'failure' });
+      });
     });
   });
 });
