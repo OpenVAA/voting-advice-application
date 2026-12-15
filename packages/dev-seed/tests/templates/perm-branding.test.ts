@@ -14,6 +14,7 @@ import { baseTemplate } from '../../src/templates/e2e/base';
 import {
   PERM_BRANDING_CUSTOMIZATION,
   PERM_BRANDING_FONT_FAMILY,
+  PERM_BRANDING_POSTER_ALT,
   PERM_BRANDING_THEME,
   permBrandingTemplate
 } from '../../src/templates/e2e/perm/perm-branding';
@@ -48,6 +49,12 @@ describe('perm-branding', () => {
     expect(valid.publisherLogo?.pathDark).toBeDefined();
     expect(valid.favicon?.pathDark).toBeDefined();
     expect(valid.poster?.pathDark).toBeDefined();
+    expect(valid.poster?.alt).toEqual(PERM_BRANDING_POSTER_ALT);
+  });
+
+  it('gives the voter poster an alt text in every supported locale', () => {
+    expect(PERM_BRANDING_CUSTOMIZATION.poster?.alt).toBe(PERM_BRANDING_POSTER_ALT);
+    for (const { code } of staticSettings.supportedLocales) expect(PERM_BRANDING_POSTER_ALT[code]).toMatch(/\S/);
   });
 
   it('names the committed Inter faces of weights 400 and 700 under the family E2E Brand Sans', () => {
