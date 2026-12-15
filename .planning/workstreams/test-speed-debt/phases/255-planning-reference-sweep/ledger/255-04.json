@@ -1,0 +1,1936 @@
+[
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/hooks.client.ts",
+    "line": 10,
+    "before": [
+      "",
+      "// Configure the shared logger for the BROWSER module graph.",
+      "// The logger's enablement is module-scope state and SvelteKit runs the client and the server as separate module graphs, so this call configures only the browser half; `hooks.server.ts` makes the matching call for SSR."
+    ],
+    "old": [
+      "// THE ORDER OF THE THREE STATEMENTS BELOW IS LOAD-BEARING (decision C3's NOTE, pitfall P3): resolve, then configure, and only then emit. `emit` early-returns while the threshold is still `'silent'` (`packages/app-shared/src/logging/logger.ts:67`), so a record emitted before `configureLogger` would be dropped and the message about silence would itself be silent. The three statements are byte-identical in the other entry point because decision C2 requires the browser and the server to run at the same level."
+    ],
+    "new": [
+      "// THE ORDER OF THE THREE STATEMENTS BELOW IS LOAD-BEARING: resolve, then configure, and only then emit. `emit` early-returns while the threshold is still `'silent'` (`packages/app-shared/src/logging/logger.ts:67`), so a record emitted before `configureLogger` would be dropped and the message about silence would itself be silent. The three statements are byte-identical in the other entry point because the browser and the server must run at the same level."
+    ],
+    "after": [
+      "const { level: logLevel, problem: logLevelProblem } = resolveLogLevel(",
+      "  constants.PUBLIC_LOG_LEVEL,",
+      "  import.meta.env.DEV,"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/hooks.client.ts",
+    "line": 18,
+    "before": [
+      ");",
+      "configureLogger({ level: logLevel });",
+      "if (logLevelProblem) {"
+    ],
+    "old": [
+      "  // ⚠ THE SEVERITY IS SPLIT BY REASON, and the split is what keeps the new `error` channel worth reading. An absent optional variable with a documented default is an `info`-level FACT; a value that was set and is out of vocabulary is an `error`. Reporting both at `error` meant every existing deployment and every developer with a pre-existing `.env` emitted an error-severity record naming a default that is working as designed — once per process start on the server, but once per FULL PAGE LOAD PER VISITOR in the browser entry point, since that file runs in the browser module graph. A constant, non-actionable record at the top of a production error stream is the noise floor that trains people to ignore the channel, which is the opposite of what ruling D9 raised the level for."
+    ],
+    "new": [
+      "  // ⚠ THE SEVERITY IS SPLIT BY REASON, and the split is what keeps the `error` channel worth reading. An absent optional variable with a documented default is an `info`-level FACT; a value that was set and is out of vocabulary is an `error`. Reporting both at `error` would make every deployment and every developer with an `.env` lacking the variable emit an error-severity record naming a default that is working as designed — once per process start on the server, but once per FULL PAGE LOAD PER VISITOR in the browser entry point, since that file runs in the browser module graph. A constant, non-actionable record at the top of a production error stream is the noise floor that trains people to ignore the channel, which defeats the purpose of reporting at `error` at all."
+    ],
+    "after": [
+      "  const emit = logLevelProblem.reason === 'invalid' ? log.error : log.info;",
+      "  emit('PUBLIC_LOG_LEVEL is unusable; the logger fell back to a default level.', {",
+      "    ...logLevelProblem,"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/admin/components/jobs/FeatureJobs.svelte",
+    "line": 41,
+    "before": [
+      "  // Get jobs for feature",
+      "  ////////////////////////////////////////////////////////////////////////",
+      ""
+    ],
+    "old": [
+      "  // `activeJobsByFeature` / `pastJobsByFeature` are read-only PROTOTYPE GETTERS over `$derived.by` (`jobStates.svelte.ts`), and `$derived.by` returns a NEW `Map` on every recompute. Destructuring them — as this file did — invokes each getter ONCE at component init and binds the initial empty `Map` to a local, so the polling service updates the registry and nothing here ever sees it: every panel stays frozen at its mount-time value. Read them through `ctx.jobs.X` inside the tracking scope instead, per CLAUDE.md § Context Destructuring Rule. `ctx.jobs` itself is a plain instance field whose reference never changes; the reactive edge is the getter on it, which is why the read has to reach that far and no further."
+    ],
+    "new": [
+      "  // `activeJobsByFeature` / `pastJobsByFeature` are read-only PROTOTYPE GETTERS over `$derived.by` (`jobStates.svelte.ts`), and `$derived.by` returns a NEW `Map` on every recompute. Destructuring them invokes each getter ONCE at component init and binds the initial empty `Map` to a local, so the polling service updates the registry and nothing here ever sees it: every panel stays frozen at its mount-time value. Read them through `ctx.jobs.X` inside the tracking scope instead, per the Context Destructuring Rule of CLAUDE.md. `ctx.jobs` itself is a plain instance field whose reference never changes; the reactive edge is the getter on it, which is why the read has to reach that far and no further."
+    ],
+    "after": [
+      "  const activeJob: JobInfo | undefined = $derived(ctx.jobs.activeJobsByFeature.get(feature));",
+      "  const pastJobs: Array<JobInfo> = $derived(",
+      "    (ctx.jobs.pastJobsByFeature.get(feature) ?? []).sort((a, b) => compareDates(b.startTime, a.startTime))"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/admin/components/jobs/FeatureJobs.svelte.test.ts",
+    "line": 4,
+    "before": [
+      "/**",
+      " * `FeatureJobs.svelte` — the per-feature job panel.",
+      " *"
+    ],
+    "old": [
+      " * REGRESSION (157 review, Lot C CR-03). The component nested-destructured `jobs: { activeJobsByFeature, pastJobsByFeature }` out of the admin context. Those are read-only PROTOTYPE GETTERS over `$derived.by` (`jobStates.svelte.ts`, exposed that way per its own JSDoc so that reads via `instance.X` re-invoke the getter inside the tracking scope), and `$derived.by` returns a NEW `Map` on every recompute. Destructuring invoked each getter once at component init and bound the initial empty `Map` to a local, so polling updated the registry and nothing downstream ever saw it — the CLAUDE.md § Context Destructuring Rule, violated. The file carried a TODO calling the symptom \"not showing past jobs\"; this is that bug."
+    ],
+    "new": [
+      " * REGRESSION GUARD. The component must not nested-destructure `jobs: { activeJobsByFeature, pastJobsByFeature }` out of the admin context. Those are read-only PROTOTYPE GETTERS over `$derived.by` (`jobStates.svelte.ts`, exposed that way per its own JSDoc so that reads via `instance.X` re-invoke the getter inside the tracking scope), and `$derived.by` returns a NEW `Map` on every recompute. Destructuring would invoke each getter once at component init and bind the initial empty `Map` to a local, so polling would update the registry and nothing downstream would ever see it — a violation of the Context Destructuring Rule of CLAUDE.md, whose symptom is a panel that never shows past jobs."
+    ],
+    "after": [
+      " *",
+      " * The test mounts the real component against a fake context whose projections have the same shape as the real ones (prototype getters over `$derived.by`, returning a fresh `Map` per recompute), then updates the registry AFTER mount. A destructured read is frozen at its init value and fails; a `ctx.jobs.X` read inside the tracking scope passes.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/admin/components/languageFeatures/LanguageSelector.svelte",
+    "line": 47,
+    "before": [
+      "  <label for={effectiveId} class=\"label\">",
+      "    {t('adminApp.languageFeatures.targetLanguage.label')}",
+      "  </label>"
+    ],
+    "old": [
+      "  <!-- bind: keep — Pattern 2: Select.selected is $bindable('') -->"
+    ],
+    "new": [
+      "  <!-- bind: keep — Select.selected is $bindable('') -->"
+    ],
+    "after": [
+      "  <Select id={effectiveId} {name} bind:selected {options} class=\"max-w-none\" autocomplete=\"off\" />",
+      "  <div class=\"mt-md text-secondary text-sm\">",
+      "    {t('adminApp.languageFeatures.targetLanguage.help')}"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/auth/getUserData.ts",
+    "line": 9,
+    "before": [
+      "/**",
+      " * The one member of the ancestor's data this helper reads.",
+      " *"
+    ],
+    "old": [
+      " * `session` was typed `unknown`, which made the pre-check `if (!parentData.session)` accept ANY truthy value as evidence of a session — a string, a number, `true`. Naming a member the ancestor's session data actually carries rejects those at the type level, and the member below is REQUIRED rather than optional precisely so that a truthy scalar cannot pass as evidence of a session. It is described structurally rather than imported, because `Session` comes from `@supabase/supabase-js`, which the adapter-boundary guard bans outside `src/lib/api/adapters/**`, and this helper has no business naming the auth vendor."
+    ],
+    "new": [
+      " * Typed `unknown`, `session` would let the pre-check `if (!parentData.session)` accept ANY truthy value as evidence of a session — a string, a number, `true`. Naming a member the ancestor's session data actually carries rejects those at the type level, and the member below is REQUIRED rather than optional precisely so that a truthy scalar cannot pass as evidence of a session. It is described structurally rather than imported, because `Session` comes from `@supabase/supabase-js`, which the adapter-boundary guard bans outside `src/lib/api/adapters/**`, and this helper has no business naming the auth vendor."
+    ],
+    "after": [
+      " *",
+      " * NARROWED with its producers (phase 158, D10 criterion 13). It named `access_token` while the two ancestor server loads returned the whole `Session`; those loads now return a PROJECTION — `{ userId, expiresAt }` — because everything a server load returns is serialised into the hydration payload, and the whole `Session` put a refresh token into the document of every authenticated page. The type follows the payload: it names `userId`, which the payload carries, rather than a credential the payload no longer has. The REQUIRED-member property is preserved, not relaxed — `{ session: true }` and `{ session: { expiresAt: 1 } }` are both still rejected, and `lib/server/auth/accountLoads.test.ts` asserts that at compile time.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/auth/getUserData.ts",
+    "line": 11,
+    "before": [
+      " *",
+      " * `session` was typed `unknown`, which made the pre-check `if (!parentData.session)` accept ANY truthy value as evidence of a session — a string, a number, `true`. Naming a member the ancestor's session data actually carries rejects those at the type level, and the member below is REQUIRED rather than optional precisely so that a truthy scalar cannot pass as evidence of a session. It is described structurally rather than imported, because `Session` comes from `@supabase/supabase-js`, which the adapter-boundary guard bans outside `src/lib/api/adapters/**`, and this helper has no business naming the auth vendor.",
+      " *"
+    ],
+    "old": [
+      " * NARROWED with its producers (phase 158, D10 criterion 13). It named `access_token` while the two ancestor server loads returned the whole `Session`; those loads now return a PROJECTION — `{ userId, expiresAt }` — because everything a server load returns is serialised into the hydration payload, and the whole `Session` put a refresh token into the document of every authenticated page. The type follows the payload: it names `userId`, which the payload carries, rather than a credential the payload no longer has. The REQUIRED-member property is preserved, not relaxed — `{ session: true }` and `{ session: { expiresAt: 1 } }` are both still rejected, and `lib/server/auth/accountLoads.test.ts` asserts that at compile time."
+    ],
+    "new": [
+      " * NARROWED with its producers. The two ancestor server loads return a PROJECTION — `{ userId, expiresAt }` — rather than the whole `Session`, because everything a server load returns is serialised into the hydration payload, and the whole `Session` would put a refresh token into the document of every authenticated page. The type follows the payload: it names `userId`, which the payload carries, rather than a credential the payload does not have. The REQUIRED-member property holds — `{ session: true }` and `{ session: { expiresAt: 1 } }` are both still rejected, and `lib/server/auth/accountLoads.test.ts` asserts that at compile time."
+    ],
+    "after": [
+      " *",
+      " * @example",
+      " * ```ts"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/auth/getUserData.ts",
+    "line": 29,
+    "before": [
+      " *",
+      " * ## Why it takes a client source rather than only a `fetch`",
+      " *"
+    ],
+    "old": [
+      " * With Supabase, auth is cookie-based, so no token parameter is needed — but the cookies must reach a client that will actually send the credential. `_getBasicUserData` reads `supabase.auth.getSession()`, so a writer configured from a bare `fetch` asks an ANONYMOUS client who the user is, gets no session, throws, and is caught into `undefined`. That is the exact shape ruling **D10** blames for the admin outage: this helper appeared to work only because the module-scope writer singleton had usually been configured with a real client by some earlier request, which is contamination rather than correctness. It now names its client source, and there is no arm of `AdapterSource` without one — an endpoint passes `{ fetch, locals }`, a universal load passes `{ fetch, client }` from `await parent()`."
+    ],
+    "new": [
+      " * With Supabase, auth is cookie-based, so no token parameter is needed — but the cookies must reach a client that will actually send the credential. `_getBasicUserData` reads `supabase.auth.getSession()`, so a writer configured from a bare `fetch` asks an ANONYMOUS client who the user is, gets no session, throws, and is caught into `undefined`. That shape can appear to work only when a shared module-scope writer has already been configured with a real client by some earlier request, which is contamination rather than correctness. So the helper names its client source, and there is no arm of `AdapterSource` without one — an endpoint passes `{ fetch, locals }`, a universal load passes `{ fetch, client }` from `await parent()`."
+    ],
+    "after": [
+      " *",
+      " * The `parent`-based session pre-check is unchanged and still short-circuits before any adapter work: it reads `page.data.session` supplied by an ancestor server load, so an unauthenticated caller never reaches Supabase at all.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/auth/getUserData.ts",
+    "line": 31,
+    "before": [
+      " *",
+      " * With Supabase, auth is cookie-based, so no token parameter is needed — but the cookies must reach a client that will actually send the credential. `_getBasicUserData` reads `supabase.auth.getSession()`, so a writer configured from a bare `fetch` asks an ANONYMOUS client who the user is, gets no session, throws, and is caught into `undefined`. That is the exact shape ruling **D10** blames for the admin outage: this helper appeared to work only because the module-scope writer singleton had usually been configured with a real client by some earlier request, which is contamination rather than correctness. It now names its client source, and there is no arm of `AdapterSource` without one — an endpoint passes `{ fetch, locals }`, a universal load passes `{ fetch, client }` from `await parent()`.",
+      " *"
+    ],
+    "old": [
+      " * The `parent`-based session pre-check is unchanged and still short-circuits before any adapter work: it reads `page.data.session` supplied by an ancestor server load, so an unauthenticated caller never reaches Supabase at all."
+    ],
+    "new": [
+      " * The `parent`-based session pre-check short-circuits before any adapter work: it reads `page.data.session` supplied by an ancestor server load, so an unauthenticated caller never reaches Supabase at all."
+    ],
+    "after": [
+      " *",
+      " * ## Why `parent` is a SECOND parameter and not a member of the first",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/auth/getUserData.ts",
+    "line": 35,
+    "before": [
+      " *",
+      " * ## Why `parent` is a SECOND parameter and not a member of the first",
+      " *"
+    ],
+    "old": [
+      " * It used to ride on the source — `source: AdapterSource & { parent?: … }` — and the whole object was then handed to `createDataWriter(source)` and on to `resolveAdapterConfig(source)`. That worked only because `resolveAdapterConfig` happens to read known keys and ignore the rest, while the TYPE said \"this object is a client source\" about something that also carried a loader function. Splitting them makes the boundary explicit and means a future `resolveAdapterConfig` that spreads its input cannot carry `parent` into an adapter config."
+    ],
+    "new": [
+      " * Riding on the source — `source: AdapterSource & { parent?: … }` — it would be handed with the whole object to `createDataWriter(source)` and on to `resolveAdapterConfig(source)`. That works only while `resolveAdapterConfig` reads known keys and ignores the rest, and the TYPE would say \"this object is a client source\" about something that also carries a loader function. Keeping them apart makes the boundary explicit and means a future `resolveAdapterConfig` that spreads its input cannot carry `parent` into an adapter config."
+    ],
+    "after": [
+      " * @param source - Where this request's client comes from. Nothing else.",
+      " * @param options.parent - The ancestor data loader used for the session pre-check.",
+      " * @returns BasicUserData or undefined if user data is not available."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/components/constituencySelector/ConstituencySelector.svelte",
+    "line": 244,
+    "before": [
+      "                {#if group.info}",
+      "                  <p class=\"m-0\">{group.info}</p>",
+      "                {/if}"
+    ],
+    "old": [
+      "                <!-- bind: keep — Pattern 1 ($state target for bind:selected; sections is $state([])) -->"
+    ],
+    "new": [
+      "                <!-- bind: keep — $state target for bind:selected; sections is $state([]) -->"
+    ],
+    "after": [
+      "                <SingleGroupConstituencySelector",
+      "                  {group}",
+      "                  {disableSorting}"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/components/constituencySelector/ConstituencySelector.svelte",
+    "line": 261,
+    "before": [
+      "          {@const group = groups[0]}",
+      "          <!-- Use a simple ayout if there is only one constituency group -->",
+      ""
+    ],
+    "old": [
+      "          <!-- bind: keep — Pattern 1 ($state target for bind:selected; sections is $state([])) -->"
+    ],
+    "new": [
+      "          <!-- bind: keep — $state target for bind:selected; sections is $state([]) -->"
+    ],
+    "after": [
+      "          <SingleGroupConstituencySelector",
+      "            {group}",
+      "            {disableSorting}"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/components/constituencySelector/SingleGroupConstituencySelector.svelte",
+    "line": 79,
+    "before": [
+      "  }",
+      "</script>",
+      ""
+    ],
+    "old": [
+      "<!-- bind: keep — Pattern 2: Select.selected is $bindable('') -->"
+    ],
+    "new": [
+      "<!-- bind: keep — Select.selected is $bindable('') -->"
+    ],
+    "after": [
+      "<Select",
+      "  label={effectiveLabel}",
+      "  options={sort(group.constituencies).map((c) => ({ id: c.id, label: c.name }))}"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/components/input/Input.svelte.test.ts",
+    "line": 4,
+    "before": [
+      "/**",
+      " * The multi-text row list — its value semantics, and the multilingual gap.",
+      " *"
+    ],
+    "old": [
+      " * Phase 159, criterion 2 (D-H2). The multi-text input is being absorbed into `Input` as an extracted part, and multilingual support lands in the same change. Those are two different kinds of change and this file separates them:"
+    ],
+    "new": [
+      " * The multi-text input is a part of `Input`, and it has a multilingual kind. Those are two different concerns and this file separates them:"
+    ],
+    "after": [
+      " *",
+      " *  - Cases 1-5 describe the value semantics the row list ALREADY has — empty rows dropped, duplicates kept, order preserved, an absent value emitting an empty collection rather than a collection holding one empty string, and a single row behaving exactly like many. They are green before the extraction and must stay green through it. That before/after identity is the equivalence proof that the extraction moved code rather than changing behaviour, so these five assertions must not be \"adapted\" to whatever the new implementation happens to do.",
+      " *  - Cases 6-7 describe multilingual multi-text, which does not exist yet. They are RED on unmodified source, by design: the standalone component's own header states that multilingual values are out of its input scope and that its rows are plain text bound to a flat collection. Recording them red first is this project's standing practice of showing a guard fail before the fix."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/components/input/Input.svelte.test.ts",
+    "line": 6,
+    "before": [
+      " *",
+      " * Phase 159, criterion 2 (D-H2). The multi-text input is being absorbed into `Input` as an extracted part, and multilingual support lands in the same change. Those are two different kinds of change and this file separates them:",
+      " *"
+    ],
+    "old": [
+      " *  - Cases 1-5 describe the value semantics the row list ALREADY has — empty rows dropped, duplicates kept, order preserved, an absent value emitting an empty collection rather than a collection holding one empty string, and a single row behaving exactly like many. They are green before the extraction and must stay green through it. That before/after identity is the equivalence proof that the extraction moved code rather than changing behaviour, so these five assertions must not be \"adapted\" to whatever the new implementation happens to do.",
+      " *  - Cases 6-7 describe multilingual multi-text, which does not exist yet. They are RED on unmodified source, by design: the standalone component's own header states that multilingual values are out of its input scope and that its rows are plain text bound to a flat collection. Recording them red first is this project's standing practice of showing a guard fail before the fix."
+    ],
+    "new": [
+      " *  - Cases 1-5 describe the value semantics of the row list — empty rows dropped, duplicates kept, order preserved, an absent value emitting an empty collection rather than a collection holding one empty string, and a single row behaving exactly like many. They pin behaviour, not implementation, so these five assertions must not be \"adapted\" to whatever a new implementation happens to do.",
+      " *  - Cases 6-7 describe multilingual multi-text: one editable field per supported locale for each row, and rows that keep their order, empty entries included, across a locale switch."
+    ],
+    "after": [
+      " *",
+      " * `mountSubject` below is the ONLY seam that moves as the component is absorbed. Task 1 points it at the standalone component; the extraction re-points it at `Input` with the new multi-text kind. Every `it()` body stays byte-identical across that edit — that is the whole point of routing the mount through one helper.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/components/input/Input.svelte.test.ts",
+    "line": 9,
+    "before": [
+      " *  - Cases 1-5 describe the value semantics the row list ALREADY has — empty rows dropped, duplicates kept, order preserved, an absent value emitting an empty collection rather than a collection holding one empty string, and a single row behaving exactly like many. They are green before the extraction and must stay green through it. That before/after identity is the equivalence proof that the extraction moved code rather than changing behaviour, so these five assertions must not be \"adapted\" to whatever the new implementation happens to do.",
+      " *  - Cases 6-7 describe multilingual multi-text, which does not exist yet. They are RED on unmodified source, by design: the standalone component's own header states that multilingual values are out of its input scope and that its rows are plain text bound to a flat collection. Recording them red first is this project's standing practice of showing a guard fail before the fix.",
+      " *"
+    ],
+    "old": [
+      " * `mountSubject` below is the ONLY seam that moves as the component is absorbed. Task 1 points it at the standalone component; the extraction re-points it at `Input` with the new multi-text kind. Every `it()` body stays byte-identical across that edit — that is the whole point of routing the mount through one helper."
+    ],
+    "new": [
+      " * `mountSubject` below is the ONLY seam that names the component. Every `it()` body is independent of which component implements the multi-text kind — that is the whole point of routing the mount through one helper."
+    ],
+    "after": [
+      " *",
+      " * Assertions are on the emitted value observed through the change callback, never on internal state: the emitted value is what the contestant app persists, and a silent change to its shape is the threat this file exists to catch.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/components/input/Input.svelte.test.ts",
+    "line": 62,
+    "before": [
+      "let teardown: Array<() => void> = [];",
+      "",
+      "/**"
+    ],
+    "old": [
+      " * Mount the multi-text subject. THIS IS THE ONLY SEAM that moved as the component was absorbed into `Input`; the cases below never reference the component directly."
+    ],
+    "new": [
+      " * Mount the multi-text subject. THIS IS THE ONLY SEAM that names the component; the cases below never reference it directly."
+    ],
+    "after": [
+      " *",
+      " * The `multilingual` flag selects the multilingual sibling kind. Until that kind exists the plain kind is used for both, which is what keeps cases 6 and 7 red rather than unwritable.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/components/input/Input.svelte.test.ts",
+    "line": 64,
+    "before": [
+      "/**",
+      " * Mount the multi-text subject. THIS IS THE ONLY SEAM that moved as the component was absorbed into `Input`; the cases below never reference the component directly.",
+      " *"
+    ],
+    "old": [
+      " * The `multilingual` flag selects the multilingual sibling kind. Until that kind exists the plain kind is used for both, which is what keeps cases 6 and 7 red rather than unwritable."
+    ],
+    "new": [
+      " * The `multilingual` flag selects the multilingual sibling kind."
+    ],
+    "after": [
+      " */",
+      "function mountSubject({ multilingual, ...props }: SubjectProps): void {",
+      "  target = document.createElement('div');"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/contexts/contestant/contestantContext.svelte.ts",
+    "line": 227,
+    "before": [
+      "",
+      "  #constituenciesSelectable = $derived(this.#dataRoot.elections?.some((e) => !e.singleConstituency));",
+      ""
+    ],
+    "old": [
+      "  // The selected elections and constituencies, and the question lists below them, are `$state` mirrors written by one `$effect`, so a consumer that reads `ctx.X` sees every update (CLAUDE.md § Context Destructuring Rule)."
+    ],
+    "new": [
+      "  // The selected elections and constituencies, and the question lists below them, are `$state` mirrors written by one `$effect`, so a consumer that reads `ctx.X` sees every update (the Context Destructuring Rule of CLAUDE.md)."
+    ],
+    "after": [
+      "  #selectedElections = $state<Array<Election>>([]);",
+      "  #selectedConstituencies = $state<Array<Constituency>>([]);",
+      "  // Whether the entity has nominations and the data root holds elections, but none of the nominations names one of them: the entity is then asked no question, as the server's gates read it, and is not left waiting for lists that never come."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/contexts/tests/noDataRootDerivedAlias.test.ts",
+    "line": 2,
+    "before": [
+      "/**"
+    ],
+    "old": [
+      " * NO-`$derived`-ALIAS-OVER-`dataRoot` GUARD (phase 159, requirement REVIEW-CMP-05; spike 024)."
+    ],
+    "new": [
+      " * NO-`$derived`-ALIAS-OVER-`dataRoot` GUARD."
+    ],
+    "after": [
+      " *",
+      " * The regression this file exists for: `DataRoot` is IDENTITY-STABLE. Its reference never changes, and its only reactive signal is a private `#version` `$state` counter bumped on `DataRoot.update()`. Binding an intermediate read alias over it — `const dataRoot = $derived(ctx.dataRoot)` — recomputes on every bump and yields the SAME object reference each time, so Svelte 5's referential-equality rule SKIPS downstream notification. Consumers reading through that alias keep their empty pre-mount snapshot. On warm entry (intro then Continue) the data is already there before the alias first computes, so the page looks right and the defect is invisible; on cold / direct-URL entry the data arrives after mount and the region never renders. Phase 117 paid for that lesson once, over fourteen consumer sites.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/contexts/tests/noDataRootDerivedAlias.test.ts",
+    "line": 4,
+    "before": [
+      "/**",
+      " * NO-`$derived`-ALIAS-OVER-`dataRoot` GUARD (phase 159, requirement REVIEW-CMP-05; spike 024).",
+      " *"
+    ],
+    "old": [
+      " * The regression this file exists for: `DataRoot` is IDENTITY-STABLE. Its reference never changes, and its only reactive signal is a private `#version` `$state` counter bumped on `DataRoot.update()`. Binding an intermediate read alias over it — `const dataRoot = $derived(ctx.dataRoot)` — recomputes on every bump and yields the SAME object reference each time, so Svelte 5's referential-equality rule SKIPS downstream notification. Consumers reading through that alias keep their empty pre-mount snapshot. On warm entry (intro then Continue) the data is already there before the alias first computes, so the page looks right and the defect is invisible; on cold / direct-URL entry the data arrives after mount and the region never renders. Phase 117 paid for that lesson once, over fourteen consumer sites."
+    ],
+    "new": [
+      " * The defect this file guards against: `DataRoot` is IDENTITY-STABLE. Its reference never changes, and its only reactive signal is a private `#version` `$state` counter bumped on `DataRoot.update()`. Binding an intermediate read alias over it — `const dataRoot = $derived(ctx.dataRoot)` — recomputes on every bump and yields the SAME object reference each time, so Svelte 5's referential-equality rule SKIPS downstream notification. Consumers reading through that alias keep their empty pre-mount snapshot. On warm entry (intro then Continue) the data is already there before the alias first computes, so the page looks right and the defect is invisible; on cold / direct-URL entry the data arrives after mount and the region never renders."
+    ],
+    "after": [
+      " *",
+      " * If this test fails, it means a source file under `apps/frontend/src` reintroduced that alias. The fix is never to \"tidy\" the alias — it is to read `ctx.dataRoot.<prop>` DIRECTLY inside the consuming tracking scope (a `$derived.by` thunk, a template block, an `$effect` body), so the consumer itself takes the `#version` dependency. See CLAUDE.md § Context Destructuring Rule, the `dataRoot` version-bridge carve-out, and `.planning/spikes/024-derived-alias-stable-ref-skip/README.md`.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/contexts/tests/noDataRootDerivedAlias.test.ts",
+    "line": 6,
+    "before": [
+      " *",
+      " * The regression this file exists for: `DataRoot` is IDENTITY-STABLE. Its reference never changes, and its only reactive signal is a private `#version` `$state` counter bumped on `DataRoot.update()`. Binding an intermediate read alias over it — `const dataRoot = $derived(ctx.dataRoot)` — recomputes on every bump and yields the SAME object reference each time, so Svelte 5's referential-equality rule SKIPS downstream notification. Consumers reading through that alias keep their empty pre-mount snapshot. On warm entry (intro then Continue) the data is already there before the alias first computes, so the page looks right and the defect is invisible; on cold / direct-URL entry the data arrives after mount and the region never renders. Phase 117 paid for that lesson once, over fourteen consumer sites.",
+      " *"
+    ],
+    "old": [
+      " * If this test fails, it means a source file under `apps/frontend/src` reintroduced that alias. The fix is never to \"tidy\" the alias — it is to read `ctx.dataRoot.<prop>` DIRECTLY inside the consuming tracking scope (a `$derived.by` thunk, a template block, an `$effect` body), so the consumer itself takes the `#version` dependency. See CLAUDE.md § Context Destructuring Rule, the `dataRoot` version-bridge carve-out, and `.planning/spikes/024-derived-alias-stable-ref-skip/README.md`."
+    ],
+    "new": [
+      " * If this test fails, a source file under `apps/frontend/src` has introduced that alias. The fix is never to \"tidy\" the alias — it is to read `ctx.dataRoot.<prop>` DIRECTLY inside the consuming tracking scope (a `$derived.by` thunk, a template block, an `$effect` body), so the consumer itself takes the `#version` dependency. See the Context Destructuring Rule of CLAUDE.md and its `dataRoot` version-bridge carve-out."
+    ],
+    "after": [
+      " *",
+      " * The scan is deliberately NARROW: it matches an alias whose ENTIRE derived body is a `dataRoot` accessor, which is the shape that goes stale. `$derived(this.#dataRoot.elections?.length !== 1)` reads a PROPERTY inside the derived and is safe, so it must not match — a broader pattern would redden on correct code and get disabled, which is worse than no guard.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/contexts/utils/questionRollup.ts",
+    "line": 17,
+    "before": [
+      " * 3. **Question blocks.** Deliberately NOT here. The contestant app builds blocks from every opinion category inside the same effect; the voter app builds them in a separate effect, filtered by the voter's selected category ids and reordered around a first-question id. Sharing that would produce a parameterised branch rather than shared logic, so each context keeps its own block computation.",
+      " *",
+      " * ── The `dataRoot` contract (LANDMINE) ───────────────────────────────────────"
+    ],
+    "old": [
+      " * This module takes the data root BY VALUE and is a plain, synchronous, rune-free function with no module-level mutable state — so two context classes calling it in the same tick cannot interleave, and neither call can observe the other's intermediate state. That is deliberate, and it is the whole safety property of the extraction."
+    ],
+    "new": [
+      " * This module takes the data root BY VALUE and is a plain, synchronous, rune-free function with no module-level mutable state — so two context classes calling it in the same tick cannot interleave, and neither call can observe the other's intermediate state. That is deliberate, and it is the whole safety property of sharing the function."
+    ],
+    "after": [
+      " *",
+      " * `DataRoot` is IDENTITY-STABLE: its reference never changes and its only reactive signal is a private `#version` counter bumped on `DataRoot.update()`. The caller must therefore read `this.#dataRoot` INSIDE its own effect body — inside the tracking scope — and hand the resulting value here. Binding the accessor to an intermediate derived alias, or handing this function a `() => this.#dataRoot` thunk it would invoke outside any tracking scope, breaks the version dependency: the consumer keeps its empty pre-mount snapshot on cold or direct-URL entry, silently, with no error. Warm entry masks it because the data is already present before the read first happens. See CLAUDE.md § Context Destructuring Rule (the `dataRoot` version-bridge carve-out), `.planning/spikes/024-derived-alias-stable-ref-skip/README.md`, and the committed source scan in `contexts/tests/noDataRootDerivedAlias.test.ts`.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/contexts/utils/questionRollup.ts",
+    "line": 19,
+    "before": [
+      " * ── The `dataRoot` contract (LANDMINE) ───────────────────────────────────────",
+      " * This module takes the data root BY VALUE and is a plain, synchronous, rune-free function with no module-level mutable state — so two context classes calling it in the same tick cannot interleave, and neither call can observe the other's intermediate state. That is deliberate, and it is the whole safety property of the extraction.",
+      " *"
+    ],
+    "old": [
+      " * `DataRoot` is IDENTITY-STABLE: its reference never changes and its only reactive signal is a private `#version` counter bumped on `DataRoot.update()`. The caller must therefore read `this.#dataRoot` INSIDE its own effect body — inside the tracking scope — and hand the resulting value here. Binding the accessor to an intermediate derived alias, or handing this function a `() => this.#dataRoot` thunk it would invoke outside any tracking scope, breaks the version dependency: the consumer keeps its empty pre-mount snapshot on cold or direct-URL entry, silently, with no error. Warm entry masks it because the data is already present before the read first happens. See CLAUDE.md § Context Destructuring Rule (the `dataRoot` version-bridge carve-out), `.planning/spikes/024-derived-alias-stable-ref-skip/README.md`, and the committed source scan in `contexts/tests/noDataRootDerivedAlias.test.ts`."
+    ],
+    "new": [
+      " * `DataRoot` is IDENTITY-STABLE: its reference never changes and its only reactive signal is a private `#version` counter bumped on `DataRoot.update()`. The caller must therefore read `this.#dataRoot` INSIDE its own effect body — inside the tracking scope — and hand the resulting value here. Binding the accessor to an intermediate derived alias, or handing this function a `() => this.#dataRoot` thunk it would invoke outside any tracking scope, breaks the version dependency: the consumer keeps its empty pre-mount snapshot on cold or direct-URL entry, silently, with no error. Warm entry masks it because the data is already present before the read first happens. See the Context Destructuring Rule of CLAUDE.md (the `dataRoot` version-bridge carve-out) and the source scan in `contexts/tests/noDataRootDerivedAlias.test.ts`."
+    ],
+    "after": [
+      " *",
+      " * The rune names are written without their leading sigil throughout this header on purpose: an acceptance scan asserts this file contains no rune, and a doc comment that spells one would make that scan meaningless.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/contexts/utils/questionRollup.ts",
+    "line": 21,
+    "before": [
+      " *",
+      " * `DataRoot` is IDENTITY-STABLE: its reference never changes and its only reactive signal is a private `#version` counter bumped on `DataRoot.update()`. The caller must therefore read `this.#dataRoot` INSIDE its own effect body — inside the tracking scope — and hand the resulting value here. Binding the accessor to an intermediate derived alias, or handing this function a `() => this.#dataRoot` thunk it would invoke outside any tracking scope, breaks the version dependency: the consumer keeps its empty pre-mount snapshot on cold or direct-URL entry, silently, with no error. Warm entry masks it because the data is already present before the read first happens. See CLAUDE.md § Context Destructuring Rule (the `dataRoot` version-bridge carve-out), `.planning/spikes/024-derived-alias-stable-ref-skip/README.md`, and the committed source scan in `contexts/tests/noDataRootDerivedAlias.test.ts`.",
+      " *"
+    ],
+    "old": [
+      " * The rune names are written without their leading sigil throughout this header on purpose: an acceptance scan asserts this file contains no rune, and a doc comment that spells one would make that scan meaningless."
+    ],
+    "new": [
+      " * The rune names are written without their leading sigil throughout this header on purpose: the module is rune-free, and a doc comment that spells one would defeat a text search that checks it."
+    ],
+    "after": [
+      " */",
+      "",
+      "/** The applicability targets handed to both category calls. Structurally a `FilterTargets`, narrowed to the three fields the rollup actually sets. */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/contexts/utils/settingsOverlay.svelte.ts",
+    "line": 72,
+    "before": [
+      "",
+      "  push = (overlay: TOverlay): (() => void) => {",
+      "    const id = ++this.#nextId;"
+    ],
+    "old": [
+      "    // CRITICAL (Pattern 3 / L-2): push() is typically called from inside a $effect body (via use()). The spread `[...slots, ...]` READS `#slots`, which would establish a reactive dependency, and the assignment WRITES `#slots`, creating an immediate effect_update_depth_exceeded loop AND silently disabling the global effect scheduler. `untrack` breaks the read-side of the cycle."
+    ],
+    "new": [
+      "    // CRITICAL: push() is typically called from inside a $effect body (via use()). The spread `[...slots, ...]` READS `#slots`, which would establish a reactive dependency, and the assignment WRITES `#slots`, creating an immediate effect_update_depth_exceeded loop AND silently disabling the global effect scheduler. `untrack` breaks the read-side of the cycle."
+    ],
+    "after": [
+      "    untrack(() => {",
+      "      this.#slots = [...this.#slots, { id, overlay }];",
+      "    });"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/dynamic-components/feedback/popup/FeedbackPopup.svelte",
+    "line": 57,
+    "before": [
+      "<Alert bind:this={alertRef} title={t('privacy.title')} data-testid=\"feedback-popup\" {...restProps}>",
+      "  <div class=\"justify-self-stretch\">",
+      "    <h3 class=\"mb-lg mt-0 text-center\">{t('feedback.popupTitle')}</h3>"
+    ],
+    "old": [
+      "    <!-- bind: keep — Pattern 2: Feedback.canSubmit/status are $bindable; bind:this single ref to feedbackRef -->"
+    ],
+    "new": [
+      "    <!-- bind: keep — Feedback.canSubmit/status are $bindable; bind:this single ref to feedbackRef -->"
+    ],
+    "after": [
+      "    <Feedback",
+      "      {onSent}",
+      "      bind:canSubmit"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/dynamic-components/survey/banner/SurveyBanner.svelte",
+    "line": 43,
+    "before": [
+      "      restProps,",
+      "      'grid justify-items-center w-full ' + (variant === 'compact' ? '' : 'rounded-lg bg-base-200 p-lg pt-md')",
+      "    )}>"
+    ],
+    "old": [
+      "    <!-- bind: keep — Pattern 2: SurveyButton.clicked is $bindable(false) -->"
+    ],
+    "new": [
+      "    <!-- bind: keep — SurveyButton.clicked is $bindable(false) -->"
+    ],
+    "after": [
+      "    <SurveyButton bind:clicked />",
+      "    {#if variant !== 'compact'}",
+      "      <div class=\"small-info text-center\">{t('dynamic.survey.info')}</div>"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/routes/appGates.test.ts",
+    "line": 7,
+    "before": [
+      "import type { AppGate } from './appGates';",
+      "",
+      "/**"
+    ],
+    "old": [
+      " * # The app-gate table (D10 criterion 9, REVIEW-RT-04)"
+    ],
+    "new": [
+      " * # The app-gate table"
+    ],
+    "after": [
+      " *",
+      " * The request hook gates two applications. Before this spec's subject existed it gated one, with the second app's arm simply absent; the obvious way to add the second is a second conditional, and two hand-written auth arms in one function are the duplication this phase exists to remove. So the two gates are rows of ONE declared table and the hook loops over it.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/routes/appGates.test.ts",
+    "line": 9,
+    "before": [
+      "/**",
+      " * # The app-gate table (D10 criterion 9, REVIEW-RT-04)",
+      " *"
+    ],
+    "old": [
+      " * The request hook gates two applications. Before this spec's subject existed it gated one, with the second app's arm simply absent; the obvious way to add the second is a second conditional, and two hand-written auth arms in one function are the duplication this phase exists to remove. So the two gates are rows of ONE declared table and the hook loops over it."
+    ],
+    "new": [
+      " * The request hook gates two applications. The obvious way to gate the second is a second conditional, and two hand-written auth arms in one function are duplication. So the two gates are rows of ONE declared table and the hook loops over it."
+    ],
+    "after": [
+      " *",
+      " * What this file has to establish, each item a distinct way the table could be wrong while the suite stayed green:",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/routes/appGates.test.ts",
+    "line": 15,
+    "before": [
+      " *",
+      " * 1. **The admin predicate matches by segment, not by substring.** A route id whose first segment merely BEGINS with the admin segment must not borrow the admin app's gate. This is the escalation shape, and it has an explicit case rather than being implied by the mechanism.",
+      " * 2. **The table is ordered and the first match wins.** Asserted by fixing the order and comparing the RESOLVED ROW'S IDENTITY against the row at the expected index — not by asserting that only one row can ever match, which would be a weaker claim that happens to be true today."
+    ],
+    "old": [
+      " * 3. **The table is frozen.** A request handler that could rewrite its own gate mid-request is a worse shape than the two conditionals this replaces. The freeze is asserted, including that a write throws, rather than assumed from the `Object.freeze` call being visible in the source.",
+      " * 4. **The two rows' redirect descriptors differ, deliberately.** The candidate row bounces an unauthenticated caller with 303 and a redirect target; the admin row bounces with 307 and the error-message value its protected layout already uses. Those are the shapes that exist today on each side, and the table carries the difference as data so the hook does not have to branch on it."
+    ],
+    "new": [
+      " * 3. **The table is frozen.** A request handler that could rewrite its own gate mid-request is a worse shape than two conditionals. The freeze is asserted, including that a write throws, rather than assumed from the `Object.freeze` call being visible in the source.",
+      " * 4. **The two rows' redirect descriptors differ, deliberately.** The candidate row bounces an unauthenticated caller with 303 and a redirect target; the admin row bounces with 307 and the error-message value its protected layout already uses. Those are the shapes each side uses, and the table carries the difference as data so the hook does not have to branch on it."
+    ],
+    "after": [
+      " * 5. **A descriptor names a route KEY, never a path.** Route strings have one producer in this app; a descriptor holding a pre-built path would be a second one.",
+      " *",
+      " * The cross-file half of item 4 — that the admin row's error-message value is the SAME value the admin protected layout redirects with — is asserted in `routeConsistency.test.ts`, which is the file that already reads the tree from disk."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/routes/appGates.test.ts",
+    "line": 19,
+    "before": [
+      " * 4. **The two rows' redirect descriptors differ, deliberately.** The candidate row bounces an unauthenticated caller with 303 and a redirect target; the admin row bounces with 307 and the error-message value its protected layout already uses. Those are the shapes that exist today on each side, and the table carries the difference as data so the hook does not have to branch on it.",
+      " * 5. **A descriptor names a route KEY, never a path.** Route strings have one producer in this app; a descriptor holding a pre-built path would be a second one.",
+      " *"
+    ],
+    "old": [
+      " * The cross-file half of item 4 — that the admin row's error-message value is the SAME value the admin protected layout redirects with — is asserted in `routeConsistency.test.ts`, which is the file that already reads the tree from disk."
+    ],
+    "new": [
+      " * The cross-file half of point 4 — that the admin row's error-message value is the SAME value the admin protected layout redirects with — is asserted in `routeConsistency.test.ts`, which is the file that already reads the tree from disk."
+    ],
+    "after": [
+      " */",
+      "",
+      "/** A route id shaped like an admin route's neighbour: its first segment begins with the admin segment but is not it. This is the substring-match escalation case, spelled out rather than generated. */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/routes/routeConsistency.test.ts",
+    "line": 9,
+    "before": [
+      "import { isProtectedRoute, PROTECTED_GROUP, ROUTE } from './route';",
+      "",
+      "/**"
+    ],
+    "old": [
+      " * # Consistency lock for the protected route group (REVIEW-RT-04)"
+    ],
+    "new": [
+      " * # Consistency lock for the protected route group"
+    ],
+    "after": [
+      " *",
+      " * Four things have to agree about which routes sit behind the candidate and admin auth gates, and nothing in the tree makes them agree. This file does.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/routes/routeConsistency.test.ts",
+    "line": 18,
+    "before": [
+      " * 3. **The request hook.** `hooks.server.ts`, whose application session-gate handler must decide membership from the SvelteKit route id through the exported gate table and the `#lib/routes` predicates, never from a test on `url.pathname`.",
+      " * 4. **The gate table.** `APP_GATES` in the sibling `appGates.ts`, which is what the handler loops over. A gated application subtree that the tree carries and the table has no row for is an application the request hook does not gate at all.",
+      " *"
+    ],
+    "old": [
+      " * The pattern being defined once was the construction half of that requirement. This file is the proof half: it imports the module AND walks the filesystem AND reads the hook as text, which is why it is a vitest spec and not one of the `scripts/assert-*.mjs` guards. `route.ts` imports only a constant from a dependency-free module, so it loads under the jsdom harness with no framework stub."
+    ],
+    "new": [
+      " * The pattern is defined once, in `route.ts`. This file proves the four agree: it imports the module AND walks the filesystem AND reads the hook as text, which is why it is a vitest spec and not one of the `scripts/assert-*.mjs` guards. `route.ts` imports only a constant from a dependency-free module, so it loads under the jsdom harness with no framework stub."
+    ],
+    "after": [
+      " *",
+      " * ## The six checks",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/routes/routeConsistency.test.ts",
+    "line": 26,
+    "before": [
+      " * - **C2.** Every `ROUTE` value carrying the group segment names a directory that exists on disk. Catches: a `ROUTE` entry that rots after its route is deleted or renamed. Two entries fail this today and are carried in an explicit register below, which is itself asserted so it cannot rot in turn.",
+      " * - **C3.** `isProtectedRoute` answers true for every route id the walk derives and false for a sample of unprotected ids. Catches: the predicate degenerating into a constant, which would make C1 and C2 pass while gating nothing.",
+      " * - **C4.** The application session-gate handler's body does not read `pathname` at all. Catches: the reopening of the subpath-unsafe defect class, where serving the app under a path prefix, or a route parameter whose value happens to contain the word, makes the handler misfire."
+    ],
+    "old": [
+      " * - **C5.** Every gated application subtree the walk finds has a row in `APP_GATES`, every row claims exactly one such subtree, and the admin row's error-message value is the one the admin protected layout redirects with. Catches: a new application shipping with an auth gate in its route tree and no gate row, which is the shape the Admin App itself had before the table existed — protected in name, ungated by the hook."
+    ],
+    "new": [
+      " * - **C5.** Every gated application subtree the walk finds has a row in `APP_GATES`, every row claims exactly one such subtree, and the admin row's error-message value is the one the admin protected layout redirects with. Catches: a new application shipping with an auth gate in its route tree and no gate row — protected in name, ungated by the hook."
+    ],
+    "after": [
+      " * - **C6.** Every entry route listed in `APP_GATES` has a `+page.server.ts` that exports a load. Catches: an entry route added without one. A client-side navigation to a page with no server load sends no request, so the gate never sees it and a live session can stand on that entry route. A production client reads this from the build's metadata, while a dev server treats any `+page.server` as having a load, so a dev-server suite cannot meet the case. This check reads each file's text rather than importing its module, because those modules' imports reach server code, and because it has to hold for a route whose file is not yet written.",
+      " *",
+      " * ## What counts as a gated application subtree, and why the voter surface is not one"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/routes/routeConsistency.test.ts",
+    "line": 42,
+    "before": [
+      " * 1. **The walk must find something.** An empty protected set makes C1 and C3 vacuous, so the count is asserted to be at least two before either check runs. Two is the measured truth: one group under the contestant app, one under the admin app.",
+      " * 2. **C4's scan is scoped to the handler body.** The body is extracted by brace matching from the handler's declared identifier.",
+      " * 3. **C4's scan must be proved to have reached real source.** The extracted body is asserted to contain both the `isApiRoute` call and the `isProtectedRoute` call, so a body that came back empty, or that came back from the wrong region of the file, fails loudly instead of passing by finding nothing."
+    ],
+    "old": [
+      " * 4. **Nothing here anchors to a line or column number.** Every assertion binds to an identifier, a path or a message substring. The anchors into `hooks.server.ts` have drifted repeatedly under unrelated edits; identifiers do not drift."
+    ],
+    "new": [
+      " * 4. **Nothing here anchors to a line or column number.** Every assertion binds to an identifier, a path or a message substring. Line anchors into `hooks.server.ts` drift under unrelated edits; identifiers do not drift."
+    ],
+    "after": [
+      " * 5. **Prefix comparisons are segment-safe.** A bare `startsWith` would let `/contestant/settings` satisfy a directory called `/contestant/set`. Every prefix test below either matches the whole string or requires a separator immediately after the prefix.",
+      " * 6. **The literal-masking pass used by C4 is deliberately simple and does not model regular-expression literals.** It is safe here only because invariant 3 turns any mis-mask into a loud failure rather than a silent empty scan.",
+      " * 7. **C5's subtree set must be derived, and must be non-empty.** It comes from the same walk C1 and C3 use, so a broken walk fails the shared non-vacuity check rather than making C5 pass by finding no subtrees to check. The non-vacuity assertion for it JOINS the existing block below rather than opening a second one."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/routes/routeConsistency.test.ts",
+    "line": 45,
+    "before": [
+      " * 4. **Nothing here anchors to a line or column number.** Every assertion binds to an identifier, a path or a message substring. The anchors into `hooks.server.ts` have drifted repeatedly under unrelated edits; identifiers do not drift.",
+      " * 5. **Prefix comparisons are segment-safe.** A bare `startsWith` would let `/contestant/settings` satisfy a directory called `/contestant/set`. Every prefix test below either matches the whole string or requires a separator immediately after the prefix.",
+      " * 6. **The literal-masking pass used by C4 is deliberately simple and does not model regular-expression literals.** It is safe here only because invariant 3 turns any mis-mask into a loud failure rather than a silent empty scan."
+    ],
+    "old": [
+      " * 7. **C5's subtree set must be derived, and must be non-empty.** It comes from the same walk C1 and C3 use, so a broken walk fails the shared non-vacuity check rather than making C5 pass by finding no subtrees to check. The non-vacuity assertion for it JOINS the existing block below rather than opening a second one."
+    ],
+    "new": [
+      " * 7. **C5's subtree set must be derived, and must be non-empty.** It comes from the same walk C1 and C3 use, so a broken walk fails the shared non-vacuity check rather than making C5 pass by finding no subtrees to check. The non-vacuity assertion for it sits in the walk's own block below rather than in a second one."
+    ],
+    "after": [
+      " *",
+      " * ## What this file deliberately does not do",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/routes/routeConsistency.test.ts",
+    "line": 60,
+    "before": [
+      "/** The request hook, read as text by C4. */",
+      "const HOOKS_FILE = path.resolve(HERE, '..', '..', 'hooks.server.ts');",
+      ""
+    ],
+    "old": [
+      "/** The declared identifier of the handler C4 scopes itself to. Named, never located by line. It gates both applications from the shared table, which is why it is no longer named for one of them. */"
+    ],
+    "new": [
+      "/** The declared identifier of the handler C4 scopes itself to. Named, never located by line. It gates both applications from the shared table, so it is named for neither. */"
+    ],
+    "after": [
+      "const APP_GATE_HANDLER = 'appGateHandle';",
+      "",
+      "/** Directory names that can never be part of a route id, pruned so a stray install or build output cannot enter the walk. */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts",
+    "line": 7,
+    "before": [
+      "import { generateQuestionInfo } from './generateQuestionInfo';",
+      "",
+      "/**"
+    ],
+    "old": [
+      " * The job-lifetime negative control — two overlapping admin jobs, one shared writer (criterion **C4**, decisions **B4(a)** and **E1(a)**, requirement **D11**)."
+    ],
+    "new": [
+      " * The job-lifetime negative control — two overlapping admin jobs must not share one writer, and each job runs under its own credential."
+    ],
+    "after": [
+      " *",
+      " * `157.2-01` (wave 1) creates this locus and its apparatus; `157.2-06` fills the two cases, measures the RED against the shared `adminWriter`, lands job-owned adapters, and records both halves in `157.2-NEGATIVE-CONTROL-LEDGER.md` row 3.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts",
+    "line": 9,
+    "before": [
+      "/**",
+      " * The job-lifetime negative control — two overlapping admin jobs, one shared writer (criterion **C4**, decisions **B4(a)** and **E1(a)**, requirement **D11**).",
+      " *"
+    ],
+    "old": [
+      " * `157.2-01` (wave 1) creates this locus and its apparatus; `157.2-06` fills the two cases, measures the RED against the shared `adminWriter`, lands job-owned adapters, and records both halves in `157.2-NEGATIVE-CONTROL-LEDGER.md` row 3."
+    ],
+    "new": [
+      " * The control has two halves: against a shared module-scope `adminWriter` the overlap cases are RED, one job's writer call carrying the other job's configuration; against job-owned writers they are GREEN."
+    ],
+    "after": [
+      " *",
+      " * **New ground, deliberately noted.** Research measured that NO spec of any kind exists anywhere under `src/lib/server/admin/features/`, so there is no sibling to copy a fixture shape from. The shape below comes from the adapter specs instead: module mocks declared through `vi.hoisted` so a test can reconfigure them per case, and a timer-free `deferred()` gate as the only ordering mechanism.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts",
+    "line": 11,
+    "before": [
+      " *",
+      " * `157.2-01` (wave 1) creates this locus and its apparatus; `157.2-06` fills the two cases, measures the RED against the shared `adminWriter`, lands job-owned adapters, and records both halves in `157.2-NEGATIVE-CONTROL-LEDGER.md` row 3.",
+      " *"
+    ],
+    "old": [
+      " * **New ground, deliberately noted.** Research measured that NO spec of any kind exists anywhere under `src/lib/server/admin/features/`, so there is no sibling to copy a fixture shape from. The shape below comes from the adapter specs instead: module mocks declared through `vi.hoisted` so a test can reconfigure them per case, and a timer-free `deferred()` gate as the only ordering mechanism."
+    ],
+    "new": [
+      " * **Fixture shape.** It follows the adapter specs: module mocks declared through `vi.hoisted` so a test can reconfigure them per case, and a timer-free `deferred()` gate as the only ordering mechanism."
+    ],
+    "after": [
+      " *",
+      " * ## Why the interleaving point is `await loadElectionData(…)` and nowhere else",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts",
+    "line": 15,
+    "before": [
+      " *",
+      " * ## Why the interleaving point is `await loadElectionData(…)` and nowhere else",
+      " *"
+    ],
+    "old": [
+      " * `condenseArguments` builds its writer once, near the top, and then runs for MINUTES across many questions (facts 11 and 12) — so the rebind window is not the gap between two statements, it is the whole job. `generateQuestionInfo` has the identical shape. The job's own first `await` after that construction is `loadElectionData`, which makes it the only place an interleave can be driven that is both AFTER the construction and BEFORE any writer call. An interleave placed earlier precedes the construction and proves nothing; one placed later is unobservable, because the job has already made the writer calls that would have shown the bleed."
+    ],
+    "new": [
+      " * `condenseArguments` builds its writer once, near the top, and then runs for MINUTES across many questions — so the rebind window is not the gap between two statements, it is the whole job. `generateQuestionInfo` has the identical shape. The job's own first `await` after that construction is `loadElectionData`, which makes it the only place an interleave can be driven that is both AFTER the construction and BEFORE any writer call. An interleave placed earlier precedes the construction and proves nothing; one placed later is unobservable, because the job has already made the writer calls that would have shown the bleed."
+    ],
+    "after": [
+      " *",
+      " * ## The observation point, and why it is the error path",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts",
+    "line": 35,
+    "before": [
+      " *",
+      " * ## Ordering discipline",
+      " *"
+    ],
+    "old": [
+      " * The gate is an externally-resolved promise and is the ONLY ordering mechanism this file contains. There is no timer of any kind, no fake-timer harness, no promise-race and no zero-delay scheduling; the literal names of those constructs are deliberately absent, because the plan's acceptance criterion is a grep for them. The parked-then-rejects assertion below is deterministic rather than probabilistic: the promise CANNOT have settled before the gate is opened, so no microtask-queue reasoning is involved."
+    ],
+    "new": [
+      " * The gate is an externally-resolved promise and is the ONLY ordering mechanism this file contains. There is no timer of any kind, no fake-timer harness, no promise-race and no zero-delay scheduling; the literal names of those constructs are deliberately absent, so a text search for them finds none. The parked-then-rejects assertion below is deterministic rather than probabilistic: the promise CANNOT have settled before the gate is opened, so no microtask-queue reasoning is involved."
+    ],
+    "after": [
+      " */",
+      "",
+      "/** One admin's identity as it rides on a request-scoped fetch. */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts",
+    "line": 220,
+    "before": [
+      "/**",
+      " * Start one admin job for one tagged admin and hand back its promise WITHOUT awaiting it.",
+      " *"
+    ],
+    "old": [
+      " * THE ONLY PLACE either job's parameter shape appears. When the jobs move from the shared writer to job-owned ones, this body is what changes; every assertion below is written against `mocks.writes` and `mocks.reached` and so cannot move with it."
+    ],
+    "new": [
+      " * THE ONLY PLACE either job's parameter shape appears. When that shape changes, this body is what changes; every assertion below is written against `mocks.writes` and `mocks.reached` and so cannot move with it."
+    ],
+    "after": [
+      " * @param feature - Which of the two long-running admin features to drive.",
+      " * @param args - The admin's tag, the job id the writer call will carry, and the election id the data-load mock branches on.",
+      " * @returns The running job's promise, which always rejects because the mocked data load rejects."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts",
+    "line": 247,
+    "before": [
+      "}",
+      "",
+      "describe('admin job lifetime — criterion C4, B4/D11', () => {"
+    ],
+    "old": [
+      "  // APPARATUS PROBE, live from `157.2-01`. It measures the interleaving mechanism rather than the job: a mock that resolved immediately, or one that never rejected, would let both cases below pass or fail for a reason that has nothing to do with which writer the job used."
+    ],
+    "new": [
+      "  // APPARATUS PROBE. It measures the interleaving mechanism rather than the job: a mock that resolved immediately, or one that never rejected, would let both cases below pass or fail for a reason that has nothing to do with which writer the job used."
+    ],
+    "after": [
+      "  it('the mocked loadElectionData parks on the gate and only then rejects', async () => {",
+      "    const gate = deferred();",
+      "    const reached: Array<string> = [];"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts",
+    "line": 276,
+    "before": [
+      "    expect(settled).toEqual(['rejected']);",
+      "  });",
+      ""
+    ],
+    "old": [
+      "  // LEDGER ROW 3, filled by `157.2-06`. Job 1 starts and parks inside `await loadElectionData(…)`, job 2 starts and rebinds the shared `adminWriter`, then job 1 resumes into its error path and reaches `updateJobRecord` — the first writer call it makes after resuming, and therefore the observation point. RED on the shared writer: job 1's call carries job 2's configuration."
+    ],
+    "new": [
+      "  // THE OVERLAP CONTROL. Job 1 starts and parks inside `await loadElectionData(…)`, job 2 starts and rebinds the shared `adminWriter`, then job 1 resumes into its error path and reaches `updateJobRecord` — the first writer call it makes after resuming, and therefore the observation point. On a shared writer this is RED: job 1's call carries job 2's configuration."
+    ],
+    "after": [
+      "  describe('two overlapping jobs must not share one writer', () => {",
+      "    it('each job observes its own writer at the post-resume updateJobRecord call', async () => {",
+      "      resetRecords();"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts",
+    "line": 411,
+    "before": [
+      "  });",
+      "",
+      "  /**"
+    ],
+    "old": [
+      "   * THE JOB'S OWN CREDENTIAL (criterion **D10-C12**). A job used to borrow the initiating HTTP request's client for its whole multi-minute run — the same client `hooks.server.ts` built for that request, carrying an adapter onto that request's session store, on a response the job outlives. These cases assert that it no longer does."
+    ],
+    "new": [
+      "   * THE JOB'S OWN CREDENTIAL. A job must not borrow the initiating HTTP request's client for its whole multi-minute run — the same client `hooks.server.ts` built for that request, carrying an adapter onto that request's session store, on a response the job outlives. These cases assert that it does not."
+    ],
+    "after": [
+      "   *",
+      "   * The RED half of both is the coupling itself: run against the construction these cases were written for, `credentialOf` reports `request:A` and a live adapter, because the source the job handed its writer named the request's `locals` rather than a client of its own. Nothing about the reader changes between the halves — the fake reads the same field, from the same record, in the same order. What changes is which source the JOB chose to build from, which is exactly the thing under measurement.",
+      "   *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts",
+    "line": 413,
+    "before": [
+      "  /**",
+      "   * THE JOB'S OWN CREDENTIAL (criterion **D10-C12**). A job used to borrow the initiating HTTP request's client for its whole multi-minute run — the same client `hooks.server.ts` built for that request, carrying an adapter onto that request's session store, on a response the job outlives. These cases assert that it no longer does.",
+      "   *"
+    ],
+    "old": [
+      "   * The RED half of both is the coupling itself: run against the construction these cases were written for, `credentialOf` reports `request:A` and a live adapter, because the source the job handed its writer named the request's `locals` rather than a client of its own. Nothing about the reader changes between the halves — the fake reads the same field, from the same record, in the same order. What changes is which source the JOB chose to build from, which is exactly the thing under measurement."
+    ],
+    "new": [
+      "   * The RED half of both is the coupling itself: were a job to build its writer from the request's `locals` rather than from a client of its own, `credentialOf` would report `request:A` and a live adapter. Nothing about the reader changes between the halves — the fake reads the same field, from the same record, in the same order. What changes is which source the JOB chose to build from, which is exactly the thing under measurement."
+    ],
+    "after": [
+      "   *",
+      "   * Both run against BOTH features from one place, so a divergence between the two siblings fails rather than passing quietly in the one nobody looked at.",
+      "   */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts",
+    "line": 448,
+    "before": [
+      "      async (feature) => {",
+      "        await driveOneJob(feature);",
+      ""
+    ],
+    "old": [
+      "        // ONCE. A second resolution mid-run would put the job's authority back on the request's clock under another name, which is the coupling this change removes rather than renames."
+    ],
+    "new": [
+      "        // ONCE. A second resolution mid-run would put the job's authority back on the request's clock under another name, which renames the coupling rather than removing it."
+    ],
+    "after": [
+      "        expect(mocks.resolutions).toEqual(['A']);",
+      "        expect(mocks.createSupabaseJobClient).toHaveBeenCalledTimes(1);",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/server/admin/features/adminJobLifetime.test.ts",
+    "line": 463,
+    "before": [
+      "    it.each(FEATURES)('%s: no write to the request’s session store is attempted on the job’s path', async (feature) => {",
+      "      await driveOneJob(feature);",
+      ""
+    ],
+    "old": [
+      "      // The second failure mode, observed rather than argued. `true` here is the pre-change reading: the writer holding the request's own client, whose setter `@sveltejs/kit` replaces with a thrower once the response has been generated — so a late write raised inside the client's own renewal rather than at a call site. There is no adapter on this path for that to happen through."
+    ],
+    "new": [
+      "      // The second failure mode, observed rather than argued. `true` here would mean the writer holds the request's own client, whose setter `@sveltejs/kit` replaces with a thrower once the response has been generated — so a late write would raise inside the client's own renewal rather than at a call site. There is no adapter on this path for that to happen through."
+    ],
+    "after": [
+      "      expect(mocks.writes.map(({ jobId, carriesJarAdapter }) => ({ jobId, carriesJarAdapter }))).toEqual([",
+      "        { jobId: 'job-A', carriesJarAdapter: false }",
+      "      ]);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/server/admin/requireAdminAction.ts",
+    "line": 21,
+    "before": [
+      " *",
+      " * ## Why the two statuses are the ones they are, and must stay split",
+      " *"
+    ],
+    "old": [
+      " * **401 for a missing or unverifiable session; 403 for a verified caller without the admin role.** The split is CR-01's deliberate design and was confirmed live against this checkout: no session yields 401, an authenticated non-admin yields 403, and a verified `project_admin` is admitted. Collapsing them would tell a logged-in candidate to log in, and would tell an unauthenticated caller that the resource exists and is merely closed to them."
+    ],
+    "new": [
+      " * **401 for a missing or unverifiable session; 403 for a verified caller without the admin role.** The split is deliberate: no session yields 401, an authenticated non-admin yields 403, and a verified `project_admin` is admitted. Collapsing them would tell a logged-in candidate to log in, and would tell an unauthenticated caller that the resource exists and is merely closed to them."
+    ],
+    "after": [
+      " *",
+      " * ## Why the gate belongs in the action",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/server/admin/requireAdminIdentity.ts",
+    "line": 55,
+    "before": [
+      "  // `?.` rather than `.` is load-bearing: `getUserData` swallows its own adapter errors into `undefined`, so the identity read can yield nothing even for a session that verified. That case takes the forbidden branch — deny by default — rather than throwing on a read of a missing value. A verified identity carrying no role rows at all resolves to `role: null` and takes the same branch, by the same comparison.",
+      "  if ((await getUserData({ fetch, locals }))?.role !== 'admin') return { outcome: 'forbidden' };",
+      ""
+    ],
+    "old": [
+      "  // THE ADMIN MUST ADMINISTER THIS DEPLOYMENT'S PROJECT (162-REVIEW WR-03). The normalised role says only that the caller holds an admin-shaped grant SOMEWHERE -- an admin of any project or account in the same Supabase instance passes it. The job endpoints and actions this gate fronts serve the job records (author e-mails, LLM messages, abort control) and start LLM spend, so the question has to be asked of `PUBLIC_PROJECT_ID` itself. It is asked of the database's one predicate, through an admin writer built on the request's own client -- so the caller's own verified token, and the adapter's configured project -- rather than re-derived from the claim here. `project.edit_questions` is the permission the admin job features act under. Anything but a literal `true` -- an error, a null, a throw -- denies."
+    ],
+    "new": [
+      "  // THE ADMIN MUST ADMINISTER THIS DEPLOYMENT'S PROJECT. The normalised role says only that the caller holds an admin-shaped grant SOMEWHERE -- an admin of any project or account in the same Supabase instance passes it. The job endpoints and actions this gate fronts serve the job records (author e-mails, LLM messages, abort control) and start LLM spend, so the question has to be asked of `PUBLIC_PROJECT_ID` itself. It is asked of the database's one predicate, through an admin writer built on the request's own client -- so the caller's own verified token, and the adapter's configured project -- rather than re-derived from the claim here. `project.edit_questions` is the permission the admin job features act under. Anything but a literal `true` -- an error, a null, a throw -- denies."
+    ],
+    "after": [
+      "  let administersProject: boolean;",
+      "  try {",
+      "    administersProject = await createAdminWriter({ fetch, locals }).callerMayOnProject('project.edit_questions');"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/supabase/job.test.ts",
+    "line": 5,
+    "before": [
+      "import { createSupabaseJobClient } from './job';",
+      "",
+      "/**"
+    ],
+    "old": [
+      " * The job client's contract, read off the configuration handed to the library rather than reasoned about (criterion **D10-C12**)."
+    ],
+    "new": [
+      " * The job client's contract, read off the configuration handed to the library rather than reasoned about."
+    ],
+    "after": [
+      " *",
+      " * Every claim this factory makes is a claim about an OBJECT it passes to `createClient`, so every assertion below reads that object. The difference matters: \"session persistence is disabled\" reasoned from the library's documented default is a claim about a version, and the version can change under the tree without anything here going red. The same claim read off `createClient.mock.calls[0][2].auth` is a claim about this file, and it fails the day someone edits this file.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/supabase/job.test.ts",
+    "line": 83,
+    "before": [
+      "  });",
+      "",
+      "  it('RAISES when no credential is supplied, and builds no client at all', () => {"
+    ],
+    "old": [
+      "    // \"Nobody supplied a credential\" and \"this runs anonymously\" must not be one program state; ruling D10 blames that shape for the admin outage. The second assertion is the load-bearing half: a factory that raised AFTER constructing would still have made an anonymous client."
+    ],
+    "new": [
+      "    // \"Nobody supplied a credential\" and \"this runs anonymously\" must not be one program state. The second assertion is the load-bearing half: a factory that raised AFTER constructing would still have made an anonymous client."
+    ],
+    "after": [
+      "    expect(() => createSupabaseJobClient({ accessToken: undefined })).toThrow(/no access token/);",
+      "    expect(() => createSupabaseJobClient({ accessToken: '' })).toThrow(/no access token/);",
+      "    expect(createClient).not.toHaveBeenCalled();"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/supabase/server.test.ts",
+    "line": 8,
+    "before": [
+      "import type { RequestEvent } from '@sveltejs/kit';",
+      "",
+      "/**"
+    ],
+    "old": [
+      " * The two halves of the SSR-payload safety property (CR-03)."
+    ],
+    "new": [
+      " * The two halves of the SSR-payload safety property."
+    ],
+    "after": [
+      " *",
+      " * `routes/+layout.server.ts` and `routes/(voters)/(located)/+layout.server.ts` publish the request's Supabase auth cookies into the HTML of EVERY page in the application, public voter routes included. Two claims make that acceptable, and until this spec neither was checked anywhere:",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/supabase/server.test.ts",
+    "line": 10,
+    "before": [
+      "/**",
+      " * The two halves of the SSR-payload safety property (CR-03).",
+      " *"
+    ],
+    "old": [
+      " * `routes/+layout.server.ts` and `routes/(voters)/(located)/+layout.server.ts` publish the request's Supabase auth cookies into the HTML of EVERY page in the application, public voter routes included. Two claims make that acceptable, and until this spec neither was checked anywhere:"
+    ],
+    "new": [
+      " * `routes/+layout.server.ts` and `routes/(voters)/(located)/+layout.server.ts` publish the request's Supabase auth cookies into the HTML of EVERY page in the application, public voter routes included. Two claims make that acceptable, and this spec checks both:"
+    ],
+    "after": [
+      " *",
+      " * 1. **The forwarded cookies are already readable by client JavaScript.** That was a transitive dependency on `@supabase/ssr`'s `DEFAULT_COOKIE_OPTIONS`; `createSupabaseCookieAdapter` now pins `httpOnly: false` after the spread, and the first case below writes a cookie whose incoming options say `httpOnly: true` to prove the pin overrides rather than merges.",
+      " * 2. **The filter forwards ONLY those cookies.** A bare `sb-` prefix match would sweep in any future application cookie whose name happens to start with those three characters; the second group asserts the prefix is the whole storage key the client actually uses."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/supabase/server.test.ts",
+    "line": 12,
+    "before": [
+      " *",
+      " * `routes/+layout.server.ts` and `routes/(voters)/(located)/+layout.server.ts` publish the request's Supabase auth cookies into the HTML of EVERY page in the application, public voter routes included. Two claims make that acceptable, and until this spec neither was checked anywhere:",
+      " *"
+    ],
+    "old": [
+      " * 1. **The forwarded cookies are already readable by client JavaScript.** That was a transitive dependency on `@supabase/ssr`'s `DEFAULT_COOKIE_OPTIONS`; `createSupabaseCookieAdapter` now pins `httpOnly: false` after the spread, and the first case below writes a cookie whose incoming options say `httpOnly: true` to prove the pin overrides rather than merges."
+    ],
+    "new": [
+      " * 1. **The forwarded cookies are already readable by client JavaScript.** Rather than depend transitively on `@supabase/ssr`'s `DEFAULT_COOKIE_OPTIONS`, `createSupabaseCookieAdapter` pins `httpOnly: false` after the spread, and the first case below writes a cookie whose incoming options say `httpOnly: true` to prove the pin overrides rather than merges."
+    ],
+    "after": [
+      " * 2. **The filter forwards ONLY those cookies.** A bare `sb-` prefix match would sweep in any future application cookie whose name happens to start with those three characters; the second group asserts the prefix is the whole storage key the client actually uses.",
+      " */",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/utils/settings.test.ts",
+    "line": 318,
+    "before": [
+      "});",
+      "",
+      "/**"
+    ],
+    "old": [
+      " * The `access.underMaintenance` fail-safe (criterion 3, decision **B2** as corrected by research **C-2**)."
+    ],
+    "new": [
+      " * The `access.underMaintenance` fail-safe."
+    ],
+    "after": [
+      " *",
+      " * `+layout.svelte` used to derive `underMaintenance` from the RAW loader payload — the DB column alone — with the shipped default duplicated inline as `?? false`. Under decision **B1(a)** a malformed settings column never becomes an `Error`; partial-preserve degrades it to `{}`, `isValidResult(…, { allowEmpty: true })` accepts that, and the inline default then resolved the gate to OFF. So a malformed column could silently UN-maintenance a deployment whose build-time `dynamicSettings` had declared `underMaintenance: true`. Nothing was observably broken, because the duplicate coincides with the shipped default — which is exactly why only a fail-safe-direction assertion catches it.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/utils/settings.test.ts",
+    "line": 320,
+    "before": [
+      "/**",
+      " * The `access.underMaintenance` fail-safe (criterion 3, decision **B2** as corrected by research **C-2**).",
+      " *"
+    ],
+    "old": [
+      " * `+layout.svelte` used to derive `underMaintenance` from the RAW loader payload — the DB column alone — with the shipped default duplicated inline as `?? false`. Under decision **B1(a)** a malformed settings column never becomes an `Error`; partial-preserve degrades it to `{}`, `isValidResult(…, { allowEmpty: true })` accepts that, and the inline default then resolved the gate to OFF. So a malformed column could silently UN-maintenance a deployment whose build-time `dynamicSettings` had declared `underMaintenance: true`. Nothing was observably broken, because the duplicate coincides with the shipped default — which is exactly why only a fail-safe-direction assertion catches it."
+    ],
+    "new": [
+      " * `+layout.svelte` must not derive `underMaintenance` from the RAW loader payload — the DB column alone — with the shipped default duplicated inline as `?? false`. A malformed settings column never becomes an `Error`; partial-preserve degrades it to `{}`, `isValidResult(…, { allowEmpty: true })` accepts that, and an inline default would then resolve the gate to OFF. So a malformed column could silently UN-maintenance a deployment whose build-time `dynamicSettings` had declared `underMaintenance: true`. Nothing would be observably broken, because the duplicate coincides with the shipped default — which is exactly why only a fail-safe-direction assertion catches it."
+    ],
+    "after": [
+      " *",
+      " * These cases assert the merge behaviour the layout now reads. They are paired with the source-level case below, which is what binds them to the layout: the merge has always resolved fail-safe, so a merge-only assertion would have been green before the fix and would prove nothing.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/utils/settings.test.ts",
+    "line": 322,
+    "before": [
+      " *",
+      " * `+layout.svelte` used to derive `underMaintenance` from the RAW loader payload — the DB column alone — with the shipped default duplicated inline as `?? false`. Under decision **B1(a)** a malformed settings column never becomes an `Error`; partial-preserve degrades it to `{}`, `isValidResult(…, { allowEmpty: true })` accepts that, and the inline default then resolved the gate to OFF. So a malformed column could silently UN-maintenance a deployment whose build-time `dynamicSettings` had declared `underMaintenance: true`. Nothing was observably broken, because the duplicate coincides with the shipped default — which is exactly why only a fail-safe-direction assertion catches it.",
+      " *"
+    ],
+    "old": [
+      " * These cases assert the merge behaviour the layout now reads. They are paired with the source-level case below, which is what binds them to the layout: the merge has always resolved fail-safe, so a merge-only assertion would have been green before the fix and would prove nothing."
+    ],
+    "new": [
+      " * These cases assert the merge behaviour the layout reads. They are paired with the source-level case below, which is what binds them to the layout: the merge resolves fail-safe on its own, so a merge-only assertion would stay green against a layout that bypassed it and would prove nothing."
+    ],
+    "after": [
+      " */",
+      "describe('access.underMaintenance fail-safe (the value the maintenance gate reads)', () => {",
+      "  const staticPart = { colors: { primary: 'red' } } as unknown as StaticSettings;"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/utils/settings.test.ts",
+    "line": 330,
+    "before": [
+      "  const maintenanceOff = { access: { contestantApp: true, underMaintenance: false } } as unknown as DynamicSettings;",
+      "",
+      "  it('resolves ON when the build-time settings declare maintenance and the stored column is malformed', () => {"
+    ],
+    "old": [
+      "    // A malformed `access` member is dropped whole by partial-preserve (decision A2), so the column reaches the layout as `{}`."
+    ],
+    "new": [
+      "    // A malformed `access` member is dropped whole by partial-preserve, so the column reaches the layout as `{}`."
+    ],
+    "after": [
+      "    const malformedColumn = {} as unknown as DynamicSettings;",
+      "",
+      "    const merged = mergeInitialAppSettings(staticPart, maintenanceOn, malformedColumn);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/utils/settings.test.ts",
+    "line": 337,
+    "before": [
+      "",
+      "    // The fail-safe direction: the build-time value survives a column that carries nothing usable.",
+      "    expect(merged.access?.underMaintenance).toBe(true);"
+    ],
+    "old": [
+      "    // And the mechanism of the defect, pinned: reading the RAW payload with an inline default yields the UN-safe answer from the very same inputs. A revert to `validity.appSettingsData.access?.underMaintenance ?? false` reinstates exactly this value."
+    ],
+    "new": [
+      "    // And the mechanism of the defect, pinned: reading the RAW payload with an inline default yields the UN-safe answer from the very same inputs. A derivation written as `validity.appSettingsData.access?.underMaintenance ?? false` yields exactly this value."
+    ],
+    "after": [
+      "    const asTheRawPayloadReadWouldResolveIt =",
+      "      (malformedColumn as { access?: { underMaintenance?: boolean } }).access?.underMaintenance ?? false;",
+      "    expect(asTheRawPayloadReadWouldResolveIt).toBe(false);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/utils/settings.test.ts",
+    "line": 365,
+    "before": [
+      "/**",
+      " * The source-level half of the same assertion: that the root layout actually READS the merged value.",
+      " *"
+    ],
+    "old": [
+      " * Stable anchor, deliberately NOT a line citation: the derivation is the `const underMaintenance = $derived(...)` declaration in `apps/frontend/src/routes/+layout.svelte`. Line ranges move on every edit (CONTEXT's own citation for this block was already off by one at both ends); the identifier does not."
+    ],
+    "new": [
+      " * Stable anchor, deliberately NOT a line citation: the derivation is the `const underMaintenance = $derived(...)` declaration in `apps/frontend/src/routes/+layout.svelte`. Line ranges move on every edit; the identifier does not."
+    ],
+    "after": [
+      " *",
+      " * It lives in this file rather than beside the component because the merge is the thing under test — `+layout.svelte` is a route component with no unit harness, and the merge-behaviour cases above are green both before and after the fix. This case is what makes them mean something: it is the assertion that flips when the derivation's SOURCE changes.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/utils/settings.test.ts",
+    "line": 367,
+    "before": [
+      " *",
+      " * Stable anchor, deliberately NOT a line citation: the derivation is the `const underMaintenance = $derived(...)` declaration in `apps/frontend/src/routes/+layout.svelte`. Line ranges move on every edit (CONTEXT's own citation for this block was already off by one at both ends); the identifier does not.",
+      " *"
+    ],
+    "old": [
+      " * It lives in this file rather than beside the component because the merge is the thing under test — `+layout.svelte` is a route component with no unit harness, and the merge-behaviour cases above are green both before and after the fix. This case is what makes them mean something: it is the assertion that flips when the derivation's SOURCE changes."
+    ],
+    "new": [
+      " * It lives in this file rather than beside the component because the merge is the thing under test — `+layout.svelte` is a route component with no unit harness, and the merge-behaviour cases above are green whatever the layout reads. This case is what makes them mean something: it is the assertion that flips when the derivation's SOURCE changes."
+    ],
+    "after": [
+      " */",
+      "describe('the root layout reads the merged settings for the maintenance gate', () => {",
+      "  it('derives underMaintenance from the merged appSettings alias, not from the raw loader payload', async () => {"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/lib/utils/settings.test.ts",
+    "line": 390,
+    "before": [
+      "    expect(derivation).toContain('appSettings.access');",
+      "    // …and NOT the DB column alone, which is what a malformed column degrades to `{}`.",
+      "    expect(derivation).not.toContain('validity.appSettingsData');"
+    ],
+    "old": [
+      "    // …with no inline duplicate of the shipped default, which is the mechanism by which the gate reset itself."
+    ],
+    "new": [
+      "    // …with no inline duplicate of the shipped default, which is the mechanism by which the gate would reset itself."
+    ],
+    "after": [
+      "    expect(derivation).not.toContain('?? false');",
+      "  });",
+      "});"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/(voters)/(located)/+layout.server.ts",
+    "line": 6,
+    "before": [
+      " *",
+      " * ## Why this exists rather than taking the client from `await parent()`",
+      " *"
+    ],
+    "old": [
+      " * The root builds an isomorphic client and forwards it, and a nested universal load can take it from `await parent()` — but `parent()` does not resolve until the ROOT LOAD HAS FINISHED, and the root load makes four Supabase round-trips. This subtree's own `getQuestionData` and `getNominationData` calls used to be issued in parallel with those four; behind a `parent()` await they would only start once the root was done, which is a latency regression on the voter app's hottest path and was MEASURED as an accessibility failure: `routes/+layout.svelte`'s `afterNavigate` focus reset runs inside a single `requestAnimationFrame` with no retry, so a question heading that arrives after that frame never receives focus at all. A load's OWN `data` — this file's return — is available to `+layout.ts` synchronously, with no `parent()` and therefore no dependency on the root load, which is what restores the parallelism."
+    ],
+    "new": [
+      " * The root builds an isomorphic client and forwards it, and a nested universal load can take it from `await parent()` — but `parent()` does not resolve until the ROOT LOAD HAS FINISHED, and the root load makes four Supabase round-trips. This subtree's own `getQuestionData` and `getNominationData` calls run in parallel with those four; behind a `parent()` await they would only start once the root was done, which costs latency on the voter app's hottest path and was MEASURED as an accessibility failure: `routes/+layout.svelte`'s `afterNavigate` focus reset runs inside a single `requestAnimationFrame` with no retry, so a question heading that arrives after that frame never receives focus at all. A load's OWN `data` — this file's return — is available to `+layout.ts` synchronously, with no `parent()` and therefore no dependency on the root load, which is what keeps the parallelism."
+    ],
+    "after": [
+      " *",
+      " * The cost the operator accepted for that: the isomorphic client is reconstructed once per server-load boundary rather than once per request. Streaming the root load's datasets would preserve BOTH single construction and parallelism, and is filed as a spike for v2.15 close rather than attempted here.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/(voters)/(located)/+layout.server.ts",
+    "line": 8,
+    "before": [
+      " *",
+      " * The root builds an isomorphic client and forwards it, and a nested universal load can take it from `await parent()` — but `parent()` does not resolve until the ROOT LOAD HAS FINISHED, and the root load makes four Supabase round-trips. This subtree's own `getQuestionData` and `getNominationData` calls used to be issued in parallel with those four; behind a `parent()` await they would only start once the root was done, which is a latency regression on the voter app's hottest path and was MEASURED as an accessibility failure: `routes/+layout.svelte`'s `afterNavigate` focus reset runs inside a single `requestAnimationFrame` with no retry, so a question heading that arrives after that frame never receives focus at all. A load's OWN `data` — this file's return — is available to `+layout.ts` synchronously, with no `parent()` and therefore no dependency on the root load, which is what restores the parallelism.",
+      " *"
+    ],
+    "old": [
+      " * The cost the operator accepted for that: the isomorphic client is reconstructed once per server-load boundary rather than once per request. Streaming the root load's datasets would preserve BOTH single construction and parallelism, and is filed as a spike for v2.15 close rather than attempted here."
+    ],
+    "new": [
+      " * The accepted cost: the isomorphic client is reconstructed once per server-load boundary rather than once per request. Streaming the root load's datasets would preserve BOTH single construction and parallelism; this loader does not attempt it."
+    ],
+    "after": [
+      " *",
+      " * ## Same filter, same constant, same reason",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/(voters)/(located)/+layout.svelte",
+    "line": 77,
+    "before": [
+      "  ]): Promise<Error | undefined> {",
+      "    if (!isValidResult(questionData, { allowEmpty: true })) return new Error('Error loading question data');",
+      "    if (!isValidResult(nominationData, { allowEmpty: true })) return new Error('Error loading nomination data');"
+    ],
+    "old": [
+      "    // `dataRoot` is read HERE rather than through a module-level `$derived` alias. The accessor is identity-stable, so an alias returns the same reference on every `#version` bump and Svelte skips downstream notification — any property later read through it goes stale on cold entry (spike 024, CLAUDE.md carve-out). This function is invoked from a `.then` callback, outside the effect's tracking scope, which is exactly what the doc comment above wants, so a plain local read is both safe and equivalent."
+    ],
+    "new": [
+      "    // `dataRoot` is read HERE rather than through a module-level `$derived` alias. The accessor is identity-stable, so an alias returns the same reference on every `#version` bump and Svelte skips downstream notification — any property later read through it goes stale on cold entry (the `dataRoot` carve-out of the Context Destructuring Rule in CLAUDE.md). This function is invoked from a `.then` callback, outside the effect's tracking scope, which is exactly what the doc comment above wants, so a plain local read is both safe and equivalent."
+    ],
+    "after": [
+      "    const dataRoot = voterCtx.dataRoot;",
+      "    dataRoot.update(() => {",
+      "      dataRoot.provideQuestionData(questionData);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/(voters)/(located)/+layout.svelte",
+    "line": 84,
+    "before": [
+      "      dataRoot.provideEntityData(nominationData.entities);",
+      "      dataRoot.provideNominationData(nominationData.nominations);",
+      "    });"
+    ],
+    "old": [
+      "    // Wait for the reactive chain (VoterContext.selectedElections + nominationsAvailable, both $derived/$effect over dataRoot + URL params) to propagate before reading nomination status. The original sync read raced the $effect that recomputes selectedElections — without the wait, matches[activeElectionId] would still be undefined when the layout first paints, locking the results page in a \"Loading…\" state until the user manually navigated. The spec that originally caught that regression no longer exists; its assertions were absorbed into the voter specs under `tests/tests/specs/voter/`, which is where a reintroduced sync read surfaces today."
+    ],
+    "new": [
+      "    // Wait for the reactive chain (VoterContext.selectedElections + nominationsAvailable, both $derived/$effect over dataRoot + URL params) to propagate before reading nomination status. A sync read would race the $effect that recomputes selectedElections — without the wait, matches[activeElectionId] would still be undefined when the layout first paints, locking the results page in a \"Loading…\" state until the user manually navigated. The voter specs under `tests/tests/specs/voter/` are where a sync read surfaces."
+    ],
+    "after": [
+      "    const nomStatus = await awaitNominationsSettled();",
+      "    hasNominations = nomStatus;",
+      "    // Compose the dataset key from the current nomination status + the selection that produced it. Open the modal only when this key differs from the one we last opened the modal for — see the `modalShownForKey` doc-comment above for the reopen-race motivation."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/+layout.ts",
+    "line": 13,
+    "before": [
+      " *",
+      " * ## This is also where the app's isomorphic Supabase client is built, once per pass",
+      " *"
+    ],
+    "old": [
+      " * A universal load runs on the server and in the browser and has no `event`, so it cannot reach the per-request cookie-bearing client on `event.locals`. `routes/+layout.server.ts` hands down the request's Supabase auth cookies — the only form that survives a server load's serialization requirement — and this file rebuilds a real client from them. Returning a live client from HERE is legal precisely because a universal load's return value is NOT serialized and may carry custom classes; the same value could not have been returned from the server load. TWO nested universal loads still take the finished client from `await parent()` — `routes/(voters)/nominations/+layout.ts` and `routes/admin/(protected)/+layout.ts` — and both already awaited `parent()` unconditionally for other data, so neither pays for the client. The other three rebuild their own from their own `+layout.server.ts`, because taking the client from `parent()` SERIALISES a nested read behind this load's four round-trips; obligation `OB-1` and the operator's `a+` ruling cover why, and the cost accepted for it is a reconstruction per server-load boundary rather than per request. This sentence said FIVE and \"once rather than six times\" until phase 158 plan 14; it was already stale by one when `157.2` converted the first of the three, and the count is re-measured here rather than adjusted."
+    ],
+    "new": [
+      " * A universal load runs on the server and in the browser and has no `event`, so it cannot reach the per-request cookie-bearing client on `event.locals`. `routes/+layout.server.ts` hands down the request's Supabase auth cookies — the only form that survives a server load's serialization requirement — and this file rebuilds a real client from them. Returning a live client from HERE is legal precisely because a universal load's return value is NOT serialized and may carry custom classes; the same value could not have been returned from the server load. TWO nested universal loads take the finished client from `await parent()` — `routes/(voters)/nominations/+layout.ts` and `routes/admin/(protected)/+layout.ts` — and both await `parent()` unconditionally for other data, so neither pays for the client. The other three rebuild their own from their own `+layout.server.ts`, because taking the client from `parent()` SERIALISES a nested read behind this load's four round-trips; the cost accepted for that is a reconstruction per server-load boundary rather than per request."
+    ],
+    "after": [
+      " */",
+      "import { createDataProvider, createSupabaseUniversalClient } from '#lib/api/dataProvider.ts';",
+      "import { setDefaultLocale } from '#lib/i18n/index.ts';"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/+layout.ts",
+    "line": 26,
+    "before": [
+      "  if (browser) setDefaultLocale(data.defaultLocale);",
+      "  const lang = getLocale();",
+      "  const supabaseClient = createSupabaseUniversalClient({ fetch, cookies: data.supabaseCookies });"
+    ],
+    "old": [
+      "  // `locale` is set ONCE here so every read below inherits the request's language; each method's own `options.locale` remains an override. Before it was forwarded, `this.locale` was permanently `''` on every adapter in production and `getAppSettings` — the one call that names no locale — localized its notification copy against an empty key, falling through to English or, for a column with no `en` entry, to whichever key happened to come first."
+    ],
+    "new": [
+      "  // `locale` is set ONCE here so every read below inherits the request's language; each method's own `options.locale` remains an override. Without it, `this.locale` would be `''` on every adapter in production and `getAppSettings` — the one call that names no locale — would localize its notification copy against an empty key, falling through to English or, for a column with no `en` entry, to whichever key happens to come first."
+    ],
+    "after": [
+      "  const dataProvider = createDataProvider({ fetch, client: supabaseClient, locale: lang });",
+      "",
+      "  // Load app customization first, because it may contain translation overrides"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/admin/(protected)/argument-condensation/+layout.ts",
+    "line": 6,
+    "before": [
+      " *",
+      " * ## ⚠ ONE FILE, TWO HOMES",
+      " *"
+    ],
+    "old": [
+      " * This is one copy of a BYTE-IDENTICAL PAIR under `routes/admin/(protected)/`, one per feature subtree. It names neither feature on purpose — the directory it sits in already does — so a plain `diff` between the two copies is empty and an edit to one is mechanically an edit to both, which is the divergence obligation `OB-1` exists to prevent."
+    ],
+    "new": [
+      " * This is one copy of a BYTE-IDENTICAL PAIR under `routes/admin/(protected)/`, one per feature subtree. It names neither feature on purpose — the directory it sits in already does — so a plain `diff` between the two copies is empty and an edit to one is mechanically an edit to both; the two must never diverge."
+    ],
+    "after": [
+      " *",
+      " * ## ⚠ The client comes from THIS route's own `data`, and must not go back to `await parent()`",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/admin/(protected)/argument-condensation/+layout.ts",
+    "line": 10,
+    "before": [
+      " *",
+      " * ## ⚠ The client comes from THIS route's own `data`, and must not go back to `await parent()`",
+      " *"
+    ],
+    "old": [
+      " * This load used to take its Supabase client from `await parent()`. `parent()` does not resolve until the ROOT load has finished, and the root load makes four Supabase round-trips, so the read below was SERIALISED behind them — a serialisation phase 157.2 introduced when it moved every load onto a per-request client, and which it was forbidden from repairing here because the admin route surface belongs to phase 158."
+    ],
+    "new": [
+      " * `parent()` does not resolve until the ROOT load has finished, and the root load makes four Supabase round-trips, so a client taken from `await parent()` would SERIALISE the read below behind them."
+    ],
+    "after": [
+      " *",
+      " * The remedy is the shape the operator ruled (option `a+`) and that `routes/(voters)/(located)/+layout.ts` already carries: this subtree's own `+layout.server.ts` returns the filtered cookie array, a universal load has its OWN `data` SYNCHRONOUSLY with no `parent()` involved, and the client is rebuilt from that. Taking the array from the ancestor instead would look correct while restoring the exact defect, so the absence of `parent()` here is load-bearing rather than incidental.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/admin/(protected)/argument-condensation/+layout.ts",
+    "line": 12,
+    "before": [
+      " *",
+      " * This load used to take its Supabase client from `await parent()`. `parent()` does not resolve until the ROOT load has finished, and the root load makes four Supabase round-trips, so the read below was SERIALISED behind them — a serialisation phase 157.2 introduced when it moved every load onto a per-request client, and which it was forbidden from repairing here because the admin route surface belongs to phase 158.",
+      " *"
+    ],
+    "old": [
+      " * The remedy is the shape the operator ruled (option `a+`) and that `routes/(voters)/(located)/+layout.ts` already carries: this subtree's own `+layout.server.ts` returns the filtered cookie array, a universal load has its OWN `data` SYNCHRONOUSLY with no `parent()` involved, and the client is rebuilt from that. Taking the array from the ancestor instead would look correct while restoring the exact defect, so the absence of `parent()` here is load-bearing rather than incidental."
+    ],
+    "new": [
+      " * The shape is the one `routes/(voters)/(located)/+layout.ts` carries: this subtree's own `+layout.server.ts` returns the filtered cookie array, a universal load has its OWN `data` SYNCHRONOUSLY with no `parent()` involved, and the client is rebuilt from that. Taking the array from the ancestor instead would look correct while reintroducing the serialisation, so the absence of `parent()` here is load-bearing rather than incidental."
+    ],
+    "after": [
+      " *",
+      " * The parent protected load is deliberately UNCHANGED: it already awaited `parent()` unconditionally for other data, so it was never newly serialised and takes its client from a call it was already making.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/admin/(protected)/argument-condensation/+layout.ts",
+    "line": 14,
+    "before": [
+      " *",
+      " * The remedy is the shape the operator ruled (option `a+`) and that `routes/(voters)/(located)/+layout.ts` already carries: this subtree's own `+layout.server.ts` returns the filtered cookie array, a universal load has its OWN `data` SYNCHRONOUSLY with no `parent()` involved, and the client is rebuilt from that. Taking the array from the ancestor instead would look correct while restoring the exact defect, so the absence of `parent()` here is load-bearing rather than incidental.",
+      " *"
+    ],
+    "old": [
+      " * The parent protected load is deliberately UNCHANGED: it already awaited `parent()` unconditionally for other data, so it was never newly serialised and takes its client from a call it was already making."
+    ],
+    "new": [
+      " * The parent protected load takes its client from `await parent()`: it awaits `parent()` unconditionally for other data anyway, so the client adds no wait to it."
+    ],
+    "after": [
+      " */",
+      "",
+      "import { createDataProvider, createSupabaseUniversalClient } from '#lib/api/dataProvider.ts';"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/admin/(protected)/jobs/+page.svelte",
+    "line": 22,
+    "before": [
+      "  // Get jobs",
+      "  ////////////////////////////////////////////////////////////////////////",
+      ""
+    ],
+    "old": [
+      "  // `activeJobsByFeature` and `pastJobs` are read-only PROTOTYPE GETTERS over `$derived`/`$derived.by` (`jobStates.svelte.ts`), and both return a NEW collection on every recompute. Destructuring them — as this file did — bound the initial empty `Map`/array at component init, so the polling service updated the registry while every tile below stayed frozen at zero: the page rendered perfectly and showed nothing. Read them through `ctx.jobs.X` inside the tracking scope instead, per CLAUDE.md § Context Destructuring Rule. That includes the template reads further down; a local alias would reintroduce the same freeze."
+    ],
+    "new": [
+      "  // `activeJobsByFeature` and `pastJobs` are read-only PROTOTYPE GETTERS over `$derived`/`$derived.by` (`jobStates.svelte.ts`), and both return a NEW collection on every recompute. Destructuring them would bind the initial empty `Map`/array at component init, so the polling service would update the registry while every tile below stayed frozen at zero: the page would render perfectly and show nothing. Read them through `ctx.jobs.X` inside the tracking scope instead, per the Context Destructuring Rule of CLAUDE.md. That includes the template reads further down; a local alias would cause the same freeze."
+    ],
+    "after": [
+      "  let activeJobsCount = $derived([...ctx.jobs.activeJobsByFeature.values()].filter((j) => !!j).length);",
+      "",
+      "  ////////////////////////////////////////////////////////////////////////"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/admin/(protected)/jobs/jobsPage.svelte.test.ts",
+    "line": 4,
+    "before": [
+      "/**",
+      " * The admin jobs page's system-health tiles.",
+      " *"
+    ],
+    "old": [
+      " * REGRESSION (157 review, Lot C CR-03). The page nested-destructured `jobs: { activeJobsByFeature, pastJobs }` out of the admin context. Both are read-only PROTOTYPE GETTERS over `$derived`/`$derived.by` (`jobStates.svelte.ts`), which return a NEW collection on every recompute, so the destructure bound the initial empty `Map`/array at component init and every tile was frozen: `activeJobsCount` always `0`, and all three past-job tiles filtering a permanently empty array. The page renders perfectly while showing nothing, which is why nothing caught it."
+    ],
+    "new": [
+      " * REGRESSION GUARD. The page must not nested-destructure `jobs: { activeJobsByFeature, pastJobs }` out of the admin context. Both are read-only PROTOTYPE GETTERS over `$derived`/`$derived.by` (`jobStates.svelte.ts`), which return a NEW collection on every recompute, so a destructure would bind the initial empty `Map`/array at component init and freeze every tile: `activeJobsCount` always `0`, and all three past-job tiles filtering a permanently empty array. The page would render perfectly while showing nothing, which is why only a test that updates the registry catches it."
+    ],
+    "after": [
+      " *",
+      " * The test mounts the real page against a fake context with the same reactive shape and updates the registry AFTER mount.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/admin/(protected)/question-info/+layout.ts",
+    "line": 6,
+    "before": [
+      " *",
+      " * ## ⚠ ONE FILE, TWO HOMES",
+      " *"
+    ],
+    "old": [
+      " * This is one copy of a BYTE-IDENTICAL PAIR under `routes/admin/(protected)/`, one per feature subtree. It names neither feature on purpose — the directory it sits in already does — so a plain `diff` between the two copies is empty and an edit to one is mechanically an edit to both, which is the divergence obligation `OB-1` exists to prevent."
+    ],
+    "new": [
+      " * This is one copy of a BYTE-IDENTICAL PAIR under `routes/admin/(protected)/`, one per feature subtree. It names neither feature on purpose — the directory it sits in already does — so a plain `diff` between the two copies is empty and an edit to one is mechanically an edit to both; the two must never diverge."
+    ],
+    "after": [
+      " *",
+      " * ## ⚠ The client comes from THIS route's own `data`, and must not go back to `await parent()`",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/admin/(protected)/question-info/+layout.ts",
+    "line": 10,
+    "before": [
+      " *",
+      " * ## ⚠ The client comes from THIS route's own `data`, and must not go back to `await parent()`",
+      " *"
+    ],
+    "old": [
+      " * This load used to take its Supabase client from `await parent()`. `parent()` does not resolve until the ROOT load has finished, and the root load makes four Supabase round-trips, so the read below was SERIALISED behind them — a serialisation phase 157.2 introduced when it moved every load onto a per-request client, and which it was forbidden from repairing here because the admin route surface belongs to phase 158."
+    ],
+    "new": [
+      " * `parent()` does not resolve until the ROOT load has finished, and the root load makes four Supabase round-trips, so a client taken from `await parent()` would SERIALISE the read below behind them."
+    ],
+    "after": [
+      " *",
+      " * The remedy is the shape the operator ruled (option `a+`) and that `routes/(voters)/(located)/+layout.ts` already carries: this subtree's own `+layout.server.ts` returns the filtered cookie array, a universal load has its OWN `data` SYNCHRONOUSLY with no `parent()` involved, and the client is rebuilt from that. Taking the array from the ancestor instead would look correct while restoring the exact defect, so the absence of `parent()` here is load-bearing rather than incidental.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/admin/(protected)/question-info/+layout.ts",
+    "line": 12,
+    "before": [
+      " *",
+      " * This load used to take its Supabase client from `await parent()`. `parent()` does not resolve until the ROOT load has finished, and the root load makes four Supabase round-trips, so the read below was SERIALISED behind them — a serialisation phase 157.2 introduced when it moved every load onto a per-request client, and which it was forbidden from repairing here because the admin route surface belongs to phase 158.",
+      " *"
+    ],
+    "old": [
+      " * The remedy is the shape the operator ruled (option `a+`) and that `routes/(voters)/(located)/+layout.ts` already carries: this subtree's own `+layout.server.ts` returns the filtered cookie array, a universal load has its OWN `data` SYNCHRONOUSLY with no `parent()` involved, and the client is rebuilt from that. Taking the array from the ancestor instead would look correct while restoring the exact defect, so the absence of `parent()` here is load-bearing rather than incidental."
+    ],
+    "new": [
+      " * The shape is the one `routes/(voters)/(located)/+layout.ts` carries: this subtree's own `+layout.server.ts` returns the filtered cookie array, a universal load has its OWN `data` SYNCHRONOUSLY with no `parent()` involved, and the client is rebuilt from that. Taking the array from the ancestor instead would look correct while reintroducing the serialisation, so the absence of `parent()` here is load-bearing rather than incidental."
+    ],
+    "after": [
+      " *",
+      " * The parent protected load is deliberately UNCHANGED: it already awaited `parent()` unconditionally for other data, so it was never newly serialised and takes its client from a call it was already making.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/admin/(protected)/question-info/+layout.ts",
+    "line": 14,
+    "before": [
+      " *",
+      " * The remedy is the shape the operator ruled (option `a+`) and that `routes/(voters)/(located)/+layout.ts` already carries: this subtree's own `+layout.server.ts` returns the filtered cookie array, a universal load has its OWN `data` SYNCHRONOUSLY with no `parent()` involved, and the client is rebuilt from that. Taking the array from the ancestor instead would look correct while restoring the exact defect, so the absence of `parent()` here is load-bearing rather than incidental.",
+      " *"
+    ],
+    "old": [
+      " * The parent protected load is deliberately UNCHANGED: it already awaited `parent()` unconditionally for other data, so it was never newly serialised and takes its client from a call it was already making."
+    ],
+    "new": [
+      " * The parent protected load takes its client from `await parent()`: it awaits `parent()` unconditionally for other data anyway, so the client adds no wait to it."
+    ],
+    "after": [
+      " */",
+      "",
+      "import { createDataProvider, createSupabaseUniversalClient } from '#lib/api/dataProvider.ts';"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/api/admin/jobs/adminJobsAuthorization.test.ts",
+    "line": 6,
+    "before": [
+      "import { GET } from './active/+server';",
+      "",
+      "/**"
+    ],
+    "old": [
+      " * The `/api/admin/jobs/**` authorization gate, exercised END TO END through a real endpoint (CR-01)."
+    ],
+    "new": [
+      " * The `/api/admin/jobs/**` authorization gate, exercised END TO END through a real endpoint."
+    ],
+    "after": [
+      " *",
+      " * ## What this spec is a control for",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/api/admin/jobs/adminJobsAuthorization.test.ts",
+    "line": 10,
+    "before": [
+      " *",
+      " * ## What this spec is a control for",
+      " *"
+    ],
+    "old": [
+      " * The endpoints used to gate on `getUserData(...)?.role !== 'admin'` alone. That role is decoded from the access token in the request's `sb-*` cookies, and `supabase.auth.getSession()` returns that token WITHOUT checking its signature — it validates only the session's self-reported `expires_at`. An unauthenticated caller could therefore mint their own JWT carrying a global admin grant, park it in an `sb-*` cookie with a future expiry, and pass the check: aborting running jobs and reading the job records (author e-mail addresses, pipeline messages)."
+    ],
+    "new": [
+      " * A gate on `getUserData(...)?.role !== 'admin'` alone is not enough. That role is decoded from the access token in the request's `sb-*` cookies, and `supabase.auth.getSession()` returns that token WITHOUT checking its signature — it validates only the session's self-reported `expires_at`. An unauthenticated caller could therefore mint their own JWT carrying a global admin grant, park it in an `sb-*` cookie with a future expiry, and pass such a check: aborting running jobs and reading the job records (author e-mail addresses, pipeline messages)."
+    ],
+    "after": [
+      " *",
+      " * The forged-cookie case below is that attack, expressed at the only layer where it is observable: `locals.safeGetSession` is implemented here BYTE FOR BYTE as `hooks.server.ts` implements it, over a client stub that behaves as the real one does against a forged token — `getSession()` hands the blob back happily, `getUser()` rejects it. The rest of the spec is the discrimination that makes the rejection meaningful: a genuine admin still gets 200, and a genuine NON-admin still gets the unchanged 403.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-04",
+    "path": "apps/frontend/src/routes/api/admin/jobs/adminJobsAuthorization.test.ts",
+    "line": 12,
+    "before": [
+      " *",
+      " * The endpoints used to gate on `getUserData(...)?.role !== 'admin'` alone. That role is decoded from the access token in the request's `sb-*` cookies, and `supabase.auth.getSession()` returns that token WITHOUT checking its signature — it validates only the session's self-reported `expires_at`. An unauthenticated caller could therefore mint their own JWT carrying a global admin grant, park it in an `sb-*` cookie with a future expiry, and pass the check: aborting running jobs and reading the job records (author e-mail addresses, pipeline messages).",
+      " *"
+    ],
+    "old": [
+      " * The forged-cookie case below is that attack, expressed at the only layer where it is observable: `locals.safeGetSession` is implemented here BYTE FOR BYTE as `hooks.server.ts` implements it, over a client stub that behaves as the real one does against a forged token — `getSession()` hands the blob back happily, `getUser()` rejects it. The rest of the spec is the discrimination that makes the rejection meaningful: a genuine admin still gets 200, and a genuine NON-admin still gets the unchanged 403."
+    ],
+    "new": [
+      " * The forged-cookie case below is that attack, expressed at the only layer where it is observable: `locals.safeGetSession` is implemented here BYTE FOR BYTE as `hooks.server.ts` implements it, over a client stub that behaves as the real one does against a forged token — `getSession()` hands the blob back happily, `getUser()` rejects it. The rest of the spec is the discrimination that makes the rejection meaningful: a genuine admin still gets 200, and a genuine NON-admin still gets 403."
+    ],
+    "after": [
+      " *",
+      " * `active` is the endpoint under test because it is a plain GET with no body and no path parameters, so nothing but the gate stands between the request and the `admin_jobs` read. All five endpoints route through the same `requireVerifiedAdmin`, which is why one endpoint is enough to hold the property and why the helper exists rather than five transcriptions.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  }
+]
