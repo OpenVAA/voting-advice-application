@@ -1,7 +1,7 @@
 ---
 title: The pre-commit hook's `eslint --fix` task is red on 37 of 44 `.mjs` files and aborts outright on `apps/docs` — pre-existing, and widened by the CFG-08 glob fix
 created: 2026-08-29
-updated: 2026-08-29
+updated: 2026-12-15
 source_phase: 153-build-tooling-config-correctness
 source_plan: 05
 priority: medium
@@ -21,10 +21,10 @@ triage:
   size: S
   prod_risk: L
   user_visible: no
-  needs_decision: yes
+  needs_decision: no
   possibly_stale: no
   worked_on_elsewhere: "none"
-  note: "Re-measured 2026-12-13: apps/docs abort gone; .mjs scope (.planning, .claude, scripts) still red and needs an operator ruling"
+  note: "Decided 2026-12-14 (operator ruling, phase 254 D-03): re-measure, then align. Re-measured: disagree on scope only. Resolved by plan 254-12: the hook lints by the repo-wide lint scopes"
 ---
 
 # `eslint --fix` in the pre-commit hook is red on `.mjs`, and aborts on `apps/docs`
@@ -184,3 +184,11 @@ Examples of the 139 disagreements, with the rules the root `eslint` reports:
 Within the files both sides lint, they agree file for file: no file is green under the root `eslint` and red under the repo-wide lint, and none is red on both sides with different errors. The `apps/docs` abort stays gone. The whole disagreement is scope: the hook lints and autofixes files no repo-wide lint covers.
 
 **Verdict: disagree.**
+
+## Resolution (phase 254, 2026-12-15)
+
+- **Ruling (operator, D-03 of phase 254):** re-measure under ESLint 10; if the hook and the repo-wide lint (`turbo run lint` + `eslint tests`) still disagree, the hook runs the workspaces' own lint configuration on the staged files.
+- **Measured verdict:** disagree (the table above). 139 tracked files are red under the hook's root `eslint` and lie outside every repo-wide lint scope; inside the scopes the two agree file for file.
+- **What the hook does now:** `.lintstagedrc.json` runs `node scripts/lint-staged-eslint.mjs` after `prettier --write` for the code glob. The runner reads every workspace's `lint` script (`eslint <paths>` only; any other form throws, naming the workspace) and the `eslint <paths>` commands of the root `lint:check`, maps each staged file to the scope that contains it, runs `eslint --fix --no-warn-ignored` once per scope from that scope's directory, and leaves a file no scope contains untouched. A file that passes the hook passes `yarn lint:check`, and a file `yarn lint:check` rejects is rejected by the hook. Proven with `yarn lint-staged --no-stash` on staged files: a copy of `.planning/archive/phase-103-current-handle-codemod.mjs` (24 root errors) passes and stays byte-identical; a frontend file importing `@supabase/supabase-js` fails with the frontend configuration's `no-restricted-imports`; a frontend file with `string[]` is fixed to `Array<string>` and passes. Cases: `scripts/tests/lintStagedEslint.test.ts`.
+- **Steps 1-3:** answered by the hook following the repo-wide lint's scopes. `.planning/**`, `.claude/**`, `scripts/**` outside `fixtures/project-scoped-queries`, `packages/supabase-types`, `infra/` and `apps/supabase/scripts` stay unlinted, as in `yarn lint:check`, and the hook no longer autofixes them (the `scripts/fixtures` expected-output files and the generated Supabase types included). No lint rule or scope changed. The `apps/docs` abort of step 3 no longer reproduces. Step 4's churn commit has nothing left to land.
+- **Bringing a tree into scope** (for example `scripts/*.mjs` with a `no-console` override) is a separate decision: it means giving that tree a lint script, after which the hook follows it with no further change.
