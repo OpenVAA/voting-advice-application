@@ -34,7 +34,7 @@ Research references are to `265-RESEARCH.md` (Open Questions 1–8, Assumptions 
 
 ### Q4. What does a projectless `/admin` on the central host do? (research Open Question 4, "one default way")
 
-- [x] ★ A signed-in caller who reaches a protected Admin App route with no project named is redirected to the Admin App home of the first project `get_user_projects()` lists in which they hold an admin role (ordered by name, then id); none → the protected server layout answers `admitted: false` before building any writer, and the existing not-authorized flow runs (sign-out, the login page with `userNotAuthorized`). No new UI, no new string. The downstream switcher replaces it (SEAM-02, Phase 271). (Plan 265-10 Task 1.)
+- [x] ★ A signed-in caller who reaches a protected Admin App route with no project named is redirected to the Admin App home of the first project `get_user_projects()` lists in which they hold an admin role (ordered by name, then id); none → the protected server layout answers `admitted: false` before building any writer, and the protected universal load's existing not-authorized flow runs (sign-out through a session-only writer with `projectId: null`, the login page with `userNotAuthorized`). A caller whose project list could not be read is treated as having none and is signed out the same way; they sign in again (stated in the "Admin App on the central host" paragraph plan 265-10 Task 2 writes). No new UI, no new string. The downstream switcher replaces it (SEAM-02, Phase 271). (Plans 265-05 Task 2 for the refusal sign-out, 265-10 Task 1.)
 - [ ] **404 until a project is named.**
   - Change: plan 265-10 Task 1 drops the landing redirect, the `listCallerProjects` selector, `readUserProjects` and their tests; the handle answers 404 instead.
 
@@ -54,7 +54,7 @@ Research references are to `265-RESEARCH.md` (Open Questions 1–8, Assumptions 
 
 ### Q7. The boot-time default-locale check in `host` mode (research Open Question 7)
 
-- [x] ★ `single`: unchanged, for the pinned project. `host`: skipped (no single project); the per-request memo already refuses a disagreeing column and logs it, and Phase 268 replaces the rule (plan 265-06 Task 2).
+- [x] ★ `single`: unchanged, for the pinned project. `host`: skipped (no single project); the per-request memo already refuses a disagreeing column and logs it, and Phase 268 replaces the rule (plan 265-06 Task 3).
 - [ ] **Check every verified project at boot** in `host` mode.
   - Change: a new anon-readable list of served projects (SQL) and a boot loop. **stop**.
 
@@ -116,9 +116,9 @@ Research references are to `265-RESEARCH.md` (Open Questions 1–8, Assumptions 
 
 ### P2. The default-locale handle takes `createReader(event)`
 
-- [x] ★ `createProjectDefaultLocaleHandle(source, createReader: (event: RequestEvent) => ProjectDefaultLocaleReader)`, whose default reads `event.locals.projectId`, the signature Phase 268's research names as its seam. On a request with no project the handle applies the static fallback locale with no read (plan 265-06 Task 2).
+- [x] ★ `createProjectDefaultLocaleHandle(source, createReader: (event: RequestEvent) => ProjectDefaultLocaleReader)`, whose default reads `event.locals.projectId`, the signature Phase 268's research names as its seam. On a request with no project the handle applies the static fallback locale with no read (plan 265-06 Task 3).
 - [ ] `createReader(projectId)`.
-  - Change: plan 265-06 Task 2's signature; Phase 268 then changes it again.
+  - Change: plan 265-06 Task 3's signature; Phase 268 then changes it again.
 
 ### P3. The projectless root load returns an empty payload
 
@@ -128,13 +128,13 @@ Research references are to `265-RESEARCH.md` (Open Questions 1–8, Assumptions 
 
 ### P4. A projectless page keeps a session-only browser writer
 
-- [x] ★ The central host's projectless pages (the Admin App's login, forgot-password, email-sent and password-reset pages) mount the Admin and auth contexts, which subscribe to sign-out, log out and set a password: none of these reads a project. `prepareDataWriter()` therefore builds its writer with `projectId: page.data.projectId ?? null`, and from plan 265-07 a `null` project builds an adapter whose project-scoped methods throw `No project for this page` before any request. Admin password recovery on the central host (the `account-access` call names a project) is refused before any request, and the forgot-password page opens its "email sent" page as it does for every address, sending no mail, until Phase 270 designs the central host's mailed links (EDGE-01/02). `prepareAdminWriter`, the feedback writer and `readAnswersLocked` require a project and throw when it is absent (plans 265-06 Task 1, 265-07 Task 1).
+- [x] ★ The central host's projectless pages (the Admin App's login, forgot-password, email-sent and password-reset pages) mount the Admin and auth contexts, which subscribe to sign-out, log out and set a password: none of these reads a project. `prepareDataWriter()` therefore builds its writer with `projectId: page.data.projectId ?? null`, and from plan 265-07 a `null` project builds an adapter whose project-scoped methods throw `No project for this page` before any request. Admin password recovery on the central host (the `account-access` call names a project) is refused before any request, and the forgot-password page opens its "email sent" page as it does for every address, sending no mail, until Phase 270 designs the central host's mailed links (EDGE-01/02). The same session-only form (`projectId: null` on the `client` arm) is the Admin App protected layout's refusal writer, which signs out a caller the central host admits to no project; the projectless root payload forwards `supabaseClient` for it. `prepareAdminWriter`, the feedback writer and `readAnswersLocked` require a project and throw when it is absent (plans 265-05 Tasks 1 and 2, 265-06 Task 1, 265-07 Task 1).
 - [ ] Every browser writer requires a project, and the projectless pages build none.
   - Change: `AdminContext`'s sign-out subscription and `AuthContext`'s logout and set-password move behind a project check, so a central-host sign-out from those pages does nothing; the Admin context is split. **stop**.
 
 ### P5. The landing redirect's target is a literal path
 
-- [x] ★ The named-project handle runs before the Paraglide and default-locale handles, so it has no request locale. Its landing target is the request's own pathname up to its first `admin` segment followed by `/admin/<project>` (`/admin/questions` → `/admin/<A>`, `/fi/admin` → `/fi/admin/<A>`), answered 303 and asserted literally; it is not built from `AdminAppHome` or `buildRoute`. `AdminAppHome` is the protected root's id, so it builds `/admin/<project>` on a named page and `/admin` on an unnamed one (plans 265-09 Task 1, 265-10 Task 1).
+- [x] ★ The named-project handle runs before the Paraglide and default-locale handles, so it has no request locale. Its landing target is the request's own pathname up to its first `admin` segment followed by `/admin/<project>`, where that part is kept only when it is empty or exactly one supported locale segment (`/admin/questions` → `/admin/<A>`, `/fi/admin` → `/fi/admin/<A>`); anything else, `//evil.example/admin` or `/x/admin` included, gives `/admin/<A>`, answered 303 and asserted literally; it is not built from `AdminAppHome` or `buildRoute`. `AdminAppHome` is the protected root's id, so it builds `/admin/<project>` on a named page and `/admin` on an unnamed one (plans 265-09 Task 1, 265-10 Task 1).
 - [ ] The handle moves after the Paraglide handle and builds the target with `buildRoute` in the request's locale.
   - Change: the sequence of plan 265-10 Task 1 and the landing cases; the default-locale handle then runs before the named project is known, so Phase 268's locale subset cannot follow it. **stop**.
 
