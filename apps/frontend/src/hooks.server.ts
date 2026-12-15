@@ -79,6 +79,7 @@ const inFlightHandle: Handle = async ({ event, resolve }) => {
 /**
  * Supabase session handler.
  * Creates a per-request server client and attaches it, with `safeGetSession`, to `event.locals`. `safeGetSession` verifies each access token once per request, so the gate below and the route loaders can all call it. Its memo is dropped once the response is resolved, so a caller that holds `locals` longer verifies afresh.
+ * Reads the session from the request's cookies before resolving. A session whose `expires_at` has passed is refreshed by that read, and the refresh writes its cookies before the response is generated, whatever the route and whether or not its loads read the session. A request with no session cookie makes no auth request. The read is `getSession()`, not `safeGetSession`, so no request pays for a verification here. A read that fails is logged at `warn` and the request continues signed out.
  * Runs before the other application handlers so every later handler can use `event.locals.supabase`.
  */
 export const supabaseHandle: Handle = async ({ event, resolve }) => {
@@ -87,6 +88,12 @@ export const supabaseHandle: Handle = async ({ event, resolve }) => {
   const { safeGetSession, endRequest } = createSafeGetSession(supabase);
   event.locals.supabase = supabase;
   event.locals.safeGetSession = safeGetSession;
+
+  try {
+    await supabase.auth.getSession();
+  } catch (error) {
+    log.warn('The session could not be read before the response.', { err: error });
+  }
 
   try {
     return await resolve(event, {
