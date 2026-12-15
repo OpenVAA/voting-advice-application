@@ -1,9 +1,9 @@
 /**
- * The questions list page, mounted for real against fake contexts: Add category as the one main action and in the empty state, Edit category per header, the created banner; the categories in stored order with the total line, the filters shown by what the project holds and the constituency options narrowed by the chosen election, the filtered total and Clear filters, a submit navigating to the serialized filters, and the empty, no-result, load-failure and counts-failure states, each without an axe violation.
+ * The questions list page, mounted for real against fake contexts: Add category as the one main action and in the empty state, Add question then Edit category per header, Add question in an empty category's empty state, each question's name a link to its editor, the created banner; the categories in stored order with the total line, the filters shown by what the project holds and the constituency options narrowed by the chosen election, the filtered total and Clear filters, a submit navigating to the serialized filters, and the empty, no-result, load-failure and counts-failure states, each without an axe violation.
  *
  * Deleting: one Delete per row and one Delete category per header, each always enabled and described by its name; the delete-question dialog naming the answer counts, asking for the external id and offering Unpublish instead; with unknown counts a dialog that can only unpublish or close; a category that still holds questions explained in a dialog with one Close; an empty category deleted through its dialog; focus placed on the category or next heading, or the total line after a question delete and Add category after the last category's; a `notEmpty` refusal in the alert banner; axe clean with each dialog open.
  *
- * Reordering: Reorder questions, absent with no category and disabled with its reason while a filter is set; reorder mode without the filters, the total line, Add category or any action, with the instructions, Save order disabled while nothing has moved, focus on the first category's Move down and axe clean; a move by button or by drop shown at once, announced and followed by focus; Save order posting the whole order once, holding every control while pending, then ending reorder mode; a failed or unreadable answer and a stale refusal keeping the arrangement in an alert, the stale one with Reload questions; Discard new order without a dialog; the leave guard's dialog and the browser's own unload prompt only while the order is changed.
+ * Reordering: Reorder questions, absent with no category and disabled with its reason while a filter is set; reorder mode without the filters, the total line, Add category, any action or a name link, with the instructions, Save order disabled while nothing has moved, focus on the first category's Move down and axe clean; a move by button or by drop shown at once, announced and followed by focus; Save order posting the whole order once, holding every control while pending, then ending reorder mode; a failed or unreadable answer and a stale refusal keeping the arrangement in an alert, the stale one with Reload questions; Discard new order without a dialog; the leave guard's dialog and the browser's own unload prompt only while the order is changed.
  *
  * Publishing: one toggle per question row and per category header whose label and icon follow the state; a draft that is not ready keeps a focusable, disabled Publish described by its readiness line; a question's outcome announced after the list reloads with focus kept on the toggle, or moved to the category heading when a filter takes the question out of the list; refusals in an alert banner; the category dialogs stating their consequence, posting the change, and keeping a refusal inside the dialog; axe clean with the toggles and with each dialog open.
  */
@@ -25,8 +25,10 @@ function t(key: string, params?: Record<string, unknown>): string {
 const context = {
   t,
   getRoute: {
-    current: (options: string | { route: string; categoryId?: string }) =>
-      typeof options === 'string' ? `/route/${options}` : `/route/${options.route}/${options.categoryId}`
+    current: (options: string | { route: string; categoryId?: string; questionId?: string }) =>
+      typeof options === 'string'
+        ? `/route/${options}`
+        : `/route/${options.route}/${options.categoryId ?? options.questionId}`
   },
   get locale() {
     return 'en';
@@ -232,10 +234,17 @@ describe('the questions list page', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('gives each category header Edit category, described by its heading, before its publish toggle', async () => {
+  it('gives each category header Add question first, then Edit category, each described by its heading, before its publish toggle', async () => {
     const target = render();
     const section = target.querySelector<HTMLElement>('[data-category-id="cb"]')!;
+    const add = byTestId(section, 'admin-questions-category-add-question') as HTMLAnchorElement;
+    expect(add.tagName).toBe('A');
+    expect(add.getAttribute('href')).toBe('/route/AdminAppQuestionNew?category=cb');
+    expect(add.textContent?.trim()).toBe(`${Q}.editor.addQuestion`);
+    expect(add.getAttribute('aria-describedby')).toBe('cb-heading');
+    expect(add.parentElement?.firstElementChild).toBe(add);
     const edit = byTestId(section, 'admin-questions-category-edit') as HTMLAnchorElement;
+    expect(add.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(edit.tagName).toBe('A');
     expect(edit.getAttribute('href')).toBe('/route/AdminAppQuestionCategory/cb');
     expect(edit.textContent?.trim()).toBe(`${Q}.category.edit`);
@@ -243,6 +252,35 @@ describe('the questions list page', () => {
     const toggle = byTestId(section, 'admin-questions-category-visibility')!;
     expect(edit.compareDocumentPosition(toggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(target.querySelectorAll('[data-testid="admin-questions-category-edit"]').length).toBe(2);
+    expect(target.querySelectorAll('[data-testid="admin-questions-category-add-question"]').length).toBe(2);
+    await expectNoAxeViolations(target);
+  });
+
+  it("links each question's name to its editor, inside the span that names the row", async () => {
+    const target = render();
+    const links = [...target.querySelectorAll<HTMLAnchorElement>('[data-testid="admin-questions-row-edit"]')];
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/route/AdminAppQuestion/q1',
+      '/route/AdminAppQuestion/q2',
+      '/route/AdminAppQuestion/q3'
+    ]);
+    expect(links.map((link) => link.textContent?.trim())).toEqual(['Question q1', 'Question q2', 'Question q3']);
+    expect(links[0].tagName).toBe('A');
+    expect(links[0].className).toContain('link');
+    expect(links[0].parentElement?.id).toBe('q1-name');
+    await expectNoAxeViolations(target);
+  });
+
+  it('offers Add question in an empty category, linking to the new-question page with the category chosen', async () => {
+    const target = render({ categories: [...CATEGORIES, category('cc', 3)] });
+    const section = target.querySelector<HTMLElement>('[data-category-id="cc"]')!;
+    expect(section.textContent).toContain(`${Q}.category.empty`);
+    const add = byTestId(section, 'admin-questions-category-empty-add-question') as HTMLAnchorElement;
+    expect(add.tagName).toBe('A');
+    expect(add.getAttribute('href')).toBe('/route/AdminAppQuestionNew?category=cc');
+    expect(add.textContent?.trim()).toBe(`${Q}.editor.addQuestion`);
+    expect(add.getAttribute('aria-describedby')).toBe('cc-heading');
+    expect(target.querySelectorAll('[data-testid="admin-questions-category-empty-add-question"]').length).toBe(1);
     await expectNoAxeViolations(target);
   });
 
@@ -1041,9 +1079,14 @@ describe('reordering on the questions list page', () => {
       'admin-questions-reorder',
       'admin-questions-row-visibility',
       'admin-questions-row-delete',
-      'admin-questions-category-edit'
+      'admin-questions-category-edit',
+      'admin-questions-category-add-question',
+      'admin-questions-row-edit'
     ])
       expect(byTestId(target, gone)).toBeNull();
+    expect(byTestId(target, 'admin-questions-row')?.querySelector('[id$="-name"]')?.textContent?.trim()).toBe(
+      'Question q1'
+    );
     expect(byTestId(target, 'admin-questions-reorder-instructions')?.textContent?.trim()).toBe(
       `${Q}.reorder.instructions`
     );

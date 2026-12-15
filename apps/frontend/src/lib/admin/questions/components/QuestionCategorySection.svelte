@@ -9,7 +9,7 @@ One category of the Admin App's question list: a header band with the category's
 - The table sits in a labelled region that scrolls sideways with the name column in view.
 - Names are shown in the UI locale, else in the project's default locale, else as untitled.
 - Rows are keyed by question id.
-- In reorder mode the header holds the category's drag handle, Move up and Move down before its heading, the header actions and the Actions column are left out, the rows follow the given order and are rendered by position, not keyed, so a focused Move button keeps focus across a move, and each # cell holds the question's drag handle, Move up and Move down. Each row is marked as an item of the questions' drop zone; the row being dragged is dimmed and the insertion cue is drawn where a drop would land.
+- In reorder mode the header holds the category's drag handle, Move up and Move down before its heading, the header actions, the empty action and the Actions column are left out, the rows follow the given order and are rendered by position, not keyed, so a focused Move button keeps focus across a move, and each # cell holds the question's drag handle, Move up and Move down. Each row is marked as an item of the questions' drop zone; the row being dragged is dimmed and the insertion cue is drawn where a drop would land.
 
 ### Properties
 
@@ -18,6 +18,7 @@ One category of the Admin App's question list: a header band with the category's
 - `counts`: the answer counts by question id, or null when they could not be read.
 - `headerActions`: the category's actions, at the end of the header band.
 - `rowActions`: a question's actions; when given, the table has an Actions column.
+- `emptyAction`: the action of an empty category, below the sentence saying it has none.
 - `nameCell`: a question's name, in place of the plain name.
 - `reorder`: reorder mode: the category's place, its questions' order, the moves and the drag attachments.
 - Any valid attributes of a `<section>` element.
@@ -53,6 +54,7 @@ One category of the Admin App's question list: a header band with the category's
     counts,
     headerActions,
     rowActions,
+    emptyAction,
     nameCell,
     reorder,
     ...restProps
@@ -222,6 +224,8 @@ One category of the Admin App's question list: a header band with the category's
     id="{question.id}-readiness" />
 {/snippet}
 
+{#snippet categoryEmptyAction()}{@render emptyAction?.(category)}{/snippet}
+
 {#snippet actionsCell({ question }: QuestionTableRow)}
   <div class="gap-sm flex flex-wrap">{@render rowActions?.(question)}</div>
 {/snippet}
@@ -270,6 +274,8 @@ One category of the Admin App's question list: a header band with the category's
       rowTestId="admin-questions-row"
       {@attach reorder?.questionZone} />
   {:else}
-    <EmptyState message={t('adminApp.questions.category.empty')} />
+    <EmptyState
+      message={t('adminApp.questions.category.empty')}
+      action={emptyAction && !reorder ? categoryEmptyAction : undefined} />
   {/if}
 </section>

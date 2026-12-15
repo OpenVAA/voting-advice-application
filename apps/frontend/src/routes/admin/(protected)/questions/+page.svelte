@@ -13,6 +13,7 @@ The project's question categories in stored order, each with its questions, thei
 - Each question row has Delete. When the answer counts are known it opens a danger dialog naming how many answers the delete removes, offering Unpublish instead for a published question, and asking for the question's external id, or its name in the default locale when it has none, before Delete question can be pressed. When the counts are unknown it opens a dialog that says so and can only unpublish the question or close: no delete can be confirmed without the counts.
 - Each category header has Delete category, always enabled. For an empty category it opens a danger dialog that deletes it; for a category that still holds questions it opens a dialog explaining why it cannot be deleted, with one Close. A category that gained a question after the page was loaded is refused by the database, and the refusal is explained in the alert banner.
 - Add category, the page's focal action, opens the new-category page; it is shown whenever the list was read, and again in the empty state of a project with no category. After a category is created the page says so. Each category header has Edit category, which opens the category's page.
+- Each category header's first action is Add question, described by the category's heading, which opens the new-question page with the category chosen; an empty category offers it again in its empty state. Each question's name is a link to its editor, and is plain text in reorder mode.
 - After a question is deleted focus moves to its category heading, or to the total line when that heading is not listed; after a category is deleted, to the next category's heading, or to Add category when there is none.
 - The page banner is always mounted, so an outcome written into it is announced; a refusal is shown in an alert banner below it. When the filters are set and a write takes the item out of the list, the banner says so and focus moves to the item's category heading, or to the total line when the category is no longer listed either.
 - Reorder questions enters reorder mode, held in page state, not the URL. It is absent when the project has no category and disabled, with its reason, while a filter is set, since the order covers every question. In reorder mode the filters, the total line, Add category and every action give way to instructions, Save order and Discard new order; each category and question has a drag handle, Move up and Move down, and questions move only within their own category. Sections and rows are rendered by position, so a focused Move button keeps focus. Each move, by button or by drag, is announced in an assertive live region that is always mounted; after a button move focus stays on the moved item's button of the same direction, else its other one, and after a drop it goes to the dropped item's Move up, else its Move down.
@@ -720,8 +721,30 @@ The project's question categories in stored order, each with its questions, thei
     data-testid="admin-questions-row-delete" />
 {/snippet}
 
+{#snippet nameCell(question: AdminQuestionRow)}
+  <a
+    href={getRoute.current({ route: 'AdminAppQuestion', questionId: question.id })}
+    class="link font-bold"
+    data-testid="admin-questions-row-edit">{questionNameOf(question)}</a>
+{/snippet}
+
+{#snippet addQuestion(category: AdminQuestionCategoryRow, testId: string)}
+  <Button
+    href="{getRoute.current('AdminAppQuestionNew')}?category={encodeURIComponent(category.id)}"
+    class="w-auto"
+    icon="create"
+    text={t('adminApp.questions.editor.addQuestion')}
+    aria-describedby="{category.id}-heading"
+    data-testid={testId} />
+{/snippet}
+
+{#snippet emptyAction(category: AdminQuestionCategoryRow)}
+  {@render addQuestion(category, 'admin-questions-category-empty-add-question')}
+{/snippet}
+
 {#snippet headerActions(category: AdminQuestionCategoryRow)}
   {@const notReady = isCategoryNotReady(category)}
+  {@render addQuestion(category, 'admin-questions-category-add-question')}
   <Button
     href={getRoute.current({ route: 'AdminAppQuestionCategory', categoryId: category.id })}
     class="w-auto"
@@ -989,7 +1012,9 @@ The project's question categories in stored order, each with its questions, thei
               categoryQuestions={questionsByCategory.get(section.category.id) ?? []}
               counts={data.counts}
               {headerActions}
-              {rowActions} />
+              {rowActions}
+              {nameCell}
+              {emptyAction} />
           {/each}
         </div>
       {/if}

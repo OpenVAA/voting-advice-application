@@ -80,6 +80,10 @@ export type QuestionCategorySectionProps = SvelteHTMLElements['section'] & {
    */
   rowActions?: Snippet<[AdminQuestionRow]>;
   /**
+   * The action of an empty category, given the category, rendered below the sentence saying it has no questions. Not rendered in reorder mode.
+   */
+  emptyAction?: Snippet<[AdminQuestionCategoryRow]>;
+  /**
    * A question's name, in place of the plain name, such as a link to its editor.
    */
   nameCell?: Snippet<[AdminQuestionRow]>;
