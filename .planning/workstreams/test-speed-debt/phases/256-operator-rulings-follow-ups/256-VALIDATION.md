@@ -1,9 +1,9 @@
 ---
 phase: 256
 slug: operator-rulings-follow-ups
-status: draft
+status: complete
 nyquist_compliant: true
-wave_0_complete: false
+wave_0_complete: true
 created: 2026-12-15
 revised: 2026-12-15
 ---
@@ -49,9 +49,9 @@ revised: 2026-12-15
 | 256-03-02 | 03 | 3 | SC-5, SC-6 | — | N/A | record | reach grep; no run (no gate project seeds `default`); `e2e_test_delta: 0` | ✅ | ✅ green |
 | 256-04-01 | 04 | 4 | SC-4 | T-256-08, T-256-09, T-256-10 | harness on loopback, state restored | spike measurement | `m1-default.json` … `m5-blocked.json` (one per measurement and cookie mode), `control-http-loopback.json`, `control-csrf.json`, `environment.json` (binary and version); `git status` clean for product paths | n/a (scratchpad) | ✅ green |
 | 256-04-02 | 04 | 4 | SC-4, SC-6 | — | N/A | record | spike note checks (`not measured`, recommendation); the todo's frontmatter holds `  needs_decision: yes` and `resolves_phase: null`; `e2e_test_delta: 0` | ✅ | ✅ green |
-| 256-05-01 | 05 | 5 | SC-5 | — | N/A | gates | install, dedupe, build, typecheck, test:unit, test:db, db:lint:sql, lint:workflows, lint:check, format:check, frontend check, supabase typecheck, planning-refs ≤ base measured from `git archive ceaa24c27` | ✅ | ⬜ pending |
-| 256-05-02 | 05 | 5 | SC-5 | T-256-12 | every test one result | full E2E | judged run = SUMMARY `judged_run` = latest non-void, non-`x-` `256-final*` by `sort -V`; made without `--project` (`wrapper-stdout.log`); `counts.total == 1034 + Σ e2e_test_delta`; every `255-final` project present | ✅ | ⬜ pending |
-| 256-05-03 | 05 | 5 | SC-1..SC-6 | T-256-11 | no force push | record | todo ledger check (`resolves_phase: 256` set on one, added on two), STATE, akita ancestor of HEAD or divergence recorded | ✅ | ⬜ pending |
+| 256-05-01 | 05 | 5 | SC-5 | — | N/A | gates | install, dedupe, build, typecheck, test:unit, test:db, db:lint:sql, lint:workflows, lint:check, format:check, frontend check, supabase typecheck, planning-refs ≤ base measured from `git archive ceaa24c27` | ✅ | ✅ green |
+| 256-05-02 | 05 | 5 | SC-5 | T-256-12 | every test one result | full E2E | judged run = SUMMARY `judged_run` = latest non-void, non-`x-` `256-final*` by `sort -V`; made without `--project` (`wrapper-stdout.log`); `counts.total == 1034 + Σ e2e_test_delta`; every `255-final` project present | ✅ | ✅ green |
+| 256-05-03 | 05 | 5 | SC-1..SC-6 | T-256-11 | no force push | record | todo ledger check (`resolves_phase: 256` set on one, added on two), STATE, akita ancestor of HEAD or divergence recorded | ✅ | ✅ green |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky (not admitted: a flaky test blocks, CLAUDE.md E2E Hard Rule)*
 
@@ -84,4 +84,4 @@ Each is created by the task that needs it, red first, before the implementation;
 - [x] Feedback latency < 60 s for unit feedback
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** approved 2026-12-15 (gates green at `cf5ea00d1`; `256-final` 1034/1034, identities equal to `255-final`)

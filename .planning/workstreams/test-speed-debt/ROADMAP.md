@@ -4,7 +4,7 @@ This file is the roadmap of the `test-speed-debt` workstream (branch `feat/test-
 
 ## Milestones
 
-- 🚧 **v2.22.2 Operator Rulings Follow-ups** — Phase 256 (in progress)
+- 🚧 **v2.22.2 Operator Rulings Follow-ups** — Phase 256 (complete 2026-12-15; milestone audit and archive pending)
 - ✅ **v2.22.1 Milestone Code Debt and Planning-Reference Sweep** — Phases 254-255 (shipped 2026-12-15)
 - ✅ **v2.22 Faster Tests, CI Tooling and Low-Attention Debt** — Phases 250-253 (shipped 2026-12-14; Phase 251's CI-only proofs owed by the first CI runs)
 
@@ -14,7 +14,7 @@ This file is the roadmap of the `test-speed-debt` workstream (branch `feat/test-
 
 The four operator rulings of 2026-12-15, each written up as a todo with its exact shape: the inlang plugins are vendored as two hash-pinned bundles beside `project.inlang/` (the operator's ruling D-01c, which replaced the devDependency option); `getLinkText` drops `tldts` for a heuristic with a short two-part suffix list and is imported eagerly again; the default template's demo election name takes its year from `SEED_ELECTION_DATE`; and a spike measures what the Voter App keeps inside a third-party iframe, so the operator can choose between iframe and script embedding. Phase numbers 260-267 belong to `feat/multi-tenant-foundations`; 257-259 stay free.
 
-- [ ] **Phase 256: Operator Rulings Follow-ups** — the three rulings implemented, the embedding spike, then the follow-up's full run
+- [x] **Phase 256: Operator Rulings Follow-ups** — the three rulings implemented, the embedding spike, then the follow-up's full run (5/5 plans) — completed 2026-12-15
 
 ### Phase 256: Operator Rulings Follow-ups
 **Goal**: The inlang plugins, the link labels and the demo election name follow the operator's rulings of 2026-12-15, and the operator has measured evidence to decide how the Voter App is embedded
@@ -33,7 +33,7 @@ Plans:
 - [x] 256-02-PLAN.md — getLinkText by heuristic without tldts; InfoAnswer eager and in the SSR HTML; bundle against 254-08
 - [x] 256-03-PLAN.md — the demo election name and short name take the year of SEED_ELECTION_DATE
 - [x] 256-04-PLAN.md — embedding spike: Chromium cross-site iframe measurements, documented Firefox/Safari, recommendation
-- [ ] 256-05-PLAN.md — gates, the full run 256-final against 255-final, todo ledger, records, akita fast-forward
+- [x] 256-05-PLAN.md — gates, the full run 256-final against 255-final, todo ledger, records, akita fast-forward
 
 <details>
 <summary>✅ v2.22.1 Milestone Code Debt and Planning-Reference Sweep (Phases 254-255) — SHIPPED 2026-12-15</summary>
@@ -67,4 +67,4 @@ Full details: `.planning/milestones/v2.22-ROADMAP.md` · audit: `.planning/miles
 | 253. Tech Debt, Test Hardening and Milestone Close | v2.22 | 6/6 | Complete | 2026-12-14 |
 | 254. Milestone Code Debt | v2.22.1 | 13/13 | Complete | 2026-12-15 |
 | 255. Planning-Reference Comment Sweep and Close | v2.22.1 | 10/10 | Complete | 2026-12-15 |
-| 256. Operator Rulings Follow-ups | v2.22.2 | 4/5 | In progress | - |
+| 256. Operator Rulings Follow-ups | v2.22.2 | 5/5 | Complete | 2026-12-15 |

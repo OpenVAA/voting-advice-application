@@ -8,7 +8,7 @@ files:
   - apps/frontend/project.inlang/settings.json
   - apps/frontend/scripts/i18n/assertCompiledMessages.ts
   - apps/frontend/turbo.json
-resolves_phase: null
+resolves_phase: 256
 tags: [frontend, tooling, i18n, build, improvement]
 keywords: [paraglide, inlang, plugins, jsdelivr, cdn, turbo-cache, offline-build]
 triage:
@@ -64,3 +64,4 @@ Done by plan 256-01 under the operator's ruling D-01c (vendor the plugins), with
 - **Tools.** ESLint `ignores`, `.prettierignore`, and the `VENDORED_EXCLUSIONS` of the comment-hygiene guard and the planning-reference report (operator ruling D-23) leave the bundles alone.
 - **Run.** `tests/e2e-runs/256-01-voter-locale-prefix`: wrapper exit 0, 5/5 (`data-setup-base` 1, `voter-locale-prefix` 3, `data-teardown-base` 1), counts and titles equal to `255-final`; the dev server compiled from the vendored bundles with no `PluginImportError`.
 - **Left open.** An instance message that overrides a frontend key makes the instance compile take minutes; pre-existing, logged in the phase's `deferred-items.md`.
+- **Full run.** `tests/e2e-runs/256-final` (plan 256-05, no `--project`, head `cf5ea00d1`): 1034/1034 in 139 projects, identities equal to `255-final`'s, in 55.2 min.

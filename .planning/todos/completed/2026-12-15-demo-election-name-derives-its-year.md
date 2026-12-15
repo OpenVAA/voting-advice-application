@@ -8,6 +8,7 @@ files:
   - packages/dev-seed/src/templates/default.ts
   - packages/dev-seed/src/ctx.ts
 tags: [dev-seed, seed-data]
+resolves_phase: 256
 triage:
   date: 2026-12-15
   package: "dev-seed"
@@ -46,3 +47,4 @@ Reach: `git grep "Demo Parliamentary\|Demo 20" -- ':!.planning'` lists only `def
 `default` (only the excluded `@probe` spec `defaultTemplateResults.probe.spec.ts` measures it, and it quotes no election
 name); the docs site quotes no name. So no E2E run was made, and the plan's E2E test delta is 0.
 
+- **Full run.** `tests/e2e-runs/256-final` (plan 256-05, no `--project`, head `cf5ea00d1`): 1034/1034 in 139 projects, identities equal to `255-final`'s, in 55.2 min.

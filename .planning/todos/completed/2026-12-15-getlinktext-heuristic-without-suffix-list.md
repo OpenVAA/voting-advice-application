@@ -10,6 +10,7 @@ files:
   - apps/frontend/src/lib/components/infoAnswer/InfoAnswer.svelte
   - apps/frontend/package.json
 tags: [frontend, voter, bundle-size, ssr]
+resolves_phase: 256
 triage:
   date: 2026-12-15
   package: "frontend"
@@ -57,3 +58,4 @@ Done in plan 256-02 on `feat/test-speed-and-debt`.
 - Commits: `e4e114c90` (red: one case per listed two-part suffix, IPv6, bare private suffix, single label, empty selected label, and `example.gov.pl` → `Gov`, which was the one red case on `tldts`), `52306b92e` (green: the heuristic with an in-code `ReadonlySet` of eleven two-part suffixes, `punycode` kept, `tldts` out of `apps/frontend/package.json`; the lock lost only the workspace line, `tough-cookie` still locks `tldts`), `8750e84ae` (red: `InfoAnswer.ssr.test.ts` through `svelte/server`, and the DOM link-list cases mounted synchronously; the SSR body was the empty `{#await}` pending branch), `563d167c0` (green: static import, the generated docs page regenerated).
 - Bundle (`apps/frontend/build/client` JS+CSS, `gzip -9`): base at `4ba576474` 2,870,155 raw / 910,815 gzip with the parser chunk 265,585 / 112,735; after 2,606,730 / 799,129, under the D-22 bar of 808,080; no client file holds `zachpomor`. Against 254-08's pre-change figure (798,058 gzip) the client is 1,071 B larger, which covers `punycode`, the heuristic and the code later plans added.
 - E2E: `tests/e2e-runs/256-02-perm-closed-project`, 1034/1034 in 139 projects, identities equal to `255-final`'s; delta 0.
+- **Full run.** `tests/e2e-runs/256-final` (plan 256-05, no `--project`, head `cf5ea00d1`): 1034/1034 in 139 projects, identities equal to `255-final`'s, in 55.2 min.
