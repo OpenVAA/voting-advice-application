@@ -126,6 +126,8 @@ The main defect is in conflict handling. "Save question again" after a version c
 
 ### CR-01: "Save question again" after a conflict silently reverts the concurrent writer's edits to fields this admin did not change
 
+**Disposition:** ACCEPTED BY OPERATOR (D-16, 2026-12-15). Replace is the intended behaviour of Save question again; no fix.
+
 **File:** `apps/frontend/src/lib/admin/questions/components/QuestionForm.svelte:211,530`; `apps/frontend/src/lib/server/admin/questionEditor.ts:171-175`; `apps/frontend/src/lib/admin/questions/questionForm.ts:324-353`
 
 **Issue:** After an OV007 / `changed` reply, the form keeps every input it was mounted with (from the *old* read) and only swaps `expectedVersion` to the newer row's version (line 211). On "Save question again" the server diffs the posted model against the **newer** stored row (`changedQuestionFields(stored, model, …)`). Any field that the other admin changed and this admin did not touch still holds its old value in the form, so it counts as a change and is written back over the newer value. Name, short name, info, `required`, `allow_open`, settings, choice labels and scope are all affected.
