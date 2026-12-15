@@ -1,7 +1,7 @@
 /**
  * Branding asset inventory lock.
  *
- * Fails if the branding directory gains or loses a file, a font is not WOFF2, a poster is not PNG, an SVG lacks its `data-brand-variant`, or the licence trail is missing.
+ * Fails if the branding directory gains or loses a file, a font is not WOFF2, a poster or the raster logo is not PNG, an SVG lacks its `data-brand-variant`, or the licence trail is missing.
  *
  * contract: pure I/O via `node:fs`. No Supabase imports.
  */
@@ -21,6 +21,7 @@ const EXPECTED_FILES = [
   'favicon-dark.svg',
   'favicon.svg',
   'logo-dark.svg',
+  'logo.png',
   'logo.svg',
   'poster-dark.png',
   'poster.png'
@@ -53,6 +54,12 @@ describe('branding assets', () => {
     for (const file of ['poster.png', 'poster-dark.png'])
       expect(read(file).subarray(0, 8).equals(PNG_MAGIC)).toBe(true);
     expect(read('poster.png').equals(read('poster-dark.png'))).toBe(false);
+  });
+
+  it('the raster logo is a PNG 48 px high', () => {
+    const bytes = read('logo.png');
+    expect(bytes.subarray(0, 8).equals(PNG_MAGIC)).toBe(true);
+    expect(bytes.readUInt32BE(20)).toBe(48);
   });
 
   it('every SVG has a viewBox and its own data-brand-variant', () => {

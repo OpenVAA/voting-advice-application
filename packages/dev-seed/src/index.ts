@@ -29,6 +29,7 @@
  *   - `baseTemplate` — the `e2e/base` canonical Playwright dataset.
  *   - `BASE_APP_SETTINGS` — the `app_settings` object `e2e/base` seeds, exported so specs assert against one copy rather than a hand-maintained second.
  *   - `PERM_BRANDING_THEME` / `PERM_BRANDING_FONT_FAMILY` / `PERM_BRANDING_POSTER_ALT` / `PERM_BRANDING_CUSTOMIZATION` — the brand `perm-branding` writes, exported so specs derive their expected values from the template's own inputs.
+ *   - `PERM_BRANDING_MAIL_APP_NAMES` / `PERM_BRANDING_MAIL_CUSTOMIZATION` — the brand `perm-branding-mail` writes, for the same reason.
  *
  * CLI surface (exported so `tests/` drives the same code the CLIs do):
  *   - `resolveTemplate(arg, builtIns)` — built-in-name-first, filesystem-path fallback resolution, validating whatever it returns.
@@ -112,6 +113,8 @@ export {
   defaultTemplate,
   PERM_BRANDING_CUSTOMIZATION,
   PERM_BRANDING_FONT_FAMILY,
+  PERM_BRANDING_MAIL_APP_NAMES,
+  PERM_BRANDING_MAIL_CUSTOMIZATION,
   PERM_BRANDING_POSTER_ALT,
   PERM_BRANDING_THEME
 } from './templates';
