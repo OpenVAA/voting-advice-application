@@ -1,5 +1,5 @@
 /**
- * `PosterImage` leaves the choice of variant to the browser: the dark poster is a `<source>` for the dark colour scheme, and the `<img>` is decorative.
+ * `PosterImage` leaves the choice of variant to the browser: the dark poster is a `<source>` for the dark colour scheme. The `<img>` carries the given alt, and is decorative without one.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -13,7 +13,7 @@ afterEach(() => {
   teardown = undefined;
 });
 
-function render(props: { src: string; srcDark?: string }): HTMLElement {
+function render(props: { src: string; srcDark?: string; alt?: string }): HTMLElement {
   const target = document.body.appendChild(document.createElement('div'));
   const component = mount(PosterImage, { target, props });
   flushSync();
@@ -39,8 +39,18 @@ describe('PosterImage', () => {
     expect(target.querySelector('img')?.getAttribute('src')).toBe('/light.png');
   });
 
-  it('is decorative', () => {
+  it('is decorative without an alt', () => {
     const target = render({ src: '/light.png' });
     expect(target.querySelector('img')?.getAttribute('alt')).toBe('');
+  });
+
+  it('is decorative with an empty alt', () => {
+    const target = render({ src: '/light.png', alt: '' });
+    expect(target.querySelector('img')?.getAttribute('alt')).toBe('');
+  });
+
+  it('carries the given alt', () => {
+    const target = render({ src: '/light.png', alt: 'Poster' });
+    expect(target.querySelector('img[alt="Poster"]')).not.toBeNull();
   });
 });

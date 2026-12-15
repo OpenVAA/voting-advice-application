@@ -885,6 +885,30 @@ describe('SupabaseDataProvider', () => {
       );
     });
 
+    it('localizes the alt of both posters into the requested locale', async () => {
+      mockSupabase._mockResponses['app_settings'] = {
+        data: {
+          customization: {
+            poster: { path: 'proj/poster.jpg', alt: { en: 'Poster EN', fi: 'Poster FI' } },
+            contestantPoster: { path: 'proj/cand.png', alt: { en: 'Candidate poster EN' } }
+          }
+        },
+        error: null
+      };
+      const fiProvider = new SupabaseDataProvider({
+        fetch: vi.fn(),
+        client: asSupabaseMock(mockSupabase),
+        locale: 'fi',
+        defaultLocale: 'en'
+      });
+
+      const result = await fiProvider.getAppCustomization();
+
+      expect(result.poster?.alt).toBe('Poster FI');
+      expect(result.contestantPoster?.alt).toBe('Candidate poster EN');
+      expect(result.poster?.url).toBe('http://localhost:54321/storage/v1/object/public/public-assets/proj/poster.jpg');
+    });
+
     it('localizes translationOverrides (each override value is a LocalizedString)', async () => {
       mockSupabase._mockResponses['app_settings'] = {
         data: {
