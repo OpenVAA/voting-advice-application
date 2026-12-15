@@ -667,7 +667,105 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     value: 'Text:',
     reason: 'the same word in Swedish'
   },
-  { locale: 'sv', file: 'feedback.json', key: 'feedback.title', value: 'Feedback', reason: 'the same word in Swedish' }
+  { locale: 'sv', file: 'feedback.json', key: 'feedback.title', value: 'Feedback', reason: 'the same word in Swedish' },
+  {
+    locale: 'da',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.font.style.serif',
+    value: 'Serif',
+    reason: 'the same word in Danish'
+  },
+  {
+    locale: 'da',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.slots.favicon',
+    value: 'Favicon',
+    reason: 'the same word in Danish'
+  },
+  {
+    locale: 'da',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.slots.logo',
+    value: 'Logo',
+    reason: 'the same word in Danish'
+  },
+  {
+    locale: 'et',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.font.title',
+    value: 'Font',
+    reason: 'the same word in Estonian'
+  },
+  {
+    locale: 'et',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.slots.logo',
+    value: 'Logo',
+    reason: 'the same word in Estonian'
+  },
+  {
+    locale: 'fi',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.slots.logo',
+    value: 'Logo',
+    reason: 'the same word in Finnish'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.font.source.legend',
+    value: 'Source',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.font.style.legend',
+    value: 'Style',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.slots.favicon',
+    value: 'Favicon',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.slots.logo',
+    value: 'Logo',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.title',
+    value: 'Images',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'lb',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.slots.favicon',
+    value: 'Favicon',
+    reason: 'the same word in Luxembourgish'
+  },
+  {
+    locale: 'lb',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.images.slots.logo',
+    value: 'Logo',
+    reason: 'the same word in Luxembourgish'
+  },
+  {
+    locale: 'sv',
+    file: 'adminApp.branding.json',
+    key: 'adminApp.branding.font.style.serif',
+    value: 'Serif',
+    reason: 'the same word in Swedish'
+  }
 ];
 
 const comparedStringsCache = new Map<string, Map<string, string>>();
