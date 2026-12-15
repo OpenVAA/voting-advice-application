@@ -145,9 +145,11 @@ export function createAdminQuestionImportDialog(page: Page) {
       return dialog.getByTestId(`${IMPORT_TEST_IDS.section}${kind}`).getByTestId(IMPORT_TEST_IDS.row);
     },
 
-    /** The preview row whose title or meta line holds an external id or a name. */
-    rowFor(externalIdOrName: string): Locator {
-      return preview.getByTestId(IMPORT_TEST_IDS.row).filter({ hasText: externalIdOrName });
+    /** The preview row of an external id, matched exactly on the row's `data-external-id`: a question row also names its category's external id in its text. */
+    rowFor(externalId: string): Locator {
+      // reason: a row is told apart by its `data-external-id`, the external id the markup declares beside the shared test id; it reads no translated string.
+      // eslint-disable-next-line playwright/no-restricted-locators
+      return preview.locator(`[data-testid="${IMPORT_TEST_IDS.row}"][data-external-id="${externalId}"]`);
     },
 
     /** Tick the acknowledgement and wait until it is checked. */
