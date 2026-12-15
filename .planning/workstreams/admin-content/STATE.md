@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
-status: verifying
+status: executing
 stopped_at: Phase 247 UI-SPEC approved
-last_updated: "2026-12-15T12:51:32.749Z"
-last_activity: 2026-12-15
+last_updated: "2026-12-15T14:23:24.976Z"
+last_activity: 2026-12-15 -- Phase 247 planning complete
 progress:
   total_phases: 9
   completed_phases: 7
-  total_plans: 56
+  total_plans: 72
   completed_plans: 56
   percent: 78
 ---
@@ -28,8 +28,8 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 
 Phase: 246 (Question Editor) — EXECUTING
 Plan: 18 of 18
-Status: Phase complete — ready for verification
-Last activity: 2026-12-15
+Status: Ready to execute
+Last activity: 2026-12-15 -- Phase 247 planning complete
 
 Progress: [██████████] 100%
 
