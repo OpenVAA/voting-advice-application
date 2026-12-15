@@ -6,7 +6,7 @@ One question's editor: its texts in every project locale, its type, choices and 
 -->
 
 <script lang="ts">
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { QuestionForm } from '#lib/admin/questions/components/index.ts';
@@ -30,11 +30,8 @@ One question's editor: its texts in every project locale, its type, choices and 
   /** The reply Reload question was pressed under; the reload is announced until another reply replaces it. */
   let reloadedUnder = $state.raw<{ reply: ActionData } | null>(null);
 
-  /** The last reply and the question version the page held when it arrived. Not reactive: it is only a memo of the derivation below. */
-  let replyArrival: { reply: ActionData | undefined; version: string | undefined } = {
-    reply: undefined,
-    version: undefined
-  };
+  /** The question version the page held when the current reply arrived: recomputed when a new reply arrives, never when only the version changes. */
+  const replyArrival = $derived({ reply: form, version: untrack(() => data.question?.updated_at) });
 
   let formHost = $state<HTMLElement | undefined>();
 
@@ -60,7 +57,6 @@ One question's editor: its texts in every project locale, its type, choices and 
    */
   const editorForm = $derived.by<QuestionFormActionResult | null | undefined>(() => {
     const version = data.question?.updated_at;
-    if (form !== replyArrival.reply) replyArrival = { reply: form, version };
     if (form?.type === 'error') return { type: 'refused', reason: 'forbidden' };
     if (form?.type === 'changed' && replyArrival.version !== version) return null;
     return form;
