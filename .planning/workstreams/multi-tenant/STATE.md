@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
-status: ready_to_plan
-stopped_at: Restacked on v2.21 (f297d2c68) with akita-ship-wip fixes picked; Phases 265 and 268 unblocked; Phase 270.1 can be planned
-last_updated: 2026-12-15T10:20:00.000Z
-last_activity: 2026-12-15
+status: executing
+stopped_at: "Restack on v2.21 complete (`restack/RESTACK.md`); next: Phase 265 or 268, or Phase 270.1 planning"
+last_updated: "2026-12-15T11:35:37.539Z"
+last_activity: 2026-12-15 -- Phase 265 planning complete
 progress:
   total_phases: 16
-  completed_phases: 6
-  total_plans: 32
+  completed_phases: 7
+  total_plans: 43
   completed_plans: 32
-  percent: 38
+  percent: 44
 ---
 
 # Project State
@@ -27,8 +27,8 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 
 Phase: 268
 Plan: Not started
-Status: Ready to plan (XC-56 and SRV-1 are on the base)
-Last activity: 2026-12-15
+Status: Ready to execute
+Last activity: 2026-12-15 -- Phase 265 planning complete
 
 Progress: [██████████] 100% of planned plans
 
