@@ -22,7 +22,7 @@ triage:
   needs_decision: no
   possibly_stale: no
   worked_on_elsewhere: "none"
-  note: "Operator ruled 2026-12-15: (b) devDependencies, falling back to (a) only if the inlang SDK refuses a local path"
+  note: "Operator ruled 2026-12-15: (a) vendor the two bundles (revised from (b) after the install footprint was measured)"
 ---
 
 ## Where this comes from
@@ -44,3 +44,10 @@ gate, and point `modules` at their built entry in `node_modules`. First check th
 local path (relative to `project.inlang/`) in `compile()` and in the Vite plugin; if it does not, fall back to
 (a), vendoring the bundles, and record why. Done when a compile with the CDN unreachable produces the full
 catalogue, `yarn install` and `yarn dedupe --check` are clean, and `turboBuildInputsGate` still passes.
+
+## Operator ruling, revised (2026-12-15)
+
+Shown that installing the plugin packages adds about 100 MB to every install (their declared dependencies
+`@inlang/sdk`, `@lix-js/sdk`, `binaryen` and more, none of which the build loads), the operator switched to
+**(a) vendoring**: commit the two built bundles under `apps/frontend/project.inlang/plugins/` with their source
+URL, version and SHA-256 recorded, and point `modules` at them. Phase 256 plan 01, CONTEXT D-01c.
