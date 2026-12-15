@@ -51,7 +51,7 @@ Merged `akita-ship-wip` at `42560169a` as `db7eefe31` (a merge, not a rebase, so
 **Phases Complete:** 4/4 (archived to `.planning/milestones/v2.22-phases/`)
 **Current Plan:** none: all 23 plans of v2.22.1 complete (254: 13/13, 255: 10/10)
 **Last full run on record:** `tests/e2e-runs/255-final`, 1034/1034 in 139 projects at `e7033ba1a` (gate tip `a756d6f87`), title multiset equal to `254-final`'s, Playwright 54.8 min. Before it, `254-final`, 1034/1034 at `885457405`.
-**akita-ship-wip:** at `04b6fd763` on 2026-12-15 (this branch's tip at phase 254's verification; an ancestor of HEAD, so nothing to integrate). Earlier `6896a4cbf`, also this branch's own commit. Both pushes were intended: the operator authorised fast-forwarding `akita-ship-wip` after each green phase (recorded 2026-12-15, phase 255 CONTEXT D-21).
+**akita-ship-wip:** fast-forwarded from `04b6fd763` to `250cfc550` on 2026-12-15 by plan 255-10 (`git merge-base --is-ancestor` held; plain push, no force), equal to this branch's green tip at phase 255's close. Before that, `04b6fd763`, this branch's tip at phase 254's verification. Earlier `6896a4cbf`, also this branch's own commit. Both pushes were intended: the operator authorised fast-forwarding `akita-ship-wip` after each green phase (recorded 2026-12-15, phase 255 CONTEXT D-21).
 
 ## Roadmap Evolution
 

@@ -348,3 +348,7 @@ None. This plan changed planning files only. The replay dry runs wrote to scratc
 - FOUND: both todos in `.planning/todos/completed/` with `resolves_phase: 255`; the three follow-ups in `.planning/todos/pending/`
 - FOUND: commits `a756d6f87`, `e7033ba1a`, `ced60a949`
 - The Task 2 verify (newest counted `255-final*`, counts, 139 projects, worktree-status, head against the gate tip, 1034 titles, equal to 254-final) passes
+
+## akita-ship-wip (D-21, D-33)
+
+`git fetch origin akita-ship-wip` showed `04b6fd763`, and `git merge-base --is-ancestor origin/akita-ship-wip HEAD` held. So `git push origin HEAD:akita-ship-wip` fast-forwarded it, `04b6fd763..250cfc550`, with no force. A fresh fetch shows `origin/akita-ship-wip` = `250cfc550` = the branch tip at the close commit. The record commit that follows touches `.planning` only and goes to the branch only.
