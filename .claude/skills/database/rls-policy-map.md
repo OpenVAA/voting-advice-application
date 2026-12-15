@@ -568,6 +568,7 @@ These apply to every policy in the schema.
 | `identity_provider_entity_types`, `identity_account_find` and a switched-off Contestant App refusing every entity invitation and its link request, and allowing a project-scope one | `59-identity-provider-entry.test.sql` |
 | project-structure authority | `17-project-structure-authority.test.sql` |
 | content policies (`questions`, `app_settings`, `feedback`, `admin_jobs`) | `22-content-policies.test.sql` |
+| a project's branding writes: `app_settings.customization` through `admin_update_app_settings` and uploads under `<project>/project/` through `storage_path_can`, both `project.edit_app_settings`; refused for an entity editor, a user with no grant and another project's admin, admitted for the project's admin and editor; and the `branding` subset of the service-role-only `account_access_mail_settings` (`{theme, logo}`: the light theme inputs and the light logo's path, nothing else of the customisation) | `78-account-mail-branding.test.sql` |
 | storage authority, and the table/storage pairing | `20-storage-authority.test.sql`, `28-storage-table-parity.test.sql` |
 | storage cleanup: the enqueued single-object DELETEs and the D-20 limits (pgTAP), and the objects' disappearance in committed state (Playwright) | `31-storage-cleanup.test.sql`, `tests/tests/specs/storage/storage-cleanup.spec.ts` |
 | both uniqueness keys, by name and in both directions | `26-uniqueness-keys.test.sql` |
