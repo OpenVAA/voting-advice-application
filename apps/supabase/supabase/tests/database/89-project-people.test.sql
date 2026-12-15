@@ -1,4 +1,4 @@
--- 85-project-people.test.sql: admin_project_people, who holds or is promised access to one project
+-- 89-project-people.test.sql: admin_project_people, who holds or is promised access to one project
 --
 -- Asserts who may call it and who is refused, the codes of a bad argument and of a project that does not exist, the grants it lists (the project's own project-scope grants and its entities' editor grants, never an entity admin's grant nor one that reaches the project from an account or the deployment), the addresses it shows and hides, the unclaimed invitations it lists under the invitation read map, an expired one flagged, the columns it never returns, and its scope filter and paging.
 --

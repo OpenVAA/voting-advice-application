@@ -1,4 +1,4 @@
--- 89-admin-contact.test.sql: a project admin's opt-in to the project's support notifications, its recipients, and the project's public contact
+-- 93-admin-contact.test.sql: a project admin's opt-in to the project's support notifications, its recipients, and the project's public contact
 --
 -- Section 1 asserts the opt-in table and its writer: `private.admin_contact_opt_ins` is out of every API role's reach, and `public.set_admin_contact_opt_in` writes only the caller's own row, only for a holder of a direct project-admin grant on the project, whose grant row it locks against a concurrent deletion; a project editor, an account admin, a global admin, an admin of another project and anon are refused with 42501 and write nothing, and a NULL argument is 22023.
 --

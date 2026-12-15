@@ -1,4 +1,4 @@
--- 86-revoke-grant.test.sql: admin_revoke_grant, taking a project's grant away
+-- 90-revoke-grant.test.sql: admin_revoke_grant, taking a project's grant away
 --
 -- Asserts the map the function mirrors, the invitation insert map of 305-invitations.sql: an entity editor's grant is revoked with `project.edit_entities` on the project, a project editor's with `project.manage_editors`, a project admin's with `account.manage_admins` on the project's account, and any other shape of the project by nobody. Asserts that an account or global grant and a grant of another project are not revocable through it, that authority is asked before existence, the audit row of every revocation, and the self rule: no caller revokes the grant that authorises the call, while a caller who also holds a wider grant may drop the narrower one.
 --
