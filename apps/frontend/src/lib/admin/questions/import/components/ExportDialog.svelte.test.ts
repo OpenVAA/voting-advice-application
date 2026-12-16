@@ -1,13 +1,15 @@
 /**
- * `ExportDialog.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters and a fake `postAction`: the export posted when the dialog opens, the scope sentence, the format radios with CSV chosen, the Columns select shown for CSV only, the notices of the images and the languages left out, the download under its file name with the dialog closed and the outcome reported, the refusal and failure banners with nothing downloaded, and no axe violation in any state.
+ * `ExportDialog.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters and a fake `postAction`: the export posted when the dialog opens, the scope sentence, the format radios with Excel (XLSX) first and chosen, the Columns select shown for XLSX and CSV, the dialog held open with Download loading while the file is built, the notices of the images and the languages left out, the download under its file name with the dialog closed and the outcome reported, the refusal and failure banners with nothing downloaded, and no axe violation in any state.
  */
 
+import { flattenQuestionTable } from '@openvaa/app-shared';
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { failureReply, IMPORT_LOCALES, importFixture } from '../fixtures/importFiles';
 import { exportFileName } from '../writeExportFile';
+import { readXlsxRows, XLSX_MIME_TYPE } from '../xlsx';
 import type { ImportActionReply, ImportPostAction } from '../importSession.svelte';
 import type * as WriteExportFile from '../writeExportFile';
 import type { ExportDialogProps } from './ExportDialog.type';
@@ -16,7 +18,10 @@ function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
-const mocks = vi.hoisted(() => ({ downloadBlob: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  downloadBlob: vi.fn(),
+  exportBlob: { hold: null as Promise<void> | null }
+}));
 
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
@@ -31,10 +36,17 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t, darkMode: false })
 }));
 
-vi.mock('../writeExportFile', async (importOriginal) => ({
-  ...(await importOriginal<typeof WriteExportFile>()),
-  downloadBlob: mocks.downloadBlob
-}));
+vi.mock('../writeExportFile', async (importOriginal) => {
+  const original = await importOriginal<typeof WriteExportFile>();
+  return {
+    ...original,
+    downloadBlob: mocks.downloadBlob,
+    exportBlob: async (...args: Parameters<typeof original.exportBlob>) => {
+      if (mocks.exportBlob.hold) await mocks.exportBlob.hold;
+      return original.exportBlob(...args);
+    }
+  };
+});
 
 const { default: ExportDialog } = await import('./ExportDialog.svelte');
 
@@ -55,6 +67,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
   mocks.downloadBlob.mockReset();
+  mocks.exportBlob.hold = null;
 });
 
 afterEach(() => {
@@ -148,7 +161,7 @@ async function expectAccessible(target: HTMLElement): Promise<void> {
 }
 
 describe('ExportDialog', () => {
-  it('posts the export on open and shows the scope, the format with CSV chosen and the Columns select', async () => {
+  it('posts the export on open and shows the scope, the format with XLSX first and chosen and the Columns select', async () => {
     const { target, post } = await open();
     expect(post).toHaveBeenCalledTimes(1);
     expect(post).toHaveBeenCalledWith('exportQuestions', {});
@@ -158,15 +171,25 @@ describe('ExportDialog', () => {
     expect(dialog.textContent).toContain(`${X}.scope${JSON.stringify({ categories: 3, questions: 10 })}`);
     const format = byTestId(target, 'admin-export-format')!;
     expect(format.querySelector('legend')?.textContent).toContain(`${X}.format.legend`);
-    expect(radio(target, 'csv').checked).toBe(true);
+    const radios = [...format.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+    expect(radios.map(({ value }) => value)).toEqual(['xlsx', 'csv', 'json']);
+    expect(radio(target, 'xlsx').checked).toBe(true);
+    expect(radio(target, 'csv').checked).toBe(false);
     expect(radio(target, 'json').checked).toBe(false);
-    expect(radio(target, 'xlsx')).toBeNull();
-    expect(document.activeElement).toBe(radio(target, 'json'));
-    expect(format.textContent).toContain(`${X}.format.csvHint`);
+    expect(document.activeElement).toBe(radio(target, 'xlsx'));
+    expect(format.textContent).toContain(`${X}.format.xlsxHint`);
     const select = byTestId<HTMLSelectElement>(target, 'admin-export-expansion')!;
     expect([...select.options].map(({ value }) => value)).toEqual(['default', 'all', 'none']);
     expect(select.value).toBe('default');
     expect(dialog.textContent).toContain(`${X}.expansion.hint`);
+    await expectAccessible(target);
+  });
+
+  it('keeps the Columns select for CSV', async () => {
+    const { target } = await open();
+    await choose(target, 'csv');
+    expect(radio(target, 'csv').checked).toBe(true);
+    expect(byTestId(target, 'admin-export-expansion')).not.toBeNull();
     await expectAccessible(target);
   });
 
@@ -206,8 +229,46 @@ describe('ExportDialog', () => {
     expect(byTestId(target, 'admin-export-images-omitted')).toBeNull();
   });
 
+  it('downloads the XLSX file under its name with the Columns setting, closes and reports the outcome', async () => {
+    const { target, onExported, opener } = await open();
+    const select = byTestId<HTMLSelectElement>(target, 'admin-export-expansion')!;
+    select.value = 'all';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle();
+    await download(target);
+    await vi.waitFor(() => expect(mocks.downloadBlob).toHaveBeenCalledTimes(1));
+    await settle();
+    const fileName = exportFileName(PROJECT, 'xlsx', NOW);
+    const [blob, name] = mocks.downloadBlob.mock.calls[0] as [Blob, string];
+    expect(name).toBe(fileName);
+    expect(blob.type).toBe(XLSX_MIME_TYPE);
+    const read = await readXlsxRows(blob);
+    if (!read.success) throw new Error(read.issues[0].code);
+    const all = flattenQuestionTable(importFixture().exported, { locales: IMPORT_LOCALES, expansion: 'all' });
+    expect(read.header).toEqual(all[0]);
+    expect(onExported).toHaveBeenCalledWith({ fileName, categories: 3, questions: 10, imageCount: 2 });
+    expect(dialogOf(target).open).toBe(false);
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it('holds the dialog open with Download loading while the file is built', async () => {
+    const { promise, resolve: release } = Promise.withResolvers<void>();
+    mocks.exportBlob.hold = promise;
+    const { target, onExported } = await open();
+    await download(target);
+    expect(dialogOf(target).open).toBe(true);
+    expect(byTestId(target, 'admin-export-download')!.textContent).toContain('common.loading');
+    expect(mocks.downloadBlob).not.toHaveBeenCalled();
+    await expectAccessible(target);
+    release();
+    await vi.waitFor(() => expect(onExported).toHaveBeenCalledTimes(1));
+    await settle();
+    expect(dialogOf(target).open).toBe(false);
+  });
+
   it('downloads the CSV file under its name, closes and reports the outcome', async () => {
     const { target, onExported, opener } = await open();
+    await choose(target, 'csv');
     await download(target);
     const fileName = exportFileName(PROJECT, 'csv', NOW);
     expect(mocks.downloadBlob).toHaveBeenCalledTimes(1);

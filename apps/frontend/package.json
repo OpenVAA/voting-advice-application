@@ -71,7 +71,9 @@
     "isomorphic-dompurify": "^4.4.0",
     "jose": "catalog:",
     "qs": "^6.15.0",
+    "read-excel-file": "9.3.25",
     "tailwind-merge": "^3.7.0",
+    "write-excel-file": "4.1.9",
     "zod": "catalog:"
   },
   "packageManager": "yarn@4.18.1",

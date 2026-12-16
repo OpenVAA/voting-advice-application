@@ -2,9 +2,11 @@
  * Writing an export file in the browser: its name, its content in either format, and the download.
  */
 
+import { readCsv } from '@openvaa/app-shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { allQuestionTypesDocument } from './fixtures/storedSnapshot';
 import { downloadBlob, exportBlob, exportFileName } from './writeExportFile';
+import { readXlsxRows, XLSX_MIME_TYPE } from './xlsx';
 import type { QuestionInterchange } from '@openvaa/app-shared';
 
 const NOW = new Date('2026-12-15T23:30:00Z');
@@ -45,7 +47,7 @@ describe('exportFileName', () => {
 describe('exportBlob', () => {
   it('writes JSON as the pretty-printed document with a trailing newline', async () => {
     const doc = allQuestionTypesDocument();
-    const blob = exportBlob(doc, 'json');
+    const blob = await exportBlob(doc, 'json');
     expect(blob.type).toBe('application/json');
     const text = await blob.text();
     expect(text).toBe(JSON.stringify(doc, null, 2) + '\n');
@@ -59,7 +61,7 @@ describe('exportBlob', () => {
       question_categories: [{ external_id: 'cat', name: { en: '=x' }, category_type: 'opinion' }],
       questions: []
     } as QuestionInterchange;
-    const blob = exportBlob(doc, 'csv', { locales: ['en', 'fi', 'sv'], expansion: 'default' });
+    const blob = await exportBlob(doc, 'csv', { locales: ['en', 'fi', 'sv'], expansion: 'default' });
     expect(blob.type).toBe('text/csv;charset=utf-8');
     const bytes = new Uint8Array(await blob.arrayBuffer());
     expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
@@ -71,6 +73,22 @@ describe('exportBlob', () => {
     for (const locale of ['en', 'fi', 'sv']) expect(header).toContain(`name.${locale}`);
     const row = lines[1].split(',');
     expect(row[header.indexOf('name.en')]).toBe("'=x");
+  });
+});
+
+describe('exportBlob XLSX', () => {
+  it('writes a workbook whose rows equal the CSV export rows for the same options', async () => {
+    const doc = allQuestionTypesDocument();
+    for (const expansion of ['default', 'all'] as const) {
+      const options = { locales: ['en', 'fi', 'sv'], expansion };
+      const xlsx = await exportBlob(doc, 'xlsx', options);
+      expect(xlsx.type).toBe(XLSX_MIME_TYPE);
+      const csv = readCsv(new Uint8Array(await (await exportBlob(doc, 'csv', options)).arrayBuffer()));
+      if (!csv.success) throw new Error(csv.code);
+      const read = await readXlsxRows(xlsx);
+      if (!read.success) throw new Error(read.issues[0].code);
+      expect([read.header, ...read.rows]).toEqual(csv.rows.filter((row) => row.some((cell) => cell !== '')));
+    }
   });
 });
 

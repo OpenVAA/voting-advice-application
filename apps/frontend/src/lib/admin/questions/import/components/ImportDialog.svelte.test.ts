@@ -161,7 +161,9 @@ describe('ImportDialog: choosing a file', () => {
     expect(dialog.textContent).toContain(`${I}.import.intro`);
     const input = byTestId<HTMLInputElement>(target, 'admin-import-file')!;
     expect(input.type).toBe('file');
-    expect(input.accept).toBe('.json,.csv,application/json,text/csv');
+    expect(input.accept).toBe(
+      '.json,.csv,.xlsx,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
     expect(input.required).toBe(true);
     expect(dialog.textContent).toContain(`${I}.import.file.hint${JSON.stringify({ maxMb: 5, maxRows: 5000 })}`);
     expect(byTestId(target, 'admin-import-check')?.textContent).toContain(`${I}.import.check`);

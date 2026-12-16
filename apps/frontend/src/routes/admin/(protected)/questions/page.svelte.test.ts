@@ -1525,7 +1525,7 @@ describe('importing and exporting on the questions list page', () => {
       expect(dialog.open).toBe(false);
     });
     const fileName = mocks.downloadBlob.mock.calls[0][1] as string;
-    expect(fileName).toMatch(/\.csv$/);
+    expect(fileName).toMatch(/\.xlsx$/);
     expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
       `adminApp.import.export.done${JSON.stringify({ fileName, categories: 2, questions: 3 })} adminApp.import.export.doneImages{"count":2}`
     );

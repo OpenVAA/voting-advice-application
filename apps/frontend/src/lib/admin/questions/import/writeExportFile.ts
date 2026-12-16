@@ -1,4 +1,5 @@
 import { flattenQuestionTable, writeCsv } from '@openvaa/app-shared';
+import { writeXlsxBlob } from './xlsx';
 import type { QuestionInterchange, QuestionTableExpansion } from '@openvaa/app-shared';
 
 /**
@@ -11,7 +12,7 @@ const MAX_NAME_LENGTH = 40;
 /** The project part of a file name when the project's name has no letter or digit. */
 const FALLBACK_NAME = 'project';
 
-/** The options of a CSV export. */
+/** The options of a CSV or XLSX export. */
 export type ExportTableOptions = {
   /** The project's locales: each localized field gets one column per locale, even where every cell is empty. */
   locales: ReadonlyArray<string>;
@@ -59,15 +60,24 @@ function isoDate(now: Date, timeZone?: string): string {
 /**
  * The content of an export file.
  *
- * JSON is the canonical document, pretty-printed with a trailing newline. CSV is its table form under the chosen Columns setting, with a column per locale for each localized field: UTF-8 with a byte order mark, CRLF line ends, and every text cell neutralised so a spreadsheet program never runs it as a formula.
+ * JSON is the canonical document, pretty-printed with a trailing newline. CSV is its table form under the chosen Columns setting, with a column per locale for each localized field: UTF-8 with a byte order mark, CRLF line ends, and every text cell neutralised so a spreadsheet program never runs it as a formula. XLSX is the same table rows in the first sheet of a workbook, every cell a text cell; its writer is loaded only for an XLSX export.
  * @param document - The canonical interchange document.
  * @param format - The file format.
- * @param options - The locales and the Columns setting of a CSV export.
+ * @param options - The locales and the Columns setting of a CSV or XLSX export.
  * @returns The file's content.
  */
-export function exportBlob(document: QuestionInterchange, format: 'json' | 'csv', options?: ExportTableOptions): Blob {
+export async function exportBlob(
+  document: QuestionInterchange,
+  format: 'json' | 'csv' | 'xlsx',
+  options?: ExportTableOptions
+): Promise<Blob> {
   if (format === 'json') return new Blob([JSON.stringify(document, null, 2) + '\n'], { type: 'application/json' });
-  const bytes = writeCsv(flattenQuestionTable(document, options));
+  const table = flattenQuestionTable(document, options);
+  if (format === 'xlsx') {
+    const [header = [], ...rows] = table;
+    return writeXlsxBlob(header, rows);
+  }
+  const bytes = writeCsv(table);
   return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'text/csv;charset=utf-8' });
 }
 

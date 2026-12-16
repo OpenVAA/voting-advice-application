@@ -7,8 +7,8 @@ The dialog that exports every category and question of the project as one file, 
 - The export is read from the server when the dialog opens, so the number of images the file leaves out shows before the download.
 - Stored text in languages the project does not serve is left out of the file; those languages are named in an info notice before the download.
 - The scope sentence states that the file holds the whole project, drafts included, whatever the list's filters show.
-- The format is chosen with radios, CSV chosen first; the Columns select shows for CSV only.
-- Download file builds the file, starts the download, reports the outcome and closes the dialog, focus returning to the opener.
+- The format is chosen with radios, Excel (XLSX) first and chosen; the Columns select shows for XLSX and CSV.
+- Download file builds the file, starts the download, reports the outcome and closes the dialog, focus returning to the opener. While the file is built (an XLSX export loads its writer then) the dialog holds open with Download loading.
 - A failed read or a stored row the format cannot carry is shown in the dialog's error banner, and nothing is downloaded; Download file reads the export again.
 - The dialog never navigates, so no View Transition runs while it is open.
 
@@ -63,10 +63,11 @@ The dialog that exports every category and question of the project as one file, 
   const uid = $props.id();
 
   const FORMAT_ID = `${uid}-format`;
-  const FORMATS: ReadonlyArray<ExportFormat> = ['json', 'csv'];
+  const FORMATS: ReadonlyArray<ExportFormat> = ['xlsx', 'csv', 'json'];
   const FORMAT_HINTS: Readonly<Record<ExportFormat, TranslationKey>> = {
-    json: 'adminApp.import.export.format.jsonHint',
-    csv: 'adminApp.import.export.format.csvHint'
+    xlsx: 'adminApp.import.export.format.xlsxHint',
+    csv: 'adminApp.import.export.format.csvHint',
+    json: 'adminApp.import.export.format.jsonHint'
   };
   const EXPANSIONS: ReadonlyArray<QuestionTableExpansion> = ['default', 'all', 'none'];
 
@@ -77,7 +78,7 @@ The dialog that exports every category and question of the project as one file, 
     | { type: 'failed' };
 
   let dialog: AdminDialog | undefined = $state();
-  let format = $state<ExportFormat>('csv');
+  let format = $state<ExportFormat>('xlsx');
   let expansion = $state<QuestionTableExpansion>('default');
   let exported = $state.raw<ExportedQuestions | null>(null);
   let reading: Promise<ExportRead> | null = null;
@@ -87,9 +88,9 @@ The dialog that exports every category and question of the project as one file, 
     FORMATS.map((value) => ({ value, label: t(`adminApp.import.export.format.${value}`) }))
   );
 
-  /** Read the export and open the dialog with CSV chosen. */
+  /** Read the export and open the dialog with XLSX chosen. */
   export function openModal(): void {
-    format = 'csv';
+    format = 'xlsx';
     expansion = 'default';
     exported = null;
     reading = readExport();
@@ -123,7 +124,7 @@ The dialog that exports every category and question of the project as one file, 
     if (read.type !== 'exported') return t('adminApp.import.export.failed');
     let fileName: string;
     try {
-      const blob = exportBlob(read.document, format, format === 'csv' ? { locales, expansion } : undefined);
+      const blob = await exportBlob(read.document, format, format === 'json' ? undefined : { locales, expansion });
       fileName = exportFileName(read.projectName, format, new Date());
       downloadBlob(blob, fileName);
     } catch {
@@ -166,7 +167,7 @@ The dialog that exports every category and question of the project as one file, 
   title={t('adminApp.import.export.title')}
   confirmLabel={t('adminApp.import.export.download')}
   confirmTestId="admin-export-download"
-  autofocusId="{FORMAT_ID}-json"
+  autofocusId="{FORMAT_ID}-xlsx"
   onConfirm={download}>
   <p>{t('adminApp.import.export.scope', { categories: counts.categories, questions: counts.questions })}</p>
   <RadioGroup
@@ -182,7 +183,7 @@ The dialog that exports every category and question of the project as one file, 
       <p id="{FORMAT_ID}-hint" class="small-info">{t(FORMAT_HINTS[value])}</p>
     {/snippet}
   </RadioGroup>
-  {#if format === 'csv'}
+  {#if format !== 'json'}
     <FormField
       kind="select"
       id="{uid}-expansion"

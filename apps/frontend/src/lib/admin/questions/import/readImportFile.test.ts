@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { IMPORT_ACCEPT, MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, readImportFile } from './readImportFile';
+import { writeXlsxBlob, XLSX_MIME_TYPE } from './xlsx';
 
 const FIXTURES = join(
   __dirname,
@@ -32,7 +33,14 @@ describe('readImportFile limits', () => {
   it('declares the limits and the accepted types', () => {
     expect(MAX_IMPORT_BYTES).toBe(5 * 1024 * 1024);
     expect(MAX_IMPORT_ROWS).toBe(5000);
-    expect(IMPORT_ACCEPT).toEqual(['.json', '.csv', 'application/json', 'text/csv']);
+    expect(IMPORT_ACCEPT).toEqual([
+      '.json',
+      '.csv',
+      '.xlsx',
+      'application/json',
+      'text/csv',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    ]);
   });
 
   it('refuses a missing file', async () => {
@@ -171,5 +179,74 @@ describe('readImportFile parsed', () => {
     const text = '﻿' + JSON.stringify({ format: 'openvaa-questions', version: 1, questions: [] });
     const read = await readImportFile(file(text, 'bom.json', 'application/json'), { locales: LOCALES });
     expect(read).toMatchObject({ type: 'parsed', format: 'json', version: 1, rows: 0 });
+  });
+});
+
+describe('readImportFile XLSX', () => {
+  const HEADER = ['format_version', 'kind', 'external_id', 'name.en', 'category_type'];
+
+  async function workbook(rows: Array<Array<string>>, name = 'export.xlsx', type = XLSX_MIME_TYPE): Promise<File> {
+    return file(await (await writeXlsxBlob(HEADER, rows)).arrayBuffer(), name, type);
+  }
+
+  it('reads a workbook by its extension or its MIME type', async () => {
+    const rows = [['1', 'category', '007', "'=Economy", 'opinion']];
+    for (const chosen of [await workbook(rows, 'export.xlsx', ''), await workbook(rows, 'export', XLSX_MIME_TYPE)]) {
+      const read = await readImportFile(chosen, { locales: LOCALES });
+      expect(read).toMatchObject({ type: 'parsed', fileName: chosen.name, format: 'xlsx', rows: 1 });
+      if (read.type !== 'parsed') return;
+      expect(read.separator).toBeUndefined();
+      expect(read.result.patch.categories.map(({ item }) => [item.external_id, item.name])).toEqual([
+        ['007', { en: '=Economy' }]
+      ]);
+    }
+  });
+
+  it('answers invalid_value with the row and column of a date cell', async () => {
+    const { default: writeExcelFile } = await import('write-excel-file/browser');
+    const blob = await writeExcelFile(
+      [
+        HEADER.map((value) => ({ value })),
+        ['1', 'category', 'c1', '', 'opinion'].map((value) => ({ value })),
+        [
+          { value: '1' },
+          { value: 'category' },
+          { value: 'c2' },
+          { value: new Date(0), type: Date, format: 'yyyy-mm-dd' },
+          { value: 'opinion' }
+        ]
+      ],
+      {},
+      { worker: false }
+    ).toBlob();
+    expect(await readImportFile(file(await blob.arrayBuffer(), 'dates.xlsx'), { locales: LOCALES })).toEqual({
+      type: 'fileIssues',
+      issues: [{ code: 'invalid_value', path: [], row: 2, column: 'name.en' }]
+    });
+  });
+
+  it('refuses a workbook with no rows as empty', async () => {
+    const { default: writeExcelFile } = await import('write-excel-file/browser');
+    const blob = await writeExcelFile([[{ value: '' }]], {}, { worker: false }).toBlob();
+    expect(await readImportFile(file(await blob.arrayBuffer(), 'blank.xlsx'), { locales: LOCALES })).toEqual({
+      type: 'refused',
+      key: 'adminApp.import.file.empty'
+    });
+  });
+
+  it('refuses a workbook of more than 5,000 data rows', async () => {
+    const rows = Array.from({ length: MAX_IMPORT_ROWS + 1 }, (_, i) => ['1', 'category', `c${i}`, `C ${i}`, 'opinion']);
+    expect(await readImportFile(await workbook(rows), { locales: LOCALES })).toEqual({
+      type: 'refused',
+      key: 'adminApp.import.file.tooManyRows',
+      params: { maxRows: MAX_IMPORT_ROWS }
+    });
+  });
+
+  it('refuses a file named .xlsx that is no workbook', async () => {
+    expect(await readImportFile(file('kind\r\n', 'fake.xlsx'), { locales: LOCALES })).toEqual({
+      type: 'fileIssues',
+      issues: [{ code: 'unsupported_format', path: [] }]
+    });
   });
 });
