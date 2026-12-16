@@ -33,6 +33,17 @@ vi.mock('@openvaa/app-shared', async (importOriginal) => {
 const { actions, load } = await import('./+page.server');
 const { projectLocales } = await import('#lib/admin/questions/readinessMessages.ts');
 const { t } = await import('#lib/i18n/index.ts');
+const { setDefaultLocale, setProjectLocales } = await import('#lib/i18n/init.ts');
+const { runInI18nScope } = await import('#lib/server/i18n/requestScope.ts');
+
+/** Run a callback inside an i18n scope holding a project's default and offered locales. */
+function inProject<TResult>(defaultLocale: string, locales: Array<string> | null, callback: () => TResult): TResult {
+  return runInI18nScope({ overrides: {} }, () => {
+    setDefaultLocale(defaultLocale);
+    setProjectLocales(locales);
+    return callback();
+  });
+}
 
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
@@ -64,7 +75,7 @@ const CHOICES = {
   constituencies: [{ id: CONSTITUENCY_ID, name: 'Helsinki' }]
 };
 
-const LOCALES = projectLocales();
+const POOL_LOCALES = projectLocales();
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -102,7 +113,7 @@ function validForm(overrides: Record<string, string> = {}): Record<string, strin
     'settings.minSelections': '',
     'settings.maxSelections': '2'
   };
-  for (const locale of LOCALES) {
+  for (const locale of POOL_LOCALES) {
     entries[`name.${locale}`] = `Taxes ${locale}`;
     entries[`short_name.${locale}`] = '';
     entries[`info.${locale}`] = '';
@@ -209,13 +220,21 @@ describe('new question save', () => {
     expect(fields).toMatchObject({
       type: 'multipleChoiceCategorical',
       category_id: CATEGORY_ID,
-      name: Object.fromEntries(LOCALES.map((locale) => [locale, `Taxes ${locale}`])),
+      name: Object.fromEntries(POOL_LOCALES.map((locale) => [locale, `Taxes ${locale}`])),
       custom_data: { maxSelections: 2 },
       choices: [
-        { id: 'choice-aaaaaa', label: Object.fromEntries(LOCALES.map((locale) => [locale, `Yes ${locale}`])) },
-        { id: 'choice-bbbbbb', label: Object.fromEntries(LOCALES.map((locale) => [locale, `No ${locale}`])) }
+        { id: 'choice-aaaaaa', label: Object.fromEntries(POOL_LOCALES.map((locale) => [locale, `Yes ${locale}`])) },
+        { id: 'choice-bbbbbb', label: Object.fromEntries(POOL_LOCALES.map((locale) => [locale, `No ${locale}`])) }
       ]
     });
+  });
+
+  it("reads the name fields of exactly the requesting project's locales", async () => {
+    await inProject('fi', ['fi', 'en'], () => save(validForm()));
+    await inProject('en', null, () => save(validForm()));
+    const [[subset], [pool]] = mocks.writer.createQuestion.mock.calls;
+    expect(subset.name).toEqual({ fi: 'Taxes fi', en: 'Taxes en' });
+    expect(pool.name).toEqual({ en: 'Taxes en', fi: 'Taxes fi', sv: 'Taxes sv' });
   });
 
   it('never passes an external id, draft flag or order from the form', async () => {

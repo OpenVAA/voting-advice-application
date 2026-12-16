@@ -50,9 +50,6 @@ import type { QuestionListConstituency, QuestionListElection } from './scopeChoi
 /** The prefix of every record this page logs. */
 const LOG_PREFIX = '[Admin App questions]';
 
-/** The project's locales, the default first, which readiness requires every name to be written in. */
-const LOCALES: ReadonlyArray<string> = projectLocales();
-
 /** How many times a write refused as `changed` is made in all, each after a fresh read. */
 const WRITE_ATTEMPTS = 2;
 
@@ -88,7 +85,7 @@ export async function load({ fetch, locals, parent, url }) {
     questions: rows.questions,
     counts: countsOf(counts),
     ...choices,
-    created: createdOf(url.searchParams.get('created'), rows.categories)
+    created: createdOf(url.searchParams.get('created'), rows.categories, projectLocales()[0])
   };
 }
 
@@ -102,7 +99,7 @@ export const actions = {
       if (stored.type === 'not-found') return notFound();
       if (stored.type !== 'success') return internalError(LOG_PREFIX, 'setQuestionDraft.read');
       if (!draft) {
-        const reasons = questionReadiness(stored.question, LOCALES);
+        const reasons = questionReadiness(stored.question, projectLocales());
         if (reasons.length > 0) return notReady(reasons);
       }
       const outcome = await writer.setQuestionDraft(id, draft, stored.question.updated_at);
@@ -126,7 +123,7 @@ export const actions = {
       if (stored.type === 'not-found') return notFound();
       if (stored.type !== 'success') return internalError(LOG_PREFIX, 'setCategoryDraft.read');
       if (!draft) {
-        const reasons = categoryReadiness(stored.category, stored.questions, LOCALES);
+        const reasons = categoryReadiness(stored.category, stored.questions, projectLocales());
         if (reasons.length > 0) return notReady(reasons);
       }
       const outcome = await writer.setCategoryDraft(id, draft, stored.category.updated_at);
@@ -239,12 +236,13 @@ function countsOf(outcome: AnswerCountsOutcome): QuestionListCounts | null {
   return outcome.type === 'success' ? Object.fromEntries(outcome.counts) : null;
 }
 
-/** The category `?created=` names, when it is one of the loaded categories, with its default-locale name. */
+/** The category `?created=` names, when it is one of the loaded categories, with its name in the project's default locale. */
 function createdOf(
   id: string | null,
-  categories: ReadonlyArray<AdminQuestionCategoryRow>
+  categories: ReadonlyArray<AdminQuestionCategoryRow>,
+  defaultLocale: string
 ): { id: string; name: string } | null {
   if (!isCanonicalUuid(id)) return null;
   const category = categories.find((candidate) => candidate.id === id);
-  return category ? { id: category.id, name: category.name?.[LOCALES[0]] ?? '' } : null;
+  return category ? { id: category.id, name: category.name?.[defaultLocale] ?? '' } : null;
 }

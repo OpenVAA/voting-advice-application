@@ -29,9 +29,6 @@ import type { Actions } from './$types';
 /** The prefix of every record this page logs. */
 const LOG_PREFIX = '[Admin App new question page]';
 
-/** The project's locales, the default first. */
-const LOCALES: ReadonlyArray<string> = projectLocales();
-
 export async function load({ fetch, locals, parent, url }) {
   const { admitted } = await parent();
   if (!admitted)
@@ -65,11 +62,12 @@ export const actions = {
       log.error(`${LOG_PREFIX} An action did not complete.`, { call: 'save.scopeChoices' });
       return fail(500, { type: 'refused' as const, reason: 'failure' as const });
     }
+    const locales = projectLocales();
     const reply = await createQuestionFromForm({
       writer,
       form,
-      locales: LOCALES,
-      defaultLocale: LOCALES[0],
+      locales,
+      defaultLocale: locales[0],
       scope: choices
     });
     if (reply.status !== 303) return fail(reply.status, reply.body);

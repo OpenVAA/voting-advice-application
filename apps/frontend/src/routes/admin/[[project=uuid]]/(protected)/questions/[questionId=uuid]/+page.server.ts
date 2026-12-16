@@ -30,9 +30,6 @@ import type { Actions } from './$types';
 /** The prefix of every record this page logs. */
 const LOG_PREFIX = '[Admin App question editor page]';
 
-/** The project's locales, the default first. */
-const LOCALES: ReadonlyArray<string> = projectLocales();
-
 export async function load({ fetch, locals, params, parent }) {
   const { admitted } = await parent();
   if (!admitted)
@@ -69,12 +66,13 @@ export const actions = {
       log.error(`${LOG_PREFIX} An action did not complete.`, { call: 'save.scopeChoices' });
       return fail(500, { type: 'refused' as const, reason: 'failure' as const });
     }
+    const locales = projectLocales();
     const reply = await saveQuestionEdit({
       writer,
       id: params.questionId,
       form,
-      locales: LOCALES,
-      defaultLocale: LOCALES[0],
+      locales,
+      defaultLocale: locales[0],
       scope: choices
     });
     return reply.status === 200 ? reply.body : fail(reply.status, reply.body);

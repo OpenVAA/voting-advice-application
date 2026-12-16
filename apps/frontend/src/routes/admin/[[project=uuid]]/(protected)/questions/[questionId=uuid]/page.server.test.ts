@@ -5,9 +5,15 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as AppShared from '@openvaa/app-shared';
+import type * as QuestionEditor from '#lib/server/admin/questionEditor.ts';
 
 const mocks = vi.hoisted(() => {
-  const writer = { getQuestionForEditor: vi.fn() };
+  const writer = {
+    getQuestionForEditor: vi.fn(),
+    listQuestionCategories: vi.fn(),
+    questionAnswerCounts: vi.fn(),
+    saveQuestion: vi.fn()
+  };
   return {
     writer,
     createAdminWriter: vi.fn(() => writer),
@@ -34,6 +40,9 @@ vi.mock('@openvaa/app-shared', async (importOriginal) => {
 const { actions, load } = await import('./+page.server');
 const { projectLocales } = await import('#lib/admin/questions/readinessMessages.ts');
 const { t } = await import('#lib/i18n/index.ts');
+const { setDefaultLocale, setProjectLocales } = await import('#lib/i18n/init.ts');
+const { runInI18nScope } = await import('#lib/server/i18n/requestScope.ts');
+const editor = await vi.importActual<typeof QuestionEditor>('#lib/server/admin/questionEditor.ts');
 
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
@@ -108,10 +117,10 @@ function runLoad(admitted = true) {
 }
 
 /** Post `save`, recording when the gate runs and when the form is read. */
-async function save(order: Array<string> = []) {
+async function save(order: Array<string> = [], entries: Record<string, string> = { 'name.en': 'Should taxes rise?' }) {
   const form = new FormData();
   form.append('expectedVersion', VERSION);
-  form.append('name.en', 'Should taxes rise?');
+  for (const [key, value] of Object.entries(entries)) form.append(key, value);
   const event = {
     fetch,
     locals: {},
@@ -124,6 +133,15 @@ async function save(order: Array<string> = []) {
     }
   };
   return { form, result: await actions.save(event as unknown as Parameters<typeof actions.save>[0]) };
+}
+
+/** Run a callback inside an i18n scope holding a project's default and offered locales. */
+function inProject<TResult>(defaultLocale: string, locales: Array<string> | null, callback: () => TResult): TResult {
+  return runInI18nScope({ overrides: {} }, () => {
+    setDefaultLocale(defaultLocale);
+    setProjectLocales(locales);
+    return callback();
+  });
 }
 
 describe('question editor load', () => {
@@ -211,6 +229,41 @@ describe('question editor save', () => {
       defaultLocale: locales[0],
       scope: CHOICES
     });
+  });
+
+  it("hands the save the requesting project's locales, its default first", async () => {
+    await inProject('fi', ['fi', 'en'], () => save());
+    await inProject('en', null, () => save());
+    const [[subset], [pool]] = mocks.saveQuestionEdit.mock.calls;
+    expect(subset).toMatchObject({ locales: ['fi', 'en'], defaultLocale: 'fi' });
+    expect(pool).toMatchObject({ locales: ['en', 'fi', 'sv'], defaultLocale: 'en' });
+  });
+
+  it("keeps a stored name in a locale outside the project's when saving the others", async () => {
+    mocks.saveQuestionEdit.mockImplementation(editor.saveQuestionEdit);
+    mocks.writer.getQuestionForEditor.mockResolvedValue({
+      type: 'success',
+      question: { ...QUESTION, name: { en: 'Taxes', fi: 'Verot', sv: 'Skatter' } }
+    });
+    mocks.writer.listQuestionCategories.mockResolvedValue({ type: 'success', categories: CATEGORIES });
+    mocks.writer.questionAnswerCounts.mockResolvedValue({ type: 'failure' });
+    mocks.writer.saveQuestion.mockResolvedValue({ type: 'saved', version: NEW_VERSION });
+    const entries = {
+      'name.fi': 'Verot nousevat',
+      'name.en': 'Taxes',
+      'name.sv': '',
+      'short_name.fi': '',
+      'short_name.en': '',
+      'info.fi': '',
+      'info.en': '',
+      type: 'text',
+      category_id: CATEGORY_ID,
+      'settings.maxlength': ''
+    };
+    const { result } = await inProject('fi', ['fi', 'en'], () => save([], entries));
+    expect(result).toEqual({ type: 'saved', version: NEW_VERSION, movedTo: null });
+    const [, changes] = mocks.writer.saveQuestion.mock.calls[0];
+    expect(changes.name).toEqual({ en: 'Taxes', fi: 'Verot nousevat', sv: 'Skatter' });
   });
 
   it('a save into another category answers the category it moved to', async () => {

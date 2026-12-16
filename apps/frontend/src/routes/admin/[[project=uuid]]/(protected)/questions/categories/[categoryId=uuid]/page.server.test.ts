@@ -34,6 +34,17 @@ vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
 
 const { actions, load } = await import('./+page.server');
 const { t } = await import('#lib/i18n/index.ts');
+const { setDefaultLocale, setProjectLocales } = await import('#lib/i18n/init.ts');
+const { runInI18nScope } = await import('#lib/server/i18n/requestScope.ts');
+
+/** Run a callback inside an i18n scope holding a project's default and offered locales. */
+function inProject<TResult>(defaultLocale: string, locales: Array<string> | null, callback: () => TResult): TResult {
+  return runInI18nScope({ overrides: {} }, () => {
+    setDefaultLocale(defaultLocale);
+    setProjectLocales(locales);
+    return callback();
+  });
+}
 
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
@@ -239,6 +250,14 @@ describe('category save', () => {
       },
       VERSION
     );
+  });
+
+  it("edits exactly the requesting project's locales and keeps a stored name outside them", async () => {
+    await inProject('fi', ['fi', 'en'], () => save(formFields({ 'name.fi': 'Talous ja verot', 'name.sv': '' })));
+    await inProject('en', null, () => save(formFields({ 'name.fi': 'Talous ja verot', 'name.sv': '' })));
+    const [[, subset], [, pool]] = mocks.updateQuestionCategory.mock.calls;
+    expect(subset.name).toEqual({ en: 'Economy', fi: 'Talous ja verot', sv: 'Ekonomi', da: 'Økonomi' });
+    expect(pool.name).toEqual({ en: 'Economy', fi: 'Talous ja verot', da: 'Økonomi' });
   });
 
   it('no change → saved with the stored version and no write', async () => {

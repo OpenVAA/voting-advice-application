@@ -30,9 +30,6 @@ import type { Actions } from './$types';
 /** The prefix of every record this page logs. */
 const LOG_PREFIX = '[Admin App question category]';
 
-/** The project's locales, the default first. */
-const LOCALES: ReadonlyArray<string> = projectLocales();
-
 /** The admin writer the helpers below take. */
 type AdminWriter = ReturnType<typeof createAdminWriter>;
 
@@ -75,9 +72,10 @@ export const actions = {
     if (stored.type !== 'success') return internalError(LOG_PREFIX, 'save.read');
     if (!choices) return internalError(LOG_PREFIX, 'save.scopeChoices');
 
+    const locales = projectLocales();
     const parsed = parseCategoryForm(form, {
-      locales: LOCALES,
-      defaultLocale: LOCALES[0],
+      locales,
+      defaultLocale: locales[0],
       electionIds: choices.elections.map(({ id }) => id),
       constituencyIds: choices.constituencies.map(({ id }) => id)
     });
@@ -86,7 +84,7 @@ export const actions = {
     if (stored.category.updated_at !== expectedVersion)
       return fail(409, { type: 'changed' as const, current: stored.category });
 
-    const changes = changedCategoryFields(stored.category, parsed.fields, LOCALES);
+    const changes = changedCategoryFields(stored.category, parsed.fields, locales);
     if (Object.keys(changes).length === 0) return { type: 'saved' as const, version: stored.category.updated_at };
     return writeAnswer(await writer.updateQuestionCategory(id, changes, expectedVersion), writer, id);
   })

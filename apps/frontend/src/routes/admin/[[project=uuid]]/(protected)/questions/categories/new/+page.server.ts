@@ -26,9 +26,6 @@ import type { Actions } from './$types';
 /** The prefix of every record this page logs. */
 const LOG_PREFIX = '[Admin App new question category]';
 
-/** The project's locales, the default first. */
-const LOCALES: ReadonlyArray<string> = projectLocales();
-
 export async function load({ fetch, locals, parent }) {
   const { admitted } = await parent();
   if (!admitted)
@@ -46,16 +43,17 @@ export const actions = {
     const choices = await readScopeChoices({ fetch, locals });
     if (!choices) return internalError(LOG_PREFIX, 'save.scopeChoices');
 
+    const locales = projectLocales();
     const parsed = parseCategoryForm(form, {
-      locales: LOCALES,
-      defaultLocale: LOCALES[0],
+      locales,
+      defaultLocale: locales[0],
       electionIds: choices.elections.map(({ id }) => id),
       constituencyIds: choices.constituencies.map(({ id }) => id)
     });
     if (parsed.type === 'invalid')
       return fail(422, { type: 'invalid' as const, errors: parsed.errors, values: parsed.values });
 
-    const outcome = await writer.createQuestionCategory(newCategoryFields(parsed.fields, LOCALES));
+    const outcome = await writer.createQuestionCategory(newCategoryFields(parsed.fields, locales));
     if (outcome.type === 'forbidden') return forbidden();
     if (outcome.type === 'failure') return internalError(LOG_PREFIX, 'save.create');
     // A server action has no current page to carry params over from, so the project the URL names is passed on by hand.
