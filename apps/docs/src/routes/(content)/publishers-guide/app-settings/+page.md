@@ -10,9 +10,23 @@ The application's functionality is affected by different types of settings:
 
 In addition to these, the application's text contents and appearance can be changed with [App customization](/developers-guide/configuration/app-customization).
 
-The app's look can also be branded per project, without a new build: its colours, font, favicon and logo, and a dark-mode version of the logo and the front-page posters. A colour theme that would make text hard to read is refused. Fonts are best uploaded with the rest of the branding rather than loaded from an outside font service, which would see every visitor's IP address. Your developers can set this up as described in [Branding](/developers-guide/configuration/app-customization#branding).
+The app's look can also be branded per project, without a new build; see [Branding](#branding) below.
 
 Below, the dynamic App Settings are explained in detail. For more information about the environment variables and static settings, see [Configuration](/developers-guide/configuration/intro) in the Developers' Guide.
+
+## Branding
+
+Open **Branding** in the Admin App's navigation. Project admins and editors can change it. The page has three parts, each saved on its own:
+
+- **Colours**: the colours of the light and the dark mode. The page shows as you type whether every text stays readable on its background, and a colour theme that would make text hard to read cannot be saved.
+- **Font**: upload the font's files (woff2) or name a font stylesheet. Uploading is the better choice: a font loaded from an outside font service lets that service see every visitor's IP address.
+- **Images**: the logo, the favicon, the voter app's front page image and the Contestant App's front page image, each with an optional version for dark mode. Give a front page image a description in each language when it shows something a reader needs, such as text.
+
+A saved change shows in the apps the next time a page is loaded. **Reset to default** returns a part to the app's built-in look and deletes its files.
+
+The sign-in and password-reset e-mails sent to candidates and administrators show your logo and a button in your primary colour. E-mail programs do not reliably show SVG images, so upload the logo as PNG, JPEG or WebP if you want it in the e-mails; with an SVG logo the e-mails show the app's name instead.
+
+Your developers can find the technical details in [Branding](/developers-guide/configuration/app-customization#branding).
 
 ## App Settings
 

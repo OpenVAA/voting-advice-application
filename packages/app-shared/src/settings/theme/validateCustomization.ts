@@ -59,7 +59,7 @@ export class CustomizationValidationError extends Error {
 /**
  * Validate a customization before it is written to `app_settings.customization`: the strict stored shape, the font rules and the theme's contrast, each failure named by its path. A palette that fails contrast is named by its scheme, the failing pair and the ratio.
  *
- * This is the one write-side validator: the dev-seed writer uses it, and so will the Admin App's branding editor. The `bulk_import` RPC and direct PostgREST writes bypass it, which the read side covers by dropping a failing member alone. No app-side caller of the bulk import writes `customization` today, so the bypass is reachable only through direct database or API writes.
+ * This is the one write-side validator: the dev-seed writer and the Admin App's branding editor use it. The `bulk_import` RPC and direct PostgREST writes bypass it, which the read side covers by dropping a failing member alone. No app-side caller of the bulk import writes `customization` today, so the bypass is reachable only through direct database or API writes.
  * @param value - The customization to write.
  * @returns The parsed customization.
  * @throws {CustomizationValidationError} When any part of the value is refused.

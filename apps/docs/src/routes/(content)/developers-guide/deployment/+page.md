@@ -374,6 +374,11 @@ Before it issues a link the function checks the first two rows with the auth ser
 
 Both refusals are held by unit tests of the function's modules, with injected answers. [What this does not protect against](/developers-guide/backend/authentication#what-this-does-not-protect-against) lists what else an operator accepts with the invitation model: one sign-in mail per minute to any eligible address, and a per-caller limit that holds only behind Cloudflare and lets callers who share an address share one bucket. The per-caller limit is described in [The per-caller limit of account-access](#the-per-caller-limit-of-account-access).
 
+### Branding uploads and the mailed logo
+
+- **`BODY_SIZE_LIMIT`.** The Admin App's branding editor posts up to four font files or a light and a dark poster in one request, about 10.25 MiB at most. SvelteKit's Node server refuses a larger body, and its default limit is 512 KiB, so the frontend image sets `ENV BODY_SIZE_LIMIT=11M` in `apps/frontend/Dockerfile`, and a guard test fails if it is lowered below the editor's largest form. A proxy or load balancer in front of the container must accept a body of the same size.
+- **`PUBLIC_ASSETS_URL`.** The sign-in and recovery mails link the project's logo by its public Storage URL, built on this function secret, the browser-facing origin of the Supabase API. `infra/modules/supabase/function-secrets.tf` writes it as `https://<ref>.supabase.co`, and `account-access` refuses to issue a link without it. A project served through a custom API domain must set that domain here instead, or the mails link the logo on the default origin.
+
 ## Feedback rate limit and Cloudflare
 
 Voter feedback is limited to five submissions per five minutes per client. A Postgres trigger on the `feedback` table picks the client's rate-limit bucket from the request headers. Which header it trusts is a database setting, `private.deployment_settings.behind_cloudflare`, and not an environment variable: the feedback insert goes straight from the browser to the database API, so no process that reads `.env` is on that path.

@@ -28,7 +28,32 @@ The root layout loads the customization before anything else, because its transl
 
 ## Editing it
 
-The Admin app has no customization editor. Write the `customization` column of the project's `app_settings` row directly, for example in Supabase Studio, or include it in an `app_settings` row loaded through [data import](/developers-guide/backend/data-import-and-deletion). Upload the images to the `public-assets` bucket and store their paths. Such a write is not validated on the way in; run the value through `validateStoredCustomization` first (see [Validation on write and on read](#validation-on-write-and-on-read)). For test and demo data, a [dev-seed](/developers-guide/development/seed-data) template can declare a `customization` with its branding files, which the writer uploads, validates and writes.
+### The branding editor
+
+The project's branding, its colours, font and images, is edited in the Admin App at `/admin/branding` (Branding in the navigation). Every holder of `project.edit_app_settings` may save it: global, account and project admins, and project editors. The page's actions check the permission, and so do row-level security on `app_settings` and the Storage policies of the branding folder, so a direct write by anyone else is refused too.
+
+- **Groups.** Colours, Font and Images save separately. A save replaces only its group's members and keeps every other member of the customization. A saved change is live on the voters' next page load.
+- **Contrast.** The Colours group checks every contrast pair of the light and dark schemes as you type, and Save is refused while a pair fails.
+- **Reset to default.** Each group can be reset, which removes its members, so the static branding applies again, and deletes its files.
+- **Uploads.** A file's type is decided by its content, never by its name or the type the browser claims.
+
+  | Slot                                | Types                           | Largest file                     |
+  | ----------------------------------- | ------------------------------- | -------------------------------- |
+  | Logo (`publisherLogo`)              | PNG, JPEG, WebP; SVG            | 2 MiB; SVG 256 KiB               |
+  | Favicon                             | PNG, JPEG, WebP; SVG            | 512 KiB; SVG 64 KiB              |
+  | Front page and Contestant App poster | PNG, JPEG, WebP                | 5 MiB                            |
+  | Font                                | woff2, up to four faces         | 2 MiB each                       |
+
+  An SVG is sanitised before it is stored: scripts and event handlers are stripped, and an SVG that refers to anything outside itself is refused.
+- **Replaced files.** A file that a save or a reset leaves unreferenced is deleted from Storage once the write lands.
+- **An invalid stored member.** If a member outside the group being saved fails validation, for example a theme written directly that fails contrast, the save is refused and the page names that member. Fix or reset its group first, so that a save never writes an invalid customization.
+- **Poster alt.** Each poster's alt text is entered per locale; see [Poster alt text](#poster-alt-text).
+
+Two saves of the same project do not overwrite each other: a save made on a stale page is refused, and the page reloads the current values.
+
+### Other routes
+
+The rest of the customization, and branding when the Admin App is not used, is written to the `customization` column of the project's `app_settings` row directly, for example in Supabase Studio, or in an `app_settings` row loaded through [data import](/developers-guide/backend/data-import-and-deletion). Upload the images to the `public-assets` bucket and store their paths. Such a write is not validated on the way in; run the value through `validateStoredCustomization` first (see [Validation on write and on read](#validation-on-write-and-on-read)). For test and demo data, a [dev-seed](/developers-guide/development/seed-data) template can declare a `customization` with its branding files, which the writer uploads, validates and writes.
 
 ## Branding
 
@@ -42,11 +67,11 @@ A project can carry its own colour theme, font, favicon and logo and poster vari
   - `source: 'stylesheet'`: an `https:` stylesheet URL, with the `family` name the stylesheet declares and its `style`. See [Fonts from a stylesheet](#fonts-from-a-stylesheet) before choosing this.
 - `favicon`, `publisherLogo`, `poster`, `contestantPoster`: images, each with an optional `pathDark` variant for the dark scheme. Without a dark variant the light file serves both schemes.
 
-The files of a project's branding live in the `public-assets` bucket under `<project id>/project/branding/<file uuid>.<ext>`. A font path must have exactly this shape, because it is written into the page's CSS. Every upload gets a fresh name and is served with `Cache-Control: max-age=31536000, immutable`, so a changed file is a new path, never a changed object. A replaced file is not deleted automatically yet: remove the old object yourself.
+The files of a project's branding live in the `public-assets` bucket under `<project id>/project/branding/<file uuid>.<ext>`. A font path must have exactly this shape, because it is written into the page's CSS. Every upload gets a fresh name and is served with `Cache-Control: max-age=31536000, immutable`, so a changed file is a new path, never a changed object. The branding editor deletes the files it replaces; after a direct write, remove the old objects yourself.
 
 ### Validation on write and on read
 
-A writer refuses a customization that is invalid with `validateStoredCustomization` from `@openvaa/app-shared`. It checks the schema and also derives the theme, so a palette that fails a contrast pair is refused up front, with an error that names each refused path and, for a palette, the scheme, the pair and the ratio. The dev-seed writer validates every template's customization this way before it writes anything.
+A writer, the branding editor among them, refuses a customization that is invalid with `validateStoredCustomization` from `@openvaa/app-shared`. It checks the schema and also derives the theme, so a palette that fails a contrast pair is refused up front, with an error that names each refused path and, for a palette, the scheme, the pair and the ratio. The dev-seed writer validates every template's customization this way before it writes anything.
 
 `bulk_import` and a direct write to the column (Supabase Studio, the REST API) do not run this check. The read side covers them: the data provider keeps each member that passes the schema and ignores each one that does not, member by member, and a theme that parses but fails contrast is dropped alone. A dropped theme leaves the static theme in place and is logged once as an error, naming the failing pairs but no colour value. The page never breaks on a stored brand.
 
@@ -65,6 +90,10 @@ The logo and the posters are `<picture>` elements with a `<source>` for the dark
 The `alt` of `poster` and `contestantPoster` is a localized string, an object keyed by locale, such as `{ "en": "Candidates at the debate", "fi": "Ehdokkaat vaalitentissä" }`. The page shows the text of the current locale, falling back to the default locale and then to any locale that has a text. A poster with no `alt`, or with no text in any locale, is decorative: its image gets an empty `alt` and screen readers skip it. Give a poster an `alt` when it carries content a reader needs, such as text in the image.
 
 A plain string is refused as a poster's `alt`. `validateStoredCustomization` names `poster.alt` (or `contestantPoster.alt`) in its error, and the read side drops that poster alone and keeps the rest of the customization. The other images, the logo and the favicon, keep a plain string `alt`.
+
+### Branded account mail
+
+The sign-in and recovery mails of the `account-access` Edge Function carry the project's branding: the light logo at the top and the link as a button in the light scheme's `primary`, with the text colour the theme derives for it. Only a raster logo (PNG, JPEG or WebP) is shown, because several mail clients do not render a linked SVG; a project whose light logo is an SVG, or that has none, gets its app name in bold text instead. A button colour whose text would fall below 4.5:1 is dropped, and the mail keeps its default button. The logo is linked by its public Storage URL on `PUBLIC_ASSETS_URL`, a function secret described in [Deployment](/developers-guide/deployment#branding-uploads-and-the-mailed-logo).
 
 ### Fonts from a stylesheet
 
