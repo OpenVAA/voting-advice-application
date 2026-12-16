@@ -1,10 +1,10 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
-import { passwordLogin } from '#lib/auth/index.ts';
+import { passwordLogin, readSessionGrants } from '#lib/auth/index.ts';
 import { buildRoute, safeRedirectTarget } from '#lib/routes/index.ts';
 import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
 import type { RequestEvent } from '@sveltejs/kit';
-import type { ADMIN_GRANTS, CONTESTANT_GRANTS } from '#lib/auth/index.ts';
+import type { ADMIN_GRANTS, CONTESTANT_GRANTS, PasswordLoginContext } from '#lib/auth/index.ts';
 
 /**
  * Build the `default` form action of an app's password sign-in page: sign a user in with the posted email address and password, and redirect.
@@ -50,8 +50,12 @@ export function passwordLoginAction({
       context: {
         auth: locals.supabase.auth,
         getSession: locals.safeGetSession,
-        claimInvitations: () => requestWriter().claimInvitations(),
-        getProjectGrants: () => requestWriter().getProjectGrants()
+        ...(locals.projectId === undefined
+          ? projectlessAdmission(locals)
+          : {
+              claimInvitations: () => requestWriter().claimInvitations(),
+              getProjectGrants: () => requestWriter().getProjectGrants()
+            })
       },
       email: data.get('email') as string,
       password: data.get('password') as string,
@@ -63,5 +67,20 @@ export function passwordLoginAction({
     // The override target stays interpolated rather than built: `buildRoute` resolves a NAMED route from the route map, and a validated `redirectTo` is an arbitrary relative path with no name. The leading `/{locale}/` is what keeps the result same-origin, so the validator above must run first and its rejection must fall through to the named home route.
     const homeRoute = buildRoute({ route: home, locale: locals.currentLocale });
     return redirect(303, redirectTo ? `/${locals.currentLocale}/${redirectTo}` : homeRoute);
+  };
+}
+
+/**
+ * The claim and the grant read of a sign-in on a request with no project (the central host before a project is named): no invitation is claimed, and admission is decided from the verified session's grant claim alone, which reads no project data.
+ * @param locals - The request's locals.
+ * @returns The two members of the admission context.
+ */
+function projectlessAdmission(locals: App.Locals): Pick<PasswordLoginContext, 'claimInvitations' | 'getProjectGrants'> {
+  return {
+    claimInvitations: async () => ({ claimed: [], skipped: [] }),
+    getProjectGrants: async () => {
+      const { session } = await locals.safeGetSession();
+      return session ? readSessionGrants(session) : [];
+    }
   };
 }

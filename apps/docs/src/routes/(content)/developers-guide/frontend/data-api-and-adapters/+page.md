@@ -48,6 +48,10 @@ Every adapter is built for one project, the project of the request it serves. Th
 
 A `locals` source whose request names no project builds no adapter. On the `client` and `browser` arms, `projectId: null` builds the session-only writer of a projectless page, such as the central host's login and password pages: its sign-out, logout and set-password methods work, and every project-scoped method throws `No project for this page` before it sends a request.
 
+### The Admin App on the central host
+
+In `host` mode the Admin App is served on the deployment's central host, which serves no project of its own, so the project is named in the path: `/admin/<project>/…`. The named-project handle in `hooks.server.ts`, the only place a project the client names becomes `locals.projectId`, admits it only when the signed-in caller's grants on that project, read from the database, include an admin grant, and answers 404 otherwise, as for a project that does not exist. A visit to a protected Admin App page with no project named lands on the caller's first admin project, by name. A caller with no admin project is signed out with `userNotAuthorized`, and so is one whose project list could not be read at that moment (a transient outage of `get_user_projects`; signing in again recovers). In `single` mode the Admin App keeps `/admin/…`, and a path naming any project but the pinned one answers 404. The protected layout's own admission and the database's policies stay the second line.
+
 ## Reading data
 
 `SupabaseDataProvider` extends `UniversalAdapter` through the `supabaseAdapterMixin`.

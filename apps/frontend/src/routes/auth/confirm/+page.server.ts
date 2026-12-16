@@ -35,11 +35,10 @@ export async function load({ url, locals, fetch }) {
   const { session } = await readHeldSession(locals);
   if (!session) return { tokenHash, type, next, signedIn: false as const };
 
-  const adminOnly = await isAdminOnlyInProject(
-    session,
-    () => createDataWriter({ fetch, locals }).getProjectGrants(),
-    'Confirm page'
-  );
+  // A request with no project (the central host before a project is named) has no grants to read; its cancel route is the Admin App's home.
+  const adminOnly =
+    locals.projectId === undefined ||
+    (await isAdminOnlyInProject(session, () => createDataWriter({ fetch, locals }).getProjectGrants(), 'Confirm page'));
   const cancelRoute = buildRoute({ route: adminOnly ? 'AdminAppHome' : 'ContestantAppHome', locale });
   return { tokenHash, type, next, signedIn: true as const, cancelRoute };
 }
