@@ -48,7 +48,7 @@ created: 2026-12-16
 | 222-08-01..03 | 08 | 6 | VIDEO-06 | T-222-01/03/04/06/14 | hostile cue E2E; stale load ignored | mount + e2e | `--project perm-question-video` | ✅ (extend) | ⬜ pending |
 | 222-09-01..03 | 09 | 7 | VIDEO-07 | T-222-02/10/15 | allowlisted key; sanitised read | unit + e2e | `yarn vitest run --config tests/vitest.config.ts tests/tests/utils/privacyAllowlists.test.ts`; `--project voter-prefs-tracking` | ✅ | ⬜ pending |
 | 222-10-01..03 | 10 | 8 | VIDEO-07/08 | T-222-02/10/16 | no analytics fields; allowlisted rates | mount + e2e | `--project perm-question-video`; `--project voter-prefs-tracking` | ✅ | ⬜ pending |
-| 222-11-01..03 | 11 | 9 | VIDEO-07/08 | T-222-17/18 | fullscreen only on press | mount + e2e | `--project perm-question-video` | ✅ | ⬜ pending |
+| 222-11-01..03 | 11 | 9 | VIDEO-07/08 | T-222-17/18 | fullscreen only on press | mount + e2e | `--project perm-question-video`; early CI `webkit-video` on `ci-evidence/222-webkit-video-early` | ✅ | ⬜ pending |
 | 222-12-01..03 | 12 | 10 | VIDEO-08 | T-222-19/20 | clamped seek | mount + e2e | `--project perm-question-video` | ✅ | ⬜ pending |
 | 222-13-01..03 | 13 | 11 | VIDEO-08 | T-222-SC/22 | approved installs; gated projects | list + guard | `yarn assert:voiceover-wiring`; `--list` comparison | ❌ (port) | ⬜ pending |
 | 222-14-01..03 | 14 | 12 | VIDEO-06/07/08 | T-222-23/24 | docs duty; gitignored media | docs gate | `yarn workspace @openvaa/docs generate:docs` | ✅ | ⬜ pending |

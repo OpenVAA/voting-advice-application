@@ -655,19 +655,19 @@ export function decodeCaptionBytes(buf: ArrayBuffer): string {
 | A10 | macOS WebKit decodes the H.264 MP4 fixture twins | Walk | The video VoiceOver spec would stall; regenerate the media |
 | A11 | Decoding a fraction such as `,5` as 0.5 s rather than 5 ms | Pattern 1 | A file written with unpadded milliseconds would shift by up to 0.9 s. Document the choice; it is a D-11 leniency judgement |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **How does an iPhone user enter native fullscreen at all?**
+1. **How does an iPhone user enter native fullscreen at all?** **RESOLVED (D-15):** a fullscreen button is added; on iPhone it sets the native track to `showing` before `webkitEnterFullscreen()`, elsewhere it uses the Fullscreen API on the player box (plan 11).
    - What we know: the player sets `playsinline`, has no `controls`, disables picture-in-picture, and has no fullscreen button. WebKit's iOS policy says `playsinline` videos do not enter fullscreen on play [CITED: webkit.org/blog/6784].
    - What's unclear: whether any gesture enters native fullscreen without native controls (A5).
    - Recommendation: ask Kalle before planning the walk.
      - (a) Add a fullscreen button: `requestFullscreen()` on the player box where supported, which keeps the app captions and settings, and `video.webkitEnterFullscreen()` on iPhone, with the native track set to `showing` *before* the call. That is a small addition inside VIDEO-07's "in iOS native fullscreen…".
      - (b) Keep D-07 defensive only, and mark the device item "not reachable".
      - (a) is recommended: otherwise the success criterion "in iOS native fullscreen the native caption track shows" cannot be demonstrated.
-2. **The voiceover project's data dependency.** Should it get its own video setup outside the perm chain (fast, env-gated) or depend on the chain (slow)? Recommendation: its own setup (Pitfall 10).
-3. **What does the transcript toggle show for a `noSpeech` video?** D-03 says "no caption-derived transcript". Recommendation: show the author `transcript` if there is one, else the `description`, so sighted users who prefer text also get the text alternative. The description is also wired with `aria-describedby` on `<video>`. Confirm with Kalle.
-4. **Legacy `captions: string` rows in deployed databases.** The recommendation is to accept them, with language = the project default locale. Confirm that no deployment relies on another reading.
-5. **Seek step sizes and default caption size.** These are the planner's call. Suggested: ±5 s arrows, ±10 % page keys; default size `1em`.
+2. **The voiceover project's data dependency.** Should it get its own video setup outside the perm chain (fast, env-gated) or depend on the chain (slow)? Recommendation: its own setup (Pitfall 10). **RESOLVED (D-19):** the ported harness gets its own env-gated video data setup outside the perm chain (plan 13).
+3. **What does the transcript toggle show for a `noSpeech` video?** D-03 says "no caption-derived transcript". Recommendation: show the author `transcript` if there is one, else the `description`, so sighted users who prefer text also get the text alternative. The description is also wired with `aria-describedby` on `<video>`. Confirm with Kalle. **RESOLVED (D-18):** the transcript toggle shows the author transcript when given, else the description (plan 07).
+4. **Legacy `captions: string` rows in deployed databases.** The recommendation is to accept them, with language = the project default locale. Confirm that no deployment relies on another reading. **RESOLVED (D-17):** a legacy `captions: string` is accepted and read as the project default locale's file (plans 01, 06).
+5. **Seek step sizes and default caption size.** These are the planner's call. Suggested: ±5 s arrows, ±10 % page keys; default size `1em`. **RESOLVED (planner):** arrows ±5 s, PageUp/PageDown ±10 % of the duration, Home/End; default caption size 1em (plans 03 and 12).
 
 ## Environment Availability
 

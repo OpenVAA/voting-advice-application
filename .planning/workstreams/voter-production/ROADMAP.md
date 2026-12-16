@@ -253,7 +253,7 @@ Plans:
 - [ ] 222-10-PLAN.md — settings button, stored style and speed in the player, `prefers-contrast`, sync at 2×; +5 E2E
 
 **Wave 9**
-- [ ] 222-11-PLAN.md — fullscreen button and the iOS native fullscreen track handover; +2 E2E
+- [ ] 222-11-PLAN.md — fullscreen button and the iOS native fullscreen track handover; +2 E2E; early CI `webkit-video` evidence (`ci-evidence/222-webkit-video-early`)
 
 **Wave 10**
 - [ ] 222-12-PLAN.md — seekable slider, keyboard/touch/320 px walk specs, `222-WALK.md`; +4 E2E
