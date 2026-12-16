@@ -57,7 +57,7 @@ This file is the roadmap of the `multi-tenant` workstream (branch `feat/multi-te
 - [x] **Phase 262: Tenancy Data Model and Lifecycle** - `project_domains`, one create-project RPC, a project lifecycle status and a bootstrap split into a deployment step and a first-project step, and the first global admin grant (TEN-01, TEN-02, TEN-03, TEN-04, TEN-06)
 - [x] **Phase 263: Analytics Project Stamping** - The analytics relay stamps every event with the project and host on the server, overwriting any client value (ANL-01)
 - [ ] **Phase 264: Wildcard Tenant Zone Infrastructure** - Terraform serves a wildcard tenant zone, forwards the viewer host, and admits every tenant subdomain's confirm page with one wildcard redirect entry (INFRA-01, INFRA-02, INFRA-03)
-- [ ] **Phase 265: Request-Scoped Project Resolution** - A deployment resolves its project per request in `host` mode or keeps the pinned project in `single` mode, with the tenant's own origin and no project-unkeyed server state (RES-01, RES-02, RES-03, RES-04)
+- [x] **Phase 265: Request-Scoped Project Resolution** - A deployment resolves its project per request in `host` mode or keeps the pinned project in `single` mode, with the tenant's own origin and no project-unkeyed server state (RES-01, RES-02, RES-03, RES-04)
 - [x] **Phase 266: Authority, Queue and Audit RPCs** - Projects I reach, a project's people, revoke, a cross-project pending-task page, a wider audit log, and typed admin-writer methods for every TEN and ACC RPC (ACC-01, ACC-02, ACC-03, ACC-04, ACC-05, ACC-06, ACC-07) (completed 2026-12-14)
 - [x] **Phase 267: Per-Project Settings and Admin Contact** - The prioritised per-project items move into stored settings with the environment as default, and each project resolves its own admin contact (CFG-02, CFG-03, CFG-04, CFG-05, STATIC-01) (completed 2026-12-14)
 - [ ] **Phase 268: Per-Project Locale Subsets** - Each project offers only its own locale subset, with its default served unprefixed, on every locale surface (TEN-05)
@@ -158,8 +158,8 @@ A wave's phases have no dependency on each other and can run at the same time. A
 - [x] 265-07-PLAN.md — the adapter's environment fallback and `constants.PUBLIC_PROJECT_ID` removed, projectless adapter form, `TEST_PROJECT_ID`; analytics and client-error stamps and origin checks per request; job and analytics interleave controls (wave 6)
 - [x] 265-08-PLAN.md — `assert:project-id-reads` guard in `lint:check`, seen failing on planted reads, build-time residuals named (wave 7)
 - [x] 265-09-PLAN.md — Admin App under `/admin/[[project=uuid]]/…` and `/api/admin/[[project=uuid]]/jobs`, `AdminAppHome` the protected root, server redirects carry `project`, root load tracks `params.project` (wave 7)
-- [ ] 265-10-PLAN.md — named-project handle with the grant check (disabled-check control), literal landing redirect, projectless protected layout, confirm, claim and login (wave 8)
-- [ ] 265-11-PLAN.md — orchestrator: targeted-run record, the phase-closing full run in `single` mode against `restack-mt-full` (wave 9)
+- [x] 265-10-PLAN.md — named-project handle with the grant check (disabled-check control), literal landing redirect, projectless protected layout, confirm, claim and login (wave 8)
+- [x] 265-11-PLAN.md — orchestrator: targeted-run record, the phase-closing full run in `single` mode against `restack-mt-full` (wave 9)
 
 ### Phase 266: Authority, Queue and Audit RPCs
 **Goal**: A downstream multi-project admin UI has every database call it needs (who reaches what, who is in a project, revoking, one combined task page) and every such action is audited, under today's authority maps.
@@ -382,7 +382,7 @@ Plans:
 | 262. Tenancy Data Model and Lifecycle | v2.22 | 6/6 | Complete | 2026-12-13 |
 | 263. Analytics Project Stamping | v2.22 | 2/2 | Complete | 2026-12-13 |
 | 264. Wildcard Tenant Zone Infrastructure | v2.22 | 4/5 | Built and tested; the operator's hosted apply (criterion 4) is pending | - |
-| 265. Request-Scoped Project Resolution | v2.22 | 9/11 | In Progress|  |
+| 265. Request-Scoped Project Resolution | v2.22 | 11/11 | Complete | 2026-12-16 |
 | 266. Authority, Queue and Audit RPCs | v2.22 | 7/7 | Complete    | 2026-12-14 |
 | 267. Per-Project Settings and Admin Contact | v2.22 | 9/9 | Complete    | 2026-12-14 |
 | 268. Per-Project Locale Subsets | v2.22 | 0/TBD | Not started | - |

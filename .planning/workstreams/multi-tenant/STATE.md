@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Restack on v2.21 complete (`restack/RESTACK.md`); next: Phase 265 or 268, or Phase 270.1 planning"
-last_updated: "2026-12-15T19:41:47.215Z"
-last_activity: 2026-12-15
+stopped_at: "Phase 265 complete; next: Phase 268"
+last_updated: "2026-12-16T10:30:00.000Z"
+last_activity: 2026-12-16
 progress:
   total_phases: 16
-  completed_phases: 7
+  completed_phases: 8
   total_plans: 56
-  completed_plans: 41
+  completed_plans: 43
   percent: 44
 ---
 
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.22 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 265 — Request-Scoped Project Resolution
+**Current focus:** Phase 268
 
 ## Current Position
 
-Phase: 265 (Request-Scoped Project Resolution) — EXECUTING
-Plan: 10 of 11
-Status: Ready to execute
-Last activity: 2026-12-15
+Phase: 265 (Request-Scoped Project Resolution) — COMPLETE
+Plan: 11 of 11
+Status: Phase 265 complete; Phase 268 next
+Last activity: 2026-12-16
 
 Progress: [███████░░░] 73%
 
@@ -43,7 +43,8 @@ Progress: [███████░░░] 73%
 - Rulings of 2026-12-13 on the review: one central host serves the Admin App and the bank-ID callback; admin contact with opt-in and copies; a project admin sees fellow admins; one shared mail sender; full admin is the global grant; per-project figures from logs (OBS-01); `host` mode is Supabase only.
 - Last full E2E run: `tests/e2e-runs/267fix-full`, 1034/1034 at `4995f9a59` (Phase 267 with its 13 review fixes, delta 0), with `267fix-full-consent-free` 7/7. Before it: `267-full`, 1034/1034 on the integrated tip `534fa3e26` (Phase 267 merged, delta 0, every project's count equal to `266-full`), with `267-full-consent-free` 7/7. Before it: `266-full`, 1034/1034 on the integrated tip `487fa2765` (Phase 266 merged, delta 0), with `266-full-consent-free` 7/7; nine targeted runs `266-<project>` green with delta 0. Before it: `264-full`, 1034/1034 at `363314e97`.
 - `labelWrap.test.ts`, the old base's known red, is green on `f297d2c68`; `yarn test:unit` is fully green.
-- Last full run on record: `tests/e2e-runs/restack-mt-full`, 1125/1125 (0 failed, 0 flaky, 0 did not run, not void) at `cceab5870` (base expectation 1114 + this branch's 6 in `auth-service-contract` + 5 from the picks; equal per project to `restack/E2E-EXPECTED.json`), with `restack-mt-full-consent-free` 7/7. Previous: `267-full` 1034/1034 on the old base.
+- 2026-12-16: Phase 265 complete (`265-11-SUMMARY.md`). Last full run: `265-10-perm-closed-project` (serves as `265-full`), 1125/1125 at `8deda8997`, delta 0, not void; `265-full-consent-free` 7/7. Hand-overs: to 268, `createReader(event)` in `projectDefaultLocale.ts`, `renderHtmlRoot` in `hooks.server.ts`, `projectId` in the root data, the resolution handle second in the sequence and the named-project handle before the default-locale handle; to 270, `PROJECT_RESOLUTION` is the mode name for the Edge Functions and central-host admin mailed links are undesigned (`/auth/confirm` is projectless-safe, claims nothing without a project); to 271, `[[project=uuid]]` and `listCallerProjects` are the seam SEAM-02 replaces; to 273, `host` mode is proven by unit tests and the live `project_for_host` test only.
+- Previous full run: `tests/e2e-runs/restack-mt-full`, 1125/1125 (0 failed, 0 flaky, 0 did not run, not void) at `cceab5870` (base expectation 1114 + this branch's 6 in `auth-service-contract` + 5 from the picks; equal per project to `restack/E2E-EXPECTED.json`), with `restack-mt-full-consent-free` 7/7. Previous: `267-full` 1034/1034 on the old base.
 - Migration and pgTAP numbers on this tree: `00038_tenancy_data_model`, `00039_feedback_refused_when_archived`, `00040_authority_queue_and_audit`, `00041_per_project_settings`; pgTAP 84–94 (the base holds `00037` and pgTAP 83). The numbers named in the dated entries below are the ones of their day (00029–00032, files 80–90).
 - 2026-12-13: Phase 266 plan 01 executed (`266-01-SUMMARY.md`): the audit log holds project, account and deployment rows, written by `private.audit_append`, four `record_audit` triggers and `claim_invitations`; four-arm read policy; migration `00031` created (plans 02 and 03 extend it). pgTAP 91 files, 4292 tests green. ACC-05 stays Pending until plan 02 writes `grant.revoke`.
 - Decision (266-01): `private.audit_append` stores an actor who is no `auth.users` row as NULL, so the log never refuses a write of a session that outlived its user.

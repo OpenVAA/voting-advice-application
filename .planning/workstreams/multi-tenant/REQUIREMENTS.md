@@ -47,22 +47,22 @@ Every user interface for these affordances is built downstream, in the private `
 
 ### Request-scoped project resolution (RES)
 
-- [ ] **RES-01**: A deployment runs in one of two project-resolution modes:
+- [x] **RES-01**: A deployment runs in one of two project-resolution modes:
   - `single` (the default): the project is `PUBLIC_PROJECT_ID`, and behaviour is unchanged.
   - `host`: the project is resolved per request from the request's host through `project_domains`. An unknown or unverified host answers 404.
     - A deployment may also name a short list of **deployment hosts** that belong to no project (the central host, which serves the Admin App and the bank-ID callback of INFRA-04). They serve only their own routes and answer 404 for every voter and contestant route. In `host` mode a tenant host does not serve the Admin App.
 
   The mode is one setting, and a deployment that does not set it behaves exactly as before.
-- [ ] **RES-02**: Every server and browser read and write uses the request's project:
+- [x] **RES-02**: Every server and browser read and write uses the request's project:
   - `hooks.server.ts`, the root layout data, every adapter (data provider, data writer, admin writer, feedback writer, support writer, image upload), `requireAdminIdentity`, the OIDC callback and `data-project-id`.
   - Outside the resolution module, no code reads `PUBLIC_PROJECT_ID`, and a guard fails if any does.
-- [ ] **RES-03**: In `host` mode, the public origin is the request's own: adapter-node's `HOST_HEADER`/`PROTOCOL_HEADER`, trusted only behind the deployment's proxy, replace the fixed `ORIGIN`.
+- [x] **RES-03**: In `host` mode, the public origin is the request's own: adapter-node's `HOST_HEADER`/`PROTOCOL_HEADER`, trusted only behind the deployment's proxy, replace the fixed `ORIGIN`. (Complete: `ORIGIN` omitted in `host` mode; `PROTOCOL_HEADER` left unset at the operator round's Q3 ★, because CloudFront always reaches the origin over HTTPS and adapter-node then defaults to `https`.)
   - The OIDC `redirect_uri`, the analytics same-origin check and the identity-provider route all use the tenant's origin.
-- [ ] **RES-04**: No server module state carries one project's data into another's request:
+- [x] **RES-04**: No server module state carries one project's data into another's request:
   - the admin job store is keyed by project;
   - the `projectDefaultLocale` memo is keyed by project;
   - any server cache added in this milestone is keyed by project.
-- [ ] **RES-06**: On the central host, the Admin App's project is named by the request (a route or query value, not the host), and is used only after the signed-in user's grants are checked against it.
+- [x] **RES-06**: On the central host, the Admin App's project is named by the request (a route or query value, not the host), and is used only after the signed-in user's grants are checked against it. (Complete: the default way is the optional route segment `/admin/[[project=uuid]]/…`.)
   - Upstream ships the resolution and one default way to name the project; a project switcher is downstream (SEAM-02).
   - The resolution is written so that a contestant route could later use it too (IDP-01's follow-up).
   - In `single` mode the Admin App stays on the deployment's one host, as today.
@@ -361,11 +361,11 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 
 | Requirement | Phase | Status |
 |---|---|---|
-| RES-01 | Phase 265 | Pending |
-| RES-02 | Phase 265 | Pending |
-| RES-03 | Phase 265 | Pending |
-| RES-04 | Phase 265 | Pending |
-| RES-06 | Phase 265 | Pending |
+| RES-01 | Phase 265 | Complete |
+| RES-02 | Phase 265 | Complete |
+| RES-03 | Phase 265 | Complete |
+| RES-04 | Phase 265 | Complete |
+| RES-06 | Phase 265 | Complete |
 | RES-05 | Phase 273 | Pending |
 | EDGE-01 | Phase 270 | Pending |
 | EDGE-02 | Phase 270 | Pending |
