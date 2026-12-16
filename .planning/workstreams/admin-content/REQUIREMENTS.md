@@ -65,7 +65,7 @@
 - [ ] **IO-05**: A question naming a category external id the project lacks creates that category as a draft, in the same transaction as the questions; the preview lists each such category with the closest existing external id.
 - [x] **IO-06**: Before committing, the admin sees a preview: rows to create, update and leave alone, the field-level changes, and every row's errors; nothing is written until a valid preview is committed, and the commit is all-or-nothing.
 - [ ] **IO-07**: The server trusts no part of the file: it re-validates the normalised data, stamps the project, and accepts only external-id references.
-- [ ] **IO-08**: An admin exports and imports XLSX in the same column layout as CSV (final, separable plan).
+- [x] **IO-08**: An admin exports and imports XLSX in the same column layout as CSV (final, separable plan).
 
 ### Close (CLOSE)
 
@@ -132,7 +132,7 @@ Note: per-choice CSV columns for translators (the D5 alternative) are no longer 
 | IO-05 | Phase 247 | Pending |
 | IO-06 | Phase 247 | Complete |
 | IO-07 | Phase 247 | Pending |
-| IO-08 | Phase 247 | Pending |
+| IO-08 | Phase 247 | Complete |
 | CLOSE-01 | Phase 248 | Pending |
 | CLOSE-02 | Phase 248 | Pending |
 | CLOSE-03 | Phase 248 | Pending |
