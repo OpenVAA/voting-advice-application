@@ -231,6 +231,9 @@ const NORDIC_CSV = fileURLToPath(
 /** A stored name a spreadsheet would run as a formula. */
 const FORMULA = '=SUM(1)';
 
+/** The MIME type of an XLSX workbook. */
+const XLSX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
 /** Assert the import preview lists every row as unchanged and Import changes says there is nothing to import. */
 async function expectNoChanges(importDialog: AdminQuestionImportDialogFixture): Promise<void> {
   await expect(importDialog.preview()).toBeVisible();
@@ -2149,6 +2152,31 @@ test.describe("the Admin App's question list", () => {
         await expectNoChanges(importDialog);
         await importDialog.cancel();
       }
+    });
+
+    test('import: a project exported as XLSX, the default format, imports back with no changes', async ({
+      page,
+      adminQuestionsList: list,
+      adminQuestionExport: exportDialog,
+      adminQuestionImport: importDialog
+    }) => {
+      await signInToAdminApp(page, persona);
+      await list.goto();
+      await list.expectLoaded();
+
+      await exportDialog.open();
+      await exportDialog.expectDefaultFormat('xlsx');
+      await exportDialog.chooseExpansion('all');
+      const file = await exportDialog.download();
+      expect(file.fileName).toMatch(/\.xlsx$/);
+      expect([...file.bytes.subarray(0, 2)]).toEqual([0x50, 0x4b]);
+
+      await importDialog.open();
+      await importDialog.choose({ name: file.fileName, mimeType: XLSX_MIME_TYPE, buffer: file.bytes });
+      await importDialog.check();
+      await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.fileLine)).toContainText(file.fileName);
+      await expectNoChanges(importDialog);
+      await importDialog.cancel();
     });
 
     test('import: a CSV a Nordic spreadsheet saved, with semicolons, decimal commas and a byte-order mark, reads with its numbers parsed', async ({
