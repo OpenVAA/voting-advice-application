@@ -4,14 +4,14 @@ milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
-stopped_at: "Completed 247-17-PLAN.md (next: 247-15)"
-last_updated: "2026-12-16T11:38:27.492Z"
+stopped_at: "Completed 247-15-PLAN.md (next: 247-16, the last)"
+last_updated: "2026-12-16T12:13:28.686Z"
 last_activity: 2026-12-16
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 73
-  completed_plans: 71
+  completed_plans: 72
   percent: 78
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 247 (Question Import and Export) — EXECUTING
-Plan: 15 of 17 (247-15 next; 247-17 ran before it)
+Plan: 16 of 17 (247-16 next, the last; 247-17 ran before 247-15)
 Status: Ready to execute
 Last activity: 2026-12-16
 
-Progress: [██████████] 97%
+Progress: [██████████] 99%
 
 ## Progress
 
@@ -100,6 +100,9 @@ Progress: [██████████] 97%
 - [Phase 247]: 247-17: questionInterchangeFromStoredRows gains opt-in unservedLocales: 'drop'; export and the import check leave out stored text in unserved locales and name them (Export banner, storedUnservedLocales file notice)
 - [Phase 247]: 247-17: commitImport writes stored unserved-locale keys back into every localized value it replaces (withStoredUnservedText), read in the same request, never from the body
 - [Phase 247]: 247-17: a non-project locale is named with Intl.DisplayNames in the UI locale; languageList is exported
+- [Phase 247]: 247-15: read-excel-file 9.3.25 and write-excel-file 4.1.9 at exact pins (operator-approved 2026-12-16), loaded only by import() in xlsx.ts and run with worker: false (no CSP worker-src change)
+- [Phase 247]: 247-15: workbook cells are read as text (numbers as their file text, untrimmed); a date cell is invalid_value with row and column; a non-workbook is unsupported_format
+- [Phase 247]: 247-15: Excel (XLSX) is the Export dialog's default and first format; exportBlob is async for every format; 247-16 expects admin-questions 92
 
 ### Coordination with v2.20
 
@@ -136,5 +139,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Completed 247-17-PLAN.md (next: 247-15)
+**Stopped At:** Completed 247-15-PLAN.md (next: 247-16, the last)
 **Resume File:** None
