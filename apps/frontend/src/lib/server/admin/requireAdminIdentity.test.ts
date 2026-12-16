@@ -272,6 +272,13 @@ describe('requireAdminIdentity — the one decision, in its three shapes', () =>
     expect(verdict).toEqual({ outcome: 'allowed' });
   });
 
+  it('yields the forbidden verdict for a verified admin on a request with no project', async () => {
+    const locals = { ...verifiedLocals({ grants: [ADMIN_GRANTS[0]] }), projectId: undefined };
+    const verdict = await requireAdminIdentity({ fetch: globalThis.fetch, locals });
+
+    expect(verdict).toEqual({ outcome: 'forbidden' });
+  });
+
   // The coarse role tests the admin shapes first, so an administrator who also edits an entity is still read as one. The entity grant comes first in each token, so the verdict cannot follow from the order of the claims.
   it.each(CONTESTANT_GRANTS.map((shape) => [shape.target_type, shape] as const))(
     'yields the allowed verdict for a verified admin who also holds an editor grant on a %s',

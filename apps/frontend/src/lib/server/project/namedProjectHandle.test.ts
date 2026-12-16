@@ -56,7 +56,9 @@ type Request = {
   hostClass?: HostClass;
   projectId?: string;
   grants?: (projectId: string) => Promise<ReadonlyArray<GrantClaim> | undefined>;
-  projects?: ReadonlyArray<UserProject> | undefined;
+  projects?: ReadonlyArray<UserProject>;
+  /** The caller's projects cannot be read. */
+  projectsUnreadable?: boolean;
   acceptedGrants?: Parameters<typeof createNamedProjectHandle>[0]['acceptedGrants'];
 };
 
@@ -71,10 +73,11 @@ async function run({
   projectId = config.mode === 'single' ? config.pinnedProjectId : undefined,
   grants = async (id) => GRANTS[id] ?? [],
   projects = [],
+  projectsUnreadable = false,
   acceptedGrants = { central: ADMIN_GRANTS }
 }: Request = {}) {
   const readGrants = vi.fn(async (_event: RequestEvent, id: string) => grants(id));
-  const listCallerProjects = vi.fn(async () => projects);
+  const listCallerProjects = vi.fn(async () => (projectsUnreadable ? undefined : projects));
   const safeGetSession = vi.fn(async () => ({ session: session ? { access_token: 'x' } : null, user: null }));
   const handle = createNamedProjectHandle({
     config: () => config,
@@ -161,12 +164,18 @@ describe('the named-project handle in host mode', () => {
     expect(second.seenProjectId()).toBe(PROJECT_A);
   });
 
-  it('lets a projectless protected request through when the caller has no admin project, or the list failed', async () => {
-    for (const projects of [[], [project(PROJECT_E, 'Aardvark', 'entity', 'editor')], undefined]) {
+  it('lets a projectless protected request through when the caller has no admin project', async () => {
+    for (const projects of [[], [project(PROJECT_E, 'Aardvark', 'entity', 'editor')]]) {
       const { resolve, seenProjectId } = await run({ projects });
       expect(resolve).toHaveBeenCalledTimes(1);
       expect(seenProjectId()).toBeUndefined();
     }
+  });
+
+  it('answers 503 to a projectless protected request when the caller\'s projects cannot be read', async () => {
+    const { response, resolve } = await run({ projectsUnreadable: true });
+    expect(response.status).toBe(503);
+    expect(resolve).not.toHaveBeenCalled();
   });
 
   it('lets a projectless protected request with no session through, listing nothing', async () => {

@@ -49,6 +49,9 @@ export async function requireAdminIdentity({
   const { session } = await locals.safeGetSession();
   if (!session) return { outcome: 'unauthenticated' };
 
+  // A request with no project, the central host's projectless admin paths, administers nothing.
+  if (locals.projectId === undefined) return { outcome: 'forbidden' };
+
   // `?.` rather than `.` is load-bearing: `getUserData` swallows its own adapter errors into `undefined`, so the identity read can yield nothing even for a session that verified. That case takes the forbidden branch — deny by default — rather than throwing on a read of a missing value. A verified identity carrying no role rows at all resolves to `role: null` and takes the same branch, by the same comparison.
   if ((await getUserData({ fetch, locals }))?.role !== 'admin') return { outcome: 'forbidden' };
 
