@@ -572,3 +572,79 @@ describe('commitImport', () => {
     expect(mocks.writer.importQuestions).not.toHaveBeenCalled();
   });
 });
+
+describe('stored text in a locale the project does not serve', () => {
+  const TEXT_NAME = { en: 'Describe yourself', fi: 'Kuvaile itseäsi', sv: 'Beskriv dig' };
+  const DANISH_TEXT = {
+    ...TEXT,
+    name: { ...TEXT_NAME, da: 'Beskriv dig selv' },
+    info: { en: 'Some info', da: 'Lidt info' }
+  };
+
+  beforeEach(() => {
+    mocks.writer.readQuestionInterchangeRows.mockResolvedValue(rowsRead([DANISH_TEXT, LIKERT, DRAFT]));
+  });
+
+  it('exports without the unserved keys and names their locales', async () => {
+    const reply = (await post('exportQuestions')) as {
+      type: string;
+      unservedLocales: unknown;
+      document: QuestionInterchange;
+    };
+    expect(reply).toMatchObject({ type: 'exported', unservedLocales: ['da'] });
+    const text = reply.document.questions.find(({ external_id }) => external_id === 'q-text');
+    expect(text?.name).toEqual(TEXT_NAME);
+    expect(text?.info).toEqual({ en: 'Some info' });
+  });
+
+  it('answers an empty unservedLocales list when every stored key is served', async () => {
+    mocks.writer.readQuestionInterchangeRows.mockResolvedValue(rowsRead());
+    expect(await post('exportQuestions')).toMatchObject({ type: 'exported', unservedLocales: [] });
+  });
+
+  it('still refuses a row without an external id', async () => {
+    mocks.writer.readQuestionInterchangeRows.mockResolvedValue(
+      rowsRead([DANISH_TEXT, { ...LIKERT, external_id: null }, DRAFT])
+    );
+    const reply = await post('exportQuestions');
+    expect(reply).toMatchObject({
+      status: 422,
+      data: { type: 'refusedRows', items: [{ kind: 'question', id: LIKERT_ID, code: 'missing_external_id' }] }
+    });
+  });
+
+  it('checks against a snapshot without the unserved keys and reports their locales', async () => {
+    const patch = patchOf(await exported());
+    const reply = (await post('checkImport', { payload: JSON.stringify({ patch }) })) as {
+      type: string;
+      stored: { unservedLocales: unknown; questions: Array<{ item: QuestionInterchange['questions'][number] }> };
+    };
+    expect(reply.type).toBe('checked');
+    expect(reply.stored.unservedLocales).toEqual(['da']);
+    expect(JSON.stringify(reply.stored.questions.map(({ item }) => item))).not.toContain('"da"');
+  });
+
+  it('writes the stored unserved keys back into an edited name and a cleared info', async () => {
+    mocks.writer.importQuestions.mockResolvedValue({ type: 'imported', created: 0, updated: 1 });
+    const patch = await editedPatch('q-text', {
+      name: { ...TEXT_NAME, en: 'About you' },
+      info: { en: '#CLEAR' }
+    });
+    const versions = [{ kind: 'question', external_id: 'q-text', updated_at: TEXT_VERSION }];
+    const reply = await post('commitImport', { payload: JSON.stringify({ patch, versions, acknowledged: [] }) });
+    expect(reply).toMatchObject({ type: 'imported', updated: 1 });
+    expect(mocks.writer.importQuestions).toHaveBeenCalledWith(
+      {
+        question_categories: [],
+        questions: [
+          {
+            external_id: 'q-text',
+            name: { ...TEXT_NAME, en: 'About you', da: 'Beskriv dig selv' },
+            info: { da: 'Lidt info' }
+          }
+        ]
+      },
+      versions
+    );
+  });
+});

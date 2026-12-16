@@ -327,13 +327,23 @@ function itemName(path: ReadonlyArray<string | number>, ctx: ImportMessageContex
   });
 }
 
-/** A language's name. */
-function languageName(code: string, ctx: ImportMessageContext): string {
-  return ctx.localeNames[code] || code;
+/** A language's name: the project's name for it, else its name in the UI locale, else its code. */
+function languageName(code: string, ctx: Pick<ImportMessageContext, 'locale' | 'localeNames'>): string {
+  if (ctx.localeNames[code]) return ctx.localeNames[code];
+  try {
+    return new Intl.DisplayNames([ctx.locale], { type: 'language' }).of(code) || code;
+  } catch {
+    return code;
+  }
 }
 
-/** Locale codes named and joined by the UI locale's conjunction. */
-function languageList(codes: unknown, ctx: ImportMessageContext): string {
+/**
+ * Locale codes named and joined by the UI locale's conjunction. A project locale is named by `ctx.localeNames`, any other by its name in the UI locale, and a code with no name by the code.
+ * @param codes - The locale codes; a value that is not a list names nothing.
+ * @param ctx - The UI locale and the project's locale names.
+ * @returns The joined names.
+ */
+export function languageList(codes: unknown, ctx: Pick<ImportMessageContext, 'locale' | 'localeNames'>): string {
   const list = Array.isArray(codes) ? codes.map((code) => languageName(String(code), ctx)) : [];
   return new Intl.ListFormat(ctx.locale, { type: 'conjunction' }).format(list);
 }
