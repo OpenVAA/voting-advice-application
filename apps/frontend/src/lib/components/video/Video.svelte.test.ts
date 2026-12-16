@@ -380,6 +380,18 @@ describe('Video — app-rendered captions', () => {
     expect(captionsOf(root)).toBeNull();
   });
 
+  it('builds the transcript of a video without one from its own cues, not from the previous video’s transcript', async () => {
+    const { player, root } = await renderWithCaptions({ ...CONTENT, transcript: '<p>Authored transcript</p>' });
+    const loaded = player.load({ ...CONTENT, captions: { src: '/b.vtt', lang: 'en' } });
+    await vi.advanceTimersByTimeAsync(LOAD_DELAY);
+    await loaded;
+    await settleFetch();
+    player.toggleTranscript(true);
+    flushSync();
+    expect(transcriptOf(root).textContent).not.toContain('Authored transcript');
+    expect([...transcriptOf(root).querySelectorAll('p')].map((p) => p.textContent)).toEqual(['Default caption']);
+  });
+
   it('ignores the caption file of an earlier load and aborts its request', async () => {
     const answers: Array<(response: Response) => void> = [];
     const fetches = stubFetch(
