@@ -10,6 +10,7 @@ export * from './data/isLocalized';
 export * from './data/localized.type';
 export * from './data/multiChoiceValidity';
 export * from './data/requestedParentName';
+export * from './data/resolveVideoContent';
 export * from './data/schemas';
 export * from './data/utils/isPlainObject';
 export * from './logging/logger';

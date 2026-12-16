@@ -6,3 +6,4 @@ export * from './storedCustomization.schema';
 export * from './storedFont.schema';
 export * from './storedImage.schema';
 export * from './storedSettings.schema';
+export * from './storedVideo.schema';
