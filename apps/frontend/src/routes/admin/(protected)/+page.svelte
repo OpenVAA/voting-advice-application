@@ -36,7 +36,7 @@ Main landing page for admin section showing available tools, and which language 
       icon="list"
       iconPos="left" />
 
-    <Button href={getRoute.current('AdminAppJobs')} text="Jobs Monitoring" icon="list" iconPos="left" />
+    <Button href={getRoute.current('AdminAppJobs')} text={t('adminApp.jobs.title')} icon="list" iconPos="left" />
 
     <Button
       href={getRoute.current('AdminAppArgumentCondensation')}
