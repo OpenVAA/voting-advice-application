@@ -771,6 +771,8 @@ export const testIds = {
     // The settings button in the video controls (VideoControls) and the settings dialog it opens (VideoSettings).
     videoSettingsButton: 'video-settings-button',
     videoSettings: 'video-settings',
+    // The fullscreen button in the video controls (VideoControls).
+    videoFullscreenButton: 'video-fullscreen-button',
     // Distinct root testids on the results feedback + survey popups (FeedbackPopup / SurveyPopup Alert roots). Distinct so the dismiss-and-reload helper can assert each popup's dismiss-persistence independently.
     feedbackPopup: 'feedback-popup',
     surveyPopup: 'survey-popup',

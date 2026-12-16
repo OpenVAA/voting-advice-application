@@ -1303,3 +1303,99 @@ describe('Video — the viewer preferences', () => {
     expect(dialog!.hasAttribute('open')).toBe(true);
   });
 });
+
+describe('Video — fullscreen', () => {
+  /** The fullscreen button of a mounted player, if rendered. */
+  function fullscreenButtonOf(root: HTMLElement): HTMLButtonElement | null {
+    return root.querySelector<HTMLButtonElement>('[data-testid="video-fullscreen-button"]');
+  }
+
+  /** Give the document a `prop` reading `value` for this test. */
+  function stubDocument(prop: string, value: unknown): void {
+    Object.defineProperty(document, prop, { configurable: true, get: () => value });
+    teardown.push(() => delete (document as unknown as Record<string, unknown>)[prop]);
+  }
+
+  /** Give the main video's `<track>` a `TextTrack` stand-in, which jsdom does not implement, starting `hidden`. */
+  function stubTrack(root: HTMLElement): { mode: TextTrackMode } {
+    const track = { mode: 'hidden' as TextTrackMode };
+    Object.defineProperty(root.querySelector('track')!, 'track', { configurable: true, value: track });
+    return track;
+  }
+
+  /** Give the main video an iPhone's `webkitEnterFullscreen`, recording the track's mode at each call. */
+  function stubWebkitEnterFullscreen(root: HTMLElement, track: { mode: TextTrackMode }): Array<TextTrackMode> {
+    const modesAtEnter = new Array<TextTrackMode>();
+    Object.defineProperty(videoOf(root), 'webkitEnterFullscreen', {
+      configurable: true,
+      value: vi.fn(() => modesAtEnter.push(track.mode))
+    });
+    return modesAtEnter;
+  }
+
+  it('on an iPhone shows the native track before entering native fullscreen', async () => {
+    stubDocument('fullscreenEnabled', false);
+    const { root } = await renderWithCaptions();
+    const track = stubTrack(root);
+    const modesAtEnter = stubWebkitEnterFullscreen(root, track);
+    fullscreenButtonOf(root)!.click();
+    flushSync();
+    expect(modesAtEnter).toEqual(['showing']);
+  });
+
+  it('hands the captions to the native track in native fullscreen and takes them back on exit', async () => {
+    const { root } = await renderWithCaptions();
+    const track = stubTrack(root);
+    videoOf(root).dispatchEvent(new Event('webkitbeginfullscreen'));
+    flushSync();
+    expect(captionsOf(root)).toBeNull();
+    expect(track.mode).toBe('showing');
+    videoOf(root).dispatchEvent(new Event('webkitendfullscreen'));
+    flushSync();
+    expect(cueTextsOf(root)).toEqual(['Default caption']);
+    expect(track.mode).toBe('hidden');
+  });
+
+  it('keeps the native track hidden in native fullscreen while the captions are hidden', async () => {
+    const { root } = await renderWithCaptions();
+    const track = stubTrack(root);
+    buttonNamed(root, 'components.video.hideCaptions')!.click();
+    flushSync();
+    videoOf(root).dispatchEvent(new Event('webkitbeginfullscreen'));
+    flushSync();
+    expect(track.mode).toBe('hidden');
+  });
+
+  it('requests fullscreen for the player box where the Fullscreen API exists, and leaves it from the same button', async () => {
+    stubDocument('fullscreenEnabled', true);
+    const exitFullscreen = vi.fn(() => Promise.resolve());
+    stubDocument('exitFullscreen', exitFullscreen);
+    const { root } = await renderWithCaptions();
+    const requestFullscreen = vi.fn(() => Promise.resolve());
+    Object.defineProperty(root, 'requestFullscreen', { configurable: true, value: requestFullscreen });
+    fullscreenButtonOf(root)!.click();
+    expect(requestFullscreen).toHaveBeenCalledTimes(1);
+    stubDocument('fullscreenElement', root);
+    document.dispatchEvent(new Event('fullscreenchange'));
+    flushSync();
+    expect(fullscreenButtonOf(root)!.getAttribute('aria-label')).toBe('components.video.exitFullscreen');
+    expect(cueTextsOf(root)).toEqual(['Default caption']);
+    fullscreenButtonOf(root)!.click();
+    expect(exitFullscreen).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs a refused fullscreen request at debug level and stays out of fullscreen', async () => {
+    stubDocument('fullscreenEnabled', true);
+    const debug = vi.spyOn(log, 'debug');
+    const { root } = await renderWithCaptions();
+    Object.defineProperty(root, 'requestFullscreen', {
+      configurable: true,
+      value: vi.fn(() => Promise.reject(new DOMException('x', 'NotAllowedError')))
+    });
+    fullscreenButtonOf(root)!.click();
+    await settleFetch();
+    expect(debug).toHaveBeenCalledTimes(1);
+    expect(reportClientError).not.toHaveBeenCalled();
+    expect(fullscreenButtonOf(root)!.getAttribute('aria-label')).toBe('components.video.fullscreen');
+  });
+});

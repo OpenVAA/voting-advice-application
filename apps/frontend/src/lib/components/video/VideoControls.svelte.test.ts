@@ -37,7 +37,9 @@ function baseProps(): Record<string, unknown> {
     onTogglePlay: () => undefined,
     onSound: () => undefined,
     onScreenJump: () => undefined,
-    onTryUnmute: () => undefined
+    onTryUnmute: () => undefined,
+    fullscreen: false,
+    onFullscreen: () => undefined
   };
 }
 
@@ -81,5 +83,31 @@ describe('VideoControls — the settings button', () => {
     const target = render();
     const labels = [...target.querySelectorAll('button[aria-label]')].map((b) => b.getAttribute('aria-label'));
     expect(labels.indexOf('components.video.settings')).toBe(labels.indexOf('components.video.hideCaptions') + 1);
+  });
+});
+
+/** The fullscreen button, if rendered. */
+function fullscreenButtonOf(target: HTMLElement): HTMLButtonElement | null {
+  return target.querySelector<HTMLButtonElement>('[data-testid="video-fullscreen-button"]');
+}
+
+describe('VideoControls — the fullscreen button', () => {
+  it('is named by the action it performs: enter, or exit while fullscreen', () => {
+    expect(fullscreenButtonOf(render({ fullscreen: false }))!.getAttribute('aria-label')).toBe(
+      'components.video.fullscreen'
+    );
+    expect(fullscreenButtonOf(render({ fullscreen: true }))!.getAttribute('aria-label')).toBe(
+      'components.video.exitFullscreen'
+    );
+  });
+
+  it('calls onFullscreen when pressed', () => {
+    const onFullscreen = vi.fn();
+    fullscreenButtonOf(render({ fullscreen: false, onFullscreen }))!.click();
+    expect(onFullscreen).toHaveBeenCalledTimes(1);
+  });
+
+  it("is hidden when hideControls includes 'fullscreen'", () => {
+    expect(fullscreenButtonOf(render({ hideControls: ['fullscreen'] }))).toBeNull();
   });
 });
