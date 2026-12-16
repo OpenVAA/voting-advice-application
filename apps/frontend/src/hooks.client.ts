@@ -1,6 +1,8 @@
 /* eslint-disable func-style -- SvelteKit hooks use typed const exports by convention */
 import { configureLogger, log } from '@openvaa/app-shared';
 import { installClientErrorReporter, reportNavigationError } from '#lib/clientErrors/reporter.ts';
+import { PROJECT_STRATEGY, projectLocaleOfUrl, seedBrowserLocaleRouting } from '#lib/i18n/strategy.ts';
+import * as paraglideRuntime from '#lib/paraglide/runtime.js';
 import { constants } from '#lib/utils/constants.ts';
 import { resolveLogLevel } from '#lib/utils/logLevel.ts';
 import type { ClientInit, HandleClientError } from '@sveltejs/kit/hooks';
@@ -22,6 +24,13 @@ if (logLevelProblem) {
     level: logLevel
   });
 }
+
+// The tab's locale routing and Paraglide's `custom-project` strategy must be in place before the app's first `getLocale()`, which caches its answer. The routing is read from the attributes the server wrote on `<html>`; the strategy reads `window.location`, never the page state's URL, which a load would track. Switching the language follows a localized href, so `setLocale` has nothing to do.
+seedBrowserLocaleRouting(document.documentElement);
+paraglideRuntime.defineCustomClientStrategy(PROJECT_STRATEGY, {
+  getLocale: () => projectLocaleOfUrl(window.location.href),
+  setLocale: () => {}
+});
 
 /**
  * Install the client error reporter once the app starts in the browser, so that uncaught errors and unhandled rejections are reported to the server's log.

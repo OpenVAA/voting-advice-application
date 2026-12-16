@@ -3,7 +3,8 @@ import { configureLogger, log } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
 import { logoutDeadlineHandle } from '#lib/auth/logoutDeadlineHandle.ts';
-import { getLocale } from '#lib/paraglide/runtime.js';
+import { HTML_DEFAULT_LOCALE_ATTRIBUTE, HTML_LOCALES_ATTRIBUTE } from '#lib/i18n/strategy.ts';
+import { getLocale, isLocale } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
 import {
   buildRoute,
@@ -14,9 +15,9 @@ import {
   resolveAppGate
 } from '#lib/routes/index.ts';
 import { analyticsConfigProblems } from '#lib/server/analytics/env.ts';
-import { bodySizeHandle } from '#lib/server/http/bodySizeHandle.ts';
-import { basePrefixRedirectHandle } from '#lib/server/i18n/basePrefixRedirect.ts';
+import { localePrefixRedirectHandle } from '#lib/server/i18n/localePrefixRedirect.ts';
 import { createProjectLocalesReader, projectLocales, projectLocalesHandle } from '#lib/server/i18n/projectLocales.ts';
+import { registerServerProjectStrategy } from '#lib/server/i18n/serverStrategy.ts';
 import { env as privateEnv } from '#lib/server/privateEnv.ts';
 import { namedProjectHandle } from '#lib/server/project/namedProjectHandle.ts';
 import { projectResolutionHandle } from '#lib/server/project/projectResolutionHandle.ts';
@@ -53,6 +54,9 @@ if (logLevelProblem) {
 for (const problem of analyticsConfigProblems) {
   log.error('The analytics configuration is unusable; no analytics events are sent.', { ...problem });
 }
+
+// Paraglide's `custom-project` strategy decides each request's locale from the request's project.
+registerServerProjectStrategy();
 
 /** The requests this server is handling, read by the line it writes as it exits. */
 const inFlight = createInFlightCounter();
@@ -103,26 +107,51 @@ export const supabaseHandle: Handle = async ({ event, resolve }) => {
 
 /**
  * Fill the placeholders of the HTML root.
- * The request's project is published there so the E2E preflight can compare it with the project the suite seeds. A project id is public; no other value may be published there.
+ *
+ * Besides the request's locale, the root publishes three values, each public:
+ * - `data-project-id`, the request's project, so the E2E preflight can compare it with the project the suite seeds;
+ * - `data-default-locale` and `data-locales`, the project's default and offered locales, which the browser's locale strategy must read before Paraglide's first `getLocale()`; every page of the project already shows them.
+ *
+ * No other value may be published there. Only compiled locale codes are written into the two locale attributes.
+ *
  * @param html - A chunk of the page.
- * @param values - The request's locale and project; a request with no project publishes the empty string.
- * @returns The chunk with `%lang%` and `%projectId%` replaced.
+ * @param values - The request's locale, its project (a request with no project publishes the empty string) and the project's default and offered locales.
+ * @returns The chunk with `%lang%`, `%defaultLocale%`, `%locales%` and `%projectId%` replaced.
  */
-function renderHtmlRoot(html: string, values: { lang: string; projectId: string | undefined }): string {
-  return html.replace('%lang%', values.lang).replace('%projectId%', values.projectId ?? '');
+export function renderHtmlRoot(
+  html: string,
+  values: { lang: string; projectId: string | undefined; defaultLocale: string; locales: ReadonlyArray<string> }
+): string {
+  return html
+    .replace('%lang%', values.lang)
+    .replace(
+      `${HTML_DEFAULT_LOCALE_ATTRIBUTE}="%defaultLocale%"`,
+      `${HTML_DEFAULT_LOCALE_ATTRIBUTE}="${isLocale(values.defaultLocale) ? values.defaultLocale : ''}"`
+    )
+    .replace(
+      `${HTML_LOCALES_ATTRIBUTE}="%locales%"`,
+      `${HTML_LOCALES_ATTRIBUTE}="${values.locales.filter(isLocale).join(',')}"`
+    )
+    .replace('%projectId%', values.projectId ?? '');
 }
 
 /**
  * Paraglide i18n middleware handler.
- * Sets `currentLocale` on `event.locals` and replaces `%lang%` and `%projectId%` in the HTML, the latter with the request's project.
- * `app.html` declares both placeholders above `%sveltekit.body%`, so they arrive in the same chunk and one transform answers both.
+ * Sets `currentLocale` on `event.locals` and fills the placeholders of the HTML root with `renderHtmlRoot`: the locale, the request's project and the project's locale routing.
+ * `app.html` declares every placeholder above `%sveltekit.body%`, so they arrive in the same chunk and one transform answers all of them.
  * The request is resolved as it arrived: the `reroute` hook of `hooks.ts` already routes a localized path, and SvelteKit does not let a handler replace `event.request`.
  */
 const paraglideHandle: Handle = ({ event, resolve }) =>
   paraglideMiddleware(event.request, ({ locale }) => {
     event.locals.currentLocale = locale;
     return resolve(event, {
-      transformPageChunk: ({ html }) => renderHtmlRoot(html, { lang: locale, projectId: event.locals.projectId })
+      transformPageChunk: ({ html }) =>
+        renderHtmlRoot(html, {
+          lang: locale,
+          projectId: event.locals.projectId,
+          defaultLocale: event.locals.defaultLocale,
+          locales: event.locals.locales
+        })
     });
   });
 
@@ -133,7 +162,7 @@ const paraglideHandle: Handle = ({ event, resolve }) =>
  *
  * - The session is read only after a row has matched, so public voter pages make no session round trip.
  * - This is a session gate, not a role gate. Whether the signed-in user may act in the application is decided by that application's protected layout and form actions.
- * - Both redirect targets are built by `buildRoute` from a route key in the row, and Paraglide adds the locale prefix, as in the protected layouts' own login redirects.
+ * - Both redirect targets are built by `buildRoute` from a route key in the row, which adds the locale prefix, as in the protected layouts' own login redirects.
  */
 const appGateHandle: Handle = async ({ event, resolve }) => {
   const { url, route } = event;
@@ -169,11 +198,11 @@ export const handle: Handle = sequence(
   bodySizeHandle,
   inFlightHandle,
   projectResolutionHandle,
-  basePrefixRedirectHandle,
   supabaseHandle,
   logoutDeadlineHandle((event) => event.locals.supabase.auth.signOut({ scope: 'local' })),
   namedProjectHandle,
   projectLocalesHandle,
+  localePrefixRedirectHandle,
   paraglideHandle,
   appGateHandle
 );
