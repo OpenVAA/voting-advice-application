@@ -2097,7 +2097,7 @@ test.describe("the Admin App's question list", () => {
   );
 
   test.describe('import and export', () => {
-    // The owned rows carry names in every catalogue locale, and the export refuses a stored text in a locale the project does not have, so these tests run on the base rows and on rows written in the project's locales.
+    // The owned rows carry names in every catalogue locale, and the export leaves out stored text in a locale the project does not serve, so the round-trip tests run on the base rows and on rows written in the project's locales, where the export leaves nothing out.
     test.beforeEach(async ({ adminQuestions }) => {
       await adminQuestions.removeOwnedRows();
       expect(await adminQuestions.leftovers()).toBe(0);
@@ -2266,6 +2266,101 @@ test.describe("the Admin App's question list", () => {
       const after = await adminQuestions.readQuestion(id);
       expect(after.name).toEqual({ ...stored.name, en: newName });
       expect(after.info).toEqual({ fi: info.fi });
+    });
+
+    test('import: a project with stored text in a language it does not serve exports without it and imports back with no changes', async ({
+      page,
+      adminQuestions,
+      adminQuestionsList: list,
+      adminQuestionExport: exportDialog,
+      adminQuestionImport: importDialog
+    }) => {
+      expect(EDITOR_LOCALES).not.toContain('da');
+      const id = await adminQuestions.seedProjectLocaleQuestion('unserved');
+      const servedName = (await adminQuestions.readQuestion(id)).name;
+      await adminQuestions.writeQuestionNameIn(id, 'da', 'Ejet spørgsmål på dansk');
+      await adminQuestions.writeQuestionInfo(id, { en: 'Stored description', da: 'Gemt beskrivelse' });
+      const stored = await adminQuestions.readQuestion(id);
+      const languages = new Intl.DisplayNames(['en'], { type: 'language' }).of('da') ?? 'da';
+      await signInToAdminApp(page, persona);
+      await list.goto();
+      await list.expectLoaded();
+
+      await exportDialog.open();
+      await expect(exportDialog.unservedNotice()).toHaveText(
+        fillMessage(messageOf(IMPORT_MESSAGES, 'export.unservedLocales'), { languages })
+      );
+      await exportDialog.chooseFormat('json');
+      const file = await exportDialog.download();
+      const document = JSON.parse(file.bytes.toString('utf8')) as {
+        questions: Array<{ external_id: string; name?: unknown; info?: unknown }>;
+        question_categories: Array<{ external_id: string }>;
+      };
+      const exported = document.questions.find(({ external_id }) => external_id === ownedExternalId('unserved'));
+      expect(exported?.name).toEqual(servedName);
+      expect(exported?.info).toEqual({ en: 'Stored description' });
+      const ownedItems = [...document.question_categories, ...document.questions].filter(({ external_id }) =>
+        external_id.startsWith(ownedExternalId(''))
+      );
+      expect(JSON.stringify(ownedItems)).not.toContain('"da"');
+
+      await importDialog.open();
+      await importDialog.choose({ name: file.fileName, mimeType: 'application/json', buffer: file.bytes });
+      await importDialog.check();
+      await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.fileNotice)).toContainText([
+        fillMessage(messageOf(IMPORT_MESSAGES, 'notices.storedUnservedLocales'), { languages })
+      ]);
+      await expectNoChanges(importDialog);
+      await importDialog.cancel();
+      expect(await adminQuestions.readQuestion(id)).toEqual(stored);
+    });
+
+    test('import: a commit keeps the stored text in a language the project does not serve', async ({
+      page,
+      adminQuestions,
+      adminQuestionsList: list,
+      adminQuestionImport: importDialog
+    }) => {
+      expect(EDITOR_LOCALES).not.toContain('da');
+      const id = await adminQuestions.seedProjectLocaleQuestion('unserved-commit');
+      const danishInfo = 'Gemt beskrivelse';
+      await adminQuestions.writeQuestionNameIn(id, 'da', 'Ejet spørgsmål på dansk');
+      await adminQuestions.writeQuestionInfo(id, { en: 'Stored description', da: danishInfo });
+      const stored = await adminQuestions.readQuestion(id);
+      const languages = new Intl.DisplayNames(['en'], { type: 'language' }).of('da') ?? 'da';
+      const newName = `Kept name ${randomToken()}`;
+      await signInToAdminApp(page, persona);
+      await list.goto();
+      await list.expectLoaded();
+
+      await importDialog.open();
+      await importDialog.choose(
+        csvImport(
+          'unserved.csv',
+          ['format_version', 'kind', 'external_id', 'name.en', 'info.en'],
+          [['1', 'question', ownedExternalId('unserved-commit'), newName, '#CLEAR']]
+        )
+      );
+      await importDialog.check();
+      await expect(importDialog.section('errors')).toHaveCount(0);
+      await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.fileNotice)).toContainText([
+        fillMessage(messageOf(IMPORT_MESSAGES, 'notices.storedUnservedLocales'), { languages })
+      ]);
+      await expect(importDialog.rows('update')).toHaveCount(1);
+      const changes = importDialog.rowFor(ownedExternalId('unserved-commit')).getByTestId(IMPORT_TEST_IDS.changes);
+      await expect(changes.getByRole('rowheader')).toHaveText([
+        fieldInLanguage(messageOf(MESSAGES, 'editor.fields.name'), 'en'),
+        fieldInLanguage(messageOf(MESSAGES, 'fields.info'), 'en')
+      ]);
+
+      await importDialog.commit();
+      await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.result)).toContainText(
+        selectedMessageOf(IMPORT_MESSAGES, 'result.updated', { count: 1 })
+      );
+      await importDialog.close();
+      const after = await adminQuestions.readQuestion(id);
+      expect(after.name).toEqual({ ...stored.name, en: newName });
+      expect(after.info).toEqual({ da: danishInfo });
     });
 
     test('import: an invalid row is listed under Errors and blocks the commit', async ({

@@ -115,6 +115,7 @@ export const EXPORT_TEST_IDS = Object.freeze({
   format: 'admin-export-format',
   expansion: 'admin-export-expansion',
   imagesOmitted: 'admin-export-images-omitted',
+  unservedLocales: 'admin-export-unserved-locales',
   download: 'admin-export-download'
 });
 
