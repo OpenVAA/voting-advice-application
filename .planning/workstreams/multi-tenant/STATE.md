@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Completed 268-02-PLAN.md; next: 268-03"
-last_updated: "2026-12-16T14:07:22.000Z"
+stopped_at: "Completed 268-03-PLAN.md; next: 268-04"
+last_updated: "2026-12-16T15:58:00.000Z"
 last_activity: 2026-12-16
 progress:
   total_phases: 16
   completed_phases: 8
   total_plans: 56
-  completed_plans: 44
+  completed_plans: 45
   percent: 44
 ---
 
@@ -26,8 +26,8 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 ## Current Position
 
 Phase: 268 (Per-Project Locale Subsets) — EXECUTING
-Plan: 2 of 13 complete (268-01: offered locales in the i18n scope, effectiveProjectLocales, project-aware routing functions; `d18ab28c3`. 268-02: `project_locale_settings`, audited `set_project_locales`, `project.locales` audit row, subset-aware mail readers, migration `00042`, pgTAP 95; `8d8ab1356`, `1b8dc1534`; targeted runs `268-02-candidate-mail` 5/5, `268-02-invitation-contract` 18/18, `268-02-perm-localisation-positive` 522/522, delta 0)
-Status: 268-03 next
+Plan: 3 of 13 complete (268-01: offered locales in the i18n scope, effectiveProjectLocales, project-aware routing functions; `d18ab28c3`. 268-02: `project_locale_settings`, audited `set_project_locales`, `project.locales` audit row, subset-aware mail readers, migration `00042`, pgTAP 95; `8d8ab1356`, `1b8dc1534`; targeted runs `268-02-candidate-mail` 5/5, `268-02-invitation-contract` 18/18, `268-02-perm-localisation-positive` 522/522, delta 0. 268-03: memo of `{defaultLocale, locales}` per project (`projectLocales.ts`, 10 s window, `forget`), base-locale refusal removed, `locals.locales` and root data `locales`, browser `setProjectLocales(data.locales)`; `b234ca969`, `7f783009c`, `4fc3bd9a5`; whole-suite run `268-03-perm-closed-project` 1125/1125, delta 0, not void)
+Status: 268-04 next
 Last activity: 2026-12-16
 
 Progress: [███████░░░] 73%
