@@ -36,8 +36,8 @@
 - [x] **BRAND-02**: A project can upload woff2 font files. The app serves them with `@font-face`, a preload and a size-matched fallback, and makes no request to a third-party font host. Alternatively a project may opt in to an https font stylesheet URL (amended 2026-12-12).
 - [x] **BRAND-03**: A project can set its logo (light and dark), favicon and poster images. The light/dark choice is made in CSS or `<picture>`, never from JavaScript dark-mode state.
 - [x] **BRAND-04**: Invalid or missing branding is refused on write and ignored on read. The app then falls back to the static theme and never renders broken or unstyled.
-- [ ] **BRAND-05**: An administrator edits the project's branding in the Admin App: colours with a live contrast check in both schemes, fonts, logos, favicon and images. Only a user with the project's admin grant can save.
-- [ ] **BRAND-06**: Account-access mails carry the project's logo and brand colours, in every supported locale.
+- [x] **BRAND-05**: An administrator edits the project's branding in the Admin App: colours with a live contrast check in both schemes, fonts, logos, favicon and images. Only a user with the project's admin grant can save.
+- [x] **BRAND-06**: Account-access mails carry the project's logo and brand colours, in every supported locale.
 - [x] **BRAND-07**: A branded E2E dataset exercises a non-default brand. axe finds no violation on its voter pages in light or dark scheme, and the default-brand screenshots do not change because of it.
 
 ### Top bar (BAR)
@@ -143,8 +143,8 @@
 | BRAND-02 | Phase 219 | Complete |
 | BRAND-03 | Phase 219 | Complete |
 | BRAND-04 | Phase 219 | Complete |
-| BRAND-05 | Phase 220 | Pending |
-| BRAND-06 | Phase 220 | Pending |
+| BRAND-05 | Phase 220 | Complete |
+| BRAND-06 | Phase 220 | Complete |
 | BRAND-07 | Phase 219 | Complete |
 | BAR-01 | Phase 218 | Complete |
 | BAR-02 | Phase 218 | Complete |
