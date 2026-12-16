@@ -47,7 +47,12 @@ const SUPABASE_AUTH_COOKIE = /^sb-[A-Za-z0-9-]+-auth-token(?:-code-verifier)?(?:
  */
 export const ALLOWED_DEVICE_STATE: Readonly<Record<DeviceStore, StoreAllowlist>> = {
   localStorage: {
-    exact: ['appContext-userPreferences', 'VoterContext-answerStore'],
+    exact: [
+      'appContext-userPreferences',
+      'VoterContext-answerStore',
+      // The viewer's caption style and playback speed in the video player.
+      'video-viewerPreferences'
+    ],
     // A candidate's unsaved answers, one key per edited entity.
     prefixes: [DRAFT_KEY_STEM],
     patterns: []
