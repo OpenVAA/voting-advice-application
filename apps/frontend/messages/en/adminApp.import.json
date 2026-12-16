@@ -34,6 +34,7 @@
           }
         }
       ],
+      "unservedLocales": "Text in {languages}, which this project does not use, is left out of the file. Importing the file later keeps the stored text.",
       "download": "Download file",
       "done": "Exported {fileName}: {categories} categories and {questions} questions.",
       "doneImages": [
@@ -194,6 +195,7 @@
       "autoCategory": "Creates the draft category {category}, which the project does not have. Closest existing: {closest}. To use that one, change the file and choose it again.",
       "autoCategoryNoMatch": "Creates the draft category {category}, which the project does not have. The project has no category with a similar external id.",
       "unservedLocales": "The file has text in {languages}, which this project does not use. It is not imported.",
+      "storedUnservedLocales": "The stored questions also have text in {languages}, which this project does not use. It is not shown here, and importing keeps it unchanged.",
       "sortOrderAppended": "Placed last in {category}.",
       "sortOrderAppendedCategory": "Placed after the last category.",
       "digitsId": "The external id {id} is only digits, and the stored {stored} differs only by leading zeros. A spreadsheet may have removed them, so this row creates a new item instead of updating {stored}.",

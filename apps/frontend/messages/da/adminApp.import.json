@@ -34,6 +34,7 @@
           }
         }
       ],
+      "unservedLocales": "Tekst på {languages}, som dette projekt ikke bruger, udelades af filen. Hvis filen importeres senere, bevares den gemte tekst.",
       "download": "Hent fil",
       "done": "Eksporterede {fileName}: {categories} kategorier og {questions} spørgsmål.",
       "doneImages": [
@@ -194,6 +195,7 @@
       "autoCategory": "Opretter kladdekategorien {category}, som projektet ikke har. Nærmeste eksisterende: {closest}. Ret filen, og vælg den igen for at bruge den.",
       "autoCategoryNoMatch": "Opretter kladdekategorien {category}, som projektet ikke har. Projektet har ingen kategori med et lignende eksternt id.",
       "unservedLocales": "Filen har tekst på {languages}, som dette projekt ikke bruger. Den importeres ikke.",
+      "storedUnservedLocales": "De gemte spørgsmål har også tekst på {languages}, som dette projekt ikke bruger. Den vises ikke her, og importen lader den være uændret.",
       "sortOrderAppended": "Placeres sidst i {category}.",
       "sortOrderAppendedCategory": "Placeres efter den sidste kategori.",
       "digitsId": "Det eksterne id {id} består kun af cifre, og det gemte {stored} adskiller sig kun ved foranstillede nuller. Et regneark kan have fjernet dem, så denne række opretter et nyt element i stedet for at opdatere {stored}.",
