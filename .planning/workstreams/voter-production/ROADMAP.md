@@ -244,7 +244,7 @@ Plans:
 - [x] 222-07-PLAN.md — dev-seed Pass 0d refusal and `noSpeech` playback (description, D-18 transcript); q5 carrier; +2 E2E
 
 **Wave 6**
-- [ ] 222-08-PLAN.md — app-rendered captions in the player (fetch, overlay, blob track, cue transcript and jump); fi SRT / sv fallback / hostile cue; +4 E2E
+- [x] 222-08-PLAN.md — app-rendered captions in the player (fetch, overlay, blob track, cue transcript and jump); fi SRT / sv fallback / hostile cue; +4 E2E
 
 **Wave 7**
 - [ ] 222-09-PLAN.md — persisted `video-viewerPreferences` with its privacy allowlist entry, `VideoSettings` dialog, 7 catalogues; `voter-prefs-tracking` + `perm-question-video`
@@ -368,7 +368,7 @@ Plans:
 | 219. Runtime Per-Project Branding | v2.20 | 10/10 | Complete | 2026-12-14 |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 13/13 | Complete | 2026-12-16 |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
-| 222. App-Rendered Captions | v2.20 | 7/16 | In Progress | - |
+| 222. App-Rendered Captions | v2.20 | 8/16 | In Progress | - |
 | 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
 | 224. Content Pages | v2.20 | 0/TBD | Not started | - |
 | 225. Question Weights | v2.20 | 0/TBD | Not started | - |

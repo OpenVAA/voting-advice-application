@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
-current_plan: 8
+current_plan: 9
 status: executing
-stopped_at: 222-07 complete (dev-seed Pass 0d refuses an invalid question/category custom_data.video before bulkImport; noSpeech playback: no caption control or track, aria-describedby description, D-18 transcript fallback; q5 the noSpeech carrier; 2726173d8/c95d11005, targeted run 222-07-perm-question-video green 540/540, perm-question-video 18 -> 20); next execute 222-08
-last_updated: "2026-12-16T15:50:00.000Z"
+stopped_at: 222-08 complete (app-rendered captions in the player from VTT or SRT: fetch tied to the load token and aborted by the next load, VideoCaptions overlay, hidden blob track, cue transcript and jump; q1 en VTT / fi SRT; 210421706/518574124, targeted run 222-08-perm-question-video green 544/544, perm-question-video 20 -> 24); next execute 222-09
+last_updated: "2026-12-16T17:20:00.000Z"
 last_activity: 2026-12-16
 progress:
   total_phases: 13
   completed_phases: 5
   total_plans: 63
-  completed_plans: 54
-  percent: 86
+  completed_plans: 55
+  percent: 87
 ---
 
 # Project State
@@ -22,12 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 222 (App-Rendered Captions): 16 plans, 7 done, next 222-08
+**Current focus:** Phase 222 (App-Rendered Captions): 16 plans, 8 done, next 222-09
 
 ## Current Position
 
 Phase: 222 (App-Rendered Captions) — EXECUTING
-Plan: 7 of 16 done (222-01 app-shared `StoredVideoContentSchema`/`StoredVideoFieldSchema` (caption locale map or legacy string, `noSpeech` + localized description, strict at every level, root-relative/http(s) URLs) and `resolveVideoContent` (locale, language subtag, default locale, first key; caption `lang` from the file key), 73a13736c/4fe01511f, no E2E run (nothing served consumes it), delta 0 against 220-full-3; 222-02 frontend `captions/` modules: `parseCaptions` (VTT/SRT by content, D-11 leniency, broken cues skipped and counted, top/bottom placement, 1 MiB / 10 000-cue caps), `parseCueText`/`cueNodesToText` (text/i/b/u nodes only, voice names dropped, unknown tags literal), `decodeCaptionBytes` (UTF-16 BOM, strict UTF-8, windows-1252), 8-file malformed corpus, 6b2b60483/a1d28abdd, no E2E run (nothing served imports them), delta 0 against 220-full-3; 222-03 `videoViewerPreferences.ts` (size/colour/background/speed option lists, defaults '100'/white/translucent/1, member-by-member allowlist sanitiser) and `captionStyle.ts` (frozen lookup tables, solid under prefers-contrast: more, outline for none, translucent alpha 0.75, 4.5:1 per preset pinned by a calcContrast test), 4bdc39065/b950eaaa8, no E2E run (nothing served imports them), delta 0 against 220-full-3; 222-04 `serializeVtt` (all `&<>` escaped, blank payload lines dropped, `line:0` for top, round trip deep-equal on the 8 fixtures), `activeCues`/`findCueIndex` (binary search on start), `buildTranscriptBlocks` (node paragraphs, dash continuation), `loadCaptionCues` (content-length precheck, streamed 1 MiB cap, abort, typed `CaptionLoadError`), `pictureRect`, 1e979de7f/4f231b302, no E2E run (nothing served imports them), delta 0 against 220-full-3; 222-05 `CueText` (recursive snippet, text interpolation and i/b/u only, no wrapper, hostile cue renders as text) and `VideoCaptions` (aria-hidden, lang, pointer-events-none, top/bottom stacks at the picture rect, `--video-captions-lift` 4.5rem with controls else 0.75rem, `captionStyle` via style directives, axe clean), barrel exports, 2274642a1/83dba4965/86b744a5c/6f0eb6bde, no E2E run (not mounted by Video.svelte yet), delta 0 against 220-full-3; 222-06 data seam: `custom_data.video` typed `StoredVideoField` (`VideoContent`/`LocalizedVideoContent` deleted), `VideoController.load` resolves with getLocale/getDefaultLocale and refuses invalid content with a warn plus `reportClientError` without touching the player, `translateVideoContent` deleted, `Video.load`/`VideoProps` on `ResolvedVideoContent`, track `srclang={captions?.lang}`, font-utility gate skips `style:` directives, 0e4c4e5d4/d673b61f6/437936a6f/f9736f491, targeted run 222-06-perm-question-video green 538/538 at f9736f491, perm-question-video 18 -> 18, delta 0 and no title change against 220-full-3; 222-07 dev-seed Writer Pass 0d (`StoredVideoFieldSchema` on every question and category `custom_data.video`, refusal names template, collection, row and paths, nothing written) and the player's `noSpeech` path (caption control hidden, no `<track>`, `sr-only` description wired by `aria-describedby`, transcript falls back to the description as text, `captionsShown` false), q5 the `noSpeech` carrier, 2726173d8/c95d11005, red run 222-07-perm-question-video-red failed exactly the 5 q5 tests (q5 hidden), targeted run 222-07-perm-question-video green 540/540 at c95d11005, perm-question-video 18 -> 20 (+2, two new title pins) against 220-full-3; known gap: no DB check on custom_data.video until the Admin video editor phase); next 222-08
+Plan: 8 of 16 done (222-01 app-shared `StoredVideoContentSchema`/`StoredVideoFieldSchema` (caption locale map or legacy string, `noSpeech` + localized description, strict at every level, root-relative/http(s) URLs) and `resolveVideoContent` (locale, language subtag, default locale, first key; caption `lang` from the file key), 73a13736c/4fe01511f, no E2E run (nothing served consumes it), delta 0 against 220-full-3; 222-02 frontend `captions/` modules: `parseCaptions` (VTT/SRT by content, D-11 leniency, broken cues skipped and counted, top/bottom placement, 1 MiB / 10 000-cue caps), `parseCueText`/`cueNodesToText` (text/i/b/u nodes only, voice names dropped, unknown tags literal), `decodeCaptionBytes` (UTF-16 BOM, strict UTF-8, windows-1252), 8-file malformed corpus, 6b2b60483/a1d28abdd, no E2E run (nothing served imports them), delta 0 against 220-full-3; 222-03 `videoViewerPreferences.ts` (size/colour/background/speed option lists, defaults '100'/white/translucent/1, member-by-member allowlist sanitiser) and `captionStyle.ts` (frozen lookup tables, solid under prefers-contrast: more, outline for none, translucent alpha 0.75, 4.5:1 per preset pinned by a calcContrast test), 4bdc39065/b950eaaa8, no E2E run (nothing served imports them), delta 0 against 220-full-3; 222-04 `serializeVtt` (all `&<>` escaped, blank payload lines dropped, `line:0` for top, round trip deep-equal on the 8 fixtures), `activeCues`/`findCueIndex` (binary search on start), `buildTranscriptBlocks` (node paragraphs, dash continuation), `loadCaptionCues` (content-length precheck, streamed 1 MiB cap, abort, typed `CaptionLoadError`), `pictureRect`, 1e979de7f/4f231b302, no E2E run (nothing served imports them), delta 0 against 220-full-3; 222-05 `CueText` (recursive snippet, text interpolation and i/b/u only, no wrapper, hostile cue renders as text) and `VideoCaptions` (aria-hidden, lang, pointer-events-none, top/bottom stacks at the picture rect, `--video-captions-lift` 4.5rem with controls else 0.75rem, `captionStyle` via style directives, axe clean), barrel exports, 2274642a1/83dba4965/86b744a5c/6f0eb6bde, no E2E run (not mounted by Video.svelte yet), delta 0 against 220-full-3; 222-06 data seam: `custom_data.video` typed `StoredVideoField` (`VideoContent`/`LocalizedVideoContent` deleted), `VideoController.load` resolves with getLocale/getDefaultLocale and refuses invalid content with a warn plus `reportClientError` without touching the player, `translateVideoContent` deleted, `Video.load`/`VideoProps` on `ResolvedVideoContent`, track `srclang={captions?.lang}`, font-utility gate skips `style:` directives, 0e4c4e5d4/d673b61f6/437936a6f/f9736f491, targeted run 222-06-perm-question-video green 538/538 at f9736f491, perm-question-video 18 -> 18, delta 0 and no title change against 220-full-3; 222-07 dev-seed Writer Pass 0d (`StoredVideoFieldSchema` on every question and category `custom_data.video`, refusal names template, collection, row and paths, nothing written) and the player's `noSpeech` path (caption control hidden, no `<track>`, `sr-only` description wired by `aria-describedby`, transcript falls back to the description as text, `captionsShown` false), q5 the `noSpeech` carrier, 2726173d8/c95d11005, red run 222-07-perm-question-video-red failed exactly the 5 q5 tests (q5 hidden), targeted run 222-07-perm-question-video green 540/540 at c95d11005, perm-question-video 18 -> 20 (+2, two new title pins) against 220-full-3; known gap: no DB check on custom_data.video until the Admin video editor phase; 222-08 app-rendered captions in `Video.svelte`: `loadCaptionCues` from `load()` and on mount, AbortController plus load-token check, `VideoCaptions` over `pictureRect` with DEFAULT preferences, keyed `<track>` fed a `serializeVtt` blob and set `hidden`, blob revoked on the next load and on destroy, `toggleCaptions` flips the overlay only, `jump` by `findCueIndex`, transcript from `buildTranscriptBlocks` via `CueText`, `::cue`/webkit rules and `buildTranscript`/`findCue` removed, `load()` no longer inherits the previous transcript; q1 stores en `q1-en.vtt` (hostile top cue) and fi `q1-fi.srt` (CRLF, unnumbered cue, `{\an8}`), 210421706/518574124, red run 222-08-perm-question-video-red failed exactly the 4 new caption tests (no `video-captions`), targeted run 222-08-perm-question-video green 544/544 at 518574124, perm-question-video 20 -> 24 (+4; cumulative +6, four new title pins) against 220-full-3); next 222-09
 Last activity: 2026-12-16
 
 Phase: 220 (Admin Branding Editor and Branded Account Mail) — COMPLETE (220-VERIFICATION 4/4; 220-13 closed by full run 220-full-3 green 1085/1085 at 2657c36ff)
@@ -47,7 +47,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 222-08 (Phase 222, 7 of 16 done); Phases 219, 220 and 221 complete
+**Current Plan:** 222-09 (Phase 222, 8 of 16 done); Phases 219, 220 and 221 complete
 
 ## Performance Metrics
 
@@ -84,6 +84,7 @@ Progress: [██████████] 100%
 - Phase 222 P01: about 15 min, no E2E run (no served change), 2 tasks, 6 files
 - Phase 222 P05: about 15 min, no E2E run (no served change), 2 tasks, 7 files
 - Phase 222 P06: about 25 min plus a 31-min targeted E2E run, 3 tasks, 12 files
+- Phase 222 P08: about 1 h 25 min including two 33-min targeted E2E runs, 3 tasks, 11 files
 
 ## Accumulated Context
 
@@ -129,6 +130,7 @@ Progress: [██████████] 100%
 - [Phase 220]: 220-11: the editor fixture uses its own prefix `e2e-perm-brand-editor-` (not `e2e-perm-branding-editor-`, which the perm-branding teardown prefix would match) and a project-editor persona via `forceRegisterProjectEditor`; non-holder writes are proven through REST (`restAs` PATCH answers 200 with no rows) and a Storage upload (4xx), never a supabase-js client in tests
 - [Phase 220]: 220-11: an SVG with an external reference is refused while a scripted SVG is stored with its script stripped (the sanitizer strips rather than refuses); the stylesheet font test routes the stylesheet URL in both the admin and voter browser contexts
 - [Phase 222]: 222-01: the D-03 flag is `noSpeech: true`; a noSpeech video needs a non-empty description and no captions. `StoredVideoFieldSchema` dispatches on a `sources` key so a refused value keeps the issue paths of the form it was meant as
+- [Phase 222]: 222-08: the player loads captions from `load()` and on mount; every load first aborts the previous fetch, empties the cues and revokes the track's blob URL; a stale result is dropped by the load token. The native `<track>` is keyed on the blob URL, has no `default`, and is set `hidden` by an attachment; the overlay is the only visible caption surface and uses DEFAULT_VIDEO_VIEWER_PREFERENCES until plan 10. `load()` no longer defaults `transcript` to the previous video's
 
 ### Base Tips
 
@@ -148,5 +150,5 @@ Progress: [██████████] 100%
 
 ## Session Continuity
 
-**Stopped At:** 222-07 complete; next execute 222-08
-**Resume File:** .planning/workstreams/voter-production/phases/222-app-rendered-captions/222-08-PLAN.md
+**Stopped At:** 222-08 complete; next execute 222-09
+**Resume File:** .planning/workstreams/voter-production/phases/222-app-rendered-captions/222-09-PLAN.md
