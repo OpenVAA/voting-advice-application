@@ -20,7 +20,7 @@ import {
   createProjectDefaultLocaleReader,
   projectDefaultLocale,
   projectDefaultLocaleHandle
-} from '#lib/server/i18n/projectDefaultLocale.ts';
+} from '#lib/server/i18n/projectLocales.ts';
 import { env as privateEnv } from '#lib/server/privateEnv.ts';
 import { namedProjectHandle } from '#lib/server/project/namedProjectHandle.ts';
 import { projectResolutionHandle } from '#lib/server/project/projectResolutionHandle.ts';

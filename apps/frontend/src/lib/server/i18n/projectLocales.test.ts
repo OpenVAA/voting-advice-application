@@ -11,10 +11,10 @@ import {
   createProjectDefaultLocaleHandle,
   createProjectDefaultLocaleReader,
   createProjectDefaultLocaleSource
-} from './projectDefaultLocale';
+} from './projectLocales';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { MockInstance } from 'vitest';
-import type { ProjectDefaultLocaleReader, ProjectDefaultLocaleSourceOptions } from './projectDefaultLocale';
+import type { ProjectDefaultLocaleReader, ProjectDefaultLocaleSourceOptions } from './projectLocales';
 
 // The reader's provider is replaced: each project's column is a promise a case settles, so a case decides the order the reads settle in.
 const { createDataProvider, columns } = vi.hoisted(() => ({
