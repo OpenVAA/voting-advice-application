@@ -1,5 +1,9 @@
 import { SupabaseAdminWriter } from './adapters/supabase/adminWriter/supabaseAdminWriter';
+import { readUserProjects } from './adapters/supabase/utils/userProjects';
 import { resolveAdapterConfig } from './dataProvider';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseDatabase } from './adapters/supabase/supabaseAdapter.type';
+import type { UserProjectsOutcome } from './adapters/supabase/utils/userProjects';
 import type { AdapterSource } from './dataProvider';
 
 export type {
@@ -31,7 +35,8 @@ export type {
   QuestionReadOutcome,
   SaveQuestionOutcome,
   ScopeExternalIdRow,
-  ScopeExternalIdsOutcome
+  ScopeExternalIdsOutcome,
+  UserProjectsOutcome
 } from './adapters/supabase/adminWriter/supabaseAdminWriter';
 export { PENDING_TASKS_PAGE_SIZE } from './adapters/supabase/adminWriter/supabaseAdminWriter';
 
@@ -46,4 +51,16 @@ export { PENDING_TASKS_PAGE_SIZE } from './adapters/supabase/adminWriter/supabas
  */
 export function createAdminWriter(source: AdapterSource): SupabaseAdminWriter {
   return new SupabaseAdminWriter(resolveAdapterConfig(source));
+}
+
+/**
+ * The projects the signed-in caller reaches, read through the request's own client with no project; `get_user_projects` is scoped by identity.
+ * @param source - The request's `fetch` and `locals`.
+ * @returns `ok` with the projects, or a failure.
+ */
+export function listCallerProjects(source: {
+  fetch: Fetch;
+  locals: { supabase: SupabaseClient<SupabaseDatabase> };
+}): Promise<UserProjectsOutcome> {
+  return readUserProjects(source.locals.supabase);
 }

@@ -37,8 +37,7 @@ import {
   QuestionAnswersFitSchema,
   QuestionImportResultSchema,
   SendEmailResultSchema,
-  staticSettings,
-  UserProjectsSchema
+  staticSettings
 } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { generateCategoryExternalId, generateQuestionExternalId } from '#lib/admin/questions/externalId.ts';
@@ -50,6 +49,7 @@ import { mapRowToDb } from '../utils/mapRow';
 import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
 import { isRefusal, REFUSAL_CODES } from '../utils/refusalCodes';
 import { parseStoredImage } from '../utils/storageUrl';
+import { readUserProjects } from '../utils/userProjects';
 import type {
   AdminCandidateRow,
   AdminOrganizationRow,
@@ -80,8 +80,7 @@ import type {
   QuestionReorderPayload,
   SendEmailResult,
   ServedEntityType,
-  StoredImage,
-  UserProject
+  StoredImage
 } from '@openvaa/app-shared';
 import type { Enums, Json, TablesUpdate } from '@openvaa/supabase-types';
 import type { AdminFeature } from '#lib/admin/features.ts';
@@ -99,6 +98,7 @@ import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 import type { EntityImageTable } from '../utils/entityImageUpload';
 import type { ParseSource } from '../utils/parseOutcome.type';
+import type { UserProjectsOutcome } from '../utils/userProjects';
 
 /**
  * The event name a malformed or absent `send-email` result is reported under.
@@ -480,8 +480,7 @@ export type ProjectStatus = Enums<'project_status'>;
 export type SetProjectStatusOutcome =
   { type: 'ok' } | { type: 'forbidden' } | { type: 'not-found' } | { type: 'invalid' } | { type: 'failure' };
 
-/** The outcome of listing the projects the caller reaches. */
-export type UserProjectsOutcome = { type: 'ok'; projects: Array<UserProject> } | { type: 'failure' };
+export type { UserProjectsOutcome } from '../utils/userProjects';
 
 /** The grants and the unclaimed invitations of one page of a project's people, as `admin_project_people` takes its limit. */
 export const PROJECT_PEOPLE_PAGE_SIZE = 50;
@@ -1982,14 +1981,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
    * @returns `ok` with the projects, or a failure.
    */
   async listMyProjects(): Promise<UserProjectsOutcome> {
-    const { data, error } = await this.supabase.rpc('get_user_projects');
-    if (error) {
-      reportRpcFailure('get_user_projects', error.code);
-      return { type: 'failure' };
-    }
-    const parsed = UserProjectsSchema.safeParse(data);
-    if (!parsed.success) return reportAnswerFailure('get_user_projects', parsed.error);
-    return { type: 'ok', projects: parsed.data };
+    return readUserProjects(this.supabase);
   }
 
   /**

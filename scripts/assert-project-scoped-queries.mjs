@@ -338,7 +338,8 @@ const NON_PROJECT_SCOPED_TABLES = {
  * the project the caller names, not the adapter's, and asks `account.manage_projects` on that
  * project's account in its body; dispositioning it `requires p_project_id` would claim the key is
  * the adapter's project, which overstates. `get_user_projects` takes no argument and lists the
- * projects the caller's own grants reach. `admin_pending_tasks_across` takes a list of projects, or
+ * projects the caller's own grants reach; `utils/userProjects.ts` calls it for the admin writer and
+ * for the named-project handle, which has no project yet. `admin_pending_tasks_across` takes a list of projects, or
  * none for every project, and keeps only those where `user_can` grants the caller
  * `project.edit_entities`. Each is dispositioned by identity.
  *
@@ -466,7 +467,8 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/utils/setEntityNominationsAnswer.ts`,
   `${ADAPTER_DIR}/utils/storageUrl.ts`,
   `${ADAPTER_DIR}/utils/toDataObject.ts`,
-  `${ADAPTER_DIR}/utils/userEntities.ts`
+  `${ADAPTER_DIR}/utils/userEntities.ts`,
+  `${ADAPTER_DIR}/utils/userProjects.ts`
 ];
 
 /**

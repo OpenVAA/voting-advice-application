@@ -21,6 +21,7 @@ import {
   projectDefaultLocaleHandle
 } from '#lib/server/i18n/projectDefaultLocale.ts';
 import { env as privateEnv } from '#lib/server/privateEnv.ts';
+import { namedProjectHandle } from '#lib/server/project/namedProjectHandle.ts';
 import { projectResolutionHandle } from '#lib/server/project/projectResolutionHandle.ts';
 import { projectResolution } from '#lib/server/project/resolution.ts';
 import { registerShutdownExit } from '#lib/server/shutdown/shutdownExit.ts';
@@ -173,6 +174,7 @@ export const handle: Handle = sequence(
   basePrefixRedirectHandle,
   supabaseHandle,
   logoutDeadlineHandle((event) => event.locals.supabase.auth.signOut({ scope: 'local' })),
+  namedProjectHandle,
   projectDefaultLocaleHandle,
   paraglideHandle,
   appGateHandle
