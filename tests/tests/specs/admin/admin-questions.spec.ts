@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { staticSettings } from '@openvaa/app-shared';
+import { createAdminQuestionExportDialog } from '../../fixtures/admin/adminQuestionImport';
 import {
   createAdminQuestionCategoryPage,
   createAdminQuestionEditorPage,
@@ -33,7 +34,11 @@ import { routeUntilEnded } from '../../utils/endableRoute';
 import { fillMessage, messageOf } from '../../utils/messages';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
 import type { Page } from '@playwright/test';
-import type { AdminQuestionImportDialogFixture } from '../../fixtures/admin/adminQuestionImport';
+import type {
+  AdminQuestionImportDialogFixture,
+  DownloadedFile,
+  ImportFile
+} from '../../fixtures/admin/adminQuestionImport';
 import type {
   AdminQuestionEditorPageFixture,
   AdminQuestionsFixture,
@@ -71,6 +76,7 @@ import type { NewChoice, NewQuestion, QuestionListFilter } from '../../utils/adm
  * - `editor:` Add a question, opened with an owned category in its address, preselects that category; a question of each of the eight answer types is created there with its name in every editor locale, its settings and, on a choice type, its choices, each choice with a generated id, its labels and, on an ordinal question, its value; each is stored as a draft placed after every other question of the category, with a generated external id and with no locale key but the editor's, and the editor opens on it saying it was added as a draft, the `created` parameter gone from the address.
  * - `editor:` on the questions list, each category's Add question, described by the category's heading, and an empty category's own Add question open the new-question page with that category chosen; a question's name is a link to its edit page; in reorder mode the names are plain text and no Add question is shown.
  * - `admin-question-editor-new`: the new-question page with a category preselected, scanned in both themes.
+ * - `import:` a relabelled choice of an answered base question is listed under Needs confirmation with its answer counts, and Import changes stays disabled until the acknowledgement is ticked; removing a choice its stored answers use is an error under Errors, decided by the server's fits check; a row another writer changes after the check makes the commit stale and writes nothing, and Check the file again rebuilds the preview, whose commit lands; the summary counts the stored rows the file does not name. The base questions are only read: each such test cancels and asserts the stored row unchanged.
  *
  * ## What it writes
  *
@@ -223,7 +229,7 @@ const FORMULA = '=SUM(1)';
 /** Assert the import preview lists every row as unchanged and Import changes says there is nothing to import. */
 async function expectNoChanges(importDialog: AdminQuestionImportDialogFixture): Promise<void> {
   await expect(importDialog.preview()).toBeVisible();
-  for (const kind of ['errors', 'confirm', 'create', 'update'] as const)
+  for (const kind of ['errors', 'acknowledge', 'create', 'update'] as const)
     await expect(importDialog.section(kind)).toHaveCount(0);
   await expect(importDialog.section('unchanged')).toBeVisible();
   await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.noChanges)).toHaveText(
@@ -258,6 +264,74 @@ function fieldInLanguage(field: string, code: string): string {
 /** The first letter of a label lowered, as a label reads inside an English sentence. */
 function inEnglishSentence(label: string): string {
   return label.charAt(0).toLowerCase() + label.slice(1);
+}
+
+/** A question item of an exported JSON document. */
+type ExportedQuestion = Record<string, unknown> & {
+  external_id: string;
+  choices?: Array<Record<string, unknown> & { id: string | number; label: Record<string, string> }>;
+};
+
+/** An exported JSON document: its questions, and its other keys kept as exported. */
+type ExportedDocument = Record<string, unknown> & { questions: Array<ExportedQuestion> };
+
+/** The exported JSON file with questions edited, by external id, and these questions appended, as an import file. */
+function editedExport(
+  file: DownloadedFile,
+  edits: Readonly<Record<string, (question: ExportedQuestion) => ExportedQuestion>>,
+  appended: ReadonlyArray<Record<string, unknown>> = []
+): ImportFile {
+  const document = JSON.parse(file.bytes.toString('utf8')) as ExportedDocument;
+  const exportedIds = document.questions.map((question) => question.external_id);
+  for (const externalId of Object.keys(edits)) expect(exportedIds.filter((id) => id === externalId)).toHaveLength(1);
+  const questions = [
+    ...document.questions.map((question) => edits[question.external_id]?.(question) ?? question),
+    ...appended
+  ];
+  return {
+    name: file.fileName,
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ ...document, questions }), 'utf8')
+  };
+}
+
+/** An edit giving a question's first choice this English label. */
+function relabelFirstChoice(label: string): (question: ExportedQuestion) => ExportedQuestion {
+  return (question) => ({
+    ...question,
+    choices: (question.choices ?? []).map((choice, index) =>
+      index === 0 ? { ...choice, label: { ...choice.label, en: label } } : choice
+    )
+  });
+}
+
+/** An edit removing the choice of this id from a question. */
+function withoutChoice(choiceId: string): (question: ExportedQuestion) => ExportedQuestion {
+  return (question) => ({
+    ...question,
+    choices: (question.choices ?? []).filter((choice) => String(choice.id) !== choiceId)
+  });
+}
+
+/** Sign in as the admin and open the question list. */
+async function openList(page: Page, persona: Persona): Promise<void> {
+  await signInToAdminApp(page, persona);
+  const list = createAdminQuestionsList(page);
+  await list.goto();
+  await list.expectLoaded();
+}
+
+/** Export the project as JSON from the list and answer the file. */
+async function exportJson(page: Page): Promise<DownloadedFile> {
+  const exportDialog = createAdminQuestionExportDialog(page);
+  await exportDialog.open();
+  await exportDialog.chooseFormat('json');
+  return exportDialog.download();
+}
+
+/** An import file renaming one owned question in English, every other value left to the stored row. */
+function renameImport(key: string, name: string): ImportFile {
+  return jsonImport(`${key}.json`, [{ external_id: ownedExternalId(key), name: { en: name } }]);
 }
 
 test.describe("the Admin App's question list", () => {
@@ -2411,6 +2485,141 @@ test.describe("the Admin App's question list", () => {
       expect(inCategory.map(({ id }) => id).sort()).toEqual([seeded, givenRow?.id, appendedRow?.id].sort());
       for (const other of inCategory.filter(({ id }) => id !== appendedRow?.id))
         expect(appendedRow?.sort_order).toBeGreaterThan(other.sort_order);
+    });
+
+    test('import: a semantic change to an answered question needs one acknowledgement', async ({
+      page,
+      adminQuestions,
+      adminQuestionImport: importDialog
+    }) => {
+      const answered = await adminQuestions.baseAnsweredQuestionOfType('singleChoiceOrdinal');
+      const before = await adminQuestions.readQuestion(answered.id);
+      await openList(page, persona);
+      const file = editedExport(await exportJson(page), {
+        [answered.externalId]: relabelFirstChoice(`Relabelled ${randomToken()}`)
+      });
+
+      await importDialog.open();
+      await importDialog.choose(file);
+      await importDialog.check();
+      await expect(importDialog.section('errors')).toHaveCount(0);
+      await expect(importDialog.rows('acknowledge')).toHaveCount(1);
+      await expect(importDialog.section('acknowledge').getByTestId(IMPORT_TEST_IDS.row)).toHaveAttribute(
+        'data-external-id',
+        answered.externalId
+      );
+      await expect(importDialog.rowFor(answered.externalId)).toContainText(
+        selectedMessageOf(MESSAGES, 'editor.confirm.counts', {
+          candidates: answered.candidates,
+          parties: answered.organizations
+        })
+      );
+      await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.acknowledge)).toHaveAccessibleName(
+        selectedMessageOf(IMPORT_MESSAGES, 'acknowledge.label', { count: 1 })
+      );
+      expect(await importDialog.commitReason()).toBe(messageOf(IMPORT_MESSAGES, 'commit.reasonAcknowledge'));
+
+      await importDialog.acknowledge();
+      await expect(importDialog.commitButton()).toBeEnabled();
+      await importDialog.unacknowledge();
+      expect(await importDialog.commitReason()).toBe(messageOf(IMPORT_MESSAGES, 'commit.reasonAcknowledge'));
+
+      await importDialog.cancel();
+      const after = await adminQuestions.readQuestion(answered.id);
+      expect(after.updated_at).toBe(before.updated_at);
+      expect(after).toEqual(before);
+    });
+
+    test('import: removing a choice that stored answers use is refused before the commit', async ({
+      page,
+      adminQuestions,
+      adminQuestionImport: importDialog
+    }) => {
+      const answered = await adminQuestions.baseAnsweredQuestionOfType('singleChoiceOrdinal');
+      const before = await adminQuestions.readQuestion(answered.id);
+      expect(before.choices?.length ?? 0).toBeGreaterThanOrEqual(3);
+      const used = await adminQuestions.answeredChoiceIds(answered.id);
+      expect(used).not.toHaveLength(0);
+      await openList(page, persona);
+      const file = editedExport(await exportJson(page), { [answered.externalId]: withoutChoice(used[0]) });
+
+      await importDialog.open();
+      await importDialog.choose(file);
+      await importDialog.check();
+      await expect(importDialog.section('acknowledge')).toHaveCount(0);
+      await expect(importDialog.rows('errors')).toHaveCount(1);
+      await expect(importDialog.section('errors').getByTestId(IMPORT_TEST_IDS.row)).toHaveAttribute(
+        'data-external-id',
+        answered.externalId
+      );
+      await expect(importDialog.rowFor(answered.externalId).getByTestId(IMPORT_TEST_IDS.error)).toContainText([
+        messageOf(IMPORT_MESSAGES, 'issues.refused_answers')
+      ]);
+      expect(await importDialog.commitReason()).toBe(
+        selectedMessageOf(IMPORT_MESSAGES, 'commit.reasonErrors', { count: 1 })
+      );
+
+      await importDialog.cancel();
+      const after = await adminQuestions.readQuestion(answered.id);
+      expect(after.updated_at).toBe(before.updated_at);
+      expect(after.choices).toEqual(before.choices);
+    });
+
+    test('import: a row changed by another writer after the check makes the commit stale', async ({
+      page,
+      adminQuestions,
+      adminQuestionImport: importDialog
+    }) => {
+      const id = await adminQuestions.seedProjectLocaleQuestion('stale');
+      const name = `Imported name ${randomToken()}`;
+      await openList(page, persona);
+
+      await importDialog.open();
+      await importDialog.choose(renameImport('stale', name));
+      await importDialog.check();
+      await expect(importDialog.rows('update')).toHaveCount(1);
+      await adminQuestions.bumpQuestionVersion(id, 'fi');
+      const written = await adminQuestions.readQuestion(id);
+
+      await importDialog.commitExpectingStale();
+      await expect(importDialog.staleBanner()).toContainText(
+        selectedMessageOf(IMPORT_MESSAGES, 'commit.stale', { count: 1 })
+      );
+      expect(await adminQuestions.readQuestion(id)).toEqual(written);
+
+      await importDialog.recheck();
+      await expect(importDialog.section('errors')).toHaveCount(0);
+      await expect(importDialog.rows('update')).toHaveCount(1);
+      await importDialog.commit();
+      await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.result)).toContainText(
+        selectedMessageOf(IMPORT_MESSAGES, 'result.updated', { count: 1 })
+      );
+      await importDialog.close();
+      const after = await adminQuestions.readQuestion(id);
+      expect(after.name).toEqual({ ...written.name, en: name });
+      expect(after.info).toEqual(written.info);
+    });
+
+    test('import: the summary states that rows absent from the file are left unchanged', async ({
+      page,
+      adminQuestions,
+      adminQuestionImport: importDialog
+    }) => {
+      const id = await adminQuestions.seedProjectLocaleQuestion('absent');
+      const stored = await adminQuestions.readQuestion(id);
+      const counts = await adminQuestions.projectCounts();
+      await openList(page, persona);
+
+      await importDialog.open();
+      await importDialog.choose(renameImport('absent', `Absent ${randomToken()}`));
+      await importDialog.check();
+      await expect(importDialog.rows('update')).toHaveCount(1);
+      await expect(importDialog.absentLine()).toHaveText(
+        selectedMessageOf(IMPORT_MESSAGES, 'summary.absent', { count: counts.categories + counts.questions - 1 })
+      );
+
+      await importDialog.cancel();
+      expect(await adminQuestions.readQuestion(id)).toEqual(stored);
     });
   });
 });

@@ -87,6 +87,7 @@ export const IMPORT_TEST_IDS = Object.freeze({
   preview: 'admin-import-preview',
   summary: 'admin-import-summary',
   noChanges: 'admin-import-no-changes',
+  absent: 'admin-import-absent',
   fileLine: 'admin-import-file-line',
   fileNotice: 'admin-import-file-notice',
   section: 'admin-import-section-',
@@ -105,7 +106,7 @@ export const IMPORT_TEST_IDS = Object.freeze({
 });
 
 /** A section of the import preview, by the kind of rows it lists. */
-export type ImportSectionKind = 'errors' | 'confirm' | 'create' | 'update' | 'unchanged';
+export type ImportSectionKind = 'errors' | 'acknowledge' | 'create' | 'update' | 'unchanged';
 
 /** The test ids of the export dialog and of the list's Export questions, as the page carries them. */
 export const EXPORT_TEST_IDS = Object.freeze({
