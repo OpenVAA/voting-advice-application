@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: 222-01 complete (stored video schema and resolveVideoContent, 73a13736c/4fe01511f, no E2E run); next execute 222-02
-last_updated: "2026-12-16T13:10:00.000Z"
+stopped_at: 222-02 complete (lenient VTT/SRT parser, cue-text tokenizer, byte decoder, 6b2b60483/a1d28abdd, no E2E run); next execute 222-03
+last_updated: "2026-12-16T13:30:00.000Z"
 last_activity: 2026-12-16
 progress:
   total_phases: 13
   completed_phases: 5
   total_plans: 63
-  completed_plans: 48
-  percent: 76
+  completed_plans: 49
+  percent: 78
 ---
 
 # Project State
@@ -22,12 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 222 (App-Rendered Captions): 16 plans, 1 done, next 222-02
+**Current focus:** Phase 222 (App-Rendered Captions): 16 plans, 2 done, next 222-03
 
 ## Current Position
 
 Phase: 222 (App-Rendered Captions) — EXECUTING
-Plan: 1 of 16 done (222-01 app-shared `StoredVideoContentSchema`/`StoredVideoFieldSchema` (caption locale map or legacy string, `noSpeech` + localized description, strict at every level, root-relative/http(s) URLs) and `resolveVideoContent` (locale, language subtag, default locale, first key; caption `lang` from the file key), 73a13736c/4fe01511f, no E2E run (nothing served consumes it), delta 0 against 220-full-3); next 222-02
+Plan: 2 of 16 done (222-01 app-shared `StoredVideoContentSchema`/`StoredVideoFieldSchema` (caption locale map or legacy string, `noSpeech` + localized description, strict at every level, root-relative/http(s) URLs) and `resolveVideoContent` (locale, language subtag, default locale, first key; caption `lang` from the file key), 73a13736c/4fe01511f, no E2E run (nothing served consumes it), delta 0 against 220-full-3; 222-02 frontend `captions/` modules: `parseCaptions` (VTT/SRT by content, D-11 leniency, broken cues skipped and counted, top/bottom placement, 1 MiB / 10 000-cue caps), `parseCueText`/`cueNodesToText` (text/i/b/u nodes only, voice names dropped, unknown tags literal), `decodeCaptionBytes` (UTF-16 BOM, strict UTF-8, windows-1252), 8-file malformed corpus, 6b2b60483/a1d28abdd, no E2E run (nothing served imports them), delta 0 against 220-full-3); next 222-03
 Last activity: 2026-12-16
 
 Phase: 220 (Admin Branding Editor and Branded Account Mail) — COMPLETE (220-VERIFICATION 4/4; 220-13 closed by full run 220-full-3 green 1085/1085 at 2657c36ff)
@@ -47,7 +47,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 222-02 (Phase 222, 1 of 16 done); Phases 219, 220 and 221 complete
+**Current Plan:** 222-03 (Phase 222, 2 of 16 done); Phases 219, 220 and 221 complete
 
 ## Performance Metrics
 
@@ -146,5 +146,5 @@ Progress: [██████████] 100%
 
 ## Session Continuity
 
-**Stopped At:** 222-01 complete; next execute 222-02
-**Resume File:** .planning/workstreams/voter-production/phases/222-app-rendered-captions/222-02-PLAN.md
+**Stopped At:** 222-02 complete; next execute 222-03
+**Resume File:** .planning/workstreams/voter-production/phases/222-app-rendered-captions/222-03-PLAN.md
