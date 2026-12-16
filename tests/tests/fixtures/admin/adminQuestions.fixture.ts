@@ -19,6 +19,7 @@
  *       - `projectCounts()` — how many categories and questions the project holds, and how many questions are in categories of each type.
  *       - `baseAnsweredQuestion()` — the first base question by external id that a candidate has answered, with its candidate and party answer counts.
  *       - `answerCounts(questionId)` — how many candidates and parties of the project have answered a question.
+ *       - `answeredChoiceIds(questionId)` — the distinct choice ids the stored candidate and party answers of a single-choice question give, sorted; it writes nothing.
  *       - `baseAnsweredQuestionOfType(type)` — the first base question by external id of this type that a candidate has answered, with its answer counts.
  *       - `baseQuestionByExternalId(externalId)` — the one base question of this external id: its id, its stored row and its answer counts, as {@link BaseQuestion}.
  *       - `answeringCandidateNames(questionId)` — the last names and full names of the candidates who have answered a question (a first name alone, such as `Hidden`, can be an ordinary word of the page).
@@ -37,7 +38,7 @@
  *       - `insertDraftQuestionAfterLoad(categoryKey)` — write one more owned draft question, named with the UI name marker, into an owned category, as another admin would after the list was loaded, and answer its id and English name.
  *       - `readQuestion(id)` — a question of the project as stored, as {@link StoredQuestion}.
  *       - `questionsIn(categoryId)` — the id and `sort_order` of every question in a category, in stored order.
- *       - `bumpQuestionVersion(id)` — write a question's Danish description as another writer would, without naming `updated_at`, and assert its stored version moved on.
+ *       - `bumpQuestionVersion(id, locale)` — write a question's description in one locale, Danish by default, as another writer would, without naming `updated_at`, and assert its stored version moved on.
  *       - `writeQuestionNameIn(id, locale, text)` — write a question's name in one locale, keeping the others, as another writer would, and assert it is stored.
  *       - `writeQuestionInfo(id, info)` — write a question's description, every locale at once, as another writer would, and assert it is stored.
  *       - `questionByExternalId(externalId)`, `categoryByExternalId(externalId)` — the question or category of the project with this external id as stored, or `undefined` when the project holds none.
@@ -45,7 +46,7 @@
  *   - `adminQuestionsList` — the test-scoped page object of the question list, {@link createAdminQuestionsList}.
  *   - `adminQuestionCategoryPage` — the test-scoped page object of the category create and edit pages, {@link createAdminQuestionCategoryPage}.
  *   - `adminQuestionEditor` — the test-scoped page object of the question editor's new and edit pages, {@link createAdminQuestionEditorPage}: besides opening, filling and saving, `gotoNew(categoryId?)` opens the new-question page, `fillChoice(index, locale, label)` and `fillChoiceValue(index, value)` write a choice's label and value, `addChoice()` presses Add choice, and `setSetting(key, value)` writes a type setting.
- *   - `adminQuestionImport` — the test-scoped page object of the import dialog, {@link createAdminQuestionImportDialog}: `open()`, `choose(file)`, `check()`, `section(kind)`, `rows(kind)`, `rowFor(externalId)`, `acknowledge()`, `commit()`, `recheck()`, `close()`, `cancel()` and `commitReason()`.
+ *   - `adminQuestionImport` — the test-scoped page object of the import dialog, {@link createAdminQuestionImportDialog}: `open()`, `choose(file)`, `check()`, `section(kind)`, `rows(kind)`, `rowFor(externalId)`, `acknowledge()`, `unacknowledge()`, `absentLine()`, `staleBanner()`, `commit()`, `commitExpectingStale()`, `recheck()`, `close()`, `cancel()` and `commitReason()`.
  *   - `adminQuestionExport` — the test-scoped page object of the export dialog, {@link createAdminQuestionExportDialog}: `open()`, `chooseFormat(format)`, `chooseExpansion(expansion)`, `imagesNotice()` and `download()`, which answers the downloaded file's name and bytes.
  *   - `selectedMessageOf(file, key, values, locale)` — a catalogue message that varies with one or more of its inputs, filled for them.
  *   - `signInToAdminApp(page, persona)` — re-exported from the contestant-management fixture.
@@ -456,6 +457,13 @@ function answerKeys(answers: unknown): Set<string> {
   );
 }
 
+/** The stored value of one answer in a JSON answers column, `undefined` when the column holds no answer to the question. */
+function answerValue(answers: unknown, questionId: string): unknown {
+  if (typeof answers !== 'object' || answers === null || Array.isArray(answers)) return undefined;
+  const answer = (answers as Record<string, unknown>)[questionId];
+  return typeof answer === 'object' && answer !== null ? (answer as { value?: unknown }).value : undefined;
+}
+
 /**
  * The spec's service-role steps.
  *
@@ -804,6 +812,17 @@ export function createAdminQuestions(admin: AdminQuestionsClient = new AdminQues
       };
     },
 
+    async answeredChoiceIds(questionId: string): Promise<Array<string>> {
+      const ids = new Set<string>();
+      for (const table of ['candidates', 'organizations'] as const) {
+        for (const row of await admin.rows<{ answers: unknown }>(table, 'id, answers')) {
+          const value = answerValue(row.answers, questionId);
+          if (typeof value === 'string' || typeof value === 'number') ids.add(String(value));
+        }
+      }
+      return [...ids].sort();
+    },
+
     async storedDraft(id: string): Promise<boolean> {
       for (const table of ['questions', 'question_categories'] as const) {
         const row = (await admin.rows<{ id: string; draft: boolean }>(table, 'id, draft')).find((r) => r.id === id);
@@ -914,10 +933,10 @@ export function createAdminQuestions(admin: AdminQuestionsClient = new AdminQues
         .map(({ id, sort_order }) => ({ id, sort_order }));
     },
 
-    async bumpQuestionVersion(id: string): Promise<void> {
+    async bumpQuestionVersion(id: string, locale = 'da'): Promise<void> {
       const before = await admin.questionRow(id);
       const info = { ...(before.info ?? {}) };
-      info.da = `${info.da ?? ''} (changed elsewhere)`;
+      info[locale] = `${info[locale] ?? ''} (changed elsewhere)`;
       await admin.writeQuestionInfo(id, info);
       const after = await admin.questionRow(id);
       expect(after.updated_at).not.toBe(before.updated_at);

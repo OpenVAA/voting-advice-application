@@ -159,6 +159,31 @@ export function createAdminQuestionImportDialog(page: Page) {
       await expect(box).toBeChecked();
     },
 
+    /** Untick the acknowledgement and wait until it is unchecked. */
+    async unacknowledge(): Promise<void> {
+      const box = dialog.getByTestId(IMPORT_TEST_IDS.acknowledge);
+      await box.uncheck();
+      await expect(box).not.toBeChecked();
+    },
+
+    /** The summary's sentence on the stored rows the file does not name. */
+    absentLine(): Locator {
+      return dialog.getByTestId(IMPORT_TEST_IDS.absent);
+    },
+
+    /** The warning that the rows changed after the check, shown when a commit is refused as stale. */
+    staleBanner(): Locator {
+      return dialog.getByTestId(IMPORT_TEST_IDS.stale);
+    },
+
+    /** Press Import changes and wait for the stale warning, the preview staying open. */
+    async commitExpectingStale(): Promise<void> {
+      await expect(commitButton).toBeEnabled();
+      await commitButton.click();
+      await expect(dialog.getByTestId(IMPORT_TEST_IDS.stale)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expect(dialog.getByTestId(IMPORT_TEST_IDS.result)).toHaveCount(0);
+    },
+
     /** Import changes. */
     commitButton(): Locator {
       return commitButton;
