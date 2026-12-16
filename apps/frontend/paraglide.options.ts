@@ -17,7 +17,9 @@ assertSupportedLocalesCompiled({ supportedLocales: staticSettings.supportedLocal
 /**
  * The Paraglide compiler options, shared by the Vite plugin in `vite.config.ts` and `scripts/compile-paraglide.ts`, so a job that compiles the messages without a frontend build produces what the app ships. The paths resolve against the working directory, `apps/frontend`.
  *
- * The project is the frontend's own `./project.inlang` unless `instance/messages/` at the repository root holds `<locale>.json` files, or the default locale of `staticSettings.supportedLocales` is not that project's `baseLocale`. Then it is a generated project. In it, each frontend catalogue file that holds a key an instance file overrides is replaced by a merged copy under `.instance/messages/`, with the instance messages, validated against the frontend catalogue, in place, so an instance message overrides the frontend message of the same key in that locale (see `instanceInlangProject`). Its `baseLocale` is the default locale, which the `url` strategy serves without a prefix, at `/`.
+ * The project is the frontend's own `./project.inlang` unless `instance/messages/` at the repository root holds `<locale>.json` files, or the default locale of `staticSettings.supportedLocales` is not that project's `baseLocale`. Then it is a generated project. In it, each frontend catalogue file that holds a key an instance file overrides is replaced by a merged copy under `.instance/messages/`, with the instance messages, validated against the frontend catalogue, in place, so an instance message overrides the frontend message of the same key in that locale (see `instanceInlangProject`).
+ *
+ * The base locale is the static default. It is the messages' fallback and the locale outside a request. Which locale a request is served in, and which locale is served without a prefix, is decided per project at run time by the `custom-project` strategy (`src/lib/i18n/strategy.ts`); `baseLocale` answers only when that strategy does not.
  *
  * Loading this module also fails when `staticSettings.supportedLocales` offers a locale that has no compiled catalogue.
  */
@@ -28,5 +30,5 @@ export const PARAGLIDE_OPTIONS: CompilerOptions = {
     defaultLocale: defaultLocaleCode(staticSettings.supportedLocales)
   }),
   outdir: './src/lib/paraglide',
-  strategy: ['url', 'cookie', 'baseLocale']
+  strategy: ['custom-project', 'baseLocale']
 };
