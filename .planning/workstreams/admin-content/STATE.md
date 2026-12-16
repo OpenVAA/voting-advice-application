@@ -117,6 +117,7 @@ Progress: [█████████░] 93%
 |---|---|---|
 | `apps/frontend/src/routes/admin/(protected)/+page.svelte` (Admin front page) | v2.20 (FRONT-04) | admin-content adds one Questions card late in Phase 245, after re-checking v2.20's version of the file; nothing else. |
 | same file: exception | Phase 240 removed the disabled factor-analysis `Button` (6 lines, `bc53df3f1`) | At rebase, take v2.20's version of the file and delete any `AdminAppFactorAnalysis` link it still has. Its hard-coded "Jobs Monitoring" button label is left to the owner: `t('adminApp.jobs.title')` now says "Jobs Monitoring" in all seven locales (keep the en text: E2E fixtures find the admin home by that link name). |
+| same file: second exception | Phase 248 changed the Jobs button's hard-coded "Jobs Monitoring" label to t('adminApp.jobs.title') (one line, 379edff65); the English text is identical | At rebase, keep v2.20's version of the file and re-apply this one line if v2.20 still has the literal. |
 | `apps/frontend/src/lib/layouts/main/Header.svelte` | v2.20 (BAR-01) | Nothing. |
 | `apps/frontend/src/lib/layouts/main/Layout.svelte` | v2.20 (BAR-01) | Nothing. |
 | `apps/frontend/src/lib/dynamic-components/navigation/admin/AdminNav.svelte` | admin-content (240 fixes, 245 Questions item) | v2.20 restyles it only through the shared header and navigation components; it adds no item without coordination. |
