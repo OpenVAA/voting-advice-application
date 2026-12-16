@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: "Completed 248-01-PLAN.md (perm-question-drafts, 248-01-green 507/507; next: 248-02)"
-last_updated: "2026-12-16T16:50:44.203Z"
+stopped_at: "Completed 248-02-PLAN.md (admin-literals guard in lint:check, 248-02-green 992/992; next: 248-03)"
+last_updated: "2026-12-16T18:25:11.703Z"
 last_activity: 2026-12-16
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 80
-  completed_plans: 74
-  percent: 89
+  completed_plans: 75
+  percent: 94
 ---
 
 # Project State
@@ -27,17 +27,17 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 248 (Question Management End to End — Sign-off and Docs) — EXECUTING
-Plan: 2 of 7 (248-01 complete: perm-question-drafts triad, targeted run 248-01-green 507/507; deltas +1/+1/+7)
-Status: Executing — next 248-02
+Plan: 3 of 7 (248-01 complete: perm-question-drafts triad, 248-01-green 507/507, deltas +1/+1/+7; 248-02 complete: admin-literals guard in lint:check, eight Admin load errors and the front-page Jobs label from the catalogue, 248-02-green 992/992 and 248-02-green-landing 10/10, no delta; perm-closed-project deferred to 248-full)
+Status: Executing — next 248-03
 Last activity: 2026-12-16
 
-Progress: [█████████░] 93%
+Progress: [█████████░] 94%
 
 ## Progress
 
 **Phases Complete:** 5 of 9 (240, 241, 242, 243, 244)
-**Current Plan:** 2
-**Last full run on record:** `tests/e2e-runs/246-full`, 1114/1114 (0 failed, 0 flaky, 0 did not run, not void) at `f297d2c68` (Phase 246 close, 140 projects; see `phases/246-question-editor/evidence/246-18-full-run.md`). Previous: `tests/e2e-runs/245-full` (in the 245 worktree, `/home/user/wt-245/tests/e2e-runs/245-full`), 1088/1088 (0 failed, 0 flaky, 0 did not run, not void) at `fc16f81ce` (Phase 245 close; restack-full 1044 + admin-questions 42 + admin-a11y-scan 2; see `phases/245-category-and-question-management/evidence/245-14-full-run.md`). Previous: `tests/e2e-runs/restack-full` (in the restack worktree, `/home/user/wt-restack/tests/e2e-runs/restack-full`), 1044/1044 (0 failed, 0 flaky, 0 did not run, not void) at `5c6f6f70b` (restack on akita-ship-wip `42560169a`; akita's 1029 + this branch's 15 titles; see `restack/RESTACK.md` and `restack/E2E-EXPECTED.md`). Migrations renumbered: 00033–00035, pgTAP 80–82; our 00026 dropped (= akita's 00028). Previous: `tests/e2e-runs/241-full-r3` (in the 241 worktree, `/home/user/wt-241/tests/e2e-runs/241-full-r3`), 1042/1042 at `989130835` (Phase 241 close with gap fix 241-11; every project and title equal to `241-full-r2`). Previous: `tests/e2e-runs/241-full-r2` (in the 241 worktree, `/home/user/wt-241/tests/e2e-runs/241-full-r2`), 1042/1042 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `405d88855` (Phase 241 close; `244-full` + `admin-a11y-scan` 14; every other project and title equal). The first attempt `241-full` was cut off by a container restart and is no evidence. Previous: `tests/e2e-runs/244-full` (in the 244 worktree, `/home/user/wt-244/tests/e2e-runs/244-full`), 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `bc2547025` (Phase 244 close; contains 241-01..08; equal to `243-full` in all 138 projects and every title). Previous: `tests/e2e-runs/243-full` (in the 243 worktree, `/home/user/wt-243/tests/e2e-runs/243-full`), 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `ee1234fa1` (Phase 243 close; equal to `242-full` in all 138 projects and every title). Previous: `tests/e2e-runs/242-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run) at `32d4a3a23` (Phase 242 close; equal to `240-full` in all 138 projects and every title). Previous: `tests/e2e-runs/240-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped) at `173b8b1b5` (Phase 240 close; it contains Phase 242's commits `27ba377e6`, `9618af11d`, `12255afd2`).
+**Current Plan:** 3
+**Last full run on record:** `tests/e2e-runs/247-full`, 1140/1140 (0 failed, 0 flaky, 0 did not run, not void) at `805200a9b` (Phase 247 close, 140 projects; see `phases/247-question-import-and-export/evidence/247-16-full-run.md`). Previous: `tests/e2e-runs/246-full`, 1114/1114 (0 failed, 0 flaky, 0 did not run, not void) at `f297d2c68` (Phase 246 close, 140 projects; see `phases/246-question-editor/evidence/246-18-full-run.md`). Previous: `tests/e2e-runs/245-full` (in the 245 worktree, `/home/user/wt-245/tests/e2e-runs/245-full`), 1088/1088 (0 failed, 0 flaky, 0 did not run, not void) at `fc16f81ce` (Phase 245 close; restack-full 1044 + admin-questions 42 + admin-a11y-scan 2; see `phases/245-category-and-question-management/evidence/245-14-full-run.md`). Previous: `tests/e2e-runs/restack-full` (in the restack worktree, `/home/user/wt-restack/tests/e2e-runs/restack-full`), 1044/1044 (0 failed, 0 flaky, 0 did not run, not void) at `5c6f6f70b` (restack on akita-ship-wip `42560169a`; akita's 1029 + this branch's 15 titles; see `restack/RESTACK.md` and `restack/E2E-EXPECTED.md`). Migrations renumbered: 00033–00035, pgTAP 80–82; our 00026 dropped (= akita's 00028). Previous: `tests/e2e-runs/241-full-r3` (in the 241 worktree, `/home/user/wt-241/tests/e2e-runs/241-full-r3`), 1042/1042 at `989130835` (Phase 241 close with gap fix 241-11; every project and title equal to `241-full-r2`). Previous: `tests/e2e-runs/241-full-r2` (in the 241 worktree, `/home/user/wt-241/tests/e2e-runs/241-full-r2`), 1042/1042 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `405d88855` (Phase 241 close; `244-full` + `admin-a11y-scan` 14; every other project and title equal). The first attempt `241-full` was cut off by a container restart and is no evidence. Previous: `tests/e2e-runs/244-full` (in the 244 worktree, `/home/user/wt-244/tests/e2e-runs/244-full`), 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `bc2547025` (Phase 244 close; contains 241-01..08; equal to `243-full` in all 138 projects and every title). Previous: `tests/e2e-runs/243-full` (in the 243 worktree, `/home/user/wt-243/tests/e2e-runs/243-full`), 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `ee1234fa1` (Phase 243 close; equal to `242-full` in all 138 projects and every title). Previous: `tests/e2e-runs/242-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run) at `32d4a3a23` (Phase 242 close; equal to `240-full` in all 138 projects and every title). Previous: `tests/e2e-runs/240-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped) at `173b8b1b5` (Phase 240 close; it contains Phase 242's commits `27ba377e6`, `9618af11d`, `12255afd2`).
 
 ## Accumulated Context
 
@@ -101,6 +101,9 @@ Progress: [█████████░] 93%
 - [Phase 247]: 247-17: commitImport writes stored unserved-locale keys back into every localized value it replaces (withStoredUnservedText), read in the same request, never from the body
 - [Phase 247]: 247-17: a non-project locale is named with Intl.DisplayNames in the UI locale; languageList is exported
 - [Phase 248]: 248-01: perm-question-drafts is the first PERM_CHAIN entry; its names and choice labels are written in every supported locale so the Admin App counts its drafts ready; it serves the candidate results section alone
+- [Phase 248]: 248-02: scripts/assert-admin-literals.mjs (svelte/compiler AST; markup-text, attribute-text, error-message over the Admin scope, kit included) runs in lint:check right after assert:admin-kit-markup; ALLOWED_TOKENS is empty
+- [Phase 248]: 248-02: Admin question, category and contestant loads throw t('error.404') / t('error.500'); route tests pin body.message to the catalogue key
+- [Phase 248]: 248-02: the front page's Jobs label reads t('adminApp.jobs.title') (379edff65), the second v2.20 front-page exception; perm-closed-project is deferred to 248-full
 - [Phase 247]: 247-15: read-excel-file 9.3.25 and write-excel-file 4.1.9 at exact pins (operator-approved 2026-12-16), loaded only by import() in xlsx.ts and run with worker: false (no CSP worker-src change)
 - [Phase 247]: 247-15: workbook cells are read as text (numbers as their file text, untrimmed); a date cell is invalid_value with row and column; a non-workbook is unsupported_format
 - [Phase 247]: 247-15: Excel (XLSX) is the Export dialog's default and first format; exportBlob is async for every format; 247-16 expects admin-questions 92
@@ -141,5 +144,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Completed 248-01-PLAN.md (perm-question-drafts, 248-01-green 507/507; next: 248-02)
+**Stopped At:** Completed 248-02-PLAN.md (admin-literals guard in lint:check, 248-02-green 992/992; next: 248-03)
 **Resume File:** None

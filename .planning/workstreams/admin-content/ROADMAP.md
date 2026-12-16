@@ -250,7 +250,7 @@ Plans:
   4. After the last rebase, the migration numbers and the v2.20 boundary are re-checked against `feat/voter-production-readiness`, and one complete full E2E run (`tests/scripts/e2e-run.sh`, not void) is green with 0 failed and 0 did-not-run, judged against the last full run with the milestone's summed test-count deltas.
 **Plans**: 7 plans
 - [x] 248-01-PLAN.md — perm-chain triad `perm-question-drafts` (first chain entry): drafts never reach a voter or a candidate, published siblings do, admin publish/unpublish reaches the voter (wave 1)
-- [ ] 248-02-PLAN.md — `assert:admin-literals` guard in `lint:check`, the eight Admin `error()` messages translated, front-page Jobs label exception recorded (wave 2)
+- [x] 248-02-PLAN.md — `assert:admin-literals` guard in `lint:check`, the eight Admin `error()` messages translated, front-page Jobs label exception recorded (wave 2)
 - [ ] 248-03-PLAN.md — fi/sv rendered English scan with three `locale:` tests, tool banners from the catalogue (wave 3)
 - [ ] 248-04-PLAN.md — remove `checkImport`'s unused `refusals` contract, fi/sv review sheets, 248-HUMAN-UAT.md (wave 4)
 - [ ] 248-05-PLAN.md — docs site: Admin App Questions section, question interchange format page, draft key and `admin_import_questions` (wave 5)
@@ -293,4 +293,4 @@ Plans:
 | 245. Category and Question Management | v2.21 | 14/14 | Complete | 2026-12-14 |
 | 246. Question Editor | v2.21 | 18/18 | Complete   | 2026-12-15 |
 | 247. Question Import and Export | v2.21 | 17/17 | Complete   | 2026-12-16 |
-| 248. Question Management End to End — Sign-off and Docs | v2.21 | 1/7 | In Progress|  |
+| 248. Question Management End to End — Sign-off and Docs | v2.21 | 2/7 | In Progress|  |
