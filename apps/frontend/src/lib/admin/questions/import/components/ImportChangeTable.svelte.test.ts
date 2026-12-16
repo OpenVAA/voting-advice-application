@@ -132,6 +132,11 @@ describe('ImportChangeTable', () => {
     await expectNoAxeViolations(target);
   });
 
+  it("gives the column headers the body's text colour, not the table's dimmed header colour", () => {
+    const target = render({ changes: UPDATE, mode: 'update', name: 'Taxes', kind: 'question' });
+    expect(target.querySelector('thead')?.classList).toContain('text-base-content');
+  });
+
   it('renders the markers secondary, text multiline and lists and objects as code', () => {
     const target = render({ changes: UPDATE, mode: 'update', name: 'Taxes', kind: 'question' });
     const rows = [...target.querySelectorAll('tbody tr')];
