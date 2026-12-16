@@ -167,6 +167,7 @@ const NOTICE_PARAMS: Readonly<Record<ImportNoticeCode, ParamsOf<ImportNotice>>> 
   autoCategory: (notice) => ({ category: notice.params.category, closest: notice.params.closest }),
   autoCategoryNoMatch: (notice) => ({ category: notice.params.category }),
   unservedLocales: (notice, ctx) => ({ languages: languageList(notice.params.languages, ctx) }),
+  storedUnservedLocales: (notice, ctx) => ({ languages: languageList(notice.params.languages, ctx) }),
   sortOrderAppended: (notice) => ({ category: notice.params.category }),
   sortOrderAppendedCategory: NONE,
   digitsId: (notice) => ({ id: notice.params.id, stored: notice.params.stored }),

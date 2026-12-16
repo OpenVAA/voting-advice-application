@@ -21,6 +21,7 @@ import type { SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
  * - `categories`: each category in its interchange form, with its row id, its version and its status.
  * - `questions`: each question in its interchange form, with the editor's row, which the editor's semantic and readiness rules read, and its version.
  * - `scope`: the uuid of each election and constituency by its external id.
+ * - `unservedLocales`: the locales of stored text the snapshot leaves out because the project does not serve them.
  *
  * Every `updated_at` is the string exactly as PostgREST delivered it, never passed through `Date`, so the commit can compare it in SQL.
  */
@@ -28,6 +29,7 @@ export type ImportStoredSnapshot = {
   categories: Array<{ item: InterchangeCategory; id: string; updated_at: string; draft: boolean }>;
   questions: Array<{ item: InterchangeQuestion; row: AdminQuestionEditorRow; updated_at: string }>;
   scope: { elections: Record<string, string>; constituencies: Record<string, string> };
+  unservedLocales?: Array<string>;
 };
 
 /** The number of candidates' and parties' answers to one question, or `null` when they could not be counted. */
@@ -101,6 +103,7 @@ export type ImportIssue =
  * - `categoryPublishes`: a new category is published, making `count` questions public.
  * - `autoCategory`, `autoCategoryNoMatch`: a question names a category the project lacks, which the import creates as a draft; with the closest existing external id, or none.
  * - `unservedLocales`: the file has text in locales the project does not serve (file-level).
+ * - `storedUnservedLocales`: stored text in locales the project does not serve, left out of the preview and kept by the commit (file-level).
  * - `sortOrderAppended`, `sortOrderAppendedCategory`: a new row without a `sort_order` goes last in its category, or after the last category.
  * - `digitsId`: a new external id of digits only differs from a stored one only by leading zeros.
  * - `decimalComma`, `scientificId`: a spreadsheet rewrote a number or an external id.
@@ -115,6 +118,7 @@ export const IMPORT_NOTICE_CODES = [
   'autoCategory',
   'autoCategoryNoMatch',
   'unservedLocales',
+  'storedUnservedLocales',
   'sortOrderAppended',
   'sortOrderAppendedCategory',
   'digitsId',

@@ -248,3 +248,23 @@ describe('planQuestionImport: match, merge, validate and commit', () => {
       for (const key of ['project_id', 'id', 'image', 'updated_at']) expect(Object.keys(item)).not.toContain(key);
   });
 });
+
+describe('planQuestionImport: stored text in locales the project does not serve', () => {
+  const { snapshot, exported } = fixture();
+  const jsonParse = parseQuestionImportJson(JSON.parse(JSON.stringify(exported)), { locales: LOCALES });
+  if (!jsonParse.success) throw new Error('fixture JSON does not parse');
+
+  it('adds one file notice naming the left-out locales and leaves the commit alone', () => {
+    const result = plan(jsonParse.patch, { ...snapshot, unservedLocales: ['da'] });
+    expect(result.fileNotices.filter(({ code }) => code === 'storedUnservedLocales')).toEqual([
+      { code: 'storedUnservedLocales', params: { languages: ['da'] } }
+    ]);
+    expect(result.summary.notices).toBe(plan(jsonParse.patch, snapshot).summary.notices + 1);
+    expect(result.commit).toBeNull();
+  });
+
+  it.each([[[]], [undefined]])('adds no such notice for %j', (unservedLocales) => {
+    const result = plan(jsonParse.patch, { ...snapshot, unservedLocales });
+    expect(result.fileNotices.some(({ code }) => code === 'storedUnservedLocales')).toBe(false);
+  });
+});

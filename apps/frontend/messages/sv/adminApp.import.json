@@ -34,6 +34,7 @@
           }
         }
       ],
+      "unservedLocales": "Text på {languages}, som det här projektet inte använder, utelämnas ur filen. Om filen importeras senare behålls den sparade texten.",
       "download": "Ladda ned filen",
       "done": "Exporterade {fileName}: {categories} kategorier och {questions} frågor.",
       "doneImages": [
@@ -194,6 +195,7 @@
       "autoCategory": "Skapar utkastkategorin {category}, som projektet saknar. Närmaste befintliga: {closest}. Ändra filen och välj den igen för att använda den.",
       "autoCategoryNoMatch": "Skapar utkastkategorin {category}, som projektet saknar. Projektet har ingen kategori med ett liknande externt id.",
       "unservedLocales": "Filen har text på {languages}, som det här projektet inte använder. Den importeras inte.",
+      "storedUnservedLocales": "De sparade frågorna har också text på {languages}, som det här projektet inte använder. Den visas inte här, och importen lämnar den oförändrad.",
       "sortOrderAppended": "Placeras sist i {category}.",
       "sortOrderAppendedCategory": "Placeras efter den sista kategorin.",
       "digitsId": "Det externa id:t {id} består bara av siffror, och det sparade {stored} skiljer sig bara genom inledande nollor. Ett kalkylblad kan ha tagit bort dem, så den här raden skapar ett nytt objekt i stället för att uppdatera {stored}.",

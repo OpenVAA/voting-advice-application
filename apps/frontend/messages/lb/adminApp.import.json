@@ -34,6 +34,7 @@
           }
         }
       ],
+      "unservedLocales": "Text op {languages}, déi dëse Projet net benotzt, gëtt aus der Datei erausgelooss. Wann d’Datei méi spéit importéiert gëtt, bleift de gespäicherten Text.",
       "download": "Datei eroflueden",
       "done": "{fileName} exportéiert: {categories} Kategorien a {questions} Froen.",
       "doneImages": [
@@ -194,6 +195,7 @@
       "autoCategory": "Erstellt d’Entworf-Kategorie {category}, déi de Projet net huet. Déi nootste bestehend: {closest}. Fir déi ze benotzen, ännert d’Datei a wielt se nach eng Kéier.",
       "autoCategoryNoMatch": "Erstellt d’Entworf-Kategorie {category}, déi de Projet net huet. De Projet huet keng Kategorie mat enger ähnlecher externer ID.",
       "unservedLocales": "D’Datei huet Text op {languages}, déi dëse Projet net benotzt. En gëtt net importéiert.",
+      "storedUnservedLocales": "Déi gespäichert Froen hunn och Text op {languages}, déi dëse Projet net benotzt. En gëtt hei net gewisen, an den Import léisst en onverännert.",
       "sortOrderAppended": "Als lescht an {category} gesat.",
       "sortOrderAppendedCategory": "No der leschter Kategorie gesat.",
       "digitsId": "Déi extern ID {id} besteet nëmmen aus Zifferen, an déi gespäichert {stored} ënnerscheet sech nëmmen duerch Nullen um Ufank. En Tabelleprogramm kéint se ewechgeholl hunn, dofir erstellt dës Zeil en neit Element amplaz {stored} ze aktualiséieren.",

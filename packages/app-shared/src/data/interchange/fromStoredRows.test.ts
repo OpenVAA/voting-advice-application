@@ -199,3 +199,94 @@ describe('questionInterchangeFromStoredRows', () => {
     });
   });
 });
+
+describe('questionInterchangeFromStoredRows with unservedLocales: drop', () => {
+  const locales = ['en', 'fi', 'sv'];
+
+  /** The fixture with Danish and an unknown locale added to a category's name and to the ordinal question's name, info and choice labels. */
+  function withUnservedText(): ReturnType<typeof storedFixture> {
+    const input = storedFixture();
+    const categoryIndex = input.categories.findIndex(({ external_id }) => external_id === 'fx-cat-economy');
+    const category = input.categories[categoryIndex];
+    input.categories[categoryIndex] = { ...category, name: { ...(category.name as object), da: 'Økonomi' } };
+    const questionIndex = input.questions.findIndex(({ external_id }) => external_id === 'fx-q-ordinal');
+    const question = input.questions[questionIndex];
+    input.questions[questionIndex] = {
+      ...question,
+      name: { ...(question.name as object), da: 'Dansk navn' },
+      info: { xx: 'Unknown' },
+      choices: (question.choices as Array<{ id: string; label: Record<string, string> }>).map((choice) => ({
+        ...choice,
+        label: { ...choice.label, da: `da ${choice.id}` }
+      }))
+    };
+    return input;
+  }
+
+  it('leaves out every unserved key, keeps the served values identical and lists the left-out locales', () => {
+    const plain = questionInterchangeFromStoredRows({ ...storedFixture(), locales });
+    const result = questionInterchangeFromStoredRows({ ...withUnservedText(), locales, unservedLocales: 'drop' });
+    if (!plain.success || !result.success) throw new Error('expected success');
+    expect(result.unservedLocales).toEqual(['da', 'xx']);
+    expect(JSON.stringify(result.data)).not.toMatch(/"(da|xx)":/);
+    const ordinal = result.data.questions.find(({ external_id }) => external_id === 'fx-q-ordinal');
+    expect(ordinal).not.toHaveProperty('info');
+    const plainOrdinal = plain.data.questions.find(({ external_id }) => external_id === 'fx-q-ordinal');
+    expect(ordinal).toEqual({ ...plainOrdinal, info: undefined });
+    expect(result.data.question_categories).toEqual(plain.data.question_categories);
+  });
+
+  it('answers an empty list and the default document when every key is served', () => {
+    const plain = questionInterchangeFromStoredRows({ ...storedFixture(), locales });
+    const result = questionInterchangeFromStoredRows({ ...storedFixture(), locales, unservedLocales: 'drop' });
+    if (!plain.success || !result.success) throw new Error('expected success');
+    expect(result.unservedLocales).toEqual([]);
+    expect(result.data).toEqual(plain.data);
+  });
+
+  it('still refuses an unserved key by default and under refuse', () => {
+    for (const unservedLocales of [undefined, 'refuse'] as const) {
+      const result = questionInterchangeFromStoredRows({ ...withUnservedText(), locales, unservedLocales });
+      expect(result.success).toBe(false);
+      if (result.success) return;
+      expect(result.issues).toContainEqual(
+        expect.objectContaining({ code: 'invalid_locale', params: { locale: 'da' } })
+      );
+    }
+  });
+
+  it('answers an empty unservedLocales list on the default path', () => {
+    const result = questionInterchangeFromStoredRows({ ...storedFixture(), locales });
+    if (!result.success) throw new Error('expected success');
+    expect(result.unservedLocales).toEqual([]);
+  });
+
+  it('still refuses a row without an external id under drop', () => {
+    const input = withUnservedText();
+    input.questions[2] = { ...input.questions[2], external_id: null };
+    const result = questionInterchangeFromStoredRows({ ...input, locales, unservedLocales: 'drop' });
+    expect(result).toEqual({
+      success: false,
+      issues: [{ code: 'missing_external_id', path: ['questions', 2, 'external_id'] }]
+    });
+  });
+
+  it('keeps a plain-string choice label and leaves a label with no served key as an empty object', () => {
+    const input = storedFixture();
+    const questionIndex = input.questions.findIndex(({ external_id }) => external_id === 'fx-q-categorical');
+    const question = input.questions[questionIndex];
+    const [first, second, ...rest] = question.choices as Array<{ id: string; label: unknown }>;
+    input.questions[questionIndex] = {
+      ...question,
+      choices: [{ ...first, label: 'Plain' }, { ...second, label: { da: 'Kun dansk' } }, ...rest]
+    };
+    const result = questionInterchangeFromStoredRows({ ...input, locales, unservedLocales: 'drop' });
+    if (!result.success) throw new Error(JSON.stringify(result.issues));
+    expect(result.unservedLocales).toEqual(['da']);
+    const categorical = result.data.questions.find(({ external_id }) => external_id === 'fx-q-categorical');
+    const choices = categorical?.choices as Array<{ id: string; label: unknown }>;
+    expect(choices).toHaveLength(rest.length + 2);
+    expect(choices[0].label).toBe('Plain');
+    expect(choices[1].label).toEqual({});
+  });
+});

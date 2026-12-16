@@ -167,6 +167,8 @@ export function planQuestionImport(input: PlanQuestionImportInput): ImportPlan {
   rowNotices(planning, input);
 
   const fileNotices = attachParseNotices(planning, patch.notices);
+  if (stored.unservedLocales?.length)
+    fileNotices.push({ code: 'storedUnservedLocales', params: { languages: [...stored.unservedLocales] } });
 
   for (const planned of planning) {
     const { row, storedItem, merged } = planned;

@@ -34,6 +34,7 @@
           }
         }
       ],
+      "unservedLocales": "Le texte en {languages}, que ce projet n’utilise pas, est laissé hors du fichier. Importer le fichier plus tard conserve le texte enregistré.",
       "download": "Télécharger le fichier",
       "done": "{fileName} exporté : {categories} catégories et {questions} questions.",
       "doneImages": [
@@ -194,6 +195,7 @@
       "autoCategory": "Crée la catégorie en brouillon {category}, que le projet n’a pas. La plus proche existante : {closest}. Pour l’utiliser, modifiez le fichier et choisissez-le à nouveau.",
       "autoCategoryNoMatch": "Crée la catégorie en brouillon {category}, que le projet n’a pas. Le projet n’a aucune catégorie avec un identifiant externe similaire.",
       "unservedLocales": "Le fichier contient du texte en {languages}, que ce projet n’utilise pas. Il n’est pas importé.",
+      "storedUnservedLocales": "Les questions enregistrées ont aussi du texte en {languages}, que ce projet n’utilise pas. Il n’est pas affiché ici, et l’importation le conserve tel quel.",
       "sortOrderAppended": "Placée en dernier dans {category}.",
       "sortOrderAppendedCategory": "Placée après la dernière catégorie.",
       "digitsId": "L’identifiant externe {id} ne contient que des chiffres, et l’identifiant enregistré {stored} n’en diffère que par des zéros en tête. Un tableur les a peut-être supprimés : cette ligne crée donc un nouvel élément au lieu de mettre à jour {stored}.",

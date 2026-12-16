@@ -1,5 +1,7 @@
 import { parseQuestionInterchange } from './parseQuestionInterchange';
 import { QUESTION_INTERCHANGE_FORMAT, QUESTION_INTERCHANGE_VERSION } from './questionInterchange.schema';
+import { staticSettings } from '../../settings/staticSettings';
+import { isPlainObject } from '../utils/isPlainObject';
 import type { QuestionInterchange } from './questionInterchange.schema';
 import type { InterchangeIssue } from './questionInterchangeErrors';
 
@@ -49,11 +51,22 @@ export type QuestionInterchangeFromStoredRowsInput = {
   constituencyExternalIds: ReadonlyMap<string, string>;
   /** The locales a localized value may name. @defaultValue the codes of `staticSettings.supportedLocales` */
   locales?: ReadonlyArray<string>;
+  /**
+   * What a stored localized key outside `locales` does: `'refuse'` answers its `invalid_locale` issue, `'drop'` leaves the key out of the document and lists its locale in the result's `unservedLocales`.
+   * @defaultValue 'refuse'
+   */
+  unservedLocales?: 'refuse' | 'drop';
 };
 
 /** The answer of `questionInterchangeFromStoredRows`: the document with the notices about what it leaves out, or the issues that prevent it. */
 export type QuestionInterchangeFromStoredRowsResult =
-  | { success: true; data: QuestionInterchange; notices: Array<InterchangeIssue> }
+  | {
+      success: true;
+      data: QuestionInterchange;
+      notices: Array<InterchangeIssue>;
+      /** The locales of the stored keys left out under `unservedLocales: 'drop'`, unique and sorted; empty otherwise. */
+      unservedLocales: Array<string>;
+    }
   | { success: false; issues: Array<InterchangeIssue> };
 
 /** The columns copied as they are, in the format's key order, for each collection. */
@@ -87,7 +100,9 @@ const QUESTION_COLUMNS = [
  * Map stored question categories and questions to a question interchange document.
  *
  * A stored null becomes an absent key. A question's `category_id` becomes the external id of the given category with that id, and `election_ids` and `constituency_ids` become `elections` and `constituencies` through the lookups; a stored `[]` stays `[]`. Images are not part of the format in version 1: a stored image is left out and reported as an `image_omitted` notice at its row's path. A row without an external id answers `missing_external_id`, an id with no external id to map to `unresolved_reference` with the id as `params.id`. The mapped document is then run through `parseQuestionInterchange`, so the output is canonical and a stored value the format refuses answers that parse's issues.
- * @param input - The rows, the scope lookups and optionally the locales.
+ *
+ * With `unservedLocales: 'drop'`, every key outside the locales is first removed from each row's `name`, `short_name` and `info` and from each choice's label object, and the removed locales are reported in `unservedLocales`. A localized value left with no key is left out; a choice label left with no key stays an empty object, and a plain-string label is kept as it is. A row refused for any other reason still answers its issue.
+ * @param input - The rows, the scope lookups, optionally the locales and what an unserved locale key does.
  * @returns The canonical document with its notices, or the issues that prevent it.
  */
 export function questionInterchangeFromStoredRows(
@@ -96,6 +111,38 @@ export function questionInterchangeFromStoredRows(
   const issues: Array<InterchangeIssue> = [];
   const notices: Array<InterchangeIssue> = [];
   const categoryExternalIds = new Map(input.categories.map(({ id, external_id }) => [id, external_id]));
+  const served = new Set(input.locales ?? staticSettings.supportedLocales.map(({ code }) => code));
+  const dropped = new Set<string>();
+  const drop = input.unservedLocales === 'drop';
+
+  /** A localized value without its unserved keys; `null` when none is left. */
+  function servedValue(value: unknown): unknown {
+    if (!isPlainObject(value)) return value;
+    const kept: Record<string, unknown> = {};
+    for (const [locale, text] of Object.entries(value)) {
+      if (served.has(locale)) kept[locale] = text;
+      else dropped.add(locale);
+    }
+    return Object.keys(kept).length ? kept : null;
+  }
+
+  /** The row without its unserved locale keys, when they are dropped. */
+  function servedRow<TRow extends StoredQuestionCategoryRow | StoredQuestionRow>(row: TRow): TRow {
+    if (!drop) return row;
+    const copy = {
+      ...row,
+      name: servedValue(row.name),
+      short_name: servedValue(row.short_name),
+      info: servedValue(row.info)
+    };
+    if ('choices' in copy && Array.isArray(copy.choices))
+      copy.choices = copy.choices.map((choice: unknown) =>
+        isPlainObject(choice) && isPlainObject(choice.label)
+          ? { ...choice, label: servedValue(choice.label) ?? {} }
+          : choice
+      );
+    return copy;
+  }
 
   /** The keys a category and a question share at their end: the scope lists and filters. */
   function scopeKeys(
@@ -145,13 +192,13 @@ export function questionInterchangeFromStoredRows(
     if (row.image !== null && row.image !== undefined) notices.push({ code: 'image_omitted', path });
   }
 
-  const question_categories = input.categories.map((row, index) => {
+  const question_categories = input.categories.map(servedRow).map((row, index) => {
     const path: [string, number] = ['question_categories', index];
     noteImage(row, path);
     return { ...externalIdOf(row, path), ...presentColumns(row, CATEGORY_COLUMNS), ...scopeKeys(row, path) };
   });
 
-  const questions = input.questions.map((row, index) => {
+  const questions = input.questions.map(servedRow).map((row, index) => {
     const path: [string, number] = ['questions', index];
     noteImage(row, path);
     const category = categoryExternalIds.get(row.category_id);
@@ -171,7 +218,7 @@ export function questionInterchangeFromStoredRows(
     { format: QUESTION_INTERCHANGE_FORMAT, version: QUESTION_INTERCHANGE_VERSION, question_categories, questions },
     { locales: input.locales }
   );
-  return parsed.success ? { success: true, data: parsed.data, notices } : parsed;
+  return parsed.success ? { success: true, data: parsed.data, notices, unservedLocales: [...dropped].sort() } : parsed;
 }
 
 /** The given columns of a row whose stored value is not null. */

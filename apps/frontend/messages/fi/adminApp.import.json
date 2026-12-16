@@ -34,6 +34,7 @@
           }
         }
       ],
+      "unservedLocales": "Teksti kielillä {languages}, joita tämä projekti ei käytä, jätetään tiedostosta pois. Kun tiedosto tuodaan myöhemmin, tallennettu teksti säilyy.",
       "download": "Lataa tiedosto",
       "done": "Viety {fileName}: {categories} kategoriaa ja {questions} kysymystä.",
       "doneImages": [
@@ -194,6 +195,7 @@
       "autoCategory": "Luo luonnoskategorian {category}, jota projektissa ei ole. Lähin olemassa oleva: {closest}. Jos haluat käyttää sitä, muuta tiedostoa ja valitse se uudelleen.",
       "autoCategoryNoMatch": "Luo luonnoskategorian {category}, jota projektissa ei ole. Projektissa ei ole kategoriaa, jolla olisi samankaltainen ulkoinen tunniste.",
       "unservedLocales": "Tiedostossa on tekstiä kielillä {languages}, joita tämä projekti ei käytä. Sitä ei tuoda.",
+      "storedUnservedLocales": "Tallennetuissa kysymyksissä on tekstiä myös kielillä {languages}, joita tämä projekti ei käytä. Sitä ei näytetä tässä, ja tuonti säilyttää sen ennallaan.",
       "sortOrderAppended": "Sijoitetaan viimeiseksi kategoriaan {category}.",
       "sortOrderAppendedCategory": "Sijoitetaan viimeisen kategorian jälkeen.",
       "digitsId": "Ulkoinen tunniste {id} sisältää vain numeroita, ja tallennettu {stored} eroaa siitä vain alun nollien osalta. Taulukko-ohjelma on ehkä poistanut ne, joten tämä rivi luo uuden kohteen eikä päivitä kohdetta {stored}.",

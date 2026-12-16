@@ -34,6 +34,7 @@
           }
         }
       ],
+      "unservedLocales": "Tekst keeltes {languages}, mida see projekt ei kasuta, jäetakse failist välja. Kui faili hiljem imporditakse, salvestatud tekst säilib.",
       "download": "Laadi fail alla",
       "done": "Eksporditud {fileName}: {categories} kategooriat ja {questions} küsimust.",
       "doneImages": [
@@ -194,6 +195,7 @@
       "autoCategory": "Loob mustandkategooria {category}, mida projektis pole. Lähim olemasolev: {closest}. Selle kasutamiseks muuda faili ja vali see uuesti.",
       "autoCategoryNoMatch": "Loob mustandkategooria {category}, mida projektis pole. Projektis pole sarnase välise tunnusega kategooriat.",
       "unservedLocales": "Failis on teksti keeltes {languages}, mida see projekt ei kasuta. Seda ei impordita.",
+      "storedUnservedLocales": "Salvestatud küsimustel on teksti ka keeltes {languages}, mida see projekt ei kasuta. Seda siin ei näidata ja import jätab selle muutmata.",
       "sortOrderAppended": "Paigutatakse kategooria {category} viimaseks.",
       "sortOrderAppendedCategory": "Paigutatakse viimase kategooria järele.",
       "digitsId": "Väline tunnus {id} koosneb ainult numbritest ja salvestatud {stored} erineb sellest vaid algusnullide poolest. Arvutustabel võis need eemaldada, seega loob see rida uue elemendi, mitte ei uuenda elementi {stored}.",
