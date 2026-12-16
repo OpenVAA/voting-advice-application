@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
-current_plan: 6
+current_plan: 7
 status: executing
-stopped_at: "Completed 248-05-PLAN.md (docs site: Admin App Questions section, question interchange format page, draft key and admin_import_questions; docs gates green; no E2E delta; next: 248-06)"
-last_updated: "2026-12-16T21:28:01.341Z"
+stopped_at: "Completed 248-06-PLAN.md (skills and READMEs: database skill 00039 + pgTAP 84, admin-kit question components, data draft rule, app-shared README import patch/#CLEAR/XLSX; format:check green; no E2E delta; CLOSE-03 complete; next: 248-07)"
+last_updated: "2026-12-16T21:36:00.848Z"
 last_activity: 2026-12-16
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 80
-  completed_plans: 78
-  percent: 98
+  completed_plans: 79
+  percent: 99
 ---
 
 # Project State
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 248 (Question Management End to End — Sign-off and Docs) — EXECUTING
-Plan: 6 of 7 (248-01 complete: perm-question-drafts triad, 248-01-green 507/507, deltas +1/+1/+7; 248-02 complete: admin-literals guard in lint:check, eight Admin load errors and the front-page Jobs label from the catalogue, 248-02-green 992/992 and 248-02-green-landing 10/10, no delta; perm-closed-project deferred to 248-full; 248-03 complete: fi/sv English-leak scan with three locale tests, question-info and argument-condensation banners from the catalogue, 248-03-green 995/995, deltas admin-a11y-scan +2 and admin-questions +1, full-suite expectation 1152; 248-04 complete: checkImport's unused refusals contract and its two issue codes removed, fi/sv review sheets and 248-HUMAN-UAT.md (six pending items), 248-04-green 510/510, no delta; CLOSE-02 complete; 248-05 complete: docs site Questions section, interchange format page, draft key and admin_import_questions, publishers' pointer, docs gates green, no E2E delta, full-suite expectation 1152)
-Status: Executing — next 248-06
+Plan: 7 of 7 (248-01 complete: perm-question-drafts triad, 248-01-green 507/507, deltas +1/+1/+7; 248-02 complete: admin-literals guard in lint:check, eight Admin load errors and the front-page Jobs label from the catalogue, 248-02-green 992/992 and 248-02-green-landing 10/10, no delta; perm-closed-project deferred to 248-full; 248-03 complete: fi/sv English-leak scan with three locale tests, question-info and argument-condensation banners from the catalogue, 248-03-green 995/995, deltas admin-a11y-scan +2 and admin-questions +1, full-suite expectation 1152; 248-04 complete: checkImport's unused refusals contract and its two issue codes removed, fi/sv review sheets and 248-HUMAN-UAT.md (six pending items), 248-04-green 510/510, no delta; CLOSE-02 complete; 248-05 complete: docs site Questions section, interchange format page, draft key and admin_import_questions, publishers' pointer, docs gates green, no E2E delta, full-suite expectation 1152; 248-06 complete: database skill 00039 and pgTAP 84, admin-kit question-management components, data skill draft rule, app-shared README import patch, #CLEAR, formula neutralising and XLSX, messages README --since, format:check green, no E2E delta; CLOSE-03 complete)
+Status: Executing — next 248-07
 Last activity: 2026-12-16
 
-Progress: [██████████] 98%
+Progress: [██████████] 99%
 
 ## Progress
 
@@ -109,6 +109,7 @@ Progress: [██████████] 98%
 - [Phase 248]: 248-04: checkImport answers { type, stored, counts, answersFit }; refused_invalid / refused_category and their seven-locale keys removed; the commit-time refusedInvalid banner stays
 - [Phase 248]: 248-04: review/fi and review/sv sheets from translation-review:export --since 146c14b1d (673 Admin drafts); 248-HUMAN-UAT.md lists six pending human items
 - [Phase 248]: 248-05: the docs describe the editor's ten question types (not eight) and the JSON envelope key `version` (`format_version` is the table column only); CLOSE-03 stays open until 248-06's skills and README pass
+- [Phase 248]: 248-06: the 07-rpc-security 8d policy-only census stays 11/0/11 after 00039 (the answer-fit helpers are neither definer nor policy-only); the database skill's pgTAP counts re-measured at 92 files / 4139 planned assertions; dev-seed README re-read and left unchanged
 - [Phase 247]: 247-15: read-excel-file 9.3.25 and write-excel-file 4.1.9 at exact pins (operator-approved 2026-12-16), loaded only by import() in xlsx.ts and run with worker: false (no CSP worker-src change)
 - [Phase 247]: 247-15: workbook cells are read as text (numbers as their file text, untrimmed); a date cell is invalid_value with row and column; a non-workbook is unsupported_format
 - [Phase 247]: 247-15: Excel (XLSX) is the Export dialog's default and first format; exportBlob is async for every format; 247-16 expects admin-questions 92
@@ -149,5 +150,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Completed 248-05-PLAN.md (docs site: Admin App Questions section, question interchange format page, draft key and admin_import_questions; docs gates green; no E2E delta; next: 248-06)
+**Stopped At:** Completed 248-06-PLAN.md (skills and READMEs: database skill 00039 + pgTAP 84, admin-kit question components, data draft rule, app-shared README import patch/#CLEAR/XLSX; format:check green; no E2E delta; CLOSE-03 complete; next: 248-07)
 **Resume File:** None
