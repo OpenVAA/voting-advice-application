@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 
 Phase: 268 (Per-Project Locale Subsets) — EXECUTING
 Plan: 3 of 13 complete (268-01: offered locales in the i18n scope, effectiveProjectLocales, project-aware routing functions; `d18ab28c3`. 268-02: `project_locale_settings`, audited `set_project_locales`, `project.locales` audit row, subset-aware mail readers, migration `00042`, pgTAP 95; `8d8ab1356`, `1b8dc1534`; targeted runs `268-02-candidate-mail` 5/5, `268-02-invitation-contract` 18/18, `268-02-perm-localisation-positive` 522/522, delta 0. 268-03: memo of `{defaultLocale, locales}` per project (`projectLocales.ts`, 10 s window, `forget`), base-locale refusal removed, `locals.locales` and root data `locales`, browser `setProjectLocales(data.locales)`; `b234ca969`, `7f783009c`, `4fc3bd9a5`; whole-suite run `268-03-perm-closed-project` 1125/1125, delta 0, not void)
-Status: 268-04 next
+Status: 268-04 BLOCKED at its whole-suite run. Both tasks committed (`7c32a292e` strategy, `e3ab2f3f1` redirect, hooks, HTML root); unit, build, typecheck, lint, format green. `tests/e2e-runs/268-04-perm-closed-project`: 597 passed, 1 failed, 527 did not run (dependents of `contestant-entry-phone`). The failure is `phone 390: in French, the password label stays on one line beside the reveal toggle`: `fr` is compiled but not in the pool (`supportedLocales` en, fi, sv), so `/fr/…` now 307s to the unprefixed English page (operator round P5 ★). Decision needed on how French stays covered; no SUMMARY until the suite is green.
 Last activity: 2026-12-16
 
 Progress: [███████░░░] 73%
