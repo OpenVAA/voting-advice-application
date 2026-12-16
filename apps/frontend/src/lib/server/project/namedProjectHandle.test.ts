@@ -172,7 +172,7 @@ describe('the named-project handle in host mode', () => {
     }
   });
 
-  it('answers 503 to a projectless protected request when the caller\'s projects cannot be read', async () => {
+  it("answers 503 to a projectless protected request when the caller's projects cannot be read", async () => {
     const { response, resolve } = await run({ projectsUnreadable: true });
     expect(response.status).toBe(503);
     expect(resolve).not.toHaveBeenCalled();
