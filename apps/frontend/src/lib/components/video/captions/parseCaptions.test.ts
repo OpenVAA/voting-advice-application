@@ -1,15 +1,15 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { cueNodesToText } from './cueText';
 import { MAX_CAPTION_CUES, MAX_CAPTION_TEXT_LENGTH, parseCaptions } from './parseCaptions';
 import type { Cue, ParsedCaptions } from './cue.type';
 
 /**
- * The malformed-file corpus of the lenient caption parser. Multi-line files live in `__fixtures__`, single timing lines
- * are written inline.
+ * The malformed-file corpus of the lenient caption parser. Multi-line files live in `__fixtures__`, single timing lines are written inline.
  */
 function fixture(name: string): string {
-  return readFileSync(new URL(`./__fixtures__/${name}`, import.meta.url), 'utf8');
+  return readFileSync(join(__dirname, '__fixtures__', name), 'utf8');
 }
 
 /** The comparable shape of a cue: its times, its plain text and its placement. */
@@ -56,16 +56,16 @@ describe('parseCaptions: the clean files', () => {
 
 describe('parseCaptions: encodings and line endings', () => {
   it.each<[string, (text: string) => string]>([
-    ['a byte-order mark', (text) => `﻿${text}`],
+    ['a byte-order mark', (text) => `\uFEFF${text}`],
     ['CRLF line endings', (text) => text.replace(/\n/g, '\r\n')],
     ['CR-only line endings', (text) => text.replace(/\n/g, '\r')],
-    ['a BOM and CRLF together', (text) => `﻿${text.replace(/\n/g, '\r\n')}`]
+    ['a BOM and CRLF together', (text) => `\uFEFF${text.replace(/\n/g, '\r\n')}`]
   ])('an SRT file with %s parses like the clean file', (_label, transform) => {
     expect(summary(parseCaptions(transform(fixture('clean.srt'))).cues)).toEqual(CLEAN);
   });
 
   it.each<[string, (text: string) => string]>([
-    ['a byte-order mark', (text) => `﻿${text}`],
+    ['a byte-order mark', (text) => `\uFEFF${text}`],
     ['CRLF line endings', (text) => text.replace(/\n/g, '\r\n')],
     ['CR-only line endings', (text) => text.replace(/\n/g, '\r')]
   ])('a VTT file with %s parses like the clean file', (_label, transform) => {
@@ -201,7 +201,7 @@ describe('parseCaptions: empty, garbage and limits', () => {
     ['an empty string', ''],
     ['whitespace only', ' \n\n\t\r\n'],
     ['a bare header', 'WEBVTT'],
-    ['random garbage', 'lorem ipsum\n<<>>&&;;\n-->\n12\n:::\n00:00\n\u0000￿\n-> --> -->\n99:99:99,999 --> x']
+    ['random garbage', 'lorem ipsum\n<<>>&&;;\n-->\n12\n:::\n00:00\n\u0000\uFFFF\n-> --> -->\n99:99:99,999 --> x']
   ])('parses %s to no cues without throwing', (_label, text) => {
     let parsed: ParsedCaptions | undefined;
     expect(() => (parsed = parseCaptions(text))).not.toThrow();

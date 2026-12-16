@@ -3,8 +3,7 @@ import { decodeCaptionBytes } from './decodeCaptionBytes';
 import { parseCaptions } from './parseCaptions';
 
 /**
- * Caption files arrive as bytes in whatever encoding their author's tool wrote: UTF-8 with or without a BOM, the
- * windows-1252 of older Finnish SRT files, or UTF-16LE.
+ * Caption files arrive as bytes in whatever encoding their author's tool wrote: UTF-8 with or without a BOM, the windows-1252 of older Finnish SRT files, or UTF-16LE.
  */
 const TEXT = '1\n00:00:01,000 --> 00:00:02,000\näöå ÄÖÅ\n';
 
