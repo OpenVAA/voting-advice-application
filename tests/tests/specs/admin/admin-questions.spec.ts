@@ -1,7 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { staticSettings } from '@openvaa/app-shared';
-import { createAdminQuestionExportDialog } from '../../fixtures/admin/adminQuestionImport';
+import {
+  createAdminQuestionExportDialog,
+  createAdminQuestionImportDialog
+} from '../../fixtures/admin/adminQuestionImport';
 import {
   createAdminQuestionCategoryPage,
   createAdminQuestionEditorPage,
@@ -19,6 +22,7 @@ import {
   EDITOR_LOCALES,
   EDITOR_TEST_IDS,
   editorLocalized,
+  EXPORT_TEST_IDS,
   IMPORT_TEST_IDS,
   LIST_TEST_IDS,
   NEW_QUESTIONS,
@@ -77,6 +81,7 @@ import type { NewChoice, NewQuestion, QuestionListFilter } from '../../utils/adm
  * - `editor:` on the questions list, each category's Add question, described by the category's heading, and an empty category's own Add question open the new-question page with that category chosen; a question's name is a link to its edit page; in reorder mode the names are plain text and no Add question is shown.
  * - `admin-question-editor-new`: the new-question page with a category preselected, scanned in both themes.
  * - `import:` a relabelled choice of an answered base question is listed under Needs confirmation with its answer counts, and Import changes stays disabled until the acknowledgement is ticked; removing a choice its stored answers use is an error under Errors, decided by the server's fits check; a row another writer changes after the check makes the commit stale and writes nothing, and Check the file again rebuilds the preview, whose commit lands; the summary counts the stored rows the file does not name. The base questions are only read: each such test cancels and asserts the stored row unchanged.
+ * - `admin-questions-export-dialog`, `admin-questions-import-choose`, `admin-questions-import-preview`, `admin-questions-import-stale` and `admin-questions-import-result`: the export dialog with CSV chosen, the import's first step, a preview with every section, the acknowledgement and the Unchanged section opened, the stale warning, and the result step, scanned in both themes. The preview's answered base question is never committed.
  *
  * ## What it writes
  *
@@ -319,6 +324,36 @@ async function openList(page: Page, persona: Persona): Promise<void> {
   const list = createAdminQuestionsList(page);
   await list.goto();
   await list.expectLoaded();
+}
+
+/** An edit giving a question this English name. */
+function renamed(name: string): (question: ExportedQuestion) => ExportedQuestion {
+  return (question) => ({ ...question, name: { ...(question.name as Record<string, string>), en: name } });
+}
+
+/** Open the import dialog, choose the file and wait for its preview. */
+async function previewImport(page: Page, file: ImportFile): Promise<AdminQuestionImportDialogFixture> {
+  const importDialog = createAdminQuestionImportDialog(page);
+  await importDialog.open();
+  await importDialog.choose(file);
+  await importDialog.check();
+  await expect(importDialog.preview()).toBeVisible();
+  return importDialog;
+}
+
+/** A new ordinal question published on import whose choice lacks a Swedish label, which the import refuses as not ready. */
+function unreadyQuestion(externalId: string, category: string): Record<string, unknown> {
+  return {
+    external_id: externalId,
+    type: 'singleChoiceOrdinal',
+    category,
+    name: editorLocalized('Unready'),
+    draft: false,
+    choices: [
+      { id: 1, label: { en: 'No', fi: 'Ei' }, normalizableValue: 1 },
+      { id: 2, label: { en: 'Yes', fi: 'Kyllä', sv: 'Ja' }, normalizableValue: 2 }
+    ]
+  };
 }
 
 /** Export the project as JSON from the list and answer the file. */
@@ -2621,5 +2656,132 @@ test.describe("the Admin App's question list", () => {
       await importDialog.cancel();
       expect(await adminQuestions.readQuestion(id)).toEqual(stored);
     });
+
+    declareLightAndDarkScans(
+      {
+        name: 'admin-questions-export-dialog',
+        routeId: 'AdminAppQuestions',
+        contentTestId: EXPORT_TEST_IDS.dialog,
+        open: (page) => openList(page, persona),
+        reach: async (page) => {
+          const exportDialog = createAdminQuestionExportDialog(page);
+          await exportDialog.open();
+          await exportDialog.chooseFormat('csv');
+        },
+        proveReach: async (page) => {
+          const dialog = createAdminQuestionExportDialog(page).dialog();
+          await expect(dialog.getByTestId(EXPORT_TEST_IDS.expansion)).toBeVisible();
+          await expect(dialog.getByTestId(EXPORT_TEST_IDS.download)).toBeEnabled();
+        }
+      },
+      test
+    );
+
+    declareLightAndDarkScans(
+      {
+        name: 'admin-questions-import-choose',
+        routeId: 'AdminAppQuestions',
+        contentTestId: IMPORT_TEST_IDS.file,
+        open: (page) => openList(page, persona),
+        reach: async (page) => {
+          await createAdminQuestionImportDialog(page).open();
+        },
+        proveReach: async (page) => {
+          const dialog = createAdminQuestionImportDialog(page).dialog();
+          await expect(dialog.getByTestId(IMPORT_TEST_IDS.check)).toBeVisible();
+          await expect(dialog.getByTestId(IMPORT_TEST_IDS.preview)).toHaveCount(0);
+        }
+      },
+      test
+    );
+
+    declareLightAndDarkScans(
+      {
+        name: 'admin-questions-import-preview',
+        routeId: 'AdminAppQuestions',
+        contentTestId: IMPORT_TEST_IDS.preview,
+        open: (page) => openList(page, persona),
+        reach: async (page) => {
+          const steps = createAdminQuestions();
+          await steps.seedProjectLocaleQuestion('scan-preview');
+          const answered = await steps.baseAnsweredQuestionOfType('singleChoiceOrdinal');
+          const category = ownedExternalId('scan-preview-category');
+          const file = editedExport(
+            await exportJson(page),
+            {
+              [answered.externalId]: relabelFirstChoice(`Relabelled ${randomToken()}`),
+              [ownedExternalId('scan-preview')]: renamed(`Renamed ${randomToken()}`)
+            },
+            [
+              unreadyQuestion(ownedExternalId('scan-preview-unready'), category),
+              {
+                external_id: ownedExternalId('scan-preview-new'),
+                type: 'boolean',
+                category,
+                name: editorLocalized('New')
+              }
+            ]
+          );
+          const importDialog = await previewImport(page, file);
+          await importDialog.section('unchanged').evaluate((details) => {
+            (details as HTMLDetailsElement).open = true;
+          });
+        },
+        proveReach: async (page) => {
+          const importDialog = createAdminQuestionImportDialog(page);
+          for (const kind of ['errors', 'acknowledge', 'create', 'update'] as const)
+            await expect(importDialog.rows(kind)).toHaveCount(1);
+          await expect(importDialog.section('unchanged')).toHaveAttribute('open', '');
+          await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.acknowledge)).toBeVisible();
+        }
+      },
+      test
+    );
+
+    declareLightAndDarkScans(
+      {
+        name: 'admin-questions-import-stale',
+        routeId: 'AdminAppQuestions',
+        contentTestId: IMPORT_TEST_IDS.stale,
+        open: (page) => openList(page, persona),
+        reach: async (page) => {
+          const steps = createAdminQuestions();
+          const id = await steps.seedProjectLocaleQuestion('scan-stale');
+          const importDialog = await previewImport(page, renameImport('scan-stale', `Stale ${randomToken()}`));
+          await steps.bumpQuestionVersion(id, 'fi');
+          await importDialog.commitExpectingStale();
+        },
+        proveReach: async (page) => {
+          const importDialog = createAdminQuestionImportDialog(page);
+          await expect(importDialog.staleBanner()).toContainText(
+            selectedMessageOf(IMPORT_MESSAGES, 'commit.stale', { count: 1 })
+          );
+          await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.recheck)).toBeVisible();
+        }
+      },
+      test
+    );
+
+    declareLightAndDarkScans(
+      {
+        name: 'admin-questions-import-result',
+        routeId: 'AdminAppQuestions',
+        contentTestId: IMPORT_TEST_IDS.result,
+        open: (page) => openList(page, persona),
+        reach: async (page) => {
+          await createAdminQuestions().seedProjectLocaleQuestion('scan-result');
+          const importDialog = await previewImport(page, renameImport('scan-result', `Result ${randomToken()}`));
+          await importDialog.commit();
+        },
+        proveReach: async (page) => {
+          const dialog = createAdminQuestionImportDialog(page).dialog();
+          await expect(dialog.getByTestId(IMPORT_TEST_IDS.result)).toContainText(
+            selectedMessageOf(IMPORT_MESSAGES, 'result.updated', { count: 1 })
+          );
+          await expect(dialog.getByTestId(IMPORT_TEST_IDS.close)).toBeVisible();
+        }
+      },
+      test
+    );
   });
 });
