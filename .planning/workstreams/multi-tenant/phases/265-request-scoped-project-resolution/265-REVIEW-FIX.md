@@ -21,6 +21,6 @@ deferred: [WR-03, WR-04, WR-05, WR-06, WR-08, IN-02, IN-03, IN-04, IN-05]
 - **WR-03** protected layout does not rerun on a client-side project change: the handle runs on every server request, including the `__data.json` of a client navigation, so the grant check still runs; the layout is not a second check there. Phase 271 (SEAM-02 replaces the route seam).
 - **WR-04** `/api/usage` is tenant-only, so Admin App pageviews are not relayed on the central host: a product decision on central-host analytics. Phase 273.
 - **WR-05** unknown hosts share the memo cap with verified ones: a negative-cache split with its own cap. Phase 273 (host mode hardening before it is enabled).
-- **WR-06** an admin holding only an unclaimed invitation cannot enter on the central host: admin mailed links on the central host are undesigned. Phase 270. Host mode must not be enabled in a deployment before then.
+- **WR-06** the login docstring now describes the projectless path, and the deployment guide's host-mode section tells the operator to have each administrator claim their invitation before setting `tenant_zone`. Claiming on the central host waits for Phase 270 (admin mailed links there are undesigned).
 - **WR-08** landing redirect drops the sub-path and query: Phase 271.
 - **IN-02..IN-05** (duplicated helpers, unused `fetch` argument, archived landing project, memo doc wording): minor, left for Phase 271's rework of the seam.
