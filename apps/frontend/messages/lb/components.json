@@ -144,19 +144,36 @@
       "placeholder": "Wielt hei ënnen eng Optioun aus"
     },
     "video": {
+      "captionBackground": "Hannergrond vun den Ënnertitelen",
+      "captionBackgrounds": {
+        "none": "Keen, Text mat Kontur",
+        "solid": "Deckend",
+        "translucent": "Hallef duerchsichteg"
+      },
+      "captionColour": "Faarf vun den Ënnertitelen",
+      "captionColours": {
+        "black": "Schwaarz op wäiss",
+        "white": "Wäiss op schwaarz",
+        "yellow": "Giel op schwaarz"
+      },
+      "captionSample": "Esou gesinn d’Ënnertitelen aus.",
+      "captionSize": "Gréisst vun den Ënnertitelen",
       "captions": "Ënnertitelen",
       "error": "Entschëllegt, et gëtt e Problem mat der Video. Dir kënnt probéieren d’Säit nei ze lueden oder mam Knäppchen hei drënner op d’Textversioun wiesselen.",
       "hideCaptions": "Ënnertitelen verstoppen",
       "jumpBack": "Zréck sprangen",
       "jumpForward": "Weider sprangen",
       "mute": "Stomm schalten",
+      "normalSpeed": "Normal",
       "pause": "Pauséieren",
       "pauseLoop": "Hannergrondvideo pauséieren",
       "play": "Ofspillen",
       "playVideo": "Video ofspillen",
+      "playbackSpeed": "Ofspillvitess",
       "progressLabel": "Fortschrëtt vum Video",
       "replay": "Nach eng Kéier spillen",
       "resumeLoop": "Hannergrondvideo ofspillen",
+      "settings": "Video-Astellungen",
       "showCaptions": "Ënnertitelen weisen",
       "showTranscript": "Video als Text weisen",
       "showVideo": "Video weisen",

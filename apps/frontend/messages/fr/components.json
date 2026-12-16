@@ -144,19 +144,36 @@
       "placeholder": "Sélectionnez une option ci-dessous"
     },
     "video": {
+      "captionBackground": "Arrière-plan des sous-titres",
+      "captionBackgrounds": {
+        "none": "Aucun, texte détouré",
+        "solid": "Opaque",
+        "translucent": "Translucide"
+      },
+      "captionColour": "Couleur des sous-titres",
+      "captionColours": {
+        "black": "Noir sur blanc",
+        "white": "Blanc sur noir",
+        "yellow": "Jaune sur noir"
+      },
+      "captionSample": "Voici l’apparence des sous-titres.",
+      "captionSize": "Taille des sous-titres",
       "captions": "Sous-titres",
       "error": "Désolé, il semble y avoir un problème avec la vidéo. Vous pouvez essayer de recharger la page ou utiliser le bouton ci-dessous pour passer à une version texte.",
       "hideCaptions": "Masquer les sous-titres",
       "jumpBack": "Reculer",
       "jumpForward": "Avancer",
       "mute": "Couper le son",
+      "normalSpeed": "Normale",
       "pause": "Pause",
       "pauseLoop": "Mettre la vidéo d’arrière-plan en pause",
       "play": "Lecture",
       "playVideo": "Lire la vidéo",
+      "playbackSpeed": "Vitesse de lecture",
       "progressLabel": "Progression de la vidéo",
       "replay": "Rejouer",
       "resumeLoop": "Lire la vidéo d’arrière-plan",
+      "settings": "Paramètres de la vidéo",
       "showCaptions": "Afficher les sous-titres",
       "showTranscript": "Afficher la vidéo en texte",
       "showVideo": "Afficher la vidéo",

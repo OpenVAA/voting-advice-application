@@ -144,19 +144,36 @@
       "placeholder": "Select an option below"
     },
     "video": {
+      "captionBackground": "Caption background",
+      "captionBackgrounds": {
+        "none": "None, outlined text",
+        "solid": "Solid",
+        "translucent": "Semi-transparent"
+      },
+      "captionColour": "Caption colour",
+      "captionColours": {
+        "black": "Black on white",
+        "white": "White on black",
+        "yellow": "Yellow on black"
+      },
+      "captionSample": "This is how captions look.",
+      "captionSize": "Caption size",
       "captions": "Captions",
       "error": "Sorry, there seems to be some trouble with the video. You can try to reload the page or use the button below to switch to a text view.",
       "hideCaptions": "Hide subtitles",
       "jumpBack": "Jump back",
       "jumpForward": "Jump forward",
       "mute": "Mute",
+      "normalSpeed": "Normal",
       "pause": "Pause",
       "pauseLoop": "Pause background video",
       "play": "Play",
       "playVideo": "Play video",
+      "playbackSpeed": "Playback speed",
       "progressLabel": "Video progress",
       "replay": "Replay",
       "resumeLoop": "Play background video",
+      "settings": "Video settings",
       "showCaptions": "Show subtitles",
       "showTranscript": "Show video as text",
       "showVideo": "Show video",

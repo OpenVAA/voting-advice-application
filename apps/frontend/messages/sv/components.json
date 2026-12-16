@@ -144,19 +144,36 @@
       "placeholder": "Välj ett alternativ nedan"
     },
     "video": {
+      "captionBackground": "Bakgrund för undertexter",
+      "captionBackgrounds": {
+        "none": "Ingen, text med kontur",
+        "solid": "Heltäckande",
+        "translucent": "Halvgenomskinlig"
+      },
+      "captionColour": "Färg på undertexter",
+      "captionColours": {
+        "black": "Svart på vitt",
+        "white": "Vit på svart",
+        "yellow": "Gul på svart"
+      },
+      "captionSample": "Så här ser undertexterna ut.",
+      "captionSize": "Storlek på undertexter",
       "captions": "Bildtexter",
       "error": "Tyvärr, det verkar vara några problem med videon. Du kan försöka ladda om sidan eller använda knappen nedan för att växla till en textvy.",
       "hideCaptions": "Dölj undertexter",
       "jumpBack": "Hoppa tillbaka",
       "jumpForward": "Hoppa framåt",
       "mute": "Ljud av",
+      "normalSpeed": "Normal",
       "pause": "Paus",
       "pauseLoop": "Pausa bakgrundsvideon",
       "play": "Spela",
       "playVideo": "Spela upp videon",
+      "playbackSpeed": "Uppspelningshastighet",
       "progressLabel": "Videons förlopp",
       "replay": "Spela igen",
       "resumeLoop": "Spela upp bakgrundsvideon",
+      "settings": "Videoinställningar",
       "showCaptions": "Visa undertexter",
       "showTranscript": "Visa video som text",
       "showVideo": "Visa video",

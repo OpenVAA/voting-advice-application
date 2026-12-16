@@ -375,6 +375,13 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   },
   {
     locale: 'lb',
+    file: 'components.json',
+    key: 'components.video.normalSpeed',
+    value: 'Normal',
+    reason: 'the same word in Luxembourgish'
+  },
+  {
+    locale: 'lb',
     file: 'entityFilters.json',
     key: 'entityFilters.text.ariaLabel',
     value: 'Text:',
@@ -478,6 +485,13 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     file: 'components.json',
     key: 'components.video.video',
     value: 'Video',
+    reason: 'the same word in Danish'
+  },
+  {
+    locale: 'da',
+    file: 'components.json',
+    key: 'components.video.normalSpeed',
+    value: 'Normal',
     reason: 'the same word in Danish'
   },
   {
@@ -637,6 +651,13 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     file: 'components.json',
     key: 'components.video.video',
     value: 'Video',
+    reason: 'the same word in Swedish'
+  },
+  {
+    locale: 'sv',
+    file: 'components.json',
+    key: 'components.video.normalSpeed',
+    value: 'Normal',
     reason: 'the same word in Swedish'
   },
   {
