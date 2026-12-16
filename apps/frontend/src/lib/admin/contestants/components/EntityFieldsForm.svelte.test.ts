@@ -12,12 +12,18 @@ function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
+const LOCALES = ['en', 'fi', 'sv'];
+
+/** The project's offered locales the app context answers; a case may replace them before rendering. */
+let offeredLocales: Array<string> = LOCALES;
+
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t,
     get locale() {
       return 'en';
-    }
+    },
+    locales: offeredLocales
   })
 }));
 
@@ -30,8 +36,6 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
     darkMode: false
   })
 }));
-
-const LOCALES = ['en', 'fi', 'sv'];
 
 vi.mock('@openvaa/app-shared', async (importOriginal) => {
   const original = await importOriginal<typeof AppShared>();
@@ -78,6 +82,7 @@ let component: ReturnType<typeof mount> | undefined;
 let target: HTMLElement;
 
 afterEach(() => {
+  offeredLocales = LOCALES;
   if (component) unmount(component);
   component = undefined;
   target?.remove();
@@ -149,6 +154,16 @@ describe('EntityFieldsForm', () => {
     expect(control(target, 'admin-contestant-profile-name', 'en').value).toBe('Party');
     expect(hiddenValues(target, 'name')).toEqual(['Party', 'Puolue', '']);
     expect(hiddenValues(target, 'short_name')).toEqual(['', '', 'P']);
+  });
+
+  it('posts one entry per locale the project offers and none for another pool locale', () => {
+    offeredLocales = ['fi', 'en'];
+    const target = render(organization);
+    const names = [...target.querySelectorAll<HTMLInputElement>('input[type="hidden"]')].map(({ name }) => name);
+    expect(names.filter((name) => name.startsWith('name.'))).toEqual(['name.fi', 'name.en']);
+    expect(names.filter((name) => name.startsWith('short_name.'))).toEqual(['short_name.fi', 'short_name.en']);
+    expect(input(target, 'name.sv')).toBeNull();
+    expect(input(target, 'short_name.sv')).toBeNull();
   });
 
   it('posts what is edited in the fields', () => {

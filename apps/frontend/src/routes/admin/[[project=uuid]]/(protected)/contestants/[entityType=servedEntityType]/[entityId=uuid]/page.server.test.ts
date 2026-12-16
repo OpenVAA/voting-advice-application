@@ -40,6 +40,17 @@ vi.mock('#lib/server/admin/requireAdminIdentity.ts', () => ({ requireAdminIdenti
 
 const { actions, load } = await import('./+page.server');
 const { t } = await import('#lib/i18n/index.ts');
+const { setDefaultLocale, setProjectLocales } = await import('#lib/i18n/init.ts');
+const { runInI18nScope } = await import('#lib/server/i18n/requestScope.ts');
+
+/** Run a callback inside an i18n scope holding a project's default and offered locales. */
+function inProject<TResult>(defaultLocale: string, locales: Array<string> | null, callback: () => TResult): TResult {
+  return runInI18nScope({ overrides: {} }, () => {
+    setDefaultLocale(defaultLocale);
+    setProjectLocales(locales);
+    return callback();
+  });
+}
 
 const ENTITY_ID = '11111111-1111-4111-8111-111111111111';
 const NOMINATION = '22222222-2222-4222-8222-222222222222';
@@ -186,6 +197,43 @@ describe('the fields save', () => {
     });
     expect(answer).toMatchObject(NAME_MISSING);
     expect(mocks.updateEntity).not.toHaveBeenCalled();
+  });
+
+  describe("in the requesting project's locales", () => {
+    const STORED = { ...ORGANIZATION, name: { fi: 'Puolue', en: 'Party', sv: 'S' } };
+    const POSTED = { expectedVersion: VERSION, 'name.fi': 'Uusi', 'name.en': 'New', 'name.sv': 'Ny' };
+    const organization = { entityType: 'organization', entityId: ENTITY_ID };
+
+    beforeEach(() => {
+      mocks.getContestantEntity.mockResolvedValue({ type: 'success', entity: STORED });
+      mocks.updateEntity.mockResolvedValue({ type: 'failure' });
+    });
+
+    it("reads only the offered locales' fields and keeps a stored name outside them", async () => {
+      await inProject('fi', ['fi', 'en'], () => post('saveFields', POSTED, [], organization));
+      const [[, , changes]] = mocks.updateEntity.mock.calls;
+      expect(changes.name).toEqual({ fi: 'Uusi', en: 'New', sv: 'S' });
+    });
+
+    it("reads every pool locale's field when the project offers the whole pool", async () => {
+      await inProject('en', null, () => post('saveFields', POSTED, [], organization));
+      const [[, , changes]] = mocks.updateEntity.mock.calls;
+      expect(changes.name).toEqual({ fi: 'Uusi', en: 'New', sv: 'Ny' });
+    });
+
+    it('reads each request in its own scope', async () => {
+      await Promise.all([
+        inProject('fi', ['fi', 'en'], () => post('saveFields', POSTED, [], organization)),
+        inProject('sv', ['sv'], () => post('saveFields', POSTED, [], organization))
+      ]);
+      const names = mocks.updateEntity.mock.calls.map(([, , changes]) => changes.name);
+      expect(names).toEqual(
+        expect.arrayContaining([
+          { fi: 'Uusi', en: 'New', sv: 'S' },
+          { fi: 'Puolue', en: 'Party', sv: 'Ny' }
+        ])
+      );
+    });
   });
 });
 

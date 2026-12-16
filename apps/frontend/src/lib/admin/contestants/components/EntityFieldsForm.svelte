@@ -4,7 +4,7 @@
 
 The names of a contestant as an admin edits them, posted to the page's `saveFields` action.
 
-- The name fields are `EntityProfileFields`, as in the Contestant App's profile: a candidate's first and last name, an organization's name and short name with a field for each locale. A candidate's short name is one more field for each locale beside them. The edited values are posted in hidden inputs, the person names as `first_name` and `last_name` and a localized name as one `name.<locale>` or `short_name.<locale>` for each supported locale. Saving keeps every stored locale the form does not edit: the action merges what was submitted over what is stored.
+- The name fields are `EntityProfileFields`, as in the Contestant App's profile: a candidate's first and last name, an organization's name and short name with a field for each locale. A candidate's short name is one more field for each locale beside them. The edited values are posted in hidden inputs, the person names as `first_name` and `last_name` and a localized name as one `name.<locale>` or `short_name.<locale>` for each locale the project offers. Saving keeps every stored locale the form does not edit: the action merges what was submitted over what is stored.
 - The form ends in the save row, `FormActions`: Save, the primary button, stays at the bottom of the window while the form is on screen. There is no Cancel: the page has several sections and a Back link, so a Cancel here would have no single meaning.
 - While a required name is empty (a candidate's first or last name, an organization's name in the required locale) the Save button is blocked: a sentence above it says why, and pressing it moves focus to the first empty field. The action refuses such a save as well.
 - The outcome of the latest fields save (`status`) is shown above Save as a visible copy the admin can dismiss; it is not a live region, because the page remounts the form on every new version and announces the outcome from a live region of its own.
@@ -27,7 +27,7 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
 -->
 
 <script lang="ts">
-  import { isLocalizedString, staticSettings } from '@openvaa/app-shared';
+  import { isLocalizedString } from '@openvaa/app-shared';
   import { untrack } from 'svelte';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
@@ -45,8 +45,8 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
 
   let { entity, changed = false, submit, status, ...restProps }: EntityFieldsFormProps = $props();
 
-  // `t` is a stable reference.
-  const { t } = getAppContext();
+  // `t` and `locales` are stable references.
+  const { t, locales } = getAppContext();
 
   const uid = $props.id();
 
@@ -94,7 +94,7 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
 </script>
 
 {#snippet localizedHiddenInputs(column: string, value: LocalizedString | undefined)}
-  {#each staticSettings.supportedLocales as { code } (code)}
+  {#each locales as code (code)}
     <input type="hidden" name="{column}.{code}" value={textIn(value, code)} />
   {/each}
 {/snippet}
