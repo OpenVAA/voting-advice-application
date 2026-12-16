@@ -5,6 +5,7 @@
 The dialog that exports every category and question of the project as one file, built in the browser and saved through its download.
 
 - The export is read from the server when the dialog opens, so the number of images the file leaves out shows before the download.
+- Stored text in languages the project does not serve is left out of the file; those languages are named in an info notice before the download.
 - The scope sentence states that the file holds the whole project, drafts included, whatever the list's filters show.
 - The format is chosen with radios, CSV chosen first; the Columns select shows for CSV only.
 - Download file builds the file, starts the download, reports the outcome and closes the dialog, focus returning to the opener.
@@ -46,7 +47,7 @@ The dialog that exports every category and question of the project as one file, 
   import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { projectLocaleNames } from '../../readinessMessages';
-  import { issueMessage } from '../importMessages';
+  import { issueMessage, languageList } from '../importMessages';
   import { downloadBlob, exportBlob, exportFileName } from '../writeExportFile';
   import type { InterchangeErrorCode, QuestionTableExpansion } from '@openvaa/app-shared';
   import type { RadioGroupOption } from '#lib/components/input/index.ts';
@@ -200,5 +201,14 @@ The dialog that exports every category and question of the project as one file, 
       tone="info"
       message={t('adminApp.import.export.imagesOmitted', { count: exported.imageCount })}
       data-testid="admin-export-images-omitted" />
+  {/if}
+  {#if exported && exported.unservedLocales?.length}
+    <StatusBanner
+      mode="static"
+      tone="info"
+      message={t('adminApp.import.export.unservedLocales', {
+        languages: languageList(exported.unservedLocales, { locale: ctx.locale, localeNames: projectLocaleNames() })
+      })}
+      data-testid="admin-export-unserved-locales" />
   {/if}
 </AdminDialog>

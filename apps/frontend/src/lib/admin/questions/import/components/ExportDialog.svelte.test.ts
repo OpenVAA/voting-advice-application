@@ -1,5 +1,5 @@
 /**
- * `ExportDialog.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters and a fake `postAction`: the export posted when the dialog opens, the scope sentence, the format radios with CSV chosen, the Columns select shown for CSV only, the notice of the images left out, the download under its file name with the dialog closed and the outcome reported, the refusal and failure banners with nothing downloaded, and no axe violation in any state.
+ * `ExportDialog.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters and a fake `postAction`: the export posted when the dialog opens, the scope sentence, the format radios with CSV chosen, the Columns select shown for CSV only, the notices of the images and the languages left out, the download under its file name with the dialog closed and the outcome reported, the refusal and failure banners with nothing downloaded, and no axe violation in any state.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -63,12 +63,20 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function exportedReply(imageCount = 2): ImportActionReply {
+function exportedReply(imageCount = 2, unservedLocales?: Array<string>): ImportActionReply {
   const { exported } = importFixture();
   return {
     type: 'success',
     status: 200,
-    data: { type: 'exported', document: exported, imageCount, projectName: PROJECT, categories: 3, questions: 10 }
+    data: {
+      type: 'exported',
+      document: exported,
+      imageCount,
+      projectName: PROJECT,
+      categories: 3,
+      questions: 10,
+      ...(unservedLocales ? { unservedLocales } : {})
+    }
   };
 }
 
@@ -177,6 +185,20 @@ describe('ExportDialog', () => {
     expect(notice.textContent).toContain(`${X}.imagesOmitted${JSON.stringify({ count: 2 })}`);
     expect(notice.getAttribute('role')).toBeNull();
     await expectAccessible(target);
+  });
+
+  it('names the languages the file leaves out in a static notice before the download', async () => {
+    const { target } = await open(exportedReply(2, ['da']));
+    const notice = byTestId(target, 'admin-export-unserved-locales')!;
+    expect(notice.textContent).toContain(`${X}.unservedLocales${JSON.stringify({ languages: 'Danish' })}`);
+    expect(notice.getAttribute('role')).toBeNull();
+    expect(byTestId(target, 'admin-export-images-omitted')).not.toBeNull();
+    await expectAccessible(target);
+  });
+
+  it.each([[[]], [undefined]])('shows no language notice for %j', async (unservedLocales) => {
+    const { target } = await open(exportedReply(0, unservedLocales));
+    expect(byTestId(target, 'admin-export-unserved-locales')).toBeNull();
   });
 
   it('shows no image notice when no image is left out', async () => {

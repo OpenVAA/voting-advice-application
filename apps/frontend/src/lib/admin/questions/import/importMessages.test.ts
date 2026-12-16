@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { INTERCHANGE_ERROR_CODES, QUESTION_INTERCHANGE_CLEAR_TOKEN } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { changeLabel, commitRefusalKey, fileLine, issueMessage, noticeMessage } from './importMessages';
+import { changeLabel, commitRefusalKey, fileLine, issueMessage, languageList, noticeMessage } from './importMessages';
 import { IMPORT_NOTICE_CODES, IMPORT_PLAN_ISSUE_CODES } from './importPlan.type';
 import type { InterchangeIssue } from '@openvaa/app-shared';
 import type { ImportMessageContext } from './importMessages';
@@ -225,6 +225,25 @@ describe('noticeMessage parameters', () => {
     expect(notice({ code: 'unservedLocales', params: { languages: ['fi', 'sv'] } })).toBe(
       `${N}.unservedLocales{"languages":"Suomi and Svenska"}`
     );
+  });
+
+  it('names a stored language the project does not serve by the UI locale', () => {
+    expect(notice({ code: 'storedUnservedLocales', params: { languages: ['da'] } })).toBe(
+      `${N}.storedUnservedLocales{"languages":"Danish"}`
+    );
+    expect(
+      noticeMessage({ code: 'unservedLocales', params: { languages: ['sv', 'da'] } }, { ...CTX, locale: 'fi' })
+    ).toBe(`${N}.unservedLocales{"languages":"Svenska ja tanska"}`);
+  });
+
+  it('names a code with no display name by the code', () => {
+    expect(notice({ code: 'storedUnservedLocales', params: { languages: ['not a code!'] } })).toBe(
+      `${N}.storedUnservedLocales{"languages":"not a code!"}`
+    );
+  });
+
+  it('joins the names of a language list in the UI locale', () => {
+    expect(languageList(['fi', 'da'], CTX)).toBe('Suomi and Danish');
   });
 
   it('maps the external id of scientificId to id', () => {

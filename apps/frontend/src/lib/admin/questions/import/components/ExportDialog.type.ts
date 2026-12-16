@@ -12,6 +12,8 @@ export type ExportOutcome = { fileName: string; categories: number; questions: n
 export type ExportedQuestions = {
   document: QuestionInterchange;
   imageCount: number;
+  /** The locales of stored text the document leaves out because the project does not serve them. */
+  unservedLocales: Array<string>;
   projectName: string | null;
   categories: number;
   questions: number;
