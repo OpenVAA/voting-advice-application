@@ -10,3 +10,5 @@ export { default as VideoLoopToggle } from './VideoLoopToggle.svelte';
 export * from './VideoLoopToggle.type';
 export { default as VideoPlayButton } from './VideoPlayButton.svelte';
 export * from './VideoPlayButton.type';
+export { default as VideoSettings } from './VideoSettings.svelte';
+export * from './VideoSettings.type';

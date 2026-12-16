@@ -163,20 +163,37 @@
       ]
     },
     "video": {
+      "captionBackground": "Baggrund for undertekster",
+      "captionBackgrounds": {
+        "none": "Ingen, tekst med kontur",
+        "solid": "Dækkende",
+        "translucent": "Halvgennemsigtig"
+      },
+      "captionColour": "Farve på undertekster",
+      "captionColours": {
+        "black": "Sort på hvid",
+        "white": "Hvid på sort",
+        "yellow": "Gul på sort"
+      },
+      "captionSample": "Sådan ser underteksterne ud.",
+      "captionSize": "Størrelse på undertekster",
       "captions": "Undertekster",
       "error": "Beklager, der opstod et problem med videoen. Prøv at genindlæse siden eller brug knappen nedenfor for at skifte til tekstvisning.",
       "hideCaptions": "Skjul undertekster",
       "jumpBack": "Hop tilbage",
       "jumpForward": "Hop frem",
       "mute": "Slå lyd fra",
+      "normalSpeed": "Normal",
       "pause": "Pause",
       "pauseLoop": "Sæt baggrundsvideoen på pause",
       "play": "Afspil",
       "playVideo": "Afspil video",
+      "playbackSpeed": "Afspilningshastighed",
       "progressLabel": "Videoens forløb",
       "progressValue": "{elapsed} af {total}",
       "replay": "Afspil igen",
       "resumeLoop": "Afspil baggrundsvideoen",
+      "settings": "Videoindstillinger",
       "showCaptions": "Vis undertekster",
       "showTranscript": "Vis video som tekst",
       "showVideo": "Vis video",

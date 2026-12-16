@@ -5,9 +5,9 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
-import { polyfillDialogs, pressEscape } from '../modal/dialogPlatform.testUtils';
 import { CAPTION_PRESET_COLOURS } from './captionStyle';
 import { DEFAULT_VIDEO_VIEWER_PREFERENCES } from './videoViewerPreferences';
+import { polyfillDialogs, pressEscape } from '../modal/dialogPlatform.testUtils';
 import type { Component } from 'svelte';
 import type { VideoViewerPreferences } from './videoViewerPreferences';
 
@@ -52,12 +52,21 @@ function renderOpen(props: Record<string, unknown> = {}) {
     target.remove();
   });
   const dialog = target.querySelector<HTMLDialogElement>('[data-testid="video-settings"]')!;
-  const radio = (name: string, value: string) =>
-    dialog.querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`)!;
-  const checked = (name: string) => dialog.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value;
-  const legends = () => [...dialog.querySelectorAll('legend')].map((legend) => legend.textContent?.trim());
-  const sample = () => dialog.querySelector<HTMLElement>('[data-testid="video-settings-sample"]');
-  const labelOf = (input: HTMLInputElement) => input.closest('label')?.textContent?.trim();
+  function radio(name: string, value: string): HTMLInputElement {
+    return dialog.querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`)!;
+  }
+  function checked(name: string): string | undefined {
+    return dialog.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value;
+  }
+  function legends(): Array<string | undefined> {
+    return [...dialog.querySelectorAll('legend')].map((legend) => legend.textContent?.trim());
+  }
+  function sample(): HTMLElement | null {
+    return dialog.querySelector<HTMLElement>('[data-testid="video-settings-sample"]');
+  }
+  function labelOf(input: HTMLInputElement): string | undefined {
+    return input.closest('label')?.textContent?.trim();
+  }
   return { target, dialog, onChange, onClose, radio, checked, legends, sample, labelOf };
 }
 
