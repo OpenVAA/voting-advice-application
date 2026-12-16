@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 13
-status: phase-complete
-stopped_at: Phase 220 complete (220-13: docs, shared-Input review fixes, poster-alt reload fix 2657c36ff; full run 220-full-3 green 1085/1085, 147 projects); next Phase 222 discussion with Kalle
-last_updated: "2026-12-16T11:45:00.000Z"
+status: planned
+stopped_at: Phase 222 planned (16 plans, plan check passed after one revision); next execute 222-01
+last_updated: "2026-12-16T13:30:00.000Z"
 last_activity: 2026-12-16
 progress:
   total_phases: 13
   completed_phases: 5
-  total_plans: 47
+  total_plans: 63
   completed_plans: 47
   percent: 100
 ---
@@ -22,7 +22,7 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phases 219, 220 and 221 complete; Phase 222 (video captions) awaits discussion with Kalle
+**Current focus:** Phase 222 (App-Rendered Captions): 16 plans, planned 2026-12-16, next 222-01
 
 ## Current Position
 
