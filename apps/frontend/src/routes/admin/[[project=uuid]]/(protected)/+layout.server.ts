@@ -33,12 +33,15 @@ import { storePreferredLocale } from '#lib/server/auth/storePreferredLocale.ts';
 export async function load({ fetch, locals }) {
   const lang = getLocale();
 
-  // A writer this request alone holds, over the cookie-bearing client `hooks.server.ts` built for this request.
-  const dataWriter = createDataWriter({ fetch, locals });
-
   // The session.
   const { session } = await locals.safeGetSession();
   if (!session) return redirect(307, buildRoute({ route: 'AdminAppLogin', locale: lang }));
+
+  // A caller on the central host for whom no admin project was found to land on; the universal load signs them out with `userNotAuthorized`.
+  if (locals.projectId === undefined) return refused(false);
+
+  // A writer this request alone holds, over the cookie-bearing client `hooks.server.ts` built for this request.
+  const dataWriter = createDataWriter({ fetch, locals });
 
   // The admission, before any user-level data is read: an admin grant that reaches this project.
   if (!hasAnyGrant(readSessionGrants(session), ADMIN_GRANTS))

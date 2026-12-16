@@ -67,6 +67,7 @@ type FakeEvent = {
   fetch: typeof fetch;
   locals: {
     safeGetSession: () => Promise<{ session: unknown; user: unknown }>;
+    projectId: string | undefined;
   };
 };
 const runLoad = load as unknown as (event: FakeEvent) => Promise<unknown>;
@@ -75,11 +76,13 @@ const runLoad = load as unknown as (event: FakeEvent) => Promise<unknown>;
  * A request context exposing only what the load may touch, whose `url`, `route` and `params` throw when read. The writer's read of the grants that reach this project answers `projectGrants`, and its store of the preferred locale answers the settings it was given.
  * @param grants - The grant shapes of the session's token, or `null` for a request with no session.
  * @param projectGrants - The grant shapes that reach this project. The token's by default.
+ * @param projectless - Whether the request has no project, as on the central host before one is named.
  * @returns The fake event.
  */
 function makeEvent(
   grants: ReadonlyArray<GrantShape> | null,
-  projectGrants: ReadonlyArray<GrantShape> = grants ?? []
+  projectGrants: ReadonlyArray<GrantShape> = grants ?? [],
+  projectless = false
 ): FakeEvent {
   getProjectGrants.mockResolvedValue(claimsFor(projectGrants));
   updateUserSettings.mockImplementation(async ({ settings }) => settings);
@@ -89,7 +92,8 @@ function makeEvent(
       safeGetSession: async () =>
         grants === null
           ? { session: null, user: null }
-          : { session: { access_token: accessTokenFor(grants), expires_at: 1893456000 }, user: { id: 'admin-1' } }
+          : { session: { access_token: accessTokenFor(grants), expires_at: 1893456000 }, user: { id: 'admin-1' } },
+      projectId: projectless ? undefined : 'proj-1'
     }
   };
   for (const name of ['url', 'route', 'params']) {
@@ -148,6 +152,22 @@ describe("the Admin App's protected server load", () => {
       location: buildRoute({ route: 'AdminAppLogin', locale: 'en' })
     });
     expect(getBasicUserData).not.toHaveBeenCalled();
+  });
+
+  it('answers a signed-in caller on a request with no project with admitted false, and builds no writer', async () => {
+    createDataWriter.mockImplementation(() => {
+      throw new Error('No project for this request: the request names no project, so no adapter is built for it.');
+    });
+
+    await expect(runLoad(makeEvent([ADMIN_GRANT], undefined, true))).resolves.toEqual({ admitted: false });
+    expect(createDataWriter).not.toHaveBeenCalled();
+  });
+
+  it('redirects a request with no project and no session to the login page', async () => {
+    const thrown = await thrownBy(makeEvent(null, undefined, true));
+
+    expect(isRedirect(thrown) && thrown.location).toBe(LOGIN_FAILED_ROUTE);
+    expect(createDataWriter).not.toHaveBeenCalled();
   });
 
   it("sends a candidate editor of this project to the Contestant App's home, and reads no user-level data", async () => {
