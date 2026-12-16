@@ -21,13 +21,30 @@ import type { Actions } from './$types';
 /** The prefix of every record this page logs. */
 const LOG_PREFIX = '[Admin App new question category]';
 
+export async function load({ fetch, locals, parent }) {
+  const { admitted } = await parent();
+  if (!admitted)
+    return { elections: new Array<QuestionListElection>(), constituencies: new Array<QuestionListConstituency>() };
+  const choices = await readScopeChoices({ fetch, locals });
+  if (!choices) {
+    log.error(`${LOG_PREFIX} The elections and constituencies could not be read.`);
+    error(500, t('error.500'));
+  }
+  return choices;
+}
+
 export const actions = {
   save: adminFormAction(async ({ fetch, locals, params }, form, writer) => {
     const choices = await readScopeChoices({ fetch, locals });
     if (!choices) return internalError(LOG_PREFIX, 'save.scopeChoices');
 
     const locales = projectLocales();
-    const parsed = parseCategoryForm(form, { locales, scope });
+    const parsed = parseCategoryForm(form, {
+      locales,
+      defaultLocale: locales[0],
+      electionIds: choices.elections.map(({ id }) => id),
+      constituencyIds: choices.constituencies.map(({ id }) => id)
+    });
     if (parsed.type === 'invalid')
       return fail(422, { type: 'invalid' as const, errors: parsed.errors, values: parsed.values });
 

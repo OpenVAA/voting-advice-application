@@ -76,7 +76,12 @@ export const actions = {
     if (!scope) return internalError(LOG_PREFIX, 'save.scopeChoices');
 
     const locales = projectLocales();
-    const parsed = parseCategoryForm(form, { locales, scope });
+    const parsed = parseCategoryForm(form, {
+      locales,
+      defaultLocale: locales[0],
+      electionIds: choices.elections.map(({ id }) => id),
+      constituencyIds: choices.constituencies.map(({ id }) => id)
+    });
     if (parsed.type === 'invalid')
       return fail(422, { type: 'invalid' as const, errors: parsed.errors, values: parsed.values });
     if (stored.category.updated_at !== expectedVersion)

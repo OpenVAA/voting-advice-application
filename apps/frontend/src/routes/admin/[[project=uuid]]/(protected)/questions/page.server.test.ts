@@ -61,6 +61,17 @@ vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
 }));
 
 const { actions, load } = await import('./+page.server');
+const { setDefaultLocale, setProjectLocales } = await import('#lib/i18n/init.ts');
+const { runInI18nScope } = await import('#lib/server/i18n/requestScope.ts');
+
+/** Run a callback inside an i18n scope holding a project's default and offered locales. */
+function inProject<TResult>(defaultLocale: string, locales: Array<string> | null, callback: () => TResult): TResult {
+  return runInI18nScope({ overrides: {} }, () => {
+    setDefaultLocale(defaultLocale);
+    setProjectLocales(locales);
+    return callback();
+  });
+}
 
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
@@ -142,6 +153,64 @@ describe('questions list load', () => {
     expect(data.error).toBe(true);
     expect(data.categories).toEqual([]);
     expect(data.questions).toEqual([]);
+  });
+
+  it('parses the query from the URL and drops a hostile value to the default', async () => {
+    expect((await runLoad(true, '?status=x')).query).toEqual(DEFAULT_QUERY);
+    expect((await runLoad(true, `?status=hidden&election=${ELECTION_ID.toUpperCase()}`)).query).toEqual({
+      ...DEFAULT_QUERY,
+      status: 'hidden',
+      election: ELECTION_ID
+    });
+  });
+
+  it('gives each election its constituency ids and reads names in the request locale', async () => {
+    const data = await runLoad();
+    expect(data.elections).toEqual([
+      { id: ELECTION_ID, name: 'Kuntavaalit', constituencyIds: [CONSTITUENCY_ID, OTHER_CONSTITUENCY_ID] }
+    ]);
+    expect(data.constituencies).toEqual([
+      { id: CONSTITUENCY_ID, name: 'Helsinki' },
+      { id: OTHER_CONSTITUENCY_ID, name: 'Espoo' }
+    ]);
+    expect(mocks.getElectionData).toHaveBeenCalledWith({ locale: 'fi' });
+    expect(mocks.getConstituencyData).toHaveBeenCalledWith({ locale: 'fi' });
+  });
+
+  it('names a just-created category from `created`, by its default-locale name', async () => {
+    expect((await runLoad(true, `?created=${CATEGORY_ID}`)).created).toEqual({ id: CATEGORY_ID, name: 'Economy' });
+  });
+
+  it("names a just-created category in the requesting project's default locale", async () => {
+    mocks.readQuestionManagement.mockResolvedValue({
+      type: 'success',
+      categories: [{ ...CATEGORIES[0], name: { en: 'Economy', fi: 'Talous' } }],
+      questions: QUESTIONS
+    });
+    const search = `?created=${CATEGORY_ID}`;
+    expect((await inProject('fi', ['fi', 'en'], () => runLoad(true, search))).created?.name).toBe('Talous');
+    expect((await inProject('en', null, () => runLoad(true, search))).created?.name).toBe('Economy');
+  });
+
+  it('ignores a `created` that is absent, malformed or not one of the loaded categories', async () => {
+    for (const search of [
+      '',
+      '?created=',
+      '?created=not-a-uuid',
+      `?created=${QUESTION_ID}`,
+      `?created= ${CATEGORY_ID}`
+    ])
+      expect((await runLoad(true, search)).created).toBeNull();
+    expect((await runLoad(false, `?created=${CATEGORY_ID}`)).created).toBeNull();
+  });
+
+  it('a failed election or constituency read leaves the filters empty and keeps the list', async () => {
+    mocks.getConstituencyData.mockRejectedValue(new Error('down'));
+    const data = await runLoad();
+    expect(data.elections).toEqual([]);
+    expect(data.constituencies).toEqual([]);
+    expect(data.questions).toBe(QUESTIONS);
+    expect(data.error).toBe(false);
   });
 });
 
@@ -259,6 +328,20 @@ describe('the publish actions', () => {
     expect(mocks.setQuestionDraft).not.toHaveBeenCalled();
   });
 
+  it("demands a question's name in exactly the requesting project's locales", async () => {
+    mocks.getQuestion.mockResolvedValue(questionRead(storedQuestion({ name: { fi: 'Verot', en: 'Taxes' } })));
+    mocks.setQuestionDraft.mockResolvedValue({ type: 'saved', version: OTHER_VERSION });
+    const fields = { id: QUESTION_ID, draft: 'false' };
+    expect(await inProject('fi', ['fi', 'en'], () => post('setQuestionDraft', fields))).toMatchObject({
+      type: 'done',
+      notice: 'publishedHidden'
+    });
+    expect(await inProject('en', null, () => post('setQuestionDraft', fields))).toMatchObject({
+      status: 422,
+      data: { type: 'notReady', reasons: [{ code: 'nameMissing', locales: ['sv'] }] }
+    });
+  });
+
   it('publishes a ready question with the version it just read and answers published', async () => {
     mocks.getQuestion.mockResolvedValue(questionRead(storedQuestion(), storedCategory({ draft: false })));
     mocks.setQuestionDraft.mockResolvedValue({ type: 'saved', version: OTHER_VERSION });
@@ -351,6 +434,22 @@ describe('the publish actions', () => {
       data: { type: 'notReady', reasons: [{ code: 'questionsNotReady', questionIds: [QUESTION_ID] }] }
     });
     expect(mocks.setCategoryDraft).not.toHaveBeenCalled();
+  });
+
+  it("demands a category's name in exactly the requesting project's locales", async () => {
+    mocks.getQuestionCategory.mockResolvedValue(
+      categoryRead(storedCategory({ name: { fi: 'Talous', en: 'Economy' } }))
+    );
+    mocks.setCategoryDraft.mockResolvedValue({ type: 'saved', version: OTHER_VERSION });
+    const fields = { id: CATEGORY_ID, draft: 'false' };
+    expect(await inProject('fi', ['fi', 'en'], () => post('setCategoryDraft', fields))).toMatchObject({
+      type: 'done',
+      notice: 'categoryPublished'
+    });
+    expect(await inProject('en', null, () => post('setCategoryDraft', fields))).toMatchObject({
+      status: 422,
+      data: { type: 'notReady', reasons: [{ code: 'nameMissing', locales: ['sv'] }] }
+    });
   });
 
   it('publishes a ready category with the version it read, and counts its non-draft questions', async () => {

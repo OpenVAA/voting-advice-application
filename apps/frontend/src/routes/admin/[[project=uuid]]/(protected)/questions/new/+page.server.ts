@@ -52,11 +52,13 @@ export const actions = {
       log.error(`${LOG_PREFIX} An action did not complete.`, { call: 'save.scopeChoices' });
       return fail(500, { type: 'refused' as const, reason: 'failure' as const });
     }
+    const locales = projectLocales();
     const reply = await createQuestionFromForm({
       writer,
       form,
       locales,
-      scope: await readScopeChoices({ fetch, locals })
+      defaultLocale: locales[0],
+      scope: choices
     });
     if (reply.status !== 303) return fail(reply.status, reply.body);
     // A server action has no current page to carry params over from, so the project the URL names is passed on by hand.

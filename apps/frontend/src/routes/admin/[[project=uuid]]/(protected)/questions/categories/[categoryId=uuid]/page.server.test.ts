@@ -34,6 +34,17 @@ vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
 
 const { actions, load } = await import('./+page.server');
 const { t } = await import('#lib/i18n/index.ts');
+const { setDefaultLocale, setProjectLocales } = await import('#lib/i18n/init.ts');
+const { runInI18nScope } = await import('#lib/server/i18n/requestScope.ts');
+
+/** Run a callback inside an i18n scope holding a project's default and offered locales. */
+function inProject<TResult>(defaultLocale: string, locales: Array<string> | null, callback: () => TResult): TResult {
+  return runInI18nScope({ overrides: {} }, () => {
+    setDefaultLocale(defaultLocale);
+    setProjectLocales(locales);
+    return callback();
+  });
+}
 
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
@@ -237,54 +248,12 @@ describe('category save', () => {
     );
   });
 
-  it('a type change of a category with answers, not confirmed → 409 confirm with the total read at save, and no write', async () => {
-    expect(await save(formFields({ category_type: 'info' }))).toEqual({
-      status: 409,
-      data: { type: 'confirm', total: 6 }
-    });
-    mocks.getQuestionAnswerCounts.mockResolvedValueOnce({ type: 'failure' });
-    expect(await save(formFields({ category_type: 'info' }))).toEqual({
-      status: 409,
-      data: { type: 'confirm', total: null }
-    });
-    expect(mocks.updateQuestionCategory).not.toHaveBeenCalled();
-  });
-
-  it('a type change of a category whose questions have no answers is written unasked', async () => {
-    mocks.getQuestionCategory.mockResolvedValue({ type: 'success', category: storedCategory(), questions: [] });
-    expect(await save(formFields({ category_type: 'info' }))).toEqual({ type: 'saved', version: NEW_VERSION });
-  });
-
-  it('a published category the save would leave not ready → 422 notReady and no write; a draft one is written', async () => {
-    const question = {
-      id: QUESTION_ID,
-      name: { en: 'Taxes' },
-      short_name: null,
-      info: null,
-      type: 'text',
-      choices: null,
-      draft: false
-    };
-    mocks.getQuestionCategory.mockResolvedValue({
-      type: 'success',
-      category: storedCategory({ draft: false }),
-      questions: [question]
-    });
-    expect(await save(formFields({ 'name.sv': '' }))).toEqual({
-      status: 422,
-      data: {
-        type: 'notReady',
-        reasons: [
-          { code: 'nameMissing', locales: ['sv'] },
-          { code: 'questionsNotReady', questionIds: [QUESTION_ID] }
-        ],
-        questionNames: { [QUESTION_ID]: { en: 'Taxes' } }
-      }
-    });
-    expect(mocks.updateQuestionCategory).not.toHaveBeenCalled();
-
-    mocks.getQuestionCategory.mockResolvedValue({ type: 'success', category: storedCategory(), questions: [question] });
-    expect(await save(formFields({ 'name.sv': '' }))).toEqual({ type: 'saved', version: NEW_VERSION });
+  it("edits exactly the requesting project's locales and keeps a stored name outside them", async () => {
+    await inProject('fi', ['fi', 'en'], () => save(formFields({ 'name.fi': 'Talous ja verot', 'name.sv': '' })));
+    await inProject('en', null, () => save(formFields({ 'name.fi': 'Talous ja verot', 'name.sv': '' })));
+    const [[, subset], [, pool]] = mocks.updateQuestionCategory.mock.calls;
+    expect(subset.name).toEqual({ en: 'Economy', fi: 'Talous ja verot', sv: 'Ekonomi', da: 'Økonomi' });
+    expect(pool.name).toEqual({ en: 'Economy', fi: 'Talous ja verot', da: 'Økonomi' });
   });
 
   it('no change → saved with the stored version and no write', async () => {

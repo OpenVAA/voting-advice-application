@@ -29,7 +29,19 @@ vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
   getLocale: () => 'en'
 }));
 
-const { actions } = await import('./+page.server');
+const { actions, load } = await import('./+page.server');
+const { t } = await import('#lib/i18n/index.ts');
+const { setDefaultLocale, setProjectLocales } = await import('#lib/i18n/init.ts');
+const { runInI18nScope } = await import('#lib/server/i18n/requestScope.ts');
+
+/** Run a callback inside an i18n scope holding a project's default and offered locales. */
+function inProject<TResult>(defaultLocale: string, locales: Array<string> | null, callback: () => TResult): TResult {
+  return runInI18nScope({ overrides: {} }, () => {
+    setDefaultLocale(defaultLocale);
+    setProjectLocales(locales);
+    return callback();
+  });
+}
 
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
 const ELECTION_ID = '44444444-4444-4444-8444-444444444444';
@@ -153,6 +165,14 @@ describe('new category save', () => {
       constituency_ids: null,
       entity_type: ['candidate']
     });
+  });
+
+  it("reads the name fields of exactly the requesting project's locales", async () => {
+    await inProject('fi', ['fi', 'en'], () => save(validForm()));
+    await inProject('en', null, () => save(validForm()));
+    const [[subset], [pool]] = mocks.createQuestionCategory.mock.calls;
+    expect(subset.name).toEqual({ en: 'Economy', fi: 'Talous' });
+    expect(pool.name).toEqual({ en: 'Economy', fi: 'Talous', sv: 'Ekonomi' });
   });
 
   it('never passes an external id, draft flag or order from the form', async () => {
