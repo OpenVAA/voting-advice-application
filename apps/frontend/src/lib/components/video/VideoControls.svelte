@@ -13,7 +13,7 @@ The tap zones are hidden from assistive technology and left out of the Tab order
 - `playButtonAction`: The current action of the combined play/pause/replay button.
 - `hideControls`: The controls to hide. All are shown if the list is not defined. Default: `undefined`
 - `jumpBackPressed`, `jumpForwardPressed`, `togglePlayPressed`: Whether to highlight the matching button while a tap zone is pressed. Default: `false`
-- `onTranscript`, `onCaptions`, `onJump`, `onTogglePlay`, `onSound`: Called when the matching button is pressed.
+- `onTranscript`, `onCaptions`, `onSettings`, `onJump`, `onTogglePlay`, `onSound`: Called when the matching button is pressed. The settings button opens the caption and playback speed settings and follows the caption button.
 - `onScreenJump`: Called in the capture phase when a tap zone is pressed with `-1`, `0` or `1` for the left, middle or right zone.
 - `onTryUnmute`: Called on any press of a tap zone, and before the caption, jump and play buttons' own handlers.
 - Any valid attributes of a `<div>` element.
@@ -30,6 +30,7 @@ The tap zones are hidden from assistive technology and left out of the Tab order
   {playButtonAction}
   onTranscript={() => toggleTranscript(true)}
   onCaptions={() => toggleCaptions()}
+  onSettings={() => settingsDialog?.openModal()}
   onJump={jump}
   onTogglePlay={() => togglePlay()}
   onSound={() => toggleSound()}
@@ -57,6 +58,7 @@ The tap zones are hidden from assistive technology and left out of the Tab order
     togglePlayPressed = false,
     onTranscript,
     onCaptions,
+    onSettings,
     onJump,
     onTogglePlay,
     onSound,
@@ -132,6 +134,16 @@ The tap zones are hidden from assistive technology and left out of the Tab order
           onCaptions();
         }}
         text={t(`components.video.${textTracksHidden ? 'showCaptions' : 'hideCaptions'}`)}
+        class="relative {OVERLAY_BUTTON_CLASS}" />
+    {/if}
+    {#if !hideControls?.includes('settings')}
+      <Button
+        variant="icon"
+        color="white"
+        icon="settings"
+        onclick={onSettings}
+        text={t('components.video.settings')}
+        data-testid="video-settings-button"
         class="relative {OVERLAY_BUTTON_CLASS}" />
     {/if}
     {#if !hideControls?.includes('skip')}

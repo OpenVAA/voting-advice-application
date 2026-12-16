@@ -18,6 +18,7 @@ import {
 } from './component-stores.svelte';
 import { VideoErrorWatchdog } from './useVideoErrorWatchdog.svelte';
 import { DEFAULT_VIDEO_VIEWER_PREFERENCES } from './videoViewerPreferences';
+import { polyfillDialogs } from '../modal/dialogPlatform.testUtils';
 import type * as ReporterModule from '#lib/clientErrors/reporter.ts';
 import type { VideoMode } from './Video.type';
 
@@ -1292,6 +1293,7 @@ describe('Video — the viewer preferences', () => {
   });
 
   it('opens the settings dialog from the settings button', async () => {
+    teardown.push(polyfillDialogs());
     spyPlay();
     const { root } = await renderLoaded(CONTENT);
     root.querySelector<HTMLButtonElement>('[data-testid="video-settings-button"]')!.click();
