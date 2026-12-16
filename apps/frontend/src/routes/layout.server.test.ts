@@ -1,5 +1,5 @@
 /**
- * The root server load hands the browser the analytics projection and nothing more: exactly three members, and neither the provider's name nor its key anywhere in what it returns. Beside it go the Supabase cookies, the project's default locale the hooks applied and the request's project.
+ * The root server load hands the browser the analytics projection and nothing more: exactly three members, and neither the provider's name nor its key anywhere in what it returns. Beside it go the Supabase cookies, the project's default and offered locales the locale handle applied and the request's project.
  *
  * The configuration is resolved at module scope, so each case resets the module registry, mocks the private environment and imports the load afresh.
  *
@@ -16,6 +16,9 @@ const PLANTED_KEY = 'phc_planted_zz9';
 
 /** The default locale the hooks put on `locals`, passed through as is. */
 const LOCALS_DEFAULT_LOCALE = 'the-applied-default';
+
+/** The offered locales the hooks put on `locals`, passed through as is. */
+const LOCALS_LOCALES = ['the-applied-default', 'another-offered-locale'];
 
 /** The project the resolution handle put on `locals`. */
 const LOCALS_PROJECT = '00000000-0000-0000-0000-000000000001';
@@ -39,7 +42,7 @@ async function runLoad(
   return load({
     params: extra.params ?? {},
     url: extra.url ?? new URL('http://localhost/'),
-    locals: { defaultLocale: LOCALS_DEFAULT_LOCALE, projectId: locals.projectId },
+    locals: { defaultLocale: LOCALS_DEFAULT_LOCALE, locales: LOCALS_LOCALES, projectId: locals.projectId },
     cookies: {
       getAll: () => [
         { name: 'sb-test-auth-token', value: 'cookie-value' },
@@ -71,15 +74,24 @@ describe('root server load', () => {
     expect(result.analytics).toEqual(INACTIVE_PROJECTION);
   });
 
-  it('still returns only the Supabase cookies, the default locale and the project beside the projection', async () => {
+  it('still returns only the Supabase cookies, the default and offered locales and the project beside the projection', async () => {
     const result = await runLoad({});
 
     expect(result).toEqual({
       supabaseCookies: [{ name: 'sb-test-auth-token', value: 'cookie-value' }],
       analytics: INACTIVE_PROJECTION,
       defaultLocale: LOCALS_DEFAULT_LOCALE,
+      locales: LOCALS_LOCALES,
       projectId: LOCALS_PROJECT
     });
+  });
+
+  it("returns the project's offered locales the locale handle put on locals, beside its default", async () => {
+    const result = await runLoad({});
+
+    expect(result.locales).toEqual(LOCALS_LOCALES);
+    expect(result.defaultLocale).toBe(LOCALS_DEFAULT_LOCALE);
+    expect(result.projectId).toBe(LOCALS_PROJECT);
   });
 
   it("returns the request's project", async () => {
@@ -126,7 +138,13 @@ describe('root server load: what it tracks', () => {
 
   it('returns the same members whatever project the URL names', async () => {
     const result = await runLoad({}, undefined, { params: { project: NAMED_PROJECT } });
-    expect(Object.keys(result).sort()).toEqual(['analytics', 'defaultLocale', 'projectId', 'supabaseCookies']);
+    expect(Object.keys(result).sort()).toEqual([
+      'analytics',
+      'defaultLocale',
+      'locales',
+      'projectId',
+      'supabaseCookies'
+    ]);
     expect(result.projectId).toBe(LOCALS_PROJECT);
   });
 
