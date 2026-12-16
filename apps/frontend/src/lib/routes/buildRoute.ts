@@ -1,12 +1,11 @@
 import { removeDuplicates } from '@openvaa/data';
 import qs from 'qs';
-import { localizeHref } from '#lib/paraglide/runtime.js';
+import { localizeHref } from '#lib/i18n/routing.ts';
 import { resolve } from '$app/paths';
 import { filterPersistent } from './filterPersistent';
 import { isRouteParam } from './params';
 import { parseParams } from './parseParams';
 import { DEFAULT_PARAMS, ROUTE } from './route';
-import type { locales as paraglideLocales } from '#lib/paraglide/runtime.js';
 import type { Params } from './params';
 import type { Route } from './route';
 
@@ -30,7 +29,7 @@ import type { Route } from './route';
  *
  * @param options - Either the name of the `Route` or an object with the more properties.
  * @param current - The current route params and url. This is automatically appended by `getRoute.current`.
- * @returns A URL string with locale prefix added by Paraglide.
+ * @returns A URL string in the locale, prefixed by the project's routing: the project's default locale is served without a prefix.
  */
 export function buildRoute(options: RouteOptions, current?: BuildRouteCurrent): string {
   // Handle calls with just the route name
@@ -68,8 +67,8 @@ export function buildRoute(options: RouteOptions, current?: BuildRouteCurrent): 
   let url = resolve(routeId as any, flattenParams(routeParams) as any);
   if (Object.keys(searchParams).length) url += `?${qs.stringify(searchParams, { encodeValuesOnly: true })}`;
 
-  // Add locale prefix via Paraglide
-  return localizeHref(url, locale ? { locale: locale as (typeof paraglideLocales)[number] } : undefined);
+  // The project's routing adds the locale prefix
+  return localizeHref(url, locale ? { locale } : undefined);
 }
 
 /**
