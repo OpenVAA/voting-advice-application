@@ -253,7 +253,7 @@ Plans:
 - [x] 248-02-PLAN.md — `assert:admin-literals` guard in `lint:check`, the eight Admin `error()` messages translated, front-page Jobs label exception recorded (wave 2)
 - [x] 248-03-PLAN.md — fi/sv rendered English scan with three `locale:` tests, tool banners from the catalogue (wave 3)
 - [x] 248-04-PLAN.md — remove `checkImport`'s unused `refusals` contract, fi/sv review sheets, 248-HUMAN-UAT.md (wave 4)
-- [ ] 248-05-PLAN.md — docs site: Admin App Questions section, question interchange format page, draft key and `admin_import_questions` (wave 5)
+- [x] 248-05-PLAN.md — docs site: Admin App Questions section, question interchange format page, draft key and `admin_import_questions` (wave 5)
 - [ ] 248-06-PLAN.md — database skill (00039, pgTAP 84), components and data skills, app-shared README (wave 6)
 - [ ] 248-07-PLAN.md — number and v2.20 boundary re-check, gates, full run `248-full` against `247-full` + deltas, milestone close readiness (wave 7)
 
@@ -293,4 +293,4 @@ Plans:
 | 245. Category and Question Management | v2.21 | 14/14 | Complete | 2026-12-14 |
 | 246. Question Editor | v2.21 | 18/18 | Complete   | 2026-12-15 |
 | 247. Question Import and Export | v2.21 | 17/17 | Complete   | 2026-12-16 |
-| 248. Question Management End to End — Sign-off and Docs | v2.21 | 4/7 | In Progress|  |
+| 248. Question Management End to End — Sign-off and Docs | v2.21 | 5/7 | In Progress|  |
