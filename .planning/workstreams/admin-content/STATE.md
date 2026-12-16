@@ -4,14 +4,14 @@ milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
-stopped_at: Completed 247-14-PLAN.md
-last_updated: "2026-12-16T11:04:38.066Z"
+stopped_at: "Completed 247-17-PLAN.md (next: 247-15)"
+last_updated: "2026-12-16T11:38:27.492Z"
 last_activity: 2026-12-16
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 73
-  completed_plans: 70
+  completed_plans: 71
   percent: 78
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 247 (Question Import and Export) — EXECUTING
-Plan: 15 of 16
+Plan: 15 of 17 (247-15 next; 247-17 ran before it)
 Status: Ready to execute
 Last activity: 2026-12-16
 
-Progress: [██████████] 96%
+Progress: [██████████] 97%
 
 ## Progress
 
@@ -97,6 +97,9 @@ Progress: [██████████] 96%
 - [Phase 247]: 247-14: the import preview's section headings take the id {idPrefix}-section-{key}, so none shares an id with the acknowledgement checkbox, which had no accessible name
 - [Phase 247]: 247-14: the import change table's thead takes text-base-content, as AdminTable does; DaisyUI's dimmed header failed AA contrast in the light theme
 - [Phase 247]: 247-14: bumpQuestionVersion(id, locale) defaults to Danish; the import stale test and scan write a served locale (fi) until D-21 lands
+- [Phase 247]: 247-17: questionInterchangeFromStoredRows gains opt-in unservedLocales: 'drop'; export and the import check leave out stored text in unserved locales and name them (Export banner, storedUnservedLocales file notice)
+- [Phase 247]: 247-17: commitImport writes stored unserved-locale keys back into every localized value it replaces (withStoredUnservedText), read in the same request, never from the body
+- [Phase 247]: 247-17: a non-project locale is named with Intl.DisplayNames in the UI locale; languageList is exported
 
 ### Coordination with v2.20
 
@@ -133,5 +136,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Completed 247-14-PLAN.md
+**Stopped At:** Completed 247-17-PLAN.md (next: 247-15)
 **Resume File:** None
