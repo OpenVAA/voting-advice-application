@@ -29,7 +29,7 @@ const { Video, VideoPlayButton } = await import('.');
 const CONTENT = {
   title: 'Introduction',
   sources: ['/a.webm'],
-  captions: '/a.vtt',
+  captions: { src: '/a.vtt', lang: 'en' },
   poster: '/p.jpg',
   aspectRatio: 16 / 9
 };
@@ -145,6 +145,18 @@ describe('Video — the public API', () => {
     expect(sources).toHaveLength(1);
     expect(sources[0].getAttribute('src')).toBe('/a.webm');
     expect(sources[0].getAttribute('type')).toBe('video/webm');
+  });
+
+  it('marks the track with the caption file’s language, not the UI locale', async () => {
+    vi.useFakeTimers();
+    const { player, root } = render();
+    const result = player.load({ ...CONTENT, captions: { src: '/x.vtt', lang: 'fi' } });
+    vi.advanceTimersByTime(LOAD_DELAY);
+    await expect(result).resolves.toBe(true);
+    flushSync();
+    const track = root.querySelector('track')!;
+    expect(track.getAttribute('srclang')).toBe('fi');
+    expect(track.getAttribute('src')).toBe('/x.vtt');
   });
 
   it('load() called from an effect, as the question pages call it, does not make that effect run again', () => {
