@@ -72,7 +72,7 @@
 - [x] **CLOSE-01**: An E2E project drives category and question management, the editor and a CSV/JSON round trip, mutating only rows it owns; voter and contestant E2E prove drafts never appear.
 - [x] **CLOSE-02**: Every new user-facing string exists in all seven locales, in namespaced Admin message files.
 - [x] **CLOSE-03**: The docs site and the project skills describe question management, the interchange format and the draft rule.
-- [ ] **CLOSE-04**: One complete full E2E run is green at milestone close, and the migration number and the v2.20 boundary are re-checked after the last rebase.
+- [x] **CLOSE-04**: One complete full E2E run is green at milestone close, and the migration number and the v2.20 boundary are re-checked after the last rebase.
 
 ## Future Requirements
 
@@ -136,6 +136,6 @@ Note: per-choice CSV columns for translators (the D5 alternative) are no longer 
 | CLOSE-01 | Phase 248 | Complete |
 | CLOSE-02 | Phase 248 | Complete |
 | CLOSE-03 | Phase 248 | Complete |
-| CLOSE-04 | Phase 248 | Pending |
+| CLOSE-04 | Phase 248 | Complete |
 
 **Coverage:** 36 v1 requirements; 36 mapped to phases 240–248 (`ROADMAP.md`), none unmapped, none mapped twice.

@@ -3,16 +3,16 @@ gsd_state_version: 1.0
 milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 7
-status: executing
-stopped_at: "Completed 248-06-PLAN.md (skills and READMEs: database skill 00039 + pgTAP 84, admin-kit question components, data draft rule, app-shared README import patch/#CLEAR/XLSX; format:check green; no E2E delta; CLOSE-03 complete; next: 248-07)"
-last_updated: "2026-12-16T21:36:00.848Z"
+status: verifying
+stopped_at: "Completed 248-07-PLAN.md (248-full green 1152/1152 over 143 projects at aa305de4a, not void, 84.0 min; every gate exit 0; numbers and v2.20 boundary re-checked; phase 248 executed, ready for verification)"
+last_updated: "2026-12-16T23:23:20.434Z"
 last_activity: 2026-12-16
 progress:
   total_phases: 9
   completed_phases: 8
   total_plans: 80
-  completed_plans: 79
-  percent: 99
+  completed_plans: 80
+  percent: 100
 ---
 
 # Project State
@@ -26,18 +26,18 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 
 ## Current Position
 
-Phase: 248 (Question Management End to End — Sign-off and Docs) — EXECUTING
-Plan: 7 of 7 (248-01 complete: perm-question-drafts triad, 248-01-green 507/507, deltas +1/+1/+7; 248-02 complete: admin-literals guard in lint:check, eight Admin load errors and the front-page Jobs label from the catalogue, 248-02-green 992/992 and 248-02-green-landing 10/10, no delta; perm-closed-project deferred to 248-full; 248-03 complete: fi/sv English-leak scan with three locale tests, question-info and argument-condensation banners from the catalogue, 248-03-green 995/995, deltas admin-a11y-scan +2 and admin-questions +1, full-suite expectation 1152; 248-04 complete: checkImport's unused refusals contract and its two issue codes removed, fi/sv review sheets and 248-HUMAN-UAT.md (six pending items), 248-04-green 510/510, no delta; CLOSE-02 complete; 248-05 complete: docs site Questions section, interchange format page, draft key and admin_import_questions, publishers' pointer, docs gates green, no E2E delta, full-suite expectation 1152; 248-06 complete: database skill 00039 and pgTAP 84, admin-kit question-management components, data skill draft rule, app-shared README import patch, #CLEAR, formula neutralising and XLSX, messages README --since, format:check green, no E2E delta; CLOSE-03 complete)
-Status: Executing — next 248-07
+Phase: 248 (Question Management End to End — Sign-off and Docs) — EXECUTED, AWAITING VERIFICATION
+Plan: 7 of 7 (248-01 complete: perm-question-drafts triad, 248-01-green 507/507, deltas +1/+1/+7; 248-02 complete: admin-literals guard in lint:check, eight Admin load errors and the front-page Jobs label from the catalogue, 248-02-green 992/992 and 248-02-green-landing 10/10, no delta; perm-closed-project deferred to 248-full; 248-03 complete: fi/sv English-leak scan with three locale tests, question-info and argument-condensation banners from the catalogue, 248-03-green 995/995, deltas admin-a11y-scan +2 and admin-questions +1, full-suite expectation 1152; 248-04 complete: checkImport's unused refusals contract and its two issue codes removed, fi/sv review sheets and 248-HUMAN-UAT.md (six pending items), 248-04-green 510/510, no delta; CLOSE-02 complete; 248-05 complete: docs site Questions section, interchange format page, draft key and admin_import_questions, publishers' pointer, docs gates green, no E2E delta, full-suite expectation 1152; 248-06 complete: database skill 00039 and pgTAP 84, admin-kit question-management components, data skill draft rule, app-shared README import patch, #CLEAR, formula neutralising and XLSX, messages README --since, format:check green, no E2E delta; CLOSE-03 complete; 248-07 complete: numbers and v2.20 boundary re-checked (multi-tenant-foundations collision and the Branding event recorded, nothing renumbered or removed), every gate exit 0, 248-full 1152/1152 green equal to 247-full + 12; CLOSE-04 complete)
+Status: All 7 plans executed — ready for phase verification (the verifier runs next; the orchestrator closes the phase)
 Last activity: 2026-12-16
 
-Progress: [██████████] 99%
+Progress: [██████████] 100%
 
 ## Progress
 
-**Phases Complete:** 5 of 9 (240, 241, 242, 243, 244)
-**Current Plan:** 6
-**Last full run on record:** `tests/e2e-runs/247-full`, 1140/1140 (0 failed, 0 flaky, 0 did not run, not void) at `805200a9b` (Phase 247 close, 140 projects; see `phases/247-question-import-and-export/evidence/247-16-full-run.md`). Previous: `tests/e2e-runs/246-full`, 1114/1114 (0 failed, 0 flaky, 0 did not run, not void) at `f297d2c68` (Phase 246 close, 140 projects; see `phases/246-question-editor/evidence/246-18-full-run.md`). Previous: `tests/e2e-runs/245-full` (in the 245 worktree, `/home/user/wt-245/tests/e2e-runs/245-full`), 1088/1088 (0 failed, 0 flaky, 0 did not run, not void) at `fc16f81ce` (Phase 245 close; restack-full 1044 + admin-questions 42 + admin-a11y-scan 2; see `phases/245-category-and-question-management/evidence/245-14-full-run.md`). Previous: `tests/e2e-runs/restack-full` (in the restack worktree, `/home/user/wt-restack/tests/e2e-runs/restack-full`), 1044/1044 (0 failed, 0 flaky, 0 did not run, not void) at `5c6f6f70b` (restack on akita-ship-wip `42560169a`; akita's 1029 + this branch's 15 titles; see `restack/RESTACK.md` and `restack/E2E-EXPECTED.md`). Migrations renumbered: 00033–00035, pgTAP 80–82; our 00026 dropped (= akita's 00028). Previous: `tests/e2e-runs/241-full-r3` (in the 241 worktree, `/home/user/wt-241/tests/e2e-runs/241-full-r3`), 1042/1042 at `989130835` (Phase 241 close with gap fix 241-11; every project and title equal to `241-full-r2`). Previous: `tests/e2e-runs/241-full-r2` (in the 241 worktree, `/home/user/wt-241/tests/e2e-runs/241-full-r2`), 1042/1042 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `405d88855` (Phase 241 close; `244-full` + `admin-a11y-scan` 14; every other project and title equal). The first attempt `241-full` was cut off by a container restart and is no evidence. Previous: `tests/e2e-runs/244-full` (in the 244 worktree, `/home/user/wt-244/tests/e2e-runs/244-full`), 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `bc2547025` (Phase 244 close; contains 241-01..08; equal to `243-full` in all 138 projects and every title). Previous: `tests/e2e-runs/243-full` (in the 243 worktree, `/home/user/wt-243/tests/e2e-runs/243-full`), 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `ee1234fa1` (Phase 243 close; equal to `242-full` in all 138 projects and every title). Previous: `tests/e2e-runs/242-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run) at `32d4a3a23` (Phase 242 close; equal to `240-full` in all 138 projects and every title). Previous: `tests/e2e-runs/240-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped) at `173b8b1b5` (Phase 240 close; it contains Phase 242's commits `27ba377e6`, `9618af11d`, `12255afd2`).
+**Phases Complete:** 8 of 9 (240–247); 248 executed (7/7 plans), awaiting verification
+**Current Plan:** 7 (of 7, complete)
+**Last full run on record:** `tests/e2e-runs/248-full`, 1152/1152 (0 failed, 0 flaky, 0 did not run, not void) at `aa305de4a` (Phase 248 / milestone close, 143 projects; `247-full` + 12; see `phases/248-question-management-end-to-end-sign-off-and-docs/evidence/248-07-full-run.md`). Previous: `tests/e2e-runs/247-full`, 1140/1140 (0 failed, 0 flaky, 0 did not run, not void) at `805200a9b` (Phase 247 close, 140 projects; see `phases/247-question-import-and-export/evidence/247-16-full-run.md`). Previous: `tests/e2e-runs/246-full`, 1114/1114 (0 failed, 0 flaky, 0 did not run, not void) at `f297d2c68` (Phase 246 close, 140 projects; see `phases/246-question-editor/evidence/246-18-full-run.md`). Previous: `tests/e2e-runs/245-full` (in the 245 worktree, `/home/user/wt-245/tests/e2e-runs/245-full`), 1088/1088 (0 failed, 0 flaky, 0 did not run, not void) at `fc16f81ce` (Phase 245 close; restack-full 1044 + admin-questions 42 + admin-a11y-scan 2; see `phases/245-category-and-question-management/evidence/245-14-full-run.md`). Previous: `tests/e2e-runs/restack-full` (in the restack worktree, `/home/user/wt-restack/tests/e2e-runs/restack-full`), 1044/1044 (0 failed, 0 flaky, 0 did not run, not void) at `5c6f6f70b` (restack on akita-ship-wip `42560169a`; akita's 1029 + this branch's 15 titles; see `restack/RESTACK.md` and `restack/E2E-EXPECTED.md`). Migrations renumbered: 00033–00035, pgTAP 80–82; our 00026 dropped (= akita's 00028). Previous: `tests/e2e-runs/241-full-r3` (in the 241 worktree, `/home/user/wt-241/tests/e2e-runs/241-full-r3`), 1042/1042 at `989130835` (Phase 241 close with gap fix 241-11; every project and title equal to `241-full-r2`). Previous: `tests/e2e-runs/241-full-r2` (in the 241 worktree, `/home/user/wt-241/tests/e2e-runs/241-full-r2`), 1042/1042 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `405d88855` (Phase 241 close; `244-full` + `admin-a11y-scan` 14; every other project and title equal). The first attempt `241-full` was cut off by a container restart and is no evidence. Previous: `tests/e2e-runs/244-full` (in the 244 worktree, `/home/user/wt-244/tests/e2e-runs/244-full`), 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `bc2547025` (Phase 244 close; contains 241-01..08; equal to `243-full` in all 138 projects and every title). Previous: `tests/e2e-runs/243-full` (in the 243 worktree, `/home/user/wt-243/tests/e2e-runs/243-full`), 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `ee1234fa1` (Phase 243 close; equal to `242-full` in all 138 projects and every title). Previous: `tests/e2e-runs/242-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run) at `32d4a3a23` (Phase 242 close; equal to `240-full` in all 138 projects and every title). Previous: `tests/e2e-runs/240-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped) at `173b8b1b5` (Phase 240 close; it contains Phase 242's commits `27ba377e6`, `9618af11d`, `12255afd2`).
 
 ## Accumulated Context
 
@@ -110,6 +110,9 @@ Progress: [██████████] 99%
 - [Phase 248]: 248-04: review/fi and review/sv sheets from translation-review:export --since 146c14b1d (673 Admin drafts); 248-HUMAN-UAT.md lists six pending human items
 - [Phase 248]: 248-05: the docs describe the editor's ten question types (not eight) and the JSON envelope key `version` (`format_version` is the table column only); CLOSE-03 stays open until 248-06's skills and README pass
 - [Phase 248]: 248-06: the 07-rpc-security 8d policy-only census stays 11/0/11 after 00039 (the answer-fit helpers are neither definer nor policy-only); the database skill's pgTAP counts re-measured at 92 files / 4139 planned assertions; dev-seed README re-read and left unchanged
+- [Phase 248]: 248-07: no restack before the final full run (operator ruling 2026-12-16); 248-full green at aa305de4a, 1152/1152 over 143 projects, equal to 247-full + 12
+- [Phase 248]: 248-07: multi-tenant-foundations (dc5ec46f8) still collides on 00038, 00039 and pgTAP 84; recommendation v2.21 merges first; nothing renumbered
+- [Phase 248]: 248-07: v2.20's Branding NavItem in AdminNav.svelte (0426f2985) recorded as an observed boundary event; keep both items at merge
 - [Phase 247]: 247-15: read-excel-file 9.3.25 and write-excel-file 4.1.9 at exact pins (operator-approved 2026-12-16), loaded only by import() in xlsx.ts and run with worker: false (no CSP worker-src change)
 - [Phase 247]: 247-15: workbook cells are read as text (numbers as their file text, untrimmed); a date cell is invalid_value with row and column; a non-workbook is unsupported_format
 - [Phase 247]: 247-15: Excel (XLSX) is the Export dialog's default and first format; exportBlob is async for every format; 247-16 expects admin-questions 92
@@ -152,5 +155,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Completed 248-06-PLAN.md (skills and READMEs: database skill 00039 + pgTAP 84, admin-kit question components, data draft rule, app-shared README import patch/#CLEAR/XLSX; format:check green; no E2E delta; CLOSE-03 complete; next: 248-07)
+**Stopped At:** Completed 248-07-PLAN.md (248-full green 1152/1152 over 143 projects at aa305de4a, not void, 84.0 min; every gate exit 0; numbers and v2.20 boundary re-checked; phase 248 executed, ready for verification)
 **Resume File:** None
