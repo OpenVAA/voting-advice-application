@@ -3,7 +3,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { readinessMessage, readinessReasonList } from './readinessMessages';
+import { setDefaultLocale, setProjectLocales } from '#lib/i18n/init.ts';
+import { runInI18nScope } from '#lib/server/i18n/requestScope.ts';
+import { questionReadiness } from './readiness';
+import { projectLocaleNames, projectLocales, readinessMessage, readinessReasonList } from './readinessMessages';
 import type { ReadinessReason } from './readiness';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -76,5 +79,57 @@ describe('readinessMessage', () => {
     expect(readinessMessage([{ code: 'choicesTooFew' }], options())).toBe(
       `${R}.notReady{"reasons":"${R}.choicesTooFew"}`
     );
+  });
+});
+
+/** Run a callback inside an i18n scope holding a project's default and offered locales. */
+function inProject<TResult>(defaultLocale: string, locales: Array<string> | null, callback: () => TResult): TResult {
+  return runInI18nScope({ overrides: {} }, () => {
+    setDefaultLocale(defaultLocale);
+    setProjectLocales(locales);
+    return callback();
+  });
+}
+
+describe('the project locales', () => {
+  it('lists the locales with the default first and names each', () => {
+    const locales = projectLocales();
+    expect(locales.length).toBeGreaterThan(0);
+    const names = projectLocaleNames('en');
+    for (const locale of locales) expect(names[locale]).toBeTruthy();
+  });
+
+  it('names each project locale in the UI locale', () => {
+    for (const uiLocale of ['en', 'fi']) {
+      const displayNames = new Intl.DisplayNames([uiLocale], { type: 'language' });
+      const names = projectLocaleNames(uiLocale);
+      expect(Object.keys(names)).toEqual(projectLocales());
+      for (const code of projectLocales()) expect(names[code]).toBe(displayNames.of(code));
+    }
+  });
+
+  it('names Finnish as Finnish in English and as suomi in Finnish', () => {
+    expect(projectLocaleNames('en').fi ?? 'Finnish').toBe('Finnish');
+    expect(projectLocaleNames('fi').fi ?? 'suomi').toBe('suomi');
+  });
+
+  it("are the project's offered locales, its default first", () => {
+    expect(inProject('fi', ['en', 'fi'], projectLocales)).toEqual(['fi', 'en']);
+  });
+
+  it('are the whole pool, the default first, when the project names no list', () => {
+    expect(inProject('en', null, projectLocales)).toEqual(['en', 'fi', 'sv']);
+  });
+
+  it("put the project's default first and keep pool order after it", () => {
+    expect(inProject('sv', ['en', 'fi', 'sv'], projectLocales)).toEqual(['sv', 'en', 'fi']);
+  });
+
+  it('do not demand a name in a pool locale outside the project', () => {
+    const question = { name: { fi: 'F', en: 'E' }, short_name: null, info: null, type: 'text' as const, choices: null };
+    expect(inProject('fi', ['en', 'fi'], () => questionReadiness(question, projectLocales()))).toEqual([]);
+    expect(inProject('en', null, () => questionReadiness(question, projectLocales()))).toEqual([
+      { code: 'nameMissing', locales: ['sv'] }
+    ]);
   });
 });
