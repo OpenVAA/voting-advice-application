@@ -3,7 +3,7 @@ import type { AdminDialogProps } from '#lib/admin/components/dialog/index.ts';
 import type { ImportPostAction } from '../importSession.svelte';
 
 /** A file format the export writes. */
-export type ExportFormat = 'json' | 'csv';
+export type ExportFormat = 'xlsx' | 'csv' | 'json';
 
 /** What an export saved: the file's name, the counts it holds and the number of images it leaves out. */
 export type ExportOutcome = { fileName: string; categories: number; questions: number; imageCount: number };
@@ -28,7 +28,7 @@ export type ExportDialogProps = Omit<
    */
   postAction: ImportPostAction;
   /**
-   * The project's locales, default first: a CSV file has a column per locale for each localized field.
+   * The project's locales, default first: a CSV or XLSX file has a column per locale for each localized field.
    */
   locales: ReadonlyArray<string>;
   /**

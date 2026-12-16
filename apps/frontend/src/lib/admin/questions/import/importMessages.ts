@@ -243,7 +243,7 @@ export function changeLabel(change: FieldChange, ctx: ImportMessageContext): str
 }
 
 /**
- * The file line of a parsed file: its name with its format and JSON version, or its CSV separator and number of rows.
+ * The file line of a parsed file: its name with its format and JSON version, its CSV separator and number of rows, or the number of rows of an XLSX workbook.
  * @param read - The facts of the parsed file.
  * @param ctx - The translation function.
  * @returns The sentence.
@@ -255,6 +255,7 @@ export function fileLine(
   const { t } = ctx;
   if (read.format === 'json')
     return t('adminApp.import.file.readJson', { fileName: read.fileName, version: read.version });
+  if (read.format === 'xlsx') return t('adminApp.import.file.readXlsx', { fileName: read.fileName, rows: read.rows });
   const separator: TranslationKey =
     read.separator === 'semicolon'
       ? 'adminApp.import.file.separatorSemicolon'

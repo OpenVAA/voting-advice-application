@@ -370,6 +370,12 @@ describe('fileLine', () => {
       'adminApp.import.file.readCsv{"fileName":"a.csv","separator":"adminApp.import.file.separatorSemicolon","rows":3}'
     );
   });
+
+  it('words an XLSX workbook with its rows', () => {
+    expect(fileLine({ fileName: 'a.xlsx', format: 'xlsx', rows: 7 }, CTX)).toBe(
+      'adminApp.import.file.readXlsx{"fileName":"a.xlsx","rows":7}'
+    );
+  });
 });
 
 describe('keys never come from the file', () => {
