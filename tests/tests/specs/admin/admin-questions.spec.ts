@@ -231,6 +231,29 @@ async function expectNoChanges(importDialog: AdminQuestionImportDialogFixture): 
   expect(await importDialog.commitReason()).toBe(messageOf(IMPORT_MESSAGES, 'commit.reasonNothing'));
 }
 
+/** A CSV import file of a header and its rows, each value written as given. */
+function csvImport(name: string, header: ReadonlyArray<string>, rows: ReadonlyArray<ReadonlyArray<string>>) {
+  const text = [header, ...rows].map((cells) => cells.join(',')).join('\r\n');
+  return { name, mimeType: 'text/csv', buffer: Buffer.from(`${text}\r\n`, 'utf8') };
+}
+
+/** A JSON import file holding these questions and no categories. */
+function jsonImport(name: string, questions: ReadonlyArray<Record<string, unknown>>) {
+  const document = { format: 'openvaa-questions', version: 1, question_categories: [], questions };
+  return { name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(document), 'utf8') };
+}
+
+/** An import notice or issue as a row shows it about one column. */
+function atColumn(column: string, message: string): string {
+  return fillMessage(messageOf(IMPORT_MESSAGES, 'issue.atColumn'), { column, message });
+}
+
+/** A field in one language, as the import's change table and notices label it. */
+function fieldInLanguage(field: string, code: string): string {
+  const language = staticSettings.supportedLocales.find((locale) => locale.code === code)?.name ?? code;
+  return fillMessage(messageOf(IMPORT_MESSAGES, 'changes.fieldLocale'), { field, language });
+}
+
 test.describe("the Admin App's question list", () => {
   let persona: Persona;
   let owned: OwnedIds;
@@ -2067,6 +2090,184 @@ test.describe("the Admin App's question list", () => {
       await expectNoChanges(importDialog);
       await importDialog.cancel();
       expect((await adminQuestions.readQuestion(id)).name?.en).toBe(FORMULA);
+    });
+
+    test('import: an import edits, clears with the token and leaves an empty cell stored', async ({
+      page,
+      adminQuestions,
+      adminQuestionsList: list,
+      adminQuestionImport: importDialog
+    }) => {
+      const id = await adminQuestions.seedProjectLocaleQuestion('merge');
+      const stored = await adminQuestions.readQuestion(id);
+      const info = { en: 'Stored description', fi: 'Tallennettu kuvaus' };
+      await adminQuestions.writeQuestionInfo(id, info);
+      const newName = `Merged name ${randomToken()}`;
+      await signInToAdminApp(page, persona);
+      await list.goto();
+      await list.expectLoaded();
+
+      await importDialog.open();
+      await importDialog.choose(
+        csvImport(
+          'merge.csv',
+          ['format_version', 'kind', 'external_id', 'name.en', 'info.en', 'info.fi'],
+          [['1', 'question', ownedExternalId('merge'), newName, '#CLEAR', '']]
+        )
+      );
+      await importDialog.check();
+      await expect(importDialog.section('errors')).toHaveCount(0);
+      await expect(importDialog.rows('update')).toHaveCount(1);
+      const row = importDialog.rowFor(ownedExternalId('merge'));
+      await expect(importDialog.section('update').getByTestId(IMPORT_TEST_IDS.row)).toHaveAttribute(
+        'data-external-id',
+        ownedExternalId('merge')
+      );
+      const changes = row.getByTestId(IMPORT_TEST_IDS.changes);
+      const nameLabel = fieldInLanguage(messageOf(MESSAGES, 'editor.fields.name'), 'en');
+      const infoLabel = fieldInLanguage(messageOf(MESSAGES, 'fields.info'), 'en');
+      await expect(changes.getByRole('rowheader')).toHaveText([nameLabel, infoLabel]);
+      await expect(
+        changes.getByRole('row').filter({ has: page.getByRole('rowheader', { name: nameLabel }) })
+      ).toContainText(newName);
+      await expect(
+        changes.getByRole('row').filter({ has: page.getByRole('rowheader', { name: infoLabel }) })
+      ).toContainText(messageOf(IMPORT_MESSAGES, 'changes.cleared'));
+      await expect(row.getByTestId(IMPORT_TEST_IDS.notice)).toContainText([
+        atColumn(
+          'info.fi',
+          fillMessage(messageOf(IMPORT_MESSAGES, 'notices.emptyOverStored'), {
+            field: fieldInLanguage(messageOf(MESSAGES, 'fields.info'), 'fi'),
+            token: '#CLEAR'
+          })
+        )
+      ]);
+
+      await importDialog.commit();
+      await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.result)).toContainText(
+        selectedMessageOf(IMPORT_MESSAGES, 'result.updated', { count: 1 })
+      );
+      await importDialog.close();
+      const after = await adminQuestions.readQuestion(id);
+      expect(after.name).toEqual({ ...stored.name, en: newName });
+      expect(after.info).toEqual({ fi: info.fi });
+    });
+
+    test('import: an invalid row is listed under Errors and blocks the commit', async ({
+      page,
+      adminQuestions,
+      adminQuestionsList: list,
+      adminQuestionImport: importDialog
+    }) => {
+      const seeded = await adminQuestions.seedProjectLocaleQuestion('invalid');
+      const categoryId = (await adminQuestions.readQuestion(seeded)).category_id;
+      const before = await adminQuestions.questionsIn(categoryId);
+      await signInToAdminApp(page, persona);
+      await list.goto();
+      await list.expectLoaded();
+
+      await importDialog.open();
+      await importDialog.choose(
+        csvImport(
+          'invalid.csv',
+          ['format_version', 'kind', 'external_id', 'category', 'type', 'name.en', 'name.fi', 'name.sv'],
+          [
+            [
+              '1',
+              'question',
+              ownedExternalId('valid-row'),
+              ownedExternalId('invalid-category'),
+              'boolean',
+              'Valid',
+              'Kelvollinen',
+              'Giltig'
+            ],
+            [
+              '1',
+              'question',
+              ownedExternalId('bogus-row'),
+              ownedExternalId('invalid-category'),
+              'bogus',
+              'Bogus',
+              'Virheellinen',
+              'Ogiltig'
+            ]
+          ]
+        )
+      );
+      await importDialog.check();
+      await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.fileLine)).toHaveText(
+        fillMessage(messageOf(IMPORT_MESSAGES, 'file.readCsv'), {
+          fileName: 'invalid.csv',
+          separator: messageOf(IMPORT_MESSAGES, 'file.separatorComma'),
+          rows: 2
+        })
+      );
+      await expect(importDialog.rows('errors')).toHaveCount(1);
+      const errorRow = importDialog.rows('errors').first();
+      await expect(errorRow).toContainText(fillMessage(messageOf(IMPORT_MESSAGES, 'row.locationTable'), { row: 2 }));
+      await expect(errorRow.getByTestId(IMPORT_TEST_IDS.error)).toContainText([
+        atColumn('type', messageOf(IMPORT_MESSAGES, 'issues.invalid_value'))
+      ]);
+      // A file with a parse error is not checked against the stored rows, so its valid rows wait for the fix.
+      await expect(importDialog.section('create')).toHaveCount(0);
+      await expect(importDialog.dialog()).toContainText(messageOf(IMPORT_MESSAGES, 'summary.serverCheckPending'));
+      expect(await importDialog.commitReason()).toBe(
+        selectedMessageOf(IMPORT_MESSAGES, 'commit.reasonErrors', { count: 1 })
+      );
+
+      await importDialog.cancel();
+      expect(await adminQuestions.questionByExternalId(ownedExternalId('valid-row'))).toBeUndefined();
+      expect(await adminQuestions.questionByExternalId(ownedExternalId('bogus-row'))).toBeUndefined();
+      expect(await adminQuestions.questionsIn(categoryId)).toEqual(before);
+    });
+
+    test('import: a question naming a missing category creates it as a draft', async ({
+      page,
+      adminQuestions,
+      adminQuestionsList: list,
+      adminQuestionImport: importDialog
+    }) => {
+      await adminQuestions.seedProjectLocaleQuestion('auto');
+      const closest = ownedExternalId('auto-category');
+      const missing = ownedExternalId('auto-categor');
+      const questionExternalId = ownedExternalId('auto-new');
+      expect(await adminQuestions.categoryByExternalId(missing)).toBeUndefined();
+      await signInToAdminApp(page, persona);
+      await list.goto();
+      await list.expectLoaded();
+
+      await importDialog.open();
+      await importDialog.choose(
+        jsonImport('auto.json', [
+          {
+            external_id: questionExternalId,
+            type: 'boolean',
+            category: missing,
+            name: { en: 'Auto', fi: 'Auto', sv: 'Auto' }
+          }
+        ])
+      );
+      await importDialog.check();
+      await expect(importDialog.section('errors')).toHaveCount(0);
+      await expect(importDialog.rows('create')).toHaveCount(2);
+      await expect(importDialog.rowFor(missing)).toHaveAttribute('data-kind', 'autoCategory');
+      await expect(importDialog.rowFor(questionExternalId).getByTestId(IMPORT_TEST_IDS.notice)).toContainText([
+        fillMessage(messageOf(IMPORT_MESSAGES, 'notices.autoCategory'), { category: missing, closest })
+      ]);
+
+      await importDialog.commit();
+      await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.result)).toContainText(
+        selectedMessageOf(IMPORT_MESSAGES, 'result.draftCategories', { count: 1 })
+      );
+      await importDialog.close();
+      const category = await adminQuestions.categoryByExternalId(missing);
+      expect(category?.draft).toBe(true);
+      const question = await adminQuestions.questionByExternalId(questionExternalId);
+      expect(question?.category_id).toBe(category?.id);
+      expect(question?.draft).toBe(true);
+      expect((await adminQuestions.questionsIn(category?.id ?? '')).map(({ id }) => id)).toEqual([question?.id]);
+      expect((await adminQuestions.categoryByExternalId(closest))?.draft).toBe(true);
     });
   });
 });

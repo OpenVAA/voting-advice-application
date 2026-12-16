@@ -39,6 +39,8 @@
  *       - `questionsIn(categoryId)` — the id and `sort_order` of every question in a category, in stored order.
  *       - `bumpQuestionVersion(id)` — write a question's Danish description as another writer would, without naming `updated_at`, and assert its stored version moved on.
  *       - `writeQuestionNameIn(id, locale, text)` — write a question's name in one locale, keeping the others, as another writer would, and assert it is stored.
+ *       - `writeQuestionInfo(id, info)` — write a question's description, every locale at once, as another writer would, and assert it is stored.
+ *       - `questionByExternalId(externalId)`, `categoryByExternalId(externalId)` — the question or category of the project with this external id as stored, or `undefined` when the project holds none.
  *       - `writeJobKey(id, key, value)` — merge one key into a question's `custom_data` through `merge_question_custom_data`, as a background job does, and assert the key is stored.
  *   - `adminQuestionsList` — the test-scoped page object of the question list, {@link createAdminQuestionsList}.
  *   - `adminQuestionCategoryPage` — the test-scoped page object of the category create and edit pages, {@link createAdminQuestionCategoryPage}.
@@ -925,6 +927,25 @@ export function createAdminQuestions(admin: AdminQuestionsClient = new AdminQues
       const before = await admin.questionRow(id);
       await admin.writeQuestionName(id, { ...(before.name ?? {}), [locale]: text });
       expect((await admin.questionRow(id)).name?.[locale]).toBe(text);
+    },
+
+    async writeQuestionInfo(id: string, info: Record<string, string>): Promise<void> {
+      await admin.writeQuestionInfo(id, info);
+      expect((await admin.questionRow(id)).info).toEqual(info);
+    },
+
+    async questionByExternalId(externalId: string): Promise<StoredQuestion | undefined> {
+      const row = (await admin.rows<{ id: string; external_id: string | null }>('questions', 'id, external_id')).find(
+        (candidate) => candidate.external_id === externalId
+      );
+      return row ? admin.questionRow(row.id) : undefined;
+    },
+
+    async categoryByExternalId(externalId: string): Promise<StoredCategory | undefined> {
+      const row = (
+        await admin.rows<{ id: string; external_id: string | null }>('question_categories', 'id, external_id')
+      ).find((candidate) => candidate.external_id === externalId);
+      return row ? admin.categoryRow(row.id) : undefined;
     },
 
     async writeJobKey(id: string, key: string, value: unknown): Promise<void> {
