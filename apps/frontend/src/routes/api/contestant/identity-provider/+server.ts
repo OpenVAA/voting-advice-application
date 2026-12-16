@@ -1,13 +1,14 @@
-import { CONTESTANT_EDITING, getContestantEditing, staticSettings } from '@openvaa/app-shared';
+import { CONTESTANT_EDITING, getContestantEditing } from '@openvaa/app-shared';
 import { json } from '@sveltejs/kit';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
+import { getProjectLocales } from '#lib/i18n/index.ts';
 import { handleIdentityProviderRegistration } from '#lib/server/contestant/identityProviderRegistration.ts';
 import type { RequestEvent } from '@sveltejs/kit';
 
 /**
- * The endpoint where a signed-in identity-provider account saves its party's names and the address it gives, asks for the address's link again, and clears the arrival marker. What each intent does, and what it never answers, is described in `#lib/server/contestant/identityProviderRegistration.ts`; this route only builds the request's effects.
+ * The endpoint where a signed-in identity-provider account saves its party's names and the address it gives, asks for the address's link again, and clears the arrival marker. What each intent does, and what it never answers, is described in `#lib/server/contestant/identityProviderRegistration.ts`; this route only builds the request's effects, the project's offered locales among them.
  *
  * Every effect runs on this request's own client, so the writes are the signed-in user's own and row-level security decides them. The caller is the user `safeGetSession` verified.
  *
@@ -19,7 +20,7 @@ export async function POST({ request, locals, cookies, fetch, url }: RequestEven
     origin: url.origin,
     defaultLocale: writer.defaultLocale,
     locale: locals.currentLocale,
-    supportedLocales: staticSettings.supportedLocales.map(({ code }) => code),
+    supportedLocales: [...getProjectLocales()],
     getVerifiedUser: async () => {
       const { session, user } = await locals.safeGetSession();
       return session && user ? { id: user.id } : null;

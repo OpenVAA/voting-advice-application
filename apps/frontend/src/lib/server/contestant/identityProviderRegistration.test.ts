@@ -233,6 +233,35 @@ describe('who is served', () => {
   });
 });
 
+describe("the project's offered locales", () => {
+  const offered = { defaultLocale: 'fi', supportedLocales: ['fi', 'en'] };
+
+  it.each([
+    ['a name', { intent: 'save', name: { fi: 'A', sv: 'B' } }],
+    ['a short name', { intent: 'save', name: { fi: 'A' }, shortName: { sv: 'B' } }]
+  ])(
+    'answers 400 failed for %s with text in a pool locale the project does not offer, writing nothing',
+    async (_label, body) => {
+      const deps = depsWith(offered);
+
+      expect(await handleIdentityProviderRegistration(post(body), deps)).toEqual({
+        status: 400,
+        body: { result: 'failed' }
+      });
+      expect(deps.readOrganizationNames).not.toHaveBeenCalled();
+      expect(deps.updateEntityProperties).not.toHaveBeenCalled();
+    }
+  );
+
+  it('saves a name whose texts are all in locales the project offers', async () => {
+    const deps = depsWith(offered);
+    const name = { fi: 'A', en: 'B' };
+
+    expect((await handleIdentityProviderRegistration(post({ intent: 'save', name }), deps)).body.result).toBe('saved');
+    expect(deps.updateEntityProperties.mock.calls[0][0].properties).toEqual({ name });
+  });
+});
+
 describe('save, the names', () => {
   it('refuses the names while answers are locked, writes nothing and keeps the marker', async () => {
     const deps = depsWith({ getAnswersLocked: async () => true });

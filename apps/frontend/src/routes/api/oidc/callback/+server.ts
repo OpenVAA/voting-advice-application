@@ -12,7 +12,7 @@
  * 7. The session is established on this request's own client by verifying the function's token. A failure is `registration_failed`. Once it is set, and not before, every count of the logout modal the request carries is withdrawn in this response, so that no count a closed tab left can end the session just signed in. Every earlier failure leaves the count in place, because it signs nobody in.
  * 8. For a registration, the arrival marker is set as an httpOnly cookie, `created` when the function made the account's entity and `existing` when it found one; a sign-in sets none. The browser is sent to the Contestant App's root, where the protected layout shows what the account still lacks.
  *
- * The id_token never reaches the browser: it is exchanged and handed on within this request. The entity type, intent and locale cookies the authorize endpoint set are read once and deleted on every path, the successful one included. Every address this route sends the browser to is in the recorded locale when it is a supported one, and otherwise in the request's own, so a user who started in one locale returns in it.
+ * The id_token never reaches the browser: it is exchanged and handed on within this request. The entity type, intent and locale cookies the authorize endpoint set are read once and deleted on every path, the successful one included. Every address this route sends the browser to is in the recorded locale when the project offers it, and otherwise in the request's own, so a user who started in one locale returns in it.
  *
  * Every failure redirects to the identity provider's error screen with one code of `OIDC_ERROR`, which the screen shows as one of four classes. Idura's flow (JAR + private_key_jwt) lands here.
  */
@@ -25,7 +25,7 @@ import { createDataProvider, createSupabaseAnonClient } from '#lib/api/dataProvi
 import { formatOidcFailure } from '#lib/api/utils/auth/oidcFailure.ts';
 import { getActiveProvider } from '#lib/api/utils/auth/providers/index.ts';
 import { COOKIE, OIDC_FLOW_COOKIE_OPTIONS } from '#lib/cookies/index.ts';
-import { isLocale } from '#lib/paraglide/runtime.js';
+import { isProjectLocale } from '#lib/i18n/index.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import { errorName, invokeIdentityCallback } from '#lib/server/auth/identityCallback.ts';
 import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
@@ -120,12 +120,12 @@ export async function GET(event: RequestEvent): Promise<never> {
 }
 
 /**
- * The locale the flow lands in: the one the authorize endpoint recorded when it is a supported locale, otherwise the request's own.
+ * The locale the flow lands in: the one the authorize endpoint recorded when the project offers it, otherwise the request's own.
  * @param recorded - The value of the flow's locale cookie, if any.
  * @param current - The locale this request was resolved to.
  */
 function flowLocale(recorded: string | undefined, current: string): string {
-  return isLocale(recorded) ? recorded : current;
+  return isProjectLocale(recorded) ? recorded : current;
 }
 
 /**
