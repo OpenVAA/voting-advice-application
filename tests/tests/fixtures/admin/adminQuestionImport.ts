@@ -73,6 +73,11 @@ export function createAdminQuestionExportDialog(page: Page) {
       return dialog.getByTestId(EXPORT_TEST_IDS.imagesOmitted);
     },
 
+    /** The notice of the languages the export leaves out because the project does not serve them. */
+    unservedNotice(): Locator {
+      return dialog.getByTestId(EXPORT_TEST_IDS.unservedLocales);
+    },
+
     /** Press Download, wait for the file and for the dialog to close, and answer the file. */
     async download(): Promise<DownloadedFile> {
       const [download] = await Promise.all([
