@@ -6,8 +6,8 @@ import type {
   LocalizedQuestionInfoSection,
   LocalizedString,
   LocalizedTermDefinition,
-  LocalizedVideoContent,
-  ServedEntityType
+  ServedEntityType,
+  StoredVideoField
 } from '@openvaa/app-shared';
 import type { Id, Serializable } from '@openvaa/core';
 import type { AllianceData, CandidateData, Colors, EntityType, Image, OrganizationData } from '@openvaa/data';
@@ -982,7 +982,7 @@ export type TemporarySetQuestionData = {
     arguments?: Array<LocalizedQuestionArguments>;
     infoSections?: Array<LocalizedQuestionInfoSection>;
     terms?: Array<LocalizedTermDefinition>;
-    video?: LocalizedVideoContent;
+    video?: StoredVideoField;
   };
 };
 

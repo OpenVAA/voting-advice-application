@@ -1,4 +1,4 @@
-import type { DeepPartial, VideoContent } from '@openvaa/app-shared';
+import type { DeepPartial, StoredVideoField } from '@openvaa/app-shared';
 import type { Tween } from 'svelte/motion';
 import type { OptionalVideoProps, Video, VideoMode } from '#lib/components/video/index.ts';
 import type { SettingsOverlayApi } from '../utils/settingsOverlay.svelte';
@@ -110,12 +110,16 @@ export interface NavigationSettings {
  */
 export interface VideoController {
   /**
-   * Change the video contents, i.e. sources, captions, poster and transcript.
-   * @param props - The new video content and other properties.
+   * Change the video contents, i.e. sources, captions, poster and transcript. The stored value is resolved for the current locale, falling back to the project default locale; a refused value is reported and leaves the player untouched.
+   * @param content - The stored `custom_data.video` value.
    * @param options.autoshow - If `true`, the video will be shown automatically. @default true
-   * @returns A `Promise` that resolves to `true` if the `video` element was present.
+   * @param options - Also any optional player properties, passed on to the player.
+   * @returns A `Promise` that resolves to `true` if the `video` element was present and the content was valid.
    */
-  load: (props: VideoContent & OptionalVideoProps, options?: { autoshow?: boolean }) => Promise<boolean>;
+  load: (
+    content: StoredVideoField | null | undefined,
+    options?: { autoshow?: boolean } & OptionalVideoProps
+  ) => Promise<boolean>;
   /**
    * Whether to show the video player. @default false Will be automatically set to `true` when `load` is called.
    */

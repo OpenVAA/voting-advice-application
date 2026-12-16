@@ -5,8 +5,7 @@ import type {
   HeroContent,
   QuestionArguments,
   QuestionInfoSection,
-  TermDefinition,
-  VideoContent
+  TermDefinition
 } from './customData.type';
 
 /**
@@ -30,9 +29,7 @@ export type TranslatedMap<TType extends Localized> = TType extends LocalizedStri
                 ? QuestionInfoSection
                 : TType extends LocalizedTermDefinition
                   ? TermDefinition
-                  : TType extends LocalizedVideoContent
-                    ? VideoContent
-                    : never;
+                  : never;
 
 /**
  * Any localized type.
@@ -46,8 +43,7 @@ export type Localized =
   | LocalizedArgument
   | LocalizedQuestionInfoSection
   | LocalizedTermDefinition
-  | LocalizedHeroContent
-  | LocalizedVideoContent;
+  | LocalizedHeroContent;
 
 /**
  * A string translated into different languages.
@@ -110,8 +106,3 @@ export type LocalizedTermDefinition = Omit<TermDefinition, 'triggers' | 'content
   title?: LocalizedString;
   content: LocalizedString;
 };
-
-/**
- * A localized `VideoContent` object.
- */
-export type LocalizedVideoContent = LocalizedObject<VideoContent>;

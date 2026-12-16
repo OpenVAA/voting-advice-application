@@ -1,7 +1,7 @@
 import type { Id } from '@openvaa/core';
 import type { AnyNominationVariant, AnyQuestionVariant, Image, QuestionCategory } from '@openvaa/data';
-import type { VideoAlignment } from '../settings/videoSettings';
 import type { ArgumentType } from './argumentType';
+import type { StoredVideoField } from './schemas/storedVideo.schema';
 
 /**
  * Custom data properties for different `DataObject`s.
@@ -104,7 +104,7 @@ export type CustomData = {
     /**
      * Properties for optional video content for the question.
      */
-    video?: VideoContent;
+    video?: StoredVideoField;
   };
   /**
    * Typing of `customData` for `QuestionCategory` objects.
@@ -117,7 +117,7 @@ export type CustomData = {
     /**
      * Properties for optional video content for the question category, displayed on the category into page.
      */
-    video?: VideoContent;
+    video?: StoredVideoField;
   };
 };
 
@@ -208,42 +208,4 @@ export type TermDefinition = {
    * Term explanation
    */
   content: string;
-};
-
-/**
- * The properties for defining video content in customData. See the `Video` component for more details.
- */
-export type VideoContent = {
-  /**
-   * The title of the video for labelling.
-   */
-  title: string;
-  /**
-   * The source URLs of the video.
-   */
-  sources: Array<string>;
-  /**
-   * The source URL for the video's captions.
-   */
-  captions: string;
-  /**
-   * The poster image URL for the video.
-   */
-  poster: string;
-  /**
-   * The source URLs of an optional short, silent loop shown muted before the voter presses play. It is only played when the project's `video.waitingLoop` setting is on.
-   */
-  waitingSources?: Array<string>;
-  /**
-   * The aspect ratio of the video's box. When given, the box keeps this ratio and the video is drawn inside it, letterboxed if its own ratio differs. When absent, the box fills its container and the video covers it, cropped as `alignment` sets.
-   */
-  aspectRatio?: number;
-  /**
-   * Which part of the video stays visible when it is cropped to fill its box. Only used when `aspectRatio` is absent. Default: `center`.
-   */
-  alignment?: VideoAlignment;
-  /**
-   * Optional transcript text for the video as a HTML string. If empty, `captions` will be used instead.
-   */
-  transcript?: string;
 };
