@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Phase 265 complete; next: Phase 268"
-last_updated: "2026-12-16T10:30:00.000Z"
+stopped_at: "Completed 268-01-PLAN.md; next: 268-02"
+last_updated: "2026-12-16T12:55:00.000Z"
 last_activity: 2026-12-16
 progress:
   total_phases: 16
@@ -25,9 +25,9 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 
 ## Current Position
 
-Phase: 265 (Request-Scoped Project Resolution) — COMPLETE
-Plan: 11 of 11
-Status: Phase 265 complete; Phase 268 next
+Phase: 268 (Per-Project Locale Subsets) — EXECUTING
+Plan: 1 of 13 complete (268-01: offered locales in the i18n scope, effectiveProjectLocales, project-aware routing functions; `d18ab28c3`)
+Status: 268-02 next
 Last activity: 2026-12-16
 
 Progress: [███████░░░] 73%
