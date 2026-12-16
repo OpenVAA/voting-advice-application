@@ -156,6 +156,42 @@ describe('a front page image slot', () => {
     expect(values.expectedVersion).toBe(VERSION);
   });
 
+  it('posts the alt text as typed, after a stored alt and after none', () => {
+    for (const stored of [{ fi: 'Kuva' }, null]) {
+      render('poster', { url: LIGHT_URL, urlDark: null, alt: stored });
+      const field = target.querySelector<HTMLInputElement>('[data-testid="branding-image-alt"] input[lang="en"]')!;
+      field.value = 'Candidates';
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+      flushSync();
+      expect(posted()['alt.en']).toBe('Candidates');
+      unmount(component!);
+      component = undefined;
+      target.remove();
+    }
+  });
+
+  it('keeps the alt text being edited when the data reloads with the same stored alt', () => {
+    target = document.body.appendChild(document.createElement('div'));
+    submissions = [];
+    const props = $state({
+      imageSlot: 'poster' as ImageSlotName,
+      current: { url: LIGHT_URL, urlDark: null, alt: null } as BrandingImageSummary,
+      pending: false,
+      version: VERSION,
+      submit: () => undefined
+    });
+    component = mount(ImageSlot, { target, props });
+    flushSync();
+    const field = target.querySelector<HTMLInputElement>('[data-testid="branding-image-alt"] input[lang="en"]')!;
+    field.value = 'Candidates';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+    props.current = { url: LIGHT_URL, urlDark: DARK_URL, alt: null };
+    flushSync();
+    expect(posted()['alt.en']).toBe('Candidates');
+  });
+
   it('previews the stored image whole, each variant in its own scheme', () => {
     render('poster', { url: LIGHT_URL, urlDark: DARK_URL, alt: null });
     const light = target.querySelector<HTMLImageElement>(`img[src="${LIGHT_URL}"]`)!;
