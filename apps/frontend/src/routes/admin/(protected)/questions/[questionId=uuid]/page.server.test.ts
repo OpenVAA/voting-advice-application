@@ -33,6 +33,7 @@ vi.mock('@openvaa/app-shared', async (importOriginal) => {
 
 const { actions, load } = await import('./+page.server');
 const { projectLocales } = await import('#lib/admin/questions/readinessMessages.ts');
+const { t } = await import('#lib/i18n/index.ts');
 
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
@@ -162,14 +163,14 @@ describe('question editor load', () => {
     expect((await runLoad()).counts).toBeNull();
   });
 
-  it('not found → 404', async () => {
+  it('not found → 404 with the catalogue message', async () => {
     mocks.loadQuestionEditor.mockResolvedValue({ type: 'not-found' });
-    await expect(runLoad()).rejects.toMatchObject({ status: 404 });
+    await expect(runLoad()).rejects.toMatchObject({ status: 404, body: { message: t('error.404') } });
   });
 
   it('a failed read or no scope choices → 500, logged without any row text', async () => {
     mocks.loadQuestionEditor.mockResolvedValueOnce({ type: 'failure' });
-    await expect(runLoad()).rejects.toMatchObject({ status: 500 });
+    await expect(runLoad()).rejects.toMatchObject({ status: 500, body: { message: t('error.500') } });
     mocks.readScopeChoices.mockResolvedValueOnce(null);
     await expect(runLoad()).rejects.toMatchObject({ status: 500 });
     expect(mocks.logError).toHaveBeenCalledTimes(2);

@@ -18,6 +18,7 @@ import { log } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
 import { projectLocales } from '#lib/admin/questions/readinessMessages.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
+import { t } from '#lib/i18n/index.ts';
 import { loadQuestionEditor, saveQuestionEdit } from '#lib/server/admin/questionEditor.ts';
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import { readScopeChoices } from '../scopeChoices.server';
@@ -48,10 +49,10 @@ export async function load({ fetch, locals, params, parent }) {
     loadQuestionEditor({ writer, questionId: params.questionId, categoryParam: null }),
     readScopeChoices({ fetch, locals })
   ]);
-  if (editor.type === 'not-found') error(404, 'Not found');
+  if (editor.type === 'not-found') error(404, t('error.404'));
   if (editor.type !== 'ok' || !choices) {
     log.error(`${LOG_PREFIX} The question could not be read.`, { question: editor.type, choices: !!choices });
-    error(500, 'Internal server error');
+    error(500, t('error.500'));
   }
   return {
     question: editor.question,

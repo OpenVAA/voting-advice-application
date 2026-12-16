@@ -33,6 +33,7 @@ vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
 }));
 
 const { actions, load } = await import('./+page.server');
+const { t } = await import('#lib/i18n/index.ts');
 
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
@@ -164,14 +165,14 @@ describe('category load', () => {
     expect((await runLoad()).answerTotal).toBeNull();
   });
 
-  it('not found → 404', async () => {
+  it('not found → 404 with the catalogue message', async () => {
     mocks.getQuestionCategory.mockResolvedValue({ type: 'not-found' });
-    await expect(runLoad()).rejects.toMatchObject({ status: 404 });
+    await expect(runLoad()).rejects.toMatchObject({ status: 404, body: { message: t('error.404') } });
   });
 
   it('a failed category or election read → 500', async () => {
     mocks.getQuestionCategory.mockResolvedValueOnce({ type: 'failure' });
-    await expect(runLoad()).rejects.toMatchObject({ status: 500 });
+    await expect(runLoad()).rejects.toMatchObject({ status: 500, body: { message: t('error.500') } });
     mocks.getElectionData.mockRejectedValueOnce(new Error('down'));
     await expect(runLoad()).rejects.toMatchObject({ status: 500 });
   });

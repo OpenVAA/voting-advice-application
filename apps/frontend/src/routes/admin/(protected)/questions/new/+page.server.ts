@@ -16,6 +16,7 @@ import { log } from '@openvaa/app-shared';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { projectLocales } from '#lib/admin/questions/readinessMessages.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
+import { t } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
 import { createQuestionFromForm, loadQuestionEditor } from '#lib/server/admin/questionEditor.ts';
@@ -48,7 +49,7 @@ export async function load({ fetch, locals, parent, url }) {
   ]);
   if (editor.type !== 'ok' || !choices) {
     log.error(`${LOG_PREFIX} The categories could not be read.`, { categories: editor.type, choices: !!choices });
-    error(500, 'Internal server error');
+    error(500, t('error.500'));
   }
   return {
     categories: editor.categories,
