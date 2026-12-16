@@ -1,5 +1,5 @@
 /**
- * The project's `default_locale` is the one source of the runtime default: inside a request, the i18n default, the adapters' fallback and the name rule follow the column of the request's project once it names the build's base locale. A later answer naming another locale is refused, and the agreeing value stays in force. Nothing is kept per process: a write outside a request changes nothing, and two requests running at once each read their own default locale and translation overrides.
+ * The project's locale columns are the one source of the runtime default and offered locales: inside a request, the i18n default, the offered list, the adapters' fallback and the name rule follow the columns of the request's project, whatever locale the default names. Nothing is kept per process: a write outside a request changes nothing, and two requests running at once each read their own locales and translation overrides.
  *
  * Only the read of the column is faked; `#lib/i18n/index.ts`, the adapter factories and the name rule are the real modules.
  *
@@ -11,13 +11,23 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { requiredNameLocale } from '#lib/contestant/utils/nameRule.ts';
-import { getDefaultLocale, locales, setDefaultLocale, setOverrides, t, translateObject } from '#lib/i18n/index.ts';
+import {
+  getDefaultLocale,
+  getProjectLocales,
+  locales,
+  setDefaultLocale,
+  setOverrides,
+  setProjectLocales,
+  t,
+  translateObject
+} from '#lib/i18n/index.ts';
 import { getOverride } from '#lib/i18n/overrides.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
-import { createProjectDefaultLocaleHandle, createProjectDefaultLocaleSource } from './projectLocales';
+import { createProjectLocalesHandle, createProjectLocalesSource } from './projectLocales';
 import type { RequestEvent } from '@sveltejs/kit';
+import type { StoredProjectLocales } from '#lib/i18n/projectLocales.ts';
 import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
-import type { ProjectDefaultLocaleReader, ProjectDefaultLocaleSource } from './projectLocales';
+import type { ProjectLocalesReader, ProjectLocalesSource } from './projectLocales';
 
 const fallback = getDefaultLocale();
 const [a, b] = locales.filter((locale) => locale !== fallback);
@@ -40,7 +50,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** Every reader of the default, in one list, so the phases assert the same six things. */
+/** Every reader of the default and the offered locales, in one list, so the phases assert the same things. */
 function readers(locals: App.Locals): Record<string, unknown> {
   return {
     i18n: getDefaultLocale(),
@@ -48,19 +58,28 @@ function readers(locals: App.Locals): Record<string, unknown> {
     provider: createDataProvider({ fetch, client: fakeClient, projectId: PROJECT }).defaultLocale,
     writer: createDataWriter({ fetch, client: fakeClient, projectId: PROJECT }).defaultLocale,
     nameRule: requiredNameLocale(),
-    locals: locals.defaultLocale
+    locals: locals.defaultLocale,
+    offered: [...getProjectLocales()],
+    offeredLocals: locals.locales
   };
 }
 
-function allEqual(value: string): Record<string, unknown> {
+function allEqual(value: string, offered: ReadonlyArray<string>): Record<string, unknown> {
   return {
     i18n: value,
     translateObject: value,
     provider: value,
     writer: value,
     nameRule: value,
-    locals: value
+    locals: value,
+    offered,
+    offeredLocals: offered
   };
+}
+
+/** The pool's locales among `list`, in pool order. */
+function inPoolOrder(...list: Array<string>): Array<string> {
+  return locales.filter((locale) => list.includes(locale));
 }
 
 /**
@@ -71,7 +90,7 @@ function allEqual(value: string): Record<string, unknown> {
  * @returns What `during` answered.
  */
 async function request<TResult>(
-  handle: ReturnType<typeof createProjectDefaultLocaleHandle>,
+  handle: ReturnType<typeof createProjectLocalesHandle>,
   during: (locals: App.Locals) => TResult | Promise<TResult>,
   projectId: string = PROJECT
 ): Promise<TResult> {
@@ -87,49 +106,54 @@ async function request<TResult>(
   return result as TResult;
 }
 
-it('follows projects.default_locale while it names the base locale, and keeps that value when the column later disagrees', async () => {
-  let column: string | null = a;
-  const source = createProjectDefaultLocaleSource({ now: () => clock, baseLocale: a });
-  const reader: ProjectDefaultLocaleReader = { projectId: PROJECT, getProjectDefaultLocale: async () => column };
-  const handle = createProjectDefaultLocaleHandle(source, () => reader);
+it("follows the project's locale columns after the window, whatever locale the default names", async () => {
+  let columns: StoredProjectLocales | null = { defaultLocale: a, locales: [a, fallback] };
+  const source = createProjectLocalesSource({ now: () => clock });
+  const reader: ProjectLocalesReader = { projectId: PROJECT, getProjectLocaleSettings: async () => columns };
+  const handle = createProjectLocalesHandle(source, () => reader);
 
-  expect(await request(handle, readers)).toEqual(allEqual(a));
+  expect(await request(handle, readers)).toEqual(allEqual(a, inPoolOrder(a, fallback)));
 
-  column = b;
-  clock = 61_000;
+  columns = { defaultLocale: b, locales: [b, a] };
+  clock = 11_000;
   await request(handle, () => undefined);
   for (let i = 0; i < 5; i++) await Promise.resolve();
 
-  expect(await request(handle, readers)).toEqual(allEqual(a));
-  expect(source.disagreement(PROJECT)).toContain(`"${b}"`);
+  expect(await request(handle, readers)).toEqual(allEqual(b, inPoolOrder(a, b)));
 });
 
-it('keeps nothing per process: a write outside a request changes no request, and the default reverts outside one', async () => {
-  const source = createProjectDefaultLocaleSource({ now: () => clock, baseLocale: a });
-  const handle = createProjectDefaultLocaleHandle(source, () => ({
+it('keeps nothing per process: a write outside a request changes no request, and the locales revert outside one', async () => {
+  const source = createProjectLocalesSource({ now: () => clock });
+  const handle = createProjectLocalesHandle(source, () => ({
     projectId: PROJECT,
-    getProjectDefaultLocale: async () => a
+    getProjectLocaleSettings: async () => ({ defaultLocale: a, locales: [a] })
   }));
 
-  expect(await request(handle, readers)).toEqual(allEqual(a));
+  expect(await request(handle, readers)).toEqual(allEqual(a, [a]));
   expect(getDefaultLocale()).toBe(fallback);
+  expect(getProjectLocales()).toEqual(locales);
 
   setDefaultLocale(b);
+  setProjectLocales([b]);
   setOverrides(getLocale(), { dynamic: { appName: 'Stray' } });
   expect(getDefaultLocale()).toBe(fallback);
-  expect(await request(handle, readers)).toEqual(allEqual(a));
+  expect(getProjectLocales()).toEqual(locales);
+  expect(await request(handle, readers)).toEqual(allEqual(a, [a]));
   expect(await request(handle, () => getOverride(KEY))).toBeUndefined();
 });
 
-it('gives two interleaved requests of two projects their own default locale and translation overrides', async () => {
-  const defaults: Record<string, string> = { [PROJECT]: a, [OTHER_PROJECT]: b };
-  const source: ProjectDefaultLocaleSource = {
-    resolve: async (reader) => defaults[reader.projectId],
-    disagreement: () => undefined
+it('gives two interleaved requests of two projects their own locales and translation overrides', async () => {
+  const values: Record<string, { defaultLocale: string; locales: Array<string> }> = {
+    [PROJECT]: { defaultLocale: a, locales: [a] },
+    [OTHER_PROJECT]: { defaultLocale: b, locales: [b] }
   };
-  const handle = createProjectDefaultLocaleHandle(source, (event) => ({
+  const source: ProjectLocalesSource = {
+    resolve: async (reader) => values[reader.projectId],
+    forget: () => undefined
+  };
+  const handle = createProjectLocalesHandle(source, (event) => ({
     projectId: event.locals.projectId!,
-    getProjectDefaultLocale: async () => null
+    getProjectLocaleSettings: async () => null
   }));
 
   // Each request writes its overrides, then waits until the other has written its own before it reads.
@@ -140,6 +164,7 @@ it('gives two interleaved requests of two projects their own default locale and 
     await wait;
     return {
       defaultLocale: getDefaultLocale(),
+      offered: [...getProjectLocales()],
       translateObject: translateObject({ [a]: a, [b]: b }, 'zz'),
       appName: t(KEY)
     };
@@ -156,6 +181,6 @@ it('gives two interleaved requests of two projects their own default locale and 
     OTHER_PROJECT
   );
 
-  expect(await second).toEqual({ defaultLocale: b, translateObject: b, appName: KEY });
-  expect(await first).toEqual({ defaultLocale: a, translateObject: a, appName: 'First project' });
+  expect(await second).toEqual({ defaultLocale: b, offered: [b], translateObject: b, appName: KEY });
+  expect(await first).toEqual({ defaultLocale: a, offered: [a], translateObject: a, appName: 'First project' });
 });

@@ -218,6 +218,9 @@ const NON_PROJECT_SCOPED_TABLES = {
  * `project_default_locale` returns only the project's `default_locale`, for the id the adapter
  * already holds. It takes the project as a required argument, so it is held to check 4.
  *
+ * `project_locale_settings` returns only the project's `default_locale` and `locales`, for the id
+ * the adapter already holds. It takes the project as a required argument, so it is held to check 4.
+ *
  * `get_public_app_settings` returns seven stored settings values of one project and never a
  * row: whether the Contestant app is accessible, how far contestants may edit their own data
  * (`access.contestantEditing`), the entity types it serves with the registration modes of each, and
@@ -400,6 +403,7 @@ const PROJECT_SCOPED_RPCS = {
   merge_question_custom_data_locale: 'scoped-by-identity: question id + RLS',
   project_open_for_voters: 'requires p_project_id',
   project_default_locale: 'requires p_project_id',
+  project_locale_settings: 'requires p_project_id',
   get_public_app_settings: 'requires p_project_id',
   project_admin_contact: 'requires p_project_id',
   project_for_host: 'scoped-by-identity: the host it is given; answers one project id or NULL and no row',
