@@ -156,12 +156,12 @@ describe('a front page image slot', () => {
     expect(values.expectedVersion).toBe(VERSION);
   });
 
-  it('previews the stored image whole, the dark variant in the dark scheme', () => {
+  it('previews the stored image whole, each variant in its own scheme', () => {
     render('poster', { url: LIGHT_URL, urlDark: DARK_URL, alt: null });
     const light = target.querySelector<HTMLImageElement>(`img[src="${LIGHT_URL}"]`)!;
     const dark = target.querySelector<HTMLImageElement>(`img[src="${DARK_URL}"]`)!;
     expect(light.classList.contains('object-contain')).toBe(true);
-    expect(light.closest('[data-theme="dark"]')).toBeNull();
+    expect(light.closest('[data-theme="light"]')).not.toBeNull();
     expect(dark.closest('[data-theme="dark"]')).not.toBeNull();
   });
 });

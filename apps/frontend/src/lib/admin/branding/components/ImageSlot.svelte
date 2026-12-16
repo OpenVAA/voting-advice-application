@@ -2,7 +2,7 @@
 
 # Image slot
 
-One image slot of the branding editor (the logo, the favicon or one of the two front page images): an image input for the light and the dark image, the dark one previewed in the dark scheme, a Remove for each stored one, and for a front page image its alt text in a multilingual input. A save posts to the page's `saveImage` action; a removal posts its own form to `removeImage`.
+One image slot of the branding editor (the logo, the favicon or one of the two front page images): an image input for the light and the dark image, each previewed in its own scheme, a Remove for each stored one, and for a front page image its alt text in a multilingual input. A save posts to the page's `saveImage` action; a removal posts its own form to `removeImage`.
 
 - The inputs belong to the save form through their `form` attribute, so the removal controls, which are not part of it, sit beside them without submitting it.
 - The dark input is disabled until the slot has a light image, stored or chosen.
@@ -112,8 +112,8 @@ One image slot of the branding editor (the logo, the favicon or one of the two f
   {#each ['light', 'dark'] as const as variant (variant)}
     {@const url = urlOf(variant)}
     {@const disabled = variant === 'dark' && darkDisabled}
-    <!-- The dark image is previewed in the dark scheme, so a light logo meant for it stays visible. -->
-    <div class="gap-sm flex flex-col" data-theme={variant === 'dark' ? 'dark' : undefined}>
+    <!-- Each image is previewed in its own scheme, whatever the editor's, so a light logo meant for the dark scheme stays visible. -->
+    <div class="gap-sm p-md flex flex-col rounded-lg" data-theme={variant}>
       <Input
         type="image"
         id="{uid}-{variant}"

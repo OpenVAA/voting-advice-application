@@ -211,12 +211,12 @@ The project's colours, font and images, in three groups that save and reset inde
     announce('adminApp.branding.refusals.failure', true);
   }
 
-  /** Empty a saved form's file inputs, including those tied to it by its id, telling each of the change. */
-  function clearFiles(form: HTMLFormElement): void {
+  /** Empty a saved form's file inputs, including those tied to it by its id, and with `notify` tell each of the change. An image `Input` is not told, because it reads an empty change as an invalid file; the reloaded data gives it the stored image. */
+  function clearFiles(form: HTMLFormElement, notify: boolean): void {
     for (const element of form.elements) {
       if (element instanceof HTMLInputElement && element.type === 'file' && element.value !== '') {
         element.value = '';
-        element.dispatchEvent(new Event('change', { bubbles: true }));
+        if (notify) element.dispatchEvent(new Event('change', { bubbles: true }));
       }
     }
   }
@@ -236,7 +236,7 @@ The project's colours, font and images, in three groups that save and reset inde
 
       if (result.type === 'success') {
         changed = false;
-        if (name === 'saveFont' || name === 'saveImage') clearFiles(formElement);
+        if (name === 'saveFont' || name === 'saveImage') clearFiles(formElement, name === 'saveFont');
         await invalidateAll();
         if (name === 'reset' && group) generations[group]++;
         const notice = result.data?.notice as BrandingNotice | undefined;
