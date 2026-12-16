@@ -1,29 +1,60 @@
 /**
  * The root universal load forwards the analytics projection. A present universal load hands on only what it returns, so a projection it forgets reads as inactive in every app and sends nothing, with no error.
  *
- * In the browser it also applies the project's default locale the server load returned; on the server it leaves the default to the hooks. On both it replaces the translation overrides with the ones it loaded, so an override the project no longer has is not served.
+ * In the browser it also applies the project's default and offered locales the server load returned, before it builds any adapter; on the server it leaves both to the hooks. On both it replaces the translation overrides with the ones it loaded, so an override the project no longer has is not served.
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { clearOverrides, getDefaultLocale, locales, setDefaultLocale, t } from '#lib/i18n/index.ts';
+import {
+  clearOverrides,
+  getDefaultLocale,
+  getProjectLocales,
+  locales,
+  setDefaultLocale,
+  setProjectLocales,
+  t
+} from '#lib/i18n/index.ts';
 import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
+import type * as I18nModule from '#lib/i18n/index.ts';
 import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
 
 const customization = vi.hoisted(() => ({ current: {} as Record<string, unknown> | Error }));
 
 const providers = vi.hoisted(() => ({ create: vi.fn() }));
+/** The calls of the locale setters and the adapter factory, in the order they were made. */
+const calls = vi.hoisted(() => ({ order: [] as Array<string> }));
+
+vi.mock('#lib/i18n/index.ts', async (importOriginal) => {
+  const original = await importOriginal<typeof I18nModule>();
+  return {
+    ...original,
+    setDefaultLocale: vi.fn((...args: Parameters<typeof original.setDefaultLocale>) => {
+      calls.order.push('setDefaultLocale');
+      return original.setDefaultLocale(...args);
+    }),
+    setProjectLocales: vi.fn((...args: Parameters<typeof original.setProjectLocales>) => {
+      calls.order.push('setProjectLocales');
+      return original.setProjectLocales(...args);
+    })
+  };
+});
 const universalClient = vi.hoisted(() => ({ id: 'the-universal-client' }));
 
 vi.mock('#lib/api/dataProvider.ts', () => ({
-  createDataProvider: providers.create.mockImplementation(() => ({
-    getAppCustomization: async () => {
-      if (customization.current instanceof Error) throw customization.current;
-      return customization.current;
-    },
-    getAppSettings: async () => ({}),
-    getElectionData: async () => [],
-    getConstituencyData: async () => ({ groups: [], constituencies: [] })
-  })),
+  createDataProvider: providers.create.mockImplementation(
+    () => (
+      calls.order.push('createDataProvider'),
+      {
+        getAppCustomization: async () => {
+          if (customization.current instanceof Error) throw customization.current;
+          return customization.current;
+        },
+        getAppSettings: async () => ({}),
+        getElectionData: async () => [],
+        getConstituencyData: async () => ({ groups: [], constituencies: [] })
+      }
+    )
+  ),
   createSupabaseUniversalClient: vi.fn(() => universalClient)
 }));
 
@@ -46,9 +77,9 @@ const { load } = await import('./+layout');
 /** The project the root server load returned. */
 const PROJECT = '00000000-0000-0000-0000-000000000001';
 
-function runLoad(defaultLocale: string, projectId: string | null = PROJECT) {
+function runLoad(defaultLocale: string, projectId: string | null = PROJECT, offered?: ReadonlyArray<string>) {
   return load({
-    data: { supabaseCookies: [], analytics: { active: false }, defaultLocale, projectId },
+    data: { supabaseCookies: [], analytics: { active: false }, defaultLocale, locales: offered, projectId },
     fetch: (async () => new Response()) as typeof fetch
   } as unknown as Parameters<typeof load>[0]);
 }
@@ -86,6 +117,44 @@ describe('the default locale', () => {
     await runLoad(other);
 
     expect(getDefaultLocale()).toBe(fallback);
+  });
+});
+
+describe("the project's offered locales", () => {
+  const fallback = getDefaultLocale();
+  const other = locales.find((locale) => locale !== fallback)!;
+
+  afterEach(() => {
+    environment.browser = false;
+    setDefaultLocale(null);
+    setProjectLocales(null);
+    calls.order.length = 0;
+    vi.mocked(setDefaultLocale).mockClear();
+    vi.mocked(setProjectLocales).mockClear();
+  });
+
+  it('are applied in the browser with the default, both before any adapter is built', async () => {
+    environment.browser = true;
+    calls.order.length = 0;
+    await runLoad(other, PROJECT, [other]);
+
+    expect(setProjectLocales).toHaveBeenCalledWith([other]);
+    expect(setDefaultLocale).toHaveBeenCalledWith(other);
+    expect(getProjectLocales()).toEqual([other]);
+    const firstAdapter = calls.order.indexOf('createDataProvider');
+    expect(firstAdapter).toBeGreaterThan(-1);
+    expect(calls.order.indexOf('setProjectLocales')).toBeGreaterThan(-1);
+    expect(calls.order.indexOf('setProjectLocales')).toBeLessThan(firstAdapter);
+    expect(calls.order.indexOf('setDefaultLocale')).toBeLessThan(firstAdapter);
+  });
+
+  it('are left to the hooks on the server, with the default', async () => {
+    calls.order.length = 0;
+    await runLoad(other, PROJECT, [other]);
+
+    expect(setProjectLocales).not.toHaveBeenCalled();
+    expect(setDefaultLocale).not.toHaveBeenCalled();
+    expect(getProjectLocales()).toEqual(locales);
   });
 });
 

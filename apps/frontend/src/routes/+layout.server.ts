@@ -23,9 +23,9 @@
  *
  * `analytics` says only whether a relay is active and in which consent and visit-id modes. The provider's name and its key stay on the server, for the reason given above for the session: everything a server load returns is serialised into the hydration payload. This load reads no request URL, so it runs once per document, or again only when the named project changes, and one document sees one mode.
  *
- * ## The project's default locale
+ * ## The project's locales
  *
- * `defaultLocale` is the project's default locale the hooks applied to this request, a plain locale code and safe to serialise. `routes/+layout.ts` applies it in the browser.
+ * `defaultLocale` and `locales` are the project's default and offered locales the locale handle applied to this request, plain locale codes and safe to serialise. `routes/+layout.ts` applies both in the browser.
  *
  * ## The request's project
  *
@@ -54,6 +54,7 @@ export function load({ cookies, locals, params }) {
     supabaseCookies,
     analytics: analyticsProjection,
     defaultLocale: locals.defaultLocale,
+    locales: locals.locales,
     projectId: locals.projectId ?? null
   };
 }
