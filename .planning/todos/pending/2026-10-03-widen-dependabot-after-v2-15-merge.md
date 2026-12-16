@@ -11,6 +11,19 @@ keywords: [dependabot, renovate, monorepo, grouped-updates, security-updates, D-
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "ci"
+  app: "none"
+  type: "ci-tooling"
+  type2: "security"
+  size: XS
+  prod_risk: M
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "npm still only /apps/frontend; do once v2 is on main"
 ---
 
 # Dependabot watches one directory of the old layout

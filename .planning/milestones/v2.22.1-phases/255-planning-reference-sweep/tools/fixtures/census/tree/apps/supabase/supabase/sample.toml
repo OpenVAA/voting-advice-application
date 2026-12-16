@@ -1,0 +1,4 @@
+# Settings fixture from phase 14.
+[auth]
+note = "kept for D-51"
+limit = 5 # see D-52

@@ -35,8 +35,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 /** Fixed loopback host the issuer binds to — never a public interface. */
 const BIND_HOST = '127.0.0.1';
 
-/** The issuer every token this server mints carries, and the one the test environment of the application and of `identity-callback` expects. */
-export const MOCK_ISSUER = 'https://127.0.0.1:9443';
+/** The issuer every token this server mints carries, and the one the test environment of the application and of `identity-callback` expects. Its port is `MOCK_OIDC_PORT`, which `tests/scripts/e2e-run.sh` moves for a checkout with a stack slot, else 9443. */
+export const MOCK_ISSUER = `https://127.0.0.1:${process.env.MOCK_OIDC_PORT || 9443}`;
 
 /** The audience every token this server mints carries: the client id of the test environment. */
 export const MOCK_AUDIENCE = 'test-client-id';

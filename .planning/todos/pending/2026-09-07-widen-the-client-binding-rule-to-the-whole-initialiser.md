@@ -4,6 +4,19 @@ keywords: [project-scoped-queries, guard, client-binding, alias]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "ci"
+  app: "none"
+  type: "ci-tooling"
+  type2: "bug"
+  size: M
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Needs near-miss fixtures first; batch with sibling guard todos"
 ---
 
 # The binding rule reads only an initialiser that begins with the receiver — in both directions

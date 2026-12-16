@@ -4,6 +4,18 @@ keywords: [project-scoped-queries, guard, client-binding, false-positive]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "ci"
+  app: "none"
+  type: "ci-tooling"
+  size: M
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Guard-script precision; batch with the other project-scoped-query guard todos"
 ---
 
 # Declare a `CLIENT_SUB_OBJECTS` disposition map, so a bound scalar member is not reported as an alias

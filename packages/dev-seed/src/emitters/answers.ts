@@ -39,10 +39,10 @@ type QuestionType = Enums<'question_type'>;
  *  - `text` / `multipleText` — `faker.lorem.sentence()` / array of words.
  *  - `number` — `faker.number.int` inside the range the question declares in `custom_data.min` / `custom_data.max`, falling back to `0`–`100` only when the question declares neither (see `emitNumberInDeclaredRange`).
  *  - `boolean` — `faker.datatype.boolean()`.
- *  - `date` — `faker.date.recent({ refDate }).toISOString()`, drawn relative to `ctx.refDate` rather than the system clock.
+ *  - `date` — an adult's date of birth, 18 to 80 years before `ctx.refDate` (`faker.date.birthdate({ mode: 'age', min: 18, max: 80, refDate }).toISOString()`), drawn relative to the run's anchor rather than the system clock.
  *  - `image` — `null` (opaque JSONB; the upload path lives in the writer).
  *  - `singleChoiceOrdinal` / `singleChoiceCategorical` — random choice id from `q.choices[].id`.
- *  - `multipleChoiceCategorical` — random non-empty subset of `q.choices[].id`.
+ *  - `multipleChoiceCategorical` — random subset of distinct `q.choices[].id` whose size lies in the effective bounds (see `multiChoiceBoundsOf`).
  *  - `preferenceOrder` — random ranking of distinct `q.choices[].id` whose length lies in the effective bounds (see `rankingBoundsOf`).
  */
 export function defaultRandomValidEmit(
@@ -77,7 +77,7 @@ function emitValueFor(q: TablesInsert<'questions'>, faker: Faker, refDate: Date)
     case 'boolean':
       return faker.datatype.boolean();
     case 'date':
-      return faker.date.recent({ refDate }).toISOString();
+      return faker.date.birthdate({ mode: 'age', min: 18, max: 80, refDate }).toISOString();
     case 'image':
       return null;
     case 'singleChoiceOrdinal':
@@ -122,18 +122,30 @@ function pickOneChoiceId(q: TablesInsert<'questions'>, faker: Faker): string | n
   return choices[faker.number.int({ min: 0, max: choices.length - 1 })];
 }
 
+/**
+ * A count drawn in the effective bounds, then the first that many choices of one shuffle, returned in the question's choice order. The faker reads per question depend only on its choice count: one for the count and the shuffle's own.
+ */
 function pickMultipleChoiceIds(q: TablesInsert<'questions'>, faker: Faker): Array<string> {
   const choices = extractChoiceIds(q);
   if (choices.length === 0) return [];
-  const picked: Array<string> = [];
-  for (const c of choices) {
-    if (faker.datatype.boolean()) picked.push(c);
-  }
-  // Guarantee non-empty selection — DB CHECK may require ≥ 1 for multi-choice.
-  if (picked.length === 0) {
-    picked.push(choices[faker.number.int({ min: 0, max: choices.length - 1 })]);
-  }
-  return picked;
+  const { min, max } = multiChoiceBoundsOf(choices.length, q.custom_data);
+  const count = faker.number.int({ min, max });
+  const picked = new Set(faker.helpers.shuffle(choices).slice(0, count));
+  return choices.filter((c) => picked.has(c));
+}
+
+/**
+ * The effective bounds of a `multipleChoiceCategorical` question: how many choices an answer must select at least and may select at most.
+ *
+ * Reads the numeric `custom_data.minSelections` and `custom_data.maxSelections` the way `MultipleChoiceCategoricalQuestion` of `@openvaa/data` does, so the answers seeded here are the answers the app's validator accepts: a set `minSelections` below 1 counts as 1, and `getEffectiveSelectionBounds` applies with the defaults `{ min: 1, max: choiceCount }`, so with neither bound set an answer selects at least one choice and at most every choice.
+ *
+ * @param choiceCount - The number of choices the question has.
+ * @param customData - The question's `custom_data`.
+ * @returns The effective `{ min, max }`.
+ */
+export function multiChoiceBoundsOf(choiceCount: number, customData: unknown): { min: number; max: number } {
+  const { min, max } = getCustomDataBounds(customData, { min: 'minSelections', max: 'maxSelections' });
+  return getEffectiveSelectionBounds(choiceCount, min != null && min < 1 ? 1 : min, max, { min: 1, max: choiceCount });
 }
 
 /**

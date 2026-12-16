@@ -1,10 +1,10 @@
 -- 31-storage-cleanup.test.sql: what the storage cleanup triggers ENQUEUE, measured on `net.http_request_queue`
 --
--- THE ESTATE'S FIRST ASSERTIONS ON THE pg_net QUEUE, and why the queue and not the object. `net.http_*` INSERTs one row into `net.http_request_queue` inside the calling transaction, and the pg_net worker sends it only after COMMIT. Every pgTAP file ends in ROLLBACK, so no request asserted here is ever sent: this file proves what the triggers ASK Storage to do, exactly (method, URL, headers), and the committed-state Playwright spec `tests/tests/specs/storage/storage-cleanup.spec.ts` proves that Storage then does it. From `11f877913` (2026-08-17) until 162.1 the delete POSTed to a DELETE-only route and nothing checked either half, which is how every replaced photo stayed stored and public without a single red test (spike 029 F4).
+-- THE pg_net QUEUE, NOT THE OBJECT, and why. `net.http_*` INSERTs one row into `net.http_request_queue` inside the calling transaction, and the pg_net worker sends it only after COMMIT. Every pgTAP file ends in ROLLBACK, so no request asserted here is ever sent: this file proves what the triggers ASK Storage to do, exactly (method, URL, headers), and the committed-state Playwright spec `tests/tests/specs/storage/storage-cleanup.spec.ts` proves that Storage then does it. Both halves are needed: a request sent with the wrong method to a DELETE-only route fails without a trace, and every replaced photo then stays stored and public without a single red test.
 --
 -- EACH CASE MEASURES AGAINST ITS OWN BASELINE, never a global count. `q_base` records `max(id)` of the queue immediately before the action, and the assertions count only rows with a larger id. Rows another session committed earlier may be consumed by the worker at any moment, but rows enqueued inside this transaction are invisible to it until COMMIT, which never comes, so they cannot disappear mid-test.
 --
--- THE PATH IS UNTRUSTED (162.1 D-20). A stored image path is written by the entity's own editor and ends up in a URL sent with the service-role key. The accepted shape is `<uuid>/<one of the ten cleanup tables>/<uuid>/<uuid>.<jpg|jpeg|png|webp|gif|avif>`, lowercase, and a trigger deletes only inside the row's own folder and only a path the new row no longer references. Every uuid below is a lowercase literal for that reason: an uppercase one is one of the refused shapes.
+-- THE PATH IS UNTRUSTED. A stored image path is written by the entity's own editor and ends up in a URL sent with the service-role key. The accepted shape is `<uuid>/<one of the ten cleanup tables>/<uuid>/<uuid>.<jpg|jpeg|png|webp|gif|avif>`, lowercase, and a trigger deletes only inside the row's own folder and only a path the new row no longer references. Every uuid below is a lowercase literal for that reason: an uppercase one is one of the refused shapes.
 --
 -- Depends on: 00-helpers.test.sql (create_test_data, test_id)
 BEGIN;
@@ -44,7 +44,7 @@ VALUES
 CREATE TEMP TABLE q_base (label text PRIMARY KEY, id bigint NOT NULL);
 
 -- =====================================================================
--- D-11: replacing an own-folder image enqueues ONE DELETE of the old object
+-- Replacing an own-folder image enqueues ONE DELETE of the old object
 -- =====================================================================
 INSERT INTO
   q_base (label, id)
@@ -256,7 +256,7 @@ SELECT
   );
 
 -- =====================================================================
--- D-20 AT THE EDGES: what must enqueue NOTHING, and the two cases that must enqueue exactly what they name
+-- THE UNTRUSTED PATH AT THE EDGES: what must enqueue NOTHING, and the two cases that must enqueue exactly what they name
 -- =====================================================================
 -- The helpers below are temporary (pg_temp, gone at ROLLBACK). `own_folder` is our candidate's folder; `q_mark` captures a case's baseline; `q_since` counts every request enqueued after it, whatever its method, so a refused path that still reached pg_net by any route counts.
 CREATE FUNCTION pg_temp.own_folder () RETURNS text LANGUAGE sql AS $$
@@ -285,7 +285,7 @@ BEGIN
 END;
 $$;
 
--- D-20(a): shapes that START WITH the own folder, so confinement admits them and only the whitelist in delete_storage_object stands between them and a service-role URL.
+-- (a) Shapes that START WITH the own folder, so confinement admits them and only the whitelist in delete_storage_object stands between them and a service-role URL.
 SELECT
   is (
     pg_temp.replace_crafted (
@@ -376,7 +376,7 @@ SELECT
     'D-20(a): an old path with a non-uuid file name (seed-portrait.jpg) enqueues nothing'
   );
 
--- D-20(b): well-formed paths OUTSIDE the row's own folder. Each passes the whitelist, so only own-folder confinement in cleanup_old_image_file stops a candidate from deleting someone else's public photo.
+-- (b) Well-formed paths OUTSIDE the row's own folder. Each passes the whitelist, so only own-folder confinement in cleanup_old_image_file stops a candidate from deleting someone else's public photo.
 SELECT
   is (
     pg_temp.replace_crafted (
@@ -407,7 +407,7 @@ SELECT
     'D-20(b): an old path in another table''s folder (organizations) enqueues nothing'
   );
 
--- D-20(c): paths the NEW row still references are never deleted. X, Y, Z and W are legitimate own-folder objects.
+-- (c) Paths the NEW row still references are never deleted. X, Y, Z and W are legitimate own-folder objects.
 SELECT
   pg_temp.set_image (
     jsonb_build_object(
@@ -632,7 +632,7 @@ SELECT
   );
 
 -- =====================================================================
--- D-12: deleting an entity deletes every object in its OWN folder, one DELETE per object
+-- Deleting an entity deletes every object in its OWN folder, one DELETE per object
 -- =====================================================================
 -- Storage never expands a folder prefix, so the AFTER DELETE trigger must enumerate the folder from `storage.objects` and send one single-object DELETE per name. The objects below are INSERTed straight into `storage.objects` as the owner (INSERT is allowed; only DELETE is blocked by `storage.protect_delete`), so no blob exists and none is needed: this file asserts the enqueued request, never the disappearance.
 --
@@ -855,7 +855,7 @@ SELECT
   );
 
 -- =====================================================================
--- D-13: an answer photo the row stops referencing is deleted, on replace, on key removal and on the question-delete cascade strip
+-- An answer photo the row stops referencing is deleted, on replace, on key removal and on the question-delete cascade strip
 -- =====================================================================
 -- Only `candidates` and `organizations` carry `answers`. An answer holds a photo when its `value` is an object with `path` (and optionally `pathDark`), the StoredImage shape `validate_image` accepts. The trigger detects that SHAPE and never joins `questions`, because `cascade_question_delete_to_jsonb_answers` strips the key after the question row is already gone.
 --

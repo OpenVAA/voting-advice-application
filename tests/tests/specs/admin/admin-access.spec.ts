@@ -7,15 +7,15 @@ import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import type { Page } from '@playwright/test';
 
 /**
- * # The Admin App's first end-to-end coverage
+ * # Admin App access, end to end
  *
- * Zero specs touched the admin surface before this one. That is why two green full-suite runs said
- * nothing at all about a total admin outage: the suite had no opinion about `/admin/**` to be wrong
- * about. This file is that opinion.
+ * Without this spec, a green full-suite run would say nothing at all about a total admin outage:
+ * the suite would have no opinion about access to `/admin/**` to be wrong about. This file is that
+ * opinion.
  *
  * ## What kind of spec this is
  *
- * A **REGRESSION** spec over a working path, not the proof half of a fix. The measured arm in the phase record `158-ADMIN-BASELINE.md` is **GREEN**: at the HEAD it was taken against, an authenticated admin already got 200 on direct entry to `/admin`, 200 on refresh, and 200 on `/api/admin/jobs/active`. So a failure HERE is a NEW defect, not a known one — and the residual risk that arm accepted (it rested on one manual observation per database state, so an intermittent break would have been invisible) is exactly what this spec, running on every full suite, is the mitigation for.
+ * A **REGRESSION** spec over a working path, not the proof half of a fix. The measured baseline is **GREEN**: an authenticated admin gets 200 on direct entry to `/admin`, 200 on refresh, and 200 on `/api/admin/jobs/active`. So a failure HERE is a NEW defect, not a known one — and a baseline of one manual observation per database state cannot see an intermittent break, which is what this spec, running on every full suite, catches.
  *
  * ## The five things it guards, and which failure each one catches
  *

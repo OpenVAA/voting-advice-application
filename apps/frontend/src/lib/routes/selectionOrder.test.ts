@@ -1,7 +1,12 @@
 import { dynamicSettings, log, staticSettings } from '@openvaa/app-shared';
 import { DataRoot } from '@openvaa/data';
 import { describe, expect, it, vi } from 'vitest';
-import { constituenciesStepOutcome, electionsStepOutcome, usesSingleConstituencyGroup } from './selectionOrder';
+import {
+  constituenciesStepOutcome,
+  electionsStepOutcome,
+  listedElections,
+  usesSingleConstituencyGroup
+} from './selectionOrder';
 import type { Constituency, Election, ElectionData } from '@openvaa/data';
 
 /**
@@ -513,6 +518,49 @@ describe('a `startFromConstituencyGroup` that names no group of the data root', 
       constituenciesStepOutcome({ ...input, electionIds: ['regional'], appSettings: NO_GROUP_FIRST })
     );
     expect(constituenciesStepOutcome(input)).toStrictEqual({ action: 'goto', step: 'elections' });
+  });
+});
+
+describe('listedElections', () => {
+  const dataRoot = rootWith('national', 'regional', 'municipal');
+  const region1 = [dataRoot.getConstituency('region-1')];
+
+  it('lists the elections held in the chosen constituencies while a group is chosen first', () => {
+    expect(listedElections({ appSettings: REGIONS_FIRST, dataRoot, constituencies: region1 })).toStrictEqual(
+      electionsOf(dataRoot, 'regional')
+    );
+  });
+
+  it('lists only those of the elections given', () => {
+    expect(
+      listedElections({
+        appSettings: REGIONS_FIRST,
+        dataRoot,
+        constituencies: region1,
+        elections: electionsOf(dataRoot, 'national', 'municipal')
+      })
+    ).toStrictEqual([]);
+  });
+
+  it('lists those of the elections given that are held in the chosen constituencies', () => {
+    expect(
+      listedElections({
+        appSettings: REGIONS_FIRST,
+        dataRoot,
+        constituencies: region1,
+        elections: electionsOf(dataRoot, 'regional', 'municipal')
+      })
+    ).toStrictEqual(electionsOf(dataRoot, 'regional'));
+  });
+
+  it('lists every election given, whatever is chosen, while no group is chosen first', () => {
+    expect(listedElections({ appSettings: NO_GROUP_FIRST, dataRoot, constituencies: region1 })).toStrictEqual(
+      dataRoot.elections
+    );
+    const given = electionsOf(dataRoot, 'municipal');
+    expect(
+      listedElections({ appSettings: NO_GROUP_FIRST, dataRoot, constituencies: [], elections: given })
+    ).toStrictEqual(given);
   });
 });
 

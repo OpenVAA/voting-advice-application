@@ -9,6 +9,7 @@
 import { CONTESTANT_ADMIN_REFUSALS, NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
 import { describeFailure, say } from '../_shared/failureDetail.ts';
 import { isPlainObject } from '../_shared/guards.ts';
+import { readLinkEligibility } from '../_shared/linkEligibility.ts';
 import {
   EMPTY_MAIL_SETTINGS,
   renderAddressChangeNotice,
@@ -17,12 +18,11 @@ import {
   renderRequestOutcomeNotice,
   resolveMailLocale
 } from '../_shared/mailTemplates.ts';
-import { readLinkEligibility } from '../_shared/linkEligibility.ts';
 import { confirmPageUrl, mintAccountLink } from '../_shared/signInLink.ts';
 import type { LogDetail } from '../_shared/failureDetail.ts';
 import type { IdentityMaskSpec } from '../_shared/identityMask.ts';
-import type { MailSettings, RequestOutcomeNotice } from '../_shared/mailTemplates.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
+import type { MailSettings, RequestOutcomeNotice } from '../_shared/mailTemplates.ts';
 import type { LinkMinter } from '../_shared/signInLink.ts';
 import type {
   AccountRequest,

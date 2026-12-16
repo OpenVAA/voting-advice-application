@@ -27,12 +27,12 @@ function scriptedFetch(answers: Array<() => Response>) {
   return { asked, fetcher };
 }
 
-const settingsAnswer =
-  (body: unknown, status = 200) =>
-  () =>
-    new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-const redirectAnswer = (location: string | null) => () =>
-  new Response(null, { status: 303, headers: location === null ? {} : { location } });
+function settingsAnswer(body: unknown, status = 200) {
+  return () => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+}
+function redirectAnswer(location: string | null) {
+  return () => new Response(null, { status: 303, headers: location === null ? {} : { location } });
+}
 
 describe('isSignUpClosed', () => {
   it('is true for the closed configuration', () => {

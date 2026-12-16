@@ -117,7 +117,7 @@ function fixtureFor(name: string) {
 }
 
 describe('adapter-boundary ESLint guard', () => {
-  // Correctness invariant 6, from a measured gate failure recorded in `eslint-store-guard.test.ts`: the FIRST `lintText` call in a file pays the one-time cost of resolving the real flat config and loading the typescript-eslint parser. Left unhoisted, that cost is charged to whichever assertion happens to run first, against vitest's DEFAULT 5000ms per-test budget — so the outcome depends on how busy the machine is rather than on the guard under test. Measured there: 651-1047ms alone, 5391ms inside the full frontend suite under concurrent load, failing with `Test timed out in 5000ms`. That is the timing-fragility class CLAUDE.md forbids treating as flaky, and the fix is to remove the cost from the budget rather than to widen it.
+  // Correctness invariant 6: the FIRST `lintText` call in a file pays the one-time cost of resolving the real flat config and loading the typescript-eslint parser. Left unhoisted, that cost is charged to whichever assertion happens to run first, against vitest's DEFAULT 5000ms per-test budget — so the outcome depends on how busy the machine is rather than on the guard under test. Measured: 651-1047ms alone, 5391ms inside the full frontend suite under concurrent load, failing with `Test timed out in 5000ms`. That is the timing-fragility class CLAUDE.md forbids treating as flaky, so the warm-up removes the cost from the budget rather than widening it.
   beforeAll(async () => {
     await eslint.lintText(CLEAN['.ts'], {
       filePath: path.join(SRC, GUARDED_DIRS[0], '__adapter_guard_warmup__.ts')

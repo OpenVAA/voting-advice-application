@@ -34,7 +34,7 @@ export function latentAnswerEmitter(template: Template): AnswerEmitter {
   let bundle: SpaceBundle | undefined;
 
   return function emit(candidate, questions, ctx) {
-    // One-shot state build on first invocation. Closure-scoped per — NO mutation of ctx (the WeakMap cache inside defaultProject is per-ctx and is the only state keyed off ctx identity).
+    // One-shot state build on first invocation. Closure-scoped — NO mutation of ctx (the WeakMap cache inside defaultProject is per-ctx and is the only state keyed off ctx identity).
     if (bundle === undefined) {
       const { dims, eigenvalues } = ctx.latent?.dimensions?.(template) ?? defaultDimensions(template);
 

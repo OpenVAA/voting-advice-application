@@ -8,5 +8,5 @@
     "declarationMap": false,
     "types": ["node"]
   },
-  "include": ["tests/**/*", "vitest.config.ts"]
+  "include": ["tests/**/*", "vitest.config.ts", "fixtures/project-scoped-queries/**/*.ts"]
 }

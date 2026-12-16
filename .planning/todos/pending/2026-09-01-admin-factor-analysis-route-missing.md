@@ -16,6 +16,18 @@ keywords: [factor-analysis, admin-routes, broken-link, route-map]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "admin"
+  type: "bug"
+  size: XS
+  prod_risk: L
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "v2.21:KIT-05; akita-ship-wip (RTE-1) and v2.21 (KIT-05); conflict"
+  note: "Claimed by v2.21 phase 240"
 ---
 
 # Two admin ROUTE entries have no route behind them

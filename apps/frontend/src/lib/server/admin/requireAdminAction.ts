@@ -18,7 +18,7 @@ export type AdminActionFailure = { type: 'error'; error: string };
  *
  * ## Why the two statuses are the ones they are, and must stay split
  *
- * **401 for a missing or unverifiable session; 403 for a verified caller without the admin role.** The split is CR-01's deliberate design and was confirmed live against this checkout: no session yields 401, an authenticated non-admin yields 403, and a verified `project_admin` is admitted. Collapsing them would tell a logged-in candidate to log in, and would tell an unauthenticated caller that the resource exists and is merely closed to them.
+ * **401 for a missing or unverifiable session; 403 for a verified caller without the admin role.** The split is deliberate: no session yields 401, an authenticated non-admin yields 403, and a verified `project_admin` is admitted. Collapsing them would tell a logged-in candidate to log in, and would tell an unauthenticated caller that the resource exists and is merely closed to them.
  *
  * ## Why the gate belongs in the action
  *

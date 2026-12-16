@@ -4,15 +4,15 @@ import { condenseArguments } from './condenseArguments';
 import { generateQuestionInfo } from './generateQuestionInfo';
 
 /**
- * The job-lifetime negative control — two overlapping admin jobs, one shared writer (criterion **C4**, decisions **B4(a)** and **E1(a)**, requirement **D11**).
+ * The job-lifetime negative control — two overlapping admin jobs must not share one writer, and each job runs under its own credential.
  *
- * `157.2-01` (wave 1) creates this locus and its apparatus; `157.2-06` fills the two cases, measures the RED against the shared `adminWriter`, lands job-owned adapters, and records both halves in `157.2-NEGATIVE-CONTROL-LEDGER.md` row 3.
+ * The control has two halves: against a shared module-scope `adminWriter` the overlap cases are RED, one job's writer call carrying the other job's configuration; against job-owned writers they are GREEN.
  *
- * **New ground, deliberately noted.** Research measured that NO spec of any kind exists anywhere under `src/lib/server/admin/features/`, so there is no sibling to copy a fixture shape from. The shape below comes from the adapter specs instead: module mocks declared through `vi.hoisted` so a test can reconfigure them per case, and a timer-free `deferred()` gate as the only ordering mechanism.
+ * **Fixture shape.** It follows the adapter specs: module mocks declared through `vi.hoisted` so a test can reconfigure them per case, and a timer-free `deferred()` gate as the only ordering mechanism.
  *
  * ## Why the interleaving point is `await loadElectionData(…)` and nowhere else
  *
- * `condenseArguments` builds its writer once, near the top, and then runs for MINUTES across many questions (facts 11 and 12) — so the rebind window is not the gap between two statements, it is the whole job. `generateQuestionInfo` has the identical shape. The job's own first `await` after that construction is `loadElectionData`, which makes it the only place an interleave can be driven that is both AFTER the construction and BEFORE any writer call. An interleave placed earlier precedes the construction and proves nothing; one placed later is unobservable, because the job has already made the writer calls that would have shown the bleed.
+ * `condenseArguments` builds its writer once, near the top, and then runs for MINUTES across many questions — so the rebind window is not the gap between two statements, it is the whole job. `generateQuestionInfo` has the identical shape. The job's own first `await` after that construction is `loadElectionData`, which makes it the only place an interleave can be driven that is both AFTER the construction and BEFORE any writer call. An interleave placed earlier precedes the construction and proves nothing; one placed later is unobservable, because the job has already made the writer calls that would have shown the bleed.
  *
  * ## The observation point, and why it is the error path
  *
@@ -32,7 +32,7 @@ import { generateQuestionInfo } from './generateQuestionInfo';
  *
  * ## Ordering discipline
  *
- * The gate is an externally-resolved promise and is the ONLY ordering mechanism this file contains. There is no timer of any kind, no fake-timer harness, no promise-race and no zero-delay scheduling; the literal names of those constructs are deliberately absent, because the plan's acceptance criterion is a grep for them. The parked-then-rejects assertion below is deterministic rather than probabilistic: the promise CANNOT have settled before the gate is opened, so no microtask-queue reasoning is involved.
+ * The gate is an externally-resolved promise and is the ONLY ordering mechanism this file contains. There is no timer of any kind, no fake-timer harness, no promise-race and no zero-delay scheduling; the literal names of those constructs are deliberately absent, so a text search for them finds none. The parked-then-rejects assertion below is deterministic rather than probabilistic: the promise CANNOT have settled before the gate is opened, so no microtask-queue reasoning is involved.
  */
 
 /** One admin's identity as it rides on a request-scoped fetch. */
@@ -217,7 +217,7 @@ function taggedSource(tag: string): JobSource {
 /**
  * Start one admin job for one tagged admin and hand back its promise WITHOUT awaiting it.
  *
- * THE ONLY PLACE either job's parameter shape appears. When the jobs move from the shared writer to job-owned ones, this body is what changes; every assertion below is written against `mocks.writes` and `mocks.reached` and so cannot move with it.
+ * THE ONLY PLACE either job's parameter shape appears. When that shape changes, this body is what changes; every assertion below is written against `mocks.writes` and `mocks.reached` and so cannot move with it.
  * @param feature - Which of the two long-running admin features to drive.
  * @param args - The admin's tag, the job id the writer call will carry, and the election id the data-load mock branches on.
  * @returns The running job's promise, which always rejects because the mocked data load rejects.
@@ -244,7 +244,7 @@ function resetRecords(): void {
 }
 
 describe('admin job lifetime — criterion C4, B4/D11', () => {
-  // APPARATUS PROBE, live from `157.2-01`. It measures the interleaving mechanism rather than the job: a mock that resolved immediately, or one that never rejected, would let both cases below pass or fail for a reason that has nothing to do with which writer the job used.
+  // APPARATUS PROBE. It measures the interleaving mechanism rather than the job: a mock that resolved immediately, or one that never rejected, would let both cases below pass or fail for a reason that has nothing to do with which writer the job used.
   it('the mocked loadElectionData parks on the gate and only then rejects', async () => {
     const gate = deferred();
     const reached: Array<string> = [];
@@ -273,7 +273,7 @@ describe('admin job lifetime — criterion C4, B4/D11', () => {
     expect(settled).toEqual(['rejected']);
   });
 
-  // LEDGER ROW 3, filled by `157.2-06`. Job 1 starts and parks inside `await loadElectionData(…)`, job 2 starts and rebinds the shared `adminWriter`, then job 1 resumes into its error path and reaches `updateJobRecord` — the first writer call it makes after resuming, and therefore the observation point. RED on the shared writer: job 1's call carries job 2's configuration.
+  // THE OVERLAP CONTROL. Job 1 starts and parks inside `await loadElectionData(…)`, job 2 starts and rebinds the shared `adminWriter`, then job 1 resumes into its error path and reaches `updateJobRecord` — the first writer call it makes after resuming, and therefore the observation point. On a shared writer this is RED: job 1's call carries job 2's configuration.
   describe('two overlapping jobs must not share one writer', () => {
     it('each job observes its own writer at the post-resume updateJobRecord call', async () => {
       resetRecords();
@@ -408,9 +408,9 @@ describe('admin job lifetime — criterion C4, B4/D11', () => {
   });
 
   /**
-   * THE JOB'S OWN CREDENTIAL (criterion **D10-C12**). A job used to borrow the initiating HTTP request's client for its whole multi-minute run — the same client `hooks.server.ts` built for that request, carrying an adapter onto that request's session store, on a response the job outlives. These cases assert that it no longer does.
+   * THE JOB'S OWN CREDENTIAL. A job must not borrow the initiating HTTP request's client for its whole multi-minute run — the same client `hooks.server.ts` built for that request, carrying an adapter onto that request's session store, on a response the job outlives. These cases assert that it does not.
    *
-   * The RED half of both is the coupling itself: run against the construction these cases were written for, `credentialOf` reports `request:A` and a live adapter, because the source the job handed its writer named the request's `locals` rather than a client of its own. Nothing about the reader changes between the halves — the fake reads the same field, from the same record, in the same order. What changes is which source the JOB chose to build from, which is exactly the thing under measurement.
+   * The RED half of both is the coupling itself: were a job to build its writer from the request's `locals` rather than from a client of its own, `credentialOf` would report `request:A` and a live adapter. Nothing about the reader changes between the halves — the fake reads the same field, from the same record, in the same order. What changes is which source the JOB chose to build from, which is exactly the thing under measurement.
    *
    * Both run against BOTH features from one place, so a divergence between the two siblings fails rather than passing quietly in the one nobody looked at.
    */
@@ -445,7 +445,7 @@ describe('admin job lifetime — criterion C4, B4/D11', () => {
       async (feature) => {
         await driveOneJob(feature);
 
-        // ONCE. A second resolution mid-run would put the job's authority back on the request's clock under another name, which is the coupling this change removes rather than renames.
+        // ONCE. A second resolution mid-run would put the job's authority back on the request's clock under another name, which renames the coupling rather than removing it.
         expect(mocks.resolutions).toEqual(['A']);
         expect(mocks.createSupabaseJobClient).toHaveBeenCalledTimes(1);
 
@@ -460,7 +460,7 @@ describe('admin job lifetime — criterion C4, B4/D11', () => {
     it.each(FEATURES)('%s: no write to the request’s session store is attempted on the job’s path', async (feature) => {
       await driveOneJob(feature);
 
-      // The second failure mode, observed rather than argued. `true` here is the pre-change reading: the writer holding the request's own client, whose setter `@sveltejs/kit` replaces with a thrower once the response has been generated — so a late write raised inside the client's own renewal rather than at a call site. There is no adapter on this path for that to happen through.
+      // The second failure mode, observed rather than argued. `true` here would mean the writer holds the request's own client, whose setter `@sveltejs/kit` replaces with a thrower once the response has been generated — so a late write would raise inside the client's own renewal rather than at a call site. There is no adapter on this path for that to happen through.
       expect(mocks.writes.map(({ jobId, carriesJarAdapter }) => ({ jobId, carriesJarAdapter }))).toEqual([
         { jobId: 'job-A', carriesJarAdapter: false }
       ]);

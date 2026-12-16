@@ -3,7 +3,7 @@
  *
  * The tests/ file `tests/tests/utils/supabaseAdminClient.ts` subclasses this base with the E2E harness's auth, email and query helpers. The Auth-user primitives both it and `load-accounts` need (listing every user, registering a user with its grants under a rollback, recording a terms-of-use acceptance) live here.
  *
- * Env-var handling: the module-level `SUPABASE_URL` fallback below and {@link supabaseSecretKey} let the tests/ E2E harness construct a client with no arguments. A client constructed without a key throws when `SUPABASE_SECRET_KEY` is unset; there is no fallback key. The Writer (packages/dev-seed/src/writer.ts) also enforces that `SUPABASE_URL` is present; `createServiceRoleClient`, which this constructor calls, enforces that the URL it hands to `createClient` is local (see `./localSupabaseUrl`). Pure generators never construct this client, so `yarn test:unit` needs no env fixture.
+ * Env-var handling: a client constructed without a URL or a key reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` when the constructor runs, which lets the tests/ E2E harness construct a client with no arguments. Either variable unset or blank throws, naming it; there is no fallback URL and no fallback key. The Writer (packages/dev-seed/src/writer.ts) also enforces that `SUPABASE_URL` is present; `createServiceRoleClient`, which this constructor calls, enforces that the URL it hands to `createClient` is local (see `./localSupabaseUrl`). Pure generators never construct this client, so `yarn test:unit` needs no env fixture.
  *
  * Bulk-import routing note: `bulk_import` RPC's `processing_order` accepts exactly 11 of 16 non-system tables. `accounts`, `projects`, `feedback`, `constituency_group_constituencies`, `election_constituency_groups` are NOT in that list. The two join tables arrive as link keys of `elections` and `constituency_groups` items, which `bulk_import` writes before any nomination and `bulkImport` below sends; callers route the other three elsewhere (writer strips accounts/projects, feedback via direct upsert). This file does not enforce the routing — it is a thin RPC wrapper.
  */
@@ -99,11 +99,6 @@ export interface AuthUserRow {
   email?: string;
   app_metadata?: Record<string, unknown>;
 }
-
-/**
- * Default Supabase URL for local development (supabase start).
- */
-const SUPABASE_URL = process.env.SUPABASE_URL ?? 'http://localhost:54321';
 
 /**
  * Read the secret key of the Supabase stack from the process environment as it is when this is called.
@@ -386,15 +381,22 @@ export class SupabaseAdminClient {
   /**
    * Create the service-role client.
    *
-   * @param url - Supabase URL; defaults to `SUPABASE_URL` as read when this module loaded, else `http://localhost:54321`.
+   * @param url - Supabase URL; defaults to `SUPABASE_URL` as read when the constructor runs.
    * @param secretKey - secret key, acting as the `service_role` role; defaults to {@link supabaseSecretKey}, which reads `SUPABASE_SECRET_KEY` when the constructor runs.
    * @param projectId - project every scoped query targets; defaults to {@link TEST_PROJECT_ID}.
    * @param options - locality guard options. The resolved URL must be local unless `allowRemote` is set or `DEV_SEED_ALLOW_REMOTE=1` is in the environment.
+   * @throws Error when no `url` is passed and `SUPABASE_URL` is unset or blank.
    * @throws Error when no `secretKey` is passed and `SUPABASE_SECRET_KEY` is unset or blank.
    * @throws Error when the resolved URL is not local and neither opt-out is set. Nothing is created in that case.
    */
   constructor(url?: string, secretKey?: string, projectId?: string, options: LocalityGuardOptions = {}) {
-    this.client = createServiceRoleClient(url ?? SUPABASE_URL, secretKey ?? supabaseSecretKey(), options);
+    const resolvedUrl = (url ?? process.env.SUPABASE_URL)?.trim();
+    if (!resolvedUrl) {
+      throw new Error(
+        'SUPABASE_URL is not set: export it or set it in the repository root .env (the local stack is http://127.0.0.1:54321).'
+      );
+    }
+    this.client = createServiceRoleClient(resolvedUrl, secretKey ?? supabaseSecretKey(), options);
     this.projectId = projectId ?? TEST_PROJECT_ID;
   }
 
@@ -773,7 +775,7 @@ export class SupabaseAdminClient {
 
     // Open the project to voters, as a SEPARATE unconditional update rather than as a column on the upsert above.
     //
-    // The upsert passes `ignoreDuplicates: true` and must keep doing so, because it is also the path that must not clobber a name or a locale on a project that already exists. But `ignoreDuplicates` means the row it hands a pre-existing project is discarded entirely — including this column. And `tests/global-setup.ts` states in its own comment that nothing ever deletes the E2E project: "the per-family `teardown:` projects clear the run's content by external_id prefix, which is what makes back-to-back runs work without a reset." So a developer database carrying an E2E project created before 162-07 would keep `open_for_voters` at its default for ever, and the whole voter suite would go dark the moment 162-08 starts reading the column — on a developer machine, with no reset, and with the cause three plans back.
+    // The upsert passes `ignoreDuplicates: true` and must keep doing so, because it is also the path that must not clobber a name or a locale on a project that already exists. But `ignoreDuplicates` means the row it hands a pre-existing project is discarded entirely — including this column. And `tests/global-setup.ts` states in its own comment that nothing ever deletes the E2E project: "the per-family `teardown:` projects clear the run's content by external_id prefix, which is what makes back-to-back runs work without a reset." So a developer database carrying an E2E project created before the column existed would keep `open_for_voters` at its default for ever, and the whole voter suite, which reads the column, would go dark — on a developer machine, with no reset, and with no visible cause.
     //
     // This method is therefore simultaneously the E2E project's CREATION path and its UPGRADE path, and it has to be both. The update is unconditional and idempotent: a second caller re-performs it to the same result.
     const { error: opennessError } = await this.client.from('projects').update({ open_for_voters: true }).eq('id', id);
@@ -807,7 +809,7 @@ export class SupabaseAdminClient {
    *
    * This method only updates the one column. It never creates a project; {@link SupabaseAdminClient.ensureProject} is the creation path. Updating an id that has no row is a silent no-op, as with any PostgREST update.
    *
-   * Callers: the Writer's final pass when a template declares `openForVoters` (162.1 D-21), and the dev-seed teardown CLI, which reopens the project it targets (D-19).
+   * Callers: the Writer's final pass when a template declares `openForVoters`, and the dev-seed teardown CLI, which reopens the project it targets.
    *
    * @param open - the value to write; `false` closes the project's public data to anon.
    * @param projectId - the project to update; defaults to the client's configured project.
@@ -898,8 +900,8 @@ export class SupabaseAdminClient {
    *
    * `bulk_import` returns aggregate counts, not inserted rows. Portrait upload needs the Postgres-assigned UUIDs + plain-text names for alt-text.
    *
-   * Filters: `project_id = this.projectId AND external_id LIKE ${prefix}%`.
-   * Only touches generator-produced rows — never bootstrap / user-curated candidates. Deterministic order: sorted by `external_id` ascending so the portrait cycling (portraits[i % 30]) is stable across runs at a fixed seed.
+   * Filters: `project_id = this.projectId AND external_id LIKE ${prefix}%`. The prefix keeps the result, and the request, small; it does not by itself identify the rows a write wrote, since an empty prefix matches every candidate of the project. The writer therefore keeps only the returned rows whose `external_id` its write sent, and gives portraits to those alone.
+   * Deterministic order: sorted by `external_id` ascending so the portrait cycling (portraits[i % 30]) is stable across runs at a fixed seed.
    */
   async selectCandidatesForPortraitUpload(
     externalIdPrefix: string
@@ -918,7 +920,7 @@ export class SupabaseAdminClient {
    * Upload a portrait JPEG to the `public-assets` bucket.
    *
    * Path: `${projectId}/candidates/${candidateId}/${filename}` — 3-segment RLS-compliant (VERIFIED at migration line 1934-1936).
-   * The writer passes `${crypto.randomUUID()}.jpg` as `filename`, the application's own upload convention (162.1 D-15): the storage cleanup trigger deletes only UUID object names, and a fixed name would be guessable.
+   * The writer passes `${crypto.randomUUID()}.jpg` as `filename`, the application's own upload convention: the storage cleanup trigger deletes only UUID object names, and a fixed name would be guessable.
    *
    * `upsert: true` lets a retried upload of the same path succeed; with random names a re-seed writes a new object rather than overwriting.
    * `contentType: 'image/jpeg'` keeps Storage metadata correct.
@@ -967,7 +969,7 @@ export class SupabaseAdminClient {
    * Storage layout, as written by `uploadPortrait`:
    *   `${projectId}/candidates/${candidateId}/${filename}`
    *
-   * The writer names each file `<random uuid>.jpg` (162.1 D-15). The enumeration lists folders and never depends on the file names.
+   * The writer names each file `<random uuid>.jpg`. The enumeration lists folders and never depends on the file names.
    *
    * Enumeration is 2-level: first list candidate-UUID directories, then list files under each. Returns a flat array of fully-qualified paths ready to hand to `.storage.from(...).remove(paths)`.
    *

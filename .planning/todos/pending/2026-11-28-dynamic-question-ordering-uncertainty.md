@@ -15,6 +15,18 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "matching"
+  app: "voter"
+  type: "feature"
+  size: XL
+  prod_risk: L
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "research epic"
 ---
 
 # Order voter questions dynamically by uncertainty reduction

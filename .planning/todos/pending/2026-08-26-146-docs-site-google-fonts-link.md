@@ -11,6 +11,18 @@ keywords: [google-fonts, privacy, self-hosted, inter, docs-site]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "docs"
+  app: "none"
+  type: "privacy"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:BRAND-02"
+  note: "Confirmed still present; quick win, vendor the font like the frontend"
 ---
 
 ## Problem

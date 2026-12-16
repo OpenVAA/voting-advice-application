@@ -12,7 +12,6 @@ claude.ai/code → environment menu → **Add environment**, with:
   - Allow MCP servers: on
   - Allowed hosts:
     - `pkg-containers.githubusercontent.com` (GHCR image blobs for local Supabase)
-    - `cdn.jsdelivr.net` (Paraglide's inlang plugins)
 - **Environment variables:**
   - `SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io`
   - `E2E_SLOW_HOST=1`

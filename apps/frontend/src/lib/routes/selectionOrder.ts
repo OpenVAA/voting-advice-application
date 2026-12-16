@@ -169,6 +169,30 @@ export function usesSingleConstituencyGroup({
 }
 
 /**
+ * The elections a step of the selection lists: while a constituency group is chosen first, those of the elections given that are held in the chosen constituencies, and otherwise every election given.
+ * @param appSettings - The application settings.
+ * @param dataRoot - The data root.
+ * @param constituencies - The chosen constituencies.
+ * @param elections - The elections on offer. Defaults to every election of the data root.
+ * @returns The elections, in the order given.
+ */
+export function listedElections({
+  appSettings,
+  dataRoot,
+  constituencies,
+  elections = dataRoot.elections
+}: {
+  appSettings: AppSettings;
+  dataRoot: DataRoot;
+  constituencies: Array<Constituency>;
+  elections?: Array<Election>;
+}): Array<Election> {
+  return usesSingleConstituencyGroup({ appSettings, constituencyGroups: dataRoot.constituencyGroups })
+    ? dataRoot.getElectionsHeldIn(constituencies, elections)
+    : elections;
+}
+
+/**
  * The unknown `elections.startFromConstituencyGroup` ids already logged, so each is logged once rather than on every recomputation.
  */
 const reportedGroupIds = new Set<Id>();

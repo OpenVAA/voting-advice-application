@@ -1,0 +1,3 @@
+# Settings from phase 14 (D-51).
+[auth]
+limit = 5 # kept

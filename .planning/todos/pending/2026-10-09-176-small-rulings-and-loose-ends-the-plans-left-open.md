@@ -16,6 +16,19 @@ keywords: [rulings, timeouts, task-count, loose-ends]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "e2e"
+  app: "contestant"
+  type: "tech-debt"
+  type2: "test"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Includes an unconfirmed timeout bump in sign-in helper; review vs no-flaky rule"
 ---
 
 ## 1. Two rulings the orchestrator made on its own judgement

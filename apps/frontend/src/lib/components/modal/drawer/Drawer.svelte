@@ -4,7 +4,7 @@
 ### Properties
 
 - `title`: The title of the modal
-- `isOpen`: A bindable property which is `true` when the drawer is open
+- `isOpen`: A bindable property which is `true` when the drawer is open. The drawer opens on mount when it is `true`. @default false
 - `showFloatingCloseButton`: Whether to show the floating close button. @default true
 - Any valid properties of a `<ModalContainer>` component.
 
@@ -25,7 +25,7 @@ See the `<ModalContainer>` component documentation for more information.
 ### Usage
 
 ```tsx
-<Drawer title="Drawer">
+<Drawer title="Drawer" isOpen>
   <p>Drawer content</p>
 </Drawer>
 ```
@@ -64,7 +64,7 @@ See the `<ModalContainer>` component documentation for more information.
   const { t } = getComponentContext();
 
   onMount(() => {
-    containerRef?.openModal();
+    if (isOpen) containerRef?.openModal();
   });
 </script>
 

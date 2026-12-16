@@ -11,6 +11,19 @@ keywords: [skill-drift, audit-skill-drift, gate-design, advisory-vs-blocking, OQ
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "ci"
+  app: "none"
+  type: "ci-tooling"
+  type2: "docs"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Operator decision needed"
 ---
 
 # Is a permanently-blocking skill-drift gate the intent?

@@ -26,6 +26,7 @@ test('Should have nomination objects and alliance entities for all alliance nomi
 test('Should have nested nominations', () => {
   nominationData.forEach((objData) => {
     const obj = findNominations(root.allianceNominations, objData)[0];
+    if (!objData.organizations) throw new Error('Test setup error: alliance nomination data must list organizations');
     expect(
       contentsMatch(
         obj!.organizationNominations.map((o) => o.entity.id),

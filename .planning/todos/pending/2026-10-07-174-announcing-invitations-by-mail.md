@@ -15,6 +15,19 @@ keywords: [invitations, email, announcement, account-access, admin-app]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "admin"
+  type: "feature"
+  type2: "i18n"
+  size: L
+  prod_risk: H
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:BRAND-06"
+  note: "Core onboarding gap: invitees learn of invites only out-of-band"
 ---
 
 ## Problem

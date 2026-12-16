@@ -38,21 +38,24 @@ Shown after the front page in the voter app. Displays a list of the steps the vo
   <p class="text-center">
     {t('dynamic.intro.ingress')}
   </p>
-  <ol class="list-circled w-fit" data-testid="voter-intro-steps">
-    <!-- Elections are selected either before or after constituencies depending on `startFromConstituencyGroup` -->
-    {#if voterCtx.electionsSelectable && !constituencyFirst}
-      <li>{t('dynamic.intro.list.elections')}</li>
-    {/if}
-    {#if voterCtx.constituenciesSelectable}
-      <li>{t('dynamic.intro.list.constituencies')}</li>
-    {/if}
-    {#if voterCtx.electionsSelectable && constituencyFirst}
-      <li>{t('dynamic.intro.list.elections')}</li>
-    {/if}
-    <li>{t('dynamic.intro.list.opinions')}</li>
-    <li>{t('dynamic.intro.list.results')}</li>
-    <li>{t('dynamic.intro.list.details')}</li>
-  </ol>
+  <!-- The steps depend on the elections the data root holds, which a server render has not yet received. -->
+  {#if voterCtx.dataRoot.elections.length > 0}
+    <ol class="list-circled w-fit" data-testid="voter-intro-steps">
+      <!-- Elections are selected either before or after constituencies depending on `startFromConstituencyGroup` -->
+      {#if voterCtx.electionsSelectable && !constituencyFirst}
+        <li>{t('dynamic.intro.list.elections')}</li>
+      {/if}
+      {#if voterCtx.constituenciesSelectable}
+        <li>{t('dynamic.intro.list.constituencies')}</li>
+      {/if}
+      {#if voterCtx.electionsSelectable && constituencyFirst}
+        <li>{t('dynamic.intro.list.elections')}</li>
+      {/if}
+      <li>{t('dynamic.intro.list.opinions')}</li>
+      <li>{t('dynamic.intro.list.results')}</li>
+      <li>{t('dynamic.intro.list.details')}</li>
+    </ol>
+  {/if}
 
   {#snippet primaryActions()}
     <Button

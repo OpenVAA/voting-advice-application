@@ -1,5 +1,7 @@
 /**
- * The server's error hook.
+ * The server's hooks: the Supabase session handler and the error hook.
+ *
+ * `supabaseHandle` reads the request's session before it resolves the request, so a refresh of an expired session writes its cookies on this request's response. The client it builds is the real one from `createSupabaseServerClient`, writing through the real cookie adapter; only the project URL, the publishable key and the global `fetch` are replaced, so no request leaves the test. One case swaps in a client whose session read fails.
  *
  * `handleError` answers the error the error page renders: its `message` is the response's status, which the page replaces with that status's translated message, `error.default` when there is none. A server error is logged through the shared logger and never reaches the page; a missing page is not logged; an error the app throws with `error(...)` is left as it was thrown.
  *
@@ -8,9 +10,33 @@
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { handleError } from './hooks.server';
+import { handleError, supabaseHandle } from './hooks.server';
 import type { RequestEvent } from '@sveltejs/kit';
+import type { Handle } from '@sveltejs/kit/hooks';
 import type { MockInstance } from 'vitest';
+
+const clientOverride = vi.hoisted(() => ({ client: undefined as unknown }));
+
+vi.mock('#lib/supabase/server.ts', async (importOriginal) => {
+  const actual = await importOriginal<{ createSupabaseServerClient: (event: RequestEvent) => unknown }>();
+  return {
+    ...actual,
+    createSupabaseServerClient: (event: RequestEvent) =>
+      clientOverride.client ?? actual.createSupabaseServerClient(event)
+  };
+});
+
+vi.mock('#lib/utils/constants.ts', async (importOriginal) => {
+  const actual = await importOriginal<{ constants: Record<string, unknown> }>();
+  return {
+    ...actual,
+    constants: {
+      ...actual.constants,
+      PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321',
+      PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_the-test-key'
+    }
+  };
+});
 
 const event = {} as RequestEvent;
 
@@ -58,5 +84,136 @@ describe('handleError', () => {
     const error = { status: 403, message: 'not yours' };
     expect(await handleError({ kind: 'app', error, event })).toBeUndefined();
     expect(logError).not.toHaveBeenCalled();
+  });
+});
+
+describe('supabaseHandle', () => {
+  /** The storage key `@supabase/ssr` derives from the test client's URL. */
+  const COOKIE_NAME = 'sb-127-auth-token';
+
+  /** A user as the auth service returns it with a session. */
+  const user = { id: '00000000-0000-0000-0000-0000000000aa', aud: 'authenticated', role: 'authenticated' };
+
+  let logWarn: MockInstance<typeof log.warn>;
+  let fetchSpy: MockInstance<typeof fetch>;
+
+  beforeEach(() => {
+    logWarn = vi.spyOn(log, 'warn').mockImplementation(() => undefined);
+    fetchSpy = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', fetchSpy);
+    clientOverride.client = undefined;
+  });
+
+  afterEach(() => {
+    logWarn.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  /**
+   * A request event carrying the given cookies, recording every cookie write and the call to `resolve` in one ordered list.
+   * @param cookies - The request's cookies, or the function the cookie jar reads them with.
+   * @returns The handle's input, the `resolve` and cookie `set` spies, and the ordered record.
+   */
+  function requestWith(
+    cookies: Array<{ name: string; value: string }> | (() => Array<{ name: string; value: string }>)
+  ) {
+    const order: Array<string> = [];
+    const set = vi.fn((name: string) => {
+      order.push(`set ${name}`);
+    });
+    const event = {
+      cookies: { getAll: () => cookies, set },
+      setHeaders: vi.fn(),
+      locals: {}
+    } as unknown as RequestEvent;
+    const resolve = vi.fn(async () => {
+      order.push('resolve');
+      return new Response('ok');
+    });
+    const input = { event, resolve } as unknown as Parameters<Handle>[0];
+    return { input, event, resolve, set, order };
+  }
+
+  /**
+   * The session cookie `@supabase/ssr` writes, for a session whose `expires_at` passed an hour ago.
+   * @returns The cookie.
+   */
+  function expiredSessionCookie(): { name: string; value: string } {
+    const session = {
+      access_token: 'the-expired-access-token',
+      refresh_token: 'the-old-refresh-token',
+      token_type: 'bearer',
+      expires_in: 3600,
+      expires_at: Math.floor(Date.now() / 1000) - 3600,
+      user
+    };
+    return { name: COOKIE_NAME, value: `base64-${Buffer.from(JSON.stringify(session)).toString('base64url')}` };
+  }
+
+  /**
+   * The auth service's answer to a refresh, a few milliseconds later, as a network round trip would arrive.
+   * @returns The response carrying the new session.
+   */
+  async function refreshedSession(): Promise<Response> {
+    await new Promise((settle) => setTimeout(settle, 5));
+    const body = {
+      access_token: 'the-new-access-token',
+      refresh_token: 'the-new-refresh-token',
+      token_type: 'bearer',
+      expires_in: 3600,
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user
+    };
+    return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  }
+
+  it('writes the refreshed cookie of an expired session before it resolves the request', async () => {
+    fetchSpy.mockImplementation(refreshedSession);
+    const { input, order } = requestWith([expiredSessionCookie()]);
+
+    await supabaseHandle(input);
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(String(fetchSpy.mock.calls[0][0])).toContain('/auth/v1/token?grant_type=refresh_token');
+    expect(order).toEqual([`set ${COOKIE_NAME}`, 'resolve']);
+    expect(logWarn).not.toHaveBeenCalled();
+  });
+
+  it('makes no auth request and writes no cookie for a request without a session cookie', async () => {
+    const { input, resolve, set } = requestWith([]);
+
+    await supabaseHandle(input);
+
+    expect(resolve).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it('logs at warn and resolves the request, signed out, when reading the session fails', async () => {
+    const failure = new Error('the session store is unreadable');
+    const getSession = vi.fn(() => Promise.reject(failure));
+    clientOverride.client = { auth: { getSession } };
+    const { input, resolve } = requestWith([]);
+
+    const response = await supabaseHandle(input);
+
+    expect(getSession).toHaveBeenCalledTimes(1);
+    expect(resolve).toHaveBeenCalledTimes(1);
+    expect(response.status).toBe(200);
+    expect(logWarn).toHaveBeenCalledTimes(1);
+    expect(logWarn.mock.calls[0][1]).toEqual({ err: failure });
+  });
+
+  it('attaches the client and safeGetSession to locals before it resolves the request', async () => {
+    const { input, event, resolve } = requestWith([]);
+    let seen: Record<string, unknown> | undefined;
+    resolve.mockImplementation(async () => {
+      seen = { ...event.locals };
+      return new Response('ok');
+    });
+
+    await supabaseHandle(input);
+
+    expect(seen).toEqual({ supabase: expect.anything(), safeGetSession: expect.any(Function) });
   });
 });

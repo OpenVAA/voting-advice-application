@@ -4,7 +4,7 @@
  * The local edge runtime reads `apps/supabase/supabase/functions/.env` when the stack starts and does not inherit the root env file, and a running edge runtime keeps the environment it booted with. Without the file, `account-access` throws at request time on its first required variable and every mailed-link flow of the suite times out. Two rules hold the job to that:
  *
  * - **env-before-start** — a step copies the tracked template `functions/.env.example` to `functions/.env` before the step that starts Supabase.
- * - **edge-log-on-failure** — a step guarded by `if: failure()` prints `docker logs` of the edge runtime container after the E2E run and before the stack is stopped, so that a failed run shows what the functions threw. The container is named after `project_id` of the stack's `config.toml`.
+ * - **functions-log-on-failure** — a step guarded by `if: failure()` prints the run's functions log after the E2E run and before the stack is stopped, so that a failed run shows what the functions threw. The log is the file `tests/scripts/e2e-run.sh` writes into the run directory, and the run directory is the one the E2E run step passes as `--run-dir`. No step prints `docker logs` of the edge runtime container instead: by then the wrapper has restored the stack, so that container is a fresh one that served none of the run. The container is named after `project_id` of the stack's `config.toml`.
  *
  * Each rule is shown red on a mutated in-memory copy, so that its green result on the real file means something.
  */
@@ -20,10 +20,11 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../..');
 const MAIN_YAML_TEXT = readFileSync(join(REPO_ROOT, '.github', 'workflows', 'main.yaml'), 'utf8');
 const CONFIG_TOML_TEXT = readFileSync(join(REPO_ROOT, 'apps', 'supabase', 'supabase', 'config.toml'), 'utf8');
+const E2E_RUN_TEXT = readFileSync(join(REPO_ROOT, 'tests', 'scripts', 'e2e-run.sh'), 'utf8');
 
 const JOB_ID = 'e2e-tests';
 const ENV_STEP = "Configure the Edge Functions' environment";
-const LOG_STEP = "Print the edge runtime's log";
+const LOG_STEP = "Print the run's functions log";
 const START_STEP = 'Start Supabase';
 const RUN_STEP = 'Run E2E tests';
 const STOP_STEP = 'Stop Supabase';
@@ -37,6 +38,15 @@ function projectId(configToml: string): string {
 }
 
 const EDGE_CONTAINER = `supabase_edge_runtime_${projectId(CONFIG_TOML_TEXT)}`;
+
+/** The name of the functions log `e2e-run.sh` writes into its run directory. */
+function functionsLogName(wrapper: string): string {
+  const match = /> "\$RUN_DIR\/([^"/]+-functions\.log)"/.exec(wrapper);
+  if (!match) throw new Error('e2e-run.sh writes no functions log into $RUN_DIR');
+  return match[1];
+}
+
+const FUNCTIONS_LOG_NAME = functionsLogName(E2E_RUN_TEXT);
 
 /** The steps of the `e2e-tests` job of a workflow text. */
 function e2eSteps(text: string): Array<WorkflowStep> {
@@ -59,19 +69,36 @@ function violations(steps: Array<WorkflowStep>): Array<string> {
   else if (start === -1 || copy > start) found.push(`env-before-start: the copy is not before "${START_STEP}"`);
   const run = stepIndex(steps, RUN_STEP);
   const stop = stepIndex(steps, STOP_STEP);
-  const dumps = steps
-    .map((step, index) => ({ step, index }))
-    .filter(
-      ({ step }) =>
-        typeof step.run === 'string' && /\bdocker logs\b/.test(step.run) && step.run.includes(EDGE_CONTAINER)
-    );
-  if (dumps.length === 0) found.push(`edge-log-on-failure: no step prints the log of ${EDGE_CONTAINER}`);
-  for (const { step, index } of dumps) {
-    if (step.if !== 'failure()') found.push('edge-log-on-failure: the log step is not guarded by if: failure()');
-    if (run === -1 || stop === -1 || index < run || index > stop)
-      found.push(`edge-log-on-failure: the log step is not between "${RUN_STEP}" and "${STOP_STEP}"`);
+  const runDir = run === -1 ? undefined : runDirOf(steps[run]);
+  if (!runDir) {
+    found.push(`functions-log-on-failure: "${RUN_STEP}" passes no --run-dir`);
+    return found;
   }
+  const log = `${runDir}/${FUNCTIONS_LOG_NAME}`;
+  const prints = steps
+    .map((step, index) => ({ step, index }))
+    .filter(({ step }) => typeof step.run === 'string' && /\bcat\b/.test(step.run) && step.run.includes(log));
+  if (prints.length === 0) found.push(`functions-log-on-failure: no step prints ${log}`);
+  for (const { step, index } of prints) {
+    if (step.if !== 'failure()') found.push('functions-log-on-failure: the log step is not guarded by if: failure()');
+    if (stop === -1 || index < run || index > stop)
+      found.push(`functions-log-on-failure: the log step is not between "${RUN_STEP}" and "${STOP_STEP}"`);
+  }
+  if (
+    steps.some(
+      (step) => typeof step.run === 'string' && /\bdocker logs\b/.test(step.run) && step.run.includes(EDGE_CONTAINER)
+    )
+  )
+    found.push(
+      `functions-log-on-failure: a step prints docker logs of ${EDGE_CONTAINER}, which the restored stack has replaced`
+    );
   return found;
+}
+
+/** The `--run-dir` a step's command passes, without a trailing slash, or undefined. */
+function runDirOf(step: WorkflowStep): string | undefined {
+  if (typeof step.run !== 'string') return undefined;
+  return /--run-dir\s+(\S+)/.exec(step.run)?.[1].replace(/\/+$/, '');
 }
 
 const STEPS = e2eSteps(MAIN_YAML_TEXT);
@@ -84,6 +111,11 @@ function stepsCopy(): Array<WorkflowStep> {
 describe('main.yaml e2e-tests: the Edge Functions environment', () => {
   it('names the edge runtime container after the project id of config.toml', () => {
     expect(EDGE_CONTAINER).toBe('supabase_edge_runtime_openvaa-local');
+  });
+
+  it("reads the functions log's path from the wrapper and the run step", () => {
+    expect(FUNCTIONS_LOG_NAME).toBe('idp-functions.log');
+    expect(runDirOf(STEPS[stepIndex(STEPS, RUN_STEP)])).toBe('tests/e2e-runs/ci');
   });
 
   it('finds no violation in the real file', () => {
@@ -107,6 +139,24 @@ describe('main.yaml e2e-tests: the Edge Functions environment', () => {
     const logStep = steps[stepIndex(steps, LOG_STEP)];
     expect(logStep.if).toBe('failure()');
     delete logStep.if;
-    expect(violations(steps)).toEqual(['edge-log-on-failure: the log step is not guarded by if: failure()']);
+    expect(violations(steps)).toEqual(['functions-log-on-failure: the log step is not guarded by if: failure()']);
+  });
+
+  it('is red on a copy where the log step prints the edge runtime container instead', () => {
+    const steps = stepsCopy();
+    steps[stepIndex(steps, LOG_STEP)].run = `docker logs --timestamps ${EDGE_CONTAINER}`;
+    expect(violations(steps)).toEqual([
+      'functions-log-on-failure: no step prints tests/e2e-runs/ci/idp-functions.log',
+      `functions-log-on-failure: a step prints docker logs of ${EDGE_CONTAINER}, which the restored stack has replaced`
+    ]);
+  });
+
+  it('is red on a copy where the run step writes another run directory', () => {
+    const steps = stepsCopy();
+    const runStep = steps[stepIndex(steps, RUN_STEP)];
+    runStep.run = String(runStep.run).replace('--run-dir tests/e2e-runs/ci', '--run-dir tests/e2e-runs/ci-other');
+    expect(violations(steps)).toEqual([
+      'functions-log-on-failure: no step prints tests/e2e-runs/ci-other/idp-functions.log'
+    ]);
   });
 });

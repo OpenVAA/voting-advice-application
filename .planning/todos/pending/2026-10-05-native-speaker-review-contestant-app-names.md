@@ -29,6 +29,18 @@ resolves_phase: 206
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "i18n"
+  size: S
+  prod_risk: M
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Needs external translators; machine-constructed strings in production UI"
 ---
 
 ## Problem

@@ -1,5 +1,5 @@
 /**
- * DX-03 integration test — applies `defaultTemplate` + `defaultOverrides` to a live local Supabase and asserts end-to-end correctness.
+ * Integration test — applies `defaultTemplate` + `defaultOverrides` to a live local Supabase and asserts end-to-end correctness.
  *
  * gating: `describe.skipIf(!process.env.SUPABASE_URL)` — the test skips in envs without `supabase start`. Developers run `yarn db:start` (or `supabase start` directly) before `yarn test:unit` to exercise it.
  *
@@ -8,7 +8,7 @@
  * Covers:
  *   - Row counts across the bulk-import tables (in-memory + DB-level)
  *   - Relational wiring (candidates → their organization through the
- *     `parent_nomination_id` edge, which since 162-07b is the only statement of
+ *     `parent_nomination_id` edge, which is the only statement of
  *     that relationship; nominations → candidate_id × election_id ×
  *     constituency_id)
  *   - Portraits: 327 candidates with `image.path` populated; `public-assets` bucket has ≥327 objects under `${projectId}/candidates/`
@@ -30,8 +30,8 @@
  * Do NOT retighten this into a performance signal. Performance is guarded by the operation budget of the test body, where contention cannot reach it.
  */
 
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { afterEach, beforeAll, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { createClient } from '@supabase/supabase-js';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   BUILT_IN_OVERRIDES,
   BUILT_IN_TEMPLATES,
@@ -42,15 +42,17 @@ import {
   TEST_PROJECT_ID,
   Writer
 } from '../../src';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { MockInstance } from 'vitest';
 
 const hasSupabase = Boolean(process.env.SUPABASE_URL);
 
 /**
  * Guard-of-the-guard.
  *
- * `describe.skipIf(!hasSupabase)` below is deliberate and correct for a developer machine without `supabase start`. Its FAILURE MODE is that the skip is SILENT: while nothing asserted otherwise, this whole file — including the operation budget — skipped in CI and the job went green, so a guarantee recorded as repo-wide held only locally.
+ * `describe.skipIf(!hasSupabase)` below is deliberate and correct for a developer machine without `supabase start`. Its FAILURE MODE is that the skip is SILENT: unless something asserts otherwise, this whole file — including the operation budget — skips in CI and the job goes green, so a guarantee recorded as repo-wide holds only locally.
  *
- * The `dev-seed-integration` job in `.github/workflows/main.yaml` now provides Supabase and exports `SUPABASE_URL`, and sets this variable to declare "this file is REQUIRED to run here". Throwing at module scope fails collection, so if that wiring is ever removed or renamed, CI turns RED instead of silently reverting to a green skip. Without this, the wiring could regress invisibly.
+ * The `dev-seed-integration` job in `.github/workflows/main.yaml` provides Supabase and exports `SUPABASE_URL`, and sets this variable to declare "this file is REQUIRED to run here". Throwing at module scope fails collection, so if that wiring is ever removed or renamed, CI turns RED instead of silently reverting to a green skip. Without this, the wiring could regress invisibly.
  *
  * Deliberately NOT keyed on `CI === 'true'`: the `frontend-and-shared-module-validation` job legitimately runs `yarn test:unit` with no Supabase, and must keep skipping this file rather than failing it.
  */
@@ -162,7 +164,7 @@ async function runTeardown(
   readClient: SupabaseClient
 ): Promise<void> {
   // 1. Delete rows via bulk_delete RPC (10 bulk-deletable tables; accounts,
-  //    projects, app_settings are bootstrap-owned and stay intact per).
+  //    projects, app_settings are bootstrap-owned and stay intact).
   await adminClient.bulkDelete({
     nominations: { prefix },
     candidates: { prefix },
@@ -312,7 +314,7 @@ describe.skipIf(!hasSupabase)('default template integration (DX-03)', () => {
     // -----------------------------------------------------------------------
     // 5. Candidates have a non-NULL image.path (the column is `image` JSONB, NOT `image_id`).
     //
-    //    THE ORGANIZATION ASSERTION THAT STOOD HERE IS RETIRED, not weakened. 162-07b removed `candidates.organization_id`; the candidate-to-organization association is the `parent_nomination_id` edge, and section 6 below already asserts that EVERY candidate-type nomination carries one. So the relationship this row-level check was proving is still proven, one join further out, by an assertion that was already here. The template-level `organization` reference the generator attaches survives as an emitter-only field.
+    //    NO ROW-LEVEL ORGANIZATION ASSERTION, and nothing is lost by it. `candidates` has no `organization_id`; the candidate-to-organization association is the `parent_nomination_id` edge, and section 6 below asserts that EVERY candidate-type nomination carries one. So the relationship is proven one join further out. The template-level `organization` reference the generator attaches survives as an emitter-only field.
     // -----------------------------------------------------------------------
     const { data: candidates, error: candErr } = await readClient
       .from('candidates')
@@ -418,17 +420,31 @@ describe.skipIf(!hasSupabase)('default template integration (DX-03)', () => {
     const anonClient = makeAnonClient();
 
     // --- Guard-of-the-guard: prove this client is really anon. ------------- The failure mode this closes: if `SUPABASE_PUBLISHABLE_KEY` were ever set to the secret key — a copy-paste from the factory three functions above, or a CI export that silently picked up the wrong variable — every assertion below would pass FOREVER without ever crossing the RLS boundary. That is the exact blindness class this test exists to end, and reproducing it inside the check built to prevent it would be worse than having no check at all. `accounts` carries no anon SELECT policy, so a genuinely-anon credential must see zero rows there while service_role sees the bootstrap row.
-    const { data: anonAccounts } = await anonClient.from('accounts').select('id');
+    // Each read's error is asserted first: an invalid key answers with an error and no rows, which would otherwise pass as the anon zero.
+    const { data: anonAccounts, error: anonAccountsError } = await anonClient.from('accounts').select('id');
+    expect(anonAccountsError, 'anon accounts read error (role control)').toBeNull();
     expect((anonAccounts ?? []).length, 'anon accounts rowcount (role control)').toBe(0);
-    const { data: svcAccounts } = await readClient.from('accounts').select('id');
+    const { data: svcAccounts, error: svcAccountsError } = await readClient.from('accounts').select('id');
+    expect(svcAccountsError, 'service_role accounts read error (role control)').toBeNull();
     expect((svcAccounts ?? []).length, 'service_role accounts rowcount (role control)').toBeGreaterThan(0);
+
+    const prefix = (BUILT_IN_TEMPLATES.default as { externalIdPrefix?: string }).externalIdPrefix ?? 'seed_';
+    // The nominations this suite seeded, read as service_role: `get_nominations` returns no `external_id`, so the anon rows are matched to them by id. Without this scope, any other nomination in the project would satisfy the counts below.
+    const { data: seededNoms, error: seededNomsError } = await readClient
+      .from('nominations')
+      .select('id')
+      .eq('project_id', TEST_PROJECT_ID)
+      .like('external_id', `${prefix}%`);
+    expect(seededNomsError, 'service_role seeded-nominations read error').toBeNull();
+    const seededNomIds = new Set((seededNoms ?? []).map((n) => n.id));
 
     // --- The assertion itself. --------------------------------------------- `p_project_id` is the only argument passed, and it is required: the election, constituency and election-round filters all default NULL, so there is no UUID to resolve for them and none to hard-code. `constituencies.id` is `DEFAULT gen_random_uuid()` (apps/supabase/migrations 101-elections.sql:49), so any literal UUID would be valid only until the next `yarn db:reset`, whereas `TEST_PROJECT_ID` is the fixed bootstrap project seed.sql creates. The function is `SECURITY INVOKER`, so the caller's RLS applies to its joins — which is precisely what makes this call the voter app's path rather than a privileged restatement of the counts asserted above.
     const { data: noms, error } = await anonClient.rpc('get_nominations', { p_project_id: TEST_PROJECT_ID });
     expect(error).toBeNull();
 
     const byType = new Map<string, number>();
-    for (const row of (noms ?? []) as Array<{ entity_type: string }>) {
+    for (const row of (noms ?? []) as Array<{ id: string; entity_type: string }>) {
+      if (!seededNomIds.has(row.id)) continue;
       byType.set(row.entity_type, (byType.get(row.entity_type) ?? 0) + 1);
     }
 
@@ -495,7 +511,7 @@ async function countByPrefix(client: SupabaseClient, table: string, prefix: stri
 
 /**
  * Enumerate every portrait object under `${TEST_PROJECT_ID}/candidates/`.
- * Writer uploads to `${projectId}/candidates/${candidateId}/<random uuid>.jpg` (162.1 D-15; VERIFIED: `SupabaseAdminClient.uploadPortrait` path convention).
+ * Writer uploads to `${projectId}/candidates/${candidateId}/<random uuid>.jpg` (the `SupabaseAdminClient.uploadPortrait` path convention).
  * Each candidate gets one subdirectory holding its current portrait. The file name is random, so this helper lists folders and never matches on names; after a re-seed the superseded portrait is removed asynchronously by the storage cleanup trigger.
  */
 async function listCandidatePortraitPaths(client: SupabaseClient): Promise<Array<string>> {

@@ -1,13 +1,13 @@
 /**
- * Suite-wide raw-i18n-key scanner (sweep finding F2).
+ * Suite-wide raw-i18n-key scanner.
  *
  * ## The defect class this closes
  *
  * `apps/frontend/src/lib/i18n/wrapper.ts:40` returns the **raw dotted key path** when a catalog lookup misses (and again at line 33 when an interpolation throws). So a broken catalog does not render an empty string or a crash — it renders `questions.multiChoice.selectExact` as literal, user-visible text.
  *
- * That makes the failure mode *satisfy* a large family of the suite's own matchers: `toContainText(/Yes/i)` passes against `common.answer.yes`, `/select/i` passes against `questions.multiChoice.selectExact`. The 2026-08-11 fake-guard sweep cross-matched every regex in a text-assertion or accessible-name position against all 598 English keys and found **21 sites** where the matcher is satisfied by the exact failure it guards.
+ * That makes the failure mode *satisfy* a large family of the suite's own matchers: `toContainText(/Yes/i)` passes against `common.answer.yes`, `/select/i` passes against `questions.multiChoice.selectExact`. A cross-match of every regex in a text-assertion or accessible-name position against all 598 English keys found **21 sites** where the matcher is satisfied by the exact failure it guards.
  *
- * Patching those 21 sites closes 21 holes. This scanner closes the **class**: it derives its key set from the catalog at runtime, so it covers all 598 keys today and every key added later. It would have caught the `selectExact` defect without needing a seeded equal-min/max question.
+ * Patching those 21 sites closes 21 holes. This scanner closes the **class**: it derives its key set from the catalog at runtime, so it covers all 598 keys today and every key added later. It catches a `selectExact`-style defect without needing a seeded equal-min/max question.
  *
  * ## Why it derives the key set instead of pattern-matching
  *

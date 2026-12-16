@@ -77,14 +77,14 @@ const MODULE_ROOT_NOT_FOUND = '(not found)';
 /**
  * First line of every failure. Fixed, because the shell wrappers and the runbook both grep for it.
  *
- * EXPORTED (review finding WR-09) so the shell wrappers can assert the literal they grep for still exists here. `tests/scripts/e2e-run.sh` previously bound itself to this string through a comment alone, which meant a rename here and a stale copy there would agree on "0 preflight failures" forever.
+ * EXPORTED so the shell wrappers can assert the literal they grep for still exists here. A wrapper bound to this string through a comment alone would let a rename here and a stale copy there agree on "0 preflight failures" forever.
  */
 export const FAILURE_HEADLINE = 'E2E PREFLIGHT FAILED';
 
 /**
  * Printed exactly once, on success. Fixed for the same reason as {@link FAILURE_HEADLINE}, and load-bearing for a different one.
  *
- * reason (review finding WR-09): the wrappers' "preflight-confirmed" verdict was an ABSENCE check — `grep -c 'E2E PREFLIGHT FAILED' == 0`. Three different states produce that zero: the preflight passed, the preflight never executed, or the two copies of the literal drifted apart. All three were recorded identically, and the determinism ledger's evidentiary claim ("each confirmed by the served-app preflight") rested on it. Success was previously silent — this function emitted no output at all on the happy path — so a POSITIVE confirmation was not merely absent, it was impossible. It is now emitted, and the wrappers require `successes >= 1 && failures == 0`.
+ * reason: an ABSENCE check alone — `grep -c 'E2E PREFLIGHT FAILED' == 0` — cannot confirm the preflight. Three different states produce that zero: the preflight passed, the preflight never executed, or the two copies of the literal drifted apart. A POSITIVE confirmation needs output on the happy path, so this headline is emitted, and the wrappers require `successes >= 1 && failures == 0`.
  */
 export const SUCCESS_HEADLINE = 'E2E PREFLIGHT OK';
 

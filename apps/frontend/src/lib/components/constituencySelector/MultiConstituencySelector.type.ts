@@ -8,7 +8,7 @@ export type MultiConstituencySelectorProps = SvelteHTMLElements['div'] & {
    */
   elections: Array<Election>;
   /**
-   * If `true`, the `Constituency`s are not ordered alphabetically. Default `false`.
+   * If `true`, the `Constituency`s are shown in the order given. By default they are ordered by their `order` and then by name. Default `false`.
    */
   disableSorting?: boolean;
   /**

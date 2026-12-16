@@ -11,6 +11,18 @@ keywords: [customdata, vertical, question-settings, display, cleanup]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "app-shared"
+  app: "voter"
+  type: "tech-debt"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "v2.21:EDIT-01"
+  note: "Referenced by v2.21 question editor; do it there so the editor writes one field"
 ---
 
 ## Problem

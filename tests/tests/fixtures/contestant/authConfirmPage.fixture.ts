@@ -129,7 +129,7 @@ export function createAuthConfirmPage(page: Page) {
     /**
      * Press Continue, which posts the page's form, and wait until the browser has left the page for wherever the verification lands it.
      *
-     * The press waits until the page has hydrated. A post made before then is the browser's own, and the router's start in the same document cancels the navigation that follows it, after the action has spent the link: the browser stays on the page.
+     * The press waits until the page has hydrated: before then the page's guard cancels the post, so an earlier press does nothing.
      */
     async pressContinue(): Promise<void> {
       await waitForNavigationFocusReset(page);

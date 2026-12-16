@@ -9,6 +9,19 @@ source: ".planning/workstreams/contestant-production/v2.18-MILESTONE-AUDIT.md (t
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant+admin"
+  type: "tech-debt"
+  type2: "test"
+  size: M
+  prod_risk: M
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Mixed items: autosave entity, act-as browser test, lost click, error-report params, hygiene"
 ---
 
 # v2.18 tech debt with no todo of its own, carried to v2.19

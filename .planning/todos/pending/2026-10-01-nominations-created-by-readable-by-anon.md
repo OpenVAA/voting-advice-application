@@ -8,6 +8,19 @@ keywords: [rls, anon, created-by, nominations, privacy]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "none"
+  type: "privacy"
+  type2: "security"
+  size: S
+  prod_risk: M
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Leaks auth uids publicly; fix via column privileges or view; decide approach"
 ---
 
 # nominations.created_by is readable by anon

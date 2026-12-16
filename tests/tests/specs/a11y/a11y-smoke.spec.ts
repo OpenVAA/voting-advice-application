@@ -49,48 +49,12 @@ import { createEntityFilters } from '../../fixtures/voter/entityFilters.fixture'
 import { voterJourneyTest, walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { assertAxeScan, assertDarkThemeApplied, withNoTransition } from '../../utils/axeScan';
+import { advancePastCategoryIntro, skipToBaseRankingQuestion } from '../../utils/baseRankingQuestion';
 import { buildRoute } from '../../utils/buildRoute';
 import { rankedLabels, rankingPoolButtons } from '../../utils/ranking';
 import { testIds } from '../../utils/testIds';
 import type { Page } from '@playwright/test';
 import type { AxeRoute, FixtureAxeRoute, RawAxeRoute } from '../../utils/axeScan';
-
-/**
- * If the post-answer Q→Q auto-advance landed on a category-intro page (the first question of a new category renders the category-intro first), click through it so we settle on an actual question route. Lives at module scope so the branch does not sit inside the test body (playwright/no-conditional-in-test).
- */
-async function advancePastCategoryIntro(page: Page): Promise<void> {
-  const categoryStart = page.getByTestId(testIds.voter.questions.categoryStart);
-  // Poll for presence (NOT `isVisible({ timeout })`, which is a one-shot snapshot that ignores its timeout — see voter-journey.fixture.ts:waitForVisible).
-  const present = await categoryStart
-    .waitFor({ state: 'visible', timeout: TIMEOUTS.page })
-    .then(() => true)
-    .catch(() => false);
-  if (!present) return;
-  // The category-start link's `href` resolves post-hydration from the reactive `selectedQuestionBlocks` ($state); a plain click races the reactive re-render AND is intercepted by the navigating document root ("<html> intercepts pointer events"). Wait for the href to point at a question route, then NAVIGATE to it deterministically.
-  await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: TIMEOUTS.slowPage });
-  const href = await categoryStart.getAttribute('href');
-  if (href) await page.goto(href);
-}
-
-/** The heading of the base dataset's ranking question, and the headings of the opinion questions before it, in the order the voter meets them. */
-const BASE_RANKING_HEADING = /Base opinion 9 — Ranking/i;
-const HEADINGS_BEFORE_BASE_RANKING = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => new RegExp(`Base opinion ${n} —`, 'i'));
-
-/**
- * From the located /questions intro, walk client-side to the base dataset's ranking question, passing each opinion question before it with Next, which skips an unanswered question. Each step waits for the heading of the question it leaves, so a Next press never lands on a page that has not yet replaced the one before it.
- */
-async function skipToBaseRanking(page: Page): Promise<void> {
-  await page.getByTestId(testIds.voter.questions.startButton).click();
-  await advancePastCategoryIntro(page);
-  const questionHeading = page.getByTestId(testIds.voter.questions.heading);
-  for (const before of HEADINGS_BEFORE_BASE_RANKING) {
-    await expect(questionHeading).toHaveText(before, { timeout: TIMEOUTS.slowPage });
-    const url = page.url();
-    await page.getByTestId(testIds.voter.questions.nextButton).click();
-    await page.waitForURL((next) => next.href !== url, { timeout: TIMEOUTS.slowPage });
-  }
-  await expect(questionHeading).toHaveText(BASE_RANKING_HEADING, { timeout: TIMEOUTS.slowPage });
-}
 
 // Run unauthenticated — all routes IN THIS FILE are voter-app (public).
 //
@@ -162,7 +126,7 @@ const AXE_ROUTES: ReadonlyArray<AxeRoute> = [
     fixture: 'located',
     contentTestId: testIds.shared.ranking.list,
     settle: async (page) => {
-      await skipToBaseRanking(page);
+      await skipToBaseRankingQuestion(page);
       const input = page.getByTestId(testIds.voter.questions.answerInput);
       await rankingPoolButtons(input).first().click();
       await expect(rankedLabels(input)).toHaveCount(1);
@@ -295,7 +259,7 @@ for (const route of ANSWERED_ROUTES) {
 // These prove the navigation-a11y stack (mechanism surfaces) behaves correctly WITH the View-Transition layer active. They run under the same `a11y-smoke` project (PLAYWRIGHT_A11Y=1, depends: data-setup-base) and drive the transition deterministically via the `?notr=1` escape hatch so assertions never race the cross-fade animation.
 
 /**
- * Assert the `#route-announcer` aria-live region is present, polite, and that its text is the active route's already-localized page title (the value fed to the document `<title>`, minus the constant app-name/maintenance suffix), surfaced via the layout-context `routeTitle` signal that MainContent / SingleCardContent register their localized `title` into (CR-01 / NAVA11Y-01).
+ * Assert the `#route-announcer` aria-live region is present, polite, and that its text is the active route's already-localized page title (the value fed to the document `<title>`, minus the constant app-name/maintenance suffix), surfaced via the layout-context `routeTitle` signal that MainContent / SingleCardContent register their localized `title` into.
  *
  * On the question route this proves the announcer speaks the localized question heading text rather than the opaque DB `questionId` slug: the announcer text MUST NOT contain the raw slug from the URL AND MUST equal the visible question heading textContent. The label also still differs between the /questions intro and the entered question (the localized titles differ). Lives at module scope (mirrors `assertAxeGates`) so the `expect()` calls are assertion-helper bodies, not inline test-block expects (playwright/no-standalone-expect).
  */
@@ -305,7 +269,7 @@ async function assertRouteDerivedAnnouncer(page: Page): Promise<void> {
   const announcer = page.locator('#route-announcer');
   await announcer.waitFor({ state: 'attached', timeout: TIMEOUTS.slowPage });
 
-  // The announcer is always present + aria-live="polite" + aria-atomic (NAVA11Y-01).
+  // The announcer is always present + aria-live="polite" + aria-atomic.
   await expect(announcer).toHaveAttribute('aria-live', 'polite');
   await expect(announcer).toHaveAttribute('aria-atomic', 'true');
   // Localized title on the questions intro (no questionId param yet).
@@ -326,14 +290,14 @@ async function assertRouteDerivedAnnouncer(page: Page): Promise<void> {
   expect(questionLabel.length).toBeGreaterThan(0);
   expect(questionLabel).not.toBe(introLabel);
 
-  // CR-01: the announcer must NOT leak the opaque DB questionId slug. Extract the slug from the question route URL (last path segment, query/hash stripped) and assert it is absent from the spoken label.
+  // The announcer must NOT leak the opaque DB questionId slug. Extract the slug from the question route URL (last path segment, query/hash stripped) and assert it is absent from the spoken label.
   const slug = decodeURIComponent(
     new URL(page.url()).pathname.replace(/\/+$/, '').split('/').filter(Boolean).pop() ?? ''
   );
   expect(slug.length).toBeGreaterThan(0);
   expect(questionLabel).not.toContain(slug);
 
-  // CR-01: the announcer speaks the localized question title — the same text the route feeds to the document <title>. The visible heading testId wraps a PreHeading (category tag + N/M counter + election tags) ABOVE the <h1>, so its textContent is a superset of the announced title; assert containment (not equality) to prove the announcer carries the localized title, not the slug.
+  // The announcer speaks the localized question title — the same text the route feeds to the document <title>. The visible heading testId wraps a PreHeading (category tag + N/M counter + election tags) ABOVE the <h1>, so its textContent is a superset of the announced title; assert containment (not equality) to prove the announcer carries the localized title, not the slug.
   const headingText = (await page.getByTestId(testIds.voter.questions.heading).textContent())?.trim() ?? '';
   expect(headingText.length).toBeGreaterThan(0);
   expect(headingText).toContain(questionLabel);
@@ -364,7 +328,7 @@ async function assertFocusOnHeading(page: Page): Promise<void> {
 }
 
 /**
- * NAVA11Y-01 / CR-01 — the always-present `#route-announcer` aria-live region exists, is `aria-live="polite"` + `aria-atomic="true"`, and carries the active route's already-localized page title (title-minus-constants, sourced from the layout-context `routeTitle` signal). The label is non-empty on the /questions intro AND changes after navigating into a question; on the question route it does NOT contain the opaque DB `questionId` slug and appears within the visible localized question heading text — proving the announcer speaks the localized title rather than the raw slug.
+ * The always-present `#route-announcer` aria-live region exists, is `aria-live="polite"` + `aria-atomic="true"`, and carries the active route's already-localized page title (title-minus-constants, sourced from the layout-context `routeTitle` signal). The label is non-empty on the /questions intro AND changes after navigating into a question; on the question route it does NOT contain the opaque DB `questionId` slug and appears within the visible localized question heading text — proving the announcer speaks the localized title rather than the raw slug.
  */
 voterJourneyTest('navigation-a11y — route announcer is route-derived', async ({ locatedVoterPage: page }) => {
   // locatedVoterPage parks on the /questions intro (located, not answered).
@@ -372,7 +336,7 @@ voterJourneyTest('navigation-a11y — route announcer is route-derived', async (
 });
 
 /**
- * NAVA11Y-02 — focus lands on the question heading after a Q→Q navigation. The root-layout `afterNavigate` rAF focus reset targets `[data-focus-on-nav]` (fallback first `<h1>`), placed on the QuestionHeading callsite.
+ * Focus lands on the question heading after a Q→Q navigation. The root-layout `afterNavigate` rAF focus reset targets `[data-focus-on-nav]` (fallback first `<h1>`), placed on the QuestionHeading callsite.
  * The Q→Q hop is driven with `?notr=1` so the cross-fade is disabled and `document.activeElement` is asserted against the settled DOM, not the `::view-transition` pseudo-tree (determinism).
  */
 voterJourneyTest('navigation-a11y — focus lands on heading after Q→Q nav', async ({ page }) => {
@@ -395,7 +359,7 @@ voterJourneyTest('navigation-a11y — focus lands on heading after Q→Q nav', a
   await advancePastCategoryIntro(page);
   await page.getByTestId(testIds.voter.questions.heading).waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });
 
-  // Re-enter the settled question route deterministically (transition disabled) so the afterNavigate focus reset runs against a non-animating DOM — this is the binding Q→Q focus assertion (NAVA11Y-02).
+  // Re-enter the settled question route deterministically (transition disabled) so the afterNavigate focus reset runs against a non-animating DOM — this is the binding Q→Q focus assertion.
   const settledUrl = page.url();
   await page.goto(withNoTransition(settledUrl));
   await page.getByTestId(testIds.voter.questions.heading).waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });

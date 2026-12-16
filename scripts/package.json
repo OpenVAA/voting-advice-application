@@ -5,6 +5,7 @@
   "description": "The repository guards under scripts/ and the unit tests that hold them and the files they check to their contract.",
   "type": "module",
   "scripts": {
+    "lint": "eslint fixtures/project-scoped-queries",
     "typecheck": "tsc --noEmit",
     "test:unit": "vitest run"
   },

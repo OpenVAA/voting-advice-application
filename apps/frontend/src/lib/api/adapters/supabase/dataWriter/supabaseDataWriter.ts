@@ -5,7 +5,7 @@ import {
   NameChangeRequestReplySchema,
   SERVED_ENTITY_TYPES
 } from '@openvaa/app-shared';
-import { PROPERTY_MAP } from '@openvaa/supabase-types';
+import { COLUMN_MAP, PROPERTY_MAP } from '@openvaa/supabase-types';
 import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { parseRetryAfter, TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
 import { UniversalDataWriter } from '#lib/api/base/universalDataWriter.ts';
@@ -574,10 +574,15 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       throw new Error('getEntityUserData: the entity row holds no version, so no write of it could be made');
 
     const effectiveLocale = locale ?? this.defaultLocale;
-    const mapped = toDataObject(entityRow as Record<string, unknown>, effectiveLocale, this.defaultLocale);
+    // The four columns the RPC may answer null for are read here at their declared type rather than through the untyped mapping, and given the column map's property names. `first_name` and `last_name` are null only in the organization branch: the candidate branch selects them from `candidates`, where both are NOT NULL.
+    const { first_name: firstName, last_name: lastName, subtype, sort_order: order, ...mappable } = entityRow;
+    const mapped = toDataObject(mappable, effectiveLocale, this.defaultLocale);
 
     const entity = {
       ...mapped,
+      ...(type === 'candidate' && { [COLUMN_MAP.first_name]: firstName ?? '', [COLUMN_MAP.last_name]: lastName ?? '' }),
+      subtype: subtype ?? '',
+      ...(order !== null && { [COLUMN_MAP.sort_order]: order }),
       type,
       id: entityRow.id,
       // The entity's editor reading their OWN stored answers collapses malformed to empty here, deliberately, unlike the post-RPC read-back below: branching on `.status` here would be a UI decision. The collapse loses little, because partial preserve keeps the valid question ids and drops only the offending ones, and `parseAnswersColumn` reports the degradation at `error`.
@@ -591,6 +596,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
         })
       ),
       confirmed: entityRow.confirmed
+      // The localized columns come through `toDataObject`, which answers with untyped values, so the object as a whole is still asserted.
     } as LocalizedEntityData;
 
     // The names by locale, read from the same row for an entity type whose name is a localized column. The mapping above has already reduced each to one locale's text.

@@ -9,9 +9,9 @@ import {
   buildSignInLink,
   confirmPageUrl,
   isRedirectAdmitted,
-  mintAccountLink,
   LINK_APPS,
-  LINK_TYPES as MODULE_LINK_TYPES
+  LINK_TYPES as MODULE_LINK_TYPES,
+  mintAccountLink
 } from './signInLink.ts';
 import type { MailLocale } from './mailTemplates.ts';
 import type { LinkApp, LinkMinter, LinkType } from './signInLink.ts';

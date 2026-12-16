@@ -32,10 +32,15 @@ const mockRoot = new MockDataRoot({ data: getTestData() });
 
 test('Should have array and id-based getters for all child collections', () => {
   for (const collection of Object.keys(mockRoot.childrenObject)) {
-    expect(Array.isArray(mockRoot[collection]), `To have a collection array getter for ${collection}`).toBe(true);
+    expect(
+      Array.isArray(Reflect.get(mockRoot, collection)),
+      `To have a collection array getter for ${collection}`
+    ).toBe(true);
     const singular = collection.endsWith('ies') ? `${collection.slice(0, -3)}y` : `${collection.slice(0, -1)}`;
     const byIdGetter = `get${singular.charAt(0).toUpperCase()}${singular.slice(1)}`;
-    expect(typeof mockRoot[byIdGetter], `To have id based object getter for ${collection}`).toBe('function');
+    expect(typeof Reflect.get(mockRoot, byIdGetter), `To have id based object getter for ${collection}`).toBe(
+      'function'
+    );
   }
 });
 
@@ -50,8 +55,8 @@ test('GetNomination should work', () => {
 });
 
 test('GetNominationsForEntity should return the correct number of nominations', () => {
-  for (const type in ENTITY_NOMINATIONS) {
-    for (const [id, numNominations] of Object.entries(ENTITY_NOMINATIONS[type])) {
+  for (const [type, counts] of Object.entries(ENTITY_NOMINATIONS)) {
+    for (const [id, numNominations] of Object.entries(counts)) {
       const count = root.getNominationsForEntity({ type: type as EntityType, id })?.length;
       expect(count, `Nomination count for ${type} ${id}`).toBe(numNominations);
     }

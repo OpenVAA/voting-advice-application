@@ -79,7 +79,7 @@
     "ranking": {
       "poolLabel": "Pas encore classées",
       "emptyHint": "Choisissez les options ci-dessous par ordre de préférence.",
-      "rankOption": "Classer {option} en position {rank}",
+      "rankOption": "Classer {option} en position {rank}, {question}",
       "rowControl": "{action}, position {position} sur {count}, {question}",
       "moveOptionUp": "Monter {option}",
       "moveOptionDown": "Descendre {option}",

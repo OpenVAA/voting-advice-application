@@ -16,6 +16,19 @@ keywords: [sentinel, fan-out, templates, scoping, link-sentinels]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "dev-seed"
+  app: "none"
+  type: "tech-debt"
+  type2: "test"
+  size: M
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Template overhaul; land with the scoped-questions E2E todo"
 ---
 
 ## ⚠ Note added 2026-08-23 by Phase 144 (144-03 / 144-07) — this todo stays OPEN

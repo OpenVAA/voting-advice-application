@@ -17,7 +17,7 @@ See `+page.ts` for possible redirects.
   import { ElectionSelector } from '#lib/components/electionSelector/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
-  import { usesSingleConstituencyGroup } from '#lib/routes/index.ts';
+  import { listedElections, usesSingleConstituencyGroup } from '#lib/routes/index.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { Id } from '@openvaa/core';
@@ -44,9 +44,7 @@ See `+page.ts` for possible redirects.
 
   // While the constituency is selected first, only the elections held in the selected constituencies are shown.
   let elections = $derived(
-    constituencyFirst
-      ? voterCtx.dataRoot.getElectionsHeldIn(voterCtx.selectedConstituencies)
-      : voterCtx.dataRoot.elections
+    listedElections({ appSettings, dataRoot: voterCtx.dataRoot, constituencies: voterCtx.selectedConstituencies })
   );
 
   $effect(() => {

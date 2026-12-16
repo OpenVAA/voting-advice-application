@@ -353,8 +353,9 @@ skipping.
 ## Full-browser journey (mock OIDC issuer, no live IdP)
 
 This is the **automated, deterministic** full-browser counterpart to the manual full-flow
-run at the top of this runbook. It drives the `contestant-identity-provider` Playwright project
-(`tests/tests/specs/contestant/contestant-identity-provider.spec.ts`), walking the REAL
+run at the top of this runbook. It drives the `contestant-identity-provider` Playwright project and,
+after it, `contestant-identity-provider-matrix`, which runs the spec's two describes that write the
+settings row (`tests/tests/specs/contestant/contestant-identity-provider.spec.ts`), walking the REAL
 `/contestant/register → /api/oidc/authorize → (mock IdP) 302 → /api/oidc/callback
 (server-side exchange + decrypt, then identity-callback with the server's secret) → session →
 the identity provider's view → terms of use → the entity's home` chain. The **only** thing faked
@@ -435,8 +436,13 @@ the host all the `https://${IDURA_DOMAIN}/...` URLs resolve to:
 ### Run
 
 ```bash
-tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<name> --no-db-reset --project contestant-identity-provider
+tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<name> --no-db-reset --project contestant-identity-provider-matrix
 ```
+
+The spec runs in two projects: `contestant-identity-provider-matrix` runs the two describes tagged
+`@identity-provider-matrix`, which write the project's settings row, and depends on
+`contestant-identity-provider`, which runs the rest. Naming the matrix project therefore runs
+both; naming `contestant-identity-provider` alone skips the matrix describes.
 
 The wrapper starts the mock OIDC issuer (`tsx mockOidcIssuerEntry.ts`), waits for
 `https://127.0.0.1:9443/.well-known/openid-configuration/jwks` to answer 200, serves
@@ -446,7 +452,7 @@ stack.
 
 > **This project is not fast on its own.** `data-setup-identity-provider`
 > depends on `voter-prefs-tracking`, the tail of the perm serial chain, so
-> `--project=contestant-identity-provider` pulls the ENTIRE chain transitively — expect full-suite
+> `--project=contestant-identity-provider-matrix` pulls the ENTIRE chain transitively — expect full-suite
 > wall-clock, not seconds. This is deliberate:
 > the setup does an authoritative `app_settings` REPLACE, the singleton needs mutual
 > exclusion rather than mere ordering, and being in the serial chain is how this config

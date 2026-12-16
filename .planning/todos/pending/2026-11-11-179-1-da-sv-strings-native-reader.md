@@ -17,6 +17,18 @@ resolves_phase: 206
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "i18n"
+  size: XS
+  prod_risk: L
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "nine values only; needs native readers; phase 206 batch"
 ---
 
 ## Problem

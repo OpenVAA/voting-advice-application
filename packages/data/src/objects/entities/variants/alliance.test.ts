@@ -15,7 +15,7 @@ test('Should have all explicit alliances and their data', () => {
     if (objData.shortName) expect(obj.shortName, 'To return shortName').toBe(objData.shortName);
     const organizationIds = nominationData
       .filter((d) => d.entityType === ENTITY_TYPE.Alliance && d.entityId === obj.id)
-      .map((n) => ('organizations' in n ? n.organizations : []))
+      .map((n) => ('organizations' in n ? (n.organizations ?? []) : []))
       .flat()
       .map((o) => o.entityId);
     expect(obj.organizations.map((o) => o.id).sort()).toEqual(organizationIds.sort());

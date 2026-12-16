@@ -48,6 +48,25 @@ The locale does not change while a page is shown, because switching it reloads t
 
 The [`editTranslations`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/tools/editTranslations/editTranslations.ts) tool can export, import and replace translation keys in bulk.
 
+## Upgrading the inlang plugins
+
+The Paraglide compiler loads two inlang plugins, `@inlang/plugin-message-format` and `@inlang/plugin-m-function-matcher`, from the `modules` of `apps/frontend/project.inlang/settings.json`. They are not dependencies: each is the verbatim `dist/index.js` of its npm package, committed in [`apps/frontend/i18n-plugins/`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/i18n-plugins) beside the package's MIT licence. `PROVENANCE.json` there records the version, size and SHA-256 of each bundle. Dependabot does not see them, so check them for a new release whenever `@inlang/paraglide-js` is upgraded.
+
+To move a plugin to a new version:
+
+1. Download the package and extract it:
+
+   ```bash
+   npm pack @inlang/<plugin>@<version>   # byte source only, do not `yarn add` it
+   tar -xzf inlang-<plugin>-<version>.tgz
+   ```
+
+2. Copy `package/dist/index.js` over `apps/frontend/i18n-plugins/<plugin>.js`, and `package/LICENSE` over `apps/frontend/i18n-plugins/<plugin>.LICENSE`, without changing a byte.
+3. In the plugin's record in `PROVENANCE.json`, update `version`, `jsdelivr`, `tarball`, `bytes` and `sha256` (`sha256sum apps/frontend/i18n-plugins/<plugin>.js`). Check that the same file on jsDelivr has the same hash and keep both sources in `verified_against`.
+4. Run `yarn workspace @openvaa/frontend paraglide:compile` and `yarn workspace @openvaa/frontend test:unit`. `scripts/i18n/inlangModules.test.ts` fails when a bundle does not match its record or its licence is missing.
+
+`yarn audit:deps` reads the same records and reports an advisory against either plugin at its recorded version.
+
 ## Runtime overrides
 
 A deployment can change any message without a rebuild:

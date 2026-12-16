@@ -13,6 +13,18 @@ milestone: v2.19
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "infra"
+  app: "contestant"
+  type: "i18n"
+  size: XS
+  prod_risk: H
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Pre-launch ops step in downstream project; adj v2.20 BRAND-06 mail branding"
 ---
 
 # The production project holds no `dynamic.appName` translation override

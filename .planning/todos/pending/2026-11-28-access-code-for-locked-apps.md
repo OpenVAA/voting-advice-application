@@ -15,6 +15,19 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter+contestant"
+  type: "feature"
+  type2: "security"
+  size: M
+  prod_risk: M
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "server-side gating; decide code storage; useful pre-launch"
 ---
 
 # Add access code to preview locked apps

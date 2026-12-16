@@ -1267,6 +1267,90 @@ describe('contestantContext — the task state', () => {
   });
 });
 
+describe('contestantContext — taskStateWith', () => {
+  const NOMINATION = { electionId: ELECTION.id, constituencyId: CONSTITUENCY.id };
+
+  let cleanup: (() => void) | undefined;
+
+  afterEach(() => {
+    cleanup?.();
+    cleanup = undefined;
+    resetWorld();
+  });
+
+  /**
+   * Open a page of a confirmed, listed candidate with one nomination, with the store holding it and the given questions answered.
+   */
+  async function built(answered: Array<string>): Promise<ContestantContextProvider> {
+    const listed = { type: 'candidate', id: ENTITY_ID, firstName: 'Listed', lastName: 'Entity', confirmed: true };
+    pageBox.page = {
+      data: {
+        entities: [listed],
+        electionData: [{ id: ELECTION.id, nominationShape: 'organization_list_and_independents' }],
+        contestantUserData: { entity: { type: 'candidate', id: ENTITY_ID }, nominations: [NOMINATION] }
+      },
+      params: { entityType: 'candidate', entityId: ENTITY_ID }
+    };
+    world.dataRoot = makeScopedDataRoot();
+    world.userData = makeUserData({ type: 'candidate', answered });
+    const result = await construct();
+    cleanup = result.cleanup;
+    return result.provider;
+  }
+
+  /** The status of the task with the given id. */
+  function statusOf(state: ContestantContextProvider['taskState'], id: string): string | undefined {
+    return state.tasks.find((task) => task.id === id)?.status;
+  }
+
+  it('equals taskState with no overrides', async () => {
+    const provider = await built(['q-candidate']);
+
+    expect(provider.taskState.known).toBe(true);
+    expect(provider.taskStateWith({})).toEqual(provider.taskState);
+  });
+
+  it('gives the state with the questions task done once no opinion question is left unanswered', async () => {
+    const provider = await built(['q-info', 'q-candidate']);
+    expect(statusOf(provider.taskState, 'questions')).toBe('incomplete');
+
+    const prospective = provider.taskStateWith({ unansweredOpinionCount: 0, firstUnansweredOpinionId: undefined });
+
+    expect(statusOf(prospective, 'questions')).toBe('complete');
+    expect(prospective.nextStep).toBeUndefined();
+    expect(prospective.allComplete).toBe(true);
+  });
+
+  it('gives the state with the profile task done once no required info is unanswered and no name is missing', async () => {
+    const provider = await built(['q-candidate', 'q-any']);
+    expect(statusOf(provider.taskState, 'profile')).toBe('incomplete');
+
+    const prospective = provider.taskStateWith({ unansweredRequiredInfoCount: 0, requiredNameMissing: false });
+
+    expect(statusOf(prospective, 'profile')).toBe('complete');
+    expect(prospective.allComplete).toBe(true);
+  });
+
+  it('is not known while the entity is not known, whatever the overrides', async () => {
+    pageBox.page = { data: {}, params: {} };
+    const result = await construct();
+    cleanup = result.cleanup;
+    const provider = result.provider;
+    expect(provider.taskState.known).toBe(false);
+
+    const prospective = provider.taskStateWith({
+      unansweredRequiredInfoCount: 0,
+      requiredNameMissing: false,
+      unansweredOpinionCount: 0,
+      firstUnansweredOpinionId: undefined
+    });
+
+    expect(prospective.known).toBe(false);
+    expect(prospective.tasks).toEqual([]);
+    expect(prospective.nextStep).toBeUndefined();
+  });
+});
+
 describe('contestantContext — the user-level accessors derived from page data', () => {
   const USER: BasicUserData = {
     id: 'user-1',

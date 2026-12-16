@@ -14,6 +14,18 @@ keywords: [input-row, label-width, flex-shrink, phone-width, layout]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "ux"
+  size: XS
+  prod_risk: L
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.21:KIT-02"
+  note: "Minor layout polish in shared Input"
 ---
 
 ## 1. The row shrinks the label and the control in proportion

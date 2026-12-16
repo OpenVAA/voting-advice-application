@@ -13,6 +13,19 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter+contestant"
+  type: "feature"
+  type2: "a11y"
+  size: S
+  prod_risk: L
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "nice-to-have on existing Modal platform"
 ---
 
 # Add a lightbox for full-size portraits

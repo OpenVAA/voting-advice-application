@@ -17,6 +17,19 @@ keywords: [id-token, jwt, signature, negative-tests, oidc]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "test"
+  type2: "security"
+  size: S
+  prod_risk: M
+  user_visible: no
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "Test file now has fail-closed audience/issuer cases; verify signature/provider path coverage"
 ---
 
 ## ⚠ Repointed 2026-08-22 — this todo used to name a module that no longer exists

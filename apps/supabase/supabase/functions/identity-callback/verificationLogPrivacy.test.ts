@@ -8,7 +8,7 @@ const INDEX_SOURCE = readFileSync(new URL('./index.ts', import.meta.url), 'utf8'
  *
  * ## The defect this is a control for
  *
- * `console.error('[identity-callback] token verification failed:', e)` passed the whole error, and Deno serialises an error's own enumerable properties. jose's `JWTClaimValidationFailed` carries `payload` — the ENTIRE DECODED ID TOKEN. On a Finnish bank-auth deployment that meant a single `aud`/`iss` misconfiguration wrote the holder's `hetu` (a national identity number), full name and date of birth into the edge runtime's container log in plaintext, durably, on a path that fires for an ordinary configuration error rather than for anything exceptional. Observed 2026-09-21 while debugging exactly such a misconfiguration (`.planning/debug/idura-bank-auth-empty-client.md`).
+ * `console.error('[identity-callback] token verification failed:', e)` passes the whole error, and Deno serialises an error's own enumerable properties. jose's `JWTClaimValidationFailed` carries `payload` — the ENTIRE DECODED ID TOKEN. On a Finnish bank-auth deployment a single `aud`/`iss` misconfiguration then writes the holder's `hetu` (a national identity number), full name and date of birth into the edge runtime's container log in plaintext, durably, on a path that fires for an ordinary configuration error rather than for anything exceptional. This has been observed with exactly such a misconfiguration.
  *
  * ## Why the assertion is shaped this way
  *
@@ -19,7 +19,7 @@ const INDEX_SOURCE = readFileSync(new URL('./index.ts', import.meta.url), 'utf8'
 
 /** The verification arm: from its `catch` through the answer it returns. */
 function verificationFailureArm(): string {
-  // Quote-agnostic: the line is a template literal today and was a single-quoted string before the fix, so the anchor deliberately starts INSIDE the string rather than at its opening delimiter.
+  // Quote-agnostic: the line may be a template literal or a single-quoted string, so the anchor deliberately starts INSIDE the string rather than at its opening delimiter.
   const anchor = INDEX_SOURCE.indexOf('[identity-callback] token verification failed');
   expect(
     anchor,
@@ -31,7 +31,7 @@ function verificationFailureArm(): string {
   expect(returnAt, 'the arm returns no answer through respond').toBeGreaterThan(-1);
   const end = INDEX_SOURCE.indexOf(';', returnAt) + 1;
 
-  // COMMENTS STRIPPED, and this is load-bearing rather than tidiness: the arm's own comment explains the defect by NAMING it, so it contains both the literal `console.error(..., e)` shape and the word `payload`. Asserting over the raw slice made this spec fail against the FIXED code — the prose describing the fix looked like the bug. Only executable text is examined below.
+  // COMMENTS STRIPPED, and this is load-bearing rather than tidiness: the arm's own comment explains the defect by NAMING it, so it contains both the literal `console.error(..., e)` shape and the word `payload`. Asserting over the raw slice would fail against the correct code — the prose describing the defect looks like the bug. Only executable text is examined below.
   const arm = INDEX_SOURCE.slice(start, end);
   return arm
     .split('\n')

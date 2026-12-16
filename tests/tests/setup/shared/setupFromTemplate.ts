@@ -103,17 +103,10 @@ export async function setupFromTemplate(
   ).toBeDefined();
   const overrides = BUILT_IN_OVERRIDES[templateName] ?? {};
   const seed = template!.seed ?? 42;
-  // Writer prefix — passed to writer.write(rows, prefix). Templates that emit pre-prefixed external_ids (e2e/base) declare `externalIdPrefix: ''` so the writer's `${externalIdPrefix}${fx.external_id}` pass-through is a no-op. Generated rows prepend the prefix.
+  // The template's prefix: the generators prepend it to every row's external_id, the writer narrows its portrait query by it and the teardown deletes by it. runTeardown refuses a prefix under 2 characters to prevent a mass delete, so such a template fails here, before anything is written.
   const prefix = template!.externalIdPrefix ?? '';
-  // Teardown prefix — runTeardown enforces a 2-char minimum to prevent mass-delete. The only template with an empty externalIdPrefix is the base dataset (e2e/base), which pre-writes literal `test-e2e-base-` external_ids; map that one explicitly onto the `test-e2e-base-` teardown fallback. Any other empty-prefix template would silently reuse the base teardown prefix and wipe the base dataset, so fail loudly instead. perm-* templates carry their own `e2e-perm-*` prefix (>=2 chars) and take the first branch.
-  const teardownPrefix =
-    prefix.length >= 2
-      ? prefix
-      : templateName === 'e2e/base'
-        ? 'test-e2e-base-'
-        : (() => {
-            throw new Error(`Empty externalIdPrefix for '${templateName}' has no teardown-prefix fallback`);
-          })();
+  if (prefix.length < 2)
+    throw new Error(`externalIdPrefix '${prefix}' of '${templateName}' is too short to tear down by`);
 
   // Resolved once and threaded through all three writing surfaces below. No template declares a `projectId`, and `buildCtx` falls back to the default project, so a client pointed at the E2E project would otherwise read one project while the pipeline and the writer filled another.
   const projectId = resolveE2eProjectId();
@@ -121,11 +114,11 @@ export async function setupFromTemplate(
   const client = new SupabaseAdminClient(undefined, undefined, projectId);
 
   // 0. Unowned-row probe over this run's own project (warn by default; opt-in to fail via E2E_REQUIRE_FRESH_DB=true).
-  await probeFreshDatabasePrecondition(client, teardownPrefix);
+  await probeFreshDatabasePrecondition(client, prefix);
 
   // 1a. (Optional) Pre-clear chain-family prefix(es) first — defends against
   //     the case where another chain's per-prefix teardown is still running in parallel with this setup (Playwright wires per-setup teardowns via the `teardown:` key, which runs after the setup's dependents finish but BEFORE the next chain's setup waits on it). Without this, two templates from different chains coexist briefly. ≥2-char guard delegated to runTeardown itself.
-  //     NOTE (review finding WR-05): this delete does NOT route through runTeardownAsserted (assertTeardown.ts) and is therefore unasserted — see assertTeardown.ts's RATIONALE docblock.
+  //     NOTE: this delete does NOT route through runTeardownAsserted (assertTeardown.ts) and is therefore unasserted — see assertTeardown.ts's NOT covered paragraph.
   if (options?.extraTeardownPrefix) {
     const prefixes = Array.isArray(options.extraTeardownPrefix)
       ? options.extraTeardownPrefix
@@ -135,10 +128,9 @@ export async function setupFromTemplate(
     }
   }
 
-  // 1b. Pre-clear any stale state from a prior run. runTeardown's 2-char
-  //     guard requires prefix.length >= 2; the base dataset uses 'test-e2e-base-' (empty-prefix fallback above).
-  //     NOTE (review finding WR-05): unasserted, same as 1a above — the template's own pre-clear does not route through runTeardownAsserted either.
-  await runTeardown(teardownPrefix, client);
+  // 1b. Pre-clear any stale state from a prior run.
+  //     NOTE: unasserted, same as 1a above — the template's own pre-clear does not route through runTeardownAsserted either.
+  await runTeardown(prefix, client);
 
   // 2. Pipeline + writer. Writer Pass-5 applies app_settings.fixed[] via
   //    merge_jsonb_column.
@@ -155,7 +147,7 @@ export async function setupFromTemplate(
 
   // 3. Authoritative app_settings REPLACE + EXACT post-seed assertion.
   //
-  //    ROOT-CAUSE FIX (perm-* singleton-merge contamination): the local test DB has a SINGLE `app_settings` row that EVERY perm setup mutates, and entity teardown deliberately EXCLUDES `app_settings` (resetting it is `db:reset`'s job). The Writer's Pass-5 applies `app_settings.fixed[]` via the ADDITIVE `merge_jsonb_column` RPC, so any key a PRIOR perm set but THIS perm's settings object omits LEAKS forward — the singleton becomes a deep-merge of every perm's settings, and each perm's voter/candidate walk runs against that contaminated blend (e.g. perm-localisation-positive stalling on the voter Intro because an upstream perm's `elections.startFromConstituencyGroup` / access flag bled in).
+  //    WHY A REPLACE (perm-* singleton-merge contamination): the local test DB has a SINGLE `app_settings` row that EVERY perm setup mutates, and entity teardown deliberately EXCLUDES `app_settings` (resetting it is `db:reset`'s job). The Writer's Pass-5 applies `app_settings.fixed[]` via the ADDITIVE `merge_jsonb_column` RPC, so any key a PRIOR perm set but THIS perm's settings object omits LEAKS forward — the singleton becomes a deep-merge of every perm's settings, and each perm's voter/candidate walk runs against that contaminated blend (e.g. perm-localisation-positive stalling on the voter Intro because an upstream perm's `elections.startFromConstituencyGroup` / access flag bled in).
   //
   //    Every E2E/perm template emits a COMPLETE settings object in `app_settings.fixed[0].settings` (MINIMAL_BASE_APP_SETTINGS or a deep-merge of it), so we REPLACE the entire `settings` JSONB with THIS template's own resolved settings — a destructive full-set write that WIPES any accumulated foreign keys. The frontend fills any omitted keys from the TS/staticSettings defaults (the bootstrap row seeds `{}`), so a full overwrite is self-contained.
   //
@@ -194,9 +186,9 @@ export async function setupFromTemplate(
   }
 
   // 5. Cleanup closure — idempotent re-invocation of runTeardown.
-  //    NOTE (review finding WR-05): unasserted, same as steps 1a/1b above.
+  //    NOTE: unasserted, same as steps 1a/1b above.
   const cleanup = async (): Promise<void> => {
-    await runTeardown(teardownPrefix, client);
+    await runTeardown(prefix, client);
   };
 
   return { cleanup };

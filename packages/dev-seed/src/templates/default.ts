@@ -18,7 +18,7 @@
  *
  * ## external_id idiom
  *
- * Every `external_id` in this file is `<typecode>_<discriminator>` in snake_case, where the typecode is the one emitted by the generator that owns that collection (`ConstituenciesGenerator` → `con`, `OrganizationsGenerator` → `org`, and so on) and the discriminator is semantic for hand-authored rows and zero-padded for generated ones. Derived identifiers — the organization- and alliance-nomination ids in `defaults/nominations-override.ts` — are interpolated from these values and follow the idiom without being written out.
+ * Every `external_id` in this file is `<typecode>_<discriminator>` in snake_case, where the typecode is the one emitted by the generator that owns that collection (`ConstituenciesGenerator` → `con`, `OrganizationsGenerator` → `org`, and so on) and the discriminator is semantic for hand-authored rows and zero-padded for generated ones. A hand-authored row never takes the zero-padded form: the generator's counter starts at 0 whatever `fixed[]` rows a collection holds, so the two would share an `external_id`, the upsert key, once the collection's `count` is raised. Derived identifiers — the organization- and alliance-nomination ids in `defaults/nominations-override.ts` — are interpolated from these values and follow the idiom without being written out.
  *
  * This idiom deliberately diverges from the `e2e/base` fixture in four ways.
  * Each is a choice, not an oversight:
@@ -32,8 +32,12 @@ import { alliancesOverride } from './defaults/alliances-override';
 import { candidatesOverride } from './defaults/candidates-override';
 import { nominationsOverride } from './defaults/nominations-override';
 import { questionsOverride } from './defaults/questions-override';
+import { SEED_ELECTION_DATE } from '../ctx';
 import type { Template } from '../template/types';
 import type { Overrides } from '../types';
+
+/** The year of the demo election's date, which ends both of its names. */
+const ELECTION_YEAR = SEED_ELECTION_DATE.slice(0, 4);
 
 export const defaultTemplate: Template = {
   seed: 42,
@@ -45,10 +49,10 @@ export const defaultTemplate: Template = {
     fixed: [
       {
         external_id: 'election_default',
-        name: { en: 'OpenVAA Demo Parliamentary Election 2026' },
-        short_name: { en: 'Demo 2026' },
+        name: { en: `OpenVAA Demo Parliamentary Election ${ELECTION_YEAR}` },
+        short_name: { en: `Demo ${ELECTION_YEAR}` },
         nomination_shape: 'organization_list_and_independents',
-        election_date: '2026-06-15',
+        election_date: SEED_ELECTION_DATE,
         sort_order: 0,
         multiple_rounds: false,
         current_round: 1
@@ -72,11 +76,11 @@ export const defaultTemplate: Template = {
   constituencies: {
     count: 0,
     fixed: [
-      { external_id: 'con_01', name: { en: 'Uudenmaa North' }, sort_order: 0 },
-      { external_id: 'con_02', name: { en: 'Uudenmaa South' }, sort_order: 1 },
-      { external_id: 'con_03', name: { en: 'Varsinais-Suomi' }, sort_order: 2 },
-      { external_id: 'con_04', name: { en: 'Satakunta East' }, sort_order: 3 },
-      { external_id: 'con_05', name: { en: 'Pirkanmaa' }, sort_order: 4 }
+      { external_id: 'con_uudenmaa_north', name: { en: 'Uudenmaa North' }, sort_order: 0 },
+      { external_id: 'con_uudenmaa_south', name: { en: 'Uudenmaa South' }, sort_order: 1 },
+      { external_id: 'con_varsinais_suomi', name: { en: 'Varsinais-Suomi' }, sort_order: 2 },
+      { external_id: 'con_satakunta_east', name: { en: 'Satakunta East' }, sort_order: 3 },
+      { external_id: 'con_pirkanmaa', name: { en: 'Pirkanmaa' }, sort_order: 4 }
     ]
   },
 

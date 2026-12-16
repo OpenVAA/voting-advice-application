@@ -13,6 +13,18 @@ keywords: [scratch-root, throwaway-project, public_origin, site_url, redirect-al
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "infra"
+  app: "none"
+  type: "tech-debt"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Rehearsal-only; tfvars still staging origin"
 ---
 
 ## Problem

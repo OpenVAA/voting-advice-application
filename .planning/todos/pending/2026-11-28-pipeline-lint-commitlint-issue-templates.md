@@ -14,6 +14,19 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "ci"
+  app: "none"
+  type: "ci-tooling"
+  type2: "tech-debt"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Unused-vars still 'warn', no commit-msg hook; commitlint needs team buy-in"
 ---
 
 # Tighten lint, commit-message and issue-template hygiene

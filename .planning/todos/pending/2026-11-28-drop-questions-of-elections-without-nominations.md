@@ -14,6 +14,19 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "ux"
+  type2: "bug"
+  size: S
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:PORT-03"
+  note: "voters answer questions with no one to match; same area as single-election autoselect"
 ---
 
 # Drop questions of elections that have no nominations

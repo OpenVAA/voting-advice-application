@@ -13,6 +13,18 @@ keywords: [rename, alliances, lib-utils, file-structure]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "tech-debt"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Waits on lib/utils directory restructuring decision"
 ---
 
 ## Status: filed, not implemented - renaming it now would be half of a two-step move

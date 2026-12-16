@@ -1,5 +1,13 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalPassThroughEnv": [
+    "OPENVAA_STACK_SLOT",
+    "SUPABASE_PROJECT_ID",
+    "SUPABASE_URL",
+    "PUBLIC_SUPABASE_URL",
+    "MAILPIT_URL",
+    "DATABASE_URL"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

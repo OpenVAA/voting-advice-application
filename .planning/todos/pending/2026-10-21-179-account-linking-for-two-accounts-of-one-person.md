@@ -15,6 +15,19 @@ keywords: [account-linking, identity-provider, auth, merge-accounts, grants]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "contestant"
+  type: "feature"
+  type2: "security"
+  size: L
+  prod_risk: M
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "product decision needed; account-merge is security-sensitive"
 ---
 
 ## Problem

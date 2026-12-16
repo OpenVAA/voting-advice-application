@@ -28,6 +28,7 @@
 
 import { expect, test as base } from '@playwright/test';
 import { FIRST_QUESTION_ID } from '../../../../apps/frontend/src/lib/routes/route';
+import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
 import { TIMEOUTS } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { selectSmallestValidMultiChoice } from '../../utils/multiChoice';
@@ -255,15 +256,25 @@ async function answerAndAdvanceToResults(page: Page, answerMode: AnswerMode, ans
   // 7. Multi-election results landing: with 2+ elections and no `electionTab`
   //    in the URL the results page renders the election picker ("Select an election first") instead of the list — case 3 of results/[[electionTab]]/+layout.ts. Select the first election so the candidate/party list renders. The picker is an AccordionSelect `group` of election buttons (mirrors voter-journey.spec.ts:expectElectionOptionAndSelect).
   // Resolve which of the two renders first: the picker, or the list itself. The picker can stay visible above the list as the election selector, so the list is the deciding signal.
+  // The walk always lands on the dataset's FIRST listed election, and asserts it. A collapsed accordion renders only its active button, and clicking that button toggles it open, so the expansion is awaited before the first option is read: a click resolved against the collapsed DOM would hit the active button again instead.
   const electionAccordion = page.getByTestId(testIds.voter.results.electionAccordion);
   const resultsList = page.getByTestId(testIds.voter.results.list);
   await expect(electionAccordion.or(resultsList).first()).toBeVisible({ timeout: STAGE_BUDGET });
   if (!(await resultsList.isVisible())) {
     const options = electionAccordion.getByRole('button');
     await options.first().waitFor({ state: 'visible', timeout: STAGE_BUDGET });
-    // Collapsed accordion shows only the active button; expand it first, then pick the first election to load its results.
     if ((await options.count()) === 1) await options.first().click({ timeout: TIMEOUTS.click });
+    await expect
+      .poll(() => options.count(), {
+        message: 'voter-journey: the results election picker did not expand to list every election',
+        timeout: STAGE_BUDGET
+      })
+      .toBeGreaterThan(1);
+    const firstElection = ((await options.first().textContent()) ?? '').replace(/\s+/g, ' ').trim();
     await options.first().click({ timeout: TIMEOUTS.click });
+    // The collapse lands once the results subtree has re-rendered for the selected election; the one button left is the active one. Its accessible name may carry a screen-reader suffix after the election's name.
+    await expect(options).toHaveCount(1, { timeout: STAGE_BUDGET });
+    await expect(options.first()).toHaveAccessibleName(new RegExp(`^${escapeRegExp(firstElection)}(\\s|$)`, 'i'));
   }
 
   // 8. Wait for the results list, which renders after the matching compute; the same budget as the landing above.

@@ -13,6 +13,18 @@ keywords: [planning, verify-scripts, negative-control, gsd, process]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "agent-tooling"
+  app: "none"
+  type: "docs"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Planning-process guidance; no product impact"
 ---
 
 ## The defect class

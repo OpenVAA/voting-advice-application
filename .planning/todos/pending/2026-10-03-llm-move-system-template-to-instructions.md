@@ -12,6 +12,18 @@ keywords: [ai-sdk-7, llm, allowSystemInMessages, instructions, prompt-injection,
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "llm"
+  app: "admin"
+  type: "security"
+  size: M
+  prod_risk: M
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Untrusted candidate text runs with system-role authority (prompt injection)"
 ---
 
 # Untrusted candidate text currently runs with system-role authority

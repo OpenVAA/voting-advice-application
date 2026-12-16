@@ -13,6 +13,18 @@ keywords: [review-findings, ship-stack, akita, disposition, pull-requests]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "repo"
+  app: "all"
+  type: "tech-debt"
+  size: L
+  prod_risk: M
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "Akita stack (Aug) probably merged since; verify whether 40 deferrals were triaged"
 ---
 
 ## Problem

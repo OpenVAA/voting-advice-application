@@ -8,6 +8,19 @@ keywords: [forks, luxembourg, danish, forward-port, upstream]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "repo"
+  app: "all"
+  type: "feature"
+  type2: "tech-debt"
+  size: XL
+  prod_risk: M
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: maybe
+  worked_on_elsewhere: "v2.20:PORT-01..05"
+  note: "v2.20 already ports L/D/F items (L12, D9-D11, F4); remaining inventory still open"
 ---
 
 # Incorporate changes from Luxembourg and Danish VAAs

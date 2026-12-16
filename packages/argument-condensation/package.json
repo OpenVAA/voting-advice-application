@@ -4,8 +4,8 @@
   "version": "0.1.0",
   "scripts": {
     "build": "tsup && tsc --emitDeclarationOnly --outDir dist && mkdir -p dist/core/condensation/prompts && find src/core/condensation/prompts -mindepth 1 -maxdepth 1 -type d -exec cp -R {} dist/core/condensation/prompts/ \\;",
-    "lint": "eslint src/",
-    "typecheck": "tsc --noEmit --composite false",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit --composite false && tsc -p tsconfig.test.json",
     "test:unit": "vitest run",
     "test:watch": "vitest watch",
     "dev:vis": "serve tools/visualization"

@@ -13,8 +13,8 @@
  *
  * Licensing caveat: see packages/dev-seed/src/assets/portraits/LICENSE.md — the source does NOT publish an explicit license; the legal posture is acknowledged as ambiguous and the pool is intended for local dev / CI only.
  */
-import { writeFile, mkdir } from 'node:fs/promises';
-import { join, dirname } from 'node:path';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const OUT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'assets', 'portraits');

@@ -10,6 +10,19 @@ keywords: [filter-group, or-mode, logic-operator, entity-filters, product-gap]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "feature"
+  type2: "ux"
+  size: M
+  prod_risk: L
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Package already supports OR; pure UI + i18n work"
 ---
 
 # FilterGroup OR-mode UI PRODUCT-GAP

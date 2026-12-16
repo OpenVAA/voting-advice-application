@@ -14,6 +14,18 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "matching"
+  app: "voter"
+  type: "feature"
+  size: M
+  prod_risk: L
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:PORT-01"
+  note: "PORT-01 exposes metric setting; coordinate settings"
 ---
 
 # Add Mendez agreement-score option to matching

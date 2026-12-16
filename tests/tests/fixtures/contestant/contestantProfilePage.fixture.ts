@@ -644,12 +644,10 @@ export function createContestantProfilePage(page: Page) {
     /**
      * Upload an image via the file chooser triggered by the profile-image-upload button. When `expectError` is supplied, additionally assert the matching error message is rendered on the shared `input-error` node scoped inside the profile-image-upload container.
      *
-     * The pre-filechooser 500ms settle delay exists because the underlying click target's onclick handler needs to hydrate before Playwright registers the filechooser listener.
+     * The click target's handler exists only after hydration, so the method waits for the entity-loaded signal first.
      */
     async uploadPortrait(opts: { path: string; expectError?: 'invalidFile' | 'oversizeFile' }): Promise<void> {
-      // reason: there is no public hydration signal on the image-upload button; a small timeout is the canonical pattern for filechooser-trigger races.
-      // eslint-disable-next-line playwright/no-wait-for-timeout
-      await page.waitForTimeout(500);
+      await expectEntityLoaded();
       const fileChooserPromise = page.waitForEvent('filechooser');
       await imageField.getByTestId(testIds.shared.inputImageUpload).click();
       const fileChooser = await fileChooserPromise;
@@ -893,11 +891,14 @@ export function createContestantProfilePage(page: Page) {
 
     /**
      * Assert the question matching `label` carries a required marker.
-     * Per `Input.svelte:135` the required marker is a screen-reader-only "Required" span sibling to the input; we match on its accessible text.
+     * The marker is the screen-reader-only span `Input.svelte` renders in its warning-coloured required badge. Its text is asserted whole against the English value of `common.required`, `Required`, so a different English value or a raw key fails it.
      */
     async expectRequiredBadge(label: string | RegExp): Promise<void> {
       const q = questionLocator(label).first();
-      await expect.soft(q).toContainText(/required/i);
+      // reason: Input.svelte gives the required badge no testid and no role; the badge's `.text-warning` container and its `.sr-only` text span are the only hooks. Structural and locale-stable — the selector names no user-facing string.
+      // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+      const marker = q.locator('.text-warning > .sr-only').first();
+      await expect(marker).toHaveText('Required');
     },
 
     /**

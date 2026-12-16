@@ -18,6 +18,18 @@ keywords: [readme, drift, docs-rewrite, skills, comments]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "docs"
+  app: "none"
+  type: "docs"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "Some referenced files (e.g. candidate auth callback) may have moved since; re-verify"
 ---
 
 ## Why this exists

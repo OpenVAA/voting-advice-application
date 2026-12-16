@@ -15,6 +15,18 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "app-shared"
+  app: "voter"
+  type: "feature"
+  size: L
+  prod_risk: L
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:PAGES-01"
+  note: "v2.20 PAGES-01 spike and PAGES-05 video blocks likely cover or supersede it"
 ---
 
 # Design a combined rich-content model for pages

@@ -107,7 +107,14 @@ yarn dev                      # Start Supabase + package watcher + Vite dev serv
 yarn dev:clean                # Wipe apps/frontend/.svelte-kit + apps/frontend/node_modules/.vite (vite-cache reset)
 yarn dev:reset                # db:reset, then launch the full stack (yarn dev)
 yarn dev:reset-with-data      # db:reset-with-data, then launch the full stack (yarn dev)
+
+# --- A stack of this checkout's own ---
+yarn stack:slot set <1-9>     # this checkout gets stack openvaa-local-s<N> on ports 54320+100N…; stop its current stack first
+yarn stack:slot show          # the slot's stack name (Supabase project_id), ports and addresses
+yarn stack:slot clear         # back to the shared stack
 ```
+
+**Stack slots.** Without a slot, every checkout on the host (the main repository and each worktree) drives one shared stack, `openvaa-local`, and a stack command in one of them — an E2E run's closing restart included — interrupts the others. A slot is per checkout, kept in the gitignored `.stack-slot`; the scripts above and `tests/scripts/e2e-run.sh` honour it by themselves, and it also moves the dev server's and the E2E wrapper's ports by 10 per slot. A bare `supabase` or `psql` command does not: prefix it with `scripts/stack-slot.sh exec`. See `apps/supabase/README.md` § _Local ports_.
 
 ### Single Test Development
 
@@ -268,7 +275,7 @@ The schema itself — tables, RLS policies, JWT claims, the bulk import/delete R
 
 **Starting a feature**: `yarn build` first (cached, fast if already built), then read the relevant package README. Frontend components live in the three directories listed under § _Frontend_; backend schema in `apps/supabase/supabase/schema/` (a change also needs a new appended migration; see `apps/supabase/README.md`).
 
-**Running tests**: `yarn test:unit` for the quick check, `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<name> --no-db-reset` for the full E2E run. The wrapper starts Supabase, serves `identity-callback` with the identity provider's test environment, and starts one fresh dev server with `PUBLIC_PROJECT_ID` set to the project the suite seeds and that environment; at its end it restarts the shared stack (`yarn db:stop`, `yarn db:start`, about 30 s) to put the default edge runtime back, so a run also interrupts anything else using that stack; a plain `yarn dev` serves the **default** project instead, so the specs would drive an application with no elections, no questions and no nominations. The suite creates and owns its own project, so clearing the database is **not** a precondition of a run — and doing it while a run is in flight destroys the state that run depends on.
+**Running tests**: `yarn test:unit` for the quick check, `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<name> --no-db-reset` for the full E2E run. The wrapper starts Supabase, serves `identity-callback` with the identity provider's test environment, and starts one fresh dev server with `PUBLIC_PROJECT_ID` set to the project the suite seeds and that environment; at its end it restarts the checkout's stack (`yarn db:stop`, `yarn db:start`, about 30 s) to put the default edge runtime back, so a run also interrupts anything else using that stack — every checkout without a stack slot; a plain `yarn dev` serves the **default** project instead, so the specs would drive an application with no elections, no questions and no nominations. The suite creates and owns its own project, so clearing the database is **not** a precondition of a run — and doing it while a run is in flight destroys the state that run depends on.
 
 **Debugging the matching algorithm**: `cd packages/matching && tsx examples/example.ts` — see `packages/matching/examples/example.ts`.
 
@@ -343,7 +350,7 @@ The frontend ships as a Docker container to AWS: an ECS service behind CloudFron
 ## Troubleshooting
 
 - **Database issues**: `yarn db:reset` resets the database only; `yarn dev:reset` resets it and relaunches the full stack.
-- **Port conflicts**: 54321 (Supabase API), 54323 (Supabase Studio) and the frontend port (5173 by default) must be free. `yarn dev` uses `strictPort` and fails loudly rather than silently moving to the next port.
+- **Port conflicts**: 54321 (Supabase API), 54323 (Supabase Studio) and the frontend port (5173 by default) must be free. Another checkout's stack on them is the usual cause: stop it, or give one checkout a stack slot (`yarn stack:slot set <N>`). `yarn dev` uses `strictPort` and fails loudly rather than silently moving to the next port.
 - **TypeScript errors in the IDE**: `yarn build` to rebuild all packages.
 - **Frontend can't reach the backend**: verify `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `PUBLIC_PROJECT_ID` in `.env`.
 

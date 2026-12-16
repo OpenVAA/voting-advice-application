@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { requireEnv } from './envConfig.ts';
 import { describeFailure, makeLog, say } from './failureDetail.ts';
 
 describe('describeFailure', () => {
@@ -10,6 +11,35 @@ describe('describeFailure', () => {
   it('drops a name or code that could carry an address or spaces', () => {
     expect(describeFailure({ name: 'someone@example.test', code: 'a code with spaces' })).toStrictEqual({});
     expect(describeFailure({ code: 'x'.repeat(65) })).toStrictEqual({});
+  });
+
+  it('names the unset variable of an environment error', () => {
+    let thrown: unknown;
+    try {
+      requireEnv('SMTP_HOST', undefined);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(describeFailure(thrown)).toStrictEqual({
+      name: 'Error',
+      code: 'ERR_ENV_UNCONFIGURED',
+      variable: 'SMTP_HOST'
+    });
+  });
+
+  it('keeps a variable only for an environment error, and only when it is a short token', () => {
+    expect(describeFailure({ name: 'Error', code: 'OTHER', variable: 'SMTP_HOST' })).toStrictEqual({
+      name: 'Error',
+      code: 'OTHER'
+    });
+    expect(describeFailure({ name: 'Error', variable: 'SMTP_HOST' })).toStrictEqual({ name: 'Error' });
+    expect(describeFailure({ name: 'Error', code: 'ERR_ENV_UNCONFIGURED', variable: 'a@b c' })).toStrictEqual({
+      name: 'Error',
+      code: 'ERR_ENV_UNCONFIGURED'
+    });
+    expect(describeFailure({ code: 'ERR_ENV_UNCONFIGURED', variable: 42 })).toStrictEqual({
+      code: 'ERR_ENV_UNCONFIGURED'
+    });
   });
 
   it('answers nothing for a value that is not an object', () => {

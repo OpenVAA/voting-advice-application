@@ -15,6 +15,18 @@ keywords: [auth, email-change, account-enumeration, accepted-risk, gotrue]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "contestant"
+  type: "security"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "accepted risk; revisit only on platform change, nothing to build now"
 ---
 
 ## Not an open defect

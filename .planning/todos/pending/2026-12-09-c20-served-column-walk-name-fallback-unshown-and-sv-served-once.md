@@ -13,6 +13,19 @@ milestone: v2.19
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "all"
+  type: "i18n"
+  type2: "bug"
+  size: S
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Possible caching/inconsistency of served default locale; diagnose"
 ---
 
 # C.20: the served column walk did not show the election name's fallback, and served sv on one of two fetches

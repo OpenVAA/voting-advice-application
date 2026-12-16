@@ -8,7 +8,7 @@
  * The needles are derived when the guard runs, never typed here:
  *   - `test key id`         — every `kid` of `tests/tests/utils/testKeys.ts`;
  *   - `test public modulus` — the first 24 characters of every modulus `n` of the same file, which every serialisation of a key, public or private, carries;
- *   - `mock issuer`         — `MOCK_ISSUER` of `tests/tests/support/mockOidcIssuer.ts`.
+ *   - `mock issuer`         — `MOCK_ISSUER` of `tests/tests/support/mockOidcIssuer.ts`, a string literal or a template literal whose port is `MOCK_OIDC_PORT` with a literal default; the needle is the issuer at that default port.
  * When fewer than two key ids, fewer than two moduli or no issuer can be read, the guard refuses with exit 2: a guard that cannot see its needles reports nothing, and nothing is not a pass.
  *
  * NOT SCANNED: `tests/` (the test tree, where the keys belong); `.planning/` (the planning record, which is never configuration); `.yarn/` (the vendored package-manager release); the guard's own source and fixtures. The file set is `git ls-files`, so an untracked file -- the developer's own environment files among them -- is never read.
@@ -133,7 +133,12 @@ function deriveNeedles() {
   }
   const kids = distinct(keys, /\bkid: '([^']+)'/g);
   const moduli = distinct(keys, new RegExp(`\\bn: '([A-Za-z0-9_-]{${MODULUS_PREFIX_LENGTH}})`, 'g'));
-  const issuers = distinct(issuerSource, /export const MOCK_ISSUER = '([^']+)'/g);
+  const issuers = [
+    ...distinct(issuerSource, /export const MOCK_ISSUER = '([^']+)'/g),
+    ...[
+      ...issuerSource.matchAll(/export const MOCK_ISSUER = `([^`$]+)\$\{process\.env\.MOCK_OIDC_PORT \|\| (\d+)\}`/g)
+    ].map((m) => `${m[1]}${m[2]}`)
+  ];
   if (kids.length < 2) refuse(`expected at least two key ids in ${TEST_KEYS}, read ${kids.length}`);
   if (moduli.length < 2) refuse(`expected at least two moduli in ${TEST_KEYS}, read ${moduli.length}`);
   if (issuers.length !== 1) refuse(`expected one MOCK_ISSUER in ${MOCK_ISSUER_SOURCE}, read ${issuers.length}`);

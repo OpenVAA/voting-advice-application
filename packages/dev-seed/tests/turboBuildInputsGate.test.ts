@@ -66,7 +66,9 @@ function readBuildDryRun(): Array<DryRunTask> {
     );
   } catch (error) {
     const stderr = (error as { stderr?: string }).stderr ?? '';
-    throw new Error(`\`turbo run build --dry=json\` failed: ${(error as Error).message}\n${stderr}`);
+    throw new Error(`\`turbo run build --dry=json\` failed: ${(error as Error).message}\n${stderr}`, {
+      cause: error
+    });
   }
   let parsed: unknown;
   try {
@@ -124,6 +126,17 @@ describe('the Vite apps build cache key covers what the build reads, and only th
     expect(trackedFiles('apps/frontend').some((path) => path.startsWith('messages/'))).toBe(true);
   });
 
+  it('@openvaa/frontend#build hashes the vendored inlang plugin bundles that project.inlang loads', () => {
+    const modules: Array<string> = JSON.parse(
+      readFileSync(resolve(REPO_ROOT, 'apps/frontend/project.inlang/settings.json'), 'utf8')
+    ).modules;
+    expect(modules.length).toBeGreaterThan(0);
+    // A URL entry is fetched at compile time, outside every cache key; only a local file can be hashed.
+    for (const entry of modules) expect(entry).toMatch(/^\.\/i18n-plugins\/[^/]+\.js$/);
+    const hashed = Object.keys(task('@openvaa/frontend#build').inputs);
+    expect(hashed).toEqual(expect.arrayContaining(modules.map((entry) => entry.slice('./'.length))));
+  });
+
   it('@openvaa/frontend#build hashes none of the Paraglide output it generates', () => {
     const hashed = Object.keys(task('@openvaa/frontend#build').inputs);
     expect(hashed.filter((path) => path.startsWith(GENERATED_PARAGLIDE))).toEqual([]);
@@ -141,8 +154,9 @@ describe('the Vite apps build cache key covers what the build reads, and only th
 });
 
 describe('the instance overlay is part of the build cache key', () => {
-  const endingWith = (inputs: Array<string>, suffix: string): Array<string> =>
-    inputs.filter((input) => input.endsWith(suffix));
+  function endingWith(inputs: Array<string>, suffix: string): Array<string> {
+    return inputs.filter((input) => input.endsWith(suffix));
+  }
 
   it('@openvaa/app-shared#build reads instance/staticSettings.json', () => {
     expect(

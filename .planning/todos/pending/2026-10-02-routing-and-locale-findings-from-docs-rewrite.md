@@ -14,6 +14,19 @@ keywords: [route-params, locale, paraglide, language-menu, query-string]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "bug"
+  type2: "i18n"
+  size: S
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Query-string loss on language switch is user-visible; ROUTE_PARAMS still lists entityType/Id"
 ---
 
 All three items were read from the code and not exercised (UNCONFIRMED). The docs pages state only what the code shows.

@@ -4,12 +4,15 @@
  *   - questionsOverride: type mix (18 ordinal + 5 categorical + 1 boolean + 1 number + 1 MC + 2 opinion rankings + 1 info ranking)
  *   - defaultTemplate shape: counts, flags, frontmatter constants
  *   - End-to-end pipeline integration: runPipeline(defaultTemplate, defaultOverrides)
+ *   - Election names: both end with the year of SEED_ELECTION_DATE in every locale the pipeline writes
  *
  * Pure I/O: no Supabase imports, no `createClient`, no `.rpc`.
  */
 
 import { getEffectiveSelectionBounds } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
+import { SEED_ELECTION_DATE } from '../../src/ctx';
+import { fanOutLocales } from '../../src/locales';
 import { runPipeline } from '../../src/pipeline';
 import { validateTemplate } from '../../src/template/schema';
 import { defaultOverrides, defaultTemplate } from '../../src/templates/default';
@@ -290,6 +293,28 @@ describe('questionsOverride — type mix', () => {
 // defaultTemplate shape
 // ---------------------------------------------------------------------------
 
+type LocalizedName = Record<string, string>;
+
+interface ElectionRow {
+  external_id?: string;
+  name?: LocalizedName;
+  short_name?: LocalizedName;
+  election_date?: string;
+}
+
+/** The `name` and `short_name` entries of `row` that do not end with the year of `SEED_ELECTION_DATE`, or a field that is missing. */
+function namesNotEndingWithYear(row: ElectionRow): Array<string> {
+  const year = SEED_ELECTION_DATE.slice(0, 4);
+  const offenders: Array<string> = [];
+  for (const field of ['name', 'short_name'] as const) {
+    const value = row[field] ?? {};
+    if (Object.keys(value).length === 0) offenders.push(`${field}: missing`);
+    for (const [locale, text] of Object.entries(value))
+      if (!text.endsWith(year)) offenders.push(`${field}.${locale} = ${text}`);
+  }
+  return offenders;
+}
+
 describe('defaultTemplate — shape & frontmatter constants', () => {
   it('Test 17: validateTemplate(defaultTemplate) passes', () => {
     expect(() => validateTemplate(defaultTemplate)).not.toThrow();
@@ -354,6 +379,19 @@ describe('defaultTemplate — shape & frontmatter constants', () => {
     expect(rows.nominations).toHaveLength(327 + 40 + 10);
   });
 
+  it('Test 27a: the election names end with the year of its date in every locale the pipeline writes', () => {
+    const rows = fanOutLocales(
+      runPipeline(defaultTemplate, defaultOverrides),
+      defaultTemplate,
+      defaultTemplate.seed ?? 42
+    );
+    const row = (rows.elections as Array<ElectionRow>).find((e) => e.external_id === 'seed_election_default');
+    expect(row).toBeDefined();
+    expect(row!.election_date).toBe(SEED_ELECTION_DATE);
+    expect(Object.keys(row!.name ?? {}).length).toBeGreaterThan(1);
+    expect(namesNotEndingWithYear(row!)).toEqual([]);
+  });
+
   it('Test 28: every emitted answer to the three rankings is a valid ranking', () => {
     const rows = runPipeline(defaultTemplate, defaultOverrides);
     const rankings = (
@@ -408,12 +446,12 @@ describe('defaultTemplate — shape & frontmatter constants', () => {
     }
   });
 
-  it('Test 31: constituency external_ids use the con_ idiom, not the retired c_0N one', () => {
+  it('Test 31: constituency external_ids use the con_ typecode with a semantic discriminator', () => {
     const rows = runPipeline(defaultTemplate, defaultOverrides);
     expect(rows.constituencies.length).toBe(5);
     for (const row of rows.constituencies) {
       const id = (row as { external_id: string }).external_id;
-      expect(id).toMatch(/^seed_con_\d{2}$/);
+      expect(id).toMatch(/^seed_con_[a-z]+(_[a-z]+)*$/);
       expect(id).not.toMatch(/^seed_c_\d/);
     }
   });

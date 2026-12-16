@@ -51,6 +51,22 @@ export function byName<TItem>(
 }
 
 /**
+ * Build a comparator that orders items by their `order` first, so that an item with an explicit order comes before one whose order is `Infinity`, then by their localized name as `byName` does, and lastly by id.
+ * @param locale - The locale whose collation orders the names.
+ * @param nameOf - Returns the name to compare.
+ * @param idOf - Returns the id that orders items with equal order and names. Without it, such items compare as equal.
+ * @returns A comparator for `Array.prototype.sort` and `toSorted`.
+ */
+export function byOrderThenName<TItem extends { order: number }>(
+  locale: string,
+  nameOf: (item: TItem) => string,
+  idOf?: (item: TItem) => string
+): (a: TItem, b: TItem) => number {
+  const compareNames = byName(locale, nameOf, idOf);
+  return (a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : compareNames(a, b));
+}
+
+/**
  * Build a comparator for `MaybeWrappedEntity`s that orders them by `Match` value (desc), then `electionSymbol` (asc), then `name` (asc) and lastly id.
  * @param locale - The locale whose collation orders the election symbols and names.
  */

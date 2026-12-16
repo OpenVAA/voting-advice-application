@@ -34,6 +34,18 @@ keywords: [native-speaker-review, french, luxembourgish, admin-app, i18n]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "admin"
+  type: "i18n"
+  size: S
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.21:CLOSE-02"
+  note: "needs native speakers not code; batch with v2.21 admin string review"
 ---
 
 ## Problem

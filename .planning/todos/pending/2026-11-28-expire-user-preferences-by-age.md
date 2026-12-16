@@ -14,6 +14,18 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter+contestant"
+  type: "privacy"
+  size: S
+  prod_risk: M
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "consent lasting forever is a GDPR concern; choose ages"
 ---
 
 # Expire stored user preferences after a set age

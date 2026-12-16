@@ -2030,3 +2030,8 @@ and `send-email`; `schema/` still holds 24 SQL files; `migrations/` still holds 
 **Reviewed 2026-12-06.** The audit reported `DRIFT 1 commits, 1 files` since `49111f997`: `519d48831`
 shortens the header comment of `apps/supabase/scripts/edgeFunctionPins.test.ts`. The test's cases are
 unchanged, and nothing this skill says about the schema, the Edge Functions or their pins moves.
+
+three Edge Function directories are `account-access`, `identity-callback` and
+`send-email`; `schema/` still holds 24 SQL files; `migrations/` still holds 3.
+
+**Reviewed 2026-12-06.** `63a9474c6` runs the `apps/supabase` and `packages/supabase-types` scripts through `scripts/stack-slot.sh exec`, so a checkout with a stack slot drives a stack of its own (project `openvaa-local-s<N>`, ports moved by 100 per slot). Without a slot nothing moves: `DATABASE_URL` still defaults to port `54322`, as § _What `yarn db:lint:sql` does and does not reach_ says, and the schema, migrations and Edge Functions are untouched. `apps/supabase/README.md` § _Local ports_ documents the slot.

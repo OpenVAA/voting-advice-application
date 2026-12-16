@@ -48,7 +48,7 @@ Elsewhere in `apps/frontend`:
 - `src/routes/`: the SvelteKit routes.
 - `src/hooks.server.ts`, `src/hooks.ts` and `src/hooks.client.ts`: the SvelteKit hooks.
 - `src/app.css`: the Tailwind and DaisyUI configuration and the global styles.
-- `messages/`, `project.inlang/` and `paraglide.options.ts`: the message catalogue and the Paraglide configuration.
+- `messages/`, `project.inlang/`, `i18n-plugins/` and `paraglide.options.ts`: the message catalogue, the Paraglide configuration and the inlang plugins it loads, committed as verbatim upstream builds pinned in `i18n-plugins/PROVENANCE.json`. See [Upgrading the inlang plugins](/developers-guide/localization/translations-and-overrides#upgrading-the-inlang-plugins).
 
 ## Request hooks
 

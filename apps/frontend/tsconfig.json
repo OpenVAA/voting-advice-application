@@ -2,6 +2,7 @@
   "extends": ["@openvaa/shared-config/ts", "$app/tsconfig"],
   "compilerOptions": {
     "sourceMap": true,
+    "tsBuildInfoFile": "./.svelte-kit/tsconfig.tsbuildinfo",
     "preserveSymlinks": true,
     "types": ["$app/types", "vitest/globals"]
   },
@@ -27,6 +28,9 @@
     "scripts/i18n/instanceMessages.test.ts",
     "scripts/i18n/messageCatalog.ts",
     "scripts/i18n/messageCatalog.test.ts",
+    "scripts/i18n/assertCompiledMessages.ts",
+    "scripts/i18n/assertCompiledMessages.test.ts",
+    "scripts/i18n/inlangModules.test.ts",
     "../../scripts/lib/docTokens.mjs"
   ],
   "references": [

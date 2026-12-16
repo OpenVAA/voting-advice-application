@@ -196,7 +196,9 @@ export default [
       'src/app.html',
       'src/error.html',
       // Frozen Svelte-5 migration fixtures: kept as regression tests but intentionally not held to production lint standards.
-      '**/_spikes-*/**'
+      '**/_spikes-*/**',
+      // Verbatim third-party inlang plugin builds, pinned by SHA-256 in i18n-plugins/PROVENANCE.json.
+      'i18n-plugins/**'
     ]
   },
   {
@@ -236,6 +238,7 @@ export default [
   // Ban `svelte/store` so any reintroduction of the store seam fails
   // `yarn lint:check`. The glob spans the whole `src/**` tree at five extensions —
   // `.ts`, `.js`, `.mjs`, `.cjs` and `.svelte`. Narrowing either the tree or the extension list reopens the hole: a live static store import in a `.js` file under `src/lib/components` passes an otherwise-identical gate untouched.
+  // The `.cjs` reach covers an ESM `import` in a `.cjs` file; the CommonJS `require('svelte/store')` form is closed by `@typescript-eslint/no-require-imports`, not by this block, and `eslint-store-guard.test.ts` asserts it.
   // Flat config REPLACES (does not merge) the `no-restricted-imports` array for in-scope files, so the two inherited `patterns` bans of shared-config/eslint.config.mjs, deep-relative `lib` and the subpath-import extension, are re-included VERBATIM here. Omitting either would silently drop that ban for these files, because the replacement is total rather than additive.
   {
     files: ['src/**/*.{ts,js,mjs,cjs,svelte}'],

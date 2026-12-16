@@ -16,6 +16,18 @@ keywords: [app-settings, merge, route-loaders, dynamic-settings, defaults]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "bug"
+  size: S
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:PORT-01; akita-ship-wip (XC-1, critical)"
+  note: "Still 4 sites; new v2.20 settings with dynamic defaults will misbehave in these loaders"
 ---
 
 ## Problem

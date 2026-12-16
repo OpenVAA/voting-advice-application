@@ -15,6 +15,18 @@ files:
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "app-shared"
+  app: "all"
+  type: "feature"
+  size: M
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.21:KIT-01"
+  note: "Catches misconfig (empty results sections, missing questions) before voters see it"
 ---
 
 # Validate merged app settings for semantic conflicts

@@ -3,7 +3,7 @@
  *
  * `Writer` composes `SupabaseAdminClient` (does NOT subclass) and routes pipeline output through the correct admin-client methods:
  *
- *   - `accounts` / `projects` — stripped from payload (bootstrap-only; dev-seed never CREATES rows in those tables). The one exception is `projects.open_for_voters` on an existing project, which the final pass sets through `setProjectOpenForVoters` when a template declares `openForVoters` (162.1 D-21).
+ *   - `accounts` / `projects` — stripped from payload (bootstrap-only; dev-seed never CREATES rows in those tables). The one exception is `projects.open_for_voters` on an existing project, which the final pass sets through `setProjectOpenForVoters` when a template declares `openForVoters`.
  *   - `feedback` — SKIPPED with a `ctx.logger` warning. Writer uses ONLY the public `SupabaseAdminClient` methods, and no `feedback` helper exists on the admin client. Feedback has no `external_id`, so it is not teardown-friendly either way; a narrow `insertFeedback` helper could be added if demand surfaces.
  *   - `app_settings` — routed through `updateAppSettings` (merge_jsonb_column RPC). Direct `bulk_import` of `app_settings` fails with duplicate-key on the `UNIQUE(project_id)` constraint because `seed.sql` pre-inserts a row. Every row is parsed with the shared `StoredSettingsSchema`, the schema the application reads the stored settings with, before the writer writes anything at all; a row the schema refuses is a defect of the template, and the write stops with the database untouched.
  *   - 10 other tables (elections, constituency_groups, constituencies, organizations, alliances, factions, question_categories, questions,
@@ -97,7 +97,7 @@ export class Writer {
    *   5b. **Pass 4** — candidate portraits, skipped when `options.portraits` is `false`.
    *   6. **Pass 5** — the question references of every `app_settings` row are resolved to the ids of the questions written by step 3, and `updateAppSettings` writes each row (`merge_jsonb_column` RPC) — routes around the `UNIQUE(project_id)` conflict that `bulk_import` cannot handle for this table. The rows are written as the template states them, not as the schema's parse normalises them.
    *   7. `feedback` rows are SKIPPED with a logger warning.
-   *   8. **Pass 7** — project openness: `setProjectOpenForVoters(options.openForVoters)`, ONLY when the caller passes the template's `openForVoters`. Absent, no `projects` write is issued. Runs last, so a closed project is closed only after every row is in place (162.1 D-21).
+   *   8. **Pass 7** — project openness: `setProjectOpenForVoters(options.openForVoters)`, ONLY when the caller passes the template's `openForVoters`. Absent, no `projects` write is issued. Runs last, so a closed project is closed only after every row is in place.
    *
    * @param options.openForVoters - the resolved template's `openForVoters`; both callers (`cli/seed.ts`, the E2E `setupFromTemplate`) pass it, because this method receives rows, not the template.
    * @param options.portraits - the resolved template's `portraits`; `false` skips the portrait pass, absent uploads as usual; both callers pass it.
@@ -151,7 +151,10 @@ export class Writer {
 
     // Pass 4: portrait upload, unless the template turns portraits off.
     // Runs AFTER linkQuestionScopes (candidates have UUIDs assigned by bulk_import) and BEFORE updateAppSettings. Skips silently if no candidates present; throws on upload/update errors to keep the run atomic.
-    const portraits = options.portraits === false ? 0 : await this.uploadPortraits(externalIdPrefix);
+    const portraits =
+      options.portraits === false
+        ? 0
+        : await this.uploadPortraits(externalIdPrefix, writtenExternalIds(bulkData.candidates));
 
     // Pass 5: app_settings via merge_jsonb_column.
     // Each row is deep-merged into the stored settings, except that a row naming `contestantApp.servedEntityTypes` replaces the stored map whole (`SETTINGS_REPLACED_WHOLE`), so the project serves exactly the types the row lists.
@@ -196,10 +199,10 @@ export class Writer {
    *
    * Sequence:
    *   1. List portrait files from the committed assets dir, sorted, because `fs.readdirSync` order is platform-specific. Throws if the dir is missing or empty.
-   *   2. Select generator-produced candidates by external_id prefix — `bulk_import` does not return UUIDs inline.
-   *   3. If no candidates, skip silently (templates with count=0 are valid).
+   *   2. Select the project's candidates by external_id prefix — `bulk_import` does not return UUIDs inline — and keep only those whose `external_id` this write sent. Another writer's candidate in the same project, which the prefix alone would match whenever the prefix is empty, gets no portrait and takes no place in the cycling, so the written candidates' portraits do not depend on what else the project holds.
+   *   3. If no candidates remain, skip silently (templates with count=0 are valid).
    *   4. For each candidate, upload `portraits[i % portraits.length]` to `${projectId}/candidates/${id}/${crypto.randomUUID()}.jpg` and write the image JSONB.
-   *      The random UUID name is the convention the application's own uploads use (`supabaseDataWriter.#uploadCandidateFile`), for two reasons (162.1 D-15): the storage cleanup trigger deletes only object names on its UUID whitelist (D-20), and a fixed name would be guessable.
+   *      The random UUID name is the convention the application's own uploads use (`supabaseDataWriter.#uploadCandidateFile`), for two reasons: the storage cleanup trigger deletes only object names on its UUID whitelist, and a fixed name would be guessable.
    *      A re-seed therefore uploads a fresh object per candidate, and the cleanup trigger deletes the one the `image` update just unreferenced.
    *
    * Failure modes:
@@ -208,15 +211,17 @@ export class Writer {
    *   - Update error → rethrown similarly.
    *
    * Determinism:
-   *   - Candidates sorted by `external_id` ascending (SQL `ORDER BY`) so cycling is stable across runs.
+   *   - Written candidates sorted by `external_id` ascending (SQL `ORDER BY`) so cycling is stable across runs.
    *   - Portrait filenames sorted alphabetically (`fs.readdirSync` order is platform-specific).
    *   - Cycling is simple `i % N` — reproducible. The object NAMES are random by design; which portrait a candidate gets is not.
    *
    * Runs AFTER `linkQuestionScopes` (candidates have UUIDs assigned by `bulk_import`) and BEFORE `updateAppSettings`.
    *
+   * @param externalIdPrefix - the prefix the write's external ids carry; it narrows the selection query.
+   * @param written - the `external_id`s of the candidates this write sent; only these get a portrait.
    * @returns number of portraits uploaded (consumed by the CLI summary).
    */
-  private async uploadPortraits(externalIdPrefix: string): Promise<number> {
+  private async uploadPortraits(externalIdPrefix: string, written: ReadonlySet<string>): Promise<number> {
     // 1. Enumerate portrait files (sorted for determinism).
     let portraitFiles: Array<string>;
     try {
@@ -237,8 +242,10 @@ export class Writer {
       );
     }
 
-    // 2. Select candidates — bulk_import does not return UUIDs.
-    const candidates = await this.client.selectCandidatesForPortraitUpload(externalIdPrefix);
+    // 2. Select candidates — bulk_import does not return UUIDs — and keep the written ones, in the selection's order.
+    const candidates = (await this.client.selectCandidatesForPortraitUpload(externalIdPrefix)).filter((c) =>
+      written.has(c.external_id)
+    );
 
     // 3. Skip silently if no candidates (valid for count=0 templates).
     if (candidates.length === 0) {
@@ -261,6 +268,17 @@ export class Writer {
     }
     return uploaded;
   }
+}
+
+/**
+ * The `external_id`s of the candidate rows a write sends.
+ *
+ * @param rows - the write's `candidates` rows, absent when it writes none.
+ */
+function writtenExternalIds(rows: Array<Record<string, unknown>> | undefined): Set<string> {
+  const ids = new Set<string>();
+  for (const row of rows ?? []) if (typeof row.external_id === 'string') ids.add(row.external_id);
+  return ids;
 }
 
 /**

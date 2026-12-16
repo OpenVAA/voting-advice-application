@@ -1,6 +1,8 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { TYPE } from '@formatjs/icu-messageformat-parser';
+import { log } from '@openvaa/app-shared';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { getLocale, locales } from '#lib/paraglide/runtime.js';
-import { clearOverrides, getOverride, setOverrides } from '../overrides';
+import { ARGUMENT_TYPES, clearOverrides, getOverride, REQUIRED_TYPES, setOverrides } from '../overrides';
 
 const locale = getLocale();
 const otherLocale = locales.find((candidate) => candidate !== locale)!;
@@ -117,5 +119,85 @@ describe('Runtime override wrapper', () => {
     setOverrides(locale, { dynamic: { appName: 'Current Custom' } });
     setOverrides(otherLocale, { dynamic: { appName: 'Other Custom' } });
     expect(getOverride('dynamic.appName')).toBe('Current Custom');
+  });
+});
+
+describe('A translation override that cannot be formatted', () => {
+  const secret = 'p@x-secret';
+
+  beforeEach(() => {
+    clearOverrides();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** Spy on the log levels an unformattable override may reach. */
+  function spyOnLog() {
+    return {
+      warn: vi.spyOn(log, 'warn').mockImplementation(() => undefined),
+      debug: vi.spyOn(log, 'debug').mockImplementation(() => undefined)
+    };
+  }
+
+  test.each([
+    ['cannot be parsed', '{count, plural, one {x}', { secret }],
+    ['cannot be formatted with the params given', '{when, date}', { when: secret }]
+  ])('is logged at warn naming the key, without the params, when it %s', (_, template, params) => {
+    setOverrides(locale, { broken: { key: template } });
+    const logged = spyOnLog();
+
+    expect(getOverride('broken.key', params)).toBeUndefined();
+
+    expect(logged.warn).toHaveBeenCalledTimes(1);
+    expect(logged.debug).not.toHaveBeenCalled();
+    const [message, context] = logged.warn.mock.calls[0];
+    expect(message).toEqual(expect.any(String));
+    expect(context).toEqual(expect.objectContaining({ key: 'broken.key' }));
+    expect(context).not.toHaveProperty('params');
+    expect(JSON.stringify(logged.warn.mock.calls)).not.toContain(secret);
+  });
+
+  test('is logged once per locale, key and template, however often it is read', () => {
+    setOverrides(locale, { repeated: '{n, plural, one {x}' });
+    const logged = spyOnLog();
+
+    for (let i = 0; i < 3; i++) expect(getOverride('repeated')).toBeUndefined();
+    clearOverrides();
+    setOverrides(locale, { repeated: '{n, plural, one {x}' });
+    expect(getOverride('repeated')).toBeUndefined();
+    expect(logged.warn).toHaveBeenCalledTimes(1);
+
+    setOverrides(locale, { repeated: '{n, plural, other {y}' });
+    expect(getOverride('repeated')).toBeUndefined();
+    expect(logged.warn).toHaveBeenCalledTimes(2);
+  });
+
+  test('leaves out the message of a format error, which may quote an argument value', () => {
+    setOverrides(locale, { total: 'Total: {x, number}' });
+    const logged = spyOnLog();
+    const throwing = {
+      valueOf(): number {
+        throw new TypeError(`Cannot read ${secret}`);
+      }
+    };
+
+    expect(getOverride('total', { x: throwing })).toBeUndefined();
+
+    expect(logged.warn).toHaveBeenCalledTimes(1);
+    expect(logged.warn.mock.calls[0][1]).toEqual({ key: 'total', error: 'TypeError' });
+    expect(JSON.stringify(logged.warn.mock.calls)).not.toContain(secret);
+  });
+});
+
+describe('ICU element types of the override formatter', () => {
+  test('are named by the parser TYPE enum and keep the element types the formatter has always read', () => {
+    expect(ARGUMENT_TYPES).toEqual(
+      new Set([TYPE.argument, TYPE.number, TYPE.date, TYPE.time, TYPE.select, TYPE.plural])
+    );
+    expect(REQUIRED_TYPES).toEqual(new Set([TYPE.number, TYPE.date, TYPE.time, TYPE.plural]));
+    expect([...ARGUMENT_TYPES].sort()).toEqual([1, 2, 3, 4, 5, 6]);
+    expect([...REQUIRED_TYPES].sort()).toEqual([2, 3, 4, 6]);
   });
 });

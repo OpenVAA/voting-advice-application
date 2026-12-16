@@ -12,6 +12,18 @@ keywords: [planning, gate-evidence, tracked-files, cleanup]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "repo"
+  app: "none"
+  type: "tech-debt"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Operator decision only; trivial either way"
 ---
 
 ## Problem

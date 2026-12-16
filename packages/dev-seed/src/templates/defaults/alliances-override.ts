@@ -82,7 +82,7 @@ export function allianceExtId(key: 'L' | 'R', externalIdPrefix: string): string 
  * Build the constituency-specific external_id for an alliance nomination.
  * Mirrors the org-nom external_id pattern in `nominations-override.ts` (`seed_nom_org_<organization>_<constituency>`).
  *
- * ⚠ Constituency-specificity is critical: an org-nom in con_03 must point at the alliance nom in con_03, not the alliance nom in con_01.
+ * ⚠ Constituency-specificity is critical: an org-nom in con_varsinais_suomi must point at the alliance nom in con_varsinais_suomi, not the alliance nom in con_uudenmaa_north.
  */
 export function allianceNomExtId(key: 'L' | 'R', constituencyExtId: string, externalIdPrefix: string): string {
   return `${externalIdPrefix}nom_alliance_${key}_${constituencyExtId}`;

@@ -14,10 +14,10 @@
  * The file deletes exactly the rows it creates, asserts the deletion count, and never deletes a project row. It must therefore pass when run twice in a row.
  */
 
-import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { E2E_PROJECT_ID, resolveE2eProjectId, SupabaseAdminClient, supabaseSecretKey, TEST_PROJECT_ID } from '../src';
 import type { SupabaseClient } from '@supabase/supabase-js';

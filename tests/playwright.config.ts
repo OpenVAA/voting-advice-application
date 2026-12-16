@@ -8,6 +8,7 @@ import { ADMIN_STORAGE_STATE } from './tests/utils/adminCredentials';
 import { MULTI_ENTITY_STORAGE_STATE, TERMS_PENDING_STORAGE_STATE } from './tests/utils/testCredentials';
 // The runner loads this configuration before it starts a worker, so the run tag this import writes to the environment is the one every worker inherits.
 import './tests/utils/runAddressTag';
+import { runOriginFromEnv } from './tests/utils/runOrigin';
 import { TESTS_DIR } from './tests/utils/testsDir';
 
 dotenv.config();
@@ -380,6 +381,9 @@ const PERM_CHAIN_PROJECTS = PERM_CHAIN.flatMap((entry, i) =>
 /** The spec project of the chain's last entry. */
 const PERM_CHAIN_TAIL = PERM_CHAIN[PERM_CHAIN.length - 1].name;
 
+/** The tag of the two describes of `contestant-identity-provider.spec.ts` that write the project's one settings row: `contestant-identity-provider-matrix` runs them, and `contestant-identity-provider` runs the rest. `tests/tests/utils/identityProviderMatrixTag.test.ts` holds the tagged describes to the settings-row writers. */
+const IDENTITY_PROVIDER_MATRIX_TAG = /(?:^|\s)@identity-provider-matrix(?:\s|$)/;
+
 /**
  * Every project of the gate suite EXCEPT the terminal closed-project trio, which is appended in `defineConfig` below.
  *
@@ -438,6 +442,28 @@ const BASE_PROJECTS: Array<Project> = [
           fullyParallel: false,
           use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
           dependencies: ['data-setup-base', 'auth-setup', 'data-setup-passwordless-session']
+        }
+      ]
+    : []),
+
+  // VoiceOver (OPT-IN, PLAYWRIGHT_VOICEOVER): the ranking question walked with the real VoiceOver screen reader in a headed WebKit, asserting what it speaks and where focus lands. macOS only, and VoiceOver must be set up once per machine with `yarn test:e2e:voiceover:setup`, from a process with Full Disk Access. VoiceOver is a single instance that takes over the keyboard and the screen, so the project runs one test at a time and the Mac must be left alone while it runs: `yarn test:e2e:voiceover` through the wrapper. It only reads the base dataset and saves nothing.
+  ...(process.env.PLAYWRIGHT_VOICEOVER
+    ? [
+        {
+          name: 'voiceover-warmup',
+          testDir: './tests/setup/voiceover',
+          testMatch: /voiceover-warmup\.setup\.ts$/,
+          dependencies: ['data-setup-base', 'auth-setup']
+        },
+        {
+          name: 'voiceover',
+          testDir: './tests/specs/voiceover',
+          testMatch: /\.voiceover\.spec\.ts$/,
+          fullyParallel: false,
+          workers: 1,
+          timeout: 5 * 60 * 1000,
+          use: { ...devices['Desktop Safari'], headless: false, video: 'retain-on-failure' as const },
+          dependencies: ['voiceover-warmup']
         }
       ]
     : []),
@@ -528,16 +554,33 @@ const BASE_PROJECTS: Array<Project> = [
     // reason: as for every `dataTriad` teardown.
     retries: 0
   },
+  // The spec's describes other than the two that write the settings row. Each mints its own identities and addresses and reads mail, accounts and entities by them alone, so the describes run side by side; the spec keeps each describe's tests in order in one worker.
   {
     name: 'contestant-identity-provider',
     testDir: './tests/specs/contestant',
     testMatch: /contestant-identity-provider\.spec\.ts/,
+    grepInvert: IDENTITY_PROVIDER_MATRIX_TAG,
     use: {
       ...devices['Desktop Chrome'],
       storageState: { cookies: [], origins: [] },
       ignoreHTTPSErrors: true
     },
     dependencies: ['data-setup-identity-provider']
+  },
+  // The spec's two describes that write the project's one settings row: which entity types register with the provider, and the provider's mode switched off. They run after every other test of the spec, in one worker, so no other test sees the matrix they write. `grep` and the other project's `grepInvert` are complementary over the describes' tag, so every test of the file belongs to exactly one project.
+  {
+    name: 'contestant-identity-provider-matrix',
+    testDir: './tests/specs/contestant',
+    testMatch: /contestant-identity-provider\.spec\.ts/,
+    grep: IDENTITY_PROVIDER_MATRIX_TAG,
+    workers: 1,
+    fullyParallel: false,
+    use: {
+      ...devices['Desktop Chrome'],
+      storageState: { cookies: [], origins: [] },
+      ignoreHTTPSErrors: true
+    },
+    dependencies: ['contestant-identity-provider']
   },
 
   // === base / voter-journey chain ===
@@ -1015,6 +1058,47 @@ const BASE_PROJECTS: Array<Project> = [
 ];
 
 /**
+ * The projects queued ahead of every other project, longest first.
+ *
+ * Playwright runs each scheduling phase's test groups in the order of the config's projects, and a worker takes the first queued group it can run. A project that runs each spec file in one worker therefore finishes its phase last when it is queued last. The names here are such projects, ordered by measured run time. Projects of different phases can share one list, because the reorder changes only the relative order of projects within a phase; dependencies and phase membership are untouched.
+ */
+const LONG_SERIAL_FIRST: ReadonlyArray<string> = [
+  'admin-contestants',
+  'admin-nomination-review',
+  'admin-account-flows',
+  'contestant-entry-scan',
+  'voter-journey',
+  'contestant-email-registration',
+  'contestant-password-recovery',
+  'contestant-entity-selection',
+  'contestant-entry-phone',
+  'contestant-journey',
+  'admin-access'
+];
+
+const unknownLongSerialFirst = LONG_SERIAL_FIRST.filter(
+  (name, index) => !BASE_PROJECTS.some((p) => p.name === name) || LONG_SERIAL_FIRST.indexOf(name) !== index
+);
+if (unknownLongSerialFirst.length > 0) {
+  throw new Error(
+    `LONG_SERIAL_FIRST names ${unknownLongSerialFirst.join(', ')}, which is not a declared project or is listed twice. ` +
+      'Correct the name or drop the duplicate.'
+  );
+}
+
+/** `BASE_PROJECTS` with the `LONG_SERIAL_FIRST` projects moved to the front; every other project keeps its relative order. */
+const QUEUED_PROJECTS: Array<Project> = [
+  ...LONG_SERIAL_FIRST.flatMap((name) => BASE_PROJECTS.filter((p) => p.name === name)),
+  ...BASE_PROJECTS.filter((p) => !LONG_SERIAL_FIRST.includes(p.name ?? ''))
+];
+if (QUEUED_PROJECTS.length !== BASE_PROJECTS.length) {
+  throw new Error(
+    `QUEUED_PROJECTS holds ${QUEUED_PROJECTS.length} projects and BASE_PROJECTS ${BASE_PROJECTS.length}; ` +
+      'the queue order must reorder the projects, never add or drop one.'
+  );
+}
+
+/**
  * Leaves of `BASE_PROJECTS` that the terminal closed-project node deliberately does NOT wait for, each with its written reason.
  *
  * `_probes` is excluded from every gate run (`test:e2e` and the no-`--project` wrapper run pass `--grep-invert @probe`) and needs out-of-band per-probe seeding. A `--project perm-closed-project` run applies no grep, so depending on it would pull every probe into that run's dependency closure unseeded, where each would fail. It also never runs concurrently with a gate run, so there is nothing to order.
@@ -1199,7 +1283,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI || process.env.GITHUB_ACTIONS === 'true',
   /* Retry tests on CI */
   retries: process.env.CI ? 3 : 0,
-  /* Opt out of parallel tests on CI. Under GitHub Actions without CI (the wrapper unsets it), 4 workers match the 4-vCPU runner: on it 6 workers finish no sooner (1415 s against 1382 s at 4) and double the cold-start setup times, past the 10 s readiness budgets. A declared slow host (E2E_SLOW_HOST=1) runs 3: on a 4-CPU cloud container 6 workers pushed the load average past 27 and timed out the 10 s readiness waits, while 3 ran the full suite green. */
+  /* Opt out of parallel tests on CI. Under GitHub Actions without CI (the wrapper unsets it), 4 workers match the 4-vCPU runner: on it 6 workers finish no sooner (1415 s against 1382 s at 4) and double the cold-start setup times, past the 10 s readiness budgets. A declared slow host (E2E_SLOW_HOST=1) runs 3: on a 4-CPU cloud container 6 workers pushed the load average past 27 and timed out the 10 s readiness waits, while 3 ran the full suite green. `tests/scripts/e2e-run.sh` mirrors this expression in `config_workers` for the run's env-posture.txt, and `e2eRunPosture.test.ts` keeps the two in step. */
   workers: process.env.CI ? 1 : process.env.GITHUB_ACTIONS === 'true' ? 4 : ON_SLOW_HOST ? 3 : 6,
 
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
@@ -1234,8 +1318,8 @@ export default defineConfig({
      * CI is detected through GITHUB_ACTIONS as well, because `tests/scripts/e2e-run.sh` unsets `CI` and the CI E2E jobs run through it. Under the wrapper there are no retries, so a CI run records no trace at all; a failure there is read from its error-context snapshot and the `forensicCapture` transcripts. On the 4-vCPU runner the recorder costs about a third of a full run (2111 s traced against 1415 s untraced at 6 workers), load that pushes cold-load readiness waits past their budgets. */
     trace: process.env.CI || process.env.GITHUB_ACTIONS === 'true' ? 'on-first-retry' : 'retain-on-failure',
 
-    baseURL: process.env.FRONTEND_PORT ? `http://localhost:${process.env.FRONTEND_PORT}` : 'http://localhost:5173'
+    baseURL: runOriginFromEnv()
   },
 
-  projects: [...BASE_PROJECTS, ...CLOSED_PROJECT_TRIO, ...ANALYTICS_STANDALONE_PROJECTS]
+  projects: [...QUEUED_PROJECTS, ...CLOSED_PROJECT_TRIO, ...ANALYTICS_STANDALONE_PROJECTS]
 });

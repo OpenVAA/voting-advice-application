@@ -911,20 +911,23 @@ SELECT
         public.admin_audit_log,
         unnest(fields) AS f
       WHERE
-        f NOT IN (
-          'first_name',
-          'last_name',
-          'name',
-          'short_name',
-          'image',
-          'confirmed'
-        )
-        OR f IN (
-          'Renamedfirst',
-          'Lockedlast',
-          'Renamed party',
-          'new@example.org',
-          'fresh@example.org'
+        project_id IN (test_id ('project_a'), test_id ('project_b'))
+        AND (
+          f NOT IN (
+            'first_name',
+            'last_name',
+            'name',
+            'short_name',
+            'image',
+            'confirmed'
+          )
+          OR f IN (
+            'Renamedfirst',
+            'Lockedlast',
+            'Renamed party',
+            'new@example.org',
+            'fresh@example.org'
+          )
         )
     ),
     'ADMIN-WRITES: every audit field is a column name and none is a value written'

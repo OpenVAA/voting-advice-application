@@ -6,10 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
 import { runContestantAdminOperation } from './operations.ts';
 import { EMPTY_MAIL_SETTINGS, renderAdminRecoveryMail, renderAdminSignInMail } from '../_shared/mailTemplates.ts';
+import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type { ChangeAddressRequest, ContestantAdminRequest, LinkRequest, NotifyRequest } from './contract.ts';
 import type { ContestantAdminDeps, ContestantAdminRpc } from './operations.ts';
-import type { OutgoingMail } from '../_shared/mailer.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
 const ENTITY = '11111111-1111-1111-1111-111111111111';

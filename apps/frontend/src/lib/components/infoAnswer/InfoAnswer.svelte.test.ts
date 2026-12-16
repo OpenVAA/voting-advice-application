@@ -11,7 +11,9 @@
 import { DataRoot, MultipleTextQuestion, PreferenceOrderQuestion, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { checkUrl, getLinkText } from '#lib/utils/links.ts';
+import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { checkUrl } from '#lib/utils/links.ts';
+import { getLinkText } from '#lib/utils/linkText.ts';
 import type { AnyQuestionVariant } from '@openvaa/data';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -78,8 +80,19 @@ describe('InfoAnswer with a link-list answer', () => {
 
   it('lets no item add an event-handler attribute', () => {
     const target = render(['https://alpha.example/"onmouseover="alert(1)', 'https://beta.example']);
+    expect(target.querySelectorAll('a')).toHaveLength(2);
     expect(target.querySelectorAll('[onmouseover]')).toHaveLength(0);
     expect(hrefs(target).some((href) => href?.startsWith('javascript:'))).toBe(false);
+  });
+
+  it('has no axe violation', async () => {
+    const target = render([
+      'https://www.alpha.example',
+      'https://news.bbc.co.uk',
+      'not a url',
+      'https://beta.example.org'
+    ]);
+    await expectNoAxeViolations(target);
   });
 });
 

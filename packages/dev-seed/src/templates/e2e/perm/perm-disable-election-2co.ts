@@ -17,6 +17,7 @@ import {
   buildStandardCandidateAnswers,
   MINIMAL_BASE_APP_SETTINGS
 } from './shared';
+import { SEED_ELECTION_DATE } from '../../../ctx';
 import type { Template } from '../../../template/types';
 
 const P = 'e2e-perm-disable-elec-2co-';
@@ -42,7 +43,7 @@ export const permDisableElection2coTemplate: Template = {
         name: { en: '[EL1] First election' },
         short_name: { en: 'EL1' },
         nomination_shape: 'organization_list_and_independents',
-        election_date: '2026-06-15',
+        election_date: SEED_ELECTION_DATE,
         sort_order: 0,
         multiple_rounds: false,
         current_round: 1,
@@ -53,7 +54,7 @@ export const permDisableElection2coTemplate: Template = {
         name: { en: '[EL2] Second election' },
         short_name: { en: 'EL2' },
         nomination_shape: 'organization_list_and_independents',
-        election_date: '2026-06-15',
+        election_date: SEED_ELECTION_DATE,
         sort_order: 1,
         multiple_rounds: false,
         current_round: 1,

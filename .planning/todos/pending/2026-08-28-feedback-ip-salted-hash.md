@@ -13,6 +13,19 @@ keywords: [feedback, rate-limit, ip-address, pii, salted-hash, privacy]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "voter"
+  type: "privacy"
+  type2: "security"
+  size: S
+  prod_risk: M
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "GDPR exposure in prod; decide salted hash + retention"
 ---
 
 ## Problem

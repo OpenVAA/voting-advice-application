@@ -5,9 +5,6 @@
 import { isLocalSupabaseUrl } from '../localSupabaseUrl';
 import { UUID_SHAPE } from '../template/schema';
 
-/** The URL a client falls back to when `SUPABASE_URL` is unset. */
-const LOCAL_SUPABASE_URL = 'http://127.0.0.1:54321';
-
 /**
  * Load the repo-root `.env` into `process.env`, leaving variables already exported alone, then fall back to `PUBLIC_SUPABASE_URL` for an unset `SUPABASE_URL`.
  *
@@ -52,7 +49,9 @@ export function parseProjectIdFlag(value: string | undefined, supabaseUrl: strin
 export function describeCliError(err: unknown, url: string | undefined): string {
   const message = (err as Error)?.message ?? String(err);
   if (/fetch failed|ECONNREFUSED|ENOTFOUND/.test(message)) {
-    return `Cannot reach Supabase at ${url ?? LOCAL_SUPABASE_URL}. Is 'supabase start' running?`;
+    return url
+      ? `Cannot reach Supabase at ${url}. Is 'supabase start' running?`
+      : 'Cannot reach Supabase: SUPABASE_URL is not set.';
   }
   return message;
 }

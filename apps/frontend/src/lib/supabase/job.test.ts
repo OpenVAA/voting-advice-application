@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSupabaseJobClient } from './job';
 
 /**
- * The job client's contract, read off the configuration handed to the library rather than reasoned about (criterion **D10-C12**).
+ * The job client's contract, read off the configuration handed to the library rather than reasoned about.
  *
  * Every claim this factory makes is a claim about an OBJECT it passes to `createClient`, so every assertion below reads that object. The difference matters: "session persistence is disabled" reasoned from the library's documented default is a claim about a version, and the version can change under the tree without anything here going red. The same claim read off `createClient.mock.calls[0][2].auth` is a claim about this file, and it fails the day someone edits this file.
  *
@@ -80,7 +80,7 @@ describe('createSupabaseJobClient — a credential without a session', () => {
   });
 
   it('RAISES when no credential is supplied, and builds no client at all', () => {
-    // "Nobody supplied a credential" and "this runs anonymously" must not be one program state; ruling D10 blames that shape for the admin outage. The second assertion is the load-bearing half: a factory that raised AFTER constructing would still have made an anonymous client.
+    // "Nobody supplied a credential" and "this runs anonymously" must not be one program state. The second assertion is the load-bearing half: a factory that raised AFTER constructing would still have made an anonymous client.
     expect(() => createSupabaseJobClient({ accessToken: undefined })).toThrow(/no access token/);
     expect(() => createSupabaseJobClient({ accessToken: '' })).toThrow(/no access token/);
     expect(createClient).not.toHaveBeenCalled();

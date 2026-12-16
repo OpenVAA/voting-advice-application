@@ -1,0 +1,3 @@
+# Workflow, task OPS-07.
+name: build
+run: echo $# # count

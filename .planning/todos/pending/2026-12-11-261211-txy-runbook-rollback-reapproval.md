@@ -15,6 +15,19 @@ milestone: v2.19
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "docs"
+  app: "none"
+  type: "docs"
+  type2: "ci-tooling"
+  size: XS
+  prod_risk: H
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Operator approval blocks launch-day rollback readiness"
 ---
 
 # Re-approve the launch runbook's changed rollback commands

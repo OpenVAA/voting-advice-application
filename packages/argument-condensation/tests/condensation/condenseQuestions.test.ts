@@ -7,8 +7,8 @@ import {
   SingleChoiceOrdinalQuestion
 } from '@openvaa/data';
 import { describe, expect, test, vi } from 'vitest';
-import { handleQuestion } from '../../src/api.ts';
-import { CONDENSATION_TYPE } from '../../src/core/types/index.ts';
+import { handleQuestion } from '../../src/api';
+import { CONDENSATION_TYPE } from '../../src/core/types';
 import type { HasAnswers } from '@openvaa/core';
 import type { Answer } from '@openvaa/data';
 import type { LLMProvider } from '@openvaa/llm';

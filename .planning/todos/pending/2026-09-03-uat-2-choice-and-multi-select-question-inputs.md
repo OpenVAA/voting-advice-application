@@ -11,6 +11,19 @@ keywords: [uat, question-choices, multi-select, boolean-question]
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "test"
+  type2: "ux"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: yes
+  worked_on_elsewhere: "none"
+  note: "Code delivered in Phase 159; only an operator UAT deferred to v2.15 close, long past"
 ---
 
 ## Status: filed AND delivered in Phase 159 — the RUN is scheduled for milestone close

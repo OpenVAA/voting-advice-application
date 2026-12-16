@@ -8,7 +8,7 @@ Display constituency selection input for just one `ConstituencyGroup` which is n
 
 - `group`: The `ConstituencyGroup` to be show.
 - `label`: The `aria-label` and placeholder text for the select input. Default `t('components.constituencySelector.selectPrompt', { constituencyGroup: group.name })`.
-- `disableSorting`: If `true`, the `Constituency`s are not ordered alphabetically. Default `false`.
+- `disableSorting`: If `true`, the `Constituency`s are shown in the order given. By default they are ordered by their `order` and then by name. Default `false`.
 - `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. @default false
 - `selected`: Bindable value for the `Id` of the selected `Constituency`.
 - `onChange`: Callback triggered when the selection changes.
@@ -27,7 +27,7 @@ Display constituency selection input for just one `ConstituencyGroup` which is n
 <script lang="ts">
   import { Select } from '#lib/components/select/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { byName } from '#lib/utils/sorting.ts';
+  import { byOrderThenName } from '#lib/utils/sorting.ts';
   import type { Constituency } from '@openvaa/data';
   import type { SingleGroupConstituencySelectorProps } from './SingleGroupConstituencySelector.type';
 
@@ -67,7 +67,7 @@ Display constituency selection input for just one `ConstituencyGroup` which is n
     return disableSorting
       ? constituencies
       : constituencies.toSorted(
-          byName(
+          byOrderThenName(
             locale,
             (constituency) => constituency.name,
             (constituency) => constituency.id
@@ -76,7 +76,7 @@ Display constituency selection input for just one `ConstituencyGroup` which is n
   }
 </script>
 
-<!-- bind: keep — Pattern 2: Select.selected is $bindable('') -->
+<!-- bind: keep — Select.selected is $bindable('') -->
 <Select
   label={effectiveLabel}
   options={sort(group.constituencies).map((c) => ({ id: c.id, label: c.name }))}

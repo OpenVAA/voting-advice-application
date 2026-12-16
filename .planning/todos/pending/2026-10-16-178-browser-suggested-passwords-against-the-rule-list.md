@@ -14,6 +14,19 @@ milestone: v2.19
 audit_acknowledged:
   milestone: v2.18
   at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "test"
+  type2: "ux"
+  size: S
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "manual human check queued for v2.19 phase 206; registration could fail for real users"
 ---
 
 ## What to do
