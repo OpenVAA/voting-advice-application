@@ -83,7 +83,7 @@ The field-level changes of one row of the question import's preview.
 
 <table {...concatClass(restProps, 'table table-sm')} data-testid="admin-import-changes">
   <caption class="sr-only">{t('adminApp.import.changes.caption', { name })}</caption>
-  <thead>
+  <thead class="text-base-content">
     <tr>
       <th scope="col">{t('adminApp.import.changes.field')}</th>
       {#if mode === 'update'}
