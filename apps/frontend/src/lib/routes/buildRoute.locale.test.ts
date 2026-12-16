@@ -4,10 +4,24 @@
  * @vitest-environment node
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setDefaultLocale, setProjectLocales } from '#lib/i18n/init.ts';
 import { runInI18nScope } from '#lib/server/i18n/requestScope.ts';
 import { buildRoute } from './buildRoute';
+
+/** The base `resolve` puts in front of a path: empty in a browser, relative to the current page on a server (`paths.relative`). */
+const paths = vi.hoisted(() => ({ relativeBase: '' }));
+
+vi.mock('$app/paths', async (importOriginal) => {
+  const actual = await importOriginal<{ resolve: (route: string, params?: Record<string, string>) => string }>();
+  return {
+    resolve: (route: string, params?: Record<string, string>) => `${paths.relativeBase}${actual.resolve(route, params)}`
+  };
+});
+
+afterEach(() => {
+  paths.relativeBase = '';
+});
 
 /**
  * Run a callback in an i18n scope routed with a Finnish default offering Finnish, Swedish and English.
@@ -58,5 +72,22 @@ describe('buildRoute under the default routing (an English default offering the 
 
   it('prefixes another locale of the pool', () => {
     expect(buildRoute({ route: 'Help', locale: 'fi' })).toBe('/fi/about');
+  });
+});
+
+describe('buildRoute on a server, where resolve answers a path relative to the current page', () => {
+  it('answers a path from the root, in the locale', () => {
+    paths.relativeBase = '../..';
+    expect(buildRoute({ route: 'ContestantAppLogin', locale: 'sv', redirectTo: 'contestant/settings' })).toBe(
+      '/sv/contestant/login?redirectTo=contestant%2Fsettings'
+    );
+    expect(underFinnishDefault(() => buildRoute({ route: 'Help', locale: 'fi' }))).toBe('/about');
+    expect(buildRoute({ route: 'Home', locale: 'en' })).toBe('/');
+  });
+
+  it('answers a path from the root for a page at the root', () => {
+    paths.relativeBase = '.';
+    expect(buildRoute({ route: 'Home', locale: 'fi' })).toBe('/fi/');
+    expect(buildRoute({ route: 'Help', locale: 'en' })).toBe('/about');
   });
 });
