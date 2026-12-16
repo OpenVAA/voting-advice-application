@@ -1,6 +1,6 @@
 ---
 name: database
-description: 'Domain expert for the OpenVAA Supabase backend: 21-table PostgreSQL schema with JSONB localization, 108 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 4 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 69 files planning 3110 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
+description: 'Domain expert for the OpenVAA Supabase backend: 21-table PostgreSQL schema with JSONB localization, 108 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 4 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 92 files planning 4139 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
 targets:
   - apps/supabase/
   - packages/supabase-types/
@@ -34,8 +34,8 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 4 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `send-email`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 91 pgTAP files: 90 declare plans summing to 4055, and `00-helpers.test.sql` runs its smoke tests
-  under `no_plan()` (85,228 lines in all; measured 2026-12-14, Phase 245 plan 245-12)
+- 92 pgTAP files: 91 declare plans summing to 4139, and `00-helpers.test.sql` runs its smoke tests
+  under `no_plan()` (87,068 lines in all; measured 2026-12-16, Phase 248 plan 248-06)
 - Schema files: `apps/supabase/supabase/schema/` (35 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth and RLS, `400` storage, `5xx` RPCs, `900` test helpers)
@@ -102,6 +102,10 @@ matches. The two storage buckets are created by the migration; a deployment's ow
      question's `custom_data` `minSelections`/`maxSelections` that would invalidate existing answers
      (`validate_question_type_change`, SQLSTATE `OV012` for every refusal and every writer); only those
      two `custom_data` keys are compared, and only for those two types (migrations `00028` and `00034`).
+     Since `00039` the trigger asks two private helpers, `private.question_change_rechecks_answers`
+     (whether the change re-validates anything) and `private.answer_fits_question_change` (the reason
+     one stored answer does not fit, or NULL), which `admin_question_answers_fit` asks too, so the
+     import preview's answer-fit check and the trigger always agree.
      Consequence for rankings: once any entity has stored an answer to a ranking question with
      neither `minSelections` nor `maxSelections`, adding a choice is refused (the stored complete ranking would no longer
      rank every choice; "Ranking answer ranks fewer choices than the question requires"). The edit
@@ -654,7 +658,10 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        multiple-choice bounds only an answer that fitted the old effective bounds counts), and `OV013`
        an order of the categories and questions built from a stale view: the set `admin_reorder_questions`
        is given differs from the stored one, or the order its keys give is not the arrangement sent (enters `REFUSAL_CODES` as `questionSetChanged` with its
-       first frontend caller). The
+       first frontend caller). `admin_import_questions` raises `OV007` itself
+       (`<kind> <external_id> changed since the preview`) when a version entry differs from the stored
+       row, names a row the project lacks, or is null for a row that exists, and passes `OV012` through
+       from the trigger. The
        frontend names them in `REFUSAL_CODES`, exported from
        `apps/frontend/src/lib/api/adapters/supabase/utils/refusalCodes.ts` (`OV007` as
        `REFUSAL_CODES.entityChanged`), and the data and admin writers match on the code alone, never on the message;
@@ -1855,6 +1862,58 @@ updated. Measured on this date (the new file counted on disk before it was stage
 | planned pgTAP assertions | 3110 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
 | lines of the pgTAP files | 64,882 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
 | schema files, migration files | 30, 8 | `ls apps/supabase/supabase/schema \| wc -l`; the same over `migrations/*.sql` |
+
+**Updated 2026-12-16** (Phase 248, plan 248-06): question import. Migration
+`00039_admin_import_questions.sql` adds `public.admin_import_questions(uuid, jsonb, jsonb)`
+(`p_project_id, p_data, p_versions` -> `jsonb`; plpgsql, VOLATILE, SECURITY INVOKER, empty
+search_path; EXECUTE revoked from PUBLIC and anon, granted to authenticated). It asks
+`project.edit_questions` first (42501), refuses a malformed `p_data` (not an object of
+`question_categories` and `questions` arrays, an item without a non-empty text `external_id`, an
+item naming `project_id`, `id`, `image`, `created_at`, `updated_at`, `category_id`, `election_ids`
+or `constituency_ids`, a reference that is not `{"external_id"}` or an array of them) and a
+malformed `p_versions` (not an array of `{kind: category|question, external_id, updated_at}`
+entries with a valid timestamp or null, or an item no entry names) with 22023, locks the project's
+categories and then its questions `FOR UPDATE` in id order, and compares each entry's version with
+the stored row: a differing version, a row the project lacks, or null for a row that exists is
+`OV007` (`<kind> <external_id> changed since the preview`). Every refusal comes before the first
+write. Each item is stamped with `p_project_id`; an item for a stored question is completed with the
+stored `type`, category, `choices` and `custom_data` for each it leaves out (bulk_import's upsert
+checks the row as an insert first), and a JSON null in place of `elections` / `constituencies`
+writes NULL (all). Then one `bulk_import` call writes everything and its counts are returned; a
+write it or a trigger refuses (a missing choice list, `OV012` from the answer guard) aborts the
+whole call. `public.admin_question_answers_fit(uuid, jsonb)` (`p_project_id, p_questions` ->
+`TABLE (external_id text, fits boolean)`; plpgsql, STABLE, SECURITY INVOKER; the same grants)
+answers, for each submitted `{external_id, type, choices, custom_data}` naming a question of the
+project (drafts included, in submitted order; a left-out key stands for the stored value, a JSON
+null for no value), whether every stored candidate and organization answer fits the submitted
+values; it writes nothing, takes no lock, answers no row and raises nothing to a caller without
+`project.edit_questions`, answers no row for an unknown external id, and refuses a `p_questions`
+that is not an array of objects with a text `external_id` and a known type with 22023. The import
+preview asks it instead of a rolled-back update. Both decide through two new helpers in
+`105-answers.sql`, `private.question_change_rechecks_answers(question_type, jsonb, jsonb,
+question_type, jsonb, jsonb)` (SQL, IMMUTABLE) and `private.answer_fits_question_change(jsonb,
+question_type, jsonb, jsonb, question_type, jsonb, jsonb)` (plpgsql, STABLE, NULL when the answer
+fits, else the reason; neither is SECURITY DEFINER, EXECUTE granted to anon, authenticated and
+service_role), on which `validate_question_type_change` is re-created, refusing exactly what it
+refused before with the same `OV012` and message. `84-admin-import-questions.test.sql` (61
+assertions, every description prefixed `IMPORT: `) proves the refusals, the all-or-nothing write, the
+completion of omitted keys and the fits answers. Backend Overview's pgTAP line, Schema Conventions
+§ 3's edit-protection bullet and the refusal codes are updated; `schema-reference.md` carries the
+four function rows and `rls-policy-map.md` the two public functions' permission rule. The
+`07-rpc-security.test.sql` § 8d policy-only census is still `'11/0/11'` (the helpers are not
+definer functions and not policy-only) and the § 8c definer censuses are unchanged (both new public
+functions are INVOKER). Measured on this date:
+
+| Statement | Value | Command |
+|---|---|---|
+| pgTAP files | 92, 91 of them with a plan | `ls apps/supabase/supabase/tests/database/*.test.sql \| wc -l`; `grep -L -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql` |
+| planned pgTAP assertions | 4139 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
+| lines of the pgTAP files | 87,068 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
+| migration files, manifest entries | 39, 39 | `ls apps/supabase/supabase/migrations/*.sql \| wc -l`; the census line of `yarn assert:migrations-frozen` |
+| schema files | 35 | `ls apps/supabase/supabase/schema \| wc -l` |
+
+The pgTAP run was not re-run by this update (Phase 247's close recorded `Files=92, Tests=4148`,
+PASS). No other count was re-measured.
 
 **Updated 2026-12-14** (Phase 246, plan 246-04): question order keys. Migration
 `00037_question_order_keys.sql` makes `sort_order` of `question_categories` and `questions`
