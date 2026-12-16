@@ -139,9 +139,9 @@ The body of the question import's preview: what the file would change, row by ro
         {#if rows.length}
           <section
             class="gap-sm flex flex-col"
-            aria-labelledby="{idPrefix}-{key}"
+            aria-labelledby="{idPrefix}-section-{key}"
             data-testid="admin-import-section-{key}">
-            <h3 id="{idPrefix}-{key}" class="text-md">
+            <h3 id="{idPrefix}-section-{key}" class="text-md">
               {t(`adminApp.import.sections.${key}`, { count: rows.length })}
             </h3>
             {#if INTROS[key]}
