@@ -222,7 +222,54 @@ Plans:
   1. A video with VTT or SRT caption files per locale shows the app-drawn captions of the current locale, in the file's own language, and cue HTML is never injected into the page
   2. A viewer sets caption size, colour and background, and the choice is still applied after a reload; in iOS native fullscreen the native caption track shows instead
   3. A recorded walk of the video and captions by keyboard, with VoiceOver on iOS and macOS, and on touch lists its findings, and every finding is fixed
-**Plans**: TBD
+**Plans**: 16 plans
+
+Plans:
+
+**Wave 1**
+- [ ] 222-01-PLAN.md — app-shared `StoredVideoContentSchema` (D-03 `noSpeech` rule, strict, safe URLs) and `resolveVideoContent` (locale map, default-locale fallback, file language)
+- [ ] 222-02-PLAN.md — lenient VTT/SRT parser, HTML-free cue-text tokenizer, byte decoder, malformed-file corpus
+- [ ] 222-03-PLAN.md — viewer preference model with sanitiser and the contrast-pinned caption style lookup
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 222-04-PLAN.md — VTT serializer, active cues, transcript blocks, guarded caption fetch, picture rectangle
+
+**Wave 3**
+- [ ] 222-05-PLAN.md — `CueText` and the `aria-hidden` `VideoCaptions` overlay (no served change)
+
+**Wave 4**
+- [ ] 222-06-PLAN.md — data seam: stored type on `custom_data`, resolution in `VideoController.load`, `translateVideoContent` deleted, `srclang` from the file; `--project perm-question-video`
+
+**Wave 5**
+- [ ] 222-07-PLAN.md — dev-seed Pass 0d refusal and `noSpeech` playback (description, D-18 transcript); q5 carrier; +2 E2E
+
+**Wave 6**
+- [ ] 222-08-PLAN.md — app-rendered captions in the player (fetch, overlay, blob track, cue transcript and jump); fi SRT / sv fallback / hostile cue; +4 E2E
+
+**Wave 7**
+- [ ] 222-09-PLAN.md — persisted `video-viewerPreferences` with its privacy allowlist entry, `VideoSettings` dialog, 7 catalogues; `voter-prefs-tracking` + `perm-question-video`
+
+**Wave 8**
+- [ ] 222-10-PLAN.md — settings button, stored style and speed in the player, `prefers-contrast`, sync at 2×; +5 E2E
+
+**Wave 9**
+- [ ] 222-11-PLAN.md — fullscreen button and the iOS native fullscreen track handover; +2 E2E
+
+**Wave 10**
+- [ ] 222-12-PLAN.md — seekable slider, keyboard/touch/320 px walk specs, `222-WALK.md`; +4 E2E
+
+**Wave 11**
+- [ ] 222-13-PLAN.md — Guidepup VoiceOver harness port (operator-approved installs) and the video VoiceOver spec, opt-in
+
+**Wave 12**
+- [ ] 222-14-PLAN.md — video content docs (formats, `noSpeech`, WCAG 1.2.5), component docs, iPhone checklist, audit closure, bundle weight
+
+**Wave 13**
+- [ ] 222-15-PLAN.md — operator's macOS VoiceOver walk and real-iPhone pass; every finding fixed
+
+**Wave 14**
+- [ ] 222-16-PLAN.md — re-check of fixed device findings, the phase's full E2E run against `220-full-3`, CI `webkit-video` evidence
+
 **UI hint**: yes
 
 ### Phase 223: Front Pages and Sharing
