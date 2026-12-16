@@ -37,19 +37,46 @@ const CONTENT = {
 /** The delay `load` waits before it reloads the media, with a margin. */
 const LOAD_DELAY = 300;
 
+/** The caption file every `fetch` answers with unless a test stubs another. */
+const DEFAULT_VTT = 'WEBVTT\n\n00:00.000 --> 00:05.000\nDefault caption\n';
+
 let restoreMedia: () => void;
+let restoreObjectUrls: () => void;
 let teardown: Array<() => void> = [];
+
+/** The blob URLs created, in order. jsdom implements neither `createObjectURL` nor `revokeObjectURL`. */
+let createdUrls: Array<string> = [];
+let revokedUrls: Array<string> = [];
 
 beforeAll(() => {
   restoreMedia = stubMediaPlayback();
+  const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
+  URL.createObjectURL = () => {
+    const url = `blob:test/${createdUrls.length}`;
+    createdUrls.push(url);
+    return url;
+  };
+  URL.revokeObjectURL = (url: string) => {
+    revokedUrls.push(url);
+  };
+  restoreObjectUrls = () => {
+    URL.createObjectURL = original.create;
+    URL.revokeObjectURL = original.revoke;
+  };
 });
 
-afterAll(() => restoreMedia());
+afterAll(() => {
+  restoreMedia();
+  restoreObjectUrls();
+});
 
 beforeEach(() => {
   videoPreferences.set({ muted: false, textTracksHidden: undefined, transcriptVisible: undefined });
   loopPausedPreference.set(false);
   vi.mocked(reportClientError).mockClear();
+  createdUrls = [];
+  revokedUrls = [];
+  stubFetch(() => Promise.resolve(new Response(DEFAULT_VTT)));
 });
 
 afterEach(() => {
@@ -118,11 +145,63 @@ function markMetadataLoaded(video: HTMLVideoElement): void {
   Object.defineProperty(video, 'readyState', { configurable: true, get: () => HTMLMediaElement.HAVE_METADATA });
 }
 
-/** Give a video element one text track, which jsdom does not implement. */
-function stubTextTrack(video: HTMLVideoElement, mode: TextTrackMode): { mode: TextTrackMode } {
-  const track = { mode, cues: null };
-  Object.defineProperty(video, 'textTracks', { configurable: true, get: () => [track] });
-  return track;
+/** One call of the stubbed `fetch`: the URL and the abort signal it was given. */
+type FetchCall = { url: string; signal: AbortSignal | undefined };
+
+/**
+ * Replace the global `fetch` with a spy that answers each call with `answer`, which receives the call's index from 0.
+ *
+ * @returns The live list of calls.
+ */
+function stubFetch(answer: (index: number) => Promise<Response>): Array<FetchCall> {
+  const calls = new Array<FetchCall>();
+  vi.spyOn(globalThis, 'fetch').mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({ url: String(input), signal: init?.signal ?? undefined });
+    return answer(calls.length - 1);
+  });
+  return calls;
+}
+
+/** The caption overlay of a mounted player, if rendered. */
+function captionsOf(root: HTMLElement): HTMLElement | null {
+  return root.querySelector<HTMLElement>('[data-testid="video-captions"]');
+}
+
+/** The texts of the cue blocks the overlay shows. */
+function cueTextsOf(root: HTMLElement): Array<string> {
+  return [...root.querySelectorAll('[data-testid="video-caption-cue"]')].map((cue) => cue.textContent ?? '');
+}
+
+/** Give a video a writable `currentTime`, which the jsdom element does not keep, starting at `seconds`. */
+function stubCurrentTime(video: HTMLVideoElement, seconds: number): { value: number } {
+  const time = { value: seconds };
+  Object.defineProperty(video, 'currentTime', {
+    configurable: true,
+    get: () => time.value,
+    set: (value: number) => (time.value = value)
+  });
+  return time;
+}
+
+/** Mount a player and load `content` into it, waiting for the load and its caption fetch. */
+async function renderWithCaptions(
+  content: Record<string, unknown> = CONTENT,
+  props: Record<string, unknown> = {}
+): Promise<ReturnType<typeof render>> {
+  vi.useFakeTimers();
+  const rendered = render(props);
+  const loaded = rendered.player.load({ ...content });
+  await vi.advanceTimersByTimeAsync(LOAD_DELAY);
+  await expect(loaded).resolves.toBe(true);
+  await settleFetch();
+  return rendered;
+}
+
+/** Let a stubbed fetch, its body read and the parse resolve. */
+async function settleFetch(): Promise<void> {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+  await vi.advanceTimersByTimeAsync(0);
+  flushSync();
 }
 
 describe('Video — the public API', () => {
@@ -147,16 +226,12 @@ describe('Video — the public API', () => {
     expect(sources[0].getAttribute('type')).toBe('video/webm');
   });
 
-  it('marks the track with the caption file’s language, not the UI locale', async () => {
-    vi.useFakeTimers();
-    const { player, root } = render();
-    const result = player.load({ ...CONTENT, captions: { src: '/x.vtt', lang: 'fi' } });
-    vi.advanceTimersByTime(LOAD_DELAY);
-    await expect(result).resolves.toBe(true);
-    flushSync();
-    const track = root.querySelector('track')!;
-    expect(track.getAttribute('srclang')).toBe('fi');
-    expect(track.getAttribute('src')).toBe('/x.vtt');
+  it('marks the track and the overlay with the caption file’s language, not the UI locale', async () => {
+    const fetches = stubFetch(() => Promise.resolve(new Response(DEFAULT_VTT)));
+    const { root } = await renderWithCaptions({ ...CONTENT, captions: { src: '/x.vtt', lang: 'fi' } });
+    expect(fetches.map(({ url }) => url)).toEqual(['/x.vtt']);
+    expect(root.querySelector('track')!.getAttribute('srclang')).toBe('fi');
+    expect(captionsOf(root)!.getAttribute('lang')).toBe('fi');
   });
 
   it('load() called from an effect, as the question pages call it, does not make that effect run again', () => {
@@ -196,34 +271,15 @@ describe('Video — the public API', () => {
     expect(bound.mode).toBe('video');
   });
 
-  it('renders the track without `default` when captions are off at mount', () => {
-    const { root } = render({ ...CONTENT, showCaptions: false });
-    expect(root.querySelector('track')!.hasAttribute('default')).toBe(false);
-  });
-
   it('applies showCaptions given to load() when the voter has not chosen', async () => {
-    vi.useFakeTimers();
-    const { player, root } = render();
-    const track = stubTextTrack(videoOf(root), 'showing');
-    const loaded = player.load({ ...CONTENT, showCaptions: false });
-    await vi.advanceTimersByTimeAsync(LOAD_DELAY);
-    await loaded;
-    flushSync();
-    expect(track.mode).toBe('hidden');
-    expect(root.querySelector('track')!.hasAttribute('default')).toBe(false);
+    const { root } = await renderWithCaptions({ ...CONTENT, showCaptions: false });
+    expect(captionsOf(root)).toBeNull();
   });
 
   it('keeps the voter’s caption choice over showCaptions given to load()', async () => {
     videoPreferences.set({ muted: false, textTracksHidden: false, transcriptVisible: undefined });
-    vi.useFakeTimers();
-    const { player, root } = render();
-    const track = stubTextTrack(videoOf(root), 'showing');
-    const loaded = player.load({ ...CONTENT, showCaptions: false });
-    await vi.advanceTimersByTimeAsync(LOAD_DELAY);
-    await loaded;
-    flushSync();
-    expect(track.mode).toBe('showing');
-    expect(root.querySelector('track')!.hasAttribute('default')).toBe(true);
+    const { root } = await renderWithCaptions({ ...CONTENT, showCaptions: false });
+    expect(cueTextsOf(root)).toEqual(['Default caption']);
   });
 
   it('opens the transcript when load() is given showTranscript and the voter has not chosen', async () => {
@@ -248,10 +304,126 @@ describe('Video — the public API', () => {
     expect(transcriptOf(root).classList.contains('hidden')).toBe(true);
     expect(bound.mode).toBe('video');
   });
+});
 
-  it('renders the track as `default` when captions are on at mount', () => {
-    const { root } = render({ ...CONTENT });
-    expect(root.querySelector('track')!.hasAttribute('default')).toBe(true);
+describe('Video — app-rendered captions', () => {
+  const CUES_VTT = [
+    'WEBVTT',
+    '',
+    '00:00.000 --> 00:01.000',
+    'First cue',
+    '',
+    '00:01.000 --> 00:02.000',
+    'Second cue',
+    '',
+    '00:02.000 --> 00:03.000',
+    'Third cue',
+    ''
+  ].join('\n');
+
+  const HOSTILE_VTT = 'WEBVTT\n\n00:00.000 --> 00:05.000\n<img src=x onerror=alert(1)><script>x</script>Hostile cue\n';
+
+  it('draws the cue active at the current time once the caption file has loaded', async () => {
+    stubFetch(() => Promise.resolve(new Response(CUES_VTT)));
+    const { root } = await renderWithCaptions();
+    expect(captionsOf(root)!.getAttribute('aria-hidden')).toBe('true');
+    expect(cueTextsOf(root)).toEqual(['First cue']);
+  });
+
+  it('hides and shows the overlay with toggleCaptions, touching no text track', async () => {
+    const textTracks = vi.fn(() => []);
+    const { root } = await renderWithCaptions();
+    Object.defineProperty(videoOf(root), 'textTracks', { configurable: true, get: textTracks });
+    const toggle = buttonNamed(root, 'components.video.hideCaptions')!;
+    toggle.click();
+    flushSync();
+    expect(captionsOf(root)).toBeNull();
+    expect(toggle.getAttribute('aria-label')).toBe('components.video.showCaptions');
+    toggle.click();
+    flushSync();
+    expect(cueTextsOf(root)).toEqual(['Default caption']);
+    expect(textTracks).not.toHaveBeenCalled();
+  });
+
+  it('jumps between the starts of the parsed cues', async () => {
+    stubFetch(() => Promise.resolve(new Response(CUES_VTT)));
+    const { player, root } = await renderWithCaptions();
+    setDuration(videoOf(root), 10);
+    const time = stubCurrentTime(videoOf(root), 1.5);
+    player.jump(1);
+    expect(time.value).toBeCloseTo(2);
+    time.value = 1.5;
+    player.jump(-1);
+    expect(time.value).toBeCloseTo(0);
+  });
+
+  it('skips by skipAmount when the caption file has no cues', async () => {
+    stubFetch(() => Promise.resolve(new Response('WEBVTT\n')));
+    const { player, root } = await renderWithCaptions({ ...CONTENT, skipAmount: 2 });
+    setDuration(videoOf(root), 10);
+    const time = stubCurrentTime(videoOf(root), 1.5);
+    player.jump(1);
+    expect(time.value).toBeCloseTo(3.5);
+    player.jump(-1);
+    expect(time.value).toBeCloseTo(1.5);
+  });
+
+  it('builds the transcript from the cues as text when no transcript is given', async () => {
+    stubFetch(() => Promise.resolve(new Response(HOSTILE_VTT)));
+    const { player, root } = await renderWithCaptions();
+    player.toggleTranscript(true);
+    flushSync();
+    const paragraphs = [...transcriptOf(root).querySelectorAll('p')].map((p) => p.textContent);
+    expect(paragraphs).toEqual(['<img src=x onerror=alert(1)><script>x</script>Hostile cue']);
+    expect(transcriptOf(root).querySelector('img')).toBeNull();
+    expect(transcriptOf(root).querySelector('script')).toBeNull();
+    expect(captionsOf(root)).toBeNull();
+  });
+
+  it('ignores the caption file of an earlier load and aborts its request', async () => {
+    const answers: Array<(response: Response) => void> = [];
+    const fetches = stubFetch(
+      (index) =>
+        new Promise<Response>((resolve) => {
+          answers[index] = resolve;
+        })
+    );
+    vi.useFakeTimers();
+    const { player, root } = render();
+    const first = player.load({ ...CONTENT, captions: { src: '/first.vtt', lang: 'en' } });
+    const second = player.load({ ...CONTENT, captions: { src: '/second.vtt', lang: 'en' } });
+    await vi.advanceTimersByTimeAsync(LOAD_DELAY);
+    await Promise.all([first, second]);
+    expect(fetches.map(({ url }) => url)).toEqual(['/first.vtt', '/second.vtt']);
+    expect(fetches[0].signal?.aborted).toBe(true);
+    answers[0](new Response('WEBVTT\n\n00:00.000 --> 00:05.000\nStale cue\n'));
+    await settleFetch();
+    expect(cueTextsOf(root)).toEqual([]);
+    answers[1](new Response('WEBVTT\n\n00:00.000 --> 00:05.000\nCurrent cue\n'));
+    await settleFetch();
+    expect(cueTextsOf(root)).toEqual(['Current cue']);
+  });
+
+  it('reports a failed caption request once and still loads the video', async () => {
+    stubFetch(() => Promise.reject(new TypeError('Failed to fetch')));
+    const { root } = await renderWithCaptions();
+    expect(reportClientError).toHaveBeenCalledTimes(1);
+    expect(root.classList.contains('hidden')).toBe(false);
+    expect(cueTextsOf(root)).toEqual([]);
+  });
+
+  it('feeds the track a blob without `default` and revokes the previous blob on the next load', async () => {
+    const { player, root } = await renderWithCaptions();
+    const track = root.querySelector('track')!;
+    expect(track.hasAttribute('default')).toBe(false);
+    expect(root.querySelector('track')!.getAttribute('src')).toBe(createdUrls[0]);
+    expect(createdUrls[0]).toMatch(/^blob:/);
+    const loaded = player.load({ ...CONTENT, captions: { src: '/b.vtt', lang: 'en' } });
+    await vi.advanceTimersByTimeAsync(LOAD_DELAY);
+    await loaded;
+    await settleFetch();
+    expect(revokedUrls).toEqual([createdUrls[0]]);
+    expect(root.querySelector('track')!.getAttribute('src')).toBe(createdUrls[1]);
   });
 });
 
@@ -283,12 +455,10 @@ describe('Video — accessible names and roles', () => {
 
   it('names the caption toggle by the action it performs', () => {
     const { root } = render({ ...CONTENT });
-    const track = stubTextTrack(videoOf(root), 'showing');
     const toggle = buttonNamed(root, 'components.video.hideCaptions', 'components.video.showCaptions')!;
     expect(toggle.getAttribute('aria-label')).toBe('components.video.hideCaptions');
     toggle.click();
     flushSync();
-    expect(track.mode).toBe('hidden');
     expect(toggle.getAttribute('aria-label')).toBe('components.video.showCaptions');
   });
 

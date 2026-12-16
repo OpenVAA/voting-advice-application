@@ -760,6 +760,11 @@ export const testIds = {
     videoLoopToggle: 'video-loop-toggle',
     // The waiting-loop <video> element in Video.
     videoLoop: 'video-loop',
+    // The app-drawn caption overlay (VideoCaptions), its top and bottom stacks and each cue block in them.
+    videoCaptions: 'video-captions',
+    videoCaptionsTop: 'video-captions-top',
+    videoCaptionsBottom: 'video-captions-bottom',
+    videoCaptionCue: 'video-caption-cue',
     // Distinct root testids on the results feedback + survey popups (FeedbackPopup / SurveyPopup Alert roots). Distinct so the dismiss-and-reload helper can assert each popup's dismiss-persistence independently.
     feedbackPopup: 'feedback-popup',
     surveyPopup: 'survey-popup',

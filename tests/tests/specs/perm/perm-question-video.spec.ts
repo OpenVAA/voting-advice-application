@@ -22,6 +22,8 @@
  *
  *  6. SIZING (unauthenticated, desktop and phone). A box with a configured ratio keeps it when the metadata loads, also when the video's own ratio differs and is letterboxed inside it; q5, which has no configured ratio, fills the layout's container, covers it at the centre and keeps its size on load.
  *
+ *  7. CAPTIONS (unauthenticated). q1 stores an English VTT and a Finnish SRT file. The player draws the captions itself, in the file's language: Finnish under `/fi/`, the default locale's English under `/sv/`, which has no file. A hostile cue is shown as text, the native track stays `hidden`, and the transcript is built from the same cues.
+ *
  * ## Navigation note (reactive churn).
  * The questions-intro start and the category-intro start <a> re-render reactively from `voterCtx.selectedQuestionBlocks` (a post-hydration `$state`), so a plain `.click()` detaches mid-click. The category-intro <a> is followed via `dispatchEvent('click')` (churn-robust client-side nav — NOT page.goto, which is a cold/direct entry racing the dataRoot #version-bridge repopulation). The in-question `question-next` button is stable once the question paints.
  *
@@ -33,11 +35,13 @@ import path from 'path';
 import { createContestantQuestionsOverviewPage } from '../../fixtures/contestant/contestantQuestionsOverviewPage.fixture';
 import { createVideoReader, serveVideoMedia } from '../../fixtures/shared/video.fixture';
 import { walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
+import { buildRoute } from '../../utils/buildRoute';
 import { messageOf } from '../../utils/messages';
 import { COMMON_PHONE, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import { TESTS_DIR } from '../../utils/testsDir';
+import { walkVoterStages } from '../../utils/voterNavigation';
 import type { Locator, Page, TestInfo } from '@playwright/test';
 
 /** The path the browser posts client error reports to. */
@@ -199,6 +203,22 @@ function collectClientErrorReports(page: Page): Array<{ kind?: string; error?: {
 interface WalkOptions {
   /** Wait for the data consent popup to close before leaving the category intro, as a phone shows it as a full-width modal. */
   awaitConsentClosed?: boolean;
+  /** The locale the walk starts in and stays in. Default `en`. */
+  locale?: 'en' | 'fi' | 'sv';
+}
+
+/**
+ * Open the home page in `locale` and walk to the questions, granting the data consent prompt in that locale whenever it shows.
+ */
+async function walkUntilQuestionsIntroIn(page: Page, locale: 'fi' | 'sv'): Promise<void> {
+  const consentGrant = page
+    .getByRole('dialog')
+    .getByRole('button', { name: messageOf('privacy', 'dataConsentLabel.granted', locale), exact: true });
+  await page.addLocatorHandler(consentGrant, async () => {
+    await consentGrant.click();
+  });
+  await page.goto(`/${locale}${buildRoute({ route: 'Home', locale })}`);
+  await walkVoterStages(page, ['questions-intro', 'category-intro', 'question']);
 }
 
 /**
@@ -207,12 +227,13 @@ interface WalkOptions {
 async function walkToQuestion(
   page: Page,
   label: keyof typeof QUESTION_STEPS,
-  { awaitConsentClosed = false }: WalkOptions = {}
+  { awaitConsentClosed = false, locale = 'en' }: WalkOptions = {}
 ): Promise<void> {
   const categoryStart = page.getByTestId(testIds.voter.questions.categoryStart);
   const answerOption = page.getByTestId(testIds.voter.questions.answerOption).first();
   const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
-  await walkUntilQuestionsIntro(page);
+  if (locale === 'en') await walkUntilQuestionsIntro(page);
+  else await walkUntilQuestionsIntroIn(page, locale);
   // The click below is dispatched, which bypasses actionability, so a modal still open would swallow it.
   if (awaitConsentClosed) await expect(page.getByRole('dialog')).toBeHidden({ timeout: 15_000 });
   await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: 15_000 });
@@ -786,6 +807,124 @@ test.describe('perm-question-video (no speech — unauthenticated)', () => {
     const transcript = video.video.getByRole('region', { name: messageOf('components', 'video.transcript') });
     await expect(transcript).toBeVisible();
     await expect(transcript).toContainText(Q5_DESCRIPTION);
+  });
+});
+
+/** The window field the hostile caption cue would set if any of its markup ran. */
+interface CaptionInjectionWindow {
+  __captionInjected?: number;
+}
+
+/** The `<track>` of the main video. */
+function captionTrackOf(page: Page): Locator {
+  // reason: the native <track> has no role and no testid; a tag sub-locator scoped to the main video is locale-stable.
+  // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+  return mainVideoOf(page).locator('track');
+}
+
+/** The mode of the main video's first text track, or `undefined` when it has none. */
+async function firstTextTrackMode(page: Page): Promise<string | undefined> {
+  return mainVideoOf(page).evaluate((element: HTMLVideoElement) => element.textTracks[0]?.mode);
+}
+
+test.describe('perm-question-video (captions — unauthenticated)', () => {
+  test('fi: q1 draws the Finnish SRT captions itself, in Finnish, with their markup as elements', async ({ page }) => {
+    const video = createVideoReader(page);
+    const captions = page.getByTestId(testIds.shared.videoCaptions);
+    const bottomCue = captions
+      .getByTestId(testIds.shared.videoCaptionsBottom)
+      .getByTestId(testIds.shared.videoCaptionCue);
+
+    await walkToQuestion(page, 'q1', { locale: 'fi' });
+    await video.expectVideo(true);
+
+    await expect(captions).toHaveAttribute('lang', 'fi', { timeout: 15_000 });
+    await expect(captions).toHaveAttribute('aria-hidden', 'true');
+    // reason: the cue's markup is asserted as elements by tag, which no role or testid names; the sub-locators are scoped to the testid'd cue.
+    // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+    await expect(bottomCue.locator('i')).toHaveText('Ensimmäinen');
+    // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+    await expect(bottomCue.locator('b')).toHaveText('suomenkielinen');
+    // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+    await expect(bottomCue.locator('u')).toHaveText('tekstitys');
+    await expect(captions.getByTestId(testIds.shared.videoCaptionsTop)).toContainText('Ylätekstitys');
+    await expect(captionTrackOf(page)).toHaveAttribute('srclang', 'fi');
+    await expect.poll(() => firstTextTrackMode(page), { timeout: 15_000 }).toBe('hidden');
+  });
+
+  test("sv: q1 falls back to the default locale's captions and marks them with that file's language", async ({
+    page
+  }) => {
+    const video = createVideoReader(page);
+    const captions = page.getByTestId(testIds.shared.videoCaptions);
+
+    await walkToQuestion(page, 'q1', { locale: 'sv' });
+    await video.expectVideo(true);
+
+    await expect(captions).toHaveAttribute('lang', 'en', { timeout: 15_000 });
+    await expect(
+      captions.getByTestId(testIds.shared.videoCaptionsBottom).getByTestId(testIds.shared.videoCaptionCue)
+    ).toHaveText('First English caption');
+    await expect(captionTrackOf(page)).toHaveAttribute('srclang', 'en');
+  });
+
+  test('a hostile caption cue is shown as text and adds no element to the page', async ({ page }) => {
+    const video = createVideoReader(page);
+    const captions = page.getByTestId(testIds.shared.videoCaptions);
+    const top = captions.getByTestId(testIds.shared.videoCaptionsTop);
+
+    await walkToQuestion(page, 'q1');
+    await video.expectVideo(true);
+
+    await expect(top).toContainText('<img src=x onerror=', { timeout: 15_000 });
+    await expect(top).toContainText('Hostile cue');
+    // reason: the assertion is that no element of these tags exists, which no role or testid can express.
+    // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+    await expect(captions.locator('img')).toHaveCount(0);
+    // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+    await expect(captions.locator('script')).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as CaptionInjectionWindow).__captionInjected)).toBeUndefined();
+  });
+
+  test('the transcript is built from the parsed cues and the caption layer is hidden from assistive tech', async ({
+    page
+  }) => {
+    const video = createVideoReader(page);
+    const captions = page.getByTestId(testIds.shared.videoCaptions);
+    const hideCaptions = video.video.getByRole('button', {
+      name: messageOf('components', 'video.hideCaptions'),
+      exact: true
+    });
+    const showCaptions = video.video.getByRole('button', {
+      name: messageOf('components', 'video.showCaptions'),
+      exact: true
+    });
+
+    await walkToQuestion(page, 'q1');
+    await video.expectVideo(true);
+    await expect(captions).toBeVisible({ timeout: 15_000 });
+    await expect(captions).not.toHaveAttribute('aria-live');
+
+    await hideCaptions.click();
+    await expect(captions).toBeHidden();
+    await showCaptions.click();
+    await expect(captions).toBeVisible();
+
+    await page
+      .getByRole('banner')
+      .getByRole('button', { name: messageOf('components', 'video.showTranscript') })
+      .click();
+    const transcript = video.video.getByRole('region', { name: messageOf('components', 'video.transcript') });
+    await expect(transcript).toBeVisible();
+    await expect(transcript.getByRole('paragraph').filter({ hasText: 'First English caption' })).toHaveCount(1);
+    await expect(
+      transcript.getByRole('paragraph').filter({ hasText: '<img src=x onerror="window.__captionInjected=1">' })
+    ).toHaveCount(1);
+    // reason: the assertion is that no element of these tags exists, which no role or testid can express.
+    // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+    await expect(transcript.locator('img')).toHaveCount(0);
+    // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+    await expect(transcript.locator('script')).toHaveCount(0);
   });
 });
 
