@@ -1,12 +1,12 @@
-import type { VideoContent, VideoStartMode } from '@openvaa/app-shared';
+import type { ResolvedVideoContent, VideoStartMode } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { TrackingEvent, TrackingEventData } from '#lib/contexts/app/tracking/index.ts';
 
 /**
- * If `VideoContent` are not provided, the `video` element will be hidden until these properties are provided.
+ * If the `ResolvedVideoContent` properties are not provided, the `video` element will be hidden until these properties are provided.
  */
 export type VideoProps = SvelteHTMLElements['div'] &
-  Partial<VideoContent> &
+  Partial<ResolvedVideoContent> &
   OptionalVideoProps &
   VideoSettingsProps &
   BindableVideoProps;

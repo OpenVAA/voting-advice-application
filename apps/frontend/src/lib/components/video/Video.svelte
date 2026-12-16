@@ -17,7 +17,7 @@ If not provided, the `video` element will be hidden until these properties are p
 
 - `title`: The title of the video for labelling.
 - `sources`: The source URLs of the video.
-- `captions`: The source URL for the video's captions.
+- `captions`: The caption file as an object `{ src, lang }`: its URL and the language of the file itself, resolved from the stored per-locale caption map. The native track's `srclang` is that language, not the UI locale.
 - `poster`: The poster image URL for the video.
 - `aspectRatio`: Optional aspect ratio of the player's box. The box keeps it, also once the video has loaded, and the video is letterboxed inside it if its own ratio differs. Without it the box fills its container at a height of `min(36rem, 100cqw)` and the video covers it.
 - `transcript`: Optional transcript text for the video as a HTML string. If empty, `captions` will be used instead.
@@ -76,7 +76,7 @@ Pressing the play button starts the main video from the beginning with sound and
 <Video
   title="Video title"
   sources={['https://openvaa.org/video.webm', 'https://openvaa.org/video.mp4']}
-  captions="https://openvaa.org/video.vtt"
+  captions={{ src: 'https://openvaa.org/video.vtt', lang: 'en' }}
   poster="https://openvaa.org/video.jpg"
   aspectRatio={4/5}
   transcript="<p>Transcript text</p>"/>
@@ -113,7 +113,7 @@ Pressing the play button starts the main video from the beginning with sound and
   } from './videoPlayback';
   import VideoPlayButton from './VideoPlayButton.svelte';
   import { FITTED_HEIGHT, objectPosition, RATIO_MAX_HEIGHT, RATIO_MIN_WIDTH, sizingMode } from './videoSizing';
-  import type { VideoContent } from '@openvaa/app-shared';
+  import type { ResolvedVideoContent } from '@openvaa/app-shared';
   import type { OptionalVideoProps, PlayButtonAction, VideoProps } from './Video.type';
   import type { PlaybackEvent, PlaybackState } from './videoPlayback';
 
@@ -160,10 +160,7 @@ Pressing the play button starts the main video from the beginning with sound and
   // Get contexts
   ////////////////////////////////////////////////////////////////////
 
-  // `locale` is the plain-string locale from the component context, not the app context's reactive accessor.
-  const ctx = getComponentContext();
-  const { t } = ctx;
-  const locale = ctx.locale;
+  const { t } = getComponentContext();
 
   ////////////////////////////////////////////////////////////////////////////////
   // CONTENT AVAILABLE
@@ -558,7 +555,7 @@ Pressing the play button starts the main video from the beginning with sound and
    * TODO: Consider converting to an init function which is always called, even on first use of the component
    * @returns A `Promise` that resolves to `true` if the `video` element was present.
    */
-  export function load(props: VideoContent & OptionalVideoProps): Promise<boolean> {
+  export function load(props: ResolvedVideoContent & OptionalVideoProps): Promise<boolean> {
     // Callers load from their own effects. The player's state read and written here must not become their dependencies, or each load would run their effect again.
     return new Promise((resolve) =>
       untrack(() => {
@@ -721,8 +718,8 @@ Pressing the play button starts the main video from the beginning with sound and
       <track
         label={t('components.video.captions')}
         kind="captions"
-        srclang={locale}
-        src={captions}
+        srclang={captions?.lang}
+        src={captions?.src}
         default={textTracksHidden ? undefined : true} />
 
       <div class="bg-base-100 p-lg text-warning flex items-center text-center">
