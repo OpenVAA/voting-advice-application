@@ -17,6 +17,7 @@ import {
   CATEGORY_PAGE_TEST_IDS,
   EDITOR_LOCALES,
   EDITOR_TEST_IDS,
+  editorLocalized,
   IMPORT_TEST_IDS,
   LIST_TEST_IDS,
   NEW_QUESTIONS,
@@ -252,6 +253,11 @@ function atColumn(column: string, message: string): string {
 function fieldInLanguage(field: string, code: string): string {
   const language = staticSettings.supportedLocales.find((locale) => locale.code === code)?.name ?? code;
   return fillMessage(messageOf(IMPORT_MESSAGES, 'changes.fieldLocale'), { field, language });
+}
+
+/** The first letter of a label lowered, as a label reads inside an English sentence. */
+function inEnglishSentence(label: string): string {
+  return label.charAt(0).toLowerCase() + label.slice(1);
 }
 
 test.describe("the Admin App's question list", () => {
@@ -2268,6 +2274,143 @@ test.describe("the Admin App's question list", () => {
       expect(question?.draft).toBe(true);
       expect((await adminQuestions.questionsIn(category?.id ?? '')).map(({ id }) => id)).toEqual([question?.id]);
       expect((await adminQuestions.categoryByExternalId(closest))?.draft).toBe(true);
+    });
+
+    test('import: new rows are drafts unless the file publishes a ready one; an unready publish is an error; updated rows keep their status', async ({
+      page,
+      adminQuestions,
+      adminQuestionsList: list,
+      adminQuestionImport: importDialog
+    }) => {
+      const updatedId = await adminQuestions.seedProjectLocaleQuestion('status');
+      const category = ownedExternalId('status-category');
+      const unready = ownedExternalId('status-unready');
+      const valid = ownedExternalId('status-valid');
+      const defaulted = ownedExternalId('status-default');
+      const published = ownedExternalId('status-published');
+      await signInToAdminApp(page, persona);
+      await list.goto();
+      await list.expectLoaded();
+
+      await importDialog.open();
+      await importDialog.choose(
+        jsonImport('unready.json', [
+          {
+            external_id: unready,
+            type: 'singleChoiceOrdinal',
+            category,
+            name: editorLocalized('Unready'),
+            draft: false,
+            choices: [
+              { id: 1, label: { en: 'No', fi: 'Ei' }, normalizableValue: 1 },
+              { id: 2, label: { en: 'Yes', fi: 'Kyllä', sv: 'Ja' }, normalizableValue: 2 }
+            ]
+          },
+          { external_id: valid, type: 'boolean', category, name: editorLocalized('Valid') }
+        ])
+      );
+      await importDialog.check();
+      await expect(importDialog.rows('errors')).toHaveCount(1);
+      await expect(importDialog.section('errors').getByTestId(IMPORT_TEST_IDS.row)).toHaveAttribute(
+        'data-external-id',
+        unready
+      );
+      await expect(importDialog.rows('create')).toHaveCount(1);
+      await expect(importDialog.section('create').getByTestId(IMPORT_TEST_IDS.row)).toHaveAttribute(
+        'data-external-id',
+        valid
+      );
+      const reasons = fillMessage(messageOf(MESSAGES, 'readiness.choiceLabelsMissing'), {
+        languages: languageList(staticSettings.supportedLocales.filter(({ code }) => code === 'sv'))
+      });
+      await expect(importDialog.rowFor(unready).getByTestId(IMPORT_TEST_IDS.error)).toContainText([
+        fillMessage(messageOf(IMPORT_MESSAGES, 'issues.not_ready'), { reasons })
+      ]);
+      expect(await importDialog.commitReason()).toBe(
+        selectedMessageOf(IMPORT_MESSAGES, 'commit.reasonErrors', { count: 1 })
+      );
+      await importDialog.cancel();
+      expect(await adminQuestions.questionByExternalId(unready)).toBeUndefined();
+      expect(await adminQuestions.questionByExternalId(valid)).toBeUndefined();
+
+      const renamed = `Renamed ${randomToken()}`;
+      await importDialog.open();
+      await importDialog.choose(
+        jsonImport('status.json', [
+          { external_id: defaulted, type: 'boolean', category, name: editorLocalized('Defaulted') },
+          { external_id: published, type: 'boolean', category, name: editorLocalized('Published'), draft: false },
+          { external_id: ownedExternalId('status'), name: { en: renamed }, draft: false }
+        ])
+      );
+      await importDialog.check();
+      await expect(importDialog.section('errors')).toHaveCount(0);
+      await expect(importDialog.rowFor(defaulted).getByTestId(IMPORT_TEST_IDS.notice)).toContainText([
+        messageOf(IMPORT_MESSAGES, 'notices.newDraftDefault')
+      ]);
+      await expect(importDialog.rowFor(published).getByTestId(IMPORT_TEST_IDS.notice)).toContainText([
+        fillMessage(messageOf(IMPORT_MESSAGES, 'notices.newPublished'), {
+          whenClause: fillMessage(messageOf(IMPORT_MESSAGES, 'notices.whenCategory'), { category })
+        })
+      ]);
+      await expect(importDialog.section('update').getByTestId(IMPORT_TEST_IDS.row)).toHaveAttribute(
+        'data-external-id',
+        ownedExternalId('status')
+      );
+      await expect(importDialog.rowFor(ownedExternalId('status')).getByTestId(IMPORT_TEST_IDS.notice)).toContainText([
+        fillMessage(messageOf(IMPORT_MESSAGES, 'notices.draftIgnored'), {
+          kind: inEnglishSentence(messageOf(IMPORT_MESSAGES, 'row.kindQuestion')),
+          status: inEnglishSentence(messageOf(MESSAGES, 'status.draft'))
+        })
+      ]);
+      await expect(importDialog.commitButton()).toBeEnabled();
+
+      await importDialog.commit();
+      await importDialog.close();
+      expect((await adminQuestions.questionByExternalId(defaulted))?.draft).toBe(true);
+      expect((await adminQuestions.questionByExternalId(published))?.draft).toBe(false);
+      const updated = await adminQuestions.readQuestion(updatedId);
+      expect(updated.name?.en).toBe(renamed);
+      expect(updated.draft).toBe(true);
+      expect((await adminQuestions.categoryByExternalId(category))?.draft).toBe(true);
+    });
+
+    test('import: sort_order cells are written as given and new rows without one go last', async ({
+      page,
+      adminQuestions,
+      adminQuestionsList: list,
+      adminQuestionImport: importDialog
+    }) => {
+      const seeded = await adminQuestions.seedProjectLocaleQuestion('order');
+      const categoryId = (await adminQuestions.readQuestion(seeded)).category_id;
+      const category = ownedExternalId('order-category');
+      const given = ownedExternalId('order-given');
+      const appended = ownedExternalId('order-appended');
+      await signInToAdminApp(page, persona);
+      await list.goto();
+      await list.expectLoaded();
+
+      await importDialog.open();
+      await importDialog.choose(
+        jsonImport('order.json', [
+          { external_id: given, type: 'boolean', category, name: editorLocalized('Given'), sort_order: 5 },
+          { external_id: appended, type: 'boolean', category, name: editorLocalized('Appended') }
+        ])
+      );
+      await importDialog.check();
+      await expect(importDialog.section('errors')).toHaveCount(0);
+      await expect(importDialog.rowFor(appended).getByTestId(IMPORT_TEST_IDS.notice)).toContainText([
+        fillMessage(messageOf(IMPORT_MESSAGES, 'notices.sortOrderAppended'), { category })
+      ]);
+      await importDialog.commit();
+      await importDialog.close();
+
+      const givenRow = await adminQuestions.questionByExternalId(given);
+      const appendedRow = await adminQuestions.questionByExternalId(appended);
+      expect(givenRow?.sort_order).toBe(5);
+      const inCategory = await adminQuestions.questionsIn(categoryId);
+      expect(inCategory.map(({ id }) => id).sort()).toEqual([seeded, givenRow?.id, appendedRow?.id].sort());
+      for (const other of inCategory.filter(({ id }) => id !== appendedRow?.id))
+        expect(appendedRow?.sort_order).toBeGreaterThan(other.sort_order);
     });
   });
 });
