@@ -450,8 +450,8 @@ The graph (per [`playwright.config.ts`](./playwright.config.ts)) has three famil
   ┌──────────────────────────────────────────────────────────────┐
   │ voter permutation chain (runs in PARALLEL with the base /     │
   │ journey families; FIRST setup has NO upstream dep):           │
-  │   data-setup-perm-1e1cg1co (FIRST — no deps)                  │
-  │   → data-setup-perm-2e-shared → … → data-setup-perm-*         │
+  │   data-setup-perm-question-drafts (FIRST — no deps)           │
+  │   → the perm-1e1cg1co setup → … → data-setup-perm-*           │
   │   (each chains sequentially to prevent app_settings clobber;  │
   │    each teardowns ITS OWN test-perm-<short>- prefix)          │
   └──────────────────────────────────────────────────────────────┘
@@ -461,7 +461,7 @@ The graph (per [`playwright.config.ts`](./playwright.config.ts)) has three famil
 
 - The base / journey family and the voter permutation family run **in parallel** — the permutation chain's first setup has no cross-chain dependency.
 - Within the permutation family, setups chain **sequentially** because each mutates the singleton `app_settings` row; serial chaining prevents cross-permutation clobbering.
-- `contestant-entity-selection` runs beside `contestant-journey`, after `data-setup-entity-selection` and `auth-setup`, and is named in the dependencies of the first permutation setup (`data-setup-perm-1e1cg1co`): it asserts UI that depends on the served entity types, and every permutation setup replaces the settings row.
+- `contestant-entity-selection` runs beside `contestant-journey`, after `data-setup-entity-selection` and `auth-setup`, and is named in the dependencies of the first permutation setup (`data-setup-perm-question-drafts`): it asserts UI that depends on the served entity types, and every permutation setup replaces the settings row.
 - `contestant-terms-gate-phone` runs after `data-setup-base` and `auth-setup` and is named in the dependencies of the first permutation setup too: the view it opens is served only while the Contestant App is on and the row its user edits exists, every permutation setup replaces the settings row, and the first one's pre-clear deletes that row.
 - The settings-perm chain (`perm-access-disable` → `perm-per-app-notifications`) continues the permutation chain after `perm-not-located-2e2cg`, so it runs AFTER `contestant-journey` like the rest of the permutation family, and uses distinct `e2e-perm-*` external-id prefixes for parallel-safety. `perm-access-disable` covers the voter-app, contestant-app and maintenance modes in one project.
 
@@ -587,14 +587,22 @@ The specs of the sign-in, registration and recovery screens (`contestant-email-r
 A sequentially-chained family of `perm-*` projects. The `perm-` prefix names a project in the serial `app_settings` chain: a settings permutation, or a feature dataset that must not overlap one, as `perm-organization-editing`, `perm-unnominated-entities`, `perm-contestant-nominations` and `perm-candidate-editing` are. Each has its own `data-setup-perm-<short>` + `data-teardown-perm-<short>` pair and a distinct `test-perm-<short>-` external-id prefix. The chain (per [`playwright.config.ts`](./playwright.config.ts)):
 
 ```
-data-setup-perm-1e1cg1co (FIRST — no deps)
-  → data-setup-perm-2e-shared → data-setup-perm-2e-asymmetric
+data-setup-perm-question-drafts (FIRST — no deps)
+  → the perm-1e1cg1co setup → data-setup-perm-2e-shared → data-setup-perm-2e-asymmetric
   → data-setup-perm-startfromcg → data-setup-perm-disjoint-1co
   → data-setup-perm-disable-election-1co → data-setup-perm-disable-election-2co
   → data-setup-perm-not-located-2e2cg → … (and the remaining perm-* projects)
 ```
 
 Each `perm-<short>` spec project depends on its own `data-setup-perm-<short>` and runs **serial**. The specs of the chain live under [`tests/specs/perm/`](./tests/specs/perm/): one `perm-<short>.spec.ts` for a project, or a folder `perm-<short>/` of specs for a project that splits its spec by surface, as `perm-contestant-nominations/` does.
+
+**The question-drafts link, `perm-question-drafts`.** It is the chain's first link: its setup waits for `PERM_CHAIN_ANCHOR`, and the setup of `perm-1e1cg1co` waits for its spec, so a targeted `--project perm-question-drafts` run pulls only the anchor and its dependencies. Its settings serve candidates only. Its dataset holds one candidate with one nomination under no parent, who answers all six questions: two published opinion questions and a third turned into a draft in a published category, a published opinion question in a category turned into a draft, and a published and a draft info question. Every row is seeded published, since an answer to a draft is refused by every writer, and the setup turns the three drafts with the service role afterwards. Its spec proves that no draft, and no question in a draft category, reaches an anonymous voter, the candidate or a project admin viewing the voter app, always beside a published sibling shown in the same view, and that an Admin App publish and unpublish of the draft question and of the draft category reach a fresh anonymous voter; those two tests restore the seeded draft state in a `finally` and assert it.
+
+| Project                              | Spec / setup                                  | Dataset                                    | Within-project | Auth state                                                             | Notes                                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------ | --------------------------------------------- | ------------------------------------------ | -------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data-setup-perm-question-drafts`    | `setup/perm/perm-question-drafts.setup.ts`    | `perm-question-drafts`                     | n/a            | —                                                                      | Seeds the dataset, turns `qu-draft-1`, `qu-info-draft` and `qc-draft` into drafts, asserts that exactly those are drafts and that the candidate's six answers are kept, then registers the candidate's editor and a project admin and stores both sessions. `teardown: data-teardown-perm-question-drafts`.                                 |
+| `data-teardown-perm-question-drafts` | `setup/perm/perm-question-drafts.teardown.ts` | —                                          | n/a            | —                                                                      | Unregisters the editor and the admin, deletes the `e2e-perm-qdrafts-` rows through the asserted teardown and removes both storage-state files.                                                                                                                                                                                              |
+| `perm-question-drafts`               | `specs/perm/perm-question-drafts.spec.ts`     | inherits `data-setup-perm-question-drafts` | **Serial**     | none for the voter; the candidate's editor or the admin per `describe` | The voter's question walk and the candidate's drawer on the results page, the candidate's questions overview and profile, and the admin's view of the voter app hold the published questions only; publishing the draft question and then the draft category in the Admin App shows each to a fresh voter, and unpublishing hides it again. |
 
 **The organization-editing link, `perm-organization-editing`.** It sits in the chain after `perm-org-matching` and before `data-setup-perm-unnominated-entities`, and it is one of the permutation datasets whose settings serve organizations as well as candidates. Its setup also registers users and stores sessions, which its spec edits under:
 
