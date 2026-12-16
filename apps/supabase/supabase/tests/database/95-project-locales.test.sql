@@ -10,12 +10,15 @@
 --
 -- Section 5 asserts that a change of the subset rewrites no localized value: a question's text in a removed locale is still stored when the locale is offered again.
 --
+-- Section 6 asserts the two mail readers on two projects with different subsets: `account_access_mail_settings` answers each project's subset beside its default, and `resolve_email_variables` answers a recipient's stored preferred locale only when it is one the project offers, else the project's default.
+--
 -- Every assertion's description begins with `LOCALES: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, test_seed_fixture_grants, set_test_user, reset_role)
 -- - 100-tenancy.sql (public.projects.locales, public.projects.default_locale, projects_locales_check)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
+-- - 502-email-helpers.sql (resolve_email_variables, account_access_mail_settings)
 -- - 511-access-rpcs.sql (record_project_audit)
 -- - 512-project-settings-rpcs.sql (project_locale_settings, set_project_locales)
 BEGIN;
@@ -27,7 +30,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (36);
+  plan (44);
 
 SELECT
   create_test_data ();
@@ -603,6 +606,146 @@ SELECT
     ),
     '{"en":"E","fi":"F","sv":"S"}'::jsonb::text,
     'LOCALES: Hide, never delete: the question''s text in every locale is stored unchanged'
+  );
+
+-- =====================================================================
+-- Section 6: the mail readers choose a locale inside the subset
+--
+-- Project A offers {fi,en} with the default fi; project B stores no subset and has the default en. One user is granted in both.
+-- =====================================================================
+UPDATE public.projects
+SET
+  locales = '{fi,en}',
+  default_locale = 'fi'
+WHERE
+  id = test_id ('project_a');
+
+UPDATE public.projects
+SET
+  locales = NULL,
+  default_locale = 'en'
+WHERE
+  id = test_id ('project_b');
+
+INSERT INTO
+  auth.users (
+    id,
+    instance_id,
+    email,
+    encrypted_password,
+    aud,
+    role,
+    email_confirmed_at,
+    raw_user_meta_data,
+    raw_app_meta_data,
+    created_at,
+    updated_at
+  )
+VALUES
+  (
+    'cccccccc-cccc-cccc-cccc-000000000953',
+    '00000000-0000-0000-0000-000000000000',
+    'locales_mail_recipient@test.com',
+    '',
+    'authenticated',
+    'authenticated',
+    now(),
+    '{"preferred_locale": "sv"}'::jsonb,
+    '{}'::jsonb,
+    now(),
+    now()
+  );
+
+INSERT INTO
+  public.grants (user_id, scope, target_type, target_id, role)
+VALUES
+  (
+    'cccccccc-cccc-cccc-cccc-000000000953',
+    'project',
+    NULL,
+    test_id ('project_a'),
+    'editor'
+  ),
+  (
+    'cccccccc-cccc-cccc-cccc-000000000953',
+    'project',
+    NULL,
+    test_id ('project_b'),
+    'editor'
+  );
+
+-- The locale resolve_email_variables answers for the recipient in a project.
+CREATE FUNCTION pg_temp.mail_locale (p_project_id uuid) RETURNS text LANGUAGE sql AS $fn$
+  SELECT r.preferred_locale
+  FROM public.resolve_email_variables(p_project_id, ARRAY['cccccccc-cccc-cccc-cccc-000000000953'::uuid], '', '') r;
+$fn$;
+
+SELECT
+  is (
+    public.account_access_mail_settings (test_id ('project_a')) -> 'locales',
+    '["fi", "en"]'::jsonb,
+    'LOCALES: the account-access mail settings of project A answer its subset'
+  );
+
+SELECT
+  is (
+    public.account_access_mail_settings (test_id ('project_a')) ->> 'defaultLocale',
+    'fi',
+    'LOCALES: the account-access mail settings of project A answer its default fi'
+  );
+
+SELECT
+  is (
+    public.account_access_mail_settings (test_id ('project_b')) -> 'locales',
+    'null'::jsonb,
+    'LOCALES: the account-access mail settings of project B answer a JSON null subset'
+  );
+
+SELECT
+  is (
+    pg_temp.mail_locale (test_id ('project_a')),
+    'fi',
+    'LOCALES: a stored sv outside the subset of project A answers its default fi'
+  );
+
+SELECT
+  is (
+    pg_temp.mail_locale (test_id ('project_b')),
+    'sv',
+    'LOCALES: a stored sv answers sv in project B, which stores no subset'
+  );
+
+UPDATE auth.users
+SET
+  raw_user_meta_data = '{"preferred_locale": "en"}'::jsonb
+WHERE
+  id = 'cccccccc-cccc-cccc-cccc-000000000953';
+
+SELECT
+  is (
+    pg_temp.mail_locale (test_id ('project_a')),
+    'en',
+    'LOCALES: a stored en inside the subset of project A answers en'
+  );
+
+UPDATE auth.users
+SET
+  raw_user_meta_data = '{"preferred_locale": "EN_us"}'::jsonb
+WHERE
+  id = 'cccccccc-cccc-cccc-cccc-000000000953';
+
+SELECT
+  is (
+    pg_temp.mail_locale (test_id ('project_a')),
+    'fi',
+    'LOCALES: a malformed stored locale answers the default fi of project A'
+  );
+
+SELECT
+  is (
+    pg_temp.mail_locale (test_id ('project_b')),
+    'en',
+    'LOCALES: a malformed stored locale answers the default en of project B'
   );
 
 SELECT
