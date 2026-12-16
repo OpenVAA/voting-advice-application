@@ -8,7 +8,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { init } from './hooks.server';
-import type * as DefaultLocaleModule from '#lib/server/i18n/projectDefaultLocale.ts';
+import type * as DefaultLocaleModule from '#lib/server/i18n/projectLocales.ts';
 import type * as ShutdownLogModule from '#lib/server/shutdown/shutdownLog.ts';
 
 const { config, createProjectDefaultLocaleReader, memo } = vi.hoisted(() => ({
@@ -31,7 +31,7 @@ vi.mock('#lib/server/shutdown/shutdownLog.ts', async (importOriginal) => ({
   registerShutdownLog: () => undefined
 }));
 vi.mock('#lib/server/project/resolution.ts', () => ({ projectResolution: () => config.value }));
-vi.mock('#lib/server/i18n/projectDefaultLocale.ts', async (importOriginal) => ({
+vi.mock('#lib/server/i18n/projectLocales.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof DefaultLocaleModule>()),
   createProjectDefaultLocaleReader,
   projectDefaultLocale: memo

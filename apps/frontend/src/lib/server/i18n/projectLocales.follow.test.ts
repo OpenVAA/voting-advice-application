@@ -14,10 +14,10 @@ import { requiredNameLocale } from '#lib/contestant/utils/nameRule.ts';
 import { getDefaultLocale, locales, setDefaultLocale, setOverrides, t, translateObject } from '#lib/i18n/index.ts';
 import { getOverride } from '#lib/i18n/overrides.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
-import { createProjectDefaultLocaleHandle, createProjectDefaultLocaleSource } from './projectDefaultLocale';
+import { createProjectDefaultLocaleHandle, createProjectDefaultLocaleSource } from './projectLocales';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
-import type { ProjectDefaultLocaleReader, ProjectDefaultLocaleSource } from './projectDefaultLocale';
+import type { ProjectDefaultLocaleReader, ProjectDefaultLocaleSource } from './projectLocales';
 
 const fallback = getDefaultLocale();
 const [a, b] = locales.filter((locale) => locale !== fallback);
