@@ -176,6 +176,10 @@
     {
       "file": "00041_per_project_settings.sql",
       "sha256": "368a7ccd779c9436641da04d38f31418264703ba7078eb71c6181205a983342e"
+    },
+    {
+      "file": "00042_per_project_locales.sql",
+      "sha256": "82b6c6ea63a193835435894c1cab21c27ec239931b4914b7337ea76feda5e546"
     }
   ]
 }

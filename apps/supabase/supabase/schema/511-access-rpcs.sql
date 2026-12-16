@@ -60,9 +60,9 @@ FROM
   service_role;
 
 --------------------------------------------------------------------------------
--- record_project_audit: record a project's creation and the changes of its status and its feature list
+-- record_project_audit: record a project's creation and the changes of its status, its feature list and its locales
 --
--- After an INSERT, two `project.create` rows: one of the project, naming the project and its account, which goes with the project, and one of the account alone, with the project's id in `details`, which the account's admins read and which outlives the project. After an UPDATE that changed `status`, one `project.status` row with `fields` `{status}` and the old and the new status in `details`. After an UPDATE that changed `features`, one `project.features` row with `fields` `{features}` and the old and the new list in `details`, NULL standing for the deployment's default. An UPDATE that changed both writes both rows. The actor is the session's user, NULL for the service role and the owner.
+-- After an INSERT, two `project.create` rows: one of the project, naming the project and its account, which goes with the project, and one of the account alone, with the project's id in `details`, which the account's admins read and which outlives the project. After an UPDATE that changed `status`, one `project.status` row with `fields` `{status}` and the old and the new status in `details`. After an UPDATE that changed `features`, one `project.features` row with `fields` `{features}` and the old and the new list in `details`, NULL standing for the deployment's default. After an UPDATE that changed `locales` or `default_locale`, one `project.locales` row whose `fields` name the changed columns of the two and whose `details` hold the old and the new `locales` and `defaultLocale`, a NULL list standing for every supported locale. An UPDATE that changed several of these writes one row for each. The actor is the session's user, NULL for the service role and the owner.
 --
 -- SECURITY DEFINER because it calls private.audit_append, which no API role can execute.
 --------------------------------------------------------------------------------
@@ -105,6 +105,27 @@ BEGIN
         NULL
       );
     END IF;
+
+    IF OLD.locales IS DISTINCT FROM NEW.locales OR OLD.default_locale IS DISTINCT FROM NEW.default_locale THEN
+      PERFORM private.audit_append(
+        (SELECT auth.uid()),
+        NEW.id,
+        NULL,
+        'project.locales',
+        array_remove(
+          ARRAY[
+            CASE WHEN OLD.locales IS DISTINCT FROM NEW.locales THEN 'locales' END,
+            CASE WHEN OLD.default_locale IS DISTINCT FROM NEW.default_locale THEN 'default_locale' END
+          ],
+          NULL
+        ),
+        jsonb_build_object(
+          'from', jsonb_build_object('locales', to_jsonb(OLD.locales), 'defaultLocale', OLD.default_locale),
+          'to', jsonb_build_object('locales', to_jsonb(NEW.locales), 'defaultLocale', NEW.default_locale)
+        ),
+        NULL
+      );
+    END IF;
   END IF;
 
   RETURN NULL;
@@ -122,7 +143,9 @@ FROM
 
 CREATE TRIGGER record_audit
 AFTER INSERT OR UPDATE OF status,
-features ON public.projects FOR EACH ROW
+features,
+locales,
+default_locale ON public.projects FOR EACH ROW
 EXECUTE FUNCTION public.record_project_audit ();
 
 --------------------------------------------------------------------------------
