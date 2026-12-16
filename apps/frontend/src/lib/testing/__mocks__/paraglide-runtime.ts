@@ -25,3 +25,18 @@ export function localizeHref(href: string, _options?: { locale?: string }): stri
 export function deLocalizeUrl(url: URL): URL {
   return url;
 }
+
+/** Strip the locale prefix of a href: the identity in tests. */
+export function deLocalizeHref(href: string): string {
+  return href;
+}
+
+/** Register a custom server strategy: a no-op in tests. */
+export function defineCustomServerStrategy(_name: string, _handler: unknown): void {
+  // No-op in tests
+}
+
+/** Register a custom client strategy: a no-op in tests. */
+export function defineCustomClientStrategy(_name: string, _handler: unknown): void {
+  // No-op in tests
+}

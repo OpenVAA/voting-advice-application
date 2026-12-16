@@ -68,6 +68,37 @@ export function isOfferedLocale(value: unknown): value is ParaglideLocale {
   return typeof value === 'string' && (locales as Array<string>).includes(value);
 }
 
+/**
+ * The locales the current project offers (see `./scope.ts`): the list applied to the i18n scope, on a server by the hooks for each request and in the browser by the root layout load with {@link setProjectLocales}, else every locale of the pool, {@link locales}.
+ * Read it through this function every time rather than keeping a copy.
+ * @returns The offered locale codes, never empty.
+ */
+export function getProjectLocales(): ReadonlyArray<ParaglideLocale> {
+  const scoped = currentI18nScope()?.locales?.filter(isOfferedLocale);
+  return scoped?.length ? scoped : locales;
+}
+
+/**
+ * Whether a value is a locale the current project offers, one of {@link getProjectLocales}.
+ * @param value - The value to test.
+ * @returns Whether the value is an offered locale code of the project.
+ */
+export function isProjectLocale(value: unknown): value is ParaglideLocale {
+  return typeof value === 'string' && (getProjectLocales() as ReadonlyArray<string>).includes(value);
+}
+
+/**
+ * Apply the project's offered locales to the current i18n scope, keeping the order given and dropping any entry outside the pool. `null`, `undefined`, an empty list or one with no locale of the pool restores the whole pool. On a server outside a request there is no scope and nothing is applied.
+ * @param list - The project's offered locales, as decided by `effectiveProjectLocales`.
+ * @returns Whether the list holds a locale of the pool.
+ */
+export function setProjectLocales(list: ReadonlyArray<string> | null | undefined): boolean {
+  const offered = list?.filter(isOfferedLocale) ?? [];
+  const scope = currentI18nScope();
+  if (scope) scope.locales = offered.length ? offered : undefined;
+  return offered.length > 0;
+}
+
 /////////////////////////////////////////////////////
 // 2. Utility function exports
 /////////////////////////////////////////////////////
