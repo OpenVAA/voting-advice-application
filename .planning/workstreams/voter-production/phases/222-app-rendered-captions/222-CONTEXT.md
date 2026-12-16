@@ -47,6 +47,14 @@ Not in this phase: a viewer-facing caption language picker, the Admin App video 
 ### Content duty (A24)
 - **D-14:** WCAG 1.2.5 audio-description duty documented in the docs only; Admin copy follows with the Admin App video editor.
 
+### Decisions after research (2026-12-16, recommendations sent to Kalle; revisit if he objects)
+- **D-15:** A fullscreen button joins the controls. On iPhone it sets the native track to `showing` and then calls `webkitEnterFullscreen()` (order matters, WebKit bug 258116); elsewhere it uses the Fullscreen API on the player box with the app captions.
+- **D-16:** Voice tags: the cue text is shown without the speaker name (as browsers do).
+- **D-17:** A legacy `captions: string` is accepted and read as the project default locale's file.
+- **D-18:** For a `noSpeech` video the transcript toggle shows the author transcript when given, else the description.
+- **D-19:** The VoiceOver harness (PR #946, closed unmerged) is ported into this branch, with its own env-gated data setup rather than the perm chain. Each `@guidepup/*` devDependency install waits for Kalle's go-ahead (checkpoint).
+- **D-20:** The caption style and speed stay out of analytics (they could hint at a disability). The new localStorage key goes on the privacy allowlist in the same change, and `voter-prefs-tracking` joins the targeted runs.
+
 ### Claude's Discretion
 - Component split (e.g. `VideoCaptions.svelte`, `VideoSettings.svelte`, parser module), the panel's widget (popover vs dialog), preset colour values, the storage key and schema of the saved preferences, the final name of the D-03 flag.
 </decisions>
