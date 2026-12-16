@@ -1,5 +1,9 @@
+export { default as CueText } from './CueText.svelte';
+export * from './CueText.type';
 export { default as Video } from './Video.svelte';
 export * from './Video.type';
+export { default as VideoCaptions } from './VideoCaptions.svelte';
+export * from './VideoCaptions.type';
 export { default as VideoControls } from './VideoControls.svelte';
 export * from './VideoControls.type';
 export { default as VideoLoopToggle } from './VideoLoopToggle.svelte';

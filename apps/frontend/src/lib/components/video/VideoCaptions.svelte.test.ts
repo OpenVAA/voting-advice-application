@@ -54,7 +54,9 @@ function render(overrides: Record<string, unknown> = {}): Rendered {
     unmount(mounted);
     target.remove();
   });
-  const query = (testId: string) => target.querySelector<HTMLElement>(`[data-testid="${testId}"]`)!;
+  function query(testId: string): HTMLElement {
+    return target.querySelector<HTMLElement>(`[data-testid="${testId}"]`)!;
+  }
   return {
     target,
     props,
