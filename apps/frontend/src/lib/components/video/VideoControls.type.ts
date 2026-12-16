@@ -51,6 +51,10 @@ export type VideoControlsProps = SvelteHTMLElements['div'] & {
    */
   onCaptions: () => void;
   /**
+   * Called when the settings button is pressed.
+   */
+  onSettings: () => void;
+  /**
    * Called with `-1` or `+1` when a jump button is pressed, after `onTryUnmute`.
    */
   onJump: (steps: number) => void;

@@ -13,6 +13,10 @@ You can hide some of the controls using the `hideControls` property, in which ca
 
 The player will try to unmute the video when the user first interacts with it. You can disable this by setting `autoUnmute` to `false`.
 
+### Viewer settings
+
+The settings button in the controls opens `VideoSettings`, where the viewer chooses the caption size, colour and background and the playback speed. A choice applies at once and is kept on the device, in `localStorage`, for every later video; it is never sent to the backend or to analytics. The speed applies to the main video only, never to the waiting loop. When the user agent asks for more contrast (`prefers-contrast: more`), the caption background is solid whatever the stored choice. A video without speech offers only the speed.
+
 User choices are held in the in-memory `videoPreferences` rune handle for the page session; a page reload starts afresh. The preferences included are `muted`, `textTracksHidden` and `transcriptVisible`. Until the user has shown or hidden the captions or the transcript, `showCaptions` and `showTranscript` decide; a `showCaptions` or `showTranscript` given to `load` applies to the video it loads.
 
 ### Content properties
@@ -92,6 +96,7 @@ Pressing the play button starts the main video from the beginning with sound and
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
   import { onDestroy, onMount, untrack } from 'svelte';
+  import { MediaQuery } from 'svelte/reactivity';
   import { fade } from 'svelte/transition';
   import { reportClientError, toReportableMediaError } from '#lib/clientErrors/reporter.ts';
   import { Button } from '#lib/components/button/index.ts';
@@ -106,7 +111,12 @@ Pressing the play button starts the main video from the beginning with sound and
   import { CaptionLoadError, loadCaptionCues } from './captions/loadCaptionCues';
   import { serializeVtt } from './captions/serializeVtt';
   import { buildTranscriptBlocks } from './captions/transcriptBlocks';
-  import { loopPausedPreference, videoPreferences } from './component-stores.svelte';
+  import {
+    loopPausedPreference,
+    readVideoViewerPreferences,
+    videoPreferences,
+    writeVideoViewerPreferences
+  } from './component-stores.svelte';
   import CueText from './CueText.svelte';
   import { VideoErrorWatchdog } from './useVideoErrorWatchdog.svelte';
   import { VideoTracking } from './useVideoTracking.svelte';
@@ -124,6 +134,7 @@ Pressing the play button starts the main video from the beginning with sound and
     transition
   } from './videoPlayback';
   import VideoPlayButton from './VideoPlayButton.svelte';
+  import VideoSettings from './VideoSettings.svelte';
   import {
     FITTED_HEIGHT,
     objectPosition,
@@ -132,11 +143,11 @@ Pressing the play button starts the main video from the beginning with sound and
     RATIO_MIN_WIDTH,
     sizingMode
   } from './videoSizing';
-  import { DEFAULT_VIDEO_VIEWER_PREFERENCES } from './videoViewerPreferences';
   import type { ResolvedVideoContent } from '@openvaa/app-shared';
   import type { Cue } from './captions/cue.type';
   import type { OptionalVideoProps, PlayButtonAction, VideoControl, VideoProps } from './Video.type';
   import type { PlaybackEvent, PlaybackState } from './videoPlayback';
+  import type { PlaybackRate } from './videoViewerPreferences';
 
   ////////////////////////////////////////////////////////////////////////////////
   // CONSTANTS
@@ -320,6 +331,34 @@ Pressing the play button starts the main video from the beginning with sound and
    * Whether the browser asked to save data when the current video was loaded.
    */
   let saveData = $state(false);
+
+  ////////////////////////////////////////////////////////////////////////////////
+  // VIEWER SETTINGS
+  ////////////////////////////////////////////////////////////////////////////////
+
+  /**
+   * The viewer's caption style and playback speed, read from the device and sanitised.
+   */
+  let viewerPreferences = $derived(readVideoViewerPreferences());
+
+  /**
+   * Whether the user agent asks for more contrast. Absent where `matchMedia` is not available.
+   */
+  const moreContrast = typeof matchMedia === 'function' ? new MediaQuery('(prefers-contrast: more)') : undefined;
+
+  let settingsDialog = $state<VideoSettings | undefined>(undefined);
+
+  /**
+   * Apply a playback speed to the main video. The default rate is set as well, because the media's `load()` resets the rate to it. The waiting loop is never touched.
+   * @param rate - The speed. Default: the stored one.
+   */
+  function applyPlaybackRate(rate: PlaybackRate = untrack(() => viewerPreferences.playbackRate)): void {
+    if (!video) return;
+    video.defaultPlaybackRate = rate;
+    video.playbackRate = rate;
+  }
+
+  $effect(() => applyPlaybackRate(viewerPreferences.playbackRate));
 
   ////////////////////////////////////////////////////////////////////////////////
   // PLAYBACK STATE
@@ -723,6 +762,7 @@ Pressing the play button starts the main video from the beginning with sound and
           // A newer load has started: it finishes the work and settles the play button.
           if (playback.loadToken !== token) return resolve(true);
           video?.load();
+          applyPlaybackRate();
           if (playback.phase === 'starting-main' && !transcriptVisible) startMain('auto');
           // Start a new video tracking event
           tracking.start();
@@ -811,6 +851,7 @@ Pressing the play button starts the main video from the beginning with sound and
         dispatch({ type: 'playing' });
       }}
       onloadedmetadata={() => {
+        applyPlaybackRate();
         if (video?.videoWidth && video.videoHeight) mediaRatio = video.videoWidth / video.videoHeight;
       }}
       onwaiting={() => watchdog.markBuffering()}
@@ -857,7 +898,8 @@ Pressing the play button starts the main video from the beginning with sound and
         {cues}
         {currentTime}
         lang={captions.lang}
-        preferences={DEFAULT_VIDEO_VIEWER_PREFERENCES}
+        preferences={viewerPreferences}
+        prefersMoreContrast={moreContrast?.current ?? false}
         rect={sizing === 'ratio' && aspectRatio && mediaRatio ? pictureRect(aspectRatio, mediaRatio) : undefined}
         liftForControls={!showsPlayButton(playback.phase)} />
     {/if}
@@ -908,6 +950,7 @@ Pressing the play button starts the main video from the beginning with sound and
         {togglePlayPressed}
         onTranscript={() => toggleTranscript(true)}
         onCaptions={() => toggleCaptions()}
+        onSettings={() => settingsDialog?.openModal()}
         onJump={jump}
         onTogglePlay={() => togglePlay()}
         onSound={() => toggleSound()}
@@ -943,6 +986,13 @@ Pressing the play button starts the main video from the beginning with sound and
     {/if}
   </div>
 </div>
+
+<!-- The settings dialog is a modal in the top layer, so it sits outside the player's clipped box. -->
+<VideoSettings
+  bind:this={settingsDialog}
+  preferences={viewerPreferences}
+  showCaptionOptions={!noSpeech}
+  onChange={writeVideoViewerPreferences} />
 
 <style lang="postcss">
   @reference "../../../tailwind-theme.css";
