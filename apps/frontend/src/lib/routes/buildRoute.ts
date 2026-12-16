@@ -64,7 +64,7 @@ export function buildRoute(options: RouteOptions, current?: BuildRouteCurrent): 
 
   // Build url reason: SvelteKit's `resolve` typings demand a literal route-id and a params record narrowed to that route. We assemble both dynamically from the generic ROUTE map at runtime, so the literal-type contract cannot be honored structurally — `as any` is the documented escape hatch for this pattern.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let url = resolve(routeId as any, flattenParams(routeParams) as any);
+  let url = rootPath(resolve(routeId as any, flattenParams(routeParams) as any));
   if (Object.keys(searchParams).length) url += `?${qs.stringify(searchParams, { encodeValuesOnly: true })}`;
 
   // The project's routing adds the locale prefix
@@ -95,6 +95,15 @@ export type RouteOptions =
        */
       locale?: string;
     } & Partial<Params>);
+
+/**
+ * A path from the application's root. On a server `resolve` answers a path relative to the current page (`paths.relative`), and the app is served at the root (`kit.config.js` sets no base path), so the leading `.` and `..` segments are dropped.
+ * @param path - A path `resolve` answered.
+ * @returns The same path from the root.
+ */
+function rootPath(path: string): string {
+  return path.startsWith('/') ? path : `/${path.replace(/^(?:\.{1,2}(?:\/|$))+/, '')}`;
+}
 
 /**
  * Flatten possible array values in `Params`.
