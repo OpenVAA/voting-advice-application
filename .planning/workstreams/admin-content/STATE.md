@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
-current_plan: 1
+current_plan: 2
 status: executing
-stopped_at: "Completed 247-15-PLAN.md (next: 247-16, the last)"
-last_updated: "2026-12-16T14:26:59.634Z"
+stopped_at: "Completed 248-01-PLAN.md (perm-question-drafts, 248-01-green 507/507; next: 248-02)"
+last_updated: "2026-12-16T16:50:44.203Z"
 last_activity: 2026-12-16
 progress:
   total_phases: 9
   completed_phases: 8
-  total_plans: 73
-  completed_plans: 73
+  total_plans: 80
+  completed_plans: 74
   percent: 89
 ---
 
@@ -22,21 +22,21 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content`): v2.21 …", updated 2026-12-12) and `.planning/workstreams/admin-content/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 247 — Question Import and Export
+**Current focus:** Phase 248 — Question Management End to End — Sign-off and Docs
 
 ## Current Position
 
-Phase: 247 (Question Import and Export) — EXECUTING
-Plan: 17 of 17 (all plans executed; 247-16 ran last, full run 247-full green)
-Status: Phase 247 plans complete — awaiting phase verification
+Phase: 248 (Question Management End to End — Sign-off and Docs) — EXECUTING
+Plan: 2 of 7 (248-01 complete: perm-question-drafts triad, targeted run 248-01-green 507/507; deltas +1/+1/+7)
+Status: Executing — next 248-02
 Last activity: 2026-12-16
 
-Progress: [██████████] 100%
+Progress: [█████████░] 93%
 
 ## Progress
 
 **Phases Complete:** 5 of 9 (240, 241, 242, 243, 244)
-**Current Plan:** 1
+**Current Plan:** 2
 **Last full run on record:** `tests/e2e-runs/246-full`, 1114/1114 (0 failed, 0 flaky, 0 did not run, not void) at `f297d2c68` (Phase 246 close, 140 projects; see `phases/246-question-editor/evidence/246-18-full-run.md`). Previous: `tests/e2e-runs/245-full` (in the 245 worktree, `/home/user/wt-245/tests/e2e-runs/245-full`), 1088/1088 (0 failed, 0 flaky, 0 did not run, not void) at `fc16f81ce` (Phase 245 close; restack-full 1044 + admin-questions 42 + admin-a11y-scan 2; see `phases/245-category-and-question-management/evidence/245-14-full-run.md`). Previous: `tests/e2e-runs/restack-full` (in the restack worktree, `/home/user/wt-restack/tests/e2e-runs/restack-full`), 1044/1044 (0 failed, 0 flaky, 0 did not run, not void) at `5c6f6f70b` (restack on akita-ship-wip `42560169a`; akita's 1029 + this branch's 15 titles; see `restack/RESTACK.md` and `restack/E2E-EXPECTED.md`). Migrations renumbered: 00033–00035, pgTAP 80–82; our 00026 dropped (= akita's 00028). Previous: `tests/e2e-runs/241-full-r3` (in the 241 worktree, `/home/user/wt-241/tests/e2e-runs/241-full-r3`), 1042/1042 at `989130835` (Phase 241 close with gap fix 241-11; every project and title equal to `241-full-r2`). Previous: `tests/e2e-runs/241-full-r2` (in the 241 worktree, `/home/user/wt-241/tests/e2e-runs/241-full-r2`), 1042/1042 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `405d88855` (Phase 241 close; `244-full` + `admin-a11y-scan` 14; every other project and title equal). The first attempt `241-full` was cut off by a container restart and is no evidence. Previous: `tests/e2e-runs/244-full` (in the 244 worktree, `/home/user/wt-244/tests/e2e-runs/244-full`), 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `bc2547025` (Phase 244 close; contains 241-01..08; equal to `243-full` in all 138 projects and every title). Previous: `tests/e2e-runs/243-full` (in the 243 worktree, `/home/user/wt-243/tests/e2e-runs/243-full`), 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `ee1234fa1` (Phase 243 close; equal to `242-full` in all 138 projects and every title). Previous: `tests/e2e-runs/242-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run) at `32d4a3a23` (Phase 242 close; equal to `240-full` in all 138 projects and every title). Previous: `tests/e2e-runs/240-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped) at `173b8b1b5` (Phase 240 close; it contains Phase 242's commits `27ba377e6`, `9618af11d`, `12255afd2`).
 
 ## Accumulated Context
@@ -100,6 +100,7 @@ Progress: [██████████] 100%
 - [Phase 247]: 247-17: questionInterchangeFromStoredRows gains opt-in unservedLocales: 'drop'; export and the import check leave out stored text in unserved locales and name them (Export banner, storedUnservedLocales file notice)
 - [Phase 247]: 247-17: commitImport writes stored unserved-locale keys back into every localized value it replaces (withStoredUnservedText), read in the same request, never from the body
 - [Phase 247]: 247-17: a non-project locale is named with Intl.DisplayNames in the UI locale; languageList is exported
+- [Phase 248]: 248-01: perm-question-drafts is the first PERM_CHAIN entry; its names and choice labels are written in every supported locale so the Admin App counts its drafts ready; it serves the candidate results section alone
 - [Phase 247]: 247-15: read-excel-file 9.3.25 and write-excel-file 4.1.9 at exact pins (operator-approved 2026-12-16), loaded only by import() in xlsx.ts and run with worker: false (no CSP worker-src change)
 - [Phase 247]: 247-15: workbook cells are read as text (numbers as their file text, untrimmed); a date cell is invalid_value with row and column; a non-workbook is unsupported_format
 - [Phase 247]: 247-15: Excel (XLSX) is the Export dialog's default and first format; exportBlob is async for every format; 247-16 expects admin-questions 92
@@ -139,5 +140,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Completed 247-16-PLAN.md (phase 247 full run 247-full green, 1140/1140; next: phase verification)
+**Stopped At:** Completed 248-01-PLAN.md (perm-question-drafts, 248-01-green 507/507; next: 248-02)
 **Resume File:** None
