@@ -64,3 +64,33 @@ export const RATIO_MAX_HEIGHT = 'min(36rem, calc(100cqw / var(--video-aspectRati
  * The minimum width of the box in `ratio` mode: the width of a 36rem-high box at the ratio in `--video-aspectRatio`, capped at the full width.
  */
 export const RATIO_MIN_WIDTH = 'min(100%, calc(36rem * var(--video-aspectRatio)))';
+
+/**
+ * A rectangle inside the video box, in percent of the box.
+ */
+export type PictureRect = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
+/**
+ * Where the picture of a contained, letterboxed video lies inside its box, so an overlay can be placed over the picture rather than the bars.
+ * @param boxRatio - The box's width divided by its height.
+ * @param mediaRatio - The video's width divided by its height.
+ * @returns The centred picture rectangle in percent, or the full box when either ratio is not a positive finite number.
+ */
+export function pictureRect(boxRatio: number, mediaRatio: number): PictureRect {
+  if (!isPositiveFinite(boxRatio) || !isPositiveFinite(mediaRatio)) return { left: 0, top: 0, width: 100, height: 100 };
+  if (mediaRatio >= boxRatio) {
+    const height = (boxRatio / mediaRatio) * 100;
+    return { left: 0, top: (100 - height) / 2, width: 100, height };
+  }
+  const width = (mediaRatio / boxRatio) * 100;
+  return { left: (100 - width) / 2, top: 0, width, height: 100 };
+}
+
+function isPositiveFinite(value: number): boolean {
+  return Number.isFinite(value) && value > 0;
+}
