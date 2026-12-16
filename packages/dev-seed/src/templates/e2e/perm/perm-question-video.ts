@@ -11,7 +11,7 @@
  *
  *   - q1: a configured 16:9 `aspectRatio`.
  *   - q3: a configured 16:9 `aspectRatio` and `waitingSources`, a one-second 9:16 waiting loop.
- *   - q5: no `aspectRatio`, so the box is fitted to its container (default `center` alignment); its main clip has a 0.8 ratio.
+ *   - q5: no `aspectRatio`, so the box is fitted to its container (default `center` alignment); its main clip has a 0.8 ratio. q5 is also the `noSpeech` carrier: it has no caption file, is flagged `noSpeech: true` and carries a `description`, its text alternative.
  *
  * The URLs are `/e2e-placeholder/**` paths that no server answers: the spec intercepts them with `serveVideoMedia` (tests/tests/fixtures/shared/video.fixture.ts) and serves tiny generated media for them, keyed on the clip label (`q1`, `q3`, `q3-loop`, `q5`).
  *
@@ -35,6 +35,9 @@ import type { Template } from '../../../template/types';
 
 const P = 'e2e-perm-qvid-';
 
+/** The description of q5's `noSpeech` video, its text alternative. */
+const Q5_DESCRIPTION = '[VIDEO-q5] A silent clip of moving shapes, with no speech or sound.';
+
 /** Options of {@link placeholderVideo}. */
 interface PlaceholderVideoOptions {
   /** The waiting-loop sources. Omitted by default. */
@@ -43,17 +46,19 @@ interface PlaceholderVideoOptions {
   aspectRatio?: number | null;
   /** Which part of a fitted video stays visible. Omitted by default. */
   alignment?: VideoAlignment;
+  /** Whether the video has a caption file. Default `true`; `false` omits the key, as a `noSpeech` video needs. */
+  captions?: boolean;
 }
 
 /**
  * A placeholder `StoredVideoContent` whose URLs are `/e2e-placeholder/<label>.*`. Distinct titles per carrier so a spec can disambiguate which question's video rendered.
  */
 function placeholderVideo(label: string, options: PlaceholderVideoOptions = {}): StoredVideoContent {
-  const { waitingSources, aspectRatio = 16 / 9, alignment } = options;
+  const { waitingSources, aspectRatio = 16 / 9, alignment, captions = true } = options;
   return {
     title: `[VIDEO-${label}] Placeholder question video ${label}`,
     sources: [`/e2e-placeholder/${label}.webm`, `/e2e-placeholder/${label}.mp4`],
-    captions: `/e2e-placeholder/${label}.vtt`,
+    ...(captions ? { captions: `/e2e-placeholder/${label}.vtt` } : {}),
     poster: `/e2e-placeholder/${label}-poster.jpg`,
     ...(waitingSources ? { waitingSources } : {}),
     ...(aspectRatio === null ? {} : { aspectRatio }),
@@ -198,7 +203,13 @@ export const permQuestionVideoTemplate: Template = {
         name: { en: '[QU5-VIDEO] Opinion 5 — has video.' },
         choices: LIKERT_5_EN,
         category: { external_id: `${P}qc-3` },
-        custom_data: { video: placeholderVideo('q5', { aspectRatio: null }) },
+        custom_data: {
+          video: {
+            ...placeholderVideo('q5', { aspectRatio: null, captions: false }),
+            noSpeech: true,
+            description: { en: Q5_DESCRIPTION }
+          }
+        },
         allow_open: false,
         required: true,
         sort_order: 4
