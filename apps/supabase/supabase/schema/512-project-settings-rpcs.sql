@@ -1,4 +1,4 @@
--- Project settings functions: the settings of a project that only its account's admins or a global admin write, a project admin's own opt-in to the project's support notifications, and the project's published contact
+-- Project settings functions: the settings of a project that only its account's admins or a global admin write, a project's locale subset and default locale, a project admin's own opt-in to the project's support notifications, and the project's published contact
 --
 -- Functions:
 -- - set_project_features() - set or reset a project's feature list
@@ -7,11 +7,13 @@
 -- - private.project_contact_recipients() - the addresses of the opted-in admins to notify of the project's support requests
 -- - project_admin_contact() - the project's published contact
 -- - end_admin_contact_opt_in() - end a user's opt-in with their last project-admin grant on the project, deleted or updated away (trigger on public.grants)
+-- - project_locale_settings() - a project's default locale and its stored locale subset
+-- - set_project_locales() - set a project's locale subset and its default locale in one write
 --
 -- This file sorts after 301-auth-functions.sql, so the blanket EXECUTE grant on the private schema there does not reach the functions defined here.
 --
 -- Depends on:
--- - 100-tenancy.sql (public.projects.features, private.feature_keywords_valid)
+-- - 100-tenancy.sql (public.projects.features, private.feature_keywords_valid, public.projects.locales, projects_locales_check)
 -- - 109-deployment-settings.sql (private.deployment_settings.default_features)
 -- - 112-admin-contact-opt-ins.sql (private.admin_contact_opt_ins)
 -- - 106-app-settings.sql (public.app_settings)
@@ -19,7 +21,7 @@
 -- - 301-auth-functions.sql (public.user_can)
 -- - 305-invitations.sql (private.project_account_id)
 -- - 507-admin-contestant-rpcs.sql (private.is_placeholder_email)
--- - 511-access-rpcs.sql (record_project_audit, which records each change of the list; private.audit_append)
+-- - 511-access-rpcs.sql (record_project_audit, which records each change of the feature list and of the locales; private.audit_append)
 --------------------------------------------------------------------------------
 -- set_project_features: set or reset a project's feature list
 --
@@ -303,3 +305,75 @@ scope,
 role,
 target_id ON public.grants FOR EACH ROW
 EXECUTE FUNCTION public.end_admin_contact_opt_in ();
+
+--------------------------------------------------------------------------------
+-- project_locale_settings: a project's default locale and its stored locale subset
+--
+-- Answers `{"defaultLocale": <code>, "locales": <list>}` from public.projects, the list in its stored order, or a JSON null when the project stores no subset and so offers every supported locale. Which codes are supported is decided outside the database (see phase 269). An id that names no project answers SQL NULL, as project_default_locale does.
+--
+-- It answers only locale codes, which every page of the project shows anyway, whether or not the project is open to voters. public.projects has RLS enabled and no anon policy, so SECURITY DEFINER is what lets the frontend read these two columns without reading the row.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.project_locale_settings (p_project_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT jsonb_build_object('defaultLocale', p.default_locale, 'locales', to_jsonb(p.locales))
+  FROM public.projects p
+  WHERE p.id = p_project_id;
+$$;
+
+-- The frontend server reads it with the anon client, the browser may read it as authenticated, and the mail functions read as the service role, so the grant is stated for the three.
+REVOKE
+EXECUTE ON FUNCTION public.project_locale_settings (uuid)
+FROM
+  PUBLIC;
+
+GRANT
+EXECUTE ON FUNCTION public.project_locale_settings (uuid) TO anon,
+authenticated,
+service_role;
+
+--------------------------------------------------------------------------------
+-- set_project_locales: set a project's locale subset and its default locale in one write
+--
+-- The only writer of public.projects.locales after a project's creation: the column is outside the UPDATE column grant, which is why the function is SECURITY DEFINER. It writes `locales` and `default_locale` together and nothing else, so a localized value stored in a locale the new subset leaves out is kept, hidden, and is offered again when the locale is added back. A NULL list stores no subset, so every supported locale is offered. A list the column's CHECK refuses, an empty one, one with a NULL, a repeat or a malformed code, or one that does not hold the default, raises 23514. Only the shape of a code is checked: whether the application supports it is decided outside the database (see phase 269). Each change is recorded as a `project.locales` row by the table's audit trigger.
+--
+-- The caller must hold `project.edit_project_settings` on the project, which its admins, its account's admins and a global admin do; any other caller is refused with 42501. Authority is asked before existence: only a global holder, whose grant reaches every project id, is told with P0002 that a project does not exist. A NULL project id or a NULL default is refused with 22023.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.set_project_locales (
+  p_project_id uuid,
+  p_locales text[],
+  p_default_locale text
+) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF p_project_id IS NULL OR p_default_locale IS NULL THEN
+    RAISE EXCEPTION 'set_project_locales: p_project_id and p_default_locale must be stated'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_project_settings'), false) THEN
+    RAISE EXCEPTION 'set_project_locales: the caller does not hold project.edit_project_settings on the project'
+      USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE public.projects SET locales = p_locales, default_locale = p_default_locale WHERE id = p_project_id;
+
+  -- A grant that reaches a project id naming no project is a global one.
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'set_project_locales: the project does not exist'
+      USING ERRCODE = 'P0002';
+  END IF;
+END;
+$$;
+
+-- Default privileges make a new `public` function executable by every API role, so the right is taken from anon and the service role and stated for authenticated.
+REVOKE
+EXECUTE ON FUNCTION public.set_project_locales (uuid, text[], text)
+FROM
+  PUBLIC,
+  anon,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.set_project_locales (uuid, text[], text) TO authenticated;

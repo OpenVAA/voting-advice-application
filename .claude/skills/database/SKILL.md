@@ -349,6 +349,17 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      malformed list is `23514`. `project_features(project_id)` answers the stored list, else
      `deployment_settings.default_features`, else `{llm}`, to a holder of `project.read_structure`.
      Each executable by `authenticated` alone. `92-project-features.test.sql`.
+   - `set_project_locales(project_id, locales, default_locale)` (`512-project-settings-rpcs.sql`): the
+     only writer of `projects.locales` after a project's creation, since the column is outside the
+     UPDATE column grant; it writes `locales` and `default_locale` together and nothing else, so a
+     localized value in a removed locale is kept, hidden. `42501` unless the caller holds
+     `project.edit_project_settings` on the project (its admins, its account's admins, a global admin;
+     not a project editor); `P0002` only to a global holder; `22023` for a NULL project or default;
+     `23514` for a list `projects_locales_check` refuses; a NULL list offers every supported locale.
+     Executable by `authenticated` alone. `project_locale_settings(project_id)` answers
+     `{defaultLocale, locales}` (a JSON null `locales` for no subset; SQL NULL for a missing project) to
+     anon, authenticated and the service role. Each change of either column, a direct `default_locale`
+     UPDATE included, is a `project.locales` audit row. `95-project-locales.test.sql`.
    - The admin contact and the opt-in (`512-project-settings-rpcs.sql`, `112-admin-contact-opt-ins.sql`):
      the project's public contact is its explicit `settings.admin.email`, answered by
      `project_admin_contact(project_id)` (anon, authenticated, service role; NULL when absent or
@@ -436,14 +447,14 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      refuses the caller. `private` is not an exposed schema; `anon`/`authenticated` keep USAGE + EXECUTE so
      policies (which run as the caller) can still call them. Always call them qualified (`private.x(...)`).
      `07-rpc-security.test.sql` § 8c holds three censuses of the definer functions left in `public`:
-     nine that `anon` can execute (`get_public_app_settings`, `project_admin_contact`, `project_default_locale`,
-     `project_for_host`, `project_open_for_voters`, `storage_path_can`, `storage_path_is_public`, `user_can`,
-     `user_has_account_grant`); for `authenticated`, twenty-eight: the same nine plus `admin_detach_entity_editor`,
+     ten that `anon` can execute (`get_public_app_settings`, `project_admin_contact`, `project_default_locale`,
+     `project_for_host`, `project_locale_settings`, `project_open_for_voters`, `storage_path_can`, `storage_path_is_public`, `user_can`,
+     `user_has_account_grant`); for `authenticated`, thirty: the same ten plus `admin_detach_entity_editor`,
      `admin_get_nomination_panel`, `admin_pending_tasks`, `admin_pending_tasks_across`, `admin_project_people`,
      `admin_revoke_grant`, `claim_invitations`, `create_project`, `dismiss_contestant_notice`,
      `get_entity_basic_data`, `get_entity_nominations`, `get_nomination_parent_options`,
      `get_user_project_grants`, `get_user_projects`, `project_features`, `request_entity_name_change`,
-     `set_admin_contact_opt_in`, `set_project_features` and `set_project_status`; and twenty-three that `service_role` can
+     `set_admin_contact_opt_in`, `set_project_features`, `set_project_locales` and `set_project_status`; and twenty-three that `service_role` can
      execute and neither API role can (`access_caller_take`, `admin_address_change_check`, `admin_audit_record`,
      `admin_contestant_account`, `admin_contestant_page`, `admin_identifier_reveal`, `admin_link_request`,
      `admin_request_notice_claim`, `delete_storage_object`, `email_confirmation_release`,
@@ -1190,7 +1201,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       neither only a global admin. `anon` holds no privilege; `service_role` holds SELECT only.
     - **What writes the rows without an entity.** Four AFTER triggers, each named `record_audit`, record
       every write whichever path it takes (RPC, a direct write under RLS, the service role, the owner):
-      `projects` (`project.create`, `project.status`, `project.features`), `project_domains` (`domain.insert`,
+      `projects` (`project.create`, `project.status`, `project.features`, `project.locales`), `project_domains` (`domain.insert`,
       `domain.primary`, `domain.verify`, `domain.unverify`, `domain.delete`; a move to another project, a
       new host or a new kind is a `domain.delete` on the old project and a `domain.insert` on the new),
       `invitations` (`invitation.insert`, `invitation.delete`) and

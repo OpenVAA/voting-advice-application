@@ -1753,6 +1753,7 @@ export type Database = {
       project_default_locale: { Args: { p_project_id: string }; Returns: string };
       project_features: { Args: { p_project_id: string }; Returns: string[] };
       project_for_host: { Args: { p_host: string }; Returns: string };
+      project_locale_settings: { Args: { p_project_id: string }; Returns: Json };
       project_open_for_voters: { Args: { p_project_id: string }; Returns: boolean };
       recovery_link_request: { Args: { p_email: string; p_project_id: string }; Returns: Json };
       referenced_storage_paths: { Args: { p_row: Json }; Returns: string[] };
@@ -1788,6 +1789,10 @@ export type Database = {
         Returns: Json;
       };
       set_project_features: { Args: { p_features: string[]; p_project_id: string }; Returns: undefined };
+      set_project_locales: {
+        Args: { p_default_locale: string; p_locales: string[]; p_project_id: string };
+        Returns: undefined;
+      };
       set_project_status: {
         Args: { p_project_id: string; p_status: Database['public']['Enums']['project_status'] };
         Returns: undefined;

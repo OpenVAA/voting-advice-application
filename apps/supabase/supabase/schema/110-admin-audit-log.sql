@@ -74,7 +74,8 @@ CREATE TABLE public.admin_audit_log (
       'settings.write',
       'customization.write',
       'project.features',
-      'contact.opt_in'
+      'contact.opt_in',
+      'project.locales'
     )
   ),
   -- The entity pair is both set or both unset, an entity row has a project, and details is a JSON object.
