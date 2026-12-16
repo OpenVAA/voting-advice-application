@@ -9,7 +9,7 @@
  *
  * `customData.video` (`StoredVideoContent`, per `packages/app-shared/src/data/schemas/storedVideo.schema.ts`) is attached to q1, q3, q5 ONLY — NEVER on the category intros (the matrix asserts that the question video and the category-intro video are distinct surfaces). The video is INFO ABOUT the question (rendered by the standalone `Video` component, not the hero `<figure>`). The three carriers cover the three video shapes:
  *
- *   - q1: a configured 16:9 `aspectRatio`.
+ *   - q1: a configured 16:9 `aspectRatio`, and captions per locale: an English VTT file and a Finnish SRT file, with no Swedish file, so Swedish falls back to the default locale's English captions.
  *   - q3: a configured 16:9 `aspectRatio` and `waitingSources`, a one-second 9:16 waiting loop.
  *   - q5: no `aspectRatio`, so the box is fitted to its container (default `center` alignment); its main clip has a 0.8 ratio. q5 is also the `noSpeech` carrier: it has no caption file, is flagged `noSpeech: true` and carries a `description`, its text alternative.
  *
@@ -46,19 +46,19 @@ interface PlaceholderVideoOptions {
   aspectRatio?: number | null;
   /** Which part of a fitted video stays visible. Omitted by default. */
   alignment?: VideoAlignment;
-  /** Whether the video has a caption file. Default `true`; `false` omits the key, as a `noSpeech` video needs. */
-  captions?: boolean;
+  /** The caption files: by default the single `/e2e-placeholder/<label>.vtt`; a locale map is stored as given; `false` omits the key, as a `noSpeech` video needs. */
+  captions?: false | Record<string, string>;
 }
 
 /**
  * A placeholder `StoredVideoContent` whose URLs are `/e2e-placeholder/<label>.*`. Distinct titles per carrier so a spec can disambiguate which question's video rendered.
  */
 function placeholderVideo(label: string, options: PlaceholderVideoOptions = {}): StoredVideoContent {
-  const { waitingSources, aspectRatio = 16 / 9, alignment, captions = true } = options;
+  const { waitingSources, aspectRatio = 16 / 9, alignment, captions = `/e2e-placeholder/${label}.vtt` } = options;
   return {
     title: `[VIDEO-${label}] Placeholder question video ${label}`,
     sources: [`/e2e-placeholder/${label}.webm`, `/e2e-placeholder/${label}.mp4`],
-    ...(captions ? { captions: `/e2e-placeholder/${label}.vtt` } : {}),
+    ...(captions ? { captions } : {}),
     poster: `/e2e-placeholder/${label}-poster.jpg`,
     ...(waitingSources ? { waitingSources } : {}),
     ...(aspectRatio === null ? {} : { aspectRatio }),
@@ -157,7 +157,11 @@ export const permQuestionVideoTemplate: Template = {
         name: { en: '[QU1-VIDEO] Opinion 1 — has video.' },
         choices: LIKERT_5_EN,
         category: { external_id: `${P}qc-1` },
-        custom_data: { video: placeholderVideo('q1') },
+        custom_data: {
+          video: placeholderVideo('q1', {
+            captions: { en: '/e2e-placeholder/q1-en.vtt', fi: '/e2e-placeholder/q1-fi.srt' }
+          })
+        },
         allow_open: false,
         required: true,
         sort_order: 0

@@ -44,13 +44,17 @@ const DEFAULT_CLIPS: Readonly<Record<string, VideoClipStem>> = {
   'q5-loop': 'loop-9x16'
 };
 
-/** The question labels whose captions and poster are served. */
+/** The question labels whose `<label>.vtt` one-cue track and poster are served. */
 const CAPTIONED_LABELS: ReadonlySet<string> = new Set(['q1', 'q3', 'q5']);
+
+/** The per-locale caption files, each served by its own basename. */
+const LOCALE_CAPTION_FILES: ReadonlySet<string> = new Set(['q1-en.vtt', 'q1-fi.srt']);
 
 const CONTENT_TYPES: Readonly<Record<string, string>> = {
   '.webm': 'video/webm',
   '.mp4': 'video/mp4',
   '.vtt': 'text/vtt',
+  '.srt': 'application/x-subrip',
   '.jpg': 'image/jpeg'
 };
 
@@ -71,7 +75,7 @@ export interface HeldVideoMedia {
 /**
  * Answer every request the page makes for `/e2e-placeholder/**` from the generated files in `tests/tests/fixtures/media`, so the dev-seed video carriers load real, decodable media.
  *
- * A request's basename is looked up in a static table: `<label>.webm|.mp4` serves the clip for that label (`q1` and `q3` the 16:9 clip, `q5` the 0.8-ratio clip), `<label>-loop.webm|.mp4` the 9:16 loop, `<label>.vtt` the one-cue track and `<label>-poster.jpg` the poster. Anything else is answered with a 404; no file path is ever built from the URL.
+ * A request's basename is looked up in a static table: `<label>.webm|.mp4` serves the clip for that label (`q1` and `q3` the 16:9 clip, `q5` the 0.8-ratio clip), `<label>-loop.webm|.mp4` the 9:16 loop, `<label>.vtt` the one-cue track, `q1-en.vtt` and `q1-fi.srt` q1's English and Finnish caption files, and `<label>-poster.jpg` the poster. Anything else is answered with a 404; no file path is ever built from the URL.
  *
  * Both options are keyed on the clip label, which is the basename without its extension (`q1`, `q3-loop`, `q5`), so an override or a hold applies to every extension of that clip: to the WebM source Chromium plays and to the MP4 source a WebKit browser may pick instead.
  *
@@ -109,6 +113,7 @@ function fixtureFileFor(
     const stem = Object.hasOwn(overrides, label) ? overrides[label] : DEFAULT_CLIPS[label];
     return stem ? `${stem}${extension}` : undefined;
   }
+  if (LOCALE_CAPTION_FILES.has(`${label}${extension}`)) return `${label}${extension}`;
   if (extension === '.vtt') return CAPTIONED_LABELS.has(label) ? 'one-cue.vtt' : undefined;
   if (extension === '.jpg' && label.endsWith('-poster')) {
     return CAPTIONED_LABELS.has(label.slice(0, -'-poster'.length)) ? 'poster.jpg' : undefined;
