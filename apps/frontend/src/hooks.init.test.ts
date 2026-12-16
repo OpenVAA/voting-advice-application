@@ -1,25 +1,25 @@
 /**
- * The production server's start-up `init`: in `single` mode it reads the pinned project's default locale and refuses to start when the column disagrees with the build's base locale; in `host` mode it reads nothing.
+ * The production server's start-up `init`: in `single` mode it warms the pinned project's entry in the locale memo, whatever default the project names; in `host` mode it reads nothing.
  *
- * The start-up rule, the shutdown listeners and the project-resolution configuration are replaced, and so are the default-locale memo and its reader factory, so no read leaves the test.
+ * The start-up rule, the shutdown listeners and the project-resolution configuration are replaced, and so are the locale memo and its reader factory, so no read leaves the test.
  *
  * @vitest-environment node
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { init } from './hooks.server';
-import type * as DefaultLocaleModule from '#lib/server/i18n/projectLocales.ts';
+import type * as ProjectLocalesModule from '#lib/server/i18n/projectLocales.ts';
 import type * as ShutdownLogModule from '#lib/server/shutdown/shutdownLog.ts';
 
-const { config, createProjectDefaultLocaleReader, memo } = vi.hoisted(() => ({
+const { config, createProjectLocalesReader, memo } = vi.hoisted(() => ({
   config: { value: undefined as unknown },
-  createProjectDefaultLocaleReader: vi.fn((projectId: string) => ({
+  createProjectLocalesReader: vi.fn((projectId: string) => ({
     projectId,
-    getProjectDefaultLocale: async () => null
+    getProjectLocaleSettings: async () => null
   })),
   memo: {
-    resolve: vi.fn(async () => 'fi'),
-    disagreement: vi.fn((): string | undefined => undefined)
+    resolve: vi.fn(async () => ({ defaultLocale: 'fi', locales: ['fi'] })),
+    forget: vi.fn()
   }
 }));
 
@@ -32,45 +32,35 @@ vi.mock('#lib/server/shutdown/shutdownLog.ts', async (importOriginal) => ({
 }));
 vi.mock('#lib/server/project/resolution.ts', () => ({ projectResolution: () => config.value }));
 vi.mock('#lib/server/i18n/projectLocales.ts', async (importOriginal) => ({
-  ...(await importOriginal<typeof DefaultLocaleModule>()),
-  createProjectDefaultLocaleReader,
-  projectDefaultLocale: memo
+  ...(await importOriginal<typeof ProjectLocalesModule>()),
+  createProjectLocalesReader,
+  projectLocales: memo
 }));
 
 const PINNED = '00000000-0000-0000-0000-000000000001';
 
 afterEach(() => {
-  createProjectDefaultLocaleReader.mockClear();
+  createProjectLocalesReader.mockClear();
   memo.resolve.mockClear();
-  memo.disagreement.mockReset();
-  memo.disagreement.mockReturnValue(undefined);
 });
 
 describe('init', () => {
-  it("reads the pinned project's default locale in single mode", async () => {
+  it("warms the pinned project's locales in single mode and starts on a default other than the build's base locale", async () => {
     config.value = { mode: 'single', pinnedProjectId: PINNED };
 
-    await init();
+    await expect(init()).resolves.toBeUndefined();
 
-    expect(createProjectDefaultLocaleReader.mock.calls).toEqual([[PINNED]]);
+    expect(createProjectLocalesReader.mock.calls).toEqual([[PINNED]]);
     expect(memo.resolve).toHaveBeenCalledTimes(1);
-    expect(memo.disagreement).toHaveBeenCalledWith(PINNED);
+    expect(memo.resolve.mock.calls[0]).toEqual([expect.objectContaining({ projectId: PINNED })]);
   });
 
-  it("refuses to start in single mode when the pinned project's column disagrees", async () => {
-    config.value = { mode: 'single', pinnedProjectId: PINNED };
-    memo.disagreement.mockReturnValue('the column disagrees');
-
-    await expect(init()).rejects.toThrow('the column disagrees');
-  });
-
-  it('reads no default locale and checks nothing in host mode', async () => {
+  it('reads no locales in host mode', async () => {
     config.value = { mode: 'host', deploymentHosts: new Set(['vaalit.example']) };
 
     await init();
 
-    expect(createProjectDefaultLocaleReader).not.toHaveBeenCalled();
+    expect(createProjectLocalesReader).not.toHaveBeenCalled();
     expect(memo.resolve).not.toHaveBeenCalled();
-    expect(memo.disagreement).not.toHaveBeenCalled();
   });
 });

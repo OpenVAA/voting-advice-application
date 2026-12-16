@@ -49,6 +49,7 @@ import type {
   GetQuestionsOptions
 } from '#lib/api/base/getDataOptions.type.ts';
 import type { AppCustomization } from '#lib/contexts/app/index.ts';
+import type { StoredProjectLocales } from '#lib/i18n/projectLocales.ts';
 import type { TranslationKey } from '#types/index.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 import type { ParseIssue } from '../utils/parseOutcome.type';
@@ -172,14 +173,19 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   /////////////////////////////////////////////////////////////////////
 
   /**
-   * The project's default locale, from `projects.default_locale`, or `null` when the database holds no value for the project.
-   * A method of the Supabase provider alone, not of the `DataProvider` interface: the value is one locale code read by the server's memo, not a data collection.
+   * The project's locale columns, `projects.default_locale` and `projects.locales`, as stored, or `null` when the database holds no row for the project or answers anything of another shape.
+   * A method of the Supabase provider alone, not of the `DataProvider` interface: the value is two settings read by the server's locale memo, not a data collection.
    * @throws When the RPC fails.
    */
-  async getProjectDefaultLocale(): Promise<string | null> {
-    const { data, error } = await this.supabase.rpc('project_default_locale', { p_project_id: this.projectId });
-    if (error) throw new Error(`getProjectDefaultLocale: ${error.message}`);
-    return typeof data === 'string' ? data : null;
+  async getProjectLocaleSettings(): Promise<StoredProjectLocales | null> {
+    const { data, error } = await this.supabase.rpc('project_locale_settings', { p_project_id: this.projectId });
+    if (error) throw new Error(`getProjectLocaleSettings: ${error.message}`);
+    if (data == null || typeof data !== 'object' || Array.isArray(data)) return null;
+    const { defaultLocale, locales } = data as Record<string, unknown>;
+    if (defaultLocale !== null && typeof defaultLocale !== 'string') return null;
+    if (locales !== null && !(Array.isArray(locales) && locales.every((locale) => typeof locale === 'string')))
+      return null;
+    return { defaultLocale, locales };
   }
 
   /**

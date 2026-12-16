@@ -278,26 +278,47 @@ describe('SupabaseDataProvider', () => {
     provider = new SupabaseDataProvider(config);
   });
 
-  describe('getProjectDefaultLocale', () => {
-    it("asks the database for its own project's default locale and answers it", async () => {
-      mockSupabase._mockRpcResponses['project_default_locale'] = { data: 'fi', error: null };
+  describe('getProjectLocaleSettings', () => {
+    it("asks the database for its own project's locale columns and answers them", async () => {
+      mockSupabase._mockRpcResponses['project_locale_settings'] = {
+        data: { defaultLocale: 'fi', locales: ['fi', 'en'] },
+        error: null
+      };
 
-      await expect(provider.getProjectDefaultLocale()).resolves.toBe('fi');
-      expect(mockSupabase.rpc).toHaveBeenCalledWith('project_default_locale', {
+      await expect(provider.getProjectLocaleSettings()).resolves.toEqual({
+        defaultLocale: 'fi',
+        locales: ['fi', 'en']
+      });
+      expect(mockSupabase.rpc).toHaveBeenCalledWith('project_locale_settings', {
         p_project_id: '00000000-0000-0000-0000-000000000001'
       });
     });
 
-    it('answers null when the database holds no value for the project', async () => {
-      mockSupabase._mockRpcResponses['project_default_locale'] = { data: null, error: null };
+    it('answers a null list for a project that offers every locale', async () => {
+      mockSupabase._mockRpcResponses['project_locale_settings'] = {
+        data: { defaultLocale: 'fi', locales: null },
+        error: null
+      };
 
-      await expect(provider.getProjectDefaultLocale()).resolves.toBeNull();
+      await expect(provider.getProjectLocaleSettings()).resolves.toEqual({ defaultLocale: 'fi', locales: null });
+    });
+
+    it.each([
+      ['no row', null],
+      ['a string', 'fi'],
+      ['a list that is not an array', { defaultLocale: 'fi', locales: 'fi' }],
+      ['a list holding a non-string', { defaultLocale: 'fi', locales: ['fi', 1] }],
+      ['a default that is not a string', { defaultLocale: 1, locales: null }]
+    ])('answers null for %s', async (_, data) => {
+      mockSupabase._mockRpcResponses['project_locale_settings'] = { data, error: null };
+
+      await expect(provider.getProjectLocaleSettings()).resolves.toBeNull();
     });
 
     it('throws on an RPC error, naming the method', async () => {
-      mockSupabase._mockRpcResponses['project_default_locale'] = { data: null, error: { message: 'rpc-boom' } };
+      mockSupabase._mockRpcResponses['project_locale_settings'] = { data: null, error: { message: 'rpc-boom' } };
 
-      await expect(provider.getProjectDefaultLocale()).rejects.toThrow(/^getProjectDefaultLocale: rpc-boom/);
+      await expect(provider.getProjectLocaleSettings()).rejects.toThrow(/^getProjectLocaleSettings: rpc-boom/);
     });
   });
 
