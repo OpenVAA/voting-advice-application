@@ -141,6 +141,8 @@ None for this workstream beyond the requirements.
 ### Coordination items for the operator
 
 - Carry this pointer to `feat/voter-production-readiness`'s workstream STATE.md (this session pushes no other branch): "Shared-file ownership with v2.21 (admin-content) is recorded in `feat/admin-content-editing`'s `.planning/workstreams/admin-content/STATE.md` § v2.20 ownership; v2.21's Phase 240 removed the factor-analysis link from the Admin front page (resolution in that table)."
+- Observed boundary event (248-07): v2.20's `0426f2985` added a Branding `NavItem` to admin-content's `AdminNav.svelte` without coordination; at merge keep both the Questions and the Branding items (nothing removed here; see `phases/248-…/evidence/248-numbers.md`).
+- Merge order with `origin/feat/multi-tenant-foundations` (`dc5ec46f8`, collides on `00038`, `00039` and pgTAP `84`): v2.21 merges first and multi-tenant-foundations, stacked on this branch at 246-18, renumbers after ours; whoever merges second re-checks `unservedLocales: 'drop'` against per-project locales (`00042_per_project_locales`).
 
 ### Blockers/Concerns
 
