@@ -26,6 +26,53 @@ Every prop is in the component's type file beside it and in its `@component` doc
 `apps/frontend/src/lib/admin/components/jobs` (`FeatureJobs`, `JobDetails`, `WithPolling`) and
 `apps/frontend/src/lib/admin/components/languageFeatures` (`LanguageSelector`) live in the same directory but are feature components built on the kit, not part of it.
 
+## Question management components (Phases 245–247)
+
+Feature components built on the kit, checked by the markup guard like pages. Each has a `.type.ts`
+beside it with every prop, and a `.svelte.test.ts`.
+
+`apps/frontend/src/lib/admin/questions/components/` (barrel `index.ts`):
+
+| Component | Purpose |
+|---|---|
+| `QuestionCategorySection` | one category of the question list: header band (name, type, count, status, what it lacks before publishing) and its questions' table; takes a `reorder` object in reorder mode |
+| `QuestionStatus` | a question's status cell: whether voters see it, and what a draft lacks (`reasons`), under an `id` the publish action names as its disabled reason |
+| `ReorderControls` | Move up / Move down buttons and the drag handle of one category or question (`kind`, `index`, `count`, `zone`, `onmove`, optional `handle` attachment) |
+| `QuestionForm` | the question editor's form (`mode: 'new' \| 'edit'`, `question`, `categories`, `counts`, `elections`, `constituencies`, `form`: the `save` action's last `QuestionFormActionResult`) |
+| `ChoiceEditor` | a choice question's choice list, a label per locale and, for an ordinal scale, a value; owns the list after mount, `onstructurechange` after add, remove or move |
+| `TypeSettings` | the `custom_data` settings of the chosen type, one control per key |
+| `SemanticChanges` | the list of changes that alter what stored answers mean, shown in the save confirmation |
+| `CategoryForm` | the category editor's form (`mode`, `category`, `answerTotal`, `elections`, `constituencies`, `form`) |
+| `DeleteQuestionBody` | the delete dialog's body: the answer counts the delete removes and Unpublish instead |
+
+`apps/frontend/src/lib/admin/questions/import/components/` (barrel `index.ts`):
+
+| Component | Purpose |
+|---|---|
+| `ImportDialog` | the import flow in an `AdminDialog`: choose a file, the check, the preview, the result; posts `checkImport` and `commitImport` |
+| `ExportDialog` | the export in an `AdminDialog`: XLSX (the default), CSV or JSON; posts `exportQuestions` when it opens |
+| `ImportPreview` | the preview region: the file line, the summary, the rows by section, the acknowledgement of answered questions' changes |
+| `ImportSummary` | the preview's summary band, seven counts in a fixed order, zeros included |
+| `ImportRow` | one plan row: title, meta line, errors and notices, and its change table (`compact` for an unchanged row without notices) |
+| `ImportChangeTable` | the field-level changes of one row, values alone for a create, now and after for an update |
+
+Conventions:
+
+- **Error-summary id base.** `QuestionForm` and `CategoryForm` take one `$props.id()` and build every
+  control id from it; `ChoiceEditor` and `TypeSettings` take that base as their `id` prop and derive
+  `{id}-choice-{key}-label-{locale}`, `{id}-choice-{key}-value`, `{id}-choice-add` and
+  `{id}-setting-{key}`. The form maps each error's `field` (`name`, `choice:<key>:label`,
+  `settings:<key>`, …) to its control id, which becomes the `fieldId` of the `ErrorSummary` link, so a
+  link focuses the exact control. A new sub-editor takes the same `id` base prop.
+- **The dialogs post with `postAction` and read replies with `deserialize`.** The questions page passes
+  a `postAction(action, fields)` (an `ImportPostAction`) that `fetch`es `?/<action>` with the
+  `x-sveltekit-action: true` header and returns `deserialize(await response.text())`, or `null` when
+  the request itself failed. The dialogs never call `fetch` or `enhance` themselves, which keeps them
+  testable with a stub.
+- **XLSX is browser-only.** `apps/frontend/src/lib/admin/questions/import/xlsx.ts` imports
+  `read-excel-file/browser` and `write-excel-file/browser` dynamically, so neither reaches the server
+  or the voter closure; the table form itself is `@openvaa/app-shared`'s.
+
 ## Rules the kit enforces
 
 - **The markup guard.** `yarn assert:admin-kit-markup` (`scripts/assert-admin-kit-markup.mjs`) runs in

@@ -266,6 +266,9 @@ the decision not to adopt `bits-ui` and the bundle and CSS baseline it was made 
 `ErrorSummary`, `AdminDialog`, `ConfirmDialog`, `StatusBanner`, `EmptyState`, `AdminTable` and
 `Pagination`; `admin-kit.md` gives each one's import path and props and the rules the markup guard and
 the `admin-a11y-scan` project hold them to. Read it before adding an Admin control or any UI library.
+It also lists the question-management components (`apps/frontend/src/lib/admin/questions/components/`
+and `.../questions/import/components/`) with the error-summary id-base convention and the import and
+export dialogs' `postAction` + `deserialize` pattern.
 
 ## The component listing — linked, never copied
 

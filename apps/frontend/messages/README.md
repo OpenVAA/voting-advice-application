@@ -78,6 +78,8 @@ yarn workspace @openvaa/frontend translation-review:export --locale fi --out <di
 yarn workspace @openvaa/frontend translation-review:apply --sheet <fi.csv> [--twin <fi.json>] [--same-as-en <id,…>]
 ```
 
+The Admin App's catalogues (`adminApp.*.json`) are in the sheet only through `--since <rev>`: the Admin App strings added or changed since that git revision form the sheet's section 3, read with `git show`, and an unknown revision exits with 2. To review the Admin strings a body of work adds, pass the revision it started from; without `--since` the sheet has no Admin section.
+
 Apply writes each returned correction over the catalogue string it was exported from and refuses the whole sheet when a row's id is unknown, its `current` text no longer matches the tree or the twin, its placeholders or HTML tags differ from the English source's, or it equals English unconfirmed; it does not write corrected mail sentences but lists them to edit by hand in `apps/supabase/supabase/functions/_shared/mailTemplates.ts`. See [`exportReviewSheets.ts`](../scripts/translation-review/exportReviewSheets.ts) and [`applyReviewSheets.ts`](../scripts/translation-review/applyReviewSheets.ts) for the details.
 
 ## Checking your work
