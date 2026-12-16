@@ -235,3 +235,29 @@ describe('ModalContainer — not held open', () => {
     expect(cancel.defaultPrevented).toBe(false);
   });
 });
+
+describe('ModalContainer — the initial focus', () => {
+  /** Content with two radios, the first of which is the dialog's first focusable descendant. */
+  const twoRadios = createRawSnippet(() => ({
+    render: () =>
+      '<div><input type="radio" name="r" value="a" data-testid="first" /><input type="radio" name="r" value="b" data-testid="second" /></div>'
+  }));
+
+  it('focuses the first focusable descendant once the dialog has opened', async () => {
+    vi.useFakeTimers();
+    teardown.push(() => vi.useRealTimers());
+    const { dialog } = mountOpen(false, twoRadios);
+    await vi.advanceTimersByTimeAsync(500);
+    expect(document.activeElement).toBe(dialog.querySelector('[data-testid="first"]'));
+  });
+
+  it('keeps focus where the user moved it inside the dialog before the initial focus ran', async () => {
+    vi.useFakeTimers();
+    teardown.push(() => vi.useRealTimers());
+    const { dialog } = mountOpen(false, twoRadios);
+    const second = dialog.querySelector<HTMLInputElement>('[data-testid="second"]')!;
+    second.focus();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(document.activeElement).toBe(second);
+  });
+});
