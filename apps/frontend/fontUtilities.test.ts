@@ -21,9 +21,9 @@ const EXCLUDED_DIRECTORIES = [join(srcRoot, 'lib', 'paraglide')];
 const SCANNED_EXTENSIONS = ['.svelte', '.ts', '.css'];
 
 /**
- * A `font-<name>` class token. A token preceded by a word character or a hyphen is part of a longer name (`--font-base`), one preceded by `@` is an at-rule (`@font-face`), one followed by a colon is a CSS property (`font-variant-emoji:`), and `font-[…]` is an arbitrary value with no theme utility to check.
+ * A `font-<name>` class token. A token preceded by a word character or a hyphen is part of a longer name (`--font-base`), one preceded by `@` is an at-rule (`@font-face`), one preceded by `style:` is a Svelte style directive (`style:font-size`), one followed by a colon is a CSS property (`font-variant-emoji:`), and `font-[…]` is an arbitrary value with no theme utility to check.
  */
-const FONT_CLASS = /(?<![\w@-])!?font-([a-z0-9]+(?:-[a-z0-9]+)*)(?![\w-]|\s*:|\[)/g;
+const FONT_CLASS = /(?<![\w@-]|style:)!?font-([a-z0-9]+(?:-[a-z0-9]+)*)(?![\w-]|\s*:|\[)/g;
 
 /**
  * The names the theme declares a font utility for.
