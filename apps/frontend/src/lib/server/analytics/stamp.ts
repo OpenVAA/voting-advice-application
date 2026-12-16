@@ -1,7 +1,7 @@
 /**
  * The stamp of a usage event: which project the request was served for and on which host it was served.
  *
- * Both values are the server's own. The project is the request's, chosen by the project-resolution handle, and the host is that of the server's own origin; neither is taken from anything a browser sends, no request header is read for them, and no environment is read.
+ * Both values are the server's own. The project is the request's, chosen by the project-resolution handle, and the host is that of the request's origin as the server determines it. In `host` mode that origin comes from the host header the deployment's proxy sets, which a browser cannot choose; no other request header is read and no environment is read.
  */
 import { normaliseProjectId } from '#lib/utils/projectId.ts';
 

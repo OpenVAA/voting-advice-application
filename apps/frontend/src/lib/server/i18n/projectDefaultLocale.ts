@@ -224,7 +224,7 @@ function readerOfRequest(event: RequestEvent): ProjectDefaultLocaleReader | unde
 /**
  * Create the handle that resolves the default locale of the request's project, puts it on `event.locals.defaultLocale` and runs the rest of the request inside an i18n scope holding it and, once the root layout load has written them, the project's translation overrides.
  *
- * The reader is chosen per request, from the request's own project, so two requests of two projects read two columns however they interleave. A request that names no project gets the static fallback locale and makes no read. Phase 268 extends the same factory.
+ * The reader is chosen per request, from the request's own project, so two requests of two projects read two columns however they interleave. A request that names no project gets the static fallback locale and makes no read.
  * @param source - The memo to resolve.
  * @param createReader - The reader of the request's project, or `undefined` for a request that names none. Default: a reader of `event.locals.projectId`.
  * @returns The handle.
