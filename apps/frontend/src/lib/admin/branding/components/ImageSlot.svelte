@@ -151,7 +151,7 @@ One image slot of the branding editor (the logo, the favicon or one of the two f
           </p>
         {/if}
       </div>
-      <div class="gap-sm flex flex-col sm:flex-row sm:items-end">
+      <div class="gap-sm flex flex-col">
         <div class="flex grow flex-col">
           <label for={inputId} class="whitespace-normal">{t(VARIANT_KEYS[variant].choose)}</label>
           <input
