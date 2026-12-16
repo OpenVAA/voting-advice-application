@@ -358,6 +358,8 @@ The module input `central_host_label`, `admin` by default, is the label of the c
 
 **How soon a change in the domains is served.** The server keeps each host's answer in memory. A host that serves no project is read again after 10 s, so a newly verified domain is served within 10 s. A host that serves a project is refreshed after 60 s, so a domain made unverified, or whose project is archived, stops being served within 60 s.
 
+**Admins sign in on the central host with a grant they already hold.** A sign-in there claims no invitation, because the request names no project yet. An administrator whose only way to an admin grant is an invitation they have not yet claimed cannot get in on the central host, so have each administrator claim their invitation before you set `tenant_zone`.
+
 **Shared between projects.** The rate limit of client error reports and the analytics queue are one per task, shared by every project the task serves; neither carries project data.
 
 A deployment that leaves `tenant_zone` unset is unchanged: its task carries `ORIGIN` and `PUBLIC_PROJECT_ID` as before, and the server runs in `single` mode on that one project.
