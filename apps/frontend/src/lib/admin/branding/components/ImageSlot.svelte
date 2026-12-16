@@ -75,8 +75,10 @@ One image slot of the branding editor (the logo, the favicon or one of the two f
   /** The supported locales, whose alt text each posts as a field of the save form. */
   const altLocales = staticSettings.supportedLocales.map(({ code }) => code);
 
+  /** The stored alt text, compared by content: reloaded data with the same alt leaves an edit in progress alone. */
+  const storedAlt = $derived(JSON.stringify(current.alt ?? {}));
   /** The poster's alt text as edited, reset to the stored one whenever that changes. */
-  let altText = $derived<LocalizedString>(current.alt ?? {});
+  let altText = $derived<LocalizedString>(JSON.parse(storedAlt));
 
   let lightChosen = $state(false);
   const darkDisabled = $derived(!current.url && !lightChosen);
@@ -156,7 +158,7 @@ One image slot of the branding editor (the logo, the favicon or one of the two f
       label={t('adminApp.branding.images.alt.legend')}
       info={t('adminApp.branding.images.alt.info')}
       value={altText}
-      onChange={(value) => (altText = (value as LocalizedString | null) ?? {})}
+      onChange={(value) => (altText = { ...((value as LocalizedString | null) ?? {}) })}
       containerProps={{ 'data-testid': 'branding-image-alt' }} />
     {#each altLocales as code (code)}
       <input type="hidden" name="alt.{code}" form={formId} value={altText[code] ?? ''} />
