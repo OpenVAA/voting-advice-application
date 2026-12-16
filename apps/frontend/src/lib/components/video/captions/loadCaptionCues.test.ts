@@ -96,12 +96,15 @@ describe('loadCaptionCues', () => {
 
   it('rejects a content-length over the cap with reason tooLarge without reading the body', async () => {
     let pulled = false;
-    const stream = new ReadableStream<Uint8Array>({
-      pull(controller) {
-        pulled = true;
-        controller.close();
-      }
-    });
+    const stream = new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          pulled = true;
+          controller.close();
+        }
+      },
+      { highWaterMark: 0 }
+    );
     const response = new Response(stream, { headers: { 'content-length': String(MAX_CAPTION_BYTES + 1) } });
     const result = loadCaptionCues('c.srt', { signal: new AbortController().signal, fetch: stubFetch(() => response) });
     expect(await reason(result)).toBe('tooLarge');
