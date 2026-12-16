@@ -49,6 +49,10 @@ Multilingual features are only available if the `locales` store contains more th
 - `warnUnmetConstraint`: Whether the sentence of a `ranking` input stating how many choices to rank is drawn in the warning colour while the number ranked is outside the bounds. @default false
 - `maxFilesize`: The maximum file size for `image` inputs. @default `20 * 1024**2` (20MB)
 - `multilingualInfo`: Additional info displayed below the input for multilingual input together with possible `info`. @default t('components.input.multilingualInfo')
+- `accept`: The file types the `image` kind's file dialog offers. @default `'image/jpeg, image/png, image/gif'`
+- `imageFit`: How the `image` kind's preview fits its square, `cover` or `contain`. @default `'cover'`
+- `imageInfo`: The sentence on the `image` kind's size limit in its info line. @default `t('components.input.imageInfo', { maxFilesize })`
+- `form`: The id of the form the `image` kind's file input belongs to; with `name`, the chosen file is posted as that form's field.
 - Any valid attributes of the HTML element (`input` or `textarea`) used for the input, except in the case of `image` whose input is hidden. For the `select` and `select-multiple` kinds, they reach the combobox's text input.
 
 ### Snippets
@@ -158,6 +162,10 @@ Multilingual features are only available if the `locales` store contains more th
     disabled,
     maxFilesize = 20 * 1024 * 1024,
     imageAction,
+    accept,
+    imageFit,
+    form,
+    imageInfo,
     multilingualInfo,
     minItems,
     maxItems,
@@ -181,7 +189,7 @@ Multilingual features are only available if the `locales` store contains more th
   // Handling multilinguality, disabled and other cases
   ////////////////////////////////////////////////////////////////////
 
-  const maxFilesizeInMB = $derived(Math.floor((maxFilesize ?? 0) / (1024 * 1024)));
+  const maxFilesizeInMB = $derived(Math.floor(((maxFilesize ?? 0) / (1024 * 1024)) * 100) / 100);
   const multilingual = $derived(type.endsWith('-multilingual'));
   /** Whether the multi-text row list is rendered instead of a single field. */
   const isMultipleText = $derived(type.startsWith('multiple-text'));
@@ -213,7 +221,7 @@ Multilingual features are only available if the `locales` store contains more th
     let result = info ?? '';
     if (requiredLocaleInfo) result += ` ${requiredLocaleInfo}`;
     if (type === 'image') {
-      result += ` ${t('components.input.imageInfo', { maxFilesize: maxFilesizeInMB })}`;
+      result += ` ${imageInfo ?? t('components.input.imageInfo', { maxFilesize: maxFilesizeInMB })}`;
     }
     return result.trim() || undefined;
   });
@@ -803,6 +811,10 @@ Multilingual features are only available if the `locales` store contains more th
       {describedBy}
       invalid={!!error}
       action={imageAction}
+      {accept}
+      fit={imageFit}
+      name={restProps.name ?? undefined}
+      {form}
       onChange={handleChange} />
 
     <!-- 7. Other single-row inputs -->

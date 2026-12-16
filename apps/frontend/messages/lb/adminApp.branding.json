@@ -154,7 +154,6 @@
     "images": {
       "alt": {
         "info": "Beschreift d’Bild fir Leit, déi et net gesi kënnen. Loosst et eidel, wann d’Bild nëmmen Dekoratioun ass.",
-        "label": "Alternativtext ({language})",
         "legend": "Alternativtext"
       },
       "chooseDark": "En donkelt Bild auswielen",
@@ -166,9 +165,6 @@
       "dark": "Donkel (fakultativ)",
       "darkNeedsLight": "Setzt fir d’éischt e hellt Bild derbäi.",
       "light": "Hell",
-      "none": "Kee Bild. De Standard gëtt benotzt.",
-      "noneDark": "Kee donkelt Bild. Dat hellt Bild gëtt benotzt.",
-      "previewAlt": "Aktuellt Bild: {slot}, {variant}",
       "remove": "Läschen",
       "removeDark": "Donkelt Bild läschen",
       "removeDarkConfirm": "Dat donkelt Bild läschen? Dat hellt Bild gëtt dann am donkele Modus benotzt.",

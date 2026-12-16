@@ -154,7 +154,6 @@
     "images": {
       "alt": {
         "info": "Beskriv billedet for dem, der ikke kan se det. Lad feltet stå tomt, hvis billedet kun er pynt.",
-        "label": "Alternativ tekst ({language})",
         "legend": "Alternativ tekst"
       },
       "chooseDark": "Vælg et mørkt billede",
@@ -166,9 +165,6 @@
       "dark": "Mørkt (valgfrit)",
       "darkNeedsLight": "Tilføj først et lyst billede.",
       "light": "Lyst",
-      "none": "Intet billede. Standarden bruges.",
-      "noneDark": "Intet mørkt billede. Det lyse billede bruges.",
-      "previewAlt": "Nuværende billede: {slot}, {variant}",
       "remove": "Fjern",
       "removeDark": "Fjern det mørke billede",
       "removeDarkConfirm": "Fjern det mørke billede? Det lyse billede bruges så i mørk tilstand.",

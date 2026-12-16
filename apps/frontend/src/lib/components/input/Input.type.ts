@@ -191,6 +191,22 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    */
   imageAction?: TValue extends Image ? Snippet : never;
   /**
+   * The file types the `image` kind's file dialog offers, as the `accept` attribute of its file input. @default 'image/jpeg, image/png, image/gif'
+   */
+  accept?: TValue extends Image ? string : never;
+  /**
+   * How the `image` kind's preview fits its square: `cover` crops the image to fill it, `contain` shows the whole image. @default 'cover'
+   */
+  imageFit?: TValue extends Image ? 'cover' | 'contain' : never;
+  /**
+   * The id of the form the `image` kind's file input belongs to, for a file posted with a form the input is not inside. With `name`, the chosen file is posted as that form's field. @default undefined
+   */
+  form?: TValue extends Image ? string : never;
+  /**
+   * The sentence on the `image` kind's size limit in its info line, for a limit that the default sentence cannot state, such as one per file type. @default t('components.input.imageInfo', { maxFilesize })
+   */
+  imageInfo?: TValue extends Image ? string : never;
+  /**
    * Additional info displayed below the input for multilingual input together with possible `info`. @default t('components.input.multilingualInfo')
    */
   multilingualInfo?: TValue extends LocalizedString | Array<LocalizedString> ? string : never;

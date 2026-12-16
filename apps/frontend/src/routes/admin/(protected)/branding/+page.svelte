@@ -8,7 +8,6 @@ The project's colours, font and images, in three groups that save and reset inde
 - A stored member that does not validate is named in an alert above the groups, and every Save of a group it lies outside of is blocked and described by that alert: saving such a group would write the invalid member back. Saving the group that holds it replaces it.
 - Every form is enhanced: its result is announced in the page's polite status line, and a write that landed reloads the page's data while focus stays where it was. When the focused control is gone, such as a Reset that hid its button or a Remove that removed its image, focus moves to the group's heading.
 - A refusal over a newer row reloads the data first, so every form then shows the current row and carries its version, and only then shows the changed alert and moves focus to it.
-- The image previews are shown on the light and dark backgrounds of the colour form as it is being edited.
 -->
 
 <script lang="ts">
@@ -30,7 +29,6 @@ The project's colours, font and images, in three groups that save and reset inde
   import { invalidateAll } from '$app/navigation';
   import type { BrandingActionFailure, BrandingNotice } from '#lib/admin/branding/brandingAction.type.ts';
   import type { BrandingGroup, ImageSlot as ImageSlotName } from '#lib/admin/branding/brandingGroups.ts';
-  import type { SchemeBackgrounds } from '#lib/admin/branding/components/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
@@ -106,8 +104,6 @@ The project's colours, font and images, in three groups that save and reset inde
   let submitting = $state<string | null>(null);
   /** Counted up to draw a group's forms afresh from the reloaded data. */
   let generations = $state<Record<BrandingGroup, number>>({ colours: 0, font: 0, images: 0 });
-  /** The light and dark backgrounds the colour form's current colours resolve to. */
-  let backgrounds = $state<SchemeBackgrounds | undefined>();
 
   let changedAlert = $state<HTMLElement | undefined>();
   let resetForms = $state<Partial<Record<BrandingGroup, HTMLFormElement>>>({});
@@ -359,7 +355,6 @@ The project's colours, font and images, in three groups that save and reset inde
               pending={submitting === 'saveColours'}
               version={editor.version}
               blockedReasonId={blockedReasonOf('colours')}
-              onBackgrounds={(next) => (backgrounds = next)}
               method="POST"
               action="?/saveColours"
               {@attach (form) => enhance(form, submit).destroy} />
@@ -393,7 +388,6 @@ The project's colours, font and images, in three groups that save and reset inde
               <ImageSlot
                 {imageSlot}
                 current={editor.images[imageSlot]}
-                previewBackground={backgrounds}
                 pending={submitting === `saveImage:${imageSlot}`}
                 version={editor.version}
                 blockedReasonId={blockedReasonOf('images')}

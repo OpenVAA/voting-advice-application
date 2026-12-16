@@ -154,7 +154,6 @@
     "images": {
       "alt": {
         "info": "Beskriv bilden för den som inte kan se den. Lämna tomt om bilden bara är dekorativ.",
-        "label": "Alternativ text ({language})",
         "legend": "Alternativ text"
       },
       "chooseDark": "Välj en mörk bild",
@@ -166,9 +165,6 @@
       "dark": "Mörk (valfri)",
       "darkNeedsLight": "Lägg först till en ljus bild.",
       "light": "Ljus",
-      "none": "Ingen bild. Standardbilden används.",
-      "noneDark": "Ingen mörk bild. Den ljusa bilden används.",
-      "previewAlt": "Nuvarande bild: {slot}, {variant}",
       "remove": "Ta bort",
       "removeDark": "Ta bort den mörka bilden",
       "removeDarkConfirm": "Ta bort den mörka bilden? Den ljusa bilden används då i mörkt läge.",

@@ -31,6 +31,10 @@ See `ImagePart.type.ts`.
     describedBy,
     invalid,
     action,
+    accept = 'image/jpeg, image/png, image/gif',
+    fit = 'cover',
+    name,
+    form,
     onChange
   }: ImagePartProps = $props();
 
@@ -81,7 +85,13 @@ See `ImagePart.type.ts`.
         <Loading inline />
       {:else if url}
         <div class="flex w-60 items-center justify-center overflow-hidden {locked ? 'mr-8' : '-mr-8'}">
-          <img src={url} alt={label} class="h-full w-full object-cover" class:rounded-r-lg={!locked} />
+          <img
+            src={url}
+            alt={label}
+            class="h-full w-full"
+            class:object-cover={fit === 'cover'}
+            class:object-contain={fit === 'contain'}
+            class:rounded-r-lg={!locked} />
         </div>
         <span class="sr-only">{t('components.input.changeImage')}</span>
       {:else if !disabled}
@@ -104,9 +114,11 @@ See `ImagePart.type.ts`.
       aria-describedby={describedBy}
       aria-invalid={invalid ? 'true' : undefined}
       {disabled}
+      {name}
+      {form}
       class="hidden"
       onchange={(e) => onChange?.(e)}
-      accept="image/jpeg, image/png, image/gif" />
+      {accept} />
     {#if showRequired}
       <div class="text-warning">
         <Icon name="required" class={iconBadgeClass} /><span class="sr-only">{t('common.required')}</span>

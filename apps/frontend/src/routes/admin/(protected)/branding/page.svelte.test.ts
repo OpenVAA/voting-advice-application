@@ -32,7 +32,9 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('#lib/contexts/admin/index.ts', () => ({ getAdminContext: () => context }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
-vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ ...context, darkMode: false }) }));
+vi.mock('#lib/contexts/component/index.ts', () => ({
+  getComponentContext: () => ({ ...context, locales: ['en', 'fi', 'sv'], darkMode: false })
+}));
 vi.mock('#layouts/main/index.ts', () => ({
   MainContent: (anchor: unknown, props: { children?: (anchor: unknown) => void }) => props.children?.(anchor)
 }));

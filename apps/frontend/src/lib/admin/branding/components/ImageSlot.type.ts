@@ -2,7 +2,6 @@ import type { HTMLFieldsetAttributes } from 'svelte/elements';
 import type { SubmitFunction } from '$app/forms';
 import type { BrandingImageSummary } from '../brandingAction.type';
 import type { ImageSlot } from '../brandingGroups';
-import type { SchemeBackgrounds } from './ColourForm.type';
 
 export type ImageSlotProps = HTMLFieldsetAttributes & {
   /**
@@ -13,10 +12,6 @@ export type ImageSlotProps = HTMLFieldsetAttributes & {
    * The slot as stored: its light and dark image URLs and, for a front page image, its alt text by locale.
    */
   current: BrandingImageSummary;
-  /**
-   * The background each variant's preview is shown on: the `base-100` of the light and the dark scheme. @default the theme's own `base-100`
-   */
-  previewBackground?: SchemeBackgrounds;
   /**
    * Whether a save of the slot is in progress, which shows its Save button loading.
    */
