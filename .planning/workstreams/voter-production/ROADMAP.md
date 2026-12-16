@@ -17,7 +17,7 @@ This file is the roadmap of the `voter-production` workstream (branch `feat/vote
 - [x] **Phase 217: Theme Derivation Foundation** - One pure `deriveTheme` in app-shared turns brand colours into an AA-safe light and dark palette for build and runtime (completed 2026-12-12)
 - [x] **Phase 218: Static Banner and Settings-Driven Top Bar** - A static banner with per-app top-bar actions and a static header in one chosen base colour, with no header image
 - [x] **Phase 219: Runtime Per-Project Branding** - A project's colours, uploaded fonts, logos, favicon and posters reach the first server-rendered paint, with safe fallback and a branded E2E dataset
-- [ ] **Phase 220: Admin Branding Editor and Branded Account Mail** - An administrator edits the project's branding in the Admin App, and account-access mails carry it
+- [x] **Phase 220: Admin Branding Editor and Branded Account Mail** - An administrator edits the project's branding in the Admin App, and account-access mails carry it
 - [x] **Phase 221: Video Audit and Player Rework** - The player is audited, split, sized from the video or its container, and can show a waiting loop with a usable play control
 - [ ] **Phase 222: App-Rendered Captions** - Captions from VTT or SRT per locale, drawn by the app with a remembered user style, walked with keyboard, VoiceOver and touch
 - [ ] **Phase 223: Front Pages and Sharing** - The Voter, Contestant and Admin front pages are rebuilt on the branding store, and a voter can share the app with per-project Open Graph
@@ -160,7 +160,7 @@ Plans:
 - [x] 220-12-PLAN.md — `perm-branding-mail` triad: branded sign-in and recovery mail in Mailpit, en/fi/sv; red then green
 
 **Wave 13** *(blocked on Wave 12 completion)*
-- [ ] 220-13-PLAN.md — Docs, UI and mail human check, the phase's full E2E run
+- [x] 220-13-PLAN.md — Docs, UI and mail human check, the phase's full E2E run
 **UI hint**: yes
 
 ### Phase 221: Video Audit and Player Rework
@@ -319,7 +319,7 @@ Plans:
 | 217. Theme Derivation Foundation | v2.20 | 6/6 | Complete    | 2026-12-12 |
 | 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
 | 219. Runtime Per-Project Branding | v2.20 | 10/10 | Complete | 2026-12-14 |
-| 220. Admin Branding Editor and Branded Account Mail | v2.20 | 12/13 | In Progress | - |
+| 220. Admin Branding Editor and Branded Account Mail | v2.20 | 13/13 | Complete | 2026-12-16 |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
 | 222. App-Rendered Captions | v2.20 | 0/TBD | Not started | - |
 | 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
