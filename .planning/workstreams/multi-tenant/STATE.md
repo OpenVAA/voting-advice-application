@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Completed 268-03-PLAN.md; next: 268-04"
-last_updated: "2026-12-16T15:58:00.000Z"
+stopped_at: "Completed 268-05-PLAN.md; next: 268-06"
+last_updated: "2026-12-16T22:30:00.000Z"
 last_activity: 2026-12-16
 progress:
   total_phases: 16
   completed_phases: 8
   total_plans: 56
-  completed_plans: 45
+  completed_plans: 47
   percent: 44
 ---
 
@@ -26,14 +26,16 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 ## Current Position
 
 Phase: 268 (Per-Project Locale Subsets) — EXECUTING
-Plan: 4 of 13 complete (268-01: offered locales in the i18n scope, effectiveProjectLocales, project-aware routing functions; `d18ab28c3`. 268-02: `project_locale_settings`, audited `set_project_locales`, `project.locales` audit row, subset-aware mail readers, migration `00042`, pgTAP 95; `8d8ab1356`, `1b8dc1534`; targeted runs `268-02-candidate-mail` 5/5, `268-02-invitation-contract` 18/18, `268-02-perm-localisation-positive` 522/522, delta 0. 268-03: memo of `{defaultLocale, locales}` per project (`projectLocales.ts`, 10 s window, `forget`), base-locale refusal removed, `locals.locales` and root data `locales`, browser `setProjectLocales(data.locales)`; `b234ca969`, `7f783009c`, `4fc3bd9a5`; whole-suite run `268-03-perm-closed-project` 1125/1125, delta 0, not void. 268-04: Paraglide `['custom-project', 'baseLocale']`, server and client strategies, `localePrefixRedirectHandle` after the locale handle, `<html data-default-locale data-locales>`; `7c32a292e`, `e3ab2f3f1`; test changes the operator chose on 2026-12-16 (test only offered languages): `95308303c` (French label check retitled `phone 390: a multi-word password label stays on one line beside the reveal toggle`, label replaced in the page) and `8a38eecfa` (`perm-contestant-nominations` `locales:` over the offered locales, −4: da, et, fr, lb); whole-suite run `268-04c-perm-closed-project` 1121/1121, delta −4 in `perm-contestant-nominations` only, not void)
-Status: 268-05 next. Decision (operator, 2026-12-16): compiled locales outside the pool redirect (P5 ★) and E2E tests use only offered locales; the expected count of `perm-contestant-nominations` is 160.
+Plan: 5 of 13 complete (268-01: offered locales in the i18n scope, effectiveProjectLocales, project-aware routing functions; `d18ab28c3`. 268-02: `project_locale_settings`, audited `set_project_locales`, `project.locales` audit row, subset-aware mail readers, migration `00042`, pgTAP 95; `8d8ab1356`, `1b8dc1534`; targeted runs `268-02-candidate-mail` 5/5, `268-02-invitation-contract` 18/18, `268-02-perm-localisation-positive` 522/522, delta 0. 268-03: memo of `{defaultLocale, locales}` per project (`projectLocales.ts`, 10 s window, `forget`), base-locale refusal removed, `locals.locales` and root data `locales`, browser `setProjectLocales(data.locales)`; `b234ca969`, `7f783009c`, `4fc3bd9a5`; whole-suite run `268-03-perm-closed-project` 1125/1125, delta 0, not void. 268-04: Paraglide `['custom-project', 'baseLocale']`, server and client strategies, `localePrefixRedirectHandle` after the locale handle, `<html data-default-locale data-locales>`; `7c32a292e`, `e3ab2f3f1`; test changes the operator chose on 2026-12-16 (test only offered languages): `95308303c` (French label check retitled `phone 390: a multi-word password label stays on one line beside the reveal toggle`, label replaced in the page) and `8a38eecfa` (`perm-contestant-nominations` `locales:` over the offered locales, −4: da, et, fr, lb); whole-suite run `268-04c-perm-closed-project` 1121/1121, delta −4 in `perm-contestant-nominations` only, not void. 268-05: `buildRoute` and the password login's `redirectTo` on the app's `localizeHref`, `buildRoute` makes `resolve`'s relative server output root-absolute (`rootPath`), the i18n context's `locales` = `[...getProjectLocales()]` at init, the switcher on the app's `localizeHref`, guard `routingImports.test.ts` (planted import seen red); `60b7c7710`, `ee2bbbbdd`, `dc5ec46f8`; first run `268-05-perm-closed-project` red (candidate-mail: `/sv/` sign-in redirected unprefixed), interrupted; whole-suite run `268-05b-perm-closed-project` 1121/1121, delta 0 against `E2E-EXPECTED.json`, titles equal to 268-04c, not void)
+Status: 268-06 next. Decision pending operator review (268-05): `buildRoute` drops the leading `.`/`..` segments of SvelteKit's relative server `resolve` output before localizing (the app is served at the root); alternatives `kit.paths.relative = false` or dot-segment handling in `routing.ts`. Decision (operator, 2026-12-16): compiled locales outside the pool redirect (P5 ★) and E2E tests use only offered locales; the expected count of `perm-contestant-nominations` is 160.
 Last activity: 2026-12-16
 
 Progress: [███████░░░] 74%
 
 ## Accumulated Context
 
+- 2026-12-16: last whole-suite run `tests/e2e-runs/268-05b-perm-closed-project`, 1121/1121 at `dc5ec46f8`, not void; every project equal to `restack/E2E-EXPECTED.json` (whose own `"total": 1125` key is stale: its project counts sum to 1121); titles equal to `268-04c`.
+- Decision (268-05, pending operator review): on a server SvelteKit's `resolve` answers a page-relative path (`paths.relative`), which Paraglide's `localizeHref` used to resolve against the origin; `buildRoute` now does it itself (`rootPath`). Any new caller of the app's `localizeHref` with a `resolve` result must do the same.
 - 2026-12-16: last whole-suite run `tests/e2e-runs/268-04c-perm-closed-project`, 1121/1121 at `8a38eecfa`, not void; against `restack/E2E-EXPECTED.json` only `perm-contestant-nominations` differs (160, −4, the removed `locales:` da/et/fr/lb titles); one title retitled in `contestant-entry-phone` (see `268-04-SUMMARY.md`).
 - Source audit: `.planning/research/multi-tenant/AUDIT.md` (operator rulings of 2026-12-13 in § 12).
 - Base: `f297d2c68` (`origin/feat/admin-content-editing`, v2.21 restacked on `akita-ship-wip` `42560169a`, then Phases 245–246). XC-4 (`projectClosed`), SRV-1 (static-file mode deleted) and XC-56 (request-scoped i18n state) are on it: `git merge-base --is-ancestor` holds for `bd439c851` (XC-56) and `225dc2a9d` (SRV-1, XC-4). Phases 265 and 268 no longer wait.
