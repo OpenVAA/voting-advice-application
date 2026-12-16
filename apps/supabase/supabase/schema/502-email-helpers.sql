@@ -13,7 +13,7 @@
 --
 -- Functions:
 -- - resolve_email_variables: the recipients, locales and template variables of a send-email request
--- - account_access_mail_settings: the default locale, mail translation overrides, display name and public contact the account-access mails read
+-- - account_access_mail_settings: the default locale, locale subset, mail translation overrides, display name and public contact the account-access mails read
 --------------------------------------------------------------------------------
 -- resolve_email_variables: resolve template variables for a set of users
 --
@@ -21,7 +21,7 @@
 --
 -- Returns a row per user with their email, preferred_locale, the project's default_locale, and a flat JSONB object of resolved variables.
 --
--- preferred_locale is the user's stored `preferred_locale` metadata when it is a well-formed locale code (`^[a-z]{2,3}(-[A-Z]{2})?$`), else the project's default locale: any signed-in user can write their own user metadata through the auth API, so the stored value is checked before use. Every localized name falls back to the project's default locale too.
+-- preferred_locale is the user's stored `preferred_locale` metadata when it is a well-formed locale code (`^[a-z]{2,3}(-[A-Z]{2})?$`) and one the project offers, that is, the project stores no locale subset or the code is in it; else the project's default locale: any signed-in user can write their own user metadata through the auth API, so the stored value is checked before use. Every localized name falls back to the project's default locale too.
 --
 -- p_project_id is required and carries no DEFAULT: every entity lookup below is qualified by it, so a caller that omits it gets an undefined_function error rather than another project's names rendered into an email.
 --
@@ -47,6 +47,7 @@ DECLARE
   u_locale text;
   u_stored_locale text;
   v_default_locale text;
+  v_locales text[];
   u_entity_kind public.entity_type;
   u_scope_id uuid;
   vars jsonb;
@@ -62,8 +63,8 @@ BEGIN
   -- p_template_body and p_template_subject are part of the published four-argument signature: PostgREST resolves overloads by named argument, the send-email Edge Function passes all four by name, and the grants below name the four-argument form. They do not narrow the resolved variables: the only caller passes empty strings, so filtering by template text would return no variables for any recipient. This PERFORM reads them so plpgsql_check does not report them unused.
   PERFORM p_template_body, p_template_subject;
 
-  SELECT pr.default_locale
-  INTO v_default_locale
+  SELECT pr.default_locale, pr.locales
+  INTO v_default_locale, v_locales
   FROM public.projects pr
   WHERE pr.id = p_project_id;
 
@@ -78,7 +79,8 @@ BEGIN
     WHERE au.id = uid;
 
     u_locale := CASE
-      WHEN u_stored_locale ~ '^[a-z]{2,3}(-[A-Z]{2})?$' THEN u_stored_locale
+      WHEN u_stored_locale ~ '^[a-z]{2,3}(-[A-Z]{2})?$'
+        AND (v_locales IS NULL OR u_stored_locale = ANY (v_locales)) THEN u_stored_locale
       ELSE v_default_locale
     END;
 
@@ -205,7 +207,7 @@ EXECUTE ON FUNCTION public.resolve_email_variables (uuid, uuid[], text, text) TO
 --------------------------------------------------------------------------------
 -- account_access_mail_settings: the settings the account-access mails read
 --
--- Answers `{"defaultLocale": <projects.default_locale>, "overrides": {<key>: {<locale>: <text>}}, "senderName": <text or null>, "adminContact": {"email": <address>} or null}` for a project, or NULL for an unknown project.
+-- Answers `{"defaultLocale": <projects.default_locale>, "locales": <projects.locales>, "overrides": {<key>: {<locale>: <text>}}, "senderName": <text or null>, "adminContact": {"email": <address>} or null}` for a project, or NULL for an unknown project. `locales` is the project's stored locale subset, a JSON null when it stores none and so offers every supported locale; a mail is written in a locale inside it.
 --
 -- `overrides` holds only the translation overrides the account-access mails read, `dynamic.appName` and the keys starting `accountAccess.`, from `app_settings.customization.translationOverrides`; each is an object of locale to text, so a value that is not an object is left out, a member that is not a string is dropped and an object left empty is dropped. Nothing else of the customisation is answered. A project with no settings row or no overrides answers an empty `overrides` object.
 --
@@ -223,6 +225,7 @@ BEGIN
     SELECT
       jsonb_build_object(
         'defaultLocale', pr.default_locale,
+        'locales', to_jsonb(pr.locales),
         'overrides', COALESCE(
           (
             SELECT jsonb_object_agg(o.key, o.strings)
