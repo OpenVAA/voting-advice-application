@@ -55,7 +55,7 @@ export const ADMIN = '/admin';
 /**
  * Route-id prefix of the Admin App routes that require the admin role.
  *
- * The optional `project` segment, admitted by the `uuid` matcher, names the project the Admin App serves on the central host. It is absent in `single` mode, where the project comes from the host, so every URL there reads `/admin/<page>`.
+ * The optional `project` segment, admitted by the `uuid` matcher, names the project the Admin App serves on the central host. It is absent in `single` mode, where the project is the deployment's pinned one, so every URL there reads `/admin/<page>`.
  */
 export const ADMIN_PROT = `${ADMIN}/[[project=uuid]]/${PROTECTED_GROUP}`;
 
