@@ -81,7 +81,9 @@ export function createNamedProjectHandle({
     if (routeId === null || !isProtectedRoute(routeId)) return resolve(event);
     const { session } = await event.locals.safeGetSession();
     if (!session) return resolve(event);
-    const landing = firstAcceptedProject((await listCallerProjects(event)) ?? [], accepted);
+    const projects = await listCallerProjects(event);
+    if (!projects) return refuse(503);
+    const landing = firstAcceptedProject(projects, accepted);
     if (!landing) return resolve(event);
     return new Response(null, { status: 303, headers: { location: landingPath(event.url.pathname, landing) } });
   };
