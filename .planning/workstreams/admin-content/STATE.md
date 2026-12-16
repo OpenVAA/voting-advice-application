@@ -4,14 +4,14 @@ milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
-stopped_at: Completed 247-13-PLAN.md
-last_updated: "2026-12-16T09:37:02.590Z"
+stopped_at: Completed 247-14-PLAN.md
+last_updated: "2026-12-16T11:04:38.066Z"
 last_activity: 2026-12-16
 progress:
   total_phases: 9
   completed_phases: 7
-  total_plans: 72
-  completed_plans: 69
+  total_plans: 73
+  completed_plans: 70
   percent: 78
 ---
 
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 247 (Question Import and Export) — EXECUTING
-Plan: 14 of 16
+Plan: 15 of 16
 Status: Ready to execute
 Last activity: 2026-12-16
 
@@ -94,6 +94,9 @@ Progress: [██████████] 96%
 - [Phase 247]: The import/export E2E block removes the spec's owned rows (seven catalogue locales) and seeds rows in the project's locales, since the export refuses stored text in a locale the project lacks (422 refusedRows, invalid_locale)
 - [Phase 247]: Open product question for the verifier: a project holding stored text in a locale outside its own cannot be exported or import-checked at all
 - [Phase 247]: 247-13: a file with a parse error previews its Errors only (UI-SPEC I2); 'the other rows still preview' is proven with the planner-level not_ready error beside a Create row
+- [Phase 247]: 247-14: the import preview's section headings take the id {idPrefix}-section-{key}, so none shares an id with the acknowledgement checkbox, which had no accessible name
+- [Phase 247]: 247-14: the import change table's thead takes text-base-content, as AdminTable does; DaisyUI's dimmed header failed AA contrast in the light theme
+- [Phase 247]: 247-14: bumpQuestionVersion(id, locale) defaults to Danish; the import stale test and scan write a served locale (fi) until D-21 lands
 
 ### Coordination with v2.20
 
@@ -130,5 +133,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Completed 247-13-PLAN.md
+**Stopped At:** Completed 247-14-PLAN.md
 **Resume File:** None
