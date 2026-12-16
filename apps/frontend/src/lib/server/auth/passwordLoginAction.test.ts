@@ -7,13 +7,15 @@
  *
  * 1. **One call of the helper, and nothing asked of the request before it** — with the address and the password as posted, the configured grant shapes and log label, this request's own auth surface, and the claim and the read of the project's grants on one writer built for this request.
  * 2. **One answer for every refusal** — a failure whose status is the helper's and whose data holds that status and nothing else.
- * 3. **The redirect** — to the configured home in the request's locale, or to a `redirectTo` the validator accepts; a refused one falls back to the home.
+ * 3. **The redirect** — to the configured home in the request's locale, or to a `redirectTo` the validator accepts, both in the project's routing; a refused one falls back to the home.
  * 4. **The logout count** — withdrawn with the request's event once the helper has admitted the session, before the redirect, and kept on each of the helper's refusals.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_GRANTS, CONTESTANT_GRANTS } from '#lib/auth/index.ts';
+import { setDefaultLocale, setProjectLocales } from '#lib/i18n/init.ts';
 import { buildRoute } from '#lib/routes/index.ts';
+import { runInI18nScope } from '#lib/server/i18n/requestScope.ts';
 import { passwordLoginAction } from './passwordLoginAction';
 
 const { claimInvitations, createDataWriter, getProjectGrants, passwordLogin, withdrawLogoutDeadline } = vi.hoisted(
@@ -251,6 +253,27 @@ describe.each([
       const redirect = await redirectOf(makeEvent({ locale: 'fi', fields: { redirectTo: 'contestant/help?tab=a' } }));
       expect(redirect.status).toBe(303);
       expect(redirect.location).toBe('/fi/contestant/help?tab=a');
+    });
+
+    it.each([
+      ['en', '/en/contestant/questions'],
+      ['fi', '/contestant/questions']
+    ])(
+      "under a Finnish default, redirects to a relative app path in the project's routing for the locale %s",
+      async (locale, expected) => {
+        const redirect = await runInI18nScope({ overrides: {} }, () => {
+          setDefaultLocale('fi');
+          setProjectLocales(['fi', 'sv', 'en']);
+          return redirectOf(makeEvent({ locale, fields: { redirectTo: 'contestant/questions' } }));
+        });
+        expect(redirect.status).toBe(303);
+        expect(redirect.location).toBe(expected);
+      }
+    );
+
+    it('under an English default, redirects to a relative app path in English without a prefix', async () => {
+      const redirect = await redirectOf(makeEvent({ locale: 'en', fields: { redirectTo: 'contestant/questions' } }));
+      expect(redirect.location).toBe('/contestant/questions');
     });
 
     it.each(['//evil.example/contestant', 'https://evil.example', '/contestant', '../admin', 'contestant\\help'])(

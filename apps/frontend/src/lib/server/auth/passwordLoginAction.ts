@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { passwordLogin, readSessionGrants } from '#lib/auth/index.ts';
+import { localizeHref } from '#lib/i18n/routing.ts';
 import { buildRoute, safeRedirectTarget } from '#lib/routes/index.ts';
 import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
 import type { RequestEvent } from '@sveltejs/kit';
@@ -64,9 +65,9 @@ export function passwordLoginAction({
     });
     if (!outcome.ok) return fail(outcome.status, { status: outcome.status });
     withdrawLogoutDeadline(event);
-    // The override target stays interpolated rather than built: `buildRoute` resolves a NAMED route from the route map, and a validated `redirectTo` is an arbitrary relative path with no name. The leading `/{locale}/` is what keeps the result same-origin, so the validator above must run first and its rejection must fall through to the named home route.
-    const homeRoute = buildRoute({ route: home, locale: locals.currentLocale });
-    return redirect(303, redirectTo ? `/${locals.currentLocale}/${redirectTo}` : homeRoute);
+    // A validated `redirectTo` is a relative path with no route name, so it is localized directly rather than built by `buildRoute`. Rooting it at `/` is what keeps the result same-origin, so the validator above must run first and its rejection must fall through to the named home route.
+    if (redirectTo) return redirect(303, localizeHref(`/${redirectTo}`, { locale: locals.currentLocale }));
+    return redirect(303, buildRoute({ route: home, locale: locals.currentLocale }));
   };
 }
 
