@@ -13,7 +13,7 @@
       "questionType": "Frågeval",
       "selectAll": "Välj alla",
       "unselectAll": "Avmarkera alla",
-      "errorLoadingQuestions": "Fel vid laddning av frågor: {error}"
+      "loadingQuestionsFailed": "Valets frågor kunde inte läsas in. Ladda om sidan för att försöka igen."
     }
   }
 }

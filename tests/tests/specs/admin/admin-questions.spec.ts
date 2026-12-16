@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { staticSettings } from '@openvaa/app-shared';
@@ -34,7 +35,9 @@ import {
   UI_NAME_MARKER
 } from '../../utils/adminQuestionsData';
 import { buildRoute } from '../../utils/buildRoute';
+import { expectDocumentLocale } from '../../utils/documentLocale';
 import { routeUntilEnded } from '../../utils/endableRoute';
+import { expectNoEnglishLeak } from '../../utils/englishLeakScan';
 import { fillMessage, messageOf } from '../../utils/messages';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
 import type { Page } from '@playwright/test';
@@ -73,6 +76,7 @@ import type { NewChoice, NewQuestion, QuestionListFilter } from '../../utils/adm
  * - The reorder-mode scan: the list in reorder mode after one move, scanned in both themes.
  * - `menu:` in English and in Finnish, the Admin menu has one item named by that locale's questions title, and it leads to the questions list.
  * - `home:` the Admin front page has one link named by the questions title, and it leads to the questions list.
+ * - `locale:` in Finnish, an owned question's editor, the new-question page, an owned category's page, the new-category page, the export dialog and the import preview of the file it downloads show no English catalogue string, and the page of a question the project does not have is titled with the Finnish not-found message and shows none either. The import is only checked, never committed.
  * - `editor:` on a question's edit page, a missing translation is named under the question field and in the Before-publishing line until every project locale is filled, each state saved and the questions list's readiness line agreeing; Move up and Move down change only the order of an ordinal question's choices, each stored choice keeping its id, label and value, and the order stands after a reload; a save over a version written meanwhile is refused with a conflict banner, Reload question and Save question again, which then lands and keeps what the other writer stored; a key a background job merged into `custom_data` after the page loaded moves the version, so the first save meets the conflict banner, and Save question again keeps the job's key beside the edit and the question's own settings; a question moved to another category is stored last in it and the page says so; a save without the default locale's name shows the error summary, focused, keeps every typed value and writes nothing.
  * - `admin-question-editor-edit`, `admin-question-editor-conflict` and `admin-question-editor-errors`: the edit page with an ordinal question's choices and a missing translation, the conflict banner, and the error summary, scanned in both themes.
  * - `editor:` on an answered base question, a changed choice label opens the confirmation, which names the candidate and party answer counts and lists the change, and Cancel keeps what was typed, returns focus to Save question and writes nothing; a confirmed change of a base question's selection limit that its stored answers would not fit is refused by the database, the banner reads the catalogue's text and the page shows no id and no candidate's name, and the row is unchanged; a navigation away with unsaved changes opens the leave dialog, Cancel keeps the typed value and the address, and Leave without saving reaches the questions list.
@@ -1525,6 +1529,49 @@ test.describe("the Admin App's question list", () => {
     await entry.click();
     await expect(page).toHaveURL(new RegExp(`${LIST_PATH}$`));
     await list.expectLoaded();
+  });
+
+  test("locale: in Finnish the question and category pages, the import preview, the export dialog and an unknown question's page show no English catalogue string", async ({
+    page
+  }) => {
+    const locale = 'fi';
+    // Question and category names, choice labels and the file's rows are data, not UI text.
+    const contentTestIds = [LIST_TEST_IDS.table, IMPORT_TEST_IDS.row, IMPORT_TEST_IDS.fileLine];
+    await signInToAdminApp(page, persona);
+
+    const editor = createAdminQuestionEditorPage(page, locale);
+    await editor.goto(owned.questions['q-ordinal']);
+    await expectDocumentLocale(page, locale);
+    await expectNoEnglishLeak(page, locale, 'question editor', { contentTestIds });
+    await editor.gotoNew(owned.categories['cat-editor']);
+    await expectNoEnglishLeak(page, locale, 'new-question page', { contentTestIds });
+
+    const categoryPage = createAdminQuestionCategoryPage(page, locale);
+    await categoryPage.gotoEdit(owned.categories['cat-a']);
+    await expectNoEnglishLeak(page, locale, 'category page', { contentTestIds });
+    await categoryPage.gotoNew();
+    await expectNoEnglishLeak(page, locale, 'new-category page', { contentTestIds });
+
+    const list = createAdminQuestionsList(page, locale);
+    await list.goto();
+    await list.expectLoaded();
+    const exportDialog = createAdminQuestionExportDialog(page);
+    await exportDialog.open();
+    await expectNoEnglishLeak(page, locale, 'export dialog', { contentTestIds });
+    const file = await exportDialog.download();
+    const importDialog = createAdminQuestionImportDialog(page);
+    await importDialog.open();
+    await importDialog.choose({ name: file.fileName, mimeType: XLSX_MIME_TYPE, buffer: file.bytes });
+    await importDialog.check();
+    await expect(importDialog.preview()).toBeVisible();
+    await expectNoEnglishLeak(page, locale, 'import preview', { contentTestIds });
+    await importDialog.cancel();
+
+    await page.goto(editor.path(randomUUID()), { waitUntil: 'domcontentloaded' });
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(messageOf('error', '404', locale), {
+      timeout: TIMEOUTS.slowPage
+    });
+    await expectNoEnglishLeak(page, locale, 'unknown question', { contentTestIds });
   });
 
   declareLightAndDarkScans(

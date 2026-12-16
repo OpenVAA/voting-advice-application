@@ -13,7 +13,7 @@
       "questionType": "Küsimuste valik",
       "selectAll": "Vali kõik",
       "unselectAll": "Tühista kõik valikud",
-      "errorLoadingQuestions": "Viga küsimuste laadimisel: {error}"
+      "loadingQuestionsFailed": "Valimiste küsimusi ei õnnestunud laadida. Laadi leht uuesti, et uuesti proovida."
     }
   }
 }

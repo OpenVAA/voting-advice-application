@@ -5,6 +5,7 @@
     "selectElection": "Vali valimised",
     "selectQuestions": "Vali küsimused",
     "noQuestions": "Nende valimiste jaoks ei leitud arvamusküsimusi",
+    "errorLoadingQuestions": "Valimiste küsimusi ei õnnestunud laadida. Laadi leht uuesti, et uuesti proovida.",
     "generate": {
       "button": "Loo küsimuste teave",
       "buttonLoading": "Loomine...",

@@ -5,6 +5,7 @@
     "selectElection": "Wahl auswielen",
     "selectQuestions": "Froen auswielen",
     "noQuestions": "Fir dës Wahl goufe keng Aussoe fonnt",
+    "errorLoadingQuestions": "D’Froe vun dëser Wal konnten net geluede ginn. Luet d’Säit nei fir et nach eng Kéier ze probéieren.",
     "generate": {
       "button": "Informatiounen iwwer d’Froe generéieren",
       "buttonLoading": "Gëtt generéiert…",

@@ -5,6 +5,7 @@
     "selectElection": "Valitse vaali",
     "selectQuestions": "Valitse kysymykset",
     "noQuestions": "Tälle vaalille ei löytynyt mielipidekysymyksiä",
+    "errorLoadingQuestions": "Vaalin kysymyksiä ei voitu ladata. Yritä uudelleen lataamalla sivu uudelleen.",
     "generate": {
       "button": "Luo kysymystiedot",
       "buttonLoading": "Luodaan...",

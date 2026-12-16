@@ -13,7 +13,7 @@
       "questionType": "Spørgsmålsvalg",
       "selectAll": "Vælg alle",
       "unselectAll": "Fravælg alle",
-      "errorLoadingQuestions": "Fejl ved indlæsning af spørgsmål: {error}"
+      "loadingQuestionsFailed": "Valgets spørgsmål kunne ikke indlæses. Genindlæs siden for at prøve igen."
     }
   }
 }

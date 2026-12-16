@@ -5,6 +5,7 @@ Page for controlling the argument condensation feature.
 -->
 
 <script lang="ts">
+  import { log } from '@openvaa/app-shared';
   import { MainContent } from '#layouts/main/index.ts';
   import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
   import { FeatureJobs } from '#lib/admin/components/jobs/index.ts';
@@ -60,21 +61,22 @@ Page for controlling the argument condensation feature.
 
   let selectedIds = $state<Array<string>>([]);
   let availableQuestions = $state<Array<AnyQuestionVariant>>([]);
-  let questionError = $state<string | null>(null);
+  let questionsFailed = $state(false);
 
   $effect(() => {
     if (selectedElectionId) {
       try {
         const election = ctx.dataRoot.getElection(selectedElectionId);
         availableQuestions = ctx.dataRoot.findQuestions({ type: 'opinion', elections: election });
-        questionError = null;
+        questionsFailed = false;
       } catch (err) {
-        questionError = err instanceof Error ? err.message : 'Unknown error';
+        log.error("[Admin App argument condensation page] The election's questions could not be read.", { err });
+        questionsFailed = true;
         availableQuestions = [];
       }
     } else {
       availableQuestions = [];
-      questionError = null;
+      questionsFailed = false;
     }
   });
 
@@ -149,11 +151,11 @@ Page for controlling the argument condensation feature.
           bind:selected={selectedOption} />
 
         {#if selectedOption === 'selectedQuestions' && selectedElectionId}
-          {#if questionError}
+          {#if questionsFailed}
             <StatusBanner
               mode="alert"
               tone="error"
-              message={t('adminApp.argumentCondensation.generate.errorLoadingQuestions', { error: questionError })} />
+              message={t('adminApp.argumentCondensation.generate.loadingQuestionsFailed')} />
           {:else if availableQuestions.length === 0}
             <p class="small-info text-center">
               {t('adminApp.argumentCondensation.generate.noQuestionsForElection')}

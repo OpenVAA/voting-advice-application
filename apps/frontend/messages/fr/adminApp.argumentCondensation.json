@@ -13,7 +13,7 @@
       "questionType": "Sélection des questions",
       "selectAll": "Tout sélectionner",
       "unselectAll": "Tout désélectionner",
-      "errorLoadingQuestions": "Erreur lors du chargement des questions : {error}"
+      "loadingQuestionsFailed": "Les questions de l’élection n’ont pas pu être chargées. Rechargez la page pour réessayer."
     }
   }
 }

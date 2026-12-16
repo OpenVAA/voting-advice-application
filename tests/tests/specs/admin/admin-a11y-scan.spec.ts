@@ -10,7 +10,10 @@ import { TIMEOUTS } from '../../helpers';
 import { LIST_TEST_IDS, PAGE_TEST_IDS } from '../../utils/adminContestantsData';
 import { EDITOR_TEST_IDS } from '../../utils/adminQuestionsData';
 import { buildRoute } from '../../utils/buildRoute';
+import { expectDocumentLocale } from '../../utils/documentLocale';
+import { expectNoEnglishLeak } from '../../utils/englishLeakScan';
 import { ADMIN_A11Y_SCAN_ADDRESS_PREFIX, freshInvitationAddress } from '../../utils/invitationConstants';
+import { localePath } from '../../utils/localePath';
 import { messageOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
@@ -21,7 +24,7 @@ import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
 /**
  * # The Admin App's accessibility scans
  *
- * The nine protected pages of the Admin App, each scanned as it loads, in the light theme and in a browser context created dark, through the shared scan core: the home, the contestant list, a contestant's page, Pending tasks, the question list, a question's editor, the jobs page, question info and argument condensation. Eighteen tests.
+ * The nine protected pages of the Admin App, each scanned as it loads, in the light theme and in a browser context created dark, through the shared scan core: the home, the contestant list, a contestant's page, Pending tasks, the question list, a question's editor, the jobs page, question info and argument condensation. Then the same nine pages opened in Finnish and in Swedish, each checked with the English-leak scan, which fails on any English catalogue string the locale translates differently. Twenty tests.
  *
  * The scans read and write nothing on the dataset. The contestant page scanned is that of a base-dataset candidate no other spec names, and the question editor scanned is that of a base-dataset question no other spec edits, each found by its external id. On the question-info page the scan first chooses an election and "Selected questions", so that the scrolling question list is laid out, and asserts that the list is capped at half the viewport's height.
  *
@@ -226,3 +229,85 @@ declareLightAndDarkScans({
   reach: (page) => expectShown(page, 'admin-argument-condensation-form'),
   proveReach: (page) => expectHeading(page, messageOf('adminApp.argumentCondensation', 'title'))
 });
+
+/** A page of the Admin App the locale tests open, the test id it is settled on and the test ids of its data regions. */
+interface LocalePage {
+  readonly label: string;
+  readonly path: () => string;
+  readonly contentTestId: string;
+  readonly contentTestIds?: ReadonlyArray<string>;
+  readonly settle?: (page: Page, locale: string) => Promise<void>;
+}
+
+const LOCALE_PAGES: ReadonlyArray<LocalePage> = [
+  {
+    label: 'admin-home',
+    path: () => buildRoute({ route: 'AdminAppHome', locale: 'en' }),
+    contentTestId: 'header-logout'
+  },
+  {
+    label: 'admin-contestants-list',
+    path: () => buildRoute({ route: 'AdminAppContestants', locale: 'en' }),
+    contentTestId: LIST_TEST_IDS.table,
+    contentTestIds: [LIST_TEST_IDS.row]
+  },
+  {
+    label: 'admin-contestant-page',
+    path: () => contestantPageAddress('candidate', subjectId),
+    contentTestId: PAGE_TEST_IDS.fieldsForm,
+    contentTestIds: [PAGE_TEST_IDS.title]
+  },
+  {
+    label: 'admin-pending-tasks',
+    path: () => buildRoute({ route: 'AdminAppPendingTasks', locale: 'en' }),
+    contentTestId: 'admin-pending-tasks-total'
+  },
+  {
+    label: 'admin-questions-list',
+    path: () => buildRoute({ route: 'AdminAppQuestions', locale: 'en' }),
+    contentTestId: 'admin-questions-total'
+  },
+  {
+    label: 'admin-question-editor',
+    path: () => buildRoute({ route: 'AdminAppQuestion', locale: 'en', params: { questionId: questionSubjectId } }),
+    contentTestId: EDITOR_TEST_IDS.form
+  },
+  {
+    label: 'admin-jobs',
+    path: () => buildRoute({ route: 'AdminAppJobs', locale: 'en' }),
+    contentTestId: 'admin-jobs-stats'
+  },
+  {
+    label: 'admin-question-info',
+    path: () => buildRoute({ route: 'AdminAppQuestionInfo', locale: 'en' }),
+    contentTestId: QUESTION_INFO_FORM,
+    settle: async (page, locale) => {
+      await page
+        .getByRole('combobox', { name: messageOf('adminApp.questionInfo', 'selectElection', locale) })
+        .selectOption({ index: 1 });
+      await page
+        .getByRole('radio', { name: messageOf('adminApp.questionInfo', 'generate.selectedQuestions', locale) })
+        .check();
+      const legend = messageOf('adminApp.questionInfo', 'selectQuestions', locale);
+      await expect(page.getByRole('group', { name: legend }).first()).toBeVisible({ timeout: TIMEOUTS.slowPage });
+    }
+  },
+  {
+    label: 'admin-argument-condensation',
+    path: () => buildRoute({ route: 'AdminAppArgumentCondensation', locale: 'en' }),
+    contentTestId: 'admin-argument-condensation-form'
+  }
+];
+
+for (const locale of ['fi', 'sv']) {
+  test(`locale: ${locale} — no Admin page shows an English catalogue string`, async ({ page }) => {
+    await signInToAdminApp(page, persona);
+    for (const entry of LOCALE_PAGES) {
+      await page.goto(`${localePath(locale)}${entry.path()}`, { waitUntil: 'domcontentloaded' });
+      await expectShown(page, entry.contentTestId);
+      await expectDocumentLocale(page, locale);
+      await entry.settle?.(page, locale);
+      await expectNoEnglishLeak(page, locale, entry.label, { contentTestIds: entry.contentTestIds });
+    }
+  });
+}

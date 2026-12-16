@@ -5,6 +5,7 @@
     "selectElection": "Sélectionner une élection",
     "selectQuestions": "Sélectionner les questions",
     "noQuestions": "Aucune affirmation trouvée pour cette élection",
+    "errorLoadingQuestions": "Les questions de l’élection n’ont pas pu être chargées. Rechargez la page pour réessayer.",
     "generate": {
       "button": "Générer les informations sur les questions",
       "buttonLoading": "Génération…",

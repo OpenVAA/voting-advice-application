@@ -77,6 +77,7 @@ import {
 } from '../../utils/adminQuestionsData';
 import { buildRoute } from '../../utils/buildRoute';
 import { freshInvitationAddress, freshPassword } from '../../utils/invitationConstants';
+import { localePath } from '../../utils/localePath';
 import { fillMessage, messageOf, messagesOf } from '../../utils/messages';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import type { Locator, Page } from '@playwright/test';
@@ -995,10 +996,10 @@ const MESSAGES = 'adminApp.questions';
  * The page object of the Admin App's question list. Every step waits for what it caused; none asserts the list's content.
  *
  * @param page - The page, signed in as whoever the test needs.
- * @param locale - The locale the list's address is built for. @default 'en'
+ * @param locale - The locale the list's address is built for, its prefix included. @default 'en'
  */
 export function createAdminQuestionsList(page: Page, locale = 'en') {
-  const listPath = buildRoute({ route: 'AdminAppQuestions', locale });
+  const listPath = localePath(locale) + buildRoute({ route: 'AdminAppQuestions', locale });
   const sections = page.getByTestId(LIST_TEST_IDS.category);
 
   /** The data columns a step reads, by their `columns.*` message key. */
@@ -1322,7 +1323,7 @@ const FIELD_PREFIXES: Readonly<Record<CategoryPageField, string>> = {
  * The page object of the Admin App's category create and edit pages. Every step waits for what it caused; none asserts the page's content.
  *
  * @param page - The page, signed in as whoever the test needs.
- * @param locale - The locale the pages' addresses are built for. @default 'en'
+ * @param locale - The locale the pages' addresses are built for, their prefix included. @default 'en'
  */
 export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
   const save = page.getByTestId(CATEGORY_PAGE_TEST_IDS.save);
@@ -1330,12 +1331,12 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
   return {
     /** The address of the new-category page. */
     newPath(): string {
-      return buildRoute({ route: 'AdminAppQuestionCategoryNew', locale });
+      return localePath(locale) + buildRoute({ route: 'AdminAppQuestionCategoryNew', locale });
     },
 
     /** The address of a category's page. */
     editPath(id: string): string {
-      return buildRoute({ route: 'AdminAppQuestionCategory', locale, params: { categoryId: id } });
+      return localePath(locale) + buildRoute({ route: 'AdminAppQuestionCategory', locale, params: { categoryId: id } });
     },
 
     /** Open the new-category page and wait for its form. */
@@ -1465,7 +1466,7 @@ const EDITOR_FIELD_PREFIXES: Readonly<Record<EditorField, string>> = {
  * The page object of the Admin App's question editor, on the new-question page or a stored question's page. Every step waits for what it caused; none asserts the page's content.
  *
  * @param page - The page, signed in as whoever the test needs.
- * @param locale - The locale the page's address is built for. @default 'en'
+ * @param locale - The locale the page's address is built for, its prefix included. @default 'en'
  */
 export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
   const save = page.getByTestId(EDITOR_TEST_IDS.save);
@@ -1474,12 +1475,12 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
   return {
     /** The address of a question's page. */
     path(id: string): string {
-      return buildRoute({ route: 'AdminAppQuestion', locale, params: { questionId: id } });
+      return localePath(locale) + buildRoute({ route: 'AdminAppQuestion', locale, params: { questionId: id } });
     },
 
     /** The address of the new-question page, with the category to preselect when one is given. */
     newPath(categoryId?: string): string {
-      const path = buildRoute({ route: 'AdminAppQuestionNew', locale });
+      const path = localePath(locale) + buildRoute({ route: 'AdminAppQuestionNew', locale });
       return categoryId === undefined ? path : `${path}?category=${encodeURIComponent(categoryId)}`;
     },
 

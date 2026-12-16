@@ -13,7 +13,7 @@
       "questionType": "Kysymysten valinta",
       "selectAll": "Valitse kaikki",
       "unselectAll": "Poista kaikki valinnat",
-      "errorLoadingQuestions": "Virhe kysymysten lataamisessa: {error}"
+      "loadingQuestionsFailed": "Vaalin kysymyksiä ei voitu ladata. Yritä uudelleen lataamalla sivu uudelleen."
     }
   }
 }

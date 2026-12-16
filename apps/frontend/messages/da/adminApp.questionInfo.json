@@ -5,6 +5,7 @@
     "selectElection": "Vælg valg",
     "selectQuestions": "Vælg spørgsmål",
     "noQuestions": "Ingen meningsspørgsmål fundet for dette valg",
+    "errorLoadingQuestions": "Valgets spørgsmål kunne ikke indlæses. Genindlæs siden for at prøve igen.",
     "generate": {
       "button": "Generér spørgsmålsinformation",
       "buttonLoading": "Genererer...",

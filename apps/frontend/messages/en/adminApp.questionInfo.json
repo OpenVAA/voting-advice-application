@@ -5,6 +5,7 @@
     "selectElection": "Select Election",
     "selectQuestions": "Select Questions",
     "noQuestions": "No opinion questions found for this election",
+    "errorLoadingQuestions": "The election’s questions could not be loaded. Reload the page to try again.",
     "generate": {
       "button": "Generate Question Info",
       "buttonLoading": "Generating...",

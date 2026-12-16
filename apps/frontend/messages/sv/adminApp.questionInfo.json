@@ -5,6 +5,7 @@
     "selectElection": "Välj val",
     "selectQuestions": "Välj frågor",
     "noQuestions": "Inga åsiktsfrågor hittades för detta val",
+    "errorLoadingQuestions": "Valets frågor kunde inte läsas in. Ladda om sidan för att försöka igen.",
     "generate": {
       "button": "Generera frågeinformation",
       "buttonLoading": "Genererar...",

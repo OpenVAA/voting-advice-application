@@ -13,7 +13,7 @@
       "questionType": "Auswiel vun de Froen",
       "selectAll": "All auswielen",
       "unselectAll": "All deselektéieren",
-      "errorLoadingQuestions": "Feeler beim Luede vun de Froen: {error}"
+      "loadingQuestionsFailed": "D’Froe vun dëser Wal konnten net geluede ginn. Luet d’Säit nei fir et nach eng Kéier ze probéieren."
     }
   }
 }
