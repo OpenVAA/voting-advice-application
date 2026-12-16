@@ -26,6 +26,7 @@
     "assert:i18n-catalog-namespaces": "node scripts/assert-i18n-catalog-namespaces.mjs",
     "assert:a11y-scan-wiring": "node scripts/assert-a11y-scan-wiring.mjs",
     "assert:admin-kit-markup": "node scripts/assert-admin-kit-markup.mjs",
+    "assert:admin-literals": "node scripts/assert-admin-literals.mjs",
     "assert:rpc-nullability": "node scripts/assert-rpc-return-nullability.mjs",
     "assert:project-scoped-queries": "node scripts/assert-project-scoped-queries.mjs",
     "assert:comment-hygiene": "node scripts/assert-comment-hygiene.mjs",

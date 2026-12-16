@@ -17,6 +17,7 @@ import { error, fail } from '@sveltejs/kit';
 import { changedCategoryFields, parseCategoryForm } from '#lib/admin/questions/categoryForm.ts';
 import { projectLocales } from '#lib/admin/questions/readinessMessages.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
+import { t } from '#lib/i18n/index.ts';
 import { badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
 import { versionOf } from '#lib/server/admin/formFields.ts';
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
@@ -51,10 +52,10 @@ export async function load({ fetch, locals, params, parent }) {
     writer.questionAnswerCounts(),
     readScopeChoices({ fetch, locals })
   ]);
-  if (read.type === 'not-found') error(404, 'Not found');
+  if (read.type === 'not-found') error(404, t('error.404'));
   if (read.type !== 'success' || !choices) {
     log.error(`${LOG_PREFIX} The category could not be read.`, { category: read.type, choices: !!choices });
-    error(500, 'Internal server error');
+    error(500, t('error.500'));
   }
   return {
     category: read.category as AdminQuestionCategoryRow | null,

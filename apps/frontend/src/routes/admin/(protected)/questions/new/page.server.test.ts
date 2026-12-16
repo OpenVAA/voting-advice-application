@@ -32,6 +32,7 @@ vi.mock('@openvaa/app-shared', async (importOriginal) => {
 
 const { actions, load } = await import('./+page.server');
 const { projectLocales } = await import('#lib/admin/questions/readinessMessages.ts');
+const { t } = await import('#lib/i18n/index.ts');
 
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
@@ -155,7 +156,7 @@ describe('new question load', () => {
 
   it('a failed category read → a logged 500, never a form without its choices', async () => {
     mocks.writer.listQuestionCategories.mockResolvedValue({ type: 'failure' });
-    await expect(runLoad()).rejects.toMatchObject({ status: 500 });
+    await expect(runLoad()).rejects.toMatchObject({ status: 500, body: { message: t('error.500') } });
     expect(mocks.logError).toHaveBeenCalled();
   });
 

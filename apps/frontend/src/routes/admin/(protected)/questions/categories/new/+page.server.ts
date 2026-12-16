@@ -14,6 +14,7 @@ import { log } from '@openvaa/app-shared';
 import { error, fail, redirect } from '@sveltejs/kit';
 import { newCategoryFields, parseCategoryForm } from '#lib/admin/questions/categoryForm.ts';
 import { projectLocales } from '#lib/admin/questions/readinessMessages.ts';
+import { t } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
 import { forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
@@ -35,7 +36,7 @@ export async function load({ fetch, locals, parent }) {
   const choices = await readScopeChoices({ fetch, locals });
   if (!choices) {
     log.error(`${LOG_PREFIX} The elections and constituencies could not be read.`);
-    error(500, 'Internal server error');
+    error(500, t('error.500'));
   }
   return choices;
 }

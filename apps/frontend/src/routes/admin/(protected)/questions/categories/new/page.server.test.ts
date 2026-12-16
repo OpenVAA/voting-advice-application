@@ -30,6 +30,7 @@ vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
 }));
 
 const { actions, load } = await import('./+page.server');
+const { t } = await import('#lib/i18n/index.ts');
 
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
 const ELECTION_ID = '44444444-4444-4444-8444-444444444444';
@@ -108,7 +109,7 @@ describe('new category load', () => {
 
   it('a failed election read is an error, never a form without its choices', async () => {
     mocks.getElectionData.mockRejectedValue(new Error('down'));
-    await expect(runLoad()).rejects.toMatchObject({ status: 500 });
+    await expect(runLoad()).rejects.toMatchObject({ status: 500, body: { message: t('error.500') } });
   });
 });
 
