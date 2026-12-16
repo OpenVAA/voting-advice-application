@@ -10,8 +10,14 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { reportClientError } from '#lib/clientErrors/reporter.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { rejectWith, setVideoDimensions, stubMediaPlayback } from '#lib/testing/media.ts';
-import { loopPausedPreference, videoPreferences } from './component-stores.svelte';
+import {
+  loopPausedPreference,
+  videoPreferences,
+  videoViewerPreferences,
+  writeVideoViewerPreferences
+} from './component-stores.svelte';
 import { VideoErrorWatchdog } from './useVideoErrorWatchdog.svelte';
+import { DEFAULT_VIDEO_VIEWER_PREFERENCES } from './videoViewerPreferences';
 import type * as ReporterModule from '#lib/clientErrors/reporter.ts';
 import type { VideoMode } from './Video.type';
 
@@ -73,6 +79,7 @@ afterAll(() => {
 beforeEach(() => {
   videoPreferences.set({ muted: false, textTracksHidden: undefined, transcriptVisible: undefined });
   loopPausedPreference.set(false);
+  videoViewerPreferences.set({ ...DEFAULT_VIDEO_VIEWER_PREFERENCES });
   vi.mocked(reportClientError).mockClear();
   createdUrls = [];
   revokedUrls = [];
@@ -653,7 +660,9 @@ async function renderLoaded(
 function preferReducedMotion(): void {
   const original = window.matchMedia;
   window.matchMedia = ((query: string) => ({
-    matches: query.includes('reduce')
+    matches: query.includes('reduce'),
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined
   })) as unknown as typeof window.matchMedia;
   teardown.push(() => (window.matchMedia = original));
 }
@@ -1206,5 +1215,89 @@ describe('Video — sizing', () => {
     await loadInto(player, withoutRatio);
     expect(customProperty(root, '--video-aspectRatio')).toBe('');
     expect(customProperty(root, '--video-fittedHeight')).toBe('min(36rem, 100cqw)');
+  });
+});
+
+describe('Video — the viewer preferences', () => {
+  /** Stub `matchMedia` so that more contrast is preferred. */
+  function preferMoreContrast(): void {
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query.includes('prefers-contrast: more'),
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined
+    })) as unknown as typeof window.matchMedia;
+    teardown.push(() => (window.matchMedia = original));
+  }
+
+  /** The first drawn cue block of a mounted player. */
+  function firstCueOf(root: HTMLElement): HTMLElement {
+    return root.querySelector<HTMLElement>('[data-testid="video-caption-cue"]')!;
+  }
+
+  it('applies the stored playback speed to the main video after load(), and not to the waiting loop', async () => {
+    spyPlay();
+    writeVideoViewerPreferences({ playbackRate: 1.5 });
+    const { root } = await renderLoaded(LOOP_CONTENT);
+    const main = videoOf(root);
+    expect(main.dataset.testid).toBeUndefined();
+    expect(main.playbackRate).toBe(1.5);
+    expect(main.defaultPlaybackRate).toBe(1.5);
+    const loop = loopOf(root)!;
+    expect(loop.playbackRate).toBe(1);
+    expect(loop.defaultPlaybackRate).toBe(1);
+  });
+
+  it('keeps the stored playback speed on the next load()', async () => {
+    spyPlay();
+    writeVideoViewerPreferences({ playbackRate: 1.5 });
+    const { player, root } = await renderLoaded(CONTENT);
+    const main = videoOf(root);
+    main.playbackRate = 1;
+    main.defaultPlaybackRate = 1;
+    const loaded = player.load({ ...CONTENT, sources: ['/b.webm'] });
+    await vi.advanceTimersByTimeAsync(LOAD_DELAY);
+    await expect(loaded).resolves.toBe(true);
+    expect(main.playbackRate).toBe(1.5);
+    expect(main.defaultPlaybackRate).toBe(1.5);
+  });
+
+  it('applies a changed playback speed to the main video at once', async () => {
+    spyPlay();
+    const { root } = await renderLoaded(CONTENT);
+    writeVideoViewerPreferences({ playbackRate: 0.5 });
+    flushSync();
+    expect(videoOf(root).playbackRate).toBe(0.5);
+    expect(videoOf(root).defaultPlaybackRate).toBe(0.5);
+  });
+
+  it('draws the captions with the stored preferences', async () => {
+    writeVideoViewerPreferences({ captionColour: 'yellow', captionSize: '200', captionBackground: 'none' });
+    const { root } = await renderWithCaptions();
+    const cue = firstCueOf(root);
+    expect(cue.style.color).toBe('rgb(255, 255, 0)');
+    expect(cue.style.fontSize).toBe('2em');
+    expect(cue.style.backgroundColor).toBe('transparent');
+    expect(cue.style.textShadow).not.toBe('');
+  });
+
+  it('makes the caption background solid under prefers-contrast: more, whatever the stored choice', async () => {
+    preferMoreContrast();
+    writeVideoViewerPreferences({ captionBackground: 'none' });
+    const { root } = await renderWithCaptions();
+    const cue = firstCueOf(root);
+    expect(cue.style.backgroundColor).not.toBe('transparent');
+    expect(cue.style.backgroundColor).not.toBe('');
+    expect(cue.style.textShadow).toBe('');
+  });
+
+  it('opens the settings dialog from the settings button', async () => {
+    spyPlay();
+    const { root } = await renderLoaded(CONTENT);
+    root.querySelector<HTMLButtonElement>('[data-testid="video-settings-button"]')!.click();
+    flushSync();
+    const dialog = document.querySelector<HTMLDialogElement>('[data-testid="video-settings"]');
+    expect(dialog).not.toBeNull();
+    expect(dialog!.hasAttribute('open')).toBe(true);
   });
 });
