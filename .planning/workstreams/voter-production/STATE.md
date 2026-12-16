@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
-current_plan: 6
+current_plan: 7
 status: executing
-stopped_at: 222-05 complete (CueText and the aria-hidden VideoCaptions overlay, 2274642a1/83dba4965/86b744a5c/6f0eb6bde, no E2E run); next execute 222-06
-last_updated: "2026-12-16T15:00:00.000Z"
+stopped_at: 222-06 complete (data seam: StoredVideoField on custom_data, resolution in VideoController.load, translateVideoContent deleted, srclang from the caption file, 0e4c4e5d4/d673b61f6/437936a6f/f9736f491, targeted run 222-06-perm-question-video green 538/538); next execute 222-07
+last_updated: "2026-12-16T14:20:00.000Z"
 last_activity: 2026-12-16
 progress:
   total_phases: 13
   completed_phases: 5
   total_plans: 63
-  completed_plans: 52
-  percent: 83
+  completed_plans: 53
+  percent: 84
 ---
 
 # Project State
@@ -22,12 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 222 (App-Rendered Captions): 16 plans, 5 done, next 222-06
+**Current focus:** Phase 222 (App-Rendered Captions): 16 plans, 6 done, next 222-07
 
 ## Current Position
 
 Phase: 222 (App-Rendered Captions) — EXECUTING
-Plan: 5 of 16 done (222-01 app-shared `StoredVideoContentSchema`/`StoredVideoFieldSchema` (caption locale map or legacy string, `noSpeech` + localized description, strict at every level, root-relative/http(s) URLs) and `resolveVideoContent` (locale, language subtag, default locale, first key; caption `lang` from the file key), 73a13736c/4fe01511f, no E2E run (nothing served consumes it), delta 0 against 220-full-3; 222-02 frontend `captions/` modules: `parseCaptions` (VTT/SRT by content, D-11 leniency, broken cues skipped and counted, top/bottom placement, 1 MiB / 10 000-cue caps), `parseCueText`/`cueNodesToText` (text/i/b/u nodes only, voice names dropped, unknown tags literal), `decodeCaptionBytes` (UTF-16 BOM, strict UTF-8, windows-1252), 8-file malformed corpus, 6b2b60483/a1d28abdd, no E2E run (nothing served imports them), delta 0 against 220-full-3; 222-03 `videoViewerPreferences.ts` (size/colour/background/speed option lists, defaults '100'/white/translucent/1, member-by-member allowlist sanitiser) and `captionStyle.ts` (frozen lookup tables, solid under prefers-contrast: more, outline for none, translucent alpha 0.75, 4.5:1 per preset pinned by a calcContrast test), 4bdc39065/b950eaaa8, no E2E run (nothing served imports them), delta 0 against 220-full-3; 222-04 `serializeVtt` (all `&<>` escaped, blank payload lines dropped, `line:0` for top, round trip deep-equal on the 8 fixtures), `activeCues`/`findCueIndex` (binary search on start), `buildTranscriptBlocks` (node paragraphs, dash continuation), `loadCaptionCues` (content-length precheck, streamed 1 MiB cap, abort, typed `CaptionLoadError`), `pictureRect`, 1e979de7f/4f231b302, no E2E run (nothing served imports them), delta 0 against 220-full-3; 222-05 `CueText` (recursive snippet, text interpolation and i/b/u only, no wrapper, hostile cue renders as text) and `VideoCaptions` (aria-hidden, lang, pointer-events-none, top/bottom stacks at the picture rect, `--video-captions-lift` 4.5rem with controls else 0.75rem, `captionStyle` via style directives, axe clean), barrel exports, 2274642a1/83dba4965/86b744a5c/6f0eb6bde, no E2E run (not mounted by Video.svelte yet), delta 0 against 220-full-3); next 222-06
+Plan: 6 of 16 done (222-01 app-shared `StoredVideoContentSchema`/`StoredVideoFieldSchema` (caption locale map or legacy string, `noSpeech` + localized description, strict at every level, root-relative/http(s) URLs) and `resolveVideoContent` (locale, language subtag, default locale, first key; caption `lang` from the file key), 73a13736c/4fe01511f, no E2E run (nothing served consumes it), delta 0 against 220-full-3; 222-02 frontend `captions/` modules: `parseCaptions` (VTT/SRT by content, D-11 leniency, broken cues skipped and counted, top/bottom placement, 1 MiB / 10 000-cue caps), `parseCueText`/`cueNodesToText` (text/i/b/u nodes only, voice names dropped, unknown tags literal), `decodeCaptionBytes` (UTF-16 BOM, strict UTF-8, windows-1252), 8-file malformed corpus, 6b2b60483/a1d28abdd, no E2E run (nothing served imports them), delta 0 against 220-full-3; 222-03 `videoViewerPreferences.ts` (size/colour/background/speed option lists, defaults '100'/white/translucent/1, member-by-member allowlist sanitiser) and `captionStyle.ts` (frozen lookup tables, solid under prefers-contrast: more, outline for none, translucent alpha 0.75, 4.5:1 per preset pinned by a calcContrast test), 4bdc39065/b950eaaa8, no E2E run (nothing served imports them), delta 0 against 220-full-3; 222-04 `serializeVtt` (all `&<>` escaped, blank payload lines dropped, `line:0` for top, round trip deep-equal on the 8 fixtures), `activeCues`/`findCueIndex` (binary search on start), `buildTranscriptBlocks` (node paragraphs, dash continuation), `loadCaptionCues` (content-length precheck, streamed 1 MiB cap, abort, typed `CaptionLoadError`), `pictureRect`, 1e979de7f/4f231b302, no E2E run (nothing served imports them), delta 0 against 220-full-3; 222-05 `CueText` (recursive snippet, text interpolation and i/b/u only, no wrapper, hostile cue renders as text) and `VideoCaptions` (aria-hidden, lang, pointer-events-none, top/bottom stacks at the picture rect, `--video-captions-lift` 4.5rem with controls else 0.75rem, `captionStyle` via style directives, axe clean), barrel exports, 2274642a1/83dba4965/86b744a5c/6f0eb6bde, no E2E run (not mounted by Video.svelte yet), delta 0 against 220-full-3; 222-06 data seam: `custom_data.video` typed `StoredVideoField` (`VideoContent`/`LocalizedVideoContent` deleted), `VideoController.load` resolves with getLocale/getDefaultLocale and refuses invalid content with a warn plus `reportClientError` without touching the player, `translateVideoContent` deleted, `Video.load`/`VideoProps` on `ResolvedVideoContent`, track `srclang={captions?.lang}`, font-utility gate skips `style:` directives, 0e4c4e5d4/d673b61f6/437936a6f/f9736f491, targeted run 222-06-perm-question-video green 538/538 at f9736f491, perm-question-video 18 -> 18, delta 0 and no title change against 220-full-3); next 222-07
 Last activity: 2026-12-16
 
 Phase: 220 (Admin Branding Editor and Branded Account Mail) — COMPLETE (220-VERIFICATION 4/4; 220-13 closed by full run 220-full-3 green 1085/1085 at 2657c36ff)
@@ -47,7 +47,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 222-06 (Phase 222, 5 of 16 done); Phases 219, 220 and 221 complete
+**Current Plan:** 222-07 (Phase 222, 6 of 16 done); Phases 219, 220 and 221 complete
 
 ## Performance Metrics
 
@@ -83,6 +83,7 @@ Progress: [██████████] 100%
 - Phase 220 P10: about 45 min plus a 61-min targeted E2E run (whole closure), 3 tasks, 23 files
 - Phase 222 P01: about 15 min, no E2E run (no served change), 2 tasks, 6 files
 - Phase 222 P05: about 15 min, no E2E run (no served change), 2 tasks, 7 files
+- Phase 222 P06: about 25 min plus a 31-min targeted E2E run, 3 tasks, 12 files
 
 ## Accumulated Context
 
@@ -147,5 +148,5 @@ Progress: [██████████] 100%
 
 ## Session Continuity
 
-**Stopped At:** 222-05 complete; next execute 222-06
-**Resume File:** .planning/workstreams/voter-production/phases/222-app-rendered-captions/222-06-PLAN.md
+**Stopped At:** 222-06 complete; next execute 222-07
+**Resume File:** .planning/workstreams/voter-production/phases/222-app-rendered-captions/222-07-PLAN.md

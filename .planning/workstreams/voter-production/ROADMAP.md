@@ -238,7 +238,7 @@ Plans:
 - [x] 222-05-PLAN.md — `CueText` and the `aria-hidden` `VideoCaptions` overlay (no served change)
 
 **Wave 4**
-- [ ] 222-06-PLAN.md — data seam: stored type on `custom_data`, resolution in `VideoController.load`, `translateVideoContent` deleted, `srclang` from the file; `--project perm-question-video`
+- [x] 222-06-PLAN.md — data seam: stored type on `custom_data`, resolution in `VideoController.load`, `translateVideoContent` deleted, `srclang` from the file; `--project perm-question-video`
 
 **Wave 5**
 - [ ] 222-07-PLAN.md — dev-seed Pass 0d refusal and `noSpeech` playback (description, D-18 transcript); q5 carrier; +2 E2E
@@ -368,7 +368,7 @@ Plans:
 | 219. Runtime Per-Project Branding | v2.20 | 10/10 | Complete | 2026-12-14 |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 13/13 | Complete | 2026-12-16 |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
-| 222. App-Rendered Captions | v2.20 | 5/16 | In Progress | - |
+| 222. App-Rendered Captions | v2.20 | 6/16 | In Progress | - |
 | 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
 | 224. Content Pages | v2.20 | 0/TBD | Not started | - |
 | 225. Question Weights | v2.20 | 0/TBD | Not started | - |
