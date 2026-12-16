@@ -395,18 +395,23 @@ if (!selectionData) error(500, t('error.default'));
 | A3 | No other teardown prefix starts with `e2e-perm-qd` | Pattern 1 | The config load throws, visible at once; choose another. |
 | A4 | The 248 perm triad adds about 1 setup + 1 teardown + 3–5 spec tests, and the locale scans about 2–20 tests | CLOSE-04 deltas | Only affects the expectation arithmetic, which is generated, not hand-written. |
 
-## Open Questions (for the operator)
+## Open Questions (for the operator) (RESOLVED)
 
 1. **Restack onto akita's current tip before the close?**
    - What we know: akita is at `77965c408`, 328 commits past our restack base `42560169a`, with no new migration. It reworks i18n (vendored inlang plugins, a catalogue walker, instance overrides) and overlaps 22 of our files. The roadmap says CLOSE-04 re-checks "after the last rebase"; the only ordered restack ("`42560169a` or later") is done.
    - Recommendation: **no restack in 248 unless the operator orders it.** If ordered, it is the phase's first plan (merge, as before; never mid-phase), and the full-run baseline becomes a post-restack expectation instead of `247-full`.
+   - RESOLVED: D-01 in `248-CONTEXT.md` (no restack in 248; close on today's base against `247-full`; 248-07 stops at its gate if a restack is ordered).
 2. **The front page's hard-coded "Jobs Monitoring" (v2.20-owned file).** It is the one English literal an Admin page shows in fi/sv, so SC2 cannot be met without touching it.
    - Recommendation: change that one line to `t('adminApp.jobs.title')` (en text identical, so fixtures are unaffected) and record it as a second exception row in § v2.20 ownership, following 240's precedent. Alternative: leave it to v2.20 and accept SC2 as met "except the v2.20-owned front page".
+   - RESOLVED: D-07 (change that one line, recorded as a second exception row; 248-02).
 3. **Merge order with `feat/multi-tenant-foundations`** (`00038`, `00039`, pgTAP `84`; plus their new `00042`/`95`).
    - Recommendation: v2.21 merges first, since mtf is stacked on this branch at 246-18, and mtf renumbers `00038…00042` → `00040…00044` and pgTAP `84…95` → `85…96`. Operator decides; 248 records it and does not renumber.
+   - RESOLVED: D-11 (recommend v2.21 first and multi-tenant renumbers; recorded in 248-07, no renumber here).
 4. **v2.20's unannounced AdminNav Branding item (`0426f2985`).**
    - Recommendation: accept it and keep both items at merge; record it in STATE.md § Coordination items. No action in 248 code.
+   - RESOLVED: D-11 (recorded as an observed boundary event in 248-07; the item is not removed).
 5. **`refusals` field:** remove it (recommended) or document it as reserved. Claude's discretion; note it in the plan.
+   - RESOLVED: D-09 (removed; 248-04).
 
 ## Environment Availability
 
