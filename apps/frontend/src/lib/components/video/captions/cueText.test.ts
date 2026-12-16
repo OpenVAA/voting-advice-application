@@ -3,8 +3,7 @@ import { cueNodesToText, parseCueText } from './cueText';
 import type { CueNode } from './cue.type';
 
 /**
- * The cue-text tokenizer turns a payload into text, `i`, `b` and `u` nodes and nothing else, so no cue markup can
- * ever reach the page as HTML.
+ * The cue-text tokenizer turns a payload into text, `i`, `b` and `u` nodes and nothing else, so no cue markup can ever reach the page as HTML.
  */
 function text(value: string): CueNode {
   return { type: 'text', text: value };
@@ -13,12 +12,12 @@ function text(value: string): CueNode {
 /** Every node type that occurs anywhere in the tree. */
 function nodeTypes(nodes: Array<CueNode>): Set<string> {
   const types = new Set<string>();
-  const walk = (list: Array<CueNode>): void => {
+  function walk(list: Array<CueNode>): void {
     for (const node of list) {
       types.add(node.type);
       if (node.type !== 'text') walk(node.children);
     }
-  };
+  }
   walk(nodes);
   return types;
 }
@@ -107,7 +106,9 @@ describe('parseCueText: unbalanced tags', () => {
 
 describe('parseCueText: character references', () => {
   it('decodes the named and numeric references it knows', () => {
-    expect(parseCueText('&amp; &lt; &gt; &nbsp; &lrm; &rlm; &#228; &#xE4;')).toEqual([text('& < >   ‎ ‏ ä ä')]);
+    expect(parseCueText('&amp; &lt; &gt; &nbsp; &lrm; &rlm; &#228; &#xE4;')).toEqual([
+      text('& < > \u00A0 \u200E \u200F ä ä')
+    ]);
   });
 
   it('keeps an unknown reference as written', () => {
