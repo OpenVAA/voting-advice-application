@@ -7,7 +7,7 @@
  *
  * After the token is verified the route registers the user: it checks the entity type the flow was started for against the registration matrix again, invokes `identity-callback` with the token, the project and the type and with the server's secret in the credential header, establishes the session from the token the function answers with, leaves the arrival marker and sends the browser to the Contestant App's root. The ID token is never set in a cookie. Every failure of that part is one closed code, and no message the function or the auth service sent reaches the address or a log line. The log names the code with a fixed cause for the operator, the function's closed `result` and status among them.
  *
- * The locale the authorize endpoint recorded in its cookie is the one every address is built in, when it is a supported locale.
+ * The locale the authorize endpoint recorded in its cookie is the one every address is built in, when the project offers it, and otherwise the request's own.
  *
  * Right after it has established the session, the route withdraws every count of the logout modal the request carries, so no count a closed tab left can end that session. A callback that fails before then leaves the count in place.
  *
@@ -20,7 +20,9 @@ import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { iduraProvider } from '#lib/api/utils/auth/providers/idura.ts';
 import { COOKIE } from '#lib/cookies/index.ts';
+import { setDefaultLocale, setProjectLocales } from '#lib/i18n/init.ts';
 import { buildRoute } from '#lib/routes/index.ts';
+import { runInI18nScope } from '#lib/server/i18n/requestScope.ts';
 import { GET } from './+server';
 import type { IdentityProvider } from '#lib/api/utils/auth/providers/types.ts';
 
@@ -894,6 +896,35 @@ describe('GET /api/oidc/callback', () => {
         await expect(GET(event)).rejects.toMatchObject({ status: 303, location: HOME });
       }
     );
+
+    describe("in a project offering only 'fi' and 'en'", () => {
+      /** Run the callback inside the scope of a project whose default is `fi` and which offers `fi` and `en`, and answer where it redirected to beside the address `buildRoute` gives in that scope. */
+      function failureIn(recorded: string, currentLocale: string, expectedLocale: string) {
+        return runInI18nScope({ overrides: {} }, async () => {
+          setDefaultLocale('fi');
+          setProjectLocales(['fi', 'en']);
+          const event = createEvent('error=access_denied', { [COOKIE.oidcLocale]: recorded });
+          (event.locals as { currentLocale: string }).currentLocale = currentLocale;
+          const expected = buildRoute({
+            route: 'ContestantAppIdentityProviderError',
+            locale: expectedLocale,
+            error: 'cancelled'
+          });
+          const thrown = await GET(event).catch((caught: unknown) => caught);
+          return { thrown, expected };
+        });
+      }
+
+      it("shows a failure in the request's own locale when the recorded one is a pool locale the project does not offer", async () => {
+        const { thrown, expected } = await failureIn('sv', 'en', 'en');
+        expect(thrown).toMatchObject({ status: 303, location: expected });
+      });
+
+      it('shows a failure in the recorded locale when the project offers it', async () => {
+        const { thrown, expected } = await failureIn('en', 'fi', 'en');
+        expect(thrown).toMatchObject({ status: 303, location: expected });
+      });
+    });
 
     it.each<[string, string, Record<string, string>, () => void]>([
       ["the provider's cancel", 'error=access_denied', {}, () => undefined],
