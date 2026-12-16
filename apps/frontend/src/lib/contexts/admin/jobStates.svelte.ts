@@ -31,6 +31,10 @@ export class JobStatesProvider implements JobStates {
    * Keep track of the last update for past jobs with an ISO timestamp. Works as a delta cursor, so we don't fetch the same data again.
    */
   #lastPastJobsUpdate: string | undefined;
+  /**
+   * The project the held jobs and the cursor belong to. The store outlives a client-side change of project, so both are reset when it changes.
+   */
+  #project: string | undefined;
 
   /////////////////////////////////////////////////
   // Jobs state
@@ -92,6 +96,11 @@ export class JobStatesProvider implements JobStates {
 
       // The endpoints are addressed under the current page's project, read at each poll; in `single` mode the URL names none.
       const project = page.params.project;
+      if (project !== this.#project) {
+        this.#project = project;
+        this.#jobs = new Map();
+        this.#lastPastJobsUpdate = undefined;
+      }
 
       // Always fetch all active jobs (no delta)
       const activeUrl = new URL(resolve(UNIVERSAL_API_ROUTES.jobsActive, { project }), window.location.origin);
@@ -112,6 +121,8 @@ export class JobStatesProvider implements JobStates {
         Array<JobInfo>,
         Array<JobInfo>
       ];
+
+      if (project !== this.#project) return;
 
       // Update the delta cursor for past jobs only after a successful parse, so a JSON parse failure does not advance the cursor past jobs we never managed to read.
       this.#lastPastJobsUpdate = new Date().toISOString();
