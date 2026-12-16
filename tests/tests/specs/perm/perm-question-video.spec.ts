@@ -26,6 +26,8 @@
  *
  *  8. CAPTION SETTINGS (unauthenticated). The settings button in the controls opens the settings dialog by keyboard and returns focus on Escape; a chosen caption size, colour and background apply to the drawn cue at once, the colour and the playback speed outlast a reload and reach the next video but never the waiting loop, and under `prefers-contrast: more` the background is solid. At 2× an eight-second clip with one cue per second shows, at four paused points, the cue for the video's current time. axe finds nothing with the captions showing and with the dialog open.
  *
+ *  9. FULLSCREEN (unauthenticated). The fullscreen button puts the player box itself in fullscreen, where the app's captions stay drawn, and leaves it again. On an iPhone, emulated by an init script that removes the element Fullscreen API and stubs `webkitEnterFullscreen`, the native track is `showing` when native fullscreen starts and the app's caption layer hides; both return when it ends.
+ *
  * ## Navigation note (reactive churn).
  * The questions-intro start and the category-intro start <a> re-render reactively from `voterCtx.selectedQuestionBlocks` (a post-hydration `$state`), so a plain `.click()` detaches mid-click. The category-intro <a> is followed via `dispatchEvent('click')` (churn-robust client-side nav — NOT page.goto, which is a cold/direct entry racing the dataRoot #version-bridge repopulation). The in-question `question-next` button is stable once the question paints.
  *
@@ -1315,6 +1317,86 @@ test.describe('perm-question-video (caption settings — unauthenticated)', () =
 
 // video renders on mobile.
 //
+/** The window fields the stubbed iPhone fullscreen records. */
+interface NativeFullscreenWindow {
+  __modeAtEnter?: string;
+}
+
+/**
+ * Make the page look like an iPhone's Safari to the player: no element Fullscreen API, and a `webkitEnterFullscreen` on every video that records the mode of its first text track when called and then announces native fullscreen as iOS does.
+ */
+async function emulateIphoneFullscreen(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Object.defineProperty(Document.prototype, 'fullscreenEnabled', { configurable: true, get: () => false });
+    Object.defineProperty(HTMLVideoElement.prototype, 'webkitEnterFullscreen', {
+      configurable: true,
+      writable: true,
+      value(this: HTMLVideoElement) {
+        (window as unknown as { __modeAtEnter?: string }).__modeAtEnter = this.textTracks[0]?.mode;
+        this.dispatchEvent(new Event('webkitbeginfullscreen'));
+      }
+    });
+  });
+}
+
+/** The `data-testid` of the document's fullscreen element, or `null` when nothing is fullscreen. */
+async function fullscreenTestId(page: Page): Promise<string | null> {
+  return page.evaluate(() => document.fullscreenElement?.getAttribute('data-testid') ?? null);
+}
+
+test.describe('perm-question-video (fullscreen — unauthenticated)', () => {
+  test('the fullscreen button puts the player box in fullscreen with the app captions and leaves it from the same button', async ({
+    page
+  }) => {
+    const video = createVideoReader(page);
+    const captions = page.getByTestId(testIds.shared.videoCaptions);
+    const button = page.getByTestId(testIds.shared.videoFullscreenButton);
+
+    await walkToQuestion(page, 'q1');
+    await video.expectVideo(true);
+    await expect(captions).toBeVisible({ timeout: 15_000 });
+    await expect(button).toBeInViewport({ timeout: 15_000 });
+    await expect(button).toHaveAccessibleName(messageOf('components', 'video.fullscreen'));
+
+    await button.click();
+    await expect.poll(() => fullscreenTestId(page), { timeout: 15_000 }).toBe(testIds.shared.video);
+    await expect(captions).toBeVisible();
+    await expect(button).toHaveAccessibleName(messageOf('components', 'video.exitFullscreen'));
+
+    await button.click();
+    await expect.poll(() => fullscreenTestId(page), { timeout: 15_000 }).toBeNull();
+    await expect(button).toHaveAccessibleName(messageOf('components', 'video.fullscreen'));
+  });
+
+  test('iOS native fullscreen: the native track shows and the app layer hides, and both return on exit', async ({
+    page
+  }) => {
+    const video = createVideoReader(page);
+    const captions = page.getByTestId(testIds.shared.videoCaptions);
+    const button = page.getByTestId(testIds.shared.videoFullscreenButton);
+
+    await emulateIphoneFullscreen(page);
+    await walkToQuestion(page, 'q1');
+    await video.expectVideo(true);
+    await expect(captions).toBeVisible({ timeout: 15_000 });
+    await expect.poll(() => firstTextTrackMode(page), { timeout: 15_000 }).toBe('hidden');
+    await expect(button).toBeInViewport({ timeout: 15_000 });
+
+    await button.click();
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as NativeFullscreenWindow).__modeAtEnter), {
+        timeout: 15_000
+      })
+      .toBe('showing');
+    await expect(captions).toBeHidden();
+    expect(await firstTextTrackMode(page)).toBe('showing');
+
+    await mainVideoOf(page).dispatchEvent('webkitendfullscreen');
+    await expect.poll(() => firstTextTrackMode(page), { timeout: 15_000 }).toBe('hidden');
+    await expect(captions).toBeVisible();
+  });
+});
+
 // A SCOPED mobile-viewport sub-test — `test.use` is INSIDE its own describe so the 390×844 isMobile/hasTouch descriptor NEVER leaks to the sibling unauthenticated/authenticated slices above (a file-scope test.use would flip the whole spec to mobile). Asserts the per-question Video media still renders on the q1 question at the mobile viewport, reusing the voter visibility assertion adapted to mobile.
 test.describe('mobile viewport smoke', () => {
   test.describe.configure({ mode: 'serial' });
