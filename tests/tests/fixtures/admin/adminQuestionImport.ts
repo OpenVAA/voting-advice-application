@@ -23,6 +23,9 @@ export interface DownloadedFile {
   readonly bytes: Buffer;
 }
 
+/** A file format the export writes. */
+export type ExportFormat = 'xlsx' | 'csv' | 'json';
+
 /** A file to put in the import's file field. */
 export interface ImportFile {
   readonly name: string;
@@ -38,6 +41,12 @@ export interface ImportFile {
 export function createAdminQuestionExportDialog(page: Page) {
   const dialog = page.getByTestId(EXPORT_TEST_IDS.dialog);
 
+  function formatRadio(format: ExportFormat): Locator {
+    return dialog
+      .getByTestId(EXPORT_TEST_IDS.format)
+      .getByRole('radio', { name: messageOf(MESSAGES, `export.format.${format}`), exact: true });
+  }
+
   return {
     /** The dialog. */
     dialog(): Locator {
@@ -51,17 +60,21 @@ export function createAdminQuestionExportDialog(page: Page) {
       await expect(dialog.getByTestId(EXPORT_TEST_IDS.download)).toBeEnabled({ timeout: TIMEOUTS.page });
     },
 
-    /** Choose a file format and wait until it is checked. */
-    async chooseFormat(format: 'json' | 'csv'): Promise<void> {
-      const radio = dialog
-        .getByTestId(EXPORT_TEST_IDS.format)
-        .getByRole('radio', { name: messageOf(MESSAGES, `export.format.${format}`), exact: true });
+    /** Choose a file format and wait until it is checked; the Columns select shows for XLSX and CSV only. */
+    async chooseFormat(format: ExportFormat): Promise<void> {
+      const radio = formatRadio(format);
       await radio.check();
       await expect(radio).toBeChecked();
-      await expect(dialog.getByTestId(EXPORT_TEST_IDS.expansion)).toHaveCount(format === 'csv' ? 1 : 0);
+      await expect(dialog.getByTestId(EXPORT_TEST_IDS.expansion)).toHaveCount(format === 'json' ? 0 : 1);
     },
 
-    /** Choose the CSV columns setting and wait until it is selected. */
+    /** Assert the format the dialog opens with, and that the Columns select shows for it. */
+    async expectDefaultFormat(format: ExportFormat): Promise<void> {
+      await expect(formatRadio(format)).toBeChecked();
+      await expect(dialog.getByTestId(EXPORT_TEST_IDS.expansion)).toHaveCount(format === 'json' ? 0 : 1);
+    },
+
+    /** Choose the Columns setting of an XLSX or CSV export and wait until it is selected. */
     async chooseExpansion(expansion: 'default' | 'all' | 'none'): Promise<void> {
       const select = dialog.getByTestId(EXPORT_TEST_IDS.expansion);
       await select.selectOption({ value: expansion });
