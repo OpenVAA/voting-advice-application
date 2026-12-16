@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { StoredVideoContentSchema, StoredVideoFieldSchema } from './storedVideo.schema';
+import type { z } from 'zod';
 
 const base = {
   title: { fi: 'Otsikko', en: 'Title' },
@@ -13,7 +14,7 @@ const base = {
   poster: '/e2e-placeholder/q1.jpg'
 };
 
-function issuePaths(input: unknown, schema = StoredVideoContentSchema): Array<string> {
+function issuePaths(input: unknown, schema: z.ZodType = StoredVideoContentSchema): Array<string> {
   const result = schema.safeParse(input);
   expect(result.success).toBe(false);
   return result.success ? [] : result.error.issues.map((issue) => issue.path.join('.'));

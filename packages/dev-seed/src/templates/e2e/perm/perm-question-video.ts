@@ -7,7 +7,7 @@
  *   - q-cat 2: q4 (no video)
  *   - q-cat 3: q5 (video)
  *
- * `customData.video` (`VideoContent`, per `packages/app-shared/src/data/customData.type.ts`) is attached to q1, q3, q5 ONLY — NEVER on the category intros (the matrix asserts that the question video and the category-intro video are distinct surfaces). The video is INFO ABOUT the question (rendered by the standalone `Video` component, not the hero `<figure>`). The three carriers cover the three video shapes:
+ * `customData.video` (`StoredVideoContent`, per `packages/app-shared/src/data/schemas/storedVideo.schema.ts`) is attached to q1, q3, q5 ONLY — NEVER on the category intros (the matrix asserts that the question video and the category-intro video are distinct surfaces). The video is INFO ABOUT the question (rendered by the standalone `Video` component, not the hero `<figure>`). The three carriers cover the three video shapes:
  *
  *   - q1: a configured 16:9 `aspectRatio`.
  *   - q3: a configured 16:9 `aspectRatio` and `waitingSources`, a one-second 9:16 waiting loop.
@@ -30,7 +30,7 @@ import {
   MINIMAL_BASE_APP_SETTINGS
 } from './shared';
 import { SEED_ELECTION_DATE } from '../../../ctx';
-import type { VideoAlignment, VideoContent } from '@openvaa/app-shared';
+import type { StoredVideoContent, VideoAlignment } from '@openvaa/app-shared';
 import type { Template } from '../../../template/types';
 
 const P = 'e2e-perm-qvid-';
@@ -46,9 +46,9 @@ interface PlaceholderVideoOptions {
 }
 
 /**
- * A placeholder `VideoContent` whose URLs are `/e2e-placeholder/<label>.*`. Distinct titles per carrier so a spec can disambiguate which question's video rendered.
+ * A placeholder `StoredVideoContent` whose URLs are `/e2e-placeholder/<label>.*`. Distinct titles per carrier so a spec can disambiguate which question's video rendered.
  */
-function placeholderVideo(label: string, options: PlaceholderVideoOptions = {}): VideoContent {
+function placeholderVideo(label: string, options: PlaceholderVideoOptions = {}): StoredVideoContent {
   const { waitingSources, aspectRatio = 16 / 9, alignment } = options;
   return {
     title: `[VIDEO-${label}] Placeholder question video ${label}`,
