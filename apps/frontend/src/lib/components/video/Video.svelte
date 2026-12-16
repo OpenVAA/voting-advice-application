@@ -3,7 +3,11 @@
 
 The player can be initialized without providing any content in which case it will be hidden until the content is provided using the `load` function.
 
-It's best to supply a number of sources, such as `mp4` and `webm` to support different browsers and devices. You also need to supply a `poster` image and VTT `captions` for accessibility reasons, unless the video is flagged `noSpeech`. With an `aspectRatio` the player keeps that ratio and letterboxes a video of another shape; without one it fills its container and the video covers it, cropped at `alignment`. A text `transcript` is recommended to be supplied, but if it's missing, one will be created from the `captions`.
+It's best to supply a number of sources, such as `mp4` and `webm` to support different browsers and devices. You also need to supply a `poster` image and `captions`, a WebVTT or SRT file, for accessibility reasons, unless the video is flagged `noSpeech`. With an `aspectRatio` the player keeps that ratio and letterboxes a video of another shape; without one it fills its container and the video covers it, cropped at `alignment`. A text `transcript` is recommended to be supplied, but if it's missing, one will be created from the `captions`.
+
+### Captions
+
+The player fetches the caption file itself, parses it and draws the active cues over the picture. The overlay is hidden from assistive technology and is never a live region: the transcript is the text path to the same words. Cue text is rendered as text, with only `<i>`, `<b>` and `<u>` built as elements, so no markup in a caption file reaches the page. The native `<track>` is fed a WebVTT file generated from the same cues and is kept `hidden`, so the browser draws no captions of its own; it serves the native fullscreen player of an iPhone. A caption load belongs to the `load` that started it and is aborted by the next one. A file that cannot be loaded is reported to the client error relay and the video plays without captions.
 
 You can hide some of the controls using the `hideControls` property, in which case you should implement the functionality otherwise by binding to the control functions (see below).
 
@@ -17,7 +21,7 @@ If not provided, the `video` element will be hidden until these properties are p
 
 - `title`: The title of the video for labelling.
 - `sources`: The source URLs of the video.
-- `captions`: The caption file as an object `{ src, lang }`: its URL and the language of the file itself, resolved from the stored per-locale caption map. The native track's `srclang` is that language, not the UI locale.
+- `captions`: The caption file as an object `{ src, lang }`: its URL and the language of the file itself, resolved from the stored per-locale caption map. The file may be WebVTT or SRT. The overlay's `lang` and the native track's `srclang` are that language, not the UI locale.
 - `poster`: The poster image URL for the video.
 - `noSpeech`: Optional flag of a video with no speech or meaningful audio. Such a video needs no `captions`: it has no caption control and no text track, and its `description` is the video's accessible description.
 - `description`: The text alternative of a `noSpeech` video. It is rendered visually hidden as the video's accessible description, and as plain text in the transcript view when there is no `transcript`.
@@ -61,7 +65,7 @@ Pressing the play button starts the main video from the beginning with sound and
 - `toggleSound`: Toggle sound
 - `toggleCaptions`: Show or hide captions.
 - `toggleTranscript`:  Toggle transcript visibility.
-- `jump`: Skip the video a number of steps based on text track cues or `skipAmount` if cues are not available. If the video is at the end, a `steps` of `-1` skips to the beginning of the last cue. If `steps` would result in a negative index or one greater than the number of cues, the video will be scrolled to the beginning or the end.
+- `jump`: Skip the video a number of steps based on the caption cues or `skipAmount` if cues are not available. If the video is at the end, a `steps` of `-1` skips to the beginning of the last cue. If `steps` would result in a negative index or one greater than the number of cues, the video will be scrolled to the beginning or the end.
 - `gotoAndPlay`: Scroll the video to the given time and play.
 - `load`: Change the video contents, i.e. sources, captions, poster and transcript, and optionally other properties.
 
@@ -98,11 +102,17 @@ Pressing the play button starts the main video from the beginning with sound and
   import { prefersReducedMotion } from '#lib/utils/motion.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { beforeNavigate } from '$app/navigation';
+  import { findCueIndex } from './captions/activeCues';
+  import { CaptionLoadError, loadCaptionCues } from './captions/loadCaptionCues';
+  import { serializeVtt } from './captions/serializeVtt';
+  import { buildTranscriptBlocks } from './captions/transcriptBlocks';
   import { loopPausedPreference, videoPreferences } from './component-stores.svelte';
+  import CueText from './CueText.svelte';
   import { VideoErrorWatchdog } from './useVideoErrorWatchdog.svelte';
   import { VideoTracking } from './useVideoTracking.svelte';
+  import VideoCaptions from './VideoCaptions.svelte';
   import VideoControls from './VideoControls.svelte';
-  import { buildTranscript, END_EPS, findCue, getVideoType, isAtEnd } from './videoCues';
+  import { END_EPS, getVideoType, isAtEnd } from './videoCues';
   import VideoLoopToggle from './VideoLoopToggle.svelte';
   import {
     classifyPlayRejection,
@@ -114,8 +124,17 @@ Pressing the play button starts the main video from the beginning with sound and
     transition
   } from './videoPlayback';
   import VideoPlayButton from './VideoPlayButton.svelte';
-  import { FITTED_HEIGHT, objectPosition, RATIO_MAX_HEIGHT, RATIO_MIN_WIDTH, sizingMode } from './videoSizing';
+  import {
+    FITTED_HEIGHT,
+    objectPosition,
+    pictureRect,
+    RATIO_MAX_HEIGHT,
+    RATIO_MIN_WIDTH,
+    sizingMode
+  } from './videoSizing';
+  import { DEFAULT_VIDEO_VIEWER_PREFERENCES } from './videoViewerPreferences';
   import type { ResolvedVideoContent } from '@openvaa/app-shared';
+  import type { Cue } from './captions/cue.type';
   import type { OptionalVideoProps, PlayButtonAction, VideoControl, VideoProps } from './Video.type';
   import type { PlaybackEvent, PlaybackState } from './videoPlayback';
 
@@ -195,9 +214,79 @@ Pressing the play button starts the main video from the beginning with sound and
   ////////////////////////////////////////////////////////////////////////////////
 
   /**
-   * Whether text tracks are shown
+   * Whether the captions are hidden
    */
   let textTracksHidden = $state(videoPreferences.current.textTracksHidden ?? !showCaptions);
+
+  /**
+   * The parsed cues of the current caption file, empty until it has loaded.
+   */
+  let cues = $state.raw<Array<Cue>>([]);
+
+  /**
+   * The blob URL of the WebVTT file generated from `cues`, which feeds the native track.
+   */
+  let trackUrl = $state<string | undefined>(undefined);
+
+  /**
+   * Aborts the caption load in flight.
+   */
+  let captionsAbort: AbortController | undefined;
+
+  /**
+   * The transcript paragraphs built from the cues, used when no transcript is given.
+   */
+  let transcriptBlocks = $derived(buildTranscriptBlocks(cues));
+
+  /**
+   * Fetch, parse and show the current caption file. The result is dropped when a newer load has started.
+   */
+  function loadCaptions(): void {
+    clearCaptions();
+    if (noSpeech || !captions) return;
+    const { src } = captions;
+    const controller = new AbortController();
+    captionsAbort = controller;
+    const token = playback.loadToken;
+    loadCaptionCues(src, { signal: controller.signal }).then(
+      (parsed) => {
+        if (controller.signal.aborted || token !== playback.loadToken) return;
+        if (parsed.truncated) reportClientError(new Error(`The caption file was truncated at a parse limit: ${src}`));
+        cues = parsed.cues;
+        if (parsed.cues.length) {
+          trackUrl = URL.createObjectURL(new Blob([serializeVtt(parsed.cues)], { type: 'text/vtt' }));
+        }
+      },
+      (error: unknown) => {
+        if (error instanceof CaptionLoadError && error.reason === 'aborted') return;
+        if (token !== playback.loadToken) return;
+        reportClientError(error);
+      }
+    );
+  }
+
+  /**
+   * Abort the caption load in flight, drop the cues and revoke the native track's blob URL.
+   */
+  function clearCaptions(): void {
+    captionsAbort?.abort();
+    captionsAbort = undefined;
+    cues = [];
+    if (trackUrl) URL.revokeObjectURL(trackUrl);
+    trackUrl = undefined;
+  }
+
+  onMount(() => {
+    if (hasContent) loadCaptions();
+  });
+  onDestroy(clearCaptions);
+
+  /**
+   * Keep the native track `hidden`: the browser loads its cues but draws nothing.
+   */
+  function hideTrack(element: HTMLTrackElement): void {
+    if (element.track) element.track.mode = 'hidden';
+  }
 
   ////////////////////////////////////////////////////////////////////////////////
   // BOUND PROPS OF <video>
@@ -205,6 +294,11 @@ Pressing the play button starts the main video from the beginning with sound and
 
   let video: HTMLVideoElement | undefined;
   let currentTime = $state(0);
+
+  /**
+   * The video's own width divided by its height, once its metadata has loaded.
+   */
+  let mediaRatio = $state<number | undefined>(undefined);
   let duration = $state<number>(0);
   let muted = $state(true);
 
@@ -410,11 +504,9 @@ Pressing the play button starts the main video from the beginning with sound and
    * @param show - If defined will define whether the captions should be shown, otherwise their visibility will be toggled.
    */
   export function toggleCaptions(show?: boolean): void {
-    const track = video?.textTracks?.[0];
-    if (!track) return;
-    if (show == null) show = track.mode !== 'showing';
-    track.mode = show ? 'showing' : 'hidden';
-    textTracksHidden = track.mode === 'hidden';
+    if (noSpeech) return;
+    show ??= textTracksHidden;
+    textTracksHidden = !show;
     videoPreferences.update((p) => ({ ...p, textTracksHidden }));
   }
 
@@ -426,7 +518,6 @@ Pressing the play button starts the main video from the beginning with sound and
     if (!hasContent) return;
     if (show == null) show = !transcriptVisible;
     if (show === transcriptVisible) return;
-    if (show && !transcript && !noSpeech) transcript = buildTranscript(video?.textTracks?.[0]) ?? '';
     transcriptVisible = show;
     setPaused(show || !!atEnd);
     tracking.add((data) => ({
@@ -438,19 +529,18 @@ Pressing the play button starts the main video from the beginning with sound and
   let seekTarget = $state<number | undefined>(undefined);
 
   /**
-   * Skip the video a number of steps based on text track cues or `skipAmount` if cues are not available. If the video is at the end, a `steps` of `-1` skips to the beginning of the last cue. If `steps` would result in a negative index or one greater than the number of cues, the video will be scrolled to the beginning or the end.
+   * Skip the video a number of steps based on the caption cues or `skipAmount` if cues are not available. If the video is at the end, a `steps` of `-1` skips to the beginning of the last cue. If `steps` would result in a negative index or one greater than the number of cues, the video will be scrolled to the beginning or the end.
    * @param steps - A positive or negative number of steps to skip. If zero, the current cue will be rewound.
    */
   export function jump(steps: number): void {
     if (!video || !hasContent || (steps > 0 && atEnd)) return;
-    let effectiveTime = video.currentTime;
-    const cues = video.textTracks?.[0]?.cues;
-    if (!skipByCue || cues == null) {
+    const effectiveTime = video.currentTime;
+    if (!skipByCue || cues.length === 0) {
       gotoAndPlay(effectiveTime + (skipAmount ?? DEFAULT_SKIP_AMOUNT) * steps);
       return;
     }
-    const cue = (atEnd ? cues.length : findCue(cues, effectiveTime)) + steps;
-    seekTarget = cue < 0 ? 0 : cue >= cues.length ? duration : cues[cue].startTime;
+    const index = (atEnd ? cues.length : findCueIndex(cues, effectiveTime)) + steps;
+    seekTarget = index < 0 ? 0 : index >= cues.length ? duration : cues[index].start;
     tracking.add((data) => ({ jump: `${data.jump ?? ''}${steps},` }));
     gotoAndPlay(seekTarget);
   }
@@ -580,9 +670,6 @@ Pressing the play button starts the main video from the beginning with sound and
         loadSettled = false;
         // End the current video tracking event if it exists
         tracking.end();
-        // Hide text track before reloading to prevent duplicate rendering on Chrome, the state is restored after the timeout
-        const track = video.textTracks?.[0];
-        if (track) track.mode = 'hidden';
         ({
           // Content props
           title,
@@ -603,8 +690,7 @@ Pressing the play button starts the main video from the beginning with sound and
           autoUnmute,
           hideControls
         } = {
-          // Use the current values as defaults for optional props
-          transcript,
+          // Use the current values as defaults for optional props; content props, the transcript included, belong to the loaded video only
           skipAmount,
           skipByCue,
           showTranscript,
@@ -617,8 +703,8 @@ Pressing the play button starts the main video from the beginning with sound and
         if (videoPreferences.current.textTracksHidden === undefined) textTracksHidden = !showCaptions;
         // Likewise for the transcript, which also keeps the main video from starting.
         if (videoPreferences.current.transcriptVisible === undefined) transcriptVisible = showTranscript;
-        const tracksShown = !textTracksHidden;
         atEnd = false;
+        mediaRatio = undefined;
         seekTarget = undefined;
         watchdog.stop();
         const environment = readLoopEnvironment();
@@ -632,13 +718,12 @@ Pressing the play button starts the main video from the beginning with sound and
           loopPausedBySession: loopPausedPreference.current
         });
         const token = playback.loadToken;
+        loadCaptions();
         setTimeout(() => {
           // A newer load has started: it finishes the work and settles the play button.
           if (playback.loadToken !== token) return resolve(true);
           video?.load();
-          if (transcriptVisible && !transcript && !noSpeech) transcript = buildTranscript(video?.textTracks?.[0]) ?? '';
           if (playback.phase === 'starting-main' && !transcriptVisible) startMain('auto');
-          if (track && tracksShown) track.mode = 'showing';
           // Start a new video tracking event
           tracking.start();
           loadSettled = true;
@@ -690,6 +775,10 @@ Pressing the play button starts the main video from the beginning with sound and
         {@html sanitizeHtml(transcript)}
       {:else if noSpeech && description}
         <p>{description}</p>
+      {:else}
+        {#each transcriptBlocks as block, index (index)}
+          <p lang={captions?.lang}><CueText nodes={block} /></p>
+        {/each}
       {/if}
     </div>
   </div>
@@ -721,6 +810,9 @@ Pressing the play button starts the main video from the beginning with sound and
         watchdog.markNormal();
         dispatch({ type: 'playing' });
       }}
+      onloadedmetadata={() => {
+        if (video?.videoWidth && video.videoHeight) mediaRatio = video.videoWidth / video.videoHeight;
+      }}
       onwaiting={() => watchdog.markBuffering()}
       onerror={() => onMediaError(video?.error)}
       onended={handleEnded}
@@ -744,18 +836,31 @@ Pressing the play button starts the main video from the beginning with sound and
       {/if}
 
       {#if !noSpeech}
-        <track
-          label={t('components.video.captions')}
-          kind="captions"
-          srclang={captions?.lang}
-          src={captions?.src}
-          default={textTracksHidden ? undefined : true} />
+        {#key trackUrl}
+          <track
+            label={t('components.video.captions')}
+            kind="captions"
+            srclang={captions?.lang}
+            src={trackUrl}
+            {@attach hideTrack} />
+        {/key}
       {/if}
 
       <div class="bg-base-100 p-lg text-warning flex items-center text-center">
         {t('components.video.unsupportedWarning')}
       </div>
     </video>
+
+    <!-- The captions, drawn over the picture -->
+    {#if !noSpeech && captions && !textTracksHidden && !transcriptVisible && cues.length > 0}
+      <VideoCaptions
+        {cues}
+        {currentTime}
+        lang={captions.lang}
+        preferences={DEFAULT_VIDEO_VIEWER_PREFERENCES}
+        rect={sizing === 'ratio' && aspectRatio && mediaRatio ? pictureRect(aspectRatio, mediaRatio) : undefined}
+        liftForControls={!showsPlayButton(playback.phase)} />
+    {/if}
 
     <!-- The decorative waiting loop, muted and hidden from assistive technology, over the idle main video -->
     {#if showsLoop(playback.phase) && waitingSources?.length && !transcriptVisible}
@@ -841,21 +946,6 @@ Pressing the play button starts the main video from the beginning with sound and
 
 <style lang="postcss">
   @reference "../../../tailwind-theme.css";
-
-  /* Caption text: `::cue` is a browser-generated pseudo-element, which takes no class. */
-  :global(video::cue) {
-    @apply font-base sm:text-md text-[0.85rem];
-  }
-
-  /* Padding and corners of WebKit's generated caption box. */
-  :global(video::-webkit-media-text-track-display) {
-    @apply p-md box-border rounded-lg;
-  }
-
-  /* Lifts WebKit's generated caption container above the controls; `translate` works in both Chrome and Safari, where `bottom` has no effect in Safari. */
-  :global(video::-webkit-media-text-track-container) {
-    @apply relative translate-y-[-2.5rem];
-  }
 
   /* The transcript is injected HTML, which takes no class, so its images, figures and headings are styled here. */
   :global(.video-transcript img) {
