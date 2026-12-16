@@ -232,7 +232,7 @@ Plans:
 - [x] 222-03-PLAN.md — viewer preference model with sanitiser and the contrast-pinned caption style lookup
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 222-04-PLAN.md — VTT serializer, active cues, transcript blocks, guarded caption fetch, picture rectangle
+- [x] 222-04-PLAN.md — VTT serializer, active cues, transcript blocks, guarded caption fetch, picture rectangle
 
 **Wave 3**
 - [ ] 222-05-PLAN.md — `CueText` and the `aria-hidden` `VideoCaptions` overlay (no served change)
@@ -368,7 +368,7 @@ Plans:
 | 219. Runtime Per-Project Branding | v2.20 | 10/10 | Complete | 2026-12-14 |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 13/13 | Complete | 2026-12-16 |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
-| 222. App-Rendered Captions | v2.20 | 3/16 | In Progress | - |
+| 222. App-Rendered Captions | v2.20 | 4/16 | In Progress | - |
 | 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
 | 224. Content Pages | v2.20 | 0/TBD | Not started | - |
 | 225. Question Weights | v2.20 | 0/TBD | Not started | - |
