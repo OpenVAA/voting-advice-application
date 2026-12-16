@@ -250,7 +250,7 @@ Plans:
 - [x] 222-09-PLAN.md — persisted `video-viewerPreferences` with its privacy allowlist entry, `VideoSettings` dialog, 7 catalogues; `voter-prefs-tracking` + `perm-question-video`
 
 **Wave 8**
-- [ ] 222-10-PLAN.md — settings button, stored style and speed in the player, `prefers-contrast`, sync at 2×; +5 E2E
+- [x] 222-10-PLAN.md — settings button, stored style and speed in the player, `prefers-contrast`, sync at 2×; +5 E2E
 
 **Wave 9**
 - [ ] 222-11-PLAN.md — fullscreen button and the iOS native fullscreen track handover; +2 E2E; early CI `webkit-video` evidence (`ci-evidence/222-webkit-video-early`)
@@ -368,7 +368,7 @@ Plans:
 | 219. Runtime Per-Project Branding | v2.20 | 10/10 | Complete | 2026-12-14 |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 13/13 | Complete | 2026-12-16 |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
-| 222. App-Rendered Captions | v2.20 | 9/16 | In Progress | - |
+| 222. App-Rendered Captions | v2.20 | 10/16 | In Progress | - |
 | 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
 | 224. Content Pages | v2.20 | 0/TBD | Not started | - |
 | 225. Question Weights | v2.20 | 0/TBD | Not started | - |
