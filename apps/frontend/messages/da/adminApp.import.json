@@ -342,8 +342,6 @@
       "clear_not_allowed": "{field} kan ikke ryddes ved en import.",
       "not_ready": "Kan ikke udgives ved import. Ikke klar: {reasons}. Lad kladdecellen være tom for at importere det som kladde.",
       "refused_answers": "Ændringen ville gøre allerede afgivne svar ugyldige. Behold de besvarede valgmuligheder, sæt grænser, som svarene passer inden for, eller behold typen.",
-      "refused_invalid": "Databasen afviser dette spørgsmåls valgmuligheder, grænser eller kategori.",
-      "refused_category": "Kategorien {category} tilhører et andet projekt.",
       "unknown": "Denne værdi kan ikke importeres.",
       "near_clear_token": "Denne celle er næsten rydningsmærket {token}. Skriv præcis {token} for at fjerne den gemte værdi, eller skriv anden tekst.",
       "range_empty": "Den laveste og den højeste værdi skal være forskellige.",

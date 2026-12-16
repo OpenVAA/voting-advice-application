@@ -342,8 +342,6 @@
       "clear_not_allowed": "{field} cannot be cleared by an import.",
       "not_ready": "Cannot be published on import. Not ready: {reasons}. Leave the draft cell empty to import it as a draft.",
       "refused_answers": "The change would make answers already given invalid. Keep the answered choices, set limits the answers fit, or keep the type.",
-      "refused_invalid": "The database refuses this question's choices, limits or category.",
-      "refused_category": "The category {category} belongs to another project.",
       "unknown": "This value cannot be imported.",
       "near_clear_token": "This cell is almost the clear token {token}. Write exactly {token} to remove the stored value, or other text.",
       "range_empty": "The lowest and highest value must differ.",

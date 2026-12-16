@@ -390,13 +390,21 @@ describe('D-19 / D-08: the server verdicts', () => {
     expect(result.summary).toMatchObject({ errors: 1, update: 0 });
   });
 
-  it('refuses a row the database would refuse', () => {
-    const result = plan([entry({ external_id: 'fx-q-text', name: { fi: 'X' } })], [], {
-      refusals: { 'question:fx-q-text': 'refused_category' }
+  it('takes no row refusals: the server reports only the answer fit', () => {
+    const result = planQuestionImport({
+      patch: {
+        version: 1,
+        categories: [],
+        questions: [entry({ external_id: 'fx-q-text', name: { fi: 'X' } })],
+        notices: []
+      },
+      stored: snapshot(),
+      counts: {},
+      locales: LOCALES,
+      defaultLocale: 'en',
+      // @ts-expect-error -- the planner's input has no refusals
+      refusals: { 'question:fx-q-text': 'refused_row' }
     });
-    expect(rowOf(result, 'fx-q-text').issues).toEqual([
-      { code: 'refused_category', path: ['questions', 0], params: { category: 'fx-cat-background' } }
-    ]);
-    expect(result.commit).toBeNull();
+    expect(rowOf(result, 'fx-q-text').issues).toEqual([]);
   });
 });

@@ -342,8 +342,6 @@
       "clear_not_allowed": "{field} kann net duerch en Import geläscht ginn.",
       "not_ready": "Kann net beim Import publizéiert ginn. Net fäerdeg: {reasons}. Loosst d’Entworf-Zell eidel, fir et als Entworf z’importéieren.",
       "refused_answers": "D’Ännerung géif scho ginn Äntwerten ongülteg maachen. Behaalt déi beäntwert Optiounen, setzt Limitten, an déi d’Äntwerte passen, oder behaalt den Typ.",
-      "refused_invalid": "D’Datebank refuséiert d’Optiounen, d’Limitten oder d’Kategorie vun dëser Fro.",
-      "refused_category": "D’Kategorie {category} gehéiert zu engem anere Projet.",
       "unknown": "Dëse Wäert kann net importéiert ginn.",
       "near_clear_token": "Dës Zell ass bal de Läschzeechen {token}. Schreift genee {token}, fir de gespäicherte Wäert ewechzehuelen, oder en aneren Text.",
       "range_empty": "Den niddregsten an den héchste Wäert mussen ënnerschiddlech sinn.",

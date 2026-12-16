@@ -96,7 +96,7 @@ export function checkedReply(
   return {
     type: 'success',
     status: 200,
-    data: { type: 'checked', stored: snapshot, counts, answersFit: {}, refusals: {} }
+    data: { type: 'checked', stored: snapshot, counts, answersFit: {} }
   };
 }
 

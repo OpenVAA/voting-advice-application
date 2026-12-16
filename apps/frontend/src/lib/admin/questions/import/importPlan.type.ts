@@ -35,16 +35,12 @@ export type ImportStoredSnapshot = {
 /** The number of candidates' and parties' answers to one question, or `null` when they could not be counted. */
 export type ImportAnswerCounts = { candidates: number; parties: number } | null;
 
-/** A refusal the server reports for one row before the commit is enabled. */
-export type ImportRefusal = 'refused_invalid' | 'refused_category';
-
 /**
  * The input of the planner.
  * - `patch`: the file read as a patch.
  * - `stored`: the stored rows.
  * - `counts`: the answer counts by question external id. A stored question the record lacks counts as uncounted (`null`), so a semantic change to it asks first.
  * - `answersFit`: the server's verdict by question external id on whether every stored answer still fits the question after the import; absent in the browser before the server check.
- * - `refusals`: the rows the database would refuse, keyed `question:<external_id>` or `category:<external_id>`.
  * - `locales`: the project's locales, default first.
  * - `defaultLocale`: the locale a plain-text choice label is read in.
  */
@@ -53,7 +49,6 @@ export type PlanQuestionImportInput = {
   stored: ImportStoredSnapshot;
   counts: Record<string, ImportAnswerCounts>;
   answersFit?: Record<string, boolean>;
-  refusals?: Record<string, ImportRefusal>;
   locales: ReadonlyArray<string>;
   defaultLocale: string;
 };
@@ -62,7 +57,6 @@ export type PlanQuestionImportInput = {
  * The issue codes the planner adds to the interchange codes.
  * - `not_ready`: a new row whose `draft` cell is `false` fails the readiness checks of publishing (`params.reasons`).
  * - `refused_answers`: the server reports that a stored answer would no longer fit the question.
- * - `refused_invalid`, `refused_category`: the server reports that the database would refuse the row, or its category.
  * - `range_empty`, `scale_flat`, `min_above_max`, `ranking_ids_not_text`: the voter-safety rule refuses the question.
  *
  * A choice without a value answers the interchange code `missing_normalizable_value`.
@@ -70,8 +64,6 @@ export type PlanQuestionImportInput = {
 export const IMPORT_PLAN_ISSUE_CODES = [
   'not_ready',
   'refused_answers',
-  'refused_invalid',
-  'refused_category',
   'range_empty',
   'scale_flat',
   'min_above_max',

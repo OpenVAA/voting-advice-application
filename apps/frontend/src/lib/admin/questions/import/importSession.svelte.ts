@@ -6,7 +6,6 @@ import type {
   ImportAnswerCounts,
   ImportPlan,
   ImportPlanRow,
-  ImportRefusal,
   ImportStoredSnapshot
 } from '#lib/admin/questions/import/importPlan.type.ts';
 import type { ImportFileRead } from '#lib/admin/questions/import/readImportFile.ts';
@@ -231,7 +230,6 @@ export class ImportSession {
       stored: checked.stored,
       counts: checked.counts,
       answersFit: checked.answersFit,
-      refusals: checked.refusals,
       locales: this.#options.locales,
       defaultLocale: this.#options.defaultLocale
     });
@@ -254,15 +252,14 @@ type CheckedData = {
   stored: ImportStoredSnapshot;
   counts: Record<string, ImportAnswerCounts>;
   answersFit: Record<string, boolean>;
-  refusals: Record<string, ImportRefusal>;
 };
 
 /** The data of a successful check, or `null` for any other reply. */
 function checkedOf(reply: ImportActionReply | null): CheckedData | null {
   if (reply?.type !== 'success' || reply.data?.type !== 'checked') return null;
-  const { stored, counts, answersFit, refusals } = reply.data as Partial<CheckedData>;
+  const { stored, counts, answersFit } = reply.data as Partial<CheckedData>;
   if (!stored) return null;
-  return { stored, counts: counts ?? {}, answersFit: answersFit ?? {}, refusals: refusals ?? {} };
+  return { stored, counts: counts ?? {}, answersFit: answersFit ?? {} };
 }
 
 /** The counts of a saved commit, or `null` for any other reply. */

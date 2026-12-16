@@ -342,8 +342,6 @@
       "clear_not_allowed": "Välja {field} ei saa impordiga tühjendada.",
       "not_ready": "Ei saa impordil avaldada. Pole valmis: {reasons}. Jäta mustandi lahter tühjaks, et see mustandina importida.",
       "refused_answers": "Muudatus muudaks juba antud vastused kehtetuks. Jäta vastatud valikud alles, sea piirid, millesse vastused mahuvad, või jäta tüüp samaks.",
-      "refused_invalid": "Andmebaas lükkab tagasi selle küsimuse valikud, piirid või kategooria.",
-      "refused_category": "Kategooria {category} kuulub teise projekti.",
       "unknown": "Seda väärtust ei saa importida.",
       "near_clear_token": "See lahter on peaaegu tühjendusmärk {token}. Salvestatud väärtuse eemaldamiseks kirjuta täpselt {token}, või kirjuta muu tekst.",
       "range_empty": "Väikseim ja suurim väärtus peavad erinema.",

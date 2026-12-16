@@ -135,8 +135,6 @@ const ISSUE_PARAMS: Readonly<Record<IssueCode, ParamsOf<ImportIssue>>> = {
   near_clear_token: () => ({ token: QUESTION_INTERCHANGE_CLEAR_TOKEN }),
   not_ready: (issue, ctx) => ({ reasons: reasonList(param(issue, 'reasons'), ctx) }),
   refused_answers: NONE,
-  refused_invalid: NONE,
-  refused_category: (issue) => ({ category: param(issue, 'category') }),
   range_empty: NONE,
   scale_flat: NONE,
   min_above_max: NONE,

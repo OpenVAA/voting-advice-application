@@ -342,8 +342,6 @@
       "clear_not_allowed": "{field} kan inte rensas genom en import.",
       "not_ready": "Kan inte publiceras vid importen. Inte klar: {reasons}. Lämna utkastcellen tom för att importera den som utkast.",
       "refused_answers": "Ändringen skulle göra redan givna svar ogiltiga. Behåll de besvarade svarsalternativen, sätt gränser som svaren ryms inom, eller behåll typen.",
-      "refused_invalid": "Databasen avvisar den här frågans svarsalternativ, gränser eller kategori.",
-      "refused_category": "Kategorin {category} hör till ett annat projekt.",
       "unknown": "Det här värdet kan inte importeras.",
       "near_clear_token": "Den här cellen är nästan rensningsmarkören {token}. Skriv exakt {token} för att ta bort det sparade värdet, eller skriv annan text.",
       "range_empty": "Det lägsta och det högsta värdet måste skilja sig åt.",

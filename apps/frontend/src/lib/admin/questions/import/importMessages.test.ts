@@ -39,6 +39,11 @@ describe('catalogue coverage', () => {
     expect(IMPORT.issues).toHaveProperty([code]);
   });
 
+  it('has one server refusal among the issues, the answer fit', () => {
+    expect(IMPORT_PLAN_ISSUE_CODES.filter((code) => code.startsWith('refused_'))).toEqual(['refused_answers']);
+    expect(Object.keys(IMPORT.issues).filter((code) => code.startsWith('refused_'))).toEqual(['refused_answers']);
+  });
+
   it.each([...IMPORT_NOTICE_CODES])('has a message for the notice %s', (code) => {
     expect(IMPORT.notices).toHaveProperty([code]);
   });
@@ -159,12 +164,6 @@ describe('issueMessage parameters', () => {
   it('names the item of missing_external_id by its position', () => {
     expect(issueMessage(issue({ code: 'missing_external_id', path: ['questions', 2, 'external_id'] }), CTX)).toContain(
       `${I}.missing_external_id{\\"item\\":\\"adminApp.import.row.locationJson{\\\\\\"position\\\\\\":3,`
-    );
-  });
-
-  it('passes the category of refused_category', () => {
-    expect(issueMessage(issue({ code: 'refused_category', params: { category: 'cat-1' } } as never), CTX)).toBe(
-      `${I}.refused_category{"category":"cat-1"}`
     );
   });
 });

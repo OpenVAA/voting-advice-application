@@ -4,7 +4,7 @@
  * Nothing the browser sends is trusted: the posted patch is parsed again with `QuestionImportPatchSchema` (at most 5,000 items, references by external id only), the stored rows are read again, and the import is planned again with the same planner the browser runs. A commit writes the server's own plan, never items taken from the posted body. Every refusal reaches the page as a fixed code and is logged by its call alone.
  *
  * - `exportQuestions` reads every category and question of the project, drafts included and whatever the list's filters show, and answers `{ type: 'exported', document, imageCount, unservedLocales, projectName, categories, questions }`: the canonical interchange document, how many rows carry an image the document leaves out, the locales of stored text the document leaves out because the project does not serve them, the project's name (null when it cannot be read) and the two row counts. A stored row the format cannot carry for any other reason, such as a missing external id or an unmapped scope id, refuses the whole export with `fail(422, { type: 'refusedRows', items })`, each item `{ kind, id, code }` naming the row by its id. A failed read answers `fail(500, { type: 'failed' })`.
- * - `checkImport` takes one field, `payload`, the JSON of `{ patch }`. It answers `{ type: 'checked', stored, counts, answersFit, refusals }`: the snapshot of the stored rows the browser plans against, without stored text in locales the project does not serve, whose locales it lists in `stored.unservedLocales`, the answer counts by question external id as `{ candidates, parties }` (null for a question that could not be counted), the database's verdict on whether the stored answers still fit for each answered question whose type, choices or selection bounds the import changes, and the rows the server refuses, keyed `question:<external_id>` or `category:<external_id>`. A payload that is missing, not JSON or not a patch answers `fail(400, { type: 'invalid' })` before any read.
+ * - `checkImport` takes one field, `payload`, the JSON of `{ patch }`. It answers `{ type: 'checked', stored, counts, answersFit }`: the snapshot of the stored rows the browser plans against, without stored text in locales the project does not serve, whose locales it lists in `stored.unservedLocales`, the answer counts by question external id as `{ candidates, parties }` (null for a question that could not be counted), the database's verdict on whether the stored answers still fit for each answered question whose type, choices or selection bounds the import changes. A payload that is missing, not JSON or not a patch answers `fail(400, { type: 'invalid' })` before any read.
  * - `commitImport` takes one field, `payload`, the JSON of `{ patch, versions, acknowledged }`: the patch, the versions the preview recorded and the external ids of the questions whose semantic change the admin acknowledged. It reads the rows again, asks the fits check again and plans again. It answers `fail(422, { type: 'invalid', rows })` when the plan has error rows, `fail(400, { type: 'nothing' })` when it would change nothing, and `fail(409, { type: 'stale', count })` when the plan's versions differ from the posted ones or its acknowledgement set from the posted one, `count` being the number of rows that differ. Otherwise the plan's own commit, with the stored text in locales the project does not serve written back into every localized value it replaces, is sent to `admin_import_questions` in one call, which writes all of it or none of it, and answers `{ type: 'imported', created, updated, draftCategories, drafts }`; a row written since the plan answers `fail(409, { type: 'stale', count: 0 })`, an answer the import would invalidate `fail(422, { type: 'refusedAnswers' })`, a value the database does not take `fail(422, { type: 'refusedInvalid' })`, a forbidden write 403 and a failed write `fail(500, { type: 'failed' })`.
  *
  * `checkImport` and `commitImport` answer `fail(422, { type: 'refusedRows', items })` as the export does when a stored row cannot be read in the interchange format, because the import cannot be planned against it, and `fail(500, { type: 'failed' })` for a failed read. Either action, like the export, answers 401 or 403 from the gate.
@@ -30,7 +30,6 @@ import type {
   ImportAnswerCounts,
   ImportEvidence,
   ImportPlan,
-  ImportRefusal,
   ImportStoredSnapshot
 } from '#lib/admin/questions/import/importPlan.type.ts';
 import type { StoredUnservedText } from '#lib/admin/questions/import/unservedText.ts';
@@ -119,7 +118,7 @@ export async function exportQuestions(_event: RequestEvent, _form: FormData, wri
  * @param _event - The request event.
  * @param form - The form, whose `payload` field holds the JSON of `{ patch }`.
  * @param writer - The admin's writer.
- * @returns The snapshot, the counts, the answer-fit verdicts and the refusals, or a refusal code.
+ * @returns The snapshot, the counts and the answer-fit verdicts, or a refusal code.
  */
 export async function checkImport(_event: RequestEvent, form: FormData, writer: AdminWriter) {
   const payload = payloadOf(form.get('payload'), CheckPayloadSchema);
@@ -129,8 +128,7 @@ export async function checkImport(_event: RequestEvent, form: FormData, writer: 
   if (read.type !== 'success') return failed('checkImport.read');
   const answersFit = await answersFitOf(writer, payload.patch, read.stored, read.counts);
   if (!answersFit) return failed('checkImport.answersFit');
-  const refusals: Record<string, ImportRefusal> = {};
-  return { type: 'checked' as const, stored: read.stored, counts: read.counts, answersFit, refusals };
+  return { type: 'checked' as const, stored: read.stored, counts: read.counts, answersFit };
 }
 
 /**

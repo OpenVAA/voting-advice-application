@@ -308,7 +308,8 @@ describe('checkImport', () => {
   it('answers the snapshot and the counts by external id, and asks no fits check for an unchanged file', async () => {
     const patch = patchOf(await exported());
     const reply = (await post('checkImport', { payload: JSON.stringify({ patch }) })) as Record<string, unknown>;
-    expect(reply).toMatchObject({ type: 'checked', answersFit: {}, refusals: {} });
+    expect(reply).toMatchObject({ type: 'checked', answersFit: {} });
+    expect(Object.keys(reply).sort()).toEqual(['answersFit', 'counts', 'stored', 'type']);
     expect(reply.counts).toEqual({
       'q-text': { candidates: 0, parties: 0 },
       'q-likert': { candidates: 3, parties: 1 },

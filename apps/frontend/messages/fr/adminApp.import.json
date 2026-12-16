@@ -342,8 +342,6 @@
       "clear_not_allowed": "{field} ne peut pas être effacé par une importation.",
       "not_ready": "Ne peut pas être publié à l’importation. Pas prêt : {reasons}. Laissez la cellule brouillon vide pour l’importer en brouillon.",
       "refused_answers": "La modification rendrait invalides des réponses déjà données. Gardez les choix déjà répondus, fixez des limites que les réponses respectent, ou gardez le type.",
-      "refused_invalid": "La base de données refuse les choix, les limites ou la catégorie de cette question.",
-      "refused_category": "La catégorie {category} appartient à un autre projet.",
       "unknown": "Cette valeur ne peut pas être importée.",
       "near_clear_token": "Cette cellule ressemble presque au marqueur d’effacement {token}. Écrivez exactement {token} pour supprimer la valeur enregistrée, ou un autre texte.",
       "range_empty": "La valeur la plus basse et la plus haute doivent être différentes.",

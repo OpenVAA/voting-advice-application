@@ -342,8 +342,6 @@
       "clear_not_allowed": "Kenttää {field} ei voi tyhjentää tuonnilla.",
       "not_ready": "Ei voi julkaista tuonnissa. Ei valmis: {reasons}. Jätä luonnossolu tyhjäksi, niin se tuodaan luonnoksena.",
       "refused_answers": "Muutos tekisi jo annetuista vastauksista virheellisiä. Säilytä vastatut vaihtoehdot, aseta rajat, joihin vastaukset mahtuvat, tai säilytä tyyppi.",
-      "refused_invalid": "Tietokanta hylkää tämän kysymyksen vastausvaihtoehdot, rajat tai kategorian.",
-      "refused_category": "Kategoria {category} kuuluu toiseen projektiin.",
       "unknown": "Tätä arvoa ei voi tuoda.",
       "near_clear_token": "Tämä solu on melkein tyhjennysmerkki {token}. Kirjoita täsmälleen {token} poistaaksesi tallennetun arvon, tai kirjoita muuta tekstiä.",
       "range_empty": "Pienimmän ja suurimman arvon on oltava eri.",

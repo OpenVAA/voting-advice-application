@@ -355,8 +355,6 @@ export type TranslationKey =
   | 'adminApp.import.issues.range_empty'
   | 'adminApp.import.issues.ranking_ids_not_text'
   | 'adminApp.import.issues.refused_answers'
-  | 'adminApp.import.issues.refused_category'
-  | 'adminApp.import.issues.refused_invalid'
   | 'adminApp.import.issues.scale_flat'
   | 'adminApp.import.issues.too_few_choices'
   | 'adminApp.import.issues.unclosed_quote'

@@ -125,28 +125,15 @@ export function locateIssue(issue: ItemIssue, planned: PlanningRow, fromFile = f
 }
 
 /**
- * The server's verdicts (D-19, D-08): a question whose stored answers would not fit it after the import is the error `refused_answers`; a row the database would refuse is `refused_invalid`, or `refused_category` with the category it names.
+ * The server's verdict: a question whose stored answers would not fit it after the import is the error `refused_answers`.
  * @param rows - The planning rows.
- * @param input - The planner's input, with `answersFit` and `refusals`.
+ * @param input - The planner's input, with `answersFit`.
  */
 export function serverVerdicts(rows: ReadonlyArray<PlanningRow>, input: PlanQuestionImportInput): void {
   for (const planned of rows) {
     const { kind, externalId } = planned.row;
     if (kind === 'question' && input.answersFit?.[externalId] === false)
       planned.row.issues.push(locateIssue({ code: 'refused_answers', path: [] }, planned, true));
-    const refusal = input.refusals?.[`${kind === 'question' ? 'question' : 'category'}:${externalId}`];
-    if (refusal)
-      planned.row.issues.push(
-        locateIssue(
-          {
-            code: refusal,
-            path: [],
-            ...(refusal === 'refused_category' ? { params: { category: planned.merged.category } } : {})
-          },
-          planned,
-          true
-        )
-      );
   }
 }
 
