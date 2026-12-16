@@ -325,6 +325,74 @@ describe('Video — the transcript', () => {
   });
 });
 
+describe('Video — a noSpeech video', () => {
+  const NO_SPEECH = {
+    title: 'Shapes',
+    sources: ['/s.webm'],
+    poster: '/s.jpg',
+    noSpeech: true,
+    description: 'Kuvaus'
+  };
+
+  /** Load content into an empty player, let the load settle and return the player and its root. */
+  async function loadSettled(content: Record<string, unknown>): Promise<{ player: Player; root: HTMLElement }> {
+    vi.useFakeTimers();
+    const { player, root } = render();
+    const result = player.load(content);
+    vi.advanceTimersByTime(LOAD_DELAY);
+    await expect(result).resolves.toBe(true);
+    flushSync();
+    return { player, root };
+  }
+
+  it('shows the player without captions: no caption button, no track, and the description describes the video', async () => {
+    const { root } = await loadSettled({ ...NO_SPEECH });
+    expect(root.classList.contains('hidden')).toBe(false);
+    expect(buttonNamed(root, 'components.video.showCaptions', 'components.video.hideCaptions')).toBeUndefined();
+    expect(root.querySelector('track')).toBeNull();
+    const describedBy = videoOf(root).getAttribute('aria-describedby');
+    expect(describedBy).toBeTruthy();
+    const description = document.getElementById(describedBy!);
+    expect(description?.textContent?.trim()).toBe('Kuvaus');
+    expect(root.contains(description)).toBe(true);
+  });
+
+  it('shows the description in the transcript when no transcript is given', async () => {
+    const { player, root } = await loadSettled({ ...NO_SPEECH });
+    player.toggleTranscript(true);
+    flushSync();
+    const region = transcriptOf(root);
+    expect(region.classList.contains('hidden')).toBe(false);
+    expect(region.textContent?.trim()).toBe('Kuvaus');
+  });
+
+  it('renders the description as text, never as HTML', async () => {
+    const { player, root } = await loadSettled({ ...NO_SPEECH, description: '<b onclick="x()">Kuvaus</b>' });
+    player.toggleTranscript(true);
+    flushSync();
+    const region = transcriptOf(root);
+    expect(region.textContent).toContain('<b onclick="x()">Kuvaus</b>');
+    expect(region.querySelector('b')).toBeNull();
+  });
+
+  it('shows the authored transcript instead of the description when one is given', async () => {
+    const { player, root } = await loadSettled({ ...NO_SPEECH, transcript: '<p>Litterointi</p>' });
+    player.toggleTranscript(true);
+    flushSync();
+    const region = transcriptOf(root);
+    expect(region.classList.contains('hidden')).toBe(false);
+    expect(region.querySelector('p')?.textContent).toBe('Litterointi');
+    expect(region.textContent).not.toContain('Kuvaus');
+  });
+
+  it('has no axe violations', async () => {
+    const { root } = await loadSettled({ ...NO_SPEECH });
+    markMetadataLoaded(videoOf(root));
+    vi.useRealTimers();
+    await expectNoAxeViolations(root.parentElement!);
+  });
+});
+
 ////////////////////////////////////////////////////////////////////////////////
 // Playback: the central play button, rejections, the start mode, mute rules and the waiting loop
 ////////////////////////////////////////////////////////////////////////////////

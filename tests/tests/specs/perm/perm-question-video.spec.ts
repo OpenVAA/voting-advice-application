@@ -745,6 +745,50 @@ test.describe('perm-question-video (sizing on a phone — unauthenticated)', () 
   });
 });
 
+/** The description the seed gives q5's `noSpeech` video, its text alternative. */
+const Q5_DESCRIPTION = '[VIDEO-q5] A silent clip of moving shapes, with no speech or sound.';
+
+/** Whether a request URL is for a caption file of q5. */
+function isQ5CaptionRequest(url: string): boolean {
+  return /\/q5\.(vtt|srt)$/.test(new URL(url).pathname);
+}
+
+test.describe('perm-question-video (no speech — unauthenticated)', () => {
+  test('noSpeech q5: no caption button and no caption request, and the description describes the video', async ({
+    page
+  }) => {
+    const captionRequests: Array<string> = [];
+    page.on('request', (request) => {
+      if (isQ5CaptionRequest(request.url())) captionRequests.push(request.url());
+    });
+    const video = createVideoReader(page);
+
+    await walkToFittedQuestion(page);
+    await video.expectVideo(true);
+
+    await expect(mainVideoOf(page)).toHaveAccessibleDescription(Q5_DESCRIPTION);
+    for (const key of ['video.showCaptions', 'video.hideCaptions']) {
+      await expect(video.video.getByRole('button', { name: messageOf('components', key), exact: true })).toHaveCount(0);
+    }
+    expect(captionRequests).toEqual([]);
+  });
+
+  test('noSpeech q5: the transcript toggle shows the description', async ({ page }) => {
+    const video = createVideoReader(page);
+
+    await walkToFittedQuestion(page);
+    await video.expectVideo(true);
+
+    await page
+      .getByRole('banner')
+      .getByRole('button', { name: messageOf('components', 'video.showTranscript') })
+      .click();
+    const transcript = video.video.getByRole('region', { name: messageOf('components', 'video.transcript') });
+    await expect(transcript).toBeVisible();
+    await expect(transcript).toContainText(Q5_DESCRIPTION);
+  });
+});
+
 // video renders on mobile.
 //
 // A SCOPED mobile-viewport sub-test — `test.use` is INSIDE its own describe so the 390×844 isMobile/hasTouch descriptor NEVER leaks to the sibling unauthenticated/authenticated slices above (a file-scope test.use would flip the whole spec to mobile). Asserts the per-question Video media still renders on the q1 question at the mobile viewport, reusing the voter visibility assertion adapted to mobile.
