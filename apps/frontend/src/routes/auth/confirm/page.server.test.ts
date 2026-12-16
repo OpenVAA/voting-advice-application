@@ -87,7 +87,8 @@ function requestWith({
   verifyError = null,
   signOut = 'works',
   sessionLeftAfterFailure = true,
-  projectGrants
+  projectGrants,
+  projectless = false
 }: {
   claim?: InvitationClaimResult | Error;
   heldSession?: { access_token: string } | null;
@@ -95,6 +96,8 @@ function requestWith({
   signOut?: SignOutOutcome;
   sessionLeftAfterFailure?: boolean;
   projectGrants?: Array<Record<string, unknown>> | Error;
+  /** Whether the request has no project, as on the central host before one is named. */
+  projectless?: boolean;
 } = {}) {
   const calls = new Array<string>();
   const verifyArguments = new Array<unknown>();
@@ -130,7 +133,12 @@ function requestWith({
     sessionReads.count += 1;
     return { session: held, user: held ? { id: 'user-1' } : null };
   }
-  const locals = { supabase: { auth }, safeGetSession, currentLocale: LOCALE };
+  const locals = {
+    supabase: { auth },
+    safeGetSession,
+    currentLocale: LOCALE,
+    projectId: projectless ? undefined : 'proj-1'
+  };
   const fetch = vi.fn();
   claimsByLocals.set(locals, async () => {
     calls.push('claimInvitations');
@@ -462,6 +470,19 @@ describe('the confirm page in a browser that is signed in', () => {
     expect(data.signedIn).toBe(true);
     expect(data.cancelRoute).toBe(home);
     expect(calls).toEqual([]);
+  });
+
+  it('on a request with no project, reads no grants and leads Cancel to the Admin App home', async () => {
+    writerMocks.createDataWriter.mockImplementation(() => {
+      throw new Error('No project for this request: the request names no project, so no adapter is built for it.');
+    });
+    const { locals } = requestWith({ heldSession: heldSessionWith([CANDIDATE_EDITOR_GRANT]), projectless: true });
+
+    const data = await runLoad({ url: pageUrl('?token_hash=hash-1&type=magiclink'), locals });
+
+    expect(data.signedIn).toBe(true);
+    expect(data.cancelRoute).toBe(ADMIN_ROOT);
+    expect(writerMocks.createDataWriter).not.toHaveBeenCalled();
   });
 
   it.each([

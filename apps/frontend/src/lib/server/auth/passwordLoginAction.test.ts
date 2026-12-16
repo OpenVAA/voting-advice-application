@@ -37,6 +37,7 @@ type FakeEvent = {
   fetch: typeof fetch;
   locals: {
     currentLocale: string;
+    projectId: string | undefined;
     safeGetSession: ReturnType<typeof vi.fn>;
     supabase: { auth: { signInWithPassword: ReturnType<typeof vi.fn> } };
   };
@@ -60,12 +61,14 @@ const REFUSALS = [
  * A request posting the sign-in form. Every call builds its own objects.
  * @param fields - The posted fields, added to the address and the password.
  * @param locale - The request's locale.
+ * @param projectless - Whether the request has no project, as on the central host before one is named.
  * @returns The fake event.
  */
 function makeEvent({
   fields = {},
-  locale = 'en'
-}: { fields?: Record<string, string>; locale?: string } = {}): FakeEvent {
+  locale = 'en',
+  projectless = false
+}: { fields?: Record<string, string>; locale?: string; projectless?: boolean } = {}): FakeEvent {
   const data = new FormData();
   for (const [name, value] of Object.entries({ email: POSTED_ADDRESS, password: POSTED_PASSWORD, ...fields }))
     data.set(name, value);
@@ -74,10 +77,23 @@ function makeEvent({
     fetch: fakeFetch,
     locals: {
       currentLocale: locale,
+      projectId: projectless ? undefined : 'proj-1',
       safeGetSession: vi.fn(),
       supabase: { auth: requestAuth }
     }
   };
+}
+
+/**
+ * An unsigned access token carrying the given grants, as a verified session's token would.
+ * @param grants - The `grants` claim.
+ */
+function tokenWithGrants(grants: Array<Record<string, unknown>>): string {
+  return `${base64UrlJson({ alg: 'none' })}.${base64UrlJson({ grants })}.signature`;
+}
+
+function base64UrlJson(value: object): string {
+  return Buffer.from(JSON.stringify(value)).toString('base64url');
 }
 
 /** What the helper was handed on its one call. */
@@ -166,6 +182,22 @@ describe.each([
       await context.getProjectGrants();
       expect(createDataWriter, 'one writer serves the claim and the read of the grants').toHaveBeenCalledTimes(1);
       expect(getProjectGrants).toHaveBeenCalledTimes(1);
+    });
+
+    it("on a request with no project, claims nothing and reads the verified session's grant claim, building no writer", async () => {
+      const event = makeEvent({ projectless: true });
+      const grants = [{ scope: 'project', role: 'admin', target_type: null, target_id: 'p' }];
+      event.locals.safeGetSession.mockResolvedValue({ session: { access_token: tokenWithGrants(grants) }, user: {} });
+      createDataWriter.mockImplementation(() => {
+        throw new Error('No project for this request: the request names no project, so no adapter is built for it.');
+      });
+      await signIn(event).catch(() => undefined);
+      const { context } = handedOver();
+      await expect(context.claimInvitations()).resolves.toEqual({ claimed: [], skipped: [] });
+      await expect(context.getProjectGrants()).resolves.toEqual(grants);
+      expect(createDataWriter).not.toHaveBeenCalled();
+      event.locals.safeGetSession.mockResolvedValue({ session: null, user: null });
+      await expect(context.getProjectGrants()).resolves.toEqual([]);
     });
 
     it('is made before anything else is asked of the request', async () => {
