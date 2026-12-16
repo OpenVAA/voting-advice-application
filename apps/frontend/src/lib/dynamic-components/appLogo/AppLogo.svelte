@@ -37,7 +37,9 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
   // Get contexts
   ////////////////////////////////////////////////////////////////////
 
-  const { appCustomization, darkMode, t } = getAppContext();
+  // `darkMode` is a reactive accessor: read it as `ctx.darkMode`, never destructured.
+  const ctx = getAppContext();
+  const { appCustomization, t } = ctx;
 
   ////////////////////////////////////////////////////////////////////
   // Get logo image
@@ -54,7 +56,7 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
   );
 
   // The dark file on a dark background, the light file otherwise
-  const src = $derived(logoSrc && (darkMode.current !== inverse ? inverseSrc : logoSrc));
+  const src = $derived(logoSrc && (ctx.darkMode !== inverse ? inverseSrc : logoSrc));
 
   ////////////////////////////////////////////////////////////////////
   // Styling

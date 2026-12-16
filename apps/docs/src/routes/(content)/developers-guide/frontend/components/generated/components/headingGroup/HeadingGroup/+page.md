@@ -4,20 +4,20 @@ Used to group the page's main headings, such as a pre-heading (kicker) and the m
 
 ### Properties
 
-- `aria-roledescription`: The Aria role description of the `<hgroup>` element. Default: `t('aria.headingGroup')`
+- `aria-roledescription`: The Aria role description of the `<hgroup>` element. Default: `t('components.headingGroup.roleDescription')`
 - `role`: The Aria role of the `<hgroup>` element. Default: `'group'`
 - Any valid attributes of a `<hgroup>` element.
 
-### Slots
+### Snippets
 
-- default: the contents of the heading group.
+- `children`: the contents of the heading group.
 
 ### Usage
 
 ```tsx
 <HeadingGroup>
-  <PreHeading class="text-accent">{t('categories.environment')}</PreHeading>
-  <h1>{t('titles.environment')}</h1>
+  <PreHeading><CategoryTag {category} /></PreHeading>
+  <h1>{question.text}</h1>
 </HeadingGroup>
 ```
 

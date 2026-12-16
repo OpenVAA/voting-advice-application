@@ -1,5 +1,5 @@
 import { log } from '@openvaa/app-shared';
-import { isMissing, MISSING_VALUE } from '@openvaa/filters';
+import { isMissing, MISSING_FILTER_VALUE } from '@openvaa/filters';
 import type { Filter } from '@openvaa/filters';
 
 /**
@@ -14,7 +14,7 @@ export const MIN_DISTINCT_ANSWERS = 2;
 /**
  * Count the distinct values a filter's targets produce for it.
  *
- * Each target contributes exactly one key. A target with no value at all contributes the `MISSING_VALUE` sentinel OBJECT, and every other target contributes the `JSON.stringify` canonicalisation of its de-duplicated, sorted non-missing values. The two key families are structurally disjoint, an object identity versus a family of strings, so no answer can ever collide with the missing sentinel. That disjointness is what keeps "did not answer" apart from "answered with nothing", whose canonical key is the empty JSON array.
+ * Each target contributes exactly one key. A target with no value at all contributes the `MISSING_FILTER_VALUE` sentinel OBJECT, and every other target contributes the `JSON.stringify` canonicalisation of its de-duplicated, sorted non-missing values. The two key families are structurally disjoint, an object identity versus a family of strings, so no answer can ever collide with the missing sentinel. That disjointness is what keeps "did not answer" apart from "answered with nothing", whose canonical key is the empty JSON array.
  *
  * @param filter - The filter whose relevance is being measured.
  * @param targets - The entities of ONE entity type, the same array the tab renders.
@@ -39,7 +39,7 @@ export function countDistinctAnswers({
         filter: filter.name,
         err: e
       });
-      keys.add(MISSING_VALUE);
+      keys.add(MISSING_FILTER_VALUE);
       continue;
     }
 
@@ -48,7 +48,7 @@ export function countDistinctAnswers({
 
     // Classify BEFORE reducing. A non-empty array of nothing but missing members is "did not answer"; an array that started empty falls through to the canonicalisation below and becomes "answered with nothing", which is a different fact.
     if (values.length > 0 && values.every((value) => isMissing(value))) {
-      keys.add(MISSING_VALUE);
+      keys.add(MISSING_FILTER_VALUE);
       continue;
     }
 

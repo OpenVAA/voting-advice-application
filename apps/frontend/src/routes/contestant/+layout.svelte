@@ -3,15 +3,15 @@
 # Contestant app main layout
 
 - Inits ContestantContext
-- Sets top bar settings
+- Sets top bar settings: Log out is shown, except while an administrator acts as an entity
 - Render the `Layout` component for the Contestant App
 - Queues the possible Contestant App notification
-- Shows a maintenance page if the Contestant App is not accessible yet or not supported
+- Shows a maintenance page if the Contestant App is not accessible yet, except to an administrator acting as an entity
 - Shows the message that a sign-out could not be confirmed, while the context holds a failed one, and withdraws it on an entry route or when the session reads as gone
 
 ### Settings
 
-- `access.contestantApp`: Whether to show the Contestant App.
+- `access.contestantApp`: Whether to show the Contestant App. An administrator acting as an entity is shown it either way.
 -->
 
 <script lang="ts">
@@ -60,7 +60,7 @@
 
   // onMount one-shot queue (NOT a reactive $effect), matching the voter layout. A reactive $effect re-queues on every appSettings change and, on a busy page, its repeated re-runs keep resetting downstream debounced effects: on a page that sets a password that leaves PasswordValidator's 200ms debounce (cleared on each re-run) unsettled, so the password never reads as valid.
   onMount(() => {
-    if (!appSettings.access.contestantApp || !appSettings.dataAdapter.supportsContestantApp) return;
+    if (!appSettings.access.contestantApp) return;
     // Show possible notification
     if (appSettings.notifications.contestantApp?.show)
       popupQueue.push({
@@ -73,23 +73,26 @@
   // Layout and top bar
   ////////////////////////////////////////////////////////////////////
 
-  const { navigation, topBarSettings } = getLayoutContext();
-  topBarSettings.use({
-    actions: {
-      logout: 'show'
-    }
+  const { navigation, useTopBar } = getLayoutContext();
+
+  /** Whether an administrator acts as an entity, which the protected server load alone decides. A boolean, so the top bar is set again only when it changes. */
+  const isActAs = $derived(!!page.data.actAs);
+
+  // This layout is the only writer of the top bar's Log out in the Contestant App: a child's overlay would lose to this one on a cold load.
+  $effect(() => {
+    const actAs = isActAs;
+    useTopBar({
+      actions: {
+        logout: actAs ? ('hide' as const) : ('show' as const)
+      }
+    });
   });
 
   const menuId = 'contestant-app-menu';
   let isDrawerOpen = $state(false);
 </script>
 
-{#if !appSettings.dataAdapter.supportsContestantApp}
-  <MaintenancePage
-    title={t('contestantApp.notSupported.title', { contestantAppName })}
-    content={t('contestantApp.notSupported.content', { contestantAppName })}
-    emoji={t('contestantApp.notSupported.heroEmoji')} />
-{:else if !appSettings.access.contestantApp}
+{#if !appSettings.access.contestantApp && !page.data.actAs}
   <MaintenancePage
     title={t('dynamic.contestantAppNotAccessible.title', { contestantAppName })}
     content={t('dynamic.contestantAppNotAccessible.content', { contestantAppName })} />

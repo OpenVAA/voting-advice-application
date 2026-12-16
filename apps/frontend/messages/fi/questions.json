@@ -5,6 +5,7 @@
       "bothHaventAnswered": "Sinä ja {entity} ette ole vastanneet tähän kysymykseen",
       "entityHasntAnswered": "{entity} ei ole vastannut tähän kysymykseen",
       "youHaventAnswered": "Et ole vastannut tähän kysymykseen",
+      "yourAndOtherAnswer": "Sinä & {other}",
       "yourAnswer": "Sinä"
     },
     "arguments": {
@@ -27,7 +28,6 @@
       ],
       "skip": "Ohita tämä teema"
     },
-    "infoDescription": "Taustatietoja tästä kysymyksestä",
     "intro": {
       "ingress": {
         "withCategorySelection": [
@@ -53,6 +53,17 @@
           }
         ]
       },
+      "selectionRequired": [
+        {
+          "declarations": ["input minQuestions"],
+          "selectors": ["minQuestions"],
+          "match": {
+            "minQuestions=0": "Valitse ainakin yksi teema aloittaaksesi.",
+            "minQuestions=1": "Valitse ainakin yksi teema aloittaaksesi.",
+            "minQuestions=*": "Valitse teemat, joissa on yhteensä ainakin {minQuestions} kysymystä, aloittaaksesi."
+          }
+        }
+      ],
       "start": "Vastaa {numQuestions} kysymykseen"
     },
     "multiChoice": {

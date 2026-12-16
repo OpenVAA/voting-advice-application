@@ -129,7 +129,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
     t: (key: string, parameters?: Record<string, unknown>) =>
       tShowsParameters && parameters ? saidWith(key, parameters) : key,
-    darkMode: { current: false }
+    darkMode: false
   })
 }));
 
@@ -261,9 +261,11 @@ function openDialog(target: HTMLElement): HTMLDialogElement {
   return dialog!;
 }
 
-/** The button of the open dialog with this text. */
+/** The button of the open dialog with this text or this `aria-label`. */
 function dialogButton(target: HTMLElement, text: string): HTMLButtonElement {
-  const found = [...openDialog(target).querySelectorAll('button')].find((b) => b.textContent?.includes(text));
+  const found = [...openDialog(target).querySelectorAll('button')].find(
+    (b) => b.textContent?.includes(text) || b.getAttribute('aria-label') === text
+  );
   expect(found, `the modal should have a button with ${text}`).toBeDefined();
   return found!;
 }

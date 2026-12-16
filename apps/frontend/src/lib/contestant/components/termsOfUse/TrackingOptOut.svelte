@@ -37,7 +37,7 @@ Accesses `ComponentContext`.
 </script>
 
 <div {...concatClass(restProps, 'flex flex-col items-center')}>
-  <label class="label mb-md gap-sm cursor-pointer justify-start !p-0">
+  <label class="label mb-md gap-sm cursor-pointer justify-start self-stretch !p-0">
     <!-- bind: keep — two-way DOM checkbox; optOut is $bindable(false). -->
     <input
       type="checkbox"

@@ -4,13 +4,13 @@
 ### Properties
 
 - `feature`: The admin feature to display jobs for.
-- `showFeatureLink`: Whether to show the "Go to Feature" link. Default: `true`
+- `showFeatureLink`: Whether to show the link to the feature's page. Default: `true`
 - Any valid attributes of a `<section>` element
 
 ### Usage
 
 ```tsx
-<FeatureJobs feature={ADMIN_FEATURE.FactorAnalysis} />
+<FeatureJobs feature="ArgumentCondensation" />
 ```
 -->
 
@@ -21,7 +21,7 @@
   import { concatClass } from '#lib/utils/components.ts';
   import { compareDates } from '#lib/utils/sorting.ts';
   import JobDetails from './JobDetails.svelte';
-  import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
+  import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
   import type { FeatureJobsProps } from './FeatureJobs.type';
 
   let { feature, showFeatureLink = true, ...restProps }: FeatureJobsProps = $props();
@@ -38,7 +38,7 @@
   // Get jobs for feature
   ////////////////////////////////////////////////////////////////////////
 
-  // `activeJobsByFeature` / `pastJobsByFeature` are read-only PROTOTYPE GETTERS over `$derived.by` (`jobStates.svelte.ts`), and `$derived.by` returns a NEW `Map` on every recompute. Destructuring them — as this file did — invokes each getter ONCE at component init and binds the initial empty `Map` to a local, so the polling service updates the registry and nothing here ever sees it: every panel stays frozen at its mount-time value. Read them through `ctx.jobs.X` inside the tracking scope instead, per CLAUDE.md § Context Destructuring Rule. `ctx.jobs` itself is a plain instance field whose reference never changes; the reactive edge is the getter on it, which is why the read has to reach that far and no further.
+  // `activeJobsByFeature` / `pastJobsByFeature` are read-only PROTOTYPE GETTERS over `$derived.by` (`jobStates.svelte.ts`), and `$derived.by` returns a NEW `Map` on every recompute. Destructuring them invokes each getter ONCE at component init and binds the initial empty `Map` to a local, so the polling service updates the registry and nothing here ever sees it: every panel stays frozen at its mount-time value. Read them through `ctx.jobs.X` inside the tracking scope instead, per the Context Destructuring Rule of CLAUDE.md. `ctx.jobs` itself is a plain instance field whose reference never changes; the reactive edge is the getter on it, which is why the read has to reach that far and no further.
   const activeJob: JobInfo | undefined = $derived(ctx.jobs.activeJobsByFeature.get(feature));
   const pastJobs: Array<JobInfo> = $derived(
     (ctx.jobs.pastJobsByFeature.get(feature) ?? []).sort((a, b) => compareDates(b.startTime, a.startTime))
@@ -68,12 +68,11 @@
       {#if showFeatureLink}
         <div class="flex-shrink-0">
           <Button
-            text="Go to Feature"
+            text={t('adminApp.jobs.goToFeature')}
             variant="secondary"
             href={getRoute.current(ADMIN_FEATURE[feature].route)}
             icon="create"
-            iconPos="right"
-            class="btn-sm" />
+            iconPos="right" />
         </div>
       {/if}
     </div>
@@ -85,7 +84,7 @@
       </h3>
       {#if !activeJob}
         <div class="border-base-300 bg-base-200/30 rounded-lg border-2 border-dashed py-8 text-center">
-          <div class="text-base-content/60">
+          <div class="text-secondary">
             <div class="text-sm">{t('adminApp.jobs.noActiveJobs')}</div>
           </div>
         </div>
@@ -112,7 +111,6 @@
             <Button
               text={pastOpen ? t('adminApp.jobs.hidePastJobs') : t('adminApp.jobs.showPastJobs')}
               variant="secondary"
-              class="btn-sm"
               onclick={togglePast} />
           </div>
         {/if}
@@ -120,7 +118,7 @@
 
       {#if pastJobs.length === 0}
         <div class="border-base-300 bg-base-200/30 rounded-lg border-2 border-dashed py-8 text-center">
-          <div class="text-base-content/60">
+          <div class="text-secondary">
             <div class="text-sm">{t('adminApp.jobs.noPastJobs')}</div>
           </div>
         </div>

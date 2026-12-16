@@ -15,8 +15,6 @@ Four modules at the root of `#lib/api` are the only way in. Each exports a facto
 
 Every call returns a new adapter for one request, or one Admin App job. No adapter is shared between requests: an ESLint rule bans constructing an adapter at module scope, and `src/lib/_guards/eslint-adapter-singleton-guard.test.ts` checks that the rule still fires.
 
-`createDataProvider` always returns the Supabase provider. The `dataAdapter.type` static setting does not change that; it only selects the server-side local adapter described [below](#the-server-side-local-adapter).
-
 ## Where the client comes from
 
 Every factory takes an `AdapterSource`, which names where the adapter's Supabase client comes from. There are three arms, and each one names a client, so a caller that supplies none does not compile:
@@ -46,36 +44,25 @@ Outside `#lib/api` and `#lib/supabase`, code may not read a Supabase client off 
 
 ## Reading data
 
-`SupabaseDataProvider` extends `UniversalDataProvider` through the `supabaseAdapterMixin`.
+`SupabaseDataProvider` extends `UniversalAdapter` through the `supabaseAdapterMixin`.
 
 - **Project scope.** The mixin resolves the project id once, from the configuration or from `PUBLIC_PROJECT_ID`, and throws when it is unset or not a UUID. There is no fallback project. Every read and write on a project-scoped table goes through `scopedFrom(table)`, which appends the project filter to reads, updates and deletes and supplies the project column on inserts. See [Project scoping](/developers-guide/backend/intro#project-scoping).
 - **Row-level security.** Every client the frontend builds uses the publishable key, which acts as the `anon` role, and, when there is one, the user's session. Row-level security therefore decides what each read and write may touch. The secret key is never read under `apps/frontend/src`. See [Row-level security and column grants](/developers-guide/backend/authentication#row-level-security-and-column-grants).
 - **Paging.** Large reads are fetched page by page, `staticSettings.dataAdapter.pageSize` rows at a time. The page size must equal PostgREST's `max_rows`.
 - **Localization.** Localized JSONB columns are extracted in the adapter's locale with `getLocalized`, falling back to `defaultLocale`. See [Multi-locale data](/developers-guide/localization/storing-multi-locale-data).
-- **Processing.** `UniversalDataProvider` handles errors and processes the raw data before it reaches the `DataRoot`, for example by checking the contrast of the colors of elections, entities and question categories. The colour of each of these reaches the `DataRoot` as a hex colour or the empty string, never as the stored text.
+- **Processing.** Each public `getFoo` method of `SupabaseDataProvider` processes the raw data before it reaches the `DataRoot`, for example by checking the contrast of the colors of elections, entities and question categories. The colour of each of these reaches the `DataRoot` as a hex colour or the empty string, never as the stored text.
 
 ## Writing data
 
-- **`SupabaseDataWriter`** extends `UniversalDataWriter`. It uses Supabase Auth through `this.supabase.auth`, with the session kept in cookies. A few methods call the app's own server routes instead of Supabase: `logout` and the Admin App's job methods (`getActiveJobs`, `getPastJobs`, `startJob`, `getJobProgress`, `abortJob`, `abortAllJobs`). Their URLs are in `UNIVERSAL_API_ROUTES`.
-- **`SupabaseAdminWriter`** handles the Admin App's own writes: `updateQuestion`, `insertJobResult` and `sendEmail`, and `callerMayOnProject`, which checks the caller's grant. The long-running job features in `#lib/server/admin/features` build it with a job client, so every write runs as the admin who started the job.
-- **`SupabaseFeedbackWriter`** inserts into `public.feedback`, with the project id of the adapter. The `anon_insert_feedback` policy and a rate-limit trigger gate the insert.
+- **`SupabaseDataWriter`** extends `UniversalDataWriter`. It uses Supabase Auth through `this.supabase.auth`, with the session kept in cookies. A few methods call the app's own server routes instead of Supabase: `logout` and the Admin App's job methods (`getActiveJobs`, `getPastJobs`, `getJobProgress`, `abortJob`, `abortAllJobs`). Their URLs are in `UNIVERSAL_API_ROUTES`.
+- **`SupabaseAdminWriter`** handles the Admin App's own writes: `updateQuestion`, `updateQuestionLocale`, the `admin_jobs` methods (`startJobRecord`, `updateJobRecord`, `listJobRecords`, `getJobRecord` and `requestJobAbort`) and `sendEmail`, and `callerMayOnProject`, which checks the caller's grant. The long-running job features in `#lib/server/admin/features` build it with a job client, so every write runs as the admin who started the job.
+- **`SupabaseFeedbackWriter`** inserts into `public.feedback`, with the project id of the adapter, filling in a missing date and, in the browser, the page's URL and user agent. The `anon_insert_feedback` policy and a rate-limit trigger gate the insert.
 
 In components, the writers are reached through the contexts: `ContestantContext` and `AuthContext` wrap the data writer, `AdminContext` wraps the data and admin writers, and `AppContext.sendFeedback` posts feedback. These wrappers build their writers with the `browser` arm.
 
 ## `UniversalAdapter`
 
-All the adapters except the local ones extend [`UniversalAdapter`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/api/base/universalAdapter.ts). It keeps the request's `fetch` and provides the `fetch`, `get`, `post`, `put` and `delete` helpers for the methods that call HTTP routes. `fetch` passes the URL to the request's `fetch` unchanged, adds an `Authorization: Bearer` header when it is given an `authToken`, and throws when the response is a refusal.
-
-## The server-side local adapter
-
-[`#lib/server/api`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/server/api) holds adapters that only run on the server. Its `dataProvider.ts` and `feedbackWriter.ts` load the local adapter when `staticSettings.dataAdapter.type` is `'local'`, and nothing otherwise. The default setting is `'supabase'`.
-
-- `LocalServerDataProvider` reads `<collection>.json` files from the directory in `LOCAL_DATA_DIR`.
-- `LocalServerFeedbackWriter` writes each feedback item as a file in the `feedbacks` subdirectory.
-
-They are served by two API routes, `GET /api/data/[collection]` and `POST /api/feedback`, which answer with an error when no server adapter is loaded.
-
-The `apiRoute` adapters in `#lib/api/adapters/apiRoute`, `ApiRouteDataProvider` and `ApiRouteDataFeedbackWriter`, call those two routes. No module constructs them, because `createDataProvider` and `createFeedbackWriter` always return the Supabase adapters. Setting `dataAdapter.type` to `'local'` therefore loads the local adapter behind the routes but does not switch the app's reads to it.
+All the adapters extend [`UniversalAdapter`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/api/base/universalAdapter.ts). It keeps the request's `fetch` and provides the `fetch`, `get`, `post`, `put` and `delete` helpers for the methods that call HTTP routes. `fetch` passes the URL to the request's `fetch` unchanged, adds an `Authorization: Bearer` header when it is given an `authToken`, and throws when the response is a refusal.
 
 ## How loaded data reaches components
 
@@ -89,14 +76,10 @@ The signed-in candidate's own data is not in the `DataRoot`. It is in the `userD
 
 - [`src/lib/api/`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/api)
   - `dataProvider.ts`, `dataWriter.ts`, `adminWriter.ts`, `feedbackWriter.ts`: the four factories. `dataProvider.ts` also defines `AdapterSource` and re-exports the client factories that routes may use.
-  - `base/`: the interfaces (`DataProvider`, `DataWriter`, `FeedbackWriter`), `UniversalAdapter` and the `Universal*` base classes, and `UNIVERSAL_API_ROUTES`.
+  - `base/`: the interfaces (`DataProvider`, `DataWriter`, `FeedbackWriter`), `UniversalAdapter`, `UniversalDataWriter` and `UNIVERSAL_API_ROUTES`.
   - `adapters/supabase/`: the Supabase adapters and `supabaseAdapterMixin`.
-  - `adapters/apiRoute/`: the `apiRoute` adapters.
   - `utils/`: helpers for parsing and translating data and for the OIDC exchange.
-- [`src/lib/server/api/`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/server/api)
-  - `dataProvider.ts`, `feedbackWriter.ts`: select the server-side adapter.
-  - `adapters/local/`: `LocalServerDataProvider`, `LocalServerFeedbackWriter` and their base class.
-- `src/routes/api/`: the server routes, including `data/[collection]`, `feedback`, `auth/logout`, `auth/callback`, `contestant/identity-provider`, `oidc/*` and `admin/jobs/*`.
+- `src/routes/api/`: the server routes, including `auth/logout`, `auth/callback`, `contestant/identity-provider`, `oidc/*` and `admin/jobs/*`.
 
 ## Classes
 
@@ -115,23 +98,10 @@ class UniversalAdapter:::abstract {
   +post(options)
 }
 
-class UniversalDataProvider:::abstract {
-  <<Abstract>>
-  Error handling and data processing
-  +getFooData(options)
-  #_getFooData(options)*
-}
-
 class UniversalDataWriter:::abstract {
   <<Abstract>>
   Validation and the methods that call app routes
   #_fooMethod(options)*
-}
-
-class UniversalFeedbackWriter:::abstract {
-  <<Abstract>>
-  +postFeedback(data)
-  #_postFeedback(data)*
 }
 
 class SupabaseAdapter:::abstract {
@@ -140,38 +110,16 @@ class SupabaseAdapter:::abstract {
   +scopedFrom(table)
 }
 
-class ApiRouteAdapter:::abstract {
-  <<Mixin>>
-  Calls /api/data and /api/feedback
-}
-
-class LocalServerAdapter:::abstract {
-  <<Abstract>>
-  Reads and writes files in LOCAL_DATA_DIR
-}
-
-UniversalAdapter <|-- UniversalDataProvider
 UniversalAdapter <|-- UniversalDataWriter
-UniversalAdapter <|-- UniversalFeedbackWriter
 
-UniversalDataProvider <|-- SupabaseDataProvider
+UniversalAdapter <|-- SupabaseDataProvider
 UniversalDataWriter <|-- SupabaseDataWriter
-UniversalFeedbackWriter <|-- SupabaseFeedbackWriter
+UniversalAdapter <|-- SupabaseFeedbackWriter
 UniversalAdapter <|-- SupabaseAdminWriter
 SupabaseAdapter <|-- SupabaseDataProvider : mixin
 SupabaseAdapter <|-- SupabaseDataWriter : mixin
 SupabaseAdapter <|-- SupabaseFeedbackWriter : mixin
 SupabaseAdapter <|-- SupabaseAdminWriter : mixin
-
-UniversalDataProvider <|-- ApiRouteDataProvider
-UniversalFeedbackWriter <|-- ApiRouteDataFeedbackWriter
-ApiRouteAdapter <|-- ApiRouteDataProvider : mixin
-ApiRouteAdapter <|-- ApiRouteDataFeedbackWriter : mixin
-
-LocalServerAdapter <|-- LocalServerDataProvider
-LocalServerAdapter <|-- LocalServerFeedbackWriter
-ApiRouteDataProvider ..> LocalServerDataProvider : GET /api/data/[collection]
-ApiRouteDataFeedbackWriter ..> LocalServerFeedbackWriter : POST /api/feedback
 
 classDef abstract fill:#aaf
 ```

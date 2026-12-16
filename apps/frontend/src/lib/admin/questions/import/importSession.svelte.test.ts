@@ -1,0 +1,271 @@
+/**
+ * `createImportSession`: the import dialog's steps without the DOM — a refused file stays on the first step, a file with parse errors is previewed at once with the server check pending, a clean file is checked by the server and planned over its snapshot, a failed check can be run again, the reason the commit is disabled in its order, the acknowledgement reset on every rebuild, and the commit's one request with each reply's outcome.
+ */
+
+import { describe, expect, it, vi } from 'vitest';
+import {
+  addQuestion,
+  ANSWERED_QUESTION,
+  checkedReply,
+  editedDocument,
+  failureReply,
+  IMPORT_LOCALES,
+  importedReply,
+  importFixture,
+  jsonFile,
+  relabelAnswered,
+  renameFirst,
+  unknownElection,
+  unknownType
+} from './fixtures/importFiles';
+import { createImportSession } from './importSession.svelte';
+import type { ImportActionReply, ImportPostAction } from './importSession.svelte';
+
+type Reply = ImportActionReply | null;
+
+/** A fake `postAction` answering each call with the next reply, the last one repeated. */
+function fakePost(...replies: Array<Reply>) {
+  let index = 0;
+  return vi.fn<ImportPostAction>(async () => replies[Math.min(index++, replies.length - 1)]);
+}
+
+function session(post: ReturnType<typeof fakePost>, onImported = vi.fn()) {
+  return createImportSession({ postAction: post, locales: IMPORT_LOCALES, defaultLocale: 'en', onImported });
+}
+
+function payloadOf(post: ReturnType<typeof fakePost>, call: number): Record<string, unknown> {
+  return JSON.parse(post.mock.calls[call][1].payload);
+}
+
+const ANSWERED = { [ANSWERED_QUESTION]: { candidates: 3, parties: 1 } };
+
+describe('createImportSession: choosing a file', () => {
+  it('starts on the first step with nothing read', () => {
+    const s = session(fakePost(null));
+    expect(s.step).toBe('choose');
+    expect(s.fileError).toBeNull();
+    expect(s.plan).toBeNull();
+    expect(s.pending).toBe(false);
+  });
+
+  it('keeps a refused file on the first step with its key, posting nothing', async () => {
+    const post = fakePost(null);
+    const s = session(post);
+    await s.choose(undefined);
+    expect(s.step).toBe('choose');
+    expect(s.fileError).toEqual({ type: 'refused', key: 'adminApp.import.file.missing' });
+    await s.choose(new File(['x'], 'notes.txt', { type: 'text/plain' }));
+    expect(s.fileError).toEqual({ type: 'refused', key: 'adminApp.import.file.wrongType' });
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('keeps a file that cannot be read item by item on the first step with its issues', async () => {
+    const post = fakePost(null);
+    const s = session(post);
+    await s.choose(jsonFile({ format: 'something else' }));
+    expect(s.step).toBe('choose');
+    expect(s.fileError).toMatchObject({ type: 'fileIssues', issues: [{ code: 'unsupported_format' }] });
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('previews parse errors at once, with the server check pending and no check posted', async () => {
+    const fixture = importFixture();
+    const post = fakePost(checkedReply(fixture));
+    const s = session(post);
+    await s.choose(jsonFile(editedDocument(fixture.exported, unknownType)));
+    expect(post).not.toHaveBeenCalled();
+    expect(s.step).toBe('preview');
+    expect(s.serverCheckPending).toBe(true);
+    expect(s.read?.fileName).toBe('questions.json');
+    expect(s.plan?.summary.errors).toBe(1);
+    const [row] = s.plan!.rows;
+    expect(row).toMatchObject({ kind: 'question', outcome: 'error', source: { position: 1 } });
+    expect(row.issues.map(({ code }) => code)).toContain('invalid_value');
+    expect(s.plan?.commit).toBeNull();
+    expect(s.commitReason).toEqual({ kind: 'errors', count: 1 });
+  });
+
+  it('checks a clean file with the server at once and plans over its snapshot', async () => {
+    const fixture = importFixture();
+    const check: { resolve?: (reply: Reply) => void } = {};
+    const post = vi.fn<ImportPostAction>(
+      () =>
+        new Promise((resolve) => {
+          check.resolve = resolve;
+        })
+    );
+    const s = session(post as unknown as ReturnType<typeof fakePost>);
+    const chosen = s.choose(jsonFile(editedDocument(fixture.exported, renameFirst)));
+    await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    expect(s.step).toBe('checking');
+    expect(s.pending).toBe(true);
+    expect(s.commitReason).toEqual({ kind: 'checking' });
+    expect(post.mock.calls[0][0]).toBe('checkImport');
+    const payload = JSON.parse(post.mock.calls[0][1].payload);
+    expect(Object.keys(payload)).toEqual(['patch']);
+    expect(payload.patch.questions).toHaveLength(fixture.exported.questions.length);
+    check.resolve?.(checkedReply(fixture));
+    await chosen;
+    expect(s.step).toBe('preview');
+    expect(s.pending).toBe(false);
+    expect(s.serverCheckPending).toBe(false);
+    expect(s.stored).toEqual(fixture.snapshot);
+    expect(s.plan?.summary).toMatchObject({ update: 1, errors: 0 });
+    expect(
+      s.plan?.rows.find(({ externalId }) => externalId === fixture.exported.questions[0].external_id)?.outcome
+    ).toBe('update');
+    expect(s.commitReason).toBeNull();
+  });
+
+  it('stays on the checking step when the check fails, and checks the same patch again', async () => {
+    const fixture = importFixture();
+    const post = fakePost(null, failureReply(500, { type: 'failed' }), checkedReply(fixture));
+    const s = session(post);
+    await s.choose(jsonFile(editedDocument(fixture.exported, renameFirst)));
+    expect(s.step).toBe('checking');
+    expect(s.checkFailed).toBe(true);
+    expect(s.pending).toBe(false);
+    await s.checkAgain();
+    expect(s.checkFailed).toBe(true);
+    await s.checkAgain();
+    expect(s.checkFailed).toBe(false);
+    expect(s.step).toBe('preview');
+    expect(post).toHaveBeenCalledTimes(3);
+    expect(payloadOf(post, 2)).toEqual(payloadOf(post, 0));
+  });
+});
+
+describe('createImportSession: the commit reason', () => {
+  it('names the errors the server plan finds', async () => {
+    const fixture = importFixture();
+    const s = session(fakePost(checkedReply(fixture)));
+    await s.choose(jsonFile(editedDocument(fixture.exported, unknownElection)));
+    expect(s.step).toBe('preview');
+    expect(s.serverCheckPending).toBe(false);
+    expect(s.commitReason).toEqual({ kind: 'errors', count: 1 });
+  });
+
+  it('says there is nothing to import for an unchanged file', async () => {
+    const fixture = importFixture();
+    const s = session(fakePost(checkedReply(fixture)));
+    await s.choose(jsonFile(fixture.exported));
+    expect(s.plan?.summary).toMatchObject({ create: 0, update: 0, errors: 0 });
+    expect(s.commitReason).toEqual({ kind: 'nothing' });
+  });
+
+  it('asks for the acknowledgement until it is ticked, and resets it on every rebuild', async () => {
+    const fixture = importFixture();
+    const post = fakePost(checkedReply(fixture, ANSWERED));
+    const s = session(post);
+    const file = jsonFile(editedDocument(fixture.exported, relabelAnswered));
+    await s.choose(file);
+    expect(s.plan?.acknowledgeSet).toEqual([ANSWERED_QUESTION]);
+    expect(s.acknowledged).toBe(false);
+    expect(s.commitReason).toEqual({ kind: 'acknowledge' });
+    s.setAcknowledged(true);
+    expect(s.commitReason).toBeNull();
+    await s.recheck();
+    expect(s.step).toBe('preview');
+    expect(s.acknowledged).toBe(false);
+    expect(s.commitReason).toEqual({ kind: 'acknowledge' });
+    s.setAcknowledged(true);
+    await s.choose(file);
+    expect(s.acknowledged).toBe(false);
+  });
+});
+
+describe('createImportSession: the commit', () => {
+  it('posts the patch, the versions and the acknowledged set once, then shows the result', async () => {
+    const fixture = importFixture();
+    const onImported = vi.fn();
+    const post = fakePost(checkedReply(fixture, ANSWERED), importedReply({ updated: 1, drafts: 0 }));
+    const s = session(post, onImported);
+    await s.choose(jsonFile(editedDocument(fixture.exported, relabelAnswered)));
+    s.setAcknowledged(true);
+    const plan = s.plan!;
+    await s.commit();
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post.mock.calls[1][0]).toBe('commitImport');
+    expect(payloadOf(post, 1)).toEqual({
+      patch: payloadOf(post, 0).patch,
+      versions: plan.commit!.versions,
+      acknowledged: [ANSWERED_QUESTION]
+    });
+    expect(s.step).toBe('result');
+    expect(s.result).toEqual({ created: 0, updated: 1, draftCategories: 0, drafts: 0 });
+    expect(onImported).toHaveBeenCalledWith(s.result);
+  });
+
+  it('posts nothing while a reason disables the commit', async () => {
+    const fixture = importFixture();
+    const post = fakePost(checkedReply(fixture, ANSWERED));
+    const s = session(post);
+    await s.choose(jsonFile(editedDocument(fixture.exported, relabelAnswered)));
+    await s.commit();
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(s.step).toBe('preview');
+  });
+
+  it('shows the stale banner with its count, and rebuilds from the same file on recheck', async () => {
+    const fixture = importFixture();
+    const post = fakePost(checkedReply(fixture), failureReply(409, { type: 'stale', count: 2 }), checkedReply(fixture));
+    const s = session(post);
+    await s.choose(jsonFile(editedDocument(fixture.exported, addQuestion)));
+    expect(s.plan?.summary.create).toBe(1);
+    await s.commit();
+    expect(s.step).toBe('preview');
+    expect(s.banner).toEqual({ kind: 'stale', count: 2 });
+    await s.recheck();
+    expect(post).toHaveBeenCalledTimes(3);
+    expect(post.mock.calls[2][0]).toBe('checkImport');
+    expect(payloadOf(post, 2)).toEqual(payloadOf(post, 0));
+    expect(s.banner).toBeNull();
+    expect(s.step).toBe('preview');
+  });
+
+  it.each([
+    [failureReply(422, { type: 'refusedAnswers' }), 'refusedAnswers'],
+    [failureReply(422, { type: 'refusedInvalid' }), 'refusedInvalid'],
+    [failureReply(422, { type: 'invalid', rows: 1 }), 'refusedInvalid'],
+    [failureReply(403, { type: 'error' }), 'forbidden'],
+    [failureReply(500, { type: 'failed' }), 'failed'],
+    [null, 'failed']
+  ] as Array<[Reply, string]>)('maps a refused commit to its banner (%#)', async (reply, kind) => {
+    const fixture = importFixture();
+    const onImported = vi.fn();
+    const s = session(fakePost(checkedReply(fixture), reply), onImported);
+    await s.choose(jsonFile(editedDocument(fixture.exported, renameFirst)));
+    await s.commit();
+    expect(s.step).toBe('preview');
+    expect(s.banner).toEqual({ kind });
+    expect(s.pending).toBe(false);
+    expect(onImported).not.toHaveBeenCalled();
+  });
+
+  it('returns to the first step on chooseAnother and drops a check that answers late', async () => {
+    const fixture = importFixture();
+    const check: { resolve?: (reply: Reply) => void } = {};
+    const post = vi.fn<ImportPostAction>(
+      () =>
+        new Promise((resolve) => {
+          check.resolve = resolve;
+        })
+    );
+    const s = session(post as unknown as ReturnType<typeof fakePost>);
+    const chosen = s.choose(jsonFile(editedDocument(fixture.exported, renameFirst)));
+    await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    s.reset();
+    check.resolve?.(checkedReply(fixture));
+    await chosen;
+    expect(s.step).toBe('choose');
+    expect(s.plan).toBeNull();
+    expect(s.pending).toBe(false);
+
+    const again = session(fakePost(checkedReply(fixture)));
+    await again.choose(jsonFile(editedDocument(fixture.exported, renameFirst)));
+    again.chooseAnother();
+    expect(again.step).toBe('choose');
+    expect(again.read).toBeNull();
+    expect(again.plan).toBeNull();
+  });
+});

@@ -4,6 +4,7 @@
     "appTitle": "Valkompass",
     "appSubtitle": "Administration",
     "instructions": "Ange dina inloggningsuppgifter.",
+    "fillInFirst": "Ange din e-postadress och ditt lösenord för att logga in.",
     "email": "E-post",
     "password": "Lösenord",
     "button": "Logga in",

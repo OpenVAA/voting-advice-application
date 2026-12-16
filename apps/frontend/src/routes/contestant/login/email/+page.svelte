@@ -26,12 +26,12 @@ Signs a user in with an email address and a password, and leads a user who has n
   import { getContestantAppName } from '#contestant/utils/contestantAppName.ts';
   import { signInLinkOffered } from '#contestant/utils/registrationOffer.ts';
   import { MainContent } from '#layouts/main/index.ts';
+  import { AUTH_RATE_LIMIT_MINUTES } from '#lib/auth/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { EmailField } from '#lib/components/emailField/index.ts';
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
-  import { getUUID } from '#lib/utils/components.ts';
   import { applyAction, enhance } from '$app/forms';
   import { page } from '$app/state';
   import type { SubmitFunction } from '$app/forms';
@@ -57,7 +57,7 @@ Signs a user in with an email address and a password, and leads a user who has n
   /** What became of a sign-in: none made, one in flight, or one refused with a status. */
   type SignInOutcome = { state: 'idle' } | { state: 'submitting' } | { state: 'failed'; status: number };
 
-  const formId = getUUID();
+  const formId = $props.id();
   const redirectTo = page.url.searchParams.get('redirectTo');
 
   let emailField: EmailField | undefined = $state();
@@ -76,12 +76,13 @@ Signs a user in with an email address and a password, and leads a user who has n
   const failure = $derived(failureStatus === undefined ? undefined : failureSentence(failureStatus));
 
   /**
-   * The sentence for a refused sign-in. A wrong address, a wrong password and an account with no password are all refused with 400, and share one sentence.
+   * The sentence for a refused sign-in. A wrong address, a wrong password and an account with no password are all refused with 400, and share one sentence; a sign-in refused at the backend's rate limit is refused with 429 and asks the user to wait.
    * @param status - The status of the refusal.
    */
   function failureSentence(status: number): string {
     if (status === 400) return t('error.wrongEmailOrPassword');
     if (status === 403) return t('contestantApp.login.noProfile');
+    if (status === 429) return t('common.account.tooManyAttempts', { minutes: AUTH_RATE_LIMIT_MINUTES });
     return t('contestantApp.login.unknownError');
   }
 

@@ -13,23 +13,20 @@
  *
  * A `witness` names a completion record the service role opened, which the request's background work completes; it is a test instrument and is kept only on a request whose bearer is the function's own secret key. The record and its functions exist only in a database the test setup installed them in; where they are absent the request has no witness, and nothing is logged.
  *
+ * Every mail carries the project's app name in its subject. The app name and the overrides of each mail's sentences come from the project's stored customisation, its translation overrides, read through `public.account_access_mail_settings`; a mail's locale is the request's, else the project's default locale, else `en`. A failed read sends the shipped texts.
+ *
  * No answer depends on whether an address, a code or an account exists, except the three words of the code check and the `in-use` and `invited` answers of `confirm-address`, which a signed-in caller gets about the address they typed for their own account, behind the account's and the address's slot. The function serves the deployment's one project, PUBLIC_PROJECT_ID, as send-email does: every link it mails lands on the one frontend SITE_URL names, which serves that project alone, so a request whose `project_id` names another project is refused with the bad-request answer before any operation is read. A request names no page, path or URL: every mailed link is built from SITE_URL, the locale and the token, and, for a recovery request that names an app from the closed set, the path the function takes for that app from its own constant map.
  *
  * Environment variables:
  * - PUBLIC_PROJECT_ID: the project the function serves (required; an unset value answers every request with the internal error)
  * - SITE_URL: the browser-facing site origin the mailed link points at (required; an unset value means no link is issued)
- * - SMTP_HOST, SMTP_PORT, SMTP_FROM: the mail transport and the sender (required; an unset value means no mail is sent and the slot is given back)
+ * - SMTP_HOST, SMTP_PORT, SMTP_FROM: the mail transport and the sender (required; an unset value means no link is issued and no account is made, and the log line names the variable)
  * - SMTP_USER, SMTP_PASS: transport credentials (optional; without them the transport is the local mail catcher's)
  * - SUPABASE_URL: set by the platform
  * - SUPABASE_PUBLISHABLE_KEYS, SUPABASE_SECRET_KEYS: the platform's key dictionaries, read through `_shared/apiKeys.ts`, which reads the legacy SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY the platform also sets only when a dictionary holds no key at all
  * - FUNCTIONS_PUBLISHABLE_KEY_NAME, FUNCTIONS_SECRET_KEY_NAME: the entry of each key dictionary the function uses (required; an unset value throws ERR_ENV_UNCONFIGURED)
  */
 
-import nodemailer from 'npm:nodemailer@10.6.1';
-import { actionLinkToken } from '../_shared/actionLink.ts';
-import { publishableKey, secretKey } from '../_shared/apiKeys.ts';
-import { publishableClient, secretClient, type SupabaseClient } from '../_shared/clients.ts';
-import { jsonAnswer } from '../_shared/cors.ts';
 import {
   bearerToken,
   callerTokenRefused,
@@ -38,6 +35,7 @@ import {
   isCompletedChange,
   isSingleConfirmation
 } from './addressConfirmation.ts';
+import { callerAddress, retryAfterSeconds, takesCallerSlot } from './callerLimit.ts';
 import {
   ACCEPTED_BODY,
   addressConfirmationAnswer,
@@ -52,55 +50,44 @@ import {
   signedInBody,
   TOO_MANY_REQUESTS_BODY
 } from './contract.ts';
-import { callerAddress, retryAfterSeconds, takesCallerSlot } from './callerLimit.ts';
-import {
-  createExpiringPositive,
-  isSignUpClosed,
-  REDIRECT_CHECK_TTL_MS,
-  SIGN_UP_CHECK_TTL_MS
-} from './deploymentChecks.ts';
+import { isMissingFunction, issueRecoveryLink, issueSignInLink } from './linkIssue.ts';
+import { actionLinkToken } from '../_shared/actionLink.ts';
+import { publishableKey, secretKey } from '../_shared/apiKeys.ts';
+import { authServiceAccess, publishableClient, secretClient } from '../_shared/clients.ts';
+import { jsonAnswer } from '../_shared/cors.ts';
+import { AUTH_REQUEST_TIMEOUT_MS, createRedirectCheck, createSignUpCheck } from '../_shared/deploymentChecks.ts';
 import { isDeploymentProject } from '../_shared/deploymentProject.ts';
 import { requireEnv } from '../_shared/envConfig.ts';
-import { configuredSender, smtpTransportConfig } from '../_shared/mailTransport.ts';
+import { describeFailure, makeLog } from '../_shared/failureDetail.ts';
+import { readLinkEligibility } from '../_shared/linkEligibility.ts';
+import { linkMinter } from '../_shared/linkMinter.ts';
+import { requireSmtpTransport, sendMail } from '../_shared/mailer.ts';
+import { fetchMailSettings } from '../_shared/mailSettings.ts';
 import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
-import {
-  describeFailure,
-  isMissingFunction,
-  issueRecoveryLink,
-  issueSignInLink,
-  readRecoveryEligibility
-} from './linkIssue.ts';
-import { isRedirectAdmitted } from './signInLink.ts';
+import type { SupabaseClient } from '../_shared/clients.ts';
 import type { AddressConfirmationDeps } from './addressConfirmation.ts';
 import type {
-  AddressConfirmationOutcome,
   AccountAccessRequest,
+  AddressConfirmationOutcome,
   CheckCodeRequest,
   CodeSignInRequest,
   ConfirmAddressRequest,
   RequestLinkRequest,
   RequestRecoveryRequest
 } from './contract.ts';
-import type { SmtpEnv } from '../_shared/mailTransport.ts';
-import type { LinkIssueDeps, LogDetail, OutgoingMail } from './linkIssue.ts';
+import type { LinkIssueDeps } from './linkIssue.ts';
 
 /** The background-task hook of the edge runtime: the promise is kept alive after the response has been returned. */
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
 const LOG_PREFIX = 'account-access:';
 
-/** The key the sign-up answer is remembered under. There is one auth service per deployment, so one key. */
-const SIGN_UP_KEY = 'sign-up';
-
-/** A token no user holds. The redirect question is about where the auth service would send the browser, not about the token. */
-const REDIRECT_QUESTION_TOKEN = 'account-access-redirect-question';
-
-/** How long a request to the auth service may take before it counts as a failure. */
-const AUTH_REQUEST_TIMEOUT_MS = 10000;
+/** The one place that writes a log line. A caller passes a fixed message and, at most, the name and code of a failure. */
+const log = makeLog(LOG_PREFIX);
 
 // A worker serves many requests, so these two outlive a request. Each remembers positive answers only and forgets one after its lifetime: a deployment whose sign-up is reopened stops being served links within a minute.
-const signUpClosedMemory = createExpiringPositive(SIGN_UP_CHECK_TTL_MS, () => Date.now());
-const redirectAdmittedMemory = createExpiringPositive(REDIRECT_CHECK_TTL_MS, () => Date.now());
+const signUpClosed = createSignUpCheck({ access: authServiceAccess });
+const redirectAdmitted = createRedirectCheck({ access: authServiceAccess });
 
 /** The handler of every request: the method, the body, the operation, and the answer of that operation. */
 async function handleRequest(req: Request): Promise<Response> {
@@ -279,43 +266,17 @@ async function checkCode(request: CheckCodeRequest): Promise<Response> {
 
 /** The effects of one link issue, each wired to the database, the auth service or the mail transport. */
 function linkIssueDeps(): LinkIssueDeps {
-  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+  configuredMailTransport();
   const admin = secretClient();
 
   return {
     siteUrl: configuredSiteUrl(),
 
-    async signUpClosed() {
-      if (signUpClosedMemory.isFresh(SIGN_UP_KEY)) return true;
-      const response = await fetch(`${supabaseUrl}/auth/v1/settings`, {
-        headers: { apikey: publishableKey() },
-        signal: AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS)
-      });
-      if (!response.ok) {
-        await response.body?.cancel();
-        return false;
-      }
-      const closed = isSignUpClosed(await response.json());
-      if (closed) signUpClosedMemory.remember(SIGN_UP_KEY);
-      return closed;
-    },
+    signUpClosed,
 
-    async redirectAdmitted(confirmPageUrl) {
-      if (redirectAdmittedMemory.isFresh(confirmPageUrl)) return true;
-      const question = new URL(`${supabaseUrl}/auth/v1/verify`);
-      question.searchParams.set('token', REDIRECT_QUESTION_TOKEN);
-      question.searchParams.set('type', 'magiclink');
-      question.searchParams.set('redirect_to', confirmPageUrl);
-      const response = await fetch(question, {
-        headers: { apikey: publishableKey() },
-        redirect: 'manual',
-        signal: AbortSignal.timeout(AUTH_REQUEST_TIMEOUT_MS)
-      });
-      await response.body?.cancel();
-      const admitted = isRedirectAdmitted({ requested: confirmPageUrl, location: response.headers.get('location') });
-      if (admitted) redirectAdmittedMemory.remember(confirmPageUrl);
-      return admitted;
-    },
+    mailSettings: (projectId) => fetchMailSettings(admin, projectId),
+
+    redirectAdmitted,
 
     async requestEligibility({ projectId, email, code }) {
       // The argument names are the SQL function's parameter names: PostgREST resolves a function by its named arguments.
@@ -334,28 +295,10 @@ function linkIssueDeps(): LinkIssueDeps {
         p_email: email
       });
       if (error) throw error;
-      return readRecoveryEligibility(data);
+      return readLinkEligibility(data);
     },
 
-    async createPasswordlessUser(recipient) {
-      // An invite creates the user with no password. Its token is discarded: the token that is mailed is minted next, as a magiclink, which leaves the password unset when it is verified.
-      const { error } = await admin.auth.admin.generateLink({ type: 'invite', email: recipient });
-      // A confirmed user already exists for the address. That is the one answer that is not a failure here.
-      if (error && error.code !== 'email_exists') throw error;
-    },
-
-    async mintToken(recipient) {
-      const { data, error } = await admin.auth.admin.generateLink({ type: 'magiclink', email: recipient });
-      if (error) throw error;
-      return data.properties.hashed_token;
-    },
-
-    async mintRecoveryToken(recipient) {
-      // A recovery link is minted for an account that exists. For an address with none the auth service answers an error, which the link issue treats as any other failure: it stays in the background work.
-      const { data, error } = await admin.auth.admin.generateLink({ type: 'recovery', email: recipient });
-      if (error) throw error;
-      return data.properties.hashed_token;
-    },
+    ...linkMinter(admin),
 
     sendMail,
 
@@ -384,9 +327,12 @@ function linkIssueDeps(): LinkIssueDeps {
  * The caller is read with the publishable key. The service-role client is made by the first effect that needs it, and `confirmAddress` asks for none before the caller's token is accepted.
  */
 function addressConfirmationDeps(): AddressConfirmationDeps {
+  configuredMailTransport();
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
   let adminClient: SupabaseClient | null = null;
-  const admin = () => (adminClient ??= secretClient());
+  function admin() {
+    return (adminClient ??= secretClient());
+  }
 
   return {
     siteUrl: configuredSiteUrl(),
@@ -404,6 +350,8 @@ function addressConfirmationDeps(): AddressConfirmationDeps {
         identityProvider: identityProviderOf(data.user.app_metadata)
       };
     },
+
+    mailSettings: (projectId) => fetchMailSettings(admin(), projectId),
 
     async takeSlot({ projectId, userId, email }) {
       const { data, error } = await admin().rpc('email_confirmation_request', {
@@ -479,36 +427,9 @@ function configuredSiteUrl(): string {
   return requireEnv('SITE_URL', Deno.env.get('SITE_URL'));
 }
 
-/** Hand one mail to the configured transport. Resolves once the transport has accepted it. */
-async function sendMail({ to, locale, subject, text, html }: OutgoingMail): Promise<void> {
-  const smtp = smtpEnv();
-  const transport = nodemailer.createTransport(smtpTransportConfig(smtp));
-  await transport.sendMail({
-    from: configuredSender(smtp),
-    to,
-    subject,
-    text,
-    html,
-    headers: { 'Content-Language': locale }
-  });
-}
-
-/** The five `SMTP_*` values of the environment. */
-function smtpEnv(): SmtpEnv {
-  return {
-    host: Deno.env.get('SMTP_HOST'),
-    port: Deno.env.get('SMTP_PORT'),
-    // These two are optional and carry no default: the credentialed and the uncredentialed transport are both deliberate.
-    user: Deno.env.get('SMTP_USER'),
-    pass: Deno.env.get('SMTP_PASS'),
-    sender: Deno.env.get('SMTP_FROM')
-  };
-}
-
-/** The one place that writes a log line. A caller passes a fixed message and, at most, the name and code of a failure. */
-function log(message: string, detail?: LogDetail): void {
-  const suffix = detail && Object.keys(detail).length > 0 ? ` ${JSON.stringify(detail)}` : '';
-  console.error(`${LOG_PREFIX} ${message}${suffix}`);
+/** Throws naming the first of `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM` that is unset, so a flow that cannot mail makes no account and mints no token. */
+function configuredMailTransport(): void {
+  requireSmtpTransport();
 }
 
 Deno.serve(handleRequest);

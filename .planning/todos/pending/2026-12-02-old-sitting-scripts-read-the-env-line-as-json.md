@@ -12,6 +12,19 @@ files:
   - .planning/workstreams/deployment/phases/190.1-address-tech-debt-key-rotation-security-advisories/evidence/190.1-11-names-sitting.sh
 tags: [supabase, infra, tooling, bug]
 keywords: [sveltekit-3, devalue, served-key, sitting, key-rotation]
+triage:
+  date: 2026-12-13
+  package: "planning scripts"
+  app: "-"
+  type: "bug"
+  type2: "tooling"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Finished one-off sitting scripts; only matters if one is re-run"
 ---
 
 ## Problem

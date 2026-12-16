@@ -34,7 +34,7 @@
   let ready = $state(false);
 
   $effect(() => {
-    // If data is updated, we want to prevent loading the slot until the promises resolve
+    // If data is updated, we want to prevent rendering the children until the promises resolve
     error = undefined;
     ready = false;
     Promise.all([data.questionData]).then((data) => {

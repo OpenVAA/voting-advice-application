@@ -6,8 +6,9 @@ import { createSupabaseJobClient } from '#lib/api/dataProvider.ts';
 import { getLLMProvider } from '../../llm/llmProvider';
 import { assertValidJobId } from '../jobs/assertValidJobId';
 import { createJobRecorder } from '../jobs/jobRecord';
+import { LiveJob } from '../jobs/liveJob';
 import { PipelineController } from '../jobs/pipelineController';
-import type { LocalizedQuestionArguments } from '@openvaa/app-shared';
+import type { QuestionArguments } from '@openvaa/app-shared';
 import type { CondensationRunResult } from '@openvaa/argument-condensation';
 import type { Id, Serializable } from '@openvaa/core';
 import type { AnyQuestionVariant, SingleChoiceCategoricalQuestion } from '@openvaa/data';
@@ -24,7 +25,7 @@ import type { AdapterSource } from '#lib/api/dataProvider.ts';
  * @param args.questionIds - If empty, runs all opinion questions applicable to the election
  * @param args.source - The initiating admin's request context, read ONCE for its verified session and then left behind; the job's own client is built from that session's credential and carries every read and every write the run makes, so the whole run reads and writes as one identity and none of it depends on the request outliving it
  * @param args.locale - Language for prompts ('en'|'fi' currently supported)
- * @param args.jobId - Job ID for tracking progress
+ * @param args.jobId - The id of the job's `admin_jobs` row, which the form action started as `running`
  * @returns DataApiActionResult indicating success/failure
  */
 export async function condenseArguments({
@@ -40,7 +41,7 @@ export async function condenseArguments({
   locale: string;
   jobId: string;
 }): Promise<DataApiActionResult> {
-  // THE IDENTIFIER GUARD, AND IT IS FIRST — ahead of the pipeline controller, ahead of the job recorder, and ahead of the writer construction below, so an invalid start does no credential work and makes no outbound call. Order is the property here: the same rejection placed after the writer would let exactly the same work happen and only change what is reported afterwards. This line owns whether the identifier the job was handed is usable at all; the writer construction under it owns where that writer's credentials come from — two edits, one under the other, neither inside the other.
+  // THE IDENTIFIER GUARD, AND IT IS FIRST — ahead of the live job and its controller, ahead of the job recorder, and ahead of the writer construction below, so an invalid start does no credential work and makes no outbound call.
   assertValidJobId(jobId);
 
   // THIS JOB'S OWN CREDENTIAL, RESOLVED ONCE AND FIXED FOR THE WHOLE RUN — after the guard above and ahead of everything else, so an invalid start still does no credential work. `locals.safeGetSession` is this application's ONE verification path: it calls `getSession()` and then the `getUser()` round-trip that checks the token against Supabase Auth, and hands back nothing when that fails. Reading a jar or a header here instead would be a second verification path and a second thing to get wrong. Nothing below resolves it again: resolving mid-run would put the job back on the request's clock.
@@ -52,15 +53,15 @@ export async function condenseArguments({
     client: createSupabaseJobClient({ accessToken: session?.access_token })
   };
 
-  // Create controller immediately - it will be initialized with pipeline later
-  const controller = new PipelineController(jobId);
-
-  // This job's own writer, over this job's own credential, constructed here and held for the whole run, so neither a second admin's job nor the initiating request's lifetime can reach it. The job's client renews no session and has no cookie adapter, so it never emits a `Set-Cookie`: a gateway that times the connection out before the job ends cannot lose a renewed session, and a write after the response has been generated, such as a late `insertJobResult` on an aborted job, cannot meet the `cookies.set` that `@sveltejs/kit` makes throw at that point.
-  // Open: what a job should do when the initiating admin's session expires partway through the run.
+  // This job's own writer, over this job's own credential, constructed here and held for the whole run, so neither a second admin's job nor the initiating request's lifetime can reach it. The job's client renews no session and has no cookie adapter, so it never emits a `Set-Cookie`: a gateway that times the connection out before the job ends cannot lose a renewed session, and a write after the response has been generated, such as the job's last write after an abort, cannot meet the `cookies.set` that `@sveltejs/kit` makes throw at that point.
+  // When the initiating admin's session expires partway through the run, the row's writes fail; once they have failed for longer than `JOB_STALE_AFTER_MS`, the live job asks to stop and the controller ends the run at its next abort check, so no further results are saved.
   const adminWriter = createAdminWriter(jobSource);
 
-  // Track start time and input parameters for job record
-  const startTime = new Date().toISOString();
+  // The job's row, written by its own writer every second from here until the job ends; the controller reports progress and messages to it and reads abort requests from it.
+  const job = new LiveJob(jobId, adminWriter);
+  const controller = new PipelineController(job);
+
+  // Input parameters for the job record
   const inputParams = {
     electionId,
     questionIds,
@@ -74,54 +75,52 @@ export async function condenseArguments({
     results: Array<CondensationRunResult>;
   }> = [];
 
-  // The job-record half — the `AdminJobRecord` assembly and the abort/fail branch — lives in `createJobRecorder`, which `generateQuestionInfo` shares. Only the `output` thunk and the two prefixes below differ between the two features.
+  // The job-record half — the job's last write and the abort/fail branch — lives in `createJobRecorder`, which `generateQuestionInfo` shares. Only the `getOutput` thunk and the failure message differ between the two features.
   const jobRecord = createJobRecorder({
-    jobId,
-    electionId,
-    startTime,
+    job,
     input: inputParams,
-    adminWriter,
     controller,
     getOutput: () =>
       allCondensationResults.length > 0 ? (allCondensationResults as unknown as Array<Serializable>) : null,
-    logPrefix: 'condenseArguments',
-    failureMessage: 'Argument condensation failed'
+    failureKey: 'adminApp.jobs.log.argumentCondensationFailed'
   });
 
   try {
     // 1) Load data
-    controller.info('Loading election and question data for argument condensation...');
-    // THE READS MOVE ONTO THE JOB'S CLIENT TOO, and that is a decision rather than a spillover. The parameter documentation above asserts that the whole run reads and writes as one identity; leaving these four reads on the request's client would have made that sentence false the moment the writer moved, and would have left half the run exposed to exactly the expiry this change removes from the other half.
+    controller.report('info', 'adminApp.jobs.log.loadingData');
+    // The data is read through the job's own client, so the whole run reads and writes as one identity.
     const dataRoot = await loadElectionData({
       electionId,
       locale,
       source: jobSource
     });
-    controller.info('Data loaded successfully!');
+    controller.report('info', 'adminApp.jobs.log.dataLoaded');
 
     // 2) Resolve questions: selected or all applicable opinion questions for the election
     const election = dataRoot.getElection(electionId);
     const selectedQuestions = questionIds.length
       ? questionIds.map((id) => dataRoot.getQuestion(id))
       : dataRoot.findQuestions({ type: 'opinion', elections: election });
-    controller.info(
-      `Resolved ${selectedQuestions.length} question(s): ${selectedQuestions.map((q) => q.name).join(', ')}`
-    );
+    controller.report('info', 'adminApp.jobs.log.questionsResolved', {
+      count: selectedQuestions.length,
+      names: selectedQuestions.map((q) => q.name).join(', ')
+    });
     const supportedQuestions = selectedQuestions.filter(
       (q) =>
         q.type === QUESTION_TYPE.Boolean ||
         q.type === QUESTION_TYPE.SingleChoiceOrdinal ||
         q.type === QUESTION_TYPE.SingleChoiceCategorical
     );
-    controller.info(
-      `${supportedQuestions.length} of those are of a supported type: ${supportedQuestions.map((q) => q.name).join(', ')}`
-    );
+    controller.report('info', 'adminApp.jobs.log.supportedQuestions', {
+      count: supportedQuestions.length,
+      names: supportedQuestions.map((q) => q.name).join(', ')
+    });
 
     if (!supportedQuestions.length) {
       // Initialize with minimal pipeline for this case
       controller.initializePipeline([{ id: 'no-questions', weight: 1 }]);
-      controller.warning(`No supported questions to process for election ${electionId}`);
-      controller.complete();
+      controller.report('warning', 'adminApp.jobs.log.noSupportedQuestions', { electionId });
+      await jobRecord.recordCompletion({ questionsProcessed: 0 });
       return { type: 'success' };
     }
 
@@ -139,8 +138,8 @@ export async function condenseArguments({
     );
 
     if (entities.length === 0) {
-      controller.warning(`No nominated entities found to process for election ${electionId}`);
-      controller.complete();
+      controller.report('warning', 'adminApp.jobs.log.noNominatedEntities', { electionId });
+      await jobRecord.recordCompletion({ questionsProcessed: 0 });
       return { type: 'success' };
     }
 
@@ -151,7 +150,11 @@ export async function condenseArguments({
     for (let i = 0; i < supportedQuestions.length; i++) {
       const question = supportedQuestions[i];
       const runId = `admin-${electionId}-${question.id}-${Date.now()}`;
-      controller.info(`Processing question "${question.name}" (${i + 1}/${supportedQuestions.length})`);
+      controller.report('info', 'adminApp.jobs.log.processingQuestion', {
+        name: question.name,
+        index: i + 1,
+        total: supportedQuestions.length
+      });
 
       const condensationResults = await handleQuestion({
         question,
@@ -174,54 +177,45 @@ export async function condenseArguments({
       });
 
       if (!condensationResults.length || condensationResults.every((r) => !r.data.arguments.length)) {
-        controller.warning(`No arguments found for question: ${question.name}`);
+        controller.report('warning', 'adminApp.jobs.log.noArguments', { name: question.name });
         continue;
       }
 
-      const condensedArguments: Array<LocalizedQuestionArguments> = condensationResults.map(
-        ({ condensationType, data }) => ({
-          type: condensationType,
-          arguments: data.arguments.map(({ id, text }) => ({
-            id,
-            content: { [locale]: text }
-          }))
-        })
-      );
+      const condensedArguments: Array<QuestionArguments> = condensationResults.map(({ condensationType, data }) => ({
+        type: condensationType,
+        arguments: data.arguments.map(({ id, text }) => ({ id, content: text }))
+      }));
 
       // Save the condensation results to the question's customData
-      controller.info(`Saving condensation results for question "${question.name}"`);
+      controller.report('info', 'adminApp.jobs.log.savingArguments', { name: question.name });
 
       try {
-        const result = await adminWriter.updateQuestion({
+        // Only this locale's list is replaced; the arguments generated in the other locales are kept.
+        const result = await adminWriter.updateQuestionLocale({
           id: question.id,
-          data: {
-            customData: {
-              arguments: condensedArguments
-            }
-          }
+          locale,
+          data: { customData: { arguments: condensedArguments } }
         });
 
         if (result.type === 'success') {
-          controller.info(`Successfully saved condensation results for question "${question.name}"`);
+          controller.report('info', 'adminApp.jobs.log.argumentsSaved', { name: question.name });
         } else {
-          controller.warning(
-            `Failed to save condensation results for question "${question.name}": ${JSON.stringify(result)}`
-          );
+          controller.report('warning', 'adminApp.jobs.log.argumentsSaveFailed', {
+            name: question.name,
+            detail: JSON.stringify(result)
+          });
         }
       } catch (error) {
         const message = (error as Error).message ?? JSON.stringify(error);
-        controller.warning(`Error saving condensation results for question "${question.name}": ${message}`);
+        controller.report('warning', 'adminApp.jobs.log.argumentsSaveFailed', { name: question.name, detail: message });
       }
     }
 
-    controller.complete();
-
-    // Save job record
     await jobRecord.recordCompletion({ questionsProcessed: allCondensationResults.length });
 
     return { type: 'success' };
   } catch (error) {
-    // Marks the job aborted and records it, or fails the pipeline and records that; the branch itself is shared with `generateQuestionInfo`.
+    // Ends the job as aborted, or reports the failure and ends it as failed; the branch itself is shared with `generateQuestionInfo`.
     await jobRecord.recordFailure(error);
     throw error;
   }

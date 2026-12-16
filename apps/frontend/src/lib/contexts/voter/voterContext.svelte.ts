@@ -1,9 +1,7 @@
-import { log } from '@openvaa/app-shared';
+import { getCustomData, log } from '@openvaa/app-shared';
 import { DISTANCE_METRIC, MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
-import { error } from '@sveltejs/kit';
-import { getContext, hasContext, setContext, untrack } from 'svelte';
+import { untrack } from 'svelte';
 import { getImpliedConstituencyIds, getImpliedElectionIds } from '#lib/routes/index.ts';
-import { resolveOrganizationMatching } from '#lib/utils/organizationMatching.ts';
 import { page } from '$app/state';
 import { answerState } from './answerState.svelte';
 import { countAnswers } from './countAnswers';
@@ -12,19 +10,20 @@ import { matchState } from './matchState.svelte';
 import { nominationAndQuestionState } from './nominationAndQuestionState.svelte';
 import { getAppContext } from '../../contexts/app';
 import { getFilterContext, initFilterContext } from '../filter';
+import { defineContext } from '../utils/defineContext';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
 import { paramState } from '../utils/paramState.svelte';
 import { sessionStorageState } from '../utils/persistedState.svelte';
+import { toQuestionBlocks } from '../utils/questionBlocks';
 import { rollUpQuestionCategories } from '../utils/questionRollup';
 import { sameRefs } from '../utils/sameRefs';
-import type { CustomData } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, EntityType, QuestionCategory } from '@openvaa/data';
 import type { AppContext } from '../app';
-import type { QuestionBlocks } from '../utils/questionBlockState.type';
+import type { QuestionBlocks } from '../utils/questionBlocks';
 import type { VoterContext } from './voterContext.type';
 
-const CONTEXT_KEY = Symbol();
+const context = defineContext<VoterContext>('Voter');
 
 /**
  * The voter context: an orchestrator that inherits the app context and adds the voter's selections, questions, answers, matches and filters. `initVoterContext()` constructs it at component init.
@@ -33,7 +32,7 @@ const CONTEXT_KEY = Symbol();
  *
  * Field initializers run in declaration order, so each field is declared after the fields it reads. The `$effect` blocks run in the constructor, which is legal because the context is constructed during component init, an effect context.
  *
- * @internal Test seam; use `initVoterContext()`. Constructing it directly bypasses the `CONTEXT_KEY` double-init guard, throws `effect_orphan` outside a component `<script>` or `$effect.root`, and installs the `initFilterContext` side effects without the single-init protection.
+ * @internal Test seam; use `initVoterContext()`. Constructing it directly bypasses the double-init guard, throws `effect_orphan` outside a component `<script>` or `$effect.root`, and installs the `initFilterContext` side effects without the single-init protection.
  * @throws When constructed outside a Svelte effect context (effect_orphan).
  * @throws When `initFilterContext` has already been called (double-init guard).
  */
@@ -47,18 +46,9 @@ export class VoterContextProvider implements VoterContext {
   #selectedConstituencies = $state<Array<Constituency>>([]);
 
   // `$state` mirrors written by one `$effect` in the constructor from the shared question rollup.
-  #infoQuestionCategories = $state<Array<QuestionCategory>>([]);
   #opinionQuestionCategories = $state<Array<QuestionCategory>>([]);
-  #infoQuestions = $state<Array<AnyQuestionVariant>>([]);
   #opinionQuestions = $state<Array<AnyQuestionVariant>>([]);
-  #selectedQuestionBlocks = $state<QuestionBlocks>({
-    blocks: [],
-    get questions() {
-      return [];
-    },
-    getByCategory: () => undefined,
-    getByQuestion: () => undefined
-  });
+  #selectedQuestionBlocks = $state<QuestionBlocks>(toQuestionBlocks([]));
 
   // Plain `$state`, not persisted: `bind:group` through a context accessor backed by a persisted store drops writes intermittently. An effect in the constructor selects every category once they load, so the counter never renders a transient 0.
   #selectedQuestionCategoryIds = $state<Array<Id>>([]);
@@ -71,9 +61,9 @@ export class VoterContextProvider implements VoterContext {
   #constituencyId = paramState('constituencyId');
 
   /**
-   * The matching algorithm, exposed as the `algorithm` member.
+   * The matching algorithm handed to `#matches`.
    */
-  algorithm = new MatchingAlgorithm({
+  #algorithm = new MatchingAlgorithm({
     distanceMetric: DISTANCE_METRIC.Manhattan,
     missingValueOptions: {
       method: MISSING_VALUE_METHOD.RelativeMaximum
@@ -114,12 +104,12 @@ export class VoterContextProvider implements VoterContext {
   });
 
   #matches = matchState({
-    algorithm: this.algorithm,
+    algorithm: this.#algorithm,
     answers: this.#answers,
     nominationsAndQuestions: () => this.#nominationsAndQuestions.value,
     minAnswers: () => this.#minAnswers,
     calcSubmatches: () => this.#calcSubmatches,
-    parentMatchingMethod: () => this.#parentMatchingMethod
+    organizationMatchingMethod: () => this.#organizationMatchingMethod
   });
 
   #entityFilters = filterState({
@@ -134,7 +124,7 @@ export class VoterContextProvider implements VoterContext {
 
   // Stores related to selection pages
   #electionsSelectable = $derived(
-    !this.#appSettings.elections?.disallowSelection && this.#dataRoot.elections?.length !== 1
+    !this.#appSettings.elections.disallowSelection && this.#dataRoot.elections?.length !== 1
   );
 
   #constituenciesSelectable = $derived(this.#dataRoot.elections?.some((e) => !e.singleConstituency));
@@ -173,10 +163,10 @@ export class VoterContextProvider implements VoterContext {
   });
 
   /** The types of entities we show in results */
-  #entityTypes = $derived(this.#appSettings.results?.sections ?? []);
+  #entityTypes = $derived(this.#appSettings.results.sections);
 
   /** The entity types to hide if missing opinion answers */
-  #hideIfMissingAnswers = $derived(this.#appSettings.entities?.hideIfMissingAnswers || {});
+  #hideIfMissingAnswers = $derived(this.#appSettings.entities.hideIfMissingAnswers);
 
   #nominationsAvailable = $derived.by(() => {
     const nq = this.#nominationsAndQuestions.value;
@@ -192,13 +182,13 @@ export class VoterContextProvider implements VoterContext {
 
   /** Get the entityTypes whose cardContents include `submatches` */
   #calcSubmatches = $derived.by(() =>
-    Object.entries(this.#appSettings.results?.cardContents ?? {})
+    Object.entries(this.#appSettings.results.cardContents)
       .filter(([, value]) => value?.includes('submatches'))
       .map(([type]) => type as EntityType)
   );
 
-  /** The parent entity matching method. A missing, empty or unknown stored value resolves to the shipped default, never to `'none'`. */
-  #parentMatchingMethod = $derived(resolveOrganizationMatching(this.#appSettings.matching?.organizationMatching));
+  /** The method with which organizations, factions and alliances are matched. */
+  #organizationMatchingMethod = $derived(this.#appSettings.matching.organizationMatching);
 
   // The entity type shown for `currentResultsElection`: the type named by `page.params.entityTab` when the election has matches for it, otherwise the first type with matches. `undefined` when there is no election or its matches are not built yet.
   //
@@ -261,7 +251,7 @@ export class VoterContextProvider implements VoterContext {
     // Inheritance from other Contexts
     ////////////////////////////////////////////////////////////
     //
-    // `inheritContextMembers` forwards the app context's reactive accessors (`appSettings`, `dataRoot`, `locale`) as live accessors, where `Object.assign` would copy their construction-time values.
+    // `inheritContextMembers` forwards the app context's reactive accessors (`appSettings`, `dataRoot`, `darkMode`) as live accessors, where `Object.assign` would copy their construction-time values.
     inheritContextMembers(this, this.#appContext);
 
     ////////////////////////////////////////////////////////////
@@ -338,21 +328,14 @@ export class VoterContextProvider implements VoterContext {
       const constituencies = this.#selectedConstituencies;
       // Pass `dr`, read inside this effect's tracking scope, by value: a `$derived` alias or a thunk goes stale on cold entry (see `../utils/questionRollup`).
       // The voter app hides questions marked `hidden`; the rollup applies the predicate to both info and opinion questions.
-      const {
-        infoCategories: nextInfoCats,
-        opinionCategories: nextOpinionCats,
-        infoQuestions: nextInfoQuestions,
-        opinionQuestions: nextOpinionQuestions
-      } = rollUpQuestionCategories({
+      const { opinionCategories: nextOpinionCats, opinionQuestions: nextOpinionQuestions } = rollUpQuestionCategories({
         dataRoot: dr,
         elections,
         constituencies,
-        questionFilter: (q) => !(q.customData as CustomData['Question'])?.hidden
+        questionFilter: (q) => !getCustomData(q).hidden
       });
 
-      this.#infoQuestionCategories = nextInfoCats;
       this.#opinionQuestionCategories = nextOpinionCats;
-      this.#infoQuestions = nextInfoQuestions;
       this.#opinionQuestions = nextOpinionQuestions;
     });
 
@@ -395,27 +378,7 @@ export class VoterContextProvider implements VoterContext {
         }
       }
 
-      const finalBlocks = blocks;
-      this.#selectedQuestionBlocks = {
-        blocks: finalBlocks,
-        get questions() {
-          return finalBlocks.flat();
-        },
-        getByCategory: ({ id }) => {
-          const block = finalBlocks.find((b) => b[0]?.category.id === id);
-          if (!block) return undefined;
-          return { block, index: finalBlocks.indexOf(block) };
-        },
-        getByQuestion: ({ id }) => {
-          const indexOfBlock = finalBlocks.findIndex((b) => b.find((q) => q.id === id));
-          if (indexOfBlock === -1) return undefined;
-          const block = finalBlocks[indexOfBlock];
-          const index = finalBlocks.flat().findIndex((q) => q.id === id);
-          const indexInBlock = block.findIndex((q) => q.id === id);
-          if (index === -1 || indexInBlock === -1) return undefined;
-          return { block, index, indexInBlock, indexOfBlock };
-        }
-      };
+      this.#selectedQuestionBlocks = toQuestionBlocks(blocks);
     });
 
     ////////////////////////////////////////////////////////////
@@ -475,12 +438,6 @@ export class VoterContextProvider implements VoterContext {
   set firstQuestionId(v) {
     this.#firstQuestionId.set(v);
   }
-  get infoQuestionCategories() {
-    return this.#infoQuestionCategories;
-  }
-  get infoQuestions() {
-    return this.#infoQuestions;
-  }
   get matches() {
     return this.#matches.value;
   }
@@ -514,8 +471,7 @@ export class VoterContextProvider implements VoterContext {
 }
 
 export function getVoterContext(): VoterContext {
-  if (!hasContext(CONTEXT_KEY)) error(500, 'getVoterContext() called before initVoterContext()');
-  return getContext<VoterContext>(CONTEXT_KEY);
+  return context.get();
 }
 
 /**
@@ -523,6 +479,5 @@ export function getVoterContext(): VoterContext {
  * @returns The context object
  */
 export function initVoterContext(): VoterContext {
-  if (hasContext(CONTEXT_KEY)) error(500, 'initVoterContext() called for a second time');
-  return setContext<VoterContext>(CONTEXT_KEY, new VoterContextProvider());
+  return context.init(() => new VoterContextProvider());
 }

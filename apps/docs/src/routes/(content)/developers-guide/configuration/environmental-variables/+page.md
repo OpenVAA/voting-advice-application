@@ -26,7 +26,7 @@ The dev server restarts by itself when you edit the root `.env`.
 
 ## The Edge Function `.env`
 
-The local Edge runtime does not read the repo-root `.env`. The three Edge Functions read `apps/supabase/supabase/functions/.env`:
+The local Edge runtime does not read the repo-root `.env`. The four Edge Functions read `apps/supabase/supabase/functions/.env`:
 
 ```bash
 cp apps/supabase/supabase/functions/.env.example apps/supabase/supabase/functions/.env
@@ -80,7 +80,7 @@ import { constants } from '#lib/utils/constants.ts';
 const projectId = constants.PUBLIC_PROJECT_ID;
 ```
 
-Both modules turn an unset variable into an empty string and never throw, because they are imported everywhere. The one default is `PUBLIC_IDENTITY_PROVIDER_TYPE`, which falls back to `signicat-ftn`. A required value is checked where it is used: the project id in the Supabase adapter, the identity-provider values when bank authentication runs. To add a variable, declare it in `src/env.ts`, add it to the right `constants` module and to `.env.example`.
+Both modules turn an unset variable into an empty string and never throw, because they are imported everywhere. The one default is `PUBLIC_IDENTITY_PROVIDER_TYPE`, which falls back to `idura-ftn`. A required value is checked where it is used: the project id in the Supabase adapter, the identity-provider values when bank authentication runs. To add a variable, declare it in `src/env.ts`, add it to the right `constants` module and to `.env.example`.
 
 Because `src/env.ts` declares every variable as dynamic, the values are read when the server starts, not when the app is built. A production container therefore takes its configuration from its task's environment.
 
@@ -135,6 +135,14 @@ All three are in seconds and are read by the frontend server when it starts.
 | `HEADERS_TIMEOUT`    | How long the server waits for a request's headers. Set it above `KEEP_ALIVE_TIMEOUT`, so a reused connection is never cut while its next request is arriving.                                                                                                                                                | Node's default, 60 seconds | Task environment, `value` (`66` on AWS) |
 | `SHUTDOWN_TIMEOUT`   | How long the server waits for requests in flight after a stop signal before it exits. Set it at least 15 seconds below the container's stop timeout: after the drain the server forwards its queued analytics in one call, with a 10-second timeout, and exits by itself at most 11 seconds after the drain. | `30`                       | Task environment, `value` (`25` on AWS) |
 
+## Request size
+
+The frontend server reads this when it starts.
+
+| Variable          | What it does                                                                                                                                                                                                                           | When unset           | Set in a deployment                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ---------------------------------------- |
+| `BODY_SIZE_LIMIT` | The largest request body the server accepts, in bytes or with a `K`, `M` or `G` suffix. The Admin App's question import posts files of up to 5 MB as JSON, which the default refuses; `16M` covers the largest file the import allows. | 512K, adapter-node's | Task environment, `value` (`16M` on AWS) |
+
 ## Analytics
 
 The frontend server reads these when it starts; none is `PUBLIC_`, so none reaches the browser. [Analytics](/developers-guide/configuration/analytics) describes the relay, the events, the privacy mechanism and the checklist a deployer works through before turning analytics on.
@@ -160,10 +168,9 @@ The frontend server reads these when it starts; none is `PUBLIC_`, so none reach
 
 [Bank authentication](/developers-guide/contestant-app/bank-authentication) describes the flow, and [`docs/key-generation.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/docs/key-generation.md) explains how to make the keys. The `PUBLIC_` and private variables are read by the frontend server, the `PUBLIC_` ones by browsers too, and the un-prefixed twins by `identity-callback` from its secrets.
 
-- `PUBLIC_IDENTITY_PROVIDER_TYPE`, `IDENTITY_PROVIDER_TYPE`: `signicat-ftn` or `idura-ftn`. Unset, the frontend falls back to `signicat-ftn`.
+- `PUBLIC_IDENTITY_PROVIDER_TYPE`, `IDENTITY_PROVIDER_TYPE`: `idura-ftn`, the one provider implemented. Unset, the frontend falls back to `idura-ftn`; any other value is refused. Signicat must be configured separately (see [Bank authentication](/developers-guide/contestant-app/bank-authentication)).
 - `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID`, `IDENTITY_PROVIDER_CLIENT_ID`: the client id at the provider. `identity-callback` checks it as the token's audience.
-- `IDENTITY_PROVIDER_DECRYPTION_JWKS`, `IDENTITY_PROVIDER_JWKS_URI`, `IDENTITY_PROVIDER_ISSUER`: the private decryption keys, the provider's key-set URL and its issuer. Both providers use them, so change them when you switch providers.
-- For Signicat: `PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT`, `IDENTITY_PROVIDER_TOKEN_ENDPOINT`, `IDENTITY_PROVIDER_CLIENT_SECRET`.
+- `IDENTITY_PROVIDER_DECRYPTION_JWKS`, `IDENTITY_PROVIDER_JWKS_URI`, `IDENTITY_PROVIDER_ISSUER`: the private decryption keys, the provider's key-set URL and its issuer.
 - For Idura: `IDURA_DOMAIN`, `IDURA_SIGNING_JWKS`, `IDURA_SIGNING_KEY_KID`.
 - `IDENTITY_CALLBACK_SERVER_SECRET`: the secret the frontend server sends to `identity-callback` in the `x-identity-callback-secret` header. The function refuses every request without it. Generate one random value of at least 32 bytes per deployment (for example `openssl rand -hex 32`) and set the same value for the frontend server and as a secret of the function; locally, in the root `.env` and in the functions' `.env`. It is not a `PUBLIC_` variable and never reaches a browser. Without it, bank authentication ends on the error screen with `configuration_error`. The E2E wrapper generates its own for each run.
 
@@ -190,7 +197,7 @@ The functions read these from the secrets of the Supabase project, which the Sup
 | `BOOTSTRAP_BEHIND_CLOUDFLARE`            | yes      | The run stops     | `true` when every request reaches the API through Cloudflare, otherwise `false`. A hosted Supabase project sets `true`.                                                                                                                                                                                                                                  |
 | `BOOTSTRAP_ACCOUNT_NAME`                 | no       | `Default Account` | The account's name.                                                                                                                                                                                                                                                                                                                                      |
 | `BOOTSTRAP_PROJECT_NAME`                 | no       | `Default Project` | The project's name.                                                                                                                                                                                                                                                                                                                                      |
-| `BOOTSTRAP_DEFAULT_LOCALE`               | no       | `en`              | The project's default locale.                                                                                                                                                                                                                                                                                                                            |
+| `BOOTSTRAP_DEFAULT_LOCALE`               | no       | `en`              | The project's default locale. It must be the deployment's default locale: the default of `supportedLocales` in `instance/staticSettings.json`, `en` without an overlay.                                                                                                                                                                                  |
 | `BOOTSTRAP_OPEN_FOR_VOTERS`              | no       | `false`           | Whether the project opens for voters when it is created. A project that exists already keeps its value.                                                                                                                                                                                                                                                  |
 | `BOOTSTRAP_CANDIDATE_REGISTRATION_MODES` | no       | none              | A comma-separated list of the modes by which a candidate may claim an invitation: any of `identity_provider`, `email` and `code`. With none, no candidate invitation can be claimed until an administrator allows a mode. Written only when the settings row is created.                                                                                 |
 | `BOOTSTRAP_ACCESS_CALLER_MAX`            | no       | The current value | The requests one caller may make per project per ten minutes to `check-code`, `request-link` and `request-recovery` together, a whole number from 1 to 999999999; 30 on a new database. A malformed value ends the run with status 3. See [The per-caller limit of account-access](/developers-guide/deployment#the-per-caller-limit-of-account-access). |
@@ -209,7 +216,6 @@ These are read by the development tooling and set in the root `.env`; no deploym
 - `SUPABASE_URL`: the un-prefixed twin of `PUBLIC_SUPABASE_URL`, which the local Edge runtime sets for the functions itself. The seed tool uses `SUPABASE_URL`, falling back to `PUBLIC_SUPABASE_URL`.
 - `SUPABASE_SECRET_KEY`: the local stack's secret key, which `supabase status -o env` prints, read by the seed tool, the E2E wrapper script and the E2E specs. It bypasses row-level security; see [Bootstrap](#bootstrap).
 - `E2E_PROJECT_ID`: commented out in the template. The E2E harness reads it to override the project its suite owns, `00000000-0000-0000-0000-0000000000e2`. Keep it commented out, as the template says.
-- `LOCAL_DATA_DIR`: the directory of JSON files for the `local` data adapter, read by the frontend server. It is used only when `dataAdapter.type` in the [static settings](/developers-guide/configuration/static-settings) is `local`.
 
 For the local stack, `yarn workspace @openvaa/supabase supabase status -o env` prints the keys (see [Quick start](/developers-guide/quick-start)).
 

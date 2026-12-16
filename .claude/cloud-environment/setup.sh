@@ -10,7 +10,7 @@ if [ "$(/opt/node24/bin/node -v 2>/dev/null)" != "v$NODE_VER" ]; then
   mkdir -p /opt/node24
   curl -fsSL "https://nodejs.org/dist/v$NODE_VER/node-v$NODE_VER-linux-x64.tar.xz" | tar -xJ -C /opt/node24 --strip-components=1
 fi
-# NODE_USE_ENV_PROXY: Node's fetch (Paraglide's inlang plugin download) otherwise ignores HTTPS_PROXY.
+# NODE_USE_ENV_PROXY: Node's fetch (for example yarn audit:deps' advisory query) otherwise ignores HTTPS_PROXY.
 export PATH=/opt/node24/bin:$PATH NODE_USE_ENV_PROXY=1
 # Claude's shell resets PATH after ~/.bashrc, so link Node 24 into ~/.local/bin (ahead of /opt/node22/bin).
 mkdir -p /root/.local/bin
@@ -44,6 +44,11 @@ if ! docker info >/dev/null 2>&1; then
   (setsid nohup dockerd >/tmp/dockerd.log 2>&1 &)
   for _ in $(seq 60); do docker info >/dev/null 2>&1 && break; sleep 1; done
 fi
+# The edge runtime reads the functions' env file and PUBLIC_PROJECT_ID ([edge_runtime.secrets] in
+# config.toml) when the stack starts, as CI's dev-seed-integration job provides them; without either,
+# account-access answers every request with the internal error.
+[ -f apps/supabase/supabase/functions/.env ] || cp apps/supabase/supabase/functions/.env.example apps/supabase/supabase/functions/.env
+export PUBLIC_PROJECT_ID=${PUBLIC_PROJECT_ID:-00000000-0000-0000-0000-000000000001}
 yarn db:start >/tmp/openvaa-db-start.log 2>&1 || { yarn db:stop >/dev/null 2>&1; yarn db:start >/tmp/openvaa-db-start.log 2>&1; }
 # The edge runtime trusts only its built-in roots, so it cannot fetch npm: through the proxy.
 # Pre-fill its Deno cache volume from the host, where the proxy CA is trusted.
@@ -72,7 +77,7 @@ fs.writeFileSync(".env", text);
   echo "openvaa-stack-up: .env lacks a PUBLIC_SUPABASE_PUBLISHABLE_KEY or SUPABASE_SECRET_KEY line; copy both from .env.example" >&2
   exit 1
 }
-for f in account-access identity-callback send-email; do
+for f in account-access contestant-admin identity-callback send-email; do
   for _ in $(seq 30); do
     c=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS "http://127.0.0.1:54321/functions/v1/$f" || true)
     [ "$c" -lt 500 ] 2>/dev/null && break; sleep 2

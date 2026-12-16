@@ -33,7 +33,7 @@ export function createVoterQuestionsPage(page: Page) {
      * Navigate to the voter questions page (locale-aware) and assert it loaded. Requires an already-located voter session.
      */
     async goToPage(locale = 'en'): Promise<void> {
-      await page.goto(localePath(locale, buildRoute({ route: 'Questions', locale }) || '/'));
+      await page.goto(localePath(locale) + buildRoute({ route: 'Questions', locale }) || '/');
       await expectPageVisible(true);
     },
 

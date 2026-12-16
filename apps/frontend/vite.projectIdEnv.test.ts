@@ -141,13 +141,13 @@ describe('resolveProjectIdEnv', () => {
 
   it('reads only the two declared keys, never the rest of the env file', () => {
     const repoRoot = makeRoot(
-      'PUBLIC_PROJECT_ID=00000000-0000-0000-0000-000000000001\nIDENTITY_PROVIDER_CLIENT_SECRET=super-secret\n'
+      'PUBLIC_PROJECT_ID=00000000-0000-0000-0000-000000000001\nIDURA_SIGNING_JWKS=super-secret\n'
     );
     const target: Record<string, string | undefined> = {};
 
     resolveProjectIdEnv({ mode: 'development', repoRoot, target });
 
     expect(target.PUBLIC_PROJECT_ID).toBe('00000000-0000-0000-0000-000000000001');
-    expect('IDENTITY_PROVIDER_CLIENT_SECRET' in target).toBe(false);
+    expect('IDURA_SIGNING_JWKS' in target).toBe(false);
   });
 });

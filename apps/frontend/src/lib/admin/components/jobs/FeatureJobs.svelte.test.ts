@@ -1,7 +1,7 @@
 /**
  * `FeatureJobs.svelte` — the per-feature job panel.
  *
- * REGRESSION (157 review, Lot C CR-03). The component nested-destructured `jobs: { activeJobsByFeature, pastJobsByFeature }` out of the admin context. Those are read-only PROTOTYPE GETTERS over `$derived.by` (`jobStates.svelte.ts`, exposed that way per its own JSDoc so that reads via `instance.X` re-invoke the getter inside the tracking scope), and `$derived.by` returns a NEW `Map` on every recompute. Destructuring invoked each getter once at component init and bound the initial empty `Map` to a local, so polling updated the registry and nothing downstream ever saw it — the CLAUDE.md § Context Destructuring Rule, violated. The file carried a TODO calling the symptom "not showing past jobs"; this is that bug.
+ * REGRESSION GUARD. The component must not nested-destructure `jobs: { activeJobsByFeature, pastJobsByFeature }` out of the admin context. Those are read-only PROTOTYPE GETTERS over `$derived.by` (`jobStates.svelte.ts`, exposed that way per its own JSDoc so that reads via `instance.X` re-invoke the getter inside the tracking scope), and `$derived.by` returns a NEW `Map` on every recompute. Destructuring would invoke each getter once at component init and bind the initial empty `Map` to a local, so polling would update the registry and nothing downstream would ever see it — a violation of the Context Destructuring Rule of CLAUDE.md, whose symptom is a panel that never shows past jobs.
  *
  * The test mounts the real component against a fake context whose projections have the same shape as the real ones (prototype getters over `$derived.by`, returning a fresh `Map` per recompute), then updates the registry AFTER mount. A destructured read is frozen at its init value and fails; a `ctx.jobs.X` read inside the tracking scope passes.
  */
@@ -9,8 +9,9 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_FEATURES } from '#lib/admin/features.ts';
+import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { AdminFeature } from '#lib/admin/features.ts';
-import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
+import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
 
 const FEATURE: AdminFeature = 'ArgumentCondensation';
 
@@ -90,6 +91,11 @@ vi.mock('#lib/contexts/admin/index.ts', () => ({
   })
 }));
 
+// The abort-job confirm dialog of an active job's details reads the app context for its own `t`.
+vi.mock('#lib/contexts/app/index.ts', () => ({
+  getAppContext: () => ({ t: (key: string) => key, locale: 'en' })
+}));
+
 // `Button`, rendered once the past-jobs section has content, reads the component context for its own `t`.
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
@@ -107,13 +113,13 @@ afterEach(() => {
 /**
  * Mount the component inside an `$effect.root` so the fake's `$derived` fields settle the way the real provider's do.
  */
-function render(): HTMLElement {
+function render(showFeatureLink = false): HTMLElement {
   const target = document.createElement('div');
   document.body.appendChild(target);
   const stop = $effect.root(() => {
     jobs = new FakeJobStates();
   });
-  const component = mount(FeatureJobs, { target, props: { feature: FEATURE, showFeatureLink: false } });
+  const component = mount(FeatureJobs, { target, props: { feature: FEATURE, showFeatureLink } });
   flushSync();
   teardown.push(() => {
     unmount(component);
@@ -146,5 +152,14 @@ describe('FeatureJobs.svelte reads the job projections reactively', () => {
     flushSync();
 
     expect(target.textContent).not.toContain('adminApp.jobs.noActiveJobs');
+  });
+});
+
+describe('FeatureJobs.svelte link to the feature', () => {
+  it('names the link to the feature by its key', async () => {
+    const target = render(true);
+    const link = target.querySelector<HTMLAnchorElement>('a[href="/admin/argument-condensation"]');
+    expect(link?.textContent?.replace(/\s+/g, ' ').trim()).toBe('adminApp.jobs.goToFeature');
+    await expectNoAxeViolations(target);
   });
 });

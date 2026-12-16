@@ -15,7 +15,7 @@ To change the port permanently, set `FRONTEND_PORT` in the root `.env`. See [Por
 ## The local Supabase stack does not start
 
 - **The container runtime is not running.** The Supabase CLI runs its services as containers, so start your container runtime (see [Requirements](/developers-guide/development/requirements)) and run `yarn db:start` again.
-- **A port is taken.** The local ports are fixed in `apps/supabase/supabase/config.toml` (see [Local services](/developers-guide/backend/intro#local-services)). Two checkouts of this repository cannot run their stacks at the same time, because both use the same ports: stop the other one with `yarn db:stop` in that checkout. If something unrelated holds a port, change the number in `config.toml` in your checkout.
+- **A port is taken.** The local ports are fixed in `apps/supabase/supabase/config.toml` (see [Local services](/developers-guide/backend/intro#local-services)). If another checkout of this repository holds them with its own stack, stop that stack with `yarn db:stop` in that checkout, or give one of the two checkouts a stack slot (`yarn stack:slot set <1-9>`), which moves its ports. If something unrelated holds a port, give your checkout a slot, or change the number in `config.toml`. See [Two checkouts at once](/developers-guide/development/running-the-development-environment#two-checkouts-at-once).
 - `yarn db:status` shows which services are running.
 
 ## `PUBLIC_PROJECT_ID is required but not set`

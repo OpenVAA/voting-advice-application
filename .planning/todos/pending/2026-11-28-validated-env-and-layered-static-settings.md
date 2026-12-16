@@ -13,6 +13,21 @@ files:
   - packages/app-shared/src/settings/staticSettings.type.ts
   - packages/app-shared/src/settings/dynamicSettings.ts
   - .env.example
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "none"
+  type: "tech-debt"
+  size: L
+  prod_risk: M
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: maybe
+  worked_on_elsewhere: "adj v2.20:THEME-01"
+  note: "env.ts + privateEnv/publicEnv may already cover the env half; staticSettings overlay exists downstream"
 ---
 
 # Validate env and layer static settings overrides

@@ -34,7 +34,7 @@ function group(type: ArgumentType, content: string, choiceId?: string): Question
 /**
  * A question fixture.
  *
- * `@openvaa/data`'s guards are structural (`isChoiceQuestion` reads `objectType`) and `getCustomData` is `object.customData ?? {}`, so a plain object literal is a sufficient subject, cast to the prop type.
+ * `@openvaa/data`'s guards are structural (`isChoiceQuestion` reads `objectType` and `type`, which the fixture derives from it as a real question's class does) and `getCustomData` is `object.customData ?? {}`, so a plain object literal is a sufficient subject, cast to the prop type.
  */
 function question(objectType: string, args: Array<QuestionArgumentsData>): QuestionArgumentsProps['question'] {
   const choices = [
@@ -43,6 +43,7 @@ function question(objectType: string, args: Array<QuestionArgumentsData>): Quest
   ];
   return {
     objectType,
+    type: objectType.charAt(0).toLowerCase() + objectType.slice(1).replace(/Question$/, ''),
     id: 'q1',
     text: 'A question',
     choices,

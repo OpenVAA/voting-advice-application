@@ -30,7 +30,7 @@ describe('runPipeline', () => {
     expect(out.questions.length).toBeGreaterThan(0);
     expect(out.candidates.length).toBeGreaterThan(0);
 
-    // Entities with default count = 0 per — pipeline still emits the key.
+    // Entities with default count = 0 — pipeline still emits the key.
     expect(Array.isArray(out.accounts)).toBe(true);
     expect(Array.isArray(out.projects)).toBe(true);
     expect(Array.isArray(out.alliances)).toBe(true);
@@ -161,6 +161,33 @@ describe('runPipeline', () => {
 
     const sentinel = cgB._constituencies as { externalId: Array<string> };
     expect(sentinel.externalId).toEqual(['c_a', 'c_b']);
+  });
+
+  it('post-topo: a bare elections link key on a fixed[] category is declared scope, [] included', () => {
+    const out = runPipeline({
+      externalIdPrefix: '',
+      elections: { count: 0, fixed: [{ external_id: 'el_a' }, { external_id: 'el_b' }] },
+      question_categories: {
+        count: 0,
+        fixed: [
+          { external_id: 'qc_scoped', elections: [{ external_id: 'el_a' }] },
+          { external_id: 'qc_all', elections: [] },
+          { external_id: 'qc_none' }
+        ]
+      }
+    });
+    const byId = (id: string) => out.question_categories.find((c) => c.external_id === id) as Record<string, unknown>;
+
+    // A bare link key is bulk_import's own scope reference: the fanout must not add a second writer of election_ids.
+    expect(byId('qc_scoped')._elections).toBeUndefined();
+    expect(byId('qc_scoped').elections).toEqual([{ external_id: 'el_a' }]);
+
+    // `[]` means every election, later ones included; a fanout would freeze it into today's list.
+    expect(byId('qc_all')._elections).toBeUndefined();
+    expect(byId('qc_all').elections).toEqual([]);
+
+    const sentinel = byId('qc_none')._elections as { externalId: Array<string> };
+    expect(sentinel.externalId).toEqual(['el_a', 'el_b']);
   });
 
   it('topo refinement: questions run before candidates (answersByExternalId populated)', () => {

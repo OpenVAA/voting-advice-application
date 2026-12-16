@@ -9,6 +9,22 @@ files:
 source: Phase 143 (D-07)
 tags: [frontend, tooling, improvement]
 keywords: [svelte-motion, tweened, tween, eslint, runes]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter+contestant"
+  type: "tech-debt"
+  type2: "ci-tooling"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "akita-ship-wip (CMP-3; the lint ban is not in it)"
+  note: "Confirmed 2 sites remain (TimedModal, PasswordValidator); quick win"
 ---
 
 ## Problem

@@ -17,7 +17,8 @@ enable_send_email_hook   = true
 # The project's legacy anon and service_role keys are disabled from the first apply: the deployment runs on the publishable and secret keys.
 legacy_api_keys_enabled = false
 
-# All seven hosted auth limits, set explicitly. The values shown are the module's defaults. A production deployment sizes the sign-in (rate_limit_otp) and verification (rate_limit_verify) limits from its own measurement of how many requests arrive from one address, because the frontend's server-side calls all arrive from the addresses of the app's own servers.
+# All seven hosted auth limits, set explicitly. The values shown are the module's defaults. The password sign-in and the session refresh spend rate_limit_token_refresh, and the bank sign-in and the mailed links spend rate_limit_verify. All of them arrive from the addresses of the deployment's own servers, so one budget per server address serves every user.
+# Size rate_limit_token_refresh per 5 minutes as 5 × (peak sign-ins a minute × 2 + the first hour's sessions / 60). The × 2 is the session refresh after a sign-in that claims an invitation, and the second term is the hourly refresh of each session. The burst of 30 is fixed by the auth service and is not a setting.
 auth_rate_limits = {
   rate_limit_otp             = 30
   rate_limit_verify          = 30
@@ -42,9 +43,9 @@ public_project_id = "00000000-0000-0000-0000-000000000001"
 # Bank authentication is off while identity_provider is unset. To turn it on, uncomment the block and give the same values as the AWS root's identity_provider_type and environment_values, and export TF_VAR_identity_provider_decryption_jwks and TF_VAR_identity_callback_server_secret in the shell that plans, with the same values as the AWS root's parameters of those names. A plan with identity_provider set and either secret missing fails.
 # ```hcl
 # identity_provider = {
-#   type      = "signicat-ftn"
+#   type      = "idura-ftn"
 #   client_id = "replace-with-your-client-id"
-#   jwks_uri  = "https://example.signicat.com/auth/open/.well-known/openid-configuration/jwks"
-#   issuer    = "https://example.signicat.com/auth/open"
+#   jwks_uri  = "https://example.idura.broker/.well-known/jwks"
+#   issuer    = "https://example.idura.broker"
 # }
 # ```

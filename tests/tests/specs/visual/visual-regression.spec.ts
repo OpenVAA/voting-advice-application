@@ -20,8 +20,8 @@
  *
  * Host-side prerequisites, in this order:
  *   1. `yarn build` — @openvaa/app-shared is ESM-only and the frontend reads its built dist/, so a stale dist/ serves the previous font default.
- *   2. `yarn db:reset && yarn db:seed --template e2e/base`.
- *   3. `yarn workspace @openvaa/frontend dev --host 0.0.0.0` — NOT `yarn dev --host
+ *   2. `yarn db:start` — the run's `data-setup-base` project seeds the suite's own project, so no reset or seed is needed.
+ *   3. `PUBLIC_PROJECT_ID=00000000-0000-0000-0000-0000000000e2 yarn workspace @openvaa/frontend dev --host 0.0.0.0` — scoped to the project the suite seeds, or the served-application preflight aborts the run; and NOT `yarn dev --host
  *      0.0.0.0`, whose root script chains through `concurrently` and swallows the appended flag, silently leaving the server on loopback and unreachable from the container.
  *
  * Baselines are Linux/x86_64 PNGs and MUST be regenerated in the CI-matching container — never on a developer Mac, whose font rasterisation differs enough to fail CI permanently. That mismatch is what left this project non-functional for a long stretch of its history.
@@ -56,7 +56,7 @@ import type { Page } from '@playwright/test';
  * - A valid `src` -> `check` returns `true` -> passes, correctly.
  *
  * That uncovered middle case is handed to `guardThirdPartyFonts` below, which asserts /fonts/inter.css returned 200 — which is what makes a wrong vendored path fail by name rather than as a whole-page diff.
- * Demonstrated in BOTH directions by the F2-BOGUS-RED and F3-BOGUS-GREEN control rows.
+ * Demonstrated in BOTH directions by planted controls, one expected red and one expected green.
  */
 async function settleFonts(page: Page): Promise<void> {
   await page.evaluate(() => document.fonts.ready);

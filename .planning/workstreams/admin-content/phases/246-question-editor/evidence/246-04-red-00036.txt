@@ -1,0 +1,128 @@
+Target: local stack (127.0.0.1:54322)
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/00-helpers.test.sql:14: NOTICE:  extension "pgtap" already exists, skipping
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/00-helpers.test.sql:275: NOTICE:  function set_test_user(text,uuid,jsonb) does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/00-helpers.test.sql .................. ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/83-admin-reorder-questions.test.sql:23: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/83-admin-reorder-questions.test.sql .. 
+# Failed test 1: "REORDER: questions.sort_order is double precision"
+#         have: integer
+#         want: double precision
+# Failed test 2: "REORDER: question_categories.sort_order is double precision"
+#         have: integer
+#         want: double precision
+# Failed test 4: "REORDER: admin_reorder_questions(uuid, jsonb) does not exist"
+# Failed test 5: "REORDER: anon has no EXECUTE on admin_reorder_questions and authenticated has"
+#         have: NULL
+#         want: {f,t}
+# Failed test 6: "REORDER: a candidate of the project is refused with 42501 and nothing moves"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {42501,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 7: "REORDER: a party editor of the project is refused with 42501 and nothing moves"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {42501,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 8: "REORDER: another project's admin is refused with 42501 and nothing moves"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {42501,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 9: "REORDER: an arrangement that is a JSON object is refused with 22023"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {22023,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 10: "REORDER: an element without question_ids is refused with 22023"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {22023,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 11: "REORDER: an id that is not a uuid is refused with 22023"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {22023,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 12: "REORDER: keys that are NULL are refused with 22023"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {22023,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 13: "REORDER: keys that are a JSON array are refused with 22023"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {22023,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 14: "REORDER: keys without a questions list are refused with 22023"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {22023,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 15: "REORDER: a categories list that is not an array is refused with 22023"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {22023,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 16: "REORDER: a key whose id is not a uuid is refused with 22023"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {22023,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 17: "REORDER: a key whose sort_order is a string is refused with 22023"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {22023,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 18: "REORDER: keys naming the same id twice are refused with 22023"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {22023,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 19: "REORDER: a key whose id the arrangement does not name is refused with 22023"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {22023,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 20: "REORDER: a category id listed among the question keys is refused with 22023"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {22023,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 21: "REORDER: a key out of double precision range is refused with 22023"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {22023,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 22: "REORDER: an arrangement missing a question is refused with OV013"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 23: "REORDER: an arrangement with a question the project does not have is refused with OV013"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 24: "REORDER: an arrangement naming a question twice is refused with OV013"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 25: "REORDER: an arrangement listing a question under another category of the project is refused with OV013"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 26: "REORDER: an arrangement with another project's question is refused with OV013"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 27: "REORDER: an arrangement missing a category is refused with OV013"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 28: "REORDER: an arrangement with another project's category is refused with OV013"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 29: "REORDER: an arrangement swapping two questions sent without keys is refused with OV013"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 30: "REORDER: a key placing a moved question after its desired successor is refused with OV013"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 31: "REORDER: an arrangement swapping two categories sent without keys is refused with OV013"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 32: "REORDER: moving one question writes that row alone and stores its key exactly"
+#         have: {missing,NULL,3}
+#         want: {00000,Q2B,0.30000000000000004}
+# Failed test 33: "REORDER: moving one category writes that row alone"
+#         have: {missing,NULL}
+#         want: {00000,C3}
+# Failed test 34: "REORDER: an admin who edits the project's questions stores a new arrangement"
+#         have: missing
+#         want: 00000
+# Failed test 35: "REORDER: the stored category keys order the categories as arranged"
+#         have: CA,C2,C3
+#         want: C2,CA,C3
+# Failed test 36: "REORDER: the stored question keys order each category's questions as arranged"
+#         have: {"QA,QA2","Q2A,Q2B"}
+#         want: {"QA2,QA","Q2B,Q2A"}
+# Failed test 37: "REORDER: the voter read path returns the categories and questions in the new arrangement"
+#         have: CA,C2,C3 | QA,QA2,Q2A,Q2B
+#         want: C2,CA,C3 | Q2B,Q2A,QA2,QA
+# Failed test 38: "REORDER: get_questions lists the first category's questions before a lower-keyed question of the second"
+#         have: CA,C2,C3 | QA,QA2,Q2A,Q2B
+#         want: C2,CA,C3 | Q2B,Q2A,QA,QA2
+# Failed test 39: "REORDER: a call whose UPDATE row-level security narrows is refused with 42501 and nothing moves"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=-100,QA2=1"}
+#         want: {42501,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=-100,QA2=1"}
+# Looks like you failed 38 tests of 44
+Failed 38/44 subtests 
+
+Test Summary Report
+-------------------
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/83-admin-reorder-questions.test.sql (Wstat: 0 Tests: 44 Failed: 38)
+  Failed tests:  1-2, 4-39
+Files=2, Tests=53,  0 wallclock secs ( 0.03 usr  0.01 sys +  0.02 cusr  0.01 csys =  0.07 CPU)
+Result: FAIL
+error running container: exit 1

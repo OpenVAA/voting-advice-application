@@ -19,20 +19,33 @@
       "error": {
         "fileLoadingError": "Kunne ikke indlæse filen.",
         "invalidColor": "Farven er ugyldig. Indtast en hex-kode, f.eks. #2546a8.",
+        "invalidDate": "Datoen er ikke gyldig.",
         "invalidEmail": "E-mailadressen er ugyldig.",
         "invalidFile": "Filen er ugyldig.",
+        "invalidNumber": "Tallet er ikke gyldigt.",
         "invalidUrl": "URL'en er ugyldig.",
         "oversizeFile": "Filen er for stor. Maksimal størrelse er {maxFilesize} MB."
       },
+      "errorWithLabel": "{label}: {error}",
       "hideTranslations": "Skjul",
+      "hideTranslationsLabel": "Skjul oversættelser",
       "imageInfo": "Den maksimale billedstørrelse er {maxFilesize} MB. Hav tålmodighed, da billedet kan tage lidt tid at indlæse.",
+      "itemPosition": "element {position} af {count}",
+      "moveOptionDown": "Flyt {option} ned, {position}, {field}",
+      "moveOptionUp": "Flyt {option} op, {position}, {field}",
       "multilingualInfo": "Du kan indtaste dit svar på alle valgtestens sprog, hvis du ønsker det.",
       "noColor": "Ingen farve",
       "noImage": "Intet billede",
+      "noneSelected": "Intet valgt",
+      "optionAdded": "{option} tilføjet. {selection}",
+      "optionMoved": "{option} flyttet til plads {position} af {count}",
+      "optionRemoved": "{option} fjernet. {selection}",
+      "removeOptionInField": "Fravælg {option}, {position}, {field}",
       "requiredLocaleInfo": "Påkrævet sprog: {language}. De øvrige sprog er valgfrie.",
       "selectAnother": "Vælg en anden",
       "selectFirst": "Vælg først",
       "selectOne": "Vælg",
+      "selectedOptions": "Valgt: {options}",
       "showTranslations": "Oversættelser"
     },
     "matchScore": {
@@ -41,14 +54,21 @@
     },
     "multipleTextInput": {
       "add": "Tilføj element",
-      "moveDown": "Flyt ned",
-      "moveUp": "Flyt op",
-      "remove": "Fjern element"
+      "itemMoved": "Element flyttet til plads {position} af {count}",
+      "itemRemoved": "Element {position} fjernet",
+      "moveDown": "Flyt ned, {position}",
+      "moveUp": "Flyt op, {position}",
+      "namedItemMoved": "»{text}« flyttet til plads {position} af {count}",
+      "namedItemRemoved": "»{text}« fjernet",
+      "remove": "Fjern element, {position}"
     },
     "passwordInput": {
-      "password": "Adgangskode",
-      "placeholder": "Adgangskode",
       "showPassword": "Vis adgangskode"
+    },
+    "passwordValidator": {
+      "met": "Opfyldt:",
+      "notMet": "Ikke opfyldt:",
+      "strength": "Adgangskodens styrke"
     },
     "preHeading": {
       "roleDescription": "For-titel"
@@ -56,9 +76,91 @@
     "preventNavigation": {
       "unsavedChanges": "Du har ændringer, der ikke er gemt. Er du sikker på, at du vil forlade siden?"
     },
+    "ranking": {
+      "poolLabel": "Endnu ikke rangeret",
+      "emptyHint": "Vælg mulighederne nedenfor i den rækkefølge, du foretrækker dem.",
+      "rankOption": "Placér {option} som nummer {rank}, {question}",
+      "rowControl": "{action}, plads {position} af {count}, {question}",
+      "moveOptionUp": "Flyt {option} op",
+      "moveOptionDown": "Flyt {option} ned",
+      "sharedCell": "{both}:",
+      "removeOption": "Fjern {option} fra rangordenen",
+      "startOver": "Start forfra",
+      "added": "{option} placeret på plads {rank} af {count}.",
+      "moved": "{option} flyttet til plads {rank} af {count}.",
+      "removed": "{option} fjernet fra rangordenen.",
+      "cleared": "Rangordenen er ryddet.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 plads tilbage.",
+            "count=*": "{count} pladser tilbage."
+          }
+        }
+      ],
+      "complete": "Rangordenen er færdig.",
+      "capReached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Du har rangeret det højeste antal, 1 mulighed. Fjern den for at vælge en anden.",
+            "count=*": "Du har rangeret det højeste antal, {count} muligheder. Fjern en for at vælge en anden."
+          }
+        }
+      ],
+      "rankAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Rangér 1 mulighed.",
+            "count=*": "Rangér alle {count} muligheder."
+          }
+        }
+      ],
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Vælg din vigtigste mulighed.",
+            "count=*": "Rangér dine {count} vigtigste muligheder."
+          }
+        }
+      ],
+      "rankAtLeast": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Rangér mindst 1 mulighed.",
+            "count=*": "Rangér mindst {count} muligheder."
+          }
+        }
+      ],
+      "rankRange": "Rangér {min}–{max} muligheder.",
+      "notRanked": "Ikke rangeret",
+      "notRankedList": "Ikke rangeret: {options}",
+      "rankHeader": "Plads"
+    },
     "select": {
       "noMatchingOptions": "Ingen matchende muligheder fundet",
       "placeholder": "Vælg en mulighed nedenfor"
+    },
+    "timedModal": {
+      "timeLeft": [
+        {
+          "declarations": ["input seconds"],
+          "selectors": ["seconds"],
+          "match": {
+            "seconds=1": "1 sekund tilbage",
+            "seconds=*": "{seconds} sekunder tilbage"
+          }
+        }
+      ]
     },
     "video": {
       "captions": "Undertekster",
@@ -69,7 +171,8 @@
       "mute": "Slå lyd fra",
       "pause": "Pause",
       "play": "Afspil",
-      "progessbarLabel": "Tid tilbage",
+      "progressLabel": "Videoens forløb",
+      "progressValue": "{elapsed} af {total}",
       "replay": "Afspil igen",
       "showCaptions": "Vis undertekster",
       "showTranscript": "Vis video som tekst",

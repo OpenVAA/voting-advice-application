@@ -23,11 +23,13 @@ type Kind = 'passed' | 'failed' | 'flaky' | 'skipped' | 'didNotRun';
 type TestRecord = {
   project: string;
   file: string;
+  specFile: string;
   title: string;
   kind: Kind;
   durationMs: number;
   errorText: string;
-  results: Array<{ status: string; endMs: number }>;
+  results: Array<{ status: string; startMs: number; endMs: number; workerIndex: number; parallelIndex: number }>;
+  annotations: Array<{ type: string; description: string }>;
 };
 
 type ReportModule = {
@@ -164,9 +166,106 @@ describe('classifyTests', () => {
       errorText: 'expect(locator).toBeVisible() failed'
     });
     expect(second.results).toEqual([
-      { status: 'failed', endMs: Date.parse(START) + 2000 },
-      { status: 'passed', endMs: Date.parse('2026-11-20T10:00:05.000Z') + 1000 }
+      {
+        status: 'failed',
+        startMs: Date.parse(START),
+        endMs: Date.parse(START) + 2000,
+        workerIndex: Number.NaN,
+        parallelIndex: Number.NaN
+      },
+      {
+        status: 'passed',
+        startMs: Date.parse('2026-11-20T10:00:05.000Z'),
+        endMs: Date.parse('2026-11-20T10:00:05.000Z') + 1000,
+        workerIndex: Number.NaN,
+        parallelIndex: Number.NaN
+      }
     ]);
+  });
+
+  /** A one-test report whose test carries the given test-level annotations and results, written raw. */
+  const rawReport = (annotations: Array<object>, results: Array<object>) => ({
+    suites: [
+      {
+        title: 'c.spec.ts',
+        file: 'c.spec.ts',
+        specs: [
+          {
+            title: 'only',
+            file: 'c.spec.ts',
+            tests: [{ projectName: 'chromium', status: 'expected', annotations, results }]
+          }
+        ],
+        suites: []
+      }
+    ],
+    stats: { expected: 1, unexpected: 0, flaky: 0, skipped: 0 }
+  });
+
+  it('records each result start as startMs, and NaN when a result has no startTime', () => {
+    const [only] = reportModule.classifyTests(
+      rawReport([], [{ status: 'failed', startTime: '2026-11-28T10:00:00.000Z', duration: 5 }, { status: 'passed' }])
+    );
+    expect(only.results[0].startMs).toBe(Date.parse('2026-11-28T10:00:00.000Z'));
+    expect(Number.isNaN(only.results[1].startMs)).toBe(true);
+  });
+
+  it('records the spec file of a test a helper declares as the file of its top-level suite', () => {
+    const report = {
+      suites: [
+        {
+          title: 'a.spec.ts',
+          file: 'a.spec.ts',
+          specs: [],
+          suites: [
+            {
+              title: 'scans',
+              file: 'a.spec.ts',
+              specs: [
+                {
+                  title: 'scan',
+                  file: 'utils/scans.ts',
+                  tests: [{ projectName: 'chromium', status: 'expected', annotations: [], results: [] }]
+                }
+              ],
+              suites: []
+            }
+          ]
+        }
+      ]
+    };
+    const [only] = reportModule.classifyTests(report);
+    expect(only).toMatchObject({ file: 'utils/scans.ts', specFile: 'a.spec.ts', title: 'scans › scan' });
+  });
+
+  it('records the worker process and slot of each result, and NaN when the reporter wrote none', () => {
+    const [only] = reportModule.classifyTests(
+      rawReport([], [{ status: 'passed', workerIndex: 4, parallelIndex: 1 }, { status: 'passed' }])
+    );
+    expect(only.results[0]).toMatchObject({ workerIndex: 4, parallelIndex: 1 });
+    expect(Number.isNaN(only.results[1].workerIndex)).toBe(true);
+    expect(Number.isNaN(only.results[1].parallelIndex)).toBe(true);
+  });
+
+  it('merges the test annotations and every result annotation, description defaulting to empty', () => {
+    const [only] = reportModule.classifyTests(
+      rawReport(
+        [{ type: 'skip' }],
+        [{ status: 'passed', startTime: START, duration: 1, annotations: [{ type: 'cold-reopen', description: 'x' }] }]
+      )
+    );
+    expect(only.annotations).toEqual([
+      { type: 'skip', description: '' },
+      { type: 'cold-reopen', description: 'x' }
+    ]);
+  });
+
+  it('lists an annotation present on both the test and its result once', () => {
+    const note = { type: 'cold-reopen', description: 'opening 1 of /x' };
+    const [only] = reportModule.classifyTests(
+      rawReport([note], [{ status: 'passed', startTime: START, duration: 1, annotations: [note] }])
+    );
+    expect(only.annotations).toEqual([note]);
   });
 });
 

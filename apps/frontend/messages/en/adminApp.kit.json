@@ -1,0 +1,26 @@
+{
+  "adminApp.kit": {
+    "pagination": {
+      "label": "Pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "pageOf": "Page {page} of {pages}"
+    },
+    "localizedField": {
+      "inputLabel": "{field} ({language})"
+    },
+    "errorSummary": {
+      "heading": "Correct these fields to continue"
+    },
+    "table": {
+      "sortedAscending": "Sorted by {column}, ascending.",
+      "sortedDescending": "Sorted by {column}, descending."
+    },
+    "confirmDialog": {
+      "typeToConfirm": {
+        "label": "To confirm, type {phrase}",
+        "reason": "The button is enabled once the text matches exactly."
+      }
+    }
+  }
+}

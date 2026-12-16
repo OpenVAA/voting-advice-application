@@ -1,14 +1,24 @@
-import { describe, expect, it, vi } from 'vitest';
-import { resolveAdapterConfig } from './dataProvider';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { getDefaultLocale, locales, setDefaultLocale } from '#lib/i18n/index.ts';
+import { createDataProvider, resolveAdapterConfig } from './dataProvider';
 import type { AdapterSource } from './dataProvider';
 
 /**
- * `resolveAdapterConfig`'s three arms are EXHAUSTIVE at runtime, not only in the type (WR-02).
+ * `resolveAdapterConfig`'s three arms are EXHAUSTIVE at runtime, not only in the type.
  *
- * The module argues at length that "a caller that supplies none does not compile" and that "a silent fallback is not something this type forbids by convention — it is something it cannot express". Until this spec the third arm was an unguarded `else`: the `browser: true` discriminant was never read, so anything reaching the function without `locals` and without `client` — an `as AdapterSource` cast, a JS consumer, a spread that dropped an `undefined` `client` key, a fourth arm added to the union without a branch — silently received the browser client. On the server that client is process-lifetime shared, which is the contamination ruling **D10** describes, reintroduced one layer above the code this phase deleted.
+ * The module argues at length that "a caller that supplies none does not compile" and that "a silent fallback is not something this type forbids by convention — it is something it cannot express". Were the third arm an unguarded `else` that never read the `browser: true` discriminant, anything reaching the function without `locals` and without `client` — an `as AdapterSource` cast, a JS consumer, a spread that dropped an `undefined` `client` key, a fourth arm added to the union without a branch — would silently receive the browser client. On the server that client is process-lifetime shared, which is the cross-request contamination that per-request adapters exist to prevent.
  *
  * The last case is the one that matters, and it is written against a deliberately malformed source because a well-typed one cannot express the state under test.
  */
+
+// The adapter built from a configuration resolves the project id at construction, so the public environment record carries one.
+vi.mock('#lib/utils/publicEnv.ts', () => ({
+  env: {
+    PUBLIC_SUPABASE_URL: 'http://localhost:54321',
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
+    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+  }
+}));
 
 const browserMocks = vi.hoisted(() => ({ client: { id: 'the-tab-singleton' } }));
 vi.mock('#lib/supabase/browser.ts', () => ({
@@ -28,6 +38,15 @@ describe('resolveAdapterConfig — every arm is named, and the fourth is a throw
     expect(config.fetch).toBe(globalThis.fetch);
   });
 
+  it("forwards the request's own verification from the `locals` arm, and no other arm carries one", () => {
+    const client = fakeClient('per-request');
+    const safeGetSession = vi.fn(async () => ({ session: null, user: null }));
+    const config = resolveAdapterConfig({ fetch: globalThis.fetch, locals: { supabase: client, safeGetSession } });
+    expect(config.verifySession).toBe(safeGetSession);
+    expect(resolveAdapterConfig({ fetch: globalThis.fetch, client }).verifySession).toBeUndefined();
+    expect(resolveAdapterConfig({ fetch: globalThis.fetch, browser: true }).verifySession).toBeUndefined();
+  });
+
   it('takes the finished client from the `client` arm', () => {
     const client = fakeClient('from-parent');
     const config = resolveAdapterConfig({ fetch: globalThis.fetch, client });
@@ -39,7 +58,7 @@ describe('resolveAdapterConfig — every arm is named, and the fourth is a throw
     expect(config.client).toBe(browserMocks.client);
   });
 
-  // WR-03. `SupabaseAdapterConfig` has always declared these and the mixin has always read them, but nothing in the application set them, so `this.locale` was permanently `''` in production and only the provider's own tests could reach the Finnish-extraction path.
+  // `SupabaseAdapterConfig` declares these and the mixin reads them, so every arm must forward them: otherwise `this.locale` is permanently `''` in production and only the provider's own tests can reach the Finnish-extraction path.
   it('forwards the locales on every arm, so the mixin fallback is live rather than dead configuration', () => {
     const client = fakeClient('from-parent');
     expect(resolveAdapterConfig({ fetch: globalThis.fetch, client, locale: 'fi', defaultLocale: 'sv' })).toMatchObject({
@@ -54,10 +73,45 @@ describe('resolveAdapterConfig — every arm is named, and the fourth is a throw
     });
   });
 
-  it('leaves the locales undefined when the caller names none, so the mixin defaults still apply', () => {
-    const config = resolveAdapterConfig({ fetch: globalThis.fetch, client: fakeClient('from-parent') });
+  it('leaves both locales undefined when the caller names neither, and the adapter built from it falls back to #lib/i18n', () => {
+    const source = { fetch: globalThis.fetch, client: fakeClient('from-parent') };
+    const config = resolveAdapterConfig(source);
     expect(config.locale).toBeUndefined();
     expect(config.defaultLocale).toBeUndefined();
+    const provider = createDataProvider(source);
+    expect(provider.locale).toBe('');
+    expect(provider.defaultLocale).toBe(getDefaultLocale());
+  });
+
+  describe('once the project default is applied', () => {
+    afterEach(() => {
+      setDefaultLocale(null);
+    });
+
+    it('gives the adapter built from every arm the applied default locale', () => {
+      const other = locales.find((locale) => locale !== getDefaultLocale());
+      expect(other).toBeDefined();
+      setDefaultLocale(other);
+      const client = fakeClient('from-parent');
+      const sources: Array<AdapterSource> = [
+        { fetch: globalThis.fetch, client },
+        { fetch: globalThis.fetch, locals: { supabase: client } },
+        { fetch: globalThis.fetch, browser: true }
+      ];
+      for (const source of sources) {
+        expect(resolveAdapterConfig(source).defaultLocale).toBeUndefined();
+        expect(createDataProvider(source).defaultLocale).toBe(other);
+      }
+    });
+
+    it("keeps a caller's own default locale", () => {
+      const other = locales.find((locale) => locale !== getDefaultLocale());
+      setDefaultLocale(other);
+      const own = locales.find((locale) => locale !== other);
+      expect(resolveAdapterConfig({ fetch: globalThis.fetch, browser: true, defaultLocale: own }).defaultLocale).toBe(
+        own
+      );
+    });
   });
 
   it('throws on a source naming no client, instead of handing back the shared browser client', () => {

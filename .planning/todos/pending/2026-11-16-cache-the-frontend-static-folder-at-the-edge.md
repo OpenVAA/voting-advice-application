@@ -9,6 +9,21 @@ files:
   - infra/envs/staging/aws/README.md (Step 7 item 6, the edge-cache observation)
 tags: [infra, improvement]
 keywords: [cloudfront, cache, static-assets, cdn, terraform]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "infra"
+  app: "all"
+  type: "perf"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:BRAND-02"
+  note: "coordinate with project font/logo uploads in v2.20; unhashed names need short TTL"
 ---
 
 ## Problem

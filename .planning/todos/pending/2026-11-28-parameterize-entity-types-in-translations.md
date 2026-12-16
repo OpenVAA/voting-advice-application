@@ -10,6 +10,22 @@ files:
   - apps/frontend/messages/
   - apps/frontend/src/lib/i18n/
   - packages/app-shared/src/settings/dynamicSettings.type.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "i18n"
+  type2: "ux"
+  size: M
+  prod_risk: L
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "wrong wording when only one entity type shown; touches all locales"
 ---
 
 # Parameterize entity types in voter translations

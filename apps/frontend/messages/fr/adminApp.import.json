@@ -1,0 +1,355 @@
+{
+  "adminApp.import": {
+    "actions": {
+      "import": "Importer des questions",
+      "export": "Exporter les questions"
+    },
+    "export": {
+      "nothing": "Il n’y a encore aucune catégorie ni question à exporter.",
+      "title": "Exporter les questions",
+      "format": {
+        "legend": "Format de fichier",
+        "json": "Fichier JSON",
+        "jsonHint": "Conserve tout à l’identique. À utiliser pour les sauvegardes et pour déplacer des questions vers un autre projet.",
+        "csv": "Fichier CSV",
+        "csvHint": "Pour les tableurs : une ligne par catégorie ou question. Enregistré en UTF-8 avec une marque d’ordre des octets, pour qu’Excel lise les lettres de toutes les langues.",
+        "xlsx": "Classeur Excel (XLSX)",
+        "xlsxHint": "Les mêmes colonnes que le CSV, sans les problèmes de séparateur et de caractères que le CSV pose dans Excel."
+      },
+      "expansion": {
+        "label": "Colonnes",
+        "default": "Par défaut : une colonne par langue pour chaque texte, libellés des choix compris",
+        "all": "Toutes : une colonne pour chaque valeur, données personnalisées et paramètres compris",
+        "none": "Aucune : une colonne par champ, textes et choix en JSON",
+        "hint": "Chaque réglage se réimporte sans changement. Par défaut convient aux traducteurs ; Aucune donne le moins de colonnes."
+      },
+      "imagesOmitted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Aucune image n’est laissée hors du fichier.",
+            "count=1": "1 image n’est pas exportée : le format de fichier ne contient pas d’images. Une importation ultérieure du fichier conserve l’image enregistrée.",
+            "count=*": "{count} images ne sont pas exportées : le format de fichier ne contient pas d’images. Une importation ultérieure du fichier conserve les images enregistrées."
+          }
+        }
+      ],
+      "unservedLocales": "Le texte en {languages}, que ce projet n’utilise pas, est laissé hors du fichier. Importer le fichier plus tard conserve le texte enregistré.",
+      "download": "Télécharger le fichier",
+      "done": "{fileName} exporté : {categories} catégories et {questions} questions.",
+      "doneImages": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Aucune image n’a été omise.",
+            "count=1": "1 image n’a pas été incluse.",
+            "count=*": "{count} images n’ont pas été incluses."
+          }
+        }
+      ],
+      "failed": "Le fichier n’a pas pu être créé et rien n’a été téléchargé. Réessayez.",
+      "refusedRows": "Le fichier n’a pas pu être créé : {items} ne peuvent pas être exportés. {reason}",
+      "scope": [
+        {
+          "declarations": ["input categories", "input questions"],
+          "selectors": ["categories", "questions"],
+          "match": {
+            "categories=0, questions=0": "Le fichier contient toutes les catégories et questions du projet, brouillons compris, quels que soient les filtres : aucune catégorie et aucune question.",
+            "categories=0, questions=1": "Le fichier contient toutes les catégories et questions du projet, brouillons compris, quels que soient les filtres : aucune catégorie et 1 question.",
+            "categories=0, questions=*": "Le fichier contient toutes les catégories et questions du projet, brouillons compris, quels que soient les filtres : aucune catégorie et {questions} questions.",
+            "categories=1, questions=0": "Le fichier contient toutes les catégories et questions du projet, brouillons compris, quels que soient les filtres : 1 catégorie et aucune question.",
+            "categories=1, questions=1": "Le fichier contient toutes les catégories et questions du projet, brouillons compris, quels que soient les filtres : 1 catégorie et 1 question.",
+            "categories=1, questions=*": "Le fichier contient toutes les catégories et questions du projet, brouillons compris, quels que soient les filtres : 1 catégorie et {questions} questions.",
+            "categories=*, questions=0": "Le fichier contient toutes les catégories et questions du projet, brouillons compris, quels que soient les filtres : {categories} catégories et aucune question.",
+            "categories=*, questions=1": "Le fichier contient toutes les catégories et questions du projet, brouillons compris, quels que soient les filtres : {categories} catégories et 1 question.",
+            "categories=*, questions=*": "Le fichier contient toutes les catégories et questions du projet, brouillons compris, quels que soient les filtres : {categories} catégories et {questions} questions."
+          }
+        }
+      ]
+    },
+    "import": {
+      "title": "Importer des questions",
+      "steps": {
+        "choose": "Choisir un fichier",
+        "checking": "Vérification du fichier",
+        "preview": "Vérifier les modifications",
+        "done": "Importation enregistrée"
+      },
+      "intro": "Les lignes sont associées aux catégories et questions enregistrées par leur identifiant externe. Une ligne avec un nouvel identifiant externe est créée ; une ligne correspondante est mise à jour. Les cellules vides laissent les valeurs enregistrées inchangées, et rien n’est supprimé.",
+      "file": {
+        "label": "Fichier à importer",
+        "hint": "Un fichier JSON, CSV ou Excel exporté depuis cette page, ou rédigé dans le même format. Au plus {maxMb} Mo et {maxRows} lignes."
+      },
+      "check": "Vérifier le fichier",
+      "checking": "Comparaison du fichier avec les questions enregistrées…",
+      "checkFailed": "Le fichier n’a pas pu être comparé aux questions enregistrées, et rien n’a été importé. Réessayez.",
+      "checkAgain": "Vérifier à nouveau",
+      "previewRegion": "Lignes du fichier",
+      "chooseAnother": "Choisir un autre fichier",
+      "commit": "Importer les modifications"
+    },
+    "file": {
+      "missing": "Choisissez un fichier à importer.",
+      "wrongType": "Choisissez un fichier JSON, CSV ou Excel.",
+      "tooLarge": "Le fichier dépasse {maxMb} Mo. Divisez-le en fichiers plus petits.",
+      "tooManyRows": "Le fichier a plus de {maxRows} lignes. Divisez-le en fichiers plus petits.",
+      "empty": "Le fichier est vide.",
+      "readJson": "{fileName} : JSON, version de format {version}.",
+      "readCsv": "{fileName} : CSV avec des {separator} entre les valeurs, {rows} lignes.",
+      "readXlsx": "{fileName} : classeur Excel, {rows} lignes.",
+      "separatorComma": "virgules",
+      "separatorSemicolon": "points-virgules",
+      "separatorTab": "tabulations"
+    },
+    "summary": {
+      "create": "À créer",
+      "update": "À mettre à jour",
+      "acknowledge": "À confirmer",
+      "unchanged": "Inchangées",
+      "errors": "Avec des erreurs",
+      "draftCategories": "Nouvelles catégories en brouillon",
+      "notices": "Remarques",
+      "absent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Toutes les catégories et questions enregistrées sont dans le fichier.",
+            "count=1": "1 catégorie ou question enregistrée n’est pas dans le fichier. Elle reste inchangée : une importation ne supprime ni ne dépublie jamais.",
+            "count=*": "{count} catégories et questions enregistrées ne sont pas dans le fichier. Elles restent inchangées : une importation ne supprime ni ne dépublie jamais."
+          }
+        }
+      ],
+      "noChanges": "Le fichier correspond aux questions enregistrées : l’importer ne changerait rien.",
+      "serverCheckPending": "Le fichier sera comparé aux questions enregistrées une fois ces erreurs corrigées."
+    },
+    "sections": {
+      "errors": "Erreurs ({count})",
+      "acknowledge": "À confirmer ({count})",
+      "create": "Créer ({count})",
+      "update": "Mettre à jour ({count})",
+      "unchanged": "Inchangées ({count})",
+      "errorsIntro": "Rien ne peut être importé tant que ces erreurs ne sont pas corrigées. Corrigez-les dans le fichier, puis choisissez-le à nouveau.",
+      "acknowledgeIntro": "Ces questions ont des réponses, et l’importation change ce que ces réponses signifient. Leurs modifications sont listées avec chacune."
+    },
+    "row": {
+      "meta": "{kind} · {externalId} · {location}",
+      "inCategory": "dans {category}",
+      "kindQuestion": "Une question",
+      "kindCategory": "Une catégorie",
+      "kindAutoCategory": "Une catégorie, créée automatiquement",
+      "locationTable": "ligne {row}",
+      "locationJson": "élément {position} dans {collection}",
+      "collectionQuestions": "la liste des questions",
+      "collectionCategories": "la liste des catégories"
+    },
+    "issue": {
+      "errorPrefix": "Erreur :",
+      "noticePrefix": "Remarque :",
+      "atColumn": "Colonne {column} : {message}",
+      "atPath": "À {path} : {message}"
+    },
+    "changes": {
+      "caption": "Modifications de {name}",
+      "field": "Champ",
+      "before": "Actuellement",
+      "after": "Après l’importation",
+      "value": "Valeur",
+      "fieldLocale": "{field} ({language})",
+      "choiceLabel": "Libellé du choix {choiceId} ({language})",
+      "choiceValue": "Valeur du choix {choiceId}",
+      "path": "{field} : {path}",
+      "fields": {
+        "sortOrder": "Rang",
+        "color": "Couleur",
+        "subtype": "Sous-type",
+        "electionRounds": "Tours de scrutin",
+        "customData": "Données personnalisées",
+        "settings": "Paramètres",
+        "draft": "Statut"
+      },
+      "empty": "(vide)",
+      "cleared": "(effacé)",
+      "true": "Oui",
+      "false": "Non"
+    },
+    "notices": {
+      "emptyOverStored": "{field} est vide dans le fichier, donc la valeur enregistrée est conservée. Pour la supprimer, écrivez {token} dans la cellule.",
+      "draftIgnored": "La cellule brouillon est ignorée : un élément existant ({kind}) garde son statut, {status}. Publiez-le ou dépubliez-le dans la liste.",
+      "newDraftDefault": "Arrive en brouillon parce que sa cellule brouillon est vide. Écrivez-y false pour le publier à l’importation.",
+      "newPublished": "Publié à l’importation : les électeurs le voient {whenClause}.",
+      "whenNow": "immédiatement",
+      "whenCategory": "dès que sa catégorie {category} est publiée",
+      "categoryPublishes": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Publiée à l’importation ; aucune de ses questions ne devient visible par les électeurs.",
+            "count=1": "Publiée à l’importation, ce qui rend 1 de ses questions visible par les électeurs.",
+            "count=*": "Publiée à l’importation, ce qui rend {count} de ses questions visibles par les électeurs."
+          }
+        }
+      ],
+      "autoCategory": "Crée la catégorie en brouillon {category}, que le projet n’a pas. La plus proche existante : {closest}. Pour l’utiliser, modifiez le fichier et choisissez-le à nouveau.",
+      "autoCategoryNoMatch": "Crée la catégorie en brouillon {category}, que le projet n’a pas. Le projet n’a aucune catégorie avec un identifiant externe similaire.",
+      "unservedLocales": "Le fichier contient du texte en {languages}, que ce projet n’utilise pas. Il n’est pas importé.",
+      "storedUnservedLocales": "Les questions enregistrées ont aussi du texte en {languages}, que ce projet n’utilise pas. Il n’est pas affiché ici, et l’importation le conserve tel quel.",
+      "sortOrderAppended": "Placée en dernier dans {category}.",
+      "sortOrderAppendedCategory": "Placée après la dernière catégorie.",
+      "digitsId": "L’identifiant externe {id} ne contient que des chiffres, et l’identifiant enregistré {stored} n’en diffère que par des zéros en tête. Un tableur les a peut-être supprimés : cette ligne crée donc un nouvel élément au lieu de mettre à jour {stored}.",
+      "decimalComma": "{value} a été lu comme le nombre {number}.",
+      "scientificId": "L’identifiant externe {id} ressemble à un nombre réécrit par un tableur, comme 1.23E+15. Vérifiez qu’il s’agit bien de l’identifiant voulu.",
+      "clearOnEmptyStored": "{field} est déjà vide, donc {token} ne change rien."
+    },
+    "acknowledge": {
+      "label": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Importer les modifications des questions ayant des réponses",
+            "count=1": "Importer les modifications de 1 question ayant des réponses",
+            "count=*": "Importer les modifications de {count} questions ayant des réponses"
+          }
+        }
+      ],
+      "hint": "Leurs réponses enregistrées sont conservées, mais elles ne disent peut-être plus ce que les candidats et les partis voulaient dire. Chaque modification est listée sous À confirmer."
+    },
+    "commit": {
+      "reasonErrors": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Corrigez les erreurs du fichier et choisissez-le à nouveau.",
+            "count=1": "Corrigez les erreurs du fichier et choisissez-le à nouveau : 1 ligne contient des erreurs.",
+            "count=*": "Corrigez les erreurs du fichier et choisissez-le à nouveau : {count} lignes contiennent des erreurs."
+          }
+        }
+      ],
+      "reasonNothing": "Il n’y a rien à importer : le fichier correspond aux questions enregistrées.",
+      "reasonAcknowledge": "Cochez d’abord la confirmation pour les questions ayant des réponses.",
+      "stale": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Rien n’a été importé : les catégories et questions ont changé après la vérification. Vérifiez à nouveau le fichier pour voir les modifications actuelles.",
+            "count=1": "Rien n’a été importé : 1 de ces catégories et questions a changé après la vérification. Vérifiez à nouveau le fichier pour voir les modifications actuelles.",
+            "count=*": "Rien n’a été importé : {count} de ces catégories et questions ont changé après la vérification. Vérifiez à nouveau le fichier pour voir les modifications actuelles."
+          }
+        }
+      ],
+      "recheck": "Vérifier à nouveau le fichier",
+      "refusedAnswers": "Rien n’a été importé : une modification rendrait invalides des réponses déjà données. Vérifiez à nouveau le fichier pour voir quelles lignes.",
+      "refusedInvalid": "Rien n’a été importé : la base de données a refusé les choix, les limites ou la catégorie d’une question. Vérifiez à nouveau le fichier pour voir quelles lignes.",
+      "refusedForbidden": "Rien n’a été importé : vous n’avez plus l’autorisation de modifier les questions de ce projet.",
+      "failed": "Rien n’a été importé à cause d’une erreur. Réessayez."
+    },
+    "result": {
+      "done": "L’importation est enregistrée.",
+      "created": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Aucune catégorie ni question créée",
+            "count=1": "1 catégorie ou question créée",
+            "count=*": "{count} catégories et questions créées"
+          }
+        }
+      ],
+      "updated": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Aucune mise à jour",
+            "count=1": "1 mise à jour",
+            "count=*": "{count} mises à jour"
+          }
+        }
+      ],
+      "draftCategories": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Aucune catégorie en brouillon créée",
+            "count=1": "1 catégorie en brouillon créée",
+            "count=*": "{count} catégories en brouillon créées"
+          }
+        }
+      ],
+      "drafts": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Aucune nouvelle question n’est un brouillon.",
+            "count=1": "1 nouvelle question est un brouillon : publiez-la dans la liste quand elle est prête.",
+            "count=*": "{count} nouvelles questions sont des brouillons : publiez-les dans la liste quand elles sont prêtes."
+          }
+        }
+      ],
+      "pageBanner": "Importation enregistrée : {created} créées, {updated} mises à jour."
+    },
+    "issues": {
+      "not_an_object": "Le fichier n’est pas un export de questions : son contenu n’est pas un objet JSON.",
+      "unsupported_format": "Le fichier n’est pas un export de questions de cette application.",
+      "unsupported_version": "La version de format {version} n’est pas prise en charge. Exportez un nouveau fichier depuis cette page et utilisez sa structure.",
+      "missing_version": "Le fichier n’a pas de version de format.",
+      "mixed_versions": "Les lignes ont des versions de format différentes.",
+      "not_utf8": "Le fichier n’est pas enregistré en texte UTF-8. Dans Excel, enregistrez-le au format « CSV UTF-8 ».",
+      "unclosed_quote": "Une valeur entre guillemets n’est pas fermée, donc la suite du fichier ne peut pas être lue.",
+      "missing_column": "Le fichier n’a pas de colonne {column}, nécessaire dans chaque fichier.",
+      "unknown_column": "{column} n’est pas une colonne du format.",
+      "duplicate_column": "La colonne {column} apparaît deux fois.",
+      "ragged_row": "La ligne a {count} valeurs, mais l’en-tête en a {expected}.",
+      "unknown_kind": "Écrivez category ou question dans la colonne kind.",
+      "cell_not_allowed_for_kind": "Une ligne de type {kind} ne peut pas avoir de valeur dans cette colonne.",
+      "invalid_json_cell": "La cellule n’est pas du JSON valide.",
+      "invalid_boolean": "Écrivez true ou false.",
+      "invalid_integer": "Écrivez un nombre entier.",
+      "invalid_number": "Écrivez un nombre, comme 2 ou -1.5.",
+      "invalid_type": "La valeur n’a pas le bon type pour ce champ.",
+      "invalid_value": "Cette valeur n’est pas autorisée ici.",
+      "out_of_range": "La valeur est en dehors de la plage autorisée.",
+      "invalid_format": "La valeur n’est pas au format attendu.",
+      "unknown_key": "{key} n’est pas un champ du format.",
+      "forbidden_key": "{key} ne peut pas être importé.",
+      "null_value": "Une valeur vide (null) n’est pas autorisée ici. Omettez le champ pour conserver la valeur enregistrée.",
+      "invalid_locale": "{locale} n’est pas un code de langue connu de cette application.",
+      "empty_external_id": "L’identifiant externe est vide. Chaque ligne en a besoin.",
+      "missing_external_id": "{item} n’a pas d’identifiant externe et ne peut donc pas être exporté.",
+      "uuid_reference": "Désignez-le par son identifiant externe, pas par son identifiant interne.",
+      "duplicate_external_id": "L’identifiant externe {id} apparaît plus d’une fois dans le fichier.",
+      "duplicate_reference": "{id} est indiqué deux fois.",
+      "unresolved_reference": "{id} n’existe pas dans ce projet.",
+      "choices_required": "Ce type de réponse nécessite des choix.",
+      "choices_not_allowed": "Ce type de réponse n’a pas de choix.",
+      "too_few_choices": "Une question de ce type nécessite au moins deux choix.",
+      "duplicate_choice_id": "Deux choix ont l’identifiant {id}.",
+      "blank_choice_id": "Un choix a un identifiant vide.",
+      "invalid_selection_bounds": "Les limites de réponses ne sont pas valides : la plus petite ne doit pas dépasser la plus grande, et les deux doivent correspondre au nombre de choix.",
+      "missing_normalizable_value": "Chaque choix d’une question à échelle a besoin d’une valeur.",
+      "image_omitted": "L’image n’est pas exportée.",
+      "conflicting_value": "La colonne {column} et la cellule JSON {cell} donnent des valeurs différentes pour {path}.",
+      "unknown_choice_id": "La question n’a aucun choix avec l’identifiant {id}.",
+      "clear_required": "{field} ne peut pas être effacé : il est obligatoire.",
+      "clear_not_allowed": "{field} ne peut pas être effacé par une importation.",
+      "not_ready": "Ne peut pas être publié à l’importation. Pas prêt : {reasons}. Laissez la cellule brouillon vide pour l’importer en brouillon.",
+      "refused_answers": "La modification rendrait invalides des réponses déjà données. Gardez les choix déjà répondus, fixez des limites que les réponses respectent, ou gardez le type.",
+      "refused_invalid": "La base de données refuse les choix, les limites ou la catégorie de cette question.",
+      "refused_category": "La catégorie {category} appartient à un autre projet.",
+      "unknown": "Cette valeur ne peut pas être importée.",
+      "near_clear_token": "Cette cellule ressemble presque au marqueur d’effacement {token}. Écrivez exactement {token} pour supprimer la valeur enregistrée, ou un autre texte.",
+      "range_empty": "La valeur la plus basse et la plus haute doivent être différentes.",
+      "scale_flat": "Donnez aux choix au moins deux valeurs différentes.",
+      "min_above_max": "La valeur la plus basse est au-dessus de la plus haute.",
+      "ranking_ids_not_text": "Les identifiants des choix d’une question de classement doivent être du texte."
+    }
+  }
+}

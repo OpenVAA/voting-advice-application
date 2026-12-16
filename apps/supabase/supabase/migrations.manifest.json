@@ -38,8 +38,128 @@
       "sha256": "8e39d10c833c52f66d15515e3b828bb8e4b2b2d265e5a410b14171745c37a8bd"
     },
     {
-      "file": "00009_feedback_limit_on_access_throttle.sql",
+      "file": "00009_account_lookup_indexes.sql",
+      "sha256": "7faf61dfdc166ea9b7b9fa4c385c9d72105261a5d9b7713f001e05fa269dfc7b"
+    },
+    {
+      "file": "00010_nomination_write_integrity.sql",
+      "sha256": "840e1ed250a7b1947d33d903825dda9ab57d52645b65b825516205c8e75c27dc"
+    },
+    {
+      "file": "00011_project_default_locale.sql",
+      "sha256": "ccc170120bcad6fe2c40d6de4e173a10d7c7479f09f6dad814d0be5228437b98"
+    },
+    {
+      "file": "00012_candidate_mail_locale_and_brand.sql",
+      "sha256": "40ff1213135d48797c2595e2bb3e4b14c4e5af9e69ef20aa9949b26abbf27140"
+    },
+    {
+      "file": "00013_admin_contestant_writes.sql",
+      "sha256": "9291e2b1f7101268fc1b8f8711c44737f93038e480a3e354f723a13bd3788617"
+    },
+    {
+      "file": "00014_admin_contestant_reads.sql",
+      "sha256": "2574138cbf49da702829ff25dca8b21ad1e251b65190a2066ea0669ea0c9c17a"
+    },
+    {
+      "file": "00015_entity_version_guard.sql",
+      "sha256": "bcbc2974f4f5d733ca4b0a158fd3fda580fa7f6bdb6f04160fb3359bc97ce679"
+    },
+    {
+      "file": "00016_admin_privileged_invitations.sql",
+      "sha256": "004e025aaec9786bf51792ec58f2839943ea83c0035009bd77bb81a12f584ba1"
+    },
+    {
+      "file": "00017_admin_replace_invitation_target.sql",
+      "sha256": "8874e9d2bb8454dbb327ee4dea50645a9f4aaecf7621e88902bea2c9ee3262a0"
+    },
+    {
+      "file": "00018_admin_replace_invitation_expiry.sql",
+      "sha256": "ae4e3e106a9bd068e61c59086a88511327ccbc0b24f0a70fe279f21aedd22d53"
+    },
+    {
+      "file": "00019_admin_link_audit_after_issue.sql",
+      "sha256": "ac38862c020b3c43d8457a5de5225d4166419d2a8a796a3029f4bd2c6920de10"
+    },
+    {
+      "file": "00020_admin_act_as.sql",
+      "sha256": "8f5ed61701561f2adfd8af573e0a70c2c457aa5b68cc89e5c39b66d9b43f029f"
+    },
+    {
+      "file": "00021_contestant_requests.sql",
+      "sha256": "ebd2bec7e3076bf2ac1d1d03856d2860a2bd878eec60b54bb7c2f411bbd47020"
+    },
+    {
+      "file": "00022_admin_nomination_actions.sql",
+      "sha256": "38741cd5eb67b4b25300f1e48891def20076199acb44cb2a9f4288b3961bbb70"
+    },
+    {
+      "file": "00023_admin_pending_tasks.sql",
+      "sha256": "fd574d424412013a588d7bdcbb68b890898737a3297df25fb91198c8299e8142"
+    },
+    {
+      "file": "00024_own_nomination_not_placeholder.sql",
+      "sha256": "ff6e90be42510fa97ec255493cb598650fa02c41a06bf2e26f0f8a3b9d8282d7"
+    },
+    {
+      "file": "00025_name_request_clear_short_name.sql",
+      "sha256": "165f7dc1286ba30e74d93d9b897b28c5fd25bed6484fdb5566a8ef29301b49f7"
+    },
+    {
+      "file": "00026_feedback_limit_on_access_throttle.sql",
       "sha256": "7b4863676756869c9cc40513a08a7ab8731c1ce7d9c4aa0384117af39a328ceb"
+    },
+    {
+      "file": "00027_contestant_production_review.sql",
+      "sha256": "da724362ac854392695b0deadb03297f0c0db531464fa7bebec4391fb4fbb21a"
+    },
+    {
+      "file": "00028_preference_order_questions.sql",
+      "sha256": "b8dea9061d8459f10ecb95204536300855d178214fda025e827f1b5aad8f7b0e"
+    },
+    {
+      "file": "00029_ranking_choice_id_blank_trimmed.sql",
+      "sha256": "33b91693bb8cdec03cd3c1c79187926afd0ad942314504cb3228ba85519b2c45"
+    },
+    {
+      "file": "00030_category_type_info_or_opinion.sql",
+      "sha256": "22b07883f9e0f0e27cacb0f1078bdcceb3bb6ec050111d41c424913d0c06429e"
+    },
+    {
+      "file": "00031_admin_jobs_job_store.sql",
+      "sha256": "9a04b6cda51c50fbd24cced861847384d7384303c7ea5208603243ac6bbe3d74"
+    },
+    {
+      "file": "00032_merge_question_custom_data_locale.sql",
+      "sha256": "84201adbca3cec9084ca5d0b29dcd62996199e531d8059261bcf57315708a366"
+    },
+    {
+      "file": "00033_question_drafts.sql",
+      "sha256": "47c9350163b66af5a3949b780e93f40d02e6f28accf79632a72640db8d1c5e23"
+    },
+    {
+      "file": "00034_question_integrity_guards.sql",
+      "sha256": "3bff7d1608a872176736821c57b4183e3d312a1b4e0fb30c47e2d0c6e9e6631d"
+    },
+    {
+      "file": "00035_bulk_import_question_scope_links.sql",
+      "sha256": "f1e840c2ea0113b2b397cf68910b5b1a3f7b02984627253d1df9b6340114e246"
+    },
+    {
+      "file": "00036_admin_reorder_questions.sql",
+      "sha256": "b0201d465db79c8a434faf37f3570da230292af9ad6fc5f50c41bed5a0be0226"
+    },
+    {
+      "file": "00037_question_order_keys.sql",
+      "sha256": "3fe8eaaa4a1d41ea2d25b387d2615c9729d58ad677801e339114c6bf38b7deb8"
+    },
+    {
+      "file": "00038_question_order_keys_finite.sql",
+      "sha256": "adc844cf13ea744f3694df14e3688823df5c49dabf318e075b99b7bc552d9731"
+    },
+    {
+      "file": "00039_admin_import_questions.sql",
+      "sha256": "32c3a0ab8420b1bd12c9ba978642e64beb43214b1e44ac8bfc854a9c21b2f175"
     }
   ]
 }

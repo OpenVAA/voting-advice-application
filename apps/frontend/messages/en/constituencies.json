@@ -1,7 +1,8 @@
 {
   "constituencies": {
     "multipleGroupsInfo": "There are multiple groups of constituencies in these elections. Please select your constituency from one of the groups.",
-    "selectPrompt": "Select constituency",
+    "noElectionHeld": "None of the elections is held in the selected constituency. Select another one to continue.",
+    "selectionRequired": "Select your constituency to continue.",
     "title": "Select your constituency"
   }
 }

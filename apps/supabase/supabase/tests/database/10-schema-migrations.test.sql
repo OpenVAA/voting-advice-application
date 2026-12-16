@@ -5,11 +5,11 @@
 -- - the feedback table with its CHECK constraint, RLS and rate limiting
 -- - the upsert_answers RPC (merge/overwrite modes, null stripping, RLS), for candidates and organizations
 -- - the admin_jobs table with admin-only RLS
--- - the merge_question_custom_data RPC for question custom_data JSONB merge
+-- - the merge_question_custom_data RPC for question custom_data JSONB merge, and merge_question_custom_data_locale for one locale's entry
 -- - the entity display-name columns, the entity_type labels and the absence of the role vocabulary and its predicates
 -- - the nominations.election_round lower bound and the app_settings project cascade
 --
--- Depends on: 00-helpers.test.sql (set_test_user, create_test_data, test_id, etc.)
+-- Depends on: 00-helpers.test.sql (set_test_user, create_test_data, test_id, test_entity_version, etc.)
 --
 -- Assertions are not hand-numbered: pgTAP numbers its own output, and a hand-maintained index drifts whenever an assertion is inserted. Describe what an assertion proves; do not number it.
 BEGIN;
@@ -22,7 +22,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (89);
+  plan (100);
 
 -- Create test fixture data
 SELECT
@@ -396,8 +396,28 @@ SELECT
   has_function (
     'public',
     'upsert_answers',
-    ARRAY['entity_type', 'uuid', 'jsonb', 'boolean'],
-    'upsert_answers(entity_type, uuid, jsonb, boolean) function exists'
+    ARRAY[
+      'entity_type',
+      'uuid',
+      'jsonb',
+      'timestamptz',
+      'boolean'
+    ],
+    'upsert_answers(entity_type, uuid, jsonb, timestamptz, boolean) function exists'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)::integer
+      FROM
+        pg_proc
+      WHERE
+        proname = 'upsert_answers'
+    ),
+    1,
+    'upsert_answers has exactly one signature, so no overload is left'
   );
 
 -- SECURITY INVOKER (not DEFINER)
@@ -430,8 +450,9 @@ SELECT
           'candidate',
           test_id ('candidate_a'),
           '{}'::jsonb,
+          test_entity_version ('candidate', test_id ('candidate_a')),
           true
-        )
+        ) -> 'answers'
     ),
     '{}'::jsonb,
     'upsert_answers with overwrite=true and empty answers returns {}'
@@ -446,8 +467,9 @@ SELECT
           'candidate',
           test_id ('candidate_a'),
           '{}'::jsonb,
+          test_entity_version ('candidate', test_id ('candidate_a')),
           false
-        )
+        ) -> 'answers'
     ),
     '{}'::jsonb,
     'upsert_answers with overwrite=false and empty answers returns {}'
@@ -457,7 +479,8 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT upsert_answers('candidate', '%s', '{}'::jsonb, false)$$,
+      $$SELECT upsert_answers('candidate', '%s', '{}'::jsonb, test_entity_version ('candidate', '%s'), false)$$,
+      test_id ('candidate_b'),
       test_id ('candidate_b')
     ),
     NULL,
@@ -465,11 +488,12 @@ SELECT
     'candidate_a cannot call upsert_answers for candidate_b (throws error)'
   );
 
--- The same refusal inside the caller's own project, where no project boundary helps: candidate_a2 is another candidate of project A, and org_a an organization of it. Each is a row the caller can see and holds no editor grant on, so the named table's update policy admits no row and the function ends at its not-found RAISE.
+-- The same refusal inside the caller's own project, where no project boundary helps. candidate_a2 is another candidate of project A that has no nomination, so the caller cannot read it and the function ends at its not-found RAISE. org_a is an organization of project A the caller can read, holding the version the call names, on which it holds no editor grant: the update policy admits no row and the function refuses with 42501, never OV007.
 SELECT
   throws_ok (
     format(
-      $$SELECT upsert_answers('candidate', %L, '{"x": 1}'::jsonb, false)$$,
+      $$SELECT upsert_answers('candidate', %L, '{"x": 1}'::jsonb, test_entity_version ('candidate', %L), false)$$,
+      test_id ('candidate_a2'),
       test_id ('candidate_a2')
     ),
     'P0001',
@@ -480,11 +504,12 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT upsert_answers('organization', %L, '{"x": 1}'::jsonb, false)$$,
+      $$SELECT upsert_answers('organization', %L, '{"x": 1}'::jsonb, test_entity_version ('organization', %L), false)$$,
+      test_id ('org_a'),
       test_id ('org_a')
     ),
-    'P0001',
-    'Entity not found or access denied: ' || test_id ('org_a')::text,
+    '42501',
+    'upsert_answers: the entity cannot be edited by the caller',
     'candidate_a cannot call upsert_answers for org_a, an organization of its own project'
   );
 
@@ -571,8 +596,9 @@ SELECT
             'eeeeeeee-eeee-eeee-eeee-000000000301',
             '{"value": "merge answer"}'::jsonb
           ),
+          test_entity_version ('candidate', test_id ('candidate_a')),
           false
-        )
+        ) -> 'answers'
     ) ? test_id ('question_a')::text,
     'merge mode (overwrite=false) preserves existing answers'
   );
@@ -589,8 +615,9 @@ SELECT
             'eeeeeeee-eeee-eeee-eeee-000000000301',
             '{"value": "only answer"}'::jsonb
           ),
+          test_entity_version ('candidate', test_id ('candidate_a')),
           true
-        )
+        ) -> 'answers'
     ) ? test_id ('question_a')::text,
     false,
     'overwrite mode (overwrite=true) replaces existing answers (old key gone)'
@@ -609,8 +636,9 @@ SELECT
               'eeeeeeee-eeee-eeee-eeee-000000000301',
               'null'::jsonb
             ),
+            test_entity_version ('candidate', test_id ('candidate_a')),
             false
-          )
+          ) -> 'answers'
       ) ? 'eeeeeeee-eeee-eeee-eeee-000000000301'
     ),
     'upsert_answers strips null values from merged answers'
@@ -636,6 +664,7 @@ SELECT
       test_id ('question_a')::text,
       '{"value": 1}'::jsonb
     ),
+    test_entity_version ('organization', test_id ('org_a')),
     false
   );
 
@@ -676,8 +705,9 @@ SELECT
           'organization',
           test_id ('org_a'),
           '{}'::jsonb,
+          test_entity_version ('organization', test_id ('org_a')),
           false
-        )
+        ) -> 'answers'
     ),
     jsonb_build_object(
       test_id ('question_a')::text,
@@ -702,6 +732,7 @@ SELECT
       'eeeeeeee-eeee-eeee-eeee-000000000301',
       '{"value": "still a candidate write"}'::jsonb
     ),
+    test_entity_version ('candidate', test_id ('candidate_a')),
     true
   );
 
@@ -735,7 +766,7 @@ SELECT
 
 SELECT
   throws_ok (
-    $$SELECT upsert_answers('organization', 'eeeeeeee-eeee-eeee-eeee-000000000399'::uuid, '{"x": 1}'::jsonb, false)$$,
+    $$SELECT upsert_answers('organization', 'eeeeeeee-eeee-eeee-eeee-000000000399'::uuid, '{"x": 1}'::jsonb, now(), false)$$,
     'P0001',
     'Entity not found or access denied: eeeeeeee-eeee-eeee-eeee-000000000399',
     'an id matching no organization raises the not-found exception'
@@ -752,7 +783,8 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT upsert_answers('organization', '%s', '{"x": 1}'::jsonb, false)$$,
+      $$SELECT upsert_answers('organization', '%s', '{"x": 1}'::jsonb, test_entity_version ('organization', '%s'), false)$$,
+      test_id ('org_b'),
       test_id ('org_b')
     ),
     'P0001',
@@ -788,11 +820,12 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT upsert_answers('candidate', %L, '{"x": 1}'::jsonb, false)$$,
+      $$SELECT upsert_answers('candidate', %L, '{"x": 1}'::jsonb, test_entity_version ('candidate', %L), false)$$,
+      test_id ('candidate_a'),
       test_id ('candidate_a')
     ),
-    'P0001',
-    'Entity not found or access denied: ' || test_id ('candidate_a')::text,
+    '42501',
+    'upsert_answers: the entity cannot be edited by the caller',
     'organization_a cannot call upsert_answers for candidate_a, a candidate of its own project'
   );
 
@@ -1153,6 +1186,159 @@ SELECT
         )
     ) ? 'video',
     'merge_question_custom_data handles NULL custom_data via COALESCE'
+  );
+
+-- =====================================================================
+-- merge_question_custom_data_locale RPC
+-- =====================================================================
+SELECT
+  reset_role ();
+
+SELECT
+  has_function (
+    'public',
+    'merge_question_custom_data_locale',
+    ARRAY['uuid', 'text', 'jsonb'],
+    'merge_question_custom_data_locale(uuid, text, jsonb) function exists'
+  );
+
+SELECT
+  ok (
+    NOT (
+      SELECT
+        prosecdef
+      FROM
+        pg_proc
+      WHERE
+        proname = 'merge_question_custom_data_locale'
+    ),
+    'merge_question_custom_data_locale is SECURITY INVOKER (not DEFINER)'
+  );
+
+SELECT
+  ok (
+    NOT has_function_privilege(
+      'anon',
+      'public.merge_question_custom_data_locale(uuid, text, jsonb)',
+      'EXECUTE'
+    ),
+    'anon cannot execute merge_question_custom_data_locale'
+  );
+
+-- A stored whole-list value, as merge_question_custom_data writes it, becomes a locale-keyed object
+UPDATE questions
+SET
+  custom_data = '{"video": {"en": "url"}, "arguments": [{"type": "likertPros"}]}'::jsonb
+WHERE
+  id = test_id ('question_a');
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('admin_a'),
+    test_user_grants ('admin_a')
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        merge_question_custom_data_locale (
+          test_id ('question_a'),
+          'fi',
+          '{"arguments": [{"type": "likertPros", "arguments": [{"content": "fi"}]}]}'::jsonb
+        )
+    ) -> 'arguments',
+    '{"fi": [{"type": "likertPros", "arguments": [{"content": "fi"}]}]}'::jsonb,
+    'merge_question_custom_data_locale replaces a non-object value with an object holding the one locale'
+  );
+
+-- A second locale is added beside the first, and the other keys are kept
+SELECT
+  is (
+    (
+      SELECT
+        merge_question_custom_data_locale (
+          test_id ('question_a'),
+          'sv',
+          '{"arguments": [{"type": "likertPros", "arguments": [{"content": "sv"}]}], "terms": []}'::jsonb
+        )
+    ),
+    '{"video": {"en": "url"}, "arguments": {"fi": [{"type": "likertPros", "arguments": [{"content": "fi"}]}], "sv": [{"type": "likertPros", "arguments": [{"content": "sv"}]}]}, "terms": {"sv": []}}'::jsonb,
+    'merge_question_custom_data_locale writes one locale and keeps the other locales and keys'
+  );
+
+-- Rewriting a locale replaces only that locale's entry
+SELECT
+  is (
+    (
+      SELECT
+        merge_question_custom_data_locale (
+          test_id ('question_a'),
+          'fi',
+          '{"arguments": []}'::jsonb
+        )
+    ) -> 'arguments',
+    '{"fi": [], "sv": [{"type": "likertPros", "arguments": [{"content": "sv"}]}]}'::jsonb,
+    'merge_question_custom_data_locale replaces the entry of the locale it writes'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT merge_question_custom_data_locale('%s', ' ', '{"terms": []}'::jsonb)$$,
+      test_id ('question_a')
+    ),
+    '22023',
+    NULL,
+    'merge_question_custom_data_locale refuses a blank locale with 22023'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT merge_question_custom_data_locale('%s', 'fi', '[]'::jsonb)$$,
+      test_id ('question_a')
+    ),
+    '22023',
+    NULL,
+    'merge_question_custom_data_locale refuses a patch that is not an object with 22023'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('admin_b'),
+    test_user_grants ('admin_b')
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT merge_question_custom_data_locale('%s', 'fi', '{"terms": []}'::jsonb)$$,
+      test_id ('question_a')
+    ),
+    NULL,
+    NULL,
+    'admin_b cannot call merge_question_custom_data_locale on project_a question (throws error)'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('candidate_a'),
+    test_user_grants ('candidate_a')
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT merge_question_custom_data_locale('%s', 'fi', '{"terms": []}'::jsonb)$$,
+      test_id ('question_a')
+    ),
+    NULL,
+    NULL,
+    'candidate_a cannot call merge_question_custom_data_locale (throws error)'
   );
 
 -- No function is defined under the name merge_custom_data. A stale definition left in the catalogue is invisible to a source-tree grep, so only the catalogue can show it is absent.

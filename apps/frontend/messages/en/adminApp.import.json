@@ -1,0 +1,355 @@
+{
+  "adminApp.import": {
+    "actions": {
+      "import": "Import questions",
+      "export": "Export questions"
+    },
+    "export": {
+      "nothing": "There are no categories or questions to export yet.",
+      "title": "Export questions",
+      "format": {
+        "legend": "Format",
+        "json": "JSON",
+        "jsonHint": "Keeps everything exactly. Use it for backups and for moving questions to another project.",
+        "csv": "CSV",
+        "csvHint": "For spreadsheets: one row per category or question. Saved as UTF-8 with a byte-order mark, so Excel reads every language's letters.",
+        "xlsx": "Excel (XLSX)",
+        "xlsxHint": "The same columns as CSV, without the separator and character problems CSV has in Excel."
+      },
+      "expansion": {
+        "label": "Columns",
+        "default": "Default: one column per language for every text, choice labels included",
+        "all": "All: one column for every value, custom data and settings included",
+        "none": "None: one column per field, texts and choices as JSON",
+        "hint": "Every setting imports back unchanged. Default suits translators; None keeps the fewest columns."
+      },
+      "imagesOmitted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "No images are left out of the file.",
+            "count=1": "1 image is not exported: the file format does not carry images. Importing the file later keeps the stored image.",
+            "count=*": "{count} images are not exported: the file format does not carry images. Importing the file later keeps the stored images."
+          }
+        }
+      ],
+      "unservedLocales": "Text in {languages}, which this project does not use, is left out of the file. Importing the file later keeps the stored text.",
+      "download": "Download file",
+      "done": "Exported {fileName}: {categories} categories and {questions} questions.",
+      "doneImages": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "No images were left out.",
+            "count=1": "1 image was not included.",
+            "count=*": "{count} images were not included."
+          }
+        }
+      ],
+      "failed": "The file could not be made, and nothing was downloaded. Try again.",
+      "refusedRows": "The file could not be made: {items} cannot be exported. {reason}",
+      "scope": [
+        {
+          "declarations": ["input categories", "input questions"],
+          "selectors": ["categories", "questions"],
+          "match": {
+            "categories=0, questions=0": "The file holds every category and question of the project, drafts included, whatever the filters show: no categories and no questions.",
+            "categories=0, questions=1": "The file holds every category and question of the project, drafts included, whatever the filters show: no categories and 1 question.",
+            "categories=0, questions=*": "The file holds every category and question of the project, drafts included, whatever the filters show: no categories and {questions} questions.",
+            "categories=1, questions=0": "The file holds every category and question of the project, drafts included, whatever the filters show: 1 category and no questions.",
+            "categories=1, questions=1": "The file holds every category and question of the project, drafts included, whatever the filters show: 1 category and 1 question.",
+            "categories=1, questions=*": "The file holds every category and question of the project, drafts included, whatever the filters show: 1 category and {questions} questions.",
+            "categories=*, questions=0": "The file holds every category and question of the project, drafts included, whatever the filters show: {categories} categories and no questions.",
+            "categories=*, questions=1": "The file holds every category and question of the project, drafts included, whatever the filters show: {categories} categories and 1 question.",
+            "categories=*, questions=*": "The file holds every category and question of the project, drafts included, whatever the filters show: {categories} categories and {questions} questions."
+          }
+        }
+      ]
+    },
+    "import": {
+      "title": "Import questions",
+      "steps": {
+        "choose": "Choose a file",
+        "checking": "Checking the file",
+        "preview": "Check the changes",
+        "done": "Import saved"
+      },
+      "intro": "Rows are matched to the stored categories and questions by external id. A row with a new external id is created; a matching row is updated. Empty cells leave stored values unchanged, and nothing is deleted.",
+      "file": {
+        "label": "File to import",
+        "hint": "A JSON, CSV or Excel file exported from this page, or one written in the same format. At most {maxMb} MB and {maxRows} rows."
+      },
+      "check": "Check file",
+      "checking": "Comparing the file with the stored questions…",
+      "checkFailed": "The file could not be checked against the stored questions, and nothing was imported. Try again.",
+      "checkAgain": "Check again",
+      "previewRegion": "Rows in the file",
+      "chooseAnother": "Choose another file",
+      "commit": "Import changes"
+    },
+    "file": {
+      "missing": "Choose a file to import.",
+      "wrongType": "Choose a JSON, CSV or Excel file.",
+      "tooLarge": "The file is larger than {maxMb} MB. Split it into smaller files.",
+      "tooManyRows": "The file has more than {maxRows} rows. Split it into smaller files.",
+      "empty": "The file is empty.",
+      "readJson": "{fileName}: JSON, format version {version}.",
+      "readCsv": "{fileName}: CSV with {separator} between values, {rows} rows.",
+      "readXlsx": "{fileName}: Excel workbook, {rows} rows.",
+      "separatorComma": "commas",
+      "separatorSemicolon": "semicolons",
+      "separatorTab": "tabs"
+    },
+    "summary": {
+      "create": "To create",
+      "update": "To update",
+      "acknowledge": "Need your confirmation",
+      "unchanged": "Unchanged",
+      "errors": "With errors",
+      "draftCategories": "New draft categories",
+      "notices": "Notices",
+      "absent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Every stored category and question is in the file.",
+            "count=1": "1 stored category or question is not in the file. It is left unchanged: an import never deletes or unpublishes.",
+            "count=*": "{count} stored categories and questions are not in the file. They are left unchanged: an import never deletes or unpublishes."
+          }
+        }
+      ],
+      "noChanges": "The file matches the stored questions: importing it would change nothing.",
+      "serverCheckPending": "The file is checked against the stored questions once these errors are fixed."
+    },
+    "sections": {
+      "errors": "Errors ({count})",
+      "acknowledge": "Needs confirmation ({count})",
+      "create": "Create ({count})",
+      "update": "Update ({count})",
+      "unchanged": "Unchanged ({count})",
+      "errorsIntro": "Nothing can be imported until these are fixed. Fix them in the file, then choose it again.",
+      "acknowledgeIntro": "These questions have answers, and the import changes what those answers mean. Their changes are listed with each."
+    },
+    "row": {
+      "meta": "{kind} · {externalId} · {location}",
+      "inCategory": "in {category}",
+      "kindQuestion": "Question",
+      "kindCategory": "Category",
+      "kindAutoCategory": "Category, created automatically",
+      "locationTable": "row {row}",
+      "locationJson": "item {position} of {collection}",
+      "collectionQuestions": "questions",
+      "collectionCategories": "categories"
+    },
+    "issue": {
+      "errorPrefix": "Error:",
+      "noticePrefix": "Notice:",
+      "atColumn": "Column {column}: {message}",
+      "atPath": "At {path}: {message}"
+    },
+    "changes": {
+      "caption": "Changes to {name}",
+      "field": "Field",
+      "before": "Now",
+      "after": "After import",
+      "value": "Value",
+      "fieldLocale": "{field} ({language})",
+      "choiceLabel": "Label of choice {choiceId} ({language})",
+      "choiceValue": "Value of choice {choiceId}",
+      "path": "{field}: {path}",
+      "fields": {
+        "sortOrder": "Position",
+        "color": "Colour",
+        "subtype": "Subtype",
+        "electionRounds": "Election rounds",
+        "customData": "Custom data",
+        "settings": "Settings",
+        "draft": "Status"
+      },
+      "empty": "(empty)",
+      "cleared": "(cleared)",
+      "true": "Yes",
+      "false": "No"
+    },
+    "notices": {
+      "emptyOverStored": "{field} is empty in the file, so the stored value is kept. To remove it, write {token} in the cell.",
+      "draftIgnored": "The draft cell is ignored: an existing {kind} keeps its status, {status}. Publish or unpublish it in the list.",
+      "newDraftDefault": "Arrives as a draft because its draft cell is empty. Write false in it to publish on import.",
+      "newPublished": "Published on import: voters see it {whenClause}.",
+      "whenNow": "at once",
+      "whenCategory": "once its category {category} is published",
+      "categoryPublishes": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Published on import; no question in it becomes visible to voters.",
+            "count=1": "Published on import, which makes 1 question in it visible to voters.",
+            "count=*": "Published on import, which makes {count} questions in it visible to voters."
+          }
+        }
+      ],
+      "autoCategory": "Creates the draft category {category}, which the project does not have. Closest existing: {closest}. To use that one, change the file and choose it again.",
+      "autoCategoryNoMatch": "Creates the draft category {category}, which the project does not have. The project has no category with a similar external id.",
+      "unservedLocales": "The file has text in {languages}, which this project does not use. It is not imported.",
+      "storedUnservedLocales": "The stored questions also have text in {languages}, which this project does not use. It is not shown here, and importing keeps it unchanged.",
+      "sortOrderAppended": "Placed last in {category}.",
+      "sortOrderAppendedCategory": "Placed after the last category.",
+      "digitsId": "The external id {id} is only digits, and the stored {stored} differs only by leading zeros. A spreadsheet may have removed them, so this row creates a new item instead of updating {stored}.",
+      "decimalComma": "{value} was read as the number {number}.",
+      "scientificId": "The external id {id} looks like a number a spreadsheet rewrote, such as 1.23E+15. Check that it is the id you meant.",
+      "clearOnEmptyStored": "{field} is already empty, so {token} changes nothing."
+    },
+    "acknowledge": {
+      "label": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Import the changes to the answered questions",
+            "count=1": "Import the changes to 1 answered question",
+            "count=*": "Import the changes to {count} answered questions"
+          }
+        }
+      ],
+      "hint": "Their stored answers are kept, but they may no longer say what candidates and parties meant. Each change is listed under Needs confirmation."
+    },
+    "commit": {
+      "reasonErrors": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Fix the errors in the file and choose it again.",
+            "count=1": "Fix the errors in the file and choose it again: 1 row has errors.",
+            "count=*": "Fix the errors in the file and choose it again: {count} rows have errors."
+          }
+        }
+      ],
+      "reasonNothing": "There is nothing to import: the file matches the stored questions.",
+      "reasonAcknowledge": "Tick the confirmation for the answered questions first.",
+      "stale": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Nothing was imported: the categories and questions changed after the check. Check the file again to see the current changes.",
+            "count=1": "Nothing was imported: 1 of these categories and questions changed after the check. Check the file again to see the current changes.",
+            "count=*": "Nothing was imported: {count} of these categories and questions changed after the check. Check the file again to see the current changes."
+          }
+        }
+      ],
+      "recheck": "Check the file again",
+      "refusedAnswers": "Nothing was imported: a change would make answers already given invalid. Check the file again to see which rows.",
+      "refusedInvalid": "Nothing was imported: the database refused a question's choices, limits or category. Check the file again to see which rows.",
+      "refusedForbidden": "Nothing was imported: you no longer have permission to edit this project's questions.",
+      "failed": "Nothing was imported because of an error. Try again."
+    },
+    "result": {
+      "done": "The import is saved.",
+      "created": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "No categories or questions created",
+            "count=1": "1 category or question created",
+            "count=*": "{count} categories and questions created"
+          }
+        }
+      ],
+      "updated": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "None updated",
+            "count=1": "1 updated",
+            "count=*": "{count} updated"
+          }
+        }
+      ],
+      "draftCategories": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "No draft categories created",
+            "count=1": "1 draft category created",
+            "count=*": "{count} draft categories created"
+          }
+        }
+      ],
+      "drafts": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "No new question is a draft.",
+            "count=1": "1 new question is a draft: publish it in the list when it is ready.",
+            "count=*": "{count} new questions are drafts: publish them in the list when they are ready."
+          }
+        }
+      ],
+      "pageBanner": "Import saved: {created} created, {updated} updated."
+    },
+    "issues": {
+      "not_an_object": "The file is not a question export: its content is not a JSON object.",
+      "unsupported_format": "The file is not a question export of this app.",
+      "unsupported_version": "Format version {version} is not supported. Export a new file from this page and use its layout.",
+      "missing_version": "The file has no format version.",
+      "mixed_versions": "The rows have different format versions.",
+      "not_utf8": "The file is not saved as UTF-8 text. In Excel, save it as \"CSV UTF-8\".",
+      "unclosed_quote": "A quoted value is not closed, so the rest of the file cannot be read.",
+      "missing_column": "The file has no {column} column, which every file needs.",
+      "unknown_column": "{column} is not a column of the format.",
+      "duplicate_column": "The column {column} appears twice.",
+      "ragged_row": "The row has {count} values, but the header has {expected}.",
+      "unknown_kind": "Write category or question in the kind column.",
+      "cell_not_allowed_for_kind": "A {kind} row cannot have a value in this column.",
+      "invalid_json_cell": "The cell is not valid JSON.",
+      "invalid_boolean": "Write true or false.",
+      "invalid_integer": "Write a whole number.",
+      "invalid_number": "Write a number, such as 2 or -1.5.",
+      "invalid_type": "The value has the wrong type for this field.",
+      "invalid_value": "The value is not allowed here.",
+      "out_of_range": "The value is outside the allowed range.",
+      "invalid_format": "The value is not in the expected format.",
+      "unknown_key": "{key} is not a field of the format.",
+      "forbidden_key": "{key} cannot be imported.",
+      "null_value": "An empty value (null) is not allowed here. Leave the field out to keep the stored value.",
+      "invalid_locale": "{locale} is not a language code this app knows.",
+      "empty_external_id": "The external id is empty. Every row needs one.",
+      "missing_external_id": "{item} has no external id, so it cannot be exported.",
+      "uuid_reference": "Refer to it by its external id, not by its internal id.",
+      "duplicate_external_id": "The external id {id} appears more than once in the file.",
+      "duplicate_reference": "{id} is listed twice.",
+      "unresolved_reference": "{id} does not exist in this project.",
+      "choices_required": "This answer type needs choices.",
+      "choices_not_allowed": "This answer type has no choices.",
+      "too_few_choices": "A question of this type needs at least two choices.",
+      "duplicate_choice_id": "Two choices have the id {id}.",
+      "blank_choice_id": "A choice has an empty id.",
+      "invalid_selection_bounds": "The limits on answers are not valid: the smaller must not be above the larger, and both must fit the number of choices.",
+      "missing_normalizable_value": "Each choice of a scale question needs a value.",
+      "image_omitted": "The image is not exported.",
+      "conflicting_value": "The column {column} and the JSON cell {cell} give different values for {path}.",
+      "unknown_choice_id": "The question has no choice with the id {id}.",
+      "clear_required": "{field} cannot be cleared: it is required.",
+      "clear_not_allowed": "{field} cannot be cleared by an import.",
+      "not_ready": "Cannot be published on import. Not ready: {reasons}. Leave the draft cell empty to import it as a draft.",
+      "refused_answers": "The change would make answers already given invalid. Keep the answered choices, set limits the answers fit, or keep the type.",
+      "refused_invalid": "The database refuses this question's choices, limits or category.",
+      "refused_category": "The category {category} belongs to another project.",
+      "unknown": "This value cannot be imported.",
+      "near_clear_token": "This cell is almost the clear token {token}. Write exactly {token} to remove the stored value, or other text.",
+      "range_empty": "The lowest and highest value must differ.",
+      "scale_flat": "Give the choices at least two different values.",
+      "min_above_max": "The lowest value is above the highest.",
+      "ranking_ids_not_text": "A ranking question's choice ids must be text."
+    }
+  }
+}

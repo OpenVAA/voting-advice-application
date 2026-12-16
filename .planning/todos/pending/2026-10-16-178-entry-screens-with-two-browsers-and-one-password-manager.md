@@ -12,6 +12,22 @@ files:
   - apps/frontend/src/lib/contestant/components/passwordSetter/PasswordSetter.svelte
 tags: [contestant, frontend, ui, improvement]
 keywords: [manual-check, password-manager, autofill, sign-in, set-password]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "test"
+  type2: "ux"
+  size: S
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "manual human check, phase 206 batch"
 ---
 
 ## What to do

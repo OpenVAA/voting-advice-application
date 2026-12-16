@@ -1,7 +1,7 @@
 import type { PopupQueueItem } from './popupComponent.type';
 
 /**
- * A store that manages a queue of popup components and resolves to the first component in the queue.
+ * A queue of popup components, read through `current`.
  * The popups are displayed by the layout initiating `AppContext` one at a time.
  */
 export type PopupState = {

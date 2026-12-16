@@ -17,6 +17,7 @@ import { perm2eSharedTemplate } from './e2e/perm/perm-2e-shared';
 import { permAccessDisableTemplate } from './e2e/perm/perm-access-disable';
 import { permAnalyticsTrackingTemplate } from './e2e/perm/perm-analytics-tracking';
 import { permAnswersLockedTemplate } from './e2e/perm/perm-answers-locked';
+import { permCandidateEditingTemplate } from './e2e/perm/perm-candidate-editing';
 import { permClosedProjectTemplate } from './e2e/perm/perm-closed-project';
 import { permContestantNominationsTemplate } from './e2e/perm/perm-contestant-nominations';
 import { permDisableAllowOpenTemplate } from './e2e/perm/perm-disable-allow-open';
@@ -37,13 +38,20 @@ import { permNotLocated2e2cgTemplate } from './e2e/perm/perm-not-located-2e2cg';
 import { permOrgMatchingTemplate } from './e2e/perm/perm-org-matching';
 import { permOrganizationEditingTemplate } from './e2e/perm/perm-organization-editing';
 import { permPerAppNotificationsTemplate } from './e2e/perm/perm-per-app-notifications';
+import { permQuestionDraftsTemplate } from './e2e/perm/perm-question-drafts';
 import { permQuestionVideoTemplate } from './e2e/perm/perm-question-video';
 import { permStartfromcgTemplate } from './e2e/perm/perm-startfromcg';
 import { permUnnominatedEntitiesTemplate } from './e2e/perm/perm-unnominated-entities';
 import { showFeedbackSurveyTemplate } from './e2e/perm/show-feedback-survey';
+import { loadServedTemplate, loadTemplate } from './load';
 import { smokeTemplate } from './smoke';
 import type { Template } from '../template/types';
 import type { Overrides } from '../types';
+
+/**
+ * The built-in templates a non-local seed may write only to the staging project, confirmed by `--confirm-ref`: their thousands of synthetic, voter-visible candidates belong in no other hosted project.
+ */
+export const STAGING_ONLY_TEMPLATES = ['load', 'load-served'] as const;
 
 /**
  * Built-in template name → Template. The canonical e2e base dataset is registered under the `e2e/base` invocation name. The perm-* minimal-data templates cover the election + constituency permutations test family. The `perm-*` invocation KEYS stay FLAT even though the perm template files live
@@ -95,18 +103,30 @@ export const BUILT_IN_TEMPLATES: Record<string, Template> = {
   // Contestant-nominations perm. Three elections of three nomination shapes, parties and alliances with and without a nomination, and a candidate and a party with no nomination row; opinion questions scoped to single elections. Distinct externalIdPrefix 'e2e-perm-contestant-nominations-'.
   'perm-contestant-nominations': permContestantNominationsTemplate,
 
-  // Access-gating perm. Serves every access mode, access.voterApp, access.contestantApp and access.underMaintenance, through a per-mode singleton re-seed in its spec, so no dataset of a single mode is registered. Distinct externalIdPrefix 'e2e-perm-access-disable-'.
+  // Candidate-editing perm. One candidate with one independent nomination and no answers; two info and two opinion categories, a long-text and a multiple-choice info question, an open-answer opinion question. Distinct externalIdPrefix 'e2e-perm-candidate-editing-'.
+  'perm-candidate-editing': permCandidateEditingTemplate,
+
+  // Question-drafts perm. One candidate answering six questions, all seeded published; its setup turns a question, an info question and a category into drafts. Distinct externalIdPrefix 'e2e-perm-qdrafts-'.
+  'perm-question-drafts': permQuestionDraftsTemplate,
+
+  // Access-gating perm. Serves both access modes, access.contestantApp and access.underMaintenance, through a per-mode singleton re-seed in its spec, so no dataset of a single mode is registered. Distinct externalIdPrefix 'e2e-perm-access-disable-'.
   'perm-access-disable': permAccessDisableTemplate,
 
   // Analytics overlay perm. Seeds app_settings analytics.trackEvents:true so the voter-prefs-tracking spec sees usage events beyond the page-view count.
   // Distinct externalIdPrefix 'e2e-perm-analytics-'. Consent NOT seeded — toggled at runtime by the spec.
   'perm-analytics-tracking': permAnalyticsTrackingTemplate,
 
-  // Closed-project perm (162.1 D-21): leaves its project with open_for_voters = false. Distinct externalIdPrefix 'e2e-perm-closed-project-'.
+  // Closed-project perm: leaves its project with open_for_voters = false. Distinct externalIdPrefix 'e2e-perm-closed-project-'.
   'perm-closed-project': permClosedProjectTemplate,
 
   // Hosted-project smoke dataset: 1001 candidates and 1001 nominations in one project, no auth user. Prefix 'smoke_'.
-  smoke: smokeTemplate
+  smoke: smokeTemplate,
+
+  // Load-test election: 5000 candidates and nominations in one election, 20 opinion questions, no portraits. Prefix 'load_'.
+  load: loadTemplate,
+
+  // The load-test election without a settings row, for the project a deployment serves. Prefix 'load_'.
+  'load-served': loadServedTemplate
 };
 
 /**
@@ -129,6 +149,7 @@ export { perm2eSharedTemplate } from './e2e/perm/perm-2e-shared';
 export { permAccessDisableTemplate } from './e2e/perm/perm-access-disable';
 export { permAnalyticsTrackingTemplate } from './e2e/perm/perm-analytics-tracking';
 export { permAnswersLockedTemplate } from './e2e/perm/perm-answers-locked';
+export { permCandidateEditingTemplate } from './e2e/perm/perm-candidate-editing';
 export { permClosedProjectTemplate } from './e2e/perm/perm-closed-project';
 export { permContestantNominationsTemplate } from './e2e/perm/perm-contestant-nominations';
 export { permDisableAllowOpenTemplate } from './e2e/perm/perm-disable-allow-open';
@@ -149,8 +170,10 @@ export { permNotLocated2e2cgTemplate } from './e2e/perm/perm-not-located-2e2cg';
 export { permOrgMatchingTemplate } from './e2e/perm/perm-org-matching';
 export { permOrganizationEditingTemplate } from './e2e/perm/perm-organization-editing';
 export { permPerAppNotificationsTemplate } from './e2e/perm/perm-per-app-notifications';
+export { permQuestionDraftsTemplate } from './e2e/perm/perm-question-drafts';
 export { permQuestionVideoTemplate } from './e2e/perm/perm-question-video';
 export { permStartfromcgTemplate } from './e2e/perm/perm-startfromcg';
 export { permUnnominatedEntitiesTemplate } from './e2e/perm/perm-unnominated-entities';
 export { showFeedbackSurveyTemplate } from './e2e/perm/show-feedback-survey';
+export { LOAD_CANDIDATE_COUNT, LOAD_OPINION_QUESTION_COUNT, loadServedTemplate, loadTemplate } from './load';
 export { smokeTemplate } from './smoke';

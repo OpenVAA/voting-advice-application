@@ -2,8 +2,9 @@ import { log } from '@openvaa/app-shared';
 import { resolve } from '$app/paths';
 import { UniversalAdapter } from './universalAdapter';
 import { UNIVERSAL_API_ROUTES } from './universalApiRoutes';
+import type { EntityNotices } from '@openvaa/app-shared';
 import type { GrantClaim } from '#lib/auth/roles.ts';
-import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
+import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
 import type { IdentityProviderRegistrationResult } from '#lib/server/contestant/identityProviderRegistration.ts';
 import type { DataApiActionResult } from './actionResult.type';
 import type {
@@ -11,12 +12,14 @@ import type {
   AddressConfirmationResult,
   BasicUserData,
   DataWriter,
+  DismissNoticeResult,
   DWReturnType,
   EntityUserData,
   GetActiveJobsOptions,
   GetEntityUserDataOptions,
   GetJobProgressOptions,
   GetNominationParentOptionsOptions,
+  GetNoticesOptions,
   GetPastJobsOptions,
   GetUserEntitiesOptions,
   InvitationClaimResult,
@@ -24,6 +27,8 @@ import type {
   NominationParentOption,
   RegisterIdentityProviderAccountOptions,
   RequestAddressConfirmationOptions,
+  RequestNameChangeOptions,
+  RequestNameChangeResult,
   RequestPasswordRecoveryOptions,
   RequestSignInLinkOptions,
   SetAnswersOptions,
@@ -32,20 +37,11 @@ import type {
   SetEntityNominationsResult,
   SetPropertiesOptions,
   SignOutOrigin,
-  StartJobOptions,
-  UnverifiedAnswers,
   UpdateEntityPropertiesResult,
-  UserEntity
+  UserEntity,
+  UserSettings,
+  WithUserSettings
 } from './dataWriter.type';
-
-/**
- * The value an answer setter resolves to when the write succeeded but its read-back could not be validated (decision **B3**).
- *
- * Declared HERE rather than beside its type in `dataWriter.type.ts` because that module is types-only, as every `.type.ts` under `lib/api/` is; a runtime export there would be the first and would break the convention for every consumer that imports it with `import type`. This module is the runtime base every writer already extends, so the constant is in scope wherever the setters are.
- *
- * Greppable by name on purpose: `grep -rn 'UNVERIFIED_ANSWERS'` enumerates every site that produces or consumes an unverified write, which a bare string literal would not.
- */
-export const UNVERIFIED_ANSWERS: UnverifiedAnswers = 'unverified-answers';
 
 /**
  * The abstract base class that all universal `DataWriter`s should extend.
@@ -150,6 +146,10 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return this._acceptTermsOfUse();
   }
 
+  updateUserSettings(opts: WithUserSettings): DWReturnType<UserSettings> {
+    return this._updateUserSettings(opts);
+  }
+
   getUserEntities(opts: GetUserEntitiesOptions = {}): DWReturnType<Array<UserEntity>> {
     return this._getUserEntities(opts);
   }
@@ -192,6 +192,23 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return this._getNominationParentOptions(opts);
   }
 
+  requestNameChange(opts: RequestNameChangeOptions): DWReturnType<RequestNameChangeResult> {
+    if (!opts.id) throw new Error('requestNameChange: the entity has no id');
+    if (!opts.names || typeof opts.names !== 'object')
+      throw new Error('requestNameChange: the names are not an object');
+    return this._requestNameChange(opts);
+  }
+
+  getNotices(opts: GetNoticesOptions): DWReturnType<EntityNotices> {
+    if (!opts.id) throw new Error('getNotices: the entity has no id');
+    return this._getNotices(opts);
+  }
+
+  dismissNotice(requestId: string): DWReturnType<DismissNoticeResult> {
+    if (!requestId) throw new Error('dismissNotice: the notice has no id');
+    return this._dismissNotice(requestId);
+  }
+
   /////////////////////////////////////////////////////////////////////
   // Universal job management methods for the Admin App
   /////////////////////////////////////////////////////////////////////
@@ -208,19 +225,12 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
     return (await this.get({ url: UNIVERSAL_API_ROUTES.jobsPast, params })) as Array<JobInfo>;
   }
 
-  async startJob(body: StartJobOptions): Promise<JobInfo> {
-    return (await this.post({ url: UNIVERSAL_API_ROUTES.jobStart, body })) as JobInfo;
-  }
-
   async getJobProgress({ jobId }: GetJobProgressOptions): Promise<JobInfo> {
     return (await this.get({ url: resolve(UNIVERSAL_API_ROUTES.jobProgress, { jobId }) })) as JobInfo;
   }
 
-  async abortJob({ jobId, reason }: AbortJobOptions): Promise<DataApiActionResult> {
-    return (await this.post({
-      url: resolve(UNIVERSAL_API_ROUTES.jobAbort, { jobId }),
-      body: { reason: reason || 'Admin requested abort' }
-    })) as DataApiActionResult;
+  async abortJob({ jobId }: AbortJobOptions): Promise<DataApiActionResult> {
+    return (await this.post({ url: resolve(UNIVERSAL_API_ROUTES.jobAbort, { jobId }) })) as DataApiActionResult;
   }
 
   async abortAllJobs(): Promise<DataApiActionResult> {
@@ -250,6 +260,10 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   protected abstract _onSignOut(handler: (origin: SignOutOrigin) => void): () => void;
   protected abstract _setPassword(opts: { password: string }): DWReturnType<DataApiActionResult>;
   protected abstract _acceptTermsOfUse(): DWReturnType<DataApiActionResult>;
+  /**
+   * Store the signed-in user's own settings; see `DataWriter.updateUserSettings`.
+   */
+  protected abstract _updateUserSettings(opts: WithUserSettings): DWReturnType<UserSettings>;
   protected abstract _getUserEntities(opts: GetUserEntitiesOptions): DWReturnType<Array<UserEntity>>;
   protected abstract _getEntityUserData<TNominations extends boolean | undefined>(
     opts: GetEntityUserDataOptions<TNominations>
@@ -260,6 +274,9 @@ export abstract class UniversalDataWriter extends UniversalAdapter implements Da
   protected abstract _getNominationParentOptions(
     opts: GetNominationParentOptionsOptions
   ): DWReturnType<Array<NominationParentOption> | undefined>;
+  protected abstract _requestNameChange(opts: RequestNameChangeOptions): DWReturnType<RequestNameChangeResult>;
+  protected abstract _getNotices(opts: GetNoticesOptions): DWReturnType<EntityNotices>;
+  protected abstract _dismissNotice(requestId: string): DWReturnType<DismissNoticeResult>;
 }
 
 /**

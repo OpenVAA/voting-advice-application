@@ -39,13 +39,21 @@
  * the pinned packages and their own dependencies alike. `scripts/lib/npm-bulk-advisories.mjs`
  * queries them in one POST to the npm bulk advisory endpoint, the registry's proxy over the GitHub
  * Advisory Database, chosen because its advisory ids are the same numeric ids the lockfile audit
- * reports, so one baseline subtracts both sources, and because it needs no token. The two sources'
+ * reports, so one baseline subtracts every source, and because it needs no token. The sources'
  * findings are merged before the accepted, new and stale partition, so an accepted id only a
  * function pins is not reported as stale. Property 4 holds for this source too: a `deno info` that
  * fails, a module Deno cannot resolve, a `jsr:` or `http(s):` module the npm audit cannot see, a
  * function with no npm package, a non-200 answer, a network error or a body that is not JSON exits
  * 2, never as a clean tree. `AUDIT_DENO_FUNCTIONS_DIR` points the read at another directory for a
  * test run, and the gate prints a line naming it whenever it is set.
+ *
+ * THE THIRD SOURCE: THE VENDORED INLANG PLUGINS. The frontend commits the two inlang plugin bundles
+ * the Paraglide compiler imports as code, and records each one's package and exact version in
+ * `apps/frontend/i18n-plugins/PROVENANCE.json`, outside `yarn.lock`.
+ * `scripts/lib/vendored-plugin-pins.mjs` reads those records as pins for the same bulk advisory
+ * query, and the findings are merged with the other two sources'. The query sees the two packages
+ * only, not the code their bundles inline. A record file that is missing or malformed, or a query
+ * that does not run, exits 2 as for the second source.
  *
  * WHY THE SUBTRACTION IS IN THIS SCRIPT RATHER THAN IN THE AUDIT COMMAND'S OWN FLAGS. Yarn offers an
  * advisory-suppression flag and a matching `.yarnrc.yml` setting, and both were considered and
@@ -78,8 +86,9 @@
  *   1 - At least one NEW advisory at or above the threshold. The gate's red.
  *   2 - The gate could not run: the baseline is missing or malformed, the audit printed no
  *       findings and exited non-zero (or was killed), so it never ran, or the Edge Function pins
- *       could not be read or their advisories queried. Never reported as a pass, whatever the
- *       baseline holds, and in --update-baseline mode the baseline is left untouched.
+ *       or the vendored plugin pins could not be read or their advisories queried. Never
+ *       reported as a pass, whatever the baseline holds, and in --update-baseline mode the
+ *       baseline is left untouched.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -89,6 +98,7 @@ import { fileURLToPath } from 'node:url';
 import { classifyAuditRun, mergeFindings, partitionFindings } from './lib/audit-run.mjs';
 import { readDenoNpmPins } from './lib/deno-npm-pins.mjs';
 import { advisoriesToFindings, queryBulkAdvisories } from './lib/npm-bulk-advisories.mjs';
+import { readVendoredPluginPins } from './lib/vendored-plugin-pins.mjs';
 
 // ---------------------------------------------------------------------------
 // Config
@@ -108,6 +118,9 @@ const FUNCTIONS_DIR_OVERRIDE = process.env.AUDIT_DENO_FUNCTIONS_DIR;
 const FUNCTIONS_DIR = FUNCTIONS_DIR_OVERRIDE
   ? resolve(FUNCTIONS_DIR_OVERRIDE)
   : resolve(REPO_ROOT, 'apps/supabase/supabase/functions');
+
+/** The records of the inlang plugin bundles the frontend vendors, the gate's third source. */
+const VENDORED_PROVENANCE_PATH = resolve(REPO_ROOT, 'apps/frontend/i18n-plugins/PROVENANCE.json');
 
 /** Kept in step with `REVIEW_MARKER` in `packages/dev-seed/tests/auditBaselineShape.test.ts`. This file writes it; that file forbids it. */
 const REVIEW_MARKER = 'REVIEW REQUIRED';
@@ -242,7 +255,24 @@ function runAudit(threshold) {
 }
 
 /**
- * Read the npm releases the Edge Functions load and query their advisories, returning those at or above the threshold in the lockfile findings' shape. Either half failing to run exits through `cannotRun`, never as an empty list.
+ * Query the advisories of one source's pins, returning those at or above the threshold in the lockfile findings' shape. A read or a query that did not run exits through `cannotRun`, never as an empty list.
+ * @param {string} source - The source's name in a `cannotRun` message, e.g. 'the Edge Function npm pins'.
+ * @param {{ kind: 'pins', pins: Array<{ name: string, version: string, file: string, direct: boolean }> } | { kind: 'did-not-run', reason: string }} read - The source reader's result.
+ * @param {string} threshold - The lowest severity reported.
+ */
+async function auditPins(source, read, threshold) {
+  if (read.kind === 'did-not-run') {
+    cannotRun(`${source} could not be read: ${read.reason}`);
+  }
+  const query = await queryBulkAdvisories(read.pins);
+  if (query.kind === 'did-not-run') {
+    cannotRun(`the advisories of ${source} could not be queried: ${query.reason}`);
+  }
+  return query.kind === 'clean' ? [] : advisoriesToFindings(query.advisories, read.pins, threshold);
+}
+
+/**
+ * Audit the npm releases the Edge Functions load, returning the findings at or above the threshold.
  */
 async function auditDenoPins(threshold) {
   if (FUNCTIONS_DIR_OVERRIDE) {
@@ -251,19 +281,23 @@ async function auditDenoPins(threshold) {
     );
   }
   const read = readDenoNpmPins(FUNCTIONS_DIR);
-  if (read.kind === 'did-not-run') {
-    cannotRun(`the Edge Function npm pins could not be read: ${read.reason}`);
-  }
-  const query = await queryBulkAdvisories(read.pins);
-  if (query.kind === 'did-not-run') {
-    cannotRun(`the advisories of the Edge Function npm pins could not be queried: ${query.reason}`);
-  }
-
-  const findings = query.kind === 'clean' ? [] : advisoriesToFindings(query.advisories, read.pins, threshold);
+  const findings = await auditPins('the Edge Function npm pins', read, threshold);
   const packages = new Set(read.pins.map((pin) => pin.name)).size;
   const files = new Set(read.pins.map((pin) => pin.file)).size;
   console.log(
     `Deno npm releases: ${packages} package(s) in ${files} function(s), ${findings.length} finding(s) at ${threshold}+\n`
+  );
+  return findings;
+}
+
+/**
+ * Audit the npm releases the frontend vendors as inlang plugin bundles, returning the findings at or above the threshold.
+ */
+async function auditVendoredPlugins(threshold) {
+  const read = readVendoredPluginPins(VENDORED_PROVENANCE_PATH, REPO_ROOT);
+  const findings = await auditPins('the vendored inlang plugin pins', read, threshold);
+  console.log(
+    `Vendored inlang plugins: ${read.pins.map((pin) => `${pin.name}@${pin.version}`).join(', ')}, ${findings.length} finding(s) at ${threshold}+\n`
   );
   return findings;
 }
@@ -350,10 +384,12 @@ function updateBaseline(baseline, findings) {
 // Main
 // ---------------------------------------------------------------------------
 
-/** Both sources, merged before anything is subtracted from them. */
+/** All three sources, merged before anything is subtracted from them. */
 async function allFindings(threshold) {
   const lockfile = runAudit(threshold);
-  return mergeFindings(lockfile, await auditDenoPins(threshold));
+  const deno = await auditDenoPins(threshold);
+  const vendored = await auditVendoredPlugins(threshold);
+  return mergeFindings(mergeFindings(lockfile, deno), vendored);
 }
 
 async function main() {

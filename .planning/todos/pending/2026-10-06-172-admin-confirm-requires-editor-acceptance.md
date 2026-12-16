@@ -12,6 +12,21 @@ files:
   - apps/frontend/src/routes/admin/(protected)
 tags: [admin, frontend, supabase, feat]
 keywords: [terms-of-use, entity-confirmation, admin-app, tou-f01, grants]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "admin"
+  type: "feature"
+  size: M
+  prod_risk: M
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.21:240"
+  note: "Refuse vs warn undecided; legal exposure if unaccepted entities go public"
 ---
 
 ## The rule

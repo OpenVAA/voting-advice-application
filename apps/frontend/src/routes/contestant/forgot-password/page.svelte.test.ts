@@ -35,7 +35,7 @@ const { context } = fakeContestantContext(
 vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: context.t, darkMode: { current: false } })
+  getComponentContext: () => ({ t: context.t, darkMode: false })
 }));
 
 vi.mock('#lib/contexts/layout/index.ts', () => ({
@@ -272,7 +272,7 @@ describe('the main button', () => {
     const email = one<HTMLInputElement>(target, EMAIL);
     const error = one(target, EMAIL_ERROR);
     expect(messageOf(error)).toBe('common.account.emailRequired');
-    expect(error.getAttribute('role')).toBe('alert');
+    expect(error.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(email.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(email);
   });

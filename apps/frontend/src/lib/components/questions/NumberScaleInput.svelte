@@ -30,14 +30,14 @@ Native `<input type="range">` is chosen deliberately so keyboard-arrow exact-val
   mode="display"
   {value}
   otherValue={entityValue}
-  otherLabel={t('contestantApp.common.candidateAnswerLabel')} />
+  otherLabel={entity.shortName} />
 ```
 -->
 
 <script lang="ts">
   import { untrack } from 'svelte';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { concatClass, getUUID } from '#lib/utils/components.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
   import type { NumberScaleInputProps } from './NumberScaleInput.type';
 
   let {
@@ -53,10 +53,14 @@ Native `<input type="range">` is chosen deliberately so keyboard-arrow exact-val
 
   const { t } = getComponentContext();
 
-  const labelId = getUUID();
+  const labelId = $props.id();
 
-  // The 2.75rem height gives the range thumb a touch target of at least 44px (WCAG 2.1 AA) without shrinking the track.
-  const RANGE_CLASS = 'range range-primary h-[2.75rem] w-full cursor-pointer disabled:cursor-default';
+  // The 2.75rem height gives the range thumb a touch target of at least 44px (WCAG 2.1 AA) without shrinking the track. `vaa-range-line` (app.css) draws the track as the line behind an ordinal question's choices.
+  const RANGE_CLASS =
+    'range range-primary vaa-range-line h-[2.75rem] w-full cursor-pointer disabled:cursor-default disabled:opacity-100';
+
+  /** How the thumb is drawn while no value is set; see `vaa-range-unset` in app.css. */
+  const UNSET_THUMB_CLASS = 'vaa-range-unset';
 
   /** A display-mode answer label, positioned along the track. */
   const MARKER_CLASS = 'text-secondary absolute top-0 -translate-x-1/2 text-xs font-normal whitespace-nowrap uppercase';
@@ -127,7 +131,7 @@ Native `<input type="range">` is chosen deliberately so keyboard-arrow exact-val
       <!-- Markers positioned proportionally above the track -->
       {#if bothEqual && voterPct != null}
         <div class={MARKER_CLASS} style="left: {voterPct}%" data-testid="number-scale-voter-marker">
-          {t('questions.answers.yourAnswer')} & {otherLabel}
+          {t('questions.answers.yourAndOtherAnswer', { other: otherLabel })}
         </div>
       {:else}
         {#if voterPct != null}
@@ -143,7 +147,7 @@ Native `<input type="range">` is chosen deliberately so keyboard-arrow exact-val
       {/if}
       <input
         type="range"
-        class={RANGE_CLASS}
+        class={cn(RANGE_CLASS, value == null && otherValue == null && UNSET_THUMB_CLASS)}
         {min}
         {max}
         step="1"
@@ -173,7 +177,7 @@ Native `<input type="range">` is chosen deliberately so keyboard-arrow exact-val
     </div>
     <input
       type="range"
-      class={RANGE_CLASS}
+      class={cn(RANGE_CLASS, !isSet && UNSET_THUMB_CLASS)}
       {min}
       {max}
       step="1"

@@ -13,7 +13,7 @@ const fakes = vi.hoisted(() => ({
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: fakes.t, darkMode: { current: false } })
+  getComponentContext: () => ({ t: fakes.t, darkMode: false })
 }));
 
 // The app context is the Admin App's, so a support link the screen renders leads to an email.
@@ -173,6 +173,11 @@ describe('EmailSentScreen', () => {
     const { target, resendEntryLink } = mountScreen(recoveryRequest(), pending.promise);
     const refused = '[data-testid="email-sent-resend-refused"]';
     expect(target.querySelector(refused)).toBeNull();
+    const regionsBefore = target.querySelectorAll('[aria-live="assertive"]');
+    expect(regionsBefore).toHaveLength(1);
+    const region = regionsBefore[0];
+    expect(region.getAttribute('aria-atomic')).toBe('true');
+    expect(region.textContent?.trim()).toBe('');
 
     await vi.advanceTimersByTimeAsync(RESEND_WAIT_SECONDS * 1000 + 1000);
     flushSync();
@@ -190,7 +195,7 @@ describe('EmailSentScreen', () => {
     flushSync();
 
     const sentence = target.querySelector(refused);
-    expect(sentence?.getAttribute('role')).toBe('alert');
+    expect(sentence?.parentElement).toBe(region);
     expect(sentence?.textContent).toContain('common.account.tooManyAttempts {"minutes":2}');
     expect(statusText(target)).toBe('');
     expect(target.querySelector(FRAME)).not.toBeNull();

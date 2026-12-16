@@ -249,7 +249,7 @@ describe('an entry that is not a hex colour', () => {
     const error = target.querySelector(ERROR);
     expect(error, 'expected the inline error to be rendered').not.toBeNull();
     expect(error?.id).toBe(`${ID}-error`);
-    expect(error?.getAttribute('role')).toBe('alert');
+    expect(error?.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(error?.textContent).toContain('components.input.error.invalidColor');
     expect(describedBy(hexField())).toContain(`${ID}-error`);
   });

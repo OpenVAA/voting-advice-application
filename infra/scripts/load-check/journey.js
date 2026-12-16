@@ -8,6 +8,8 @@ export const REFUSED_PATHS = ['/auth/v1/', '/functions/v1/', '/api/usage', '/_ap
 const METHODS = ['GET', 'HEAD', 'POST'];
 const KINDS = ['page', 'asset', 'data'];
 const SUPABASE_HOST = /^[a-z0-9]+\.supabase\.co$/;
+/** The local Supabase API as seen from the k6 container, the only Supabase origin of a local base. */
+export const LOCAL_SUPABASE_ORIGIN = 'http://host.docker.internal:54321';
 const RATE = /^[1-9][0-9]*$/;
 
 /**
@@ -50,14 +52,15 @@ export function parseSteps(text, maxRate) {
 }
 
 /**
- * The first reason a journey is refused for a run against `baseUrl`, or `null` when it is accepted. A journey is accepted when its base is `baseUrl`, it names a route id and a locale, and each of its requests is a GET, HEAD or POST of kind page, asset or data, to none of `REFUSED_PATHS`, a page or asset on the base origin and a data request on one `<ref>.supabase.co` host, the same for every data request, with a key present.
+ * The first reason a journey is refused for a run against `baseUrl`, or `null` when it is accepted. A journey is accepted when its base is `baseUrl`, it names a route id and a locale, and each of its requests is a GET, HEAD or POST of kind page, asset or data, to none of `REFUSED_PATHS`, a page or asset on the base origin and a data request on one Supabase host, the same for every data request, with a key present. The Supabase host is `admittedOrigin` when one is given, and otherwise any one `<ref>.supabase.co` host.
  *
  * @param {unknown} journey - The parsed journey file.
  * @param {string} baseUrl - The origin of the run, without a trailing `/`.
  * @param {boolean} keyPresent - Whether a publishable key was given.
+ * @param {string | null} [admittedOrigin] - The one Supabase origin admitted for this base, `LOCAL_SUPABASE_ORIGIN` among them, or `null` to admit any one `<ref>.supabase.co` host.
  * @returns {string | null}
  */
-export function journeyProblem(journey, baseUrl, keyPresent) {
+export function journeyProblem(journey, baseUrl, keyPresent, admittedOrigin = null) {
   if (journey === null || typeof journey !== 'object' || Array.isArray(journey)) return 'the journey is not an object';
   if (journey.base !== baseUrl) return 'the journey base is not the base URL';
   if (typeof journey.routeId !== 'string' || typeof journey.locale !== 'string')
@@ -74,9 +77,12 @@ export function journeyProblem(journey, baseUrl, keyPresent) {
     if (!METHODS.includes(entry.method)) return `request ${index} has method ${entry.method}`;
     if (!KINDS.includes(entry.kind)) return `request ${index} has kind ${entry.kind}, not page, asset or data`;
     const onBase = url.origin === base.origin;
-    const onSupabase = url.scheme === 'https' && url.port === '' && SUPABASE_HOST.test(url.host);
+    const onSupabase =
+      admittedOrigin !== null
+        ? url.origin === admittedOrigin
+        : url.scheme === 'https' && url.port === '' && SUPABASE_HOST.test(url.host);
     if (!onBase && !onSupabase)
-      return `request ${index} is to a host that is neither the base host nor a Supabase host`;
+      return `request ${index} is to a host that is neither the base host nor the Supabase host admitted for this base`;
     if (onSupabase) {
       if (supabaseOrigin !== null && supabaseOrigin !== url.origin)
         return 'the journey holds requests to more than one Supabase host';

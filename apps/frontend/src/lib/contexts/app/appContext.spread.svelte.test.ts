@@ -14,7 +14,7 @@ import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
 // ─────────────────────────────────────────────────────────────────────────────
 
 // `vi.mock` factories are hoisted; mutable holders they reference are created via `vi.hoisted` (also hoisted, evaluated first).
-const { stubs, dataRootHolder, initialDataRoot, trackingLog } = vi.hoisted(() => {
+const { stubs, dataRootHolder, darkModeHolder, initialDataRoot, trackingLog } = vi.hoisted(() => {
   function handle<TValue>(value: TValue): { current: TValue } {
     return { current: value };
   }
@@ -29,18 +29,23 @@ const { stubs, dataRootHolder, initialDataRoot, trackingLog } = vi.hoisted(() =>
   // Mutable backing for the dataCtx stub's `dataRoot` ACCESSOR (below), so a case can replace the value AFTER construction and observe whether appContext re-reads the source or serves a construction-time snapshot.
   const initialDataRoot: unknown = { marker: 'dataRoot-initial' };
   const dataRootHolder: { value: unknown } = { value: initialDataRoot };
+  // Mutable backing for the componentCtx stub's `darkMode` accessor, the shape production's prototype getter reads as.
+  const darkModeHolder: { value: boolean } = { value: false };
   return {
     trackingLog,
     dataRootHolder,
+    darkModeHolder,
     initialDataRoot,
     stubs: {
-      // componentCtx: STABLE members (t/translate) + reactive reads (locale/locales/darkMode read directly, not as handles).
+      // componentCtx: STABLE members (locale/locales/t/translate) + the reactive `darkMode` accessor.
       component: {
         t: (key: string) => key,
         translate: (key: string) => key,
         locale: 'en',
         locales: ['en', 'fi'],
-        darkMode: false
+        get darkMode(): boolean {
+          return darkModeHolder.value;
+        }
       },
       // dataCtx: bare own-enumerable reactive accessor + arrow-field writer. `dataRoot` is a bare value, not a `{ current }` handle.
       //
@@ -150,6 +155,7 @@ describe('AppContextProvider — own-enumerability spread guard', () => {
     vi.clearAllMocks();
     // Reset the dataCtx stub backing so no case leaks its replacement into another.
     dataRootHolder.value = initialDataRoot;
+    darkModeHolder.value = false;
     trackingLog.input = undefined;
     trackingLog.surveyInput = undefined;
     trackingLog.calls.length = 0;
@@ -215,19 +221,29 @@ describe('AppContextProvider — own-enumerability spread guard', () => {
     }
   });
 
-  // Test 2 — bare reactive-accessor integrity: appSettings/dataRoot/locale are BARE own-enumerable reactive accessors, installed via `Object.defineProperty(this, …, { enumerable: true })`. `{ ...instance }` copies a defineProperty enumerable getter as a VALUE (the getter is invoked once at spread time), so the bare members are present and readable on the spread copy.
+  // Test 2 — bare reactive-accessor integrity: appSettings/dataRoot/darkMode are BARE own-enumerable reactive accessors, installed via `Object.defineProperty(this, …, { enumerable: true })`; locale/locales are plain values, the shape ComponentContext gives them. `{ ...instance }` copies a defineProperty enumerable getter as a VALUE (the getter is invoked once at spread time), so the bare members are present and readable on the spread copy.
   // The guard that matters: a PROTOTYPE getter would be DROPPED by the spread — the own-enumerable defineProperty is what makes "bare field" + "spread-safe" coexist.
   it('bare reactive members survive the spread as own-enumerable values', () => {
     const instance = setup();
     const spread = { ...instance };
     // Bare reads — no `.current` wrapper.
     expect(spread.appSettings).toBeDefined();
-    // locale reads through the defineProperty getter → live (mocked) componentCtx locale.
     expect(spread.locale).toBe('en');
+    expect(spread.locales).toBe(stubs.component.locales);
+    expect(spread.darkMode).toBe(false);
     // The defineProperty enumerable accessors must STILL appear in Object.keys(spread) (a prototype getter would silently vanish from the spread).
     expect(Object.keys(spread)).toContain('appSettings');
     expect(Object.keys(spread)).toContain('dataRoot');
-    expect(Object.keys(spread)).toContain('locale');
+    expect(Object.keys(spread)).toContain('darkMode');
+  });
+
+  // `darkMode` follows the colour-scheme preference, so it is forwarded as a live accessor over componentCtx, the shape `inheritContextMembers` forwards live to the downstream contexts.
+  it('darkMode is a plain boolean read live from componentContext', () => {
+    const instance = setup();
+    expect(Object.getOwnPropertyDescriptor(instance, 'darkMode')?.get).toBeTypeOf('function');
+    expect(instance.darkMode).toBe(false);
+    darkModeHolder.value = true;
+    expect(instance.darkMode).toBe(true);
   });
 
   // Live-forwarding guard for the dataCtx inherit. appContext forwards the whole dataCtx surface via `inheritContextMembers`, which re-installs `dataRoot` as a LIVE accessor delegating to `dataContext` on EVERY read — not a snapshot taken at construction. That liveness is the whole point: production's `dataRoot` is an identity-stable `#version`-bridge accessor populated AFTER appContext is built, so a value copy would hand every consumer a permanently empty DataRoot.
@@ -244,12 +260,13 @@ describe('AppContextProvider — own-enumerability spread guard', () => {
     expect(instance.dataRoot as unknown).toBe(replacement);
   });
 
-  // Edge case — the read-write `appType` handle survives the spread intact so downstream consumers can call `.set` / `.update` on the spread copy.
-  it('the read-write appType handle (set/update) survives the spread', () => {
+  // Edge case — the read-write `appType` handle survives the spread intact so downstream consumers can call `.set` on the spread copy.
+  it('the read-write appType handle survives the spread', () => {
     const instance = setup();
     const spread = { ...instance };
     expect(typeof spread.appType.set).toBe('function');
-    expect(typeof spread.appType.update).toBe('function');
+    expect(Object.keys(spread.appType)).toEqual(['current', 'set']);
+    expect(Object.keys(spread.appCustomization)).toEqual(['current']);
     spread.appType.set('voter');
     expect(spread.appType.current).toBe('voter');
   });

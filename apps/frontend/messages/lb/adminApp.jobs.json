@@ -1,6 +1,6 @@
 {
   "adminApp.jobs": {
-    "title": "Kontrollpanel fir d’Administratioun",
+    "title": "Iwwerwaachung vun den Aufgaben",
     "emergencyCleanup": "Noutfall-Opraumen",
     "features": {
       "ArgumentCondensation": {
@@ -11,7 +11,6 @@
       }
     },
     "confirmAbortAll": "Sidd Dir sécher, datt Dir ALL lafend Aufgabe wëllt ofbriechen?",
-    "authRequired": "Authentifizéierung erfuerderlech",
     "abortAllFailed": "D’Noutfall-Opraumen ass feelgeschloen. Kuckt an der Konsol no fir Detailer.",
     "systemHealth": "Systemzoustand",
     "activeJobs": "Aktiv Aufgaben",
@@ -23,7 +22,6 @@
     "pastJobs": "Vergaangen Aufgaben",
     "hidePastJobs": "Vergaangen Aufgabe verstoppen",
     "showPastJobs": "Vergaangen Aufgabe weisen",
-    "pastJobsDescription": "Vergaangen Aufgaben",
     "noActiveJobs": "Keng aktiv Aufgaben",
     "noPastJobs": "Keng vergaangen Aufgaben",
     "started": "Ufank",
@@ -42,6 +40,70 @@
     "aborting": "Gëtt ofgebrach…",
     "hideMessages": "Messagen verstoppen",
     "showMessages": "Messagen weisen",
-    "id": "ID"
+    "jobId": "ID: {id}",
+    "durationValue": "{minutes} Min. {seconds} Sek.",
+    "goToFeature": "Op d’Funktioun goen",
+    "status": {
+      "running": "Leeft",
+      "aborting": "Gëtt ofgebrach",
+      "completed": "Ofgeschloss",
+      "failed": "Feelgeschloen",
+      "aborted": "Ofgebrach"
+    },
+    "log": {
+      "detail": "{detail}",
+      "loadingData": "D’Donnéeë vun de Wahlen an de Froe gi gelueden…",
+      "dataLoaded": "Donnéeë gelueden",
+      "questionsResolved": [
+        {
+          "declarations": ["input count", "input names"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Keng Froen ausgewielt",
+            "count=1": "1 Fro ausgewielt: {names}",
+            "count=*": "{count} Froen ausgewielt: {names}"
+          }
+        }
+      ],
+      "supportedQuestions": [
+        {
+          "declarations": ["input count", "input names"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Keng vun hinnen ass vun engem ënnerstëtzten Typ",
+            "count=1": "1 vun hinnen ass vun engem ënnerstëtzten Typ: {names}",
+            "count=*": "{count} vun hinnen sinn vun engem ënnerstëtzten Typ: {names}"
+          }
+        }
+      ],
+      "noSupportedQuestions": "D’Wal {electionId} huet keng Froe vun engem ënnerstëtzten Typ fir ze veraarbechten",
+      "noQuestions": "D’Wal {electionId} huet keng Froe fir ze veraarbechten",
+      "noNominatedEntities": "D’Wal {electionId} huet keng nominéiert Kandidaten oder Parteien fir ze veraarbechten",
+      "processingQuestion": "D’Fro „{name}“ gëtt veraarbecht ({index}/{total})",
+      "processingQuestions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Keng Froe fir ze veraarbechten",
+            "count=1": "1 Fro gëtt veraarbecht",
+            "count=*": "{count} Froe ginn parallel veraarbecht"
+          }
+        }
+      ],
+      "noArguments": "Keng Argumenter fir d’Fro „{name}“ fonnt",
+      "savingArguments": "D’Argumenter vun der Fro „{name}“ gi gespäichert",
+      "argumentsSaved": "D’Argumenter vun der Fro „{name}“ goufe gespäichert",
+      "argumentsSaveFailed": "D’Argumenter vun der Fro „{name}“ konnten net gespäichert ginn: {detail}",
+      "noQuestionInfo": "Fir d’Fro „{name}“ gouf keng Zousazinformatioun generéiert",
+      "savingQuestionInfo": "D’Zousazinformatioun vun der Fro „{name}“ gëtt gespäichert",
+      "questionInfoSaved": "D’Zousazinformatioun vun der Fro „{name}“ gouf gespäichert",
+      "questionInfoSaveFailed": "D’Zousazinformatioun vun der Fro „{name}“ konnt net gespäichert ginn: {detail}",
+      "argumentCondensationFailed": "D’Zesummefaassung vun den Argumenter ass feelgeschloen: {detail}",
+      "questionInfoGenerationFailed": "D’Generéiere vun der Zousazinformatioun ass feelgeschloen: {detail}",
+      "abortRequested": "Ofbrieche gefrot",
+      "endedElsewhere": "D’Aarbecht gouf soss anzwousch ofgeschloss",
+      "aborted": "Aarbecht ofgebrach"
+    }
   }
 }

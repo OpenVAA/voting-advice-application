@@ -8,6 +8,22 @@ files:
   - apps/frontend/src/app.css
 tags: [frontend, ui, improvement]
 keywords: [font-weight, tailwind, type-scale, dead-classes, typography]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "all"
+  type: "ux"
+  type2: "tech-debt"
+  size: S
+  prod_risk: L
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "v2.20:THEME-03"
+  note: "Explicitly claimed by v2.20 THEME-03 (todo 146)"
 ---
 
 ## Problem

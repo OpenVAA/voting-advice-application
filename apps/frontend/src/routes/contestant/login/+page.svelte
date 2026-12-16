@@ -25,7 +25,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
 
 - `contestantApp.servedEntityTypes`: The entity types the project serves and the registration modes of each, which decide the app's name in the heading, whether "Register" is offered, as `listedRegistrationModes` reads them, and whether "Sign in with Bank ID" is, as `identityProviderSignInOffered` reads them.
 - `access.contestantEditing`: Whether the locked sentence is shown, which it is under `locked`. While it is, no registration mode is listed.
-- `access.voterApp`: Whether a link to the voter app is shown.
+- `projectClosed`: Whether a link to the voter app is shown, which it is unless the project is closed for voters.
 
 -->
 
@@ -37,9 +37,10 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
   import { identityProviderSignInOffered, listedRegistrationModes } from '#contestant/utils/registrationOffer.ts';
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeadingGroup } from '#lib/components/headingGroup/index.ts';
   import { leaveByFullLoad } from '#lib/components/preventNavigation/navigationGuards.ts';
+  import { TextDivider } from '#lib/components/textDivider/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { Footer } from '#lib/dynamic-components/footer/index.ts';
@@ -53,9 +54,9 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
   // Get contexts
   ////////////////////////////////////////////////////////////////////
 
-  // Stable references are destructured. The settings and the answers lock are reactive accessors, read as `contestantCtx.X` inside each tracking scope: see CLAUDE.md "Context Destructuring Rule".
+  // Stable references are destructured. The settings, dark mode and the answers lock are reactive accessors, read as `contestantCtx.X` inside each tracking scope: see CLAUDE.md "Context Destructuring Rule".
   const contestantCtx = getContestantContext();
-  const { appCustomization, darkMode, getRoute, t } = contestantCtx;
+  const { appCustomization, getRoute, t } = contestantCtx;
   const contestantAppName = $derived(getContestantAppName({ appSettings: contestantCtx.appSettings, t }));
   const registerOffered = $derived(listedRegistrationModes(contestantCtx.appSettings).length > 0);
   const providerSignInOffered = $derived(identityProviderSignInOffered(contestantCtx.appSettings));
@@ -132,7 +133,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
 
   pageStyles.use({ drawer: { background: 'bg-base-300' } });
   topBarSettings.use({
-    imageSrc: darkMode.current
+    imageSrc: contestantCtx.darkMode
       ? (appCustomization.current.contestantPoster?.urlDark ??
         appCustomization.current.contestantPoster?.url ??
         '/images/hero-contestant.png')
@@ -153,16 +154,12 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
     </HeadingGroup>
   {/snippet}
 
-  {#if notice}
-    <ErrorMessage
-      id={noticeId}
-      inline
-      role="alert"
-      class="my-md"
-      message={notice.message}
-      data-testid="login-notice"
-      data-reason={notice.reason} />
-  {/if}
+  <LiveErrorMessage
+    id={noticeId}
+    class="my-md"
+    message={notice?.message}
+    data-testid="login-notice"
+    data-reason={notice?.reason} />
 
   {#if contestantCtx.answersLocked}
     <p class="text-center" data-testid="login-answers-locked-info">
@@ -179,7 +176,6 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
     {#if providerSignInOffered}
       <Button
         type="button"
-        variant="main"
         text={t('contestantApp.login.signInWithIdentityProvider')}
         disabled={!mounted}
         loading={leaving}
@@ -187,7 +183,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
         data-testid="login-identity-provider-sign-in" />
     {/if}
     {#if registerOffered}
-      <div class="divider">{t('common.or')}</div>
+      <TextDivider text={t('common.or')} />
       <Button
         variant="main"
         href={getRoute.current('ContestantAppRegister')}
@@ -199,7 +195,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
         href={getRoute.current('ContestantAppHelp')}
         text={t('contestantApp.help.title')}
         data-testid="login-help-link" />
-      {#if contestantCtx.appSettings.access.voterApp}
+      {#if !contestantCtx.appSettings.projectClosed}
         <!-- The loads rerun on the way to the Voter App, so that the nominations the user-data load added are dropped -->
         <Button
           onclick={() => goto(getRoute.current('Home'), { refreshAll: true })}

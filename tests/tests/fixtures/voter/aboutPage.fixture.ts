@@ -39,7 +39,7 @@ const ORG_MATCHING_VARIANTS = (
  * The English sentence a method reaches, reduced to the text a browser shows: the variant whose selector value is the method, otherwise the catch-all.
  */
 function orgMatchingSentence(mode: OrgMatchingMode): string | undefined {
-  const html = ORG_MATCHING_VARIANTS[`partyMatchingMethod=${mode}`] ?? ORG_MATCHING_VARIANTS['partyMatchingMethod=*'];
+  const html = ORG_MATCHING_VARIANTS[`organizationMatching=${mode}`] ?? ORG_MATCHING_VARIANTS['organizationMatching=*'];
   return html
     ?.replace(/<[^>]*>/g, '')
     .replace(/&nbsp;/g, ' ')
@@ -65,7 +65,7 @@ export function createAboutPage(page: Page) {
      * Navigate to the voter About page (locale-aware) and assert it loaded.
      */
     async goToPage(locale = 'en'): Promise<void> {
-      await page.goto(localePath(locale, buildRoute({ route: 'About', locale }) || '/'));
+      await page.goto(localePath(locale) + buildRoute({ route: 'About', locale }) || '/');
       await expectPageVisible(true);
     },
 

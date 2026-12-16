@@ -1,7 +1,8 @@
-import { DataRoot, ENTITY_TYPE, QUESTION_CATEGORY_TYPE } from '@openvaa/data';
+import { DataRoot, ENTITY_TYPE, QUESTION_CATEGORY_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
 import { nominationAndQuestionState } from './nominationAndQuestionState.svelte';
-import type { Constituency, Election, EntityType, QuestionCategoryType } from '@openvaa/data';
+import type { Constituency, Election, EntityType, OrganizationNomination, QuestionCategoryType } from '@openvaa/data';
+import type { NominationAndQuestionTree } from './nominationAndQuestionState.svelte';
 
 /**
  * The filter that hides entities with missing answers, over plain objects shaped like the surface the module reads: an election's most specific constituency, its nominations by entity type and its questions by entity type and category type. The constituency an election resolves to is tested over a real data root, in the last block.
@@ -21,6 +22,11 @@ type FakeNomination = {
   id: string;
   entity: { answers: Record<string, { value: unknown }> };
   data: { candidateNominationIds?: Array<string> };
+  hasFactions: boolean;
+  factionNominations: Array<never>;
+  readonly candidateNominations: Array<{ id: string }>;
+  /** The organization a candidate's nomination stands under, set by `setup` from the organizations' `candidateNominationIds`. */
+  parentNomination: FakeNomination | null;
 };
 
 /** A fake question's `isAnswered`: any saved value answers it. */
@@ -70,7 +76,13 @@ function nomination({
   return {
     id,
     entity: { answers: Object.fromEntries(answered.map((q) => [q.id, { value: 'answer' }])) },
-    data: { candidateNominationIds }
+    data: { candidateNominationIds },
+    hasFactions: false,
+    factionNominations: [],
+    parentNomination: null,
+    get candidateNominations() {
+      return (this.data.candidateNominationIds ?? []).map((candidateId) => ({ id: candidateId }));
+    }
   };
 }
 
@@ -94,6 +106,14 @@ function setup({
   organizationNominations: Array<FakeNomination>;
   organizationOpinionQuestionIds: Array<string> | undefined;
 } {
+  for (const organization of organizations) {
+    for (const candidateId of organization.data.candidateNominationIds ?? []) {
+      const candidate = candidates.find((c) => c.id === candidateId);
+      if (!candidate || candidate.parentNomination)
+        throw new Error(`${candidateId} needs to be one candidate nomination with one parent`);
+      candidate.parentNomination = organization;
+    }
+  }
   const nominations: Partial<Record<EntityType, Array<FakeNomination>>> = {
     [ENTITY_TYPE.Candidate]: candidates,
     [ENTITY_TYPE.Organization]: organizations
@@ -197,34 +217,41 @@ describe('nominationAndQuestionState, the organization key of hideIfMissingAnswe
 });
 
 describe('nominationAndQuestionState, the candidate key of hideIfMissingAnswers', () => {
-  /** A candidate with every answer a candidate is asked for and one without, and an organization nominating each of them alone, one nominating both and one nominating nobody. No organization has an answer of its own. */
+  /** Candidates with every answer a candidate is asked for and without, and an organization nominating a complete one alone, one an incomplete one alone, one a complete and an incomplete one, and one nominating nobody. No organization has an answer of its own. */
   function candidatesAndParents(): { candidates: Array<FakeNomination>; organizations: Array<FakeNomination> } {
     return {
       candidates: [
         nomination({ id: 'ca-complete', answered: [CANDIDATE_OPINION, SHARED_OPINION] }),
-        nomination({ id: 'ca-incomplete', answered: [SHARED_OPINION] })
+        nomination({ id: 'ca-incomplete', answered: [SHARED_OPINION] }),
+        nomination({ id: 'ca-complete-of-both', answered: [CANDIDATE_OPINION, SHARED_OPINION] }),
+        nomination({ id: 'ca-incomplete-of-both', answered: [SHARED_OPINION] })
       ],
       organizations: [
         nomination({ id: 'or-of-complete', answered: [], candidateNominationIds: ['ca-complete'] }),
         nomination({ id: 'or-of-incomplete', answered: [], candidateNominationIds: ['ca-incomplete'] }),
-        nomination({ id: 'or-of-both', answered: [], candidateNominationIds: ['ca-complete', 'ca-incomplete'] }),
+        nomination({
+          id: 'or-of-both',
+          answered: [],
+          candidateNominationIds: ['ca-complete-of-both', 'ca-incomplete-of-both']
+        }),
         nomination({ id: 'or-childless', answered: [] })
       ]
     };
   }
 
-  it('on, with the organization key off: a candidate with a missing answer is hidden, removed from its organizations, and an organization left with no candidate is hidden', () => {
+  it('on, with the organization key off: a candidate with a missing answer is hidden, removed from its organizations, and an organization whose every candidate is hidden is hidden, while one that nominates no candidate stays', () => {
     const { candidateIds, organizationIds, organizationNominations } = setup({
       hideIfMissingAnswers: { candidate: true, organization: false },
       ...candidatesAndParents()
     });
 
-    expect(candidateIds).toEqual(['ca-complete']);
+    expect(candidateIds).toEqual(['ca-complete', 'ca-complete-of-both']);
     // No organization is hidden for its own missing answers: the two that stay have none either.
-    expect(organizationIds).toEqual(['or-of-complete', 'or-of-both']);
+    expect(organizationIds).toEqual(['or-of-complete', 'or-of-both', 'or-childless']);
     expect(organizationNominations.map((n) => n.data.candidateNominationIds)).toEqual([
       ['ca-complete'],
-      ['ca-complete']
+      ['ca-complete-of-both'],
+      undefined
     ]);
   });
 
@@ -234,28 +261,31 @@ describe('nominationAndQuestionState, the candidate key of hideIfMissingAnswers'
       ...candidatesAndParents()
     });
 
-    expect(candidateIds).toEqual(['ca-complete', 'ca-incomplete']);
+    expect(candidateIds).toEqual(['ca-complete', 'ca-incomplete', 'ca-complete-of-both', 'ca-incomplete-of-both']);
     expect(organizationIds).toEqual(['or-of-complete', 'or-of-incomplete', 'or-of-both', 'or-childless']);
     expect(organizationNominations.map((n) => n.data.candidateNominationIds)).toEqual([
       ['ca-complete'],
       ['ca-incomplete'],
-      ['ca-complete', 'ca-incomplete'],
+      ['ca-complete-of-both', 'ca-incomplete-of-both'],
       undefined
     ]);
   });
 
   it('on, with the organization key on: each key hides for its own reason', () => {
-    const { candidates } = candidatesAndParents();
     const { candidateIds, organizationIds } = setup({
       hideIfMissingAnswers: { candidate: true, organization: true },
-      candidates,
+      candidates: [
+        nomination({ id: 'ca-complete', answered: [CANDIDATE_OPINION, SHARED_OPINION] }),
+        nomination({ id: 'ca-complete-2', answered: [CANDIDATE_OPINION, SHARED_OPINION] }),
+        nomination({ id: 'ca-incomplete', answered: [SHARED_OPINION] })
+      ],
       organizations: [
         nomination({
           id: 'or-complete-with-candidate',
           answered: [ORGANIZATION_OPINION, SHARED_OPINION],
           candidateNominationIds: ['ca-complete']
         }),
-        nomination({ id: 'or-incomplete-with-candidate', answered: [], candidateNominationIds: ['ca-complete'] }),
+        nomination({ id: 'or-incomplete-with-candidate', answered: [], candidateNominationIds: ['ca-complete-2'] }),
         nomination({
           id: 'or-complete-without-candidate',
           answered: [ORGANIZATION_OPINION, SHARED_OPINION],
@@ -264,7 +294,7 @@ describe('nominationAndQuestionState, the candidate key of hideIfMissingAnswers'
       ]
     });
 
-    expect(candidateIds).toEqual(['ca-complete']);
+    expect(candidateIds).toEqual(['ca-complete', 'ca-complete-2']);
     expect(organizationIds).toEqual(['or-complete-with-candidate']);
   });
 });
@@ -331,5 +361,134 @@ describe('nominationAndQuestionState, the constituency an election resolves to',
 
   it('resolves a region selected alone to the region', () => {
     expect(candidateNominationIds(regionAndMunicipalityRoot(), ['region-1'])).toEqual(['nom-region']);
+  });
+});
+
+describe('nominationAndQuestionState, the candidate key of hideIfMissingAnswers over organizations without direct candidates', () => {
+  /** A data root with an organization-only election and an organization-list election over one constituency, two parties nominated alone in the first, and in the second a party whose candidates stand in two factions and one with a candidate of its own. The opinion question is asked of candidates only. */
+  function factionsAndOrganizationOnlyRoot(): DataRoot {
+    const dataRoot = new DataRoot();
+    dataRoot.provideElectionData([
+      { id: 'parties', name: 'Parties', constituencyGroupIds: ['groups'], nominationShape: 'organization_only' },
+      { id: 'lists', name: 'Lists', constituencyGroupIds: ['groups'], nominationShape: 'organization_list' }
+    ]);
+    dataRoot.provideConstituencyData({
+      groups: [{ id: 'groups', constituencyIds: ['constituency'] }],
+      constituencies: [{ id: 'constituency', name: 'Constituency' }]
+    });
+    dataRoot.provideQuestionData({
+      categories: [{ id: 'opinions', name: 'Opinions', type: QUESTION_CATEGORY_TYPE.Opinion }],
+      questions: [
+        {
+          id: 'q-candidate',
+          name: 'Candidate question',
+          type: QUESTION_TYPE.Boolean,
+          categoryId: 'opinions',
+          entityType: [ENTITY_TYPE.Candidate]
+        }
+      ]
+    });
+    const answered = { 'q-candidate': { value: true } };
+    dataRoot.provideEntityData([
+      { type: ENTITY_TYPE.Organization, id: 'party-a', name: 'Party A' },
+      { type: ENTITY_TYPE.Organization, id: 'party-b', name: 'Party B' },
+      { type: ENTITY_TYPE.Organization, id: 'party-factions', name: 'Party with factions' },
+      { type: ENTITY_TYPE.Organization, id: 'party-hidden', name: 'Party with a hidden candidate' },
+      { type: ENTITY_TYPE.Faction, id: 'faction-1', name: 'Faction 1' },
+      { type: ENTITY_TYPE.Faction, id: 'faction-2', name: 'Faction 2' },
+      { type: ENTITY_TYPE.Candidate, id: 'complete-1', firstName: 'Complete', lastName: 'One', answers: answered },
+      { type: ENTITY_TYPE.Candidate, id: 'incomplete-1', firstName: 'Incomplete', lastName: 'One' },
+      { type: ENTITY_TYPE.Candidate, id: 'incomplete-2', firstName: 'Incomplete', lastName: 'Two' }
+    ]);
+    dataRoot.provideNominationData({
+      parties: {
+        constituency: [
+          { entityType: ENTITY_TYPE.Organization, entityId: 'party-a' },
+          { entityType: ENTITY_TYPE.Organization, entityId: 'party-b' }
+        ]
+      },
+      lists: {
+        constituency: [
+          {
+            entityType: ENTITY_TYPE.Organization,
+            entityId: 'party-factions',
+            factions: [
+              { entityId: 'faction-1', candidates: [{ entityId: 'complete-1' }, { entityId: 'incomplete-1' }] },
+              { entityId: 'faction-2', candidates: [{ entityId: 'incomplete-2' }] }
+            ]
+          },
+          {
+            entityType: ENTITY_TYPE.Organization,
+            entityId: 'party-hidden',
+            candidates: [{ entityId: 'incomplete-2' }]
+          }
+        ]
+      }
+    });
+    return dataRoot;
+  }
+
+  /** The tree over every election of the root, with only the candidate key on. */
+  function tree(dataRoot: DataRoot): NominationAndQuestionTree {
+    return nominationAndQuestionState({
+      dataRoot: () => dataRoot,
+      constituencies: () => [dataRoot.getConstituency('constituency')],
+      elections: () => dataRoot.elections,
+      entityTypes: () => [ENTITY_TYPE.Candidate, ENTITY_TYPE.Organization, ENTITY_TYPE.Faction],
+      hideIfMissingAnswers: () => ({ candidate: true, organization: false }) as HideIfMissingAnswers
+    }).value;
+  }
+
+  it('keeps every organization of an organization-only election, which nominates no candidate', () => {
+    const value = tree(factionsAndOrganizationOnlyRoot());
+
+    expect(value['parties']?.[ENTITY_TYPE.Candidate]).toBeUndefined();
+    expect(value['parties']?.[ENTITY_TYPE.Organization]?.nominations.map((n) => n.entity.id)).toEqual([
+      'party-a',
+      'party-b'
+    ]);
+  });
+
+  it('keeps a party whose candidates stand in factions while one of them is shown, and purges the hidden ones from its factions', () => {
+    const dataRoot = factionsAndOrganizationOnlyRoot();
+    const value = tree(dataRoot);
+
+    expect(value['lists']?.[ENTITY_TYPE.Organization]?.nominations.map((n) => n.entity.id)).toEqual(['party-factions']);
+    const party = value['lists']?.[ENTITY_TYPE.Organization]?.nominations[0] as OrganizationNomination;
+    expect(party.factionNominations.map((f) => f.candidateNominations.map((c) => c.entity.id))).toEqual([
+      ['complete-1'],
+      []
+    ]);
+  });
+
+  it('hides a party whose candidates, all standing in factions, are all hidden', () => {
+    const dataRoot = factionsAndOrganizationOnlyRoot();
+    const completeCandidate = dataRoot.getCandidate('complete-1');
+    completeCandidate.data.answers = {};
+
+    expect(tree(dataRoot)['lists']?.[ENTITY_TYPE.Organization]).toEqual(expect.objectContaining({ nominations: [] }));
+  });
+
+  it.each([
+    ['a party whose own candidates are all hidden', false, ['party-factions']],
+    ['also a party whose candidates, all standing in factions, are all hidden', true, []]
+  ])('keeps hiding %s when the tree is computed again', (_label, hideFactionCandidates, expected) => {
+    const dataRoot = factionsAndOrganizationOnlyRoot();
+    if (hideFactionCandidates) dataRoot.getCandidate('complete-1').data.answers = {};
+    let hideIfMissingAnswers = $state({ candidate: true, organization: false } as HideIfMissingAnswers);
+    const state = nominationAndQuestionState({
+      dataRoot: () => dataRoot,
+      constituencies: () => [dataRoot.getConstituency('constituency')],
+      elections: () => dataRoot.elections,
+      entityTypes: () => [ENTITY_TYPE.Candidate, ENTITY_TYPE.Organization, ENTITY_TYPE.Faction],
+      hideIfMissingAnswers: () => hideIfMissingAnswers
+    });
+    function organizationIds(): Array<string> | undefined {
+      return state.value['lists']?.[ENTITY_TYPE.Organization]?.nominations.map((n) => n.entity.id);
+    }
+
+    expect(organizationIds()).toEqual(expected);
+    hideIfMissingAnswers = { candidate: true, organization: false } as HideIfMissingAnswers;
+    expect(organizationIds()).toEqual(expected);
   });
 });

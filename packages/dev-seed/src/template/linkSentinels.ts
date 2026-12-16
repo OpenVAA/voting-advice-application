@@ -27,7 +27,7 @@
  */
 
 import { COLLECTION_MAP, resolveCollectionName } from './collectionNames';
-import type { CollectionKey } from './permittedKeys';
+import type { BULK_IMPORT_LINK_KEYS, CollectionKey } from './permittedKeys';
 
 /**
  * The payload shapes a sentinel key may carry. Both are already accepted in-tree, so this union is a description rather than a new contract.
@@ -60,8 +60,8 @@ export type JsonbParentCollection = (typeof JSONB_PARENT_COLLECTIONS)[number];
 /** Every collection that may declare a link sentinel, under either target kind. */
 export type LinkParentCollection = JoinParentCollection | JsonbParentCollection;
 
-/** The link keys `bulk_import` reads: `constituency_groups` on an election item, `constituencies` on a constituency-group item. */
-export type ImportLinkKey = 'constituency_groups' | 'constituencies';
+/** The join link keys `bulk_import` reads: `constituency_groups` on an election item, `constituencies` on a constituency-group item. Derived from the join half of `BULK_IMPORT_LINK_KEYS`, so the two cannot drift. */
+export type ImportLinkKey = (typeof BULK_IMPORT_LINK_KEYS)['elections' | 'constituency_groups'][number];
 
 /**
  * Where a resolved sentinel's UUIDs are written.

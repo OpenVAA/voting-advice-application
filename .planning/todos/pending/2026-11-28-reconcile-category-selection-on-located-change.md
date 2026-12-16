@@ -9,6 +9,21 @@ github_issues: [824]
 files:
   - apps/frontend/src/lib/contexts/voter/voterContext.svelte.ts
   - apps/frontend/src/routes/(voters)/(located)/questions/+page.svelte
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "bug"
+  size: S
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Newly applicable categories silently unselected; voterContext fix + E2E"
 ---
 
 # Reconcile selected question categories after located change

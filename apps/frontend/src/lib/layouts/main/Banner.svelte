@@ -16,7 +16,7 @@ Accesses `AppContext`, and `VoterContext`, `ContestantContext` or `AdminContext`
 <script lang="ts">
   import { contestantLogoutWarning } from '#contestant/utils/logoutWarning.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/getAdminContext.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
@@ -39,9 +39,6 @@ Accesses `AppContext`, and `VoterContext`, `ContestantContext` or `AdminContext`
   const { topBarSettings, video } = getLayoutContext();
 </script>
 
-<!-- style:--headerIcon-color={hasVideo && screenWidth < Breakpoints.sm
-  ? 'white'
-  : 'var(--color-primary)' -->
 <div class="vaa-basicPage-actions flex gap-0" style:--headerIcon-color="var(--color-primary)">
   {#if video.hasContent}
     <Button

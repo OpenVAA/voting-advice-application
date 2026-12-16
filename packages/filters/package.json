@@ -21,9 +21,9 @@
   },
   "scripts": {
     "build": "tsup && tsc --emitDeclarationOnly --outDir dist",
-    "lint": "eslint src/",
+    "lint": "eslint .",
     "test:unit": "vitest run",
-    "typecheck": "tsc --noEmit --composite false"
+    "typecheck": "tsc --noEmit --composite false && tsc -p tsconfig.test.json"
   },
   "type": "module",
   "module": "./dist/index.js",

@@ -12,6 +12,21 @@ files:
   - apps/docs/src/routes/(content)/developers-guide/deployment/+page.md
 tags: [supabase, infra, bug]
 keywords: [claim-invitations, signup, hosted-settings, account-takeover, auth]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "contestant"
+  type: "security"
+  size: S
+  prod_risk: H
+  user_visible: no
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "assert-auth-signup-closed.mjs + Terraform settings may cover it; check if DB guard added"
 ---
 
 ## Problem

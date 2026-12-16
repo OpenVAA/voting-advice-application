@@ -5,7 +5,7 @@
 -- - is_valid_choice_id(jsonb, jsonb) - whether a value is the id of one of the given choices
 -- - is_image(jsonb) - whether a JSONB value is a well-formed StoredImage object
 -- - validate_image(jsonb) - raise a rule-specific error if a JSONB value is not a well-formed StoredImage object
--- - validate_answer_value(jsonb, question_type, jsonb) - validate an answer value against its question type
+-- - validate_answer_value(jsonb, question_type, jsonb, jsonb) - validate an answer value against its question type, its choices and its custom data
 -- - nomination_shape_rule(nomination_shape, entity_type) - which entity types a nomination shape admits, and where a candidate needs a parent
 -- - validate_nomination() - enforce nomination tenancy, the nomination-shape rule, the constituency rule, hierarchy and parent consistency
 -- - nomination_requests_parent(jsonb) - whether a nomination's custom data asks for a parent that is not in the system
@@ -15,6 +15,7 @@
 -- - enforce_entity_immutability() - gate the entity confirmation flag and freeze a confirmed entity's name and short name
 -- - validate_entity_type_list() - refuse an entity type filter that is not null or a JSON array of entity types
 -- - validate_entity_color() - refuse an entity colour that is not null or an object of hex colours under normal and dark
+-- - private.blank_trimmed(text), private.blank_collapsed(text) - a text with its blanks of any kind trimmed, and also with its inner runs of blanks collapsed
 --------------------------------------------------------------------------------
 -- is_localized_string: check if a JSONB value is a localized string object
 --
@@ -158,11 +159,13 @@ $$;
 -- MultipleText answers: value must be an array of strings or localized strings.
 -- Choice answers: value must be a valid choice ID from the choices array.
 -- MultipleChoice answers: all array items must be valid choice IDs.
+-- Ranking (preferenceOrder) answers: value must be a non-empty array of distinct valid choice ID strings whose length lies in the effective bounds read from p_custom_data's "minSelections" and "maxSelections": exactly the number of choices when neither is set, otherwise from minSelections (default 1) to maxSelections (default the number of choices).
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.validate_answer_value (
   p_answer_val JSONB,
   p_q_type public.question_type,
-  p_valid_choices JSONB DEFAULT NULL
+  p_valid_choices JSONB DEFAULT NULL,
+  p_custom_data JSONB DEFAULT NULL
 ) RETURNS VOID LANGUAGE plpgsql
 SET
   search_path = '' AS $$
@@ -170,6 +173,10 @@ DECLARE
   p_answer_value JSONB;
   p_answer_info JSONB;
   p_item JSONB;
+  p_count INTEGER;
+  p_choice_count INTEGER;
+  p_min NUMERIC;
+  p_max NUMERIC;
 BEGIN
   p_answer_value := p_answer_val -> 'value';
 
@@ -236,8 +243,85 @@ BEGIN
       END LOOP;
     WHEN 'image' THEN
       PERFORM public.validate_image(p_answer_value);
+    WHEN 'preferenceOrder' THEN
+      IF jsonb_typeof(p_answer_value) != 'array' THEN
+        RAISE EXCEPTION 'Answer for ranking question must be an array';
+      END IF;
+      p_count := jsonb_array_length(p_answer_value);
+      IF p_count = 0 THEN
+        RAISE EXCEPTION 'Answer for ranking question must rank at least one choice';
+      END IF;
+      FOR p_item IN SELECT * FROM jsonb_array_elements(p_answer_value)
+      LOOP
+        IF jsonb_typeof(p_item) != 'string' THEN
+          RAISE EXCEPTION 'Each item in ranking answer must be a string choice ID';
+        END IF;
+        IF NOT public.is_valid_choice_id(p_item, p_valid_choices) THEN
+          RAISE EXCEPTION 'Ranking answer choice ID not in valid choices';
+        END IF;
+      END LOOP;
+      IF (SELECT count(DISTINCT e) FROM jsonb_array_elements(p_answer_value) AS e) != p_count THEN
+        RAISE EXCEPTION 'Ranking answer must not rank a choice twice';
+      END IF;
+      -- The bounds need the number of choices, so they are checked only when the choices are known
+      IF jsonb_typeof(p_valid_choices) = 'array' THEN
+        p_choice_count := jsonb_array_length(p_valid_choices);
+        IF jsonb_typeof(p_custom_data -> 'minSelections') = 'number' THEN
+          p_min := (p_custom_data ->> 'minSelections')::numeric;
+        END IF;
+        IF jsonb_typeof(p_custom_data -> 'maxSelections') = 'number' THEN
+          p_max := (p_custom_data ->> 'maxSelections')::numeric;
+        END IF;
+        IF p_min IS NULL AND p_max IS NULL THEN
+          p_min := p_choice_count::numeric;
+          p_max := p_choice_count::numeric;
+        ELSE
+          p_min := COALESCE(p_min, 1::numeric);
+          p_max := COALESCE(p_max, p_choice_count::numeric);
+        END IF;
+        IF p_count < p_min THEN
+          RAISE EXCEPTION 'Ranking answer ranks fewer choices than the question requires';
+        END IF;
+        IF p_count > p_max THEN
+          RAISE EXCEPTION 'Ranking answer ranks more choices than the question allows';
+        END IF;
+      END IF;
   END CASE;
 END;
+$$;
+
+--------------------------------------------------------------------------------
+-- multiple_choice_selection_fits: does a multiple-choice answer select a number of choices within the question's effective bounds?
+--
+-- p_value is the answer's `value`, not the `{"value", "info"}` object. The effective bounds are those of the data model's `getEffectiveSelectionBounds` with the multiple-choice defaults: with n choices and the bounds read from p_custom_data's "minSelections" and "maxSelections" only when they are numbers, the least is `minSelections` (default 1, and at least 1) and the most is `maxSelections` (default n), each at most n. The answer fits when the number of distinct choices it selects lies within them. A value that is null, not an array or an empty array selects nothing and never fits, and neither does any answer while `maxSelections` is 0.
+--
+-- validate_question_type_change asks it for a question's old and new settings, to refuse only an edit that newly breaks a stored answer.
+--
+-- Reads no table, so it is IMMUTABLE and not SECURITY DEFINER. It lives in `public` because this file is applied before the `private` schema exists.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.multiple_choice_selection_fits (
+  p_value jsonb,
+  p_choices jsonb,
+  p_custom_data jsonb
+) RETURNS boolean LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT CASE
+    WHEN jsonb_typeof(p_value) IS DISTINCT FROM 'array' THEN false
+    WHEN jsonb_array_length(p_value) = 0 THEN false
+    ELSE (
+      SELECT count(DISTINCT e) BETWEEN LEAST(GREATEST(COALESCE(b.min_selections, 1), 1), b.choice_count)
+        AND LEAST(COALESCE(b.max_selections, b.choice_count), b.choice_count)
+      FROM (
+        SELECT
+          CASE WHEN jsonb_typeof(p_choices) = 'array' THEN jsonb_array_length(p_choices) ELSE 0 END AS choice_count,
+          CASE WHEN jsonb_typeof(p_custom_data -> 'minSelections') = 'number' THEN (p_custom_data ->> 'minSelections')::numeric END AS min_selections,
+          CASE WHEN jsonb_typeof(p_custom_data -> 'maxSelections') = 'number' THEN (p_custom_data ->> 'maxSelections')::numeric END AS max_selections
+      ) AS b
+      CROSS JOIN jsonb_array_elements(p_value) AS e
+      GROUP BY b.choice_count, b.min_selections, b.max_selections
+    )
+  END;
 $$;
 
 --------------------------------------------------------------------------------
@@ -606,7 +690,7 @@ $$;
 --
 -- A row is the caller's own when the caller holds `nomination.edit` on the entity it nominates. That is the question `entity_insert_nominations` and `entity_update_nominations` ask, put to `user_can` at entity scope with the entity type derived from the four foreign keys, because the generated `entity_type` column is NULL in a BEFORE trigger. It is asked only when the symbol is set or changed, and an answer of NULL refuses.
 --
--- A placeholder parent row, which `entity_insert_parent_nominations` lets a child nominee insert for an organization, is not the caller's own: the caller holds `nomination.edit` on its own entity and not on the organization that row nominates. So a candidate cannot set a party's symbol through the row it may create for that party.
+-- A provisional parent row, the unconfirmed nomination that `entity_insert_parent_nominations` lets a child nominee insert for an organization, is not the caller's own: the caller holds `nomination.edit` on its own entity and not on the organization that row nominates. So a candidate cannot set a party's symbol through the row it may create for that party.
 --
 -- A symbol changed by an entity's editor is an edit like any other: rule 2 of `enforce_nomination_confirmation` turns the row's confirmation off, so an administrator reviews the symbol before voters see it.
 --
@@ -840,3 +924,43 @@ BEGIN
   RETURN NEW;
 END;
 $$;
+
+CREATE SCHEMA IF NOT EXISTS private;
+
+--------------------------------------------------------------------------------
+-- blank_trimmed: a text with its leading and trailing blanks removed
+--
+-- A blank is white space of any kind: the Unicode white-space characters and the byte order mark. The class is stated here, once, in escapes, and every writer that trims a name, a symbol or a reason asks this function or private.blank_collapsed rather than btrim, which removes only the ASCII space, or `[[:space:]]`, whose reach depends on the locale. NULL gives NULL.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.blank_trimmed (p_text text) RETURNS text LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT regexp_replace(
+    p_text,
+    '^[\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+|[\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+$',
+    '',
+    'g'
+  );
+$$;
+
+--------------------------------------------------------------------------------
+-- blank_collapsed: a text trimmed as private.blank_trimmed trims it, with every inner run of blanks collapsed to one space
+--
+-- NULL gives NULL.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.blank_collapsed (p_text text) RETURNS text LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT regexp_replace(
+    private.blank_trimmed(p_text),
+    '[\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+',
+    ' ',
+    'g'
+  );
+$$;
+
+-- Pure functions, called by the SECURITY INVOKER writers as their caller. The blanket grant on the private schema in 301-auth-functions.sql also reaches them.
+GRANT
+EXECUTE ON FUNCTION private.blank_trimmed (text),
+private.blank_collapsed (text) TO authenticated,
+service_role;

@@ -48,7 +48,7 @@
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { cn, concatClass, getUUID } from '#lib/utils/components.ts';
+  import { cn, concatClass } from '#lib/utils/components.ts';
   import type { AlertProps } from './Alert.type';
 
   let {
@@ -66,7 +66,7 @@
   const { t } = getComponentContext();
 
   // For aria references
-  const contentId = getUUID();
+  const contentId = $props.id();
 
   ////////////////////////////////////////////////////////////////////
   // Events
@@ -96,7 +96,7 @@
   {...concatClass(
     restProps,
     cn(
-      'alert fixed z-30 w-full sm:w-auto max-w-2xl justify-items-stretch shadow-xl transition-all sm:!pr-[2rem]',
+      'alert fixed z-30 w-full sm:w-auto max-w-2xl justify-items-stretch shadow-xl transition-all motion-reduce:transition-none pe-48 sm:!pr-48',
       !icon && 'sm:grid-cols-[minmax(auto,1fr)_auto]',
       'bottom-0 mx-auto pb-safelgb pl-safelgl rounded-b-none',
       'sm:bottom-safelgb sm:left-safelgl sm:right-safelgr sm:p-lg sm:rounded-b-[var(--radius-box,1rem)]',
@@ -116,13 +116,13 @@
       <Button onclick={closeAlert} color="warning" text={t('common.close')} class="-mt-16 sm:mt-0" />
     {/if}
   </div>
-  <!-- top-2 / right-2 is the 2px spacing token; the close buttons of Video, Modal and Drawer use the same class string. Beside the text Close it is for pointer users alone. -->
-  <button
+  <!-- Beside the text Close it is for pointer users alone. -->
+  <Button
+    variant="icon"
+    icon="close"
+    text={t('common.close')}
     onclick={closeAlert}
     aria-hidden={actions ? undefined : 'true'}
     tabindex={actions ? undefined : -1}
-    class="btn btn-circle btn-ghost btn-sm absolute top-2 right-2">
-    <span aria-hidden="true">✕</span>
-    <span class="sr-only">{t('common.close')}</span>
-  </button>
+    class="!absolute end-2 top-2" />
 </div>

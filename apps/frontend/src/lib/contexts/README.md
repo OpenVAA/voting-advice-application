@@ -6,6 +6,7 @@ This directory contains context providers for managing application state through
 
 - `DataContext` - Access to the `@openvaa/data` model
 - `VoterContext` - Voter state (answers, results)
+- `FilterContext` - The active entity filters of the results view, set up by `VoterContext`
 - `ContestantContext` - Contestant App state: the signed-in user, the entities they may edit and the one being edited
 - `AppContext` - Application settings
 - `I18nContext` - Localization

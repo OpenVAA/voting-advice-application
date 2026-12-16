@@ -5,13 +5,12 @@ Small badge component used to display information next to other components.
 ### Properties
 
 - `text`: Text to be displayed in the badge.
-- `classes`: Custom css classes.
-- `disabled`: Whether the badge is disabled and rendered as grey.
+- Any valid attributes of a `<span>` element
 
 ### Usage
 
 ```tsx
-<InfoBadge text="example" classes="p-10" />
+<InfoBadge text="example" class="-top-4 -left-8" />
 ```
 
 ## Source

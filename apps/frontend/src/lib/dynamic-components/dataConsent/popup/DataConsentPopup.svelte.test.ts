@@ -112,7 +112,9 @@ describe('DataConsentPopup — every close without a choice declines', () => {
   it('the close button records `denied`, then runs onClose', () => {
     const { prompt, onClose } = mountPrompt();
 
-    const closeButton = prompt.querySelector<HTMLButtonElement>(':scope > .modal-box > button.btn-circle');
+    const closeButton = prompt.querySelector<HTMLButtonElement>(
+      ':scope > .modal-box > button[aria-label="common.closeDialog"]'
+    );
     if (!closeButton) throw new Error('no close button in the prompt');
     closeButton.click();
     flushSync();

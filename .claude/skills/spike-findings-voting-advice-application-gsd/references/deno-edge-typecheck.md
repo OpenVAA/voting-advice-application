@@ -67,7 +67,7 @@ tree.
   that still need it (D-04).
 - `deno lint` (with the `no-import-prefix` exclusion) finds 4 problems, all
   `require-await`: `callerMayOnProject` and `callerMayOnEntity` in
-  `send-email/callerAuthority.ts`, `issueSignInLink` and `issueRecoveryLink`
+  `callerAuthority.ts` (then in the send-email directory, now in `_shared/`), `issueSignInLink` and `issueRecoveryLink`
   in `account-access/linkIssue.ts`; `Checked 26 files`. `deno fmt --check`
   disagrees with Prettier on 26 of 27 files.
 
@@ -207,6 +207,10 @@ The section above is the measurement of its date. Read from the tree on
   `isPlaceholderEmail`; the module named `placeholderAddress.ts` above),
   `guards.ts`, `constantTimeEqual.ts`, `actionLink.ts` and `mailTransport.ts`
   (`git ls-files apps/supabase/supabase/functions/_shared`).
+- Phase 208 moved `callerAuthority.ts` (from `send-email/`), `signInLink.ts` and
+  `mailTemplates.ts` (from `account-access/`) into `_shared/` with their tests, for
+  the `contestant-admin` function; `LINK_APPS` / `LinkApp` moved with
+  `signInLink.ts`, and `account-access/contract.ts` re-exports them.
 - `_shared/placeholderEmail.test.ts` is the parity test that reads the
   frontend's copy of the placeholder domain in
   `apps/frontend/src/lib/contestant/utils/identityProviderAccount.ts`.

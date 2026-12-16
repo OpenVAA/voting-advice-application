@@ -6,7 +6,7 @@ import { APP_GATES } from './appGates';
 import { isProtectedRoute, PROTECTED_GROUP, ROUTE } from './route';
 
 /**
- * # Consistency lock for the protected route group (REVIEW-RT-04)
+ * # Consistency lock for the protected route group
  *
  * Four things have to agree about which routes sit behind the candidate and admin auth gates, and nothing in the tree makes them agree. This file does.
  *
@@ -15,15 +15,15 @@ import { isProtectedRoute, PROTECTED_GROUP, ROUTE } from './route';
  * 3. **The request hook.** `hooks.server.ts`, whose application session-gate handler must decide membership from the SvelteKit route id through the exported gate table and the `#lib/routes` predicates, never from a test on `url.pathname`.
  * 4. **The gate table.** `APP_GATES` in the sibling `appGates.ts`, which is what the handler loops over. A gated application subtree that the tree carries and the table has no row for is an application the request hook does not gate at all.
  *
- * The pattern being defined once was the construction half of that requirement. This file is the proof half: it imports the module AND walks the filesystem AND reads the hook as text, which is why it is a vitest spec and not one of the `scripts/assert-*.mjs` guards. `route.ts` imports only a constant from a dependency-free module, so it loads under the jsdom harness with no framework stub.
+ * The pattern is defined once, in `route.ts`. This file proves the four agree: it imports the module AND walks the filesystem AND reads the hook as text, which is why it is a vitest spec and not one of the `scripts/assert-*.mjs` guards. `route.ts` imports only a constant from a dependency-free module, so it loads under the jsdom harness with no framework stub.
  *
  * ## The six checks
  *
  * - **C1.** Every addressable page directory inside a protected group has at least one `ROUTE` entry that addresses it or something below it. Catches: a new protected route is added and never registered, so the hook still gates it (the predicate is structural) but `buildRoute` cannot address it.
- * - **C2.** Every `ROUTE` value carrying the group segment names a directory that exists on disk. Catches: a `ROUTE` entry that rots after its route is deleted or renamed. Two entries fail this today and are carried in an explicit register below, which is itself asserted so it cannot rot in turn.
+ * - **C2.** Every `ROUTE` value carrying the group segment names a directory that exists on disk. Catches: a `ROUTE` entry that rots after its route is deleted or renamed.
  * - **C3.** `isProtectedRoute` answers true for every route id the walk derives and false for a sample of unprotected ids. Catches: the predicate degenerating into a constant, which would make C1 and C2 pass while gating nothing.
  * - **C4.** The application session-gate handler's body does not read `pathname` at all. Catches: the reopening of the subpath-unsafe defect class, where serving the app under a path prefix, or a route parameter whose value happens to contain the word, makes the handler misfire.
- * - **C5.** Every gated application subtree the walk finds has a row in `APP_GATES`, every row claims exactly one such subtree, and the admin row's error-message value is the one the admin protected layout redirects with. Catches: a new application shipping with an auth gate in its route tree and no gate row, which is the shape the Admin App itself had before the table existed — protected in name, ungated by the hook.
+ * - **C5.** Every gated application subtree the walk finds has a row in `APP_GATES`, every row claims exactly one such subtree, and the admin row's error-message value is the one the admin protected layout redirects with. Catches: a new application shipping with an auth gate in its route tree and no gate row — protected in name, ungated by the hook.
  * - **C6.** Every entry route listed in `APP_GATES` has a `+page.server.ts` that exports a load. Catches: an entry route added without one. A client-side navigation to a page with no server load sends no request, so the gate never sees it and a live session can stand on that entry route. A production client reads this from the build's metadata, while a dev server treats any `+page.server` as having a load, so a dev-server suite cannot meet the case. This check reads each file's text rather than importing its module, because those modules' imports reach server code, and because it has to hold for a route whose file is not yet written.
  *
  * ## What counts as a gated application subtree, and why the voter surface is not one
@@ -39,14 +39,14 @@ import { isProtectedRoute, PROTECTED_GROUP, ROUTE } from './route';
  * 1. **The walk must find something.** An empty protected set makes C1 and C3 vacuous, so the count is asserted to be at least two before either check runs. Two is the measured truth: one group under the contestant app, one under the admin app.
  * 2. **C4's scan is scoped to the handler body.** The body is extracted by brace matching from the handler's declared identifier.
  * 3. **C4's scan must be proved to have reached real source.** The extracted body is asserted to contain both the `isApiRoute` call and the `isProtectedRoute` call, so a body that came back empty, or that came back from the wrong region of the file, fails loudly instead of passing by finding nothing.
- * 4. **Nothing here anchors to a line or column number.** Every assertion binds to an identifier, a path or a message substring. The anchors into `hooks.server.ts` have drifted repeatedly under unrelated edits; identifiers do not drift.
+ * 4. **Nothing here anchors to a line or column number.** Every assertion binds to an identifier, a path or a message substring. Line anchors into `hooks.server.ts` drift under unrelated edits; identifiers do not drift.
  * 5. **Prefix comparisons are segment-safe.** A bare `startsWith` would let `/contestant/settings` satisfy a directory called `/contestant/set`. Every prefix test below either matches the whole string or requires a separator immediately after the prefix.
  * 6. **The literal-masking pass used by C4 is deliberately simple and does not model regular-expression literals.** It is safe here only because invariant 3 turns any mis-mask into a loud failure rather than a silent empty scan.
- * 7. **C5's subtree set must be derived, and must be non-empty.** It comes from the same walk C1 and C3 use, so a broken walk fails the shared non-vacuity check rather than making C5 pass by finding no subtrees to check. The non-vacuity assertion for it JOINS the existing block below rather than opening a second one.
+ * 7. **C5's subtree set must be derived, and must be non-empty.** It comes from the same walk C1 and C3 use, so a broken walk fails the shared non-vacuity check rather than making C5 pass by finding no subtrees to check. The non-vacuity assertion for it sits in the walk's own block below rather than in a second one.
  *
  * ## What this file deliberately does not do
  *
- * It does not assert the URL a protected route is served at, nor that the hook actually redirects: those are the browser suite's, and the hook's redirect targets are pinned by the sibling round-trip spec. It does not walk the voter route group, which is a scoping group and not an auth gate. It does not edit or repair the two known unbuilt admin routes it reports; it only refuses to let their number grow in silence.
+ * It does not assert the URL a protected route is served at, nor that the hook actually redirects: those are the browser suite's, and the hook's redirect targets are pinned by the sibling round-trip spec. It does not walk the voter route group, which is a scoping group and not an auth gate. It does not create the directory of a route it finds missing; C2 fails until the route's page exists or its `ROUTE` entry is removed.
  */
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -57,7 +57,7 @@ const ROUTE_TREE_ROOT = path.resolve(HERE, '..', '..', 'routes');
 /** The request hook, read as text by C4. */
 const HOOKS_FILE = path.resolve(HERE, '..', '..', 'hooks.server.ts');
 
-/** The declared identifier of the handler C4 scopes itself to. Named, never located by line. It gates both applications from the shared table, which is why it is no longer named for one of them. */
+/** The declared identifier of the handler C4 scopes itself to. Named, never located by line. It gates both applications from the shared table, so it is named for neither. */
 const APP_GATE_HANDLER = 'appGateHandle';
 
 /** Directory names that can never be part of a route id, pruned so a stray install or build output cannot enter the walk. */
@@ -75,20 +75,6 @@ const PAGE_FILES = ['+page.svelte', '+page.server.ts', '+page.ts'];
 
 /** A SvelteKit route-group segment, which exists in the route id and in the directory tree but never in the served URL. */
 const GROUP_SEGMENT = /^\(.+\)$/;
-
-/**
- * `ROUTE` entries that carry the protected group segment but have no directory behind them, each with the reason it is carried rather than fixed here.
- *
- * This register is the honest form of C2: both rows are real gaps measured on the tree, not test scaffolding, and neither is this file's to repair. Repairing them means deleting a route entry that live code still calls, or building a page, and both are product changes owned elsewhere.
- *
- * The register is asserted in both directions so it cannot become a place where failures go to be forgotten. A row whose key has left `ROUTE`, and a row whose route has since been built, both fail this spec and force the row out.
- */
-const KNOWN_UNBUILT_PROTECTED_ROUTES: Record<string, string> = {
-  AdminAppJob:
-    'Admin job detail. No directory exists for it and no in-repo caller asks for the key, so it is a dead entry rather than a broken link.',
-  AdminAppFactorAnalysis:
-    'Admin factor analysis. The admin navigation and the admin dashboard both build a link from this key, so both links resolve to a missing page today. Translations for the feature exist; the page does not.'
-};
 
 /**
  * Every directory under `absoluteDirectory`, depth first, with pruned names skipped.
@@ -297,10 +283,6 @@ const ROUTE_URL_PATHS = Object.entries(ROUTE).map(([key, value]) => ({ key, valu
 
 const PROTECTED_ROUTE_ENTRIES = ROUTE_URL_PATHS.filter((entry) => entry.value.split('/').includes(PROTECTED_GROUP));
 
-const UNREGISTERED_PROTECTED_ROUTE_ENTRIES = PROTECTED_ROUTE_ENTRIES.filter(
-  (entry) => !(entry.key in KNOWN_UNBUILT_PROTECTED_ROUTES)
-);
-
 const HOOKS_SOURCE = fs.readFileSync(HOOKS_FILE, 'utf8');
 const HOOKS_CODE = maskNonCode(HOOKS_SOURCE);
 const APP_GATE_HANDLER_BODY = extractHandlerBody(HOOKS_CODE, APP_GATE_HANDLER);
@@ -364,40 +346,16 @@ describe('C1 — every protected route on disk is addressable through ROUTE (REV
 });
 
 describe('C2 — every protected ROUTE entry names a route that exists (REVIEW-RT-04)', () => {
-  it.each(UNREGISTERED_PROTECTED_ROUTE_ENTRIES.map((entry) => [entry.key, entry.value]))(
+  it.each(PROTECTED_ROUTE_ENTRIES.map((entry) => [entry.key, entry.value]))(
     'ROUTE.%s has a directory on disk',
     (key, value) => {
       const directory = path.join(ROUTE_TREE_ROOT, value.slice(1));
       expect(
         fs.existsSync(directory) && fs.statSync(directory).isDirectory(),
-        `ROUTE.${key} is ${value}, which carries the protected group segment, and there is no directory at ${directory}. A ROUTE entry with no route behind it produces a link to a page that does not exist, and nothing else in the tree notices. Either restore the route directory, or delete the ROUTE key and every caller that asks for it. If the gap is deliberate and is owned elsewhere, add ${key} to KNOWN_UNBUILT_PROTECTED_ROUTES in this file with the reason, which keeps it counted rather than silent.`
+        `ROUTE.${key} is ${value}, which carries the protected group segment, and there is no directory at ${directory}. A ROUTE entry with no route behind it produces a link to a page that does not exist, and nothing else in the tree notices. Either restore the route directory, or delete the ROUTE key and every caller that asks for it.`
       ).toBe(true);
     }
   );
-
-  it('the register of known unbuilt protected routes has not itself rotted', () => {
-    const stale: Array<string> = [];
-    for (const [key, reason] of Object.entries(KNOWN_UNBUILT_PROTECTED_ROUTES)) {
-      // The register is keyed by plain strings on purpose, because a row must survive its key leaving the map: typing it as `Route` would turn a stale row into a compile error in this file rather than the named runtime failure below, and the reader would lose the recorded reason. The widening cast is what lets an absent key read back as undefined instead of the declared string type.
-      const value = (ROUTE as Record<string, string | undefined>)[key];
-      if (value == null) {
-        stale.push(
-          `${key} is registered here as a known unbuilt protected route, and it is no longer a key of the ROUTE map. Delete its row from KNOWN_UNBUILT_PROTECTED_ROUTES. Recorded reason: ${reason}`
-        );
-        continue;
-      }
-      const directory = path.join(ROUTE_TREE_ROOT, value.slice(1));
-      if (fs.existsSync(directory)) {
-        stale.push(
-          `${key} is registered here as a known unbuilt protected route, and ${directory} now exists, so the gap is closed. Delete its row from KNOWN_UNBUILT_PROTECTED_ROUTES so the route is checked by C2 from now on. Recorded reason: ${reason}`
-        );
-      }
-    }
-    expect(
-      stale,
-      `The register of carried C2 gaps disagrees with the tree, which means an exemption is now hiding a route that is checkable. ${stale.join(' ')}`
-    ).toEqual([]);
-  });
 });
 
 describe('C3 — isProtectedRoute agrees with the route tree and stays discriminating (REVIEW-RT-04)', () => {

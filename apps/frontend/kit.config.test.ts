@@ -10,7 +10,7 @@ import config from './kit.config.js';
 /**
  * Guard on `env.dir`.
  *
- * With `env.dir` unset, SvelteKit defaults it to `process.cwd()`, and `yarn workspace @openvaa/frontend dev` runs vite with cwd `apps/frontend`, so the repo-root `.env` that `.env.example`, `CLAUDE.md` and `apps/frontend/.env.example` all name as the canonical file would not be read. Every variable written only at the root would resolve to `undefined`, and the `??` defaults in `#lib/utils/constants.ts` would turn that into plausible-looking values instead of an error: bank auth would select the Signicat provider whatever the root file says, and emit an authorize url with an empty `client_id` and no origin.
+ * With `env.dir` unset, SvelteKit defaults it to `process.cwd()`, and `yarn workspace @openvaa/frontend dev` runs vite with cwd `apps/frontend`, so the repo-root `.env` that `.env.example`, `CLAUDE.md` and `apps/frontend/.env.example` all name as the canonical file would not be read. Every variable written only at the root would resolve to `undefined`, and the `??` defaults in `#lib/utils/constants.ts` would turn that into plausible-looking values instead of an error: bank auth would select the default provider whatever the root file says, with an empty `client_id` and no provider domain.
  *
  * A stray `apps/frontend/.env` carrying the two Supabase keys keeps the rest of the app working in that state, so only the identity-provider feature breaks, and nothing but a test notices.
  */

@@ -13,11 +13,11 @@
  * contract: pure I/O. No Supabase imports, no `createClient`, no `.rpc `.
  */
 
-import type { Enums, TablesInsert } from '@openvaa/supabase-types';
 import { describe, expect, it } from 'vitest';
 import { defaultProject } from '../../src/emitters/latent/project';
 import { QuestionsGenerator } from '../../src/generators/QuestionsGenerator';
 import { makeCtx } from '../utils';
+import type { Enums, TablesInsert } from '@openvaa/supabase-types';
 
 const PROJECT_UUID = '00000000-0000-0000-0000-000000000001';
 const CATEGORY_UUID = '00000000-0000-0000-0000-000000000099';
@@ -179,6 +179,14 @@ describe('defaultProject (GEN-06f)', () => {
     const r = defaultProject([0, 0], {}, [q], 0, makeCtx());
     expect(typeof r.q_text.value).toBe('string');
     expect((r.q_text.value as string).length).toBeGreaterThan(0);
+  });
+
+  it('preferenceOrder → a complete ranking of its choice ids through the fallback', () => {
+    const q = mkQ('q_rank', 'preferenceOrder', [{ id: 'a' }, { id: 'b' }, { id: 'c' }]);
+    const r = defaultProject([0, 0], {}, [q], 0, makeCtx());
+    const value = r.q_rank.value as Array<string>;
+    expect(Array.isArray(value)).toBe(true);
+    expect([...value].sort()).toEqual(['a', 'b', 'c']);
   });
 
   it('number → integer in [0, 100]', () => {

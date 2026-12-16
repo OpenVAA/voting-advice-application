@@ -8,11 +8,11 @@
 - Mounts the Voter App's `DrawerHost`
 - Queues the possible Voter App notification
 - Queues the data consent popup if necessary
-- Shows a maintenance page if the Voter App is not accessible yet
+- Shows a maintenance page while the project is closed for voters
 
 ### Settings
 
-- `access.voterApp`: Whether to show the Voter App.
+- `projectClosed`: Shows the maintenance page in place of the Voter App while the project is closed for voters.
 - `analytics.trackEvents`: Affects whether the data consent popup is shown, through `shouldShowVoterPrompt` with the analytics projection, the Global Privacy Control signal and the stored consent choice (`ctx.analyticsPolicy.current`).
 - `header.showHelp`: Whether the help button is shown in the header.
 - `header.showFeedback`: Whether the feedback button is shown in the header.
@@ -65,7 +65,7 @@
 
   // Queued once on mount rather than reactively: a reactive queue re-pushes on every settings change, re-showing a dismissed popup.
   onMount(() => {
-    if (!appSettings.access.voterApp) return;
+    if (appSettings.projectClosed) return;
     if (appSettings.notifications.voterApp?.show) {
       popupQueue.push({
         component: Notification,
@@ -73,7 +73,7 @@
       });
     }
     // Ask for event tracking consent when the send policy says the voter has a choice to make and has not made it
-    if (shouldShowVoterPrompt({ ...ctx.analyticsPolicy.current, voterAppAccessible: appSettings.access.voterApp }))
+    if (shouldShowVoterPrompt({ ...ctx.analyticsPolicy.current, voterAppAccessible: !appSettings.projectClosed }))
       popupQueue.push({ component: DataConsentPopup });
   });
 
@@ -82,7 +82,7 @@
   let isDrawerOpen = $state(false);
 </script>
 
-{#if appSettings.access.voterApp}
+{#if !appSettings.projectClosed}
   <Layout {menuId} bind:isDrawerOpen>
     {#snippet menu()}
       <VoterNav onKeyboardFocusOut={() => navigation.close?.()} id={menuId} hidden={!isDrawerOpen} />

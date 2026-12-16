@@ -1,6 +1,11 @@
 import type { Id } from '@openvaa/core';
 import type { AnyNominationVariant, AnyQuestionVariant, Image, QuestionCategory } from '@openvaa/data';
 import type { ArgumentType } from './argumentType';
+import type {
+  LocalizedQuestionArguments,
+  LocalizedQuestionInfoSections,
+  LocalizedTermDefinitions
+} from './localized.type';
 
 /**
  * Custom data properties for different `DataObject`s.
@@ -69,7 +74,7 @@ export type CustomData = {
      */
     maxlength?: number;
     /**
-     * For multi-choice categorical opinion questions: the maximum number of selected choices for a valid answer.
+     * For multiple-choice questions, both multi-choice categorical (`multipleChoiceCategorical`) and ranking (`preferenceOrder`): the most choices a valid answer selects or ranks. With neither `minSelections` nor `maxSelections` set, a categorical answer selects at least one choice and a ranking ranks every choice. The database refuses a ranking bound outside 1 to the number of choices and a `minSelections` above the `maxSelections`. The Supabase data provider bridges both bounds into the question data's `minSelections`/`maxSelections`.
      */
     maxSelections?: number;
     /**
@@ -81,7 +86,7 @@ export type CustomData = {
      */
     minItems?: number;
     /**
-     * For multi-choice categorical opinion questions: the minimum number of selected choices for a valid answer. Zero selections is always treated as unanswered.
+     * For multiple-choice questions, both multi-choice categorical (`multipleChoiceCategorical`) and ranking (`preferenceOrder`): the fewest choices a valid answer selects or ranks. Zero selections is always treated as unanswered. With neither `minSelections` nor `maxSelections` set, a categorical answer selects at least one choice and a ranking ranks every choice. The database refuses a ranking bound outside 1 to the number of choices and a `minSelections` above the `maxSelections`. The Supabase data provider bridges both bounds into the question data's `minSelections`/`maxSelections`.
      */
     minSelections?: number;
     /**
@@ -89,15 +94,15 @@ export type CustomData = {
      */
     vertical?: boolean;
     /**
-     * Properties for arguments for the question, such as pros and cons distilled from the open answers supplied by the candidates.
+     * Properties for arguments for the question, such as pros and cons distilled from the open answers supplied by the candidates. Stored for each locale as {@link LocalizedQuestionArguments}; this is the list of the locale the data was read in.
      */
     arguments?: Array<QuestionArguments>;
     /**
-     * Properties for further information for the question, organized into sections.
+     * Properties for further information for the question, organized into sections. Stored for each locale as {@link LocalizedQuestionInfoSections}; this is the list of the locale the data was read in.
      */
     infoSections?: Array<QuestionInfoSection>;
     /**
-     * Properties for definitions of terms used in the question text.
+     * Properties for definitions of terms used in the question text. Stored for each locale as {@link LocalizedTermDefinitions}; this is the list of the locale the data was read in.
      */
     terms?: Array<TermDefinition>;
     /**

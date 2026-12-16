@@ -1,0 +1,33 @@
+# name	expected	what it proves
+ts-comment	equal	rewritten and deleted // and JSDoc comments
+ts-string	different	a string literal
+ts-title	different	a test title
+ts-code	different	a code token on a line with a trailing comment
+ts-template	different	a // line inside a template literal is string content
+ts-eslint-rules	different	an eslint-disable rule list
+ts-eslint-desc	equal	only the eslint directive's -- description
+ts-expect-error	different	a removed @ts-expect-error
+ts-directive-moved	different	a directive moved to another line
+ts-directive-gap	different	a comment line inserted between a next-line directive and its line
+mjs-jsdoc-type	different	a JSDoc {type}
+mjs-comment	equal	JSDoc prose, a trailing block comment, a kept shebang
+svelte-comment	equal	script, markup and style comments
+svelte-markup	different	markup text
+svelte-ignore	different	a svelte-ignore code list
+sql-comment	equal	line and block comments
+sql-description	different	a pgTAP description
+sql-string-dashdash	different	a -- line inside a multi-line string
+sql-dollar	different	a -- line inside a dollar-quoted body
+sh-comment	equal	comments in a file that uses $#
+sh-string	different	a quoted string
+sh-dollar-hash	different	an edit to if [ $# -ge 3 ]
+sh-param-quoted	different	an edit inside "${URL#*/}"
+sh-param-bare	different	an edit inside ${x#y}
+sh-heredoc	different	a # line inside a heredoc
+toml-comment	equal	whole-line comments
+toml-multiline	different	a # line inside a TOML """ string
+yml-comment	equal	comments, with $# in a value
+yml-value	different	a value
+yml-block	different	a # line inside a block scalar
+sql-trailing	different	a trailing comment after code (the whole-line rule decides)
+sh-trailing	different	a trailing comment after code (the whole-line rule decides)

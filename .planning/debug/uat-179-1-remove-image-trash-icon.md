@@ -3,6 +3,10 @@ status: diagnosed
 trigger: "uat-179-1-remove-image-trash-icon: Removing a portrait or logo is a Trash icon to the left of the thumbnail, not a separate row."
 created: 2026-10-31T17:30:00Z
 updated: 2026-10-31T18:05:00Z
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+  status: diagnosed
 ---
 
 ## Current Focus

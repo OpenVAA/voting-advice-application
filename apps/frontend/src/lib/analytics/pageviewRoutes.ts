@@ -54,7 +54,6 @@ export const PAGEVIEW_ROUTES: Readonly<Record<string, Readonly<Record<string, Pa
     entityTab: isEntityTypePlural,
     entity: isEntityTypeSingular
   }),
-  [ROUTE.Statistics]: NO_PARAMS,
 
   // Contestant App
   [CONTESTANT_PROT]: NO_PARAMS,
@@ -85,6 +84,15 @@ export const PAGEVIEW_ROUTES: Readonly<Record<string, Readonly<Record<string, Pa
   // Admin App
   [ADMIN_PROT]: NO_PARAMS,
   [ROUTE.AdminAppArgumentCondensation]: NO_PARAMS,
+  [ROUTE.AdminAppContestants]: NO_PARAMS,
+  // The entity type only: the entity id names a contestant.
+  [ROUTE.AdminAppContestant]: Object.freeze({ entityType: isServedEntityType }),
+  [ROUTE.AdminAppPendingTasks]: NO_PARAMS,
+  [ROUTE.AdminAppQuestions]: NO_PARAMS,
+  [ROUTE.AdminAppQuestionNew]: NO_PARAMS,
+  [ROUTE.AdminAppQuestion]: NO_PARAMS,
+  [ROUTE.AdminAppQuestionCategoryNew]: NO_PARAMS,
+  [ROUTE.AdminAppQuestionCategory]: NO_PARAMS,
   [ROUTE.AdminAppJobs]: NO_PARAMS,
   [ROUTE.AdminAppQuestionInfo]: NO_PARAMS,
   [ROUTE.AdminAppLogin]: NO_PARAMS,

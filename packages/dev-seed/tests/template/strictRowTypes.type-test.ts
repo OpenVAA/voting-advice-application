@@ -124,3 +124,33 @@ export const legalQuestionCategoriesTypeListRow: QuestionCategoriesFixedRow = {
   external_id: 'negctl144-qc-2',
   entity_type: ['candidate']
 };
+
+/**
+ * **The `bulk_import` scope keys, held at the TYPE layer.**
+ *
+ * `elections` and `constituencies` on a `questions` or `question_categories` row are arrays of `{ external_id }` references, which `bulk_import` resolves into `election_ids` / `constituency_ids`. The legality rows carry no directive and must compile clean; the directive on a bare string is the control, as above.
+ */
+export const legalQuestionsScopeRow: QuestionsFixedRow = {
+  external_id: 'negctl244-qu-1',
+  elections: [{ external_id: 'e' }],
+  constituencies: []
+};
+
+export const legalQuestionCategoriesScopeRow: QuestionCategoriesFixedRow = {
+  external_id: 'negctl244-qc-1',
+  constituencies: [{ external_id: 'c' }]
+};
+
+export const illegalQuestionsBareScopeRow: QuestionsFixedRow = {
+  external_id: 'negctl244-qu-2',
+  // @ts-expect-error TS2322 — a scope key is an array of `{ external_id }` references, never a bare string.
+  elections: 'e'
+};
+
+export const illegalCandidatesScopeRow: CandidatesFixedRow = {
+  external_id: 'negctl244-ca-1',
+  first_name: 'Negative',
+  last_name: 'Control',
+  // @ts-expect-error TS2353 — the scope keys are permitted on the two question collections only.
+  elections: [{ external_id: 'e' }]
+};

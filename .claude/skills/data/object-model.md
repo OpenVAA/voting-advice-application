@@ -16,7 +16,7 @@ Do NOT duplicate these diagrams -- always refer to the README as the single sour
 
 ## Object Type Hierarchy
 
-All 21 concrete types organized by inheritance chain. Values in parentheses are `OBJECT_TYPE` string values from `packages/data/src/core/objectTypes.ts`.
+All 22 concrete types organized by inheritance chain. Values in parentheses are `OBJECT_TYPE` string values from `packages/data/src/core/objectTypes.ts`.
 
 ```
 Updatable (abstract)
@@ -40,6 +40,7 @@ Updatable (abstract)
             SingleChoiceCategoricalQuestion ('singleChoiceCategoricalQuestion')
           MultipleChoiceQuestion (abstract)
             MultipleChoiceCategoricalQuestion ('multipleChoiceCategoricalQuestion')
+            PreferenceOrderQuestion ('preferenceOrderQuestion')
     Entity (abstract)
       Candidate ('candidate')
       Organization ('organization')
@@ -74,6 +75,8 @@ All collections available on `DataRoot` (source: `packages/data/src/root/dataRoo
 | `factionNominations`      | `FactionNomination[]`      | `getFactionNomination(id)`      | `provideNominationData()`   |
 | `allianceNominations`     | `AllianceNomination[]`     | `getAllianceNomination(id)`     | `provideNominationData()`   |
 
+Every collection is sorted by `order` (missing last), then by id. `questions` is the exception: it is sorted by category position first, then question position, so per-category `order` values never interleave the flat list, the same rule as the frontend's `sortQuestions`.
+
 Additional cross-cutting getters:
 
 - `getEntity(type, id)` -- generic entity getter by `EntityType` and `Id`
@@ -101,7 +104,7 @@ Source: `packages/data/src/objects/questions/base/questionTypes.ts`
 
 - **SIMPLE_QUESTION_TYPE:** Text, Number, Boolean, Image, Date, MultipleText
 - **SINGLE_CHOICE_QUESTION_TYPE:** SingleChoiceOrdinal, SingleChoiceCategorical
-- **MULTIPLE_CHOICE_QUESTION_TYPE:** MultipleChoiceCategorical
+- **MULTIPLE_CHOICE_QUESTION_TYPE:** MultipleChoiceCategorical, PreferenceOrder
 - **CHOICE_QUESTION_TYPE** = SINGLE_CHOICE + MULTIPLE_CHOICE (auto-derived via spread)
 - **QUESTION_TYPE** = SIMPLE + CHOICE (auto-derived via spread)
 
@@ -112,10 +115,10 @@ Source: `packages/data/src/objects/questions/base/questionTypes.ts`
 - Boolean -- maps true/false to coordinate
 - Number -- matchable if `min` and `max` are defined in data
 - Date -- matchable if `min` and `max` dates are defined
+- MultipleChoiceCategorical -- one binary subdimension per choice
+- PreferenceOrder -- one subdimension per choice pair, a single one for two choices
 
-**Not matchable:** Text, Image, MultipleText, MultipleChoiceCategorical (not yet implemented).
-
-**Not implemented:** PreferenceOrder (planned, based on MultipleChoiceCategorical).
+**Not matchable:** Text, Image, MultipleText.
 
 ## Question Category Types
 
@@ -125,9 +128,10 @@ Source: `packages/data/src/objects/questions/category/questionCategoryTypes.ts`
 | ---------------------- | ----------- | ----------------------------------------------- |
 | `Opinion`              | `'opinion'` | Opinion questions normally used for matching    |
 | `Info`                 | `'info'`    | Background/info questions not used for matching |
-| `Default`              | `'default'` | Default type when category type is unspecified  |
 
-Category filtering uses `appliesTo(filters)` on `QuestionAndCategoryBase`, which checks election, constituency, entityType, and electionRound scoping. Questions inherit their category's filters unless `dontInherit: true`.
+A category that states no type is `opinion`, as the database column defaults. Test a category with `QuestionCategory.isInfo` / `isOpinion` rather than comparing `type`.
+
+Category filtering uses `appliesTo(filters)` on `QuestionAndCategoryBase`, which checks election, constituency, entityType, and electionRound scoping. `QuestionCategory.getApplicableQuestions` (and so `DataRoot.findQuestions` and `Election.getQuestions`, which also applies the election's current `round`) matches each question against the intersection of its category's filters and its own (`effectiveFiltersApplyTo`), the rule the `get_questions` RPC applies: a question whose filter shares no value with its category's in some dimension applies to nothing. `dontInherit: true` checks the question's own filters only.
 
 The model types `entityType` as a `FilterValue`, one entity type or a list of them. The database is narrower: the `entity_type` column of `questions` and of `question_categories` holds null or a JSON array of entity types, and a trigger refuses a bare string for every writer. Data that is stored or imported, a seed template's row included, therefore states the filter as an array, also for one type: `['organization']`. See the database skill for the trigger.
 
@@ -154,7 +158,7 @@ Both selection rules above are voter-facing semantics recorded from the product 
 - `isHeldIn()` answers whether any constituency of the selection applies, i.e. whether `getApplicableConstituencies()` returns one; it never throws.
 - `getImpliedConstituency()` takes one constituency and returns the election's constituency it is or lies in: itself when one of the election's groups holds it, otherwise the first one a group implies through `ConstituencyGroup.getImpliedConstituency()`, so a municipality implies its region for an election held by region. A group that holds several of the constituency's lineage implies none, and the method never throws (the group method's throw is caught).
 
-The app resolves a voter's selection with `getMostSpecificConstituency()`, so a voter who selected a municipality is shown the municipality's nominations rather than the region's, and with `isHeldIn()` where it only asks whether an election applies at all (`electionsHeldIn` in `apps/frontend/src/lib/routes/selectionOrder.ts`, and `apps/frontend/src/lib/routes/impliedParams.ts`). `ConstituencySelector` fills the selection of each election that shares a constituency section with `getImpliedConstituency()`. No app code calls the throwing `getApplicableConstituency()`.
+The app resolves a voter's selection with `getMostSpecificConstituency()`, so a voter who selected a municipality is shown the municipality's nominations rather than the region's, and with `isHeldIn()` where it only asks whether an election applies at all (`DataRoot.getElectionsHeldIn`, called from `apps/frontend/src/lib/routes/selectionOrder.ts` and `apps/frontend/src/lib/routes/impliedParams.ts`). `ConstituencySelector` fills the selection of each election that shares a constituency section with `getImpliedConstituency()`. No app code calls the throwing `getApplicableConstituency()`.
 
 ## The nomination shape of an election
 

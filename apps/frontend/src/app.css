@@ -69,16 +69,19 @@
 }
 
 /* Custom non-DaisyUI variables per theme */
+/* `--control-edge-color` is the edge of a form control. It follows the light and the dark theme through `--color-secondary`. */
 :root,
 [data-theme='light'] {
   --line-color: #d9d9d9;
   --progress-color: var(--color-neutral);
   --progress-label-color: var(--color-neutral);
+  --control-edge-color: var(--color-secondary);
 }
 [data-theme='dark'] {
   --line-color: #262626;
   --progress-color: var(--color-neutral);
   --progress-label-color: var(--color-neutral);
+  --control-edge-color: var(--color-secondary);
 }
 
 /* rem-based custom screen breakpoint */
@@ -415,12 +418,6 @@
     @apply bg-base-100;
   }
 
-  /* Drawer
-   * Fix screen height on iOS Safari */
-  .drawer {
-    @apply min-h-dvh;
-  }
-
   /* Divider */
   .divider {
     @apply text-secondary text-xs font-normal uppercase;
@@ -464,6 +461,40 @@
   :where(.checkbox) {
     border-width: 2px;
     border-color: var(--input-color, var(--color-base-content));
+  }
+
+  /**
+   * WCAG 2.1 AA fix (SC 1.4.11, non-text contrast): the visible edge of a text-like control, put on the element that draws its boundary — an input row, a textarea, a multiple-text item or a select. Both themes set `--border: 0px`, so without it a control is seen by its fill alone, too close to the page it sits on. daisyUI 5 resets the border of `.input`, `.textarea` and `.select` in its nested `@layer utilities { @layer daisyui.l1.l2.l3 }`; this un-sublayered rule in the same `utilities` layer wins by cascade order. It has a class's specificity, so a `border-*` utility on the same element does not drop it unnoticed. The colour, `--control-edge-color`, follows the theme through `--color-secondary`. Disabled and locked controls keep the edge, so a field has one shape in every state.
+   */
+  .vaa-control-edge {
+    border-width: var(--border-width-md);
+    border-style: solid;
+    border-color: var(--control-edge-color);
+  }
+
+  /**
+   * A number question's range drawn as the line behind the choices of an ordinal question: in the solid primary colour, 0.25rem high, and not filled up to the thumb, because the scale has no direction that a bar from its start would stand for. Un-sublayered in this layer so it wins over daisyUI's nested layer by cascade order, as `.vaa-control-edge` does. The two track rules stay separate: a browser drops a whole selector list for the pseudo-element it does not know.
+   */
+  .vaa-range-line {
+    --range-fill: 0;
+    --range-bg: var(--color-primary);
+  }
+
+  .vaa-range-line::-webkit-slider-runnable-track {
+    height: var(--spacing-4);
+  }
+
+  .vaa-range-line::-moz-range-track {
+    height: var(--spacing-4);
+  }
+
+  /**
+   * How a range's thumb is drawn while no value is set: like an option nobody picked, a dot of the page's base colour on the line, so that the midpoint it rests on does not read as an answer.
+   */
+  .vaa-range-unset {
+    --range-p: 0;
+    --range-radius: 9999px;
+    --range-thumb: var(--color-base-300);
   }
 
   /**

@@ -1,12 +1,17 @@
 /**
  * `StoredSettingsSchema` — the stored shape of the `app_settings.settings` JSONB column.
  *
- * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes` and `contestantApp.servedEntityTypes.candidate`), the one member of `analytics` and the stored provider member it rejects, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, and the key `entities.hideIfMissingAnswers.organization`.
+ * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes` and `contestantApp.servedEntityTypes.candidate`), the one member of `analytics` and the stored provider member it rejects, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, and the retired keys `access.voterApp` and `access.adminApp`.
  */
 
 import { describe, expect, it } from 'vitest';
 import { StoredSettingsSchema } from './storedSettings.schema';
 import { dynamicSettings } from '../../settings/dynamicSettings';
+import {
+  ORGANIZATION_MATCHING_METHODS,
+  RESULTS_SECTIONS,
+  SURVEY_PLACEMENTS
+} from '../../settings/dynamicSettings.type';
 
 describe('StoredSettingsSchema', () => {
   it("accepts `{}` — the column defaults to `'{}'::jsonb` and the provider returns `{}` on PGRST116", () => {
@@ -39,7 +44,7 @@ describe('StoredSettingsSchema', () => {
     );
   });
 
-  // REGRESSION (157-18). A switched-off notification is stored as `{ show: false }` and carries NO copy — the shape `MINIMAL_BASE_APP_SETTINGS` writes for 23 dev-seed perm templates, and the shape an operator produces by disabling a notification without authoring text. While `title`/`content` were REQUIRED here, this ordinary value failed the parse; and because `SupabaseDataProvider._getAppSettings` degrades a failed parse to `{}` rather than throwing, those two absent fields silently discarded EVERY OTHER SETTING in the column. Asserted on the WHOLE-OBJECT outcome, not on `notifications` alone, because the damage was never local to the notification: the sibling `questions.questionsIntro.show` is what actually changed the app's behaviour, and a test that only parsed a bare notification would pass while the real payload still failed.
+  // REGRESSION. A switched-off notification is stored as `{ show: false }` and carries NO copy — the shape `MINIMAL_BASE_APP_SETTINGS` writes for 23 dev-seed perm templates, and the shape an operator produces by disabling a notification without authoring text. With `title`/`content` REQUIRED, this ordinary value fails the parse; and because `SupabaseDataProvider._getAppSettings` degrades a failed parse to `{}` rather than throwing, those two absent fields silently discard EVERY OTHER SETTING in the column. Asserted on the WHOLE-OBJECT outcome, not on `notifications` alone, because the damage is never local to the notification: the sibling `questions.questionsIntro.show` is what actually changes the app's behaviour, and a test that only parsed a bare notification would pass while the real payload still failed.
   it('accepts a switched-off notification carrying only `show`, and keeps its SIBLING settings', () => {
     const result = StoredSettingsSchema.safeParse({
       questions: { questionsIntro: { show: false, allowCategorySelection: false } },
@@ -92,14 +97,21 @@ describe('StoredSettingsSchema', () => {
     expect(retry.success && retry.data.analytics).toBeUndefined();
   });
 
-  // REGRESSION (157 review, Lot A CR-02). Same shape as the case above, on the other member the docstring's claim was false for: `survey.linkTemplate` and `survey.showIn` were both required.
-  it('accepts a partial `survey` member, and keeps its SIBLING settings', () => {
-    const result = StoredSettingsSchema.safeParse({
-      matching: { minimumAnswers: 1 },
-      survey: { showIn: ['frontpage'] }
-    });
+  it('accepts a `survey` with a link and no placements', () => {
+    const result = StoredSettingsSchema.safeParse({ survey: { linkTemplate: 'https://example.com/{sessionId}' } });
     expect(result.success === false ? result.error.issues : result.success).toBe(true);
-    expect(result.success && result.data.matching?.minimumAnswers).toBe(1);
+  });
+
+  it.each([
+    ['no link', { showIn: ['frontpage'] }],
+    ['an empty link', { linkTemplate: '', showIn: ['frontpage'] }]
+  ])('fails a `survey` with %s at `survey` alone, so partial preserve keeps its SIBLING settings', (_, survey) => {
+    const result = StoredSettingsSchema.safeParse({ matching: { minimumAnswers: 1 }, survey });
+    expect(result.success).toBe(false);
+    const flagged = new Set(result.success === false ? result.error.issues.map((issue) => issue.path[0]) : []);
+    expect([...flagged]).toEqual(['survey']);
+    const retry = StoredSettingsSchema.safeParse({ matching: { minimumAnswers: 1 } });
+    expect(retry.success && retry.data.matching?.minimumAnswers).toBe(1);
   });
 
   it('LEVEL 1: rejects an unknown key at the top level', () => {
@@ -176,6 +188,64 @@ describe('StoredSettingsSchema', () => {
     const result = StoredSettingsSchema.safeParse({ matching: { minimumAnswers: 'five' } });
     expect(result.success).toBe(false);
     expect(result.success === false && result.error.issues[0]?.path).toEqual(['matching', 'minimumAnswers']);
+  });
+});
+
+describe('StoredSettingsSchema — the members with a closed set of values', () => {
+  it.each(ORGANIZATION_MATCHING_METHODS)('accepts `matching.organizationMatching` %s', (organizationMatching) => {
+    expect(StoredSettingsSchema.safeParse({ matching: { organizationMatching } }).success).toBe(true);
+  });
+
+  it.each(['', 'imputed', 'party', null])('rejects `matching.organizationMatching` %s at its path', (value) => {
+    const result = StoredSettingsSchema.safeParse({ matching: { organizationMatching: value } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['matching', 'organizationMatching']);
+  });
+
+  it('accepts every results section', () => {
+    expect(StoredSettingsSchema.safeParse({ results: { sections: [...RESULTS_SECTIONS] } }).success).toBe(true);
+  });
+
+  it('rejects an empty `results.sections`, at its path', () => {
+    const result = StoredSettingsSchema.safeParse({ results: { sections: [] } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['results', 'sections']);
+  });
+
+  it.each(['candidates', 'faction', 'party'])('rejects the results section %s, at its index', (section) => {
+    const result = StoredSettingsSchema.safeParse({ results: { sections: ['candidate', section] } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['results', 'sections', 1]);
+  });
+
+  it('accepts every survey placement', () => {
+    const result = StoredSettingsSchema.safeParse({
+      survey: { linkTemplate: 'https://example.com', showIn: [...SURVEY_PLACEMENTS] }
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it.each(['frontPage', 'results', 'popup'])('rejects the survey placement %s, at its index', (placement) => {
+    const result = StoredSettingsSchema.safeParse({
+      survey: { linkTemplate: 'https://example.com', showIn: ['navigation', placement] }
+    });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['survey', 'showIn', 1]);
+  });
+});
+
+describe('StoredSettingsSchema — the retired access keys', () => {
+  it.each(['voterApp', 'adminApp'])('rejects `access.%s` at `access`, naming the key', (key) => {
+    const result = StoredSettingsSchema.safeParse({ access: { contestantApp: true, [key]: false } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['access']);
+    expect(result.success === false && result.error.issues[0]).toMatchObject({ keys: [key] });
+  });
+
+  it('rejects a derived `projectClosed` at the root', () => {
+    const result = StoredSettingsSchema.safeParse({ projectClosed: true });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]).toMatchObject({ keys: ['projectClosed'] });
   });
 });
 

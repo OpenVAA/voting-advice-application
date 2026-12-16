@@ -80,23 +80,9 @@ const LocaleSchema = z
   .readonly();
 
 /**
- * The members shared by every `dataAdapter` variant.
- */
-const dataAdapterBaseShape = {
-  /**
-   * Rows requested per page by the Supabase data provider's paged reads.
-   *
-   * It is declared on every variant because the client uses the Supabase data provider whatever `dataAdapter.type` names (`apps/frontend/src/lib/api/dataProvider.ts`), so a `local` configuration must not leave it unreadable.
-   *
-   * Must equal PostgREST `max_rows` — `apps/supabase/supabase/config.toml` sets `max_rows = 50000` locally, and a hosted project sets it in its API settings. A server cap below this value is caught by the provider's short-page guard, which issues one confirming request and logs a warning rather than truncating the read.
-   */
-  pageSize: z.number().int().positive()
-};
-
-/**
  * The validation schema of `StaticSettings`, and the source of that type.
  *
- * It is strict at every level, array elements and each `dataAdapter` variant included, so a mistyped key fails instead of being ignored. `resolveStaticSettings` validates the merged settings with it, which is how an instance overlay is checked at build time.
+ * It is strict at every level, array elements included, so a mistyped key fails instead of being ignored. `resolveStaticSettings` validates the merged settings with it, which is how an instance overlay is checked at build time.
  */
 export const StaticSettingsSchema = z
   .strictObject({
@@ -131,27 +117,17 @@ export const StaticSettingsSchema = z
       })
       .readonly(),
     /**
-     * Settings defining the data adapters to use, which may be a database interface or one using local files. When using the `local` adapter, check also that the `LOCAL_DATA_DIR` environment variable is set correctly.
+     * Settings of the Supabase data provider.
      */
     dataAdapter: z
-      .discriminatedUnion('type', [
-        z
-          .strictObject({
-            type: z.literal('local'),
-            supportsContestantApp: z.literal(false),
-            supportsAdminApp: z.literal(false),
-            ...dataAdapterBaseShape
-          })
-          .readonly(),
-        z
-          .strictObject({
-            type: z.literal('supabase'),
-            supportsContestantApp: z.literal(true),
-            supportsAdminApp: z.literal(true),
-            ...dataAdapterBaseShape
-          })
-          .readonly()
-      ])
+      .strictObject({
+        /**
+         * Rows requested per page by the Supabase data provider's paged reads.
+         *
+         * Must equal PostgREST `max_rows` — `apps/supabase/supabase/config.toml` sets `max_rows = 50000` locally, and a hosted project sets it in its API settings. A server cap below this value is caught by the provider's short-page guard, which issues one confirming request and logs a warning rather than truncating the read.
+         */
+        pageSize: z.number().int().positive()
+      })
       .readonly(),
     /**
      * The main DaisyUI colors used by the application, written into the frontend's DaisyUI light and dark themes at build time. These have to be defined separately for both the light (default) and dark themes. Only some of the named colors are used in the application: e.g., 'warning' is also used for 'error'. Every color is a six-digit hex value, e.g. `#2546a8`.

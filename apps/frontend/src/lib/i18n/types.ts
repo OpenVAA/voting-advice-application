@@ -23,7 +23,7 @@ export type TranslationsPayload = Partial<{
   option: string;
   organization: string;
   partiesTerm: string;
-  partyMatchingMethod: AppSettings['matching']['organizationMatching'];
+  organizationMatching: AppSettings['matching']['organizationMatching'];
   publisher: string;
   questionsLink: string;
   rating: number;

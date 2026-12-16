@@ -1,0 +1,113 @@
+# The Admin App's component kit: scope, library decision, baseline
+
+Condensed from the Phase 240 audit
+(`.planning/workstreams/admin-content/phases/240-admin-component-audit-and-library-decision/240-AUDIT.md`),
+which lists every Admin control as `file:line` with its replacement. Read the audit for the
+inventory; read this for the decisions that outlive it.
+
+## Kit components (delivered in Phase 241, under `apps/frontend/src/lib/admin/components/`)
+
+Import each from its directory's barrel, as `#lib/admin/components/<directory>/index.ts`.
+Every prop is in the component's type file beside it and in its `@component` docstring; the essentials:
+
+| Component | Import | Essential props | Composes / replaces |
+|---|---|---|---|
+| `FormField` | `apps/frontend/src/lib/admin/components/formField/index.ts` | `kind` (`text`, `email`, `number`, `select`, `textarea`, `checkbox`, `file`, …), `label`, `hint`, `error` (sets `aria-invalid`, joins `aria-describedby` after the hint), `required` (marker), `id`, bindable `value` / `checked`, `containerProps`, `children` (a select's options) | native controls styled once with `vaa-control-edge`; replaces the hand-styled `input`/`select`/`textarea` |
+| `CheckboxGroup` | `apps/frontend/src/lib/admin/components/formField/index.ts` | `legend`, `options` (`{ value, label, disabled?, testId?, rowTestId? }`), bindable `selected`, `name`, `selectAll` (indeterminate row), `scrollable` (a focusable `role="group"` region capped at `max-h-[50vh]`, named by the legend, select-all row outside it), `hint`, `error`, `onChange` | a `<fieldset>` of native checkboxes |
+| `LocalizedField` | `apps/frontend/src/lib/admin/components/localizedField/index.ts` | `label`, `name` (inputs named `{name}.{code}`), `locales` (`{ code, name }`, default first), `values`, `multiline`, `required` (first locale only), `maxlength`, `testIdPrefix` (`{prefix}-{code}`) | a `<fieldset>` of native inputs, each a `FormField` with `lang` set; **not** the shared `Input` multilingual kinds |
+| `ErrorSummary` | `apps/frontend/src/lib/admin/components/errorSummary/index.ts` | `errors` (`{ fieldId, message }`), `focusOnMount` | a heading and one link per error that focuses the field; the caller remounts it per failed submit with `{#key}` |
+| `AdminDialog` | `apps/frontend/src/lib/admin/components/dialog/index.ts` | `title`, `confirmLabel`, `onConfirm` (a string result is a refusal shown in the dialog), `confirmColor`, `confirmDisabled` + `confirmDisabledReasonId`, `confirmType`/`confirmForm`, `pending`, `error`, `autofocusId`, `closeOnBackdropClick`, `children`, `actions`; bindable `openModal`/`closeModal` | the shared native-`<dialog>` `Modal`; holds open while pending, restores focus to the opener on close |
+| `ConfirmDialog` | `apps/frontend/src/lib/admin/components/dialog/index.ts` | `title` (the question), `confirmLabel`, `tone` (`default` / `danger`), `typeToConfirm`, `onConfirm`, `children` (the consequence) | an `AdminDialog`; every dialog-mode confirmation became one. The six inline row confirms stay `ButtonWithConfirmation confirmationType="inline"` |
+| `StatusBanner` | `apps/frontend/src/lib/admin/components/statusBanner/index.ts` | `mode` (`live` `role="status"`, `alert`, `static`), `tone` (`info`, `success`, `warning`, `error`), `message`, `children` | a `bg-base-200` box with a 4-px start border in the tone's colour (`border-s-4`) and an icon; replaces scattered `role` lines, ad-hoc `alert`s and the two browser `alert()` calls |
+| `EmptyState` | `apps/frontend/src/lib/admin/components/emptyState/index.ts` | `message`, `icon`, `action` snippet | the lists' and panels' empty / no-result paragraphs |
+| `AdminTable` | `apps/frontend/src/lib/admin/components/table/index.ts` | `rows`, `rowId`, `columns` (`AdminColumn`: `id`, `header`, `cell`, `rowHeader`, `sticky`, `sortable`, test ids, `cellClass`), `caption`, `regionLabel`, `selection`, `sort` (`{ column, direction, href? \| onSort? }`, `aria-sort` on the sorted header), `pagination` (`PaginationProps`), `empty` snippet | the one admin table; renders `Pagination` below itself |
+| `Pagination` | `apps/frontend/src/lib/admin/components/table/index.ts` | `page` (from 1), `pageCount`, `href(page)` (links) or `onPage(page)` (buttons), test ids | a labelled `<nav>` of Previous, "Page X of Y", Next; replaces the two hand-rolled pagers |
+
+`apps/frontend/src/lib/admin/components/jobs` (`FeatureJobs`, `JobDetails`, `WithPolling`) and
+`apps/frontend/src/lib/admin/components/languageFeatures` (`LanguageSelector`) live in the same directory but are feature components built on the kit, not part of it.
+
+## Rules the kit enforces
+
+- **The markup guard.** `yarn assert:admin-kit-markup` (`scripts/assert-admin-kit-markup.mjs`) runs in
+  `yarn lint:check`. In `routes/admin/**`, `lib/admin/**` and `AdminNav.svelte` it refuses `btn` classes,
+  raw `<button>`, `<select>`, `<textarea>`, non-hidden `<input>`, `<dialog>`, `<Modal>`-family instances,
+  a `ButtonWithConfirmation` that is not `confirmationType="inline"`, `alert(` calls and non-semantic
+  colours (`non-semantic-colour`: Tailwind palette colours, arbitrary colours, hex literals). The seven
+  kit directories (`formField`, `localizedField`, `errorSummary`, `dialog`, `statusBanner`,
+  `emptyState`, `table`) are its only exemption; the `jobs` and `languageFeatures` directories are checked like pages.
+  A hidden input (the login page's `redirectTo`) passes.
+- **Semantic colours only** (`primary`, `error`, `base-*`, …), so v2.20's runtime branding applies.
+- **T-shirt spacing** (`xs`, `sm`, `md`, `lg`, `xl`, `touch`). Numeric steps exist but are pixel-named in
+  this theme: `p-4` is 4 px, not 16. The one arbitrary value is `CheckboxGroup`'s `max-h-[50vh]` viewport cap.
+- **`vaa-control-edge`** on every text-like control: the theme sets `--border: 0px` and the
+  `*-bordered` classes are not DaisyUI 5 classes, so without it a control draws no edge.
+- **One `main` button per page** (the page's focal action); everything else is the default or a lesser variant.
+- **`StatusBanner` mounted before its first message**: a `live` banner is rendered unconditionally and only
+  its `message` changes, or the first message is not announced.
+- **`AdminDialog` restores focus** to the element that opened it; **`ConfirmDialog` `danger` opens on Cancel**.
+- **`AdminTable` sorting is controlled**: the caller owns `sort` and loads the sorted page (a link or
+  `onSort`); the table never sorts a server page in the browser.
+- **The `admin-a11y-scan` E2E project** scans the seven protected pages (home, contestant list, a
+  contestant's page, Pending tasks, jobs, question info, argument condensation) light and dark, 14 scans,
+  and `scripts/assert-a11y-scan-wiring.mjs` refuses a config that drops it. A new Admin page joins it
+  with one `declareLightAndDarkScans` entry in `tests/tests/specs/admin/admin-a11y-scan.spec.ts`.
+
+Kept as they are, because the voter and Contestant Apps use them: `Button`, `Modal`,
+`ButtonWithConfirmation`, `ErrorMessage`, `Loading`, `Tabs`, `Select`, `Input`, `Alert`,
+the account screens and gates, `EntityProfileFields`, `Navigation`/`NavItem`.
+
+## The `bits-ui` decision: none
+
+- Rule: a headless-library primitive is adopted only for a control with no accessible native-HTML,
+  DaisyUI or in-repo form, counting today's ad-hoc implementations and the known needs of the
+  question-management phases.
+- Today: zero ad-hoc popovers, menus or comboboxes, and no hand-written `<dialog>` in the Admin App.
+- Searchable pickers: the shared `Select` in `autocomplete` mode is already a tested WAI-ARIA combobox.
+  Multi-selects: a checkbox group in a `<fieldset>`, or `Input` `select-multiple`. Reordering:
+  `apps/frontend/src/lib/components/ranking/sortable.svelte.ts` plus move buttons. Row actions: visible buttons, or a
+  disclosure (`<details>` / the `popover` attribute) of buttons, not an ARIA `menu`.
+- Dialogs are never a library's: a portalled `div[role=dialog]` escapes `viewTransition.ts`'s
+  `dialog[open]` check and `openDialogs.ts`. Use `Modal` (native `<dialog>`, `showModal()`).
+- So: no dependency, no ESLint import boundary. A later phase that adopts a library on new evidence
+  adds the `no-restricted-imports` boundary (importable only from `lib/admin/components/**`, its
+  Dialog/AlertDialog banned) with a negative control, and re-measures. If a row menu ever needs roving
+  focus and type-ahead, `bits-ui` `DropdownMenu` is the one primitive to re-evaluate.
+
+## Baseline (production build at `8a68b5fa6`, 2026-12-12)
+
+| Measure | Raw bytes | Gzip bytes |
+|---|---|---|
+| `app.css` (root layout stylesheets) | 188,070 | 30,748 |
+| Voter JS closure (start entry + 21 voter route nodes, 86 files) | 1,916,663 | 584,551 |
+| Admin-only JS (37 files) | 225,840 | 76,917 |
+
+## Measured after Phase 241 (production build at `db3edc892`, 2026-12-13)
+
+| Measure | Pre-phase tree (`7b4c9acbc`) raw / gzip | After Phase 241 raw / gzip | Delta |
+|---|---|---|---|
+| `app.css` (root layout stylesheets) | 188,070 / 30,748 | 187,352 / 30,704 | −718 / −44 |
+| Voter JS closure (86 files) | 1,914,660 / 583,667 | 1,919,245 / 584,749 | +4,585 / +1,082 |
+| Admin-only JS (37 files) | 225,840 / 76,926 | 237,046 / 80,804 | +11,206 / +3,878 |
+
+The voter-closure delta is the message catalogue (+4,344: `t()` imports every message, admin ones
+included) and the shared Svelte runtime chunk (+314: the customizable-`<select>` support that
+`FormField`'s `select` kind compiles to); no voter file holds a kit class string. The pre-phase tree
+differs from the 240 baseline above through other phases' non-admin changes. The measurement, its
+three builds and the attribution of every CSS selector added and removed are in
+`.planning/workstreams/admin-content/phases/241-admin-kit-and-existing-pages-migrated/evidence/241-09-bundle.md`,
+and its two scripts beside it in `scripts/` (`measure.mjs`, `bundle-compare.mjs`).
+
+No client file contains `bits-ui`, before or after Phase 241. The script and the method are in the
+audit's § Measurement; re-run it after any change that could reach the voter closure or `app.css`.
+
+## Rules that follow
+
+- Kit components live in `lib/admin/components/**`, never in `lib/components/**`, so nothing admin-only
+  reaches a voter chunk.
+- DaisyUI semantic colours only (`primary`, `error`, `base-*`, …), so v2.20's runtime branding applies.
+- Every string comes from `t()` in the seven locales, in a namespaced `adminApp.*` file, never
+  `adminApp.common.json`.
+- Read `ctx.X`, never destructure a reactive accessor (`context-reactivity.md`).
+- Shared files owned by v2.20 (Admin front page, `Header.svelte`, `Layout.svelte`,
+  `adminApp.common.json`) are listed with their owner in `.planning/workstreams/admin-content/STATE.md`
+  § v2.20 ownership.

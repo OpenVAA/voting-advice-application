@@ -36,6 +36,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { CategoryTag } from '#lib/components/categoryTag/index.ts';`
 
+- [ColorTag](/developers-guide/frontend/components/generated/components/colorTag/ColorTag)
+
+  `import { ColorTag } from '#lib/components/colorTag/index.ts';`
+
 - [ConfirmationModal](/developers-guide/frontend/components/generated/components/modal/confirmation/ConfirmationModal)
 
   `import { ConfirmationModal } from '#lib/components/modal/confirmation/index.ts';`
@@ -124,10 +128,6 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { InfoBadge } from '#lib/components/infoBadge/index.ts';`
 
-- [InfoMessages](/developers-guide/frontend/components/generated/components/controller/InfoMessages)
-
-  `import { InfoMessages } from '#lib/components/controller/index.ts';`
-
 - [Input](/developers-guide/frontend/components/generated/components/input/Input)
 
   `import { Input } from '#lib/components/input/index.ts';`
@@ -135,6 +135,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [InputGroup](/developers-guide/frontend/components/generated/components/input/InputGroup)
 
   `import { InputGroup } from '#lib/components/input/index.ts';`
+
+- [LiveErrorMessage](/developers-guide/frontend/components/generated/components/errorMessage/LiveErrorMessage)
+
+  `import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';`
 
 - [Loading](/developers-guide/frontend/components/generated/components/loading/Loading)
 
@@ -200,18 +204,6 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { PreventNavigation } from '#lib/components/preventNavigation/index.ts';`
 
-- [PreviewAllIcons](/developers-guide/frontend/components/generated/components/icon/PreviewAllIcons)
-
-  Internal: not exported from a barrel.
-
-- [PreviewAllInputs](/developers-guide/frontend/components/generated/components/input/PreviewAllInputs)
-
-  `import { PreviewAllInputs } from '#lib/components/input/index.ts';`
-
-- [ProgressBar](/developers-guide/frontend/components/generated/components/controller/ProgressBar)
-
-  `import { ProgressBar } from '#lib/components/controller/index.ts';`
-
 - [QuestionActions](/developers-guide/frontend/components/generated/components/questions/QuestionActions)
 
   `import { QuestionActions } from '#lib/components/questions/index.ts';`
@@ -252,6 +244,22 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { RadioGroup } from '#lib/components/input/index.ts';`
 
+- [RankingCompare](/developers-guide/frontend/components/generated/components/ranking/RankingCompare)
+
+  `import { RankingCompare } from '#lib/components/ranking/index.ts';`
+
+- [RankingDisplay](/developers-guide/frontend/components/generated/components/ranking/RankingDisplay)
+
+  `import { RankingDisplay } from '#lib/components/ranking/index.ts';`
+
+- [RankingInput](/developers-guide/frontend/components/generated/components/ranking/RankingInput)
+
+  `import { RankingInput } from '#lib/components/ranking/index.ts';`
+
+- [RankNumber](/developers-guide/frontend/components/generated/components/ranking/RankNumber)
+
+  `import { RankNumber } from '#lib/components/ranking/index.ts';`
+
 - [ScoreGauge](/developers-guide/frontend/components/generated/components/scoreGauge/ScoreGauge)
 
   `import { ScoreGauge } from '#lib/components/scoreGauge/index.ts';`
@@ -267,6 +275,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [SingleGroupConstituencySelector](/developers-guide/frontend/components/generated/components/constituencySelector/SingleGroupConstituencySelector)
 
   `import { SingleGroupConstituencySelector } from '#lib/components/constituencySelector/index.ts';`
+
+- [StatusMessage](/developers-guide/frontend/components/generated/components/statusMessage/StatusMessage)
+
+  `import { StatusMessage } from '#lib/components/statusMessage/index.ts';`
 
 - [SubMatches](/developers-guide/frontend/components/generated/components/subMatches/SubMatches)
 
@@ -284,6 +296,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { Term } from '#lib/components/term/index.ts';`
 
+- [TextDivider](/developers-guide/frontend/components/generated/components/textDivider/TextDivider)
+
+  `import { TextDivider } from '#lib/components/textDivider/index.ts';`
+
 - [TextEntityFilter](/developers-guide/frontend/components/generated/components/entityFilters/text/TextEntityFilter)
 
   `import { TextEntityFilter } from '#lib/components/entityFilters/text/index.ts';`
@@ -292,10 +308,6 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { TimedModal } from '#lib/components/modal/timed/index.ts';`
 
-- [Toggle](/developers-guide/frontend/components/generated/components/toggle/Toggle)
-
-  `import { Toggle } from '#lib/components/toggle/index.ts';`
-
 - [Video](/developers-guide/frontend/components/generated/components/video/Video)
 
   `import { Video } from '#lib/components/video/index.ts';`
@@ -303,10 +315,6 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [Warning](/developers-guide/frontend/components/generated/components/warning/Warning)
 
   `import { Warning } from '#lib/components/warning/index.ts';`
-
-- [WarningMessages](/developers-guide/frontend/components/generated/components/controller/WarningMessages)
-
-  `import { WarningMessages } from '#lib/components/controller/index.ts';`
 
 ### Dynamic Components
 
@@ -381,6 +389,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [EntityOpinions](/developers-guide/frontend/components/generated/dynamic-components/entityDetails/EntityOpinions)
 
   `import { EntityOpinions } from '#lib/dynamic-components/entityDetails/index.ts';`
+
+- [EntityProfileFields](/developers-guide/frontend/components/generated/dynamic-components/entityProfileFields/EntityProfileFields)
+
+  `import { EntityProfileFields } from '#lib/dynamic-components/entityProfileFields/index.ts';`
 
 - [EntitySelector](/developers-guide/frontend/components/generated/dynamic-components/entitySelector/EntitySelector)
 
@@ -468,6 +480,22 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ### Contestant App Components
 
+- [ActAsBanner](/developers-guide/frontend/components/generated/contestant/components/actAsBanner/ActAsBanner)
+
+  `import { ActAsBanner } from '#contestant/components/actAsBanner/index.ts';`
+
+- [AutosaveStatus](/developers-guide/frontend/components/generated/contestant/components/autosaveStatus/AutosaveStatus)
+
+  `import { AutosaveStatus } from '#contestant/components/autosaveStatus/index.ts';`
+
+- [DecidedNotice](/developers-guide/frontend/components/generated/contestant/components/decidedNotice/DecidedNotice)
+
+  `import { DecidedNotice } from '#contestant/components/decidedNotice/index.ts';`
+
+- [NameChangeRequest](/developers-guide/frontend/components/generated/contestant/components/nameChangeRequest/NameChangeRequest)
+
+  `import { NameChangeRequest } from '#contestant/components/nameChangeRequest/index.ts';`
+
 - [NominationCard](/developers-guide/frontend/components/generated/contestant/components/nominationCard/NominationCard)
 
   `import { NominationCard } from '#contestant/components/nominationCard/index.ts';`
@@ -479,6 +507,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [NothingToEdit](/developers-guide/frontend/components/generated/contestant/components/nothingToEdit/NothingToEdit)
 
   `import { NothingToEdit } from '#contestant/components/nothingToEdit/index.ts';`
+
+- [OpenAnswerField](/developers-guide/frontend/components/generated/contestant/components/openAnswerField/OpenAnswerField)
+
+  `import { OpenAnswerField } from '#contestant/components/openAnswerField/index.ts';`
 
 - [PasswordSignIn](/developers-guide/frontend/components/generated/contestant/components/passwordSignIn/PasswordSignIn)
 
@@ -514,4 +546,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 125 components
+Total: 133 components

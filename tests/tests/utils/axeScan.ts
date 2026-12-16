@@ -1,15 +1,15 @@
 /**
  * @file The a11y scan core — the one copy in the repository.
  *
- * Extracted from `specs/a11y/a11y-smoke.spec.ts` as a pure MOVE: every body and every docblock below transferred unchanged, and the voter spec now imports what it used to declare. The proof that the move changed nothing a report can see is the ordered comparison of the a11y project's enumerated test titles before and after it.
+ * Both a11y specs import it — the voter spec `specs/a11y/a11y-smoke.spec.ts` and the candidate spec `contestant-a11y.spec.ts` — and neither declares a scan of its own; other specs reuse it too.
  *
  * ## Why it is a module rather than a second copy
  *
- * Both halves of the application are scanned — the voter routes from `a11y-smoke.spec.ts`, the candidate `(protected)` routes from `contestant-a11y.spec.ts`. Criterion 6 requires the two to be `identical in strictness`. Holding the tag set, the per-rule trio, the global zero gate, the animation settle, the dark-theme guard and the shared scan body in ONE module makes that a property of the code: there is no second copy that could drift. A difference between the two halves can therefore only ever be a difference in their route tables, never in how hard they are scanned.
+ * Both halves of the application are scanned — the voter routes from `a11y-smoke.spec.ts`, the candidate `(protected)` routes from `contestant-a11y.spec.ts`. The two must be `identical in strictness`. Holding the tag set, the per-rule trio, the global zero gate, the animation settle, the dark-theme guard and the shared scan body in ONE module makes that a property of the code: there is no second copy that could drift. A difference between the two halves can therefore only ever be a difference in their route tables, never in how hard they are scanned.
  *
- * ## What deliberately did NOT move
+ * ## What stays in the voter spec
  *
- * The voter route table, the three runner loops and the `navigation-a11y` tests stay in the voter spec — they are voter-specific, and moving them would make this module a spec rather than a core.
+ * The voter route table, the three runner loops and the `navigation-a11y` tests live in the voter spec — they are voter-specific, and holding them here would make this module a spec rather than a core.
  *
  * The docblocks below carry MEASURED numbers (stale-chrome element counts, phantom-contrast opacity readings, the half-dark comparison table). They are the reason the current shape is the shape it is; treat them as evidence, not commentary.
  */
@@ -115,7 +115,7 @@ export async function assertAxeGates(
   // Global zero gate — 0 violations on every surface a spec scans through this function, in both themes.
   // Catches new rule-IDs that the per-rule trio doesn't name (e.g., heading-order from a latent h4-hoist outline gap).
   //
-  // This function is the ONLY place either half's violations are gated, and it takes no per-surface parameter that could relax it — which is what makes criterion 6's "identical in strictness" a property of the code rather than of two tables agreeing.
+  // This function is the ONLY place either half's violations are gated, and it takes no per-surface parameter that could relax it — which is what makes the two halves' "identical in strictness" a property of the code rather than of two tables agreeing.
   expect(results.violations).toHaveLength(0);
 
   // reason: defensive shape checks PRESERVED — defends against AxeBuilder API breakage on future axe-core upgrades; zero runtime cost.

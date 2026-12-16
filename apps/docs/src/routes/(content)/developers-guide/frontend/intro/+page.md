@@ -33,7 +33,7 @@ Everything else in `src/lib` is imported through `#lib`, for example `#lib/conte
 In `apps/frontend/src/lib`:
 
 - `api/`: the data API that layouts, pages and contexts use. It holds the data provider, the data, admin and feedback writers, and their adapters. See [Data API and adapters](/developers-guide/frontend/data-api-and-adapters).
-- `server/`: code that only runs on the server: the server-side data API with the local adapter, the Admin App's job features and the private constants.
+- `server/`: code that only runs on the server: the Admin App's job features, authentication helpers and the private constants.
 - `supabase/`: the Supabase client factories: `createSupabaseServerClient`, `createSupabaseBrowserClient`, `createSupabaseAnonClient` and the client for Admin App jobs.
 - `contexts/`: the Svelte contexts through which components read data and state. See [Contexts](/developers-guide/frontend/contexts).
 - `components/`, `dynamic-components/` and `contestant/components/`: the three component libraries. See [Components](/developers-guide/frontend/components).
@@ -48,7 +48,7 @@ Elsewhere in `apps/frontend`:
 - `src/routes/`: the SvelteKit routes.
 - `src/hooks.server.ts`, `src/hooks.ts` and `src/hooks.client.ts`: the SvelteKit hooks.
 - `src/app.css`: the Tailwind and DaisyUI configuration and the global styles.
-- `messages/`, `project.inlang/` and `paraglide.options.ts`: the message catalogue and the Paraglide configuration.
+- `messages/`, `project.inlang/`, `i18n-plugins/` and `paraglide.options.ts`: the message catalogue, the Paraglide configuration and the inlang plugins it loads, committed as verbatim upstream builds pinned in `i18n-plugins/PROVENANCE.json`. See [Upgrading the inlang plugins](/developers-guide/localization/translations-and-overrides#upgrading-the-inlang-plugins).
 
 ## Request hooks
 
@@ -61,6 +61,8 @@ Elsewhere in `apps/frontend`:
 [`hooks.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/hooks.ts) defines `reroute`, which removes the locale from the URL with Paraglide's `deLocalizeUrl`. This is why no route has a locale segment. See [Locale resolution](/developers-guide/localization/locale-resolution).
 
 Both `hooks.server.ts` and `hooks.client.ts` also set the shared logger's level from `PUBLIC_LOG_LEVEL`.
+
+`hooks.client.ts` also reports browser errors to the server's log: its `init` installs the client error reporter, which listens for uncaught errors and unhandled rejections, and its `handleError` reports an unexpected error of status 500 or above. See [Client errors](/developers-guide/deployment/operations#client-errors).
 
 ## The three apps
 

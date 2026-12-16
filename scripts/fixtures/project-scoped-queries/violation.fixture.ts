@@ -20,6 +20,7 @@ type AnyClient = {
   from: (table: string) => AnyBuilder;
   rpc: (name: string, args?: Record<string, unknown>) => AnyBuilder;
   storage: { from: (bucket: string) => AnyBuilder };
+  auth: { getUser: () => Promise<unknown> };
   functions: { invoke: (name: string, options?: { body?: Record<string, unknown> }) => Promise<unknown> };
   schema: (name: string) => { from: (table: string) => AnyBuilder };
   /**
@@ -151,6 +152,8 @@ export class ViolationFixture {
    * Spell `bindsByDestructuring` back to a line-scoped read and this shape moves — destructure 4 to 3, alias 5 to 6 — so the position is held by a count rather than by this docblock.
    */
   destructuredAcrossLines(): AnyBuilder {
+    // Formatting withheld: the destructure must span lines to exercise the brace-balance classifier.
+    // prettier-ignore
     const {
       from
     } = this.supabase;
@@ -163,6 +166,8 @@ export class ViolationFixture {
    * Not part of the review's finding — found by measuring the shape it did name, which is why it is committed rather than mentioned. `{ auth: { getUser } }` puts braces inside the pattern, and a character class excluding both brace characters cannot cross them, so this was rejected for a second reason independent of where the line breaks fall. Brace BALANCE handles both, and this shape is what says the fix was balance rather than a wider character class.
    */
   destructuredNestedPattern(): Promise<unknown> {
+    // Formatting withheld: the nested pattern stays on one line, so only brace balance can classify it.
+    // prettier-ignore
     const { auth: { getUser } } = this.supabase;
     return getUser();
   }
@@ -318,6 +323,7 @@ export class ViolationFixture {
    * This is CR-04's first shape. `ACCESS_RE` anchors on the literal `this` immediately before `supabase`, so it never sees `self.supabase.from(...)`; `CLIENT_BINDING_RE` requires `this.supabase` right of the `=`, and this initialiser is bare `this`. It was UNCOUNTED rather than merely unreported — `tally.escapeHatches` did not move for it, so the per-family floor could not see the family go silent.
    */
   ownerAliasedClient(): AnyBuilder {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- the aliased owner is the shape this method exists to report
     const self = this;
     return self.supabase.from('elections').select('*');
   }

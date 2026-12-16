@@ -12,6 +12,22 @@ files:
   - apps/frontend/src/routes/contestant/(protected)/+page.server.ts
 tags: [contestant, frontend, tests, bug]
 keywords: [invitations, set-password, login-gate, contestant-grants, nothing-to-edit]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "bug"
+  type2: "ux"
+  size: S
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "Auth files named (sessionAdmission/passwordLogin) no longer exist; re-verify"
 ---
 
 ## Problem

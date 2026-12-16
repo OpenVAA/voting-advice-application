@@ -12,12 +12,3 @@ export type StaticSettings = z.infer<typeof StaticSettingsSchema>;
  * The colours of one theme, the shape of both `colors.light` and `colors.dark`.
  */
 export type ThemeColors = StaticSettings['colors']['light'];
-
-/**
- * Settings shared by every `dataAdapter` variant, readable without narrowing on `type`.
- */
-export type DataAdapterBase = Pick<StaticSettings['dataAdapter'], 'pageSize'>;
-
-export type LocalDataAdapter = Extract<StaticSettings['dataAdapter'], { type: 'local' }>;
-
-export type SupabaseDataAdapter = Extract<StaticSettings['dataAdapter'], { type: 'supabase' }>;

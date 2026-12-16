@@ -7,10 +7,7 @@
  */
 
 import { test as setup } from '@playwright/test';
-import {
-  IDENTITY_PROVIDER_ADDRESS_PREFIX,
-  MINTED_SUB_PREFIX
-} from '../../fixtures/shared/identityProviderFlow.fixture';
+import { removeIdentityProviderUsersAndEntities } from '../../fixtures/shared/identityProviderFlow.fixture';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { setupFromTemplate } from '../shared/setupFromTemplate';
 
@@ -20,9 +17,5 @@ setup('seed the identity-provider dataset and remove the users an earlier run le
       contestantApp: { servedEntityTypes: { candidate: { registrationModes: ['identity_provider', 'email', 'code'] } } }
     }
   });
-  const client = new SupabaseAdminClient();
-  await client.removeOwnEntitiesOfUsersByEmailPrefix(MINTED_SUB_PREFIX);
-  await client.removeOwnEntitiesOfUsersByEmailPrefix(IDENTITY_PROVIDER_ADDRESS_PREFIX);
-  await client.removeUsersByEmailPrefix(MINTED_SUB_PREFIX);
-  await client.removeUsersByEmailPrefix(IDENTITY_PROVIDER_ADDRESS_PREFIX);
+  await removeIdentityProviderUsersAndEntities(new SupabaseAdminClient());
 });

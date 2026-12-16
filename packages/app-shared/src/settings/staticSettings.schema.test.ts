@@ -53,6 +53,7 @@ describe('StaticSettingsSchema', () => {
       ['the top level', { colours: {} }, []],
       ['colors.light', { colors: { light: { primay: '#123456' } } }, ['colors', 'light']],
       ['font', { font: { weight: 400 } }, ['font']],
+      ['dataAdapter', { dataAdapter: { type: 'supabase' } }, ['dataAdapter']],
       ['publisherLogo', { publisherLogo: { url: '/images/logo.svg', alt: 'Logo' } }, ['publisherLogo']]
     ])('inside %s', (_level, override, path) => {
       const result = parseWith(override);
@@ -154,11 +155,5 @@ describe('StaticSettingsSchema', () => {
     const result = parseWith({ font: { style: 'mono' } });
     expect(result.success).toBe(false);
     expect(issuePaths(result)).toEqual([['font', 'style']]);
-  });
-
-  it('rejects a data adapter whose flags do not match its type', () => {
-    const result = parseWith({ dataAdapter: { supportsAdminApp: false } });
-    expect(result.success).toBe(false);
-    expect(issuePaths(result)).toEqual([['dataAdapter', 'supportsAdminApp']]);
   });
 });

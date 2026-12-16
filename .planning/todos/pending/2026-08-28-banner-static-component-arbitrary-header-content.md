@@ -12,6 +12,22 @@ related_phase: 158
 tags: [voter, contestant, admin, frontend, ui, improvement]
 keywords: [banner, header, snippets, static-component, layout, header-actions, top-bar]
 github_issues: [765]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "all"
+  type: "tech-debt"
+  type2: "ux"
+  size: M
+  prod_risk: L
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "v2.20:BAR-01"
+  note: "Claimed by v2.20 phase 218"
 ---
 
 # Banner: static component + arbitrary layout-supplied header content

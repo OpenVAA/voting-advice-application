@@ -8,7 +8,7 @@
  * Assertions read `classList`, not the raw attribute, because the merge makes no promise about token order.
  */
 
-import { OBJECT_TYPE } from '@openvaa/data';
+import { DataRoot, MultipleChoiceCategoricalQuestion, OBJECT_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { QuestionChoicesProps } from './QuestionChoices.type';
@@ -110,6 +110,13 @@ describe('QuestionChoices — display mode, single choice', () => {
     expectClasses(input('C'), { present: DIMMED, absent: [...FULL_SIZE, ...ENTITY_PICKED] });
   });
 
+  it('labels an option both sides picked with the one message naming both', () => {
+    mountSubject({ mode: 'display', selectedId: 'A', otherSelected: 'A', otherLabel: 'Candidate' });
+
+    expect(target.textContent).toContain('questions.answers.yourAndOtherAnswer');
+    expect(target.textContent).not.toContain('&');
+  });
+
   it('case 3: dims EVERY option when nothing at all is selected', () => {
     // Pins that the dimming predicate carries no "something is selected" guard. That is exactly what distinguishes it from the neighbouring `sr-only` predicate, which DOES carry one — with nothing selected the labels stay visible but every option is still dimmed. Merging the two would be a behaviour change, and this case is what catches it.
     mountSubject({ mode: 'display', selectedId: null, otherSelected: null });
@@ -164,5 +171,67 @@ describe('QuestionChoices — display mode, multiple choice', () => {
     expectClasses(input('B'), { present: [...FULL_SIZE, ...ENTITY_PICKED], absent: DIMMED });
 
     expectClasses(input('C'), { present: [...DIMMED, 'rounded-sm'], absent: FULL_SIZE });
+  });
+});
+
+describe('QuestionChoices — the constraint of a multiple-choice question', () => {
+  /** A multiple-choice question that takes two of its three choices. */
+  function twoOfThree(): QuestionChoicesProps['question'] {
+    return new MultipleChoiceCategoricalQuestion({
+      data: {
+        id: 'q1',
+        type: QUESTION_TYPE.MultipleChoiceCategorical,
+        name: 'A question',
+        categoryId: 'X',
+        choices: ['A', 'B', 'C'].map((id) => ({ id, label: `Choice ${id}` })),
+        minSelections: 2,
+        maxSelections: 2
+      },
+      root: new DataRoot()
+    });
+  }
+
+  function helper(): HTMLElement {
+    const found = target.querySelector<HTMLElement>('[data-testid="question-choice-helper"]');
+    expect(found, 'expected the constraint sentence').not.toBeNull();
+    return found!;
+  }
+
+  function toggle(value: string): void {
+    input(value).click();
+    flushSync();
+  }
+
+  it('is the description of the group of checkboxes, after one the caller passed', () => {
+    mountSubject({ question: twoOfThree(), 'aria-describedby': 'caller-note' });
+    const fieldset = target.querySelector('fieldset')!;
+    const id = helper().id;
+    expect(id).not.toBe('');
+    expect(fieldset.getAttribute('aria-describedby')).toBe(`caller-note ${id}`);
+  });
+
+  it('describes nothing in display mode, where it is not rendered', () => {
+    mountSubject({ question: twoOfThree(), mode: 'display', selectedIds: ['A'] });
+    expect(target.querySelector('[data-testid="question-choice-helper"]')).toBeNull();
+    expect(target.querySelector('fieldset')!.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it('is drawn in the warning colour while the number chosen is outside it, where asked', () => {
+    mountSubject({ question: twoOfThree(), warnUnmetConstraint: true });
+    expect(helper().classList).toContain('text-warning');
+    toggle('A');
+    expect(helper().classList).toContain('text-warning');
+    toggle('B');
+    expect(helper().classList).not.toContain('text-warning');
+    expect(helper().classList).toContain('text-secondary');
+    toggle('C');
+    expect(helper().classList).toContain('text-warning');
+  });
+
+  it('keeps its secondary colour whatever is chosen, unless asked', () => {
+    mountSubject({ question: twoOfThree() });
+    toggle('A');
+    expect(helper().classList).not.toContain('text-warning');
+    expect(helper().classList).toContain('text-secondary');
   });
 });

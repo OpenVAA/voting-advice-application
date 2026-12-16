@@ -7,10 +7,7 @@
  */
 
 import { test as teardown } from '@playwright/test';
-import {
-  IDENTITY_PROVIDER_ADDRESS_PREFIX,
-  MINTED_SUB_PREFIX
-} from '../../fixtures/shared/identityProviderFlow.fixture';
+import { removeIdentityProviderUsersAndEntities } from '../../fixtures/shared/identityProviderFlow.fixture';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { runTeardownAsserted } from '../shared/assertTeardown';
 
@@ -19,9 +16,5 @@ const PREFIX = 'e2e-bankauth-idp-';
 teardown('remove the identity-provider dataset, and the entities and users the specs made', async () => {
   const client = new SupabaseAdminClient();
   await runTeardownAsserted(PREFIX, client);
-  // The entities go first: each is found through its user's editor grant or registration, which go with the user.
-  await client.removeOwnEntitiesOfUsersByEmailPrefix(MINTED_SUB_PREFIX);
-  await client.removeOwnEntitiesOfUsersByEmailPrefix(IDENTITY_PROVIDER_ADDRESS_PREFIX);
-  await client.removeUsersByEmailPrefix(MINTED_SUB_PREFIX);
-  await client.removeUsersByEmailPrefix(IDENTITY_PROVIDER_ADDRESS_PREFIX);
+  await removeIdentityProviderUsersAndEntities(client);
 });

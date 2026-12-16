@@ -8,6 +8,22 @@ priority: medium
 suggested_phase: future-build-tooling
 tags: [tooling, bug]
 keywords: [turbo, build-cache, cache-replay, tsbuildinfo, emitDeclarationOnly, tsup-clean, declaration-emit, dev-seed, matching, checkJs, allowJs, false-red, gate-protocol, torn-dist]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "repo"
+  app: "none"
+  type: "ci-tooling"
+  type2: "bug"
+  size: M
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Needs spike to reproduce; intermittent gate noise"
 ---
 
 # Turbo's build cache can replay a torn `dist/`, producing a false RED downstream

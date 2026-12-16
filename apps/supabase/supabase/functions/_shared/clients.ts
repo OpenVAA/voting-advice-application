@@ -6,8 +6,10 @@
  * Each client is made against `SUPABASE_URL` with the key `apiKeys.ts` reads, and keeps no session: a worker serves many requests, and no caller's session may outlive the one it came with.
  */
 
-import { createClient, type SupabaseClient, type SupabaseClientOptions } from 'npm:@supabase/supabase-js@2.119.2';
+import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 import { publishableKey, secretKey } from './apiKeys.ts';
+import type { SupabaseClient, SupabaseClientOptions } from 'npm:@supabase/supabase-js@2.119.2';
+import type { AuthServiceAccess } from './deploymentChecks.ts';
 
 export type { SupabaseClient };
 
@@ -35,4 +37,14 @@ export function publishableClient(options: SupabaseClientOptions<'public'> = {})
     ...options,
     auth: { ...options.auth, ...SESSIONLESS }
   });
+}
+
+/**
+ * Where the deployment checks ask the auth service, and the publishable key they ask with.
+ *
+ * @returns The auth service's base URL and the publishable key
+ * @throws {Error} When the publishable key cannot be read; see `publishableKey`
+ */
+export function authServiceAccess(): AuthServiceAccess {
+  return { url: Deno.env.get('SUPABASE_URL')!, apikey: publishableKey() };
 }

@@ -12,7 +12,6 @@
     "reset": "Filter zrécksetzen",
     "selectAll": "All auswielen",
     "text": {
-      "ariaLabel": "Text:",
       "placeholder": "Text fir ze sichen"
     },
     "unselectAll": "All Deselektéieren"

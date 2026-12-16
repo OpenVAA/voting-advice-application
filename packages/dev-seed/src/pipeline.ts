@@ -37,6 +37,7 @@ import { ProjectsGenerator } from './generators/ProjectsGenerator';
 import { QuestionCategoriesGenerator } from './generators/QuestionCategoriesGenerator';
 import { QuestionsGenerator } from './generators/QuestionsGenerator';
 import { sentinelKeysFor } from './template/linkSentinels';
+import { BULK_IMPORT_LINK_KEYS, SCOPE_KEY_CONFLICTS } from './template/permittedKeys';
 import type { Ctx, Overrides, Template } from './types';
 
 /**
@@ -225,8 +226,7 @@ function attachSentinels(output: Record<string, Array<Record<string, unknown>>>)
   // The key lists below are DERIVED from `LINK_SENTINELS`, the same array `bulkImport` and `linkQuestionScopes` read, instead of being hand-written here. That makes the set of keys which SUPPRESSES the fanout byte-identical to the set the resolver READS, for all time, because both read one declaration. It also closes two latent defects that a hand-written list reopens:
   //
   //   1. The `_constituency_groups` override hole. `bulkImport` reads that key on an election row; the hand-written list here did NOT check it. An author scoping an election with `_constituency_groups` was therefore not recognised as having declared scope, got overwritten with a full-fanout `_constituencyGroups`, and the resolver's `??` chain then preferred the fanout because `_constituencyGroups` comes first — the author's explicit scoping silently replaced by everything-wired-to-everything.
-  //   2. The bare-`elections` phantom. The hand-written list treated a bare `elections` array on a question-category row as declared scope and suppressed the fanout, but no resolver reads that key on any collection, so the row ended with `election_ids = null = "all"` anyway.
-  //      The two agreed only because the fanout would have listed every election; change the election set and they diverge.
+  //   2. The bare link key. `elections` and `constituencies` on a question-category row are `bulk_import`'s own scope references (`BULK_IMPORT_LINK_KEYS`), resolved into `election_ids` / `constituency_ids` before the upsert. Their PRESENCE is declared scope, `[]` included: `[]` stores "every election, later ones too", and a fanout beside it would both add a second writer of the column and freeze that into today's list. The sentinel forms keep the non-empty rule of `hasDeclaredScope`; the link keys are checked by `hasLinkKey`.
   //
   // ⚠ What this does NOT derive: the fanout POLICY — which collections get a default at all — is the hand-written table below and stays hand-written.
   // Only three of the collection/key combinations get a default, and that asymmetry belongs to the open "remove the fan-out" todo, not here.
@@ -235,6 +235,13 @@ function attachSentinels(output: Record<string, Array<Record<string, unknown>>>)
     constituency_groups: sentinelKeysFor('constituency_groups', '_constituencies'),
     question_categories: sentinelKeysFor('question_categories', '_elections')
   };
+  // The category link key that writes the same column as the `_elections` fanout, paired by `SCOPE_KEY_CONFLICTS`.
+  const categoryLinkKeys: ReadonlyArray<string> = BULK_IMPORT_LINK_KEYS.question_categories.filter((key) =>
+    SCOPE_KEY_CONFLICTS.question_categories.some(
+      ({ linkKey, conflicts }) =>
+        linkKey === key && fanoutKeys.question_categories.every((sentinel) => conflicts.includes(sentinel))
+    )
+  );
 
   if (allGroupExtIds.length > 0) {
     for (const el of output.elections ?? []) {
@@ -250,10 +257,21 @@ function attachSentinels(output: Record<string, Array<Record<string, unknown>>>)
   }
   if (allElectionExtIds.length > 0) {
     for (const qc of output.question_categories ?? []) {
-      if (hasDeclaredScope(qc, fanoutKeys.question_categories)) continue;
+      if (hasDeclaredScope(qc, fanoutKeys.question_categories) || hasLinkKey(qc, categoryLinkKeys)) continue;
       qc._elections = { externalId: allElectionExtIds };
     }
   }
+}
+
+/**
+ * Does this row carry any of the `bulk_import` link keys `keys`? Presence alone counts, an empty array included; a key set to `undefined` does not.
+ *
+ * @param row - The generated row.
+ * @param keys - Link keys from `BULK_IMPORT_LINK_KEYS`.
+ * @returns `true` when one key is present.
+ */
+function hasLinkKey(row: Record<string, unknown>, keys: ReadonlyArray<string>): boolean {
+  return keys.some((k) => Object.hasOwn(row, k) && row[k] !== undefined);
 }
 
 /**

@@ -1,6 +1,22 @@
 ---
 tags: [ci, improvement]
 keywords: [trufflehog, secret-scan, git-history, credentials]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "ci"
+  app: "none"
+  type: "security"
+  type2: "ci-tooling"
+  size: S
+  prod_risk: M
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "All unverified so far; real secrets would need rotation regardless of history rewrite"
 ---
 
 # Triage the ~21 trufflehog findings in `origin/main`'s history

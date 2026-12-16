@@ -48,13 +48,32 @@ The locale does not change while a page is shown, because switching it reloads t
 
 The [`editTranslations`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/tools/editTranslations/editTranslations.ts) tool can export, import and replace translation keys in bulk.
 
+## Upgrading the inlang plugins
+
+The Paraglide compiler loads two inlang plugins, `@inlang/plugin-message-format` and `@inlang/plugin-m-function-matcher`, from the `modules` of `apps/frontend/project.inlang/settings.json`. They are not dependencies: each is the verbatim `dist/index.js` of its npm package, committed in [`apps/frontend/i18n-plugins/`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/i18n-plugins) beside the package's MIT licence. `PROVENANCE.json` there records the version, size and SHA-256 of each bundle. Dependabot does not see them, so check them for a new release whenever `@inlang/paraglide-js` is upgraded.
+
+To move a plugin to a new version:
+
+1. Download the package and extract it:
+
+   ```bash
+   npm pack @inlang/<plugin>@<version>   # byte source only, do not `yarn add` it
+   tar -xzf inlang-<plugin>-<version>.tgz
+   ```
+
+2. Copy `package/dist/index.js` over `apps/frontend/i18n-plugins/<plugin>.js`, and `package/LICENSE` over `apps/frontend/i18n-plugins/<plugin>.LICENSE`, without changing a byte.
+3. In the plugin's record in `PROVENANCE.json`, update `version`, `jsdelivr`, `tarball`, `bytes` and `sha256` (`sha256sum apps/frontend/i18n-plugins/<plugin>.js`). Check that the same file on jsDelivr has the same hash and keep both sources in `verified_against`.
+4. Run `yarn workspace @openvaa/frontend paraglide:compile` and `yarn workspace @openvaa/frontend test:unit`. `scripts/i18n/inlangModules.test.ts` fails when a bundle does not match its record or its licence is missing.
+
+`yarn audit:deps` reads the same records and reports an advisory against either plugin at its recorded version.
+
 ## Runtime overrides
 
 A deployment can change any message without a rebuild:
 
 1. The overrides are stored in `translationOverrides` in the project's app customization, the `customization` column of `app_settings`. Each value is a localized string keyed by locale, stored like other [multi-locale data](/developers-guide/localization/storing-multi-locale-data), for example `{ "common.next": { "en": "Onwards", "fi": "Eteenpäin" } }`.
 2. The data provider's `getAppCustomization` reads them and picks each value in the request's locale.
-3. The root `routes/+layout.ts` loads the app customization first and passes the overrides to `setOverrides` for the current locale.
-4. `t()` asks `getOverride` before it looks at the compiled messages. An override is an ICU message: when `t()` is given values, the override is formatted with `intl-messageformat`.
+3. The root `routes/+layout.ts` loads the app customization first, clears the overrides and passes the new ones to `setOverrides` for the current locale. On the server they are held in the request's own i18n scope, so one request never sees another's, and an override deleted in the database is gone from the next page load.
+4. `t()` asks `getOverride` before it looks at the compiled messages. An override is an ICU message, always formatted with `intl-messageformat`: ICU quoting is resolved (`It''s` renders as `It's`), HTML tags are kept as text, and a plain or select argument `t()` is not given renders as an empty string. An override that cannot be parsed, or whose number, date, time or plural argument is missing, is skipped and the compiled message is used. A compiled message, too, renders a parameter `t()` is not given as an empty string.
 
 The defaults of the texts that deployments usually override are in `dynamic.json`, but an override can replace any key. See [App customization](/developers-guide/configuration/app-customization) for how the customization is stored and edited.

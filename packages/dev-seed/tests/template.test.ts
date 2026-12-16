@@ -87,6 +87,15 @@ describe('validateTemplate', () => {
     );
   });
 
+  it('accepts portraits: false and portraits: true', () => {
+    expect(validateTemplate({ portraits: false }).portraits).toBe(false);
+    expect(validateTemplate({ portraits: true }).portraits).toBe(true);
+  });
+
+  it('rejects a non-boolean portraits with field-path error', () => {
+    expect(() => validateTemplate({ portraits: 'no' as unknown as boolean })).toThrow(/template\.portraits/);
+  });
+
   it('TMPL-07: {} still passes (field remains optional per TMPL-02)', () => {
     expect(() => validateTemplate({})).not.toThrow();
   });
@@ -152,12 +161,14 @@ describe('validateTemplate', () => {
     expect(() => validateTemplate({ refDate: '2030-06-01' })).toThrow(/template\.refDate/);
   });
 
-  // The guard reads `non-empty` as a raw string-length check rather than a trimmed-length one, so an id made only of spaces passes.
-  // The case below exists to make that boundary visible and re-measurable, not to endorse it — tightening the guard to reject whitespace-only ids is a separate change nobody has agreed to yet.
-
-  it('boundary: a whitespace-only external_id is currently accepted', () => {
-    const input = { elections: { count: 0, fixed: [{ external_id: '   ', name: { en: 'x' } }] } };
-    expect(() => validateTemplate(input)).not.toThrow();
-    expect(validateTemplate(input)).toEqual(input);
+  // A fixed row's external_id must hold a non-whitespace character; an id of spaces or tabs alone is refused with its field path.
+  it.each([
+    ['spaces', '   '],
+    ['a tab', '\t']
+  ])('a whitespace-only external_id is refused (%s)', (_case, externalId) => {
+    const input = { elections: { count: 0, fixed: [{ external_id: externalId, name: { en: 'x' } }] } };
+    expect(() => validateTemplate(input)).toThrow(
+      'template.elections.fixed[0].external_id: Expected a non-empty string'
+    );
   });
 });

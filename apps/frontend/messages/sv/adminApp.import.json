@@ -1,0 +1,355 @@
+{
+  "adminApp.import": {
+    "actions": {
+      "import": "Importera frågor",
+      "export": "Exportera frågor"
+    },
+    "export": {
+      "nothing": "Det finns ännu inga kategorier eller frågor att exportera.",
+      "title": "Exportera frågor",
+      "format": {
+        "legend": "Filformat",
+        "json": "JSON-fil",
+        "jsonHint": "Bevarar allt exakt. Använd det för säkerhetskopior och för att flytta frågor till ett annat projekt.",
+        "csv": "CSV-fil",
+        "csvHint": "För kalkylblad: en rad per kategori eller fråga. Sparas som UTF-8 med byte order mark, så att Excel läser alla språks bokstäver.",
+        "xlsx": "Excel-arbetsbok (XLSX)",
+        "xlsxHint": "Samma kolumner som CSV, utan de problem med avgränsare och tecken som CSV har i Excel."
+      },
+      "expansion": {
+        "label": "Kolumner",
+        "default": "Standard: en kolumn per språk för varje text, svarsalternativens etiketter medräknade",
+        "all": "Alla: en kolumn för varje värde, anpassade data och inställningar medräknade",
+        "none": "Inga: en kolumn per fält, texter och svarsalternativ som JSON",
+        "hint": "Varje inställning importeras tillbaka oförändrad. Standard passar översättare; Inga ger minst antal kolumner."
+      },
+      "imagesOmitted": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Inga bilder utelämnas ur filen.",
+            "count=1": "1 bild exporteras inte: filformatet kan inte innehålla bilder. Om filen importeras senare behålls den sparade bilden.",
+            "count=*": "{count} bilder exporteras inte: filformatet kan inte innehålla bilder. Om filen importeras senare behålls de sparade bilderna."
+          }
+        }
+      ],
+      "unservedLocales": "Text på {languages}, som det här projektet inte använder, utelämnas ur filen. Om filen importeras senare behålls den sparade texten.",
+      "download": "Ladda ned filen",
+      "done": "Exporterade {fileName}: {categories} kategorier och {questions} frågor.",
+      "doneImages": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Inga bilder utelämnades.",
+            "count=1": "1 bild togs inte med.",
+            "count=*": "{count} bilder togs inte med."
+          }
+        }
+      ],
+      "failed": "Filen kunde inte skapas, och inget laddades ned. Försök igen.",
+      "refusedRows": "Filen kunde inte skapas: {items} kan inte exporteras. {reason}",
+      "scope": [
+        {
+          "declarations": ["input categories", "input questions"],
+          "selectors": ["categories", "questions"],
+          "match": {
+            "categories=0, questions=0": "Filen innehåller alla projektets kategorier och frågor, utkast medräknade, oavsett vad filtren visar: inga kategorier och inga frågor.",
+            "categories=0, questions=1": "Filen innehåller alla projektets kategorier och frågor, utkast medräknade, oavsett vad filtren visar: inga kategorier och 1 fråga.",
+            "categories=0, questions=*": "Filen innehåller alla projektets kategorier och frågor, utkast medräknade, oavsett vad filtren visar: inga kategorier och {questions} frågor.",
+            "categories=1, questions=0": "Filen innehåller alla projektets kategorier och frågor, utkast medräknade, oavsett vad filtren visar: 1 kategori och inga frågor.",
+            "categories=1, questions=1": "Filen innehåller alla projektets kategorier och frågor, utkast medräknade, oavsett vad filtren visar: 1 kategori och 1 fråga.",
+            "categories=1, questions=*": "Filen innehåller alla projektets kategorier och frågor, utkast medräknade, oavsett vad filtren visar: 1 kategori och {questions} frågor.",
+            "categories=*, questions=0": "Filen innehåller alla projektets kategorier och frågor, utkast medräknade, oavsett vad filtren visar: {categories} kategorier och inga frågor.",
+            "categories=*, questions=1": "Filen innehåller alla projektets kategorier och frågor, utkast medräknade, oavsett vad filtren visar: {categories} kategorier och 1 fråga.",
+            "categories=*, questions=*": "Filen innehåller alla projektets kategorier och frågor, utkast medräknade, oavsett vad filtren visar: {categories} kategorier och {questions} frågor."
+          }
+        }
+      ]
+    },
+    "import": {
+      "title": "Importera frågor",
+      "steps": {
+        "choose": "Välj en fil",
+        "checking": "Filen kontrolleras",
+        "preview": "Kontrollera ändringarna",
+        "done": "Importen är sparad"
+      },
+      "intro": "Raderna matchas mot de sparade kategorierna och frågorna via externt id. En rad med ett nytt externt id skapas; en matchande rad uppdateras. Tomma celler lämnar sparade värden oförändrade, och inget raderas.",
+      "file": {
+        "label": "Fil att importera",
+        "hint": "En JSON-, CSV- eller Excel-fil som exporterats från den här sidan eller skrivits i samma format. Högst {maxMb} MB och {maxRows} rader."
+      },
+      "check": "Kontrollera filen",
+      "checking": "Filen jämförs med de sparade frågorna…",
+      "checkFailed": "Filen kunde inte kontrolleras mot de sparade frågorna, och inget importerades. Försök igen.",
+      "checkAgain": "Kontrollera igen",
+      "previewRegion": "Rader i filen",
+      "chooseAnother": "Välj en annan fil",
+      "commit": "Importera ändringarna"
+    },
+    "file": {
+      "missing": "Välj en fil att importera.",
+      "wrongType": "Välj en JSON-, CSV- eller Excel-fil.",
+      "tooLarge": "Filen är större än {maxMb} MB. Dela upp den i mindre filer.",
+      "tooManyRows": "Filen har fler än {maxRows} rader. Dela upp den i mindre filer.",
+      "empty": "Filen är tom.",
+      "readJson": "{fileName}: JSON, formatversion {version}.",
+      "readCsv": "{fileName}: CSV med {separator} mellan värdena, {rows} rader.",
+      "readXlsx": "{fileName}: Excel-arbetsbok, {rows} rader.",
+      "separatorComma": "kommatecken",
+      "separatorSemicolon": "semikolon",
+      "separatorTab": "tabbar"
+    },
+    "summary": {
+      "create": "Skapas",
+      "update": "Uppdateras",
+      "acknowledge": "Behöver din bekräftelse",
+      "unchanged": "Oförändrade",
+      "errors": "Med fel",
+      "draftCategories": "Nya utkastkategorier",
+      "notices": "Anmärkningar",
+      "absent": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Alla sparade kategorier och frågor finns i filen.",
+            "count=1": "1 sparad kategori eller fråga finns inte i filen. Den lämnas oförändrad: en import raderar eller avpublicerar aldrig.",
+            "count=*": "{count} sparade kategorier och frågor finns inte i filen. De lämnas oförändrade: en import raderar eller avpublicerar aldrig."
+          }
+        }
+      ],
+      "noChanges": "Filen stämmer med de sparade frågorna: att importera den skulle inte ändra något.",
+      "serverCheckPending": "Filen kontrolleras mot de sparade frågorna när de här felen är åtgärdade."
+    },
+    "sections": {
+      "errors": "Fel ({count})",
+      "acknowledge": "Behöver bekräftelse ({count})",
+      "create": "Skapa ({count})",
+      "update": "Uppdatera ({count})",
+      "unchanged": "Oförändrade ({count})",
+      "errorsIntro": "Inget kan importeras förrän de här är åtgärdade. Åtgärda dem i filen och välj den sedan igen.",
+      "acknowledgeIntro": "De här frågorna har svar, och importen ändrar vad svaren betyder. Ändringarna visas vid varje fråga."
+    },
+    "row": {
+      "meta": "{kind} · {externalId} · {location}",
+      "inCategory": "i {category}",
+      "kindQuestion": "Fråga",
+      "kindCategory": "Kategori",
+      "kindAutoCategory": "Kategori, skapad automatiskt",
+      "locationTable": "rad {row}",
+      "locationJson": "objekt {position} av {collection}",
+      "collectionQuestions": "frågor",
+      "collectionCategories": "kategorier"
+    },
+    "issue": {
+      "errorPrefix": "Fel:",
+      "noticePrefix": "Obs:",
+      "atColumn": "Kolumn {column}: {message}",
+      "atPath": "Vid {path}: {message}"
+    },
+    "changes": {
+      "caption": "Ändringar i {name}",
+      "field": "Fält",
+      "before": "Nu",
+      "after": "Efter importen",
+      "value": "Värde",
+      "fieldLocale": "{field} ({language})",
+      "choiceLabel": "Etikett för svarsalternativ {choiceId} ({language})",
+      "choiceValue": "Värde för svarsalternativ {choiceId}",
+      "path": "{field}: {path}",
+      "fields": {
+        "sortOrder": "Placering",
+        "color": "Färg",
+        "subtype": "Undertyp",
+        "electionRounds": "Valomgångar",
+        "customData": "Anpassade data",
+        "settings": "Inställningar",
+        "draft": "Publiceringsstatus"
+      },
+      "empty": "(tom)",
+      "cleared": "(rensad)",
+      "true": "Ja",
+      "false": "Nej"
+    },
+    "notices": {
+      "emptyOverStored": "{field} är tom i filen, så det sparade värdet behålls. Skriv {token} i cellen för att ta bort det.",
+      "draftIgnored": "Utkastcellen ignoreras: en befintlig {kind} behåller sin status, {status}. Publicera eller avpublicera den i listan.",
+      "newDraftDefault": "Kommer in som utkast eftersom dess utkastcell är tom. Skriv false i den för att publicera vid importen.",
+      "newPublished": "Publiceras vid importen: väljarna ser den {whenClause}.",
+      "whenNow": "genast",
+      "whenCategory": "när dess kategori {category} har publicerats",
+      "categoryPublishes": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Publiceras vid importen; ingen fråga i den blir synlig för väljarna.",
+            "count=1": "Publiceras vid importen, vilket gör 1 fråga i den synlig för väljarna.",
+            "count=*": "Publiceras vid importen, vilket gör {count} frågor i den synliga för väljarna."
+          }
+        }
+      ],
+      "autoCategory": "Skapar utkastkategorin {category}, som projektet saknar. Närmaste befintliga: {closest}. Ändra filen och välj den igen för att använda den.",
+      "autoCategoryNoMatch": "Skapar utkastkategorin {category}, som projektet saknar. Projektet har ingen kategori med ett liknande externt id.",
+      "unservedLocales": "Filen har text på {languages}, som det här projektet inte använder. Den importeras inte.",
+      "storedUnservedLocales": "De sparade frågorna har också text på {languages}, som det här projektet inte använder. Den visas inte här, och importen lämnar den oförändrad.",
+      "sortOrderAppended": "Placeras sist i {category}.",
+      "sortOrderAppendedCategory": "Placeras efter den sista kategorin.",
+      "digitsId": "Det externa id:t {id} består bara av siffror, och det sparade {stored} skiljer sig bara genom inledande nollor. Ett kalkylblad kan ha tagit bort dem, så den här raden skapar ett nytt objekt i stället för att uppdatera {stored}.",
+      "decimalComma": "{value} lästes som talet {number}.",
+      "scientificId": "Det externa id:t {id} ser ut som ett tal som ett kalkylblad har skrivit om, till exempel 1.23E+15. Kontrollera att det är det id du menade.",
+      "clearOnEmptyStored": "{field} är redan tom, så {token} ändrar ingenting."
+    },
+    "acknowledge": {
+      "label": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Importera ändringarna i de besvarade frågorna",
+            "count=1": "Importera ändringarna i 1 besvarad fråga",
+            "count=*": "Importera ändringarna i {count} besvarade frågor"
+          }
+        }
+      ],
+      "hint": "Deras sparade svar behålls, men de säger kanske inte längre det som kandidater och partier menade. Varje ändring visas under Behöver bekräftelse."
+    },
+    "commit": {
+      "reasonErrors": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Åtgärda felen i filen och välj den igen.",
+            "count=1": "Åtgärda felen i filen och välj den igen: 1 rad har fel.",
+            "count=*": "Åtgärda felen i filen och välj den igen: {count} rader har fel."
+          }
+        }
+      ],
+      "reasonNothing": "Det finns inget att importera: filen stämmer med de sparade frågorna.",
+      "reasonAcknowledge": "Kryssa först i bekräftelsen för de besvarade frågorna.",
+      "stale": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Inget importerades: kategorierna och frågorna ändrades efter kontrollen. Kontrollera filen igen för att se de aktuella ändringarna.",
+            "count=1": "Inget importerades: 1 av de här kategorierna och frågorna ändrades efter kontrollen. Kontrollera filen igen för att se de aktuella ändringarna.",
+            "count=*": "Inget importerades: {count} av de här kategorierna och frågorna ändrades efter kontrollen. Kontrollera filen igen för att se de aktuella ändringarna."
+          }
+        }
+      ],
+      "recheck": "Kontrollera filen igen",
+      "refusedAnswers": "Inget importerades: en ändring skulle göra redan givna svar ogiltiga. Kontrollera filen igen för att se vilka rader.",
+      "refusedInvalid": "Inget importerades: databasen avvisade en frågas svarsalternativ, gränser eller kategori. Kontrollera filen igen för att se vilka rader.",
+      "refusedForbidden": "Inget importerades: du har inte längre behörighet att redigera projektets frågor.",
+      "failed": "Inget importerades på grund av ett fel. Försök igen."
+    },
+    "result": {
+      "done": "Importen är sparad.",
+      "created": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Inga kategorier eller frågor skapade",
+            "count=1": "1 kategori eller fråga skapad",
+            "count=*": "{count} kategorier och frågor skapade"
+          }
+        }
+      ],
+      "updated": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ingen uppdaterad",
+            "count=1": "1 uppdaterad",
+            "count=*": "{count} uppdaterade"
+          }
+        }
+      ],
+      "draftCategories": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Inga utkastkategorier skapade",
+            "count=1": "1 utkastkategori skapad",
+            "count=*": "{count} utkastkategorier skapade"
+          }
+        }
+      ],
+      "drafts": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ingen ny fråga är ett utkast.",
+            "count=1": "1 ny fråga är ett utkast: publicera den i listan när den är klar.",
+            "count=*": "{count} nya frågor är utkast: publicera dem i listan när de är klara."
+          }
+        }
+      ],
+      "pageBanner": "Importen är sparad: {created} skapade, {updated} uppdaterade."
+    },
+    "issues": {
+      "not_an_object": "Filen är ingen frågeexport: innehållet är inte ett JSON-objekt.",
+      "unsupported_format": "Filen är ingen frågeexport från den här appen.",
+      "unsupported_version": "Formatversion {version} stöds inte. Exportera en ny fil från den här sidan och använd dess upplägg.",
+      "missing_version": "Filen har ingen formatversion.",
+      "mixed_versions": "Raderna har olika formatversioner.",
+      "not_utf8": "Filen är inte sparad som UTF-8-text. Spara den i Excel som \"CSV UTF-8\".",
+      "unclosed_quote": "Ett värde inom citattecken är inte avslutat, så resten av filen kan inte läsas.",
+      "missing_column": "Filen saknar kolumnen {column}, som varje fil behöver.",
+      "unknown_column": "{column} är ingen kolumn i formatet.",
+      "duplicate_column": "Kolumnen {column} förekommer två gånger.",
+      "ragged_row": "Raden har {count} värden, men rubrikraden har {expected}.",
+      "unknown_kind": "Skriv category eller question i kolumnen kind.",
+      "cell_not_allowed_for_kind": "En rad av typen {kind} kan inte ha ett värde i den här kolumnen.",
+      "invalid_json_cell": "Cellen innehåller inte giltig JSON.",
+      "invalid_boolean": "Skriv true eller false.",
+      "invalid_integer": "Skriv ett heltal.",
+      "invalid_number": "Skriv ett tal, till exempel 2 eller -1.5.",
+      "invalid_type": "Värdet har fel typ för det här fältet.",
+      "invalid_value": "Värdet är inte tillåtet här.",
+      "out_of_range": "Värdet ligger utanför det tillåtna intervallet.",
+      "invalid_format": "Värdet har inte det förväntade formatet.",
+      "unknown_key": "{key} är inget fält i formatet.",
+      "forbidden_key": "{key} kan inte importeras.",
+      "null_value": "Ett tomt värde (null) är inte tillåtet här. Utelämna fältet för att behålla det sparade värdet.",
+      "invalid_locale": "{locale} är ingen språkkod som den här appen känner till.",
+      "empty_external_id": "Det externa id:t är tomt. Varje rad behöver ett.",
+      "missing_external_id": "{item} har inget externt id, så det kan inte exporteras.",
+      "uuid_reference": "Hänvisa till det med dess externa id, inte med dess interna id.",
+      "duplicate_external_id": "Det externa id:t {id} förekommer mer än en gång i filen.",
+      "duplicate_reference": "{id} anges två gånger.",
+      "unresolved_reference": "{id} finns inte i det här projektet.",
+      "choices_required": "Den här svarstypen behöver svarsalternativ.",
+      "choices_not_allowed": "Den här svarstypen har inga svarsalternativ.",
+      "too_few_choices": "En fråga av den här typen behöver minst två svarsalternativ.",
+      "duplicate_choice_id": "Två svarsalternativ har id:t {id}.",
+      "blank_choice_id": "Ett svarsalternativ har ett tomt id.",
+      "invalid_selection_bounds": "Gränserna för svar är inte giltiga: den mindre får inte vara över den större, och båda måste passa antalet svarsalternativ.",
+      "missing_normalizable_value": "Varje svarsalternativ i en skalfråga behöver ett värde.",
+      "image_omitted": "Bilden exporteras inte.",
+      "conflicting_value": "Kolumnen {column} och JSON-cellen {cell} ger olika värden för {path}.",
+      "unknown_choice_id": "Frågan har inget svarsalternativ med id:t {id}.",
+      "clear_required": "{field} kan inte rensas: fältet är obligatoriskt.",
+      "clear_not_allowed": "{field} kan inte rensas genom en import.",
+      "not_ready": "Kan inte publiceras vid importen. Inte klar: {reasons}. Lämna utkastcellen tom för att importera den som utkast.",
+      "refused_answers": "Ändringen skulle göra redan givna svar ogiltiga. Behåll de besvarade svarsalternativen, sätt gränser som svaren ryms inom, eller behåll typen.",
+      "refused_invalid": "Databasen avvisar den här frågans svarsalternativ, gränser eller kategori.",
+      "refused_category": "Kategorin {category} hör till ett annat projekt.",
+      "unknown": "Det här värdet kan inte importeras.",
+      "near_clear_token": "Den här cellen är nästan rensningsmarkören {token}. Skriv exakt {token} för att ta bort det sparade värdet, eller skriv annan text.",
+      "range_empty": "Det lägsta och det högsta värdet måste skilja sig åt.",
+      "scale_flat": "Ge svarsalternativen minst två olika värden.",
+      "min_above_max": "Det lägsta värdet är över det högsta.",
+      "ranking_ids_not_text": "Svarsalternativens id:n i en rangordningsfråga måste vara text."
+    }
+  }
+}

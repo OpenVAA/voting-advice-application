@@ -7,7 +7,7 @@ This is a dynamic component, because it accesses `appSettings` and `dataRoot` fr
 
 ### Properties
 
-- `entity`: A possibly ranked entity, e.g. candidate or a party.
+- `entity`: A possibly wrapped entity, e.g. a candidate or a party, or its `Match`.
 - `questions`: An array of `info` questions.
 - Any valid attributes of a `<div>` element
 
@@ -25,7 +25,7 @@ This is a dynamic component, because it accesses `appSettings` and `dataRoot` fr
 
 <script lang="ts">
   import { getCustomData } from '@openvaa/app-shared';
-  import { ENTITY_TYPE } from '@openvaa/data';
+  import { ENTITY_TYPE, isPreferenceOrderQuestion } from '@openvaa/data';
   import { ElectionSymbol } from '#lib/components/electionSymbol/index.ts';
   import { EntityTag } from '#lib/components/entityTag/index.ts';
   import { InfoAnswer } from '#lib/components/infoAnswer/index.ts';
@@ -107,7 +107,8 @@ This is a dynamic component, because it accesses `appSettings` and `dataRoot` fr
           {@const answer = nakedEntity.getAnswer(question)}
           {@const { longText } = getCustomData(question)}
           {#if answer || appSettings.entityDetails.showMissingAnswers[entityType]}
-            <InfoItem label={question.text} vertical={longText}><InfoAnswer {answer} {question} /></InfoItem>
+            <InfoItem label={question.text} vertical={!!longText || isPreferenceOrderQuestion(question)}
+              ><InfoAnswer {answer} {question} /></InfoItem>
           {/if}
         {/each}
       {/if}

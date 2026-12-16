@@ -1,0 +1,2105 @@
+[
+  {
+    "plan": "255-08",
+    "path": "infra/scripts/build-push-image.sh",
+    "line": 10,
+    "before": [
+      "# What it checks, in this order. Each refusal prints one `refused=<reason>` line on standard output and exits 1, and every refusal but the last comes before any AWS call:",
+      "#   dirty-tree        `git status --porcelain`, untracked files included, is not empty.",
+      "#   not-a-commit-id   `git rev-parse HEAD` is not 40 lower-case hexadecimal characters, compared as a whole string."
+    ],
+    "old": [
+      "#   planning-in-tree  HEAD's tree or the working tree holds `.planning/`. The commit is public once pushed, and the planning record is not published with it."
+    ],
+    "new": [
+      "#   planning-in-tree  HEAD's tree or the working tree holds the planning directory (`.planning`). The commit is public once pushed, and the planning record is not published with it."
+    ],
+    "after": [
+      "#   head-not-pushed   No line of `git ls-remote origin` carries HEAD's id. `failed=ls-remote` when origin cannot be read, with ORIGIN_READ_TOKEN or without it.",
+      "#   account           `aws sts get-caller-identity` fails or names another account than OPENVAA_ACCOUNT_ID. The line names the expected account only.",
+      "#"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/scripts/e2e-run.sh",
+    "line": 41,
+    "before": [
+      "#   9. Tears down FROM A TRAP: stops the heartbeat, stops Playwright if it is still running, tears the dev server down, asserts the port has no listener, stops the function server, the JWKS server and the mock issuer, restores the checkout's stack's edge runtime, stops the host sampler, and releases the sleep assertion",
+      "#   10. Records the UTC end timestamp and the wrapper's own exit status (wrapper-exit)",
+      "#"
+    ],
+    "old": [
+      "# The identity provider's environment, described in full in tests/README.md § The identity provider's environment. From the committed test keys and the mock issuer's constants, every run prepares, outside the repository, the Edge file, the dev server's environment and the JWKS document; the Edge file's PUBLIC_PROJECT_ID is the one `send-email` reads."
+    ],
+    "new": [
+      "# The identity provider's environment, described in full in the section The identity provider's environment of tests/README.md. From the committed test keys and the mock issuer's constants, every run prepares, outside the repository, the Edge file, the dev server's environment and the JWKS document; the Edge file's PUBLIC_PROJECT_ID is the one `send-email` reads."
+    ],
+    "after": [
+      "# It serves the JWKS document on port 8777, starts the mock OIDC issuer on port 9443 (each moved by 10 per stack slot), and runs `supabase functions serve identity-callback --no-verify-jwt --env-file <the Edge file>`, which replaces the checkout's stack's edge runtime.",
+      "# On every exit once the preparation began, the wrapper restores the stack with `yarn db:stop` then `yarn db:start` and records each check in restore.txt, unless --no-restore is given.",
+      "# A preparation that fails, or a stack that is not restored, ends the run with status 9."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/fixtures/contestant/perm-l10n.ts",
+    "line": 20,
+    "before": [
+      " *   - contestantTermsOfUsePage",
+      " *   - contestantHomePage",
+      " *   - contestantQuestionsOverviewPage"
+    ],
+    "old": [
+      " *   - emailBucket  (for the Inbucket registration flow — see Pitfall 3)"
+    ],
+    "new": [
+      " *   - emailBucket  (for the Mailpit registration flow)"
+    ],
+    "after": [
+      " *",
+      " * Plus 2 extra fixtures:",
+      " *   - langSelector             — function-fixture for LanguageSelection NavGroup"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/fixtures/contestant/perm-l10n.ts",
+    "line": 26,
+    "before": [
+      " *   - langSelector             — function-fixture for LanguageSelection NavGroup",
+      " *   - multilingualTextField    — function-fixture for Input.svelte multilingual surface (scoped by Locator)",
+      " *"
+    ],
+    "old": [
+      " * Plus the `recipientEmail` option fixture. Specs override per-perm via `test.use({ recipientEmail: 'candidate-l10n-neg-aa@test.openvaa.local' })` to prevent cross-perm Inbucket pollution."
+    ],
+    "new": [
+      " * Plus the `recipientEmail` option fixture. Specs override per-perm via `test.use({ recipientEmail: 'candidate-l10n-neg-aa@test.openvaa.local' })` to prevent cross-perm Mailpit pollution."
+    ],
+    "after": [
+      " *",
+      " * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/fixtures/shared/popupNotice.fixture.ts",
+    "line": 19,
+    "before": [
+      " *  - NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.",
+      " *  - The popup ROOT locators are testid-anchored via `testIds` (locale-resilient).",
+      " *"
+    ],
+    "old": [
+      " * **Locale caveat (WR-05)**: the `dismiss()` close-button lookup is NOT fully locale-resilient. The Alert \"✕\" control's only accessible name is the translated `t('common.close')` (Alert.svelte), so the role-name regex below matches the ENGLISH \"Close\"/\"Dismiss\"/\"Cancel\" labels only. Under non-English UI locales (`/fi`, `/sv`, …) the accessible name changes and the match would miss. The E2E suite runs the default English locale, so this holds today; a follow-up should add a stable `data-testid` to the Alert close control (a production change, out of scope for this fix pass) and anchor `dismiss()` to it."
+    ],
+    "new": [
+      " * **Locale caveat**: the `dismiss()` close-button lookup is NOT fully locale-resilient. The Alert \"✕\" control's only accessible name is the translated `t('common.close')` (Alert.svelte), so the role-name regex below matches the ENGLISH \"Close\"/\"Dismiss\"/\"Cancel\" labels only. Under non-English UI locales (`/fi`, `/sv`, …) the accessible name changes and the match would miss. The E2E suite runs the default English locale, so this holds today; a stable `data-testid` on the Alert close control (a production change) would let `dismiss()` anchor to it instead."
+    ],
+    "after": [
+      " *",
+      " * Surface bound to:",
+      " *  - FeedbackPopup.svelte Alert root (`testIds.shared.feedbackPopup`)."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/fixtures/shared/theme.fixture.ts",
+    "line": 2,
+    "before": [
+      "/**"
+    ],
+    "old": [
+      " * @file theme reader fixture (CORRECTED mechanism)."
+    ],
+    "new": [
+      " * @file theme reader fixture."
+    ],
+    "after": [
+      " *",
+      " * Shared, cross-app function-fixture for asserting the app's dark/light theme.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/fixtures/shared/theme.fixture.ts",
+    "line": 6,
+    "before": [
+      " *",
+      " * Shared, cross-app function-fixture for asserting the app's dark/light theme.",
+      " *"
+    ],
+    "old": [
+      " * ## Mechanism correction (RESEARCH Pitfall 1 — VERIFIED)"
+    ],
+    "new": [
+      " * ## Mechanism"
+    ],
+    "after": [
+      " *",
+      " * The CONTEXT.md / CLAUDE.md premise that dark mode is \"a UI toggle persisted via runeLocalStorage\" is WRONG for the current app. `darkMode.svelte.ts` derives the theme SOLELY from `window.matchMedia('(prefers-color-scheme: dark)')` (constructor read + a `change` listener) — there is NO toggle button and NO client-side persistence write (no web-storage). Therefore:",
+      " *   - control the theme with Playwright's `page.emulateMedia({ colorScheme })` (NOT a toggle click);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/fixtures/shared/theme.fixture.ts",
+    "line": 8,
+    "before": [
+      " *",
+      " * ## Mechanism correction (RESEARCH Pitfall 1 — VERIFIED)",
+      " *"
+    ],
+    "old": [
+      " * The CONTEXT.md / CLAUDE.md premise that dark mode is \"a UI toggle persisted via runeLocalStorage\" is WRONG for the current app. `darkMode.svelte.ts` derives the theme SOLELY from `window.matchMedia('(prefers-color-scheme: dark)')` (constructor read + a `change` listener) — there is NO toggle button and NO client-side persistence write (no web-storage). Therefore:"
+    ],
+    "new": [
+      " * Dark mode is NOT \"a UI toggle persisted via runeLocalStorage\". `darkMode.svelte.ts` derives the theme SOLELY from `window.matchMedia('(prefers-color-scheme: dark)')` (constructor read + a `change` listener) — there is NO toggle button and NO client-side persistence write (no web-storage). Therefore:"
+    ],
+    "after": [
+      " *   - control the theme with Playwright's `page.emulateMedia({ colorScheme })` (NOT a toggle click);",
+      " *   - \"persisted across reload\" is AUTOMATIC — the emulated media preference survives reloads, so no client-storage assertion is needed (or possible).",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/helpers/navigation.ts",
+    "line": 4,
+    "before": [
+      "/**",
+      " * Navigation assertion + click-and-settle helpers.",
+      " *"
+    ],
+    "old": [
+      " * TWO DIFFERENT SETTLE CONTRACTS LIVE IN THIS FILE, and the difference is load-bearing (review finding WR-04):"
+    ],
+    "new": [
+      " * TWO DIFFERENT SETTLE CONTRACTS LIVE IN THIS FILE, and the difference is load-bearing:"
+    ],
+    "after": [
+      " *",
+      " *   - `settleAfterClientNavigation` / `expectClientNavigation` settle on the DESTINATION DOM and do NOT swallow. This is the contract the walk needs: it is the link the diagnosed ordering defect broke.",
+      " *   - `expectLandedOn` and `clickAndRaceSettle` are thin wrappers around `expect(page).toHaveURL(...)` and the `click + race-against-URL-change` pattern. `clickAndRaceSettle` settles on the URL ALONE and swallows its own timeout — i.e. it still has the shape the diagnosis calls link 4. It is NOT a settle in the sense the fixed helper is; see its own docblock for the residual exposure and why it is nevertheless correct at its two call sites."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/helpers/navigation.ts",
+    "line": 6,
+    "before": [
+      " *",
+      " * TWO DIFFERENT SETTLE CONTRACTS LIVE IN THIS FILE, and the difference is load-bearing (review finding WR-04):",
+      " *"
+    ],
+    "old": [
+      " *   - `settleAfterClientNavigation` / `expectClientNavigation` settle on the DESTINATION DOM and do NOT swallow. This is the contract the walk needs: it is the link the diagnosed ordering defect broke.",
+      " *   - `expectLandedOn` and `clickAndRaceSettle` are thin wrappers around `expect(page).toHaveURL(...)` and the `click + race-against-URL-change` pattern. `clickAndRaceSettle` settles on the URL ALONE and swallows its own timeout — i.e. it still has the shape the diagnosis calls link 4. It is NOT a settle in the sense the fixed helper is; see its own docblock for the residual exposure and why it is nevertheless correct at its two call sites."
+    ],
+    "new": [
+      " *   - `settleAfterClientNavigation` / `expectClientNavigation` settle on the DESTINATION DOM and do NOT swallow. This is the contract the walk needs: a URL change alone does not mean the DOM has swapped.",
+      " *   - `expectLandedOn` and `clickAndRaceSettle` are thin wrappers around `expect(page).toHaveURL(...)` and the `click + race-against-URL-change` pattern. `clickAndRaceSettle` settles on the URL ALONE and swallows its own timeout — so it can return before the DOM swaps. It is NOT a settle in the sense `settleAfterClientNavigation` is; see its own docblock for the residual exposure and why it is nevertheless correct at its two call sites."
+    ],
+    "after": [
+      " *",
+      " * \"The settle was fixed\" therefore does NOT mean every navigation in the suite is settled on the DOM. It means the voter walk's Q→Q hops are, plus the instrument that witnesses them.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/helpers/navigation.ts",
+    "line": 9,
+    "before": [
+      " *   - `settleAfterClientNavigation` / `expectClientNavigation` settle on the DESTINATION DOM and do NOT swallow. This is the contract the walk needs: it is the link the diagnosed ordering defect broke.",
+      " *   - `expectLandedOn` and `clickAndRaceSettle` are thin wrappers around `expect(page).toHaveURL(...)` and the `click + race-against-URL-change` pattern. `clickAndRaceSettle` settles on the URL ALONE and swallows its own timeout — i.e. it still has the shape the diagnosis calls link 4. It is NOT a settle in the sense the fixed helper is; see its own docblock for the residual exposure and why it is nevertheless correct at its two call sites.",
+      " *"
+    ],
+    "old": [
+      " * \"The settle was fixed\" therefore does NOT mean every navigation in the suite is settled on the DOM. It means the voter walk's Q→Q hops are, plus the instrument that witnesses them."
+    ],
+    "new": [
+      " * So NOT every navigation in the suite is settled on the DOM: the voter walk's Q→Q hops are, plus the instrument that witnesses them."
+    ],
+    "after": [
+      " *",
+      " * Existing in-tree analog for `clickAndRaceSettle`:",
+      " *   `tests/tests/utils/voterNavigation.ts` `advanceClick` — NOT refactored to call this helper. The two co-exist intentionally; `voterNavigation.ts` is the domain-specific voter-journey assembler, this helper is its generic counterpart for non-voter-journey call sites. It carries the same residual exposure, recorded in its own docblock."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/helpers/navigation.ts",
+    "line": 30,
+    "before": [
+      " *",
+      " * Two stages, and BOTH matter:",
+      " *"
+    ],
+    "old": [
+      " *  1. The URL changed — and this wait is NOT swallowed. The predecessor helper ended in `.catch(() => null)`, which made \"the URL changed but the DOM has not\" and \"the URL never changed at all\" flow onward identically. A navigation that never happens now fails HERE, where it reads as a navigation problem, instead of surfacing lines later as a missing element."
+    ],
+    "new": [
+      " *  1. The URL changed — and this wait is NOT swallowed. Swallowing it with `.catch(() => null)` would make \"the URL changed but the DOM has not\" and \"the URL never changed at all\" flow onward identically. A navigation that never happens fails HERE, where it reads as a navigation problem, instead of surfacing lines later as a missing element."
+    ],
+    "after": [
+      " *",
+      " *  2. The destination DOM committed — the page's navigation landmark now carries DIFFERENT text than the one we navigated away from. The landmark selector `[data-focus-on-nav] ?? h1` mirrors the app's own afterNavigate focus target (`+layout.svelte:178-180`) character for character, so the two cannot drift.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/helpers/navigation.ts",
+    "line": 36,
+    "before": [
+      " *",
+      " *     Why a TEXT comparison and not mere attachment: the stale state this defect produces is not always \"no heading\". At low CPU rates the heading NODE survives the hop and only its content is stale — the previous question is still rendered — so an attachment-only wait would pass instantly against Base-2 and settle nothing. `headingCount: 0` (no landmark at all) is the same defect observed at high CPU rates, and the text comparison covers both because a null landmark is never \"different text\" and keeps the wait open.",
+      " *"
+    ],
+    "old": [
+      " *     Three ways that comparison can be satisfied WITHOUT the swap having landed, all closed here (review finding WR-02):"
+    ],
+    "new": [
+      " *     Three ways that comparison can be satisfied WITHOUT the swap having landed, all closed here:"
+    ],
+    "after": [
+      " *",
+      " *       (a) a `null` BASELINE made the whole predicate a tautology. The destination read is always a `string`, and `string !== null` is always `true`, so the settle silently collapsed to the attachment-only wait this docblock rejects by name. The `null`-baseline case is not hypothetical: the diagnosis records `headingCount: 0` as the observed shape of the defect at high CPU rates. It is now REJECTED rather than honoured — see below.",
+      " *       (b) an EMPTY destination landmark (a skeleton, a one-frame `{#key}` remount, a hydration boundary) satisfied `'' !== previous`. The predicate now requires non-empty text."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/helpers/navigation.ts",
+    "line": 38,
+    "before": [
+      " *",
+      " *     Three ways that comparison can be satisfied WITHOUT the swap having landed, all closed here (review finding WR-02):",
+      " *"
+    ],
+    "old": [
+      " *       (a) a `null` BASELINE made the whole predicate a tautology. The destination read is always a `string`, and `string !== null` is always `true`, so the settle silently collapsed to the attachment-only wait this docblock rejects by name. The `null`-baseline case is not hypothetical: the diagnosis records `headingCount: 0` as the observed shape of the defect at high CPU rates. It is now REJECTED rather than honoured — see below.",
+      " *       (b) an EMPTY destination landmark (a skeleton, a one-frame `{#key}` remount, a hydration boundary) satisfied `'' !== previous`. The predicate now requires non-empty text.",
+      " *       (c) WHITESPACE-ONLY differences between a server-rendered and a client-rendered pass of the SAME heading satisfied a raw `textContent` comparison. Both sides are now whitespace-normalised, identically."
+    ],
+    "new": [
+      " *       (a) a `null` BASELINE would make the whole predicate a tautology. The destination read is always a `string`, and `string !== null` is always `true`, so the settle would silently collapse to the attachment-only wait this docblock rejects by name. The `null`-baseline case is not hypothetical: `headingCount: 0` is the observed shape of the defect at high CPU rates. It is REJECTED rather than honoured — see below.",
+      " *       (b) an EMPTY destination landmark (a skeleton, a one-frame `{#key}` remount, a hydration boundary) would satisfy `'' !== previous`. The predicate requires non-empty text.",
+      " *       (c) WHITESPACE-ONLY differences between a server-rendered and a client-rendered pass of the SAME heading would satisfy a raw `textContent` comparison. Both sides are whitespace-normalised, identically."
+    ],
+    "after": [
+      " *",
+      " *     Why NOT the focus itself, which would be the stronger fact: measured during this phase, `document.activeElement === target` does not become true until the View Transition has finished, because the app's `onNavigate` resolves inside `startViewTransition` and `afterNavigate` runs after it. That makes a focus wait a measurement of the ANIMATION rather than of the swap, and at CPU rate 40 it exceeds the element budget outright. The text comparison settles on the swap, which is the link the diagnosis names.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/helpers/navigation.ts",
+    "line": 42,
+    "before": [
+      " *       (b) an EMPTY destination landmark (a skeleton, a one-frame `{#key}` remount, a hydration boundary) satisfied `'' !== previous`. The predicate now requires non-empty text.",
+      " *       (c) WHITESPACE-ONLY differences between a server-rendered and a client-rendered pass of the SAME heading satisfied a raw `textContent` comparison. Both sides are now whitespace-normalised, identically.",
+      " *"
+    ],
+    "old": [
+      " *     Why NOT the focus itself, which would be the stronger fact: measured during this phase, `document.activeElement === target` does not become true until the View Transition has finished, because the app's `onNavigate` resolves inside `startViewTransition` and `afterNavigate` runs after it. That makes a focus wait a measurement of the ANIMATION rather than of the swap, and at CPU rate 40 it exceeds the element budget outright. The text comparison settles on the swap, which is the link the diagnosis names."
+    ],
+    "new": [
+      " *     Why NOT the focus itself, which would be the stronger fact: measured, `document.activeElement === target` does not become true until the View Transition has finished, because the app's `onNavigate` resolves inside `startViewTransition` and `afterNavigate` runs after it. That makes a focus wait a measurement of the ANIMATION rather than of the swap, and at CPU rate 40 it exceeds the element budget outright. The text comparison settles on the swap itself."
+    ],
+    "after": [
+      " *",
+      " * NOT a timeout increase (rejects that outright, and it would not even fix anything): no budget is raised anywhere. The settle waits for a specific navigation-complete FACT and fails loudly when that fact does not arrive, rather than widening the interval in which a stale DOM goes unnoticed.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/helpers/navigation.ts",
+    "line": 44,
+    "before": [
+      " *",
+      " *     Why NOT the focus itself, which would be the stronger fact: measured during this phase, `document.activeElement === target` does not become true until the View Transition has finished, because the app's `onNavigate` resolves inside `startViewTransition` and `afterNavigate` runs after it. That makes a focus wait a measurement of the ANIMATION rather than of the swap, and at CPU rate 40 it exceeds the element budget outright. The text comparison settles on the swap, which is the link the diagnosis names.",
+      " *"
+    ],
+    "old": [
+      " * NOT a timeout increase (rejects that outright, and it would not even fix anything): no budget is raised anywhere. The settle waits for a specific navigation-complete FACT and fails loudly when that fact does not arrive, rather than widening the interval in which a stale DOM goes unnoticed."
+    ],
+    "new": [
+      " * NOT a timeout increase, which would not fix anything: no budget is raised anywhere. The settle waits for a specific navigation-complete FACT and fails loudly when that fact does not arrive, rather than widening the interval in which a stale DOM goes unnoticed."
+    ],
+    "after": [
+      " *",
+      " * @param page - Playwright Page.",
+      " * @param urlBefore - `page.url()` captured BEFORE the navigating action ran."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/helpers/navigation.ts",
+    "line": 57,
+    "before": [
+      "  urlBefore: string,",
+      "  landmarkTextBefore: string | null",
+      "): Promise<void> {"
+    ],
+    "old": [
+      "  // A baseline we cannot trust must fail LOUDLY here, where it reads as \"the settle was handed a bad baseline\", rather than degrading into an attachment-only wait that passes instantly and surfaces lines later as a missing element (review finding WR-02(a)). Reaching this means the caller captured its baseline while the origin page had no landmark — i.e. mid-swap, which is precisely when the baseline is meaningless."
+    ],
+    "new": [
+      "  // A baseline we cannot trust must fail LOUDLY here, where it reads as \"the settle was handed a bad baseline\", rather than degrading into an attachment-only wait that passes instantly and surfaces lines later as a missing element. Reaching this means the caller captured its baseline while the origin page had no landmark — i.e. mid-swap, which is precisely when the baseline is meaningless."
+    ],
+    "after": [
+      "  if (landmarkTextBefore === null || landmarkTextBefore.trim() === '') {",
+      "    throw new Error(",
+      "      'settleAfterClientNavigation: the origin landmark text is absent or blank, so the ' +"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/helpers/navigation.ts",
+    "line": 81,
+    "before": [
+      "    },",
+      "    landmarkTextBefore,",
+      "    {"
+    ],
+    "old": [
+      "      // `page` bucket, NOT `element`: this wait is part of a single route transition — it is the second half of the navigation whose first half is the URL change above — and `page` is that bucket by its own definition (`timeouts.ts:12`). No budget value is edited anywhere; this chooses the correct existing bucket for a navigation wait, which is a different thing from raising one."
+    ],
+    "new": [
+      "      // `page` bucket, NOT `element`: this wait is part of a single route transition — it is the second half of the navigation whose first half is the URL change above — and `page` is that bucket by its own definition (`timeouts.ts:12`). Choosing the correct existing bucket for a navigation wait is a different thing from raising one."
+    ],
+    "after": [
+      "      timeout: TIMEOUTS.page,",
+      "      // Fixed-interval polling, NOT the `raf` default. rAF callbacks are tied to the rendering loop, so rAF polling is starved at precisely the moment this predicate needs to observe — while the browser is busy committing the swap. Measured during this phase: with `raf` polling under the adversary's 40x CPU throttle the predicate missed a swap that had demonstrably happened — 4 of 5 runs timed out, on a path where the term assertion at the production budget passes at every CPU rate tested.",
+      "      // That block is recorded as the discarded block; it was an artifact of the observation method, not of the app."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/helpers/navigation.ts",
+    "line": 83,
+    "before": [
+      "    {",
+      "      // `page` bucket, NOT `element`: this wait is part of a single route transition — it is the second half of the navigation whose first half is the URL change above — and `page` is that bucket by its own definition (`timeouts.ts:12`). No budget value is edited anywhere; this chooses the correct existing bucket for a navigation wait, which is a different thing from raising one.",
+      "      timeout: TIMEOUTS.page,"
+    ],
+    "old": [
+      "      // Fixed-interval polling, NOT the `raf` default. rAF callbacks are tied to the rendering loop, so rAF polling is starved at precisely the moment this predicate needs to observe — while the browser is busy committing the swap. Measured during this phase: with `raf` polling under the adversary's 40x CPU throttle the predicate missed a swap that had demonstrably happened — 4 of 5 runs timed out, on a path where the term assertion at the production budget passes at every CPU rate tested.",
+      "      // That block is recorded as the discarded block; it was an artifact of the observation method, not of the app."
+    ],
+    "new": [
+      "      // Fixed-interval polling, NOT the `raf` default. rAF callbacks are tied to the rendering loop, so rAF polling is starved at precisely the moment this predicate needs to observe — while the browser is busy committing the swap. Measured: with `raf` polling under the adversary's 40x CPU throttle the predicate missed a swap that had demonstrably happened — 4 of 5 runs timed out, on a path where the term assertion at the production budget passes at every CPU rate tested.",
+      "      // That miss was an artifact of the observation method, not of the app."
+    ],
+    "after": [
+      "      polling: 50",
+      "    }",
+      "  );"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/helpers/navigation.ts",
+    "line": 93,
+    "before": [
+      "/**",
+      " * Read the navigation landmark's text, for use as {@link settleAfterClientNavigation}'s `landmarkTextBefore`. Returns `null` when no landmark ELEMENT is present, and `''` when one is present but carries no text — the two stay distinct observations.",
+      " *"
+    ],
+    "old": [
+      " * The text is whitespace-normalised (runs collapsed, ends trimmed), identically to the settle's own in-page predicate. Raw `textContent` carries template indentation and newlines, so an unnormalised comparison can be satisfied by a server-rendered vs client-rendered pass of the SAME heading (review finding WR-02(c))."
+    ],
+    "new": [
+      " * The text is whitespace-normalised (runs collapsed, ends trimmed), identically to the settle's own in-page predicate. Raw `textContent` carries template indentation and newlines, so an unnormalised comparison can be satisfied by a server-rendered vs client-rendered pass of the SAME heading."
+    ],
+    "after": [
+      " *",
+      " * reason: the selector mirrors the app's afterNavigate focus target (`+layout.svelte:178-180`); keeping the two reads in one module is what stops the \"before\" and \"after\" halves of the comparison from drifting apart.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/helpers/navigation.ts",
+    "line": 160,
+    "before": [
+      "/**",
+      " * Run a navigating `action` and then settle on the DESTINATION DOM.",
+      " *"
+    ],
+    "old": [
+      " * reason (review finding WR-01): the baseline MUST be read from the page the action navigates AWAY from, and only the action knows when the DOM is definitively on that page — its own entry gate (`expect(heading).toHaveText(...)`)"
+    ],
+    "new": [
+      " * reason: the baseline MUST be read from the page the action navigates AWAY from, and only the action knows when the DOM is definitively on that page — its own entry gate (`expect(heading).toHaveText(...)`)"
+    ],
+    "after": [
+      " * is what establishes it. Reading the baseline at wrapper entry instead is unsound: the caller's gate targets the SAME element the baseline read targets, so a DOM that is one page stale at wrapper entry yields the sequence",
+      " *",
+      " *   1. baseline := page A's landmark text (stale)"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/helpers/navigation.ts",
+    "line": 169,
+    "before": [
+      " *   4. stage 2 of the settle asks \"landmark text != A?\" — the DOM shows B, so this is true IMMEDIATELY",
+      " *",
+      " * and the settle releases with the DOM on B while the test asserts against C."
+    ],
+    "old": [
+      " * That is exactly the pre-fix no-op the phase named, silently restored. Stale baselines are reachable in this suite because several neighbourhoods (`page.goBack()`, the `previousButton` hops) re-establish the DOM only through a NON-aborting `expect.soft`, which hands the next wrapper a page-behind DOM."
+    ],
+    "new": [
+      " * That is a no-op settle: it waits for nothing. Stale baselines are reachable in this suite because several neighbourhoods (`page.goBack()`, the `previousButton` hops) re-establish the DOM only through a NON-aborting `expect.soft`, which hands the next wrapper a page-behind DOM."
+    ],
+    "after": [
+      " *",
+      " * Handing the capture down as a callback makes the precondition structural: an action that never captures cannot silently settle against a wrong baseline, it throws here instead.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/helpers/navigation.ts",
+    "line": 230,
+    "before": [
+      " *",
+      " * Internal `.catch(() => null)` matches the `voterNavigation.advanceClick` pattern — distinct from `settleNetworkIdle` which does NOT swallow. The asymmetry is intentional: `settleNetworkIdle` is a hard wait helper, this is a defensive click+race helper.",
+      " *"
+    ],
+    "old": [
+      " * RESIDUAL EXPOSURE, stated explicitly (review finding WR-04). This helper still has the exact shape the diagnosis names as link 4 of the mechanism: it settles on the URL ALONE, and it swallows. Under the ordering named as the root cause, SvelteKit commits the URL (`client.js:1759-1760`) before it swaps the DOM (`:1824`), so this helper can return with the PREVIOUS page still rendered, and it cannot distinguish \"the navigation never happened\" from \"the URL committed but the DOM has not\"."
+    ],
+    "new": [
+      " * RESIDUAL EXPOSURE, stated explicitly. This helper settles on the URL ALONE, and it swallows. SvelteKit commits the URL (`client.js:1759-1760`) before it swaps the DOM (`:1824`), so this helper can return with the PREVIOUS page still rendered, and it cannot distinguish \"the navigation never happened\" from \"the URL committed but the DOM has not\"."
+    ],
+    "after": [
+      " *",
+      " * It was deliberately NOT routed through `settleAfterClientNavigation`, because doing so would break what makes it correct where it is used. Both call sites (`utils/voterIntro.ts:71,77`) follow it IMMEDIATELY with a HARD landing assertion — the intro CTA `toBeVisible`, then the caller's `expectation()` — and that assertion IS the DOM settle. `bypassIntroThen`'s docblock records the measurement behind that design (DEF-133-01): the swallow moves the failure signal from \"the click did not ack in 2 s\" to \"the flow did not land\", which is strictly more meaningful. A throwing DOM settle here would re-introduce the actionability-timeout failure mode that design removed, and would do it on the hydration boundary where it was measured worst.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/helpers/navigation.ts",
+    "line": 232,
+    "before": [
+      " *",
+      " * RESIDUAL EXPOSURE, stated explicitly (review finding WR-04). This helper still has the exact shape the diagnosis names as link 4 of the mechanism: it settles on the URL ALONE, and it swallows. Under the ordering named as the root cause, SvelteKit commits the URL (`client.js:1759-1760`) before it swaps the DOM (`:1824`), so this helper can return with the PREVIOUS page still rendered, and it cannot distinguish \"the navigation never happened\" from \"the URL committed but the DOM has not\".",
+      " *"
+    ],
+    "old": [
+      " * It was deliberately NOT routed through `settleAfterClientNavigation`, because doing so would break what makes it correct where it is used. Both call sites (`utils/voterIntro.ts:71,77`) follow it IMMEDIATELY with a HARD landing assertion — the intro CTA `toBeVisible`, then the caller's `expectation()` — and that assertion IS the DOM settle. `bypassIntroThen`'s docblock records the measurement behind that design (DEF-133-01): the swallow moves the failure signal from \"the click did not ack in 2 s\" to \"the flow did not land\", which is strictly more meaningful. A throwing DOM settle here would re-introduce the actionability-timeout failure mode that design removed, and would do it on the hydration boundary where it was measured worst."
+    ],
+    "new": [
+      " * It is deliberately NOT routed through `settleAfterClientNavigation`, because doing so would break what makes it correct where it is used. Both call sites (`utils/voterIntro.ts:71,77`) follow it IMMEDIATELY with a HARD landing assertion — the intro CTA `toBeVisible`, then the caller's `expectation()` — and that assertion IS the DOM settle. `bypassIntroThen`'s docblock records the measurement behind that design: the swallow moves the failure signal from \"the click did not ack in 2 s\" to \"the flow did not land\", which is strictly more meaningful. A throwing DOM settle here would bring back the actionability-timeout failure mode that design avoids, and would do it on the hydration boundary where it was measured worst."
+    ],
+    "after": [
+      " *",
+      " * The exposure is therefore bounded by the call sites' own hard assertions rather than by this helper. Do not use it for a hop whose next assertion is not a hard landing assertion on the destination — use `expectClientNavigation` for that.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/setup/shared/assertTeardown.ts",
+    "line": 2,
+    "before": [
+      "/**"
+    ],
+    "old": [
+      " * Shared delete-count assertion helper — the single owner of the F3 assertion."
+    ],
+    "new": [
+      " * Shared delete-count assertion helper — the single owner of the teardown delete-count assertion."
+    ],
+    "after": [
+      " *",
+      " * ROLE: wraps `runTeardown(prefix, client)` and asserts the delete accounted for every ROW that was present under the prefix, and that none survived it — `runTeardown`'s OTHER return value, `storageRemoved` (portrait objects), is NOT asserted here at all (see WHAT IT DOES NOT CATCH below). Every `*.teardown.ts` project that performs a prefix delete routes through this function (27 of 28; `contestant-journey.teardown.ts` performs no delete — it only unregisters an auth user, so it has nothing to route through here).",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/setup/shared/assertTeardown.ts",
+    "line": 6,
+    "before": [
+      " *",
+      " * ROLE: wraps `runTeardown(prefix, client)` and asserts the delete accounted for every ROW that was present under the prefix, and that none survived it — `runTeardown`'s OTHER return value, `storageRemoved` (portrait objects), is NOT asserted here at all (see WHAT IT DOES NOT CATCH below). Every `*.teardown.ts` project that performs a prefix delete routes through this function (27 of 28; `contestant-journey.teardown.ts` performs no delete — it only unregisters an auth user, so it has nothing to route through here).",
+      " *"
+    ],
+    "old": [
+      " * RATIONALE: the assertion previously lived inline at 27 call sites, so strengthening it meant 27 hand edits and the 27th file was covered only by whoever remembered it. With the matcher owned here, a newly added `*.teardown.ts` project's OWN delete is covered by construction — the call sites carry no matcher of their own."
+    ],
+    "new": [
+      " * RATIONALE: one owner means strengthening the assertion is one edit, not one per call site. With the matcher owned here, a newly added `*.teardown.ts` project's OWN delete is covered by construction — the call sites carry no matcher of their own."
+    ],
+    "after": [
+      " *",
+      " * NOT covered (review finding WR-05): `setupFromTemplate.ts` performs three prefix-scoped deletes of its own that do NOT route through this function — the `extraTeardownPrefix` pre-clear loop, the template's own step-1b pre-clear, and the `cleanup` closure returned to callers. Cited by SYMBOL, not by line (review finding WR-01): line-number citations into this file go stale on its own first edit, as this docblock's own MATCHER paragraph below already observes. These are the deletes that run in the COMMON case (they are why `rowsBefore === 0` at almost every teardown site — see WHAT IT CATCHES ONLY WHEN `rowsBefore > 0` below), so the delete path most exercised by the suite carries no assertion at all. \"Every `*.teardown.ts` project's own delete is covered by construction\" does NOT extend to `setupFromTemplate.ts`'s internal deletes.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/setup/shared/assertTeardown.ts",
+    "line": 8,
+    "before": [
+      " *",
+      " * RATIONALE: the assertion previously lived inline at 27 call sites, so strengthening it meant 27 hand edits and the 27th file was covered only by whoever remembered it. With the matcher owned here, a newly added `*.teardown.ts` project's OWN delete is covered by construction — the call sites carry no matcher of their own.",
+      " *"
+    ],
+    "old": [
+      " * NOT covered (review finding WR-05): `setupFromTemplate.ts` performs three prefix-scoped deletes of its own that do NOT route through this function — the `extraTeardownPrefix` pre-clear loop, the template's own step-1b pre-clear, and the `cleanup` closure returned to callers. Cited by SYMBOL, not by line (review finding WR-01): line-number citations into this file go stale on its own first edit, as this docblock's own MATCHER paragraph below already observes. These are the deletes that run in the COMMON case (they are why `rowsBefore === 0` at almost every teardown site — see WHAT IT CATCHES ONLY WHEN `rowsBefore > 0` below), so the delete path most exercised by the suite carries no assertion at all. \"Every `*.teardown.ts` project's own delete is covered by construction\" does NOT extend to `setupFromTemplate.ts`'s internal deletes."
+    ],
+    "new": [
+      " * NOT covered: `setupFromTemplate.ts` performs three prefix-scoped deletes of its own that do NOT route through this function — the `extraTeardownPrefix` pre-clear loop, the template's own step-1b pre-clear, and the `cleanup` closure returned to callers. They are cited by SYMBOL, not by line, because line-number citations into that file go stale on its first edit. These are the deletes that run in the COMMON case (they are why `rowsBefore === 0` at almost every teardown site — see WHAT IT CATCHES ONLY WHEN `rowsBefore > 0` below), so the delete path most exercised by the suite carries no assertion at all. \"Every `*.teardown.ts` project's own delete is covered by construction\" does NOT extend to `setupFromTemplate.ts`'s internal deletes."
+    ],
+    "after": [
+      " *",
+      " * The helper deliberately does NOT construct the admin client and does NOT own the Playwright wrapper: all three call-site shapes build the client themselves and reuse it for other work, as `identity-provider.teardown.ts` does for the removals that follow its delete. This function replaces exactly the `runTeardown(...)` call plus its `expect(...)` line.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/setup/shared/assertTeardown.ts",
+    "line": 12,
+    "before": [
+      " *",
+      " * The helper deliberately does NOT construct the admin client and does NOT own the Playwright wrapper: all three call-site shapes build the client themselves and reuse it for other work, as `identity-provider.teardown.ts` does for the removals that follow its delete. This function replaces exactly the `runTeardown(...)` call plus its `expect(...)` line.",
+      " *"
+    ],
+    "old": [
+      " * MATCHER — the before/after invariant, adopted against a pre-specified decision rule. Figures from that measurement are deliberately NOT restated here (review finding IN-02 — a duplicated number in a docblock is precisely the F10 failure mode closed elsewhere, and line-number citations into `setupFromTemplate.ts` go stale on that file's first edit). Conclusion: both `rowsDeleted === before` and `after === 0` held at every observed site, so the invariant is adopted without relaxation; a uniform positivity floor on `rowsDeleted` (research shape C) was rejected because Playwright's `teardown:` deferral and `setupFromTemplate.ts`'s `extraTeardownPrefix` pre-clear make `rowsBefore === 0` (and therefore `rowsDeleted === 0`) the LEGITIMATE outcome at almost every site — see WHAT IT CATCHES below for what that implies about this assertion's discriminating power at those sites."
+    ],
+    "new": [
+      " * MATCHER — the before/after invariant. The measured figures are deliberately NOT restated here, because a number duplicated in a docblock drifts from its source. Both `rowsDeleted === before` and `after === 0` held at every observed site, so the invariant holds without relaxation; a uniform positivity floor on `rowsDeleted` would be wrong because Playwright's `teardown:` deferral and `setupFromTemplate.ts`'s `extraTeardownPrefix` pre-clear make `rowsBefore === 0` (and therefore `rowsDeleted === 0`) the LEGITIMATE outcome at almost every site — see WHAT IT CATCHES below for what that implies about this assertion's discriminating power at those sites."
+    ],
+    "after": [
+      " *",
+      " * WHAT IT CATCHES UNCONDITIONALLY (holds regardless of `rowsBefore`): over-deletion — rows deleted under a prefix the probe counted as empty (`rowsDeleted > 0` while `rowsBefore === 0`), or rows left behind after a delete that claimed to have removed them (`rowsAfter > 0`).",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/setup/shared/assertTeardown.ts",
+    "line": 16,
+    "before": [
+      " *",
+      " * WHAT IT CATCHES UNCONDITIONALLY (holds regardless of `rowsBefore`): over-deletion — rows deleted under a prefix the probe counted as empty (`rowsDeleted > 0` while `rowsBefore === 0`), or rows left behind after a delete that claimed to have removed them (`rowsAfter > 0`).",
+      " *"
+    ],
+    "old": [
+      " * WHAT IT CATCHES ONLY WHEN `rowsBefore > 0` AT THE SITE IN QUESTION: a silently no-opping `bulk_delete`, a scoping bug that sends the RPC a different prefix from the one counted. As measured, `rowsBefore > 0` was the RARE outcome, not the common one (see MATCHER above for the mechanism) — so at most observed sites this assertion's discriminating power is limited to the unconditional over-deletion catch above; the no-op/scoping catches are exercised by construction only at the sites that still own rows at teardown time. Read any \"held at every site\" framing accordingly: that is a `0/0/0` confirmation of the trivial branch at most sites, not an independent confirmation of the no-op/scoping catches everywhere."
+    ],
+    "new": [
+      " * WHAT IT CATCHES ONLY WHEN `rowsBefore > 0` AT THE SITE IN QUESTION: a silently no-opping `bulk_delete`, a scoping bug that sends the RPC a different prefix from the one counted. As measured, `rowsBefore > 0` is the RARE outcome, not the common one (see MATCHER above for the mechanism) — so at most observed sites this assertion's discriminating power is limited to the unconditional over-deletion catch above; the no-op/scoping catches are exercised by construction only at the sites that still own rows at teardown time. Read any \"held at every site\" framing accordingly: that is a `0/0/0` confirmation of the trivial branch at most sites, not an independent confirmation of the no-op/scoping catches everywhere."
+    ],
+    "after": [
+      " *",
+      " * WHAT IT DOES NOT CATCH:",
+      " *   - A typo in a call site's `PREFIX` constant, which propagates to the count and the delete alike and therefore presents as a legitimate `0/0/0` no-op."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/setup/shared/assertTeardown.ts",
+    "line": 20,
+    "before": [
+      " *",
+      " * WHAT IT DOES NOT CATCH:",
+      " *   - A typo in a call site's `PREFIX` constant, which propagates to the count and the delete alike and therefore presents as a legitimate `0/0/0` no-op."
+    ],
+    "old": [
+      " *   - A table removed from `ALLOWED_TEARDOWN_TABLES`. `countRowsByPrefix` (`tests/tests/utils/supabaseAdminClient.ts` — cited by symbol, not by line; review finding WR-01) iterates that SAME constant, by design (its own docblock: \"the SAME list `runTeardown`'s `bulkDelete` clears — so the probe cannot drift from the delete it measures\" — a second hand-maintained copy under `tests/` was rejected as exactly the duplicated-fact drift closed elsewhere, per `ALLOWED_TEARDOWN_TABLES`'s own docblock in `packages/dev-seed/src/cli/teardown.ts`). Sharing the constant is the right call for scope-drift, but it means a table dropped from that list goes blind on BOTH sides at once: `rowsBefore` stops counting it, `bulk_delete` stops deleting it, `rowsDeleted` drops by the same amount, and `rowsAfter` never looks at it again — a clean `N/N/0` while every row in the dropped table survives.",
+      " *   - Portrait STORAGE cleanup (review finding IN-03). `runTeardown` returns `{ rowsDeleted, storageRemoved }` (`runTeardown` in `packages/dev-seed/src/cli/teardown.ts`); this function only destructures `rowsDeleted`. `storageRemoved` is completely unasserted at all 27 call sites — a silent regression in `listCandidatePortraitPaths` / `removePortraitStorageObjects` would leak storage objects across every run with no signal. Not a regression (matches prior behaviour), but this ROLE paragraph's \"the delete accounted for every row that was present… and none survived it\" describes rows only — it should not be read as covering storage too."
+    ],
+    "new": [
+      " *   - A table removed from `ALLOWED_TEARDOWN_TABLES`. `countRowsByPrefix` (`tests/tests/utils/supabaseAdminClient.ts`) iterates that SAME constant, by design (its own docblock: \"the SAME list `runTeardown`'s `bulkDelete` clears — so the probe cannot drift from the delete it measures\" — a second hand-maintained copy under `tests/` would drift from it, as `ALLOWED_TEARDOWN_TABLES`'s own docblock says in `packages/dev-seed/src/cli/teardown.ts`). Sharing the constant is the right call for scope-drift, but it means a table dropped from that list goes blind on BOTH sides at once: `rowsBefore` stops counting it, `bulk_delete` stops deleting it, `rowsDeleted` drops by the same amount, and `rowsAfter` never looks at it again — a clean `N/N/0` while every row in the dropped table survives.",
+      " *   - Portrait STORAGE cleanup. `runTeardown` returns `{ rowsDeleted, storageRemoved }` (`runTeardown` in `packages/dev-seed/src/cli/teardown.ts`); this function only destructures `rowsDeleted`. `storageRemoved` is completely unasserted at all 27 call sites — a silent regression in `listCandidatePortraitPaths` / `removePortraitStorageObjects` would leak storage objects across every run with no signal. This ROLE paragraph's \"the delete accounted for every row that was present… and none survived it\" describes rows only — it should not be read as covering storage too."
+    ],
+    "after": [
+      " * Stated so nobody reads more into this assertion than the measurement supports.",
+      " *",
+      " * The caller's `prefix` is forwarded verbatim — no default, no normalisation, no fallback — so `runTeardown`'s two-character mass-delete guard keeps its full reach over the delete, and the call is not wrapped in a try/catch that would swallow it. Per review findings WR-07 / IN-02, the SAME guard is re-checked at the top of `runTeardownAsserted` itself via dev-seed's exported `assertTeardownPrefix` (the SAME implementation `runTeardown` calls, not a hand-maintained mirror that could drift from it), so the before-count probe below never runs an unbounded `LIKE '%'` scan for a prefix `runTeardown` would refuse anyway."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/setup/shared/assertTeardown.ts",
+    "line": 24,
+    "before": [
+      " *   - Portrait STORAGE cleanup (review finding IN-03). `runTeardown` returns `{ rowsDeleted, storageRemoved }` (`runTeardown` in `packages/dev-seed/src/cli/teardown.ts`); this function only destructures `rowsDeleted`. `storageRemoved` is completely unasserted at all 27 call sites — a silent regression in `listCandidatePortraitPaths` / `removePortraitStorageObjects` would leak storage objects across every run with no signal. Not a regression (matches prior behaviour), but this ROLE paragraph's \"the delete accounted for every row that was present… and none survived it\" describes rows only — it should not be read as covering storage too.",
+      " * Stated so nobody reads more into this assertion than the measurement supports.",
+      " *"
+    ],
+    "old": [
+      " * The caller's `prefix` is forwarded verbatim — no default, no normalisation, no fallback — so `runTeardown`'s two-character mass-delete guard keeps its full reach over the delete, and the call is not wrapped in a try/catch that would swallow it. Per review findings WR-07 / IN-02, the SAME guard is re-checked at the top of `runTeardownAsserted` itself via dev-seed's exported `assertTeardownPrefix` (the SAME implementation `runTeardown` calls, not a hand-maintained mirror that could drift from it), so the before-count probe below never runs an unbounded `LIKE '%'` scan for a prefix `runTeardown` would refuse anyway."
+    ],
+    "new": [
+      " * The caller's `prefix` is forwarded verbatim — no default, no normalisation, no fallback — so `runTeardown`'s two-character mass-delete guard keeps its full reach over the delete, and the call is not wrapped in a try/catch that would swallow it. The SAME guard is re-checked at the top of `runTeardownAsserted` itself via dev-seed's exported `assertTeardownPrefix` (the SAME implementation `runTeardown` calls, not a hand-maintained mirror that could drift from it), so the before-count probe below never runs an unbounded `LIKE '%'` scan for a prefix `runTeardown` would refuse anyway."
+    ],
+    "after": [
+      " */",
+      "",
+      "import { assertTeardownPrefix, runTeardown } from '@openvaa/dev-seed';"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/setup/shared/assertTeardown.ts",
+    "line": 40,
+    "before": [
+      " * @param client - admin client constructed by the caller (reused for its other steps).",
+      " */",
+      "export async function runTeardownAsserted(prefix: string, client: SupabaseAdminClient): Promise<void> {"
+    ],
+    "old": [
+      "  // Review findings WR-07 / IN-02: re-check runTeardown's mass-delete guard here, BEFORE the probe below, via the SAME exported implementation `runTeardown` itself calls (`assertTeardownPrefix` from `@openvaa/dev-seed`) — not a hand-maintained mirror that could silently drift from it (IN-02)."
+    ],
+    "new": [
+      "  // Re-check runTeardown's mass-delete guard here, BEFORE the probe below, via the SAME exported implementation `runTeardown` itself calls (`assertTeardownPrefix` from `@openvaa/dev-seed`) — not a hand-maintained mirror that could silently drift from it."
+    ],
+    "after": [
+      "  // Forwarding `prefix` verbatim (this file's docblock, \"no default, no normalisation, no fallback\") means `runTeardown`'s own guard still fires for a bad prefix — but only AFTER this function's `countRowsByPrefix` has already run ten unbounded `external_id LIKE '%'` exact-count scans across every content table. Read-only, so no data risk, but it inverts the guard's stated intent (refuse before touching the DB) and is the slowest possible way to reach an error that is decidable from the argument alone.",
+      "  // Re-checking the identical invariant here means the probe never runs for an argument the delete will refuse anyway.",
+      "  assertTeardownPrefix(prefix, 'runTeardownAsserted');"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/setup/shared/assertTeardown.ts",
+    "line": 46,
+    "before": [
+      "  assertTeardownPrefix(prefix, 'runTeardownAsserted');",
+      "",
+      "  const rowsBefore = await client.countRowsByPrefix(prefix);"
+    ],
+    "old": [
+      "  // `storageRemoved` (portrait objects) is intentionally NOT destructured — this function asserts row counts only. See the file docblock's WHAT IT DOES NOT CATCH entry (review finding IN-03) for why that gap is unclosed."
+    ],
+    "new": [
+      "  // `storageRemoved` (portrait objects) is intentionally NOT destructured — this function asserts row counts only. See the file docblock's WHAT IT DOES NOT CATCH entry for why that gap is unclosed."
+    ],
+    "after": [
+      "  const { rowsDeleted } = await runTeardown(prefix, client);",
+      "  const rowsAfter = await client.countRowsByPrefix(prefix);",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/setup/shared/base.teardown.ts",
+    "line": 8,
+    "before": [
+      " *",
+      " * Auth unregister step: the `auth-setup` project force-registers two users on this dataset, the base candidate's and the one who has not accepted the terms of use. The row wipe deletes candidate rows, not auth users, so without unregistering both users would outlive the dataset and accumulate across runs. `unregisterUser` returns early when the user does not exist, so a run in which `auth-setup` did not run pays only one listing of the auth users per email.",
+      " *"
+    ],
+    "old": [
+      " * Teardown-ownership: this teardown is the sole *writer* of the `test-e2e-base-` namespace, but NOT its sole deleter — all 19 perm setups pass `extraTeardownPrefix: ['test-', 'e2e-perm-']`, and `'test-'` matches `test-e2e-base-%`, so a perm setup wipes this dataset before seeding its own (confirmed empirically — the stated reason `before = 0` was observed at this site). That is safe only because Playwright's `teardown:` deferral is transitive over the serial perm chain, so every setup completes before any teardown runs (review finding WR-06); it is NOT safe by namespace ownership. Breaking that ordering would make this site's `runTeardownAsserted` accounting race the perm pre-clears."
+    ],
+    "new": [
+      " * Teardown-ownership: this teardown is the sole *writer* of the `test-e2e-base-` namespace, but NOT its sole deleter — every perm setup passes `extraTeardownPrefix: ['test-', 'e2e-perm-']`, and `'test-'` matches `test-e2e-base-%`, so a perm setup wipes this dataset before seeding its own (which is why `before = 0` is observed at this site). That is safe only because Playwright's `teardown:` deferral is transitive over the serial perm chain, so every setup completes before any teardown runs; it is NOT safe by namespace ownership. Breaking that ordering would make this site's `runTeardownAsserted` accounting race the perm pre-clears."
+    ],
+    "after": [
+      " * Every perm setup owns its own distinct `e2e-perm-*` prefix for its OWN seeded data; contestant-journey consumes (does not re-seed) base data and owns only its auth.users row.",
+      " */",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/setup/shared/setupFromTemplate.ts",
+    "line": 121,
+    "before": [
+      "",
+      "  // 1a. (Optional) Pre-clear chain-family prefix(es) first — defends against",
+      "  //     the case where another chain's per-prefix teardown is still running in parallel with this setup (Playwright wires per-setup teardowns via the `teardown:` key, which runs after the setup's dependents finish but BEFORE the next chain's setup waits on it). Without this, two templates from different chains coexist briefly. ≥2-char guard delegated to runTeardown itself."
+    ],
+    "old": [
+      "  //     NOTE (review finding WR-05): this delete does NOT route through runTeardownAsserted (assertTeardown.ts) and is therefore unasserted — see assertTeardown.ts's RATIONALE docblock."
+    ],
+    "new": [
+      "  //     NOTE: this delete does NOT route through runTeardownAsserted (assertTeardown.ts) and is therefore unasserted — see assertTeardown.ts's NOT covered paragraph."
+    ],
+    "after": [
+      "  if (options?.extraTeardownPrefix) {",
+      "    const prefixes = Array.isArray(options.extraTeardownPrefix)",
+      "      ? options.extraTeardownPrefix"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/setup/shared/setupFromTemplate.ts",
+    "line": 132,
+    "before": [
+      "  }",
+      "",
+      "  // 1b. Pre-clear any stale state from a prior run."
+    ],
+    "old": [
+      "  //     NOTE (review finding WR-05): unasserted, same as 1a above — the template's own pre-clear does not route through runTeardownAsserted either."
+    ],
+    "new": [
+      "  //     NOTE: unasserted, same as 1a above — the template's own pre-clear does not route through runTeardownAsserted either."
+    ],
+    "after": [
+      "  await runTeardown(prefix, client);",
+      "",
+      "  // 2. Pipeline + writer. Writer Pass-5 applies app_settings.fixed[] via"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/setup/shared/setupFromTemplate.ts",
+    "line": 150,
+    "before": [
+      "",
+      "  // 3. Authoritative app_settings REPLACE + EXACT post-seed assertion.",
+      "  //"
+    ],
+    "old": [
+      "  //    ROOT-CAUSE FIX (perm-* singleton-merge contamination): the local test DB has a SINGLE `app_settings` row that EVERY perm setup mutates, and entity teardown deliberately EXCLUDES `app_settings` (resetting it is `db:reset`'s job). The Writer's Pass-5 applies `app_settings.fixed[]` via the ADDITIVE `merge_jsonb_column` RPC, so any key a PRIOR perm set but THIS perm's settings object omits LEAKS forward — the singleton becomes a deep-merge of every perm's settings, and each perm's voter/candidate walk runs against that contaminated blend (e.g. perm-localisation-positive stalling on the voter Intro because an upstream perm's `elections.startFromConstituencyGroup` / access flag bled in)."
+    ],
+    "new": [
+      "  //    WHY A REPLACE (perm-* singleton-merge contamination): the local test DB has a SINGLE `app_settings` row that EVERY perm setup mutates, and entity teardown deliberately EXCLUDES `app_settings` (resetting it is `db:reset`'s job). The Writer's Pass-5 applies `app_settings.fixed[]` via the ADDITIVE `merge_jsonb_column` RPC, so any key a PRIOR perm set but THIS perm's settings object omits LEAKS forward — the singleton becomes a deep-merge of every perm's settings, and each perm's voter/candidate walk runs against that contaminated blend (e.g. perm-localisation-positive stalling on the voter Intro because an upstream perm's `elections.startFromConstituencyGroup` / access flag bled in)."
+    ],
+    "after": [
+      "  //",
+      "  //    Every E2E/perm template emits a COMPLETE settings object in `app_settings.fixed[0].settings` (MINIMAL_BASE_APP_SETTINGS or a deep-merge of it), so we REPLACE the entire `settings` JSONB with THIS template's own resolved settings — a destructive full-set write that WIPES any accumulated foreign keys. The frontend fills any omitted keys from the TS/staticSettings defaults (the bootstrap row seeds `{}`), so a full overwrite is self-contained.",
+      "  //"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/setup/shared/setupFromTemplate.ts",
+    "line": 189,
+    "before": [
+      "  }",
+      "",
+      "  // 5. Cleanup closure — idempotent re-invocation of runTeardown."
+    ],
+    "old": [
+      "  //    NOTE (review finding WR-05): unasserted, same as steps 1a/1b above."
+    ],
+    "new": [
+      "  //    NOTE: unasserted, same as steps 1a/1b above."
+    ],
+    "after": [
+      "  const cleanup = async (): Promise<void> => {",
+      "    await runTeardown(prefix, client);",
+      "  };"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/_probes/defaultTemplateResults.probe.spec.ts",
+    "line": 7,
+    "before": [
+      " * WHAT THIS MEASURES. The requirement behind this probe is that a `default`-seeded database render, in the running voter app, (a) a non-empty parties/organizations list and",
+      " * (b) an entity-tab set that INCLUDES candidates. This probe asserts both halves against whatever dataset is currently seeded, so the before/after is MEASURED rather than remembered: two exit codes and two screenshots instead of two claims in prose.",
+      " *"
+    ],
+    "old": [
+      " * ⚠ THIS IS NOT THE STANDING REGRESSION GUARD. The standing guard is the anon-client assertion in `packages/dev-seed/tests/integration/default-template.integration.test.ts` (a deliberate decision). That decision explicitly REJECTED a gate-suite Playwright spec that seeds `default` mid-suite, for two reasons — shared-database contamination and cardinal-gate risk. Neither reaches this file: it seeds nothing (the seed is an out-of-band pre-step) and it never runs in the gate (every test here is `@probe`-tagged and the root `test:e2e` script appends `--grep-invert @probe`). If you are reading this as a second standing guard, that reading is wrong."
+    ],
+    "new": [
+      " * ⚠ THIS IS NOT THE STANDING REGRESSION GUARD. The standing guard is the anon-client assertion in `packages/dev-seed/tests/integration/default-template.integration.test.ts` (chosen deliberately). A gate-suite Playwright spec that seeds `default` mid-suite is ruled out for two reasons — shared-database contamination and cardinal-gate risk. Neither reaches this file: it seeds nothing (the seed is an out-of-band pre-step) and it never runs in the gate (every test here is `@probe`-tagged and the root `test:e2e` script appends `--grep-invert @probe`). If you are reading this as a second standing guard, that reading is wrong."
+    ],
+    "after": [
+      " *",
+      " * ## Probe convention. OUTSIDE the perm serial chain and outside the cardinal gate",
+      " * suite: seeded out-of-band, run one at a time, every test tagged `@probe`."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/_probes/defaultTemplateResults.probe.spec.ts",
+    "line": 12,
+    "before": [
+      " * ## Probe convention. OUTSIDE the perm serial chain and outside the cardinal gate",
+      " * suite: seeded out-of-band, run one at a time, every test tagged `@probe`.",
+      " *"
+    ],
+    "old": [
+      " * ⚠ This is now the LAST probe. A validation audit (2026-08-25) deleted the five siblings — `video`, `questionInfo`, `popupNotice`, `orgMatching`, `numberScale` — after establishing that every fixture each one proved is consumed by a gate spec (`perm-question-video`, `perm-interactive-info`, `perm-show-feedback-survey`, `perm-org-matching`, `voter-journey`), so they carried no coverage the gate did not already carry. This file survives because its coverage is unique in a way theirs was not: its assertions are duplicated by `voter-journey.spec.ts`, but its DATASET — the `default` template — is seeded by no gate project at all, and the decision quoted above deliberately keeps it that way."
+    ],
+    "new": [
+      " * ⚠ Why a probe and not a gate spec: its assertions are duplicated by `voter-journey.spec.ts`, but its DATASET — the `default` template — is seeded by no gate project at all, and the choice above deliberately keeps it that way. That dataset is the coverage only this file carries."
+    ],
+    "after": [
+      " *",
+      " * ## SEED (out-of-band pre-step)",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/_probes/defaultTemplateResults.probe.spec.ts",
+    "line": 18,
+    "before": [
+      " *",
+      " *   yarn db:reset-with-data",
+      " *"
+    ],
+    "old": [
+      " * That is the DEFAULT template (`db:reset` + `db:seed --template default`) — NOT `e2e/base`, which is what the gate suite's own data-setup projects install. The two datasets cannot coexist, which is exactly why this file is excluded from the gate and why `145-08` runs `yarn db:reset` before the cardinal suite."
+    ],
+    "new": [
+      " * That is the DEFAULT template (`db:reset` + `db:seed --template default`) — NOT `e2e/base`, which is what the gate suite's own data-setup projects install. The two datasets cannot coexist, which is exactly why this file is excluded from the gate, and why the cardinal suite needs a `yarn db:reset` after it."
+    ],
+    "after": [
+      " *",
+      " * ⚠ Do NOT run `yarn test:unit` between the seed and this probe: the dev-seed integration test rewrites the full default template to the live database and has no teardown, so it would overwrite the state being measured.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/_probes/defaultTemplateResults.probe.spec.ts",
+    "line": 26,
+    "before": [
+      " *",
+      " *   GSD_145_HALF=before yarn test:e2e:probes defaultTemplateResults",
+      " *"
+    ],
+    "old": [
+      " * `GSD_145_HALF` names the half being measured and is encoded into the screenshot filenames, so the pre-fix run writes `app-before-*.png` and the post-fix run (`145-05`) writes `app-after-*.png` from the same source with no edit."
+    ],
+    "new": [
+      " * `GSD_145_HALF` names the half being measured and is encoded into the screenshot filenames, so a `before` run writes `app-before-*.png` and an `after` run writes `app-after-*.png` from the same source with no edit."
+    ],
+    "after": [
+      " *",
+      " * ## WHY THE WALK IS WARM-PATH-ONLY",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/_probes/defaultTemplateResults.probe.spec.ts",
+    "line": 30,
+    "before": [
+      " *",
+      " * ## WHY THE WALK IS WARM-PATH-ONLY",
+      " *"
+    ],
+    "old": [
+      " * Both tests reach the results screen through the voter journey fixture — Home → intro → elections → constituencies → questions → results — and never by pointing the browser straight at the results URL. A session-less direct entry reproduces an uncaught `Cannot use cookies.set(...) after the response has been generated` in `apps/frontend/src/lib/supabase/server.ts`, which kills the Vite dev server and with it the measurement session (a known pitfall, filed as a standing todo and deliberately not fixed here)."
+    ],
+    "new": [
+      " * Both tests reach the results screen through the voter journey fixture — Home → intro → elections → constituencies → questions → results — and never by pointing the browser straight at the results URL. A session-less direct entry reproduces an uncaught `Cannot use cookies.set(...) after the response has been generated` in `apps/frontend/src/lib/supabase/server.ts`, which kills the Vite dev server and with it the measurement session (a known open defect, deliberately not worked around here)."
+    ],
+    "after": [
+      " *",
+      " * ## LOCAL SURFACE",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/_probes/defaultTemplateResults.probe.spec.ts",
+    "line": 37,
+    "before": [
+      " * Everything this probe needs beyond the existing fixtures is written HERE: `captureHalf`, `walkToResults` and `readRenderedEntityTabs`. Nothing under `tests/tests/fixtures/`, `tests/tests/helpers/` or `tests/tests/utils/` is modified — those are gate surfaces, and a probe-only need must not become gate-suite risk.",
+      " *",
+      " * The walk takes the FIRST constituency option the selector offers, because that is what the shared journey fixture does and changing it would mean editing a gate surface. MEASURED, not assumed: on the default template that resolves to"
+    ],
+    "old": [
+      " * **Pirkanmaa** (`c_05`) — the results header reads `8 parties in constituency Pirkanmaa` in `app-before-parties.png` / `app-before-tabs.png`. That happens to be exactly the constituency the nominating decision names (48 candidates, the smallest count, so a wrong number is visible at a glance), so the probe lands on that surface without the spec having to steer for it."
+    ],
+    "new": [
+      " * **Pirkanmaa** (`c_05`) — the results header reads `8 parties in constituency Pirkanmaa` in `app-before-parties.png` / `app-before-tabs.png`. That happens to be the constituency with the smallest candidate count (48, so a wrong number is visible at a glance), so the probe lands on that surface without the spec having to steer for it."
+    ],
+    "after": [
+      " */",
+      "",
+      "import fs from 'fs';"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/a11y/a11y-smoke.spec.ts",
+    "line": 262,
+    "before": [
+      "// These prove the navigation-a11y stack (mechanism surfaces) behaves correctly WITH the View-Transition layer active. They run under the same `a11y-smoke` project (PLAYWRIGHT_A11Y=1, depends: data-setup-base) and drive the transition deterministically via the `?notr=1` escape hatch so assertions never race the cross-fade animation.",
+      "",
+      "/**"
+    ],
+    "old": [
+      " * Assert the `#route-announcer` aria-live region is present, polite, and that its text is the active route's already-localized page title (the value fed to the document `<title>`, minus the constant app-name/maintenance suffix), surfaced via the layout-context `routeTitle` signal that MainContent / SingleCardContent register their localized `title` into (CR-01 / NAVA11Y-01)."
+    ],
+    "new": [
+      " * Assert the `#route-announcer` aria-live region is present, polite, and that its text is the active route's already-localized page title (the value fed to the document `<title>`, minus the constant app-name/maintenance suffix), surfaced via the layout-context `routeTitle` signal that MainContent / SingleCardContent register their localized `title` into."
+    ],
+    "after": [
+      " *",
+      " * On the question route this proves the announcer speaks the localized question heading text rather than the opaque DB `questionId` slug: the announcer text MUST NOT contain the raw slug from the URL AND MUST equal the visible question heading textContent. The label also still differs between the /questions intro and the entered question (the localized titles differ). Lives at module scope (mirrors `assertAxeGates`) so the `expect()` calls are assertion-helper bodies, not inline test-block expects (playwright/no-standalone-expect).",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/a11y/a11y-smoke.spec.ts",
+    "line": 272,
+    "before": [
+      "  const announcer = page.locator('#route-announcer');",
+      "  await announcer.waitFor({ state: 'attached', timeout: TIMEOUTS.slowPage });",
+      ""
+    ],
+    "old": [
+      "  // The announcer is always present + aria-live=\"polite\" + aria-atomic (NAVA11Y-01)."
+    ],
+    "new": [
+      "  // The announcer is always present + aria-live=\"polite\" + aria-atomic."
+    ],
+    "after": [
+      "  await expect(announcer).toHaveAttribute('aria-live', 'polite');",
+      "  await expect(announcer).toHaveAttribute('aria-atomic', 'true');",
+      "  // Localized title on the questions intro (no questionId param yet)."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/a11y/a11y-smoke.spec.ts",
+    "line": 293,
+    "before": [
+      "  expect(questionLabel.length).toBeGreaterThan(0);",
+      "  expect(questionLabel).not.toBe(introLabel);",
+      ""
+    ],
+    "old": [
+      "  // CR-01: the announcer must NOT leak the opaque DB questionId slug. Extract the slug from the question route URL (last path segment, query/hash stripped) and assert it is absent from the spoken label."
+    ],
+    "new": [
+      "  // The announcer must NOT leak the opaque DB questionId slug. Extract the slug from the question route URL (last path segment, query/hash stripped) and assert it is absent from the spoken label."
+    ],
+    "after": [
+      "  const slug = decodeURIComponent(",
+      "    new URL(page.url()).pathname.replace(/\\/+$/, '').split('/').filter(Boolean).pop() ?? ''",
+      "  );"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/a11y/a11y-smoke.spec.ts",
+    "line": 300,
+    "before": [
+      "  expect(slug.length).toBeGreaterThan(0);",
+      "  expect(questionLabel).not.toContain(slug);",
+      ""
+    ],
+    "old": [
+      "  // CR-01: the announcer speaks the localized question title — the same text the route feeds to the document <title>. The visible heading testId wraps a PreHeading (category tag + N/M counter + election tags) ABOVE the <h1>, so its textContent is a superset of the announced title; assert containment (not equality) to prove the announcer carries the localized title, not the slug."
+    ],
+    "new": [
+      "  // The announcer speaks the localized question title — the same text the route feeds to the document <title>. The visible heading testId wraps a PreHeading (category tag + N/M counter + election tags) ABOVE the <h1>, so its textContent is a superset of the announced title; assert containment (not equality) to prove the announcer carries the localized title, not the slug."
+    ],
+    "after": [
+      "  const headingText = (await page.getByTestId(testIds.voter.questions.heading).textContent())?.trim() ?? '';",
+      "  expect(headingText.length).toBeGreaterThan(0);",
+      "  expect(headingText).toContain(questionLabel);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/a11y/a11y-smoke.spec.ts",
+    "line": 331,
+    "before": [
+      "}",
+      "",
+      "/**"
+    ],
+    "old": [
+      " * NAVA11Y-01 / CR-01 — the always-present `#route-announcer` aria-live region exists, is `aria-live=\"polite\"` + `aria-atomic=\"true\"`, and carries the active route's already-localized page title (title-minus-constants, sourced from the layout-context `routeTitle` signal). The label is non-empty on the /questions intro AND changes after navigating into a question; on the question route it does NOT contain the opaque DB `questionId` slug and appears within the visible localized question heading text — proving the announcer speaks the localized title rather than the raw slug."
+    ],
+    "new": [
+      " * The always-present `#route-announcer` aria-live region exists, is `aria-live=\"polite\"` + `aria-atomic=\"true\"`, and carries the active route's already-localized page title (title-minus-constants, sourced from the layout-context `routeTitle` signal). The label is non-empty on the /questions intro AND changes after navigating into a question; on the question route it does NOT contain the opaque DB `questionId` slug and appears within the visible localized question heading text — proving the announcer speaks the localized title rather than the raw slug."
+    ],
+    "after": [
+      " */",
+      "voterJourneyTest('navigation-a11y — route announcer is route-derived', async ({ locatedVoterPage: page }) => {",
+      "  // locatedVoterPage parks on the /questions intro (located, not answered)."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/a11y/a11y-smoke.spec.ts",
+    "line": 339,
+    "before": [
+      "});",
+      "",
+      "/**"
+    ],
+    "old": [
+      " * NAVA11Y-02 — focus lands on the question heading after a Q→Q navigation. The root-layout `afterNavigate` rAF focus reset targets `[data-focus-on-nav]` (fallback first `<h1>`), placed on the QuestionHeading callsite."
+    ],
+    "new": [
+      " * Focus lands on the question heading after a Q→Q navigation. The root-layout `afterNavigate` rAF focus reset targets `[data-focus-on-nav]` (fallback first `<h1>`), placed on the QuestionHeading callsite."
+    ],
+    "after": [
+      " * The Q→Q hop is driven with `?notr=1` so the cross-fade is disabled and `document.activeElement` is asserted against the settled DOM, not the `::view-transition` pseudo-tree (determinism).",
+      " */",
+      "voterJourneyTest('navigation-a11y — focus lands on heading after Q→Q nav', async ({ page }) => {"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/a11y/a11y-smoke.spec.ts",
+    "line": 362,
+    "before": [
+      "  await advancePastCategoryIntro(page);",
+      "  await page.getByTestId(testIds.voter.questions.heading).waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });",
+      ""
+    ],
+    "old": [
+      "  // Re-enter the settled question route deterministically (transition disabled) so the afterNavigate focus reset runs against a non-animating DOM — this is the binding Q→Q focus assertion (NAVA11Y-02)."
+    ],
+    "new": [
+      "  // Re-enter the settled question route deterministically (transition disabled) so the afterNavigate focus reset runs against a non-animating DOM — this is the binding Q→Q focus assertion."
+    ],
+    "after": [
+      "  const settledUrl = page.url();",
+      "  await page.goto(withNoTransition(settledUrl));",
+      "  await page.getByTestId(testIds.voter.questions.heading).waitFor({ state: 'visible', timeout: TIMEOUTS.slowPage });"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/admin/admin-access.spec.ts",
+    "line": 10,
+    "before": [
+      "import type { Page } from '@playwright/test';",
+      "",
+      "/**"
+    ],
+    "old": [
+      " * # The Admin App's first end-to-end coverage"
+    ],
+    "new": [
+      " * # Admin App access, end to end"
+    ],
+    "after": [
+      " *",
+      " * Zero specs touched the admin surface before this one. That is why two green full-suite runs said",
+      " * nothing at all about a total admin outage: the suite had no opinion about `/admin/**` to be wrong"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/admin/admin-access.spec.ts",
+    "line": 12,
+    "before": [
+      "/**",
+      " * # The Admin App's first end-to-end coverage",
+      " *"
+    ],
+    "old": [
+      " * Zero specs touched the admin surface before this one. That is why two green full-suite runs said",
+      " * nothing at all about a total admin outage: the suite had no opinion about `/admin/**` to be wrong",
+      " * about. This file is that opinion."
+    ],
+    "new": [
+      " * Without this spec, a green full-suite run would say nothing at all about a total admin outage:",
+      " * the suite would have no opinion about access to `/admin/**` to be wrong about. This file is that",
+      " * opinion."
+    ],
+    "after": [
+      " *",
+      " * ## What kind of spec this is",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/admin/admin-access.spec.ts",
+    "line": 18,
+    "before": [
+      " *",
+      " * ## What kind of spec this is",
+      " *"
+    ],
+    "old": [
+      " * A **REGRESSION** spec over a working path, not the proof half of a fix. The measured arm in the phase record `158-ADMIN-BASELINE.md` is **GREEN**: at the HEAD it was taken against, an authenticated admin already got 200 on direct entry to `/admin`, 200 on refresh, and 200 on `/api/admin/jobs/active`. So a failure HERE is a NEW defect, not a known one — and the residual risk that arm accepted (it rested on one manual observation per database state, so an intermittent break would have been invisible) is exactly what this spec, running on every full suite, is the mitigation for."
+    ],
+    "new": [
+      " * A **REGRESSION** spec over a working path, not the proof half of a fix. The measured baseline is **GREEN**: an authenticated admin gets 200 on direct entry to `/admin`, 200 on refresh, and 200 on `/api/admin/jobs/active`. So a failure HERE is a NEW defect, not a known one — and a baseline of one manual observation per database state cannot see an intermittent break, which is what this spec, running on every full suite, catches."
+    ],
+    "after": [
+      " *",
+      " * ## The five things it guards, and which failure each one catches",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/perm/perm-hide-category-tags.spec.ts",
+    "line": 3,
+    "before": [
+      "/**",
+      " * `questions.showCategoryTags=false` removes the CategoryTag from the question heading. Asserting `expect(categoryTag).toHaveCount(0)` on /questions covers the negative — but a lone absence assertion is equally satisfied by a heading that renders no tags at all, so it is paired here with a positive control: the COMPLEMENTARY ElectionTag must be present."
+    ],
+    "old": [
+      " * The dataset seeds TWO elections (`packages/dev-seed/src/templates/e2e/perm/perm-hide-category-tags.ts`) precisely so that tag can render — `getElectionsToShow` (`apps/frontend/src/lib/utils/questions/electionTags.ts:13`) returns `[]` below two elections. Deleting the tag-render path therefore reds this spec at the presence assertion (finding F9)."
+    ],
+    "new": [
+      " * The dataset seeds TWO elections (`packages/dev-seed/src/templates/e2e/perm/perm-hide-category-tags.ts`) precisely so that tag can render — `getElectionsToShow` (`apps/frontend/src/lib/utils/questions/electionTags.ts:13`) returns `[]` below two elections. Deleting the tag-render path therefore reds this spec at the presence assertion."
+    ],
+    "after": [
+      " *",
+      " * Rigidity contract: no soft assertions, no .catch fallbacks, testid-only.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/perm/perm-hide-category-tags.spec.ts",
+    "line": 15,
+    "before": [
+      "test.describe('perm-hide-category-tags', () => {",
+      "  test('showCategoryTags=false: category-tag absent on /questions', async ({ page }) => {",
+      "    // Voter walk: home → (intro) → elections → constituencies → first question."
+    ],
+    "old": [
+      "    // Uses the robust race-based `navigateToFirstQuestion` (the same passer the voter-journey fixture uses) instead of a hand-rolled home→elections-continue walk: the hand-roll skipped the intro page (\"Let's start!\") and timed out waiting for voter-elections-continue. The helper lands on a real /questions/<id> page — the heading is where CategoryTag would render."
+    ],
+    "new": [
+      "    // Uses the robust race-based `navigateToFirstQuestion` (the same passer the voter-journey fixture uses) instead of a hand-rolled home→elections-continue walk would skip the intro page (\"Let's start!\") and time out waiting for voter-elections-continue. The helper lands on a real /questions/<id> page — the heading is where CategoryTag would render."
+    ],
+    "after": [
+      "    await navigateToFirstQuestion(page);",
+      "    await expect(page.getByTestId(testIds.shared.categoryTag)).toHaveCount(0);",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/perm/perm-hide-category-tags.spec.ts",
+    "line": 19,
+    "before": [
+      "    await navigateToFirstQuestion(page);",
+      "    await expect(page.getByTestId(testIds.shared.categoryTag)).toHaveCount(0);",
+      ""
+    ],
+    "old": [
+      "    // Positive control (F9). The absence assertion above is also satisfied by a page that renders no tags at all — a deleted render path, a renamed testid, a heading that never mounted. The dataset's second election is the seeded precondition that lets the COMPLEMENTARY ElectionTag (left enabled by the perm baseline's showElectionTags) render here, so asserting its presence is what makes this spec fail when the tag-render path stops rendering anywhere."
+    ],
+    "new": [
+      "    // Positive control. The absence assertion above is also satisfied by a page that renders no tags at all — a deleted render path, a renamed testid, a heading that never mounted. The dataset's second election is the seeded precondition that lets the COMPLEMENTARY ElectionTag (left enabled by the perm baseline's showElectionTags) render here, so asserting its presence is what makes this spec fail when the tag-render path stops rendering anywhere."
+    ],
+    "after": [
+      "    //",
+      "    // WR-01: uses the auto-retrying web-first locator assertion (`.not.toHaveCount(0)`) instead of a single-shot `.count()` + generic `expect()` — the sibling absence assertion above retries; this one must too, so a transient pre-flush render state cannot red the spec (`advanceClick`'s docblock in `voterNavigation.ts` documents a residual timing exposure on exactly this path). The message argument is supported on locator assertions too, so the retry and the diagnostic message are not mutually exclusive.",
+      "    await expect("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/perm/perm-hide-category-tags.spec.ts",
+    "line": 21,
+    "before": [
+      "",
+      "    // Positive control (F9). The absence assertion above is also satisfied by a page that renders no tags at all — a deleted render path, a renamed testid, a heading that never mounted. The dataset's second election is the seeded precondition that lets the COMPLEMENTARY ElectionTag (left enabled by the perm baseline's showElectionTags) render here, so asserting its presence is what makes this spec fail when the tag-render path stops rendering anywhere.",
+      "    //"
+    ],
+    "old": [
+      "    // WR-01: uses the auto-retrying web-first locator assertion (`.not.toHaveCount(0)`) instead of a single-shot `.count()` + generic `expect()` — the sibling absence assertion above retries; this one must too, so a transient pre-flush render state cannot red the spec (`advanceClick`'s docblock in `voterNavigation.ts` documents a residual timing exposure on exactly this path). The message argument is supported on locator assertions too, so the retry and the diagnostic message are not mutually exclusive."
+    ],
+    "new": [
+      "    // The auto-retrying web-first locator assertion (`.not.toHaveCount(0)`), not a single-shot `.count()` + generic `expect()`: the sibling absence assertion above retries; this one must too, so a transient pre-flush render state cannot red the spec (`advanceClick`'s docblock in `voterNavigation.ts` documents a residual timing exposure on exactly this path). The message argument is supported on locator assertions too, so the retry and the diagnostic message are not mutually exclusive."
+    ],
+    "after": [
+      "    await expect(",
+      "      page.getByTestId(testIds.shared.electionTag),",
+      "      'ASSERT-05 positive control: the perm-hide-category-tags dataset seeds elections: 2 so the complementary election-tag must render on /questions; with none rendered, the category-tag absence assertion above is vacuously satisfied by a heading that renders no tags at all'"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/perm/perm-hide-election-tags.spec.ts",
+    "line": 3,
+    "before": [
+      "/**",
+      " * `elections.showElectionTags=false` removes the ElectionTag from the question heading. With 2 elections in the dataset the tag would normally render to disambiguate the election in the question heading. Asserting `expect(electionTag).toHaveCount(0)` on /questions covers the negative — but a lone absence assertion is equally satisfied by a heading that renders no tags at all, so it is paired here with a positive control: the COMPLEMENTARY CategoryTag must be present. The dataset's overlay sets `questions.showCategoryTags: true` (`packages/dev-seed/src/templates/e2e/perm/perm-hide-election-tags.ts`), against the perm baseline's false, precisely so that tag can render."
+    ],
+    "old": [
+      " * Deleting the tag-render path therefore reds this spec at the presence assertion (finding F9)."
+    ],
+    "new": [
+      " * Deleting the tag-render path therefore reds this spec at the presence assertion."
+    ],
+    "after": [
+      " *",
+      " * Rigidity contract: no soft assertions, no .catch fallbacks, testid-only.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/perm/perm-hide-election-tags.spec.ts",
+    "line": 15,
+    "before": [
+      "test.describe('perm-hide-election-tags', () => {",
+      "  test('showElectionTags=false: election-tag absent on /questions', async ({ page }) => {",
+      "    // Voter walk: home → (intro) → elections → constituencies → first question."
+    ],
+    "old": [
+      "    // Uses the robust race-based `navigateToFirstQuestion` (the same passer the voter-journey fixture uses) instead of a hand-rolled home→elections-continue walk: the hand-roll skipped the intro page (\"Let's start!\") and timed out waiting for voter-elections-continue. The helper lands on a real /questions/<id> page — the heading is where ElectionTag would render."
+    ],
+    "new": [
+      "    // Uses the robust race-based `navigateToFirstQuestion` (the same passer the voter-journey fixture uses) instead of a hand-rolled home→elections-continue walk would skip the intro page (\"Let's start!\") and time out waiting for voter-elections-continue. The helper lands on a real /questions/<id> page — the heading is where ElectionTag would render."
+    ],
+    "after": [
+      "    await navigateToFirstQuestion(page);",
+      "    await expect(page.getByTestId(testIds.shared.electionTag)).toHaveCount(0);",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/perm/perm-hide-election-tags.spec.ts",
+    "line": 19,
+    "before": [
+      "    await navigateToFirstQuestion(page);",
+      "    await expect(page.getByTestId(testIds.shared.electionTag)).toHaveCount(0);",
+      ""
+    ],
+    "old": [
+      "    // Positive control (F9). The absence assertion above is also satisfied by a page that renders no tags at all — a deleted render path, a renamed testid, a heading that never mounted. The dataset's showCategoryTags: true overlay is the seeded precondition that lets the COMPLEMENTARY CategoryTag render here, so asserting its presence is what makes this spec fail when the tag-render path stops rendering anywhere."
+    ],
+    "new": [
+      "    // Positive control. The absence assertion above is also satisfied by a page that renders no tags at all — a deleted render path, a renamed testid, a heading that never mounted. The dataset's showCategoryTags: true overlay is the seeded precondition that lets the COMPLEMENTARY CategoryTag render here, so asserting its presence is what makes this spec fail when the tag-render path stops rendering anywhere."
+    ],
+    "after": [
+      "    //",
+      "    // WR-01: uses the auto-retrying web-first locator assertion (`.not.toHaveCount(0)`) instead of a single-shot `.count()` + generic `expect()` — the sibling absence assertion above retries; this one must too, so a transient pre-flush render state cannot red the spec (`advanceClick`'s docblock in `voterNavigation.ts` documents a residual timing exposure on exactly this path). The message argument is supported on locator assertions too, so the retry and the diagnostic message are not mutually exclusive.",
+      "    await expect("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/perm/perm-hide-election-tags.spec.ts",
+    "line": 21,
+    "before": [
+      "",
+      "    // Positive control (F9). The absence assertion above is also satisfied by a page that renders no tags at all — a deleted render path, a renamed testid, a heading that never mounted. The dataset's showCategoryTags: true overlay is the seeded precondition that lets the COMPLEMENTARY CategoryTag render here, so asserting its presence is what makes this spec fail when the tag-render path stops rendering anywhere.",
+      "    //"
+    ],
+    "old": [
+      "    // WR-01: uses the auto-retrying web-first locator assertion (`.not.toHaveCount(0)`) instead of a single-shot `.count()` + generic `expect()` — the sibling absence assertion above retries; this one must too, so a transient pre-flush render state cannot red the spec (`advanceClick`'s docblock in `voterNavigation.ts` documents a residual timing exposure on exactly this path). The message argument is supported on locator assertions too, so the retry and the diagnostic message are not mutually exclusive."
+    ],
+    "new": [
+      "    // The auto-retrying web-first locator assertion (`.not.toHaveCount(0)`), not a single-shot `.count()` + generic `expect()`: the sibling absence assertion above retries; this one must too, so a transient pre-flush render state cannot red the spec (`advanceClick`'s docblock in `voterNavigation.ts` documents a residual timing exposure on exactly this path). The message argument is supported on locator assertions too, so the retry and the diagnostic message are not mutually exclusive."
+    ],
+    "after": [
+      "    await expect(",
+      "      page.getByTestId(testIds.shared.categoryTag),",
+      "      'ASSERT-05 positive control: the perm-hide-election-tags dataset overlay sets showCategoryTags: true so the complementary category-tag must render on /questions; with none rendered, the election-tag absence assertion above is vacuously satisfied by a heading that renders no tags at all'"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/storage/storage-cleanup.spec.ts",
+    "line": 8,
+    "before": [
+      "/**",
+      " * # Storage cleanup, observed in committed state",
+      " *"
+    ],
+    "old": [
+      " * The database triggers that delete a replaced photo have been measured in pgTAP (`apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql`), but pgTAP rolls back, so it can only prove what a trigger ASKS Storage to do. This spec proves that Storage then does it: an object the row no longer references stops being served, and the object the row now references keeps being served (162.1 D-14)."
+    ],
+    "new": [
+      " * The database triggers that delete a replaced photo have been measured in pgTAP (`apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql`), but pgTAP rolls back, so it can only prove what a trigger ASKS Storage to do. This spec proves that Storage then does it: an object the row no longer references stops being served, and the object the row now references keeps being served."
+    ],
+    "after": [
+      " *",
+      " * Its absence is how the broken cleanup went unnoticed. From `11f877913` (2026-08-17) the delete POSTed to a DELETE-only route, pg_net logged a 404 nobody read, and every replaced or deleted photo stayed stored and public (spike 029 F4). This spec was observed red on that tree before the fix landed.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/storage/storage-cleanup.spec.ts",
+    "line": 10,
+    "before": [
+      " *",
+      " * The database triggers that delete a replaced photo have been measured in pgTAP (`apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql`), but pgTAP rolls back, so it can only prove what a trigger ASKS Storage to do. This spec proves that Storage then does it: an object the row no longer references stops being served, and the object the row now references keeps being served (162.1 D-14).",
+      " *"
+    ],
+    "old": [
+      " * Its absence is how the broken cleanup went unnoticed. From `11f877913` (2026-08-17) the delete POSTed to a DELETE-only route, pg_net logged a 404 nobody read, and every replaced or deleted photo stayed stored and public (spike 029 F4). This spec was observed red on that tree before the fix landed."
+    ],
+    "new": [
+      " * Without it, a cleanup request Storage rejects goes unnoticed: pg_net logs the error response where nobody reads it, and every replaced or deleted photo stays stored and public. This spec reds on such a tree."
+    ],
+    "after": [
+      " *",
+      " * ## Why it polls",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/visual/visual-regression.spec.ts",
+    "line": 59,
+    "before": [
+      " * - A valid `src` -> `check` returns `true` -> passes, correctly.",
+      " *",
+      " * That uncovered middle case is handed to `guardThirdPartyFonts` below, which asserts /fonts/inter.css returned 200 — which is what makes a wrong vendored path fail by name rather than as a whole-page diff."
+    ],
+    "old": [
+      " * Demonstrated in BOTH directions by the F2-BOGUS-RED and F3-BOGUS-GREEN control rows."
+    ],
+    "new": [
+      " * Demonstrated in BOTH directions by planted controls, one expected red and one expected green."
+    ],
+    "after": [
+      " */",
+      "async function settleFonts(page: Page): Promise<void> {",
+      "  await page.evaluate(() => document.fonts.ready);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/voter/eperm07-term-trigger.spec.ts",
+    "line": 6,
+    "before": [
+      " *",
+      " * Drives ONLY Base-1 → Base-2 → Base-3 and asserts the in-text <Term> trigger on Base-3, so the ~1-in-8 intermittent event can be forced and observed in single-digit seconds instead of inside a 648 s full-suite run. That is what makes dozens of forcing attempts affordable.",
+      " *"
+    ],
+    "old": [
+      " * Hypothesis under investigation (a HYPOTHESIS, not a conclusion — the evidence recorded to date, including run U-1, has eliminated none of the three): SvelteKit pushes the destination URL to history (client.js:1760) BEFORE it swaps the DOM (client.js:1824), awaiting the `onNavigate` callbacks in between (client.js:1779-1785) — and the root layout's callback (+layout.svelte:161-172) resolves only inside `document.startViewTransition`'s update callback, i.e. after Chrome has captured the outgoing snapshot. Base-2 carries no `customData.terms` (base.ts:828-838), so for the width of that window the term trigger genuinely does not exist in the DOM. H2 (the render gate at questions/+layout.svelte:257-258 transiently closing) and H3 (late `customData.terms` at QuestionHeading.svelte:60-61) remain equally live; the forensic tri-state below is what discriminates between all three."
+    ],
+    "new": [
+      " * Candidate mechanism H1, one of three and none of them eliminated: SvelteKit pushes the destination URL to history (client.js:1760) BEFORE it swaps the DOM (client.js:1824), awaiting the `onNavigate` callbacks in between (client.js:1779-1785) — and the root layout's callback (+layout.svelte:161-172) resolves only inside `document.startViewTransition`'s update callback, i.e. after Chrome has captured the outgoing snapshot. Base-2 carries no `customData.terms` (base.ts:828-838), so for the width of that window the term trigger genuinely does not exist in the DOM. H2 (the render gate at questions/+layout.svelte:257-258 transiently closing) and H3 (late `customData.terms` at QuestionHeading.svelte:60-61) are the other two; the forensic tri-state below is what discriminates between all three."
+    ],
+    "after": [
+      " *",
+      " * Negative-control posture: this spec is the INSTRUMENT the criterion-2 pair is measured with, not the control itself. It is run twice under a byte-identical forcing configuration — once against the pre-fix tree (must FAIL) and once against the post-fix tree (must PASS). It therefore ships permanently in the default suite (precedent: `cold-entry-dataroot`), and is NOT tagged `@probe` — a `@probe` tag would exclude it from the root `test:e2e` invocation and make it invisible to the 16-run determinism gate.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/voter/eperm07-term-trigger.spec.ts",
+    "line": 8,
+    "before": [
+      " *",
+      " * Hypothesis under investigation (a HYPOTHESIS, not a conclusion — the evidence recorded to date, including run U-1, has eliminated none of the three): SvelteKit pushes the destination URL to history (client.js:1760) BEFORE it swaps the DOM (client.js:1824), awaiting the `onNavigate` callbacks in between (client.js:1779-1785) — and the root layout's callback (+layout.svelte:161-172) resolves only inside `document.startViewTransition`'s update callback, i.e. after Chrome has captured the outgoing snapshot. Base-2 carries no `customData.terms` (base.ts:828-838), so for the width of that window the term trigger genuinely does not exist in the DOM. H2 (the render gate at questions/+layout.svelte:257-258 transiently closing) and H3 (late `customData.terms` at QuestionHeading.svelte:60-61) remain equally live; the forensic tri-state below is what discriminates between all three.",
+      " *"
+    ],
+    "old": [
+      " * Negative-control posture: this spec is the INSTRUMENT the criterion-2 pair is measured with, not the control itself. It is run twice under a byte-identical forcing configuration — once against the pre-fix tree (must FAIL) and once against the post-fix tree (must PASS). It therefore ships permanently in the default suite (precedent: `cold-entry-dataroot`), and is NOT tagged `@probe` — a `@probe` tag would exclude it from the root `test:e2e` invocation and make it invisible to the 16-run determinism gate."
+    ],
+    "new": [
+      " * Negative-control posture: this spec is an INSTRUMENT, not a control. Under a byte-identical forcing configuration it fails against a tree whose settle releases before the DOM swap and passes against one whose settle waits for it. It therefore ships permanently in the default suite (as `cold-entry-dataroot` does), and is NOT tagged `@probe` — a `@probe` tag would exclude it from the root `test:e2e` invocation and make it invisible to the 16-run determinism gate."
+    ],
+    "after": [
+      " *",
+      " * FORCING KNOBS. All three are NEUTRAL BY CONSTRUCTION: with no environment variable set, this file runs at the production element budget, with no CPU throttle and no reduced-motion emulation. Neutrality is structural, not remembered — there is nothing to revert after a hunt.",
+      " *   EPERM07_FORCE_BUDGET_MS  element budget in ms for the term assertion (default: TIMEOUTS.element, the production 2000 ms) EPERM07_FORCE_CPU_RATE   CDP CPU slowdown multiplier applied across the hop (default: 1 = no throttle) EPERM07_NO_VT            'true' emulates prefers-reduced-motion: reduce, which the app's own gate short-circuits on (viewTransition.ts:28) — discriminator A, and it needs no app change, so it cannot itself be the cause of a flip (default: unset = transitions on)"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/voter/eperm07-term-trigger.spec.ts",
+    "line": 11,
+    "before": [
+      " * Negative-control posture: this spec is the INSTRUMENT the criterion-2 pair is measured with, not the control itself. It is run twice under a byte-identical forcing configuration — once against the pre-fix tree (must FAIL) and once against the post-fix tree (must PASS). It therefore ships permanently in the default suite (precedent: `cold-entry-dataroot`), and is NOT tagged `@probe` — a `@probe` tag would exclude it from the root `test:e2e` invocation and make it invisible to the 16-run determinism gate.",
+      " *",
+      " * FORCING KNOBS. All three are NEUTRAL BY CONSTRUCTION: with no environment variable set, this file runs at the production element budget, with no CPU throttle and no reduced-motion emulation. Neutrality is structural, not remembered — there is nothing to revert after a hunt."
+    ],
+    "old": [
+      " *   EPERM07_FORCE_BUDGET_MS  element budget in ms for the term assertion (default: TIMEOUTS.element, the production 2000 ms) EPERM07_FORCE_CPU_RATE   CDP CPU slowdown multiplier applied across the hop (default: 1 = no throttle) EPERM07_NO_VT            'true' emulates prefers-reduced-motion: reduce, which the app's own gate short-circuits on (viewTransition.ts:28) — discriminator A, and it needs no app change, so it cannot itself be the cause of a flip (default: unset = transitions on)"
+    ],
+    "new": [
+      " *   EPERM07_FORCE_BUDGET_MS  element budget in ms for the term assertion (default: TIMEOUTS.element, the production 2000 ms) EPERM07_FORCE_CPU_RATE   CDP CPU slowdown multiplier applied across the hop (default: 1 = no throttle) EPERM07_NO_VT            'true' emulates prefers-reduced-motion: reduce, which the app's own gate short-circuits on (viewTransition.ts:28); it needs no app change, so it cannot itself be the cause of a flip (default: unset = transitions on)"
+    ],
+    "after": [
+      " *",
+      " * The two numeric knobs are parsed STRICTLY (see `forcedNumber`): unset or blank means the production default, and a malformed or out-of-range value throws at collection time. Neither may ever degrade to the most permissive setting — this spec ships as a permanent regression guard, and a silently disarmed guard is worse than a noisy one.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/voter/eperm07-term-trigger.spec.ts",
+    "line": 19,
+    "before": [
+      " *",
+      " * Rigidity contract (project E2E Hard Rule): every assertion is HARD — no expect.soft, no try/catch around expect(), no .catch fallback on an assertion-bearing interaction.",
+      " *"
+    ],
+    "old": [
+      " * CARVE-OUT, now DISCHARGED. While the defect was under investigation the post-hop settle (`settleOnUrlChangeAsProductionDoes`) was a local re-implementation of the production helper's URL-only wait AND its swallowed timeout, because reproducing the defect required reproducing the settle rather than improving it. The operator authorised the test-side fix on the recorded evidence, so the settle now delegates to the SHARED `settleAfterClientNavigation` that `voter-journey.spec.ts` also uses: one implementation, no drift, and this spec witnesses the production helper instead of holding a private copy of the bug. The settle still bears no assertion of its own — the hard assertion follows it. The pre-fix behaviour is not lost: it is on the record as RUN 1 of the negative control (5/5 failing)."
+    ],
+    "new": [
+      " * SHARED SETTLE. The post-hop settle delegates to the SHARED `settleAfterClientNavigation` that `voter-journey.spec.ts` also uses: one implementation, no drift, and this spec witnesses the production helper instead of holding a private copy of it. The settle bears no assertion of its own — the hard assertion follows it."
+    ],
+    "after": [
+      " *",
+      " * The `try { … } finally { … }` around the hop is a resource-release block for the CDP session (a surviving throttle would distort every later test in the same worker), not a `try/catch`: it swallows nothing and changes no outcome.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/voter/eperm07-term-trigger.spec.ts",
+    "line": 34,
+    "before": [
+      "/**",
+      " * Read a numeric forcing knob, or fall back to the PRODUCTION default. Never to anything more permissive than production, and never silently.",
+      " *"
+    ],
+    "old": [
+      " * reason: (review WR-03) the file's neutrality contract above says neutrality is structural rather than remembered, and `Number(process.env.X ??",
+      " * default)` did not deliver that for anything except a strictly-unset variable.",
+      " * `??` catches only `undefined`, so an EXPORTED-BUT-EMPTY variable — the ordinary result of `env: X: ${{ inputs.budget }}` with no input, or of `X= yarn test:e2e` — yielded `Number('') === 0`. For the budget knob Playwright reads `timeout: 0` as NO TIMEOUT, silently converting this permanent regression guard's only assertion into one that cannot fail on latency; for the CPU knob `0 <= 1` meant the throttle was silently not applied, so an operator hunting \"at rate 40\" would read a no-reproduction result off a run that had no throttle. A non-numeric value was worse still: `Number('2s')` is `NaN`, whose Playwright timeout semantics are undefined and which CDP serialises to `null`, killing the test with a protocol error instead of a usage error."
+    ],
+    "new": [
+      " * reason: the file's neutrality contract above says neutrality is structural rather than remembered, and `Number(process.env.X ??",
+      " * default)` would not deliver that for anything except a strictly-unset variable.",
+      " * `??` catches only `undefined`, so an EXPORTED-BUT-EMPTY variable — the ordinary result of `env: X: ${{ inputs.budget }}` with no input, or of `X= yarn test:e2e` — would yield `Number('') === 0`. For the budget knob Playwright reads `timeout: 0` as NO TIMEOUT, silently converting this permanent regression guard's only assertion into one that cannot fail on latency; for the CPU knob `0 <= 1` would mean the throttle is silently not applied, so an operator hunting \"at rate 40\" would read a no-reproduction result off a run that had no throttle. A non-numeric value is worse still: `Number('2s')` is `NaN`, whose Playwright timeout semantics are undefined and which CDP serialises to `null`, killing the test with a protocol error instead of a usage error."
+    ],
+    "after": [
+      " *",
+      " * A blank value therefore means \"unset\" (production default), and a malformed one FAILS LOUDLY at collection time, which is where a usage error belongs.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/voter/eperm07-term-trigger.spec.ts",
+    "line": 100,
+    "before": [
+      "/**",
+      " * Gate on `text` as THIS question's heading, then click its LAST answer option.",
+      " *"
+    ],
+    "old": [
+      " * Does NOT settle afterwards — the caller owns the settle, because on the hop under test the settle IS the thing being reproduced. It DOES own the settle's baseline: `capture()` runs after the heading gate and immediately before the click, which is the only instant at which the DOM is known to be on the question we are leaving (review WR-01)."
+    ],
+    "new": [
+      " * Does NOT settle afterwards — the caller owns the settle, because on the hop under test the settle IS the thing being reproduced. It DOES own the settle's baseline: `capture()` runs after the heading gate and immediately before the click, which is the only instant at which the DOM is known to be on the question we are leaving."
+    ],
+    "after": [
+      " *",
+      " * The option locator is scoped to the current question id rather than page-wide: on a Q→Q nav the outgoing question's options can linger in the DOM for a frame after the heading has already updated, so a page-wide count would be stale (the mechanism documented at voter-journey.spec.ts:255-265).",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/voter/voter-journey.spec.ts",
+    "line": 606,
+    "before": [
+      "  const target = electionAccordion.getByRole('button', { name: text }).first();",
+      "  await expect(target).toBeVisible({ timeout: TIMEOUTS.element });",
+      "  await target.click({ timeout: TIMEOUTS.click });"
+    ],
+    "old": [
+      "  // We need to wait for the accordion to collapse again to ensure the state has changed. The collapse lands only once the results subtree has re-rendered for the newly selected election, so it is a route-transition wait, not an element wait: on the slower CI runner it was observed still open with the previous election's list 2 s after the click (169-02 CI run 37111729145, both attempts)."
+    ],
+    "new": [
+      "  // We need to wait for the accordion to collapse again to ensure the state has changed. The collapse lands only once the results subtree has re-rendered for the newly selected election, so it is a route-transition wait, not an element wait: on the slower CI runner it was observed still open with the previous election's list 2 s after the click (CI run 37111729145, both attempts)."
+    ],
+    "after": [
+      "  await expect(visibleOptions).toHaveCount(1, { timeout: TIMEOUTS.page });",
+      "  const resultsList = page.getByTestId(testIds.voter.results.list);",
+      "  await expect(resultsList).toBeVisible({ timeout: TIMEOUTS.page });"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/specs/voter/voter-nominations.spec.ts",
+    "line": 7,
+    "before": [
+      " * Read-only LEAF spec on `data-setup-base` (`e2e/base`). The `/nominations` route is UNSCOPED (`(voters)/nominations/+layout.ts`): it is gated only by `entities.showAllNominations` (true in e2e/base) and loads locale-only question/nomination data — no election/constituency selection is required.",
+      " * So a DIRECT `page.goto` reaches it for a fresh leaf context (the raw-goto idiom mirrors `perm-hide-all-nominations.spec.ts`).",
+      " *"
+    ],
+    "old": [
+      " * This is a DEDICATED spec per — NOT a voter-journey step. The old commented journey step (since removed) used soft assertions; this spec carries HARD assertions only."
+    ],
+    "new": [
+      " * This is a DEDICATED spec, NOT a voter-journey step, and it carries HARD assertions only."
+    ],
+    "after": [
+      " *",
+      " * Seed is ASSERT-ONLY: no dev-seed or product files are modified.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/support/preflight.ts",
+    "line": 80,
+    "before": [
+      "/**",
+      " * First line of every failure. Fixed, because the shell wrappers and the runbook both grep for it.",
+      " *"
+    ],
+    "old": [
+      " * EXPORTED (review finding WR-09) so the shell wrappers can assert the literal they grep for still exists here. `tests/scripts/e2e-run.sh` previously bound itself to this string through a comment alone, which meant a rename here and a stale copy there would agree on \"0 preflight failures\" forever."
+    ],
+    "new": [
+      " * EXPORTED so the shell wrappers can assert the literal they grep for still exists here. A wrapper bound to this string through a comment alone would let a rename here and a stale copy there agree on \"0 preflight failures\" forever."
+    ],
+    "after": [
+      " */",
+      "export const FAILURE_HEADLINE = 'E2E PREFLIGHT FAILED';",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/support/preflight.ts",
+    "line": 87,
+    "before": [
+      "/**",
+      " * Printed exactly once, on success. Fixed for the same reason as {@link FAILURE_HEADLINE}, and load-bearing for a different one.",
+      " *"
+    ],
+    "old": [
+      " * reason (review finding WR-09): the wrappers' \"preflight-confirmed\" verdict was an ABSENCE check — `grep -c 'E2E PREFLIGHT FAILED' == 0`. Three different states produce that zero: the preflight passed, the preflight never executed, or the two copies of the literal drifted apart. All three were recorded identically, and the determinism ledger's evidentiary claim (\"each confirmed by the served-app preflight\") rested on it. Success was previously silent — this function emitted no output at all on the happy path — so a POSITIVE confirmation was not merely absent, it was impossible. It is now emitted, and the wrappers require `successes >= 1 && failures == 0`."
+    ],
+    "new": [
+      " * reason: an ABSENCE check alone — `grep -c 'E2E PREFLIGHT FAILED' == 0` — cannot confirm the preflight. Three different states produce that zero: the preflight passed, the preflight never executed, or the two copies of the literal drifted apart. A POSITIVE confirmation needs output on the happy path, so this headline is emitted, and the wrappers require `successes >= 1 && failures == 0`."
+    ],
+    "after": [
+      " */",
+      "export const SUCCESS_HEADLINE = 'E2E PREFLIGHT OK';",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/utils/axeScan.ts",
+    "line": 4,
+    "before": [
+      "/**",
+      " * @file The a11y scan core — the one copy in the repository.",
+      " *"
+    ],
+    "old": [
+      " * Extracted from `specs/a11y/a11y-smoke.spec.ts` as a pure MOVE: every body and every docblock below transferred unchanged, and the voter spec now imports what it used to declare. The proof that the move changed nothing a report can see is the ordered comparison of the a11y project's enumerated test titles before and after it."
+    ],
+    "new": [
+      " * Both a11y specs import it — the voter spec `specs/a11y/a11y-smoke.spec.ts` and the candidate spec `contestant-a11y.spec.ts` — and neither declares a scan of its own; other specs reuse it too."
+    ],
+    "after": [
+      " *",
+      " * ## Why it is a module rather than a second copy",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/utils/axeScan.ts",
+    "line": 8,
+    "before": [
+      " *",
+      " * ## Why it is a module rather than a second copy",
+      " *"
+    ],
+    "old": [
+      " * Both halves of the application are scanned — the voter routes from `a11y-smoke.spec.ts`, the candidate `(protected)` routes from `contestant-a11y.spec.ts`. Criterion 6 requires the two to be `identical in strictness`. Holding the tag set, the per-rule trio, the global zero gate, the animation settle, the dark-theme guard and the shared scan body in ONE module makes that a property of the code: there is no second copy that could drift. A difference between the two halves can therefore only ever be a difference in their route tables, never in how hard they are scanned."
+    ],
+    "new": [
+      " * Both halves of the application are scanned — the voter routes from `a11y-smoke.spec.ts`, the candidate `(protected)` routes from `contestant-a11y.spec.ts`. The two must be `identical in strictness`. Holding the tag set, the per-rule trio, the global zero gate, the animation settle, the dark-theme guard and the shared scan body in ONE module makes that a property of the code: there is no second copy that could drift. A difference between the two halves can therefore only ever be a difference in their route tables, never in how hard they are scanned."
+    ],
+    "after": [
+      " *",
+      " * ## What deliberately did NOT move",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/utils/axeScan.ts",
+    "line": 10,
+    "before": [
+      " *",
+      " * Both halves of the application are scanned — the voter routes from `a11y-smoke.spec.ts`, the candidate `(protected)` routes from `contestant-a11y.spec.ts`. Criterion 6 requires the two to be `identical in strictness`. Holding the tag set, the per-rule trio, the global zero gate, the animation settle, the dark-theme guard and the shared scan body in ONE module makes that a property of the code: there is no second copy that could drift. A difference between the two halves can therefore only ever be a difference in their route tables, never in how hard they are scanned.",
+      " *"
+    ],
+    "old": [
+      " * ## What deliberately did NOT move"
+    ],
+    "new": [
+      " * ## What stays in the voter spec"
+    ],
+    "after": [
+      " *",
+      " * The voter route table, the three runner loops and the `navigation-a11y` tests stay in the voter spec — they are voter-specific, and moving them would make this module a spec rather than a core.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/utils/axeScan.ts",
+    "line": 12,
+    "before": [
+      " *",
+      " * ## What deliberately did NOT move",
+      " *"
+    ],
+    "old": [
+      " * The voter route table, the three runner loops and the `navigation-a11y` tests stay in the voter spec — they are voter-specific, and moving them would make this module a spec rather than a core."
+    ],
+    "new": [
+      " * The voter route table, the three runner loops and the `navigation-a11y` tests live in the voter spec — they are voter-specific, and holding them here would make this module a spec rather than a core."
+    ],
+    "after": [
+      " *",
+      " * The docblocks below carry MEASURED numbers (stale-chrome element counts, phantom-contrast opacity readings, the half-dark comparison table). They are the reason the current shape is the shape it is; treat them as evidence, not commentary.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/utils/axeScan.ts",
+    "line": 118,
+    "before": [
+      "  // Global zero gate — 0 violations on every surface a spec scans through this function, in both themes.",
+      "  // Catches new rule-IDs that the per-rule trio doesn't name (e.g., heading-order from a latent h4-hoist outline gap).",
+      "  //"
+    ],
+    "old": [
+      "  // This function is the ONLY place either half's violations are gated, and it takes no per-surface parameter that could relax it — which is what makes criterion 6's \"identical in strictness\" a property of the code rather than of two tables agreeing."
+    ],
+    "new": [
+      "  // This function is the ONLY place either half's violations are gated, and it takes no per-surface parameter that could relax it — which is what makes the two halves' \"identical in strictness\" a property of the code rather than of two tables agreeing."
+    ],
+    "after": [
+      "  expect(results.violations).toHaveLength(0);",
+      "",
+      "  // reason: defensive shape checks PRESERVED — defends against AxeBuilder API breakage on future axe-core upgrades; zero runtime cost."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/utils/rawKeyScan.ts",
+    "line": 2,
+    "before": [
+      "/**"
+    ],
+    "old": [
+      " * Suite-wide raw-i18n-key scanner (sweep finding F2)."
+    ],
+    "new": [
+      " * Suite-wide raw-i18n-key scanner."
+    ],
+    "after": [
+      " *",
+      " * ## The defect class this closes",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/utils/rawKeyScan.ts",
+    "line": 8,
+    "before": [
+      " *",
+      " * `apps/frontend/src/lib/i18n/wrapper.ts:40` returns the **raw dotted key path** when a catalog lookup misses (and again at line 33 when an interpolation throws). So a broken catalog does not render an empty string or a crash — it renders `questions.multiChoice.selectExact` as literal, user-visible text.",
+      " *"
+    ],
+    "old": [
+      " * That makes the failure mode *satisfy* a large family of the suite's own matchers: `toContainText(/Yes/i)` passes against `common.answer.yes`, `/select/i` passes against `questions.multiChoice.selectExact`. The 2026-08-11 fake-guard sweep cross-matched every regex in a text-assertion or accessible-name position against all 598 English keys and found **21 sites** where the matcher is satisfied by the exact failure it guards."
+    ],
+    "new": [
+      " * That makes the failure mode *satisfy* a large family of the suite's own matchers: `toContainText(/Yes/i)` passes against `common.answer.yes`, `/select/i` passes against `questions.multiChoice.selectExact`. A cross-match of every regex in a text-assertion or accessible-name position against all 598 English keys found **21 sites** where the matcher is satisfied by the exact failure it guards."
+    ],
+    "after": [
+      " *",
+      " * Patching those 21 sites closes 21 holes. This scanner closes the **class**: it derives its key set from the catalog at runtime, so it covers all 598 keys today and every key added later. It would have caught the `selectExact` defect without needing a seeded equal-min/max question.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/utils/rawKeyScan.ts",
+    "line": 10,
+    "before": [
+      " *",
+      " * That makes the failure mode *satisfy* a large family of the suite's own matchers: `toContainText(/Yes/i)` passes against `common.answer.yes`, `/select/i` passes against `questions.multiChoice.selectExact`. The 2026-08-11 fake-guard sweep cross-matched every regex in a text-assertion or accessible-name position against all 598 English keys and found **21 sites** where the matcher is satisfied by the exact failure it guards.",
+      " *"
+    ],
+    "old": [
+      " * Patching those 21 sites closes 21 holes. This scanner closes the **class**: it derives its key set from the catalog at runtime, so it covers all 598 keys today and every key added later. It would have caught the `selectExact` defect without needing a seeded equal-min/max question."
+    ],
+    "new": [
+      " * Patching those 21 sites closes 21 holes. This scanner closes the **class**: it derives its key set from the catalog at runtime, so it covers all 598 keys today and every key added later. It catches a `selectExact`-style defect without needing a seeded equal-min/max question."
+    ],
+    "after": [
+      " *",
+      " * ## Why it derives the key set instead of pattern-matching",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/utils/selectElection.ts",
+    "line": 54,
+    "before": [
+      " * Focusing the app's OWN target is idempotent: a late rAF sets the same element, so the outcome is identical whether it already ran, runs during, or runs after.",
+      " * Both paths therefore end with the heading focused and the option button not.",
+      " *"
+    ],
+    "old": [
+      " * The product's focus reset is deliberately left alone: it is NAVA11Y-02, and moving focus to the page heading after navigation is correct accessibility behaviour, not a bug to trade away for a stable screenshot."
+    ],
+    "new": [
+      " * The product's focus reset is deliberately left alone: moving focus to the page heading after navigation is correct accessibility behaviour, not a bug to trade away for a stable screenshot."
+    ],
+    "after": [
+      " */",
+      "async function settleNavigationFocus(page: Page): Promise<void> {",
+      "  const focused = await page.evaluate("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/utils/testKeys.ts",
+    "line": 4,
+    "before": [
+      "/**",
+      " * Fixed committed TEST-ONLY key pair for bank-auth (Idura OIDC) E2E tests.",
+      " *"
+    ],
+    "old": [
+      " * SECURITY — TEST-ONLY KEYS (threat T-122-01, Spoofing):"
+    ],
+    "new": [
+      " * SECURITY — TEST-ONLY KEYS (Spoofing):"
+    ],
+    "after": [
+      " *   These RSA JWKs are committed plaintext in the repository purely so the SAME keys are shared by three test-side processes:",
+      " *     1. the Playwright worker (builds synthetic id_tokens via `buildTestIdToken`),",
+      " *     2. the served Edge Function (`IDENTITY_PROVIDER_DECRYPTION_JWKS` = `encPrivJwk`),"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/utils/testKeys.ts",
+    "line": 9,
+    "before": [
+      " *     1. the Playwright worker (builds synthetic id_tokens via `buildTestIdToken`),",
+      " *     2. the served Edge Function (`IDENTITY_PROVIDER_DECRYPTION_JWKS` = `encPrivJwk`),",
+      " *     3. the mock OIDC issuer (serves `sigPubJwk` at its JWKS endpoint)."
+    ],
+    "old": [
+      " *   This eliminates per-run key propagation — the #1 source of bank-auth flake (RESEARCH A2 / Open-Q3, the determinism-preferred path over per-run `jose.generateKeyPair`). They MUST NEVER be used by any non-test environment; production decryption/signing keys come from real env/secrets and are never this committed pair. Reusing these in prod would enable id_token spoofing."
+    ],
+    "new": [
+      " *   This eliminates per-run key propagation — the #1 source of bank-auth flake (committed keys are the deterministic alternative to a per-run `jose.generateKeyPair`). They MUST NEVER be used by any non-test environment; production decryption/signing keys come from real env/secrets and are never this committed pair. Reusing these in prod would enable id_token spoofing."
+    ],
+    "after": [
+      " *",
+      " * Key contract (mirrors the prior in-spec `generateTestKeys`):",
+      " *   - encryption: RSA-OAEP-256, kid `test-enc-1`, use `enc`"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/utils/testKeys.ts",
+    "line": 11,
+    "before": [
+      " *     3. the mock OIDC issuer (serves `sigPubJwk` at its JWKS endpoint).",
+      " *   This eliminates per-run key propagation — the #1 source of bank-auth flake (RESEARCH A2 / Open-Q3, the determinism-preferred path over per-run `jose.generateKeyPair`). They MUST NEVER be used by any non-test environment; production decryption/signing keys come from real env/secrets and are never this committed pair. Reusing these in prod would enable id_token spoofing.",
+      " *"
+    ],
+    "old": [
+      " * Key contract (mirrors the prior in-spec `generateTestKeys`):"
+    ],
+    "new": [
+      " * Key contract:"
+    ],
+    "after": [
+      " *   - encryption: RSA-OAEP-256, kid `test-enc-1`, use `enc`",
+      " *   - signing:    RS256,        kid `test-sig-1`, use `sig`",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/utils/voterIntro.ts",
+    "line": 8,
+    "before": [
+      " *",
+      " * Rigidity contract: NO expect.soft, NO try/catch around expect, NO best-effort .catch(() => null) on assertion-bearing locator interactions, NO [xxx-followup] markers — every helper assertion is HARD.",
+      " *"
+    ],
+    "old": [
+      " * Rigidity carve-out (DEF-133-01): `bypassIntroThen` advances via `clickAndRaceSettle`, which internally swallows the click's actionability timeout. This does NOT weaken the contract — the clicks in question are NAVIGATION clicks, not assertion-bearing interactions, and every one of them is immediately followed by a HARD landing assertion (the intro CTA `toBeVisible`, then the caller's `expectation()`). The swallow moves the failure signal from \"the click did not ack in 2 s\" to \"the flow did not land\" — strictly more meaningful. See `bypassIntroThen`'s docblock for the measured justification."
+    ],
+    "new": [
+      " * Rigidity carve-out: `bypassIntroThen` advances via `clickAndRaceSettle`, which internally swallows the click's actionability timeout. This does NOT weaken the contract — the clicks in question are NAVIGATION clicks, not assertion-bearing interactions, and every one of them is immediately followed by a HARD landing assertion (the intro CTA `toBeVisible`, then the caller's `expectation()`). The swallow moves the failure signal from \"the click did not ack in 2 s\" to \"the flow did not land\" — strictly more meaningful. See `bypassIntroThen`'s docblock for the measured justification."
+    ],
+    "after": [
+      " *",
+      " * Helper `selectElectionAndAdvance` has set-only iteration semantics — matching options end aria-checked='true', non-matching end aria-checked='false', regardless of the page's default-selection state.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/utils/voterIntro.ts",
+    "line": 23,
+    "before": [
+      "/**",
+      " * Navigate to home, click start, advance through the intro page, then await the caller's expectation. The intermediate intro-page visibility wait is the authoritative signal — no URL-pattern wait needed.",
+      " *"
+    ],
+    "old": [
+      " * DEF-133-01: both clicks here are the FIRST interaction with a freshly-hydrating page, so their cost is a *render-settle* boundary, not an"
+    ],
+    "new": [
+      " * Both clicks here are the FIRST interaction with a freshly-hydrating page, so their cost is a *render-settle* boundary, not an"
+    ],
+    "after": [
+      " * *action-ack* boundary. A raw `.click({ timeout: TIMEOUTS.click })` therefore spends the 2 s action-ack budget on Playwright's actionability re-check while the main thread is still saturated by hydration — and that cost scales linearly with contention. Measured on the intro CTA (CDP CPU throttling, all other factors held constant):",
+      " *",
+      " *   throttle   1x     4x     8x    12x    20x    40x    60x    80x click    ~55ms  ~138  ~290   ~420   ~690  ~1800  ~2400  >2000 (4/4 timeouts)"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/utils/voterIntro.ts",
+    "line": 28,
+    "before": [
+      " *",
+      " *   throttle   1x     4x     8x    12x    20x    40x    60x    80x click    ~55ms  ~138  ~290   ~420   ~690  ~1800  ~2400  >2000 (4/4 timeouts)",
+      " *"
+    ],
+    "old": [
+      " * i.e. the 2 s budget is breached from ~60x contention upward — reproducing the observed `locator.click: Timeout 2000ms exceeded` at `voterIntro.ts:28` exactly. Note the asymmetry the old code encoded: the *visibility* wait that precedes each click gets `slowPage` (10 s) while the click itself got 2 s, even though the two costs scale together (~1:1.7) — so the click was always the budget that blew first."
+    ],
+    "new": [
+      " * i.e. the 2 s budget is breached from ~60x contention upward — the `locator.click: Timeout 2000ms exceeded` a raw click produces here. Note the asymmetry a raw click carries: the *visibility* wait that precedes each click gets `slowPage` (10 s) while the click itself gets 2 s, even though the two costs scale together (~1:1.7) — so the click is always the budget that blows first."
+    ],
+    "after": [
+      " *",
+      " * Fix: use `clickAndRaceSettle`, the in-tree idiom for exactly this family (see its \"Stuck click\" defense rationale). It bounds the click, swallows the actionability timeout, and races the *landing* instead — the landing being the signal that actually matters. Rigidity is preserved: the hard assertion simply moves downstream (the intro CTA visibility wait for the first click, the caller's `expectation()` for the second), so a genuinely stuck flow still fails loudly — and with a better message than \"click timed out\".",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-08",
+    "path": "tests/tests/utils/voterIntro.ts",
+    "line": 30,
+    "before": [
+      " *",
+      " * i.e. the 2 s budget is breached from ~60x contention upward — reproducing the observed `locator.click: Timeout 2000ms exceeded` at `voterIntro.ts:28` exactly. Note the asymmetry the old code encoded: the *visibility* wait that precedes each click gets `slowPage` (10 s) while the click itself got 2 s, even though the two costs scale together (~1:1.7) — so the click was always the budget that blew first.",
+      " *"
+    ],
+    "old": [
+      " * Fix: use `clickAndRaceSettle`, the in-tree idiom for exactly this family (see its \"Stuck click\" defense rationale). It bounds the click, swallows the actionability timeout, and races the *landing* instead — the landing being the signal that actually matters. Rigidity is preserved: the hard assertion simply moves downstream (the intro CTA visibility wait for the first click, the caller's `expectation()` for the second), so a genuinely stuck flow still fails loudly — and with a better message than \"click timed out\"."
+    ],
+    "new": [
+      " * Hence `clickAndRaceSettle`, the in-tree idiom for exactly this family (see its \"Stuck click\" defense rationale). It bounds the click, swallows the actionability timeout, and races the *landing* instead — the landing being the signal that actually matters. Rigidity is preserved: the hard assertion simply moves downstream (the intro CTA visibility wait for the first click, the caller's `expectation()` for the second), so a genuinely stuck flow still fails loudly — and with a better message than \"click timed out\"."
+    ],
+    "after": [
+      " *",
+      " * NOT fixed by raising `TIMEOUTS.click`: that bucket is shared by 15 call sites and widening it would slow every fail-fast path in the suite.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  }
+]

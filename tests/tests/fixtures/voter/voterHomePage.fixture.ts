@@ -5,7 +5,7 @@
  *
  * The page is opened at `localePath`'s address: unprefixed in the instance's default locale and under `/<locale>/` in any other, so the fixture serves English whichever locale is the default.
  *
- * Load anchor: `testIds.voter.home.page` ('voter-home') — the always-rendered `MainContent` root content div (NOT `startButton`, which is hidden under the access.voterApp=false maintenance variant).
+ * Load anchor: `testIds.voter.home.page` ('voter-home') — the always-rendered `MainContent` root content div (NOT `startButton`, which is hidden on the maintenance page of a closed project).
  *
  * **Rigidity contract**:
  * - NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO
@@ -32,7 +32,7 @@ export function createVoterHomePage(page: Page) {
      */
     async goToPage(locale = 'en'): Promise<void> {
       // `buildRoute` returns '' for the route-group-only Home route.
-      await page.goto(localePath(locale, buildRoute({ route: 'Home', locale }) || '/'));
+      await page.goto(localePath(locale) + buildRoute({ route: 'Home', locale }) || '/');
       await expectPageVisible(true);
     },
 

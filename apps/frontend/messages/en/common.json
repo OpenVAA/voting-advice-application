@@ -76,6 +76,7 @@
     "confirmed": "Confirmed",
     "constituency": "Constituency",
     "continue": "Continue",
+    "dismiss": "Dismiss",
     "election": "Election",
     "electionList": "List",
     "electionSymbol": {
@@ -86,12 +87,10 @@
     },
     "email": "Email",
     "emailConfirmation": "Confirm email",
-    "emailPlaceholder": "Email",
     "entityImage": {
       "candidate": "Portrait",
       "organization": "Logo"
     },
-    "expandOrCollapse": "Expand or collapse this section",
     "faction": {
       "plural": "factions",
       "singular": "faction"
@@ -119,6 +118,7 @@
     "nomination": "Nomination",
     "openCloseMenu": "Toggle menu",
     "openMenu": "Open menu",
+    "menu": "Menu",
     "openVAA": "OpenVAA",
     "or": "Or",
     "organization": {
@@ -147,10 +147,10 @@
     "saving": "Saving…",
     "shortName": "Abbreviation",
     "showFullImage": "Show full image",
+    "showLess": "Show less",
+    "showMore": "Show more",
     "skipToMain": "Skip to main content",
     "success": "Action succesful!",
-    "thanksNo": "No Thanks",
-    "unaffiliated": "Unaffiliated",
-    "website": "Website"
+    "thanksNo": "No Thanks"
   }
 }

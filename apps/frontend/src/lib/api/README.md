@@ -7,7 +7,7 @@ This directory contains the Data API implementation for the OpenVAA frontend, in
 - Data providers for reading public data
 - Feedback writers for submitting feedback
 - Data writers for authenticated data operations
-- Supabase adapter for all data access. `adapters/` here holds only `apiRoute/` and `supabase/` -- there is no client-side local adapter. A local adapter for static data does still exist, but on the server side under `#lib/server/api/adapters/local/`, selected at runtime by `staticSettings.dataAdapter.type === 'local'`
+- The Supabase adapter, in `adapters/supabase/`, for all data access
 
 The four modules at the root of this directory -- `dataProvider.ts`, `dataWriter.ts`, `adminWriter.ts` and `feedbackWriter.ts` -- are the only supported way in. Each exports a FACTORY (`createDataProvider`, `createDataWriter`, `createAdminWriter`, `createFeedbackWriter`) that takes a named `AdapterSource` and returns a fresh adapter for ONE request. There is no module-scope adapter instance to reach for.
 

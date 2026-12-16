@@ -123,7 +123,7 @@ test.describe('contestant-nominations: defining nominations from none', () => {
             options: OPEN_PARTY_OPTIONS
           });
           await contestantNominationEditor.expectParentHint(listCard, GREEN_ORGANIZATION_NAME.en, false);
-          await contestantNominationEditor.expectParentHint(listCard, NEW_ORGANIZATION_NAME.en, true);
+          await contestantNominationEditor.expectParentHint(listCard, NEW_ORGANIZATION_NAME.en, false);
           await contestantNominationEditor.expectSubmit('continue', 'saveAndContinue');
 
           // Continue with no party chosen where one is required: nothing is written, and the first group in error has focus.
@@ -216,8 +216,8 @@ test.describe('contestant-nominations: defining nominations from none', () => {
             }
           ]);
 
-          // The party says under its name that it is not nominated there. Choosing it and continuing stores the candidate's nomination and adds the party's.
-          await contestantNominationEditor.expectParentHint(listCard, LONG_ORGANIZATION_NAME.en, true);
+          // The party carries no hint, though it is not nominated there. Choosing it and continuing stores the candidate's nomination and adds the party's.
+          await contestantNominationEditor.expectParentHint(listCard, LONG_ORGANIZATION_NAME.en, false);
           await contestantNominationEditor.chooseParent(listCard, 'entity', LONG_ORGANIZATION_NAME.en);
           await contestantNominationEditor.submit();
           await contestantNominationsPage.expectShown(NEW_CANDIDATE_EDITOR.grant);

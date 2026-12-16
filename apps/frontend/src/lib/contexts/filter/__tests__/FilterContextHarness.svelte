@@ -20,18 +20,21 @@
 
   const { init, onReady, initSecond, onSecondInitError }: Props = $props();
 
-  // Test harness — props are read once during component init only. The `state_referenced_locally` warnings are intentional: tests pass props at mount time and do not reassign them.
+  // svelte-warning: accepted — the harness reads its props once at mount, which is what the tests mean
   // svelte-ignore state_referenced_locally
   const args: InitFilterContextArgs = init ?? { entityFilters: () => ({}) as FilterTree };
   const ctx = initFilterContext(args);
+  // svelte-warning: accepted — the harness reads its props once at mount, which is what the tests mean
   // svelte-ignore state_referenced_locally
   onReady?.(ctx);
 
+  // svelte-warning: accepted — the harness reads its props once at mount, which is what the tests mean
   // svelte-ignore state_referenced_locally
   if (initSecond) {
     try {
       initFilterContext(args);
     } catch (e) {
+      // svelte-warning: accepted — the harness reads its props once at mount, which is what the tests mean
       // svelte-ignore state_referenced_locally
       onSecondInitError?.(e);
     }

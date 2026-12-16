@@ -1,7 +1,7 @@
 /**
  * The placeholder email of an identity-provider account, and the one domain the Edge Functions and the frontend agree on.
  *
- * `identity-callback` creates the placeholder email and `account-access` refuses to treat it as an email address anyone owns, both through the module beside this spec; the frontend tells an account's address state by it. The frontend holds its own copy of the domain, because it cannot import an Edge Function module. This spec imports the module beside it and reads that module and the frontend's file as text, so a copy changed alone fails here.
+ * `identity-callback` creates the placeholder email and `account-access` refuses to treat it as an email address anyone owns, both through the module beside this spec; the frontend tells an account's address state by it. The frontend and the database each hold their own copy of the domain, three copies in all: the frontend cannot import an Edge Function module, and `private.is_placeholder_email` in `schema/507-admin-contestant-rpcs.sql` refuses a placeholder address in the admin invitation RPCs. This spec imports the module beside it and reads that module, the frontend's file and the SQL file as text, so a copy changed alone fails here.
  */
 
 import { readFileSync } from 'node:fs';
@@ -18,6 +18,12 @@ const COPIES = {
 
 /** The declaration of the domain constant, with the literal it holds. */
 const DECLARATION_RE = /PLACEHOLDER_EMAIL_DOMAIN = '([^']*)'/g;
+
+/** The SQL copy, which holds the domain as the `@`-prefixed literal it compares the end of an address with. */
+const SQL_COPY = new URL('../../schema/507-admin-contestant-rpcs.sql', import.meta.url);
+
+/** Every quoted literal of the SQL copy that ends in `.placeholder`, with the `@` before it. */
+const SQL_DOMAIN_RE = /'@([^'\s@]*\.placeholder)'/g;
 
 /** Addresses and whether each is on the placeholder domain. */
 const CASES: Array<[unknown, boolean]> = [
@@ -62,5 +68,11 @@ describe('one placeholder domain in each runtime', () => {
   it.each(Object.entries(COPIES))('is declared once in %s, with the same literal', (_name, url) => {
     const declarations = [...readFileSync(url, 'utf8').matchAll(DECLARATION_RE)].map(([, literal]) => literal);
     expect(declarations).toEqual([PLACEHOLDER_EMAIL_DOMAIN]);
+  });
+
+  it('is the domain the SQL copy compares with, and no other', () => {
+    const literals = [...readFileSync(SQL_COPY, 'utf8').matchAll(SQL_DOMAIN_RE)].map(([, literal]) => literal);
+    expect(literals.length).toBeGreaterThan(0);
+    expect(new Set(literals)).toEqual(new Set([PLACEHOLDER_EMAIL_DOMAIN]));
   });
 });

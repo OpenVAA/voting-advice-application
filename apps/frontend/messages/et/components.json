@@ -19,20 +19,33 @@
       "error": {
         "fileLoadingError": "Faili laadimine ebaõnnestus.",
         "invalidColor": "Värv ei kehti. Sisesta hex-kood, näiteks #2546a8.",
+        "invalidDate": "Kuupäev ei ole kehtiv.",
         "invalidEmail": "E-posti aadress ei kehti.",
         "invalidFile": "Fail on sobimatu.",
+        "invalidNumber": "Number ei ole kehtiv.",
         "invalidUrl": "Veebiaadress ei ole kehtiv.",
         "oversizeFile": "Fail on liiga suur. Maksimaalne suurus on {maxFilesize} MB."
       },
+      "errorWithLabel": "{label}: {error}",
       "hideTranslations": "Peida",
+      "hideTranslationsLabel": "Peida tõlked",
       "imageInfo": "Pildi maksimaalne suurus on {maxFilesize} MB. Palun ole kannatlik salvestamisel, sest pildi laadimine võib veidi aega võtta.",
+      "itemPosition": "kirje {position}/{count}",
+      "moveOptionDown": "Liiguta {option} alla, {position}, {field}",
+      "moveOptionUp": "Liiguta {option} üles, {position}, {field}",
       "multilingualInfo": "Soovi korral saad sisestada oma vastuse kõigis rakenduse keeltes.",
       "noColor": "Värv puudub",
       "noImage": "Pilt puudub",
+      "noneSelected": "Midagi pole valitud",
+      "optionAdded": "{option} lisatud. {selection}",
+      "optionMoved": "{option} on nüüd kohal {position}/{count}",
+      "optionRemoved": "{option} eemaldatud. {selection}",
+      "removeOptionInField": "Eemalda valik: {option}, {position}, {field}",
       "requiredLocaleInfo": "Nõutav keel: {language}. Teised keeled on valikulised.",
       "selectAnother": "Vali veel",
       "selectFirst": "Vali esimene",
       "selectOne": "Vali",
+      "selectedOptions": "Valitud: {options}",
       "showTranslations": "Tõlked"
     },
     "matchScore": {
@@ -41,14 +54,21 @@
     },
     "multipleTextInput": {
       "add": "Lisa kirje",
-      "moveDown": "Liiguta alla",
-      "moveUp": "Liiguta üles",
-      "remove": "Eemalda kirje"
+      "itemMoved": "Kirje on nüüd kohal {position}/{count}",
+      "itemRemoved": "Kirje {position} eemaldatud",
+      "moveDown": "Liiguta alla, {position}",
+      "moveUp": "Liiguta üles, {position}",
+      "namedItemMoved": "„{text}“ on nüüd kohal {position}/{count}",
+      "namedItemRemoved": "„{text}“ eemaldatud",
+      "remove": "Eemalda kirje, {position}"
     },
     "passwordInput": {
-      "password": "Parool",
-      "placeholder": "Parool",
       "showPassword": "Näita parool"
+    },
+    "passwordValidator": {
+      "met": "Täidetud:",
+      "notMet": "Täitmata:",
+      "strength": "Parooli tugevus"
     },
     "preHeading": {
       "roleDescription": "Pealkirja eelrida"
@@ -56,9 +76,91 @@
     "preventNavigation": {
       "unsavedChanges": "Sul on salvestamata muudatusi. Kas oled kindel, et soovid sellelt lehelt lahkuda?"
     },
+    "ranking": {
+      "poolLabel": "Veel järjestamata",
+      "emptyHint": "Vali allolevad valikud eelistuse järjekorras.",
+      "rankOption": "Pane {option} kohale {rank}, {question}",
+      "rowControl": "{action}, koht {position}/{count}, {question}",
+      "moveOptionUp": "Liiguta {option} üles",
+      "moveOptionDown": "Liiguta {option} alla",
+      "sharedCell": "{both}:",
+      "removeOption": "Eemalda {option} järjestusest",
+      "startOver": "Alusta otsast",
+      "added": "{option} lisatud kohale {rank}/{count}.",
+      "moved": "{option} viidud kohale {rank}/{count}.",
+      "removed": "{option} eemaldatud järjestusest.",
+      "cleared": "Järjestus tühjendatud.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Jäänud on 1 koht.",
+            "count=*": "Jäänud on {count} kohta."
+          }
+        }
+      ],
+      "complete": "Järjestus on valmis.",
+      "capReached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Oled järjestanud suurima lubatud arvu ehk 1 valiku. Eemalda see, et valida mõni teine.",
+            "count=*": "Oled järjestanud suurima lubatud arvu ehk {count} valikut. Eemalda üks, et valida mõni teine."
+          }
+        }
+      ],
+      "rankAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Järjesta 1 valik.",
+            "count=*": "Järjesta kõik {count} valikut."
+          }
+        }
+      ],
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Vali oma kõige olulisem valik.",
+            "count=*": "Järjesta oma {count} kõige olulisemat valikut."
+          }
+        }
+      ],
+      "rankAtLeast": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Järjesta vähemalt 1 valik.",
+            "count=*": "Järjesta vähemalt {count} valikut."
+          }
+        }
+      ],
+      "rankRange": "Järjesta {min}–{max} valikut.",
+      "notRanked": "Järjestamata",
+      "notRankedList": "Järjestamata: {options}",
+      "rankHeader": "Koht"
+    },
     "select": {
       "noMatchingOptions": "Sinu otsingule vastavaid valikuid ei leitud",
       "placeholder": "Vali allpool olev valik"
+    },
+    "timedModal": {
+      "timeLeft": [
+        {
+          "declarations": ["input seconds"],
+          "selectors": ["seconds"],
+          "match": {
+            "seconds=1": "1 sekund jäänud",
+            "seconds=*": "{seconds} sekundit jäänud"
+          }
+        }
+      ]
     },
     "video": {
       "captions": "Subtiitrid",
@@ -69,7 +171,8 @@
       "mute": "Heli välja",
       "pause": "Paus",
       "play": "Esita",
-      "progessbarLabel": "Aega jäänud",
+      "progressLabel": "Video edenemine",
+      "progressValue": "{elapsed}, kestus {total}",
       "replay": "Esita uuesti",
       "showCaptions": "Näita subtiitreid",
       "showTranscript": "Näita video tekstina",

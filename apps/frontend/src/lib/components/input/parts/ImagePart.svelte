@@ -13,11 +13,11 @@ See `ImagePart.type.ts`.
 -->
 
 <script lang="ts">
+  import { isImage } from '@openvaa/data';
   import { Icon } from '#lib/components/icon/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { iconBadgeClass, inputAndIconContainerClass, inputContainerClass, inputLabelClass } from '../shared';
-  import type { Image } from '@openvaa/data';
   import type { ImagePartProps } from './ImagePart.type';
 
   let {
@@ -40,7 +40,7 @@ See `ImagePart.type.ts`.
    * Gets the url of the image.
    */
   function getImageUrl(value: unknown): string {
-    return value && typeof value === 'object' && 'url' in value ? (value as Image).url : '';
+    return isImage(value) ? value.url : '';
   }
 
   const url = $derived(getImageUrl(value));
@@ -63,6 +63,7 @@ See `ImagePart.type.ts`.
 </script>
 
 <div class="{inputContainerClass} vaa-group-join-item">
+  <!-- svelte-warning: accepted — the label names the upload button through the button's aria-labelledby rather than through `for`. -->
   <!-- svelte-ignore a11y_label_has_associated_control -->
   <label id="{id}-label" class={inputLabelClass}>{label}</label>
   <div class={inputAndIconContainerClass}>

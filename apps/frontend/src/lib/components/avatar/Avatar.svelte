@@ -36,7 +36,17 @@
   // Parse properties and create styles
   ////////////////////////////////////////////////////////////////////
 
-  let imageStatus: 'error' | 'loading' | 'loaded' = $state('loading');
+  // Both start over whenever the entity's image changes, so a reused Avatar never keeps a previous image's fallback. They are deriveds that the load handlers overwrite.
+  const imageUrl = $derived(unwrapEntity(entity).entity.image?.url);
+  let imageStatus: 'error' | 'loading' | 'loaded' = $derived.by(() => {
+    void imageUrl;
+    return 'loading';
+  });
+  // The thumbnail rendition is asked for first; when it cannot be served, the original is tried once before the initials.
+  let imageFormat: 'thumbnail' | undefined = $derived.by(() => {
+    void imageUrl;
+    return 'thumbnail';
+  });
 
   let avatarData = $derived.by(() => {
     let classes: string;
@@ -51,7 +61,7 @@
     ({
       entity: { color, image, name, shortName }
     } = unwrapEntity(entity));
-    classes = size === 'sm' ? 'w-[2.75rem] h-[2.75rem]' : 'w-[3.125rem] h-[3.125rem]';
+    classes = size === 'sm' ? 'size-touch' : 'w-[3.125rem] h-[3.125rem]';
     classes += ' shrink-0 overflow-hidden flex justify-center items-center';
     styles = '';
 
@@ -102,6 +112,10 @@
   ////////////////////////////////////////////////////////////////////
 
   function handleImgError(): void {
+    if (imageFormat === 'thumbnail' && avatarData.image?.formats?.thumbnail) {
+      imageFormat = undefined;
+      return;
+    }
     imageStatus = 'error';
   }
 
@@ -121,8 +135,8 @@
         class="h-full w-full">
         <Image
           image={avatarData.image}
-          format="thumbnail"
-          class="border-bg-300 border-md h-full w-full object-cover"
+          format={imageFormat}
+          class="border-base-300 border-md h-full w-full object-cover"
           alt={avatarData.name}
           onload={handleImgLoad}
           onerror={handleImgError} />
@@ -130,8 +144,8 @@
     {:else}
       <Image
         image={avatarData.image}
-        format="thumbnail"
-        class="border-bg-300 border-md h-full w-full object-cover"
+        format={imageFormat}
+        class="border-base-300 border-md h-full w-full object-cover"
         alt={avatarData.name}
         onload={handleImgLoad}
         onerror={handleImgError} />

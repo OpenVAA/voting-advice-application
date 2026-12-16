@@ -23,6 +23,9 @@ whose subject is the agent infrastructure itself.
 Code under tests/ that is not a spec or unit test (the Playwright runner, fixtures, setup, utils, scripts) is class
 `test-infra`: reviewable and counted, and it is in both review.diff and tests.diff.
 
+A vendored third-party build is class `generated` noise: every file in a directory that holds a PROVENANCE.json at
+<head>, except that record and any Markdown there, which are hand-written and stay reviewable.
+
 Effective lines exclude tests, noise, content (catalogues, Markdown, docs-site pages, seed-template data, images,
 JSON fixtures) and every blank or comment-only line; see size_count.py for the per-language rules.
 """
@@ -41,6 +44,9 @@ FILES_API_CAP = 3000
 NON_EN_LOCALES = ("da", "et", "fi", "fr", "lb", "sv")
 
 AGENT_INFRA = ("agent-infra", [".claude/*", ".agents/*", "CLAUDE.md", "*/CLAUDE.md"])
+
+# A directory holding this file at <head> holds vendored third-party builds, which are class `generated`.
+VENDOR_RECORD = "PROVENANCE.json"
 
 # Order matters: first match wins.
 NOISE_CLASSES = [
@@ -123,11 +129,20 @@ def match(path, patterns):
     return any(fnmatch.fnmatch(path, p) for p in patterns)
 
 
-def classify(path, agent_infra_reviewable):
+def vendored_dirs(head):
+    """The directories that hold a vendor record at `head`."""
+    return {os.path.dirname(p) for p in git("ls-tree", "-r", "--name-only", head).splitlines()
+            if os.path.basename(p) == VENDOR_RECORD}
+
+
+def classify(path, agent_infra_reviewable, vendored=frozenset()):
     for name, pats in SIGNAL_CLASSES[:1]:  # the English catalogue sits under the same tree as the noise locales
         if match(path, pats):
             return name, False
     for name, pats in NOISE_CLASSES:
+        if (name == "generated" and os.path.dirname(path) in vendored
+                and os.path.basename(path) != VENDOR_RECORD and not match(path, ["*.md"])):
+            return name, True
         if name == "test" and match(path, TEST_INFRA[1]) and match(path, SOURCE) and not match(path, TEST_FILES):
             return TEST_INFRA[0], False
         if match(path, pats):
@@ -189,9 +204,10 @@ def main():
     if args.expect_files:
         check_expected(args.expect_files, set(raw))
 
+    vendored = vendored_dirs(args.head)
     files = []
     for path, (add, dele) in sorted(raw.items()):
-        cls, noise = classify(path, args.agent_infra_reviewable)
+        cls, noise = classify(path, args.agent_infra_reviewable, vendored)
         wadd, wdel = ws.get(path, (0, 0))
         if (add + dele) > 0 and (wadd + wdel) == 0 and not noise:
             cls, noise = "formatting-only", True

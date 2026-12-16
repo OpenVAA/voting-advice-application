@@ -10,6 +10,22 @@ files:
 related_phase: 157
 tags: [supabase, data, improvement]
 keywords: [jsonb, foreign-key, referential-integrity, questions, election-ids, constituency-ids]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "none"
+  type: "tech-debt"
+  type2: "bug"
+  size: L
+  prod_risk: M
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.21:MODEL-05"
+  note: "Schema migration; coordinate with v2.21 integrity guards and interchange refs"
 ---
 
 ## Problem

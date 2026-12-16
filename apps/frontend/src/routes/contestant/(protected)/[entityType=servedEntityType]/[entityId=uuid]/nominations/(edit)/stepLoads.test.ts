@@ -40,6 +40,11 @@ const ELECTIONS = {
 
 type ElectionName = keyof typeof ELECTIONS;
 
+/** The data of the elections named, ordered as they are named. */
+function electionDataOf(names: ReadonlyArray<ElectionName>): Array<ElectionData> {
+  return names.map((name, order) => ({ ...ELECTIONS[name], order }));
+}
+
 const CONSTITUENCY_DATA = {
   groups: [
     { id: 'nation', constituencyIds: ['whole-country'] },
@@ -53,7 +58,7 @@ const CONSTITUENCY_DATA = {
     { id: 'municipality-1a', name: 'Municipality 1a', parentId: 'region-1' },
     { id: 'municipality-1b', name: 'Municipality 1b', parentId: 'region-1' },
     { id: 'municipality-2a', name: 'Municipality 2a', parentId: 'region-2' }
-  ]
+  ].map((constituency, order) => ({ ...constituency, order }))
 };
 
 /** A nomination of the entity, as a case states it: where it stands. */
@@ -90,7 +95,7 @@ function parentDataOf({
     },
     contestantUserData: { nominations: [...others, ...writable] },
     appSettingsData: { elections: { startFromConstituencyGroup } },
-    electionData: elections.map((id) => ELECTIONS[id]),
+    electionData: electionDataOf(elections),
     constituencyData: CONSTITUENCY_DATA
   };
 }
@@ -788,7 +793,7 @@ describe('every step, for an entity that chooses several constituencies in one e
 
   it('Continue of the election step leads to the constituency step for an election in which the entity holds several nominations', () => {
     const dataRoot = new DataRoot();
-    dataRoot.provideElectionData(ORGANIZATION.elections.map((id) => ELECTIONS[id]));
+    dataRoot.provideElectionData(electionDataOf(ORGANIZATION.elections));
     dataRoot.provideConstituencyData(CONSTITUENCY_DATA);
     const selection = { electionIds: ['regional'], constituencyIds: [] };
     expect(
@@ -918,7 +923,7 @@ describe('every step, for an organization in two elections over one constituency
 
   it("Continue of the constituency step leads to the details step with each election's own constituencies", () => {
     const dataRoot = new DataRoot();
-    dataRoot.provideElectionData(ORGANIZATION.elections.map((id) => ELECTIONS[id]));
+    dataRoot.provideElectionData(electionDataOf(ORGANIZATION.elections));
     dataRoot.provideConstituencyData(CONSTITUENCY_DATA);
     const selection = {
       electionIds: BOTH,
@@ -993,7 +998,7 @@ describe('where Continue of a selection step leads', () => {
   /** The values a page hands over, in the world given, with the selection the page holds and the entity's writable nominations. */
   function factsOf(world: World, selection: NominationSelection): StepInput {
     const dataRoot = new DataRoot();
-    dataRoot.provideElectionData(world.elections.map((id) => ELECTIONS[id]));
+    dataRoot.provideElectionData(electionDataOf(world.elections));
     dataRoot.provideConstituencyData(CONSTITUENCY_DATA);
     const admissible = (world.admissible ?? world.elections).map((id) => dataRoot.getElection(id));
     const appSettings: AppSettings = {

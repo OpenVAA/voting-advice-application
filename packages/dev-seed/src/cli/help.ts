@@ -13,7 +13,9 @@ Seeds the active local Supabase with template-driven synthetic data
 
 Options:
   -t, --template <name-or-path>    Template to apply. Built-in names resolve first;
-                                    paths ending in .ts/.js/.json load from filesystem.
+                                    paths ending in .ts/.js/.json/.csv load from filesystem;
+                                    a question interchange file (.json or .csv)
+                                    seeds exactly its categories and questions.
                                     [default: default]
       --seed <integer>              Override template.seed for deterministic RNG.
       --external-id-prefix <str>    Override generator's external_id prefix
@@ -32,11 +34,18 @@ Options:
                                     localhost, 127.0.0.0/8, [::1],
                                     host.docker.internal, kong and
                                     supabase_kong_<project>.
+      --confirm-ref <ref>           Required to seed the load or load-served
+                                    template into a non-local host: the URL
+                                    must be https://<ref>.supabase.co and <ref>
+                                    must equal both this value and the staging
+                                    project_ref in
+                                    infra/envs/staging/supabase/terraform.tfvars.
+                                    Every other hosted project is refused.
   -h, --help                        Show this help and exit.
 
 Built-in templates:
   default              Finnish-flavored election, 5 constituencies / 8 organizations /
-                       327 candidates / 26 questions, 4-locale (en/fi/sv/da).
+                       327 candidates / 29 questions, 4-locale (en/fi/sv/da).
   e2e/base             Canonical Playwright base dataset, single-locale.
   perm-*               Settings/topology-permutation fixtures
                        (see packages/dev-seed/src/templates/index.ts).
@@ -44,6 +53,9 @@ Built-in templates:
   smoke                1001 candidates + 1001 nominations in one project, no auth
                        user; for a hosted project (--allow-remote --project-id),
                        prefix smoke_.
+  load                 5000 candidates + 5000 nominations in one election, 20 opinion
+                       questions, no portraits; the load test's data, prefix load_.
+  load-served          load without a settings row, for the served project.
 
 Custom templates:
   See packages/dev-seed/README.md for a worked authoring example

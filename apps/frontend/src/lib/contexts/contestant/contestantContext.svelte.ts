@@ -1,11 +1,10 @@
-import { CONTESTANT_EDITING, getContestantEditing, log } from '@openvaa/app-shared';
+import { log } from '@openvaa/app-shared';
 import { DEFAULT_NOMINATION_SHAPE } from '@openvaa/data';
-import { error } from '@sveltejs/kit';
-import { getContext, hasContext, onMount, setContext } from 'svelte';
+import { onMount } from 'svelte';
 import { EntryFlowHolder } from '#lib/auth/entryFlow/index.ts';
 import { heardLogoutAnnouncement, listenForLogoutAnnouncements } from '#lib/auth/logoutAnnouncement.ts';
 import { discardGuardedEdits, leaveTo, leaveUnasked } from '#lib/components/preventNavigation/navigationGuards.ts';
-import { nominationEntryOfferedOf } from '#lib/contestant/nominations/index.ts';
+import { effectiveLocksOf, nominationEntryOfferedOf } from '#lib/contestant/nominations/index.ts';
 import {
   hasNomination,
   requiredInfoQuestionsOf,
@@ -19,43 +18,89 @@ import { page } from '$app/state';
 import { entityUserDataState } from './entityUserDataState.svelte';
 import { getAppContext } from '../app';
 import { getAuthContext } from '../auth';
+import { defineContext } from '../utils/defineContext';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
 import { prepareDataWriter } from '../utils/prepareDataWriter';
+import { toQuestionBlocks } from '../utils/questionBlocks';
 import { contestsOfNominations, rollUpQuestionCategories } from '../utils/questionRollup';
+import type { EntityNames, EntityNotices } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, NominationShape, QuestionCategory } from '@openvaa/data';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type {
   DataWriter,
   DesiredNomination,
+  DismissNoticeResult,
   EntityNomination,
+  LocalizedEntityData,
   NominationContest,
   NominationParentOption,
+  RequestNameChangeResult,
   SetEntityNominationsResult,
   UserEntity
 } from '#lib/api/base/dataWriter.type.ts';
 import type { EntryHeldCode, EntryLinkRefusal, EntryLinkRequest } from '#lib/auth/entryFlow/index.ts';
+import type { ActAsState } from '#lib/auth/index.ts';
+import type { TaskState, TaskStateInput } from '#lib/contestant/tasks/index.ts';
 import type { ContestantLoginError } from '#lib/contestant/utils/loginError.ts';
 import type { NameFieldValues } from '#lib/contestant/utils/nameRule.ts';
 import type { AppContext } from '../app';
 import type { AuthContext } from '../auth';
-import type { ContestantContext } from './contestantContext.type';
+import type { QuestionBlocks } from '../utils/questionBlocks';
+import type { ContestantContext, TaskStateOverrides } from './contestantContext.type';
 
-const CONTEXT_KEY = Symbol();
+const context = defineContext<ContestantContext>('Contestant');
 
 /**
  * What `entities` answers with when the page data holds no list. One frozen array, so the accessor keeps its identity from one page without a list to the next.
  */
 const NO_ENTITIES: ReadonlyArray<UserEntity> = Object.freeze([]);
 
-type QuestionBlocksShape = {
-  blocks: Array<Array<AnyQuestionVariant>>;
-  readonly questions: Array<AnyQuestionVariant>;
-  getByCategory: (qc: { id: Id }) => { block: Array<AnyQuestionVariant>; index: number } | undefined;
-  getByQuestion: (q: {
-    id: Id;
-  }) => { block: Array<AnyQuestionVariant>; index: number; indexInBlock: number; indexOfBlock: number } | undefined;
-};
+/**
+ * The listed entity with the names the entity-level load read for it. The user-level list is read again only when the selected entity changes, and the entity's own data on every navigation inside it, so a name changed elsewhere reaches the user with the entity's data.
+ * @param listed - The entity as the user-level list holds it.
+ * @param read - The entity the entity-level load read, if any.
+ * @returns `listed` itself when `read` is another entity or holds the same names, so the accessor keeps its identity; otherwise a copy of `listed` with the names of `read`.
+ */
+function withReadNames(listed: UserEntity, read: LocalizedEntityData | undefined): UserEntity {
+  if (!read || read.id !== listed.id) return listed;
+  if (listed.type === 'candidate' && read.type === 'candidate') {
+    const { firstName, lastName } = read;
+    const shortName = read.shortName ?? listed.shortName;
+    if (firstName === listed.firstName && lastName === listed.lastName && shortName === listed.shortName) return listed;
+    return { ...listed, firstName, lastName, shortName };
+  }
+  if (listed.type === 'organization' && read.type === 'organization') {
+    const name = read.name ?? listed.name;
+    const shortName = read.shortName ?? listed.shortName;
+    if (name === listed.name && shortName === listed.shortName) return listed;
+    return { ...listed, name, shortName };
+  }
+  return listed;
+}
+
+/**
+ * The entity an administrator acts as, built from the entity-level read of it.
+ * @param read - The entity the entity-level load read, if any.
+ * @param params - The route's `entityType` and `entityId` params.
+ * @returns The entity as the list of a user's entities would hold it, or `undefined` when `read` is absent or is not the entity the params name.
+ */
+function actAsEntityOf(
+  read: LocalizedEntityData | undefined,
+  { entityType, entityId }: { entityType?: string; entityId?: string }
+): UserEntity | undefined {
+  if (!read || read.type !== entityType || read.id !== entityId) return undefined;
+  const base = {
+    id: read.id,
+    confirmed: read.confirmed,
+    ...(read.shortName != null && { shortName: read.shortName }),
+    ...(read.image != null && { image: read.image }),
+    ...(read.color != null && { color: read.color })
+  };
+  return read.type === 'candidate'
+    ? { ...base, type: 'candidate', firstName: read.firstName, lastName: read.lastName }
+    : { ...base, type: 'organization', name: read.name };
+}
 
 /**
  * The contestant context (orchestrator) as a Svelte 5 CLASS (`ContestantContextProvider`).
@@ -79,16 +124,19 @@ type QuestionBlocksShape = {
  * ── User-level data beside the entity store ──────────────────────────────────
  * `user`, `entities`, `selectedEntity`, `homeRoute` and `nominations` are reactive accessors derived from `page.data` and `page.params`: who is signed in, what they may edit, which of those the route names, where "home" leads from the current page, and the nominations the entity-level load read for the entity on the page. `userData` holds the one entity being edited and stays a stable reference. The five follow the same contract: read `ctx.X`, never destructure.
  *
+ * ── An administrator acting as the entity ────────────────────────────────────
+ * `actAs` is the page data's `actAs`, which only the server load sets: the signed-in user edits the entity the route names under an administrator's grant. While it is set, `selectedEntity` is built from the entity-level read of that entity instead of the user's list, `entities` holds that one entity or none, and `answersLocked` and `nominationsLocked` are false whatever `access.contestantEditing` says, so every page, the store and the task state admit the administrator; the lock that holds for the entity's own users is `actAs.contestantLock`. The store, `getNominationParentOptions` and `getNotices` read the entity as the administrator, and `dismissNotice` refuses, since a notice is for the entity's own users to dismiss. The unsaved answers stay keyed by the signed-in user's id, so in act-as they are the administrator's own and never reach the entity's own users. `actAs` is a reactive accessor: read `ctx.actAs`, never destructure.
+ *
  * ── The task state ───────────────────────────────────────────────────────────
- * `taskState` is one `$derived.by` that reads its inputs in its own scope and hands their values to the pure `taskStateOf`. Whether the entity has a nomination comes from the page data, so it is right on the server and on the first frame; the counts come from the store and the question lists, and count only while the store holds the entity the route names.
+ * `taskState` is the pure `taskStateOf` over one `$derived.by`, `#taskStateInput`, that reads its inputs in its own scope and hands over their values. `taskStateWith` asks `taskStateOf` the same input with the members a page's draft changes replaced, so a saving page states only what its draft changes. Whether the entity has a nomination comes from the page data, so it is right on the server and on the first frame; the counts come from the store and the question lists, and count only while the store holds the entity the route names.
  *
  * ── The entry flow ───────────────────────────────────────────────────────────
  * `entryFlow` is what the screens that lead to a mailed link keep between them: a registration code with the status its check answered, and the one link request the "email sent" screen can repeat. It is held by the private `EntryFlowHolder` `#entryFlow` of this instance, built with `#requestLink`, and nothing else. The server builds one context for each render, so a field of the instance is one visitor's alone, where a binding of the module would be every visitor's. It is written whole by `holdEntryCode`, `sendEntryLink` (which `resendEntryLink` calls) and `clearEntryFlow`, which forward to the holder, cleared by `#reset` on logout, and gone when the tab reloads. `sendEntryLink` is the one way a screen asks for a link: it resolves alike for a request that succeeded, failed or never answered, and holds nothing of an answer, so no screen can show what the server did with an address. It passes on only a refusal over the per-caller limit, as its wait, which the server makes before it reads the address. `entryFlow` is a reactive accessor replaced whole on every write: read `ctx.entryFlow`, never destructure. The four functions and the writer forward beside them are stable.
  *
  * ── Field-init order ─────────────────────────────────────────────────────────
- * The stable refs / persisted handles / `$state` / `$derived` fields + the `#userData` composite are field initializers (run in declaration order BEFORE the constructor body). `#userData` is declared AFTER `#answersLocked` + `#locale` because its getter-thunks read them, and `#loadedEntityType` AFTER `#userData` because it reads the store. `#taskState` is declared below the unanswered lists and the name flag it reads. The 3 `$effect` blocks, the two member forwards and two `onMount`s are installed in the CONSTRUCTOR — legal because contestantContext is constructed during component init, an effect context. One `onMount` subscribes to the sign-outs the tab's client reports and the other listens for the Log out announcements of the other tabs; each stops when the layout that built the context is destroyed.
+ * The stable refs / persisted handles / `$state` / `$derived` fields + the `#userData` composite are field initializers (run in declaration order BEFORE the constructor body). `#actAs` is declared above the two locks, which read it. `#userData` is declared AFTER `#answersLocked`, `#actAs` + `#locale` because its getter-thunks read them, and `#loadedEntityType` AFTER `#userData` because it reads the store. `#nominationEntryOffered` is declared below `#electionShapes`, `#taskStateInput` below it, the unanswered lists and the name flag it reads, and `#taskState` below `#taskStateInput`. The 3 `$effect` blocks, the two member forwards and two `onMount`s are installed in the CONSTRUCTOR — legal because contestantContext is constructed during component init, an effect context. One `onMount` subscribes to the sign-outs the tab's client reports and the other listens for the Log out announcements of the other tabs; each stops when the layout that built the context is destroyed.
  *
- * @internal — test seam — do not construct directly; requires effect context; use `initContestantContext()`. Calling `new ContestantContextProvider()` outside `initContestantContext()` bypasses the `CONTEXT_KEY` double-init guard and will throw `effect_orphan` outside a component `<script>` or `$effect.root`.
+ * @internal — test seam — do not construct directly; requires effect context; use `initContestantContext()`. Calling `new ContestantContextProvider()` outside `initContestantContext()` bypasses the double-init guard and will throw `effect_orphan` outside a component `<script>` or `$effect.root`.
  * @throws When constructed outside a Svelte effect context (effect_orphan).
  */
 export class ContestantContextProvider implements ContestantContext {
@@ -99,7 +147,7 @@ export class ContestantContextProvider implements ContestantContext {
   #appContext = getAppContext();
   #authContext = getAuthContext();
 
-  // getRoute is a rune-native `{ readonly current }` handle; read directly via `#getRoute.current(...)`. appSettings/locale/dataRoot are BARE reactive accessors — read `this.#appContext.X` directly.
+  // getRoute is a rune-native `{ readonly current }` handle; read directly via `#getRoute.current(...)`. appSettings/dataRoot are BARE reactive accessors — read `this.#appContext.X` directly.
   // They are exposed here as private GETTERS (not value-captured fields): a field initializer would snapshot the bare value once at construction and lose reactivity; the getters re-invoke `this.#appContext.X` inside the tracking scope on every read.
   #getRoute = this.#appContext.getRoute;
   get #appSettings(): AppContext['appSettings'] {
@@ -118,26 +166,38 @@ export class ContestantContextProvider implements ContestantContext {
   // User data, authentication and the two locks
   ////////////////////////////////////////////////////////////////////
 
-  #contestantEditing = $derived(getContestantEditing(this.#appSettings));
+  // Set by the server load alone, while an administrator edits the entity the route names.
+  #actAs = $derived<ActAsState | undefined>(page.data.actAs ?? undefined);
 
-  #answersLocked = $derived(this.#contestantEditing === CONTESTANT_EDITING.Locked);
+  // The locks as they hold for the signed-in user: an administrator acting as the entity is barred by neither.
+  #locks = $derived(effectiveLocksOf(this.#appSettings, !!this.#actAs));
 
-  #nominationsLocked = $derived(this.#contestantEditing !== CONTESTANT_EDITING.Open);
+  #answersLocked = $derived(this.#locks.answersLocked);
+
+  #nominationsLocked = $derived(this.#locks.nominationsLocked);
 
   // The user-level data, beside the store that holds the entity being edited. All four derive from `page`, so they need no push from a layout, are right on the server and on first paint, and are empty on pages outside the protected tree, whose page data holds neither key.
   #user = $derived(page.data.user ?? undefined);
 
-  #entities = $derived<ReadonlyArray<UserEntity>>(page.data.entities ?? NO_ENTITIES);
+  // In act-as the entity comes from the entity-level read, since the user's list does not hold it. Both `#entities` and `#selectedEntity` read this one derivation.
+  #actAsEntity = $derived(this.#actAs ? actAsEntityOf(page.data.contestantUserData?.entity, page.params) : undefined);
+
+  #entities = $derived.by<ReadonlyArray<UserEntity>>(() => {
+    if (this.#actAs) return this.#actAsEntity ? [this.#actAsEntity] : NO_ENTITIES;
+    return page.data.entities ?? NO_ENTITIES;
+  });
 
   // The nominations the entity-level load read for the entity on the page. `undefined` on a page whose data holds no entity.
   #nominations = $derived<ReadonlyArray<EntityNomination> | undefined>(page.data.contestantUserData?.nominations);
 
-  // Type and id are matched together: the entity tables have independent primary keys, so one id can name an entity of each type.
+  // Type and id are matched together: the entity tables have independent primary keys, so one id can name an entity of each type. The names are the entity-level load's, which reruns on a move to another section of the entity, where the user-level list does not.
   #selectedEntity = $derived.by(() => {
+    if (this.#actAs) return this.#actAsEntity;
     // Both are `undefined` on a route that carries neither.
     const { entityType, entityId } = page.params;
     if (!entityType || !entityId) return undefined;
-    return this.#entities.find((entity) => entity.type === entityType && entity.id === entityId);
+    const listed = this.#entities.find((entity) => entity.type === entityType && entity.id === entityId);
+    return listed && withReadNames(listed, page.data.contestantUserData?.entity);
   });
 
   // Follows the route params alone, not `selectedEntity`: a URL that names an entity keeps its own home link whether or not the list holds that entity.
@@ -164,7 +224,7 @@ export class ContestantContextProvider implements ContestantContext {
 
   #constituenciesSelectable = $derived(this.#dataRoot.elections?.some((e) => !e.singleConstituency));
 
-  // The selected elections and constituencies, and the question lists below them, are `$state` mirrors written by one `$effect`, so a consumer that reads `ctx.X` sees every update (CLAUDE.md § Context Destructuring Rule).
+  // The selected elections and constituencies, and the question lists below them, are `$state` mirrors written by one `$effect`, so a consumer that reads `ctx.X` sees every update (the Context Destructuring Rule of CLAUDE.md).
   #selectedElections = $state<Array<Election>>([]);
   #selectedConstituencies = $state<Array<Constituency>>([]);
   // Whether the entity has nominations and the data root holds elections, but none of the nominations names one of them: the entity is then asked no question, as the server's gates read it, and is not left waiting for lists that never come.
@@ -172,13 +232,13 @@ export class ContestantContextProvider implements ContestantContext {
 
   /**
    * All applicable, non-empty question categories to be used as a base for the other stores.
-   * Written by a single push-based `$effect` rather than a pull-chain of helper-store derivations. Behaviour is equivalent to `questionCategoryState`/`questionState`/`questionBlockState`, but the consumer-facing reactivity works via context getters.
+   * Written by a single push-based `$effect` rather than a pull-chain of helper-store derivations. Consumers read them through the context getters.
    */
   #infoQuestionCategories = $state<Array<QuestionCategory>>([]);
   #opinionQuestionCategories = $state<Array<QuestionCategory>>([]);
   #infoQuestions = $state<Array<AnyQuestionVariant>>([]);
   #opinionQuestions = $state<Array<AnyQuestionVariant>>([]);
-  #questionBlocks = $state<QuestionBlocksShape>(noQuestionBlocks());
+  #questionBlocks = $state<QuestionBlocks>(toQuestionBlocks([]));
 
   // Written by the effect that writes the question lists, in the same run, so the two never disagree in what a consumer reads.
   #questionsReady = $state(false);
@@ -191,16 +251,16 @@ export class ContestantContextProvider implements ContestantContext {
 
   // With no entity in the store there is no answers object, and every question counts as unanswered.
   #unansweredRequiredInfoQuestions = $derived(
-    unansweredQuestionsOf(this.#requiredInfoQuestions, this.#userData.savedEntityData?.answers)
+    unansweredQuestionsOf(this.#requiredInfoQuestions, this.#userData.savedEntityData?.answers, this.#locale)
   );
 
   #unansweredOpinionQuestions = $derived(
-    unansweredQuestionsOf(this.#opinionQuestions, this.#userData.savedEntityData?.answers)
+    unansweredQuestionsOf(this.#opinionQuestions, this.#userData.savedEntityData?.answers, this.#locale)
   );
 
-  // A required name field counts only while the user can still fill it: a locked name with nothing in it is not theirs to complete.
+  // A required name field counts only while the user can still fill it: a locked name with nothing in it is not theirs to complete, and an administrator acting as the entity edits its names in the Admin App.
   #requiredNameMissing = $derived.by(() => {
-    if (!isNameEditable(this.#selectedEntity, this.#answersLocked)) return false;
+    if (!isNameEditable(this.#selectedEntity, this.#answersLocked, !!this.#actAs)) return false;
     const entityType = this.#loadedEntityType;
     const saved = this.#userData.savedEntityData;
     if (!entityType || !saved) return false;
@@ -217,8 +277,21 @@ export class ContestantContextProvider implements ContestantContext {
     }));
   });
 
-  // Every input is read here, in this derived's own scope, and handed over as a value.
-  #taskState = $derived.by(() => {
+  // Whether the nomination editor lets the selected entity in, by the two locks, the elections' nomination shapes and the entity's type.
+  #nominationEntryOffered = $derived.by(() => {
+    const selected = this.#selectedEntity;
+    return (
+      !!selected &&
+      nominationEntryOfferedOf({
+        locks: { nominationsLocked: this.#nominationsLocked, answersLocked: this.#answersLocked },
+        elections: this.#electionShapes,
+        entityType: selected.type
+      })
+    );
+  });
+
+  // Every input of the task state is read here, in this derived's own scope, and handed over as a value.
+  #taskStateInput = $derived.by((): TaskStateInput => {
     const selected = this.#selectedEntity;
     const nominations = this.#nominations;
     // The page data's entity is compared with the one the route names, so one entity's nominations are never taken for another's.
@@ -229,24 +302,20 @@ export class ContestantContextProvider implements ContestantContext {
     const saved = this.#userData.savedEntityData;
     const storeHoldsSelected = !!selected && !!saved && saved.type === selected.type && saved.id === selected.id;
     const unansweredOpinionQuestions = this.#unansweredOpinionQuestions;
-    return taskStateOf({
+    return {
       entityKnown,
       hasNomination: hasNomination(nominations),
-      nominationEntryOffered:
-        !!selected &&
-        nominationEntryOfferedOf({
-          locks: { nominationsLocked: this.#nominationsLocked, answersLocked: this.#answersLocked },
-          elections: this.#electionShapes,
-          entityType: selected.type
-        }),
+      nominationEntryOffered: this.#nominationEntryOffered,
       questionsReady: this.#questionsReady && storeHoldsSelected,
       unansweredRequiredInfoCount: this.#unansweredRequiredInfoQuestions.length,
       requiredNameMissing: this.#requiredNameMissing,
       opinionCount: this.#opinionQuestions.length,
       unansweredOpinionCount: unansweredOpinionQuestions.length,
       firstUnansweredOpinionId: unansweredOpinionQuestions[0]?.id
-    });
+    };
   });
+
+  #taskState = $derived(taskStateOf(this.#taskStateInput));
 
   ////////////////////////////////////////////////////////////
   // Inherited appContext members (declared for `implements ContestantContext`; INSTALLED via `Object.assign(this, this.#appContext)` in the constructor from the own-enumerable AppContextProvider instance). Definite-assignment `!`.
@@ -296,7 +365,7 @@ export class ContestantContextProvider implements ContestantContext {
     //
     // LANDMINE: `logout` is overridden by a getter-ONLY prototype accessor (no setter — see the `get logout()` block below). Under SSR the server renderer executes in strict-mode ESM, where `Object.assign` ATTEMPTING to write the authContext's own-enumerable `logout` arrow onto a getter-only accessor throws `TypeError: Cannot set property logout ... which has only a getter`. "A prototype getter is not clobbered" is only half the story: the getter survives, but the WRITE itself throws. So we copy every authContext member EXCEPT `logout`; the inherited logout is already captured in `#authLogout` and wrapped by the prototype getter.
 
-    // Use inheritContextMembers (NOT Object.assign) so the bare reactive accessors (appSettings / dataRoot / locale) as LIVE accessors; Object.assign would snapshot and freeze their reactivity for consumers.
+    // Use inheritContextMembers (NOT Object.assign) so the bare reactive accessors (appSettings / dataRoot / darkMode) are forwarded as LIVE accessors; Object.assign would snapshot and freeze their reactivity for consumers.
     inheritContextMembers(this, this.#appContext);
     // `isAuthenticated` and `logoutFailed` are left out as well: copying either would freeze the value read at construction, so a change that keeps this context mounted would never reach a consumer. Each is forwarded live by a prototype getter below, and assigning to that getter-only accessor here would throw as `logout` does.
     const {
@@ -360,7 +429,7 @@ export class ContestantContextProvider implements ContestantContext {
         infoQuestions: nextInfoQuestions,
         opinionQuestions: nextOpinionQuestions
       } = rollUpQuestionCategories({ dataRoot: dr, elections, constituencies, entityType });
-      // Blocks stay here: the contestant app builds them from every opinion category, the voter app from a filtered and reordered subset, so sharing them would be a parameterised branch rather than shared logic.
+      // The contestant app builds its blocks from every opinion category, the voter app from a filtered and reordered subset, so each chooses its own blocks and both wrap them with `toQuestionBlocks`.
       const nextBlocks = nextOpinionCats
         .map((c) => c.getApplicableQuestions({ elections, constituencies, entityType }))
         .filter((b) => b.length > 0);
@@ -369,26 +438,7 @@ export class ContestantContextProvider implements ContestantContext {
       this.#opinionQuestionCategories = nextOpinionCats;
       this.#infoQuestions = nextInfoQuestions;
       this.#opinionQuestions = nextOpinionQuestions;
-      this.#questionBlocks = {
-        blocks: nextBlocks,
-        get questions() {
-          return nextBlocks.flat();
-        },
-        getByCategory: ({ id }: { id: Id }) => {
-          const block = nextBlocks.find((b) => b[0]?.category.id === id);
-          if (!block) return undefined;
-          return { block, index: nextBlocks.indexOf(block) };
-        },
-        getByQuestion: ({ id }: { id: Id }) => {
-          const indexOfBlock = nextBlocks.findIndex((b) => b.find((q) => q.id === id));
-          if (indexOfBlock === -1) return undefined;
-          const block = nextBlocks[indexOfBlock];
-          const index = nextBlocks.flat().findIndex((q) => q.id === id);
-          const indexInBlock = block.findIndex((q) => q.id === id);
-          if (index === -1 || indexInBlock === -1) return undefined;
-          return { block, index, indexInBlock, indexOfBlock };
-        }
-      };
+      this.#questionBlocks = toQuestionBlocks(nextBlocks);
       this.#questionsReady = true;
     });
 
@@ -414,7 +464,7 @@ export class ContestantContextProvider implements ContestantContext {
     this.#opinionQuestionCategories = [];
     this.#infoQuestions = [];
     this.#opinionQuestions = [];
-    this.#questionBlocks = noQuestionBlocks();
+    this.#questionBlocks = toQuestionBlocks([]);
     this.#questionsReady = ready;
   }
 
@@ -489,6 +539,23 @@ export class ContestantContextProvider implements ContestantContext {
   ): Promise<Array<NominationParentOption> | undefined> => {
     const target = this.#selectedEntityTarget();
     return prepareDataWriter().getNominationParentOptions({ target, contests, locale: this.#locale });
+  };
+
+  // The name request and the notices of the entity the route names. Each reads the selected entity when it is called, synchronously, so a tracking scope that calls it reads again when the entity changes.
+  requestNameChange = async (names: EntityNames): Promise<RequestNameChangeResult> => {
+    const target = this.#selectedEntityTarget();
+    return prepareDataWriter().requestNameChange({ ...target, names });
+  };
+
+  getNotices = async (): Promise<EntityNotices | undefined> => {
+    const selected = this.#selectedEntity;
+    if (!selected) return undefined;
+    return prepareDataWriter().getNotices({ type: selected.type, id: selected.id });
+  };
+
+  dismissNotice = async (id: Id): Promise<DismissNoticeResult> => {
+    if (this.#actAs) return { type: 'failure' };
+    return prepareDataWriter().dismissNotice(id);
   };
 
   /**
@@ -581,11 +648,17 @@ export class ContestantContextProvider implements ContestantContext {
   // Surface members (prototype get/set accessors — spread-safe). Reads via `ctx.X` re-invoke the getter in the tracking scope (destructure-trap contract).
   ////////////////////////////////////////////////////////////
 
+  get actAs() {
+    return this.#actAs;
+  }
   get answersLocked() {
     return this.#answersLocked;
   }
   get nominationsLocked() {
     return this.#nominationsLocked;
+  }
+  get nominationEntryOffered() {
+    return this.#nominationEntryOffered;
   }
   // Re-reads the auth context's live accessor on every access, so the read stays reactive.
   get isAuthenticated() {
@@ -629,6 +702,9 @@ export class ContestantContextProvider implements ContestantContext {
   get taskState() {
     return this.#taskState;
   }
+  taskStateWith(overrides: TaskStateOverrides): TaskState {
+    return taskStateOf({ ...this.#taskStateInput, ...overrides });
+  }
   get questionBlocks() {
     return this.#questionBlocks;
   }
@@ -662,8 +738,7 @@ export class ContestantContextProvider implements ContestantContext {
 }
 
 export function getContestantContext(): ContestantContext {
-  if (!hasContext(CONTEXT_KEY)) error(500, 'getContestantContext() called before initContestantContext()');
-  return getContext<ContestantContext>(CONTEXT_KEY);
+  return context.get();
 }
 
 /**
@@ -671,21 +746,5 @@ export function getContestantContext(): ContestantContext {
  * @returns The context object
  */
 export function initContestantContext(): ContestantContext {
-  if (hasContext(CONTEXT_KEY)) error(500, 'initContestantContext() called for a second time');
-  return setContext<ContestantContext>(CONTEXT_KEY, new ContestantContextProvider());
-}
-
-/**
- * The blocks of an entity that is asked no opinion question, and of no entity.
- * @returns A new, empty set of blocks.
- */
-function noQuestionBlocks(): QuestionBlocksShape {
-  return {
-    blocks: [],
-    get questions() {
-      return [];
-    },
-    getByCategory: () => undefined,
-    getByQuestion: () => undefined
-  };
+  return context.init(() => new ContestantContextProvider());
 }

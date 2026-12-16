@@ -8,7 +8,7 @@
  *
  * The load never signs anyone out. The answer rests on the rows the parent loads read on the server in this request, by the predicate the entity-level load and the browser's task state ask. The target is built with `buildRoute` from a route key and the two params the route's matchers admitted, so nothing of the requested path reaches it.
  *
- * The load takes `params` and `parent` from the request event and nothing else. It reads the `entityType` and `entityId` params alone, and no `url` property and no `route`, so it runs once per entry to the group and not again on a navigation between two pages of the group. A rule that must be asked on every arrival at one page, such as the preview's own, therefore belongs to that page's load and not here.
+ * The load takes `params` and `parent` from the request event and nothing else. It reads the `entityType` and `entityId` params alone, and no `url` property and no `route`, so it runs on entry to the group and again whenever its parent, the entity load, reruns, and not on its own on a navigation between two pages of the group. A rule that must be asked on every arrival at one page, such as the preview's own, therefore belongs to that page's load and not here.
  */
 
 import { redirect } from '@sveltejs/kit';

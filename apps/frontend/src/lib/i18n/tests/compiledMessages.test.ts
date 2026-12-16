@@ -1,9 +1,10 @@
+import { ORGANIZATION_MATCHING_METHODS } from '@openvaa/app-shared';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { describe, expect, test } from 'vitest';
-import { ORGANIZATION_MATCHING_METHODS } from '#lib/utils/organizationMatching.ts';
 import { readLocaleCatalog } from '../../../../scripts/i18n/messageCatalog';
+import { withEmptyDefaults } from '../utils/emptyParams';
 
 /**
  * Calls every compiled Paraglide message in every locale and fails when one answers with its own key, which is what a compiled message returns when none of its variants matches its inputs.
@@ -124,32 +125,68 @@ test.each(baseKeys)('%s', (key) => {
 });
 
 /**
- * The key of the sentence the About page shows under its party-matching heading, with the page's matching method as `partyMatchingMethod`.
+ * The key of the sentence the About page shows under its organization-matching heading, with the page's matching method as `organizationMatching`.
  */
-const PARTY_MATCHING_KEY = 'about.organizationMatching.content';
+const ORGANIZATION_MATCHING_KEY = 'about.organizationMatching.content';
 
 /**
  * The text of the variant a method reaches in one locale's catalogue: the variant whose selector value is the method itself, otherwise the catch-all.
  */
-function partyMatchingVariant(locale: string, method: string): string | undefined {
+function organizationMatchingVariant(locale: string, method: string): string | undefined {
   const message =
-    catalogues.get(locale)!.get(PARTY_MATCHING_KEY) ?? catalogues.get(baseLocale)!.get(PARTY_MATCHING_KEY);
+    catalogues.get(locale)!.get(ORGANIZATION_MATCHING_KEY) ??
+    catalogues.get(baseLocale)!.get(ORGANIZATION_MATCHING_KEY);
   const variants: Array<Variant> = Array.isArray(message) ? message : [message as Variant];
   const match = variants[0]?.match ?? {};
-  return match[`partyMatchingMethod=${method}`] ?? match['partyMatchingMethod=*'];
+  return match[`organizationMatching=${method}`] ?? match['organizationMatching=*'];
 }
 
-describe('the party-matching sentence, for every method the About page passes', () => {
+describe('the organization-matching sentence, for every method the About page passes', () => {
   const methods = ORGANIZATION_MATCHING_METHODS.filter((method) => method !== 'none');
   const cases = locales.flatMap((locale) => methods.map((method) => [locale, method] as const));
 
   test.each(cases)('%s, %s', (locale, method) => {
     if (!compiled) throw new Error(`${compiledIndexPath} is missing: run \`${COMPILE_COMMAND}\` first`);
-    const fn = compiled[PARTY_MATCHING_KEY] as CompiledMessage;
-    const text = fn({ partyMatchingMethod: method }, { locale });
-    expect(text, `${PARTY_MATCHING_KEY} answers with its own key for ${method} in ${locale}`).not.toBe(
-      PARTY_MATCHING_KEY
+    const fn = compiled[ORGANIZATION_MATCHING_KEY] as CompiledMessage;
+    const text = fn({ organizationMatching: method }, { locale });
+    expect(text, `${ORGANIZATION_MATCHING_KEY} answers with its own key for ${method} in ${locale}`).not.toBe(
+      ORGANIZATION_MATCHING_KEY
     );
-    expect(text).toBe(partyMatchingVariant(locale, method));
+    expect(text).toBe(organizationMatchingVariant(locale, method));
+  });
+});
+
+/**
+ * Whether a message declares an input formatted as a date, which a compiled message cannot format from an empty string.
+ */
+function declaresDatetime(message: unknown): boolean {
+  if (typeof message === 'string') return false;
+  const variants: Array<Variant> = Array.isArray(message) ? message : [message as Variant];
+  return variants.some((variant) =>
+    (variant.declarations ?? []).some((declaration) => /^local\s+\S+\s*=\s*\S+?\s*:\s*datetime/.test(declaration))
+  );
+}
+
+const RAW_PLACEHOLDER = /\{[A-Za-z_]\w*\}/;
+
+describe('every compiled message with no inputs, through the empty-parameter fill', () => {
+  test.each(baseKeys)('%s', (key) => {
+    if (!compiled) throw new Error(`${compiledIndexPath} is missing: run \`${COMPILE_COMMAND}\` first`);
+    const fn = compiled[key] as CompiledMessage;
+    const failures: Array<string> = [];
+    for (const locale of locales) {
+      const message = catalogues.get(locale)!.get(key) ?? catalogues.get(baseLocale)!.get(key);
+      let text: unknown;
+      try {
+        text = fn(withEmptyDefaults({}), { locale });
+      } catch (e) {
+        if (!declaresDatetime(message)) failures.push(`${locale} threw ${String(e)}`);
+        continue;
+      }
+      if (typeof text !== 'string') failures.push(`${locale} answered ${typeof text}`);
+      else if (text.includes('undefined')) failures.push(`${locale} renders undefined`);
+      else if (RAW_PLACEHOLDER.test(text)) failures.push(`${locale} renders ${text.match(RAW_PLACEHOLDER)![0]}`);
+    }
+    expect(failures, `${key}: ${failures.join('; ')}`).toEqual([]);
   });
 });

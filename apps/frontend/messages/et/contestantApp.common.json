@@ -1,5 +1,13 @@
 {
   "contestantApp.common": {
+    "autosave": {
+      "changed": "Ei salvestatud, sest sinu andmeid muudeti vahepeal mujal. Sinu tekst säilib: selle salvestamiseks vajuta Salvesta uuesti.",
+      "failed": "Pole veel salvestatud. Sinu tekst säilib ja salvestatakse järgmise muudatusega või kui vajutad Salvesta.",
+      "saveAgain": "Salvesta uuesti",
+      "saved": "Salvestatud",
+      "saving": "Salvestamine…"
+    },
+    "changedElsewhere": "Sinu andmeid muudeti sinu muutmise ajal mujal, seega midagi ei salvestatud. Sinu muudatused säilivad ja ülejäänud lehel on nüüd ajakohased andmed. Muudatuste salvestamiseks vajuta salvestusnuppu uuesti.",
     "closedReason": {
       "noNomination": {
         "candidate": "Sinu põhiandmed, arvamused ja eelvaade avanevad, kui sul on kandidatuur.",

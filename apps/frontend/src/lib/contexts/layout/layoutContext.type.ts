@@ -13,7 +13,7 @@ export type LayoutContext = {
    */
   pageStyles: SettingsOverlayApi<PageStyles, DeepPartial<PageStyles>>;
   /**
-   * Progress bar status stores.
+   * The progress bar's state.
    */
   progress: Progress;
   /**
@@ -97,7 +97,7 @@ export interface Navigation {
 }
 
 /**
- * A store containing navigation settings.
+ * Navigation settings, registered through `navigationSettings`.
  */
 export interface NavigationSettings {
   /**

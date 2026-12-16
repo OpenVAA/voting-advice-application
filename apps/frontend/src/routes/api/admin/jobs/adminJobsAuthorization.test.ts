@@ -3,21 +3,31 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from './active/+server';
 
 /**
- * The `/api/admin/jobs/**` authorization gate, exercised END TO END through a real endpoint (CR-01).
+ * The `/api/admin/jobs/**` authorization gate, exercised END TO END through a real endpoint.
  *
  * ## What this spec is a control for
  *
- * The endpoints used to gate on `getUserData(...)?.role !== 'admin'` alone. That role is decoded from the access token in the request's `sb-*` cookies, and `supabase.auth.getSession()` returns that token WITHOUT checking its signature — it validates only the session's self-reported `expires_at`. An unauthenticated caller could therefore mint their own JWT carrying a global admin grant, park it in an `sb-*` cookie with a future expiry, and pass the check: starting LLM jobs, aborting running ones and reading the in-memory job store (author e-mail addresses, inputs, pipeline messages).
+ * A gate on `getUserData(...)?.role !== 'admin'` alone is not enough. That role is decoded from the access token in the request's `sb-*` cookies, and `supabase.auth.getSession()` returns that token WITHOUT checking its signature — it validates only the session's self-reported `expires_at`. An unauthenticated caller could therefore mint their own JWT carrying a global admin grant, park it in an `sb-*` cookie with a future expiry, and pass such a check: aborting running jobs and reading the job records (author e-mail addresses, pipeline messages).
  *
- * The forged-cookie case below is that attack, expressed at the only layer where it is observable: `locals.safeGetSession` is implemented here BYTE FOR BYTE as `hooks.server.ts` implements it, over a client stub that behaves as the real one does against a forged token — `getSession()` hands the blob back happily, `getUser()` rejects it. The rest of the spec is the discrimination that makes the rejection meaningful: a genuine admin still gets 200, and a genuine NON-admin still gets the unchanged 403.
+ * The forged-cookie case below is that attack, expressed at the only layer where it is observable: `locals.safeGetSession` is implemented here BYTE FOR BYTE as `hooks.server.ts` implements it, over a client stub that behaves as the real one does against a forged token — `getSession()` hands the blob back happily, `getUser()` rejects it. The rest of the spec is the discrimination that makes the rejection meaningful: a genuine admin still gets 200, and a genuine NON-admin still gets 403.
  *
- * `active` is the endpoint under test because it is a plain GET with no body and no path parameters, so nothing but the gate stands between the request and the job store. All six endpoints route through the same `requireVerifiedAdmin`, which is why one endpoint is enough to hold the property and why the helper exists rather than six transcriptions.
+ * `active` is the endpoint under test because it is a plain GET with no body and no path parameters, so nothing but the gate stands between the request and the `admin_jobs` read. All five endpoints route through the same `requireVerifiedAdmin`, which is why one endpoint is enough to hold the property and why the helper exists rather than five transcriptions.
  */
 
-const jobStoreMocks = vi.hoisted(() => ({ getActiveJobs: vi.fn(() => []) }));
-vi.mock('#lib/server/admin/jobs/jobStore.ts', () => ({
-  getActiveJobs: jobStoreMocks.getActiveJobs
-}));
+/**
+ * The `admin_jobs` read the endpoint makes through the admin writer: a query builder whose every filter returns itself and which resolves to no row. `select` is the observation point for whether the endpoint reached the job records at all.
+ */
+const jobsTable = {
+  select: vi.fn(),
+  in: vi.fn(),
+  eq: vi.fn(),
+  not: vi.fn(),
+  order: vi.fn(),
+  limit: vi.fn(),
+  then: (resolve: (result: { data: Array<never>; error: null }) => unknown) => resolve({ data: [], error: null })
+};
+for (const method of ['select', 'in', 'eq', 'not', 'order', 'limit'] as const)
+  jobsTable[method].mockReturnValue(jobsTable);
 
 /** A well-formed, unexpired access token carrying whatever grants it is given. Its signature is meaningless — that is the whole point. */
 function accessTokenFor(
@@ -49,9 +59,9 @@ function localsWith({
     eq: vi.fn().mockReturnThis(),
     maybeSingle: vi.fn(async () => ({ data: null, error: null }))
   };
-  // Only `auth`, `rpc` and that one table read are stubbed: that is all the gate reaches, and the adapter-boundary guard bans naming the client's own type outside `src/lib/api/adapters/**`, so the object stays structural and is cast once, at the `App.Locals` boundary below.
+  // Only `auth`, `rpc`, that one table read and the `admin_jobs` read are stubbed: that is all the gate and the endpoint reach, and the adapter-boundary guard bans naming the client's own type outside `src/lib/api/adapters/**`, so the object stays structural and is cast once, at the `App.Locals` boundary below.
   const supabase = {
-    from: vi.fn(() => acceptanceRead),
+    from: vi.fn((table: string) => (table === 'admin_jobs' ? jobsTable : acceptanceRead)),
     auth: {
       getSession: vi.fn(async () => ({ data: { session }, error: null })),
       getUser: vi.fn(async () =>
@@ -60,7 +70,7 @@ function localsWith({
           : { data: { user: null }, error: { message: 'invalid JWT: unable to parse or verify signature' } }
       )
     },
-    // The RPCs the gate reaches, answered by name. `get_caller_account_state` is the identity read's own call, for the caller's password fact, answered as for a user who has a password. `get_user_entities`, which the identity read makes only for an account an identity provider made, answers as for a user who edits nothing. Every other name is the database's `user_can` for this caller on the deployment's project, which defaults to `true` so the cases about the SESSION and the ROLE keep measuring those; the cases about the project set it explicitly.
+    // The RPCs the gate and the endpoint reach, answered by name. `fail_stale_admin_jobs`, which the endpoint calls before it reads, takes the default answer and reports no error. `get_caller_account_state` is the identity read's own call, for the caller's password fact, answered as for a user who has a password. `get_user_entities`, which the identity read makes only for an account an identity provider made, answers as for a user who edits nothing. Every other name is the database's `user_can` for this caller on the deployment's project, which defaults to `true` so the cases about the SESSION and the ROLE keep measuring those; the cases about the project set it explicitly.
     rpc: vi.fn(async (name: string) => {
       if (name === 'get_caller_account_state')
         return { data: { password_set: true, pending_email_taken: false }, error: null };
@@ -106,11 +116,10 @@ describe('/api/admin/jobs authorization — a VERIFIED identity, then the role (
   beforeEach(() => {
     // `getUserData` swallows the adapter's throw into a structured `error` record; keep the suite's stdout clean without silencing the assertions.
     configureLogger({ level: 'silent' });
-    jobStoreMocks.getActiveJobs.mockClear();
-    jobStoreMocks.getActiveJobs.mockReturnValue([]);
+    jobsTable.select.mockClear();
   });
 
-  it('rejects a forged, unexpired session cookie claiming a global admin grant — and never reaches the job store', async () => {
+  it('rejects a forged, unexpired session cookie claiming a global admin grant — and never reaches the job records', async () => {
     const response = await callActive(
       localsWith({
         session: {
@@ -124,15 +133,15 @@ describe('/api/admin/jobs authorization — a VERIFIED identity, then the role (
 
     expect(response.status).toBe(401);
     await expect(response.json()).resolves.toEqual({ error: 'Unauthorized' });
-    // The disclosure half of the defect: the job store carries author e-mail addresses, job inputs and pipeline messages.
-    expect(jobStoreMocks.getActiveJobs).not.toHaveBeenCalled();
+    // The disclosure half of the defect: the job records carry author e-mail addresses and pipeline messages.
+    expect(jobsTable.select).not.toHaveBeenCalled();
   });
 
   it('rejects a request carrying no session at all', async () => {
     const response = await callActive(localsWith({ session: null, verifiedUser: null }));
 
     expect(response.status).toBe(401);
-    expect(jobStoreMocks.getActiveJobs).not.toHaveBeenCalled();
+    expect(jobsTable.select).not.toHaveBeenCalled();
   });
 
   it('still answers a verified NON-admin with the unchanged 403', async () => {
@@ -152,12 +161,11 @@ describe('/api/admin/jobs authorization — a VERIFIED identity, then the role (
 
     expect(response.status).toBe(403);
     await expect(response.json()).resolves.toEqual({ error: 'Forbidden' });
-    expect(jobStoreMocks.getActiveJobs).not.toHaveBeenCalled();
+    expect(jobsTable.select).not.toHaveBeenCalled();
   });
 
   it('admits a verified admin — the control that makes the rejections discriminating', async () => {
     const user = { id: 'admin-1', email: 'admin@example.com', user_metadata: {} };
-    jobStoreMocks.getActiveJobs.mockReturnValue([]);
     const response = await callActive(
       localsWith({
         session: {
@@ -170,6 +178,7 @@ describe('/api/admin/jobs authorization — a VERIFIED identity, then the role (
     );
 
     expect(response.status).toBe(200);
-    expect(jobStoreMocks.getActiveJobs).toHaveBeenCalled();
+    await expect(response.json()).resolves.toEqual([]);
+    expect(jobsTable.select).toHaveBeenCalled();
   });
 });

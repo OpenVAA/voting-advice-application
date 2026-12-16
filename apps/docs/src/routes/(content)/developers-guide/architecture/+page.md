@@ -49,4 +49,4 @@ The frontend talks to Supabase directly, through `@supabase/supabase-js`. There 
 - **Writes.** `createDataWriter`, `createAdminWriter` and `createFeedbackWriter` return the writers, built the same way, from the same three client sources.
 - **Edge Functions.** Steps that need privileges the browser must not have, such as bank-authentication callbacks, sign-in links for invited users and email, run as [Edge Functions](/developers-guide/backend/edge-functions) inside Supabase.
 
-`createDataProvider` always returns the Supabase data provider. The tree also holds a `local` server adapter, which reads JSON files from `LOCAL_DATA_DIR` and serves them through the `/api/data/[collection]` route, and an `apiRoute` adapter for reading that route. The server adapter is loaded only when `dataAdapter.type` in the [static settings](/developers-guide/configuration/static-settings) is `local`; it is `supabase`. [Data API and adapters](/developers-guide/frontend/data-api-and-adapters) describes the adapters in detail.
+[Data API and adapters](/developers-guide/frontend/data-api-and-adapters) describes the adapters in detail.

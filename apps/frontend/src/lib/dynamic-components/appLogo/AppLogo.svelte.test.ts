@@ -22,10 +22,8 @@ const { box, context } = vi.hoisted(() => {
         return { publisherLogo: box.publisherLogo, publisherName: box.publisherName };
       }
     },
-    darkMode: {
-      get current() {
-        return box.dark;
-      }
+    get darkMode() {
+      return box.dark;
     }
   };
   return { box, context };

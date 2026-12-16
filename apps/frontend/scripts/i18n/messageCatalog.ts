@@ -29,12 +29,23 @@ export function readLocaleCatalog({
   pathPatterns
 }: ReadLocaleCatalogOptions): Record<string, unknown> {
   const catalog: Record<string, unknown> = {};
-  for (const pattern of pathPatterns) {
-    const file = path.resolve(frontendDir, pattern.split('{locale}').join(locale));
-    if (!fs.existsSync(file)) throw new Error(`The message catalogue file ${file} does not exist.`);
-    Object.assign(catalog, flattenMessageNodes(JSON.parse(fs.readFileSync(file, 'utf8'))));
-  }
+  for (const pattern of pathPatterns)
+    Object.assign(catalog, flattenMessageNodes(readCatalogFile(frontendDir, pattern, locale)));
   return catalog;
+}
+
+/**
+ * Reads one locale's file of a catalogue pattern.
+ * @param frontendDir - The directory `pattern` resolves against.
+ * @param pattern - A `plugin.inlang.messageFormat` `pathPattern` entry, holding `{locale}`.
+ * @param locale - The locale substituted for `{locale}`.
+ * @returns The parsed file.
+ * @throws If the file does not exist or does not parse.
+ */
+export function readCatalogFile(frontendDir: string, pattern: string, locale: string): Record<string, unknown> {
+  const file = path.resolve(frontendDir, pattern.split('{locale}').join(locale));
+  if (!fs.existsSync(file)) throw new Error(`The message catalogue file ${file} does not exist.`);
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
 /**
@@ -44,19 +55,46 @@ export function readLocaleCatalog({
  */
 export function flattenMessageNodes(content: Record<string, unknown>): Record<string, unknown> {
   const messages: Record<string, unknown> = {};
-  for (const [namespace, tree] of Object.entries(content)) collectMessageNodes(tree, namespace, messages);
+  walkMessageFile(content, (key, node) => {
+    messages[key] = node;
+  });
   return messages;
 }
 
 /**
- * Adds every message of a tree to `catalog` under its key path.
+ * Maps each full translation key of a message file to the property path that holds its message. A key alone does not give the path, because a namespace such as `adminApp.common` holds dots.
+ * @param content - The parsed file.
+ * @returns A map from each full translation key to its property path.
  */
-function collectMessageNodes(tree: unknown, prefix: string, catalog: Record<string, unknown>): void {
+export function messageKeyPaths(content: Record<string, unknown>): Map<string, Array<string>> {
+  const paths = new Map<string, Array<string>>();
+  walkMessageFile(content, (key, _node, at) => {
+    paths.set(key, at);
+  });
+  return paths;
+}
+
+/**
+ * Calls `visit` with every message of a file, whose top-level keys are namespaces: its full translation key, its node and its property path.
+ */
+function walkMessageFile(
+  content: Record<string, unknown>,
+  visit: (key: string, node: unknown, at: Array<string>) => void
+): void {
+  for (const [namespace, tree] of Object.entries(content)) walkMessageTree(tree, namespace, [namespace], visit);
+}
+
+function walkMessageTree(
+  tree: unknown,
+  key: string,
+  at: Array<string>,
+  visit: (key: string, node: unknown, at: Array<string>) => void
+): void {
   if (!isMessageBranch(tree)) {
-    catalog[prefix] = tree;
+    visit(key, tree, at);
     return;
   }
-  for (const [key, value] of Object.entries(tree)) collectMessageNodes(value, `${prefix}.${key}`, catalog);
+  for (const [child, value] of Object.entries(tree)) walkMessageTree(value, `${key}.${child}`, [...at, child], visit);
 }
 
 /**

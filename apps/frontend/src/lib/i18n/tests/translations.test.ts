@@ -159,9 +159,9 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   {
     locale: 'fr',
     file: 'adminApp.jobs.json',
-    key: 'adminApp.jobs.id',
-    value: 'ID',
-    reason: 'an abbreviation written the same'
+    key: 'adminApp.jobs.durationValue',
+    value: '{minutes} min {seconds} s',
+    reason: 'unit abbreviations written the same'
   },
   {
     locale: 'fr',
@@ -178,6 +178,7 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     reason: 'the same word in French'
   },
   { locale: 'fr', file: 'common.json', key: 'common.info', value: 'Info', reason: 'the same word in French' },
+  { locale: 'fr', file: 'common.json', key: 'common.menu', value: 'Menu', reason: 'the same word in French' },
   {
     locale: 'fr',
     file: 'common.json',
@@ -324,8 +325,8 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   {
     locale: 'lb',
     file: 'adminApp.jobs.json',
-    key: 'adminApp.jobs.id',
-    value: 'ID',
+    key: 'adminApp.jobs.jobId',
+    value: 'ID: {id}',
     reason: 'an abbreviation written the same'
   },
   {
@@ -346,7 +347,7 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     locale: 'lb',
     file: 'feedback.json',
     key: 'feedback.error.emailSubject',
-    value: 'Feedback',
+    value: 'Feedback: {appName}',
     reason: 'the same word in Luxembourgish'
   },
   {
@@ -376,13 +377,6 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     file: 'components.json',
     key: 'components.video.video',
     value: 'Video',
-    reason: 'the same word in Luxembourgish'
-  },
-  {
-    locale: 'lb',
-    file: 'entityFilters.json',
-    key: 'entityFilters.text.ariaLabel',
-    value: 'Text:',
     reason: 'the same word in Luxembourgish'
   },
   {
@@ -438,8 +432,8 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   {
     locale: 'da',
     file: 'adminApp.jobs.json',
-    key: 'adminApp.jobs.id',
-    value: 'ID',
+    key: 'adminApp.jobs.jobId',
+    value: 'ID: {id}',
     reason: 'an abbreviation written the same'
   },
   {
@@ -464,6 +458,7 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     reason: 'the same word in Danish'
   },
   { locale: 'da', file: 'common.json', key: 'common.info', value: 'Info', reason: 'the same word in Danish' },
+  { locale: 'da', file: 'common.json', key: 'common.menu', value: 'Menu', reason: 'the same word in Danish' },
   {
     locale: 'da',
     file: 'components.json',
@@ -524,7 +519,7 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     locale: 'da',
     file: 'feedback.json',
     key: 'feedback.error.emailSubject',
-    value: 'Feedback',
+    value: 'Feedback: {appName}',
     reason: 'the same word in Danish'
   },
   {
@@ -566,9 +561,16 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   {
     locale: 'et',
     file: 'adminApp.jobs.json',
-    key: 'adminApp.jobs.id',
-    value: 'ID',
+    key: 'adminApp.jobs.jobId',
+    value: 'ID: {id}',
     reason: 'an abbreviation written the same'
+  },
+  {
+    locale: 'et',
+    file: 'adminApp.jobs.json',
+    key: 'adminApp.jobs.durationValue',
+    value: '{minutes} min {seconds} s',
+    reason: 'unit abbreviations written the same'
   },
   {
     locale: 'et',
@@ -595,9 +597,16 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   {
     locale: 'fi',
     file: 'adminApp.jobs.json',
-    key: 'adminApp.jobs.id',
-    value: 'ID',
+    key: 'adminApp.jobs.jobId',
+    value: 'ID: {id}',
     reason: 'an abbreviation written the same'
+  },
+  {
+    locale: 'fi',
+    file: 'adminApp.jobs.json',
+    key: 'adminApp.jobs.durationValue',
+    value: '{minutes} min {seconds} s',
+    reason: 'unit abbreviations written the same'
   },
   {
     locale: 'fi',
@@ -618,9 +627,16 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   {
     locale: 'sv',
     file: 'adminApp.jobs.json',
-    key: 'adminApp.jobs.id',
-    value: 'ID',
+    key: 'adminApp.jobs.jobId',
+    value: 'ID: {id}',
     reason: 'an abbreviation written the same'
+  },
+  {
+    locale: 'sv',
+    file: 'adminApp.jobs.json',
+    key: 'adminApp.jobs.durationValue',
+    value: '{minutes} min {seconds} s',
+    reason: 'unit abbreviations written the same'
   },
   {
     locale: 'sv',
@@ -663,13 +679,6 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     file: 'entityFilters.json',
     key: 'entityFilters.filterButtonLabel',
     value: 'Filter',
-    reason: 'the same word in Swedish'
-  },
-  {
-    locale: 'sv',
-    file: 'entityFilters.json',
-    key: 'entityFilters.text.ariaLabel',
-    value: 'Text:',
     reason: 'the same word in Swedish'
   },
   { locale: 'sv', file: 'feedback.json', key: 'feedback.title', value: 'Feedback', reason: 'the same word in Swedish' }

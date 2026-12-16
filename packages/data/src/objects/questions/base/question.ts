@@ -1,6 +1,7 @@
 import { haveSameId } from '@openvaa/core';
 import {
   DataTypeError,
+  effectiveFiltersApplyTo,
   intersectFilters,
   isEmptyAnswer,
   isMissingValue,
@@ -204,17 +205,14 @@ export abstract class Question<
   }
 
   /**
-   * We override the `appliesTo` method to also check for the `category`'s applicability.
+   * Check whether the question applies to the targets under the intersection of its category's filters and its own (see `effectiveFiltersApplyTo`), the rule the `get_questions` RPC applies. A question whose filter shares no value with its category's in some dimension applies to nothing.
    * @param targets - The targets to check for
    * @param options - Optional parameters
    * @param options.dontInherit - If true, only check the question's own filters, not the category's
-   * @returns True if the question and its category apply
+   * @returns True if the question applies
    */
   appliesTo(targets: FilterTargets, options?: { dontInherit?: boolean }): boolean {
-    const dontInherit = options?.dontInherit ?? false;
-    if (dontInherit) {
-      return super.appliesTo(targets);
-    }
-    return this.category.appliesTo(targets) && super.appliesTo(targets);
+    if (options?.dontInherit) return super.appliesTo(targets);
+    return effectiveFiltersApplyTo({ category: this.category.data, question: this.data }, targets);
   }
 }

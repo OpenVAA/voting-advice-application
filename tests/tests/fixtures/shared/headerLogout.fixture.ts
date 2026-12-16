@@ -9,6 +9,7 @@
  *  - press()         — press it, once it is enabled. The caller asserts what follows.
  *  - installClock()  — put the page's clock under the test's control. Call it before the press that starts the logout modal's count.
  *  - installClockBehindTheServer() — put the page's clock five minutes behind the server's, as a device whose clock is off has it, leaving the browser's cookie store on its own clock.
+ *  - holdClockStill() — make the page's clock show one moment, so the logout modal's count never ends. Call it before the press.
  *  - pressExpectingDialog() — press it, and the logout modal opens.
  *  - goBack()        — go back in the browser's history.
  *  - goBackAndSettle() — go back in the browser's history, and wait for the page it leads to.
@@ -115,7 +116,7 @@ const SEEDED_DRAFT_KEY = `${DRAFT_KEY_STEM}seeded-user-candidate-seeded-entity`;
  * Create the fixture for the header's Log out.
  *
  * @param page - The page the fixture drives.
- * @returns The fixture's steps: `expectShown`, `expectAbsent`, `press`, `installClock`, `installClockBehindTheServer`, `pressExpectingDialog`, `goBack`, `goBackAndSettle`, `goBackFromThePage`, `historyLength`, `expectLeftTheApp`, `expectDialogClosed`, `expectDialogOpen`, `advancePastModalCount`, `moveWallClockPastTheCount`, `showTabAgain`, `reloadTab`, `stay`, `closeAsThePlatformDoes`, `logOutInModal`, `pressModalClose`, `expectModalCloseUnavailable`, `pressEscape`, `expectModalSaysUnsavedAlone`, `expectModalSaysUnsavedAndWhatIsLeft`, `expectModalNamesUnsavedAndDescribesCount`, `expectModalDescribesCount`, `expectModalDescriptionHoldsWhileCounting`, `expectNoSignOutRequest`, `expectSignOutRequested`, `expectStillSignedIn`, `expectSignedOut`, `endSessionWithNoSignal`, `dropSessionCookies`, `failSignOut`, `failSignOutAfterClearingCookies`, `restoreSignOut`, `holdSignOut`, `releaseSignOut`, `releaseSignOutAsFailure`, `expectInProgress`, `expectFailureMessage`, `expectNoFailureMessage`, `expectFailureMessagePressable`, `expectFailureMessageNamedOnce`, `closeFailureMessage`, `expectFailureMessageInsideThePhoneViewport`, `seedContestantDraft`, `expectNoContestantDraft`, `expectLogoutDeadlineSet`, `passLogoutDeadline`, `dropLogoutDeadline` and `expectNoLogoutDeadline`.
+ * @returns The fixture's steps: `expectShown`, `expectAbsent`, `press`, `installClock`, `installClockBehindTheServer`, `holdClockStill`, `pressExpectingDialog`, `goBack`, `goBackAndSettle`, `goBackFromThePage`, `historyLength`, `expectLeftTheApp`, `expectDialogClosed`, `expectDialogOpen`, `advancePastModalCount`, `moveWallClockPastTheCount`, `showTabAgain`, `reloadTab`, `stay`, `closeAsThePlatformDoes`, `logOutInModal`, `pressModalClose`, `expectModalCloseUnavailable`, `pressEscape`, `expectModalSaysUnsavedAlone`, `expectModalSaysUnsavedAndWhatIsLeft`, `expectModalNamesUnsavedAndDescribesCount`, `expectModalDescribesCount`, `expectModalDescriptionHoldsWhileCounting`, `expectNoSignOutRequest`, `expectSignOutRequested`, `expectStillSignedIn`, `expectSignedOut`, `endSessionWithNoSignal`, `dropSessionCookies`, `failSignOut`, `failSignOutAfterClearingCookies`, `restoreSignOut`, `holdSignOut`, `releaseSignOut`, `releaseSignOutAsFailure`, `expectInProgress`, `expectFailureMessage`, `expectNoFailureMessage`, `expectFailureMessagePressable`, `expectFailureMessageNamedOnce`, `closeFailureMessage`, `expectFailureMessageInsideThePhoneViewport`, `seedContestantDraft`, `expectNoContestantDraft`, `expectLogoutDeadlineSet`, `passLogoutDeadline`, `dropLogoutDeadline` and `expectNoLogoutDeadline`.
  */
 export function createHeaderLogout(page: Page) {
   const button = page.getByTestId(testIds.shared.header.logout);
@@ -203,6 +204,15 @@ export function createHeaderLogout(page: Page) {
      */
     async installClockBehindTheServer(): Promise<void> {
       await page.clock.install({ time: Date.now() - CLOCK_BEHIND_THE_SERVER_MS });
+    },
+
+    /**
+     * Make the page's clock show one moment for as long as the page lives, while its timers keep running. The logout modal's count ends when the clock reaches the count's deadline, so a modal opened after this never ends its count and never signs out the session the test runs in.
+     *
+     * Call it before the press that opens the modal.
+     */
+    async holdClockStill(): Promise<void> {
+      await page.clock.setFixedTime(new Date());
     },
 
     /**

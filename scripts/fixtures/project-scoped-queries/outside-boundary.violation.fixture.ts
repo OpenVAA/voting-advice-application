@@ -119,6 +119,7 @@ export function computedFunctionsMember(locals: RequestLocals): Promise<unknown>
  * day it lands. The spelling is exercised here rather than assumed.
  */
 export function templateKeyComputedFunctionsMember(locals: RequestLocals): Promise<unknown> {
+  // eslint-disable-next-line quotes -- the template-literal key is the spelling this function exercises
   return locals.supabase[`functions`].invoke('probe_undispositioned_function_5', { body: {} });
 }
 

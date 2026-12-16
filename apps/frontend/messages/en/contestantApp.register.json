@@ -39,6 +39,7 @@
       "lowercase": "Lowercase letter",
       "number": "Number",
       "repetition": "Contains character repetition",
+      "strongerWith": "Stronger with:",
       "symbol": "Symbol (such as !?%#€)",
       "uppercase": "Uppercase letter",
       "username": "Avoid using your name in the password"

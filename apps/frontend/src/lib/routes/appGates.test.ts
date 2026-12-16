@@ -4,19 +4,19 @@ import { isContestantRoute, isProtectedRoute, ROUTE } from './route';
 import type { AppGate } from './appGates';
 
 /**
- * # The app-gate table (D10 criterion 9, REVIEW-RT-04)
+ * # The app-gate table
  *
- * The request hook gates two applications. Before this spec's subject existed it gated one, with the second app's arm simply absent; the obvious way to add the second is a second conditional, and two hand-written auth arms in one function are the duplication this phase exists to remove. So the two gates are rows of ONE declared table and the hook loops over it.
+ * The request hook gates two applications. The obvious way to gate the second is a second conditional, and two hand-written auth arms in one function are duplication. So the two gates are rows of ONE declared table and the hook loops over it.
  *
  * What this file has to establish, each item a distinct way the table could be wrong while the suite stayed green:
  *
  * 1. **The admin predicate matches by segment, not by substring.** A route id whose first segment merely BEGINS with the admin segment must not borrow the admin app's gate. This is the escalation shape, and it has an explicit case rather than being implied by the mechanism.
  * 2. **The table is ordered and the first match wins.** Asserted by fixing the order and comparing the RESOLVED ROW'S IDENTITY against the row at the expected index — not by asserting that only one row can ever match, which would be a weaker claim that happens to be true today.
- * 3. **The table is frozen.** A request handler that could rewrite its own gate mid-request is a worse shape than the two conditionals this replaces. The freeze is asserted, including that a write throws, rather than assumed from the `Object.freeze` call being visible in the source.
- * 4. **The two rows' redirect descriptors differ, deliberately.** The candidate row bounces an unauthenticated caller with 303 and a redirect target; the admin row bounces with 307 and the error-message value its protected layout already uses. Those are the shapes that exist today on each side, and the table carries the difference as data so the hook does not have to branch on it.
+ * 3. **The table is frozen.** A request handler that could rewrite its own gate mid-request is a worse shape than two conditionals. The freeze is asserted, including that a write throws, rather than assumed from the `Object.freeze` call being visible in the source.
+ * 4. **The two rows' redirect descriptors differ, deliberately.** The candidate row bounces an unauthenticated caller with 303 and a redirect target; the admin row bounces with 307 and the error-message value its protected layout already uses. Those are the shapes each side uses, and the table carries the difference as data so the hook does not have to branch on it.
  * 5. **A descriptor names a route KEY, never a path.** Route strings have one producer in this app; a descriptor holding a pre-built path would be a second one.
  *
- * The cross-file half of item 4 — that the admin row's error-message value is the SAME value the admin protected layout redirects with — is asserted in `routeConsistency.test.ts`, which is the file that already reads the tree from disk.
+ * The cross-file half of point 4 — that the admin row's error-message value is the SAME value the admin protected layout redirects with — is asserted in `routeConsistency.test.ts`, which is the file that already reads the tree from disk.
  */
 
 /** A route id shaped like an admin route's neighbour: its first segment begins with the admin segment but is not it. This is the substring-match escalation case, spelled out rather than generated. */
@@ -43,7 +43,7 @@ describe('isAdminRoute — segment-exact membership of the Admin App (D10-C09)',
     ['the admin app root', ROUTE.AdminAppHome],
     ['the admin login page', ROUTE.AdminAppLogin],
     ['a protected admin page', ROUTE.AdminAppJobs],
-    ['a protected admin page with a dynamic segment', ROUTE.AdminAppJob]
+    ['a protected admin page with a dynamic segment', ROUTE.AdminAppContestant]
   ])('answers true for %s', (_what, routeId) => {
     expect(
       isAdminRoute(routeId),

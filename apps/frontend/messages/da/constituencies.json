@@ -1,7 +1,8 @@
 {
   "constituencies": {
     "multipleGroupsInfo": "Der er flere grupper af valgkredse i disse valg. Vælg din valgkreds i en af grupperne.",
-    "selectPrompt": "Vælg valgkreds",
+    "noElectionHeld": "Ingen af valgene afholdes i den valgte valgkreds. Vælg en anden for at fortsætte.",
+    "selectionRequired": "Vælg din valgkreds for at fortsætte.",
     "title": "Vælg din valgkreds"
   }
 }

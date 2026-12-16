@@ -50,15 +50,15 @@
       data-testid="entity-filter-row">
       {#if _isTextFilter(filter)}
         {#await import('./text') then { TextEntityFilter }}
-          <TextEntityFilter {filter} />
+          <TextEntityFilter {filter} label={filter.name} />
         {/await}
       {:else if isFilterType(filter, FILTER_TYPE.NumberQuestionFilter)}
         {#await import('./numeric') then { NumericEntityFilter }}
-          <NumericEntityFilter {filter} {targets} />
+          <NumericEntityFilter {filter} label={filter.name} {targets} />
         {/await}
       {:else if _isEnumeratedFilter(filter)}
         {#await import('./enumerated') then { EnumeratedEntityFilter }}
-          <EnumeratedEntityFilter {filter} {targets} />
+          <EnumeratedEntityFilter {filter} label={filter.name} {targets} />
         {/await}
       {:else}
         <ErrorMessage message={t('entityFilters.error')} />

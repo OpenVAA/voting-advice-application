@@ -31,8 +31,9 @@ type Manifest = {
   devEngines?: unknown;
 };
 
-const readManifest = (location: string): Manifest =>
-  JSON.parse(readFileSync(resolve(REPO_ROOT, location), 'utf8')) as Manifest;
+function readManifest(location: string): Manifest {
+  return JSON.parse(readFileSync(resolve(REPO_ROOT, location), 'utf8')) as Manifest;
+}
 
 const ROOT_PACKAGE_JSON = readManifest('package.json');
 

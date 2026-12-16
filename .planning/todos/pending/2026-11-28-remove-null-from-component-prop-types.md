@@ -10,6 +10,21 @@ files:
   - apps/frontend/src/lib/components
   - apps/frontend/src/lib/dynamic-components
   - apps/frontend/src/lib/contestant/components
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "none"
+  type: "tech-debt"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.21:KIT-03"
+  note: "~70 props; mechanical cleanup, low priority"
 ---
 
 # Remove needless null from component prop types

@@ -5,6 +5,7 @@
       "bothHaventAnswered": "Neither you nor {entity} has answered this question",
       "entityHasntAnswered": "{entity} hasn’t answered this question",
       "youHaventAnswered": "You haven't answered this question",
+      "yourAndOtherAnswer": "You & {other}",
       "yourAnswer": "You"
     },
     "arguments": {
@@ -27,7 +28,6 @@
       ],
       "skip": "Skip This Category"
     },
-    "infoDescription": "Background information on the question",
     "intro": {
       "ingress": {
         "withCategorySelection": [
@@ -53,6 +53,17 @@
           }
         ]
       },
+      "selectionRequired": [
+        {
+          "declarations": ["input minQuestions"],
+          "selectors": ["minQuestions"],
+          "match": {
+            "minQuestions=0": "Select at least one category to start.",
+            "minQuestions=1": "Select at least one category to start.",
+            "minQuestions=*": "Select categories with at least {minQuestions} questions in total to start."
+          }
+        }
+      ],
       "start": "Answer {numQuestions} Questions"
     },
     "multiChoice": {

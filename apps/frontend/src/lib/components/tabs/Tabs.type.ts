@@ -1,6 +1,10 @@
 import type { SvelteHTMLElements } from 'svelte/elements';
 
-export type TabsProps<TTab extends Tab = Tab> = SvelteHTMLElements['ul'] & {
+export type TabsProps<TTab extends Tab = Tab> = SvelteHTMLElements['div'] & {
+  /**
+   * The base of the tab ids `${id}-tab-${index}` and of the panel id `${id}-panel`. Pass the same value to `tabPanelAttributes`. @default a per-instance id from `$props.id()`
+   */
+  id?: string;
   /**
    * The tabs to show, in order.
    */

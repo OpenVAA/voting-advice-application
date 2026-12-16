@@ -7,11 +7,13 @@
  *
  * The schema-equivalence check runs in CI all the same, as a step of the `sql-lint` job, whose runner has Docker and the Supabase CLI. It is the only tie between `schema/` and `migrations/`, so a migration written without its `schema/` edit, or the reverse, reddens that job.
  *
- * The seed check runs in CI too, as a step of the `supabase-tests` job after `supabase start`. That stack holds the local seed, so the step requires the check to refuse it; a check that went blind reddens the job. The drift check runs in the deploy pipeline: `deploy.yml` calls it through `infra/scripts/push-migrations.sh` after each migration push.
+ * The seed check runs in CI too, as a step of the `sql-lint` job directly after `supabase start` and before anything else reads that stack. That stack holds the local seed, so the step requires the check to refuse it; a check that went blind reddens the job. The pgTAP suite, whose files commit helpers and rows, runs in the same job on the same stack, so it is the last step before the stack stops. The drift check runs in the deploy pipeline: `deploy.yml` calls it through `infra/scripts/push-migrations.sh` after each migration push.
  *
  * The shutdown check runs in CI as the step of the `frontend-and-shared-module-validation` job directly after the frontend build, which it needs: it starts `apps/frontend/build/index.js`.
  *
  * The bootstrap script writes rows into a deployment's database. It gets no script key, so that no convenient name can run it against whatever database the environment happens to point at; an operator runs it by hand. CI runs it only through `infra/scripts/check-bootstrap.sh`, a step of the `sql-lint` job, which runs it against an isolated instance the check starts and stops itself, before the shared stack starts. That check gets no script key either.
+ *
+ * The settings command `infra/scripts/contestant-access.sql` writes a deployment's database too, one project's access settings, so it gets no script key either. CI runs it only through `infra/scripts/check-contestant-access.sh`, a step of the `sql-lint` job after the bootstrap check, which runs it against an isolated instance of its own before the shared stack starts. That check gets no script key either.
  *
  * ⚠ The invariant asserted about `lint:check` is MEMBERSHIP of its `&&` links, never position, never the whole string, never the link count. Links may be appended to the chain freely.
  */
@@ -157,23 +159,89 @@ describe('the bootstrap check runs in CI', () => {
   });
 });
 
-describe('the seed check runs in CI against the seeded stack', () => {
-  const lines = jobLines('supabase-tests').map((line) => line.trim());
-  const stackStart = lines.indexOf('run: supabase start');
-  const seedCheck = lines.findIndex((line) => line.includes('psql -X -f infra/scripts/check-seed.sql'));
-
-  it('runs `check-seed.sql` in the supabase-tests job after `supabase start`', () => {
-    expect(stackStart).toBeGreaterThan(-1);
-    expect(seedCheck).toBeGreaterThan(stackStart);
+describe('the contestant-access check runs in CI', () => {
+  it('runs `bash infra/scripts/check-contestant-access.sh` in the sql-lint job, after the bootstrap check and before the shared stack starts', () => {
+    const bootstrapCheck = sqlLintStepIndex('bash infra/scripts/check-bootstrap.sh');
+    const accessCheck = sqlLintStepIndex('bash infra/scripts/check-contestant-access.sh');
+    const stackStart = sqlLintStepIndex('supabase start');
+    expect(bootstrapCheck).toBeGreaterThan(-1);
+    expect(accessCheck).toBeGreaterThan(bootstrapCheck);
+    expect(stackStart).toBeGreaterThan(accessCheck);
   });
 
-  it('requires status 3 and every finding class, and reruns when the check changes', () => {
+  it('keeps the check and the settings command present and run by no script key', () => {
+    expect(existsSync(resolve(REPO_ROOT, 'infra/scripts/check-contestant-access.sh'))).toBe(true);
+    expect(existsSync(resolve(REPO_ROOT, 'infra/scripts/contestant-access.sql'))).toBe(true);
+    for (const [key, command] of Object.entries(SCRIPTS)) {
+      expect({
+        key,
+        runsCheck: command.includes('check-contestant-access.sh'),
+        runsCommand: command.includes('contestant-access.sql')
+      }).toEqual({ key, runsCheck: false, runsCommand: false });
+    }
+  });
+});
+
+describe('the seed check runs in CI against the seeded stack', () => {
+  const lines = jobLines('sql-lint').map((line) => line.trim());
+  const stackStart = lines.indexOf('run: supabase start');
+  const seedCheck = lines.findIndex((line) => line.includes('psql -X -f infra/scripts/check-seed.sql'));
+  const lint = lines.indexOf('run: yarn db:lint:sql');
+
+  it('runs `check-seed.sql` in the sql-lint job after `supabase start` and before `yarn db:lint:sql`', () => {
+    expect(stackStart).toBeGreaterThan(-1);
+    expect(seedCheck).toBeGreaterThan(stackStart);
+    expect(lint).toBeGreaterThan(seedCheck);
+  });
+
+  it('requires status 3 and every finding class, and runs on every change', () => {
     const step = lines.slice(seedCheck);
     expect(step.some((line) => /-ne 3\b/.test(line))).toBe(true);
     for (const finding of ['seed user:', 'local address:', 'demo key:']) {
       expect(lines.join('\n')).toContain(`'${finding}'`);
     }
-    expect(lines).toContain("- 'infra/scripts/check-seed.sql'");
+    expect(lines.join('\n')).not.toContain('paths-filter');
+  });
+});
+
+describe('the pgTAP suite runs last on the shared stack', () => {
+  it('runs `supabase test db` in the sql-lint job as the step directly before "Stop Supabase"', () => {
+    const runs = jobRuns('sql-lint');
+    const pgtap = runs.indexOf('supabase test db');
+    const lint = runs.indexOf('yarn db:lint:sql');
+    const types = runs.indexOf('yarn db:types');
+    expect(lint).toBeGreaterThanOrEqual(0);
+    expect(types).toBeGreaterThanOrEqual(0);
+    expect(pgtap).toBeGreaterThan(lint);
+    expect(pgtap).toBeGreaterThan(types);
+    expect(runs[pgtap + 1]).toBe('supabase stop');
+    expect(runs.at(-1)).toBe('supabase stop');
+  });
+});
+
+describe('the shared-stack steps run only on a started stack', () => {
+  /** The `sql-lint` job's steps, each as its trimmed lines, split at the `- ` that opens a step. */
+  const steps = jobLines('sql-lint')
+    .reduce<Array<Array<string>>>((acc, line) => {
+      if (/^ {6}- /.test(line)) acc.push([]);
+      acc.at(-1)?.push(line.trim().replace(/^-\s+/, ''));
+      return acc;
+    }, [])
+    .filter((step) => step.length > 0);
+  const startAt = steps.findIndex((step) => step.includes('run: supabase start'));
+  const stopAt = steps.findIndex((step) => step.includes('run: supabase stop'));
+
+  it('starts the stack whatever an earlier check reported, under the id `stack`', () => {
+    expect(startAt).toBeGreaterThan(-1);
+    expect(steps[startAt]).toContain('id: stack');
+    expect(steps[startAt]).toContain('if: ${{ !cancelled() }}');
+  });
+
+  it('gates every step between the start and the stop on the start having succeeded', () => {
+    expect(stopAt).toBeGreaterThan(startAt + 1);
+    for (const step of steps.slice(startAt + 1, stopAt)) {
+      expect(step).toContain("if: ${{ !cancelled() && steps.stack.outcome == 'success' }}");
+    }
   });
 });
 

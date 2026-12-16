@@ -48,13 +48,13 @@ const PasswordSetter = (await import('./PasswordSetter.svelte')).default;
 /** The child validator validates on a 200 ms debounce, so `validPassword` does not move until this much fake time has passed. */
 const DEBOUNCE_MS = 200;
 
-/** A password that satisfies every enforced rule in `passwordValidation.ts`: length, uppercase, lowercase, digit, symbol. */
+/** A password that satisfies every enforced rule in `passwordValidation.ts`: its length, and no username in it. */
 const VALID_PASSWORD = 'Abcdef1!';
 
 /** Another password that satisfies every enforced rule. */
 const OTHER_VALID_PASSWORD = 'Zyxwvu9?';
 
-/** A password that breaks the length rule and three of the character rules. */
+/** A password that breaks the length rule. */
 const RULE_BREAKING_PASSWORD = 'abc';
 
 /** A made-up address of the account the password is for. */
@@ -76,6 +76,16 @@ const CONTROL_TEST_ID = 'password-field';
 const TOGGLE = '[data-testid="password-field-toggle"]';
 
 let teardown: Array<() => void> = [];
+
+/** The ids a control names in its `aria-describedby`, in order. */
+function describedBy(control: Element): Array<string> {
+  return (control.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+}
+
+/** The id of the rule list, the form's first list. */
+function rulesId(form: HTMLFormElement): string {
+  return form.querySelector('ul')?.id ?? '';
+}
 
 beforeEach(() => {
   // Only the debounce's timer functions are faked. Leaving the microtask queue real keeps `flushSync()` behaving as it does in production.
@@ -385,10 +395,21 @@ describe('PasswordSetter', () => {
     it('state the rule list’s own rules to the browser on the first field alone', () => {
       const { password, confirmation } = render();
 
-      expect(password.getAttribute('passwordrules')).toBe(
-        `minlength: ${minPasswordLength}; required: upper; required: lower; required: digit; required: special;`
-      );
+      expect(password.getAttribute('passwordrules')).toBe(`minlength: ${minPasswordLength};`);
       expect(confirmation.hasAttribute('passwordrules')).toBe(false);
+    });
+
+    it('describe the first field alone by the rule list', () => {
+      const { form, password, confirmation } = render();
+      settle();
+
+      const id = rulesId(form);
+      expect(id).not.toBe('');
+      expect(form.querySelector(`ul#${CSS.escape(id)}`)?.textContent).toContain(
+        'contestantApp.register.passwordValidation.length'
+      );
+      expect(describedBy(password)).toEqual([id]);
+      expect(confirmation.hasAttribute('aria-describedby')).toBe(false);
     });
 
     it('carry no error state before the form is judged', () => {
@@ -451,9 +472,9 @@ describe('PasswordSetter', () => {
       const error = harness.passwordError();
       expect(error).not.toBeNull();
       expect(error!.textContent).toContain(NOT_VALID_KEY);
-      expect(error!.getAttribute('role')).toBe('alert');
+      expect(error!.parentElement?.getAttribute('aria-live')).toBe('assertive');
       expect(harness.password.getAttribute('aria-invalid')).toBe('true');
-      expect(harness.password.getAttribute('aria-describedby')).toBe(error!.id);
+      expect(describedBy(harness.password)).toEqual([rulesId(harness.form), error!.id]);
       expect(error!.id).not.toBe('');
       expect(harness.confirmationError()).toBeNull();
       expect(harness.confirmation.hasAttribute('aria-invalid')).toBe(false);
@@ -493,7 +514,7 @@ describe('PasswordSetter', () => {
       const error = harness.confirmationError();
       expect(error).not.toBeNull();
       expect(error!.textContent).toContain(DONT_MATCH_KEY);
-      expect(error!.getAttribute('role')).toBe('alert');
+      expect(error!.parentElement?.getAttribute('aria-live')).toBe('assertive');
       expect(harness.confirmation.getAttribute('aria-invalid')).toBe('true');
       expect(harness.confirmation.getAttribute('aria-describedby')).toBe(error!.id);
       expect(harness.passwordError()).toBeNull();
@@ -571,7 +592,7 @@ describe('PasswordSetter', () => {
 
       expect(harness.passwordError()).toBeNull();
       expect(harness.password.hasAttribute('aria-invalid')).toBe(false);
-      expect(harness.password.hasAttribute('aria-describedby')).toBe(false);
+      expect(describedBy(harness.password)).toEqual([rulesId(harness.form)]);
       expect(harness.parentPassword()).toBe('A');
     });
 

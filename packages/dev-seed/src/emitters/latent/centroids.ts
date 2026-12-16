@@ -44,12 +44,12 @@ import type { Centroids, LatentHooks } from './latentTypes';
  *   `d` is sampled from `N(0, sqrt(eigenvalues[d]))`.
  * @param organizations read-only list of organizations (`{ external_id }`) from
  *   `ctx.refs.organizations`. Output length matches this length.
- * @param ctx seeded `Ctx`; `ctx.faker` is the sole RNG source (Pattern S-1).
+ * @param ctx seeded `Ctx`; `ctx.faker` is the sole RNG source, so the output is deterministic for a seed.
  * @param tplCentroids optional anchor map keyed by organization `external_id` — when an
  *   organization is anchored, its centroid is the anchor verbatim (copied). Anchors with length ≠ `dims` are silently ignored.
  *
  * @returns `Centroids` — `Array<Array<number>>` of length `organizations.length`,
- *   each entry length `dims`. Never contains `NaN` or `Infinity` (inherits the `boxMuller` Pitfall-1 clamp).
+ *   each entry length `dims`. Never contains `NaN` or `Infinity` (inherits the `boxMuller` `Math.log(0)` clamp).
  */
 export function defaultCentroids(
   dims: number,

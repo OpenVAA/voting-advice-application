@@ -170,4 +170,33 @@ describe('focusNavigationTarget', () => {
     await flushMutations();
     expect(document.activeElement).toBe(document.body);
   });
+
+  it('leaves focus on a tab inside a tablist', async () => {
+    const tablist = document.body.appendChild(document.createElement('div'));
+    tablist.setAttribute('role', 'tablist');
+    const tab = tablist.appendChild(document.createElement('button'));
+    tab.setAttribute('role', 'tab');
+    const h1 = document.createElement('h1');
+    h1.setAttribute('tabindex', '-1');
+    document.body.appendChild(h1);
+    tab.focus();
+    const frame = manualFrame();
+    focusNavigationTarget({ schedule: frame.schedule });
+    frame.runFrame();
+    await flushMutations();
+    expect(document.activeElement).toBe(tab);
+  });
+
+  it('still moves focus from a button outside any tablist', async () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    const h1 = document.createElement('h1');
+    h1.setAttribute('tabindex', '-1');
+    document.body.appendChild(h1);
+    button.focus();
+    const frame = manualFrame();
+    focusNavigationTarget({ schedule: frame.schedule });
+    frame.runFrame();
+    await flushMutations();
+    expect(document.activeElement).toBe(h1);
+  });
 });

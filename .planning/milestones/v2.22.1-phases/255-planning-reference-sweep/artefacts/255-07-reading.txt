@@ -1,0 +1,9 @@
+packages/dev-seed/src/emitters/latent/latentEmitter.ts
+packages/dev-seed/src/emitters/latent/latentTypes.ts
+packages/dev-seed/src/emitters/latent/project.ts
+packages/dev-seed/src/generators/NominationsGenerator.ts
+packages/dev-seed/tests/generators/CandidatesGenerator.test.ts
+packages/dev-seed/tests/generators/FactionsGenerator.test.ts
+packages/dev-seed/tests/generators/NominationsGenerator.test.ts
+packages/dev-seed/tests/latent/clustering.integration.test.ts
+packages/dev-seed/tests/pipeline.test.ts

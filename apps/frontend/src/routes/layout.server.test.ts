@@ -1,5 +1,5 @@
 /**
- * The root server load hands the browser the analytics projection and nothing more: exactly three members, and neither the provider's name nor its key anywhere in what it returns.
+ * The root server load hands the browser the analytics projection and nothing more: exactly three members, and neither the provider's name nor its key anywhere in what it returns. Beside it go the Supabase cookies and the project's default locale the hooks applied.
  *
  * The configuration is resolved at module scope, so each case resets the module registry, mocks the private environment and imports the load afresh.
  *
@@ -11,6 +11,9 @@ import { INACTIVE_PROJECTION } from '#lib/analytics/modes.ts';
 
 /** A key value planted to prove it never reaches the hydration payload. */
 const PLANTED_KEY = 'phc_planted_zz9';
+
+/** The default locale the hooks put on `locals`, passed through as is. */
+const LOCALS_DEFAULT_LOCALE = 'the-applied-default';
 
 /**
  * Import the root server load against the given private environment and call it with one Supabase cookie and one unrelated cookie.
@@ -24,6 +27,7 @@ async function runLoad(privateEnv: Record<string, string>) {
   vi.doMock('#lib/api/dataProvider.ts', () => ({ SUPABASE_COOKIE_PREFIX: 'sb-' }));
   const { load } = await import('./+layout.server');
   return load({
+    locals: { defaultLocale: LOCALS_DEFAULT_LOCALE },
     cookies: {
       getAll: () => [
         { name: 'sb-test-auth-token', value: 'cookie-value' },
@@ -55,12 +59,13 @@ describe('root server load', () => {
     expect(result.analytics).toEqual(INACTIVE_PROJECTION);
   });
 
-  it('still returns only the Supabase cookies beside the projection', async () => {
+  it('still returns only the Supabase cookies and the default locale beside the projection', async () => {
     const result = await runLoad({});
 
     expect(result).toEqual({
       supabaseCookies: [{ name: 'sb-test-auth-token', value: 'cookie-value' }],
-      analytics: INACTIVE_PROJECTION
+      analytics: INACTIVE_PROJECTION,
+      defaultLocale: LOCALS_DEFAULT_LOCALE
     });
   });
 });

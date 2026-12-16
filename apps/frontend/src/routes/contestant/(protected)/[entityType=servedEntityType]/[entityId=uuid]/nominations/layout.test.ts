@@ -1,6 +1,8 @@
 /**
  * The load of an entity's nominations tree states the facts the nominations view and the nomination editor both rest on: whether the nominations may be edited, which elections admit the entity's type, and which of its nominations the editor manages.
  *
+ * An admin acting as the entity, whom the parent's `actAs` names, may edit the nominations under every lock of the entity's own users.
+ *
  * The load is driven directly with a fake event whose `parent` resolves the parent loads' data. The event is a recording Proxy, so the last case can say which of its members the load took.
  */
 
@@ -10,26 +12,28 @@ import type { ElectionData } from '@openvaa/data';
 
 const ENTITY_ID = '11111111-1111-4111-8111-111111111111';
 
-/** One election of each nomination shape, and a second-round election that admits candidates alone. */
-const ELECTION_DATA: Array<ElectionData> = [
-  { id: 'closed', name: 'Closed lists', constituencyGroupIds: ['regions'], nominationShape: 'organization_list' },
-  {
-    id: 'open',
-    name: 'Lists and independents',
-    constituencyGroupIds: ['nation'],
-    nominationShape: 'organization_list_and_independents'
-  },
-  { id: 'candidates', name: 'Candidates alone', constituencyGroupIds: ['nation'], nominationShape: 'candidate_only' },
-  { id: 'parties', name: 'Parties alone', constituencyGroupIds: ['nation'], nominationShape: 'organization_only' },
-  {
-    id: 'second-round',
-    name: 'Second round',
-    constituencyGroupIds: ['nation'],
-    nominationShape: 'candidate_only',
-    multipleRounds: true,
-    round: 2
-  }
-];
+/** One election of each nomination shape, and a second-round election that admits candidates alone, ordered as listed. */
+const ELECTION_DATA: Array<ElectionData> = (
+  [
+    { id: 'closed', name: 'Closed lists', constituencyGroupIds: ['regions'], nominationShape: 'organization_list' },
+    {
+      id: 'open',
+      name: 'Lists and independents',
+      constituencyGroupIds: ['nation'],
+      nominationShape: 'organization_list_and_independents'
+    },
+    { id: 'candidates', name: 'Candidates alone', constituencyGroupIds: ['nation'], nominationShape: 'candidate_only' },
+    { id: 'parties', name: 'Parties alone', constituencyGroupIds: ['nation'], nominationShape: 'organization_only' },
+    {
+      id: 'second-round',
+      name: 'Second round',
+      constituencyGroupIds: ['nation'],
+      nominationShape: 'candidate_only',
+      multipleRounds: true,
+      round: 2
+    }
+  ] satisfies Array<ElectionData>
+).map((election, order) => ({ ...election, order }));
 
 const CONSTITUENCY_DATA = {
   groups: [
@@ -40,7 +44,7 @@ const CONSTITUENCY_DATA = {
     { id: 'whole-country', name: 'The whole country' },
     { id: 'region-1', name: 'Region 1' },
     { id: 'region-2', name: 'Region 2' }
-  ]
+  ].map((constituency, order) => ({ ...constituency, order }))
 };
 
 /** A nomination as far as the facts read one. */
@@ -155,6 +159,15 @@ describe('contestant/(protected)/[entityType]/[entityId]/nominations/+layout.ts'
     { title: 'everything is locked', access: { contestantEditing: 'locked' as const }, editable: false }
   ])('says the nominations are editable: $editable when $title', async ({ access, editable }) => {
     expect((await factsOf(parentDataOf({ access })))?.editable).toBe(editable);
+  });
+
+  it.each([
+    { title: 'nominations are locked', access: { contestantEditing: 'nominationsLocked' as const } },
+    { title: 'everything is locked', access: { contestantEditing: 'locked' as const } }
+  ])('says the nominations are editable for an admin acting as the entity when $title', async ({ access }) => {
+    const actAs = { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: access.contestantEditing };
+
+    expect((await factsOf(parentDataOf({ access, overrides: { entities: [], actAs } })))?.editable).toBe(true);
   });
 
   it('takes parent from the event and nothing else', async () => {

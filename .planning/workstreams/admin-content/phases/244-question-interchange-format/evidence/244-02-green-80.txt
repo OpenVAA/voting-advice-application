@@ -1,0 +1,9 @@
+Target: local stack (127.0.0.1:54322)
+psql:/home/user/wt-244/apps/supabase/supabase/tests/database/00-helpers.test.sql:14: NOTICE:  extension "pgtap" already exists, skipping
+psql:/home/user/wt-244/apps/supabase/supabase/tests/database/00-helpers.test.sql:275: NOTICE:  function set_test_user(text,uuid,jsonb) does not exist, skipping
+/home/user/wt-244/apps/supabase/supabase/tests/database/00-helpers.test.sql ........................... ok
+psql:/home/user/wt-244/apps/supabase/supabase/tests/database/80-bulk-import-question-scope-links.test.sql:18: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/wt-244/apps/supabase/supabase/tests/database/80-bulk-import-question-scope-links.test.sql .. ok
+All tests successful.
+Files=2, Tests=34,  0 wallclock secs ( 0.01 usr  0.01 sys +  0.01 cusr  0.01 csys =  0.04 CPU)
+Result: PASS

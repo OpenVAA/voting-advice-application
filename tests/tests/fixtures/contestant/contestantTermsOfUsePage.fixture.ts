@@ -45,6 +45,7 @@ import type { Locator, Page } from '@playwright/test';
 
 /** The English title of the terms' usage-data section (`privacy.usageData.title`), read from the message source rather than copied, so a copy edit cannot leave the step asserting a stale string. */
 const USAGE_DATA_TITLE = messageOf('privacy', 'usageData.title');
+const TERMS_EXPANDER_TITLE = messageOf('dynamic', 'contestantAppPrivacy.consent.title');
 
 export function createContestantTermsOfUsePage(page: Page) {
   return {
@@ -199,12 +200,13 @@ export function createContestantTermsOfUsePage(page: Page) {
     },
 
     /**
-     * Open the terms text, which the view keeps in a collapsed section, and assert that it holds the heading of the usage-data section. The section is opened through the toggle the section's component renders, the checkbox named "Expand or collapse this section", which is the only one on the view.
+     * Open the terms text, which the view keeps in a collapsed section, and assert that it holds the heading of the usage-data section. The section is opened through its disclosure button, named by the section's title.
      */
     async expectUsageDataInTerms(): Promise<void> {
-      const toggle = page.getByRole('checkbox', { name: /expand or collapse/i });
+      const toggle = page.getByRole('button', { name: TERMS_EXPANDER_TITLE, exact: true });
       await expect(toggle).toBeVisible({ timeout: TIMEOUTS.slowPage });
-      await toggle.check();
+      await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true');
       await expect(page.getByRole('heading', { level: 2, name: USAGE_DATA_TITLE })).toBeVisible({
         timeout: TIMEOUTS.slowPage
       });

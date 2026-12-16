@@ -14,6 +14,12 @@ import {
   resolveAppGate
 } from '#lib/routes/index.ts';
 import { analyticsConfigProblems } from '#lib/server/analytics/env.ts';
+import { basePrefixRedirectHandle } from '#lib/server/i18n/basePrefixRedirect.ts';
+import {
+  createProjectDefaultLocaleReader,
+  projectDefaultLocale,
+  projectDefaultLocaleHandle
+} from '#lib/server/i18n/projectDefaultLocale.ts';
 import { env as privateEnv } from '#lib/server/privateEnv.ts';
 import { registerShutdownExit } from '#lib/server/shutdown/shutdownExit.ts';
 import { createInFlightCounter, registerShutdownLog } from '#lib/server/shutdown/shutdownLog.ts';
@@ -73,14 +79,21 @@ const inFlightHandle: Handle = async ({ event, resolve }) => {
 /**
  * Supabase session handler.
  * Creates a per-request server client and attaches it, with `safeGetSession`, to `event.locals`. `safeGetSession` verifies each access token once per request, so the gate below and the route loaders can all call it. Its memo is dropped once the response is resolved, so a caller that holds `locals` longer verifies afresh.
+ * Reads the session from the request's cookies before resolving. A session whose `expires_at` has passed is refreshed by that read, and the refresh writes its cookies before the response is generated, whatever the route and whether or not its loads read the session. A request with no session cookie makes no auth request. The read is `getSession()`, not `safeGetSession`, so no request pays for a verification here. A read that fails is logged at `warn` and the request continues signed out.
  * Runs before the other application handlers so every later handler can use `event.locals.supabase`.
  */
-const supabaseHandle: Handle = async ({ event, resolve }) => {
+export const supabaseHandle: Handle = async ({ event, resolve }) => {
   const supabase = createSupabaseServerClient(event);
 
   const { safeGetSession, endRequest } = createSafeGetSession(supabase);
   event.locals.supabase = supabase;
   event.locals.safeGetSession = safeGetSession;
+
+  try {
+    await supabase.auth.getSession();
+  } catch (error) {
+    log.warn('The session could not be read before the response.', { err: error });
+  }
 
   try {
     return await resolve(event, {
@@ -148,8 +161,10 @@ const appGateHandle: Handle = async ({ event, resolve }) => {
 
 export const handle: Handle = sequence(
   inFlightHandle,
+  basePrefixRedirectHandle,
   supabaseHandle,
   logoutDeadlineHandle((event) => event.locals.supabase.auth.signOut({ scope: 'local' })),
+  projectDefaultLocaleHandle,
   paraglideHandle,
   appGateHandle
 );
@@ -171,10 +186,10 @@ export const handleError: HandleServerError = ({ kind, error }) => {
  * Start-up check of a production server.
  * Runs once, before the server answers its first request and after both dynamic environments are populated. It does nothing in development and during the build.
  * Refuses to start when a required variable is unset or invalid: it throws one error that names every such variable and prints no value.
- * A server that passes the check attaches the listeners that write one line as it exits; one that refuses attaches nothing.
+ * A server that passes the check attaches the listeners that write one line as it exits, and reads its project's default locale before its first request. When `projects.default_locale` names a locale other than the build's base locale, it refuses to start too, with an error naming both locales and the remedy. One that refuses for an unset variable attaches nothing.
  * Such a server also arms the bounded exit, so work that outlives the drain, such as a render still waiting on the database, cannot keep the process alive until its container is killed.
  */
-export const init: ServerInit = () => {
+export const init: ServerInit = async () => {
   if (dev || building) return;
 
   const missing = missingRequiredEnv({ ...privateEnv, ...publicEnv });
@@ -182,4 +197,8 @@ export const init: ServerInit = () => {
 
   registerShutdownLog(inFlight);
   registerShutdownExit();
+  const reader = createProjectDefaultLocaleReader();
+  await projectDefaultLocale.resolve(reader);
+  const disagreement = projectDefaultLocale.disagreement(reader.projectId);
+  if (disagreement) throw new Error(disagreement);
 };

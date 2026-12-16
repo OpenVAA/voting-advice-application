@@ -1,0 +1,136 @@
+apps/frontend/src/lib/admin/components/jobs/FeatureJobs.svelte:76: btn-class
+apps/frontend/src/lib/admin/components/jobs/FeatureJobs.svelte:115: btn-class
+apps/frontend/src/lib/admin/components/jobs/JobDetails.svelte:65: alert-call
+apps/frontend/src/lib/admin/components/jobs/JobDetails.svelte:104: dialog-confirmation
+apps/frontend/src/lib/admin/contestants/components/AccountSummary.svelte:108: raw-button
+apps/frontend/src/lib/admin/contestants/components/AccountSummary.svelte:108: btn-class
+apps/frontend/src/lib/admin/contestants/components/AccountSummary.svelte:117: raw-input
+apps/frontend/src/lib/admin/contestants/components/AccountSummary.svelte:128: raw-button
+apps/frontend/src/lib/admin/contestants/components/AccountSummary.svelte:128: btn-class
+apps/frontend/src/lib/admin/contestants/components/AccountSummary.svelte:135: raw-button
+apps/frontend/src/lib/admin/contestants/components/AccountSummary.svelte:135: btn-class
+apps/frontend/src/lib/admin/contestants/components/AccountSummary.svelte:145: dialog-confirmation
+apps/frontend/src/lib/admin/contestants/components/CopyLinkDialog.svelte:121: raw-modal
+apps/frontend/src/lib/admin/contestants/components/CopyLinkDialog.svelte:132: raw-input
+apps/frontend/src/lib/admin/contestants/components/EntityFieldsForm.svelte:57: raw-input
+apps/frontend/src/lib/admin/contestants/components/EntityFieldsForm.svelte:92: raw-input
+apps/frontend/src/lib/admin/contestants/components/EntityFieldsForm.svelte:104: raw-input
+apps/frontend/src/lib/admin/contestants/components/EntityFieldsForm.svelte:120: raw-button
+apps/frontend/src/lib/admin/contestants/components/EntityFieldsForm.svelte:120: btn-class
+apps/frontend/src/lib/admin/contestants/components/InvitationList.svelte:97: raw-input
+apps/frontend/src/lib/admin/contestants/components/InvitationList.svelte:106: raw-button
+apps/frontend/src/lib/admin/contestants/components/InvitationList.svelte:106: btn-class
+apps/frontend/src/lib/admin/contestants/components/InvitationList.svelte:114: raw-button
+apps/frontend/src/lib/admin/contestants/components/InvitationList.svelte:114: btn-class
+apps/frontend/src/lib/admin/contestants/components/InvitationList.svelte:137: raw-input
+apps/frontend/src/lib/admin/contestants/components/InvitationList.svelte:148: raw-button
+apps/frontend/src/lib/admin/contestants/components/InvitationList.svelte:148: btn-class
+apps/frontend/src/lib/admin/contestants/components/NominationsPanel.svelte:161: raw-input
+apps/frontend/src/lib/admin/contestants/components/NominationsPanel.svelte:170: raw-button
+apps/frontend/src/lib/admin/contestants/components/NominationsPanel.svelte:170: btn-class
+apps/frontend/src/lib/admin/contestants/components/NominationsPanel.svelte:242: dialog-confirmation
+apps/frontend/src/lib/admin/pendingTasks/components/BulkActionBar.svelte:112: raw-modal
+apps/frontend/src/lib/admin/pendingTasks/components/BulkActionBar.svelte:136: raw-textarea
+apps/frontend/src/lib/admin/pendingTasks/components/CreatePartyDialog.svelte:187: raw-modal
+apps/frontend/src/lib/admin/pendingTasks/components/ResolveRequestDialog.svelte:119: raw-modal
+apps/frontend/src/lib/admin/pendingTasks/components/ResolveRequestDialog.svelte:135: raw-input
+apps/frontend/src/lib/admin/pendingTasks/components/ResolveRequestDialog.svelte:159: raw-select
+apps/frontend/src/lib/admin/pendingTasks/components/ResolveRequestDialog.svelte:181: raw-textarea
+apps/frontend/src/lib/admin/pendingTasks/components/RowActions.svelte:100: raw-textarea
+apps/frontend/src/lib/admin/pendingTasks/components/RowActions.svelte:166: raw-modal
+apps/frontend/src/lib/admin/pendingTasks/components/RowActions.svelte:176: raw-select
+apps/frontend/src/routes/admin/(protected)/argument-condensation/+page.svelte:127: raw-select
+apps/frontend/src/routes/admin/(protected)/argument-condensation/+page.svelte:147: raw-input
+apps/frontend/src/routes/admin/(protected)/argument-condensation/+page.svelte:172: raw-input
+apps/frontend/src/routes/admin/(protected)/argument-condensation/+page.svelte:190: raw-input
+apps/frontend/src/routes/admin/(protected)/contestants/+page.svelte:130: raw-input
+apps/frontend/src/routes/admin/(protected)/contestants/+page.svelte:139: raw-button
+apps/frontend/src/routes/admin/(protected)/contestants/+page.svelte:139: btn-class
+apps/frontend/src/routes/admin/(protected)/contestants/+page.svelte:151: raw-select
+apps/frontend/src/routes/admin/(protected)/contestants/+page.svelte:160: raw-select
+apps/frontend/src/routes/admin/(protected)/contestants/+page.svelte:170: raw-select
+apps/frontend/src/routes/admin/(protected)/contestants/+page.svelte:184: raw-select
+apps/frontend/src/routes/admin/(protected)/contestants/+page.svelte:195: raw-button
+apps/frontend/src/routes/admin/(protected)/contestants/+page.svelte:195: btn-class
+apps/frontend/src/routes/admin/(protected)/contestants/+page.svelte:199: btn-class
+apps/frontend/src/routes/admin/(protected)/contestants/[entityType=servedEntityType]/[entityId=uuid]/+page.svelte:163: btn-class
+apps/frontend/src/routes/admin/(protected)/contestants/[entityType=servedEntityType]/[entityId=uuid]/+page.svelte:171: btn-class
+apps/frontend/src/routes/admin/(protected)/contestants/[entityType=servedEntityType]/[entityId=uuid]/+page.svelte:226: raw-input
+apps/frontend/src/routes/admin/(protected)/contestants/[entityType=servedEntityType]/[entityId=uuid]/+page.svelte:234: raw-button
+apps/frontend/src/routes/admin/(protected)/contestants/[entityType=servedEntityType]/[entityId=uuid]/+page.svelte:234: btn-class
+apps/frontend/src/routes/admin/(protected)/contestants/[entityType=servedEntityType]/[entityId=uuid]/+page.svelte:247: dialog-confirmation
+apps/frontend/src/routes/admin/(protected)/jobs/+page.svelte:35: alert-call
+apps/frontend/src/routes/admin/(protected)/jobs/+page.svelte:43: dialog-confirmation
+apps/frontend/src/routes/admin/(protected)/pending-tasks/+page.svelte:445: raw-select
+apps/frontend/src/routes/admin/(protected)/pending-tasks/+page.svelte:454: raw-select
+apps/frontend/src/routes/admin/(protected)/pending-tasks/+page.svelte:463: raw-input
+apps/frontend/src/routes/admin/(protected)/pending-tasks/+page.svelte:472: raw-button
+apps/frontend/src/routes/admin/(protected)/pending-tasks/+page.svelte:472: btn-class
+apps/frontend/src/routes/admin/(protected)/pending-tasks/+page.svelte:475: btn-class
+apps/frontend/src/routes/admin/(protected)/question-info/+page.svelte:153: raw-select
+apps/frontend/src/routes/admin/(protected)/question-info/+page.svelte:168: raw-input
+apps/frontend/src/routes/admin/(protected)/question-info/+page.svelte:178: raw-input
+apps/frontend/src/routes/admin/(protected)/question-info/+page.svelte:202: raw-input
+apps/frontend/src/routes/admin/(protected)/question-info/+page.svelte:231: raw-input
+apps/frontend/src/routes/admin/(protected)/question-info/+page.svelte:235: raw-input
+apps/frontend/src/routes/admin/(protected)/question-info/+page.svelte:250: raw-input
+apps/frontend/src/routes/admin/(protected)/question-info/+page.svelte:267: raw-textarea
+apps/frontend/src/routes/admin/(protected)/question-info/+page.svelte:282: raw-input
+
+# ---------------------------------------------------------------------------
+# Everything above this line is the stdout of `node scripts/assert-admin-kit-markup.mjs`
+# (gate mode) on the unmigrated tree at 88f592d15, 2026-12-13. Gate exit status: 1.
+# Its stderr:
+#   Admin-kit-markup guard — 80 file(s) scanned, 0 unreadable; 78 finding(s) (btn-class 18, raw-button 12, raw-select 10, raw-textarea 4, raw-input 22, raw-dialog 0, raw-modal 5, dialog-confirmation 5, alert-call 2, non-semantic-colour 0).
+#   Admin-kit-markup guard — self-test passed: 19 finding(s) on the fixture, 19 expected.
+#   Admin-kit-markup guard — use the admin kit (FormField, CheckboxGroup, LocalizedField, the dialogs, StatusBanner, EmptyState, AdminTable) and the shared Button, Input and Select, with semantic colours only; see phase 241.
+#
+# Per-rule counts (awk "{print \$2}" | sort | uniq -c):
+#        22 raw-input
+#        18 btn-class
+#        12 raw-button
+#        10 raw-select
+#         5 raw-modal
+#         5 dialog-confirmation
+#         4 raw-textarea
+#         2 alert-call
+#   total: 78
+#
+# Per-file counts (cut -d: -f1 | sort | uniq -c):
+#         2 apps/frontend/src/lib/admin/components/jobs/FeatureJobs.svelte
+#         2 apps/frontend/src/lib/admin/components/jobs/JobDetails.svelte
+#         8 apps/frontend/src/lib/admin/contestants/components/AccountSummary.svelte
+#         2 apps/frontend/src/lib/admin/contestants/components/CopyLinkDialog.svelte
+#         5 apps/frontend/src/lib/admin/contestants/components/EntityFieldsForm.svelte
+#         8 apps/frontend/src/lib/admin/contestants/components/InvitationList.svelte
+#         4 apps/frontend/src/lib/admin/contestants/components/NominationsPanel.svelte
+#         2 apps/frontend/src/lib/admin/pendingTasks/components/BulkActionBar.svelte
+#         1 apps/frontend/src/lib/admin/pendingTasks/components/CreatePartyDialog.svelte
+#         4 apps/frontend/src/lib/admin/pendingTasks/components/ResolveRequestDialog.svelte
+#         3 apps/frontend/src/lib/admin/pendingTasks/components/RowActions.svelte
+#         4 apps/frontend/src/routes/admin/(protected)/argument-condensation/+page.svelte
+#        10 apps/frontend/src/routes/admin/(protected)/contestants/+page.svelte
+#         6 apps/frontend/src/routes/admin/(protected)/contestants/[entityType=servedEntityType]/[entityId=uuid]/+page.svelte
+#         2 apps/frontend/src/routes/admin/(protected)/jobs/+page.svelte
+#         6 apps/frontend/src/routes/admin/(protected)/pending-tasks/+page.svelte
+#         9 apps/frontend/src/routes/admin/(protected)/question-info/+page.svelte
+#
+# Reconciliation with 240-AUDIT.md (measured at bc53df3f1; no file in scope changed since but the kit directories added in this phase):
+#   raw-button          12 = audit 12 raw <button class="btn …"> (§ Button)
+#   btn-class           18 = audit 16 `\bbtn( |")` lines (12 on those buttons + 4 <a class="btn …">) + 2 `class="btn-sm"` on Button,
+#                            FeatureJobs.svelte:76,115, which the audit lists as borderline and its grep does not match
+#   raw-select          10 = audit 10
+#   raw-textarea         4 = audit 4
+#   raw-modal            5 = audit 5 hand-assembled Modal
+#   dialog-confirmation  5 = audit 11 ButtonWithConfirmation minus the 6 inline ones (NominationsPanel:192, RowActions:122,139,218,230,251):
+#                            JobDetails:104, AccountSummary:145, NominationsPanel:242, E/+page.svelte:247, R/jobs/+page.svelte:43
+#   alert-call           2 = audit 2 (JobDetails.svelte:65, R/jobs/+page.svelte:35)
+#   raw-input           22 = 46 `<input` lines in scope (the audit 48 minus the 2 in AdminTable, now a kit directory) minus 24 hidden
+#                            inputs (the audit 24: 22 with type=hidden on the tag line, NominationsPanel.svelte:236 whose
+#                            type=hidden is on line 237, and the login page line 155 with the boolean hidden attribute);
+#                            the 22 include 6 checkboxes and 3 radios (the audit's 8 checkboxes count the 2 in AdminTable)
+#   raw-dialog           0 = audit 0 (<dialog)
+#   non-semantic-colour  0 = planning measurement 0
+#   Scope: 80 tracked files (.svelte and .ts) under routes/admin/ and lib/admin/ outside the kit directories, plus AdminNav.svelte;
+#          the audit scope was 35 .svelte files (34 outside the kit directories now, + AdminNav = 35 .svelte here).
+#   Findings naming the login page: 0. Findings on a line holding a hidden input: 0. Findings in a kit directory: 0.

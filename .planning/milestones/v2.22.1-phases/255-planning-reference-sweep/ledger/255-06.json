@@ -1,0 +1,1951 @@
+[
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/01-tenant-isolation.test.sql",
+    "line": 5,
+    "before": [
+      "--",
+      "-- Verifies that users scoped to Project B cannot access admin-level data from Project A, cannot modify any Project A data, and that public visibility correctly limits cross-project visibility.",
+      "--"
+    ],
+    "old": [
+      "-- Key principle: a project that is OPEN FOR VOTERS is readable by all authenticated users (by design) exactly as it is by anonymous ones -- 162-09 re-expressed the structure tables' read term against project_open_for_voters() rather than dropping it, because an authenticated caller must never see strictly less than a logged-out one. Admin-level access (INSERT/UPDATE/DELETE, and anything in a project that is not open) is scoped by a NAMED PERMISSION asked of user_can(): project.read_structure for the read half and project.edit_structure for the write half, which is the separation ROADMAP criterion 2 asks for. The fixture's polarity is unchanged -- project A is open and its rows are confirmed, project B is neither -- so every assertion below measures what its description says it does."
+    ],
+    "new": [
+      "-- Key principle: a project that is OPEN FOR VOTERS is readable by all authenticated users (by design) exactly as it is by anonymous ones -- the structure tables' read term is expressed against project_open_for_voters(), because an authenticated caller must never see strictly less than a logged-out one. Admin-level access (INSERT/UPDATE/DELETE, and anything in a project that is not open) is scoped by a NAMED PERMISSION asked of user_can(): project.read_structure for the read half and project.edit_structure for the write half, which keeps the read and write predicates separate. Project A is open and its rows are confirmed, project B is neither -- so every assertion below measures what its description says it does."
+    ],
+    "after": [
+      "--",
+      "-- Depends on: 00-helpers.test.sql (set_test_user, create_test_data, test_id, etc.)",
+      "BEGIN;"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/01-tenant-isolation.test.sql",
+    "line": 25,
+    "before": [
+      "  create_test_data ();",
+      "",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- Section 1: An OPEN PROJECT's data IS visible cross-project (correct behavior) This verifies the RLS design: a project open for voters is readable by every authenticated caller, through the same project_open_for_voters() term its anon policy carries. The descriptions below said `published` until 162-16 deleted that column and renamed them; the row set they were written against has not moved, and the GATE they pass through is the project flag."
+    ],
+    "new": [
+      "-- Section 1: An OPEN PROJECT's data IS visible cross-project (correct behavior) This verifies the RLS design: a project open for voters is readable by every authenticated caller, through the same project_open_for_voters() term its anon policy carries. The GATE these assertions pass through is the project flag, not a per-row column."
+    ],
+    "after": [
+      "-- =====================================================================",
+      "SELECT",
+      "  set_test_user ("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/01-tenant-isolation.test.sql",
+    "line": 47,
+    "before": [
+      "    'admin_b CAN see elections of an OPEN Project A (by design)'",
+      "  );",
+      ""
+    ],
+    "old": [
+      "-- app_settings is no longer readable because its policy is ungated -- 162-11 replaced `USING (true)` with the same two-term disjunction the structure tables carry. This assertion passes because PROJECT A IS OPEN FOR VOTERS, through the project-open arm, and NOT because the table admits everyone: the description string is kept, the reason it holds has changed. Removing that arm reddens this very assertion, which is how the arm was measured load-bearing."
+    ],
+    "new": [
+      "-- app_settings is not readable through an ungated policy: its policy carries the same two-term disjunction the structure tables carry. This assertion passes because PROJECT A IS OPEN FOR VOTERS, through the project-open arm, and NOT because the table admits everyone, whatever the description says. Removing that arm reddens this very assertion, which shows the arm is load-bearing."
+    ],
+    "after": [
+      "SELECT",
+      "  ok (",
+      "    ("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/01-tenant-isolation.test.sql",
+    "line": 62,
+    "before": [
+      "  );",
+      "",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- Section 3: Admin A cannot see Project B data Project B is not open for voters and admin_a holds no grant reaching it, so both terms of every structure read predicate are false. As of 162-11 that is now true of the CONTENT and CONFIGURATION tables too -- questions, question_categories and app_settings carry the same two-term disjunction and no longer fall back on the retired per-row `published` column or on an ungated policy -- so there is no table left on which admin_a sees a Project B row."
+    ],
+    "new": [
+      "-- Section 3: Admin A cannot see Project B data Project B is not open for voters and admin_a holds no grant reaching it, so both terms of every structure read predicate are false. The same holds for the CONTENT and CONFIGURATION tables -- questions, question_categories and app_settings carry the same two-term disjunction, with no per-row publication column and no ungated policy -- so there is no table left on which admin_a sees a Project B row."
+    ],
+    "after": [
+      "-- =====================================================================",
+      "SELECT",
+      "  set_test_user ("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/01-tenant-isolation.test.sql",
+    "line": 279,
+    "before": [
+      "  );",
+      "",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- Section 5: Cross-project UPDATE isolation Admin B cannot update Project A data -- an open project is READABLE by everyone and writable by nobody without the permission, which is exactly the read/write separation criterion 2 asks for"
+    ],
+    "new": [
+      "-- Section 5: Cross-project UPDATE isolation Admin B cannot update Project A data -- an open project is READABLE by everyone and writable by nobody without the permission, which is exactly the read/write separation this file pins"
+    ],
+    "after": [
+      "-- =====================================================================",
+      "SELECT",
+      "  set_test_user ("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/04-admin-crud.test.sql",
+    "line": 8,
+    "before": [
+      "-- Scoping rules:",
+      "--   a project-scope admin grant -> its own project; an account-scope admin grant -> every project in that account; a global admin grant -> every project. The reach rule is user_can's, and the predicate every converted policy delegates to.",
+      "--"
+    ],
+    "old": [
+      "-- Note: DELETE tests use app_settings and accounts, not entity tables like elections. The original reason, that an entity delete's cleanup_entity_storage_files() AFTER DELETE trigger calls delete_storage_object() via pg_net and so needs network access, never held: pg_net only ENQUEUES a request inside the test transaction and sends it after COMMIT, and this file's ROLLBACK discards it (31-storage-cleanup.test.sql asserts exactly those enqueued rows). The tests keep app_settings and accounts because they are what the assertions below were written against."
+    ],
+    "new": [
+      "-- Note: DELETE tests use app_settings and accounts, not entity tables like elections. An entity delete would not need network access either: its cleanup_entity_storage_files() AFTER DELETE trigger calls delete_storage_object() via pg_net, which only ENQUEUES a request inside the test transaction and sends it after COMMIT, and this file's ROLLBACK discards it (31-storage-cleanup.test.sql asserts exactly those enqueued rows)."
+    ],
+    "after": [
+      "--",
+      "-- THE DELETE PREDICATE IS NO LONGER IDENTICAL ACROSS PROJECT-SCOPED TABLES, and that is the point of phase 162 rather than a regression. This header used to claim one `can_access_project` pattern covered them all; as of 162-11 the delete predicates on these tables name four DIFFERENT permissions -- `project.edit_structure` on the structure tables, `project.edit_questions` on questions, question_categories and admin_jobs, `project.edit_app_settings` on app_settings, `feedback.manage` on feedback, `account.manage_projects` on projects. A delete test on one table therefore says nothing about the next, and the per-table paired assertions live in 17-project-structure-authority.test.sql, 18-entity-policies.test.sql and 22-content-policies.test.sql.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/04-admin-crud.test.sql",
+    "line": 10,
+    "before": [
+      "--",
+      "-- Note: DELETE tests use app_settings and accounts, not entity tables like elections. The original reason, that an entity delete's cleanup_entity_storage_files() AFTER DELETE trigger calls delete_storage_object() via pg_net and so needs network access, never held: pg_net only ENQUEUES a request inside the test transaction and sends it after COMMIT, and this file's ROLLBACK discards it (31-storage-cleanup.test.sql asserts exactly those enqueued rows). The tests keep app_settings and accounts because they are what the assertions below were written against.",
+      "--"
+    ],
+    "old": [
+      "-- THE DELETE PREDICATE IS NO LONGER IDENTICAL ACROSS PROJECT-SCOPED TABLES, and that is the point of phase 162 rather than a regression. This header used to claim one `can_access_project` pattern covered them all; as of 162-11 the delete predicates on these tables name four DIFFERENT permissions -- `project.edit_structure` on the structure tables, `project.edit_questions` on questions, question_categories and admin_jobs, `project.edit_app_settings` on app_settings, `feedback.manage` on feedback, `account.manage_projects` on projects. A delete test on one table therefore says nothing about the next, and the per-table paired assertions live in 17-project-structure-authority.test.sql, 18-entity-policies.test.sql and 22-content-policies.test.sql."
+    ],
+    "new": [
+      "-- THE DELETE PREDICATE IS NOT IDENTICAL ACROSS PROJECT-SCOPED TABLES, by design: no single `can_access_project` pattern covers them all. The delete predicates on these tables name DIFFERENT permissions -- `project.edit_structure` on the structure tables, `project.edit_questions` on questions, question_categories and admin_jobs, `project.edit_app_settings` on app_settings, `feedback.manage` on feedback, `account.manage_projects` on projects. A delete test on one table therefore says nothing about the next, and the per-table paired assertions live in 17-project-structure-authority.test.sql, 18-entity-policies.test.sql and 22-content-policies.test.sql."
+    ],
+    "after": [
+      "--",
+      "-- Depends on: 00-helpers.test.sql (set_test_user, create_test_data, test_id, etc.)",
+      "BEGIN;"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/04-admin-crud.test.sql",
+    "line": 396,
+    "before": [
+      "",
+      "-- Account admin: SELECT on accounts for own account",
+      "--"
+    ],
+    "old": [
+      "-- The projects assertion further down reads through authenticated_select_projects, which 162-04 converted to a single user_can call. 162-04 wrote a grant row here by hand to keep that assertion meaning what it meant before the conversion; 162-06 removed it, because set_test_user now derives every identity's claim from public.grants and the backfill produces that exact row from this identity's role row. Re-inserting it would violate grants_user_scope_target_role_key and error the file. The assertion keeps its meaning: the claim still arrives, through the production projection rather than beside it."
+    ],
+    "new": [
+      "-- The projects assertion further down reads through authenticated_select_projects, a single user_can call. No grant row is written here by hand: set_test_user derives every identity's claim from public.grants, and the backfill produces that exact row from this identity's role row, so inserting it again would violate grants_user_scope_target_role_key and error the file. The claim arrives through the production projection rather than beside it."
+    ],
+    "after": [
+      "SELECT",
+      "  reset_role ();",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/04-admin-crud.test.sql",
+    "line": 450,
+    "before": [
+      "",
+      "-- Project admin: reads EXACTLY its own account, and no other",
+      "--"
+    ],
+    "old": [
+      "-- THE ONE ASSERTION IN THIS ESTATE 162-09 IS SANCTIONED TO REWRITE, and only this one. It asserted `count(*) FROM accounts = 0` because the legacy predicate was has_role('account_admin','account',id), which a project admin matched no branch of. 162-CHECKPOINT-DECISIONS.md section 1's NOTE under S-3 rules \"account read = any role on account OR ITS PROJECTS\", and admin_a holds a grant on project_a, whose account_id is account_a -- so under the ruling it necessarily reads that row. The executor halted on this rather than flipping the expectation, and the operator sanctioned the rewrite on 2026-09-17."
+    ],
+    "new": [
+      "-- Account read is granted by any role on the account OR ON ONE OF ITS PROJECTS, and admin_a holds a grant on project_a, whose account_id is account_a -- so it necessarily reads that row."
+    ],
+    "after": [
+      "--",
+      "-- It is INVERTED rather than flipped, and is strictly stronger than what it asserted before: not \"sees one account\" -- which would pass if the cross-account boundary broke and it saw one of two for the wrong reason -- but \"sees exactly one AND that one is its own\". The boundary is proven, not assumed.",
+      "-- 17-project-structure-authority.test.sql carries the paired negative against account_b by name."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/04-admin-crud.test.sql",
+    "line": 452,
+    "before": [
+      "--",
+      "-- THE ONE ASSERTION IN THIS ESTATE 162-09 IS SANCTIONED TO REWRITE, and only this one. It asserted `count(*) FROM accounts = 0` because the legacy predicate was has_role('account_admin','account',id), which a project admin matched no branch of. 162-CHECKPOINT-DECISIONS.md section 1's NOTE under S-3 rules \"account read = any role on account OR ITS PROJECTS\", and admin_a holds a grant on project_a, whose account_id is account_a -- so under the ruling it necessarily reads that row. The executor halted on this rather than flipping the expectation, and the operator sanctioned the rewrite on 2026-09-17.",
+      "--"
+    ],
+    "old": [
+      "-- It is INVERTED rather than flipped, and is strictly stronger than what it asserted before: not \"sees one account\" -- which would pass if the cross-account boundary broke and it saw one of two for the wrong reason -- but \"sees exactly one AND that one is its own\". The boundary is proven, not assumed."
+    ],
+    "new": [
+      "-- The assertion is not \"sees one account\" -- which would pass if the cross-account boundary broke and it saw one of two for the wrong reason -- but \"sees exactly one AND that one is its own\". The boundary is proven, not assumed."
+    ],
+    "after": [
+      "-- 17-project-structure-authority.test.sql carries the paired negative against account_b by name.",
+      "SELECT",
+      "  set_test_user ("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/06-storage-rls.test.sql",
+    "line": 5,
+    "before": [
+      "--",
+      "-- Verifies that storage.objects RLS policies enforce: - Anon can only SELECT from public-assets for anon-visible entities - Anon cannot SELECT from private-assets - Anon cannot INSERT/UPDATE/DELETE storage objects - Entity grantees can SELECT own files in both buckets - Entity grantees can INSERT into their OWN entity folder only, whatever the entity type - Project grantees can access all project files but not cross-project",
+      "--"
+    ],
+    "old": [
+      "-- ⚠ 162-14 CONVERTED EVERY POLICY THIS FILE EXERCISES, and two of the assertions below kept their green while losing their REASON. Both reasons are re-expressed in place; neither assertion's claim or direction moved, and none was deleted.",
+      "--   - the organizations-folder refusal used to hold because the type path segment was hardcoded to `candidates`. It now holds because org_a is not that caller's entity -- so it is PAIRED with the positive the generalisation creates, an organization grantee writing into that same folder and succeeding, which no policy in this file has ever permitted.",
+      "--   - the project-level file used to be \"always accessible\". It is now gated on the project being open for voters, which project A is. 20-storage-authority.test.sql asserts the closed direction."
+    ],
+    "new": [
+      "-- ⚠ Two of the assertions below hold for a REASON their descriptions do not spell out:",
+      "--   - the organizations-folder refusal holds because org_a is not that caller's entity, not because of the type path segment -- so it is PAIRED with the positive the type-generic policy creates, an organization grantee writing into that same folder and succeeding.",
+      "--   - the project-level file is not \"always accessible\": it is gated on the project being open for voters, which project A is. 20-storage-authority.test.sql asserts the closed direction."
+    ],
+    "after": [
+      "--",
+      "-- Depends on: 00-helpers.test.sql (set_test_user, create_test_data, test_id, etc.)",
+      "--             400-storage.sql (RLS policies, storage_path_can, storage_path_is_public)"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/06-storage-rls.test.sql",
+    "line": 85,
+    "before": [
+      "    NULL",
+      "  );",
+      ""
+    ],
+    "old": [
+      "-- Added by 162-14: the two entity types this file never covered, and one project-structure path.",
+      "-- The six entity-owner policies hardcoded `candidates`, so factions, alliances and every structure family were reachable at project scope only; the conversion makes the type segment an argument and these rows are what makes that observable rather than merely claimed. faction_a and alliance_a are confirmed and carry confirmed nominations in project A, which is open for voters."
+    ],
+    "new": [
+      "-- The two entity types without a fixture user, and one project-structure path.",
+      "-- The six entity-owner policies take the type segment as an argument rather than fixing it to `candidates`, so factions, alliances and the structure families are reachable beyond project scope, and these rows make that observable rather than merely claimed. faction_a and alliance_a are confirmed and carry confirmed nominations in project A, which is open for voters."
+    ],
+    "after": [
+      "INSERT INTO",
+      "  storage.objects (id, bucket_id, name, owner)",
+      "VALUES"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/06-storage-rls.test.sql",
+    "line": 373,
+    "before": [
+      "  );",
+      "",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- Section 7: the path families this file never covered (162-14)"
+    ],
+    "new": [
+      "-- Section 7: the remaining entity types and a project-structure family"
+    ],
+    "after": [
+      "--",
+      "-- Anon coverage for the two entity types with no fixture user and for one project-structure family.",
+      "-- The behavioural half of the entity-scope grid is asserted on candidates and organizations, which are the only types create_test_data() gives users; factions and alliances are covered here on the READ side and structurally in 20-storage-authority.test.sql, whose normalised-identity assertion proves their policies are the same expression as the two that are exercised."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/08-triggers.test.sql",
+    "line": 164,
+    "before": [
+      "-- =====================================================================",
+      "-- An alliance nomination with no parent, to hang the two assertions below off.",
+      "--"
+    ],
+    "old": [
+      "-- ⚠ IT IS THE SHARED FIXTURE'S ROW, NOT A SECOND ONE. This block used to INSERT its own top-level `alliance_a` nomination at (election_a, constituency_a, round 1). 162-08 later added `nomination_alliance_a` to `create_test_data ()` at exactly that contest, and the two have been duplicates ever since -- invisibly, because nothing forbade it. 162-12's `nominations_entity_parent_contest_key UNIQUE NULLS NOT DISTINCT` does forbid it, and MEASURED: installing that key turned this file red here, at the insert. Reusing the fixture's row asserts the same three things with one fewer row and no duplicate; every description string below is unchanged."
+    ],
+    "new": [
+      "-- ⚠ IT IS THE SHARED FIXTURE'S ROW, NOT A SECOND ONE. `create_test_data ()` already creates `nomination_alliance_a` at (election_a, constituency_a, round 1), and `nominations_entity_parent_contest_key UNIQUE NULLS NOT DISTINCT` forbids a second top-level `alliance_a` nomination at that contest, so inserting one here fails at the insert. Reusing the fixture's row asserts the same three things."
+    ],
+    "after": [
+      "-- Organization nomination under alliance -> should work",
+      "SELECT",
+      "  lives_ok ("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/08-triggers.test.sql",
+    "line": 216,
+    "before": [
+      "  );",
+      "",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- Section 6b: section 11.8's tightening -- *THE* organization, not *an* organization (162-12)"
+    ],
+    "new": [
+      "-- Section 6b: the tightening -- *THE* organization, not *an* organization"
+    ],
+    "after": [
+      "--",
+      "-- `validate_nomination` has always required a faction's parent to be AN organization nomination. Section",
+      "-- 11.8 tightens that to THE organization the faction itself belongs to, which became expressible only when 162-07b made `factions.organization_id` a NOT NULL column."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/08-triggers.test.sql",
+    "line": 218,
+    "before": [
+      "-- =====================================================================",
+      "-- Section 6b: section 11.8's tightening -- *THE* organization, not *an* organization (162-12)",
+      "--"
+    ],
+    "old": [
+      "-- `validate_nomination` has always required a faction's parent to be AN organization nomination. Section",
+      "-- 11.8 tightens that to THE organization the faction itself belongs to, which became expressible only when 162-07b made `factions.organization_id` a NOT NULL column."
+    ],
+    "new": [
+      "-- `validate_nomination` requires a faction's parent to be AN organization nomination, and more: a nomination of THE organization the faction itself belongs to, which the NOT NULL `factions.organization_id` column makes expressible."
+    ],
+    "after": [
+      "--",
+      "-- ⚠ THIS RULE IS EXERCISED BY THE pgTAP ESTATE AND BY NOTHING ELSE. 162-07b measured that NO seed template and NO E2E fixture emits a faction row at all, so a green E2E suite says nothing whatever about it. That is stated here rather than implied, because the natural reading of a green suite is the opposite.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/08-triggers.test.sql",
+    "line": 221,
+    "before": [
+      "-- `validate_nomination` has always required a faction's parent to be AN organization nomination. Section",
+      "-- 11.8 tightens that to THE organization the faction itself belongs to, which became expressible only when 162-07b made `factions.organization_id` a NOT NULL column.",
+      "--"
+    ],
+    "old": [
+      "-- ⚠ THIS RULE IS EXERCISED BY THE pgTAP ESTATE AND BY NOTHING ELSE. 162-07b measured that NO seed template and NO E2E fixture emits a faction row at all, so a green E2E suite says nothing whatever about it. That is stated here rather than implied, because the natural reading of a green suite is the opposite."
+    ],
+    "new": [
+      "-- ⚠ THIS RULE IS EXERCISED BY THE pgTAP ESTATE AND BY NOTHING ELSE. NO seed template and NO E2E fixture emits a faction row at all, so a green E2E suite says nothing whatever about it. That is stated here rather than implied, because the natural reading of a green suite is the opposite."
+    ],
+    "after": [
+      "--",
+      "-- Three assertions, and the third is what makes the first two a TIGHTENING rather than a REPLACEMENT: the pre-existing parent-type rule still fires, with its original message, for a faction under a non-organization.",
+      "-- ====================================================================="
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/08-triggers.test.sql",
+    "line": 223,
+    "before": [
+      "--",
+      "-- ⚠ THIS RULE IS EXERCISED BY THE pgTAP ESTATE AND BY NOTHING ELSE. 162-07b measured that NO seed template and NO E2E fixture emits a faction row at all, so a green E2E suite says nothing whatever about it. That is stated here rather than implied, because the natural reading of a green suite is the opposite.",
+      "--"
+    ],
+    "old": [
+      "-- Three assertions, and the third is what makes the first two a TIGHTENING rather than a REPLACEMENT: the pre-existing parent-type rule still fires, with its original message, for a faction under a non-organization."
+    ],
+    "new": [
+      "-- Three assertions, and the third is what makes the first two a TIGHTENING rather than a REPLACEMENT: the parent-type rule still fires, with its own message, for a faction under a non-organization."
+    ],
+    "after": [
+      "-- =====================================================================",
+      "-- Fixture for the pair, as plain top-level statements: a second nomination of the faction's OWN organization at round 4, and a DIFFERENT organization with its own nomination at round 5. The rounds differ because `nominations_entity_parent_contest_key` forbids two nominations of one entity at one contest under one parent.",
+      "INSERT INTO"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/08-triggers.test.sql",
+    "line": 289,
+    "before": [
+      "  );",
+      "",
+      "-- A DIFFERENT organization in the same project -> rejected, and the message names BOTH organizations."
+    ],
+    "old": [
+      "-- D-23: in a seed log a message naming one is indistinguishable from the parent-type error above it."
+    ],
+    "new": [
+      "-- Naming both matters: in a seed log a message naming one is indistinguishable from the parent-type error above it."
+    ],
+    "after": [
+      "SELECT",
+      "  throws_like (",
+      "    format("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/11-question-rpcs.test.sql",
+    "line": 843,
+    "before": [
+      "-- =====================================================================",
+      "-- Section 12: a non-array filter column raises rather than falling back",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- These two assertions PIN CURRENT BEHAVIOUR, not desired behaviour. The three filter columns are JSONB with no CHECK constraint, and jsonb_array_length raises on a value that is not an array, so a hand-authored or imported row storing an object there makes get_questions error instead of treating the row as \"applies to all\". This matches the client-side predicate the RPC transcribes, which mishandles the same value, so 157-03 implemented it as specified rather than hardening it unilaterally. Pinning it here means the day someone adds a CHECK constraint or a jsonb_typeof guard, this file fails loudly and the change is made deliberately rather than discovered in production."
+    ],
+    "new": [
+      "-- These two assertions PIN CURRENT BEHAVIOUR, not desired behaviour. The three filter columns are JSONB with no CHECK constraint, and jsonb_array_length raises on a value that is not an array, so a hand-authored or imported row storing an object there makes get_questions error instead of treating the row as \"applies to all\". This matches the client-side predicate the RPC transcribes, which mishandles the same value, so the RPC keeps the same behaviour rather than hardening it on its own. Pinning it here means the day someone adds a CHECK constraint or a jsonb_typeof guard, this file fails loudly and the change is made deliberately rather than discovered in production."
+    ],
+    "after": [
+      "INSERT INTO",
+      "  question_categories (id, project_id, name, election_rounds)",
+      "VALUES"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/15-visibility-flags.test.sql",
+    "line": 1,
+    "before": [],
+    "old": [
+      "-- 15-visibility-flags.test.sql: the three flags that will carry public visibility, asserted in both directions"
+    ],
+    "new": [
+      "-- 15-visibility-flags.test.sql: the three flags that carry public visibility, asserted in both directions"
+    ],
+    "after": [
+      "--",
+      "-- After 162-08 there is exactly one way to ask whether a row is public: is its project open for voters, is its nomination confirmed, and is every entity that nomination links confirmed. Two of those three terms are columns 162-07 creates. Until 162-08 reads them they are INERT -- no policy consults them, no query filters on them, and no assertion outside this file changes value depending on them -- so every other gate in this repository is green against a plan that declared the columns and wired nothing. This file is one half of the evidence that replaces that green: the half that measures what PostgreSQL chose. The other half is a census taken outside pgTAP against a database rebuilt by `yarn db:reset-with-data` and by `yarn db:seed --template e2e/base`, because the property that the SEEDED value is true is a property of a rebuilt database and not of a fixture inside a transaction.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/15-visibility-flags.test.sql",
+    "line": 3,
+    "before": [
+      "-- 15-visibility-flags.test.sql: the three flags that will carry public visibility, asserted in both directions",
+      "--"
+    ],
+    "old": [
+      "-- After 162-08 there is exactly one way to ask whether a row is public: is its project open for voters, is its nomination confirmed, and is every entity that nomination links confirmed. Two of those three terms are columns 162-07 creates. Until 162-08 reads them they are INERT -- no policy consults them, no query filters on them, and no assertion outside this file changes value depending on them -- so every other gate in this repository is green against a plan that declared the columns and wired nothing. This file is one half of the evidence that replaces that green: the half that measures what PostgreSQL chose. The other half is a census taken outside pgTAP against a database rebuilt by `yarn db:reset-with-data` and by `yarn db:seed --template e2e/base`, because the property that the SEEDED value is true is a property of a rebuilt database and not of a fixture inside a transaction."
+    ],
+    "new": [
+      "-- There is exactly one way to ask whether a row is public: is its project open for voters, is its nomination confirmed, and is every entity that nomination links confirmed. Two of those three terms are columns, and a column is only as good as its declaration: a wrong default or a missing column passes every gate that never inserts a bare row. This file measures what PostgreSQL chose. That the SEEDED value is true is a property of a database rebuilt by `yarn db:reset-with-data` or `yarn db:seed --template e2e/base`, not of a fixture inside a transaction, so it is not asserted here."
+    ],
+    "after": [
+      "--",
+      "-- THE TWO FAILURES ARE OPPOSITE AND ONLY ONE OF THEM IS LOUD. A flag wrongly true exposes a project nobody opened; a flag wrongly false blanks an application that worked yesterday, and only from 162-08 onward. So both directions carry their own assertion here: the bare-insert grid measures the DEFAULT by inserting a row that names no flag and reading back what the column chose, and the explicit-insert probe beside it proves the column accepts the other value, so a `false` reading above is a default rather than a write that failed.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/15-visibility-flags.test.sql",
+    "line": 5,
+    "before": [
+      "--",
+      "-- After 162-08 there is exactly one way to ask whether a row is public: is its project open for voters, is its nomination confirmed, and is every entity that nomination links confirmed. Two of those three terms are columns 162-07 creates. Until 162-08 reads them they are INERT -- no policy consults them, no query filters on them, and no assertion outside this file changes value depending on them -- so every other gate in this repository is green against a plan that declared the columns and wired nothing. This file is one half of the evidence that replaces that green: the half that measures what PostgreSQL chose. The other half is a census taken outside pgTAP against a database rebuilt by `yarn db:reset-with-data` and by `yarn db:seed --template e2e/base`, because the property that the SEEDED value is true is a property of a rebuilt database and not of a fixture inside a transaction.",
+      "--"
+    ],
+    "old": [
+      "-- THE TWO FAILURES ARE OPPOSITE AND ONLY ONE OF THEM IS LOUD. A flag wrongly true exposes a project nobody opened; a flag wrongly false blanks an application that worked yesterday, and only from 162-08 onward. So both directions carry their own assertion here: the bare-insert grid measures the DEFAULT by inserting a row that names no flag and reading back what the column chose, and the explicit-insert probe beside it proves the column accepts the other value, so a `false` reading above is a default rather than a write that failed."
+    ],
+    "new": [
+      "-- THE TWO FAILURES ARE OPPOSITE AND ONLY ONE OF THEM IS LOUD. A flag wrongly true exposes a project nobody opened; a flag wrongly false blanks an application that worked yesterday. So both directions carry their own assertion here: the bare-insert grid measures the DEFAULT by inserting a row that names no flag and reading back what the column chose, and the explicit-insert probe beside it proves the column accepts the other value, so a `false` reading above is a default rather than a write that failed."
+    ],
+    "after": [
+      "--",
+      "-- THE DEFAULTS ARE MEASURED, NEVER READ FROM THE FILE. `col_type_is` and a grep over `100-tenancy.sql` both state what the declaration says. The assertions below insert rows inside this transaction and read the column back, which states what the database did.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/15-visibility-flags.test.sql",
+    "line": 117,
+    "before": [
+      "  );",
+      "",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- Section 3: the fixture's existing A-true / B-false polarity, extended to these flags"
+    ],
+    "new": [
+      "-- Section 3: the fixture's A-true / B-false polarity, on these flags"
+    ],
+    "after": [
+      "-- =====================================================================",
+      "-- create_test_data() marks project A's rows visible and project B's hidden for all ten publication columns. These flags follow the same split, so 162-08 inherits a two-directional fixture and 162-16 can swap one term for another without re-cutting it.",
+      "SELECT"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/15-visibility-flags.test.sql",
+    "line": 119,
+    "before": [
+      "-- =====================================================================",
+      "-- Section 3: the fixture's existing A-true / B-false polarity, extended to these flags",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- create_test_data() marks project A's rows visible and project B's hidden for all ten publication columns. These flags follow the same split, so 162-08 inherits a two-directional fixture and 162-16 can swap one term for another without re-cutting it."
+    ],
+    "new": [
+      "-- create_test_data() opens project A and confirms its rows, and leaves project B closed and its rows unconfirmed, so every visibility assertion in the suite has a two-directional fixture."
+    ],
+    "after": [
+      "SELECT",
+      "  is (",
+      "    ("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/15-visibility-flags.test.sql",
+    "line": 151,
+    "before": [
+      "-- =====================================================================",
+      "-- Section 4: the confirmation column defaults to the unconfirmed direction, on ALL FOUR entity tables",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- Four assertions rather than one, because a column declared on three tables and forgotten on the fourth is exactly the shape a single assertion would miss -- and the forgotten table's rows would then reach the public without an identity check the moment 162-08 reads the column."
+    ],
+    "new": [
+      "-- Four assertions rather than one, because a column declared on three tables and forgotten on the fourth is exactly the shape a single assertion would miss -- and the forgotten table's rows would then reach the public without an identity check, because the visibility policies read the column."
+    ],
+    "after": [
+      "INSERT INTO",
+      "  public.organizations (project_id, subtype)",
+      "VALUES"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/15-visibility-flags.test.sql",
+    "line": 167,
+    "before": [
+      "    'confirm-probe bare'",
+      "  );",
+      ""
+    ],
+    "old": [
+      "-- The faction probe names an organization and ONLY an organization beyond its scope key, because 162-07b made `factions.organization_id` NOT NULL. Naming it does not weaken the probe: what is being measured below is the DEFAULT of `confirmed`, which this row still declines to name, and a row that cannot be inserted at all measures nothing. `org_a` is `create_test_data()`'s organization in this same project."
+    ],
+    "new": [
+      "-- The faction probe names an organization and ONLY an organization beyond its scope key, because `factions.organization_id` is NOT NULL. Naming it does not weaken the probe: what is being measured below is the DEFAULT of `confirmed`, which this row still declines to name, and a row that cannot be inserted at all measures nothing. `org_a` is `create_test_data()`'s organization in this same project."
+    ],
+    "after": [
+      "INSERT INTO",
+      "  public.factions (project_id, organization_id, subtype)",
+      "VALUES"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/15-visibility-flags.test.sql",
+    "line": 403,
+    "before": [
+      "  );",
+      "",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- Section 6: the column-grant gap on the two entity tables 303-column-grants.sql does not cover"
+    ],
+    "new": [
+      "-- Section 6: the column-grant bound on `factions` and `alliances`"
+    ],
+    "after": [
+      "-- =====================================================================",
+      "-- `303-column-grants.sql` is an ALLOW-LIST -- REVOKE table-level UPDATE, then GRANT UPDATE on named columns -- so the confirmation column is outside the grant on `candidates` and `organizations` BY CONSTRUCTION, and 09-column-restrictions.test.sql observes the resulting 42501 on both. That file names `factions` and `alliances` nowhere, so on those two only row-level security stands between an authenticated caller and the new column.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/15-visibility-flags.test.sql",
+    "line": 405,
+    "before": [
+      "-- =====================================================================",
+      "-- Section 6: the column-grant gap on the two entity tables 303-column-grants.sql does not cover",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- `303-column-grants.sql` is an ALLOW-LIST -- REVOKE table-level UPDATE, then GRANT UPDATE on named columns -- so the confirmation column is outside the grant on `candidates` and `organizations` BY CONSTRUCTION, and 09-column-restrictions.test.sql observes the resulting 42501 on both. That file names `factions` and `alliances` nowhere, so on those two only row-level security stands between an authenticated caller and the new column."
+    ],
+    "new": [
+      "-- `303-column-grants.sql` is an ALLOW-LIST -- REVOKE table-level UPDATE, then GRANT UPDATE on named columns -- and 09-column-restrictions.test.sql observes the resulting 42501 on `candidates` and `organizations`. That file names `factions` and `alliances` nowhere, so their bound is asserted here."
+    ],
+    "after": [
+      "--",
+      "-- Rather than assert from prose that the gap is harmless, the policy set is DERIVED from the catalogue here. The floor below is not decoration: an empty violation set drawn from a query that reached no policies at all is a zero from an empty instrument, and this file exists because that distinction is the difference between evidence and a green run.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/15-visibility-flags.test.sql",
+    "line": 407,
+    "before": [
+      "-- =====================================================================",
+      "-- `303-column-grants.sql` is an ALLOW-LIST -- REVOKE table-level UPDATE, then GRANT UPDATE on named columns -- so the confirmation column is outside the grant on `candidates` and `organizations` BY CONSTRUCTION, and 09-column-restrictions.test.sql observes the resulting 42501 on both. That file names `factions` and `alliances` nowhere, so on those two only row-level security stands between an authenticated caller and the new column.",
+      "--"
+    ],
+    "old": [
+      "-- Rather than assert from prose that the gap is harmless, the policy set is DERIVED from the catalogue here. The floor below is not decoration: an empty violation set drawn from a query that reached no policies at all is a zero from an empty instrument, and this file exists because that distinction is the difference between evidence and a green run."
+    ],
+    "new": [
+      "-- Rather than assert the bound from prose, the policy set is DERIVED from the catalogue here. The floor below is not decoration: an empty violation set drawn from a query that reached no policies at all is a zero from an empty instrument, and this file exists because that distinction is the difference between evidence and a green run."
+    ],
+    "after": [
+      "--",
+      "-- ⚠ CLOSED BY 162-10, AND THE ASSERTION BELOW IS INVERTED RATHER THAN DELETED. 162-07 recorded this as a gap that was harmless only because nothing could reach it. P-3(a) (162-CHECKPOINT-DECISIONS.md section 5, 2026-09-16) added `entity_update_own_factions` and `entity_update_own_alliances` -- the section 3.3 cell that granted `entity.edit_answers` as `own` to Faction and Alliance grants and that no policy consulted -- and the REVOKE UPDATE / GRANT UPDATE (...) pair for both tables landed in the SAME COMMIT, precisely because the reachability argument this section rested on no longer holds.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/15-visibility-flags.test.sql",
+    "line": 409,
+    "before": [
+      "--",
+      "-- Rather than assert from prose that the gap is harmless, the policy set is DERIVED from the catalogue here. The floor below is not decoration: an empty violation set drawn from a query that reached no policies at all is a zero from an empty instrument, and this file exists because that distinction is the difference between evidence and a green run.",
+      "--"
+    ],
+    "old": [
+      "-- ⚠ CLOSED BY 162-10, AND THE ASSERTION BELOW IS INVERTED RATHER THAN DELETED. 162-07 recorded this as a gap that was harmless only because nothing could reach it. P-3(a) (162-CHECKPOINT-DECISIONS.md section 5, 2026-09-16) added `entity_update_own_factions` and `entity_update_own_alliances` -- the section 3.3 cell that granted `entity.edit_answers` as `own` to Faction and Alliance grants and that no policy consulted -- and the REVOKE UPDATE / GRANT UPDATE (...) pair for both tables landed in the SAME COMMIT, precisely because the reachability argument this section rested on no longer holds."
+    ],
+    "new": [
+      "-- ⚠ A NON-ADMIN EDITOR CAN REACH BOTH TABLES. `entity_update_own_factions` and `entity_update_own_alliances` encode the permission-matrix cell that grants `entity.edit_answers` as `own` to Faction and Alliance grants, so each table carries its REVOKE UPDATE / GRANT UPDATE (...) pair: once the table is reachable, row-level security alone does not bound which columns the editor writes."
+    ],
+    "after": [
+      "--",
+      "-- The floor below is unchanged and still does its job. The assertion after it now states the END state in both directions, which is strictly more than the old one: the two self-update policies EXIST and are named as D-21 requires, table-level UPDATE is gone, the granted column count is greater than zero and strictly less than the table's column count, and `project_id` -- the column whose rewrite would move a row between tenants -- is not among the granted ones. The old assertion proved only that nobody could reach the table; it would have stayed green against a self-update policy with NO bound at all, had the policy simply carried an `admin_` prefix.",
+      "SELECT"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/15-visibility-flags.test.sql",
+    "line": 411,
+    "before": [
+      "--",
+      "-- ⚠ CLOSED BY 162-10, AND THE ASSERTION BELOW IS INVERTED RATHER THAN DELETED. 162-07 recorded this as a gap that was harmless only because nothing could reach it. P-3(a) (162-CHECKPOINT-DECISIONS.md section 5, 2026-09-16) added `entity_update_own_factions` and `entity_update_own_alliances` -- the section 3.3 cell that granted `entity.edit_answers` as `own` to Faction and Alliance grants and that no policy consulted -- and the REVOKE UPDATE / GRANT UPDATE (...) pair for both tables landed in the SAME COMMIT, precisely because the reachability argument this section rested on no longer holds.",
+      "--"
+    ],
+    "old": [
+      "-- The floor below is unchanged and still does its job. The assertion after it now states the END state in both directions, which is strictly more than the old one: the two self-update policies EXIST and are named as D-21 requires, table-level UPDATE is gone, the granted column count is greater than zero and strictly less than the table's column count, and `project_id` -- the column whose rewrite would move a row between tenants -- is not among the granted ones. The old assertion proved only that nobody could reach the table; it would have stayed green against a self-update policy with NO bound at all, had the policy simply carried an `admin_` prefix."
+    ],
+    "new": [
+      "-- The assertion after the floor states the END state in both directions: the two self-update policies EXIST and are named on the `entity_update_own_<table>` shape, table-level UPDATE is gone, the granted column count is greater than zero and strictly less than the table's column count, and `project_id` -- the column whose rewrite would move a row between tenants -- is not among the granted ones. An assertion that only nobody could reach the table would stay green against a self-update policy with NO bound at all, had the policy simply carried an `admin_` prefix."
+    ],
+    "after": [
+      "SELECT",
+      "  cmp_ok (",
+      "    ("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/15-visibility-flags.test.sql",
+    "line": 454,
+    "before": [
+      "    'The two entity tables now carry a non-admin UPDATE policy each, under the D-21 name shape, so the section 3.3 cell they encode is exercisable rather than unreachable'",
+      "  );",
+      ""
+    ],
+    "old": [
+      "-- The bound that had to land in the same commit as those two policies. Asserted as NUMBERS and in BOTH directions, because the beneficiary population is zero today -- nothing in seed.sql, in dev-seed or in the E2E fixtures grants a faction or alliance editor -- so the bound cannot be exercised and must instead be derived. A granted count of zero would mean the REVOKE landed without its GRANT and the write path is dead; a count equal to the table's column count would mean the GRANT is not a bound at all."
+    ],
+    "new": [
+      "-- The bound that has to come with those two policies. Asserted as NUMBERS and in BOTH directions, because the beneficiary population is zero today -- nothing in seed.sql, in dev-seed or in the E2E fixtures grants a faction or alliance editor -- so the bound cannot be exercised and must instead be derived. A granted count of zero would mean the REVOKE landed without its GRANT and the write path is dead; a count equal to the table's column count would mean the GRANT is not a bound at all."
+    ],
+    "after": [
+      "--",
+      "-- ⚠ RE-EXPRESSED BY 162-13, AND THE ONE CLAUSE THAT CHANGED IS NAMED RATHER THAN QUIETLY DROPPED. This assertion's structural exclusion set used to read `project_id, id, published, confirmed`. 162-13 puts `confirmed` INSIDE the allow-list on all four entity tables, deliberately: the bar it had by omission refused EVERY authenticated caller, the project administrator holding `entity.confirm` included, and the replacement is `enforce_entity_immutability()`'s rule 1. Leaving the old clause standing would have turned a true claim into a red one and a retired premise into a lie. The three genuinely structural columns keep their exclusion, and what replaced the fourth is STRICTLY MORE than it said: the confirmation column must now be PRESENT in the grant on both tables, and the trigger that replaced the privilege must actually refuse an entity grantee on every entity table -- which is the assertion below this one.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/15-visibility-flags.test.sql",
+    "line": 456,
+    "before": [
+      "",
+      "-- The bound that had to land in the same commit as those two policies. Asserted as NUMBERS and in BOTH directions, because the beneficiary population is zero today -- nothing in seed.sql, in dev-seed or in the E2E fixtures grants a faction or alliance editor -- so the bound cannot be exercised and must instead be derived. A granted count of zero would mean the REVOKE landed without its GRANT and the write path is dead; a count equal to the table's column count would mean the GRANT is not a bound at all.",
+      "--"
+    ],
+    "old": [
+      "-- ⚠ RE-EXPRESSED BY 162-13, AND THE ONE CLAUSE THAT CHANGED IS NAMED RATHER THAN QUIETLY DROPPED. This assertion's structural exclusion set used to read `project_id, id, published, confirmed`. 162-13 puts `confirmed` INSIDE the allow-list on all four entity tables, deliberately: the bar it had by omission refused EVERY authenticated caller, the project administrator holding `entity.confirm` included, and the replacement is `enforce_entity_immutability()`'s rule 1. Leaving the old clause standing would have turned a true claim into a red one and a retired premise into a lie. The three genuinely structural columns keep their exclusion, and what replaced the fourth is STRICTLY MORE than it said: the confirmation column must now be PRESENT in the grant on both tables, and the trigger that replaced the privilege must actually refuse an entity grantee on every entity table -- which is the assertion below this one.",
+      "--",
+      "-- 162-07's ORIGINAL assertion in this section -- that no non-admin UPDATE policy existed on the entity tables the column-grants file did not cover -- is NOT what 162-13 re-expressed; 162-10 had already inverted it into the positive statement two assertions above, one plan earlier than 162-13's own measured facts predicted."
+    ],
+    "new": [
+      "-- ⚠ `confirmed` IS NOT A STRUCTURAL EXCLUSION. It is INSIDE the allow-list on all four entity tables, deliberately: a bar by omission would refuse EVERY authenticated caller, the project administrator holding `entity.confirm` included, so the column is protected by `enforce_entity_immutability()`'s rule 1 instead. The structural columns are `project_id, id, external_id`; the confirmation column must be PRESENT in the grant on both tables, and the trigger must actually refuse an entity grantee on every entity table -- which is the assertion below this one."
+    ],
+    "after": [
+      "SELECT",
+      "  ok (",
+      "    ("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/15-visibility-flags.test.sql",
+    "line": 503,
+    "before": [
+      "    'on both new write paths the authenticated column grant is a real bound: more than zero columns and fewer than all of them, and project_id, id and external_id are none of them -- so an entity editor cannot move its own row into another project nor take over another row''s import identity. The confirmation column IS granted, because 162-13 moved its protection to a trigger'",
+      "  );",
+      ""
+    ],
+    "old": [
+      "-- THE CLAIM 162-07'S PREMISE WAS STANDING IN FOR, derived rather than asserted from prose: NO entity table lacks a column-grant block. The population is derived from the entity-type enum rather than written as a literal, so a fifth entity type would be counted and would fail this until it too carried a block."
+    ],
+    "new": [
+      "-- THE CLAIM THIS SECTION RESTS ON, derived rather than asserted from prose: NO entity table lacks a column-grant block. The population is derived from the entity-type enum rather than written as a literal, so a fifth entity type would be counted and would fail this until it too carried a block."
+    ],
+    "after": [
+      "SELECT",
+      "  is (",
+      "    ("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/16-anon-visibility.test.sql",
+    "line": 3,
+    "before": [
+      "-- 16-anon-visibility.test.sql: the anon visibility grid",
+      "--"
+    ],
+    "old": [
+      "-- 162-08 moved public read off ten per-row publication flags and onto one project flag and two confirmation states; 162-16 then deleted those ten columns and their five partial indexes from the schema. The two failure modes of that move are opposite and only one of them is visible: too strict and the voter application renders empty, which the E2E suite reports at the first spec; too loose and unconfirmed or closed-project rows become world-readable, which NOTHING reports, because a passing read test cannot tell \"correctly visible\" from \"should have been hidden\"."
+    ],
+    "new": [
+      "-- Public read rests on one project flag and two confirmation states, not on per-row publication flags. The two failure modes of that rule are opposite and only one of them is visible: too strict and the voter application renders empty, which the E2E suite reports at the first spec; too loose and unconfirmed or closed-project rows become world-readable, which NOTHING reports, because a passing read test cannot tell \"correctly visible\" from \"should have been hidden\"."
+    ],
+    "after": [
+      "--",
+      "-- So this file is not a read test. Every case below is a PAIR: a row the anon caller must see and a row it must not, differing in EXACTLY ONE CONJUNCT, with every other conjunct held true. A policy in which two conjuncts are accidentally the same predicate passes a visibility-only test set and reddens here.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/16-anon-visibility.test.sql",
+    "line": 79,
+    "before": [
+      "",
+      "-- One standalone nomination per candidate above, except T NoNomination, which is the absence case. Every `confirmed` value is stated explicitly.",
+      "--"
+    ],
+    "old": [
+      "-- ⚠ FLIPPED BY 162-12 (D-11c): the column was `unconfirmed boolean DEFAULT false` and is now `confirmed boolean NOT NULL DEFAULT false`, so every value here is the negation of what it was. Row a7 used to carry a literal NULL, because the old column was nullable and the whole point of that row was that a NULL read as \"not unconfirmed\"; `NOT NULL` makes that row UNREPRESENTABLE, so it now carries `confirmed = true` -- the same visibility it always had -- and the assertion that used to read it has been TRANSFORMED into a structural one stating that the NULL case can no longer occur at all. See section 2."
+    ],
+    "new": [
+      "-- ⚠ THE COLUMN IS `confirmed boolean NOT NULL DEFAULT false`, so no row can carry a NULL. Row a7 carries `confirmed = true`, and the NULL case is asserted structurally instead, as UNREPRESENTABLE. See section 2."
+    ],
+    "after": [
+      "--",
+      "-- ⚠ ROW a9 MOVED FROM election_round 1 TO 2, AND THE REASON IS THE UNIQUENESS KEY 162-12 ADDS. a1 and a9 are the same candidate at the same (election, constituency, round) with no parent, differing only in the confirmation flag -- which is precisely what `nominations_entity_parent_contest_key UNIQUE NULLS NOT DISTINCT` forbids. MEASURED: installing that key turned this file red at this INSERT. The round is read by NO anon predicate, so a9 still differs from a1 in the confirmation flag ALONE as far as the rule under test is concerned, and the denial below is still un-over-determined. The collision itself is 162-08's: it added `nomination_faction_a` / `nomination_alliance_a` to the shared fixture, duplicating rows three files already created locally.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/16-anon-visibility.test.sql",
+    "line": 81,
+    "before": [
+      "--",
+      "-- ⚠ FLIPPED BY 162-12 (D-11c): the column was `unconfirmed boolean DEFAULT false` and is now `confirmed boolean NOT NULL DEFAULT false`, so every value here is the negation of what it was. Row a7 used to carry a literal NULL, because the old column was nullable and the whole point of that row was that a NULL read as \"not unconfirmed\"; `NOT NULL` makes that row UNREPRESENTABLE, so it now carries `confirmed = true` -- the same visibility it always had -- and the assertion that used to read it has been TRANSFORMED into a structural one stating that the NULL case can no longer occur at all. See section 2.",
+      "--"
+    ],
+    "old": [
+      "-- ⚠ ROW a9 MOVED FROM election_round 1 TO 2, AND THE REASON IS THE UNIQUENESS KEY 162-12 ADDS. a1 and a9 are the same candidate at the same (election, constituency, round) with no parent, differing only in the confirmation flag -- which is precisely what `nominations_entity_parent_contest_key UNIQUE NULLS NOT DISTINCT` forbids. MEASURED: installing that key turned this file red at this INSERT. The round is read by NO anon predicate, so a9 still differs from a1 in the confirmation flag ALONE as far as the rule under test is concerned, and the denial below is still un-over-determined. The collision itself is 162-08's: it added `nomination_faction_a` / `nomination_alliance_a` to the shared fixture, duplicating rows three files already created locally."
+    ],
+    "new": [
+      "-- ⚠ ROW a9 IS AT election_round 2 BECAUSE OF THE UNIQUENESS KEY. a1 and a9 are the same candidate at the same (election, constituency) with no parent, differing only in the confirmation flag -- and at one round that is precisely what `nominations_entity_parent_contest_key UNIQUE NULLS NOT DISTINCT` forbids. The round is read by NO anon predicate, so a9 differs from a1 in the confirmation flag ALONE as far as the rule under test is concerned, and the denial below is not over-determined."
+    ],
+    "after": [
+      "--",
+      "-- The last rows exist because the obvious spellings of the nomination-side denials are OVER-DETERMINED and were measured to be so. A nomination in a closed project linking a candidate in that same closed project is hidden by TWO conjuncts -- its own project term and the transitive one, which reads the same flag through the entity -- so flipping open_for_voters flips both and the assertion isolates nothing; it reddened under no wrong-predicate variant at all. Likewise a nomination whose only linked candidate has no OTHER confirmed nomination is hidden both by its own `confirmed` and by the transitive term. Both denials therefore point at a nomination whose linked candidate is the fully visible one, so exactly one conjunct is false in each.",
+      "INSERT INTO"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/16-anon-visibility.test.sql",
+    "line": 404,
+    "before": [
+      "  );",
+      "",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- Section 2: the nomination pairs -- including the transitive conjunct, which is the one new shape in 162-08"
+    ],
+    "new": [
+      "-- Section 2: the nomination pairs -- including the transitive conjunct"
+    ],
+    "after": [
+      "-- =====================================================================",
+      "SELECT",
+      "  is ("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/16-anon-visibility.test.sql",
+    "line": 476,
+    "before": [
+      "    'anon CAN see a confirmed nomination whose linked candidate is fully anon-readable -- row a7, kept from the NULL case this assertion used to carry'",
+      "  );",
+      ""
+    ],
+    "old": [
+      "-- ⚠ TRANSFORMED BY 162-12, NOT DELETED, and the replacement is STRICTLY STRONGER. This assertion used to read: \"anon CAN see a nomination whose unconfirmed is NULL rather than false -- the NULL-safe reading, which the `unconfirmed = false` spelling would drop\". It proved that the predicate TOLERATED a NULL that COULD occur. D-11c makes the column `NOT NULL`, so the NULL can no longer occur at all and the old claim is not merely false, it is UNSTATABLE -- the fixture row it rested on cannot be inserted. The assertion below proves the better guarantee that replaces it: the hazard is gone by CONSTRUCTION rather than handled by a wrapper. One claim became another and the file's assertion count did not drop."
+    ],
+    "new": [
+      "-- ⚠ THE NULL CASE IS GONE BY CONSTRUCTION, NOT HANDLED BY A WRAPPER. The column is `NOT NULL`, so a nomination whose confirmation is NULL cannot be inserted and a NULL-tolerant predicate has nothing to tolerate. The assertion below states that guarantee structurally, which is stronger than proving that a predicate tolerates a NULL that could occur."
+    ],
+    "after": [
+      "SELECT",
+      "  col_not_null (",
+      "    'public',"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/16-anon-visibility.test.sql",
+    "line": 512,
+    "before": [
+      "    'zero nominations are visible to anon whose linked candidate that same anon caller cannot see -- the nomination policy and the candidate policy agree exactly'",
+      "  );",
+      ""
+    ],
+    "old": [
+      "-- An anon read of `candidates` raises NOTHING. Written inline, the entity policy referencing `nominations` and the nomination policy referencing `candidates` produce `infinite recursion detected in policy for relation \"candidates\"` at plan time -- reproduced deliberately before this design was chosen. This assertion is that failure pinned absent as a standing property, and it reddens the moment a later plan inlines either lookup back into a policy."
+    ],
+    "new": [
+      "-- An anon read of `candidates` raises NOTHING. Written inline, the entity policy referencing `nominations` and the nomination policy referencing `candidates` produce `infinite recursion detected in policy for relation \"candidates\"` at plan time -- reproduced deliberately. This assertion pins that failure absent as a standing property, and it reddens the moment either lookup is inlined into a policy."
+    ],
+    "after": [
+      "SELECT",
+      "  lives_ok (",
+      "    $$"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/16-anon-visibility.test.sql",
+    "line": 931,
+    "before": [
+      "-- =====================================================================",
+      "-- Section 8: the closed-project settings case, and the transitive conjunct on an entity table other than candidates",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- The behaviour the operator was asked to accept at task 2 Q4 and did, stated as its own assertion because NOTHING ELSE IN THE TREE IS IN THIS STATE: every project in every seed is open for voters, so no other gate can catch it. A closed project returns the anon caller no settings row at all, and the voter application has to be able to render that."
+    ],
+    "new": [
+      "-- An accepted behaviour, stated as its own assertion because NOTHING ELSE IN THE TREE IS IN THIS STATE: every project in every seed is open for voters, so no other gate can catch it. A closed project returns the anon caller no settings row at all, and the voter application has to be able to render that."
+    ],
+    "after": [
+      "SELECT",
+      "  is (",
+      "    ("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/16-anon-visibility.test.sql",
+    "line": 997,
+    "before": [
+      "-- =====================================================================",
+      "-- Section 10: the structural absences and the invariant, read from the applied database rather than from the schema file",
+      "--"
+    ],
+    "old": [
+      "-- These are the assertions 162-17 generalises into `lint-schema.mjs`; this file proves them for its own thirteen. Each count is floored or pinned so that a clean answer cannot come from an empty result set -- the way a structural assertion lies."
+    ],
+    "new": [
+      "-- `lint-schema.mjs` generalises these assertions to the whole schema; this file proves them for its own thirteen. Each count is floored or pinned so that a clean answer cannot come from an empty result set -- the way a structural assertion lies."
+    ],
+    "after": [
+      "-- =====================================================================",
+      "SELECT",
+      "  reset_role ();"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/16-anon-visibility.test.sql",
+    "line": 1002,
+    "before": [
+      "SELECT",
+      "  reset_role ();",
+      ""
+    ],
+    "old": [
+      "-- ⚠ THE ONE ASSERTION IN THIS FILE THAT HAS BEEN RE-POINTED, AND IT HAS NOW BEEN RE-POINTED TWICE. The prohibition on this file was lifted for this assertion alone, by 162-10 and again by D-36 (2026-09-17). Its original form pinned the TEXT of `anon_select_candidates` -- `qual LIKE '%project_open_for_voters%'`. V-6(A) made that unsatisfiable by moving the project conjunct INSIDE a `entity_is_anon_visible` composition, so 162-10 re-pointed it at the composition's body. D-36 then REMOVED that composition -- the nesting cost 271.9 ms anon against 39.4 for the direct calls -- which makes 162-10's form unsatisfiable by construction in its turn: there is no function left whose `pg_get_functiondef` could carry the term."
+    ],
+    "new": [
+      "-- ⚠ THE ANON ENTITY POLICIES ARE JUDGED BY THE HELPERS THEY CALL, NOT BY ONE POLICY'S TEXT. Each calls the two sub-rule helpers directly rather than through a composing function, because such a composition (`entity_is_anon_visible`) cost 271.9 ms anon against 39.4 for the direct calls. So no single function body carries the project term, and pinning the TEXT of one policy (`qual LIKE '%project_open_for_voters%'`) would judge one policy and one term."
+    ],
+    "after": [
+      "--",
+      "-- THE REPLACEMENT IS STRICTLY STRONGER THAN EITHER FORM IT REPLACES, which is the whole justification for touching this file a second time. Three ways stronger. (1) It is DERIVED from `pg_policies` -- every `TO anon` SELECT policy on the four entity tables -- rather than naming one policy or two, so a fifth entity table, or a renamed policy, is judged by it automatically instead of escaping it. (2) It requires each of those quals to name BOTH sub-rule helpers DIRECTLY, where the old form accepted a single delegating call, so a qual that kept the project term and quietly lost the nomination term now reddens. (3) It pins the POPULATION as well as the pass count -- `4/4`, not `4` -- so the clean answer cannot come from an empty result set, which is the way a structural assertion lies.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/16-anon-visibility.test.sql",
+    "line": 1004,
+    "before": [
+      "",
+      "-- ⚠ THE ONE ASSERTION IN THIS FILE THAT HAS BEEN RE-POINTED, AND IT HAS NOW BEEN RE-POINTED TWICE. The prohibition on this file was lifted for this assertion alone, by 162-10 and again by D-36 (2026-09-17). Its original form pinned the TEXT of `anon_select_candidates` -- `qual LIKE '%project_open_for_voters%'`. V-6(A) made that unsatisfiable by moving the project conjunct INSIDE a `entity_is_anon_visible` composition, so 162-10 re-pointed it at the composition's body. D-36 then REMOVED that composition -- the nesting cost 271.9 ms anon against 39.4 for the direct calls -- which makes 162-10's form unsatisfiable by construction in its turn: there is no function left whose `pg_get_functiondef` could carry the term.",
+      "--"
+    ],
+    "old": [
+      "-- THE REPLACEMENT IS STRICTLY STRONGER THAN EITHER FORM IT REPLACES, which is the whole justification for touching this file a second time. Three ways stronger. (1) It is DERIVED from `pg_policies` -- every `TO anon` SELECT policy on the four entity tables -- rather than naming one policy or two, so a fifth entity table, or a renamed policy, is judged by it automatically instead of escaping it. (2) It requires each of those quals to name BOTH sub-rule helpers DIRECTLY, where the old form accepted a single delegating call, so a qual that kept the project term and quietly lost the nomination term now reddens. (3) It pins the POPULATION as well as the pass count -- `4/4`, not `4` -- so the clean answer cannot come from an empty result set, which is the way a structural assertion lies."
+    ],
+    "new": [
+      "-- THE ASSERTION IS STRONG IN THREE WAYS. (1) It is DERIVED from `pg_policies` -- every `TO anon` SELECT policy on the four entity tables -- rather than naming one policy or two, so a fifth entity table, or a renamed policy, is judged by it automatically instead of escaping it. (2) It requires each of those quals to name BOTH sub-rule helpers DIRECTLY, not a single delegating call, so a qual that kept the project term and quietly lost the nomination term reddens. (3) It pins the POPULATION as well as the pass count -- `4/4`, not `4` -- so the clean answer cannot come from an empty result set, which is the way a structural assertion lies."
+    ],
+    "after": [
+      "--",
+      "-- IT ALSO KEEPS THE NOMINATIONS HALF AND THE FUNCTION-BODY HALF. `anon_select_nominations` still names `project_open_for_voters` directly, and `nomination_entities_confirmed` -- which D-36 restored to its pre-162-10 four-arm body -- must still require BOTH helpers in its own definition, read from `pg_get_functiondef` and not from the schema file, so a term dropped from that function cannot hide behind a policy that merely calls it. That was the sharpest clause of the 162-10 form and it survives, pointed at the function that now holds the rule.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/16-anon-visibility.test.sql",
+    "line": 1006,
+    "before": [
+      "--",
+      "-- THE REPLACEMENT IS STRICTLY STRONGER THAN EITHER FORM IT REPLACES, which is the whole justification for touching this file a second time. Three ways stronger. (1) It is DERIVED from `pg_policies` -- every `TO anon` SELECT policy on the four entity tables -- rather than naming one policy or two, so a fifth entity table, or a renamed policy, is judged by it automatically instead of escaping it. (2) It requires each of those quals to name BOTH sub-rule helpers DIRECTLY, where the old form accepted a single delegating call, so a qual that kept the project term and quietly lost the nomination term now reddens. (3) It pins the POPULATION as well as the pass count -- `4/4`, not `4` -- so the clean answer cannot come from an empty result set, which is the way a structural assertion lies.",
+      "--"
+    ],
+    "old": [
+      "-- IT ALSO KEEPS THE NOMINATIONS HALF AND THE FUNCTION-BODY HALF. `anon_select_nominations` still names `project_open_for_voters` directly, and `nomination_entities_confirmed` -- which D-36 restored to its pre-162-10 four-arm body -- must still require BOTH helpers in its own definition, read from `pg_get_functiondef` and not from the schema file, so a term dropped from that function cannot hide behind a policy that merely calls it. That was the sharpest clause of the 162-10 form and it survives, pointed at the function that now holds the rule."
+    ],
+    "new": [
+      "-- IT ALSO COVERS THE NOMINATIONS HALF AND THE FUNCTION-BODY HALF. `anon_select_nominations` names `project_open_for_voters` directly, and `nomination_entities_confirmed` -- the four-arm function that holds the nomination rule -- must require BOTH helpers in its own definition, read from `pg_get_functiondef` and not from the schema file, so a term dropped from that function cannot hide behind a policy that merely calls it."
+    ],
+    "after": [
+      "--",
+      "-- WHAT IT DELIBERATELY DOES NOT DO is assert that the eight entity SELECT quals are identical to each other. That is D-36's accepted cost and 162-17's commissioned guard, and writing half of it here, in a fenced file, by a different hand, is what the D-35 investigation stopped rather than do.",
+      "SELECT"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/16-anon-visibility.test.sql",
+    "line": 1008,
+    "before": [
+      "--",
+      "-- IT ALSO KEEPS THE NOMINATIONS HALF AND THE FUNCTION-BODY HALF. `anon_select_nominations` still names `project_open_for_voters` directly, and `nomination_entities_confirmed` -- which D-36 restored to its pre-162-10 four-arm body -- must still require BOTH helpers in its own definition, read from `pg_get_functiondef` and not from the schema file, so a term dropped from that function cannot hide behind a policy that merely calls it. That was the sharpest clause of the 162-10 form and it survives, pointed at the function that now holds the rule.",
+      "--"
+    ],
+    "old": [
+      "-- WHAT IT DELIBERATELY DOES NOT DO is assert that the eight entity SELECT quals are identical to each other. That is D-36's accepted cost and 162-17's commissioned guard, and writing half of it here, in a fenced file, by a different hand, is what the D-35 investigation stopped rather than do."
+    ],
+    "new": [
+      "-- WHAT IT DELIBERATELY DOES NOT DO is assert that the eight entity SELECT quals are identical to each other: 25-matrix-conformance.test.sql holds that guard."
+    ],
+    "after": [
+      "SELECT",
+      "  is (",
+      "    ("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/23-nominations-write.test.sql",
+    "line": 3,
+    "before": [
+      "-- 23-nominations-write.test.sql: the nomination write model",
+      "--"
+    ],
+    "old": [
+      "-- 162-12 gives `public.nominations` a write model it has never had. Fact 19 records that this table was ADMIN-ONLY TO WRITE, so unlike every other plan in wave 4 this one does not convert existing policies -- it writes a permission surface from nothing. That is where the permissive failure lives, and the permissive failure is invisible: a policy that admits a row it should have refused breaks no test, reddens no gate and ships. Every assertion in this file therefore has a TWIN, and the guards are proven load-bearing by being individually removed and watched to turn an assertion green rather than by being argued for.",
+      "--",
+      "-- ⚠ THE ORDINAL IS FROM THE RATIFIED REGISTRY, NOT FROM THE TREE. `162-CONTEXT.md`'s pgTAP ordinal registry assigns `23-nominations-write` to 162-12. The tree's lowest free prefix is 19, and taking it would collide with the registry -- which exists precisely because deriving from the tree is correct alone and colliding collectively (three plans once claimed `17-`)."
+    ],
+    "new": [
+      "-- `public.nominations` is writable beyond its administrators, through a permission surface of its own. That is where the permissive failure lives, and the permissive failure is invisible: a policy that admits a row it should have refused breaks no test, reddens no gate and ships. Every assertion in this file therefore has a TWIN, and the guards are proven load-bearing by being individually removed and watched to turn an assertion green rather than by being argued for."
+    ],
+    "after": [
+      "--",
+      "-- Synthetic rows use an `e2e12`-shaped id range -- `12121212-...` -- that no fixture, seed or sibling test file uses, following `11-question-rpcs.test.sql`'s stated precedent: an assertion that deletes must never remove a row a later assertion reads.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/23-nominations-write.test.sql",
+    "line": 43,
+    "before": [
+      "-- =====================================================================",
+      "-- Section 1: the confirmation column and its default",
+      "--"
+    ],
+    "old": [
+      "-- D-11c flips the column to the confirmed sense and makes it `NOT NULL DEFAULT false`. THE DEFAULT IS THE LOAD-BEARING HALF, not the name: section 11.5 guard 2 says the candidate-created parent is created unconfirmed and that the candidate cannot override that, fact 34 says the mechanism is the INSERT column grant, and a column absent from a `GRANT INSERT` column list takes its declared default rather than erroring. So `DEFAULT false` is what makes guard 2 true in the only case that matters -- the one where the caller does not name the column at all."
+    ],
+    "new": [
+      "-- The column is `confirmed`, `NOT NULL DEFAULT false`. THE DEFAULT IS THE LOAD-BEARING HALF, not the name: guard 2 says the candidate-created parent is created unconfirmed and that the candidate cannot override that, the mechanism is the INSERT column grant, and a column absent from a `GRANT INSERT` column list takes its declared default rather than erroring. So `DEFAULT false` is what makes guard 2 true in the only case that matters -- the one where the caller does not name the column at all."
+    ],
+    "after": [
+      "--",
+      "-- Test 2 is test 1's twin and it is not decoration: without it, test 1 would pass equally against a column that CANNOT be set at all, and would then be measuring an inability rather than a default.",
+      "-- ====================================================================="
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/23-nominations-write.test.sql",
+    "line": 125,
+    "before": [
+      "--",
+      "-- ⚠ RULE 2'S SCOPE IS THE EFFECTIVE DATABASE ROLE, and that is the choice most likely to be got wrong.",
+      "-- Scoping it to \"the caller has a token\" would catch the SERVICE-ROLE caller too, because PostgREST sets claims for that role as well, and a second `yarn db:seed` would then unconfirm every row it upserted."
+    ],
+    "old": [
+      "-- Measured at Task 1 across three caller classes: `authenticated`, `service_role` and `anon` present three distinct strings, so the role test is expressible and does not depend on claim contents at all."
+    ],
+    "new": [
+      "-- Measured across three caller classes: `authenticated`, `service_role` and `anon` present three distinct strings, so the role test is expressible and does not depend on claim contents at all."
+    ],
+    "after": [
+      "-- =====================================================================",
+      "SELECT",
+      "  test_seed_identity_grants ('candidate_a');"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/23-nominations-write.test.sql",
+    "line": 447,
+    "before": [
+      "  );",
+      "",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- Section 7: section 11.5 -- the five guards, the cap, the privilege and the free-text branch"
+    ],
+    "new": [
+      "-- Section 7: the child nominee's parent insert -- the five guards, the cap, the privilege and the free-text branch"
+    ],
+    "after": [
+      "--",
+      "-- ⚠ THIS IS A DELIBERATE HOLE IN `own`. The insert a child nominee needs is NOT on their own nomination -- it is on an ORGANIZATION's, which under section 3.3 is by definition not theirs. Every guard pair below holds the OTHER FOUR GUARDS SATISFIED and flips exactly one, because a pair that flips two measures neither. Each guard is then removed from the policy in turn and the file re-run; a guard whose removal reddens nothing is being satisfied by one of the others and is decorative, which is how a permission surface acquires a hole that every test passes over.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/23-nominations-write.test.sql",
+    "line": 449,
+    "before": [
+      "-- =====================================================================",
+      "-- Section 7: section 11.5 -- the five guards, the cap, the privilege and the free-text branch",
+      "--"
+    ],
+    "old": [
+      "-- ⚠ THIS IS A DELIBERATE HOLE IN `own`. The insert a child nominee needs is NOT on their own nomination -- it is on an ORGANIZATION's, which under section 3.3 is by definition not theirs. Every guard pair below holds the OTHER FOUR GUARDS SATISFIED and flips exactly one, because a pair that flips two measures neither. Each guard is then removed from the policy in turn and the file re-run; a guard whose removal reddens nothing is being satisfied by one of the others and is decorative, which is how a permission surface acquires a hole that every test passes over."
+    ],
+    "new": [
+      "-- ⚠ THIS IS A DELIBERATE HOLE IN `own`. The insert a child nominee needs is NOT on their own nomination -- it is on an ORGANIZATION's, which under the permission matrix is by definition not theirs. Every guard pair below holds the OTHER FOUR GUARDS SATISFIED and flips exactly one, because a pair that flips two measures neither. Each guard is then removed from the policy in turn and the file re-run; a guard whose removal reddens nothing is being satisfied by one of the others and is decorative, which is how a permission surface acquires a hole that every test passes over."
+    ],
+    "after": [
+      "--",
+      "-- Contests, by round, so each guard has somewhere to stand:",
+      "--   round 3  candidate_a holds a nomination        -- guard 5 satisfied, the working contest round 4  candidate_a2 holds none at first      -- guard 5's pair round 5  org_race is nominated UNDER AN ALLIANCE -- guard 3 versus the uniqueness key round 6  the lock pair on the parent insert round 40 the lock pair on the own insert round 7  candidate_a holds NO nomination       -- guard 5's contest-scope pair round 70 the pairs of caller type and row type round 71 to 79 the rows of the cap boundary of both parent types round 80 the id lookup round 81 organization A holds NO nomination -- guard 5's pair for an alliance's row"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/23-nominations-write.test.sql",
+    "line": 820,
+    "before": [
+      "    'G5-scope: a caller whose own nominations are at OTHER contests is refused here -- so guard 5 is the contest match rather than the existence of any nomination at all'",
+      "  );",
+      ""
+    ],
+    "old": [
+      "-- PROJ: D-12b grants a candidate any organization IN THE PROJECT. No table constraint forces a nomination's entity to share its project -- deliberately, because 07-rpc-security.test.sql section 9 depends on the table staying permissive -- so the agreement is a conjunct of THIS policy only."
+    ],
+    "new": [
+      "-- PROJ: a candidate may name any organization IN THE PROJECT. No table constraint forces a nomination's entity to share its project -- deliberately, because 07-rpc-security.test.sql section 9 depends on the table staying permissive -- so the agreement is a conjunct of THIS policy only."
+    ],
+    "after": [
+      "SELECT",
+      "  throws_ok (",
+      "    format("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/23-nominations-write.test.sql",
+    "line": 1674,
+    "before": [
+      "    'ID: of two nominations of one age that both have a parent, the lookup answers the lower id'",
+      "  );",
+      ""
+    ],
+    "old": [
+      "-- The hardening, asserted behaviourally. `validate_nomination` is SECURITY DEFINER because from the moment an entity user may insert, an invoker-rights parent lookup would run under that user's own row-level security and report a parent that EXISTS as one that does not. Measured at Task 1: such a lookup returns ZERO ROWS. This is the paired opposite."
+    ],
+    "new": [
+      "-- The hardening, asserted behaviourally. `validate_nomination` is SECURITY DEFINER because from the moment an entity user may insert, an invoker-rights parent lookup would run under that user's own row-level security and report a parent that EXISTS as one that does not. Measured: such a lookup returns ZERO ROWS. This is the paired opposite."
+    ],
+    "after": [
+      "SELECT",
+      "  reset_role ();",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/23-nominations-write.test.sql",
+    "line": 1733,
+    "before": [
+      "    'hardening: the entity user nonetheless INSERTS a child under that parent -- the hardened validator sees what it validates, where an invoker-rights one would have reported the parent missing'",
+      "  );",
+      ""
+    ],
+    "old": [
+      "-- REQ: the free-text branch (D-12a). Section 11.5's third and fourth branches are BYTE-IDENTICAL in every column; the only thing distinguishing \"my party is not in the system yet\" from \"I am independent\" is this key. Confirming such a row publishes as an INDEPENDENT a candidate who asked for a party. The two rows in the pair differ in that key ALONE, so the guard is shown to be the key's presence and not some other property of the row."
+    ],
+    "new": [
+      "-- REQ: the free-text branch. The free-text and the independent branches are BYTE-IDENTICAL in every column; the only thing distinguishing \"my party is not in the system yet\" from \"I am independent\" is this key. Confirming such a row publishes as an INDEPENDENT a candidate who asked for a party. The two rows in the pair differ in that key ALONE, so the guard is shown to be the key's presence and not some other property of the row."
+    ],
+    "after": [
+      "SELECT",
+      "  reset_role ();",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/23-nominations-write.test.sql",
+    "line": 3036,
+    "before": [
+      "  );",
+      "",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- Section 9: the parent foreign key's delete action (D-12d, task 2 Q2 = A)"
+    ],
+    "new": [
+      "-- Section 9: the parent foreign key's delete action"
+    ],
+    "after": [
+      "--",
+      "-- ⚠ LAST IN THE FILE ON PURPOSE. Its second assertion DELETES project B, which the read-model section above reads across; running it earlier left that section reading a project that no longer existed.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/23-nominations-write.test.sql",
+    "line": 3038,
+    "before": [
+      "-- =====================================================================",
+      "-- Section 9: the parent foreign key's delete action (D-12d, task 2 Q2 = A)",
+      "--"
+    ],
+    "old": [
+      "-- ⚠ LAST IN THE FILE ON PURPOSE. Its second assertion DELETES project B, which the read-model section above reads across; running it earlier left that section reading a project that no longer existed."
+    ],
+    "new": [
+      "-- ⚠ LAST IN THE FILE ON PURPOSE. Its second assertion DELETES project B, which the read-model section above reads across; running it earlier would leave that section reading a project that does not exist."
+    ],
+    "after": [
+      "--",
+      "-- Both halves are asserted BEHAVIOURALLY rather than from `pg_constraint.confdeltype` alone, because the catalogue does not distinguish the two refusing options in the case that decides between them. `NO ACTION` refuses at the END OF THE STATEMENT and `RESTRICT` at the offending row; the second half below is the case `bulk_delete` depends on, and it is the half `RESTRICT` would break.",
+      "-- ====================================================================="
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/26-uniqueness-keys.test.sql",
+    "line": 1,
+    "before": [],
+    "old": [
+      "-- 26-uniqueness-keys.test.sql: both of the phase's uniqueness keys, BY NAME and in BOTH directions"
+    ],
+    "new": [
+      "-- 26-uniqueness-keys.test.sql: the grant and nomination uniqueness keys, BY NAME and in BOTH directions"
+    ],
+    "after": [
+      "--",
+      "-- 162-03's RECORDED SEAM, closed here. That plan names all three of its constraints explicitly in source and records, in its own flagged assumptions, that NOTHING permanently guards them by name until 162-17.",
+      "-- A renamed constraint passes a catalogue existence check and breaks every consumer that matched its message, which is why every rejection below is a `throws_ok` against the constraint's OWN NAME, following the `nominations_election_round_check` precedent whose source comment states that being named is what gives a throws_ok a handle."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/26-uniqueness-keys.test.sql",
+    "line": 3,
+    "before": [
+      "-- 26-uniqueness-keys.test.sql: both of the phase's uniqueness keys, BY NAME and in BOTH directions",
+      "--"
+    ],
+    "old": [
+      "-- 162-03's RECORDED SEAM, closed here. That plan names all three of its constraints explicitly in source and records, in its own flagged assumptions, that NOTHING permanently guards them by name until 162-17."
+    ],
+    "new": [
+      "-- THE CONSTRAINTS ARE GUARDED BY NAME. All three are named explicitly in source, and this file is what pins those names."
+    ],
+    "after": [
+      "-- A renamed constraint passes a catalogue existence check and breaks every consumer that matched its message, which is why every rejection below is a `throws_ok` against the constraint's OWN NAME, following the `nominations_election_round_check` precedent whose source comment states that being named is what gives a throws_ok a handle.",
+      "--",
+      "-- D-24, AND WHY THE THREE NULL-BEARING SCOPES ARE ASSERTED ONE BY ONE. `UNIQUE NULLS NOT DISTINCT` is the phase-wide rule because a plain UNIQUE enforces NOTHING on a row with a NULL keyed column: two byte-identical global-scope grants differ in no column that a plain key can compare, and this tree was MEASURED admitting exactly that on the retired role table. Three of the four grant scopes carry a NULL `target_type`, and one carries a NULL `target_id` as well, so those three are the whole reason the rule exists and each is asserted on its own rather than folded into one case."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/26-uniqueness-keys.test.sql",
+    "line": 6,
+    "before": [
+      "-- 162-03's RECORDED SEAM, closed here. That plan names all three of its constraints explicitly in source and records, in its own flagged assumptions, that NOTHING permanently guards them by name until 162-17.",
+      "-- A renamed constraint passes a catalogue existence check and breaks every consumer that matched its message, which is why every rejection below is a `throws_ok` against the constraint's OWN NAME, following the `nominations_election_round_check` precedent whose source comment states that being named is what gives a throws_ok a handle.",
+      "--"
+    ],
+    "old": [
+      "-- D-24, AND WHY THE THREE NULL-BEARING SCOPES ARE ASSERTED ONE BY ONE. `UNIQUE NULLS NOT DISTINCT` is the phase-wide rule because a plain UNIQUE enforces NOTHING on a row with a NULL keyed column: two byte-identical global-scope grants differ in no column that a plain key can compare, and this tree was MEASURED admitting exactly that on the retired role table. Three of the four grant scopes carry a NULL `target_type`, and one carries a NULL `target_id` as well, so those three are the whole reason the rule exists and each is asserted on its own rather than folded into one case."
+    ],
+    "new": [
+      "-- NULLS NOT DISTINCT, AND WHY THE THREE NULL-BEARING SCOPES ARE ASSERTED ONE BY ONE. `UNIQUE NULLS NOT DISTINCT` is the rule for both keys because a plain UNIQUE enforces NOTHING on a row with a NULL keyed column: two byte-identical global-scope grants differ in no column that a plain key can compare, and a plain key was MEASURED admitting exactly that. Three of the four grant scopes carry a NULL `target_type`, and one carries a NULL `target_id` as well, so those three are the whole reason the rule exists and each is asserted on its own rather than folded into one case."
+    ],
+    "after": [
+      "--",
+      "-- BOTH DIRECTIONS, ALWAYS. A suite that only checks rejection stays green when somebody later \"simplifies\" a key by dropping a column from it -- the key still rejects the duplicates it used to reject, and silently starts rejecting rows it should admit. Control K2 plants exactly that and the admitting assertions are what redden.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/26-uniqueness-keys.test.sql",
+    "line": 8,
+    "before": [
+      "--",
+      "-- D-24, AND WHY THE THREE NULL-BEARING SCOPES ARE ASSERTED ONE BY ONE. `UNIQUE NULLS NOT DISTINCT` is the phase-wide rule because a plain UNIQUE enforces NOTHING on a row with a NULL keyed column: two byte-identical global-scope grants differ in no column that a plain key can compare, and this tree was MEASURED admitting exactly that on the retired role table. Three of the four grant scopes carry a NULL `target_type`, and one carries a NULL `target_id` as well, so those three are the whole reason the rule exists and each is asserted on its own rather than folded into one case.",
+      "--"
+    ],
+    "old": [
+      "-- BOTH DIRECTIONS, ALWAYS. A suite that only checks rejection stays green when somebody later \"simplifies\" a key by dropping a column from it -- the key still rejects the duplicates it used to reject, and silently starts rejecting rows it should admit. Control K2 plants exactly that and the admitting assertions are what redden."
+    ],
+    "new": [
+      "-- BOTH DIRECTIONS, ALWAYS. A suite that only checks rejection stays green when somebody \"simplifies\" a key by dropping a column from it -- the key still rejects the duplicates it rejected, and silently starts rejecting rows it should admit. Dropping a column is caught by the admitting assertions, which redden."
+    ],
+    "after": [
+      "--",
+      "-- 162-12 ESTABLISHED THE NOMINATION KEY ON THE CANDIDATE; this file is the POPULATION. That plan's SUMMARY records the split in those words, so nothing here re-establishes the property: it widens it to all four entity types the key admits, including the NULL-parent case, which is the case default NULLS-DISTINCT semantics admits silently.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/26-uniqueness-keys.test.sql",
+    "line": 10,
+    "before": [
+      "--",
+      "-- BOTH DIRECTIONS, ALWAYS. A suite that only checks rejection stays green when somebody later \"simplifies\" a key by dropping a column from it -- the key still rejects the duplicates it used to reject, and silently starts rejecting rows it should admit. Control K2 plants exactly that and the admitting assertions are what redden.",
+      "--"
+    ],
+    "old": [
+      "-- 162-12 ESTABLISHED THE NOMINATION KEY ON THE CANDIDATE; this file is the POPULATION. That plan's SUMMARY records the split in those words, so nothing here re-establishes the property: it widens it to all four entity types the key admits, including the NULL-parent case, which is the case default NULLS-DISTINCT semantics admits silently."
+    ],
+    "new": [
+      "-- 23-nominations-write.test.sql ESTABLISHES THE NOMINATION KEY ON THE CANDIDATE; this file is the POPULATION. Nothing here re-establishes the property: it widens it to all four entity types the key admits, including the NULL-parent case, which is the case default NULLS-DISTINCT semantics admits silently."
+    ],
+    "after": [
+      "--",
+      "-- Depends on: 00-helpers.test.sql (create_test_data, test_id, test_user_id)",
+      "BEGIN;"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/26-uniqueness-keys.test.sql",
+    "line": 31,
+    "before": [
+      "-- =====================================================================",
+      "-- Section 1: the grant key -- REJECTING, at each of the four scopes",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- `grants_user_scope_target_role_key` is UNIQUE NULLS NOT DISTINCT (user_id, scope, target_type, target_id, role). Names taken from `162-03-SUMMARY.md` and re-read off pg_constraint below, never guessed."
+    ],
+    "new": [
+      "-- `grants_user_scope_target_role_key` is UNIQUE NULLS NOT DISTINCT (user_id, scope, target_type, target_id, role). Names are re-read off pg_constraint below, never guessed."
+    ],
+    "after": [
+      "SELECT",
+      "  lives_ok (",
+      "    $$INSERT INTO public.grants (user_id, scope, target_type, target_id, role)"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/26-uniqueness-keys.test.sql",
+    "line": 207,
+    "before": [
+      "-- =====================================================================",
+      "-- Section 5: the nomination key, all four entity types, both directions",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- `nominations_entity_parent_contest_key` is UNIQUE NULLS NOT DISTINCT over the four entity columns, the parent, the election, the constituency and the round. 162-12 established it on the candidate; the assertions below are the population."
+    ],
+    "new": [
+      "-- `nominations_entity_parent_contest_key` is UNIQUE NULLS NOT DISTINCT over the four entity columns, the parent, the election, the constituency and the round. 23-nominations-write.test.sql establishes it on the candidate; the assertions below are the population."
+    ],
+    "after": [
+      "--",
+      "-- `validate_nomination()` CONSTRAINS WHICH SHAPES ARE LEGAL AT ALL, and the cases below are chosen to sit inside those rules rather than to fight them: an alliance nomination may carry no parent, an organization nomination's parent must be an alliance nomination, a faction nomination's parent must be the nomination of its OWN organization, and a candidate nomination's parent must be an organization or faction nomination. A \"both directions\" assertion written outside those rules would measure the validator, not the key.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/26-uniqueness-keys.test.sql",
+    "line": 317,
+    "before": [
+      "-- =====================================================================",
+      "-- Section 6: the nomination key's SHAPE, read from pg_index",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- Section 11.7's own reason for including the parent column, asserted from the catalogue so a later \"simplification\" that drops it reddens here as well as in 162-12."
+    ],
+    "new": [
+      "-- The reason the key includes the parent column, asserted from the catalogue so a \"simplification\" that drops it reddens here as well as in 23-nominations-write.test.sql."
+    ],
+    "after": [
+      "SELECT",
+      "  is (",
+      "    ("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/27-parent-nomination-queue.test.sql",
+    "line": 3,
+    "before": [
+      "-- 27-parent-nomination-queue.test.sql: the admin queue, and the two nominations nothing else distinguishes",
+      "--"
+    ],
+    "old": [
+      "-- SECTION 11.5 MAKES A CLAIM ABOUT THE SCHEMA and this file MEASURES it rather than quoting it. The free-text branch (\"my party is not in the system yet\") and the independent branch (\"I am independent\") are said to be byte-identical in every column, so the admin queue \"keys off that presence, not off a status column\". The first half of that sentence is what makes the second half meaningful: the queue assertion below is discriminating precisely because NOTHING ELSE discriminates, and if some other column quietly came to differ, the queue could be keying off that instead and nobody would notice."
+    ],
+    "new": [
+      "-- THE QUEUE RESTS ON A CLAIM ABOUT THE SCHEMA, and this file MEASURES it rather than assuming it. The free-text branch (\"my party is not in the system yet\") and the independent branch (\"I am independent\") are byte-identical in every column, so the admin queue keys off the presence of the free text, not off a status column. The first half of that claim is what makes the second half meaningful: the queue assertion below is discriminating precisely because NOTHING ELSE discriminates, and if some other column quietly came to differ, the queue could be keying off that instead and nobody would notice."
+    ],
+    "after": [
+      "--",
+      "-- THE ONE COLUMN THAT MUST DIFFER, and why excluding it is not a weakening. Two nominations of the SAME candidate in the SAME contest with the SAME parent are forbidden by `nominations_entity_parent_contest_key` -- 162-12's key, asserted by name in 26-uniqueness-keys.test.sql -- so the entity pointer is necessarily different between the two rows. It is excluded by name, with this reason, alongside the identity, the two timestamps and the custom-data column itself. Every other column is compared, and the column list is DERIVED from information_schema.columns at run time so a column added later cannot silently escape the comparison.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/27-parent-nomination-queue.test.sql",
+    "line": 5,
+    "before": [
+      "--",
+      "-- SECTION 11.5 MAKES A CLAIM ABOUT THE SCHEMA and this file MEASURES it rather than quoting it. The free-text branch (\"my party is not in the system yet\") and the independent branch (\"I am independent\") are said to be byte-identical in every column, so the admin queue \"keys off that presence, not off a status column\". The first half of that sentence is what makes the second half meaningful: the queue assertion below is discriminating precisely because NOTHING ELSE discriminates, and if some other column quietly came to differ, the queue could be keying off that instead and nobody would notice.",
+      "--"
+    ],
+    "old": [
+      "-- THE ONE COLUMN THAT MUST DIFFER, and why excluding it is not a weakening. Two nominations of the SAME candidate in the SAME contest with the SAME parent are forbidden by `nominations_entity_parent_contest_key` -- 162-12's key, asserted by name in 26-uniqueness-keys.test.sql -- so the entity pointer is necessarily different between the two rows. It is excluded by name, with this reason, alongside the identity, the two timestamps and the custom-data column itself. Every other column is compared, and the column list is DERIVED from information_schema.columns at run time so a column added later cannot silently escape the comparison."
+    ],
+    "new": [
+      "-- THE ONE COLUMN THAT MUST DIFFER, and why excluding it is not a weakening. Two nominations of the SAME candidate in the SAME contest with the SAME parent are forbidden by `nominations_entity_parent_contest_key` -- asserted by name in 26-uniqueness-keys.test.sql -- so the entity pointer is necessarily different between the two rows. It is excluded by name, with this reason, alongside the identity, the two timestamps and the custom-data column itself. Every other column is compared, and the column list is DERIVED from information_schema.columns at run time so a column added later cannot silently escape the comparison."
+    ],
+    "after": [
+      "--",
+      "-- 162-12 IMPLEMENTS AND ASSERTS THE CONFIRMATION GUARD; this file adds the queue behaviour AROUND it, which is the split that plan recorded. The refusal is matched by its stable message prefix, taken verbatim from the trigger source rather than invented (D-23), and it is widened from the candidate 162-12 proved it on to every child-nominee entity type the key admits.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/27-parent-nomination-queue.test.sql",
+    "line": 7,
+    "before": [
+      "--",
+      "-- THE ONE COLUMN THAT MUST DIFFER, and why excluding it is not a weakening. Two nominations of the SAME candidate in the SAME contest with the SAME parent are forbidden by `nominations_entity_parent_contest_key` -- 162-12's key, asserted by name in 26-uniqueness-keys.test.sql -- so the entity pointer is necessarily different between the two rows. It is excluded by name, with this reason, alongside the identity, the two timestamps and the custom-data column itself. Every other column is compared, and the column list is DERIVED from information_schema.columns at run time so a column added later cannot silently escape the comparison.",
+      "--"
+    ],
+    "old": [
+      "-- 162-12 IMPLEMENTS AND ASSERTS THE CONFIRMATION GUARD; this file adds the queue behaviour AROUND it, which is the split that plan recorded. The refusal is matched by its stable message prefix, taken verbatim from the trigger source rather than invented (D-23), and it is widened from the candidate 162-12 proved it on to every child-nominee entity type the key admits."
+    ],
+    "new": [
+      "-- 23-nominations-write.test.sql ASSERTS THE CONFIRMATION GUARD ON THE CANDIDATE; this file adds the queue behaviour AROUND it. The refusal is matched by its stable message prefix, taken verbatim from the trigger source rather than invented, and it is widened from the candidate to every child-nominee entity type the key admits."
+    ],
+    "after": [
+      "--",
+      "-- Depends on: 00-helpers.test.sql (create_test_data, test_id, test_user_id, set_test_user,",
+      "--             test_seed_fixture_grants)"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/27-parent-nomination-queue.test.sql",
+    "line": 167,
+    "before": [
+      "-- =====================================================================",
+      "-- Not as postgres. A queue query run as the owner bypasses row-level security and would pass against an estate in which no administrator could read the rows at all.",
+      "--"
+    ],
+    "old": [
+      "-- `jsonb_exists(custom_data, '<key>')` rather than the question-mark operator (M8): the operator is a parameter placeholder in several of the clients that will later read these files, and the function form is unambiguous in all of them."
+    ],
+    "new": [
+      "-- `jsonb_exists(custom_data, '<key>')` rather than the question-mark operator: the operator is a parameter placeholder in several of the clients that will later read these files, and the function form is unambiguous in all of them."
+    ],
+    "after": [
+      "SELECT",
+      "  set_test_user (",
+      "    'authenticated',"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/27-parent-nomination-queue.test.sql",
+    "line": 218,
+    "before": [
+      "-- =====================================================================",
+      "-- Section 3: the confirmation refusal, widened across the child-nominee entity types",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- Section 11.5's guard, as 162-12 implemented it: a row carrying the requested-parent key can never be confirmed, on either verb, because confirming it would publish as an INDEPENDENT a candidate who asked for a party. 162-12 proved it on the candidate. Every entity type the key admits is proved here, each with its paired opposite -- the SAME row with the key absent IS confirmed -- so the guard is shown to be the key's presence and not some other property of the row."
+    ],
+    "new": [
+      "-- The confirmation guard: a row carrying the requested-parent key can never be confirmed, on either verb, because confirming it would publish as an INDEPENDENT a candidate who asked for a party. 23-nominations-write.test.sql proves it on the candidate. Every entity type the key admits is proved here, each with its paired opposite -- the SAME row with the key absent IS confirmed -- so the guard is shown to be the key's presence and not some other property of the row."
+    ],
+    "after": [
+      "--",
+      "-- The message prefix is taken verbatim from `enforce_nomination_confirmation`'s source (D-23).",
+      "SELECT"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/27-parent-nomination-queue.test.sql",
+    "line": 220,
+    "before": [
+      "-- =====================================================================",
+      "-- Section 11.5's guard, as 162-12 implemented it: a row carrying the requested-parent key can never be confirmed, on either verb, because confirming it would publish as an INDEPENDENT a candidate who asked for a party. 162-12 proved it on the candidate. Every entity type the key admits is proved here, each with its paired opposite -- the SAME row with the key absent IS confirmed -- so the guard is shown to be the key's presence and not some other property of the row.",
+      "--"
+    ],
+    "old": [
+      "-- The message prefix is taken verbatim from `enforce_nomination_confirmation`'s source (D-23)."
+    ],
+    "new": [
+      "-- The message prefix is taken verbatim from `enforce_nomination_confirmation`'s source."
+    ],
+    "after": [
+      "SELECT",
+      "  throws_like (",
+      "    $$UPDATE public.nominations SET confirmed = true WHERE id = 'eeeeeeee-2222-0000-0000-000000000001'$$,"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/30-closed-project.test.sql",
+    "line": 3,
+    "before": [
+      "-- 30-closed-project.test.sql: a project that is not open for voters, measured where the estate had gaps",
+      "--"
+    ],
+    "old": [
+      "-- WHAT IS ALREADY PINNED, AND IS NOT REPEATED HERE. 16-anon-visibility.test.sql Section 5 pairs every project-scoped structure table (app_settings, elections, questions and the rest) across the open project A and the closed project B for the anon caller, so anon's direct table reads of a closed project are covered. This file adds nothing to that file or to 25-matrix-conformance.test.sql, whose failing assertion numbers are recorded positionally by 162-17's G8A/G8B guard replay."
+    ],
+    "new": [
+      "-- WHAT IS ALREADY PINNED, AND IS NOT REPEATED HERE. 16-anon-visibility.test.sql Section 5 pairs every project-scoped structure table (app_settings, elections, questions and the rest) across the open project A and the closed project B for the anon caller, so anon's direct table reads of a closed project are covered. This file adds nothing to that file or to 25-matrix-conformance.test.sql."
+    ],
+    "after": [
+      "--",
+      "-- THE GAPS THIS FILE CLOSES (162.1 D-21 as amended after research, D-16, D-17). First, the two RPCs the voter app calls, get_nominations and get_questions: both are SECURITY INVOKER, so a closed project is decided by the tables' RLS underneath them, and nothing asserted what they return to anon for a project that is not open. Second, the EXECUTE right on project_open_for_voters that the frontend adapter has depended on since 162.1-07 to tell a closed project from an open project with no settings row. Third, the grant-holder reads that make the closed-project preview possible (D-17) and let candidates work before a project opens (D-16).",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/30-closed-project.test.sql",
+    "line": 5,
+    "before": [
+      "--",
+      "-- WHAT IS ALREADY PINNED, AND IS NOT REPEATED HERE. 16-anon-visibility.test.sql Section 5 pairs every project-scoped structure table (app_settings, elections, questions and the rest) across the open project A and the closed project B for the anon caller, so anon's direct table reads of a closed project are covered. This file adds nothing to that file or to 25-matrix-conformance.test.sql, whose failing assertion numbers are recorded positionally by 162-17's G8A/G8B guard replay.",
+      "--"
+    ],
+    "old": [
+      "-- THE GAPS THIS FILE CLOSES (162.1 D-21 as amended after research, D-16, D-17). First, the two RPCs the voter app calls, get_nominations and get_questions: both are SECURITY INVOKER, so a closed project is decided by the tables' RLS underneath them, and nothing asserted what they return to anon for a project that is not open. Second, the EXECUTE right on project_open_for_voters that the frontend adapter has depended on since 162.1-07 to tell a closed project from an open project with no settings row. Third, the grant-holder reads that make the closed-project preview possible (D-17) and let candidates work before a project opens (D-16)."
+    ],
+    "new": [
+      "-- THE GAPS THIS FILE CLOSES. First, the two RPCs the voter app calls, get_nominations and get_questions: both are SECURITY INVOKER, so a closed project is decided by the tables' RLS underneath them, and nothing else asserts what they return to anon for a project that is not open. Second, the EXECUTE right on project_open_for_voters that the frontend adapter depends on to tell a closed project from an open project with no settings row. Third, the grant-holder reads that make the closed-project preview possible and let candidates work before a project opens."
+    ],
+    "after": [
+      "--",
+      "-- WHY EVERY ZERO BELOW IS NON-VACUOUS. The RPC zeroes are measured as a before/after pair on the SAME project: project A is read while open (the control, at least one nomination and a non-empty question list), then closed inside this transaction and read again, so the closure is the only variable. Project B is deliberately NOT opened here, unlike 07-rpc-security.test.sql Section 9. The no-grant caller's zeroes on project B sit beside a project admin's and an entity editor's non-zero counts of the same rows, so the rows exist and only the grant separates the callers.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/30-closed-project.test.sql",
+    "line": 157,
+    "before": [
+      "  );",
+      "",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- Section 5: grant holders read the closed project B (D-17, D-16)"
+    ],
+    "new": [
+      "-- Section 5: grant holders read the closed project B"
+    ],
+    "after": [
+      "-- =====================================================================",
+      "-- The preview is decided by what RLS returns to the caller, never by a client-side role check: a project admin and an entity editor each read the closed project's settings, elections and questions, and a signed-in caller with no grants reads none of them.",
+      "SELECT"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql",
+    "line": 3,
+    "before": [
+      "-- 31-storage-cleanup.test.sql: what the storage cleanup triggers ENQUEUE, measured on `net.http_request_queue`",
+      "--"
+    ],
+    "old": [
+      "-- THE ESTATE'S FIRST ASSERTIONS ON THE pg_net QUEUE, and why the queue and not the object. `net.http_*` INSERTs one row into `net.http_request_queue` inside the calling transaction, and the pg_net worker sends it only after COMMIT. Every pgTAP file ends in ROLLBACK, so no request asserted here is ever sent: this file proves what the triggers ASK Storage to do, exactly (method, URL, headers), and the committed-state Playwright spec `tests/tests/specs/storage/storage-cleanup.spec.ts` proves that Storage then does it. From `11f877913` (2026-08-17) until 162.1 the delete POSTed to a DELETE-only route and nothing checked either half, which is how every replaced photo stayed stored and public without a single red test (spike 029 F4)."
+    ],
+    "new": [
+      "-- THE pg_net QUEUE, NOT THE OBJECT, and why. `net.http_*` INSERTs one row into `net.http_request_queue` inside the calling transaction, and the pg_net worker sends it only after COMMIT. Every pgTAP file ends in ROLLBACK, so no request asserted here is ever sent: this file proves what the triggers ASK Storage to do, exactly (method, URL, headers), and the committed-state Playwright spec `tests/tests/specs/storage/storage-cleanup.spec.ts` proves that Storage then does it. Both halves are needed: a request sent with the wrong method to a DELETE-only route fails without a trace, and every replaced photo then stays stored and public without a single red test."
+    ],
+    "after": [
+      "--",
+      "-- EACH CASE MEASURES AGAINST ITS OWN BASELINE, never a global count. `q_base` records `max(id)` of the queue immediately before the action, and the assertions count only rows with a larger id. Rows another session committed earlier may be consumed by the worker at any moment, but rows enqueued inside this transaction are invisible to it until COMMIT, which never comes, so they cannot disappear mid-test.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql",
+    "line": 7,
+    "before": [
+      "--",
+      "-- EACH CASE MEASURES AGAINST ITS OWN BASELINE, never a global count. `q_base` records `max(id)` of the queue immediately before the action, and the assertions count only rows with a larger id. Rows another session committed earlier may be consumed by the worker at any moment, but rows enqueued inside this transaction are invisible to it until COMMIT, which never comes, so they cannot disappear mid-test.",
+      "--"
+    ],
+    "old": [
+      "-- THE PATH IS UNTRUSTED (162.1 D-20). A stored image path is written by the entity's own editor and ends up in a URL sent with the service-role key. The accepted shape is `<uuid>/<one of the ten cleanup tables>/<uuid>/<uuid>.<jpg|jpeg|png|webp|gif|avif>`, lowercase, and a trigger deletes only inside the row's own folder and only a path the new row no longer references. Every uuid below is a lowercase literal for that reason: an uppercase one is one of the refused shapes."
+    ],
+    "new": [
+      "-- THE PATH IS UNTRUSTED. A stored image path is written by the entity's own editor and ends up in a URL sent with the service-role key. The accepted shape is `<uuid>/<one of the ten cleanup tables>/<uuid>/<uuid>.<jpg|jpeg|png|webp|gif|avif>`, lowercase, and a trigger deletes only inside the row's own folder and only a path the new row no longer references. Every uuid below is a lowercase literal for that reason: an uppercase one is one of the refused shapes."
+    ],
+    "after": [
+      "--",
+      "-- Depends on: 00-helpers.test.sql (create_test_data, test_id)",
+      "BEGIN;"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql",
+    "line": 47,
+    "before": [
+      "CREATE TEMP TABLE q_base (label text PRIMARY KEY, id bigint NOT NULL);",
+      "",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- D-11: replacing an own-folder image enqueues ONE DELETE of the old object"
+    ],
+    "new": [
+      "-- Replacing an own-folder image enqueues ONE DELETE of the old object"
+    ],
+    "after": [
+      "-- =====================================================================",
+      "INSERT INTO",
+      "  q_base (label, id)"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql",
+    "line": 259,
+    "before": [
+      "  );",
+      "",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- D-20 AT THE EDGES: what must enqueue NOTHING, and the two cases that must enqueue exactly what they name"
+    ],
+    "new": [
+      "-- THE UNTRUSTED PATH AT THE EDGES: what must enqueue NOTHING, and the two cases that must enqueue exactly what they name"
+    ],
+    "after": [
+      "-- =====================================================================",
+      "-- The helpers below are temporary (pg_temp, gone at ROLLBACK). `own_folder` is our candidate's folder; `q_mark` captures a case's baseline; `q_since` counts every request enqueued after it, whatever its method, so a refused path that still reached pg_net by any route counts.",
+      "CREATE FUNCTION pg_temp.own_folder () RETURNS text LANGUAGE sql AS $$"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql",
+    "line": 288,
+    "before": [
+      "END;",
+      "$$;",
+      ""
+    ],
+    "old": [
+      "-- D-20(a): shapes that START WITH the own folder, so confinement admits them and only the whitelist in delete_storage_object stands between them and a service-role URL."
+    ],
+    "new": [
+      "-- (a) Shapes that START WITH the own folder, so confinement admits them and only the whitelist in delete_storage_object stands between them and a service-role URL."
+    ],
+    "after": [
+      "SELECT",
+      "  is (",
+      "    pg_temp.replace_crafted ("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql",
+    "line": 379,
+    "before": [
+      "    'D-20(a): an old path with a non-uuid file name (seed-portrait.jpg) enqueues nothing'",
+      "  );",
+      ""
+    ],
+    "old": [
+      "-- D-20(b): well-formed paths OUTSIDE the row's own folder. Each passes the whitelist, so only own-folder confinement in cleanup_old_image_file stops a candidate from deleting someone else's public photo."
+    ],
+    "new": [
+      "-- (b) Well-formed paths OUTSIDE the row's own folder. Each passes the whitelist, so only own-folder confinement in cleanup_old_image_file stops a candidate from deleting someone else's public photo."
+    ],
+    "after": [
+      "SELECT",
+      "  is (",
+      "    pg_temp.replace_crafted ("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql",
+    "line": 410,
+    "before": [
+      "    'D-20(b): an old path in another table''s folder (organizations) enqueues nothing'",
+      "  );",
+      ""
+    ],
+    "old": [
+      "-- D-20(c): paths the NEW row still references are never deleted. X, Y, Z and W are legitimate own-folder objects."
+    ],
+    "new": [
+      "-- (c) Paths the NEW row still references are never deleted. X, Y, Z and W are legitimate own-folder objects."
+    ],
+    "after": [
+      "SELECT",
+      "  pg_temp.set_image (",
+      "    jsonb_build_object("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql",
+    "line": 635,
+    "before": [
+      "  );",
+      "",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- D-12: deleting an entity deletes every object in its OWN folder, one DELETE per object"
+    ],
+    "new": [
+      "-- Deleting an entity deletes every object in its OWN folder, one DELETE per object"
+    ],
+    "after": [
+      "-- =====================================================================",
+      "-- Storage never expands a folder prefix, so the AFTER DELETE trigger must enumerate the folder from `storage.objects` and send one single-object DELETE per name. The objects below are INSERTed straight into `storage.objects` as the owner (INSERT is allowed; only DELETE is blocked by `storage.protect_delete`), so no blob exists and none is needed: this file asserts the enqueued request, never the disappearance.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql",
+    "line": 858,
+    "before": [
+      "  );",
+      "",
+      "-- ====================================================================="
+    ],
+    "old": [
+      "-- D-13: an answer photo the row stops referencing is deleted, on replace, on key removal and on the question-delete cascade strip"
+    ],
+    "new": [
+      "-- An answer photo the row stops referencing is deleted, on replace, on key removal and on the question-delete cascade strip"
+    ],
+    "after": [
+      "-- =====================================================================",
+      "-- Only `candidates` and `organizations` carry `answers`. An answer holds a photo when its `value` is an object with `path` (and optionally `pathDark`), the StoredImage shape `validate_image` accepts. The trigger detects that SHAPE and never joins `questions`, because `cascade_question_delete_to_jsonb_answers` strips the key after the question row is already gone.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/32-level1-confirmation-flow.test.sql",
+    "line": 3,
+    "before": [
+      "-- 32-level1-confirmation-flow.test.sql: level 1 (the ProjectEditor) through the nomination and entity confirmation flows",
+      "--"
+    ],
+    "old": [
+      "-- What this file pins is criterion 7's level-1 half. `162-SPEC.md` section 6 defines the ProjectEditor as the ProjectAdmin minus three permissions -- `project.manage_editors`, `project.edit_project_settings` and `nomination.confirm` -- and the third of those only means anything through the flow it governs: `public.enforce_nomination_confirmation ()` turns an edit by a caller without `nomination.confirm` into an unconfirmation and refuses that caller's attempt to confirm. The trigger's own header records the ProjectEditor case (A PROJECT EDITOR'S EDIT ALSO TURNS CONFIRMATION OFF) and says nobody wrote it down before; until this file no assertion in the estate exercised a ProjectEditor through that trigger, since `23-nominations-write.test.sql` drives an entity user and a ProjectAdmin only. The entity confirmation flow the nomination flow depends on is pinned alongside it: section 5 gives the ProjectEditor `entity.confirm`, and `public.enforce_entity_immutability ()` is where that permission is read."
+    ],
+    "new": [
+      "-- What this file pins is the level-1 half of the confirmation flows. The ProjectEditor is the ProjectAdmin minus three permissions -- `project.manage_editors`, `project.edit_project_settings` and `nomination.confirm` -- and the third of those only means anything through the flow it governs: `public.enforce_nomination_confirmation ()` turns an edit by a caller without `nomination.confirm` into an unconfirmation and refuses that caller's attempt to confirm. The trigger's own header records the ProjectEditor case (A PROJECT EDITOR'S EDIT ALSO TURNS CONFIRMATION OFF); this file is where a ProjectEditor goes through that trigger, since `23-nominations-write.test.sql` drives an entity user and a ProjectAdmin only. The entity confirmation flow the nomination flow depends on is pinned alongside it: the permission matrix gives the ProjectEditor `entity.confirm`, and `public.enforce_entity_immutability ()` is where that permission is read."
+    ],
+    "after": [
+      "--",
+      "-- The ProjectEditor is built as a GRANT ROW, not as a claim. The token's grants claim is projected from `public.grants` (`set_test_user` asserts the two agree, `set_test_grants` merges the projection), so the only honest way to make a ProjectEditor is to insert a project-scope `editor` grant as postgres -- exactly the fixture `12-user-can.test.sql` builds for its ProjectEditor answer vector. The identity used is `admin_b`, whose fixture grant (ProjectAdmin of project B) is deliberately NOT seeded here, and the file asserts at both ends that the editor grant is the only grant that identity holds, so no assertion below can pass on a caller that is secretly an admin.",
+      "--"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-06",
+    "path": "apps/supabase/supabase/tests/database/32-level1-confirmation-flow.test.sql",
+    "line": 13,
+    "before": [
+      "--",
+      "-- Reads that decide an assertion are made as postgres, so what is measured is the row and not what the caller's row-level security happens to let it see.",
+      "--"
+    ],
+    "old": [
+      "-- THE ORDINAL: 32, the lowest prefix above the maximum in use (the tree holds 00-12 and 14-31), per the ratified-registry rule (D-28) as 162-17 applied it.",
+      "--"
+    ],
+    "new": [],
+    "after": [
+      "-- Depends on: 00-helpers.test.sql (create_test_data, set_test_user, set_test_grants, reset_role, test_id, test_user_id, test_seed_identity_grants).",
+      "BEGIN;",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  }
+]

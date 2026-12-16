@@ -9,6 +9,7 @@ import {
   getHtmlTags,
   getPlaceholders,
   isVariantMessage,
+  messageKeyPaths,
   readLocaleCatalog
 } from './messageCatalog';
 
@@ -27,6 +28,17 @@ describe('flattenMessageKeys', () => {
 
   test('keeps a bare variant object as one leaf', () => {
     expect(flattenMessageKeys({ n: { selectors: [], match: { '*': 'x' } } }, 'ns')).toEqual(['ns.n']);
+  });
+});
+
+describe('messageKeyPaths', () => {
+  test('maps each key to its property path, keeping a dotted namespace as one segment', () => {
+    expect(messageKeyPaths({ 'adminApp.common': { title: 'x', n: { selectors: [], match: { '*': 'y' } } } })).toEqual(
+      new Map([
+        ['adminApp.common.title', ['adminApp.common', 'title']],
+        ['adminApp.common.n', ['adminApp.common', 'n']]
+      ])
+    );
   });
 });
 

@@ -6,15 +6,17 @@
  * The view's form is the password setter every page that sets a password renders, so its two fields and its main button are reached by the setter's ids. A password is a credential: the steps type it and never assert on it.
  *
  * Surface:
- *  - open()                        — go to the Contestant App's home, where the view replaces the page, and wait for the view.
+ *  - open(locale?)                 — go to the Contestant App's home, in English or in the locale given, where the view replaces the page, and wait for the view.
  *  - expectShown()                 — the view is shown.
- *  - openProtectedPageDirectly(entityType, entityId) — go to the address of an entity's profile page. It waits for nothing.
+ *  - openProtectedPageDirectly(entityType, entityId, locale?) — go to the address of an entity's profile page, in English or in the locale given. It waits for nothing but the locale.
  *  - expectShownInPlaceOfPage()    — the view is shown at the profile page's address, and nothing of that page is rendered.
  *  - expectTitle(locale)           — the view's first-level heading is its title in this locale.
  *  - expectGone()                  — the view is not rendered.
  *  - expectAddress(address)        — the view names the account by this address.
  *  - setPassword(password)         — type the password and the same confirmation, then press the main button.
  *  - submit(password, confirmation) — type a password and a confirmation that may differ, then press the main button.
+ *  - expectPasswordErrorShown(locale?) — the password field shows the error of a password that does not meet the requirements, in this locale, and is marked invalid.
+ *  - expectPasswordErrorShowsWholeText() — the password field's error shows its whole sentence in its box.
  *  - expectSaving()                — the view states that it is saving.
  *  - expectSaveFailure()           — the view states that the save failed, and shows its message.
  *  - expectUsernameField(address)  — the form holds the account's address in a field a password manager reads and a user does not see.
@@ -31,7 +33,9 @@ import { expect } from '@playwright/test';
 import { TIMEOUTS } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { contestantUrlRe } from '../../utils/contestantEntityUrl';
+import { expectDocumentLocale } from '../../utils/documentLocale';
 import { expectLabelInRow } from '../../utils/labelInRow';
+import { localePath } from '../../utils/localePath';
 import { messageOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
 import { createPageGeometry } from '../shared/pageGeometry.fixture';
@@ -59,10 +63,13 @@ export function createContestantSetPasswordGate(page: Page, scope: Page | Locato
   return {
     /**
      * Go to the Contestant App's home and wait for the set-password view, which replaces the page there for a user whose account has no password.
+     *
+     * @param locale - The locale to open it in, English by default.
      */
-    async open(): Promise<void> {
-      await page.goto(buildRoute({ route: 'ContestantAppHome', locale: 'en' }));
+    async open(locale = 'en'): Promise<void> {
+      await page.goto(localePath(locale) + buildRoute({ route: 'ContestantAppHome', locale }));
       await expect(page.getByTestId(ids.container)).toBeVisible({ timeout: TIMEOUTS.slowPage });
+      await expectDocumentLocale(page, locale);
     },
 
     /**
@@ -75,13 +82,21 @@ export function createContestantSetPasswordGate(page: Page, scope: Page | Locato
     /**
      * Go to the address of the profile page of an entity, as a user who types it or follows a link kept from before does. The profile is a protected page that names its entity in its address.
      *
-     * The step waits for nothing: the caller asserts what is shown there.
+     * The step waits for nothing but the document's locale: the caller asserts what is shown there.
      *
      * @param entityType - The entity's type, as the address names it.
      * @param entityId - The entity's id.
+     * @param locale - The locale to open it in, English by default.
      */
-    async openProtectedPageDirectly(entityType: EntityGrantTarget['entityType'], entityId: string): Promise<void> {
-      await page.goto(buildRoute({ route: 'ContestantAppProfile', locale: 'en', params: { entityType, entityId } }));
+    async openProtectedPageDirectly(
+      entityType: EntityGrantTarget['entityType'],
+      entityId: string,
+      locale = 'en'
+    ): Promise<void> {
+      await page.goto(
+        localePath(locale) + buildRoute({ route: 'ContestantAppProfile', locale, params: { entityType, entityId } })
+      );
+      await expectDocumentLocale(page, locale);
     },
 
     /**
@@ -132,6 +147,30 @@ export function createContestantSetPasswordGate(page: Page, scope: Page | Locato
      */
     async submit(password: string, confirmation: string): Promise<void> {
       await fillAndPress(password, confirmation);
+    },
+
+    /**
+     * Assert that the password field shows the error of a password that does not meet the requirements, in a locale's words, and that its control is marked invalid. For the view after {@link submit} with such a password.
+     *
+     * @param locale - The locale the view is shown in, English by default.
+     */
+    async expectPasswordErrorShown(locale = 'en'): Promise<void> {
+      const error = scope.getByTestId(setterIds.passwordError);
+      await expect(error).toBeVisible();
+      await expect(error).toContainText(messageOf('common', 'account.setPassword.passwordNotValid', locale));
+      await expect(
+        scope.getByTestId(setterIds.password).getByTestId(testIds.shared.account.password.field)
+      ).toHaveAttribute('aria-invalid', 'true');
+    },
+
+    /**
+     * Assert that the password field's error shows its whole sentence: no word of it reaches beyond the error's own box. For the view after {@link submit} with a password that does not meet the requirements.
+     */
+    async expectPasswordErrorShowsWholeText(): Promise<void> {
+      await createPageGeometry(page).expectShowsWholeText(
+        scope.getByTestId(setterIds.passwordError),
+        "the password field's error"
+      );
     },
 
     /**

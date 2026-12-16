@@ -19,7 +19,7 @@
  *   - **the identity comes back**: it is told that it has already registered and is shown that address under "Awaiting confirmation", with no address field; Send again mails the link a second time; Continue leads to its home, whose task list begins with the task of confirming that address.
  *   - **the identity replaces it in settings**: from the home's email task to the settings page, which shows the pending address as not confirmed, hands the change-password form no user name and mails the link again; another account's address is refused at the field; a fresh address is saved, its link is mailed, and the settings page and the home's email task show it.
  *   - **Accessibility scans** of the view a returning identity with a pending address meets, of the home with the email task and of the settings page with a pending address, each in a light and a dark twin, each twin with its own identity.
- *   - **At phone widths**: that view and the home with the email task, no wider than 320 and 390 pixels.
+ *   - **At phone widths**: that view and the home with the email task, no wider than 320 and 390 pixels; and that view reached in Finnish and in Swedish, no wider than 320 pixels and with no text cut off.
  * - **A link that confirms an address**:
  *   - **two identities give one address**, each in a browser of its own, and the first opens its link, so the address is its own and the view asking for a password names it. The second opens its link in its own browser, where it is signed in: the confirm page's Continue signs that browser out first, so it ends on the login page, with the notice that the address is now used by another account.
  *   - **the same, the second link opened in a browser with no session**: the login page, with the notice that the address is now used by another account.
@@ -28,7 +28,7 @@
  *   - **A party registers**: chosen by keyboard, back from the provider the user is asked for the party's name and abbreviation before the address, gives them, and goes on to the terms of use and the party's home. The party is unconfirmed and holds the name and abbreviation typed, in the default locale.
  *   - **An identity adds the other type**: an identity that registered a candidate and gave an address signs out and comes back choosing a party; it is asked for the party's name alone, and then meets the profile-selection screen listing both.
  *   - **Accessibility scans** of the view a new party arrives at, of that view after Continue with every field empty, and of a new candidate's view after Continue with an address another account holds; each in a light and a dark twin, each twin with its own identity.
- *   - **At phone widths**: the view a new party arrives at, with every locale's field of the name and of the abbreviation shown, no wider than 320 and 390 pixels.
+ *   - **At phone widths**: the view a new party arrives at, with every locale's field of the name and of the abbreviation shown, no wider than 320 and 390 pixels; and the same view reached in Finnish and in Swedish, no wider than 320 pixels and with no text cut off.
  * - **What the type cookie and the matrix refuse** — in a describe whose settings let the provider's mode register candidates alone:
  *   - **A forged type**: the flow is started for a candidate, and while the browser is at the provider its owner rewrites the type cookie to an organization. Back from the provider, the error screen in its `noRetry` class with `mode_not_allowed` in its address; no account exists for the identity and it edits no entity.
  *   - **A mode switched off**: the registration screen shows the provider's panel, the settings stop allowing the provider's mode for any type, and Continue leads to the error screen in its `noRetry` class with `mode_not_allowed` in its address, Return and no Try again; no account exists for the identity.
@@ -44,9 +44,9 @@
  *
  * ## How much it asks of the auth service
  *
- * A registration verifies three tokens: the sign-in token of the callback, the confirmation of the account's current address that the address-confirmation operation makes, and the mailed link. Each other arrival through the provider verifies one, and each address given or mailed again one more; an address another account holds, or an open invitation, is refused before anything is verified. A failed verification is a verification too. A registration whose mailed link is not opened verifies two. The spec's tests together verify about a hundred: about forty-one before the describe of a pending address, thirty-three in it (five for the identity that comes back, four for the one that replaces its address, six for the scans of the view, four each for the scans of the home and of settings, and ten at the phone widths), seventeen in the describe of a link that confirms an address (seven for two identities and one address in two signed-in browsers, two registrations, two links and the second address; six for the same with the second link opened with no session; four for the sign-in by email, a registration, the confirmation link and the recovery link), none in the describe of what is refused, where no flow reaches a sign-in, three for the account given a second candidate, a registration and the identity's return, one for the identity that types an invited address, its arrival, and three in the describe of a sign-in (two for the registration whose link is not opened and one for the sign-in; the sign-in of an identity no account holds verifies none). The local stack answers more than thirty verifications in five minutes from one address of origin without refusing any, so the spec waits for nothing but what it asserts.
+ * A registration verifies three tokens: the sign-in token of the callback, the confirmation of the account's current address that the address-confirmation operation makes, and the mailed link. Each other arrival through the provider verifies one, and each address given or mailed again one more; an address another account holds, or an open invitation, is refused before anything is verified. A failed verification is a verification too. A registration whose mailed link is not opened verifies two. The spec's tests together verify about a hundred and ten: about forty-one before the describe of a pending address, thirty-nine in it (five for the identity that comes back, four for the one that replaces its address, six for the scans of the view, four each for the scans of the home and of settings, ten at the phone widths, and six for the view in Finnish and Swedish), seventeen in the describe of a link that confirms an address (seven for two identities and one address in two signed-in browsers, two registrations, two links and the second address; six for the same with the second link opened with no session; four for the sign-in by email, a registration, the confirmation link and the recovery link), none in the describe of what is refused, where no flow reaches a sign-in, three for the account given a second candidate, a registration and the identity's return, one for the identity that types an invited address, its arrival, and three in the describe of a sign-in (two for the registration whose link is not opened and one for the sign-in; the sign-in of an identity no account holds verifies none). The local stack answers more than thirty verifications in five minutes from one address of origin without refusing any, so the spec waits for nothing but what it asserts.
  *
- * The tests run in the order they are written, in one worker: the settings row the describe of both entity types writes is the project's one.
+ * The tests of each describe run in the order they are written, in one worker, and describes may run side by side. The two describes that write the project's one settings row, of both entity types and of what is refused, run after the rest in a project of their own, in one worker (`contestant-identity-provider-matrix` in `playwright.config.ts`), so no other test of the file sees the matrix they write.
  *
  * Rigidity contract: hard assertions only, no soft assertion, no try/catch around an expectation, no fixed wait, and no locator: every element is reached through a fixture.
  */
@@ -71,18 +71,18 @@ import { createIdentityProviderFlow } from '../../fixtures/shared/identityProvid
 import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
 import { declareScans } from '../../utils/contestantAxeScan';
 import { openMailedLink } from '../../utils/mailedLink';
-import { PHONE_VIEWPORTS, phoneUse } from '../../utils/phoneViewports';
+import { NARROW_PHONE, PHONE_VIEWPORTS, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 
 const identityProviderFlow = createIdentityProviderFlow();
 
-// The describe of both entity types writes the project's one settings row before its tests and writes it back after them, so the file's tests run in order in one worker and no other test of the file sees that matrix.
-test.describe.configure({ mode: 'default' });
-
 /** What a party registered in these tests is called. */
 const PARTY_NAMES = { name: 'Bank ID Test Party', shortName: 'BITP' };
+
+/** The locales other than English whose views are measured at the narrowest phone width. */
+const FIT_LOCALES: ReadonlyArray<string> = ['fi', 'sv'];
 
 /** The password a returning identity chose after proving its address. */
 const CHOSEN_PASSWORD = 'Returning!Path-Kv7m';
@@ -91,11 +91,12 @@ const CHOSEN_PASSWORD = 'Returning!Path-Kv7m';
  * Mint an identity and bring it through the provider, choosing a party, to the view a new party arrives at.
  *
  * @param page - The test's page.
+ * @param locale - The locale to start the flow in; English when absent.
  * @returns The minted `sub`.
  */
-async function arriveAsNewParty(page: Page): Promise<string> {
+async function arriveAsNewParty(page: Page, locale = 'en'): Promise<string> {
   const sub = await identityProviderFlow.mintIdentity(page.context(), { outcome: 'success' });
-  await identityProviderFlow.startIdentityProviderFlow(page, { entityType: 'organization' });
+  await identityProviderFlow.startIdentityProviderFlow(page, { entityType: 'organization', locale });
   await createContestantIdentityProviderGate(page).expectShown({
     variant: 'new',
     addressState: 'none',
@@ -138,6 +139,8 @@ async function returnWithProvedAddress(page: Page): Promise<{ sub: string; addre
 }
 
 test.describe('registration', () => {
+  test.describe.configure({ mode: 'default' });
+
   test('a new candidate identifies at the provider, gives the address they will sign in with and goes straight to editing; the mailed link proves the address @registration-identity-provider', async ({
     page,
     context
@@ -186,6 +189,8 @@ test.describe('registration', () => {
 });
 
 test.describe('identification failures', () => {
+  test.describe.configure({ mode: 'default' });
+
   test('a cancel at the provider shows the cancel, offers Try again and makes no account @registration-identity-provider', async ({
     page,
     context
@@ -216,6 +221,8 @@ test.describe('identification failures', () => {
 });
 
 test.describe('accessibility scans', () => {
+  test.describe.configure({ mode: 'default' });
+
   declareScans({
     name: 'identity-provider-gate-new-candidate',
     fixture: 'raw',
@@ -235,6 +242,8 @@ test.describe('accessibility scans', () => {
 });
 
 test.describe('a returning identity', () => {
+  test.describe.configure({ mode: 'default' });
+
   test('an identity with a proved address and a password is told that it has registered and to sign in with its address next time, and goes on to its home without being asked for an address @registration-identity-provider', async ({
     page
   }) => {
@@ -343,11 +352,12 @@ test.describe('a returning identity', () => {
  * Register a fresh identity as a candidate with a fresh address it does not open the link of, so the address is pending on the candidate's home.
  *
  * @param page - The test's page.
+ * @param locale - The locale to start the flow in; English when absent.
  * @returns The minted `sub` and the pending address.
  */
-async function registerWithPendingAddress(page: Page): Promise<{ sub: string; address: string }> {
+async function registerWithPendingAddress(page: Page, locale = 'en'): Promise<{ sub: string; address: string }> {
   const address = identityProviderFlow.freshAddress();
-  const sub = await identityProviderFlow.registerWithIdentityProvider(page, { address });
+  const sub = await identityProviderFlow.registerWithIdentityProvider(page, { address, locale });
   return { sub, address };
 }
 
@@ -355,12 +365,13 @@ async function registerWithPendingAddress(page: Page): Promise<{ sub: string; ad
  * Register a fresh identity with a pending address, sign out from its home, and come back through the provider to the view a returning identity with a pending address meets.
  *
  * @param page - The test's page.
+ * @param locale - The locale to start both flows in; English when absent.
  * @returns The minted `sub` and the pending address.
  */
-async function returnWithPendingAddress(page: Page): Promise<{ sub: string; address: string }> {
-  const registered = await registerWithPendingAddress(page);
+async function returnWithPendingAddress(page: Page, locale = 'en'): Promise<{ sub: string; address: string }> {
+  const registered = await registerWithPendingAddress(page, locale);
   await identityProviderFlow.signOut(page);
-  await identityProviderFlow.startIdentityProviderFlow(page);
+  await identityProviderFlow.startIdentityProviderFlow(page, { locale });
   await createContestantIdentityProviderGate(page).expectShown({
     variant: 'returning',
     addressState: 'pending',
@@ -370,6 +381,8 @@ async function returnWithPendingAddress(page: Page): Promise<{ sub: string; addr
 }
 
 test.describe('an address awaiting its link', () => {
+  test.describe.configure({ mode: 'default' });
+
   test('an identity that gave an address and did not open its link is shown the address once, can have the link sent again, and is reminded of it on its home @registration-identity-provider', async ({
     page
   }) => {
@@ -492,6 +505,22 @@ test.describe('an address awaiting its link', () => {
       });
     });
   }
+
+  test.describe(`the identity provider's views in Finnish and Swedish, ${NARROW_PHONE.width}px wide`, () => {
+    test.use(phoneUse(NARROW_PHONE));
+
+    for (const locale of FIT_LOCALES) {
+      test(`phone ${NARROW_PHONE.width} in ${locale}: the view a returning identity with a pending address meets does not overflow`, async ({
+        page
+      }) => {
+        const { address } = await returnWithPendingAddress(page, locale);
+        await createContestantIdentityProviderGate(page).expectAwaitingAddress(address, locale);
+        const geometry = createPageGeometry(page);
+        await geometry.expectNoHorizontalOverflow();
+        await geometry.expectNothingClipped();
+      });
+    }
+  });
 });
 
 /**
@@ -517,6 +546,8 @@ async function twoIdentitiesGiveOneAddress(
 }
 
 test.describe('a link that confirms an address', () => {
+  test.describe.configure({ mode: 'default' });
+
   /** The browser contexts a test of this describe opened beside its own, closed after it. */
   const openedContexts = new Array<BrowserContext>();
 
@@ -612,7 +643,9 @@ test.describe('a link that confirms an address', () => {
   });
 });
 
-test.describe('both entity types registered with the provider', () => {
+test.describe('both entity types registered with the provider', { tag: '@identity-provider-matrix' }, () => {
+  test.describe.configure({ mode: 'default' });
+
   test.beforeAll(async () => {
     await identityProviderFlow.setIdentityProviderMatrix(['candidate', 'organization']);
   });
@@ -743,9 +776,27 @@ test.describe('both entity types registered with the provider', () => {
       });
     });
   }
+
+  test.describe(`the identity provider's views in Finnish and Swedish, ${NARROW_PHONE.width}px wide`, () => {
+    test.use(phoneUse(NARROW_PHONE));
+
+    for (const locale of FIT_LOCALES) {
+      test(`phone ${NARROW_PHONE.width} in ${locale}: the view a new party arrives at, with every locale of its names shown, does not overflow`, async ({
+        page
+      }) => {
+        await arriveAsNewParty(page, locale);
+        await createContestantIdentityProviderGate(page).expandNameTranslations();
+        const geometry = createPageGeometry(page);
+        await geometry.expectNoHorizontalOverflow();
+        await geometry.expectNothingClipped();
+      });
+    }
+  });
 });
 
-test.describe('what the type cookie and the matrix refuse', () => {
+test.describe('what the type cookie and the matrix refuse', { tag: '@identity-provider-matrix' }, () => {
+  test.describe.configure({ mode: 'default' });
+
   test.beforeAll(async () => {
     await identityProviderFlow.setIdentityProviderMatrix(['candidate']);
   });
@@ -808,6 +859,8 @@ test.describe('what the type cookie and the matrix refuse', () => {
 });
 
 test.describe('an account given a second candidate', () => {
+  test.describe.configure({ mode: 'default' });
+
   test('an identity whose account an administrator gave a second candidate comes back to its own, gets no third, and meets the profile selection listing both @registration-identity-provider', async ({
     page
   }) => {
@@ -842,6 +895,8 @@ test.describe('an account given a second candidate', () => {
 });
 
 test.describe('an address an open invitation holds', () => {
+  test.describe.configure({ mode: 'default' });
+
   /** The addresses a test of this describe invited, whose invitations are removed after it. */
   const invitedAddresses = new Array<string>();
 
@@ -872,6 +927,8 @@ test.describe('an address an open invitation holds', () => {
 });
 
 test.describe('a sign-in with the identity provider', () => {
+  test.describe.configure({ mode: 'default' });
+
   test('an identity that registered signs in from the login screen and lands on its home, with no view telling it that it has registered @registration-identity-provider', async ({
     page
   }) => {

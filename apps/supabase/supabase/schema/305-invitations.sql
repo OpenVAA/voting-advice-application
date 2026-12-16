@@ -171,14 +171,23 @@ CREATE INDEX idx_invitations_pending_email ON public.invitations (project_id, pe
 WHERE
   pending_email IS NOT NULL;
 
+-- The lookups by address alone, in any project, which private.admin_address_privileged makes as a BitmapOr of the two.
+CREATE INDEX idx_invitations_email ON public.invitations (email)
+WHERE
+  email IS NOT NULL;
+
+CREATE INDEX idx_invitations_pending_email_any ON public.invitations (pending_email)
+WHERE
+  pending_email IS NOT NULL;
+
 --------------------------------------------------------------------------------
 -- prepare_invitation: the server-side columns of a new row
 --
--- Stores the address trimmed and lower-cased, an empty one as null. A row that arrives with neither an address nor a code hash gets a generated code: its hash goes into `code_hash`, and the code itself into the transaction-local setting `openvaa.generated_invitation_code`, which create_invitations reads back. Every other insert sets that setting to the empty string, so it never holds the code of an earlier row.
+-- Stores the address trimmed and lower-cased, an empty one as null. An address an invitation cannot be sent to is refused with SQLSTATE 22023, whoever writes the row: one that is not of the form `local@domain.tld` with no white space and one `@`, and one on the placeholder domain of identity-provider accounts (private.is_placeholder_email, 507-admin-contestant-rpcs.sql), which is no mailbox. Rows already stored are not judged again. A row that arrives with neither an address nor a code hash gets a generated code: its hash goes into `code_hash`, and the code itself into the transaction-local setting `openvaa.generated_invitation_code`, which create_invitations reads back. Every other insert sets that setting to the empty string, so it never holds the code of an earlier row.
 --
 -- The function never reads a code from the caller. An API caller holds no INSERT privilege on `code_hash` (see the privileges below), and a trigger may set a column its caller cannot, so the only code hash such a caller can cause is one generated here. A direct insert through the API ends its transaction with the request, so it has no later statement in which to read the setting: its code is known to nobody.
 --
--- SECURITY INVOKER: it reads no table, and it needs nothing its caller lacks.
+-- SECURITY INVOKER: it reads no table, and it needs nothing its caller lacks; every role that inserts an invitation holds EXECUTE on private.is_placeholder_email.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.prepare_invitation () RETURNS TRIGGER LANGUAGE plpgsql SECURITY INVOKER
 SET
@@ -187,6 +196,11 @@ DECLARE
   v_code text;
 BEGIN
   NEW.email := NULLIF(lower(btrim(NEW.email)), '');
+  IF NEW.email IS NOT NULL
+     AND (NEW.email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' OR private.is_placeholder_email(NEW.email)) THEN
+    RAISE EXCEPTION 'prepare_invitation: the address is not one an invitation can be sent to'
+      USING ERRCODE = '22023';
+  END IF;
   IF NEW.email IS NULL AND NEW.code_hash IS NULL THEN
     v_code := private.generate_invitation_code();
     NEW.code_hash := private.invitation_code_hash(v_code);

@@ -41,7 +41,8 @@ walkthrough.
    `COORDINATE.Extent` is `1` (Max - Min). Import from `@openvaa/core`.
 
 4. **Missing value asymmetry**: Reference (voter) missing values cause question EXCLUSION (question
-   not matched). Target (candidate) missing values are IMPUTED via `imputeMissingPosition()`. NEVER
+   not matched): `hasMatchableAnswer` drops a question whose reference answer normalises to any
+   missing coordinate, and `measureDistance` throws on one. Target (candidate) missing values are IMPUTED via `imputeMissingPosition()`. NEVER
    swap reference and target -- results change because imputation depends on reference coordinates.
    Methods: `MISSING_VALUE_METHOD.Neutral` imputes `COORDINATE.Neutral` (0),
    `MISSING_VALUE_METHOD.RelativeMaximum` imputes the furthest coordinate from reference.
@@ -68,6 +69,8 @@ walkthrough.
 
 **CategoricalQuestion multi-dimensional model:**
 
+- One encoder: `normalizeCategorical` and `categoricalDimensions` in `@openvaa/core`, called by both
+  `@openvaa/data`'s `SingleChoiceCategoricalQuestion` and matching's sample `CategoricalQuestion`.
 - N>2 choices create N subdimensions. Selected choice gets `COORDINATE.Max` (+0.5), all others get
   `COORDINATE.Min` (-0.5). Binary (N=2) uses a single dimension.
 - Geometric intuition: each choice is an axis; selecting one means being at the positive extreme on
@@ -78,6 +81,29 @@ walkthrough.
 - Weight compensation: multiply question weight by `n/2` to correct relative weighting vs ordinal
   questions. But isolated categorical distance still caps at `2/n` even with compensation, because
   post-computation normalization uses max possible distance.
+
+**Ranking (preference order) questions:**
+
+- `normalizePreferenceOrder` (`@openvaa/core`) gives one coordinate per choice pair (`i < j` in the
+  question's choice order): `Max` if `c_i` ranks above `c_j` or only `c_i` is ranked, `Min` for the
+  reverse, `Neutral` when neither is ranked. `n(n-1)/2` subdimensions, one for two choices. Missing or
+  `[]` gives all `MISSING_VALUE`.
+- Unranked pairs are `Neutral`, never `MISSING_VALUE`: a partial voter ranking would otherwise be
+  dropped as a partly missing reference vector, and a partial candidate ranking would be imputed into full
+  disagreement on pairs it never claimed to order (`RelativeMaximum`).
+- Manhattan: complete rankings give the normalised Kendall tau distance; partial ones Fagin's
+  `K^(1/2)` divided by the pair count. Directional equals Manhattan for complete rankings and charges ½
+  for a pair both sides left unranked. The question weighs 1 however many pairs it has.
+- Compressed range: when both sides rank only a top `k` of `n`, the largest distance is below 1
+  (`n = 5`: 0.400 / 0.700 / 0.900 for `k` = 1 / 2 / 3; `n = 10`: 0.200 / 0.378 / 0.533). For `k = 1`
+  it is `2/n`, exactly like a categorical question. Not renormalised per question; the remedy is
+  `questionWeights` on `MatchingAlgorithm.match`, about `n/2` for `k = 1`. The frontend passes no
+  per-question weights.
+- The reference filter drops a voter answer that normalises to any missing coordinate (an empty
+  ranking, stale ids) before distance measurement. A party with no ranking gets one from its candidates by a
+  bucket-average Borda count (`apps/frontend/src/lib/utils/matching/borda.ts`) when
+  `organizationMatching` is `impute`; the result stops before the first tie and ranks at most
+  the question's `effectiveMaxSelections` choices.
 
 **Directional distance:**
 
@@ -127,7 +153,8 @@ walkthrough.
 - Missing value imputation: `packages/matching/src/missingValue/impute.ts`
 - OrdinalQuestion: `packages/matching/src/question/ordinalQuestion.ts`
 - CategoricalQuestion: `packages/matching/src/question/categoricalQuestion.ts`
-- Tests: `packages/matching/tests/` (5 test files + utils.ts)
+- PreferenceOrderQuestion: `packages/matching/src/question/preferenceOrderQuestion.ts`
+- Tests: `packages/matching/tests/` (6 test files + utils.ts)
 
 ## Cross-Package Interfaces
 
@@ -144,18 +171,17 @@ id). The data skill documents how entities implement this interface.
 `MISSING_VALUE` sentinel and `isMissingValue()` guard from `@openvaa/core`. Source:
 `packages/core/src/matching/missingValue.ts`.
 
-Matching's own question classes (`OrdinalQuestion`, `CategoricalQuestion` in `src/question/`) are
+Matching's own question classes (`OrdinalQuestion`, `CategoricalQuestion`, `PreferenceOrderQuestion` in
+`src/question/`) are
 standalone implementations for testing and direct use. Production questions come from @openvaa/data
 through DataRoot.
 
 ## Known Gaps and Future Work
 
-- Ranked preference question type: creates `f(n)/(2*f(n-2))` subdimensions for pairwise preferences
-  (planned, not implemented)
 - Manhattan-directional hybrid distance metric (planned, not implemented)
 - Mahalanobis distance metric (planned, not implemented)
 
 ## Reference Files
 
 - For distance metric internals, MatchingSpace mechanics, and the full matching pipeline, read [algorithm-reference.md](algorithm-reference.md)
-- For step-by-step guides to adding new distance metrics, question types, and projectors, read [extension-patterns.md](extension-patterns.md)
+- For step-by-step guides to adding new distance metrics, and question types, read [extension-patterns.md](extension-patterns.md)

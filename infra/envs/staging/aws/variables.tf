@@ -61,7 +61,7 @@ variable "omit_environment" {
 }
 
 variable "identity_provider_type" {
-  description = "The identity provider of bank authentication, signicat-ftn or idura-ftn, or null, the default, for none. Set, the task receives the entries of the module's task-environment.json that name it: their values in environment_values, and their parameters created under parameter_path before the apply. The Supabase root of the same deployment then sets identity_provider with the same values."
+  description = "The identity provider of bank authentication, idura-ftn, or null, the default, for none. Set, the task receives the entries of the module's task-environment.json that name it: their values in environment_values, and their parameters created under parameter_path before the apply. The Supabase root of the same deployment then sets identity_provider with the same values."
   type        = string
   default     = null
 }

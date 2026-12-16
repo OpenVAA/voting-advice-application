@@ -1,6 +1,6 @@
 {
   "adminApp.jobs": {
-    "title": "Admin-kontrolpanel",
+    "title": "Jobovervågning",
     "emergencyCleanup": "Nødoprydning",
     "features": {
       "ArgumentCondensation": {
@@ -11,7 +11,6 @@
       }
     },
     "confirmAbortAll": "Er du sikker på, at du vil afbryde ALLE igangværende job?",
-    "authRequired": "Autentificering påkrævet",
     "abortAllFailed": "Nødoprydning mislykkedes. Tjek konsollen for detaljer.",
     "systemHealth": "Systemstatus",
     "activeJobs": "Aktive job",
@@ -23,7 +22,6 @@
     "pastJobs": "Tidligere job",
     "hidePastJobs": "Skjul tidligere job",
     "showPastJobs": "Vis tidligere job",
-    "pastJobsDescription": "Tidligere job",
     "noActiveJobs": "Ingen aktive job",
     "noPastJobs": "Ingen tidligere job",
     "started": "Startet",
@@ -42,6 +40,70 @@
     "aborting": "Afbryder…",
     "hideMessages": "Skjul beskeder",
     "showMessages": "Vis beskeder",
-    "id": "ID"
+    "jobId": "ID: {id}",
+    "durationValue": "{minutes} min. {seconds} sek.",
+    "goToFeature": "Gå til funktionen",
+    "status": {
+      "running": "Kører",
+      "aborting": "Afbryder",
+      "completed": "Fuldført",
+      "failed": "Mislykkedes",
+      "aborted": "Afbrudt"
+    },
+    "log": {
+      "detail": "{detail}",
+      "loadingData": "Indlæser valgets og spørgsmålenes data…",
+      "dataLoaded": "Data indlæst",
+      "questionsResolved": [
+        {
+          "declarations": ["input count", "input names"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ingen spørgsmål valgt",
+            "count=1": "1 spørgsmål valgt: {names}",
+            "count=*": "{count} spørgsmål valgt: {names}"
+          }
+        }
+      ],
+      "supportedQuestions": [
+        {
+          "declarations": ["input count", "input names"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ingen af dem er af en understøttet type",
+            "count=1": "1 af dem er af en understøttet type: {names}",
+            "count=*": "{count} af dem er af en understøttet type: {names}"
+          }
+        }
+      ],
+      "noSupportedQuestions": "Valget {electionId} har ingen spørgsmål af en understøttet type at behandle",
+      "noQuestions": "Valget {electionId} har ingen spørgsmål at behandle",
+      "noNominatedEntities": "Valget {electionId} har ingen opstillede kandidater eller partier at behandle",
+      "processingQuestion": "Behandler spørgsmålet “{name}” ({index}/{total})",
+      "processingQuestions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ingen spørgsmål at behandle",
+            "count=1": "Behandler 1 spørgsmål",
+            "count=*": "Behandler {count} spørgsmål parallelt"
+          }
+        }
+      ],
+      "noArguments": "Der blev ikke fundet argumenter for spørgsmålet “{name}”",
+      "savingArguments": "Gemmer argumenterne for spørgsmålet “{name}”",
+      "argumentsSaved": "Argumenterne for spørgsmålet “{name}” er gemt",
+      "argumentsSaveFailed": "Argumenterne for spørgsmålet “{name}” kunne ikke gemmes: {detail}",
+      "noQuestionInfo": "Der blev ikke oprettet yderligere information for spørgsmålet “{name}”",
+      "savingQuestionInfo": "Gemmer den yderligere information for spørgsmålet “{name}”",
+      "questionInfoSaved": "Den yderligere information for spørgsmålet “{name}” er gemt",
+      "questionInfoSaveFailed": "Den yderligere information for spørgsmålet “{name}” kunne ikke gemmes: {detail}",
+      "argumentCondensationFailed": "Sammenfatningen af argumenter mislykkedes: {detail}",
+      "questionInfoGenerationFailed": "Oprettelsen af yderligere information mislykkedes: {detail}",
+      "abortRequested": "Afbrydelse anmodet",
+      "endedElsewhere": "Jobbet blev afsluttet et andet sted",
+      "aborted": "Jobbet blev afbrudt"
+    }
   }
 }

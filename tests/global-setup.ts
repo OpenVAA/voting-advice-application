@@ -5,6 +5,7 @@ import {
   SERVED_PROJECT_ATTRIBUTE,
   SERVED_PROJECT_PLACEHOLDER
 } from './tests/support/servedProject';
+import { runOriginFromEnv } from './tests/utils/runOrigin';
 import { resolveE2eProjectId, SupabaseAdminClient } from './tests/utils/supabaseAdminClient';
 import { TESTS_DIR } from './tests/utils/testsDir';
 import type { FullConfig } from '@playwright/test';
@@ -67,10 +68,8 @@ async function assertServedProject(args: { baseURL: string; expectedProjectId: s
 }
 
 export default async function globalSetup(config: FullConfig): Promise<void> {
-  // READ the target; never recompute it. A second copy of the `use.baseURL` expression in playwright.config.ts is a second thing that can drift, and drift is the bug class this gate exists to eliminate. The fallback mirrors that expression only so the preflight can never probe the literal string `undefined`; today all projects inherit the single top-level `baseURL`.
-  const baseURL =
-    config.projects[0]?.use?.baseURL ??
-    (process.env.FRONTEND_PORT ? `http://localhost:${process.env.FRONTEND_PORT}` : 'http://localhost:5173');
+  // READ the target; never recompute it. A second copy of the `use.baseURL` expression in playwright.config.ts is a second thing that can drift, and drift is the bug class this gate exists to eliminate. The fallback is the same `runOriginFromEnv()` call only so the preflight can never probe the literal string `undefined`; today all projects inherit the single top-level `baseURL`.
+  const baseURL = config.projects[0]?.use?.baseURL ?? runOriginFromEnv();
 
   // `TESTS_DIR` is `<repo-root>/tests/tests`, so the root is two levels up.
   // Reusing the existing helper rather than adding a second `import.meta.url` derivation keeps one answer to "where am I".

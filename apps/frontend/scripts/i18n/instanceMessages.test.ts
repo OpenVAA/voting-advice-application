@@ -8,7 +8,7 @@ import { assertSupportedLocalesCompiled, instanceInlangProject, validateInstance
 const FRONTEND_SETTINGS = {
   baseLocale: 'en',
   locales: ['en', 'fi'],
-  modules: ['https://example.invalid/plugin.js'],
+  modules: ['./i18n-plugins/plugin.js'],
   'plugin.inlang.messageFormat': {
     pathPattern: ['./messages/{locale}/about.json', './messages/{locale}/common.json']
   }
@@ -79,29 +79,71 @@ describe('instanceInlangProject without instance messages', () => {
   });
 });
 
+/** Reads a merged catalogue file the generated project lists. */
+function readMergedFile(locale: string, file: string): Record<string, unknown> {
+  return JSON.parse(fs.readFileSync(path.join(frontendDir, '.instance', 'messages', locale, file), 'utf8'));
+}
+
 describe('instanceInlangProject with instance messages', () => {
-  test('writes the frontend settings with the rebased patterns and the instance pattern last', () => {
+  test('points each overridden file at a merged copy, the others at the frontend files', () => {
     writeInstanceFile('fi.json', { common: { hello: 'Moi {name}' } });
     expect(instanceInlangProject({ frontendDir, repoRoot })).toBe('./.instance/project.inlang');
     const written = fs.readFileSync(generatedSettingsPath(), 'utf8');
     expect(written.endsWith('}\n')).toBe(true);
     expect(JSON.parse(written)).toEqual({
       ...FRONTEND_SETTINGS,
+      modules: ['../i18n-plugins/plugin.js'],
       'plugin.inlang.messageFormat': {
-        pathPattern: [
-          '../messages/{locale}/about.json',
-          '../messages/{locale}/common.json',
-          '../../../instance/messages/{locale}.json'
-        ]
+        pathPattern: ['../messages/{locale}/about.json', './messages/{locale}/common.json']
       }
     });
     expect(written).toBe(`${JSON.stringify(JSON.parse(written), null, 2)}\n`);
   });
 
-  test('validateInstanceMessages returns the locales that have an instance file', () => {
+  test('a merged copy holds the override in its locale and the frontend file unchanged in the others', () => {
+    writeInstanceFile('fi.json', { common: { hello: 'Moi {name}' } });
+    instanceInlangProject({ frontendDir, repoRoot });
+    expect(readMergedFile('fi', 'common.json')).toEqual({
+      common: { ...(FRONTEND_MESSAGES.fi.common as { common: object }).common, hello: 'Moi {name}' }
+    });
+    expect(readMergedFile('en', 'common.json')).toEqual(FRONTEND_MESSAGES.en.common);
+    expect(fs.existsSync(path.join(frontendDir, '.instance', 'messages', 'fi', 'about.json'))).toBe(false);
+  });
+
+  test('a variant override replaces the whole frontend message', () => {
+    const count = [{ declarations: ['input n'], selectors: ['n'], match: { 'n=*': '{n} things' } }];
+    writeInstanceFile('en.json', { common: { count } });
+    instanceInlangProject({ frontendDir, repoRoot });
+    expect((readMergedFile('en', 'common.json').common as Record<string, unknown>).count).toEqual(count);
+  });
+
+  test('an override of a key the locale file lacks is added at the path the base locale uses', () => {
+    fs.writeFileSync(
+      path.join(frontendDir, 'messages', 'fi', 'about.json'),
+      JSON.stringify({ about: { body: '<p>Lue <strong>tämä</strong></p>' } })
+    );
+    writeInstanceFile('fi.json', { about: { title: 'Meistä' } });
+    instanceInlangProject({ frontendDir, repoRoot });
+    expect(readMergedFile('fi', 'about.json')).toEqual({
+      about: { body: '<p>Lue <strong>tämä</strong></p>', title: 'Meistä' }
+    });
+  });
+
+  test('a merged copy no longer overridden is removed on the next run', () => {
+    writeInstanceFile('fi.json', { common: { hello: 'Moi {name}' } });
+    instanceInlangProject({ frontendDir, repoRoot });
+    writeInstanceFile('fi.json', { about: { title: 'Meistä' } });
+    instanceInlangProject({ frontendDir, repoRoot });
+    expect(fs.existsSync(path.join(frontendDir, '.instance', 'messages', 'fi', 'common.json'))).toBe(false);
+    expect(readMergedFile('fi', 'about.json')).toEqual({
+      about: { ...(FRONTEND_MESSAGES.fi.about as { about: object }).about, title: 'Meistä' }
+    });
+  });
+
+  test('validateInstanceMessages returns the overrides of each locale that has an instance file', () => {
     writeInstanceFile('fi.json', { common: { hello: 'Moi {name}' } });
     writeInstanceFile('en.json', { about: { title: 'About us' } });
-    expect(validateInstanceMessages({ frontendDir, repoRoot }).sort()).toEqual(['en', 'fi']);
+    expect([...validateInstanceMessages({ frontendDir, repoRoot }).keys()].sort()).toEqual(['en', 'fi']);
   });
 
   test('accepts nested and variant overrides that keep the frontend signature', () => {
@@ -109,7 +151,7 @@ describe('instanceInlangProject with instance messages', () => {
       about: { body: '<p>Please <strong>read</strong></p>' },
       common: { count: [{ declarations: ['input n'], selectors: ['n'], match: { 'n=*': '{n} things' } }] }
     });
-    expect(validateInstanceMessages({ frontendDir, repoRoot })).toEqual(['en']);
+    expect([...validateInstanceMessages({ frontendDir, repoRoot }).keys()]).toEqual(['en']);
   });
 });
 
@@ -124,18 +166,22 @@ describe('instanceInlangProject with a default locale', () => {
     expect(JSON.parse(fs.readFileSync(generatedSettingsPath(), 'utf8'))).toEqual({
       ...FRONTEND_SETTINGS,
       baseLocale: 'fi',
+      modules: ['../i18n-plugins/plugin.js'],
       'plugin.inlang.messageFormat': {
         pathPattern: ['../messages/{locale}/about.json', '../messages/{locale}/common.json']
       }
     });
   });
 
-  test('with instance messages, sets the base locale and appends the instance pattern', () => {
+  test('with instance messages, sets the base locale and lists the merged copy', () => {
     writeInstanceFile('en.json', { about: { title: 'About us' } });
     expect(instanceInlangProject({ frontendDir, repoRoot, defaultLocale: 'fi' })).toBe('./.instance/project.inlang');
     const settings = JSON.parse(fs.readFileSync(generatedSettingsPath(), 'utf8'));
     expect(settings.baseLocale).toBe('fi');
-    expect(settings['plugin.inlang.messageFormat'].pathPattern.at(-1)).toBe('../../../instance/messages/{locale}.json');
+    expect(settings['plugin.inlang.messageFormat'].pathPattern).toEqual([
+      './messages/{locale}/about.json',
+      '../messages/{locale}/common.json'
+    ]);
   });
 
   test("instance messages are still validated against the frontend project's base locale", () => {
@@ -234,5 +280,34 @@ describe('assertSupportedLocalesCompiled', () => {
         compiledLocales: ['en', 'fi']
       })
     ).toBeUndefined();
+  });
+});
+
+describe('instanceInlangProject with local plugin modules', () => {
+  const LOCAL_MODULES = ['./i18n-plugins/plugin-message-format.js', './i18n-plugins/plugin-m-function-matcher.js'];
+
+  beforeEach(() => {
+    fs.writeFileSync(
+      path.join(frontendDir, 'project.inlang', 'settings.json'),
+      JSON.stringify({ ...FRONTEND_SETTINGS, modules: LOCAL_MODULES })
+    );
+  });
+
+  test('rebases local entries to the generated folder, keeping their order', () => {
+    writeInstanceFile('fi.json', { common: { hello: 'Moi {name}' } });
+    expect(instanceInlangProject({ frontendDir, repoRoot })).toBe('./.instance/project.inlang');
+    expect(JSON.parse(fs.readFileSync(generatedSettingsPath(), 'utf8')).modules).toEqual([
+      '../i18n-plugins/plugin-message-format.js',
+      '../i18n-plugins/plugin-m-function-matcher.js'
+    ]);
+  });
+
+  test('each rebased entry resolves to the file the original resolves to', () => {
+    instanceInlangProject({ frontendDir, repoRoot, defaultLocale: 'fi' });
+    const generatedRoot = path.dirname(path.dirname(generatedSettingsPath()));
+    const rebased: Array<string> = JSON.parse(fs.readFileSync(generatedSettingsPath(), 'utf8')).modules;
+    expect(rebased.map((entry) => path.resolve(generatedRoot, entry))).toEqual(
+      LOCAL_MODULES.map((entry) => path.resolve(frontendDir, entry))
+    );
   });
 });

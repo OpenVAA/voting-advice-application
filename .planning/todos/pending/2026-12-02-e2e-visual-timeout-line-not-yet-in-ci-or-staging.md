@@ -9,6 +9,18 @@ files:
   - .github/workflows/main.yaml
 tags: [ci, infra]
 keywords: [e2e-visual, timeout-minutes, deploy-staging, ci-evidence]
+triage:
+  date: 2026-12-13
+  package: "ci"
+  app: "-"
+  type: "ci-tooling"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "Closes on its own with the next main.yaml run and the next deploy/staging push; nothing to build"
 ---
 
 ## Problem
@@ -28,3 +40,13 @@ and the rule beside the line gives 15.
 - The next push to `deploy/staging` carries the line.
 
 Neither needs a run or a deploy of its own.
+
+## Note (phase 251, 2026-12-13)
+
+The line is unchanged in main.yaml at this phase's tip: `e2e-visual` carries `timeout-minutes: 15` with its comment.
+No CI run was triggered from this workstream, so no run has used it yet. The todo closes when the next main.yaml run
+shows `e2e-visual` green under the 15-minute limit and the next push to `deploy/staging` carries the line.
+
+The same first run is also the live check of plan 07's `--no-restore` on this job's wrapper run (and on e2e-tests'
+consent-free run): the run's `restore.txt` reads `restore: skipped (--no-restore)`, the wrapper exits 0 rather than 9,
+and "Stop Supabase" then stops the stack (noted at the phase close, 2026-12-13).

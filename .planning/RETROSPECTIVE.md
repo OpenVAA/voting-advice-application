@@ -735,6 +735,77 @@ Every remaining Svelte 5 reactive context in `apps/frontend/src/lib/contexts/` c
 
 ---
 
+## Milestone: v2.18 — Contestant App — Production Readiness for Nuorten vaalikone 2027
+
+**Shipped:** 2026-12-12 (workstream `contestant-production`, override closeout, audit `tech_debt`)
+**Phases:** 16 (196-210, with 208.1 inserted) | **Plans:** 124 | **Gate:** full E2E 1018/1018 (`210-full-5`), pgTAP 81 files / 3774 tests, CI evidence run per phase
+
+### What Was Built
+The Contestant App was made launch-ready for Nuorten vaalikone 2027. The work covered correctness and performance fixes (slow first route load, indexed account lookups, a single `getUser()` per protected load, stale entity data, 320 px overflow), nomination saves that never destroy an administrator's concurrent change, Finnish as the unprefixed default from one source, mail in the candidate's locale and the instance's brand, client error reporting, and a reworked candidate editing experience. It added the admin tools: contestant management, act-as in the Contestant App and a pending-tasks review queue. It ended with portrait caching, an election-scale load measurement on staging and a rehearsed operator launch runbook.
+
+### What Worked
+- **Parallel waves with explicit "Depends on" lines.** Five waves (A to E) let wave B's five phases (201-205) close on one day. Merge-time migration renumbering and named shared-file handling kept the merges clean.
+- **Targeted E2E within a phase, one full run at its end.** Every phase still closed on a complete, non-void full run (773 → 872 → 911 → 926 → 973 → 1018) judged with summed per-project deltas.
+- **Operator sittings as one script, with unattended mode.** The 207 load sessions and the 210 rehearsal ran from checked scripts with exit traps that restore staging. Session 2's load measurement needed no hand step.
+- **The milestone audit as a gate.** It caught two unverified phases (196, 206), which were verified retroactively before the close.
+
+### What Was Inefficient
+- **Closing full runs on a loaded or flapping host.** Phase 210 needed five attempts (no key, environment, a Wi-Fi link flap, a pre-hydration click) and 207 needed five. Each red was diagnosed rather than retried, but the wall-clock cost was large.
+- **Human sittings left until the end of the milestone.** The 206 accessibility walk could not cover C.16-C.19 in an unattended sitting, so A11Y-08 closed with an override, and I18N-10 and A11Y-13 were waived.
+- **Post-verification edits made verification stale.** A quick task (261211-txy) changed the runbook after its approval, so phases 206 and 210 closed with stale VERIFICATION.md and the rollback commands need re-approval (W1).
+- **Close-out bookkeeping.** 285 open artifacts had to be acknowledged at close. The acknowledge writer looked for shared `.planning/debug/` files under the workstream path and refused one todo's malformed YAML, so both had to be fixed by hand.
+
+### Patterns Established
+- **Admin act-as through the contestant's own screens**, under the admin's own grant, with every changing save in `admin_audit_log`, instead of duplicate admin editors (208.1).
+- **One versioned admin write RPC per decision family** (`admin_nomination_actions`), with per-action sub-transactions and per-row outcomes, shared by the queue, the bulk bar and the contestant page (209).
+- **Read-only infra helpers with self-tests and mutants** (`contestant-access.sql`, `posthog-read.sh`) as the commands a runbook is built from (210).
+
+### Key Lessons
+1. **Schedule human review sittings early, not as the final phase.** Accessibility and native-speaker reviews need people and devices; when they are left to the end, they turn into overrides.
+2. **Freeze an approved operator procedure.** Any later edit to it must re-enter the approval loop in the same plan, not in a quick task.
+3. **Fix the full run's host before you need it.** Run the long gates on a box that will not sleep, has no flapping link and has no competing load, or the closing runs eat the schedule.
+
+### Cost Observations
+- 16 phases, 124 plans and about 1460 commits in 15 days (2026-11-28 to 2026-12-12), the largest plan count of any milestone so far.
+- Notable: phases 207 (15 plans) and 209 (16 plans) took most of the effort, driven by staging load sessions and the admin review queue's breadth.
+
+---
+
+## Milestone: v2.19 — Preference-Order Question Type
+
+**Shipped:** 2026-12-11 (workstream `preference-order`)
+**Phases:** 6 (211-216) | **Plans:** 17 | **Tasks:** 54 | **Commits:** 178 | **Gate:** full E2E 1027/1027 (`v2.19-debt-full` at `36e24477b`)
+
+### What Was Built
+A ranking (preference-order) question type through every layer: `PreferenceOrderQuestion` in `@openvaa/data` with optional `min`/`max` for partial rankings; a pairwise encoding helper in `@openvaa/core` that gives Kendall tau / penalty-½ distances without touching the matching package's distance, space or weights; Borda-count party imputation; database validation (migrations 00026, 00027) with pgTAP per refusal; one accessible `RankingInput` on an `OrderedSelection` class shared with the ordered multiple-choice input; both apps answering it; `RankingDisplay` and the captioned `RankingCompare` table on entity pages; ranking questions in the demo and base E2E datasets; docs and skills. 24/25 requirements; INPUT-05 partial (VoiceOver/touch walk deferred by operator ruling).
+
+### What Worked
+- **Spikes and research settled the hard questions before planning.** Spikes 041-044 fixed the input's interaction model (move buttons as baseline, pointer-events drag, one shared selection class) and `research/MATCHING.md` fixed the matching math with worked numbers the unit tests later reproduced; no phase re-opened either.
+- **Encoding a new type into existing matching machinery** (pairwise subdimensions) rather than a new metric kept the matching package's core untouched and made MATCH-03 a statement of no change.
+- **Ownership of a shared file assigned to one phase.** Giving `OpinionQuestionInput`'s ranking branch to Phase 213 let 214 and 215 proceed without touching the same file.
+- **The audit's tech-debt pass was cheap and complete.** Every item but the operator-deferred walk was resolved in a few commits, including a real uniqueness gap on other choice types (migration 00027) found while checking an advisory.
+
+### What Was Inefficient
+- **Full E2E runs dominate wall time on this host** (~58-60 min each with 3 workers); the milestone made at least eight of them across phase closes and the debt pass.
+- **The base-dataset rule bent mid-milestone.** Phase 213's review fix added a ranking question to the base dataset early, so Phase 216's dataset work had to be re-scoped around it.
+- **Bookkeeping drifted again** (ROADMAP progress rows, STATE body, SUMMARY `requirements-completed` frontmatter) and was only reconciled by the audit; the `milestone.complete` CLI again produced unusable accomplishments (deviation headers) and wrote its archives under the workstream directory, both corrected by hand.
+
+### Patterns Established
+- A new question type lands in waves: shared packages → database and shared input in parallel → each app in parallel → datasets, specs, sign-off and docs.
+- A manual accessibility walk that no agent can perform is scripted (`216-VOICEOVER-WALK.md`) and, when deferred, tracked as a todo to automate it rather than left as an open operator sitting.
+- Workstream milestone archives go to the root `.planning/milestones/` and the root `MILESTONES.md`, like every earlier milestone.
+
+### Key Lessons
+1. Settle the math and the interaction model in spikes with concrete numbers; the tests then become transcriptions of the research.
+2. When a phase must bend a standing rule (base dataset timing), record it in the roadmap's standing rules at once so later phases plan against the real state.
+3. Reconcile SUMMARY frontmatter and roadmap progress at each phase close; the audit should not be the first reader to notice.
+
+### Cost Observations
+- 17 plans; the timed ones (11) averaged ~85 min, with 215-02 (300 min) the outlier.
+- Notable: E2E run time, not implementation, set the milestone's pace.
+
+---
+
 ## Cross-Milestone Trends
 
 *Note: Parallel branch milestones (sb-v2.0, sb-v3.0) are documented above but not included in cumulative quality metrics — those milestones will be re-executed on this branch during v2.0 integration.*
@@ -753,6 +824,8 @@ Every remaining Svelte 5 reactive context in `apps/frontend/src/lib/contexts/` c
 | v2.6      | 137     | 5      | 18    | ~32min   | Largest plan size to date — reactivity cascades + manual-smoke fix-as-you-go cadence |
 | v2.7      | 30      | 4      | 9     | ~25min   | Cluster-coherence milestone — SVELTE5 → ADAPTER → SEED clustered for one integration cycle; first audit-as-gate close (`tech_debt`) |
 | v2.11     | ~135    | 7      | 22    | ~12min   | Spikes-as-research migration — strict 4-wave rune chain + atomic ~278-site codemod + View Transitions; all live gates deferred to a terminal green-gate phase (concentrated regression discovery) |
+| v2.18     | ~1460   | 16     | 124   | —        | Workstream milestone in five parallel waves; targeted E2E per plan, one full run per phase; operator sittings as checked scripts |
+| v2.19     | 178     | 6      | 17    | ~85min   | Workstream milestone — one new question type through every layer in four waves; spikes and research settled UI and math before planning |
 
 ### Cumulative Quality
 
@@ -767,6 +840,8 @@ Every remaining Svelte 5 reactive context in `apps/frontend/src/lib/contexts/` c
 | v2.5      | 16/16       | 100%     | 34    | 18 (carry-forward backlog at close) |
 | v2.6      | 12/12       | 100%     | 18    | 18 (carry-forward + 3 new audit todos surfaced during smoke) |
 | v2.7      | 8/8         | 100%     | 9     | 3 (alliance card render UI; 95 pre-existing frontend lint errors per Option C; @openvaa/supabase lint-script bug) |
+| v2.18     | 39/41       | 95%      | 124   | 2 waived (I18N-10, A11Y-13) + A11Y-08 C.16-C.19 to v2.19; 285 artifacts acknowledged |
+| v2.19     | 24/25       | 96%      | 17    | 1 (INPUT-05 VoiceOver/touch walk, operator-deferred to an automation todo) |
 
 ### Top Lessons (Verified Across Milestones)
 

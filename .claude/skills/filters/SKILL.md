@@ -27,13 +27,17 @@ See `packages/filters/README.md` for basic usage examples.
    - Deferred: investigate whether `instanceof` can be safely restored across the monorepo.
 
 2. **MISSING_FILTER_VALUE sentinel**: Filters has its OWN missing value constant
-   `MISSING_FILTER_VALUE` in `src/missingValue/missingValue.ts` -- an object `{ toString: () => '---' }`
+   `MISSING_FILTER_VALUE` in `src/missingValue/missingValue.ts` -- an object `{ toString: () => '—' }` (an em dash)
    for display-friendly sentinel. This is COMPLETELY SEPARATE from `@openvaa/core`'s `MISSING_VALUE`
    (`undefined`). NEVER import core's `MISSING_VALUE` in filters code. Use `isMissing()` for checks.
 
 3. **Value extraction pattern**: Filters extract values via `Filter.getValue()`: question-based
-   reads `entity.answers[question.id]?.value`, property-based reads `entity[property]` with optional
-   `subProperty` nesting. Entity unwrapping uses `entityGetter` callback (defaults to `getEntity`
+   reads `question.ensureAnswer(entity.answers[question.id])?.value`, so an answer the question
+   rejects (a choice id it does not list, a value of the wrong type) is `MISSING_FILTER_VALUE`, as
+   it is "no answer" everywhere else; property-based reads `entity[property]` with optional
+   `subProperty` nesting and casts it with `castValue`. `ChoiceQuestionFilter` looks choices up with
+   the question's own `getChoice` (ids compared as strings); an id it does not find sorts and
+   displays like a missing value. Entity unwrapping uses `entityGetter` callback (defaults to `getEntity`
    from @openvaa/core). `MaybeWrappedEntity` handles both bare entities and `{ entity }` wrappers.
 
 4. **Rules system**: Each filter subclass defines its own `_rules` shape:
@@ -64,7 +68,6 @@ See `packages/filters/README.md` for basic usage examples.
 
 - Refactor `entityGetter`/property accessor into single value getter callback (README To Do)
 - Add global locale changing for FilterGroup (README To Do)
-- Canonical missing value could become `undefined` with `isMissing` utility (README To Do)
 - Consider moving `isMissing` check into filter method so subclasses can override it
 
 ## Reviewing Filter Package Changes
@@ -78,7 +81,7 @@ See `packages/filters/README.md` for basic usage examples.
 4. Barrel exports updated at each directory level (`index.ts` in the filter subdirectory,
    `filter/index.ts`, `src/index.ts`)
 5. `multipleValues` flag matches actual question type (ChoiceQuestionFilter auto-detects via
-   `isMultipleChoiceQuestion()`, TextQuestionFilter via
+   `isMultipleChoiceCategoricalQuestion()`, TextQuestionFilter via
    `isObjectType(question, OBJECT_TYPE.MultipleTextQuestion)`)
 6. Tests added or updated in `tests/filter.test.ts` covering the new or changed behavior
 
@@ -104,7 +107,7 @@ implement `HasAnswers`.
 
 Filters consume `FilterableQuestion` union (TextQuestion, MultipleTextQuestion, NumberQuestion,
 ChoiceQuestion variants) from `@openvaa/data`. ChoiceQuestionFilter uses
-`isMultipleChoiceQuestion()` from data. The data skill documents question type details.
+`isMultipleChoiceCategoricalQuestion()` from data. The data skill documents question type details.
 
 `MISSING_FILTER_VALUE` is completely separate from `@openvaa/core`'s `MISSING_VALUE`. Core's is
 `undefined` (matching imputation sentinel). Filters' is an object with `toString()` (display

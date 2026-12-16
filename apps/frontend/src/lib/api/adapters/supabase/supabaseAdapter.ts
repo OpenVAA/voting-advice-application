@@ -1,3 +1,4 @@
+import { getDefaultLocale } from '#lib/i18n/index.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { normaliseProjectId, projectIdProblem } from '#lib/utils/projectId.ts';
 import type { Database } from '@openvaa/supabase-types';
@@ -66,7 +67,7 @@ export function supabaseAdapterMixin<TBase extends Constructor>(base: TBase): Co
     readonly #supabase: SupabaseClient<Database>;
     readonly #projectId: string;
     #locale = '';
-    #defaultLocale = 'en';
+    readonly #defaultLocale: string;
 
     // reason: TS2545 requires a mixin class to declare exactly one rest parameter of type `any[]`, so this signature cannot name its own parameter; the `any` is exempted by `ignoreRestArgs: true` for the reason given on `Constructor` above. It is what makes the explicit `constructor(config: SupabaseAdapterConfig)` on each of the four concrete adapter classes load-bearing rather than decorative — a subclass's own signature is what every caller is checked against.
     constructor(...args: Array<any>) {
@@ -75,7 +76,7 @@ export function supabaseAdapterMixin<TBase extends Constructor>(base: TBase): Co
       this.#supabase = config.client;
       this.#projectId = resolveProjectId(config.projectId);
       if (config.locale) this.#locale = config.locale;
-      if (config.defaultLocale) this.#defaultLocale = config.defaultLocale;
+      this.#defaultLocale = config.defaultLocale || getDefaultLocale();
     }
 
     get supabase(): SupabaseClient<Database> {

@@ -1,0 +1,102 @@
+{
+  "042a": {
+    "mouse_poolToTop": {
+      "cue": 1,
+      "value": [
+        "security",
+        "climate",
+        "economy"
+      ]
+    },
+    "mouse_lastToSecond": {
+      "cue": 1,
+      "value": [
+        "security",
+        "economy",
+        "climate"
+      ]
+    },
+    "mouse_clickStillAdds": [
+      "security",
+      "economy",
+      "climate",
+      "health"
+    ],
+    "log": [
+      "dragstart: security",
+      "drag-add: Security → 1",
+      "drop: security @ gap 0",
+      "dragstart: economy",
+      "drag-move: Economy → 2",
+      "drop: economy @ gap 1"
+    ],
+    "touch_poolToTop": {
+      "cue": 0,
+      "value": [
+        "climate",
+        "economy"
+      ]
+    },
+    "touch_lastToFirst": {
+      "cue": 0,
+      "value": [
+        "climate",
+        "economy"
+      ]
+    },
+    "touch_swipeOnPool": {
+      "scrolledBy": 339,
+      "rankingChanged": false
+    }
+  },
+  "042b": {
+    "mouse_poolToTop": {
+      "cue": 1,
+      "value": [
+        "security",
+        "climate",
+        "economy"
+      ]
+    },
+    "mouse_lastToSecond": {
+      "cue": 1,
+      "value": [
+        "security",
+        "economy",
+        "climate"
+      ]
+    },
+    "mouse_clickStillAdds": [
+      "security",
+      "economy",
+      "climate",
+      "health"
+    ],
+    "log": [
+      "dragstart: security (mouse)",
+      "drag-add: Security → 1",
+      "drop: security @ gap 0",
+      "dragstart: economy (mouse)",
+      "drag-move: Economy → 2",
+      "drop: economy @ gap 1"
+    ],
+    "touch_poolToTop": {
+      "cue": 0,
+      "value": [
+        "climate",
+        "economy"
+      ]
+    },
+    "touch_lastToFirst": {
+      "cue": 1,
+      "value": [
+        "economy",
+        "climate"
+      ]
+    },
+    "touch_swipeOnPool": {
+      "scrolledBy": 343,
+      "rankingChanged": false
+    }
+  }
+}

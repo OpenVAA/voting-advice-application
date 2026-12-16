@@ -57,10 +57,9 @@ Accesses the component context for its translations, and nothing of any app's co
   import { MainContent } from '#layouts/main/index.ts';
   import { AccountAddress } from '#lib/components/accountAddress/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { PasswordSetter } from '#lib/components/passwordSetter/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { getUUID } from '#lib/utils/components.ts';
   import type { PasswordSaveFormProps } from './PasswordSaveForm.type';
 
   let {
@@ -81,7 +80,7 @@ Accesses the component context for its translations, and nothing of any app's co
 
   const { t } = getComponentContext();
 
-  const formId = getUUID();
+  const formId = $props.id();
 
   let setter: PasswordSetter | undefined = $state();
   let password = $state('');
@@ -128,14 +127,10 @@ Accesses the component context for its translations, and nothing of any app's co
 
   <PasswordSetter id={formId} username={email} bind:password bind:this={setter} {onShadedBg} onsubmit={handleSubmit} />
 
-  {#if status === 'failed'}
-    <ErrorMessage
-      inline
-      role="alert"
-      class="my-md"
-      message={t('common.account.setPassword.error')}
-      data-testid={errorTestId} />
-  {/if}
+  <LiveErrorMessage
+    class="my-md"
+    message={status === 'failed' ? t('common.account.setPassword.error') : undefined}
+    data-testid={errorTestId} />
 
   {#snippet primaryActions()}
     <Button

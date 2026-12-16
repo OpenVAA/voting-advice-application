@@ -1,12 +1,12 @@
 /**
  * The multi-text row list — its value semantics, and the multilingual gap.
  *
- * Phase 159, criterion 2 (D-H2). The multi-text input is being absorbed into `Input` as an extracted part, and multilingual support lands in the same change. Those are two different kinds of change and this file separates them:
+ * The multi-text input is a part of `Input`, and it has a multilingual kind. Those are two different concerns and this file separates them:
  *
- *  - Cases 1-5 describe the value semantics the row list ALREADY has — empty rows dropped, duplicates kept, order preserved, an absent value emitting an empty collection rather than a collection holding one empty string, and a single row behaving exactly like many. They are green before the extraction and must stay green through it. That before/after identity is the equivalence proof that the extraction moved code rather than changing behaviour, so these five assertions must not be "adapted" to whatever the new implementation happens to do.
- *  - Cases 6-7 describe multilingual multi-text, which does not exist yet. They are RED on unmodified source, by design: the standalone component's own header states that multilingual values are out of its input scope and that its rows are plain text bound to a flat collection. Recording them red first is this project's standing practice of showing a guard fail before the fix.
+ *  - Cases 1-5 describe the value semantics of the row list — empty rows dropped, duplicates kept, order preserved, an absent value emitting an empty collection rather than a collection holding one empty string, and a single row behaving exactly like many. They pin behaviour, not implementation, so these five assertions must not be "adapted" to whatever a new implementation happens to do.
+ *  - Cases 6-7 describe multilingual multi-text: one editable field per supported locale for each row, and rows that keep their order, empty entries included, across a locale switch.
  *
- * `mountSubject` below is the ONLY seam that moves as the component is absorbed. Task 1 points it at the standalone component; the extraction re-points it at `Input` with the new multi-text kind. Every `it()` body stays byte-identical across that edit — that is the whole point of routing the mount through one helper.
+ * `mountSubject` below is the ONLY seam that names the component. Every `it()` body is independent of which component implements the multi-text kind — that is the whole point of routing the mount through one helper.
  *
  * Assertions are on the emitted value observed through the change callback, never on internal state: the emitted value is what the contestant app persists, and a silent change to its shape is the threat this file exists to catch.
  */
@@ -59,9 +59,9 @@ let target: HTMLElement;
 let teardown: Array<() => void> = [];
 
 /**
- * Mount the multi-text subject. THIS IS THE ONLY SEAM that moved as the component was absorbed into `Input`; the cases below never reference the component directly.
+ * Mount the multi-text subject. THIS IS THE ONLY SEAM that names the component; the cases below never reference it directly.
  *
- * The `multilingual` flag selects the multilingual sibling kind. Until that kind exists the plain kind is used for both, which is what keeps cases 6 and 7 red rather than unwritable.
+ * The `multilingual` flag selects the multilingual sibling kind.
  */
 function mountSubject({ multilingual, ...props }: SubjectProps): void {
   target = document.createElement('div');

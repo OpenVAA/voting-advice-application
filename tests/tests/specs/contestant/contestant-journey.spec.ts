@@ -19,6 +19,7 @@
  *   11.   Candidate home lists the same tasks after signing in again.
  *   12.   The nominations view shows the invitation's nomination, unconfirmed, and its Return leads home; the profile renders static info + filtered questions partition + required badge on the required text question.
  *   13.   Portrait upload error paths (invalid file + oversize file) + valid upload + fill all info questions EXCEPT the required one and the first one + submit + assert the home's list as before: the required field is empty, so the profile is incomplete and the preview closed.
+ *   13.6. The info ranking, a complete one, by keyboard: Save blocked by it while two of three are ranked, Move up, Start over (focus on the pool), ranked C, A, B, the pool and the ranking fitting the narrowest phone width with choice C's long word, saved, and shown in that order after a reload.
  *   14.   Revisit profile; fill the required field; submit → questions
  *         overview.
  *   15.   Questions overview shows intro message; clickStart → first
@@ -27,9 +28,11 @@
  *   17.   Return to overview: continue-prompt + Q1 answered (round-trip OPEN_ANSWER_1) + Q2 has answer button + category expander toggles.
  *   18.   Edit Q1: change choice + change info + clickContinue → overview
  *         shows updated values.
+ *   18.5-18.7. The multi-choice, categorical, boolean and ranking opinion questions' type-specific inputs; the ranking is answered by keyboard through its pool and move buttons, Save gated by its bounds, and its saved order shown on the list and on the question's page after a reload.
+ *   18.8. ranking opinion — cleared on the overview: stored as unanswered, also after a reload, then answered again. Removing both ranked rows deletes the stored answer at once, the progress counts one more unanswered question before and after a reload, and ranking two choices again answers it.
  *   19.   Walk remaining opinion questions (first choice, clickContinue) then the home lists three complete tasks + the preview open.
  *   20.   Overview shows completion message + no continue prompt.
- *   21.   Preview renders all info answers + portrait + opinion answers + NO voter-comparison messaging.
+ *   21.   Preview renders all info answers + portrait + opinion answers + the info ranking and the opinion ranking as the candidate's own ordered lists + NO voter-comparison messaging.
  *   22.   Final logout without dialog (post-completion path) → /contestant/login.
  *
  * Rigidity contract:
@@ -57,6 +60,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '../../fixtures/contestant/contestant-journey';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
+import { createPageGeometry } from '../../fixtures/shared/pageGeometry.fixture';
+import { TAB_LABELS } from '../../fixtures/voter/entityDetails.fixture';
 import {
   PASSWORD_RESET_REDIRECT_TIMEOUT,
   PROFILE_SAVE_TIMEOUT,
@@ -83,6 +88,8 @@ import {
 import { SIGN_IN_LINK_EMAIL_SUBJECT } from '../../utils/invitationConstants';
 import { assertSignInLinkShape, openMailedLink, runOriginFromEnv, toRunOrigin } from '../../utils/mailedLink';
 import { messageOf } from '../../utils/messages';
+import { NARROW_PHONE } from '../../utils/phoneViewports';
+import { rankedLabels, rankingPoolButtons } from '../../utils/ranking';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
 import type { Locator, Page } from '@playwright/test';
@@ -93,8 +100,11 @@ import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
 // FILE-SCOPE CONSTANTS
 //
 // Timeout buckets are imported from the central helpers/timeouts.ts.
-// testMax (90_000) equals the playwright.config global ceiling, so test.setTimeout(TIMEOUTS.testMax) keeps the full 90s budget for this walk.
+//
+// reason: JOURNEY_TEST_MAX (240s) exceeds TIMEOUTS.testMax (90s locally, 180s on GitHub Actions or a declared slow host) and stays inline as a documented exception, as voter-journey's does. The journey is one serial test of 30-odd steps that registers, signs in three times and answers every question. Measured on a 4-CPU host: about 85s alone, and 160-190s while the perm chain's other projects run beside it on three workers, which is at or over the 180s ceiling. 240s covers that with headroom. APPLIED via test.setTimeout below.
 // ====================================================================
+
+const JOURNEY_TEST_MAX = 240_000;
 
 /**
  * The candidate this walk registers, as the base dataset names it. The dataset seeds it unconfirmed and without a nomination; the walk's invitation confirms it and nominates it, unconfirmed, so voters never see it.
@@ -259,6 +269,11 @@ async function removeStoredAnswer(client: SupabaseAdminClient, questionExternalI
 }
 
 /**
+ * The label of choice C of the base dataset's info ranking, whose last word is too long for a phone-width row.
+ */
+const INFO_RANKING_LABEL_C = 'Ranked info C Rechtsschutzversicherungsgesellschaften';
+
+/**
  * Tmp-dir path for the runtime-generated oversized PNG. Built once per file in `test.beforeAll` to avoid committing a 21MB binary.
  */
 const OVERSIZED_PNG_PATH = path.join(os.tmpdir(), 'contestant-journey-oversized.png');
@@ -318,6 +333,52 @@ function buildOversizedPng(): void {
   fs.writeFileSync(OVERSIZED_PNG_PATH, buf);
 }
 
+/** Longer than the animation of the header's progress bar (400 ms), so two equal reads this far apart see a settled value. */
+const PROGRESS_SETTLE_MS = 600;
+
+/**
+ * Read the progress bar of the header: how many of `total` opinion questions are `answered`. The bar's value is animated from 0 after every page load, so a single read can catch it between two counts; the value is read once two reads, further apart than the animation lasts, agree on a whole number.
+ */
+async function readProgress(page: Page): Promise<{ answered: number; total: number }> {
+  const bar = page.getByRole('progressbar');
+  await expect(bar).toBeVisible({ timeout: TIMEOUTS.page });
+  let previous: number | undefined;
+  await expect
+    .poll(
+      async () => {
+        const value = await bar.evaluate((element) => (element as HTMLProgressElement).value);
+        const settled = value === previous && Number.isInteger(value);
+        previous = value;
+        return settled;
+      },
+      { intervals: [PROGRESS_SETTLE_MS], timeout: TIMEOUTS.page }
+    )
+    .toBe(true);
+  return { answered: previous!, total: Number(await bar.getAttribute('max')) };
+}
+
+/**
+ * On the preview's tab `tab`, assert the ranking question matching `qName` shows the candidate's own ranking as an ordered list whose choice labels read `labels`, in that order, followed by the line naming the choices left unranked iff `unranked` (a partial ranking), and no table comparing it with a voter's.
+ */
+async function expectPreviewRanking(
+  page: Page,
+  qName: string | RegExp,
+  labels: Array<string | RegExp>,
+  { tab, unranked = false }: { tab: 'info' | 'opinions'; unranked?: boolean }
+): Promise<void> {
+  const preview = page.getByTestId(testIds.contestant.preview.container);
+  await preview.getByRole('tab', { name: TAB_LABELS[tab] }).click();
+  const block = preview
+    .getByTestId(tab === 'info' ? testIds.voter.results.infoItem : testIds.voter.entityDetail.opinionQuestion)
+    .filter({ hasText: qName })
+    .first();
+  await expect(block).toBeVisible();
+  const display = block.getByTestId(testIds.shared.ranking.display);
+  await expect(display.getByTestId(testIds.shared.ranking.displayLabel)).toHaveText(labels);
+  await expect(block.getByTestId(testIds.shared.ranking.displayUnranked)).toHaveCount(unranked ? 1 : 0);
+  await expect(block.getByTestId(testIds.shared.ranking.compare)).toHaveCount(0);
+}
+
 /**
  * Extract the internal question id from a settled per-question editor URL (`/contestant/questions/<id>`). The choice inputs carry `name="questionChoices-<id>"`, so this id scopes the type-specific choice locators below (mirrors contestantQuestionPage.answerCurrentQuestion's id-scoping idiom, so a mid-transition read never touches a stale question's choices).
  */
@@ -365,7 +426,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
     contestantPreviewPage,
     contestantLogoutButton
   }) => {
-    test.setTimeout(TIMEOUTS.testMax);
+    test.setTimeout(JOURNEY_TEST_MAX);
 
     const client = new SupabaseAdminClient();
 
@@ -398,7 +459,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await navMenu.expectNavMenuItems([...CONTESTANT_NAV_LOGGED_OUT]);
       await assertActiveLocaleItemDisabled(navMenu.menu);
       // Close the drawer so the subsequent registration flow starts clean.
-      await page.keyboard.press('Escape');
+      await navMenu.closeNavByEscape();
     });
 
     // ============== Step 3: seed invitation + ask for link + read the mail ==
@@ -595,6 +656,15 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantHomePage.expectPreview('closed');
     });
 
+    // ============== Steps 12-13: no unhandled error on the profile =======
+
+    // The profile carries an ordered multiple-choice info question the candidate has not answered; any later change on the page, such as the portrait upload, must not raise an unhandled error from its input.
+    const profileErrors: Array<string> = [];
+    function collectProfileError(err: Error): void {
+      profileErrors.push(err.message);
+    }
+    page.on('pageerror', collectProfileError);
+
     // ============== Step 12: the nomination on its view + profile static info + filtered partition ====
 
     await test.step('12. nominations view: the nomination; profile: no nominations section + static info + filtered questions partition + required badge', async () => {
@@ -634,7 +704,8 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
         /\[qu-info-date\]/,
         // multipleText info question, rendered by the MultipleTextPart row-list inside Input.
         /\[qu-info-multipleText\]/,
-        /\[qu-info-filt-co-reg-n\]/
+        /\[qu-info-filt-co-reg-n\]/,
+        /\[qu-info-ranking\]/
       ]);
       await contestantProfilePage.expectQuestionsAbsent([/\[qu-info-filt-mun-only\]/, /\[qu-info-filt-co-reg-s\]/]);
       // Required badge on test-qu-info-text (only question with required:true in the info category of the base dataset).
@@ -671,13 +742,13 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       );
       await expect(
         multiTextQuestion.getByTestId(testIds.voter.questions.multipleTextMoveUp).first()
-      ).toHaveAccessibleName('Move up');
+      ).toHaveAccessibleName(/^Move up, item 1 of \d+$/);
       await expect(
         multiTextQuestion.getByTestId(testIds.voter.questions.multipleTextMoveDown).first()
-      ).toHaveAccessibleName('Move down');
+      ).toHaveAccessibleName(/^Move down, item 1 of \d+$/);
       await expect(
         multiTextQuestion.getByTestId(testIds.voter.questions.multipleTextRemove).first()
-      ).toHaveAccessibleName('Remove item');
+      ).toHaveAccessibleName(/^Remove item, item 1 of \d+$/);
       await contestantProfilePage.submit();
       // Post-submit lands on home. The required field is still empty, so the profile stays incomplete beside the open opinions, and the preview stays closed.
       await page.waitForURL(contestantHomeUrlRe(), { timeout: PROFILE_SAVE_TIMEOUT });
@@ -690,11 +761,13 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
         questions: 'incomplete'
       });
       await contestantHomePage.expectPreview('closed');
+      expect(profileErrors.filter((message) => /reading '(map|includes)'/.test(message))).toEqual([]);
+      page.off('pageerror', collectProfileError);
     });
 
     // ============== Step 13.5: invalid URL → invalidUrl error ============
 
-    await test.step('13.5. profile rejects an invalid URL in a link question with an inline error', async () => {
+    await test.step('13.5. profile rejects an invalid URL in a link question with an inline error, and Save says so and leads to it', async () => {
       // Step 13 submitted from profile → landed on home. Re-enter profile to exercise the Link-type URL validation on test-qu-info-text-link.
       // The base dataset already seeds this URL-type info question (subtype='link', settings.type='link').
       await contestantHomePage.clickTask('profile');
@@ -710,6 +783,9 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await page.keyboard.press('Tab');
       // Assert the inline ErrorMessage's input-error testid surfaces the invalidUrl error. The element renders the *translated value* (not the key), so the regex matches the actual en + fi strings for components.input.error.invalidUrl: en "The URL is not valid.", fi "Verkko-osoite ei ole kelvollinen."
       await expect.soft(linkFieldError).toContainText(/not valid|ei ole kelvollinen/i, { timeout: TIMEOUTS.element });
+      // The refused entry is not in the draft, so Save would store the page without it: Save is marked unavailable instead, the sentence above it names the question, and pressing it moves focus to the field.
+      await contestantProfilePage.expectSaveBlockedBy(/\[qu-info-text-link\]/);
+      await contestantProfilePage.pressBlockedSave(/\[qu-info-text-link\]/);
       // Clear the field so step 14 isn't blocked by validation when it re-submits the form with the required field filled.
       await contestantProfilePage.fillQuestion(/\[qu-info-text-link\]/, '');
       // Commit the cleared value before clicking Save: the field validates on blur, and the blur also removes the invalid-URL error above it. Blurring by the Save click itself would let that removal shift the button between mousedown and mouseup, and the click would be lost. So blur first and wait for the error to go.
@@ -720,6 +796,70 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       // Positively settle on the contestant-home route BEFORE asserting the home status message. With the required field still empty, the profile's save leads to the home of the entity in the URL. Asserting that exact destination makes a misroute (to login, an error page or another candidate sub-route) fail here and name the true destination.
       // The pattern matches the entity's home with or without a trailing slash, a query or a fragment (tolerating an optional locale prefix), but not the app root, which carries no entity, nor the profile page or any other sub-route.
       // The URL settle stays split from the element-visibility wait, so the status check runs against an already-navigated home route rather than a mid-transition DOM.
+      await page.waitForURL(contestantHomeUrlRe(), { timeout: PROFILE_SAVE_TIMEOUT });
+      await expect(page.getByTestId(testIds.contestant.home.statusMessage)).toBeVisible({
+        timeout: TIMEOUTS.slowPage
+      });
+    });
+
+    // ============== Step 13.6: a complete info ranking on the profile ====
+
+    // The info ranking sets no bounds, so its answer must rank every choice: with one or two ranked Save is blocked by it, the input offers Start over and no Remove. The order saved is read back after a reload, which reads it from the database.
+    await test.step('13.6. profile: a complete info ranking by keyboard — Save blocked until all are ranked, Move up, Start over, saved order shown after a reload', async () => {
+      const label = /\[qu-info-ranking\]/;
+      await contestantHomePage.clickTask('profile');
+      await expect(page).toHaveURL(contestantUrlRe('/profile'), { timeout: TIMEOUTS.slowPage });
+      const input = contestantProfilePage.getQuestion(label).first();
+      const pool = rankingPoolButtons(input);
+      await expect(pool).toHaveCount(3, { timeout: TIMEOUTS.page });
+      await expect(input.getByRole('button', { name: /^Remove / })).toHaveCount(0);
+
+      await pool.filter({ hasText: 'Ranked info A' }).press('Enter');
+      await pool.filter({ hasText: 'Ranked info B' }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Ranked info A', 'Ranked info B']);
+      await contestantProfilePage.expectSaveBlockedBy(label);
+      await pool.filter({ hasText: 'Ranked info C' }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Ranked info A', 'Ranked info B', INFO_RANKING_LABEL_C]);
+      await expect(page.getByTestId(testIds.contestant.profile.saveReason)).toBeHidden({ timeout: TIMEOUTS.page });
+
+      await input.getByRole('button', { name: new RegExp(`^Move ${INFO_RANKING_LABEL_C} up`) }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Ranked info A', INFO_RANKING_LABEL_C, 'Ranked info B']);
+
+      // Start over empties the ranking and puts focus on the pool's first row.
+      await input.getByTestId(testIds.shared.ranking.startOver).press('Enter');
+      await expect(rankedLabels(input)).toHaveCount(0);
+      await expect(pool).toHaveCount(3);
+      await expect(pool.first()).toBeFocused();
+
+      // At the narrowest phone width the long last word of choice C wraps inside its row, in the pool and in the ranking.
+      const projectViewport = page.viewportSize();
+      expect(projectViewport, 'the viewport to restore after the phone-width check').not.toBeNull();
+      await page.setViewportSize(NARROW_PHONE);
+      const geometry = createPageGeometry(page);
+      await geometry.expectWithinViewportWidth(input, 'the info ranking pool');
+      await geometry.expectNoHorizontalOverflow();
+      await geometry.expectNothingClipped();
+
+      await pool.filter({ hasText: 'Ranked info C' }).press('Enter');
+      await pool.filter({ hasText: 'Ranked info A' }).press('Enter');
+      await pool.filter({ hasText: 'Ranked info B' }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText([INFO_RANKING_LABEL_C, 'Ranked info A', 'Ranked info B']);
+      await geometry.expectWithinViewportWidth(input, 'the info ranking');
+      await geometry.expectNoHorizontalOverflow();
+      await geometry.expectNothingClipped();
+      await page.setViewportSize(projectViewport!);
+
+      // With the required field still empty, the save leads to the entity's home.
+      await contestantProfilePage.submit();
+      await page.waitForURL(contestantHomeUrlRe(), { timeout: PROFILE_SAVE_TIMEOUT });
+      await contestantHomePage.clickTask('profile');
+      await expect(page).toHaveURL(contestantUrlRe('/profile'), { timeout: TIMEOUTS.slowPage });
+      await contestantProfilePage.reload();
+      await expect(rankedLabels(contestantProfilePage.getQuestion(label).first())).toHaveText(
+        [INFO_RANKING_LABEL_C, 'Ranked info A', 'Ranked info B'],
+        { timeout: TIMEOUTS.slowPage }
+      );
+      await contestantProfilePage.submit();
       await page.waitForURL(contestantHomeUrlRe(), { timeout: PROFILE_SAVE_TIMEOUT });
       await expect(page.getByTestId(testIds.contestant.home.statusMessage)).toBeVisible({
         timeout: TIMEOUTS.slowPage
@@ -769,7 +909,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
 
     await test.step('17. overview: continue prompt + Q1 round-trip + Q2 answer button + expander toggle', async () => {
       // Navigation post-Q1 may land at next question; navigate back to overview explicitly.
-      await page.goto('/en/contestant/questions');
+      await contestantQuestionsOverviewPage.goToPage();
       await expect(page).toHaveURL(contestantUrlRe('/questions'), {
         timeout: TIMEOUTS.slowPage
       });
@@ -778,7 +918,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       // Q1 card round-trips OPEN_ANSWER_1.
       const q1Card = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-1-likert5\]/);
       await expect(q1Card.first()).toBeVisible();
-      await expect(q1Card.first()).toContainText(OPEN_ANSWER_1);
+      await contestantQuestionsOverviewPage.expectOpenAnswerText(/\[qu-opin-base-1-likert5\]/, OPEN_ANSWER_1);
       // Q2 card is visible and rendered as an answer-able question.
       const q2Card = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-2-likert4\]/);
       await expect(q2Card.first()).toBeVisible();
@@ -801,9 +941,8 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantQuestionPage.enterInfo(OPEN_ANSWER_1_EDITED);
       await contestantQuestionPage.clickContinue();
       // Return to overview and confirm round-trip of the edited values.
-      await page.goto('/en/contestant/questions');
-      const q1CardEdited = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-1-likert5\]/);
-      await expect(q1CardEdited.first()).toContainText(OPEN_ANSWER_1_EDITED);
+      await contestantQuestionsOverviewPage.goToPage();
+      await contestantQuestionsOverviewPage.expectOpenAnswerText(/\[qu-opin-base-1-likert5\]/, OPEN_ANSWER_1_EDITED);
     });
 
     // ============== Step 18.5: multi-choice type-specific ========
@@ -828,7 +967,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await expect(helper).toBeVisible();
       await expect(helper).toHaveText(/2.*3/);
 
-      // save gating across the 2..3 window. QuestionChoices.svelte never disables unchecked boxes (its `handleToggle`); over/under-selection surfaces on the caller's Save button via `isMultiChoiceCountValid` in multiChoiceValidity.ts (valid iff the count is within [effectiveMin=2, effectiveMax=3]).
+      // save gating across the 2..3 window. QuestionChoices.svelte never disables unchecked boxes (its `handleToggle`); over/under-selection surfaces on the caller's Save button through the question's `isAnswered` (valid iff the count is within [effectiveMinSelections=2, effectiveMaxSelections=3]).
       const boxes = contestantQuestionPage.choicesFor(qid);
       // 1 selected → below min → Save DISABLED.
       await boxes.nth(0).click();
@@ -842,7 +981,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await boxes.nth(2).click();
       await expect(boxes.nth(2)).toBeChecked();
       await contestantQuestionPage.expectContinueEnabled();
-      // 4 selected → over max → the 4th box still CHECKS (unchecked boxes are never disabled), but Save DISABLES (over-max is invalid: `isMultiChoiceCountValid` requires count <= effectiveMax).
+      // 4 selected → over max → the 4th box still CHECKS (unchecked boxes are never disabled), but Save DISABLES (over-max is invalid: the question's `isAnswered` requires count <= effectiveMaxSelections).
       await boxes.nth(3).click();
       await expect(boxes.nth(3)).toBeChecked();
       await contestantQuestionPage.expectContinueDisabled();
@@ -854,7 +993,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
 
       // Overview reflects the answered multi-choice: the card renders the display-mode answer (question-choice markup), which is emitted ONLY when the question is answered (+page.svelte gates the display on `answer != null`).
       // Mirror step 18's post-save overview re-read.
-      await page.goto('/en/contestant/questions');
+      await contestantQuestionsOverviewPage.goToPage();
       const mcCard = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-7-multichoice\]/);
       await expect(mcCard.first()).toBeVisible();
       await expect(mcCard.first().getByTestId('question-choice').first()).toBeVisible();
@@ -874,7 +1013,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await contestantQuestionPage.selectChoice(0);
       await contestantQuestionPage.expectContinueEnabled();
       await contestantQuestionPage.clickContinue();
-      await page.goto('/en/contestant/questions');
+      await contestantQuestionsOverviewPage.goToPage();
       const catCard = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-4-categorical\]/);
       await expect(catCard.first()).toBeVisible();
       await expect(catCard.first().getByTestId('question-choice').first()).toBeVisible();
@@ -885,16 +1024,92 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       const boolId = currentQuestionId(page);
       await expect(contestantQuestionPage.choicesFor(boolId, 'radio')).toHaveCount(2);
       await expect(contestantQuestionPage.choicesFor(boolId, 'checkbox')).toHaveCount(0);
-      // OpinionQuestionInput synthesizes boolean choices as ['no'→false, 'yes'→true], so index 0 saves the FALSY value deliberately: the overview must still show a falsy answer as answered. If it did not, the card below would render no display markup and its action would read "Answer this question", so all three assertions would fail.
+      // OpinionQuestionInput synthesizes boolean choices as ['no'→false, 'yes'→true], so index 0 saves the FALSY value deliberately: the overview must still show a falsy answer as answered. If it did not, the card's answering input below would show no choice checked.
       await contestantQuestionPage.selectChoice(0);
       await contestantQuestionPage.expectContinueEnabled();
       await contestantQuestionPage.clickContinue();
-      await page.goto('/en/contestant/questions');
+      await contestantQuestionsOverviewPage.goToPage();
       const boolCard = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-5-boolean\]/);
       await expect(boolCard.first()).toBeVisible();
       await expect(boolCard.first().getByTestId('question-choice').first()).toBeVisible();
-      // Discriminating assertion: the card's call to action must be the EDIT label ("Edit Your Answer"), not the unanswered "Answer this question" — the card markup alone would render either way once the guard is right.
-      await expect(boolCard.first().getByTestId(testIds.contestant.questions.cardAction)).toHaveText(/edit/i);
+      // Discriminating assertion: the card's answering input must hold the falsy answer as chosen — an input rendered for an unanswered question would show no choice checked.
+      await contestantQuestionsOverviewPage.expectChosen(/\[qu-opin-base-5-boolean\]/, 0);
+    });
+
+    // ============== Step 18.7: ranking type-specific ===============
+
+    // The ranking question (qu-opin-base-9-ranking) ranks 2 to 3 of its 4 choices. It is answered by keyboard through the pool's buttons and a row's Move up button; Save stays disabled while the ranking is below its minimum. The saved order must show on the list's card and, after a reload, on the question's own page. Pre-answering it here is compatible with the step-19 walk, which covers only the questions still unanswered.
+    await test.step('18.7. ranking opinion — pool and move buttons by keyboard, Save gated by the bounds, saved order shown after a reload', async () => {
+      await contestantQuestionsOverviewPage.goToQuestion(/\[qu-opin-base-9-ranking\]/);
+      await expect(page).toHaveURL(contestantUrlRe('/questions', 'child'), { timeout: TIMEOUTS.slowPage });
+      const input = page.getByTestId(testIds.contestant.questions.answerInput);
+      const pool = rankingPoolButtons(input);
+      // A ranking renders its pool of buttons, never checkboxes or radios.
+      await expect(pool).toHaveCount(4);
+      await expect(input.getByRole('checkbox')).toHaveCount(0);
+      await expect(input.getByRole('radio')).toHaveCount(0);
+      await contestantQuestionPage.expectContinueDisabled();
+
+      // One ranked choice is below the minimum of 2: Save stays disabled.
+      await pool.filter({ hasText: 'Rank option B' }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Rank option B']);
+      await contestantQuestionPage.expectContinueDisabled();
+      // Two ranked choices are within the bounds: Save enables.
+      await pool.filter({ hasText: 'Rank option A' }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Rank option B', 'Rank option A']);
+      await contestantQuestionPage.expectContinueEnabled();
+      // Move up reorders the ranking.
+      await input.getByRole('button', { name: /^Move Rank option A up/ }).press('Enter');
+      await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B']);
+      await contestantQuestionPage.expectContinueEnabled();
+      await contestantQuestionPage.saveAndLeave();
+
+      // The list's card shows the saved order.
+      await contestantQuestionsOverviewPage.goToPage();
+      const rankingCard = contestantQuestionsOverviewPage.getQuestionCard(/\[qu-opin-base-9-ranking\]/).first();
+      await expect(rankedLabels(rankingCard)).toHaveText(['Rank option A', 'Rank option B']);
+
+      // The question's own page shows it too, also after a reload, which reads it from the database.
+      await contestantQuestionsOverviewPage.goToQuestion(/\[qu-opin-base-9-ranking\]/);
+      await expect(page).toHaveURL(contestantUrlRe('/questions', 'child'), { timeout: TIMEOUTS.slowPage });
+      await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B']);
+      await page.reload();
+      await expect(rankedLabels(input)).toHaveText(['Rank option A', 'Rank option B'], { timeout: TIMEOUTS.slowPage });
+      await contestantQuestionsOverviewPage.goToPage();
+    });
+
+    // ============== Step 18.8: ranking cleared on the overview =========
+
+    // Removing every ranked row of a stored ranking on the overview deletes its answer through the autosave: the question counts as unanswered at once and after a reload, which reads it from the database. Ranking two choices again stores the order 18.7 saved, so the steps after this one see the same answers.
+    await test.step('18.8. ranking opinion — cleared on the overview: stored as unanswered, also after a reload, then answered again', async () => {
+      const label = /\[qu-opin-base-9-ranking\]/;
+      await contestantQuestionsOverviewPage.expandAllCategories();
+      const card = contestantQuestionsOverviewPage.getQuestionCard(label).first();
+      await expect(rankedLabels(card)).toHaveText(['Rank option A', 'Rank option B']);
+      // The counts are read from the progress bar rather than copied from the seed.
+      const { answered, total } = await readProgress(page);
+
+      await card.getByRole('button', { name: /^Remove Rank option B from the ranking/ }).press('Enter');
+      await expect(rankedLabels(card)).toHaveText(['Rank option A']);
+      await card.getByRole('button', { name: /^Remove Rank option A from the ranking/ }).press('Enter');
+      await expect(rankedLabels(card)).toHaveCount(0);
+      await contestantQuestionsOverviewPage.expectAutosaveStatus(label, 'saved');
+      await contestantQuestionsOverviewPage.expectProgress({ answered: answered - 1, total });
+
+      // The overview shows a loading view until its data arrives, so the card is awaited before its ranked rows are counted.
+      await page.reload();
+      await contestantQuestionsOverviewPage.expectPageVisible();
+      await contestantQuestionsOverviewPage.expandAllCategories();
+      await expect(card).toBeVisible();
+      await expect(rankedLabels(card)).toHaveCount(0);
+      await contestantQuestionsOverviewPage.expectProgress({ answered: answered - 1, total });
+
+      const pool = rankingPoolButtons(card);
+      await pool.filter({ hasText: 'Rank option A' }).press('Enter');
+      await pool.filter({ hasText: 'Rank option B' }).press('Enter');
+      await expect(rankedLabels(card)).toHaveText(['Rank option A', 'Rank option B']);
+      await contestantQuestionsOverviewPage.expectAutosaveStatus(label, 'saved');
+      await contestantQuestionsOverviewPage.expectProgress({ answered, total });
     });
 
     // ============== Step 19: walk remaining opinions ======================
@@ -935,13 +1150,13 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       await navMenu.expectNominationsItem();
       // The two `nav-menu-item` sets differ (logged-out had Sign in / Register / Forgot Password? which the authenticated menu drops). Compare by regex source so the inequality is a content check, not a reference check.
       expect(CONTESTANT_NAV_LOGGED_IN.map((r) => r.source)).not.toEqual(CONTESTANT_NAV_LOGGED_OUT.map((r) => r.source));
-      await page.keyboard.press('Escape');
+      await navMenu.closeNavByEscape();
     });
 
     // ============== Step 20: overview completion message =================
 
     await test.step('20. overview: completion message + no continue prompt', async () => {
-      await page.goto('/en/contestant/questions');
+      await contestantQuestionsOverviewPage.goToPage();
       await contestantQuestionsOverviewPage.expectCompletionMessage();
       // No partial-completion continue prompt (all questions answered).
       await contestantQuestionsOverviewPage.expectNoContinuePrompt();
@@ -962,8 +1177,20 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
       // multipleText round-trip (candidate leg): both values filled in step 13 must appear verbatim in the multipleText info answer. Assert the distinct [MULTITEXT-1]/[MULTITEXT-2] marker tokens so no normalization / encoding mangling can silently pass.
       await contestantPreviewPage.expectInfoAnswer(/\[qu-info-multipleText\]/, /\[MULTITEXT-1\]/);
       await contestantPreviewPage.expectInfoAnswer(/\[qu-info-multipleText\]/, /\[MULTITEXT-2\]/);
+      // The info ranking saved in step 13.6, in its order, on the info tab.
+      await expectPreviewRanking(
+        page,
+        /\[qu-info-ranking\]/,
+        [INFO_RANKING_LABEL_C, 'Ranked info A', 'Ranked info B'],
+        { tab: 'info' }
+      );
       // Opinion answer round-trip: Q1 was edited to choice index 1 in step 18.
       await contestantPreviewPage.expectOpinionAnswer(/\[qu-opin-base-1-likert5\]/, 1);
+      // The opinion ranking stored in step 18.8, a partial one, the candidate's own and alone: the preview has no voter side.
+      await expectPreviewRanking(page, /\[qu-opin-base-9-ranking\]/, ['Rank option A', 'Rank option B'], {
+        tab: 'opinions',
+        unranked: true
+      });
       // No voter-comparison messaging — score-gauge + sub-matches absent.
       await contestantPreviewPage.expectNoVoterComparison();
     });
@@ -991,7 +1218,7 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
     await contestantLoginPage.goToPage();
     await contestantLoginPage.login(UNREGISTERED_CANDIDATE_EMAIL, PASSWORD_2);
     await expectHomeAfterSignIn(page);
-    await page.goto('/en/contestant/questions');
+    await contestantQuestionsOverviewPage.goToPage();
     await contestantQuestionsOverviewPage.goToQuestion(/\[qu-opin-base-1-likert5\]/);
 
     await contestantQuestionPage.expectInfoEditable();
@@ -1006,14 +1233,9 @@ test.describe('contestant journey', { tag: ['@contestant-journey'] }, () => {
     await contestantQuestionPage.saveAndLeave();
 
     // Every question is answered now, so the categories start collapsed; the card step expands them.
-    await page.goto('/en/contestant/questions');
-    await contestantQuestionsOverviewPage.expectCardText(/\[qu-opin-base-1-likert5\]/, OPEN_ANSWER_BEFORE_CHOICE);
-    await expect(
-      contestantQuestionsOverviewPage
-        .getQuestionCard(/\[qu-opin-base-1-likert5\]/)
-        .first()
-        .getByTestId(testIds.contestant.questions.cardAction)
-    ).toHaveText(/edit/i);
+    await contestantQuestionsOverviewPage.goToPage();
+    await contestantQuestionsOverviewPage.expectOpenAnswerText(/\[qu-opin-base-1-likert5\]/, OPEN_ANSWER_BEFORE_CHOICE);
+    await contestantQuestionsOverviewPage.expectChosen(/\[qu-opin-base-1-likert5\]/, 2);
   });
 
   test('a candidate removes their portrait, and its stored file is deleted', async ({

@@ -1,0 +1,32 @@
+{
+  "viewportWidth": 320,
+  "measuredAt": "2026-12-05T23:04:32.880Z",
+  "kinds": {
+    "button": {
+      "boxPx": 178,
+      "avgGlyphPx": 8.48
+    },
+    "h1": {
+      "boxPx": 280,
+      "avgGlyphPx": 13
+    },
+    "radio": {
+      "boxPx": 208,
+      "avgGlyphPx": 8.09
+    },
+    "tab": {
+      "boxPx": 120,
+      "avgGlyphPx": 8.48
+    }
+  },
+  "buttons": {
+    "withIcon": {
+      "boxPx": 178,
+      "avgGlyphPx": 8.48
+    },
+    "withoutIcon": {
+      "boxPx": 220,
+      "avgGlyphPx": 8.48
+    }
+  }
+}

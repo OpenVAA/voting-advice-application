@@ -39,7 +39,7 @@ const { context, box } = fakeContestantContext(
 vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: context.t, darkMode: { current: false } })
+  getComponentContext: () => ({ t: context.t, darkMode: false })
 }));
 
 vi.mock('#lib/contexts/layout/index.ts', () => ({
@@ -343,7 +343,7 @@ describe('Continue', () => {
     const confirmation = one<HTMLInputElement>(target, CONFIRMATION);
     const error = one(target, CONFIRMATION_ERROR);
     expect(messageOf(error)).toBe('contestantApp.register.emailEntry.mismatch');
-    expect(error.getAttribute('role')).toBe('alert');
+    expect(error.parentElement?.getAttribute('aria-live')).toBe('assertive');
     expect(confirmation.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(confirmation);
   });

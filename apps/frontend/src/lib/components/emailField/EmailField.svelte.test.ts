@@ -227,7 +227,7 @@ describe('EmailField', () => {
       const input = controlOf(target);
       expect(input.hasAttribute('aria-describedby')).toBe(false);
       expect(input.hasAttribute('aria-invalid')).toBe(false);
-      expect(target.querySelector('[role="alert"]')).toBeNull();
+      expect(target.querySelector('[aria-live="assertive"] > *')).toBeNull();
     });
 
     it('renders a hint with the id `<id>-info` and describes the control by it', () => {
@@ -241,11 +241,11 @@ describe('EmailField', () => {
       expect(input.hasAttribute('aria-invalid')).toBe(false);
     });
 
-    it('renders an error as an alert with the id `<id>-error` and the test id it was given', () => {
+    it('renders an error in a live region with the id `<id>-error` and the test id it was given', () => {
       const { target } = render({ id: 'address', error: ERROR, errorTestId: 'login-email-error' });
 
       const input = controlOf(target);
-      const alerts = target.querySelectorAll('[role="alert"]');
+      const alerts = target.querySelectorAll('[aria-live="assertive"] > *');
       expect(alerts).toHaveLength(1);
       expect(alerts[0].id).toBe('address-error');
       expect(alerts[0].getAttribute('data-testid')).toBe('login-email-error');
@@ -258,8 +258,8 @@ describe('EmailField', () => {
       const withReason = render({ id: 'address', error: ERROR, errorReason: 'in-use' });
       const without = render({ id: 'other', error: ERROR });
 
-      expect(withReason.target.querySelector('[role="alert"]')?.getAttribute('data-reason')).toBe('in-use');
-      expect(without.target.querySelector('[role="alert"]')?.hasAttribute('data-reason')).toBe(false);
+      expect(withReason.target.querySelector('#address-error')?.getAttribute('data-reason')).toBe('in-use');
+      expect(without.target.querySelector('#other-error')?.hasAttribute('data-reason')).toBe(false);
     });
 
     it('describes the control by the hint and the error when both are rendered', () => {
@@ -277,12 +277,12 @@ describe('EmailField', () => {
       const { target, parent } = render({ id: 'address', error: ERROR });
 
       const input = controlOf(target);
-      expect(target.querySelector('[role="alert"]')).not.toBeNull();
+      expect(target.querySelector('[aria-live="assertive"] > *')).not.toBeNull();
 
       type(input, 'a');
 
       expect(parent.error).toBeUndefined();
-      expect(target.querySelector('[role="alert"]')).toBeNull();
+      expect(target.querySelector('[aria-live="assertive"] > *')).toBeNull();
       expect(input.hasAttribute('aria-invalid')).toBe(false);
       expect(input.hasAttribute('aria-describedby')).toBe(false);
     });
@@ -305,7 +305,7 @@ describe('EmailField', () => {
       input.dispatchEvent(new Event('change', { bubbles: true }));
       flushSync();
 
-      expect(target.querySelector('[role="alert"]')).toBeNull();
+      expect(target.querySelector('[aria-live="assertive"] > *')).toBeNull();
       expect(parent.error).toBeUndefined();
       expect(parent.value).toBe('not an address');
       expect(input.value).toBe('not an address');

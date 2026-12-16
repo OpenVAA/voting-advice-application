@@ -1,16 +1,17 @@
 /**
  * The admin jobs page's system-health tiles.
  *
- * REGRESSION (157 review, Lot C CR-03). The page nested-destructured `jobs: { activeJobsByFeature, pastJobs }` out of the admin context. Both are read-only PROTOTYPE GETTERS over `$derived`/`$derived.by` (`jobStates.svelte.ts`), which return a NEW collection on every recompute, so the destructure bound the initial empty `Map`/array at component init and every tile was frozen: `activeJobsCount` always `0`, and all three past-job tiles filtering a permanently empty array. The page renders perfectly while showing nothing, which is why nothing caught it.
+ * REGRESSION GUARD. The page must not nested-destructure `jobs: { activeJobsByFeature, pastJobs }` out of the admin context. Both are read-only PROTOTYPE GETTERS over `$derived`/`$derived.by` (`jobStates.svelte.ts`), which return a NEW collection on every recompute, so a destructure would bind the initial empty `Map`/array at component init and freeze every tile: `activeJobsCount` always `0`, and all three past-job tiles filtering a permanently empty array. The page would render perfectly while showing nothing, which is why only a test that updates the registry catches it.
  *
  * The test mounts the real page against a fake context with the same reactive shape and updates the registry AFTER mount.
  */
 
-import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { flushSync, mount, tick, unmount } from 'svelte';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ADMIN_FEATURES } from '#lib/admin/features.ts';
+import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import type { AdminFeature } from '#lib/admin/features.ts';
-import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
+import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
 
 function job(id: string, status: JobInfo['status'], jobType: AdminFeature = 'ArgumentCondensation'): JobInfo {
   return {
@@ -72,14 +73,21 @@ class FakeJobStates {
 
 let jobs!: FakeJobStates;
 
+const abortAllJobs = vi.fn(async () => undefined);
+
 vi.mock('#lib/contexts/admin/index.ts', () => ({
   getAdminContext: () => ({
     t: (key: string) => key,
     getRoute: { current: () => '/admin/argument-condensation' },
     jobs,
     abortJob: vi.fn(async () => undefined),
-    abortAllJobs: vi.fn(async () => undefined)
+    abortAllJobs
   })
+}));
+
+// The confirm dialog reads the app context for its own `t`.
+vi.mock('#lib/contexts/app/index.ts', () => ({
+  getAppContext: () => ({ t: (key: string) => key, locale: 'en' })
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -112,6 +120,13 @@ if (typeof window.matchMedia !== 'function') {
 const JobsPage = (await import('./+page.svelte')).default;
 
 let teardown: Array<() => void> = [];
+let restoreDialogs: () => void;
+
+beforeAll(() => {
+  restoreDialogs = polyfillDialogs();
+});
+
+afterAll(() => restoreDialogs());
 
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
@@ -161,5 +176,29 @@ describe('admin jobs page — the system-health tiles track the job registry', (
     flushSync();
 
     expect(tiles(target)[0]).toBe('2');
+  });
+});
+
+describe('admin jobs page — a failed emergency cleanup', () => {
+  it('is announced in an alert banner, not a browser alert', async () => {
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    abortAllJobs.mockRejectedValueOnce(new Error('abort refused'));
+    const target = render();
+    expect(target.querySelector('[role="alert"]')).toBeNull();
+
+    target.querySelector<HTMLElement>('[data-testid="admin-jobs-emergency-cleanup"]')?.click();
+    flushSync();
+    await tick();
+    document.querySelector<HTMLElement>('[data-testid="admin-jobs-emergency-cleanup-confirm"]')?.click();
+    await vi.waitFor(() => expect(abortAllJobs).toHaveBeenCalledTimes(1));
+    flushSync();
+    await tick();
+
+    const banner = target.querySelector('[role="alert"]');
+    expect(banner?.textContent).toContain('adminApp.jobs.abortAllFailed');
+    expect(alertSpy).not.toHaveBeenCalled();
+    alertSpy.mockRestore();
+    consoleSpy.mockRestore();
   });
 });

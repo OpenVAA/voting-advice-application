@@ -86,13 +86,13 @@ variable "omit_environment" {
 }
 
 variable "identity_provider_type" {
-  description = "The identity provider of bank authentication, signicat-ftn or idura-ftn, or null for none. It selects the entries of task-environment.json that carry an identity_providers list naming it, which then need their values in environment_values and their parameters under parameter_path, and it is the task's PUBLIC_IDENTITY_PROVIDER_TYPE. Null leaves every such entry out of the task."
+  description = "The identity provider of bank authentication, idura-ftn, or null for none. It selects the entries of task-environment.json that carry an identity_providers list naming it, which then need their values in environment_values and their parameters under parameter_path, and it is the task's PUBLIC_IDENTITY_PROVIDER_TYPE. Null leaves every such entry out of the task."
   type        = string
   default     = null
 
   validation {
-    condition     = var.identity_provider_type == null || contains(["signicat-ftn", "idura-ftn"], coalesce(var.identity_provider_type, "none"))
-    error_message = "identity_provider_type must be signicat-ftn, idura-ftn or null."
+    condition     = var.identity_provider_type == null || contains(["idura-ftn"], coalesce(var.identity_provider_type, "none"))
+    error_message = "identity_provider_type must be idura-ftn or null."
   }
 }
 

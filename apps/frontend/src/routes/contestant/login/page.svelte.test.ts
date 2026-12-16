@@ -41,13 +41,13 @@ const DEFAULT_SETTINGS = {
   candidate: ['email', 'code'] as Modes,
   organization: [] as Modes,
   answersLocked: false,
-  voterApp: false
+  projectClosed: true
 };
 
 const { context, box } = fakeContestantContext(DEFAULT_SETTINGS, (held) => ({
   getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {}, url: page.url }) },
   appCustomization: { current: {} },
-  darkMode: { current: false },
+  darkMode: false,
   get appSettings() {
     const settings = held.current;
     return {
@@ -56,7 +56,8 @@ const { context, box } = fakeContestantContext(DEFAULT_SETTINGS, (held) => ({
           settings.entityTypes.map((entityType) => [entityType, { registrationModes: settings[entityType] }])
         )
       },
-      access: { contestantEditing: settings.answersLocked ? 'locked' : 'open', voterApp: settings.voterApp }
+      projectClosed: settings.projectClosed,
+      access: { contestantEditing: settings.answersLocked ? 'locked' : 'open' }
     };
   }
 }));
@@ -68,7 +69,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
 const { topBarUse } = vi.hoisted(() => ({ topBarUse: vi.fn() }));
@@ -199,6 +200,13 @@ function labelOf(button: HTMLElement): string | undefined {
 /** The sentence of an inline message, without the emoji before it. */
 function messageOf(message: HTMLElement): string | undefined {
   return message.textContent?.replace('dynamic.error.heroEmoji', '').trim();
+}
+
+/** The page's one assertive live region, which holds the notice and is rendered whether or not there is one. */
+function noticeRegion(target: ParentNode): HTMLElement {
+  const region = one(target, '[aria-live="assertive"]');
+  expect(region.getAttribute('aria-atomic')).toBe('true');
+  return region;
 }
 
 /** Whether `first` stands before `second` in the document. */
@@ -449,6 +457,7 @@ describe('the notice', () => {
     const target = render();
     expect(target.querySelector(NOTICE)).toBeNull();
     expect(target.querySelector('[role="alert"]')).toBeNull();
+    expect(noticeRegion(target).textContent?.trim()).toBe('');
   });
 
   it.each([
@@ -456,12 +465,12 @@ describe('the notice', () => {
     ['authError', 'contestantApp.login.linkFailed'],
     ['loggedOutAutomatically', 'common.loggedOutAutomatically'],
     ['loggedOutElsewhere', 'common.loggedOutElsewhere']
-  ])('says why for the reason %s, as an alert under the title', (reason, key) => {
+  ])('says why for the reason %s, in the assertive live region under the title', (reason, key) => {
     setAddress(`${LOGIN_ADDRESS}?errorMessage=${reason}`);
     const target = render();
     const notice = one(target, NOTICE);
     expect(notice.getAttribute('data-reason')).toBe(reason);
-    expect(notice.getAttribute('role')).toBe('alert');
+    expect(notice.parentElement).toBe(noticeRegion(target));
     expect(messageOf(notice)).toBe(key);
     expect(precedes(one(target, 'h1'), notice), 'the notice follows the title').toBe(true);
     expect(precedes(notice, one(target, SIGN_IN)), 'the notice comes before the entries').toBe(true);
@@ -471,7 +480,7 @@ describe('the notice', () => {
     const target = render({ signedOutReason: 'loggedOutAutomatically' });
     const notice = one(target, NOTICE);
     expect(notice.getAttribute('data-reason')).toBe('loggedOutAutomatically');
-    expect(notice.getAttribute('role')).toBe('alert');
+    expect(notice.parentElement).toBe(noticeRegion(target));
     expect(messageOf(notice)).toBe('common.loggedOutAutomatically');
     expect(precedes(one(target, 'h1'), notice), 'the notice follows the title').toBe(true);
   });
@@ -494,6 +503,7 @@ describe('the notice', () => {
     const target = render({ signedOutReason: 'constructor' });
     expect(target.querySelector(NOTICE)).toBeNull();
     expect(target.querySelector('[role="alert"]')).toBeNull();
+    expect(noticeRegion(target).textContent?.trim()).toBe('');
   });
 
   it.each<[string, string, LoadData]>([
@@ -534,6 +544,7 @@ describe('the notice', () => {
     const target = render();
     expect(target.querySelector(NOTICE)).toBeNull();
     expect(target.querySelector('[role="alert"]')).toBeNull();
+    expect(noticeRegion(target).textContent?.trim()).toBe('');
     expect(target.querySelector('img')).toBeNull();
     expect(target.textContent).not.toContain('example.test');
     expect(target.textContent).not.toContain('onerror');
@@ -604,10 +615,10 @@ describe('the links under the entries', () => {
     expect(precedes(one(target, SIGN_IN), help), 'the help link follows the entries').toBe(true);
   });
 
-  it('leads to the voter app only where it is accessible', () => {
+  it('leads to the voter app only while the project is open', () => {
     const target = render();
     expect(target.querySelector(VOTER_APP)).toBeNull();
-    box.set({ voterApp: true });
+    box.set({ projectClosed: false });
     flushSync();
     one(target, VOTER_APP).click();
     expect(goto).toHaveBeenCalledWith(buildRoute({ route: 'Home' }, { params: {} }), { refreshAll: true });

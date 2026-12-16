@@ -30,8 +30,8 @@ log_retention_days = 90
 # SHUTDOWN_TIMEOUT 25, plus the 10-second analytics forward, plus 5: enough for the analytics shutdown flush, which forwards the whole queue in one request bounded by the analytics forward timeout, to complete or time out before the kill.
 stop_timeout_seconds = 40
 
-# Bank authentication is off while identity_provider_type is unset. To turn it on, set it to signicat-ftn or idura-ftn, uncomment the lines below that name your provider, and create the parameters it adds (IDENTITY_PROVIDER_DECRYPTION_JWKS, IDENTITY_CALLBACK_SERVER_SECRET, and IDENTITY_PROVIDER_CLIENT_SECRET for Signicat or IDURA_SIGNING_JWKS for Idura) under parameter_path before the apply. The Supabase root of the same deployment sets identity_provider with the same values.
-# identity_provider_type = "signicat-ftn"
+# Bank authentication is off while identity_provider_type is unset. To turn it on, set it to idura-ftn, uncomment the lines below, and create the parameters it adds (IDENTITY_PROVIDER_DECRYPTION_JWKS, IDENTITY_CALLBACK_SERVER_SECRET and IDURA_SIGNING_JWKS) under parameter_path before the apply. The Supabase root of the same deployment sets identity_provider with the same values.
+# identity_provider_type = "idura-ftn"
 
 # One line per entry of task-environment.json whose source is "value" and that the task receives.
 environment_values = {
@@ -45,6 +45,7 @@ environment_values = {
   XFF_DEPTH                   = "2"
   KEEP_ALIVE_TIMEOUT          = "65"
   HEADERS_TIMEOUT             = "66"
+  BODY_SIZE_LIMIT             = "16M"
   SHUTDOWN_TIMEOUT            = "25"
   PUBLIC_LOG_LEVEL            = "warn"
   ANALYTICS_PROVIDER          = "none"
@@ -53,20 +54,12 @@ environment_values = {
   ANALYTICS_POSTHOG_HOST      = "https://eu.i.posthog.com"
   ANALYTICS_FLUSH_INTERVAL_MS = "2000"
   DEPLOYMENT_DIAGNOSTICS      = "false"
-  # Both providers, with identity_provider_type set. Stand-ins: take the two URLs from your provider's live openid-configuration, verbatim.
+  # With identity_provider_type set. Stand-ins: take the two URLs from the provider's live openid-configuration, verbatim.
   # ```hcl
   # PUBLIC_IDENTITY_PROVIDER_CLIENT_ID = "replace-with-your-client-id"
-  # IDENTITY_PROVIDER_JWKS_URI         = "https://example.signicat.com/auth/open/.well-known/openid-configuration/jwks"
-  # IDENTITY_PROVIDER_ISSUER           = "https://example.signicat.com/auth/open"
-  # ```
-  # Signicat only.
-  # ```hcl
-  # PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT = "https://example.signicat.com/auth/open/connect/authorize"
-  # IDENTITY_PROVIDER_TOKEN_ENDPOINT                = "https://example.signicat.com/auth/open/connect/token"
-  # ```
-  # Idura only.
-  # ```hcl
-  # IDURA_DOMAIN          = "example.idura.broker"
-  # IDURA_SIGNING_KEY_KID = "replace-with-your-signing-key-id"
+  # IDENTITY_PROVIDER_JWKS_URI         = "https://example.idura.broker/.well-known/jwks"
+  # IDENTITY_PROVIDER_ISSUER           = "https://example.idura.broker"
+  # IDURA_DOMAIN                       = "example.idura.broker"
+  # IDURA_SIGNING_KEY_KID              = "replace-with-your-signing-key-id"
   # ```
 }

@@ -9,7 +9,7 @@ export type PreHeadingProps = SvelteHTMLElements['p'] & {
   /**
    * The Aria role description of the `<p>` element representing the pre-title.
    *
-   * @default t('aria.preHeading')
+   * @default t('components.preHeading.roleDescription')
    */
   'aria-roledescription'?: string | null;
 };

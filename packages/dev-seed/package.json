@@ -11,16 +11,18 @@
   },
   "scripts": {
     "build": "echo 'Nothing to build.'",
-    "lint": "eslint src/",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:unit": "vitest run",
-    "seed": "tsx src/cli/seed.ts",
-    "seed:teardown": "tsx src/cli/teardown.ts"
+    "test:unit": "../../scripts/stack-slot.sh exec vitest run",
+    "seed": "../../scripts/stack-slot.sh exec tsx src/cli/seed.ts",
+    "seed:teardown": "../../scripts/stack-slot.sh exec tsx src/cli/teardown.ts",
+    "load-accounts": "../../scripts/stack-slot.sh exec tsx src/cli/load-accounts.ts"
   },
   "dependencies": {
     "@faker-js/faker": "catalog:",
     "@openvaa/app-shared": "workspace:^",
     "@openvaa/core": "workspace:^",
+    "@openvaa/data": "workspace:^",
     "@openvaa/matching": "workspace:^",
     "@openvaa/supabase-types": "workspace:^",
     "@supabase/supabase-js": "catalog:",

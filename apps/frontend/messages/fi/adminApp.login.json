@@ -4,6 +4,7 @@
     "appTitle": "Vaalikone",
     "appSubtitle": "Ylläpito",
     "instructions": "Syötä kirjautumistietosi.",
+    "fillInFirst": "Syötä sähköpostiosoitteesi ja salasanasi kirjautuaksesi.",
     "email": "Sähköposti",
     "password": "Salasana",
     "button": "Kirjaudu",

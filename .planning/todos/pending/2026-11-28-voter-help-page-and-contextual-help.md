@@ -9,6 +9,22 @@ github_issues: [369]
 files:
   - apps/frontend/src/routes/(voters)
   - apps/frontend/src/routes/contestant/help
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "feature"
+  type2: "ux"
+  size: M
+  prod_risk: L
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:PAGES-02"
+  note: "Help content could use the v2.20 content-page model; Help button currently points to About"
 ---
 
 # Add a voter Help page and contextual help

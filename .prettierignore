@@ -26,6 +26,8 @@ apps/frontend/.instance/
 apps/frontend/src/lib/paraglide/
 # Generated Inlang project files (auto-generated, gitignored)
 apps/frontend/project.inlang/
+# Verbatim third-party inlang plugin builds, pinned by SHA-256 in i18n-plugins/PROVENANCE.json
+apps/frontend/i18n-plugins/*.js
 # Ignores copied from /tests/.prettierignore
 tests/test-results/
 tests/playwright*/
@@ -37,10 +39,13 @@ tests/e2e-runs/
 docs
 # Planning docs are not source code
 .planning/
-# Phase 152 comment-hygiene guard fixtures. Their expected-violation siblings are
-# `file:line` lists, so reformatting an input file silently shifts every line number and
-# reddens `--self-test` on a change nobody made to the guard.
-scripts/fixtures/
+# Guard fixtures. The comment-hygiene, declared-imports and similar fixtures have
+# expected-violation siblings that are `file:line` lists, so reformatting an input file silently
+# shifts every line number and reddens `--self-test` on a change nobody made to the guard. The
+# project-scoped-query fixtures are the exception: their self-test asserts counts, not lines, so
+# they are formatted (and type-checked and linted by the @openvaa/repo-gates workspace).
+scripts/fixtures/*
+!scripts/fixtures/project-scoped-queries/
 # --- Phase 163 (CIGATE-02): SQL brought under the prettier gate ---
 # Enabling prettier-plugin-sql makes `yarn format` rewrite every `.sql` file still in scope, so
 # the two groups below are named BEFORE the parser exists rather than after it has written.
@@ -90,3 +95,4 @@ apps/supabase/supabase/tests/database/00z-invitation-link-witness.test.sql
 infra/scripts/check-deployment-settings.sql
 infra/scripts/grant-project-admin.sql
 infra/scripts/grant-smoke-contestant.sql
+infra/scripts/contestant-access.sql

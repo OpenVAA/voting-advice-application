@@ -9,6 +9,7 @@
  * contract: pure I/O. No Supabase imports, no `createClient`, no `.rpc `.
  */
 
+import { getEffectiveSelectionBounds } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
 import { validateTemplate } from '../../src/template/schema';
 import { baseTemplate } from '../../src/templates/e2e/base';
@@ -19,12 +20,34 @@ import { baseTemplate } from '../../src/templates/e2e/base';
 
 type FragmentView = { fixed?: Array<Record<string, unknown>>; count?: number };
 
+const seededFragments = new Map<string, FragmentView>();
+
+/** The fragment with each fixed row under the id it is seeded with: the template's prefix followed by the row's own `external_id`. Built once per table, so a row is the same object on every read. */
 function fragmentOf(table: string): FragmentView | undefined {
+  const cached = seededFragments.get(table);
+  if (cached) return cached;
   const val = (baseTemplate as unknown as Record<string, unknown>)[table];
   if (val && typeof val === 'object' && !Array.isArray(val) && 'fixed' in (val as object)) {
-    return val as FragmentView;
+    const fragment = val as FragmentView;
+    const seeded = {
+      ...fragment,
+      fixed: fragment.fixed?.map((row) =>
+        typeof row.external_id === 'string'
+          ? { ...row, external_id: `${baseTemplate.externalIdPrefix ?? ''}${row.external_id}` }
+          : row
+      )
+    };
+    seededFragments.set(table, seeded);
+    return seeded;
   }
   return undefined;
+}
+
+/** The template with every fixed row under the id it is seeded with. */
+function seededTemplate(): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.keys(baseTemplate).map((key) => [key, fragmentOf(key) ?? baseTemplate[key as keyof typeof baseTemplate]])
+  );
 }
 
 function fixedOf(table: string): Array<Record<string, unknown>> {
@@ -125,8 +148,8 @@ describe('baseTemplate — shape + schema validation', () => {
     expect(baseTemplate.generateTranslationsForAllLocales).toBe(false);
   });
 
-  it('sets externalIdPrefix: "" so literal test- ids pass through unchanged', () => {
-    expect(baseTemplate.externalIdPrefix).toBe('');
+  it('sets externalIdPrefix: "test-e2e-base-", which the generators prepend to every fixed row id', () => {
+    expect(baseTemplate.externalIdPrefix).toBe('test-e2e-base-');
   });
 
   it('sets a numeric seed for determinism', () => {
@@ -216,7 +239,7 @@ describe('baseTemplate — registration + hierarchy invariants', () => {
     expect(c?.answersByExternalId).toBeUndefined();
   });
 
-  it("the 2 unconfirmed control rows, the 2 selection candidates, the invitation candidate, the 4 candidates reserved for the registration, recovery and scan tests and the one reserved for the Admin App's account-flow tests are the only candidates that state confirmed", () => {
+  it("the 2 unconfirmed control rows, the 2 selection candidates, the invitation candidate, the 4 candidates reserved for the registration, recovery and scan tests, the one reserved for the Admin App's account-flow tests, the 5 reserved for its contestant-management tests and the 6 reserved for its nomination-review tests are the only candidates that state confirmed", () => {
     const stating = (fixedOf('candidates') as Array<{ external_id?: string }>)
       .filter((r) => 'confirmed' in r)
       .map((r) => r.external_id)
@@ -224,7 +247,18 @@ describe('baseTemplate — registration + hierarchy invariants', () => {
     expect(stating).toEqual([
       'test-e2e-base-ca-aa-hidden',
       'test-e2e-base-ca-aa-unregistered',
+      'test-e2e-base-ca-admin-contestants-a',
+      'test-e2e-base-ca-admin-contestants-b',
+      'test-e2e-base-ca-admin-contestants-c',
+      'test-e2e-base-ca-admin-contestants-fix',
+      'test-e2e-base-ca-admin-contestants-idp',
       'test-e2e-base-ca-admin-flows',
+      'test-e2e-base-ca-admin-review-a',
+      'test-e2e-base-ca-admin-review-b',
+      'test-e2e-base-ca-admin-review-c',
+      'test-e2e-base-ca-admin-review-d',
+      'test-e2e-base-ca-admin-review-e',
+      'test-e2e-base-ca-admin-review-name',
       'test-e2e-base-ca-invitation',
       'test-e2e-base-ca-recovery',
       'test-e2e-base-ca-registration',
@@ -235,12 +269,18 @@ describe('baseTemplate — registration + hierarchy invariants', () => {
     ]);
   });
 
-  it('the selection organization, the invitation organization and the registration organization are the only organizations that state confirmed', () => {
+  it('the selection organization, the invitation organization, the registration organization and the ones reserved for the contestant-management and nomination-review tests are the only organizations that state confirmed', () => {
     const stating = (fixedOf('organizations') as Array<{ external_id?: string }>)
       .filter((r) => 'confirmed' in r)
       .map((r) => r.external_id)
       .sort();
-    expect(stating).toEqual(['test-e2e-base-or-invitation', 'test-e2e-base-or-registration', 'test-e2e-base-or-sel']);
+    expect(stating).toEqual([
+      'test-e2e-base-or-admin-contestants',
+      'test-e2e-base-or-admin-review',
+      'test-e2e-base-or-invitation',
+      'test-e2e-base-or-registration',
+      'test-e2e-base-or-sel'
+    ]);
   });
 
   it('test-e2e-base-ca-independent has no organization ref (independent candidate)', () => {
@@ -462,7 +502,7 @@ describe("baseTemplate — the six rows reserved for the registration, recovery 
   it.each(RESERVED_ROWS)(
     '$id is named once in the whole template, so no nomination, answer or other row refers to it and it can never be public',
     ({ id }) => {
-      expect(JSON.stringify(baseTemplate).split(`"${id}"`).length - 1).toBe(1);
+      expect(JSON.stringify(seededTemplate()).split(`"${id}"`).length - 1).toBe(1);
     }
   );
 
@@ -495,6 +535,147 @@ describe("baseTemplate — the six rows reserved for the registration, recovery 
     );
     expect(others.map((r) => r.name?.en)).not.toContain(org?.name?.en);
     expect(others.map((r) => r.short_name?.en)).not.toContain(org?.short_name?.en);
+  });
+});
+
+describe("baseTemplate — the rows reserved for the Admin App's contestant-management tests", () => {
+  type Row = {
+    external_id?: string;
+    confirmed?: boolean;
+    first_name?: string;
+    last_name?: string;
+    organization?: unknown;
+    answersByExternalId?: unknown;
+    election_symbol?: string;
+    candidate?: { external_id?: string };
+    parent_nomination?: { external_id?: string };
+    election?: { external_id?: string };
+    constituency?: { external_id?: string };
+  };
+  const CANDIDATES = ['a', 'b', 'c', 'fix', 'idp'].map((s) => `test-e2e-base-ca-admin-contestants-${s}`);
+  const ORGANIZATION = 'test-e2e-base-or-admin-contestants';
+  function rows(table: string) {
+    return fixedOf(table) as Array<Row>;
+  }
+  function reservedNominations() {
+    return rows('nominations').filter((n) => /admin-contestants/.test(n.external_id ?? ''));
+  }
+
+  it.each([...CANDIDATES.map((id) => ['candidates', id]), ['organizations', ORGANIZATION]])(
+    '%s %s is seeded confirmed: false and answers nothing',
+    (table, id) => {
+      const row = rows(table).find((r) => r.external_id === id);
+      expect(row?.confirmed).toBe(false);
+      expect(row?.answersByExternalId).toBeUndefined();
+      expect(row?.organization).toBeUndefined();
+    }
+  );
+
+  it('their six nominations are each stated unconfirmed and carry the symbols 801 to 806, which no other nomination holds', () => {
+    const noms = reservedNominations();
+    expect(noms).toHaveLength(6);
+    for (const n of noms) expect(n.confirmed, n.external_id).toBe(false);
+    expect(noms.map((n) => n.election_symbol).sort()).toEqual(['801', '802', '803', '804', '805', '806']);
+    const others = rows('nominations').filter((n) => !noms.includes(n) && !/admin-review/.test(n.external_id ?? ''));
+    for (const n of others) expect(Number(n.election_symbol ?? 0)).toBeLessThan(801);
+  });
+
+  it('A is nominated in both elections, under OR-AA in EL-Reg; B twice in EL-Mun; Fix once; C and Idp not at all', () => {
+    function of(suffix: string) {
+      return reservedNominations().filter(
+        (n) => n.candidate?.external_id === `test-e2e-base-ca-admin-contestants-${suffix}`
+      );
+    }
+    expect(of('a').map((n) => [n.election?.external_id, n.parent_nomination?.external_id])).toEqual([
+      ['test-e2e-base-el-reg', 'test-e2e-base-nom-reg-n-or-aa'],
+      ['test-e2e-base-el-mun', undefined]
+    ]);
+    expect(of('b').map((n) => n.constituency?.external_id)).toEqual([
+      'test-e2e-base-co-mun-ne',
+      'test-e2e-base-co-mun-nw'
+    ]);
+    expect(of('fix')).toHaveLength(1);
+    expect(of('c')).toHaveLength(0);
+    expect(of('idp')).toHaveLength(0);
+  });
+
+  it("the reserved organization's nomination stands under AL-A's nomination in EL-Reg / CO-Reg-N", () => {
+    const nom = reservedNominations().find((n) => n.external_id === 'test-e2e-base-nom-reg-n-or-admin-contestants');
+    expect(nom?.parent_nomination?.external_id).toBe('test-e2e-base-nom-reg-n-al-a');
+  });
+});
+
+describe("baseTemplate — the rows reserved for the Admin App's nomination-review tests", () => {
+  type Row = {
+    external_id?: string;
+    name?: Record<string, string>;
+    confirmed?: boolean;
+    organization?: unknown;
+    answersByExternalId?: unknown;
+    election_symbol?: string;
+    custom_data?: Record<string, unknown>;
+    candidate?: { external_id?: string };
+    parent_nomination?: unknown;
+    election?: { external_id?: string };
+    constituency?: { external_id?: string };
+  };
+  function candidate(suffix: string) {
+    return `test-e2e-base-ca-admin-review-${suffix}`;
+  }
+  function rows(table: string) {
+    return fixedOf(table) as Array<Row>;
+  }
+  function reservedNominations() {
+    return rows('nominations').filter((n) => /admin-review/.test(n.external_id ?? ''));
+  }
+  function nominationOf(suffix: string) {
+    return reservedNominations().filter((n) => n.candidate?.external_id === candidate(suffix));
+  }
+
+  it.each(['a', 'b', 'c', 'd', 'e', 'name'])(
+    'candidate %s answers nothing and belongs to no organization',
+    (suffix) => {
+      const row = rows('candidates').find((r) => r.external_id === candidate(suffix));
+      expect(row?.confirmed).toBe(suffix === 'name');
+      expect(row?.answersByExternalId).toBeUndefined();
+      expect(row?.organization).toBeUndefined();
+    }
+  );
+
+  it('the reserved party is unconfirmed, named as A and B request it, and has no nomination', () => {
+    const party = rows('organizations').find((r) => r.external_id === 'test-e2e-base-or-admin-review');
+    expect(party?.confirmed).toBe(false);
+    expect(party?.name).toEqual({ en: 'E2E Review Party' });
+    expect(rows('nominations').filter((n) => JSON.stringify(n).includes('test-e2e-base-or-admin-review'))).toEqual([]);
+  });
+
+  it('their six nominations are each stated unconfirmed, with no parent, and carry the symbols 811 to 816, which no other nomination holds', () => {
+    const noms = reservedNominations();
+    expect(noms).toHaveLength(6);
+    for (const n of noms) {
+      expect(n.confirmed, n.external_id).toBe(false);
+      expect(n.parent_nomination, n.external_id).toBeUndefined();
+    }
+    expect(noms.map((n) => n.election_symbol).sort()).toEqual(['811', '812', '813', '814', '815', '816']);
+    const others = rows('nominations').filter((n) => !noms.includes(n));
+    for (const n of others) expect(['811', '812', '813', '814', '815', '816']).not.toContain(n.election_symbol);
+  });
+
+  it('A and B request the reserved party in two constituencies of EL-Reg, C requests a name no party has, and D, E and Name request nothing', () => {
+    function requestOf(suffix: string) {
+      return nominationOf(suffix).map((n) => [
+        n.election?.external_id,
+        n.constituency?.external_id,
+        n.custom_data?.requestedParentOrganization
+      ]);
+    }
+    expect(requestOf('a')).toEqual([['test-e2e-base-el-reg', 'test-e2e-base-co-reg-n', 'E2E Review Party']]);
+    expect(requestOf('b')).toEqual([['test-e2e-base-el-reg', 'test-e2e-base-co-reg-s', 'E2E Review Party']]);
+    expect(requestOf('c')).toEqual([['test-e2e-base-el-reg', 'test-e2e-base-co-reg-n', 'E2E Review Newparty']]);
+    for (const suffix of ['d', 'e', 'name']) {
+      expect(nominationOf(suffix), suffix).toHaveLength(1);
+      expect(nominationOf(suffix)[0].custom_data, suffix).toBeUndefined();
+    }
   });
 });
 
@@ -556,5 +737,77 @@ describe('baseTemplate — relational triangle closure', () => {
         true
       );
     }
+  });
+});
+
+describe('baseTemplate — ranking questions', () => {
+  type QuestionRow = {
+    external_id?: string;
+    type?: string;
+    category?: { external_id?: string };
+    choices?: Array<{ id: string }>;
+    custom_data?: { minSelections?: unknown; maxSelections?: unknown };
+    required?: boolean;
+    sort_order?: number;
+  };
+  const questions = fixedOf('questions') as Array<QuestionRow>;
+  const rankingQuestions = questions.filter((q) => q.type === 'preferenceOrder');
+  const infoRanking = questions.find((q) => q.external_id === 'test-e2e-base-qu-info-ranking');
+
+  it('holds a complete info ranking of three choices after the filtered info texts', () => {
+    expect(infoRanking).toBeDefined();
+    expect(infoRanking?.type).toBe('preferenceOrder');
+    expect(infoRanking?.category?.external_id).toBe('test-e2e-base-qg-info');
+    const category = fixedOf('question_categories').find((c) => c.external_id === infoRanking?.category?.external_id);
+    expect(category?.category_type).toBe('info');
+    expect(infoRanking?.choices?.map((c) => c.id)).toEqual(['a', 'b', 'c']);
+    expect(infoRanking?.custom_data?.minSelections).toBeUndefined();
+    expect(infoRanking?.custom_data?.maxSelections).toBeUndefined();
+    expect(infoRanking?.required).toBe(false);
+    expect(infoRanking?.sort_order).toBe(12);
+  });
+
+  it('gives every candidate with the default info answers the ranking C, A, B', () => {
+    const candidates = fixedOf('candidates') as Array<{
+      external_id?: string;
+      answersByExternalId?: Record<string, { value: unknown }>;
+    }>;
+    const withInfo = candidates.filter((c) => c.answersByExternalId?.['test-e2e-base-qu-info-text']);
+    expect(withInfo.length).toBeGreaterThan(0);
+    for (const c of withInfo) {
+      expect(c.answersByExternalId?.['test-e2e-base-qu-info-ranking'], c.external_id).toEqual({
+        value: ['c', 'a', 'b']
+      });
+    }
+  });
+
+  it('seeds only valid rankings: distinct choice ids within the effective bounds', () => {
+    const candidates = fixedOf('candidates') as Array<{
+      external_id?: string;
+      answersByExternalId?: Record<string, { value: unknown }>;
+    }>;
+    let checked = 0;
+    for (const q of rankingQuestions) {
+      const choiceIds = (q.choices ?? []).map((c) => c.id);
+      const min = typeof q.custom_data?.minSelections === 'number' ? q.custom_data.minSelections : undefined;
+      const max = typeof q.custom_data?.maxSelections === 'number' ? q.custom_data.maxSelections : undefined;
+      const bounds = getEffectiveSelectionBounds(choiceIds.length, min, max);
+      for (const c of candidates) {
+        const answer = c.answersByExternalId?.[q.external_id!];
+        if (!answer) continue;
+        const label = `${c.external_id} -> ${q.external_id}`;
+        expect(Array.isArray(answer.value), label).toBe(true);
+        const ranking = answer.value as Array<string>;
+        expect(new Set(ranking).size, label).toBe(ranking.length);
+        for (const id of ranking) expect(choiceIds, label).toContain(id);
+        expect(ranking.length, label).toBeGreaterThanOrEqual(bounds.min);
+        expect(ranking.length, label).toBeLessThanOrEqual(bounds.max);
+        checked++;
+      }
+    }
+    expect(rankingQuestions.map((q) => q.external_id)).toEqual(
+      expect.arrayContaining(['test-e2e-base-qu-opin-base-9-ranking', 'test-e2e-base-qu-info-ranking'])
+    );
+    expect(checked).toBeGreaterThan(0);
   });
 });

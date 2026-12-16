@@ -12,6 +12,21 @@ files:
   - apps/frontend/src/lib/dynamic-components/navigation/voter/VoterNav.svelte
   - apps/frontend/src/routes/(voters)/
   - apps/frontend/src/lib/routes/selectionOrder.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "feature"
+  size: L
+  prod_risk: L
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Niche classroom feature; design needed"
 ---
 
 # Add generic educational game mode to Voter App

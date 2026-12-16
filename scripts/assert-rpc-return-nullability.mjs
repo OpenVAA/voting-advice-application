@@ -181,12 +181,18 @@ function collectSqlFiles(relRoot) {
 const FUNCTION_DECL_RE = /^CREATE OR REPLACE FUNCTION\s+public\.([a-z0-9_]+)\s*\(/i;
 // The leading `)?` is phase 163 (CIGATE-02). Before prettier-plugin-sql, the parameter list's closing paren sat alone on its own line and `RETURNS TABLE (` opened the next one; the formatter fuses them into `) RETURNS TABLE (`. Without the optional paren this harvest silently drops to zero, which check 3 then correctly refuses to report as a clean tree.
 const RETURNS_TABLE_RE = /^\)?\s*RETURNS TABLE\s*\(\s*$/i;
+// A function with a short parameter list is fused onto one line by the formatter: `CREATE OR REPLACE FUNCTION public.<name> (<params>) RETURNS TABLE (`.
+const FUSED_RETURNS_TABLE_RE = /^CREATE OR REPLACE FUNCTION\s+public\.[a-z0-9_]+\s*\(.*\)\s*RETURNS TABLE\s*\(\s*$/i;
 const COLUMN_RE = /^([a-z_][a-z0-9_]*)\s+(.+?),?$/;
+// A short output-column list is fused onto the declaration line as well: `... RETURNS TABLE (<column> <type>, …) LANGUAGE …`.
+const INLINE_RETURNS_TABLE_RE = /\bRETURNS TABLE\s*\(([^()]*)\)/i;
+// A declaration line (or the line closing a parameter list) that names `RETURNS TABLE` in a form none of the three patterns reads.
+const ANY_RETURNS_TABLE_RE = /^(CREATE OR REPLACE FUNCTION\b|\)).*\bRETURNS TABLE\b/i;
 
 /**
  * Harvest every `RETURNS TABLE` declaration in `relFile`.
  *
- * For each `RETURNS TABLE (` line: scan backwards to the nearest
+ * For each `RETURNS TABLE (` line: scan backwards from that line to the nearest
  * `CREATE OR REPLACE FUNCTION public.<name>(` to capture the function name and its declaration
  * line, then scan forwards to the matching `)` at column 0, splitting each intervening line on
  * its first whitespace run into `[column, sqlType]`.
@@ -195,11 +201,23 @@ function harvestFile(relFile, source) {
   const lines = source.split('\n');
   const records = [];
   for (let i = 0; i < lines.length; i++) {
-    if (!RETURNS_TABLE_RE.test(lines[i].trim())) continue;
+    const line = lines[i].trim();
+    const multiLine = RETURNS_TABLE_RE.test(line) || FUSED_RETURNS_TABLE_RE.test(line);
+    const inline = multiLine || !ANY_RETURNS_TABLE_RE.test(line) ? null : line.match(INLINE_RETURNS_TABLE_RE);
+    if (!multiLine && !inline) {
+      if (ANY_RETURNS_TABLE_RE.test(line)) {
+        return {
+          error:
+            `could not read the RETURNS TABLE list at ${relFile}:${i + 1}. An output column this guard cannot ` +
+            'name is a column it cannot disposition — this fails closed.'
+        };
+      }
+      continue;
+    }
 
     let rpc = null;
     let defLine = null;
-    for (let back = i - 1; back >= 0; back--) {
+    for (let back = i; back >= 0; back--) {
       const declMatch = lines[back].match(FUNCTION_DECL_RE);
       if (declMatch) {
         rpc = declMatch[1];
@@ -217,6 +235,22 @@ function harvestFile(relFile, source) {
     }
 
     const columns = [];
+    if (inline) {
+      for (const part of inline[1].split(',')) {
+        const colMatch = part.trim().match(COLUMN_RE);
+        if (!colMatch) {
+          return {
+            error:
+              `could not parse '${part.trim()}' at ${relFile}:${i + 1} as a '<column> <sql type>' pair inside the ` +
+              `RETURNS TABLE list of ${rpc}. An output column this guard cannot name is a column it cannot ` +
+              'disposition — this fails closed.'
+          };
+        }
+        columns.push({ name: colMatch[1], sqlType: colMatch[2].trim() });
+      }
+      records.push({ rpc, file: relFile, defLine, returnsTableLine: i + 1, columns });
+      continue;
+    }
     let closed = false;
     for (let fwd = i + 1; fwd < lines.length; fwd++) {
       const raw = lines[fwd];

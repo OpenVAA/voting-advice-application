@@ -3,7 +3,7 @@ import { ADMIN_FEATURES } from '#lib/admin/features.ts';
 import { UNIVERSAL_API_ROUTES } from '#lib/api/base/universalApiRoutes.ts';
 import { compareDates } from '#lib/utils/sorting.ts';
 import type { AdminFeature } from '#lib/admin/features.ts';
-import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
+import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
 import type { JobStates } from './jobStates.type';
 
 /**

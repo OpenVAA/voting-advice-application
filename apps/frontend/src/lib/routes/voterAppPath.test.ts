@@ -6,7 +6,6 @@ describe('isVoterAppPath', () => {
     '/results',
     '/results/el-1/candidates',
     '/results/el-1/candidates/candidate/c-1',
-    '/results/statistics',
     '/questions',
     '/questions/q-1',
     '/questions/category/cat-1',

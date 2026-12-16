@@ -6,6 +6,22 @@ severity: minor
 source: operator, 2026-10-11 (note under B2 of v2.17-DISCUSSION-POINTS.md, workstream deployment)
 tags: [voter, frontend, infra, improvement]
 keywords: [analytics, privacy, differential-privacy, answer-events, relay]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "privacy"
+  type2: "security"
+  size: L
+  prod_risk: M
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:ANLT-01"
+  note: "research spike; relevant to consent-free analytics privacy review in v2.20"
 ---
 
 ## Problem

@@ -1,0 +1,284 @@
+{
+  "adminApp.pendingTasks": {
+    "acceptEffect": {
+      "ambiguous": {
+        "alliance": "Flere valgalliancer har dette navn, så godkendelse kræver et valg af, hvilken der knyttes til.",
+        "party": "Flere partier har dette navn, så godkendelse kræver et valg af, hvilket der knyttes til."
+      },
+      "create": "Godkendelse opretter {party}.",
+      "link": "Godkendelse knytter disse nomineringer til {party}."
+    },
+    "bulk": {
+      "accept": "Godkend ({count})",
+      "acceptTitle": "Godkend de valgte opgaver?",
+      "confirmAccept": "Godkend",
+      "confirmReject": "Afvis",
+      "counts": {
+        "approve": "Godkend navneændringen: {count}",
+        "confirm": "Bekræft: {count}",
+        "create": "Opret det ønskede parti eller forbund: {count}",
+        "delete": {
+          "alliance": "Fjern den ubekræftede valgalliance: {count}",
+          "party": "Fjern det ubekræftede parti: {count}"
+        },
+        "link": "Knyt til et eksisterende parti eller forbund: {count}",
+        "reject": "Afvis: {count}"
+      },
+      "label": "Massehandlinger",
+      "reason": "Begrundelse (valgfri, vises for kandidaterne)",
+      "reject": "Afvis ({count})",
+      "rejectTitle": "Afvis de valgte opgaver?",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ingen opgaver valgt",
+            "count=1": "1 opgave valgt",
+            "count=*": "{count} opgaver valgt"
+          }
+        }
+      ],
+      "skipped": {
+        "needsChoice": {
+          "alliance": "Flere valgalliancer har dette navn. Vælg en i selve opgaven.",
+          "party": "Flere partier har dette navn. Vælg et i selve opgaven."
+        },
+        "notApplicable": "En afvisning lader en ubekræftet nominering være, som den er.",
+        "parentRequired": {
+          "alliance": "Valget kræver en valgalliance. Knyt eller flet i selve opgaven.",
+          "party": "Valget kræver et parti. Knyt eller flet i selve opgaven."
+        }
+      },
+      "skippedHeading": "Udeladt: {count}"
+    },
+    "columns": {
+      "actions": "Handlinger",
+      "contestant": "Kandidat",
+      "currentName": "Nuværende navn",
+      "details": "Detaljer",
+      "election": "Valg",
+      "kind": "Type",
+      "newName": "Anmodet navn",
+      "nomination": "Nominering",
+      "nominations": "Nomineringer",
+      "party": "Parti",
+      "requested": "Venter siden",
+      "requestedName": "Anmodet navn",
+      "subject": "Opgave"
+    },
+    "createParty": {
+      "invalidColor": "Farven er ikke en hexkode som #2546a8. Ret den, eller tøm feltet, før du opretter.",
+      "logoFailed": "Partiet blev oprettet, men dets logo blev ikke gemt.",
+      "nameMissing": "Udfyld det navn, der er markeret som obligatorisk, før du opretter.",
+      "openParty": "Åbn partiet for at tilføje logoet",
+      "submitAlliance": "Opret valgalliancen og tilknyt",
+      "submitParty": "Opret partiet og tilknyt",
+      "titleAlliance": "Opret en valgalliance",
+      "titleParty": "Opret et parti"
+    },
+    "description": "Anmodninger og nomineringer, der venter på en administrator, ældste først.",
+    "empty": "Der er ingen ventende opgaver.",
+    "filters": {
+      "all": "Alle",
+      "apply": "Anvend",
+      "kind": "Type"
+    },
+    "group": {
+      "candidates": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · Ingen kandidater",
+            "count=1": "{name} · {election} · 1 kandidat",
+            "count=*": "{name} · {election} · {count} kandidater"
+          }
+        }
+      ],
+      "organizations": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · Ingen partier",
+            "count=1": "{name} · {election} · 1 parti",
+            "count=*": "{name} · {election} · {count} partier"
+          }
+        }
+      ]
+    },
+    "kinds": {
+      "nameChange": "Navneændring",
+      "provisional": {
+        "alliance": "Ubekræftet valgalliance",
+        "any": "Ubekræftet parti eller valgalliance",
+        "party": "Ubekræftet parti"
+      },
+      "requestedAlliance": "Anmodet valgforbund",
+      "requestedParty": "Anmodet parti",
+      "unconfirmed": "Ubekræftet nominering"
+    },
+    "loadFailed": "De ventende opgaver kunne ikke indlæses. Prøv igen.",
+    "nameWithShort": "{name} ({short})",
+    "noName": "Intet navn",
+    "noResults": "Ingen opgave matcher søgningen og filtrene.",
+    "outcomes": {
+      "ambiguous": {
+        "alliance": "Flere valgalliancer har dette navn. Vælg den, der skal knyttes til.",
+        "party": "Flere partier har dette navn. Vælg det, der skal knyttes til."
+      },
+      "changed": "En anden ændrede dette i mellemtiden. Køen viser nu den aktuelle tilstand.",
+      "done": "Udført.",
+      "duplicate": {
+        "alliance": "En valgalliance med dette navn findes allerede.",
+        "party": "Et parti med dette navn findes allerede."
+      },
+      "failed": "Noget gik galt. Prøv igen.",
+      "forbidden": "Du har ikke tilladelse til dette.",
+      "notFound": "Opgaven blev ikke fundet. Den er måske allerede løst.",
+      "parentRequired": {
+        "alliance": "Dette valg kræver en valgalliance, så nomineringen kan ikke stå uden en.",
+        "party": "Dette valg kræver et parti, så nomineringen kan ikke stå uden et."
+      }
+    },
+    "pager": {
+      "total": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Ingen opgaver",
+            "total=1": "1 opgave",
+            "total=*": "{total} opgaver"
+          }
+        }
+      ]
+    },
+    "parentRequired": {
+      "group": {
+        "alliance": "Dette valg kræver en valgalliance: en afvist nominering skal have en anden.",
+        "party": "Dette valg kræver et parti: en afvist nominering skal have et andet."
+      },
+      "provisional": {
+        "alliance": "Dette valg kræver en valgalliance: denne valgalliance kan kun fjernes ved at lægge den sammen med en anden.",
+        "party": "Dette valg kræver et parti: dette parti kan kun fjernes ved at lægge det sammen med et andet."
+      }
+    },
+    "provisional": {
+      "children": {
+        "alliance": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=0": "Ingen nomineringer under denne valgalliance",
+              "count=1": "1 nominering under denne valgalliance",
+              "count=*": "{count} nomineringer under denne valgalliance"
+            }
+          }
+        ],
+        "party": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=0": "Ingen nomineringer under dette parti",
+              "count=1": "1 nominering under dette parti",
+              "count=*": "{count} nomineringer under dette parti"
+            }
+          }
+        ]
+      },
+      "openParty": "Åbn partiet for at bekræfte det"
+    },
+    "readOnly": "Du kan se de ventende opgaver, men at løse dem kræver en tilladelse, du ikke har.",
+    "regionLabel": "Tabel over ventende opgaver",
+    "resolve": {
+      "alliance": "Tilknyt en valgalliance",
+      "choose": "Vælg…",
+      "chooseFirst": "Vælg et parti eller en valgalliance at tilknytte.",
+      "createAlliance": "Opret en ny valgalliance…",
+      "createParty": "Opret et nyt parti…",
+      "limit": "Højst {max} nomineringer kan behandles ad gangen. Behandl resten af gruppen bagefter.",
+      "link": "Tilknyt",
+      "members": "Nomineringer",
+      "noneSelected": "Vælg mindst én nominering for at behandle anmodningen.",
+      "parentsFailed": {
+        "alliance": "Valgalliancerne kunne ikke indlæses, så ingen kan vælges. Genindlæs siden for at prøve igen.",
+        "party": "Partierne kunne ikke indlæses, så intet kan vælges. Genindlæs siden for at prøve igen."
+      },
+      "party": "Tilknyt et parti",
+      "reject": "Afvis anmodningen",
+      "title": "Afgør anmodningen om {name} ({election})"
+    },
+    "result": {
+      "failed": "Opgaverne kunne ikke afgøres. Prøv igen.",
+      "forbidden": "Du har ikke tilladelse til at afgøre disse opgaver.",
+      "heading": "Resultater",
+      "invalid": "Opgaverne kunne ikke afgøres, som de blev sendt. Genindlæs siden, og prøv igen.",
+      "noticeFailed": "Beslutningerne blev gemt, men e-mailen kunne ikke sendes til alle kandidater."
+    },
+    "row": {
+      "approve": "Godkend",
+      "approvePrompt": "Godkend navneændringen?",
+      "confirm": "Bekræft",
+      "confirmNominationBody": "Vælgerne ser nomineringen, når kandidaten og dennes parti er bekræftet.",
+      "confirmNominationPrompt": "Bekræft denne nominering?",
+      "confirmPartyBody": {
+        "alliance": "Valgalliancens nominering i dette valg og denne valgkreds bekræftes. Vælgerne ser den, når valgalliancen selv er bekræftet.",
+        "party": "Partiets nominering i dette valg og denne valgkreds bekræftes. Vælgerne ser den, når partiet selv er bekræftet."
+      },
+      "confirmPartyPrompt": {
+        "alliance": "Bekræft denne valgalliance?",
+        "party": "Bekræft dette parti?"
+      },
+      "delete": "Fjern",
+      "deleteBody": {
+        "alliance": "Dens nomineringer står uden valgalliance.",
+        "party": "Dets nomineringer står uden parti."
+      },
+      "deletePrompt": {
+        "alliance": "Fjern denne valgalliance?",
+        "party": "Fjern dette parti?"
+      },
+      "merge": "Flet…",
+      "mergeBody": {
+        "alliance": "Dens nomineringer flyttes til den valgalliance, du vælger, og den fjernes.",
+        "party": "Dets nomineringer flyttes til det parti, du vælger, og det fjernes."
+      },
+      "mergeChooseFirst": {
+        "alliance": "Vælg den valgalliance, der skal flettes ind i.",
+        "party": "Vælg det parti, der skal flettes ind i."
+      },
+      "mergeConfirm": "Flet",
+      "mergeParent": {
+        "alliance": "Valgalliance, der flettes ind i",
+        "party": "Parti, der flettes ind i"
+      },
+      "mergeTitle": {
+        "alliance": "Flet {name} ind i en anden valgalliance",
+        "party": "Flet {name} ind i et andet parti"
+      },
+      "reason": "Begrundelse (valgfri, vises for kandidaten)",
+      "rejectName": "Afvis",
+      "rejectNamePrompt": "Afvis navneændringen?",
+      "resolve": "Afgør…"
+    },
+    "search": {
+      "placeholder": "Navn, parti eller valgkreds"
+    },
+    "select": {
+      "all": "Vælg alle på denne side",
+      "row": "Vælg {subject}"
+    },
+    "subject": {
+      "group": "{name} · {election}"
+    },
+    "title": "Ventende opgaver",
+    "unconfirmed": {
+      "entityUnconfirmed": "Kandidaten er heller ikke bekræftet.",
+      "symbol": "Nr. {symbol}"
+    }
+  }
+}

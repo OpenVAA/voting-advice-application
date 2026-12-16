@@ -15,6 +15,8 @@
 import { createAuthConfirmPage } from '../fixtures/contestant/authConfirmPage.fixture';
 import type { Page } from '@playwright/test';
 
+export { runOriginFromEnv } from './runOrigin';
+
 /** The parameters a mailed link's query holds, sorted. */
 const SIGN_IN_LINK_PARAMETERS = ['token_hash', 'type'];
 
@@ -128,13 +130,4 @@ export async function openMailedLink(page: Page, url: string): Promise<void> {
   await confirmPage.open(url);
   await confirmPage.waitUntilShown();
   await confirmPage.pressContinue();
-}
-
-/**
- * The origin the run serves the application on: the one the Playwright configuration's `use.baseURL` names.
- *
- * @returns `http://localhost:<FRONTEND_PORT>`, with port 5173 when the variable is unset or empty.
- */
-export function runOriginFromEnv(): string {
-  return process.env.FRONTEND_PORT ? `http://localhost:${process.env.FRONTEND_PORT}` : 'http://localhost:5173';
 }

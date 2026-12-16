@@ -11,6 +11,21 @@ files:
   - apps/frontend/src/routes/(voters)/(located)/questions/+layout.svelte
   - apps/frontend/src/routes/(voters)/(located)/questions/+page.svelte
   - apps/frontend/src/routes/(voters)/(located)/questions/category/[categoryId]/+page.svelte
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "tech-debt"
+  size: M
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:FRONT-02"
+  note: "v2.20 adds skip-intro and auto-advance settings to the same flow"
 ---
 
 # Centralise next-route logic of the voter question flow

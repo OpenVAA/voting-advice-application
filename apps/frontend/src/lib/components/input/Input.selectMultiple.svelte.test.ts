@@ -4,7 +4,7 @@
  * A spread with no `value` resets the unbound bindable `value` to `undefined` on every later prop change, so the effect that derives the selected and unselected options must accept a missing value. An id that no option carries is dropped from the selected list.
  */
 
-import { flushSync, mount, unmount } from 'svelte';
+import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { InputProps } from './Input.type';
 
@@ -28,8 +28,8 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 
 const SpreadInputHarness = (await import('./__tests__/SpreadInputHarness.svelte')).default;
 
-/** The delete control of a selected option. Its title is the translation key, because the mocked `t` returns keys. */
-const DELETE_OPTION = 'button[title="components.input.deleteOption"]';
+/** The Remove button of a selected option. Its title is the translation key, because the mocked `t` returns keys. */
+const REMOVE_OPTION = 'button[title="components.input.deleteOption"]';
 
 const OPTIONS = [
   { id: 'a', label: 'A' },
@@ -69,12 +69,15 @@ describe('Input select-multiple mounted through a spread props object', () => {
   it.each([
     ['ordered', true],
     ['unordered', false]
-  ])('survives a prop change with no value (%s)', (_name, ordered) => {
+  ])('survives a prop change with no value (%s)', async (_name, ordered) => {
     const setLabel = mountHarness({ type: 'select-multiple', ordered, options: OPTIONS, label: 'L' } as InputProps);
     setLabel('L2');
     expect(() => flushSync()).not.toThrow();
     expect(errors).toEqual([]);
-    const optionLabels = Array.from(target.querySelectorAll('option')).map((o) => o.textContent);
+    target.querySelector<HTMLInputElement>('[role="combobox"]')!.focus();
+    await tick();
+    flushSync();
+    const optionLabels = Array.from(target.querySelectorAll('[role="option"]')).map((o) => o.textContent?.trim());
     expect(optionLabels).toEqual(expect.arrayContaining(['A', 'B']));
   });
 
@@ -87,7 +90,7 @@ describe('Input select-multiple mounted through a spread props object', () => {
       value: ['a', 'zzz']
     } as InputProps);
     expect(errors).toEqual([]);
-    const selected = target.querySelectorAll(DELETE_OPTION);
+    const selected = target.querySelectorAll(REMOVE_OPTION);
     expect(selected).toHaveLength(1);
     expect(selected[0].closest('div.join-item')?.textContent).toContain('A');
   });

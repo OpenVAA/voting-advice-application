@@ -36,7 +36,7 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
   import { openEntityDrawer } from '#lib/dynamic-components/entityDetails/index.ts';
   import { EntityListWithControls } from '#lib/dynamic-components/entityList/index.ts';
   import { buildListRoute, narrowEntityPlural, pluralForEntityType } from '#lib/routes/index.ts';
-  import { getEntityAndTitle } from '#lib/utils/entityDetails.ts';
+  import { getDrawerEntity } from '#lib/utils/entityDetails.ts';
   import { compareMaybeWrappedEntities } from '#lib/utils/sorting.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -77,14 +77,14 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
   // Plural → singular mapping uses American spelling. The implied entity type lives on voterContext via `currentResultsEntityType`: URL-first with default-pick fallback to the first available tab for the active election. Reading through `voterCtx.X` per the CLAUDE.md Context Destructuring Rule preserves reactivity (must not destructure).
   const activeEntityType = $derived(voterCtx.currentResultsEntityType);
 
-  // `compareMaybeWrappedEntities` re-sorts what the matcher already ordered, and the primary key is the same one: it compares match score DESC, which is exactly `MatchingAlgorithm`'s ascending distance. What it adds is a TIE-BREAK — election symbol asc, then name asc — for entities the matcher scores identically.
+  // `compareMaybeWrappedEntities` re-sorts what the matcher already ordered, and the primary key is the same one: it compares match score DESC, which is exactly `MatchingAlgorithm`'s ascending distance. What it adds is a TIE-BREAK — election symbol asc, then name asc in the app locale, then id — for entities the matcher scores identically.
   //
   // Why this is needed: `matchingAlgorithm.ts:122` sorts on distance alone, and `Array.prototype.sort` is stable, so distance-tied entities keep their ARRIVAL order. That order is the `get_nominations` row order, which falls back to the `gen_random_uuid()` primary key for any nomination lacking `sort_order`, so without a tie-break tied candidates permute between page loads. `dev-seed`'s pipeline writes `sort_order`, but an imported dataset without it would still churn; this makes `/results` stable regardless of what the data layer hands us.
   //
   // `toSorted`, NOT `sort`: `voterCtx.matches[...]` is reactive context state and must not be mutated in place.
   const activeMatches = $derived<Array<MaybeWrappedEntityVariant> | undefined>(
     activeElectionId && activeEntityType
-      ? voterCtx.matches[activeElectionId]?.[activeEntityType]?.toSorted(compareMaybeWrappedEntities)
+      ? voterCtx.matches[activeElectionId]?.[activeEntityType]?.toSorted(compareMaybeWrappedEntities(voterCtx.locale))
       : undefined
   );
 
@@ -100,14 +100,13 @@ The sibling `+page.ts` guards the two impossible shapes: a matcher fallthrough (
     const entityId = page.params.id!;
     const nominationId = page.url.searchParams.get('nominationId') ?? undefined;
     try {
-      const { entity } = getEntityAndTitle({
+      return getDrawerEntity({
         dataRoot: voterCtx.dataRoot,
         matches: voterCtx.matches,
         entityType,
         entityId,
         nominationId
       });
-      return entity;
     } catch (e) {
       // Silent degradation: a deeplink to an entity that cannot be found opens no drawer.
       log.error(

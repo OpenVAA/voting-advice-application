@@ -10,6 +10,22 @@ files:
   - .planning/workstreams/deployment/phases/183-terraform-foundation-and-supabase-as-code/183-18-PLAN.md
 tags: [infra, improvement]
 keywords: [dns, route53, cloudflare, terraform, ses]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "infra"
+  app: "none"
+  type: "tech-debt"
+  type2: "ci-tooling"
+  size: M
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "operator wants all-AWS; only affects openvaa.org deployment"
 ---
 
 ## Problem

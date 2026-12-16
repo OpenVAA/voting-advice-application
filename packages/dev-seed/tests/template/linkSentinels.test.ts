@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { JSONB_PARENT_COLLECTIONS, LINK_SENTINELS, importLinkFor, planLinks } from '../../src/template/linkSentinels';
+import { importLinkFor, JSONB_PARENT_COLLECTIONS, LINK_SENTINELS, planLinks } from '../../src/template/linkSentinels';
 import type { LinkPlanEntry, LinkSentinelRule } from '../../src/template/linkSentinels';
 
 /** Convenience: the `collection/key` pair strings a plan dispatched. */

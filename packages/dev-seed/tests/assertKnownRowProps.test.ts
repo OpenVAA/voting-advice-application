@@ -380,6 +380,68 @@ describe('assertKnownRowProps — entity_type is denied on nominations, the othe
 });
 
 // -----------------------------------------------------------------------------
+// One writer per scope column
+// -----------------------------------------------------------------------------
+
+describe('assertKnownRowProps — a scope is named once per row', () => {
+  it('refuses a questions row with both _elections and elections, naming the collection, the row and both keys', () => {
+    const message = messageOf(() =>
+      assertKnownRowProps({
+        questions: [
+          { external_id: 'q-both', _elections: { externalId: ['el-1'] }, elections: [{ external_id: 'el-1' }] }
+        ]
+      })
+    );
+    expect(message).toContain("'questions'");
+    expect(message).toContain("row external_id: 'q-both'");
+    expect(message).toContain("'elections'");
+    expect(message).toContain("'_elections'");
+  });
+
+  it('refuses a question_categories row with both _constituencies and constituencies', () => {
+    const message = messageOf(() =>
+      assertKnownRowProps({
+        question_categories: [
+          {
+            external_id: 'qc-both',
+            _constituencies: { externalId: ['co-1'] },
+            constituencies: [{ external_id: 'co-1' }]
+          }
+        ]
+      })
+    );
+    expect(message).toContain("'question_categories'");
+    expect(message).toContain("row external_id: 'qc-both'");
+    expect(message).toContain("'constituencies'");
+    expect(message).toContain("'_constituencies'");
+  });
+
+  it('refuses a row with both elections and election_ids', () => {
+    const message = messageOf(() =>
+      assertKnownRowProps({
+        questions: [{ external_id: 'q-col', elections: [], election_ids: ['00000000-0000-0000-0000-000000000000'] }]
+      })
+    );
+    expect(message).toContain("row external_id: 'q-col'");
+    expect(message).toContain("'elections'");
+    expect(message).toContain("'election_ids'");
+  });
+
+  it('passes a row that names each scope once', () => {
+    expect(() =>
+      assertKnownRowProps({
+        question_categories: [
+          { external_id: 'qc-link', elections: [{ external_id: 'el-1' }], _constituencies: { externalId: ['co-1'] } },
+          { external_id: 'qc-sentinel', _elections: { externalId: ['el-1'] } },
+          { external_id: 'qc-column', election_ids: [] }
+        ],
+        questions: [{ external_id: 'q-link', elections: [], constituencies: [] }]
+      })
+    ).not.toThrow();
+  });
+});
+
+// -----------------------------------------------------------------------------
 // Shape and purity
 // -----------------------------------------------------------------------------
 

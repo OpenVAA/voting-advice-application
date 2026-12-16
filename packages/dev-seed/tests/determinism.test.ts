@@ -43,15 +43,17 @@ describe('determinism (TMPL-08)', () => {
   // TEST DISCIPLINE: templates are constructed via a factory (`makeTemplate()`) rather than shared by reference across both `runPipeline` calls. Under the hood the pipeline spreads `template[table]` into fragments that are passed to generators — some generators mutate those fragments' `fixed[]` arrays in-place. Sharing the template across calls therefore leaks state into the second invocation. Real CLI usage rebuilds the template per invocation (`loadBuiltIns()` returns a fresh object each process), so the factory pattern mirrors production. The `count: 0` on fixed[]-only fragments is the established idiom for suppressing synthetic emission when only the fixed rows are intended.
 
   it('runPipeline + fanOutLocales is deterministic at the same seed (generateTranslationsForAllLocales: true)', () => {
-    const makeTemplate = () => ({
-      seed: 42,
-      generateTranslationsForAllLocales: true,
-      elections: { count: 0, fixed: [{ external_id: 'e1', name: { en: 'Demo 1' } }] },
-      organizations: {
-        count: 0,
-        fixed: [{ external_id: 'o1', name: { en: 'Org 1' }, color: '#111111' }]
-      }
-    });
+    function makeTemplate() {
+      return {
+        seed: 42,
+        generateTranslationsForAllLocales: true,
+        elections: { count: 0, fixed: [{ external_id: 'e1', name: { en: 'Demo 1' } }] },
+        organizations: {
+          count: 0,
+          fixed: [{ external_id: 'o1', name: { en: 'Org 1' }, color: '#111111' }]
+        }
+      };
+    }
     const t1 = makeTemplate();
     const run1 = runPipeline(t1);
     fanOutLocales(run1, t1, 42);
@@ -110,21 +112,24 @@ describe('determinism across wall-clock time', () => {
    * No built-in template is usable here: the only one declaring a `date` question hardcodes its answer, and a hardcoded answer is a false pass.
    * The factory returns a FRESH object per call because generators mutate `fixed[]` in place, so a shared object would leak state into a second run.
    */
-  const makeDateReachingTemplate = (): Template => ({
-    seed: 42,
-    elections: { count: 1 },
-    question_categories: { count: 1 },
-    questions: { count: 0, fixed: [{ external_id: 'q_date', type: 'date', name: { en: 'When?' } }] },
-    candidates: { count: 1 }
-  });
+  function makeDateReachingTemplate(): Template {
+    return {
+      seed: 42,
+      elections: { count: 1 },
+      question_categories: { count: 1 },
+      questions: { count: 0, fixed: [{ external_id: 'q_date', type: 'date', name: { en: 'When?' } }] },
+      candidates: { count: 1 }
+    };
+  }
 
   /**
    * Read the two clock-dependent values out of a pipeline result.
    * Throws when either is absent, so an inequality assertion can never pass vacuously on a pair of `undefined` values.
    */
-  const readDateSites = (
-    rows: Record<string, Array<Record<string, unknown>>>
-  ): { electionDate: string; dateAnswer: string } => {
+  function readDateSites(rows: Record<string, Array<Record<string, unknown>>>): {
+    electionDate: string;
+    dateAnswer: string;
+  } {
     const election = rows.elections[0] as { election_date?: unknown } | undefined;
     const candidate = rows.candidates[0] as { answersByExternalId?: Record<string, { value?: unknown }> } | undefined;
     const electionDate = election?.election_date;
@@ -132,7 +137,7 @@ describe('determinism across wall-clock time', () => {
     if (typeof electionDate !== 'string') throw new Error('the pipeline emitted no `election_date`');
     if (typeof dateAnswer !== 'string') throw new Error(`the pipeline emitted no \`${DATE_QUESTION_KEY}\` answer`);
     return { electionDate, dateAnswer };
-  };
+  }
 
   // These assertions are the anti-vacuity contract every cross-time comparison in this block rests on.
   // A change that stops reaching the synthetic loop in `src/generators/ElectionsGenerator.ts` or the `date` branch in `src/emitters/answers.ts` turns this case RED, rather than leaving a comparison to pass on values that are no longer emitted.
@@ -195,11 +200,11 @@ describe('determinism across wall-clock time', () => {
   // The two pipeline-level negative controls above are inverted by that change; this one is not, which is what makes it the durable statement of why the window works.
   it('negative control: faker date draws follow the system clock without a reference date and are pinned with one', () => {
     // A fresh seeded instance per measurement, so every draw below starts from the same RNG state and only the clock varies.
-    const seeded = (): Faker => {
+    function seeded(): Faker {
       const faker = new Faker({ locale: [en] });
       faker.seed(42);
       return faker;
-    };
+    }
     const REFERENCE = new Date('2027-01-01T00:00:00.000Z');
 
     vi.useFakeTimers({ toFake: ['Date'] });

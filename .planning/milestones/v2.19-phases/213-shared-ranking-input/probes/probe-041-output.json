@@ -1,0 +1,103 @@
+{
+  "keyboard": {
+    "steps": [
+      {
+        "label": "rank Education",
+        "focus": "button[Rank Security as number 2]",
+        "said": "Added Education, research and lifelong learning for all ages at rank 1 of 5. 4 more to rank."
+      },
+      {
+        "label": "rank (focused) item",
+        "focus": "button[Rank Healthcare as number 3]",
+        "said": "Added Economy at rank 2 of 5. 3 more to rank."
+      },
+      {
+        "label": "rank next",
+        "focus": "button[Rank Security as number 4]",
+        "said": "Added Healthcare at rank 3 of 5. 2 more to rank."
+      },
+      {
+        "label": "rank next",
+        "focus": "button[Rank Climate as number 5]",
+        "said": "Added Security at rank 4 of 5. 1 more to rank."
+      },
+      {
+        "label": "rank next",
+        "focus": "button[Move Climate up, rank 5 of 5, Policy priorities]",
+        "said": "Added Climate at rank 5 of 5. Ranking complete."
+      },
+      {
+        "label": "move up 1",
+        "focus": "button[Move Climate up, rank 4 of 5, Policy priorities]",
+        "said": "Moved Climate to rank 4 of 5."
+      },
+      {
+        "label": "move up 2",
+        "focus": "button[Move Climate up, rank 3 of 5, Policy priorities]",
+        "said": "Moved Climate to rank 3 of 5."
+      },
+      {
+        "label": "move up 3",
+        "focus": "button[Move Climate up, rank 2 of 5, Policy priorities]",
+        "said": "Moved Climate to rank 2 of 5."
+      },
+      {
+        "label": "move up 4",
+        "focus": "button[Move Climate down, rank 1 of 5, Policy priorities]",
+        "said": "Moved Climate to rank 1 of 5."
+      },
+      {
+        "label": "press disabled-at-top",
+        "focus": "button[Move Climate down, rank 2 of 5, Policy priorities]",
+        "said": "Moved Climate to rank 2 of 5."
+      }
+    ],
+    "lostFocus": 0,
+    "poolHidden": true,
+    "value": "[\"education\",\"climate\",\"economy\",\"health\",\"security\"]",
+    "tabStopsWhenComplete": 9,
+    "tabStopNames": [
+      "Move Education, research and lifelong learning for all ages down, rank 1 of 5, Policy priorities",
+      "Move Climate up, rank 2 of 5, Policy priorities",
+      "Move Climate down, rank 2 of 5, Policy priorities",
+      "Move Economy up, rank 3 of 5, Policy priorities",
+      "Move Economy down, rank 3 of 5, Policy priorities",
+      "Move Healthcare up, rank 4 of 5, Policy priorities",
+      "Move Healthcare down, rank 4 of 5, Policy priorities",
+      "Move Security up, rank 5 of 5, Policy priorities",
+      "Start over"
+    ]
+  },
+  "axe": {
+    "light/empty": {
+      "darkApplied": false,
+      "violations": [],
+      "passes": 16
+    },
+    "light/partial": {
+      "darkApplied": false,
+      "violations": [],
+      "passes": 17
+    },
+    "light/complete": {
+      "darkApplied": false,
+      "violations": [],
+      "passes": 17
+    },
+    "dark/empty": {
+      "darkApplied": true,
+      "violations": [],
+      "passes": 16
+    },
+    "dark/partial": {
+      "darkApplied": true,
+      "violations": [],
+      "passes": 17
+    },
+    "dark/complete": {
+      "darkApplied": true,
+      "violations": [],
+      "passes": 17
+    }
+  }
+}

@@ -233,10 +233,10 @@ describe('a required multilingual input with a required locale', () => {
     expect(hasRequiredBadge()).toBe(true);
   });
 
-  it('ends the info line with the required language, named by its own name', () => {
+  it('names the required language, by its own name, after the caller’s info and before the translation info', () => {
     mountSubject({ required: true, requiredLocale: 'sv', info: 'Help.', value: {} });
 
-    expect(infoText()).toBe(`Help. components.input.multilingualInfo ${requiredLanguageSentence('sv')}`);
+    expect(infoText()).toBe(`Help. ${requiredLanguageSentence('sv')} components.input.multilingualInfo`);
   });
 
   it('shows the required language alone when the caller switches the multilingual line off', () => {

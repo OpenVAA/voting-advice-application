@@ -12,17 +12,18 @@ on:
       # first push of a branch that carries it. `workflow_dispatch` cannot substitute: GitHub offers it
       # only for workflows present on the default branch.
       #
-      # `paths-ignore` below still applies to this glob. A commit that touches only markdown produces no
-      # run at all, and a missing run reads like a passing one, so every evidence commit must touch at
-      # least one non-`.md` path.
+      # `paths-ignore` below still applies to this glob. A commit that touches only Markdown under `.planning/`
+      # produces no run at all, and a missing run reads like a passing one, so every evidence commit must touch
+      # at least one path outside it.
       #
       # Namespaced rather than `**`, because any branch matching the glob executes that commit's workflow
       # file.
       - "ci-evidence/**"
+    # Markdown is read by unit tests and by the docs link check, and the `.env.example` files by the env gates
+    # and the E2E jobs, so only the planning tree's Markdown, which no CI step reads, is ignored. Its other
+    # files still start a run, so the secret scan sees them.
     paths-ignore:
-      - "**.md"
-      - "**/*/.env.example"
-      - ".env.example"
+      - ".planning/**/*.md"
   pull_request:
     types:
       - opened
@@ -32,9 +33,7 @@ on:
     branches:
       - main
     paths-ignore:
-      - "**.md"
-      - "**/*/.env.example"
-      - ".env.example"
+      - ".planning/**/*.md"
 
 permissions:
   contents: read
@@ -147,6 +146,11 @@ jobs:
       - name: "Install the dependencies"
         uses: ./.github/actions/yarn-install
 
+      # A red here is fixed by running `yarn dedupe` and committing the lockfile.
+      # `scripts/tests/mainWorkflowGates.test.ts` asserts this step's position.
+      - name: "Check the lockfile holds no duplicate resolutions (yarn dedupe --check)"
+        run: yarn dedupe --check
+
       - name: "Build all shared modules"
         run: yarn build
 
@@ -169,6 +173,11 @@ jobs:
 
       - name: "Run ESlint check on frontend"
         run: yarn lint:check
+
+      # Catches a frontend rename that breaks a generated Source link on the docs site.
+      # `scripts/tests/mainWorkflowGates.test.ts` asserts this step's position.
+      - name: "Check every docs link resolves (validate:links --check)"
+        run: yarn workspace @openvaa/docs validate:links --check
 
       - name: "Run Frontend and shared module tests"
         run: yarn test:unit
@@ -210,96 +219,44 @@ jobs:
       - name: "Build the production frontend image (no push)"
         run: docker build --progress=plain --file apps/frontend/Dockerfile --target production --tag openvaa-frontend:ci .
 
-  supabase-tests:
-    runs-on: ubuntu-latest
-    # Slowest observed CI run 2 min 41 s.
-    timeout-minutes: 10
-    # dorny/paths-filter lists a pull request's changed files through the API.
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.
-      - name: "Keep outbound sockets off the local stack's ports"
-        run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
-
-      - name: "Checkout source code"
-        uses: actions/checkout@v7
-
-      - uses: dorny/paths-filter@v4
-        id: changes
-        with:
-          filters: |
-            supabase:
-              - 'apps/supabase/**'
-              - 'packages/supabase-types/**'
-              - 'infra/scripts/check-seed.sql'
-
-      - uses: supabase/setup-cli@v3
-        if: steps.changes.outputs.supabase == 'true'
-        with:
-          version: 3.3.0
-
-      - name: "Start Supabase"
-        if: steps.changes.outputs.supabase == 'true'
-        working-directory: apps/supabase
-        run: supabase start
-
-      # `supabase start` applies seed.sql, so this database holds a seed user, a local address and the
-      # demo key. The seed check must refuse it with status 3 and name all three; a pass here means the
-      # check has gone blind.
-      - name: "Run the seed check against the seeded stack (it must report every finding)"
-        if: steps.changes.outputs.supabase == 'true'
-        env:
-          PGHOST: 127.0.0.1
-          PGPORT: 54322
-          PGUSER: postgres
-          PGPASSWORD: postgres
-          PGDATABASE: postgres
-        run: |
-          stderr_file="$RUNNER_TEMP/check-seed.stderr"
-          status=0
-          psql -X -f infra/scripts/check-seed.sql 2> "$stderr_file" || status=$?
-          cat "$stderr_file"
-          if [ "$status" -ne 3 ]; then
-            echo "::error::check-seed.sql exited $status on the seeded stack; expected 3"
-            exit 1
-          fi
-          for finding in 'seed user:' 'local address:' 'demo key:'; do
-            if ! grep -qF -- "$finding" "$stderr_file"; then
-              echo "::error::check-seed.sql did not report '$finding' on the seeded stack"
-              exit 1
-            fi
-          done
-
-      - name: "Run pgTAP tests"
-        if: steps.changes.outputs.supabase == 'true'
-        working-directory: apps/supabase
-        run: supabase test db
-
-      - name: "Stop Supabase"
-        if: always() && steps.changes.outputs.supabase == 'true'
-        working-directory: apps/supabase
-        run: supabase stop
-
-  # `yarn db:lint:sql` is `yarn workspace @openvaa/supabase lint:all`, which is
-  # `supabase db lint --schema public --fail-on warning && node scripts/lint-schema.mjs`.
+  # The database job: the checks that need a live Supabase but write nothing a later check reads, on one
+  # stack, with pgTAP last.
   #
-  # It needs a live database, so it cannot be a step in `frontend-and-shared-module-validation`.
-  # Neither half reads SQL files: `supabase db lint` runs plpgsql_check over the function bodies the
-  # server holds, and `apps/supabase/scripts/lint-schema.mjs` connects to
-  # postgresql://postgres:postgres@127.0.0.1:54322/postgres through `psql`. Without Supabase the
-  # script would fail on the connection rather than on lint findings.
+  # Before the shared stack starts, the schema-equivalence, bootstrap and contestant-access checks each
+  # start and stop an isolated instance of their own.
+  #
+  # On the shared stack, in order:
+  #
+  #   1. The seed check, first, because it asserts what `supabase start` leaves: seed.sql's user, local
+  #      address and demo key.
+  #
+  #   2. The types drift check. `yarn db:types` (`yarn workspace @openvaa/supabase-types generate`) runs
+  #      `supabase gen types typescript` against this stack and writes one file in the working tree; the
+  #      path-scoped diff fails when the committed `packages/supabase-types/src/database.ts` differs. The
+  #      nullability the generator drops is restored by `src/database.overrides.ts`, so a regeneration
+  #      that renames or drops a column must redden here.
+  #
+  #   3. `yarn db:lint:sql`, which is `yarn workspace @openvaa/supabase lint:all`:
+  #      `supabase db lint --schema public --fail-on warning && node scripts/lint-schema.mjs`. Neither half
+  #      reads SQL files: `supabase db lint` runs plpgsql_check over the function bodies the server holds,
+  #      and `apps/supabase/scripts/lint-schema.mjs` runs SELECT queries through `psql` against
+  #      postgresql://postgres:postgres@127.0.0.1:54322/postgres.
+  #
+  #   4. pgTAP, last, because some of its files commit helper functions and rows.
   #
   # The verdict is about the applied database. `supabase start` applies
   # `apps/supabase/supabase/migrations/` only, because `apps/supabase/supabase/config.toml` sets
   # `[db.migrations] schema_paths = []`; the CLI never reads `apps/supabase/supabase/schema/`.
   #
-  # No `paths-filter`, unlike `supabase-tests`: a conditional guard lets a job go green without
-  # running, and this gate must redden on a planted violation.
+  # No `paths-filter`: a conditional guard lets a job go green without running, the SQL lint must redden
+  # on a planted violation, and a bump of the CLI `version:` pinned on the `supabase/setup-cli` steps can
+  # change the generated types with no repository path changing, which is exactly what a filter would
+  # hide. `packages/dev-seed/tests/rpcNullabilityGate.test.ts` asserts that absence, and
+  # `scripts/tests/deploymentChecksWiring.test.ts` the order of the steps on the shared stack.
   #
-  # A separate job rather than a step in `supabase-tests`, so the gate is legible under its own name
-  # in the Actions UI. `supabase-tests` is also filter-conditional and has no Node or Yarn setup.
+  # The stack starts even when an earlier check failed, and the seed, drift, lint and pgTAP steps run
+  # whenever it started, even when another of them failed, so one failure does not hide another. When
+  # the stack did not start they are skipped rather than failing on a refused connection.
   #
   # `psql` comes from the runner image, not from an install step. The `command -v psql` guard turns a
   # future image change into a named failure instead of a connection error that reads like a database
@@ -310,9 +267,10 @@ jobs:
   # the critical path.
   sql-lint:
     runs-on: ubuntu-latest
-    # Slowest observed CI run 3 min 49 s.
-    # Plus 10 for the bootstrap check.
-    timeout-minutes: 20
+    # Timeout basis: an estimate of about 5 min for the combined steps, to be replaced by the slowest
+    # observed run once one is measured.
+    # Plus 10 for each of the bootstrap and contestant-access checks.
+    timeout-minutes: 30
     steps:
       # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.
       - name: "Keep outbound sockets off the local stack's ports"
@@ -347,15 +305,74 @@ jobs:
       - name: "Run the bootstrap check (bootstrap.sql writes its rows and a second run keeps them)"
         run: bash infra/scripts/check-bootstrap.sh
 
+      # Runs infra/scripts/contestant-access.sql against a row bootstrap.sql wrote, in an isolated instance of its own,
+      # and asserts what it reads, sets, refuses and reads back. It stops that instance before it exits, so it runs
+      # before the shared stack starts.
+      - name: "Run the contestant-access check (the settings command sets, refuses and reads back on a bootstrap-shaped row)"
+        run: bash infra/scripts/check-contestant-access.sh
+
       - name: "Assert psql is available (lint-schema.mjs shells out to it)"
         run: command -v psql || { echo "::error::psql not found on the runner - lint-schema.mjs cannot reach the database without it"; exit 1; }
 
       - name: "Start Supabase"
+        id: stack
+        if: ${{ !cancelled() }}
         working-directory: apps/supabase
         run: supabase start
 
+      # `supabase start` applies seed.sql, so this database holds a seed user, a local address and the
+      # demo key. The seed check must refuse it with status 3 and name all three; a pass here means the
+      # check has gone blind.
+      - name: "Run the seed check against the seeded stack (it must report every finding)"
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 54322
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: postgres
+        run: |
+          stderr_file="$RUNNER_TEMP/check-seed.stderr"
+          status=0
+          psql -X -f infra/scripts/check-seed.sql 2> "$stderr_file" || status=$?
+          cat "$stderr_file"
+          if [ "$status" -ne 3 ]; then
+            echo "::error::check-seed.sql exited $status on the seeded stack; expected 3"
+            exit 1
+          fi
+          for finding in 'seed user:' 'local address:' 'demo key:'; do
+            if ! grep -qF -- "$finding" "$stderr_file"; then
+              echo "::error::check-seed.sql did not report '$finding' on the seeded stack"
+              exit 1
+            fi
+          done
+
+      # Runs before the lint, so the types are generated from the catalog exactly as the migrations
+      # leave it. No paths-filter on this job: see its header.
+      - name: "Regenerate the Supabase types"
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: yarn db:types
+
+      # The diff is path-scoped, so only drift in the generated types can redden this step, and the
+      # failure names the one file to commit. An unscoped `git diff --exit-code` would also redden on any
+      # unrelated working-tree change the runner leaves behind.
+      - name: "Assert the committed types match the regenerated ones"
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: |
+          if ! git diff --exit-code -- packages/supabase-types/src/database.ts; then
+            echo "::error::yarn db:types produced a different packages/supabase-types/src/database.ts than the one committed. Commit the regenerated file, then re-check packages/supabase-types/src/database.overrides.ts, because a renamed or dropped RPC return column must be reflected there or an override widens a column that no longer exists."
+            exit 1
+          fi
+
       - name: "Run yarn db:lint:sql (supabase db lint + lint-schema.mjs)"
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         run: yarn db:lint:sql
+
+      # Last on the stack: some pgTAP files commit helper functions and rows.
+      - name: "Run pgTAP tests"
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        working-directory: apps/supabase
+        run: supabase test db
 
       - name: "Stop Supabase"
         if: always()
@@ -422,7 +439,7 @@ jobs:
   # against. Running it after the E2E suite would instead let a red E2E run mask a seed-path
   # regression.
   #
-  # No `paths-filter` (unlike `supabase-tests`). The code this guards spans dev-seed, supabase-types,
+  # No `paths-filter`. The code this guards spans dev-seed, supabase-types,
   # the apps/supabase schema and the core/matching/app-shared chain the answer model uses, so an
   # honest filter would cover most of the repository, and a conditional guard lets a job go green
   # without running. The job runs in parallel with `e2e-tests`, which does strictly more work, so it
@@ -540,77 +557,6 @@ jobs:
         working-directory: apps/supabase
         run: supabase stop
 
-  supabase-types-drift:
-    # Regenerates `packages/supabase-types/src/database.ts` against a live local Supabase and fails if
-    # the committed file differs. The nullability the type generator drops is restored by a
-    # hand-maintained override in `src/database.overrides.ts`, so a regeneration that renames or drops
-    # a column must redden here rather than pass quietly.
-    #
-    # A job of its own rather than a step in `supabase-tests`:
-    #
-    #   1. `supabase-tests` has no Node setup, no Yarn setup and no `yarn install`, and `yarn db:types`
-    #      (`yarn workspace @openvaa/supabase-types generate`) needs all three plus the `supabase`
-    #      devDependency.
-    #
-    #   2. Every step in `supabase-tests` sits behind a `dorny/paths-filter`, so a drift check there
-    #      would not run when neither `apps/supabase/**` nor `packages/supabase-types/**` changed.
-    #
-    #   3. A bump of the CLI `version:` pinned on the `supabase/setup-cli` steps can change the
-    #      generator's output with no `apps/supabase/**` or `packages/supabase-types/**` path
-    #      changing, which is exactly what a filter would hide.
-    #
-    # So this job has no paths-filter, and `packages/dev-seed/tests/rpcNullabilityGate.test.ts` asserts
-    # that absence. It runs in parallel with `e2e-tests`, which does strictly more work.
-    runs-on: ubuntu-latest
-    # Slowest observed CI run 2 min 57 s.
-    timeout-minutes: 10
-
-    steps:
-      # Linux draws outbound ports from a range holding the stack's ports; see scripts/tests/ciStackPortsGate.test.ts.
-      - name: "Keep outbound sockets off the local stack's ports"
-        run: sudo sysctl -w net.ipv4.ip_local_port_range="20000 54299"
-
-      - name: "Checkout source code"
-        uses: actions/checkout@v7
-
-      - uses: supabase/setup-cli@v3
-        with:
-          version: 3.3.0
-
-      # Node comes first: the local yarn-install action runs `yarn install`, whose preinstall guard
-      # rejects a Node below engines.node. That action also restores and saves Yarn's cache.
-      - name: Setup Node.js 24.21.0
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24.21.0
-
-      - name: "Install the dependencies"
-        uses: ./.github/actions/yarn-install
-
-      - name: "Start Supabase"
-        working-directory: apps/supabase
-        run: supabase start
-
-      # `yarn db:types` does not start Supabase: it runs `supabase gen types typescript` against
-      # the stack the previous step started.
-      - name: "Regenerate the Supabase types"
-        run: yarn db:types
-
-      # The diff is path-scoped, so only drift in the generated types can redden this step, and the
-      # failure names the one file to commit. An unscoped `git diff --exit-code` would also redden on any
-      # unrelated working-tree change the runner leaves behind.
-      - name: "Assert the committed types match the regenerated ones"
-        run: |
-          if ! git diff --exit-code -- packages/supabase-types/src/database.ts; then
-            echo "::error::yarn db:types produced a different packages/supabase-types/src/database.ts than the one committed. Commit the regenerated file, then re-check packages/supabase-types/src/database.overrides.ts, because a renamed or dropped RPC return column must be reflected there or an override widens a column that no longer exists."
-            exit 1
-          fi
-
-      - name: "Stop Supabase"
-        if: always()
-        working-directory: apps/supabase
-        run: supabase stop
-
   e2e-tests:
     runs-on: ubuntu-latest
     # Slowest observed CI run 43 min 57 s.
@@ -673,17 +619,22 @@ jobs:
       - name: "Run E2E tests"
         run: tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci --no-db-reset --no-watch
 
-      # The functions log variable names, never values, and this stack's keys are the local defaults.
-      - name: "Print the edge runtime's log"
+      # The functions log the wrapper wrote while it served the functions for the run: by now it has
+      # restored the stack, so the edge runtime container is a fresh one. The log names variables,
+      # never values, and this stack's keys are the local defaults.
+      - name: "Print the run's functions log"
         if: failure()
-        run: docker logs --timestamps supabase_edge_runtime_openvaa-local
+        run: test -f tests/e2e-runs/ci/idp-functions.log && cat tests/e2e-runs/ci/idp-functions.log || echo "The run wrote no functions log (tests/e2e-runs/ci/idp-functions.log)."
 
       # The consent-free spec needs the dev server in consent-free mode, and one run serves one mode,
       # so no full-suite run collects it: the wrapper runs it alone, with the dev server started from
       # the same environment. It runs after a failed suite too, so each verdict is reported.
+      # `--no-restore`: the job's last step stops the stack, so the wrapper's closing restart of it
+      # would be thrown away. The run above keeps its restore, because a wrapper run refuses a stack
+      # left without its edge runtime.
       - name: "Run the consent-free analytics E2E tests"
         if: ${{ !cancelled() }}
-        run: PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-consent-free --no-db-reset --no-watch --project analytics-consent-free
+        run: PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-consent-free --no-db-reset --no-watch --project analytics-consent-free --no-restore
 
       - name: "Upload the E2E run directory"
         uses: actions/upload-artifact@v7
@@ -760,9 +711,10 @@ jobs:
         run: tests/scripts/ci-write-local-keys.sh
 
       # The same wrapper and flags as `e2e-tests`, restricted to the visual-regression project;
-      # Playwright runs the setup projects it depends on.
+      # Playwright runs the setup projects it depends on. `--no-restore` as in the consent-free run:
+      # the job's last step stops the stack.
       - name: "Run visual regression tests (blocking)"
-        run: PLAYWRIGHT_VISUAL=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-visual --no-db-reset --no-watch --project visual-regression
+        run: PLAYWRIGHT_VISUAL=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/ci-visual --no-db-reset --no-watch --project visual-regression --no-restore
 
       - name: "Upload the visual run directory"
         uses: actions/upload-artifact@v7
@@ -877,9 +829,10 @@ jobs:
   # `terraform test` plans each module, each example root and the bootstrap root against mocked
   # providers, so it needs no credentials either.
   #
-  # The roots are found by glob, so a root added later is validated without an edit here. The script
-  # then fails if any root it names was not among those validated, so an empty or short glob cannot
-  # pass. It names roots rather than counting them, because roots come and go.
+  # The roots are the directories outside `infra/modules/` that hold a `.tf` file, at any depth, so a
+  # root added later is validated without an edit here. The script then fails if any root it names was
+  # not among those validated, so an empty or short discovery cannot pass. It names roots rather than
+  # counting them, because roots come and go.
   #
   # The validation and type-check steps run even when an earlier step failed, so a formatting
   # failure does not hide a validation failure.

@@ -3,7 +3,7 @@
  *
  * Each entry of `BUILT_IN_TEMPLATES` states the whole root in `app_settings.fixed[0].settings`: the question settings and the served entity types, each with its registration modes. The root is parsed through `StoredSettingsSchema` and the parsed value equals the declaration, so a template names no value twice and lists every value in canonical order.
  *
- * A template with no settings fragment fails by name; there is no skip list.
+ * A template with no settings fragment fails by name. The one exception is named in {@link WRITES_NO_SETTINGS}: a template that must leave its project's settings as they are, which is checked to write no settings row at all.
  *
  * contract: pure shape assertions. No Supabase imports.
  */
@@ -19,7 +19,12 @@ type ContestantAppRoot = {
   servedEntityTypes?: Record<string, unknown>;
 };
 
-const TEMPLATE_NAMES = Object.keys(BUILT_IN_TEMPLATES);
+/**
+ * Templates seeded into a project whose settings must not change, so they write no settings row. `load-served` seeds the load test's data into the project a deployment serves.
+ */
+const WRITES_NO_SETTINGS = new Set(['load-served']);
+
+const TEMPLATE_NAMES = Object.keys(BUILT_IN_TEMPLATES).filter((name) => !WRITES_NO_SETTINGS.has(name));
 const checked = new Set<string>();
 
 /**
@@ -119,6 +124,14 @@ describe.each(TEMPLATE_NAMES)('BUILT_IN_TEMPLATES[%s] — the contestantApp root
   it(served.title, () => {
     const root = rootOf(name);
     expect(root.servedEntityTypes).toEqual(served.servedEntityTypes);
+  });
+});
+
+describe.each([...WRITES_NO_SETTINGS])('BUILT_IN_TEMPLATES[%s] — no settings row', (name) => {
+  it('is registered and writes no settings row', () => {
+    checked.add(name);
+    expect(BUILT_IN_TEMPLATES[name]).toBeDefined();
+    expect((BUILT_IN_TEMPLATES[name] as unknown as Record<string, unknown>).app_settings).toEqual({ count: 0 });
   });
 });
 

@@ -3,15 +3,15 @@
  *
  * ## ⚠ ONE FILE, TWO HOMES
  *
- * This is one copy of a BYTE-IDENTICAL PAIR under `routes/admin/(protected)/`, one per feature subtree. It names neither feature on purpose — the directory it sits in already does — so a plain `diff` between the two copies is empty and an edit to one is mechanically an edit to both, which is the divergence obligation `OB-1` exists to prevent.
+ * This is one copy of a BYTE-IDENTICAL PAIR under `routes/admin/(protected)/`, one per feature subtree. It names neither feature on purpose — the directory it sits in already does — so a plain `diff` between the two copies is empty and an edit to one is mechanically an edit to both; the two must never diverge.
  *
  * ## ⚠ The client comes from THIS route's own `data`, and must not go back to `await parent()`
  *
- * This load used to take its Supabase client from `await parent()`. `parent()` does not resolve until the ROOT load has finished, and the root load makes four Supabase round-trips, so the read below was SERIALISED behind them — a serialisation phase 157.2 introduced when it moved every load onto a per-request client, and which it was forbidden from repairing here because the admin route surface belongs to phase 158.
+ * `parent()` does not resolve until the ROOT load has finished, and the root load makes four Supabase round-trips, so a client taken from `await parent()` would SERIALISE the read below behind them.
  *
- * The remedy is the shape the operator ruled (option `a+`) and that `routes/(voters)/(located)/+layout.ts` already carries: this subtree's own `+layout.server.ts` returns the filtered cookie array, a universal load has its OWN `data` SYNCHRONOUSLY with no `parent()` involved, and the client is rebuilt from that. Taking the array from the ancestor instead would look correct while restoring the exact defect, so the absence of `parent()` here is load-bearing rather than incidental.
+ * The shape is the one `routes/(voters)/(located)/+layout.ts` carries: this subtree's own `+layout.server.ts` returns the filtered cookie array, a universal load has its OWN `data` SYNCHRONOUSLY with no `parent()` involved, and the client is rebuilt from that. Taking the array from the ancestor instead would look correct while reintroducing the serialisation, so the absence of `parent()` here is load-bearing rather than incidental.
  *
- * The parent protected load is deliberately UNCHANGED: it already awaited `parent()` unconditionally for other data, so it was never newly serialised and takes its client from a call it was already making.
+ * The parent protected load takes its client from `await parent()`: it awaits `parent()` unconditionally for other data anyway, so the client adds no wait to it.
  */
 
 import { createDataProvider, createSupabaseUniversalClient } from '#lib/api/dataProvider.ts';

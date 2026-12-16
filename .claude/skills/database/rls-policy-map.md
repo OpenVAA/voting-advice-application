@@ -7,7 +7,7 @@ previous author's reading. Every policy named below exists in `pg_policies`, and
 directions by `162-17-PLAN.md` Task 8, because a document that invents a policy misleads as badly as one
 that omits one.
 
-**108 policies: 93 in `public`, 15 in `storage`** (measured 2026-10-11; `select schemaname, count(*) from pg_policies where schemaname in ('public','storage') group by 1`). Declared in
+**111 policies: 96 in `public`, 15 in `storage`** (measured 2026-12-05, after the two `contestant_requests` policies; 94 in `public` on 2026-12-03, 93 on 2026-10-11; `select schemaname, count(*) from pg_policies where schemaname in ('public','storage') group by 1`). Declared in
 `apps/supabase/supabase/schema/302-rls.sql`, `300-auth-tables.sql`, `303-column-grants.sql`,
 `304-terms-of-use-acceptances.sql`, `305-invitations.sql` and `400-storage.sql`. The CLI applies `migrations/`, never `schema/`
 (`config.toml` sets `[db.migrations] schema_paths = []`), so the applied database is the authority and this
@@ -206,26 +206,35 @@ holder of that member sets it, ProjEditor included**. `23-nominations-write.test
 nomination cells and the helper's truth table (§ 10), `55-answers-lock.test.sql` the `'locked'` cells on
 every site and both sides, and `22-content-policies.test.sql` who may write the key.
 
+The operator's writer of the Contestant App's four access values, `access.contestantApp`,
+`access.contestantEditing`, `access.underMaintenance` and the candidate registration modes
+(`contestantApp.servedEntityTypes.candidate.registrationModes`), is `infra/scripts/contestant-access.sql`,
+run as `postgres` with a read-back through the database's own readers (`private.contestant_editing_in`,
+`private.contestant_app_served_entity_types_valid`, `public.get_public_app_settings`); the database's
+refusals above, not the command, are what enforce them.
+
 **The other two grant-administration members ARE enforced by policies**: `project.manage_editors` and
 `account.manage_admins` are read by the three policies of `public.invitations`, as the authority to
 promise a project editor's and a project admin's grant. See § _Invitations: the authority map_ below.
 
 ---
 
-## Policy listing by table — `public` (93)
+## Policy listing by table — `public` (96)
 
 Every row derived from `pg_policies`.
 
 | Table | Policies |
 |---|---|
 | `accounts` | `authenticated_select_accounts` [SELECT TO authenticated] · `admin_insert_accounts` [INSERT TO authenticated] · `admin_update_accounts` [UPDATE TO authenticated] · `admin_delete_accounts` [DELETE TO authenticated] |
-| `admin_jobs` | `admin_select_admin_jobs` [SELECT TO authenticated] · `admin_insert_admin_jobs` [INSERT TO authenticated] · `admin_delete_admin_jobs` [DELETE TO authenticated] |
+| `admin_audit_log` | `admin_select_admin_audit_log` [SELECT TO authenticated] — `user_can('project', project_id, 'project.edit_entities')`; no write policy and no write grant: rows are appended only by `private.audit_record` / `private.audit_record_as`, from the admin RPCs, from `admin_audit_record` and from the three contestant writers (`answers.write`, `profile.write`, `nominations.write` for a caller who is not the entity's own editor) |
+| `admin_jobs` | `admin_select_admin_jobs` [SELECT TO authenticated] · `admin_insert_admin_jobs` [INSERT TO authenticated] · `admin_update_admin_jobs` [UPDATE TO authenticated] — live rows (`running`, `aborting`) only · `admin_delete_admin_jobs` [DELETE TO authenticated] |
 | `alliances` | `anon_select_alliances` [SELECT TO anon] · `authenticated_select_alliances` [SELECT TO authenticated] · `admin_insert_alliances` [INSERT TO authenticated] · `admin_update_alliances` [UPDATE TO authenticated] · `entity_update_own_alliances` [UPDATE TO authenticated] · `admin_delete_alliances` [DELETE TO authenticated] |
 | `app_settings` | `anon_select_app_settings` [SELECT TO anon] · `authenticated_select_app_settings` [SELECT TO authenticated] · `admin_insert_app_settings` [INSERT TO authenticated] · `admin_update_app_settings` [UPDATE TO authenticated] · `admin_delete_app_settings` [DELETE TO authenticated] |
 | `candidates` | `anon_select_candidates` [SELECT TO anon] · `authenticated_select_candidates` [SELECT TO authenticated] · `admin_insert_candidates` [INSERT TO authenticated] · `admin_update_candidates` [UPDATE TO authenticated] · `entity_update_own_candidates` [UPDATE TO authenticated] · `admin_delete_candidates` [DELETE TO authenticated] |
 | `constituencies` | `anon_select_constituencies` [SELECT TO anon] · `authenticated_select_constituencies` [SELECT TO authenticated] · `admin_insert_constituencies` [INSERT TO authenticated] · `admin_update_constituencies` [UPDATE TO authenticated] · `admin_delete_constituencies` [DELETE TO authenticated] |
 | `constituency_group_constituencies` | `anon_select_constituency_group_constituencies` [SELECT TO anon] · `authenticated_select_constituency_group_constituencies` [SELECT TO authenticated] · `admin_insert_constituency_group_constituencies` [INSERT TO authenticated] · `admin_delete_constituency_group_constituencies` [DELETE TO authenticated] |
 | `constituency_groups` | `anon_select_constituency_groups` [SELECT TO anon] · `authenticated_select_constituency_groups` [SELECT TO authenticated] · `admin_insert_constituency_groups` [INSERT TO authenticated] · `admin_update_constituency_groups` [UPDATE TO authenticated] · `admin_delete_constituency_groups` [DELETE TO authenticated] |
+| `contestant_requests` | `admin_select_contestant_requests` [SELECT TO authenticated] — `user_can('project', project_id, 'project.edit_entities')` · `entity_select_contestant_requests` [SELECT TO authenticated] — the row's one entity id in `private.caller_entity_ids(project_id, entity_type)`, the entity's own editors only (no `user_can` child-nominee hop, so a parent organization's editor does not read its candidates' reasons); no write policy, no write grant and no `anon` policy: rows are written only by the definer functions of `509-admin-nomination-review-rpcs.sql` and the notice-dismissal triggers |
 | `election_constituency_groups` | `anon_select_election_constituency_groups` [SELECT TO anon] · `authenticated_select_election_constituency_groups` [SELECT TO authenticated] · `admin_insert_election_constituency_groups` [INSERT TO authenticated] · `admin_delete_election_constituency_groups` [DELETE TO authenticated] |
 | `elections` | `anon_select_elections` [SELECT TO anon] · `authenticated_select_elections` [SELECT TO authenticated] · `admin_insert_elections` [INSERT TO authenticated] · `admin_update_elections` [UPDATE TO authenticated] · `admin_delete_elections` [DELETE TO authenticated] |
 | `factions` | `anon_select_factions` [SELECT TO anon] · `authenticated_select_factions` [SELECT TO authenticated] · `admin_insert_factions` [INSERT TO authenticated] · `admin_update_factions` [UPDATE TO authenticated] · `entity_update_own_factions` [UPDATE TO authenticated] · `admin_delete_factions` [DELETE TO authenticated] |
@@ -239,11 +248,12 @@ Every row derived from `pg_policies`.
 | `questions` | `anon_select_questions` [SELECT TO anon] · `authenticated_select_questions` [SELECT TO authenticated] · `admin_insert_questions` [INSERT TO authenticated] · `admin_update_questions` [UPDATE TO authenticated] · `admin_delete_questions` [DELETE TO authenticated] |
 | `terms_of_use_acceptances` | `authenticated_select_terms_of_use_acceptances` [SELECT TO authenticated] · `authenticated_insert_terms_of_use_acceptances` [INSERT TO authenticated] |
 
-### The two legitimate same-permission tables
+### The legitimate same-permission tables
 
-`admin_jobs` and `invitations` are the only tables whose read-permission set and write-permission set
-intersect. Check **9001** in `apps/supabase/scripts/lint-schema.mjs` carries three same-permission
-exemptions in `SAME_PERMISSION_ALLOW`, each with its reason inline:
+`admin_jobs`, `invitations`, `questions` and `question_categories` are the only tables whose
+read-permission set and write-permission set intersect. Check **9001** in
+`apps/supabase/scripts/lint-schema.mjs` carries five same-permission exemptions in
+`SAME_PERMISSION_ALLOW`, each with its reason inline:
 
 - `admin_jobs` on `project.edit_questions`. § 3.2 enumerates no separate admin-jobs read member, and the
   operator ticked `project.edit_questions` for all three of its policies. The job queue's read and its
@@ -253,6 +263,19 @@ exemptions in `SAME_PERMISSION_ALLOW`, each with its reason inline:
   SELECT, the INSERT and the DELETE policy ask the same member in the project-editor arm and in the
   project-admin arm. The entity arm is NOT an exemption: it keeps its read member
   (`project.read_entities`) apart from its write member (`project.edit_entities`).
+- `questions` and `question_categories` on `project.edit_questions`. A draft category, a draft question
+  and every question of a draft category are read only by whoever may edit the project's questions, and
+  the matrix names no separate draft-read member, so the authenticated SELECT policy's editor arm asks the
+  write member. Published rows keep `project.read_structure` (first in the qual) as their read member:
+
+  | Policy | Predicate |
+  |---|---|
+  | `anon_select_question_categories` | `project_open_for_voters (project_id) AND NOT draft` |
+  | `authenticated_select_question_categories` | `(NOT draft AND (user_can (read_structure) OR project_open_for_voters)) OR user_can (edit_questions)` |
+  | `anon_select_questions` | `project_open_for_voters (project_id) AND NOT draft AND NOT private.question_category_is_draft (category_id)` |
+  | `authenticated_select_questions` | `(NOT draft AND NOT private.question_category_is_draft (category_id) AND (user_can (read_structure) OR project_open_for_voters)) OR user_can (edit_questions)` |
+
+  `22-content-policies.test.sql` § 6 pins the shape; `80-question-drafts.test.sql` proves the role matrix.
 
 `accounts` is **not** an exemption and must never become one: `authenticated_select_accounts` routes
 through `public.user_has_account_grant(uuid)`, a grant-EXISTENCE predicate, while `admin_update_accounts`
@@ -373,6 +396,26 @@ derives the population from `pg_policies`, pins it to the five tables, and fails
 
 ---
 
+### The admin contestant functions: authority
+
+The Admin App's contestant writes ask the same capability the audit log's policy does, `project.edit_entities` on the entity's project, held by a project admin and a project editor alike.
+
+- `admin_replace_invitation` and `admin_create_invitation` are SECURITY INVOKER: they check `user_can` in their body (42501 otherwise) and then write as the caller, so `invitations`' policies and triggers decide as for a direct write. An administrator's write of an entity's names, image and confirmation goes through the contestant's own `update_entity_properties`, which a holder of `project.edit_entities` passes under the lock and which audits that caller's changing write.
+- `admin_detach_entity_editor` is SECURITY DEFINER, because no API role writes `public.grants`; its in-body `user_can` check is the gate.
+- The functions of `508-admin-contestant-service-rpcs.sql` are executable by `service_role` only. They read `auth.users` and `private.identity_match_values`, and trust their arguments: their one caller, the `contestant-admin` Edge Function, has verified the caller's token and asked `user_can(... 'project.edit_entities')` through the caller's own client before it makes the service-role client. Each refuses an account holding any grant beyond entity editor grants on the project's candidates and organizations as `privileged` (`private.admin_account_privileged`), so no link, address change or reveal reaches an account with more authority than a contestant's. A link for an open invitation its project does not honour (`private.invitation_mode_allowed`) is refused as `suspended`, and the account summary reads such an invitation `suspended`.
+- The contestant's own `upsert_answers` and `update_entity_properties` stay SECURITY INVOKER under the `entity_update_own_*` policies; both carry the row's version and refuse a newer row with `OV007`, after the lock `OV002`.
+- **An administrator acting as a contestant** reaches the same three writers (`upsert_answers`, `update_entity_properties`, `set_entity_nominations`) through the `admin_*` policies and the project grant's `project.edit_entities` / `project.edit_nominations`, which pass `'locked'`, `'nominationsLocked'` and a closed Contestant App for the global, account and project admin and the project editor alike. Each writer records a changing write by a caller not in `private.caller_entity_ids` with `private.audit_record` (`answers.write`, `profile.write`, `nominations.write`), from the caller's grants alone, so no client flag can skip it. The reads are the editor's own, each admitting a second caller: `get_entity_user_data` (INVOKER, `project.edit_entities`, so the caller's own row-level security admits the row too) and `get_entity_nominations` / `get_nomination_parent_options` (DEFINER, `project.edit_nominations` and the entity in the project). A caller without an admin grant reaches no other entity's writer: entity-scope reach in `user_can` is equality, and an entity-scope `admin` grant confers nothing. Pinned in `70-act-as.test.sql`.
+- `admin_question_answer_counts(p_project_id)` is SECURITY INVOKER, EXECUTE authenticated only, gated in its `WHERE` by `(SELECT COALESCE(public.user_can('project', p_project_id, 'project.edit_questions'), false))`, evaluated once per call: a caller without it gets no row, never an error. INVOKER suffices because every holder of `project.edit_questions` also holds `project.read_entities` (the matrix above), whose policies admit every candidate and organization of the project, so the counts are complete for every caller the gate admits. It counts entities holding an answer entry for each question (an empty-array entry counts, unlike the data model's `isAnswered`; A4 open for the operator). Pinned in `81-question-integrity-guards.test.sql`.
+- `admin_reorder_questions(p_project_id, p_order, p_keys)` (00037) is SECURITY INVOKER, EXECUTE authenticated only. It asks `COALESCE(public.user_can('project', p_project_id, 'project.edit_questions'), false)` first and raises 42501 to a caller without it, before reading anything; its writes then pass the `admin_update_question_categories` / `admin_update_questions` policies, which ask the same permission. RLS skips a hidden row's UPDATE silently, so each UPDATE's `ROW_COUNT` is compared with the number of rows whose key changes and a shortfall raises 42501 for the whole call. The gate and the row-count check each refuse a caller without the permission on their own (a candidate, a party editor and another project's admin): with both removed the call is a silent no-op that reports success. Pinned in `83-admin-reorder-questions.test.sql`.
+
+### The admin nomination review functions: authority
+
+- **Reading** the queue asks `project.edit_entities` (`admin_pending_tasks`) and the Nominations panel `project.edit_nominations` with the entity in the project (`admin_get_nomination_panel`), so a project editor reads everything an admin reads; each answers NULL, never a raise, to anyone else. `admin_pending_tasks` answers `may_resolve_nominations` from `nomination.confirm` and `may_resolve_names` from `project.edit_entities`. The notices are read through `get_entity_notices`, SECURITY INVOKER, so the two SELECT policies of `contestant_requests` decide: the entity's own editor and a holder of `project.edit_entities`.
+- **Deciding** asks `project.edit_entities` of the whole `admin_nomination_actions` call (42501), and `nomination.confirm`, which a global, account or project admin holds and a project editor does not, of every action but `approve-name` and `reject-name`, which answers `forbidden` without it; so a project editor decides name requests and nothing else. The function is SECURITY INVOKER, so each write then meets the nomination and entity policies, column grants and triggers as a direct write would; its three private DEFINER helpers each ask the action's permission again, because they write `contestant_requests` or read `grants` where the caller's policies would not reach: `contestant_notice_record` and `nomination_provisional_checked` ask `nomination.confirm`, `name_request_decided` asks `project.edit_entities`.
+- **The contestant's side** (`request_entity_name_change`, `dismiss_contestant_notice`) is gated on the caller's own editor grant on the entity (`private.caller_entity_ids`), not `user_can`, so an administrator, a project editor and a parent organization's editor are refused.
+- **Mail.** `admin_request_notice_claim` is `service_role` only and claims only the notices its `p_actor`, the administrator the `contestant-admin` Edge Function verified, decided.
+- Pinned in `71-contestant-requests.test.sql`, `72-admin-nomination-actions.test.sql` and `73-admin-pending-tasks.test.sql`.
+
 ## Storage policies (15)
 
 | Policy | Command | Role |
@@ -433,6 +476,8 @@ table policy asks:
 | `get_public_app_settings(uuid)` | **no policy reaches it**; listed here because it is the other anon-executable definer function over a project id. The frontend adapter calls it when the caller can read no `app_settings` row of a closed project, and it answers four stored values (`access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes`, `analytics.trackEvents`), each as stored when its shape is one the frontend's parse accepts and otherwise as the string `"invalid"`, so nothing stored under a refused value is returned, and never the row |
 | `entity_has_confirmed_nomination(entity_type, uuid, uuid)` | the nomination-level anon visibility sub-rule |
 | `nomination_entities_confirmed(uuid)` | both sub-rules asked of a nomination row |
+| `private.question_category_is_draft(uuid)` | "is this question category a draft?" — the category term of the draft rule in the two question SELECT policies (and in `get_questions`); true for an unknown id. Definer so the answer does not depend on the caller's own category read |
+| `private.question_is_draft(uuid, uuid)` | not asked by a policy: `validate_answers_jsonb` asks it before its RLS-scoped lookup, so every writer meets `OV011` for a draft question or a question of a draft category |
 | `storage_path_can(grant_scope_type, text, text, text, storage_verb)` | the storage authority question, over the eleven-segment mapping |
 | `storage_path_is_public(text, text, text)` | § 3.4's public-read question asked of a path |
 | `project_contestant_editing(uuid)` · `nomination_exists_in_contest(...)` · `caller_nominated_in_contest(election, constituency, round, permission, caller types)` · `caller_unconfirmed_originated_count()` | the nomination write guards; `project_contestant_editing` guards the four entity self-update policies too. The fifth argument of `caller_nominated_in_contest` is what pairs a parent's row with the caller that may create it: `entity_insert_parent_nominations` passes `{candidate, faction}` for an organization's row and `{organization}` for an alliance's, so holding `nomination.create_parent` on an entity of another type nominated at the contest does not answer yes. A faction's nomination always stands under its own organization's, so the organization's row a faction's editor can create is another organization's. The count behind the cap is by user (`created_by`) and includes the rows the caller inserted for an organization or an alliance it edits itself |
@@ -547,7 +592,7 @@ These apply to every policy in the schema.
 | `email_invitation_hold` | `57-email-invitation-hold.test.sql` |
 | `identity_provider_entity_types`, `identity_account_find` and a switched-off Contestant App refusing every entity invitation and its link request, and allowing a project-scope one | `59-identity-provider-entry.test.sql` |
 | project-structure authority | `17-project-structure-authority.test.sql` |
-| content policies (`questions`, `app_settings`, `feedback`, `admin_jobs`) | `22-content-policies.test.sql` |
+| content policies (`questions`, `app_settings`, `feedback`, `admin_jobs`) | `22-content-policies.test.sql`; the `admin_jobs` UPDATE policy, live-job index and stale rule in `79-admin-job-store.test.sql` |
 | storage authority, and the table/storage pairing | `20-storage-authority.test.sql`, `28-storage-table-parity.test.sql` |
 | storage cleanup: the enqueued single-object DELETEs and the D-20 limits (pgTAP), and the objects' disappearance in committed state (Playwright) | `31-storage-cleanup.test.sql`, `tests/tests/specs/storage/storage-cleanup.spec.ts` |
 | both uniqueness keys, by name and in both directions | `26-uniqueness-keys.test.sql` |
@@ -565,5 +610,8 @@ These apply to every policy in the schema.
 | `get_nomination_parent_options`: the options for a candidate and for an organization, the exact key set, `nominated` for the asked contests, `NULL` for every caller without the entity's editor grant and for a malformed argument, and `anon` refused by privilege | `44-nomination-parent-options.test.sql` |
 | the nomination-shape rule cell by cell, and the end-of-transaction rule for a candidate that needs a parent | `08-triggers.test.sql` |
 | `entity_delete_nominations` conjunct by conjunct, the widened parent policy with its pairing by caller type, and the order of `private.nomination_id_in_contest` | `23-nominations-write.test.sql` |
+| `contestant_requests`: its two SELECT policies and no write privilege for `authenticated`, the notice-dismissal triggers, `request_entity_name_change` (editor gate, `OV002`, `OV009`, the shape, one pending request), `dismiss_contestant_notice`, the two notice reads and `admin_get_nomination_panel`'s parent status | `71-contestant-requests.test.sql` |
+| `admin_nomination_actions`: the `nomination.confirm` gate for each role, the shape refusals, each action and its outcome (`changed`, `parent-required` / `OV008`, `ambiguous` / `OV010`, `duplicate`, `not-found`), one action refused beside others that stand, the audit rows and the notices with their batch | `72-admin-nomination-actions.test.sql` |
+| `admin_pending_tasks` (each kind, the grouping key, the accept effect, paging, filters, search, the NULL answer outside `project.edit_entities`) and `admin_request_notice_claim` (the claim once, by its decider, the recipients) | `73-admin-pending-tasks.test.sql` |
 | the retired model is GONE | `24-legacy-removal.test.sql` |
 | read/write non-collapse, permanently, on every build | `apps/supabase/scripts/lint-schema.mjs` check 9001 |

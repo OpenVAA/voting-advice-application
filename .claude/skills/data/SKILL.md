@@ -13,7 +13,7 @@ Universal data model for Voting Advice Applications. Provides a single source of
 are accessed by reference from `DataRoot`, never copied.
 
 The hierarchy follows `DataRoot` > `Election`/`Constituency`/`QuestionCategory` >
-`Entity`/`Question`/`Nomination` with 21 concrete object types. Questions implement
+`Entity`/`Question`/`Nomination` with 22 concrete object types. Questions implement
 `MatchableQuestion` and entities implement `HasAnswers` from `@openvaa/core`, enabling seamless
 use with `@openvaa/matching` and `@openvaa/filters`.
 
@@ -24,7 +24,7 @@ See `packages/data/README.md` for class diagrams and detailed documentation.
 1. **internal.ts barrel**: ALL intra-package imports use `../internal` (or deeper relative paths
    to `internal`). NEVER import from `index.ts` or directly between source files. Add new exports
    to `packages/data/src/internal.ts` following the ordering:
-   - core -> root -> utils -> i18n
+   - core -> root -> utils
    - questions base -> questions category -> questions variants
    - elections -> constituencies
    - entities base -> entities variants
@@ -81,10 +81,10 @@ See `packages/data/README.md` for class diagrams and detailed documentation.
    directory. Tests import from `../internal` (same as source files) plus `../../testUtils`. Test
    data comes from `getTestData()` and `getTestDataRoot()` in `packages/data/src/testUtils/`.
 
-10. **Localization via translate()**: Use `translate({ value, locale })` with
-    `isLocalizedValue()` check. The function provides 3-tier fallback: requested locale -> first
-    available key -> undefined. `LocalizedValue<T>` wraps any string-valued property.
-    `TRANSLATIONS_KEY` marks translation objects in `packages/data/src/i18n/localized.ts`.
+10. **No localization in the model**: the data objects hold single-locale strings. The package
+    has no localized-string type or `translate`; a locale map (`LocalizedString` of
+    `@openvaa/app-shared`) is resolved before the data reaches the model: the Supabase adapter's
+    `localizeRow` does it with app-shared's `getLocalized`.
 
 11. **Never fall back to the ambient machine locale**: `packages/data/src/utils/formatAnswer.ts`
     exports `DEFAULT_LOCALE = 'en-US'`, and every `Intl`-backed formatter (`formatDateAnswer`,
@@ -137,7 +137,6 @@ Use this checklist when reviewing or making changes to `packages/data/`:
 - Nomination variants: `packages/data/src/objects/nominations/variants/`
 - The nomination-shape matrix: `packages/data/src/objects/election/nominationShape.ts` (`NOMINATION_SHAPE`, `isNominableInShape`, `allowedParentTypes`), read from an election as `Election.nominationShape`; see object-model.md § _The nomination shape of an election_
 - Question factory: `packages/data/src/objects/questions/variants/variants.ts`
-- Localization: `packages/data/src/i18n/translate.ts`
 - Answer formatters + `DEFAULT_LOCALE`: `packages/data/src/utils/formatAnswer.ts`
 - Test utilities: `packages/data/src/testUtils/`
 
@@ -207,3 +206,41 @@ Interfaces name the module and where its comparison with the database lives; `ob
 an election applies, and `ConstituencySelector` asks the election rather than its first constituency
 group for the implied constituency. `object-model.md`'s constituency-resolution list grows from three
 methods to five and names those callers. Nothing else in the package changed.
+
+**Updated 2026-12-10** (Phase 211, plan 211-02): the ranking question. `PreferenceOrderQuestion`
+(`QUESTION_TYPE.PreferenceOrder` = `'preferenceOrder'`, `OBJECT_TYPE.PreferenceOrderQuestion`) is a
+matchable `MultipleChoiceQuestion` whose answer is an `Array<Id>` in rank order, best first, encoded
+for matching by `normalizePreferenceOrder` from `@openvaa/core` (one dimension per choice pair, one for
+two choices). Its `_ensureValue` drops stale ids, makes a duplicate or malformed item missing, and
+treats an empty result as missing; the optional count bounds `minSelections`/`maxSelections`, which
+it shares with every `MultipleChoiceQuestion`, reach only `isAnswered`; its constructor rejects invalid
+bounds, a bound above the choice count included.
+Its `ordered` is always `true` and `allowDuplicates` always `false`, and its data type has neither field.
+`isChoiceQuestion()` includes it and the new `isPreferenceOrderQuestion()` matches it, while
+`isMultipleChoiceCategoricalQuestion()` still matches only the categorical multiple-choice question.
+`DataRoot.formatAnswer` gains a ranking branch that formats the labels in rank order through the
+`multipleTextAnswer` formatter. Listings changed: `object-model.md` (22 concrete types, the tree, the
+matchable list), `extension-patterns.md` step 5 (the guard rule) and `packages/data/README.md` (the
+question class diagram, and the removed "not fully implemented" item).
+
+**Updated 2026-12-11** (Phase 216, docs): what a consumer of `PreferenceOrderQuestion` relies on, checked
+against `preferenceOrderQuestion.ts` and `multipleChoiceQuestion.ts`. Bounds: the count bounds live on
+`MultipleChoiceQuestion` as `minSelections`/`maxSelections` (as set in the data) and
+`effectiveMinSelections`/`effectiveMaxSelections`, both halves of the exported
+`getEffectiveSelectionBounds(n, minSelections, maxSelections, defaults)`: `defaults` when neither bound
+is set, otherwise `{ minSelections ?? 1, maxSelections ?? n }` clamped to `n`. Each subclass supplies
+`defaults` through the protected `defaultSelectionBounds` hook: `{ n, n }` for a ranking (every choice
+ranked), `{ 1, n }` for `MultipleChoiceCategoricalQuestion`, whose `minSelections` getter also floors a
+set 0 to 1. The constructor asserts the set bounds through the protected `selectionBoundsRules` hook and
+throws a `DataProvisionError` for a bound that is not a whole number, a minSelections below the rule's
+lowest (1 for a ranking, 0 for a categorical question), a maxSelections below 1, or minSelections above
+maxSelections; a ranking bound above `n` also throws, a categorical one is clamped to `n`. The input offers Start over instead of per-row Remove exactly
+when `effectiveMinSelections === n`. Validity: `MultipleChoiceQuestion.isAnswered` ensures the answer and
+accepts it iff `isSelectionCountWithinBounds(length, bounds)` (exported); the matching encoding itself
+does not read the bounds. `ensureValue`: removed choice ids are
+dropped and the order of the rest kept, a duplicate or non-string item makes the whole value missing,
+and `[]` is missing (unanswered). `DataRoot.formatAnswer` formats a ranking as its labels in rank order
+through the `multipleTextAnswer` formatter. The base E2E dataset holds one partial opinion ranking
+(`test-e2e-base-qu-opin-base-9-ranking`, 4 choices, 2–3) and one complete info ranking
+(`test-e2e-base-qu-info-ranking`, 3 choices); the demo template holds a partial and a complete opinion
+ranking and a complete info ranking.

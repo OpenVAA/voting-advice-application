@@ -33,10 +33,10 @@ export type InputProps =
     } & InputPropsBase<LocalizedString>)
   | ({
       type: 'textarea';
-    } & InputPropsBase<string, 'textarea'>)
+    } & InputPropsBase<string>)
   | ({
       type: 'textarea-multilingual';
-    } & InputPropsBase<LocalizedString, 'textarea'>)
+    } & InputPropsBase<LocalizedString>)
   | ({
       type: 'multiple-text';
     } & InputPropsBase<Array<string>>)
@@ -63,6 +63,13 @@ export type InputProps =
     } & InputPropsBase<Id, 'select'>)
   | ({
       type: 'select-multiple';
+    } & InputPropsBase<Array<Id>, 'select'>)
+  | ({
+      type: 'ranking';
+      /**
+       * Whether the sentence stating how many choices to rank is drawn in the warning colour while the number ranked is outside the bounds. @default false
+       */
+      warnUnmetConstraint?: boolean;
     } & InputPropsBase<Array<Id>, 'select'>);
 
 /**
@@ -72,8 +79,7 @@ export type InputType = InputProps['type'];
 
 /**
  * @typeParam TValue - The type of value associated with the input.
- * @typeParam TElement - Retained for API compatibility but no longer used to derive the base type.
- *   Uses `HTMLAttributes<HTMLElement>` instead of `SvelteHTMLElements[TElement]` to avoid "union too complex" TypeScript errors in the `InputProps` union.
+ * @typeParam TElement - The element the kind renders. Only `'select'` changes the type: it admits `options`. The attributes are `HTMLAttributes<HTMLElement>` for every kind, because `SvelteHTMLElements[TElement]` makes the `InputProps` union too complex for TypeScript.
  */
 export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
   HTMLAttributes<HTMLElement>,
@@ -138,7 +144,7 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    */
   error?: string;
   /**
-   * When the single-line text kinds (`text`, `url`, `email`) take an entry in. With `'change'`, when it is committed. With `'input'`, on every keystroke: the value is set to the text as typed and `onChange` is called, without the judgement a commit makes, which still runs when the entry is committed. Other kinds ignore it. @default 'change'
+   * When the text kinds take an entry in. With `'change'`, when it is committed. With `'input'`, a single-line kind (`text`, `url`, `email`) takes it on every keystroke: the value is set to the text as typed and `onChange` is called, without the judgement a commit makes, which still runs when the entry is committed. A textarea kind (`textarea`, `textarea-multilingual`) with `'input'` reports the text once typing has paused for `TEXTAREA_COMMIT_DELAY_MS`, at once when the field is committed, and before the input is destroyed. Such a report goes to the `onChange` given when the text was typed, so a handler that depends on route state must bind its target in the function it passes. Other kinds ignore it. @default 'change'
    */
   commitOn?: 'change' | 'input';
   /**
@@ -160,7 +166,7 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    */
   onChange?: (value: unknown) => void;
   /**
-   * The options to show for a `select` or `select-multiple` input.
+   * The options to show for a `select` or `select-multiple` input, or the choices to rank for a `ranking` input.
    */
   options?: TElement extends 'select' ? Array<AnyChoice> : never;
   /**
@@ -168,11 +174,11 @@ export type InputPropsBase<TValue, TElement extends string = 'input'> = Omit<
    */
   ordered?: TValue extends Array<unknown> ? boolean : never;
   /**
-   * The minimum number of rows for a `multiple-text` input. When `> 1`, that many rows are rendered initially and per-row removal is prevented below this floor. @default 1
+   * The minimum number of rows for a `multiple-text` input. When `> 1`, that many rows are rendered initially and per-row removal is prevented below this floor. For a `ranking` input, the fewest choices to rank, passed to the ranking input as `minSelections`. @default 1
    */
   minItems?: TValue extends Array<unknown> ? number : never;
   /**
-   * The maximum number of rows for a `multiple-text` input. When set, the Add button is disabled once the row count reaches this ceiling.
+   * The maximum number of rows for a `multiple-text` input. When set, the Add button is disabled once the row count reaches this ceiling. For a `ranking` input, the most choices to rank, passed to the ranking input as `maxSelections`.
    */
   maxItems?: TValue extends Array<unknown> ? number : never;
   /**

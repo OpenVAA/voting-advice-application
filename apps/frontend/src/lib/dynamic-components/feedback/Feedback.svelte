@@ -87,7 +87,7 @@ Accesses the `AppContext` and the `FeedbackWriter` api.
   let description = $state('');
   let errorTimeout: NodeJS.Timeout | undefined;
   let rating: number | undefined = $state(undefined);
-  // textareaExpanded seeds from variant prop (one-shot read at init); becomes mutable local UI state thereafter (toggled on focus).
+  // svelte-warning: accepted — `variant` only seeds whether the textarea starts expanded; focus toggles the local state from then on.
   // svelte-ignore state_referenced_locally
   let textareaExpanded = $state(variant === 'default');
   let zeroInput: HTMLInputElement | undefined = $state();
@@ -149,7 +149,7 @@ Accesses the `AppContext` and the `FeedbackWriter` api.
    */
   function getErrorEmail() {
     return getEmailUrl({
-      subject: `${t('feedback.error.emailSubject')}: ${t('dynamic.appName')}`,
+      subject: t('feedback.error.emailSubject', { appName: t('dynamic.appName') }),
       to: appSettings.admin.email,
       body: description ?? ''
     });

@@ -43,9 +43,6 @@ A non-exhaustive list of the application features.
 - Using Supabase Studio
 - Using a json import tool
 - Using a custom Admin UI (to be added in [`0.2 Akita`](/about/roadmap))
-- Support for a local version with static data (partial: the server-side adapter exists, but the app does not currently read from it; see [Data API and adapters](/developers-guide/frontend/data-api-and-adapters#the-server-side-local-adapter))
-  - Data provided as flat json files
-  - Does not support the Contestant App
 
 ### Elections and Constituencies
 
@@ -65,7 +62,7 @@ A non-exhaustive list of the application features.
   - Ordinal questions, e.g. Likert with full configurability (number of options, their labels and distances)
   - Categorical questions
   - Boolean
-  - Preference order (to be added in [`0.2 Akita`](/about/roadmap))
+  - Preference order (ranking), complete or partial, e.g. ‘rank your top 3’
   - Number
 - Info question types
   - Text
@@ -76,6 +73,7 @@ A non-exhaustive list of the application features.
   - Date
   - Website link
   - Multiple-item text
+  - Preference order (ranking)
   - Image (partial support)
 - Candidate portrait or Party logo
 - Question categories
@@ -113,6 +111,10 @@ A non-exhaustive list of the application features.
 - Full application for candidates with which they can enter their data and opinions
 - Support for multi-lingual input
 - Optional support for self-registration using bank authentication
+- Profile questions grouped under their categories when they span more than one category
+- Long text answers saved as they are typed, with no separate save step
+- All opinion statements answerable on one page, saved with one press
+- The chosen values of an ordered multiple choice reorderable with Move up and Move down buttons, by pointer or keyboard
 
 ### Feedback and analytics
 

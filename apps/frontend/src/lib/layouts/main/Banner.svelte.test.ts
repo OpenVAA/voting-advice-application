@@ -91,7 +91,7 @@ vi.mock('#lib/contexts/contestant/index.ts', () => ({
   })
 }));
 
-vi.mock('#lib/contexts/admin/index.ts', () => ({
+vi.mock('#lib/contexts/admin/getAdminContext.ts', () => ({
   getAdminContext: () => ({
     logout: adminLogout,
     getRoute: { current: (route: string) => `/route/${route}` },
@@ -100,7 +100,7 @@ vi.mock('#lib/contexts/admin/index.ts', () => ({
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
 // jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the modal is imported. The stub answers "no preference".

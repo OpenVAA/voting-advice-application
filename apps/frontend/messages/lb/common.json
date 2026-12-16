@@ -76,6 +76,7 @@
     "confirmed": "Confirméiert",
     "constituency": "Walbezierk",
     "continue": "Weider",
+    "dismiss": "Verstoppen",
     "election": "Wahl",
     "electionList": "Lëscht",
     "electionSymbol": {
@@ -86,12 +87,10 @@
     },
     "email": "E-Mail",
     "emailConfirmation": "E-Mail bestätegen",
-    "emailPlaceholder": "E-Mail",
     "entityImage": {
       "candidate": "Portrait",
       "organization": "Logo"
     },
-    "expandOrCollapse": "Dës Sektioun op- oder zouklappen",
     "faction": {
       "plural": "Fraktiounen",
       "singular": "Fraktioun"
@@ -119,6 +118,7 @@
     "nomination": "Nominatioun",
     "openCloseMenu": "Menü op/zoumaachen",
     "openMenu": "Menü opmaachen",
+    "menu": "Menü",
     "openVAA": "OpenVAA",
     "or": "Oder",
     "organization": {
@@ -147,10 +147,10 @@
     "saving": "Späicheren…",
     "shortName": "Ofkierzung",
     "showFullImage": "Ganze Bild weisen",
+    "showLess": "Manner weisen",
+    "showMore": "Méi weisen",
     "skipToMain": "Zum Haaptinhalt sprangen",
     "success": "Aktioun erfollegräich!",
-    "thanksNo": "Nee merci",
-    "unaffiliated": "Onofhängeg",
-    "website": "Websäit"
+    "thanksNo": "Nee merci"
   }
 }

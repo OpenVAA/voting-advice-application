@@ -377,11 +377,9 @@ CREATE FUNCTION pg_temp.malformed_expectation () RETURNS text LANGUAGE sql IMMUT
   SELECT 'set_entity_nominations: p_expected_versions must be a JSON object that maps each nomination id to its updated_at';
 $fn$;
 
--- The nomination trigger's refusal of a nomination of election one at the constituency of the other election.
+-- The writer's refusal of a nomination of election one at the constituency of the other election, raised while it validates the set.
 CREATE FUNCTION pg_temp.foreign_constituency () RETURNS text LANGUAGE sql IMMUTABLE AS $fn$
-  SELECT format(
-    'Nomination constituency %s is no constituency of its election %s',
-    pg_temp.eid ('c_far'), pg_temp.eid ('e_one'));
+  SELECT 'set_entity_nominations: p_nominations[0] names a constituency_id that is no constituency of its election';
 $fn$;
 
 -- The parent options of a candidate at one contest, asked as many times as given.
@@ -711,7 +709,7 @@ SELECT
       ),
       pg_temp.versions_now (pg_temp.eid ('cand_const'))
     ),
-    '23514',
+    '22023',
     pg_temp.foreign_constituency (),
     'CONST: a move to a constituency of another election is refused'
   );
@@ -731,7 +729,7 @@ SELECT
       ),
       '{}'::jsonb
     ),
-    '23514',
+    '22023',
     pg_temp.foreign_constituency (),
     'CONST: a new nomination at a constituency of another election is refused'
   );

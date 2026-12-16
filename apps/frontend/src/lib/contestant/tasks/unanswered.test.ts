@@ -4,10 +4,13 @@ import {
   isEmptyValue,
   MultipleTextQuestion,
   NumberQuestion,
+  PreferenceOrderQuestion,
+  QUESTION_TYPE,
   TextQuestion
 } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
 import { requiredInfoQuestionsOf, unansweredQuestionsOf } from './unanswered';
+import type { Answer } from '@openvaa/data';
 import type { SavedAnswers } from './unanswered';
 
 /**
@@ -24,7 +27,7 @@ type InfoFixture = {
   customData?: { locked?: boolean };
 };
 
-type QuestionFixture = { id: string; isAnswered: (answer: SavedAnswers[string]) => boolean };
+type QuestionFixture = { id: string; isAnswered: (answer: Answer | null | undefined) => boolean };
 
 /** A question fixture that counts any non-empty saved value as an answer. */
 function question(id: string): QuestionFixture {
@@ -104,13 +107,13 @@ describe('unansweredQuestionsOf', () => {
     { title: 'undefined', answers: undefined },
     { title: 'null', answers: null }
   ])('answers every question while the answers object is $title', ({ answers }) => {
-    const result: Array<QuestionFixture> = unansweredQuestionsOf(QUESTIONS, answers);
+    const result: Array<QuestionFixture> = unansweredQuestionsOf(QUESTIONS, answers, 'en');
     expect(result).toStrictEqual(QUESTIONS);
     expect(result).not.toBe(QUESTIONS);
   });
 
   it('answers every question for an answers object with no entry', () => {
-    expect(unansweredQuestionsOf(QUESTIONS, {})).toStrictEqual(QUESTIONS);
+    expect(unansweredQuestionsOf(QUESTIONS, {}, 'en')).toStrictEqual(QUESTIONS);
   });
 
   it.each<{ title: string; entry: SavedAnswers[string] }>([
@@ -121,7 +124,7 @@ describe('unansweredQuestionsOf', () => {
     { title: 'a null entry', entry: null },
     { title: 'an undefined entry', entry: undefined }
   ])('counts a question with $title as unanswered', ({ entry }) => {
-    expect(unansweredQuestionsOf([SECOND], { second: entry })).toStrictEqual([SECOND]);
+    expect(unansweredQuestionsOf([SECOND], { second: entry }, 'en')).toStrictEqual([SECOND]);
   });
 
   it.each<{ title: string; entry: SavedAnswers[string] }>([
@@ -129,12 +132,12 @@ describe('unansweredQuestionsOf', () => {
     { title: 'zero', entry: { value: 0 } },
     { title: 'a non-empty string', entry: { value: 'an answer' } }
   ])('counts a question whose saved value is $title as answered', ({ entry }) => {
-    expect(unansweredQuestionsOf([FIRST, SECOND], { second: entry })).toStrictEqual([FIRST]);
+    expect(unansweredQuestionsOf([FIRST, SECOND], { second: entry }, 'en')).toStrictEqual([FIRST]);
   });
 
   it('reads the question’s own isAnswered', () => {
     const refusing: QuestionFixture = { id: 'second', isAnswered: () => false };
-    expect(unansweredQuestionsOf([refusing], { second: { value: 'an answer' } })).toStrictEqual([refusing]);
+    expect(unansweredQuestionsOf([refusing], { second: { value: 'an answer' } }, 'en')).toStrictEqual([refusing]);
   });
 
   it('counts a saved value that is not valid for a data-model question’s type as unanswered', () => {
@@ -142,10 +145,10 @@ describe('unansweredQuestionsOf', () => {
       root: new DataRoot(),
       data: { id: 'second', type: 'number', name: 'Number', categoryId: 'category' }
     });
-    expect(unansweredQuestionsOf([numberQuestion], { second: { value: 'not a number' } })).toStrictEqual([
+    expect(unansweredQuestionsOf([numberQuestion], { second: { value: 'not a number' } }, 'en')).toStrictEqual([
       numberQuestion
     ]);
-    expect(unansweredQuestionsOf([numberQuestion], { second: { value: 3 } })).toStrictEqual([]);
+    expect(unansweredQuestionsOf([numberQuestion], { second: { value: 3 } }, 'en')).toStrictEqual([]);
   });
 
   describe('saved answers in their stored shape', () => {
@@ -175,6 +178,11 @@ describe('unansweredQuestionsOf', () => {
         entry: { value: { fi: '', en: 'A biography.' } }
       },
       {
+        title: 'a localized text only in a locale other than the one read',
+        question: textQuestion,
+        entry: { value: { fi: 'Elämäkerta.' } }
+      },
+      {
         title: 'a list of localized texts',
         question: multipleTextQuestion,
         entry: { value: [{ en: 'One' }, { en: 'Two' }] }
@@ -185,7 +193,7 @@ describe('unansweredQuestionsOf', () => {
         entry: { value: { path: 'project/candidates/id/image.png' } }
       }
     ])('counts a question whose saved value is $title as answered', ({ question, entry }) => {
-      expect(unansweredQuestionsOf([question], { [question.id]: entry })).toStrictEqual([]);
+      expect(unansweredQuestionsOf([question], { [question.id]: entry }, 'en')).toStrictEqual([]);
     });
 
     it.each<{ title: string; question: TextQuestion | ImageQuestion; entry: SavedAnswers[string] }>([
@@ -198,16 +206,41 @@ describe('unansweredQuestionsOf', () => {
       { title: 'an empty localized text', question: textQuestion, entry: { value: {} } },
       { title: 'a stored image with an empty path', question: imageQuestion, entry: { value: { path: '' } } }
     ])('counts a question whose saved value is $title as unanswered', ({ question, entry }) => {
-      expect(unansweredQuestionsOf([question], { [question.id]: entry })).toStrictEqual([question]);
+      expect(unansweredQuestionsOf([question], { [question.id]: entry }, 'en')).toStrictEqual([question]);
+    });
+  });
+
+  describe('a ranking', () => {
+    const root = new DataRoot();
+    /** A ranking of two or three of its four choices. */
+    const bounded = new PreferenceOrderQuestion({
+      root,
+      data: {
+        id: 'bounded',
+        type: QUESTION_TYPE.PreferenceOrder,
+        name: 'Bounded ranking',
+        categoryId: 'category',
+        choices: ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id })),
+        minSelections: 2,
+        maxSelections: 3
+      }
+    });
+
+    it('counts a question whose saved ranking is below its minimum as unanswered', () => {
+      expect(unansweredQuestionsOf([bounded], { bounded: { value: ['a'] } }, 'en')).toStrictEqual([bounded]);
+    });
+
+    it('counts a question whose saved ranking is within its bounds as answered', () => {
+      expect(unansweredQuestionsOf([bounded], { bounded: { value: ['a', 'b'] } }, 'en')).toStrictEqual([]);
     });
   });
 
   it('counts a question as unanswered when the only entry is for another question', () => {
-    expect(unansweredQuestionsOf([FIRST], { second: { value: 'an answer' } })).toStrictEqual([FIRST]);
+    expect(unansweredQuestionsOf([FIRST], { second: { value: 'an answer' } }, 'en')).toStrictEqual([FIRST]);
   });
 
   it('keeps the order given and hands back the same question objects', () => {
-    const result = unansweredQuestionsOf(QUESTIONS, { second: { value: 2 } });
+    const result = unansweredQuestionsOf(QUESTIONS, { second: { value: 2 } }, 'en');
     expect(result).toHaveLength(2);
     expect(result[0]).toBe(FIRST);
     expect(result[1]).toBe(THIRD);
@@ -215,22 +248,22 @@ describe('unansweredQuestionsOf', () => {
 
   it('returns a new empty array when every question is answered', () => {
     const answers = { first: { value: 1 }, second: { value: 'two' }, third: { value: false } };
-    const result = unansweredQuestionsOf(QUESTIONS, answers);
+    const result = unansweredQuestionsOf(QUESTIONS, answers, 'en');
     expect(result).toStrictEqual([]);
     expect(result).not.toBe(QUESTIONS);
   });
 
   it('returns a new empty array for an empty list, with and without an answers object', () => {
     const questions: Array<QuestionFixture> = [];
-    expect(unansweredQuestionsOf(questions, undefined)).toStrictEqual([]);
-    expect(unansweredQuestionsOf(questions, undefined)).not.toBe(questions);
-    expect(unansweredQuestionsOf(questions, { first: { value: 1 } })).toStrictEqual([]);
+    expect(unansweredQuestionsOf(questions, undefined, 'en')).toStrictEqual([]);
+    expect(unansweredQuestionsOf(questions, undefined, 'en')).not.toBe(questions);
+    expect(unansweredQuestionsOf(questions, { first: { value: 1 } }, 'en')).toStrictEqual([]);
   });
 
   it('changes nothing it was handed', () => {
     const questions = frozen<QuestionFixture>([question('a'), question('b')]);
     const answers: SavedAnswers = Object.freeze({ a: Object.freeze({ value: 'kept' }), b: null });
-    expect(unansweredQuestionsOf(questions, answers).map((q) => q.id)).toStrictEqual(['b']);
+    expect(unansweredQuestionsOf(questions, answers, 'en').map((q) => q.id)).toStrictEqual(['b']);
     expect(questions.map((q) => q.id)).toStrictEqual(['a', 'b']);
     expect(answers).toStrictEqual({ a: { value: 'kept' }, b: null });
   });

@@ -1,15 +1,23 @@
+import { ENTITY_TYPE, isObjectType, OBJECT_TYPE, removeDuplicates } from '@openvaa/data';
 import { ObjectFilter } from '@openvaa/filters';
 import { unwrapEntity } from '#lib/utils/entities.ts';
-import { removeDuplicates } from '#lib/utils/removeDuplicates.ts';
 import type { AnyEntityVariant, AnyNominationVariant, EntityType } from '@openvaa/data';
 
 /**
- * The property names of the specific `parentNomination` getters for each parent `EntityType`.
+ * The entity types a nomination's parent can have.
  */
-const PARENT_GETTER: Record<Exclude<EntityType, 'candidate'>, string> = {
-  alliance: 'allianceNomination',
-  faction: 'factionList',
-  organization: 'list'
+type ParentType = Exclude<EntityType, 'candidate'>;
+
+/**
+ * For each parent `EntityType`, the getter of a nomination's parent nomination of that type. A candidate on a faction gets its party list through the faction.
+ */
+const PARENT_NOMINATION: Record<ParentType, (nomination: AnyNominationVariant) => AnyNominationVariant | null> = {
+  alliance: (nomination) => parentNominationOfType(nomination, ENTITY_TYPE.Alliance),
+  faction: (nomination) => parentNominationOfType(nomination, ENTITY_TYPE.Faction),
+  organization: (nomination) =>
+    isObjectType(nomination, OBJECT_TYPE.CandidateNomination)
+      ? nomination.organizationNomination
+      : parentNominationOfType(nomination, ENTITY_TYPE.Organization)
 };
 
 /**
@@ -25,24 +33,30 @@ export function buildParentFilters({
   locale
 }: {
   nominations: Array<AnyNominationVariant>;
-  names: Record<keyof typeof PARENT_GETTER, string>;
+  names: Record<ParentType, string>;
   locale: string;
 }): Array<ObjectFilter<MaybeWrappedEntityVariant, AnyEntityVariant>> {
   const filters = [];
 
-  const allParents = nominations.map((n) => n.parentNomination).filter((p) => p != null);
-  if (!allParents.length) return [];
-
-  for (const [type, parent] of Object.entries(PARENT_GETTER)) {
-    const parents = removeDuplicates(allParents.filter((p) => p.entityType === type).map((p) => p.entity));
+  for (const [type, getParent] of Object.entries(PARENT_NOMINATION) as Array<
+    [ParentType, (typeof PARENT_NOMINATION)[ParentType]]
+  >) {
+    const parents = removeDuplicates(
+      nominations
+        .map(getParent)
+        .filter((p) => p != null)
+        .map((p) => p.entity)
+    );
     if (!parents.length) continue;
 
     filters.push(
       new ObjectFilter<MaybeWrappedEntityVariant, AnyEntityVariant>(
         {
           // We perform the filters on the parent `Entity` objects, which may be wrapped in a `Match`. This unseemly horror can be refactored when `@openvaa/data` is updated
-          entityGetter: (target) =>
-            (unwrapEntity(target).nomination?.[parent as keyof AnyNominationVariant] ?? {}) as AnyEntityVariant,
+          entityGetter: (target) => {
+            const { nomination } = unwrapEntity(target);
+            return ((nomination ? getParent(nomination) : null) ?? {}) as AnyEntityVariant;
+          },
           // The property of the parent `Nomination` whose `id` we are interested in
           property: 'entity',
           // Use the `Entity`’s id
@@ -52,7 +66,7 @@ export function buildParentFilters({
           // All of the parent `Entity` objects
           objects: parents,
           // The title of the filter
-          name: names[type as keyof typeof PARENT_GETTER]
+          name: names[type]
         },
         locale
       )
@@ -60,4 +74,12 @@ export function buildParentFilters({
   }
 
   return filters;
+}
+
+/**
+ * The parent nomination of `nomination` when its entity is of `type`, otherwise `null`.
+ */
+function parentNominationOfType(nomination: AnyNominationVariant, type: ParentType): AnyNominationVariant | null {
+  const parent = nomination.parentNomination;
+  return parent?.entityType === type ? parent : null;
 }

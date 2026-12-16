@@ -3,42 +3,10 @@
  */
 
 import { SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import { describe, expect, it } from 'vitest';
+import { englishMessage, englishNamespace } from '#lib/i18n/tests/catalogue.testUtils.ts';
 import { ENTITY_DESCRIPTORS, entityDescriptorOf, servedEntityTypeOf } from './entityDescriptor';
 import type { EntityDescriptor, IdentityFieldDescriptor } from './entityDescriptor';
-
-const englishMessagesDir = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '..',
-  '..',
-  '..',
-  '..',
-  'messages',
-  'en'
-);
-
-/** The namespaces of the English catalogue: each message file's name without its extension. */
-const NAMESPACES: Array<string> = fs.readdirSync(englishMessagesDir).map((filename) => filename.replace(/\.json$/, ''));
-
-/**
- * The English text of a message key, read from the catalogue files: the vitest configuration replaces the compiled messages with mocks. A namespace may itself hold a dot, so the key's namespace is the longest one the key starts with.
- */
-function englishMessage(key: unknown): unknown {
-  if (typeof key !== 'string') return undefined;
-  const namespace = NAMESPACES.filter((candidate) => key.startsWith(`${candidate}.`)).sort(
-    (a, b) => b.length - a.length
-  )[0];
-  if (!namespace) return undefined;
-  let value: unknown = JSON.parse(fs.readFileSync(path.join(englishMessagesDir, `${namespace}.json`), 'utf8'))[
-    namespace
-  ];
-  for (const part of key.slice(namespace.length + 1).split('.'))
-    value = (value as Record<string, unknown> | undefined)?.[part];
-  return value;
-}
 
 /** The members every entry holds. */
 const MEMBERS: Array<keyof EntityDescriptor> = [
@@ -85,7 +53,6 @@ const PER_TYPE_KEY_STEMS: Array<string> = [
   'contestantApp.nominations.parent.otherLabel',
   'contestantApp.nominations.parent.otherInfo',
   'contestantApp.nominations.error.otherRequired',
-  'contestantApp.nominations.parent.notNominatedHint',
   'contestantApp.nominations.parent.noOptions',
   'contestantApp.preview.tip'
 ];
@@ -113,10 +80,7 @@ function keysUnder(node: unknown, prefix: string): Array<string> {
  * Every key of a namespace of the English catalogue, read from its file.
  */
 function englishKeysOf(namespace: string): Array<string> {
-  return keysUnder(
-    JSON.parse(fs.readFileSync(path.join(englishMessagesDir, `${namespace}.json`), 'utf8'))[namespace],
-    namespace
-  );
+  return keysUnder(englishNamespace(namespace), namespace);
 }
 
 /**

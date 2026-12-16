@@ -7,7 +7,7 @@
  *
  * Per-mode expectations for `[OR1]`, with the voter answering all four questions:
  *
- *   - none        → NO score. Parties are listed but not matched (`OrganizationMatchingMethod` documents `none` as "No party matching is done"), so the card carries no match-score callout at all.
+ *   - none        → NO score. Parties are listed but not matched (`ORGANIZATION_MATCHING_METHODS` documents `none` as leaving organizations, factions and alliances unmatched), so the card carries no match-score callout at all.
  *   - answersOnly → 25% — the org's own answers: q1 agrees (100), q2 disagrees (0), and the blanks q3/q4 count as polar-opposite (0).
  *   - impute      → 75% — the member's q3/q4 answers are imputed into the org's
  *                   blanks, so q3 and q4 agree too. DISTINCT from the 25% of `answersOnly`: the distinguishability signal at the score layer.

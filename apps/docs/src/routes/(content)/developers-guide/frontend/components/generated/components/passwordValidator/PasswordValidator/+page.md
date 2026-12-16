@@ -3,14 +3,14 @@
 Component for real-time password validation UI.
 Password is validated against rules defined in `passwordValidation.ts`.
 
-A progress bar is shown that indicates the number of completed rules.
+A progress bar is shown that indicates the share of completed positive rules, which serves as the password's strength.
 The progress bar is colored based on the validation state.
 
 There are two types of rules:
 
-- Positive rules: These are basic requirements that must be met for the password to be valid.
-  These are always enforced and their status is shown in the UI.
-  Completed positive rules are shown in a different color with a checkmark.
+- Positive rules: These are qualities of a good password, and their status is always shown in the UI.
+  Enforced positive rules must be met for the password to be valid; the others only add to its strength and are listed under a "Stronger with:" label.
+  Completed positive rules are shown in a different color.
 - Negative rules: These are rules that are used to prevent bad password practises.
   These can be either enforced or non-enforced. Negative rules are shown if they are violated.
 
@@ -26,7 +26,14 @@ Accesses validation functions from `#lib/utils/password-validation/passwordValid
 - `password`: The password to validate.
 - `username`: The username used to prevent the password from being too similar. Default: `''`
 - `validPassword`: Bindable: Whether the password is valid.
+- `id`: The id of the rule list, for a password field to name in its `aria-describedby`. @default a per-instance id from `$props.id()`
 - Any valid attributes of a `<div>` element
+
+### Accessibility
+
+- Each rule is preceded by a visually hidden word saying whether it is met, and a met rule also shows a check icon, so its state is not told by colour and weight alone.
+- The ✘ before a violated rule is hidden from assistive technology.
+- The strength bar is named by its `aria-label`.
 
 ### Usage
 

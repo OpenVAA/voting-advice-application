@@ -12,6 +12,22 @@ files:
   - apps/frontend/src/lib/components/input/Input.svelte
   - apps/supabase/supabase/functions/account-access/contract.ts
   - packages/app-shared/src/utils
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "app-shared"
+  app: "multiple"
+  type: "bug"
+  type2: "tech-debt"
+  size: S
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Browser checkValidity accepts aa@aa; one shared validator like password rules"
 ---
 
 # Share one email address validator across apps and functions

@@ -43,12 +43,9 @@
  *
  * This file is deliberately OUTSIDE TypeScript, against CLAUDE.md's "use TypeScript strictly", for
  * that same bootstrapping reason: a guard that must run before anything is built cannot itself
- * require a build. There is no root `lint` script, so nothing lints this file on a full-tree
- * run. It IS linted on commit: phase 153 (plan 153-05) split `.lintstagedrc.json`'s fused
- * `mjssvelte` token into `mjs,svelte`, so `.mjs` now matches the first glob and eslint runs on it
- * through lint-staged. This docblock previously said `.mjs` matched no lint-staged pattern — true
- * when written, false since `9973a2f69`. `prettier --write .` via `yarn format` remains its only
- * full-tree formatter.
+ * require a build. No lint scope covers it, so nothing lints this file: not `yarn lint:check`, and
+ * not the pre-commit hook, which lints a staged file only through the scope that covers it
+ * (`scripts/lint-staged-eslint.mjs`). Prettier formats it, through `yarn format` and on commit.
  * `apps/supabase/scripts/lint-schema.mjs`, this file's skeleton, lives with the same property.
  *
  * INPUT SURFACE: the repository tree this guard is run from, plus the output of one read-only

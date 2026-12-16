@@ -2,14 +2,12 @@
 
 ## Overview
 
-Bank authentication uses up to two RSA key pairs of your own. They work in opposite directions, which is why there are two private-key variables:
+Bank authentication through Idura uses two RSA key pairs of your own. They work in opposite directions, which is why there are two private-key variables:
 
 | Key pair | Which provider needs it | What it does | Private half goes to | Public half goes to |
 | --- | --- | --- | --- | --- |
-| **Signing** | Idura only | Your server signs the authorization request (JAR) and the `private_key_jwt` client assertion, so the provider knows a request came from your client. | `IDURA_SIGNING_JWKS`, read by the frontend server only | The provider's dashboard, which verifies your signatures with it |
-| **Encryption** | Idura and Signicat | The provider encrypts the ID token to you (a JWE), so only you can read the identity it carries. | `IDENTITY_PROVIDER_DECRYPTION_JWKS`, read by the frontend server and by the `identity-callback` Edge Function, which both decrypt the token | The provider's dashboard, which encrypts tokens for you with it |
-
-Signicat authenticates your client with a client secret (`IDENTITY_PROVIDER_CLIENT_SECRET`) instead of a signed assertion, so a Signicat deployment generates only the encryption key pair and has no `IDURA_SIGNING_JWKS`.
+| **Signing** | Idura | Your server signs the authorization request (JAR) and the `private_key_jwt` client assertion, so the provider knows a request came from your client. | `IDURA_SIGNING_JWKS`, read by the frontend server only | The provider's dashboard, which verifies your signatures with it |
+| **Encryption** | Idura | The provider encrypts the ID token to you (a JWE), so only you can read the identity it carries. | `IDENTITY_PROVIDER_DECRYPTION_JWKS`, read by the frontend server and by the `identity-callback` Edge Function, which both decrypt the token | The provider's dashboard, which encrypts tokens for you with it |
 
 The two pairs are kept separate rather than one key doing both jobs: each JWK carries a single `use` (`sig` or `enc`), the provider looks each one up by its `kid`, and either can be rotated without touching the other.
 
@@ -38,12 +36,6 @@ yarn workspace @openvaa/dev-tools keygen \
 yarn workspace @openvaa/dev-tools keygen \
   --type encryption \
   --kid openvaa-encryption-1
-
-# Encryption key pair for Signicat (RSA-OAEP)
-yarn workspace @openvaa/dev-tools keygen \
-  --type encryption \
-  --kid my-signicat-enc-1 \
-  --alg RSA-OAEP
 ```
 
 Each invocation prints two JSON blocks to stdout: the private JWK (for the variable, Step 2) and the public JWK (for the provider dashboard, Step 3). Redirect to files or a password manager as needed.
@@ -70,7 +62,7 @@ yarn workspace @openvaa/dev-tools pem-to-jwk \
   --kid openvaa-signing-1
 ```
 
-For encryption keys, replace `--type signing` with `--type encryption`. Pass `--alg RSA-OAEP` when generating a Signicat encryption key.
+For encryption keys, replace `--type signing` with `--type encryption`. Pass `--alg` to override the default algorithm when a provider expects another, such as `RSA-OAEP`.
 
 The `pem-to-jwk` script auto-detects private vs public from the PEM header. Pass `--help` for full usage:
 
@@ -101,12 +93,9 @@ Wrap the private encryption JWK in an array:
 ```bash
 # For Idura (RSA-OAEP-256):
 IDENTITY_PROVIDER_DECRYPTION_JWKS='[{"kty":"RSA","kid":"openvaa-encryption-1","use":"enc","alg":"RSA-OAEP-256","n":"...","e":"...","d":"...","p":"...","q":"...","dp":"...","dq":"...","qi":"..."}]'
-
-# For Signicat (RSA-OAEP):
-IDENTITY_PROVIDER_DECRYPTION_JWKS='[{"kty":"RSA","kid":"{key_id}","use":"enc","alg":"RSA-OAEP","n":"...","e":"...","d":"...","p":"...","q":"...","dp":"...","dq":"...","qi":"..."}]'
 ```
 
-Note the algorithm difference: Signicat uses `RSA-OAEP`, Idura uses `RSA-OAEP-256`. The `jose` library handles both transparently via `compactDecrypt()`.
+The `jose` library decrypts with the algorithm the key names, `RSA-OAEP-256` or `RSA-OAEP`, via `compactDecrypt()`.
 
 ### IDURA_SIGNING_KEY_KID
 
@@ -134,12 +123,6 @@ The second JSON block that `keygen` prints, under `# Public JWK — register in 
   ]
 }
 ```
-
-### Signicat
-
-1. Log in to the Signicat Dashboard.
-2. Navigate to OIDC Clients > your client > Public Keys.
-3. Upload the encryption public key. There is no signing key to register: Signicat authenticates the client with its client secret.
 
 ## Step 4: Store the Private Keys
 

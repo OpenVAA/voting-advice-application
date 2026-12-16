@@ -4,6 +4,9 @@
 !.env.example
 node_modules
 
+# This checkout's local Supabase stack slot (scripts/stack-slot.sh)
+/.stack-slot
+
 # Private keys and certificates (JWKS sources, signing/encryption keys, etc.)
 *.pem
 *.key
@@ -18,6 +21,9 @@ node_modules
 
 # Claude Code local settings
 .claude/*.local.json
+
+# Local agent-session scaffold
+.bg-shell/
 
 # Turborepo
 .turbo
@@ -141,3 +147,7 @@ terraform.rc
 # A provider lock file belongs to a root, except where a module's own test must run the roots' pinned provider.
 infra/modules/**/.terraform.lock.hcl
 !infra/modules/supabase/.terraform.lock.hcl
+
+# Load-test accounts files: kept outside the repository; never committed.
+*.accounts.json
+infra/scripts/load-check/*.accounts.*

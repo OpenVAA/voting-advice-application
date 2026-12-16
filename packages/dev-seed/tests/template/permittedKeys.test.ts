@@ -1,12 +1,13 @@
 /**
  * Derivation spec for the single permitted-key declaration.
  *
- * `permittedKeys(collection)` is the union of FOUR derived sources:
+ * `permittedKeys(collection)` is the union of FIVE sources:
  *
  *   1. DB columns — `TablesInsert<T>` from `@openvaa/supabase-types`, plus every legal camelCase form derived mechanically from `FIELD_MAP`.
  *   2. Sentinels — `LINK_SENTINELS`, the const `bulkImport` and `linkQuestionScopes` read.
  *   3. Non-column fields — `NON_COLUMN_FIELDS` + `COLLECTION_NON_COLUMNS`, moved out of `bulkImport` so one declaration serves both stripping and permission.
  *   4. RPC relationship references — the `_bulk_upsert_record` per-table relationship `CASE` block. Postgres cannot iterate a TypeScript const, so source (4) is PARITY-TESTED against `apps/supabase/supabase/schema/501-bulk-operations.sql` rather than derived. That test lives here, and it fails in BOTH directions.
+ *   5. `bulk_import` link keys — `BULK_IMPORT_LINK_KEYS`, the join keys of `bulk_import`'s `link_key := CASE col_name` block and its question scope keys (`scope_link_keys` on `scope_link_collections`). Parity-tested against the same SQL file, in both directions, by the same method.
  *
  * Canonical keying is the RESOLVED snake_case table name. A lookup for an unrecognised collection THROWS — returning an empty set would make a keying confusion permit everything: a guard that reports success while checking nothing.
  */
@@ -18,8 +19,8 @@ import { COLUMN_MAP } from '@openvaa/supabase-types';
 import { describe, expect, it } from 'vitest';
 import { assertKnownRowProps } from '../../src/assertKnownRowProps';
 import { LINK_SENTINELS } from '../../src/template/linkSentinels';
-import type { LinkSentinelRule } from '../../src/template/linkSentinels';
 import {
+  BULK_IMPORT_LINK_KEYS,
   COLLECTION_NON_COLUMNS,
   DENIED_BY_TABLE,
   deniedKeys,
@@ -28,6 +29,7 @@ import {
   RELATIONSHIP_REFS,
   resolveCollectionName
 } from '../../src/template/permittedKeys';
+import type { LinkSentinelRule } from '../../src/template/linkSentinels';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** `packages/dev-seed/tests/template` → repo root. */
@@ -57,6 +59,36 @@ function parseRelationshipCase(sql: string): Record<string, Record<string, { fk:
     const [, table, json] = match;
     const entries = JSON.parse(json) as Record<string, { fk: string; table: string }>;
     if (Object.keys(entries).length > 0) parsed[table] = entries;
+  }
+  return parsed;
+}
+
+/** Read a `name text[] := ARRAY['a', 'b'];` declaration of `bulk_import` into its elements. */
+function parseArrayLiteral(sql: string, name: string): Array<string> {
+  const match = new RegExp(`${name}\\s+text\\[\\]\\s*:=\\s*ARRAY\\[([^\\]]*)\\]`).exec(sql);
+  if (!match) throw new Error(`${name} array literal not found`);
+  return [...match[1].matchAll(/'([a-z_]+)'/g)].map(([, value]) => value);
+}
+
+/** Read the `WHEN '<a>' THEN '<b>'` pairs of the `CASE` that starts at `opening`, up to its `END`. */
+function parseWhenThenPairs(sql: string, opening: string): Array<[string, string]> {
+  const start = sql.indexOf(opening);
+  const end = sql.indexOf('END;', start);
+  if (start < 0 || end < 0) throw new Error(`CASE block "${opening}" not found`);
+  return [...sql.slice(start, end).matchAll(/WHEN\s+'([a-z_]+)'\s+THEN\s+'([a-z_]+)'/g)].map(
+    ([, when, then]) => [when, then] as [string, string]
+  );
+}
+
+/** The `bulk_import` link keys the SQL declares, per collection: the join `CASE`, then the scope keys on each scope collection. */
+function parseBulkImportLinkKeys(sql: string): Record<string, Array<string>> {
+  const parsed: Record<string, Array<string>> = {};
+  for (const [collection, key] of parseWhenThenPairs(sql, 'link_key := CASE col_name')) {
+    (parsed[collection] ??= []).push(key);
+  }
+  const scopeKeys = parseArrayLiteral(sql, 'scope_link_keys');
+  for (const collection of parseArrayLiteral(sql, 'scope_link_collections')) {
+    (parsed[collection] ??= []).push(...scopeKeys);
   }
   return parsed;
 }
@@ -128,9 +160,9 @@ describe('permittedKeys — source (1): DB columns and their legal camelCase for
   });
 
   it('resolves organizationId to a real column now that RES-7 is closed, and admits it in both directions', () => {
-    // TEST E. This test used to record the collision as OPEN: `COLUMN_MAP` mapped BOTH `organization_id` and `organization_id_nom` to `organizationId`, reversal into `PROPERTY_MAP` is last-wins, so `FIELD_MAP.organizationId` resolved to `organization_id_nom` — a column on no table at all — and the camel key was therefore admitted NOWHERE. That was RES-7 / T-144-11, open since 2026-08-23, and its sole cause was two tables carrying a column of the same name.
+    // TEST E. Were `COLUMN_MAP` to map BOTH `organization_id` and `organization_id_nom` to `organizationId`, reversal into `PROPERTY_MAP` is last-wins, so `FIELD_MAP.organizationId` would resolve to `organization_id_nom` — a column on no table at all — and the camel key would be admitted NOWHERE. Two tables carrying a column of the same name is all it takes.
     //
-    // 162-07b removed `candidates.organization_id`, so one mapping is left and the suffixed spelling retired with it. The camel key now resolves for the first time, which WIDENS what this guard admits on `nominations` and `factions`. That is the intended end state — the guard admitted it nowhere only because the mapping was broken — but it is a behaviour change in a security-adjacent guard, so it is asserted in BOTH directions here rather than inherited.
+    // `candidates` has no `organization_id`, so one mapping is left and there is no suffixed spelling. The camel key resolves, which WIDENS what this guard admits on `nominations` and `factions`. That is the intended state — a guard admitting it nowhere would only mean a broken mapping — but this is a security-adjacent guard, so it is asserted in BOTH directions here rather than inherited.
     expect(permittedKeys('candidates').has('organization_id')).toBe(false);
     expect(permittedKeys('candidates').has('organizationId')).toBe(false);
     expect(permittedKeys('nominations').has('organization_id')).toBe(true);
@@ -142,9 +174,9 @@ describe('permittedKeys — source (1): DB columns and their legal camelCase for
   it('COLUMN_MAP maps no two keys to the same property, and names every offender when it does', () => {
     // TEST D — THE STANDING GUARD, and it lives in this package for a stated reason: `packages/supabase-types` has no test runner of its own, and this is the package that already modelled the defect. Do not move it somewhere more obvious without carrying that context.
     //
-    // It compares key count with DISTINCT-VALUE count rather than asserting that one particular property appears once. A test written against THIS collision would not have caught the NEXT one, and the closure claim RES-7 needs is "a future duplicate of any property name reddens", not "this duplicate is gone".
+    // It compares key count with DISTINCT-VALUE count rather than asserting that one particular property appears once. A test written against THIS collision would not have caught the NEXT one, and the claim this guard makes is "a future duplicate of any property name reddens", not "this duplicate is gone".
     //
-    // Measured before the fix: 40 keys, 39 distinct values, one duplicated value (`organizationId`). After: 39 and 39.
+    // Measured with the collision present: 40 keys, 39 distinct values, one duplicated value (`organizationId`). Without it: 39 and 39.
     const counts = new Map<string, number>();
     for (const property of Object.values(COLUMN_MAP)) {
       counts.set(property, (counts.get(property) ?? 0) + 1);
@@ -301,7 +333,62 @@ describe('permittedKeys — source (4): RPC relationship references, parity-test
     }
     // Direction 2: the whole structures are equal, so an extra entry on either side fails too.
     expect(fromTs).toEqual(fromSql);
-    expect(Object.values(fromSql).reduce((n, refs) => n + Object.keys(refs).length, 0)).toBe(10);
+    expect(Object.keys(fromSql)).not.toEqual([]);
+  });
+});
+
+describe('permittedKeys — source (5): bulk_import link keys, parity-tested against the SQL', () => {
+  it('BULK_IMPORT_LINK_KEYS equals the join CASE and the scope arrays of bulk_import in BOTH directions', () => {
+    const fromSql = parseBulkImportLinkKeys(readFileSync(SCHEMA_SQL, 'utf8'));
+    const fromTs = JSON.parse(JSON.stringify(BULK_IMPORT_LINK_KEYS)) as Record<string, Array<string>>;
+    // Direction 1: every collection and key the SQL declares is in the const.
+    for (const [collection, keys] of Object.entries(fromSql)) {
+      expect(fromTs[collection], collection).toEqual(keys);
+    }
+    // Direction 2: every collection and key the const declares is in the SQL.
+    for (const [collection, keys] of Object.entries(fromTs)) {
+      expect(fromSql[collection], collection).toEqual(keys);
+    }
+    expect(Object.keys(fromSql)).not.toEqual([]);
+  });
+
+  it('the scope CASE writes each scope key to the column the matching LINK_SENTINELS jsonb rule writes', () => {
+    const sql = readFileSync(SCHEMA_SQL, 'utf8');
+    const fromSql = Object.fromEntries(parseWhenThenPairs(sql, 'scope_column := CASE scope_key'));
+    const rules: ReadonlyArray<LinkSentinelRule> = LINK_SENTINELS;
+    const fromSentinels = Object.fromEntries(
+      rules.flatMap((rule) => ('refTable' in rule ? [[rule.refTable, rule.target.column]] : []))
+    );
+    expect(fromSql).toEqual(fromSentinels);
+    expect(Object.keys(fromSql).sort()).toEqual([...parseArrayLiteral(sql, 'scope_link_keys')].sort());
+  });
+
+  it('admits elections and constituencies on the two question collections', () => {
+    for (const collection of ['questions', 'question_categories', 'questionCategories']) {
+      expect(permittedKeys(collection).has('elections'), collection).toBe(true);
+      expect(permittedKeys(collection).has('constituencies'), collection).toBe(true);
+    }
+  });
+
+  it('does not admit the scope keys on other collections', () => {
+    expect(permittedKeys('organizations').has('elections')).toBe(false);
+    expect(permittedKeys('candidates').has('constituencies')).toBe(false);
+    expect(permittedKeys('elections').has('elections')).toBe(false);
+  });
+
+  it('the guard passes a question row carrying the scope keys', () => {
+    const message = messageOf(() =>
+      assertKnownRowProps({
+        questions: [
+          {
+            external_id: 'q-1',
+            elections: [{ external_id: 'e-1' }],
+            constituencies: [{ external_id: 'c-1' }]
+          }
+        ]
+      })
+    );
+    expect(message).toBe('');
   });
 });
 

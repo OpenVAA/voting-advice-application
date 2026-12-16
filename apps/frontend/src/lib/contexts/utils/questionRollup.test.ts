@@ -12,14 +12,15 @@ import type { ContestLookup, QuestionRollupTargets } from './questionRollup';
  *
  * What a wrong implementation would have produced. Dropping the entity-type scope from the applicable-question lookup (it is passed to two calls, and only one of them is the obvious one) would widen the contestant app's question set past its entity scope while the applicability check still looked correct — a silent over-disclosure with no type error and no failing route. Applying the question filter to only the opinion list would leave hidden informational questions rendering in the voter app. Losing the opinion-matchability guard would let a non-matchable question reach the matching algorithm, where it fails far from its cause. Returning `undefined` rather than four empty collections on an empty category set would crash both callers on cold entry, when the data root is legitimately empty for the first frames.
  *
- * The fixtures are plain objects shaped like the surface the rollup actually reads — the category collection, the applicability predicate, the applicable-question lookup, the category type and the matchability flag — rather than instances of the real data model, so this stays a unit test of the rollup and not of `@openvaa/data`.
+ * The fixtures are plain objects shaped like the surface the rollup actually reads — the category collection, the applicability predicate, the applicable-question lookup, the category-type getters and the matchability flag — rather than instances of the real data model, so this stays a unit test of the rollup and not of `@openvaa/data`.
  */
 
 type FakeQuestion = { id: string; isMatchable: boolean; hidden: boolean };
 
 type FakeCategory = {
   id: string;
-  type: QuestionCategoryType;
+  isInfo: boolean;
+  isOpinion: boolean;
   appliesTo(targets: QuestionRollupTargets): boolean;
   getApplicableQuestions(targets: QuestionRollupTargets): Array<FakeQuestion>;
 };
@@ -46,6 +47,11 @@ function question({
   return { id, isMatchable, hidden };
 }
 
+/** The category-type getters of `QuestionCategory` for one type. */
+function typeFlags(type: QuestionCategoryType): Pick<FakeCategory, 'isInfo' | 'isOpinion'> {
+  return { isInfo: type === QUESTION_CATEGORY_TYPE.Info, isOpinion: type === QUESTION_CATEGORY_TYPE.Opinion };
+}
+
 function category({
   id,
   type,
@@ -61,7 +67,7 @@ function category({
 }): FakeCategory {
   return {
     id,
-    type,
+    ...typeFlags(type),
     appliesTo(targets) {
       log.appliesTo.push(targets);
       return applies;
@@ -97,7 +103,7 @@ describe('rollUpQuestionCategories', () => {
       }): FakeCategory {
         return {
           id,
-          type,
+          ...typeFlags(type),
           appliesTo: () => true,
           getApplicableQuestions: (targets) =>
             questions.filter((q) => !q.addressedTo || !targets.entityType || q.addressedTo === targets.entityType)

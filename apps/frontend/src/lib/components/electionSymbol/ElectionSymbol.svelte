@@ -23,7 +23,7 @@
 
   let classes = $derived.by(() => {
     let c =
-      'flex items-center justify-center h-[1.6rem] min-w-[1.6rem] border border-sm border-color-[var(--line-color)] rounded-sm ';
+      'flex items-center justify-center h-[1.6rem] min-w-[1.6rem] border-md border-[var(--line-color)] rounded-sm ';
     if (!image) c += ' px-4 font-bold';
     return c;
   });

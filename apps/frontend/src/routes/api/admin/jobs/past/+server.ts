@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
 import qs from 'qs';
-import { getPastJobs } from '#lib/server/admin/jobs/jobStore.ts';
+import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { requireVerifiedAdmin } from '#lib/server/admin/requireVerifiedAdmin.ts';
 import type { AdminFeature } from '#lib/admin/features.ts';
-import type { JobInfo, PastJobStatus } from '#lib/server/admin/jobs/jobStore.type.ts';
+import type { JobInfo, PastJobStatus } from '#lib/server/admin/jobs/jobInfo.type.ts';
 
 type PastJobsResponse = Array<JobInfo> | { error: string };
 
@@ -11,9 +11,9 @@ type PastJobsResponse = Array<JobInfo> | { error: string };
  * GET /api/admin/jobs/past Query params:
  * - jobType?: string
  * - statuses?: PastJobStatus[]  // array format
- * - startFrom?: ISO timestamp (delta mode)
+ * - startFrom?: ISO timestamp (delta mode: only jobs whose row was written after it)
  *
- * Returns: JobInfo[]
+ * Returns: JobInfo[], the project's ended jobs, read from `admin_jobs`, newest first.
  */
 export async function GET({ url, fetch, locals }) {
   const denied = await requireVerifiedAdmin({ fetch, locals });
@@ -29,13 +29,13 @@ export async function GET({ url, fetch, locals }) {
     const jobType = (Array.isArray(params.jobType) ? params.jobType[0] : params.jobType) as AdminFeature | undefined;
     const statuses = Array.isArray(params.statuses) ? (params.statuses as Array<PastJobStatus>) : undefined;
     const startFromRaw = Array.isArray(params.startFrom) ? params.startFrom[0] : params.startFrom;
-    const startFrom = parseStartFromParam(startFromRaw);
 
-    // Get and filter jobs
-    let jobs = getPastJobs();
-    if (jobType) jobs = jobs.filter((j) => j.jobType === jobType);
-    if (startFrom) jobs = jobs.filter((j) => j.endTime && new Date(j.endTime) > startFrom);
-    if (statuses) jobs = jobs.filter((j) => statuses.includes(j.status as PastJobStatus));
+    const jobs = await createAdminWriter({ fetch, locals }).listJobRecords({
+      live: false,
+      jobType,
+      statuses,
+      updatedAfter: parseStartFromParam(startFromRaw)
+    });
     return json(jobs as PastJobsResponse);
   } catch (error) {
     console.error('Error getting past jobs:', error);

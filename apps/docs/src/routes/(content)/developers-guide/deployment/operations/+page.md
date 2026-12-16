@@ -4,6 +4,8 @@ This page is for whoever runs a deployed OpenVAA instance after it is up. It cov
 
 Each section below says when the procedure is used, gives its command and the result to expect, and links to the step of the staging runbooks where it was carried out and measured. The runbooks hold the full procedure, with every check; this page is the summary. The values quoted are staging's, each with the date it was read.
 
+The operator of a Contestant App launch follows [Contestant App launch](/developers-guide/deployment/contestant-app-launch): opening, locking, re-opening and closing the app, its incidents and its pre-launch checks.
+
 ## Election-day scaling
 
 **When:** ahead of a peak whose time is known, such as an election day. Target tracking adds tasks only once it sees the load, so for a known peak the floor is raised beforehand by a scheduled action, and the tasks are running when the voters arrive.
@@ -65,6 +67,62 @@ git push origin <fixed commit>:refs/heads/deploy/staging
 Expected: the run asks the `staging` environment's reviewer twice. Once the first review is approved the plan job builds, plans and prints the plan in the run's summary. Once the second is approved, given with that plan on screen, the deploy job plans again and refuses a plan that differs from the one shown, then runs the migrations and the functions, applies, waits for the rollout to read `COMPLETED`, runs the smoke specs and reads `/api/health` serving the pushed commit. A red run keeps what it already did, pushed migrations included, so a later fix is again a new commit on `deploy/staging`. See [§ The gated job and its order](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#the-gated-job-and-its-order) and [§ Recovery](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#recovery) of the infrastructure README, and [Step 11](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/aws/README.md#step-11-the-restore-and-the-stop-signal) for the apply that brought staging's state and service back together.
 
 A release that starts but fails the smoke run is not rolled back automatically: the stack keeps serving it until a fixed commit is deployed. Rolling back to the previous task definition when the smoke run fails is future work (FUT-10).
+
+A release that starts but misbehaves can be returned to an earlier image by a hand plan and apply of that image's digest, as [Contestant App launch § Incident: rolling back](/developers-guide/deployment/contestant-app-launch#incident-rolling-back) describes. On staging, on 2026-12-11, a hand plan and apply of the previous image's digest replaced the task definition and updated the service and nothing else; 182 seconds after the apply began the service was stable and `/api/health` served the previous build, and a request loop through the public name counted 189 requests over the change with no answer that was not 2xx. The apply of the recorded digest put the running build back, after which a plan with it showed no changes.
+
+## Client errors
+
+**What:** an error thrown in the browser, an unhandled promise rejection, and an unexpected error while loading or rendering a page (status 500 or above), in the Voter, Contestant and Admin Apps.
+
+The browser reduces each error to a short record and posts it to the app's own `/api/client-error` endpoint. The server checks the record again and writes it as one JSON line on the container's stderr, so it lands in the service's CloudWatch log group with `msg` `Client error` and level `ERROR`. The feature has no setting: it runs on every deployment.
+
+| Field                    | What it holds                                                                                                                                                                                                                                                                                                                          |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `attributes.kind`        | `error` (thrown), `rejection` (unhandled rejection) or `navigation` (an error while loading or rendering a page)                                                                                                                                                                                                                       |
+| `attributes.app`         | `voter`, `contestant` or `admin`, or `null` when the page is not a page of the apps                                                                                                                                                                                                                                                    |
+| `attributes.routeId`     | The page's route id, such as `/(voters)/elections`, or `null`. A route id names its parameters and holds none of their values                                                                                                                                                                                                          |
+| `attributes.status`      | The error page's status, for `navigation` only                                                                                                                                                                                                                                                                                         |
+| `attributes.build`       | The server's build id                                                                                                                                                                                                                                                                                                                  |
+| `attributes.clientBuild` | The build id the browser was running                                                                                                                                                                                                                                                                                                   |
+| `err.type`               | The error's class name, such as `TypeError`; `NonError` for a rejection whose reason is not an error                                                                                                                                                                                                                                   |
+| `err.message`            | Kept only for the error types the JavaScript engine composes (`TypeError`, `ReferenceError`, `RangeError`, `SyntaxError`, `URIError`, `EvalError`): the first line, with URLs, quoted text, email addresses, tokens, UUIDs and runs of four or more digits replaced by placeholders, cut to 300 characters. Empty for every other type |
+| `err.stack`              | At most five frames of the app's own scripts, each `function path:line:column`, with no host, query or fragment                                                                                                                                                                                                                        |
+
+Never recorded: the page's URL, query or fragment, route parameters, the locale, cookies, the client's address, the user agent, and any message an application error carries. The browser sends the report without cookies, and the endpoint reads no header but the four it needs to judge the request (`Sec-Fetch-Site`, `Origin`, `Content-Type`, `Content-Length`) and `Sec-GPC`, which only decides the PostHog forward below.
+
+Limits:
+
+- The browser sends at most 10 reports per page load and the same error once, in a body of at most 2048 bytes.
+- The server reads at most 4096 bytes of a body, and refuses a request from another origin (403), one that is not JSON (415), one that is too large (413) or one outside the record's vocabulary (400).
+- Each task admits a burst of 60 reports and then 1 a second. A report over that is answered 429 and only counted; the count is written before the next accepted report as one line with `msg` `Client error reports dropped` and `attributes.dropped`. With N tasks the service admits N times that rate.
+- No per-address limit is applied at the edge: the optional WAF rate rule covers `/api/usage` only.
+
+### Consent
+
+No consent is asked for this record, and it does not follow the analytics consent or `Sec-GPC`; the PostHog forward below does:
+
+1. The record holds no personal data: no identifier, no address, no user agent, no cookie and no text the application composes; a route id carries no values.
+2. The endpoint reads no client address or user agent, and the browser sends no cookie, so nothing in the record can be joined to a visitor.
+3. It is the service's own fault reporting, needed to keep the service the visitor asked for working.
+4. The connection carries the visitor's address, as every page request does; the application does not log it.
+
+Residual risk: an engine error message can still hold unquoted text that a visitor typed, when code passes that text to an engine function that echoes it. Firefox's `URL` constructor does this: its message reads `URL constructor: <input> is not a valid URL.`, so a name passed to `new URL()` could survive the redaction.
+
+### PostHog
+
+On a deployment with `ANALYTICS_PROVIDER=posthog`, an accepted report can also be sent to PostHog as an `$exception` event, through the analytics relay's queue and PostHog provider, with nothing else to configure. It is sent only under the same policy as every other usage event: the browser marks each report with whether the visitor's events may be sent on the page, which requires `analytics.trackEvents` and, in the `gated` consent mode, a granted consent (on Contestant App pages, the contestant's own choice), and the server forwards only a report so marked whose request carries no `Sec-GPC`. Nor is it sent for a record without a route id, nor for a report made while an administrator acts as an entity. The server writes its log line either way. The event carries the record's fields and nothing that identifies the visitor: no visit id, a fresh random id per event, no person profile and no location. With any other provider nothing goes to PostHog. The server log stays the complete record. Forwarding the log group to PostHog through a CloudWatch Logs subscription is the other route, and it is not built.
+
+### Reading them
+
+In CloudWatch Logs Insights, on the service's log group:
+
+```
+fields @timestamp, attributes.app, attributes.routeId, err.type, err.message, attributes.build
+| filter msg = "Client error"
+| sort @timestamp desc
+```
+
+A record whose `attributes.clientBuild` differs from `attributes.build` comes from a browser tab still running the previous deployment.
 
 ## Teardown
 
@@ -447,21 +505,11 @@ No personal address is written into Terraform or the repository. On staging, on 
 
 ## Admin jobs and more than one task
 
-**When:** before starting a long-running Admin App job, such as argument condensation or question info generation, on a stack that may run more than one task.
+**When:** before starting a long-running Admin App job, such as argument condensation or question info generation, or before a deploy while one runs.
 
-The Admin App keeps the state of its jobs, their progress, their messages and an abort request, in the memory of the server process that started the job: [`apps/frontend/src/lib/server/admin/jobs/jobStore.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/server/admin/jobs/jobStore.ts) holds them in two in-memory maps. The load balancer sends each request to any serving task, so a progress poll that reaches another task than the one running the job does not see the job.
+An Admin App job's state, its progress, its messages and an abort request, is a row of the `admin_jobs` table, so any serving task answers a progress poll or an abort for it, however many tasks run. The job itself runs in the task that received the admin's request, which writes the row about once a second.
 
-- With exactly one task serving, progress polling is reliable.
-- With two or more tasks serving, it is not: a poll may show the job missing or stale, and an abort may not reach it.
-- Staging can run two tasks: its `terraform.tfvars` sets `task_floor = 1` and `task_ceiling = 2`, so target tracking starts a second task under load, and a rollout runs the old and the new task side by side for a while.
-
-The workaround is to run Admin jobs while one task serves, at a quiet time and with no deploy in progress, or to pin the ceiling at one for the job's duration and put it back afterwards:
-
-```hcl
-task_ceiling = 1   # for the job's duration; back to 2 afterwards
-```
-
-The change is planned and applied like any other change of the root, with the running digest, and committed both ways. Expected: the plan changes the scalable target's `max_capacity` alone, from 2 to 1, and the service runs one task until the ceiling is raised again. A rollout still starts its new task beside the old one before stopping the old (`deployment_maximum_percent = 200`), so make no deploy while the job runs either way. Moving the job store out of memory, so that job progress holds with more than one task, is future work (FUT-01).
+A job does not move between tasks. When the task running it stops, during a rollout, a scale-in or a crash, the job stops with it, and 30 seconds after its last write the Admin App shows it as failed; a new job of the same tool can then be started. To keep a long job from being cut short, start it with no deploy in progress and make none until it ends.
 
 ## Cost
 

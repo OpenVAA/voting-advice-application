@@ -17,6 +17,22 @@ files:
   - packages/data/README.md
 tags: [supabase, data, docs, improvement]
 keywords: [data-model, db-constraints, comparison, validation]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "data"
+  app: "none"
+  type: "tech-debt"
+  type2: "test"
+  size: M
+  prod_risk: M
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.21:MODEL-05"
+  note: "Mismatches surface as silently missing objects; questions part touches v2.21 guards"
 ---
 
 ## Problem

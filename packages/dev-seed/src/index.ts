@@ -52,6 +52,7 @@
  *   - `Fragment<TRow>` — per-entity template-fragment shape.
  *   - `Overrides` — override map shape.
  *   - `FindDataResult` — admin-client query result (consumed by the tests/subclass).
+ *   - `AuthUserRow` — an Auth user as `SupabaseAdminClient.listAuthUsers` returns it (consumed by the tests/subclass).
  *   - `InvitationSeedItem`, `InvitationNominationSeed`, `SeededInvitation` — the argument and return shapes of `SupabaseAdminClient.createInvitations`.
  *   - `TableName` — union of the 14 table names in TOPO_ORDER.
  *   - `LatentHooks` — swappable seam on `ctx.latent`.
@@ -73,7 +74,7 @@ export { formatSummary } from './cli/summary';
 // `ALLOWED_TEARDOWN_TABLES` is exported so the tests/ row-count probe iterates the same ten tables `bulk_delete` clears, rather than keeping a second copy.
 export { ALLOWED_TEARDOWN_TABLES, assertTeardownPrefix, runTeardown } from './cli/teardown';
 export { TEARDOWN_USAGE } from './cli/teardown-help';
-export { buildCtx, SEED_REF_DATE } from './ctx';
+export { buildCtx, SEED_ELECTION_DATE, SEED_REF_DATE, seedElectionDate } from './ctx';
 export { defaultRandomValidEmit } from './emitters/answers';
 export { latentAnswerEmitter } from './emitters/latent/latentEmitter';
 export { fanOutLocales, LOCALES } from './locales';
@@ -120,6 +121,7 @@ export type { LatentHooks } from './emitters/latent/latentTypes';
 export type { LocaleCode } from './locales';
 export type { TableName } from './pipeline';
 export type {
+  AuthUserRow,
   FindDataResult,
   InvitationNominationSeed,
   InvitationSeedItem,

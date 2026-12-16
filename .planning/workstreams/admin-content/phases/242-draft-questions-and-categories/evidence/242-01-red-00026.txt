@@ -1,0 +1,151 @@
+Target: local stack (127.0.0.1:54322)
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/00-helpers.test.sql:14: NOTICE:  extension "pgtap" already exists, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/00-helpers.test.sql .......... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/78-question-drafts.test.sql:20: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/78-question-drafts.test.sql .. 
+# Failed test 1: "DRAFT: a category inserted without the key is published"
+#         have: NULL
+#         want: false
+# Failed test 2: "DRAFT: a question inserted without the key is published"
+#         have: NULL
+#         want: false
+# Failed test 3: "DRAFT: the service role bulk-imports a category and a question without the key and a question with `draft: true`"
+#     died: 42703: column "draft" of relation "questions" does not exist
+#         CONTEXT:
+#             PL/pgSQL function public._bulk_upsert_record(text,jsonb,uuid) line 118 at EXECUTE
+#             PL/pgSQL function public.bulk_import(jsonb) line 121 at assignment
+#             SQL statement "SELECT public.bulk_import(jsonb_build_object(
+#                     'question_categories', jsonb_build_array(
+#                       jsonb_build_object('project_id', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'external_id', 'draft78-cat', 'name', '{"en":"Imported"}'::jsonb)),
+#                     'questions', jsonb_build_array(
+#                       jsonb_build_object('project_id', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'external_id', 'draft78-q', 'type', 'number', 'category', jsonb_build_object('external_id', 'draft78-cat')),
+#                       jsonb_build_object('project_id', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'external_id', 'draft78-qd', 'type', 'number', 'category', jsonb_build_object('external_id', 'draft78-cat'), 'draft', true))))"
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 4: "DRAFT: bulk_import stores the two rows without the key as published and the one with `draft: true` as a draft"
+#         have: (,,)
+#         want: (false,false,true)
+# Failed test 5: "DRAFT: category QCD is made a draft"
+#     died: 42703: column "draft" of relation "question_categories" does not exist
+#         CONTEXT:
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 6: "DRAFT: question QD is made a draft"
+#     died: 42703: column "draft" of relation "questions" does not exist
+#         CONTEXT:
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 7: "DRAFT: anon does not read draft category QCD"
+#         have: 1
+#         want: 0
+# Failed test 8: "DRAFT: anon does not read draft question QD"
+#         have: 1
+#         want: 0
+# Failed test 9: "DRAFT: anon does not read QIC, a published question of draft category QCD"
+#         have: 1
+#         want: 0
+# Failed test 10: "DRAFT: get_questions as anon names none of QCD, QD and QIC, and names QP"
+#         have: (t,t)
+#         want: (f,t)
+# Failed test 11: "DRAFT: candidate_a does not read draft category QCD"
+#         have: 1
+#         want: 0
+# Failed test 12: "DRAFT: candidate_a does not read draft question QD"
+#         have: 1
+#         want: 0
+# Failed test 13: "DRAFT: candidate_a does not read QIC, a published question of draft category QCD"
+#         have: 1
+#         want: 0
+# Failed test 14: "DRAFT: get_questions as candidate_a names none of QCD, QD and QIC, and names QP"
+#         have: (t,t)
+#         want: (f,t)
+# Failed test 15: "DRAFT: organization_a does not read draft category QCD"
+#         have: 1
+#         want: 0
+# Failed test 16: "DRAFT: organization_a does not read draft question QD"
+#         have: 1
+#         want: 0
+# Failed test 17: "DRAFT: organization_a does not read QIC, a published question of draft category QCD"
+#         have: 1
+#         want: 0
+# Failed test 18: "DRAFT: get_questions as organization_a names none of QCD, QD and QIC, and names QP"
+#         have: (t,t)
+#         want: (f,t)
+# Failed test 19: "DRAFT: admin_b does not read project A's draft category QCD"
+#         have: 1
+#         want: 0
+# Failed test 20: "DRAFT: admin_b does not read project A's draft question QD"
+#         have: 1
+#         want: 0
+# Failed test 21: "DRAFT: admin_b does not read project A's QIC, a published question of draft category QCD"
+#         have: 1
+#         want: 0
+# Failed test 22: "DRAFT: get_questions as admin_b names none of QCD, QD and QIC, and names QP"
+#         have: (t,t)
+#         want: (f,t)
+# Failed test 23: "DRAFT: the project editor reads draft category QCD as a draft"
+#         have: (1,)
+#         want: (1,true)
+# Failed test 24: "DRAFT: the project editor reads draft question QD as a draft"
+#         have: (1,)
+#         want: (1,true)
+# Failed test 25: "DRAFT: the project editor reads QIC, published, in its draft category QCD"
+#         have: (1,,)
+#         want: (1,false,true)
+# Failed test 26: "DRAFT: get_questions as the project editor names none of QCD, QD and QIC, and names QP"
+#         have: (t,t)
+#         want: (f,t)
+# Failed test 27: "DRAFT: admin_a reads draft category QCD as a draft"
+#         have: (1,)
+#         want: (1,true)
+# Failed test 28: "DRAFT: admin_a reads draft question QD as a draft"
+#         have: (1,)
+#         want: (1,true)
+# Failed test 29: "DRAFT: admin_a reads QIC, published, in its draft category QCD"
+#         have: (1,,)
+#         want: (1,false,true)
+# Failed test 30: "DRAFT: get_questions as admin_a names none of QCD, QD and QIC, and names QP"
+#         have: (t,t)
+#         want: (f,t)
+# Failed test 31: "DRAFT: get_questions as admin_a returns exactly what anon receives, without the draft rows"
+#         have: (t,t)
+#         want: (t,f)
+# Failed test 32: "DRAFT: candidate_a's answer to draft question QD is refused with OV011"
+#       caught: no exception
+#       wanted: OV011
+# Failed test 33: "DRAFT: candidate_a's answer to QIC, a question of draft category QCD, is refused with OV011"
+#       caught: no exception
+#       wanted: OV011
+# Failed test 34: "DRAFT: organization_a's answer for org_a to QIC, a question of draft category QCD, is refused with OV011"
+#       caught: no exception
+#       wanted: OV011
+# Failed test 35: "DRAFT: admin_a's answer for candidate_a to draft question QD is refused with OV011"
+#       caught: no exception
+#       wanted: OV011
+# Failed test 36: "DRAFT: the service role's answer for candidate_a to draft question QD is refused with OV011"
+#       caught: no exception
+#       wanted: OV011
+# Failed test 37: "DRAFT: question QP, which candidate_a has answered, is made a draft"
+#     died: 42703: column "draft" of relation "questions" does not exist
+#         CONTEXT:
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 38: "DRAFT: candidate_a saves an answer to published QP2 and keeps its answer to QP, which get_questions no longer names"
+#         have: (t,t)
+#         want: (t,f)
+# Failed test 39: "DRAFT: candidate_a's answer to QP is stored while QP is a draft"
+#         have: (t,)
+#         want: (t,true)
+# Failed test 40: "DRAFT: question QP is published again"
+#     died: 42703: column "draft" of relation "questions" does not exist
+#         CONTEXT:
+#             PL/pgSQL function lives_ok(text,text) line 14 at EXECUTE
+# Failed test 41: "DRAFT: candidate_a's answer to QP is still stored once QP is published again"
+#         have: (t,)
+#         want: (t,false)
+# Looks like you failed 41 tests of 41
+Failed 41/41 subtests 
+
+Test Summary Report
+-------------------
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/78-question-drafts.test.sql (Wstat: 0 Tests: 41 Failed: 41)
+  Failed tests:  1-41
+Files=2, Tests=50,  0 wallclock secs ( 0.01 usr  0.01 sys +  0.01 cusr  0.00 csys =  0.03 CPU)
+Result: FAIL
+error running container: exit 1

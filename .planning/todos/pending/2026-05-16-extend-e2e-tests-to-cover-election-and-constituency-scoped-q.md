@@ -18,6 +18,21 @@ related:
 resolves_phase: 120
 tags: [voter, contestant, dev-seed, tests, improvement]
 keywords: [question-scoping, constituency, election, e2e, categories]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "e2e"
+  app: "voter+contestant"
+  type: "test"
+  size: L
+  prod_risk: M
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.21:MANAGE-01"
+  note: "Blocked on jsonb scoping migration; pair with sentinel fan-out and jsonb-FK todos"
 ---
 
 ## Cross-reference (added 2026-05-23)

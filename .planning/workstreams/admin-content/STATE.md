@@ -1,0 +1,145 @@
+---
+gsd_state_version: 1.0
+milestone: v2.21
+milestone_name: Admin App — Component Harmonisation & Question Editing
+current_plan: 2
+status: executing
+stopped_at: "Completed 248-01-PLAN.md (perm-question-drafts, 248-01-green 507/507; next: 248-02)"
+last_updated: "2026-12-16T16:50:44.203Z"
+last_activity: 2026-12-16
+progress:
+  total_phases: 9
+  completed_phases: 8
+  total_plans: 80
+  completed_plans: 74
+  percent: 89
+---
+
+# Project State
+
+## Project Reference
+
+See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content`): v2.21 …", updated 2026-12-12) and `.planning/workstreams/admin-content/ROADMAP.md`
+
+**Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
+**Current focus:** Phase 248 — Question Management End to End — Sign-off and Docs
+
+## Current Position
+
+Phase: 248 (Question Management End to End — Sign-off and Docs) — EXECUTING
+Plan: 2 of 7 (248-01 complete: perm-question-drafts triad, targeted run 248-01-green 507/507; deltas +1/+1/+7)
+Status: Executing — next 248-02
+Last activity: 2026-12-16
+
+Progress: [█████████░] 93%
+
+## Progress
+
+**Phases Complete:** 5 of 9 (240, 241, 242, 243, 244)
+**Current Plan:** 2
+**Last full run on record:** `tests/e2e-runs/246-full`, 1114/1114 (0 failed, 0 flaky, 0 did not run, not void) at `f297d2c68` (Phase 246 close, 140 projects; see `phases/246-question-editor/evidence/246-18-full-run.md`). Previous: `tests/e2e-runs/245-full` (in the 245 worktree, `/home/user/wt-245/tests/e2e-runs/245-full`), 1088/1088 (0 failed, 0 flaky, 0 did not run, not void) at `fc16f81ce` (Phase 245 close; restack-full 1044 + admin-questions 42 + admin-a11y-scan 2; see `phases/245-category-and-question-management/evidence/245-14-full-run.md`). Previous: `tests/e2e-runs/restack-full` (in the restack worktree, `/home/user/wt-restack/tests/e2e-runs/restack-full`), 1044/1044 (0 failed, 0 flaky, 0 did not run, not void) at `5c6f6f70b` (restack on akita-ship-wip `42560169a`; akita's 1029 + this branch's 15 titles; see `restack/RESTACK.md` and `restack/E2E-EXPECTED.md`). Migrations renumbered: 00033–00035, pgTAP 80–82; our 00026 dropped (= akita's 00028). Previous: `tests/e2e-runs/241-full-r3` (in the 241 worktree, `/home/user/wt-241/tests/e2e-runs/241-full-r3`), 1042/1042 at `989130835` (Phase 241 close with gap fix 241-11; every project and title equal to `241-full-r2`). Previous: `tests/e2e-runs/241-full-r2` (in the 241 worktree, `/home/user/wt-241/tests/e2e-runs/241-full-r2`), 1042/1042 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `405d88855` (Phase 241 close; `244-full` + `admin-a11y-scan` 14; every other project and title equal). The first attempt `241-full` was cut off by a container restart and is no evidence. Previous: `tests/e2e-runs/244-full` (in the 244 worktree, `/home/user/wt-244/tests/e2e-runs/244-full`), 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `bc2547025` (Phase 244 close; contains 241-01..08; equal to `243-full` in all 138 projects and every title). Previous: `tests/e2e-runs/243-full` (in the 243 worktree, `/home/user/wt-243/tests/e2e-runs/243-full`), 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `ee1234fa1` (Phase 243 close; equal to `242-full` in all 138 projects and every title). Previous: `tests/e2e-runs/242-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run) at `32d4a3a23` (Phase 242 close; equal to `240-full` in all 138 projects and every title). Previous: `tests/e2e-runs/240-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped) at `173b8b1b5` (Phase 240 close; it contains Phase 242's commits `27ba377e6`, `9618af11d`, `12255afd2`).
+
+## Accumulated Context
+
+### Decisions
+
+- **Restack on `akita-ship-wip` (operator, 2026-12-13):** after Wave B closes (241-full and 244-full green) and before Phase 245 executes, this branch is rebased or merged onto `origin/akita-ship-wip` (`42560169a` or later); never mid-phase. Our migrations 00027–00029 become 00033–00035 and pgTAP 78–80 become 80–82 (akita holds its own 00027–00032 and pgTAP 78–79); akita's 00030 drops category type `default`, which the interchange format v1 must follow. The eight deferred retro-review fixes (CMP-1, I18N-2/XC-55/DSG-2/CP-1/RTE-1 remainders, `jobStore.type.ts` rename) go on top. See `.planning/todos/pending/2026-12-13-restack-on-akita-ship-wip.md`.
+- Phase numbering: 240 and up are reserved for `admin-content`; 217–229 are v2.20's (`voter-production`).
+- Operator rulings 2026-12-12 (D1–D7) are recorded in `REQUIREMENTS.md`: drafts on both tables; CSV + JSON with XLSX as Phase 247's final separable plan; no audit; library decided by Phase 240; choices in one JSON CSV cell; new imported questions as drafts; no rolled-back server dry run.
+- Roadmap re-cut from SUMMARY's 240–247 sketch: the integrity guards (MODEL-05/06) split from drafts into Phase 243; the interchange phase (244) carries only the format, `bulk_import` link keys and dev-seed loading; all import logic (merge, preview, draft categories, all-or-nothing commit) is in Phase 247.
+- [Phase 246]: ORDER_KEY_EPSILON = 1e-9 absolute gap floor: 30 inserts per gap, then the list is re-keyed evenly
+- [Phase 246]: DataRoot.questions sorts by order(category) then order(question), the sortQuestions rule
+- [Phase 246]: 246-03: sort_order is any finite number in the admin rows and interchange v1 (cells answer invalid_number); the editor row is the strict list row plus custom_data, allow_open and required; AdminQuestionFields excludes id, draft, external_id and updated_at
+- [Phase 246]: 246-06: bounds semantic change carries the question type so ranking limits are named Fewest/Most ranked
+- [Phase 246]: 246-06: choiceLabel fires on a translation filled in (UI-SPEC D1 as written); operator item open
+- [Phase ?]: 246-07: createQuestion requires category_id and type (invalid otherwise); P0001/23514/22023 map to invalid via a writer-local list; saveQuestion answers not-found on no row
+- [Phase 246]: ChoiceEditor and TypeSettings take an optional id base so QuestionForm's error summary links to their controls
+- [Phase 246]: QuestionForm keeps the newer row of a changed reply in state until remount, so Save question again keeps the newer version after a confirm reply
+- [Phase 246]: A server confirm reply opens D1 once per reply object
+- [Phase 246]: 246-11: enhance refreshes data before applying the reply, so the edit page passes a changed reply on only while the question holds the version it arrived under and returns focus to Save question itself; a refusal by the admin gate reaches QuestionForm as refused/forbidden
+- [Phase ?]: [246-15] D-14: @openvaa/app-shared builds as separate modules so admin-only orderKeys leaves the voter closure (246-17)
+- [Phase ?]: [246-15] D-15: filling in an empty choice-label translation is not a semantic change (246-16)
+- [Phase 246]: 246-16: D-15 implemented: semanticDiff counts a choice-label locale only when its stored trimmed text is non-empty; filled-in translations are not choiceLabel, changed or cleared non-empty labels still are
+- [Phase 246]: 246-17: @openvaa/app-shared builds every non-test source module as a tsup entry with splitting and sideEffects:false (D-14); orderKeys and the question admin schemas left the voter closure, voter raw 2,137,463 -> 2,132,811
+- [Phase ?]: 246-18: phase 246 closed on 246-full, 1114/1114 green = 245-full 1088 + 26; project-pins OK, 0 removed
+- [Phase ?]: 246-18: origin/feat/multi-tenant-foundations collides on migrations 00029-00032 and pgTAP 80-89 (pre-246); operator merge-order item
+- [Phase 247]: 247-01: BODY_SIZE_LIMIT=16M is a task-environment value entry with required false (adapter-node default 512K); set in both AWS roots, the module test, docker-compose.dev.yml, .env.example and the docs
+- [Phase 247]: 247-01: migration 00039 and pgTAP 84 reserved; origin/feat/multi-tenant-foundations now collides on 00038-00041 and pgTAP 84-94 (operator merge-order item)
+- [Phase 247]: 247-04: an import item or row with any issue is left out of the patch; its issues come back beside the accepted items
+- [Phase 247]: 247-04: readQuestionTableRows gains rowIssues 'report' (default 'refuse'); only header issues, missing_version and mixed_versions then refuse the table
+- [Phase 247]: 247-04: duplicate_external_id keeps params.external_id; importMessages (247-09) maps it
+- [Phase 247]: 247-04: source.position is the 0-based index among the file's items of its kind, counting refused items
+- [Phase 247]: 247-05: questionSafetyIssues is the one voter-safety rule (rangeEmpty, scaleFlat, choiceValueMissing, minAboveMax, rankingIdsNotText) used by the editor and the import; format checks stay in questionForm
+- [Phase 247]: 247-05: the import merge leaves stored values for absent/empty patch values, merges custom_data/settings key-wise, matches choices by JSON id, leaves draft/sort_order to the planner; mergeQuestion returns MergedQuestion (type/category optional)
+- [Phase 247]: 247-06: Import commit items: a create is a whole bulk_import item, an update carries external_id plus only the changed keys, a cleared key as null (ImportCommit(Category|Question)Item)
+- [Phase 247]: 247-06: A question the planner's counts record lacks is uncounted (null), so a semantic change to it asks first; the server passes a count for every stored question
+- [Phase 247]: 247-06: An auto-created category is { external_id, draft: true, sort_order } only, listed by its external id until edited; its category type is the database default, opinion
+- [Phase 247]: 247-06: emptyOverStored is noted only for values the clear token can remove, and not for a JSON cell whose dotted columns carry the value
+- [Phase 247]: 247-06: Duplicate (kind, external id) items in a posted patch make every one of them an error in the planner
+- [Phase 247]: admin_import_questions completes an update item for a stored question with the stored type, category, choices and custom_data it omits, because bulk_import's INSERT ... ON CONFLICT checks NOT NULL and the BEFORE INSERT choices trigger on the proposed row first
+- [Phase 247]: Every import item needs a version entry of its kind (22023); null evidence means the external id must not exist, a timestamp means exactly that updated_at (OV007); category_id/election_ids/constituency_ids/created_at keys are refused
+- [Phase 247]: The answer guard and admin_question_answers_fit share private.question_change_rechecks_answers and private.answer_fits_question_change; the fits check answers true when the change re-validates nothing
+- [Phase 247]: checkImport and commitImport answer 422 refusedRows, as the export does, when a stored row cannot be read in the interchange format; a failed answer-count read is 500 failed
+- [Phase 247]: commitImport checks plan errors (422 invalid), nothing (400), then posted versions and acknowledgement against the server plan (409 stale { count }); OV007 at the RPC answers 409 stale { count: 0 }
+- [Phase 247]: Fits candidates are update rows of answered or uncounted questions whose merged type, choices or min/maxSelections (ranking, multiple choice) differ, sent with only the changed values
+- [Phase 247]: An import file's type is decided by its extension (.json/.csv), and by its MIME type only when the name has no known extension
+- [Phase 247]: Import issue location: a column gives 'Column {column}:', a JSON issue without a row gives 'At {path}:' with 1-based indices, else the message alone
+- [Phase 247]: Import message params are mapped per code by Record tables typed over every code; {field} params are form labels (name: category vs question label), never raw keys
+- [Phase 247]: An auto-created category's meta line is its kind and external id joined by the row.meta separator, as it has no place in the file
+- [Phase 247]: The import change table words a draft boolean as the status words and treats undefined, null and empty text as (empty); cleared marks only the after side
+- [Phase 247]: The import's postAction answers a structural ImportActionReply declared in importSession.svelte.ts, because SvelteKit 3 exports ActionResult only from $app/forms, which the import modules must not import
+- [Phase 247]: A file whose parse refused items is previewed as one error row per refused item with no commit and the server check pending; a parse issue naming no item stays on step 1 as the file field's error
+- [Phase 247]: Commit replies map to banners by type and status only: stale and nothing are stale, refusedAnswers its own, refusedInvalid/invalid/refusedRows refusedInvalid, 403 forbidden, else failed
+- [Phase 247]: The import summary's absent-rows sentence is left out while the server check is pending
+- [Phase 247]: The import/export E2E block removes the spec's owned rows (seven catalogue locales) and seeds rows in the project's locales, since the export refuses stored text in a locale the project lacks (422 refusedRows, invalid_locale)
+- [Phase 247]: Open product question for the verifier: a project holding stored text in a locale outside its own cannot be exported or import-checked at all
+- [Phase 247]: 247-13: a file with a parse error previews its Errors only (UI-SPEC I2); 'the other rows still preview' is proven with the planner-level not_ready error beside a Create row
+- [Phase 247]: 247-14: the import preview's section headings take the id {idPrefix}-section-{key}, so none shares an id with the acknowledgement checkbox, which had no accessible name
+- [Phase 247]: 247-14: the import change table's thead takes text-base-content, as AdminTable does; DaisyUI's dimmed header failed AA contrast in the light theme
+- [Phase 247]: 247-14: bumpQuestionVersion(id, locale) defaults to Danish; the import stale test and scan write a served locale (fi) until D-21 lands
+- [Phase 247]: 247-17: questionInterchangeFromStoredRows gains opt-in unservedLocales: 'drop'; export and the import check leave out stored text in unserved locales and name them (Export banner, storedUnservedLocales file notice)
+- [Phase 247]: 247-17: commitImport writes stored unserved-locale keys back into every localized value it replaces (withStoredUnservedText), read in the same request, never from the body
+- [Phase 247]: 247-17: a non-project locale is named with Intl.DisplayNames in the UI locale; languageList is exported
+- [Phase 248]: 248-01: perm-question-drafts is the first PERM_CHAIN entry; its names and choice labels are written in every supported locale so the Admin App counts its drafts ready; it serves the candidate results section alone
+- [Phase 247]: 247-15: read-excel-file 9.3.25 and write-excel-file 4.1.9 at exact pins (operator-approved 2026-12-16), loaded only by import() in xlsx.ts and run with worker: false (no CSP worker-src change)
+- [Phase 247]: 247-15: workbook cells are read as text (numbers as their file text, untrimmed); a date cell is invalid_value with row and column; a non-workbook is unsupported_format
+- [Phase 247]: 247-15: Excel (XLSX) is the Export dialog's default and first format; exportBlob is async for every format; 247-16 expects admin-questions 92
+
+### Coordination with v2.20
+
+- Branch base: `146c14b1d` (v2.19 tip, `feat/preference-order-question`). Record the old base tip here before each `git rebase --onto`.
+- v2.20 owns the Admin front page, `Header.svelte`, `Layout.svelte` and the branding editor; this workstream adds only the AdminNav fixes (240), one nav item and one front-page card (245). The single owner of each shared file is recorded in § v2.20 ownership below (Phase 240).
+- Migration numbers after `00026` collide with v2.20's; re-check before each phase closes and at CLOSE-04.
+
+#### v2.20 ownership (recorded by Phase 240)
+
+| File or resource | Owner | What the other workstream may do |
+|---|---|---|
+| `apps/frontend/src/routes/admin/(protected)/+page.svelte` (Admin front page) | v2.20 (FRONT-04) | admin-content adds one Questions card late in Phase 245, after re-checking v2.20's version of the file; nothing else. |
+| same file: exception | Phase 240 removed the disabled factor-analysis `Button` (6 lines, `bc53df3f1`) | At rebase, take v2.20's version of the file and delete any `AdminAppFactorAnalysis` link it still has. Its hard-coded "Jobs Monitoring" button label is left to the owner: `t('adminApp.jobs.title')` now says "Jobs Monitoring" in all seven locales (keep the en text: E2E fixtures find the admin home by that link name). |
+| same file: second exception | Phase 248 changed the Jobs button's hard-coded "Jobs Monitoring" label to t('adminApp.jobs.title') (one line, 379edff65); the English text is identical | At rebase, keep v2.20's version of the file and re-apply this one line if v2.20 still has the literal. |
+| `apps/frontend/src/lib/layouts/main/Header.svelte` | v2.20 (BAR-01) | Nothing. |
+| `apps/frontend/src/lib/layouts/main/Layout.svelte` | v2.20 (BAR-01) | Nothing. |
+| `apps/frontend/src/lib/dynamic-components/navigation/admin/AdminNav.svelte` | admin-content (240 fixes, 245 Questions item) | v2.20 restyles it only through the shared header and navigation components; it adds no item without coordination. |
+| `apps/frontend/messages/*/adminApp.common.json` | v2.20 | admin-content adds keys only in its own namespaced files (`adminApp.questions.json`, `adminApp.import.json`, a kit file). |
+| Migration numbers after `00026` | whichever branch merges first | The other renumbers at merge (242 took `00027`); each phase re-checks `origin/feat/voter-production-readiness`'s `migrations/` before it closes, and CLOSE-04 after the last rebase. |
+| `app_settings` keys | v2.20 (branding) | admin-content adds no key without coordination. |
+
+### Pending Todos
+
+None for this workstream beyond the requirements.
+
+### Coordination items for the operator
+
+- Carry this pointer to `feat/voter-production-readiness`'s workstream STATE.md (this session pushes no other branch): "Shared-file ownership with v2.21 (admin-content) is recorded in `feat/admin-content-editing`'s `.planning/workstreams/admin-content/STATE.md` § v2.20 ownership; v2.21's Phase 240 removed the factor-analysis link from the Admin front page (resolution in that table)."
+
+### Blockers/Concerns
+
+- MODEL-03's "voter preview": read as the voter app viewed by a signed-in admin; Phase 242's plan pins it with an admin-equals-anonymous `get_questions` pgTAP test (resolved in planning).
+- Phase 242: draft reads gated on `project.edit_questions` (same permission as writes) are two accepted `SAME_PERMISSION_ALLOW` entries in `lint-schema.mjs` (operator decision; resolved).
+- Phase 242 migration `00027_question_drafts.sql` collides with `00027_contestant_production_review.sql` on `origin/feat/v2.18-contestant-production` (`3a1a776fc`): renumber at merge if that branch lands first.
+
+## Session Continuity
+
+**Stopped At:** Completed 248-01-PLAN.md (perm-question-drafts, 248-01-green 507/507; next: 248-02)
+**Resume File:** None

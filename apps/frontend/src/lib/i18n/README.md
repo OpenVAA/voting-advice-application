@@ -16,9 +16,19 @@ The `t()` function in `wrapper.ts` implements a two-tier lookup:
 ### Key files
 
 - `wrapper.ts` -- The `t()` function: override check then Paraglide fallback
-- `overrides.ts` -- Runtime override store (`setOverrides`, `getOverride`, `clearOverrides`)
-- `init.ts` -- Re-exports `t`, `getLocale`, `setLocale`, `locales`, `translate`, `translateObject`
+- `overrides.ts` -- Runtime overrides (`setOverrides`, `getOverride`, `clearOverrides`), kept in the current i18n scope
+- `scope.ts` -- The i18n scope holding the project's default locale and its overrides: one per request on the server, one per tab in the browser
+- `init.ts` -- Re-exports `t`, `getLocale`, `setLocale`, `locales`, `translate`, `translateObject`, reads and writes the default locale of the current scope (`getDefaultLocale`, `setDefaultLocale`, `getFallbackDefaultLocale`) and answers whether a value is an offered locale (`isOfferedLocale`, the one test of a locale code against `locales`)
 - `utils/assertTranslationKey.ts` -- Type assertion for dynamically constructed keys
+
+### The default locale
+
+`getDefaultLocale()` answers the project's default locale, `projects.default_locale`: the locale `translateObject` falls back to, the data adapters' fallback for localized columns, and the locale a contestant's name is required in. Read it through the function every time rather than keeping a copy.
+
+- On the server, nothing is kept per process: a handle in `hooks.server.ts` resolves the default of the request's project, the project the data adapter is configured with, puts it on `event.locals.defaultLocale` and runs the request inside its own i18n scope (`#lib/server/i18n/requestScope.ts`, an `AsyncLocalStorage`). The memo in `#lib/server/i18n/projectDefaultLocale.ts`, keyed by project id, reads each project's column at most once a minute.
+- In the browser, the root `+layout.ts` applies the `defaultLocale` the root server load returned.
+- `setDefaultLocale()` applies only an offered locale. Until a value is applied, or while the column holds a locale the deployment does not offer, the default is the static fallback (`getFallbackDefaultLocale()`): the `isDefault` locale of `supportedLocales`, else the first one, which is also the build's base locale.
+- `projects.default_locale` must name the build's base locale, the locale served without a URL prefix. The bootstrap writes the column from `BOOTSTRAP_DEFAULT_LOCALE`, so that variable must equal the instance's default locale in `instance/staticSettings.json`. A production server whose column names another locale refuses to start, with an error naming both locales and the remedy. A value that changes to another locale while the server runs is not applied: the memo keeps the last value that agreed and logs the error.
 
 ### Generated output
 
@@ -28,7 +38,7 @@ The Paraglide Vite plugin compiles messages from `messages/` into `src/lib/parag
 
 1. **Static message files** in `messages/` directory (see next section) -- compiled by Paraglide at build time
 2. **Backend translation overrides** loaded from `appCustomization` via `DataProvider`
-   - Applied via `setOverrides()` in the root layout loader
+   - Applied via `clearOverrides()` and `setOverrides()` in the root layout loader, on every load: into the request's scope on the server and into the tab's in the browser, so an override the project has deleted is no longer served
    - By default these include only translations listed in `dynamic.json` but arbitrary ones may also be provided
    - Overrides use ICU message format parsed by `intl-messageformat` at runtime
 
