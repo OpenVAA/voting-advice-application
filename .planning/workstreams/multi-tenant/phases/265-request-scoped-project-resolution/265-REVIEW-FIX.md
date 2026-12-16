@@ -24,3 +24,7 @@ deferred: [WR-03, WR-04, WR-05, WR-06, WR-08, IN-02, IN-03, IN-04, IN-05]
 - **WR-06** the login docstring now describes the projectless path, and the deployment guide's host-mode section tells the operator to have each administrator claim their invitation before setting `tenant_zone`. Claiming on the central host waits for Phase 270 (admin mailed links there are undesigned).
 - **WR-08** landing redirect drops the sub-path and query: Phase 271.
 - **IN-02..IN-05** (duplicated helpers, unused `fetch` argument, archived landing project, memo doc wording): minor, left for Phase 271's rework of the seam.
+
+## E2E
+
+`tests/e2e-runs/265-review-full` at `6cdbfd79a`: exit 0, not void, 1125/1125 passed, no failed, skipped or flaky test, every project's count equal to `restack/E2E-EXPECTED.json` (delta 0). It covers `admin-access` and `admin-a11y-scan`, the projects whose routes the fixes serve.
