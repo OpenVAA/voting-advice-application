@@ -189,6 +189,14 @@ describe('ImportPreview', () => {
     expect(byTestId<HTMLInputElement>(target, 'admin-import-acknowledge')!.checked).toBe(true);
   });
 
+  it('gives every element its own id, so the acknowledgement is named by its own label', () => {
+    const target = render({ plan: planOf(everySection, ANSWERED) });
+    const ids = [...target.querySelectorAll('[id]')].map((element) => element.id);
+    expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
+    const acknowledge = byTestId<HTMLInputElement>(target, 'admin-import-acknowledge')!;
+    expect(acknowledge.labels?.[0]?.textContent).toContain(`${I}.acknowledge.label${JSON.stringify({ count: 1 })}`);
+  });
+
   it('shows only the Unchanged section for an unchanged file, its rows compact', async () => {
     const target = render({ plan: planOf() });
     expect(sectionIds(target)).toEqual(['admin-import-section-unchanged']);
