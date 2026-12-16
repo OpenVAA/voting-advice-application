@@ -9,7 +9,7 @@
  *   - `app_settings.customization` — the branding. A row that declares it names its assets by file in `BRANDING_ASSETS_DIR`. Pass 0c validates it with `validateStoredCustomization`, its paths stood in for by placeholders, before anything is written; Pass 5b removes the project's old branding objects, uploads the assets, validates again with the real paths and replaces the column whole. A row without the key leaves the column and the branding objects as they are.
  *   - 10 other tables (elections, constituency_groups, constituencies, organizations, alliances, factions, question_categories, questions,
  *     candidates, nominations) — flow through `bulkImport` → `importAnswers`
- *     → `linkQuestionScopes`, the three-pass sequence.
+ *     → `linkQuestionScopes`, the three-pass sequence. The `custom_data.video` of every question and question category is parsed with the shared `StoredVideoFieldSchema` first (Pass 0d): a video without caption files must be flagged `noSpeech` and carry a description, and a refused video stops the write with the database untouched.
  *
  * Env enforcement: the constructor reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from `process.env` and THROWS with a descriptive error if either is missing. The admin client it then builds refuses a non-local `SUPABASE_URL` unless `WriterOptions.allowRemote` or `DEV_SEED_ALLOW_REMOTE=1` opts out. Env enforcement is intentionally at construction (not at module import) so pure generators remain env-free — `yarn test:unit` can exercise them without an env fixture. Callers that need the write path (the CLI, and the tests/ subclass integration tests) see a loud, actionable error before any admin client is created.
  *
@@ -26,7 +26,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CustomizationValidationError, StoredSettingsSchema, validateStoredCustomization } from '@openvaa/app-shared';
+import {
+  CustomizationValidationError,
+  isPlainObject,
+  StoredSettingsSchema,
+  StoredVideoFieldSchema,
+  validateStoredCustomization
+} from '@openvaa/app-shared';
 import { assertKnownRowProps } from './assertKnownRowProps';
 import { resolveBrandingAssets } from './brandingAssets';
 import { resolveAppSettingsExternalIds, settingsContainsExternalIdRefs } from './resolveAppSettingsExternalIds';
@@ -102,6 +108,7 @@ export class Writer {
    *   2b. **Pass 0** — `assertKnownRowProps`, called on the pre-deletion `data` Throws on the first row property the pipeline does not read, or that the RPC's `skip_columns` would discard, naming the key, the collection and the row's `external_id`. Runs on the PRE-DELETION `data`, so `app_settings`, `feedback`, `accounts` and `projects` are guarded rather than silently exempt — see the call site.
    *   2c. **Pass 0b** — every `app_settings` row is parsed with `StoredSettingsSchema`, its question references stood in for by a placeholder id, since the questions are not written yet. A refused row throws, naming the template and each refused path, before anything is written.
    *   2d. **Pass 0c** — every `app_settings` row with its own `customization` key: its asset refs are resolved to placeholder branding paths (each file read, font metrics computed) and the result is validated with `validateStoredCustomization`. A missing or unsafe asset or a refused customization throws, naming the template and, for a refusal, each refused path (for a palette: the scheme, the pair and the ratio), before anything is written.
+   *   2e. **Pass 0d** — the `custom_data.video` of every `questions` and `question_categories` row is parsed with `StoredVideoFieldSchema`: a video needs caption files unless it is flagged `noSpeech: true`, and a `noSpeech` video needs a `description`. A refused video throws, naming the template, the collection, the row and each refused path, before anything is written.
    *   3. `bulkImport` — single transaction write of 10 tables (rollback is atomic; `bulk_import` runs inside a single transaction, so any collection-level failure rolls back the entire batch).
    *      `bulk_import`'s internal `processing_order` resolves ref sentinels between collections. An election's constituency groups and a constituency group's constituencies travel as the items' link keys, and `bulk_import` writes `election_constituency_groups` and `constituency_group_constituencies` after the constituencies and before the first nomination, in the same transaction.
    *   4. `importAnswers` — stitches `candidate.answersByExternalId` → `candidate.answers` JSONB by resolving question external_ids to UUIDs (separate transaction).
@@ -116,6 +123,7 @@ export class Writer {
    * @param options.portraits - the resolved template's `portraits`; `false` skips the portrait pass, absent uploads as usual.
    * @param options.templateName - the template's name or path, which a refusal of its settings names.
    * @throws Error when an `app_settings` row is refused by `StoredSettingsSchema`, or its customization by `validateStoredCustomization`; nothing is written then.
+   * @throws Error when a question's or question category's `custom_data.video` is refused by `StoredVideoFieldSchema`; nothing is written then.
    * @throws Error naming the asset when a branding asset cannot be read or uploaded.
    */
   async write(
@@ -158,6 +166,16 @@ export class Writer {
     const customizationRows = (appSettingsRows ?? []).filter((row) => Object.hasOwn(row, 'customization'));
     for (const row of customizationRows) {
       await this.resolveCustomization(row.customization, options.templateName, placeholderBrandingPath());
+    }
+
+    // Pass 0d: the videos of questions and question categories, parsed before anything is written, so that a template with a refused video — one without caption files that is not flagged `noSpeech`, or a `noSpeech` video without a description — leaves the database as it was.
+    for (const collection of VIDEO_COLLECTIONS) {
+      for (const row of bulkData[collection] ?? []) {
+        const customData = row.custom_data;
+        if (!isPlainObject(customData) || customData.video === undefined) continue;
+        const parsed = StoredVideoFieldSchema.safeParse(customData.video);
+        if (!parsed.success) throw new Error(videoRefusal(options.templateName, collection, row, parsed.error.issues));
+      }
     }
 
     // Pass 1: bulk_import (10 tables, one PL/pgSQL transaction).
@@ -368,6 +386,24 @@ function customizationRefusal(templateName: string | undefined, error: Customiza
     `${templateLabel(templateName)} writes an app_settings customization that validateStoredCustomization refuses, ` +
     `so nothing was written. ${error.message}. Correct the template.`
   );
+}
+
+/** The collections whose rows may carry a video in `custom_data.video`. */
+const VIDEO_COLLECTIONS = ['questions', 'question_categories'] as const;
+
+/**
+ * The message of a refused `custom_data.video`: the template, the collection, the row and each refused path.
+ */
+function videoRefusal(
+  templateName: string | undefined,
+  collection: (typeof VIDEO_COLLECTIONS)[number],
+  row: Record<string, unknown>,
+  issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string }>
+): string {
+  const template = templateName ? `Template "${templateName}"` : 'The template';
+  const rowName = typeof row.external_id === 'string' ? ` "${row.external_id}"` : '';
+  const refused = issues.map((issue) => `${issue.path.map(String).join('.') || '(root)'}: ${issue.message}`).join('; ');
+  return `${template}: ${collection} row${rowName} has an invalid custom_data.video: ${refused}`;
 }
 
 /**

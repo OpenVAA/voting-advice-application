@@ -3,7 +3,7 @@
 
 The player can be initialized without providing any content in which case it will be hidden until the content is provided using the `load` function.
 
-It's best to supply a number of sources, such as `mp4` and `webm` to support different browsers and devices. You also need to supply a `poster` image and VTT `captions` for accessibility reasons. With an `aspectRatio` the player keeps that ratio and letterboxes a video of another shape; without one it fills its container and the video covers it, cropped at `alignment`. A text `transcript` is recommended to be supplied, but if it's missing, one will be created from the `captions`.
+It's best to supply a number of sources, such as `mp4` and `webm` to support different browsers and devices. You also need to supply a `poster` image and VTT `captions` for accessibility reasons, unless the video is flagged `noSpeech`. With an `aspectRatio` the player keeps that ratio and letterboxes a video of another shape; without one it fills its container and the video covers it, cropped at `alignment`. A text `transcript` is recommended to be supplied, but if it's missing, one will be created from the `captions`.
 
 You can hide some of the controls using the `hideControls` property, in which case you should implement the functionality otherwise by binding to the control functions (see below).
 
@@ -19,8 +19,10 @@ If not provided, the `video` element will be hidden until these properties are p
 - `sources`: The source URLs of the video.
 - `captions`: The caption file as an object `{ src, lang }`: its URL and the language of the file itself, resolved from the stored per-locale caption map. The native track's `srclang` is that language, not the UI locale.
 - `poster`: The poster image URL for the video.
+- `noSpeech`: Optional flag of a video with no speech or meaningful audio. Such a video needs no `captions`: it has no caption control and no text track, and its `description` is the video's accessible description.
+- `description`: The text alternative of a `noSpeech` video. It is rendered visually hidden as the video's accessible description, and as plain text in the transcript view when there is no `transcript`.
 - `aspectRatio`: Optional aspect ratio of the player's box. The box keeps it, also once the video has loaded, and the video is letterboxed inside it if its own ratio differs. Without it the box fills its container at a height of `min(36rem, 100cqw)` and the video covers it.
-- `transcript`: Optional transcript text for the video as a HTML string. If empty, `captions` will be used instead.
+- `transcript`: Optional transcript text for the video as a HTML string. If empty, `captions` will be used instead, or the `description` of a `noSpeech` video.
 - `waitingSources`: Optional source URLs of a short, silent loop that plays muted while the voter has not yet pressed play.
 - `alignment`: Optional part of the video that stays visible when it covers a box without an `aspectRatio`. Default: `center`
 
@@ -114,7 +116,7 @@ Pressing the play button starts the main video from the beginning with sound and
   import VideoPlayButton from './VideoPlayButton.svelte';
   import { FITTED_HEIGHT, objectPosition, RATIO_MAX_HEIGHT, RATIO_MIN_WIDTH, sizingMode } from './videoSizing';
   import type { ResolvedVideoContent } from '@openvaa/app-shared';
-  import type { OptionalVideoProps, PlayButtonAction, VideoProps } from './Video.type';
+  import type { OptionalVideoProps, PlayButtonAction, VideoControl, VideoProps } from './Video.type';
   import type { PlaybackEvent, PlaybackState } from './videoPlayback';
 
   ////////////////////////////////////////////////////////////////////////////////
@@ -136,6 +138,8 @@ Pressing the play button starts the main video from the beginning with sound and
     sources = $bindable(undefined),
     captions = $bindable(undefined),
     poster = $bindable(undefined),
+    noSpeech = $bindable(undefined),
+    description = $bindable(undefined),
     aspectRatio = $bindable(undefined),
     transcript = $bindable<string | undefined>(''),
     waitingSources = $bindable(undefined),
@@ -166,7 +170,21 @@ Pressing the play button starts the main video from the beginning with sound and
   // CONTENT AVAILABLE
   ////////////////////////////////////////////////////////////////////////////////
 
-  let hasContent = $derived(!!title && !!sources?.length && !!captions);
+  let hasContent = $derived(!!title && !!sources?.length && (!!captions || noSpeech === true));
+
+  /**
+   * The controls to hide: a `noSpeech` video has no captions to toggle.
+   */
+  let hiddenControls = $derived<Array<VideoControl> | undefined>(
+    noSpeech ? [...(hideControls ?? []), 'captions'] : hideControls
+  );
+
+  const uid = $props.id();
+
+  /**
+   * The id of the visually hidden element holding a `noSpeech` video's description.
+   */
+  const descriptionId = `${uid}-description`;
 
   /**
    * How the box is sized: at the configured `aspectRatio`, or fitted to the container. The video's own dimensions never size it, so nothing shifts when they load.
@@ -318,7 +336,7 @@ Pressing the play button starts the main video from the beginning with sound and
       atEnd: !!atEnd,
       muted,
       transcriptVisible,
-      captionsShown: !textTracksHidden
+      captionsShown: !noSpeech && !textTracksHidden
     }),
     () => onTrack
   );
@@ -409,7 +427,7 @@ Pressing the play button starts the main video from the beginning with sound and
     if (!hasContent) return;
     if (show == null) show = !transcriptVisible;
     if (show === transcriptVisible) return;
-    if (show && !transcript) transcript = buildTranscript(video?.textTracks?.[0]) ?? '';
+    if (show && !transcript && !noSpeech) transcript = buildTranscript(video?.textTracks?.[0]) ?? '';
     transcriptVisible = show;
     setPaused(show || !!atEnd);
     tracking.add((data) => ({
@@ -572,6 +590,8 @@ Pressing the play button starts the main video from the beginning with sound and
           sources,
           captions,
           poster,
+          noSpeech,
+          description,
           aspectRatio,
           transcript,
           waitingSources,
@@ -617,7 +637,7 @@ Pressing the play button starts the main video from the beginning with sound and
           // A newer load has started: it finishes the work and settles the play button.
           if (playback.loadToken !== token) return resolve(true);
           video?.load();
-          if (transcriptVisible && !transcript) transcript = buildTranscript(video?.textTracks?.[0]) ?? '';
+          if (transcriptVisible && !transcript && !noSpeech) transcript = buildTranscript(video?.textTracks?.[0]) ?? '';
           if (playback.phase === 'starting-main' && !transcriptVisible) startMain('auto');
           if (track && tracksShown) track.mode = 'showing';
           // Start a new video tracking event
@@ -667,9 +687,17 @@ Pressing the play button starts the main video from the beginning with sound and
     class:pb-[4rem]={!hideControls?.includes('transcript')}
     class:hidden={!transcriptVisible}>
     <div class="w-full">
-      {@html sanitizeHtml(transcript)}
+      {#if transcript}
+        {@html sanitizeHtml(transcript)}
+      {:else if noSpeech && description}
+        <p>{description}</p>
+      {/if}
     </div>
   </div>
+
+  {#if noSpeech && description}
+    <p id={descriptionId} data-testid="video-description" class="sr-only">{description}</p>
+  {/if}
 
   <!-- Video -->
   <div class="h-full w-full" class:hidden={transcriptVisible}>
@@ -703,6 +731,7 @@ Pressing the play button starts the main video from the beginning with sound and
       playsinline={true}
       preload={saveData ? 'none' : 'metadata'}
       aria-label={title}
+      aria-describedby={noSpeech && description ? descriptionId : undefined}
       style:object-position={sizing === 'fitted' ? objectPosition(alignment) : undefined}
       class="relative h-full w-full {sizing === 'ratio' ? 'object-contain' : 'object-cover'}">
       {#if sources}
@@ -715,12 +744,14 @@ Pressing the play button starts the main video from the beginning with sound and
         {/each}
       {/if}
 
-      <track
-        label={t('components.video.captions')}
-        kind="captions"
-        srclang={captions?.lang}
-        src={captions?.src}
-        default={textTracksHidden ? undefined : true} />
+      {#if !noSpeech}
+        <track
+          label={t('components.video.captions')}
+          kind="captions"
+          srclang={captions?.lang}
+          src={captions?.src}
+          default={textTracksHidden ? undefined : true} />
+      {/if}
 
       <div class="bg-base-100 p-lg text-warning flex items-center text-center">
         {t('components.video.unsupportedWarning')}
@@ -767,7 +798,7 @@ Pressing the play button starts the main video from the beginning with sound and
         {muted}
         {textTracksHidden}
         {playButtonAction}
-        {hideControls}
+        hideControls={hiddenControls}
         {jumpBackPressed}
         {jumpForwardPressed}
         {togglePlayPressed}
