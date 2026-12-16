@@ -233,7 +233,7 @@ Plans:
 - [x] 247-11-PLAN.md — Export dialog, import session, Import dialog with preview, acknowledgement, stale and refusal handling
 - [x] 247-12-PLAN.md — toolbar and dialogs on the question list; E2E page object; JSON/CSV round trips, Nordic CSV, formula cells
 - [x] 247-13-PLAN.md — E2E: merge and clear, errors, auto categories, status and ordering rules
-- [ ] 247-14-PLAN.md — E2E: acknowledgement, answer fit, stale, absent rows; light/dark axe scans of every dialog state
+- [x] 247-14-PLAN.md — E2E: acknowledgement, answer fit, stale, absent rows; light/dark axe scans of every dialog state
 - [ ] 247-15-PLAN.md — IO-08 XLSX: human-verified packages at exact pins, lazy reader/writer, round trip (has checkpoint)
 - [ ] 247-16-PLAN.md — gates after the last code commit, number and bundle re-check, full E2E run 247-full
 **UI hint**: yes
@@ -284,5 +284,5 @@ Plans:
 | 244. Question Interchange Format | v2.21 | 5/5 | Complete    | 2026-12-13 |
 | 245. Category and Question Management | v2.21 | 14/14 | Complete | 2026-12-14 |
 | 246. Question Editor | v2.21 | 18/18 | Complete   | 2026-12-15 |
-| 247. Question Import and Export | v2.21 | 13/16 | In Progress|  |
+| 247. Question Import and Export | v2.21 | 14/17 | In Progress|  |
 | 248. Question Management End to End — Sign-off and Docs | v2.21 | 0/TBD | Not started | - |
