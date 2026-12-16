@@ -4,14 +4,14 @@ milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
-stopped_at: Completed 247-11-PLAN.md
-last_updated: "2026-12-15T19:18:31.601Z"
-last_activity: 2026-12-15
+stopped_at: Completed 247-13-PLAN.md
+last_updated: "2026-12-16T09:37:02.590Z"
+last_activity: 2026-12-16
 progress:
   total_phases: 9
   completed_phases: 7
   total_plans: 72
-  completed_plans: 68
+  completed_plans: 69
   percent: 78
 ---
 
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 247 (Question Import and Export) — EXECUTING
-Plan: 13 of 16
+Plan: 14 of 16
 Status: Ready to execute
-Last activity: 2026-12-15
+Last activity: 2026-12-16
 
-Progress: [█████████░] 94%
+Progress: [██████████] 96%
 
 ## Progress
 
@@ -93,6 +93,7 @@ Progress: [█████████░] 94%
 - [Phase 247]: The import summary's absent-rows sentence is left out while the server check is pending
 - [Phase 247]: The import/export E2E block removes the spec's owned rows (seven catalogue locales) and seeds rows in the project's locales, since the export refuses stored text in a locale the project lacks (422 refusedRows, invalid_locale)
 - [Phase 247]: Open product question for the verifier: a project holding stored text in a locale outside its own cannot be exported or import-checked at all
+- [Phase 247]: 247-13: a file with a parse error previews its Errors only (UI-SPEC I2); 'the other rows still preview' is proven with the planner-level not_ready error beside a Create row
 
 ### Coordination with v2.20
 
@@ -129,5 +130,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Completed 247-11-PLAN.md
+**Stopped At:** Completed 247-13-PLAN.md
 **Resume File:** None
