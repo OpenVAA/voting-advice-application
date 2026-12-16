@@ -434,8 +434,10 @@ export const testIds = {
       fontFileRegular: 'branding-font-file-regular',
       fontFileBold: 'branding-font-file-bold',
       fontStylesheet: 'branding-font-stylesheet',
-      // A poster slot's alt-text input of one locale.
-      imageAlt: { en: 'branding-image-alt-en', fi: 'branding-image-alt-fi', sv: 'branding-image-alt-sv' }
+      // An image slot's image input of each variant, on the input's container.
+      imageFile: { light: 'branding-image-file-light', dark: 'branding-image-file-dark' },
+      // A poster slot's multilingual alt-text input, on the input's container.
+      imageAlt: 'branding-image-alt'
     }
   },
   auth: {

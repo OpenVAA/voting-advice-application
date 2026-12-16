@@ -154,7 +154,6 @@
     "images": {
       "alt": {
         "info": "Describe the image for people who cannot see it. Leave it empty if the image is only decorative.",
-        "label": "Alt text ({language})",
         "legend": "Alt text"
       },
       "chooseDark": "Choose a dark image",
@@ -166,9 +165,6 @@
       "dark": "Dark (optional)",
       "darkNeedsLight": "Add a light image first.",
       "light": "Light",
-      "none": "No image. The default is used.",
-      "noneDark": "No dark image. The light image is used.",
-      "previewAlt": "Current {slot}, {variant}",
       "remove": "Remove",
       "removeDark": "Remove dark image",
       "removeDarkConfirm": "Remove the dark image? The light image is then used in dark mode.",

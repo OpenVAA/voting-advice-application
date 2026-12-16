@@ -104,3 +104,13 @@ export function imageMaxSizeText(slot: ImageSlot, locale: string): string {
 export function formatSize({ amount, unit }: SizeLimit, locale: string): string {
   return new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'short' }).format(amount);
 }
+
+/**
+ * The largest file a slot accepts, in bytes: its raster limit, which is never below its SVG limit.
+ * @param slot - The image slot.
+ * @returns The limit in bytes.
+ */
+export function imageMaxBytes(slot: ImageSlot): number {
+  const { amount, unit } = IMAGE_SLOT_LIMITS[slot].raster;
+  return amount * (unit === 'megabyte' ? 1024 * 1024 : 1024);
+}

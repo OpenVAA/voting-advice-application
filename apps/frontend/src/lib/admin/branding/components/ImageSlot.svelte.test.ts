@@ -31,6 +31,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
     get locale() {
       return 'en';
     },
+    locales: staticSettings.supportedLocales.map(({ code }) => code),
     darkMode: false
   })
 }));
@@ -42,7 +43,6 @@ const VERSION = '7f2c1d40-0000-4000-8000-000000000003';
 const LIGHT_URL = 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding/a.png';
 const DARK_URL = 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding/b.png';
 const EMPTY: BrandingImageSummary = { url: null, urlDark: null, alt: null };
-const BACKGROUNDS = { light: '#fafafa', dark: '#121212' };
 
 let target: HTMLElement;
 let component: ReturnType<typeof mount> | undefined;
@@ -76,7 +76,6 @@ function render(imageSlot: ImageSlotName, current: BrandingImageSummary, props: 
     props: {
       imageSlot,
       current,
-      previewBackground: BACKGROUNDS,
       pending: false,
       version: VERSION,
       submit: () => undefined,
@@ -129,13 +128,13 @@ describe('a front page image slot', () => {
       const input = fileInput(variant);
       expect(input.getAttribute('accept')).toBe('image/png,image/jpeg,image/webp');
       expect(input.form).toBe(saveForm());
-      expect(input.labels?.length).toBe(1);
+      expect(input.getAttribute('aria-labelledby')).toBeTruthy();
     }
     expect(describedText(fileInput('light'))).toContain(`${KEY}.sizeInfo`);
     expect(fileInput('dark').disabled).toBe(true);
     expect(describedText(fileInput('dark'))).toContain(`${KEY}.darkNeedsLight`);
     chooseFile(fileInput('light'), 'front.png');
-    expect(fileInput('dark').disabled).toBe(false);
+    await vi.waitFor(() => expect(fileInput('dark').disabled).toBe(false));
     await expectNoAxeViolations(target);
   });
 
@@ -144,31 +143,26 @@ describe('a front page image slot', () => {
     expect(fileInput('dark').disabled).toBe(false);
   });
 
-  it('has one alt input per supported locale, the default first, prefilled from the stored alt and posted with the slot', () => {
+  it('posts the alt text of every supported locale, prefilled from the stored alt, and edits it in one multilingual input', () => {
     render('contestantPoster', { url: LIGHT_URL, urlDark: null, alt: { fi: 'Kuva' } });
-    const inputs = [...target.querySelectorAll<HTMLInputElement>('input[name^="alt."]')];
+    const hidden = [...target.querySelectorAll<HTMLInputElement>('input[type="hidden"][name^="alt."]')];
     const codes = staticSettings.supportedLocales.map(({ code }) => code);
-    const defaultCode = staticSettings.supportedLocales.find(({ isDefault }) => isDefault)!.code;
-    expect(inputs.map((input) => input.name).sort()).toEqual(codes.map((code) => `alt.${code}`).sort());
-    expect(inputs[0].name).toBe(`alt.${defaultCode}`);
-    for (const input of inputs) {
-      expect(input.lang).toBe(input.name.slice(4));
-      expect(input.labels?.length).toBe(1);
-    }
+    expect(hidden.map((input) => input.name).sort()).toEqual(codes.map((code) => `alt.${code}`).sort());
+    const alt = target.querySelector('[data-testid="branding-image-alt"]')!;
+    expect(alt.querySelectorAll('input[type="text"]').length).toBeGreaterThan(0);
     const values = posted();
     expect(values['alt.fi']).toBe('Kuva');
     expect(values.slot).toBe('contestantPoster');
     expect(values.expectedVersion).toBe(VERSION);
   });
 
-  it('shows each variant on its scheme background, or says there is none', () => {
-    render('poster', { url: LIGHT_URL, urlDark: null, alt: null });
-    const image = target.querySelector<HTMLImageElement>(`img[src="${LIGHT_URL}"]`);
-    expect(image?.alt).toContain(`${KEY}.previewAlt`);
-    expect(image?.parentElement?.style.backgroundColor).toBe('rgb(250, 250, 250)');
-    expect(textOf(target)).toContain(`${KEY}.noneDark`);
-    const boxes = [...target.querySelectorAll<HTMLElement>('[data-preview]')];
-    expect(boxes.map((box) => box.style.backgroundColor)).toEqual(['rgb(250, 250, 250)', 'rgb(18, 18, 18)']);
+  it('previews the stored image whole, the dark variant in the dark scheme', () => {
+    render('poster', { url: LIGHT_URL, urlDark: DARK_URL, alt: null });
+    const light = target.querySelector<HTMLImageElement>(`img[src="${LIGHT_URL}"]`)!;
+    const dark = target.querySelector<HTMLImageElement>(`img[src="${DARK_URL}"]`)!;
+    expect(light.classList.contains('object-contain')).toBe(true);
+    expect(light.closest('[data-theme="dark"]')).toBeNull();
+    expect(dark.closest('[data-theme="dark"]')).not.toBeNull();
   });
 });
 
@@ -178,7 +172,6 @@ describe('the logo slot', () => {
     expect(fileInput('light').getAttribute('accept')).toBe('image/png,image/jpeg,image/webp,image/svg+xml');
     expect(target.querySelector('input[name^="alt."]')).toBeNull();
     expect(textOf(target)).toContain(`${KEY}.slots.logoMailInfo`);
-    expect(textOf(target)).toContain(`${KEY}.none`);
     expect(target.querySelector('[data-testid="branding-image-remove-light"]')).toBeNull();
     await expectNoAxeViolations(target);
   });

@@ -154,7 +154,6 @@
     "images": {
       "alt": {
         "info": "Kuvaile kuva niille, jotka eivät näe sitä. Jätä tyhjäksi, jos kuva on pelkkä koriste.",
-        "label": "Vaihtoehtoinen teksti ({language})",
         "legend": "Vaihtoehtoinen teksti"
       },
       "chooseDark": "Valitse tumma kuva",
@@ -166,9 +165,6 @@
       "dark": "Tumma (valinnainen)",
       "darkNeedsLight": "Lisää ensin vaalea kuva.",
       "light": "Vaalea",
-      "none": "Ei kuvaa. Oletusta käytetään.",
-      "noneDark": "Ei tummaa kuvaa. Vaaleaa kuvaa käytetään.",
-      "previewAlt": "Nykyinen kuva: {slot}, {variant}",
       "remove": "Poista",
       "removeDark": "Poista tumma kuva",
       "removeDarkConfirm": "Poistetaanko tumma kuva? Tummassa tilassa käytetään silloin vaaleaa kuvaa.",

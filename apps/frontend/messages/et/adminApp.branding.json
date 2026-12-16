@@ -154,7 +154,6 @@
     "images": {
       "alt": {
         "info": "Kirjelda pilti neile, kes seda ei näe. Jäta tühjaks, kui pilt on ainult kaunistus.",
-        "label": "Alternatiivtekst ({language})",
         "legend": "Alternatiivtekst"
       },
       "chooseDark": "Vali tume pilt",
@@ -166,9 +165,6 @@
       "dark": "Tume (valikuline)",
       "darkNeedsLight": "Lisa kõigepealt hele pilt.",
       "light": "Hele",
-      "none": "Pilti pole. Kasutatakse vaikepilti.",
-      "noneDark": "Tumedat pilti pole. Kasutatakse heledat pilti.",
-      "previewAlt": "Praegune pilt: {slot}, {variant}",
       "remove": "Eemalda",
       "removeDark": "Eemalda tume pilt",
       "removeDarkConfirm": "Kas eemaldada tume pilt? Tumedas režiimis kasutatakse siis heledat pilti.",

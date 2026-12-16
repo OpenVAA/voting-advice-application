@@ -42,6 +42,7 @@ import {
   sessionCookieNameOf,
   signInToAdminApp
 } from '../../fixtures/admin/adminContestants.fixture';
+import { createMultilingualTextField } from '../../fixtures/shared/multilingualTextFieldFixture.fixture';
 import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { assertAxeScan, assertDarkThemeApplied } from '../../utils/axeScan';
 import {
@@ -323,6 +324,17 @@ function imageSlot(page: Page, slot: SlotName): Locator {
 }
 
 /**
+ * The file input of an image slot's variant, found inside that variant's image input by its label.
+ * @param group - The image slot.
+ * @param variant - The light or the dark image.
+ */
+function imageFileInput(group: Locator, variant: 'light' | 'dark'): Locator {
+  return group
+    .getByTestId(testIds.admin.branding.imageFile[variant])
+    .getByLabel(branding(variant === 'light' ? 'images.light' : 'images.dark'));
+}
+
+/**
  * Upload an image slot's files, and its alt text for a poster, through the editor and wait until the save has landed.
  *
  * @param page - The editor.
@@ -338,10 +350,14 @@ async function uploadImage(
 ): Promise<void> {
   const group = imageSlot(page, slot);
   const slotName = branding(SLOT_NAME_KEYS[slot]);
-  await group.getByLabel(branding('images.chooseLight'), { exact: true }).setInputFiles(files.light);
-  if (files.dark) await group.getByLabel(branding('images.chooseDark'), { exact: true }).setInputFiles(files.dark);
-  for (const [locale, text] of Object.entries(alt) as Array<[(typeof LOCALES)[number], string]>) {
-    await group.getByTestId(testIds.admin.branding.imageAlt[locale]).fill(text);
+  await imageFileInput(group, 'light').setInputFiles(files.light);
+  if (files.dark) await imageFileInput(group, 'dark').setInputFiles(files.dark);
+  const altEntries = Object.entries(alt) as Array<[(typeof LOCALES)[number], string]>;
+  if (altEntries.length) {
+    const multilingualTextField = createMultilingualTextField(page);
+    const altInput = group.getByTestId(testIds.admin.branding.imageAlt);
+    await multilingualTextField.openTranslations(altInput);
+    for (const [locale, text] of altEntries) await multilingualTextField.setLocaleValue(altInput, locale, text);
   }
   await saveAndAwait(
     page,
@@ -720,7 +736,7 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     const scripted = writeTestFile(testInfo.outputPath('scripted-logo.svg'), SCRIPTED_SVG);
     await signInAndOpenEditor(page, personas.admin);
     const group = imageSlot(page, 'publisherLogo');
-    const lightInput = group.getByLabel(branding('images.chooseLight'), { exact: true });
+    const lightInput = imageFileInput(group, 'light');
     const slotName = branding(SLOT_NAME_KEYS.publisherLogo);
     const save = group.getByRole('button', { name: branding('images.save', { slot: slotName }), exact: true });
 
