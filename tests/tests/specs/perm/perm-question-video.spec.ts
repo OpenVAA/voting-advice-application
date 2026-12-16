@@ -24,6 +24,8 @@
  *
  *  7. CAPTIONS (unauthenticated). q1 stores an English VTT and a Finnish SRT file. The player draws the captions itself, in the file's language: Finnish under `/fi/`, the default locale's English under `/sv/`, which has no file. A hostile cue is shown as text, the native track stays `hidden`, and the transcript is built from the same cues.
  *
+ *  8. CAPTION SETTINGS (unauthenticated). The settings button in the controls opens the settings dialog by keyboard and returns focus on Escape; a chosen caption size, colour and background apply to the drawn cue at once, the colour and the playback speed outlast a reload and reach the next video but never the waiting loop, and under `prefers-contrast: more` the background is solid. At 2× an eight-second clip with one cue per second shows, at four paused points, the cue for the video's current time. axe finds nothing with the captions showing and with the dialog open.
+ *
  * ## Navigation note (reactive churn).
  * The questions-intro start and the category-intro start <a> re-render reactively from `voterCtx.selectedQuestionBlocks` (a post-hydration `$state`), so a plain `.click()` detaches mid-click. The category-intro <a> is followed via `dispatchEvent('click')` (churn-robust client-side nav — NOT page.goto, which is a cold/direct entry racing the dataRoot #version-bridge repopulation). The in-question `question-next` button is stable once the question paints.
  *
@@ -35,6 +37,7 @@ import path from 'path';
 import { createContestantQuestionsOverviewPage } from '../../fixtures/contestant/contestantQuestionsOverviewPage.fixture';
 import { createVideoReader, serveVideoMedia } from '../../fixtures/shared/video.fixture';
 import { walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
+import { assertAxeScan } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
 import { messageOf } from '../../utils/messages';
 import { COMMON_PHONE, phoneUse } from '../../utils/phoneViewports';
@@ -925,6 +928,388 @@ test.describe('perm-question-video (captions — unauthenticated)', () => {
     await expect(transcript.locator('img')).toHaveCount(0);
     // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
     await expect(transcript.locator('script')).toHaveCount(0);
+  });
+});
+
+/** The lowest media-time advance per wall-clock second accepted at 2×: a slow host drops frames, but it does not run the media clock slower than the rate. */
+const MIN_OBSERVED_RATE = 1.5;
+
+/** The wall-clock length of the uninterrupted play segment the rate is measured over, in milliseconds. */
+const RATE_WINDOW_MS = 1_500;
+
+/** The window field that records each playback rate the waiting loop changed to. */
+interface LoopRateWindow {
+  __loopRates?: Array<number>;
+}
+
+/** The computed style of the first drawn bottom cue and the font size of the caption stack it sits in. */
+interface DrawnCueStyle {
+  fontSize: number;
+  stackFontSize: number;
+  color: string;
+  backgroundColor: string;
+  textShadow: string;
+}
+
+/** One play segment of the rate measurement: media time and wall-clock time advanced, and whether anything broke the segment. */
+interface RateSegment {
+  mediaAdvance: number;
+  wallAdvance: number;
+  interrupted: boolean;
+}
+
+/** The player's settings dialog. */
+function settingsDialogOf(page: Page): Locator {
+  return page.getByTestId(testIds.shared.videoSettings);
+}
+
+/** A radio group of the settings dialog, named by its legend's message key. */
+function settingsGroupOf(page: Page, legendKey: string): Locator {
+  return settingsDialogOf(page).getByRole('group', { name: messageOf('components', legendKey), exact: true });
+}
+
+/** Open the settings dialog with a pointer press on the settings button. */
+async function openSettings(page: Page): Promise<void> {
+  const button = page.getByTestId(testIds.shared.videoSettingsButton);
+  await expect(button).toBeInViewport({ timeout: 15_000 });
+  await button.click();
+  await expect(settingsDialogOf(page)).toBeVisible();
+}
+
+/** Close the settings dialog with Escape. */
+async function closeSettings(page: Page): Promise<void> {
+  await page.keyboard.press('Escape');
+  await expect(settingsDialogOf(page)).toBeHidden();
+}
+
+/**
+ * Choose an option of a settings group by keyboard: focus the group's chosen radio and press `key` `times` times, then check which radio is chosen.
+ */
+async function chooseByKeyboard(
+  page: Page,
+  legendKey: string,
+  key: 'ArrowDown' | 'End',
+  expectedName: string,
+  times = 1
+): Promise<void> {
+  const group = settingsGroupOf(page, legendKey);
+  await group.getByRole('radio', { checked: true }).focus();
+  for (let press = 0; press < times; press++) await page.keyboard.press(key);
+  await expect(group.getByRole('radio', { checked: true })).toHaveAccessibleName(expectedName);
+}
+
+/** The first drawn bottom cue. */
+function bottomCueOf(page: Page): Locator {
+  return page
+    .getByTestId(testIds.shared.videoCaptions)
+    .getByTestId(testIds.shared.videoCaptionsBottom)
+    .getByTestId(testIds.shared.videoCaptionCue)
+    .first();
+}
+
+/** Read the computed style of the first drawn bottom cue. */
+async function drawnCueStyle(page: Page): Promise<DrawnCueStyle> {
+  return bottomCueOf(page).evaluate((cue: HTMLElement) => {
+    const style = getComputedStyle(cue);
+    return {
+      fontSize: parseFloat(style.fontSize),
+      stackFontSize: parseFloat(getComputedStyle(cue.parentElement!).fontSize),
+      color: style.color,
+      backgroundColor: style.backgroundColor,
+      textShadow: style.textShadow
+    };
+  });
+}
+
+/** The alpha of a computed CSS colour: `transparent` is 0, an `rgb()` colour with no alpha is 1. */
+function alphaOf(colour: string): number {
+  if (colour === 'transparent') return 0;
+  const channels =
+    /^rgba?\(([^)]*)\)$/
+      .exec(colour)?.[1]
+      .split(/[\s,/]+/)
+      .filter(Boolean) ?? [];
+  return channels.length === 4 ? parseFloat(channels[3]) : 1;
+}
+
+/** The main video's playback rate and default playback rate. */
+async function mainRates(page: Page): Promise<{ rate: number; defaultRate: number }> {
+  return mainVideoOf(page).evaluate((element: HTMLVideoElement) => ({
+    rate: element.playbackRate,
+    defaultRate: element.defaultPlaybackRate
+  }));
+}
+
+/** Record in `window.__loopRates`, in every document of the page, each playback rate the waiting loop changes to. */
+async function recordLoopRateChanges(page: Page): Promise<void> {
+  await page.addInitScript((loopTestId: string) => {
+    const target = window as unknown as LoopRateWindow;
+    target.__loopRates = [];
+    document.addEventListener(
+      'ratechange',
+      (event) => {
+        const media = event.target;
+        if (media instanceof HTMLMediaElement && media.dataset.testid === loopTestId) {
+          target.__loopRates!.push(media.playbackRate);
+        }
+      },
+      true
+    );
+  }, testIds.shared.videoLoop);
+}
+
+/** The rates other than 1 the waiting loop changed to. */
+async function loopRatesOtherThanOne(page: Page): Promise<Array<number>> {
+  return page.evaluate(() => ((window as unknown as LoopRateWindow).__loopRates ?? []).filter((rate) => rate !== 1));
+}
+
+/**
+ * Play the main video muted from 0.5 s for `RATE_WINDOW_MS` of wall clock with no pause or seek, recording its `currentTime` and `performance.now()` at the `playing` event and at the end. A `waiting`, `stalled`, `pause`, `seeking`, `emptied` or `ended` event during the segment marks it interrupted.
+ */
+async function measureRateSegment(page: Page): Promise<RateSegment> {
+  return mainVideoOf(page).evaluate(async (element: HTMLVideoElement, windowMs: number) => {
+    element.pause();
+    element.muted = true;
+    const seeked = new Promise((resolve) => element.addEventListener('seeked', resolve, { once: true }));
+    element.currentTime = 0.5;
+    await seeked;
+    let interrupted = false;
+    const markInterrupted = (): void => {
+      interrupted = true;
+    };
+    const breaks = ['waiting', 'stalled', 'pause', 'seeking', 'emptied', 'ended'];
+    const playing = new Promise((resolve) => element.addEventListener('playing', resolve, { once: true }));
+    await element.play();
+    await playing;
+    for (const type of breaks) element.addEventListener(type, markInterrupted);
+    const mediaStart = element.currentTime;
+    const wallStart = performance.now();
+    await new Promise((resolve) => setTimeout(resolve, windowMs));
+    const mediaAdvance = element.currentTime - mediaStart;
+    const wallAdvance = (performance.now() - wallStart) / 1_000;
+    for (const type of breaks) element.removeEventListener(type, markInterrupted);
+    return { mediaAdvance, wallAdvance, interrupted };
+  }, RATE_WINDOW_MS);
+}
+
+/** Measure one uninterrupted play segment, measuring a second, separate segment once if a stall or any other break interrupted the first. */
+async function measureUninterruptedRate(page: Page): Promise<RateSegment> {
+  const first = await measureRateSegment(page);
+  return first.interrupted ? measureRateSegment(page) : first;
+}
+
+/**
+ * Let the main video play past `threshold` seconds, pause it, and wait until the drawn bottom cue is the one for the video's current time, `Cue <floor(currentTime) + 1>`, both read in one evaluation. Resumes playback afterwards.
+ */
+async function expectCueAtCurrentTimeAfter(page: Page, threshold: number): Promise<void> {
+  const mainVideo = mainVideoOf(page);
+  await expect
+    .poll(() => mainVideo.evaluate((element: HTMLVideoElement) => element.currentTime), {
+      intervals: [50],
+      timeout: 15_000
+    })
+    .toBeGreaterThan(threshold);
+  await mainVideo.evaluate((element: HTMLVideoElement) => element.pause());
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          ({ videoTestId, loopTestId, bottomTestId, cueTestId }) => {
+            const root = document.querySelector(`[data-testid="${videoTestId}"]`);
+            const media = root?.querySelector<HTMLVideoElement>(`video:not([data-testid="${loopTestId}"])`);
+            const drawn = root
+              ?.querySelector(`[data-testid="${bottomTestId}"] [data-testid="${cueTestId}"]`)
+              ?.textContent?.trim();
+            const expected = `Cue ${Math.floor(media?.currentTime ?? -1) + 1}`;
+            return drawn === expected ? 'match' : `drawn "${drawn}", expected "${expected}" at ${media?.currentTime}`;
+          },
+          {
+            videoTestId: testIds.shared.video,
+            loopTestId: testIds.shared.videoLoop,
+            bottomTestId: testIds.shared.videoCaptionsBottom,
+            cueTestId: testIds.shared.videoCaptionCue
+          }
+        ),
+      { timeout: 5_000 }
+    )
+    .toBe('match');
+  await mainVideo.evaluate((element: HTMLVideoElement) => element.play());
+}
+
+/** Seek the main video to the start and play it muted. */
+async function restartMuted(page: Page): Promise<void> {
+  await mainVideoOf(page).evaluate(async (element: HTMLVideoElement) => {
+    element.muted = true;
+    element.currentTime = 0;
+    await element.play();
+  });
+}
+
+/** Press `question-next` `steps` times, waiting for each question to paint. */
+async function stepForward(page: Page, steps: number): Promise<void> {
+  const answerOption = page.getByTestId(testIds.voter.questions.answerOption).first();
+  const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
+  for (let step = 0; step < steps; step++) {
+    await nextButton.click();
+    await expect(answerOption).toBeVisible({ timeout: 15_000 });
+  }
+}
+
+// Each test walks its own fresh page, so the stored preferences start from the defaults in every test and a failure in one does not skip the others.
+test.describe('perm-question-video (caption settings — unauthenticated)', () => {
+  test('the settings dialog opens from the controls by keyboard, applies size, colour and background at once and returns focus', async ({
+    page
+  }) => {
+    const video = createVideoReader(page);
+    const settingsButton = page.getByTestId(testIds.shared.videoSettingsButton);
+
+    await walkToQuestion(page, 'q1');
+    await video.expectVideo(true);
+    await expect(bottomCueOf(page)).toBeVisible({ timeout: 15_000 });
+
+    await focusAfterNavigationFocus(page, settingsButton);
+    await page.keyboard.press('Enter');
+    await expect(settingsDialogOf(page)).toBeVisible();
+
+    await chooseByKeyboard(page, 'video.captionSize', 'End', '200%');
+    await chooseByKeyboard(
+      page,
+      'video.captionColour',
+      'ArrowDown',
+      messageOf('components', 'video.captionColours.yellow')
+    );
+    await chooseByKeyboard(
+      page,
+      'video.captionBackground',
+      'ArrowDown',
+      messageOf('components', 'video.captionBackgrounds.none')
+    );
+
+    await expect(settingsDialogOf(page)).toBeVisible();
+    await expect.poll(async () => (await drawnCueStyle(page)).color).toBe('rgb(255, 255, 0)');
+    const style = await drawnCueStyle(page);
+    expect(style.fontSize / style.stackFontSize).toBeCloseTo(2, 2);
+    expect(alphaOf(style.backgroundColor)).toBe(0);
+    expect(style.textShadow).not.toBe('none');
+
+    await page.keyboard.press('Escape');
+    await expect(settingsDialogOf(page)).toBeHidden();
+    await expect(settingsButton).toBeFocused();
+  });
+
+  test('caption style and speed are still applied after a reload and on the next video', async ({ page }) => {
+    const video = createVideoReader(page);
+    await recordLoopRateChanges(page);
+
+    await walkToQuestion(page, 'q1');
+    await video.expectVideo(true);
+    await expect(bottomCueOf(page)).toBeVisible({ timeout: 15_000 });
+
+    await openSettings(page);
+    await chooseByKeyboard(
+      page,
+      'video.captionColour',
+      'ArrowDown',
+      messageOf('components', 'video.captionColours.yellow')
+    );
+    await chooseByKeyboard(page, 'video.playbackSpeed', 'ArrowDown', '1.5×', 2);
+    await closeSettings(page);
+
+    await page.reload();
+    await video.expectVideo(true);
+    await expect(bottomCueOf(page)).toBeVisible({ timeout: 15_000 });
+    await expect.poll(async () => (await drawnCueStyle(page)).color).toBe('rgb(255, 255, 0)');
+    await expect.poll(() => mainRates(page), { timeout: 15_000 }).toEqual({ rate: 1.5, defaultRate: 1.5 });
+
+    await stepForward(page, QUESTION_STEPS.q3);
+    await expect(video.loop).toBeVisible({ timeout: 15_000 });
+    await expect
+      .poll(() =>
+        video.loop.evaluate((element: HTMLVideoElement) => [element.playbackRate, element.defaultPlaybackRate])
+      )
+      .toEqual([1, 1]);
+    await expectPlayButtonAtRest(video.playButton);
+    await video.playButton.click();
+    await expect
+      .poll(() => mainVideoOf(page).evaluate((element: HTMLVideoElement) => !element.paused), { timeout: 15_000 })
+      .toBe(true);
+    await expect.poll(() => mainRates(page)).toEqual({ rate: 1.5, defaultRate: 1.5 });
+    expect(await loopRatesOtherThanOne(page)).toEqual([]);
+  });
+
+  test("at 2× the drawn caption matches the cue at the video's current time", async ({ page }) => {
+    const video = createVideoReader(page);
+    await serveVideoMedia(page, {
+      overrides: { q1: 'main-16x9-8s' },
+      captionOverrides: { 'q1-en.vtt': 'eight-cues.vtt' }
+    });
+
+    await walkToQuestion(page, 'q1');
+    await video.expectVideo(true);
+    await expect(bottomCueOf(page)).toHaveText(/^Cue [1-8]$/, { timeout: 15_000 });
+
+    await openSettings(page);
+    await chooseByKeyboard(page, 'video.playbackSpeed', 'End', '2×');
+    await closeSettings(page);
+    await expect.poll(() => mainRates(page)).toEqual({ rate: 2, defaultRate: 2 });
+
+    const segment = await measureUninterruptedRate(page);
+    expect(segment.interrupted, 'a stall or a break interrupted both play segments').toBe(false);
+    expect(segment.mediaAdvance / segment.wallAdvance).toBeGreaterThanOrEqual(MIN_OBSERVED_RATE);
+
+    await restartMuted(page);
+    await expectCueAtCurrentTimeAfter(page, 1.2);
+    await expectCueAtCurrentTimeAfter(page, 2.7);
+    await expectCueAtCurrentTimeAfter(page, 4.2);
+    await expectCueAtCurrentTimeAfter(page, 5.7);
+  });
+
+  test('prefers-contrast more: the caption background is solid whatever the stored choice', async ({ page }) => {
+    const video = createVideoReader(page);
+    await page.emulateMedia({ contrast: 'more' });
+
+    await walkToQuestion(page, 'q1');
+    await video.expectVideo(true);
+    expect(await page.evaluate(() => matchMedia('(prefers-contrast: more)').matches)).toBe(true);
+    await expect(bottomCueOf(page)).toBeVisible({ timeout: 15_000 });
+
+    await openSettings(page);
+    await chooseByKeyboard(
+      page,
+      'video.captionBackground',
+      'ArrowDown',
+      messageOf('components', 'video.captionBackgrounds.none')
+    );
+    await closeSettings(page);
+
+    const style = await drawnCueStyle(page);
+    expect(alphaOf(style.backgroundColor)).toBe(1);
+    expect(style.textShadow).toBe('none');
+  });
+
+  test('axe finds no violations with captions showing and with the settings dialog open', async ({
+    page
+  }, testInfo) => {
+    const video = createVideoReader(page);
+
+    await walkToQuestion(page, 'q1');
+    await video.expectVideo(true);
+    await expect(bottomCueOf(page)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId(testIds.shared.videoSettingsButton)).toBeInViewport({ timeout: 15_000 });
+    await assertAxeScan(
+      page,
+      { name: 'video-captions', contentTestId: testIds.shared.videoCaptionCue, fixture: 'located' },
+      testInfo,
+      'video-captions'
+    );
+
+    await openSettings(page);
+    await assertAxeScan(
+      page,
+      { name: 'video-settings', contentTestId: testIds.shared.videoSettings, fixture: 'located' },
+      testInfo,
+      'video-settings'
+    );
   });
 });
 
