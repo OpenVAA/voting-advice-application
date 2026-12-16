@@ -63,6 +63,12 @@ describe('findUnexpectedDeviceState', () => {
     expect(findUnexpectedDeviceState(allowedState())).toStrictEqual([]);
   });
 
+  it("accepts the video player's viewer preferences in localStorage", () => {
+    const state = emptyState();
+    state.localStorage.push('video-viewerPreferences');
+    expect(findUnexpectedDeviceState(state)).toStrictEqual([]);
+  });
+
   it('reports the tracking session id in sessionStorage, naming the key and its store', () => {
     const state = allowedState();
     state.sessionStorage.push('appContext-sessionId');
