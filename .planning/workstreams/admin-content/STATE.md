@@ -5,14 +5,14 @@ milestone_name: Admin App — Component Harmonisation & Question Editing
 current_plan: 1
 status: executing
 stopped_at: "Completed 247-15-PLAN.md (next: 247-16, the last)"
-last_updated: "2026-12-16T12:13:28.686Z"
+last_updated: "2026-12-16T14:26:59.634Z"
 last_activity: 2026-12-16
 progress:
   total_phases: 9
-  completed_phases: 7
+  completed_phases: 8
   total_plans: 73
-  completed_plans: 72
-  percent: 78
+  completed_plans: 73
+  percent: 89
 ---
 
 # Project State
@@ -27,11 +27,11 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 ## Current Position
 
 Phase: 247 (Question Import and Export) — EXECUTING
-Plan: 16 of 17 (247-16 next, the last; 247-17 ran before 247-15)
-Status: Ready to execute
+Plan: 17 of 17 (all plans executed; 247-16 ran last, full run 247-full green)
+Status: Phase 247 plans complete — awaiting phase verification
 Last activity: 2026-12-16
 
-Progress: [██████████] 99%
+Progress: [██████████] 100%
 
 ## Progress
 
@@ -139,5 +139,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Completed 247-15-PLAN.md (next: 247-16, the last)
+**Stopped At:** Completed 247-16-PLAN.md (phase 247 full run 247-full green, 1140/1140; next: phase verification)
 **Resume File:** None
