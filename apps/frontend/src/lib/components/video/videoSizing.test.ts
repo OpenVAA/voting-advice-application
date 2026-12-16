@@ -3,6 +3,7 @@ import {
   FITTED_HEIGHT,
   OBJECT_POSITION,
   objectPosition,
+  pictureRect,
   RATIO_MAX_HEIGHT,
   RATIO_MIN_WIDTH,
   sizingMode
@@ -81,5 +82,36 @@ describe('size expressions', () => {
     expect(FITTED_HEIGHT).toBe('min(36rem, 100cqw)');
     expect(RATIO_MAX_HEIGHT).toBe('min(36rem, calc(100cqw / var(--video-aspectRatio)))');
     expect(RATIO_MIN_WIDTH).toBe('min(100%, calc(36rem * var(--video-aspectRatio)))');
+  });
+});
+
+describe('pictureRect', () => {
+  it('centres a portrait video in a landscape box', () => {
+    const rect = pictureRect(16 / 9, 9 / 16);
+    expect(rect.width).toBeCloseTo(31.640625, 10);
+    expect(rect.height).toBe(100);
+    expect(rect.top).toBe(0);
+    expect(rect.left).toBeCloseTo((100 - 31.640625) / 2, 10);
+  });
+
+  it('centres a landscape video in a portrait box', () => {
+    const rect = pictureRect(9 / 16, 16 / 9);
+    expect(rect.width).toBe(100);
+    expect(rect.height).toBeCloseTo(31.640625, 10);
+    expect(rect.left).toBe(0);
+    expect(rect.top).toBeCloseTo((100 - 31.640625) / 2, 10);
+  });
+
+  it('fills the box when the ratios match', () => {
+    expect(pictureRect(4 / 3, 4 / 3)).toEqual({ left: 0, top: 0, width: 100, height: 100 });
+  });
+
+  it.each([
+    ['a NaN media ratio', 1, Number.NaN],
+    ['a zero media ratio', 1, 0],
+    ['a negative box ratio', -1, 1],
+    ['an infinite box ratio', Number.POSITIVE_INFINITY, 1]
+  ])('fills the box for %s', (_label, box, media) => {
+    expect(pictureRect(box, media)).toEqual({ left: 0, top: 0, width: 100, height: 100 });
   });
 });
