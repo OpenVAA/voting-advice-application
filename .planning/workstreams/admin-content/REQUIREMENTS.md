@@ -60,11 +60,11 @@
 
 - [x] **IO-01**: One interchange format, defined by a zod schema in `@openvaa/app-shared` and versioned, describes question categories and questions with every reference given by external id (a question's category, elections, constituencies); dev-seed can load a file in it.
 - [x] **IO-02**: An admin exports the project's questions and categories as JSON, losslessly, and re-importing an unchanged export changes nothing.
-- [ ] **IO-03**: An admin exports and imports CSV: one row per question or category, one column per localized field and locale, choice structure in one JSON cell (per-choice label columns by default, D-18); files with a byte-order mark or `;` delimiters (Nordic Excel) are read correctly, and exported cells are protected against formula injection.
+- [x] **IO-03**: An admin exports and imports CSV: one row per question or category, one column per localized field and locale, choice structure in one JSON cell (per-choice label columns by default, D-18); files with a byte-order mark or `;` delimiters (Nordic Excel) are read correctly, and exported cells are protected against formula injection.
 - [x] **IO-04**: An import upserts by external id: absent columns and empty cells leave stored values unchanged, and localized fields and `custom_data` are merged with the stored row.
-- [ ] **IO-05**: A question naming a category external id the project lacks creates that category as a draft, in the same transaction as the questions; the preview lists each such category with the closest existing external id.
+- [x] **IO-05**: A question naming a category external id the project lacks creates that category as a draft, in the same transaction as the questions; the preview lists each such category with the closest existing external id.
 - [x] **IO-06**: Before committing, the admin sees a preview: rows to create, update and leave alone, the field-level changes, and every row's errors; nothing is written until a valid preview is committed, and the commit is all-or-nothing.
-- [ ] **IO-07**: The server trusts no part of the file: it re-validates the normalised data, stamps the project, and accepts only external-id references.
+- [x] **IO-07**: The server trusts no part of the file: it re-validates the normalised data, stamps the project, and accepts only external-id references.
 - [x] **IO-08**: An admin exports and imports XLSX in the same column layout as CSV (final, separable plan).
 
 ### Close (CLOSE)
@@ -127,11 +127,11 @@ Note: per-choice CSV columns for translators (the D5 alternative) are no longer 
 | EDIT-06 | Phase 246 | Pending |
 | IO-01 | Phase 244 | Complete |
 | IO-02 | Phase 247 | Complete |
-| IO-03 | Phase 247 | Pending |
+| IO-03 | Phase 247 | Complete |
 | IO-04 | Phase 247 | Complete |
-| IO-05 | Phase 247 | Pending |
+| IO-05 | Phase 247 | Complete |
 | IO-06 | Phase 247 | Complete |
-| IO-07 | Phase 247 | Pending |
+| IO-07 | Phase 247 | Complete |
 | IO-08 | Phase 247 | Complete |
 | CLOSE-01 | Phase 248 | Pending |
 | CLOSE-02 | Phase 248 | Pending |

@@ -48,7 +48,7 @@ This file is the roadmap of the `admin-content` workstream (branch `feat/admin-c
 - [x] **Phase 244: Question Interchange Format** - One versioned zod format in `@openvaa/app-shared` describes categories and questions by external id, `bulk_import` accepts its election and constituency references, and dev-seed loads a file in it (IO-01) (completed 2026-12-13)
 - [x] **Phase 245: Category and Question Management** - An admin lists questions by category with filters and answer counts, manages categories, reorders, publishes and unpublishes, and deletes with stated consequences, reached from the Admin navigation and front page (MANAGE-01, MANAGE-02, MANAGE-03, MANAGE-04, MANAGE-05, MANAGE-06) (completed 2026-12-14)
 - [x] **Phase 246: Question Editor** - An admin creates and edits a question of every type in every locale, with stable choice ids, answer-aware confirmations, localised refusals, conflict handling and an unsaved-changes guard (EDIT-01, EDIT-02, EDIT-03, EDIT-04, EDIT-05, EDIT-06) (completed 2026-12-15)
-- [ ] **Phase 247: Question Import and Export** - An admin exports JSON and CSV (and XLSX as the final, separable plan), previews an import's changes and errors, and commits it all-or-nothing with merge semantics and missing categories created as drafts (IO-02, IO-03, IO-04, IO-05, IO-06, IO-07, IO-08)
+- [x] **Phase 247: Question Import and Export** - An admin exports JSON and CSV (and XLSX as the final, separable plan), previews an import's changes and errors, and commits it all-or-nothing with merge semantics and missing categories created as drafts (IO-02, IO-03, IO-04, IO-05, IO-06, IO-07, IO-08) (completed 2026-12-16)
 - [ ] **Phase 248: Question Management End to End — Sign-off and Docs** - E2E drives management, the editor and a CSV/JSON round trip and proves drafts never reach voters or candidates; strings, docs and skills are complete; the milestone closes on a green full run (CLOSE-01, CLOSE-02, CLOSE-03, CLOSE-04)
 
 ## Parallel waves
@@ -236,7 +236,7 @@ Plans:
 - [x] 247-14-PLAN.md — E2E: acknowledgement, answer fit, stale, absent rows; light/dark axe scans of every dialog state
 - [x] 247-17-PLAN.md — D-21: export and the import check leave out stored text in unserved locales with a notice; the commit keeps it (ran after 247-14, before 247-15)
 - [x] 247-15-PLAN.md — IO-08 XLSX: human-verified packages at exact pins, lazy reader/writer, round trip (has checkpoint)
-- [ ] 247-16-PLAN.md — gates after the last code commit, number and bundle re-check, full E2E run 247-full
+- [x] 247-16-PLAN.md — gates after the last code commit, number and bundle re-check, full E2E run 247-full
 **UI hint**: yes
 
 ### Phase 248: Question Management End to End — Sign-off and Docs
@@ -285,5 +285,5 @@ Plans:
 | 244. Question Interchange Format | v2.21 | 5/5 | Complete    | 2026-12-13 |
 | 245. Category and Question Management | v2.21 | 14/14 | Complete | 2026-12-14 |
 | 246. Question Editor | v2.21 | 18/18 | Complete   | 2026-12-15 |
-| 247. Question Import and Export | v2.21 | 16/17 | In Progress|  |
+| 247. Question Import and Export | v2.21 | 17/17 | Complete   | 2026-12-16 |
 | 248. Question Management End to End — Sign-off and Docs | v2.21 | 0/TBD | Not started | - |
