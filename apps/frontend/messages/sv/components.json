@@ -160,6 +160,8 @@
       "captionSize": "Storlek på undertexter",
       "captions": "Bildtexter",
       "error": "Tyvärr, det verkar vara några problem med videon. Du kan försöka ladda om sidan eller använda knappen nedan för att växla till en textvy.",
+      "exitFullscreen": "Avsluta helskärm",
+      "fullscreen": "Helskärm",
       "hideCaptions": "Dölj undertexter",
       "jumpBack": "Hoppa tillbaka",
       "jumpForward": "Hoppa framåt",

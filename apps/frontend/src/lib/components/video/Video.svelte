@@ -7,11 +7,15 @@ It's best to supply a number of sources, such as `mp4` and `webm` to support dif
 
 ### Captions
 
-The player fetches the caption file itself, parses it and draws the active cues over the picture. The overlay is hidden from assistive technology and is never a live region: the transcript is the text path to the same words. Cue text is rendered as text, with only `<i>`, `<b>` and `<u>` built as elements, so no markup in a caption file reaches the page. The native `<track>` is fed a WebVTT file generated from the same cues and is kept `hidden`, so the browser draws no captions of its own; it serves the native fullscreen player of an iPhone. A caption load belongs to the `load` that started it and is aborted by the next one. A file that cannot be loaded is reported to the client error relay and the video plays without captions.
+The player fetches the caption file itself, parses it and draws the active cues over the picture. The overlay is hidden from assistive technology and is never a live region: the transcript is the text path to the same words. Cue text is rendered as text, with only `<i>`, `<b>` and `<u>` built as elements, so no markup in a caption file reaches the page. The native `<track>` is fed a WebVTT file generated from the same cues and is kept `hidden`, so the browser draws no captions of its own; it serves the native fullscreen player of an iPhone (see Fullscreen). A caption load belongs to the `load` that started it and is aborted by the next one. A file that cannot be loaded is reported to the client error relay and the video plays without captions.
 
 You can hide some of the controls using the `hideControls` property, in which case you should implement the functionality otherwise by binding to the control functions (see below).
 
 The player will try to unmute the video when the user first interacts with it. You can disable this by setting `autoUnmute` to `false`.
+
+### Fullscreen
+
+The fullscreen button in the controls puts the player's own box in fullscreen through the Fullscreen API, so the app's captions, controls and settings stay; the box then fills the screen and letterboxes the video. Where the API is missing but the video has `webkitEnterFullscreen`, as on an iPhone, the button opens the native fullscreen player instead: the native track is set `showing` first when the captions are on, and the app's caption layer hides while the native player is open. When the native player closes, the track returns to `hidden` and the app's captions show again. A refused request is logged at debug level and changes nothing.
 
 ### Viewer settings
 
@@ -69,6 +73,7 @@ Pressing the play button starts the main video from the beginning with sound and
 - `toggleSound`: Toggle sound
 - `toggleCaptions`: Show or hide captions.
 - `toggleTranscript`:  Toggle transcript visibility.
+- `toggleFullscreen`: Enter or leave fullscreen (see Fullscreen).
 - `jump`: Skip the video a number of steps based on the caption cues or `skipAmount` if cues are not available. If the video is at the end, a `steps` of `-1` skips to the beginning of the last cue. If `steps` would result in a negative index or one greater than the number of cues, the video will be scrolled to the beginning or the end.
 - `gotoAndPlay`: Scroll the video to the given time and play.
 - `load`: Change the video contents, i.e. sources, captions, poster and transcript, and optionally other properties.
@@ -294,10 +299,23 @@ Pressing the play button starts the main video from the beginning with sound and
   onDestroy(clearCaptions);
 
   /**
+   * The native `<track>` of the current caption blob.
+   */
+  let trackElement: HTMLTrackElement | undefined;
+
+  /**
    * Keep the native track `hidden`: the browser loads its cues but draws nothing.
    */
-  function hideTrack(element: HTMLTrackElement): void {
-    if (element.track) element.track.mode = 'hidden';
+  function attachTrack(element: HTMLTrackElement): () => void {
+    trackElement = element;
+    setTrackMode('hidden');
+    return () => {
+      if (trackElement === element) trackElement = undefined;
+    };
+  }
+
+  function setTrackMode(mode: TextTrackMode): void {
+    if (trackElement?.track) trackElement.track.mode = mode;
   }
 
   ////////////////////////////////////////////////////////////////////////////////
@@ -478,8 +496,90 @@ Pressing the play button starts the main video from the beginning with sound and
   onMount(() => tracking.start());
 
   ////////////////////////////////////////////////////////////////////////////////
+  // FULLSCREEN
+  ////////////////////////////////////////////////////////////////////////////////
+
+  /**
+   * A video element with the native fullscreen method of WebKit on an iPhone, which the DOM typings do not declare.
+   */
+  type WebkitFullscreenVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
+
+  let root = $state<HTMLDivElement | undefined>(undefined);
+
+  /**
+   * Whether the player's box is the document's fullscreen element.
+   */
+  let boxFullscreen = $state(false);
+
+  /**
+   * Whether the main video is open in an iPhone's native fullscreen player.
+   */
+  let nativeFullscreen = $state(false);
+
+  let windowWidth = $state(0);
+  let windowHeight = $state(0);
+
+  onMount(() => {
+    function onFullscreenChange(): void {
+      boxFullscreen = !!root && document.fullscreenElement === root;
+    }
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  });
+
+  /**
+   * The native player draws the captions from the track while it is open, and the app's layer takes them back after.
+   */
+  $effect(() => {
+    const element = video;
+    if (!element) return;
+    function onBegin(): void {
+      nativeFullscreen = true;
+      if (!textTracksHidden) setTrackMode('showing');
+    }
+    function onEnd(): void {
+      nativeFullscreen = false;
+      setTrackMode('hidden');
+    }
+    element.addEventListener('webkitbeginfullscreen', onBegin);
+    element.addEventListener('webkitendfullscreen', onEnd);
+    return () => {
+      element.removeEventListener('webkitbeginfullscreen', onBegin);
+      element.removeEventListener('webkitendfullscreen', onEnd);
+    };
+  });
+
+  /**
+   * The ratio of the box the video is letterboxed in: the screen's in box fullscreen, the configured one otherwise.
+   */
+  let boxRatio = $derived(
+    boxFullscreen && windowWidth && windowHeight
+      ? windowWidth / windowHeight
+      : sizing === 'ratio'
+        ? aspectRatio
+        : undefined
+  );
+
+  ////////////////////////////////////////////////////////////////////////////////
   // CONTROL FUNCTIONS
   ////////////////////////////////////////////////////////////////////////////////
+
+  /**
+   * Enter or leave fullscreen: the player's box through the Fullscreen API where it exists, or else the native fullscreen player of an iPhone, which the viewer leaves with its own Done button.
+   */
+  export function toggleFullscreen(): void {
+    if (!root) return;
+    if (document.fullscreenEnabled && typeof root.requestFullscreen === 'function') {
+      const request = boxFullscreen ? document.exitFullscreen() : root.requestFullscreen();
+      request.then(undefined, (error: unknown) => log.debug('The browser refused a fullscreen change', { err: error }));
+      return;
+    }
+    const element: WebkitFullscreenVideo | undefined = video;
+    if (typeof element?.webkitEnterFullscreen !== 'function') return;
+    // WebKit applies a track mode changed during native fullscreen late (WebKit bug 258116), so the track shows before it opens.
+    if (!textTracksHidden) setTrackMode('showing');
+    element.webkitEnterFullscreen();
+  }
 
   /**
    * On the first interaction, try to unmute the video
@@ -775,20 +875,27 @@ Pressing the play button starts the main video from the beginning with sound and
   }
 </script>
 
+<svelte:window bind:innerWidth={windowWidth} bind:innerHeight={windowHeight} />
+
 <!-- select-none and touch-manipulation avoid distracting text selection and gestures on touch devices -->
 <div
+  bind:this={root}
   data-testid="video"
   {...concatClass(
     restProps,
     `relative select-none touch-manipulation overflow-hidden rounded-b-md sm:rounded-t-md bg-accent ${
-      sizing === 'ratio' ? 'aspect-[var(--video-aspectRatio)]' : 'h-[var(--video-fittedHeight)] w-full'
+      boxFullscreen
+        ? 'h-dvh w-screen'
+        : sizing === 'ratio'
+          ? 'aspect-[var(--video-aspectRatio)]'
+          : 'h-[var(--video-fittedHeight)] w-full'
     }`
   )}
   class:hidden={!hasContent}
   style:--video-aspectRatio={aspectRatio}
-  style:max-height={sizing === 'ratio' ? RATIO_MAX_HEIGHT : undefined}
-  style:width={sizing === 'ratio' ? RATIO_MIN_WIDTH : undefined}
-  style:min-width={sizing === 'ratio' ? RATIO_MIN_WIDTH : undefined}
+  style:max-height={sizing === 'ratio' && !boxFullscreen ? RATIO_MAX_HEIGHT : undefined}
+  style:width={sizing === 'ratio' && !boxFullscreen ? RATIO_MIN_WIDTH : undefined}
+  style:min-width={sizing === 'ratio' && !boxFullscreen ? RATIO_MIN_WIDTH : undefined}
   style:--video-fittedHeight={sizing === 'fitted' ? FITTED_HEIGHT : undefined}>
   <!-- Show video button if transcript visible -->
   {#if !hideControls?.includes('transcript') && transcriptVisible}
@@ -865,8 +972,8 @@ Pressing the play button starts the main video from the beginning with sound and
       preload={saveData ? 'none' : 'metadata'}
       aria-label={title}
       aria-describedby={noSpeech && description ? descriptionId : undefined}
-      style:object-position={sizing === 'fitted' ? objectPosition(alignment) : undefined}
-      class="relative h-full w-full {sizing === 'ratio' ? 'object-contain' : 'object-cover'}">
+      style:object-position={sizing === 'fitted' && !boxFullscreen ? objectPosition(alignment) : undefined}
+      class="relative h-full w-full {sizing === 'ratio' || boxFullscreen ? 'object-contain' : 'object-cover'}">
       {#if sources}
         {#each sources as src, i}
           <!-- An error on the last source means that every source failed -->
@@ -884,7 +991,7 @@ Pressing the play button starts the main video from the beginning with sound and
             kind="captions"
             srclang={captions?.lang}
             src={trackUrl}
-            {@attach hideTrack} />
+            {@attach attachTrack} />
         {/key}
       {/if}
 
@@ -894,14 +1001,14 @@ Pressing the play button starts the main video from the beginning with sound and
     </video>
 
     <!-- The captions, drawn over the picture -->
-    {#if !noSpeech && captions && !textTracksHidden && !transcriptVisible && cues.length > 0}
+    {#if !noSpeech && captions && !textTracksHidden && !transcriptVisible && !nativeFullscreen && cues.length > 0}
       <VideoCaptions
         {cues}
         {currentTime}
         lang={captions.lang}
         preferences={viewerPreferences}
         prefersMoreContrast={moreContrast?.current ?? false}
-        rect={sizing === 'ratio' && aspectRatio && mediaRatio ? pictureRect(aspectRatio, mediaRatio) : undefined}
+        rect={boxRatio && mediaRatio ? pictureRect(boxRatio, mediaRatio) : undefined}
         liftForControls={!showsPlayButton(playback.phase)} />
     {/if}
 
@@ -945,6 +1052,7 @@ Pressing the play button starts the main video from the beginning with sound and
         {muted}
         {textTracksHidden}
         {playButtonAction}
+        fullscreen={boxFullscreen}
         hideControls={hiddenControls}
         {jumpBackPressed}
         {jumpForwardPressed}
@@ -955,6 +1063,7 @@ Pressing the play button starts the main video from the beginning with sound and
         onJump={jump}
         onTogglePlay={() => togglePlay()}
         onSound={() => toggleSound()}
+        onFullscreen={() => toggleFullscreen()}
         onScreenJump={screenJump}
         onTryUnmute={tryUnmute} />
     {/if}

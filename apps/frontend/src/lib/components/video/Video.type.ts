@@ -90,7 +90,7 @@ export type VideoMode = 'video' | 'text';
 /**
  * The types of video controls to show or hide. `settings` is the button that opens the caption and playback speed settings.
  */
-export type VideoControl = 'pause' | 'mute' | 'skip' | 'captions' | 'settings' | 'transcript';
+export type VideoControl = 'pause' | 'mute' | 'skip' | 'captions' | 'settings' | 'transcript' | 'fullscreen';
 
 /**
  * The analytics data for a video event: the attributes of the `video` event of the vocabulary, all optional. `duration` is in seconds, `endAt` is a fraction of the duration in [0, 1] or `'end'`, `ended` tells whether the end was reached at any point, `jump` lists the jump steps as `'1,-1,1,'` and `toggleTranscript` the toggle values as `'true,false,true,'`.
