@@ -136,7 +136,7 @@ The body of the question import's preview: what the file would change, row by ro
     role="region"
     aria-labelledby="{idPrefix}-preview-heading"
     tabindex="0"
-    class="border-base-300 focus-visible:outline-primary min-h-[min(10rem,var(--import-rows-height))] shrink overflow-y-auto border-y focus-visible:outline-2"
+    class="border-base-300 focus-visible:outline-primary relative min-h-[min(10rem,var(--import-rows-height))] shrink overflow-y-auto border-y focus-visible:outline-2"
     style:--import-rows-height="{fullHeight}px"
     bind:offsetHeight={regionOuterHeight}
     bind:clientHeight={regionInnerHeight}
