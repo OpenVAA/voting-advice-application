@@ -86,5 +86,9 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   // ORDERING: the served-application assertion above runs FIRST and stays first. A run against the wrong checkout has to be reported as that; creating rows before the identity is confirmed would report it as a database problem instead, in a database the run had no business writing to.
   //
   // The client defaults to the project this suite owns, and creating it is idempotent — a second run finds it already there. Nothing deletes it: the per-family `teardown:` projects clear the run's content by external_id prefix, which is what makes back-to-back runs work without a reset.
-  await new SupabaseAdminClient().ensureProject();
+  const client = new SupabaseAdminClient();
+  await client.ensureProject();
+
+  // Every locale offered and English the default, as the specs expect: a run that crashed inside the locale-subset spec cannot leave the next run in another language.
+  await client.setProjectLocales(null, 'en');
 }

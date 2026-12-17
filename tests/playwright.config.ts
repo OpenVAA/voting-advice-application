@@ -1149,6 +1149,20 @@ if (staleClosedProjectExclusions.length > 0) {
 // The project is reopened in three layers: the spec's `afterAll`, this node's teardown (`ensureProject()`), and the next run's global setup (`ensureProject()` again), so a crashed run cannot leave the next one closed.
 const CLOSED_PROJECT_TRIO = dataTriad({ name: 'perm-closed-project', after: CLOSED_PROJECT_DEPENDENCIES });
 
+// perm-locale-subset — AFTER THE TERMINAL NODE.
+//
+// It changes the E2E project's offered locales and its default, which switches every unprefixed page the dev server serves into another language, so it runs after the closed-project spec, which itself runs after every leaf: nothing else is running while the project is served in Finnish.
+//
+// Not a triad: the spec seeds its own dataset, registers its own users and sets the subset in `beforeAll`, so a `--project perm-locale-subset --no-deps` run (iteration only, never evidence) needs no other project. The project is restored to `locales = NULL, default_locale = 'en'` in two layers: the spec's `afterAll`, and the next run's global setup.
+const LOCALE_SUBSET_PROJECT: Project = {
+  name: 'perm-locale-subset',
+  testDir: './tests/specs/perm',
+  testMatch: fileMatch('perm-locale-subset.spec.ts'),
+  fullyParallel: false,
+  dependencies: ['perm-closed-project'],
+  use: { ...devices['Desktop Chrome'] }
+};
+
 /**
  * The `--project` values of the runner's command line, in both the `--project a b` and the `--project=a` forms.
  */
@@ -1321,5 +1335,5 @@ export default defineConfig({
     baseURL: runOriginFromEnv()
   },
 
-  projects: [...QUEUED_PROJECTS, ...CLOSED_PROJECT_TRIO, ...ANALYTICS_STANDALONE_PROJECTS]
+  projects: [...QUEUED_PROJECTS, ...CLOSED_PROJECT_TRIO, LOCALE_SUBSET_PROJECT, ...ANALYTICS_STANDALONE_PROJECTS]
 });
