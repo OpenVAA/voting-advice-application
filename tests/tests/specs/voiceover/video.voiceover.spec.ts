@@ -11,7 +11,14 @@ import { serveVideoMedia } from '../../fixtures/shared/video.fixture';
 import { walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
 import { messageOf } from '../../utils/messages';
 import { testIds } from '../../utils/testIds';
-import { expectSpoken, expectSpokenAfter, nextUntil, tabTo, voiceOverLoggedTest as test } from '../../utils/voiceOver';
+import {
+  enterWebContent,
+  expectSpoken,
+  expectSpokenAfter,
+  nextUntil,
+  tabTo,
+  voiceOverLoggedTest as test
+} from '../../utils/voiceOver';
 import type { VoiceOverPlaywright } from '@guidepup/playwright';
 import type { Locator, Page } from '@playwright/test';
 
@@ -103,11 +110,6 @@ async function walkToVideoQuestion(page: Page, question: 'q1' | 'q5'): Promise<v
   await expect(page.getByTestId(testIds.shared.videoSettingsButton)).toBeInViewport({ timeout: 15_000 });
 }
 
-/** Start the video with the focused play button when the browser has not started it already. */
-async function playWithFocusedButton(voiceOver: VoiceOverPlaywright, media: Locator): Promise<void> {
-  if (await media.evaluate((element: HTMLVideoElement) => element.paused)) await voiceOver.act();
-}
-
 /** Expect nothing VoiceOver spoke since the phrase at index `since` to contain q1's caption cue. */
 async function expectCueNotSpoken(voiceOver: VoiceOverPlaywright, since: number): Promise<void> {
   const spoken = (await voiceOver.spokenPhraseLog()).slice(since).join(' | ');
@@ -121,13 +123,13 @@ test('VoiceOver speaks each video control with its name and role, and the seek s
   await walkToVideoQuestion(page, 'q1');
   const seek = page.getByTestId(testIds.shared.videoSeek);
   await expect(seek).toBeEnabled({ timeout: 15_000 });
-  await voiceOver.navigateToWebContent();
+  await enterWebContent(voiceOver);
 
   const controls: Array<[string, Array<string>]> = [
     ['captions', ['showCaptions', 'hideCaptions']],
     ['settings', ['settings']],
     ['jump back', ['jumpBack']],
-    ['play and pause', ['play', 'pause']],
+    ['play and pause', ['play', 'pause', 'replay']],
     ['jump forward', ['jumpForward']],
     ['mute', ['mute', 'unmute']],
     ['fullscreen', ['fullscreen', 'exitFullscreen']]
@@ -154,7 +156,7 @@ test('VoiceOver names the settings dialog and each option group, and focus retur
   await walkToVideoQuestion(page, 'q1');
   const settingsButton = page.getByTestId(testIds.shared.videoSettingsButton);
   const dialog = page.getByTestId(testIds.shared.videoSettings);
-  await voiceOver.navigateToWebContent();
+  await enterWebContent(voiceOver);
   await tabTo(voiceOver, settingsButton);
 
   await test.step('opening the settings speaks the dialog by name', async () => {
@@ -188,14 +190,24 @@ test('VoiceOver does not speak caption text while captions play', async ({ page,
   const media = page
     .getByTestId(testIds.shared.video)
     .locator(`video:not([data-testid="${testIds.shared.videoLoop}"])`);
-  const playButton = playerButton(page, 'play', 'pause');
-  await voiceOver.navigateToWebContent();
-  await tabTo(voiceOver, playButton);
+  await enterWebContent(voiceOver);
+  // The video starts by itself and ends while VoiceOver enters the page. Replaying it from its end gives the whole listening time, from the first second.
+  const replayButton = playerButton(page, 'replay');
+  await expect(replayButton).toBeVisible({ timeout: 15_000 });
+  await tabTo(voiceOver, replayButton);
   await expect(cue).toHaveText(Q1_CUE, { timeout: 15_000 });
   const since = (await voiceOver.spokenPhraseLog()).length;
 
   await test.step('nothing speaks the cue while the video plays with it drawn and focus rests in the player', async () => {
-    await playWithFocusedButton(voiceOver, media);
+    await voiceOver.act();
+    await expect
+      .poll(
+        () => media.evaluate((element: HTMLVideoElement) => !element.paused && element.currentTime < element.duration),
+        {
+          timeout: 15_000
+        }
+      )
+      .toBe(true);
     await expect
       .poll(() => media.evaluate((element: HTMLVideoElement) => element.currentTime), { timeout: 15_000 })
       .toBeGreaterThanOrEqual(CAPTION_LISTEN_SECONDS);
@@ -216,7 +228,7 @@ test('VoiceOver reads the transcript region', async ({ page, voiceOver }) => {
   const transcript = page
     .getByTestId(testIds.shared.video)
     .getByRole('region', { name: videoMessage('transcript'), exact: true });
-  await voiceOver.navigateToWebContent();
+  await enterWebContent(voiceOver);
   await tabTo(voiceOver, transcriptToggle(page));
 
   await voiceOver.act();
@@ -227,7 +239,7 @@ test('VoiceOver reads the transcript region', async ({ page, voiceOver }) => {
 test('VoiceOver speaks the description of a video without speech', async ({ page, voiceOver }) => {
   await walkToVideoQuestion(page, 'q5');
   const since = (await voiceOver.spokenPhraseLog()).length;
-  await voiceOver.navigateToWebContent();
+  await enterWebContent(voiceOver);
 
   await nextUntil(voiceOver, literal(Q5_DESCRIPTION, 'i'));
   await expectSpoken(voiceOver, literal(Q5_DESCRIPTION, 'i'), since);

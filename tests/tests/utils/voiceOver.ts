@@ -4,6 +4,7 @@
  * Only for the `voiceover` and `voiceover-video` projects, which run on macOS in a headed WebKit with VoiceOver set up by `yarn test:e2e:voiceover:setup`. VoiceOver's own speech is matched loosely, by a pattern over the whole log, because its verbosity and punctuation differ between macOS releases; focus is asserted through Playwright, which is exact.
  */
 
+import { macOSActivateId } from '@guidepup/guidepup';
 import { voiceOverTest } from '@guidepup/playwright';
 import { expect, mergeTests } from '@playwright/test';
 import { voterJourneyTest } from '../fixtures/voter/voter-journey.fixture';
@@ -23,6 +24,19 @@ export const voiceOverLoggedTest = voiceOverTest.extend<{ spokenLog: void }>({
 
 /** The voter-journey fixtures with a running VoiceOver per test. */
 export const voiceOverVoterTest = mergeTests(voiceOverLoggedTest, voterJourneyTest);
+
+/**
+ * Move the VoiceOver cursor into the page, and bring the browser back to the front.
+ *
+ * Guidepup makes VoiceOver the frontmost application to open its item chooser, and VoiceOver can stay there afterwards. A key press without a named application goes to the frontmost one, so Tab would never reach the page.
+ */
+export async function enterWebContent(voiceOver: VoiceOverPlaywright): Promise<void> {
+  await voiceOver.navigateToWebContent();
+  await macOSActivateId(PLAYWRIGHT_WEBKIT_ID);
+}
+
+/** The application id of the WebKit build Playwright launches. */
+const PLAYWRIGHT_WEBKIT_ID = 'org.webkit.Playwright';
 
 /**
  * Run `action`, and expect VoiceOver to speak every one of `patterns` after it began.
