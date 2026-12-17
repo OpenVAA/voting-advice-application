@@ -153,9 +153,8 @@ Progress: [██████████] 100%
 ### Blockers/Concerns
 
 - The moving review base: each restack invalidates the comparison with the last full E2E run.
-- Phase 222 deferred item 1: the local edge runtime retired a worker under an `account-access` request (`WorkerAlreadyRetired`), failing `admin-account-flows` once in run 222-12-perm-question-video; a defect under the E2E hard rule, fix outside plan 222-12 (operator decision).
 
 ## Session Continuity
 
-**Stopped At:** 222-12 complete; next execute 222-13
-**Resume File:** .planning/workstreams/voter-production/phases/222-app-rendered-captions/222-13-PLAN.md
+**Stopped At:** 222-13 complete; Phase 222 deferred items 1 and 2 resolved (c2970a3a9/fe13b4e60/6eb9ec712); next execute 222-14
+**Resume File:** .planning/workstreams/voter-production/phases/222-app-rendered-captions/222-14-PLAN.md
