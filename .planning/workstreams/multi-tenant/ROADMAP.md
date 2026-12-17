@@ -258,7 +258,7 @@ Plans:
 **Plans**: 10 plans (written at the ★ of `270-OPERATOR-ROUND.md`)
 - [x] 270-01-PLAN.md — operator round; pure served-project gate and origin core (`_shared/servedProject.ts`); every link builder takes the origin as a value
 - [ ] 270-02-PLAN.md — the project's sender identity (`senderName`, `adminContact`, `MAIL_REPLY_TO`) in `sendMail`; the functions' log line as one JSON object
-- [ ] 270-03-PLAN.md — `project_primary_host(uuid)`, migration `00044`, pgTAP `96` (renumbered by the v2.21 rebase)
+- [ ] 270-03-PLAN.md — `project_primary_host(uuid)`, migration `00046`, pgTAP `97` (numbered after the 2026-12-17 rebase onto v2.21)
 - [ ] 270-04-PLAN.md — `account-access` serves the request's project through the gate, mails from its origin, as it, with call and mail lines
 - [ ] 270-05-PLAN.md — `send-email` and `contestant-admin` the same; `identity-callback` gains its call line
 - [ ] 270-06-PLAN.md — frontend server log sink carries the project; client-error line's project; raw `console.error` writes converted and guarded

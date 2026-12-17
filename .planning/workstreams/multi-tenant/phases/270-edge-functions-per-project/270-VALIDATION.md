@@ -28,7 +28,7 @@ updated: 2026-12-17
 |---|---|---|---|---|---|
 | EDGE-01 | 1 | `readFunctionMode`: unset/empty → single, `host` with a bare-origin `ADMIN_ORIGIN`, host without one unusable naming `ADMIN_ORIGIN`, anything else unusable naming `PROJECT_RESOLUTION` | unit | cases red before the module exists | 01 |
 | EDGE-01 | 1 | `resolveServedProject` single: the pinned project served, another refused, unset pin unusable; host: a project whose lookup answers a host served, `null` refused, a lookup that throws unusable, `PUBLIC_PROJECT_ID` not read | unit | planted single-only resolver (ignores the mode) seen red on the host cases | 01 |
-| EDGE-01 | 1 | `project_primary_host`: verified primary host answered; unverified, non-primary only, archived project, unknown project → NULL; `anon`, `authenticated` refused; `service_role` allowed | pgTAP 96 + 07 census | planted variant without the `verified_at` / `status` predicate seen red | 03 |
+| EDGE-01 | 1 | `project_primary_host`: verified primary host answered; unverified, non-primary only, archived project, unknown project → NULL; `anon`, `authenticated` refused; `service_role` allowed | pgTAP 97 + 07 census | planted variant without the `verified_at` / `status` predicate seen red | 03 |
 | EDGE-01 | 1 | each function refuses an unserved project with its existing answer, at its existing position, in both modes | unit (`contract.test.ts`, `flowConformance.test.ts` of each function) | gate removed in a scratch edit seen red | 04, 05 |
 | EDGE-01 | 1 | live: host-mode refusal of a project with no verified primary host | E2E `edge-host-mode` | planted control (below) | 08 |
 | EDGE-02 | 2 | `projectOrigin`: `https://h` from `https://central`; `http://h:5173` from `http://127.0.0.1:5173`; a host that fails the shape (`a?b.zone`, upper case, port, empty) refused; nothing else is an input | unit | cases red first | 01 |
@@ -47,7 +47,7 @@ updated: 2026-12-17
 | OBS-01 | 4 | no raw `console.*` / stream write in server-only frontend code but the three sanctioned writers; the three browser-shared writes reachable in server rendering go through the logger | unit guard + grep | planted `console.error` seen red | 06 |
 | OBS-01 | 4 | live: the edge log holds a `mail` line for each of the two projects with its own `project` | E2E `edge-host-mode` | planted control | 08 |
 | OBS-01 | 4 | the operations guide names the reading way | docs build + link check | — | 09 |
-| all | 4 | full suite green in single mode, delta 0 vs `269-full` (1127); consent-free 7; `edge-host-mode` green | E2E | — | 10 |
+| all | 4 | full suite green in single mode, delta 0 vs `restack/E2E-EXPECTED.json` (1177 since the 2026-12-17 rebase onto v2.21; `269-full` had 1127); consent-free 7; `edge-host-mode` green | E2E | — | 10 |
 
 ## Targeted E2E (each after the plan's last code commit; baseline `tests/e2e-runs/269-full` = `restack/E2E-EXPECTED.json`, delta 0, titles pinned)
 
@@ -64,7 +64,7 @@ updated: 2026-12-17
 | 07 | none (no file any project drives changes; the Terraform module is proved by its tftest with the pinned binary) | — | none planned |
 | 08 | `edge-host-mode` (red under the planted control, then green; its own count recorded), `invitation-contract` (16) | the new standalone project; the default run's Edge file is byte-for-byte unchanged (asserted on the extracted generator) and no shared spec or fixture changes (`emailBucket.fixture.ts` untouched), so no other project is affected; the helper's drop is checked after the single-mode run | `edge-host-mode` is the plan's own new project and stays (red, then green); the `invitation-contract` run: skipped, ruling 2026-12-17 |
 | 09 | none | docs only | none planned |
-| 10 | full suite (1127) + `analytics-consent-free` (7) + `edge-host-mode` | phase close; 270-10 collects 3 + 2 + 8 + 5 + 5 + 2 = **25** targeted runs | full suite still made (phase close); no targeted runs to collect |
+| 10 | full suite (1177, see the rebase note in STATE) + `analytics-consent-free` (7) + `edge-host-mode` | phase close; 270-10 collects 3 + 2 + 8 + 5 + 5 + 2 = **25** targeted runs | full suite still made (phase close); no targeted runs to collect |
 
 ## Sampling
 - After every task commit: the task's own vitest files; `yarn workspace @openvaa/supabase typecheck` for any change under `functions/`.
