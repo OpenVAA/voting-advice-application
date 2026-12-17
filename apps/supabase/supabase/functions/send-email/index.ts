@@ -1,17 +1,39 @@
+/**
+ * Send-email Edge Function: the Admin App's bulk mail to the accounts of one project, rendered from the caller's templates with each recipient's variables.
+ *
+ * POST /functions/v1/send-email, JSON in and out, with the caller's own access token in `Authorization`. The body carries `templates` (by locale), `recipient_user_ids`, `project_id`, optionally `from` (accepted only when it is the configured sender) and `dry_run`.
+ *
+ * The order: the body validated, the caller verified, the caller's `project.edit_entities` on the named project asked of the database, then the service-role client and the served-project decision of `_shared/servedProjectEnv.ts` (single mode: the deployment's one project, PUBLIC_PROJECT_ID; host mode: every project with a verified primary host). An unserved project is answered `Invalid project_id`, after the authority check, so an unauthenticated caller learns nothing about which projects are served. Recipients are resolved in the served project only.
+ *
+ * Every message is sent from SMTP_FROM's address under the project's display name, when it has one, with the project's explicit contact, else MAIL_REPLY_TO, as its Reply-To. Every line the function writes is one JSON object; every line of a served request carries its project, each served request writes one `call` line and each recipient's send one `mail` line, and no line names an address.
+ *
+ * Environment variables:
+ * - PROJECT_RESOLUTION, PUBLIC_PROJECT_ID, ADMIN_ORIGIN, SITE_URL: read by the served-project decision (`_shared/servedProjectEnv.ts`); a mode it cannot read, or an unset SITE_URL, answers every authorised call with the internal error
+ * - SMTP_HOST, SMTP_PORT, SMTP_FROM: the mail transport and the sender; SMTP_USER, SMTP_PASS optional
+ * - MAIL_REPLY_TO: the deployment's default contact (optional)
+ * - SUPABASE_URL and the platform's key dictionaries, read through `_shared/clients.ts`
+ */
+
 import nodemailer from 'npm:nodemailer@10.6.1';
+import { sendBulk } from './bulkSend.ts';
 import { pickTemplateLocale, renderTemplate, renderTemplateHtml } from './templateVars.ts';
 import { callerMayOnProject } from '../_shared/callerAuthority.ts';
 import { publishableClient, secretClient } from '../_shared/clients.ts';
 import { BASE_CORS_HEADERS, jsonAnswer } from '../_shared/cors.ts';
-import { isDeploymentProject } from '../_shared/deploymentProject.ts';
-import { requireEnv } from '../_shared/envConfig.ts';
-import { smtpEnv } from '../_shared/mailer.ts';
-import { configuredSender, smtpTransportConfig } from '../_shared/mailTransport.ts';
+import { bindLog, describeFailure, makeLog } from '../_shared/failureDetail.ts';
+import { defaultReplyTo, smtpEnv } from '../_shared/mailer.ts';
+import { fetchMailSettings } from '../_shared/mailSettings.ts';
+import { bareAddress, configuredSender, smtpTransportConfig } from '../_shared/mailTransport.ts';
+import { servedProject } from '../_shared/servedProjectEnv.ts';
+import type { SupabaseClient } from '../_shared/clients.ts';
+import type { Log } from '../_shared/failureDetail.ts';
+import type { ServedProject } from '../_shared/servedProject.ts';
+import type { BulkMail } from './bulkSend.ts';
 
 interface SendEmailRequest {
   templates: Record<string, { subject: string; body: string }>;
   recipient_user_ids: Array<string>;
-  /** The project whose candidate, organization and nomination names may be rendered into these messages. Required, and honoured only when it names the project this deployment serves. */
+  /** The project whose candidate, organization and nomination names may be rendered into these messages. Required, and honoured only when the function serves it. */
   project_id: string;
   from?: string;
   dry_run?: boolean;
@@ -26,7 +48,10 @@ interface RecipientResult {
   body?: string;
 }
 
-/** The handler of every request: the body validated, the caller's authority, the recipients' variables, and the mails rendered and sent or, on a dry run, returned. */
+/** The function's logger. Only the lines before the served decision are written through it; a served request writes through it bound to its project. */
+const log = makeLog('send-email');
+
+/** The handler of every request: the body validated, the caller's authority, the served project, then the served request and its one `call` line. */
 async function handleRequest(req: Request): Promise<Response> {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
@@ -48,7 +73,7 @@ async function handleRequest(req: Request): Promise<Response> {
       return jsonAnswer({ error: 'Invalid or missing request body' }, 400);
     }
 
-    const { templates, recipient_user_ids, project_id, from, dry_run } = body;
+    const { templates, recipient_user_ids, project_id, dry_run } = body;
 
     // Validate templates
     if (!templates || typeof templates !== 'object' || Object.keys(templates).length === 0) {
@@ -97,7 +122,7 @@ async function handleRequest(req: Request): Promise<Response> {
     //
     // THE DECISION IS THE DATABASE'S, asked through the caller's own token. A TypeScript copy of the matrix over the raw `grants` claim cannot make it: resolving which account owns the project is a reach rule only `user_can` holds, so a copy's account arm admits an account admin of ANY account.
     //
-    // A non-string or blank project_id is a denial inside the helper, before any round trip -- so an absent value can never compare equal to anything. The request's project_id is additionally required to match this deployment's configured project, just below.
+    // A non-string or blank project_id is a denial inside the helper, before any round trip -- so an absent value can never compare equal to anything. The request's project_id is additionally required to name a project the function serves, just below.
     const mayBulkSend = await callerMayOnProject(callerClient, project_id, 'project.edit_entities');
 
     if (!mayBulkSend) {
@@ -105,30 +130,53 @@ async function handleRequest(req: Request): Promise<Response> {
     }
 
     // -------------------------------------------------------------------------
-    // 3. Create admin client (service_role) and resolve template variables
+    // 3. Create admin client (service_role) and decide the served project
     // -------------------------------------------------------------------------
     const supabaseAdmin = secretClient();
 
-    // The project whose entity names may be rendered into these messages comes from configuration ONLY, and is never defaulted: a deployment that has not chosen a project refuses to run rather than resolving variables out of a project nobody picked. The request body's project_id is therefore not a selection but a claim, and is honoured only when it names that same project. It is REQUIRED rather than optional because there is no safe reading of its absence: the rpc below needs a project, and supplying the configured one on behalf of a caller that named none would let a caller who has not thought about scoping keep sending.
-    // The check sits AFTER the admin verification above rather than beside the body validation at the top, so that the difference between "wrong project" and "right project" is not an answer an unauthenticated caller can read off this endpoint. The refusal is a fixed string echoing neither the submitted nor the configured value, for the same reason the catch arm at the bottom of this file returns one.
-    const configuredProjectId = requireEnv('PUBLIC_PROJECT_ID', Deno.env.get('PUBLIC_PROJECT_ID')?.trim());
-
-    // Compared case-insensitively after trimming (isDeploymentProject, shared with account-access), so a caller echoing back the configured id in a different case is not refused for a difference that does not exist.
-    if (!isDeploymentProject(project_id, configuredProjectId)) {
-      return jsonAnswer({ error: 'Invalid project_id' }, 400);
+    // The project comes from the served-project decision, never from the request alone: the request's project_id is a claim, honoured only when the function serves that project. The decision sits AFTER the authority check so that "served" and "not served" is not an answer an unauthenticated caller can read off this endpoint; the refusal is a fixed string echoing no value.
+    let served: ServedProject;
+    try {
+      served = await servedProject(project_id, supabaseAdmin);
+    } catch (error) {
+      log('the served project could not be decided; nothing sent', describeFailure(error));
+      return jsonAnswer({ error: 'Internal server error' }, 500);
     }
+    if (!served.served) return jsonAnswer({ error: 'Invalid project_id' }, 400);
+    const requestLog = bindLog(log, { project: served.projectId });
+    const response = await sendForProject(body, served.projectId, supabaseAdmin, requestLog);
+    requestLog('call', { event: 'call', operation: dry_run === true ? 'dry-run' : 'bulk', status: response.status });
+    return response;
+  } catch (err) {
+    // A FIXED LITERAL goes to the caller, with nothing interpolated, and the line holds only the failure's name and code: a thrown message can name an environment variable or a value.
+    log('the request failed', describeFailure(err));
+    return jsonAnswer({ error: 'Internal server error' }, 500);
+  }
+}
 
-    // A caller-supplied sender is refused unless it IS the configured sender: the deployment's SMTP identity is not the caller's to spoof. Checked after the authority gate so an unauthenticated caller cannot probe the configured address, and answered with a fixed string that echoes neither value.
+/** The work of a request for a served project: the sender check, the recipients resolved in that project, the messages rendered and sent or, on a dry run, returned. Every line it writes goes through `requestLog`. */
+async function sendForProject(
+  body: SendEmailRequest,
+  projectId: string,
+  supabaseAdmin: SupabaseClient,
+  requestLog: Log
+): Promise<Response> {
+  const { templates, recipient_user_ids, from, dry_run } = body;
+  try {
+    // A caller-supplied sender is refused unless it IS the configured sender, as written or as its bare address: the deployment's SMTP identity is not the caller's to spoof. Checked after the authority gate so an unauthenticated caller cannot probe the configured address, and answered with a fixed string that echoes neither value.
     if (from !== undefined && from !== null) {
       const sender = configuredSender(smtpEnv());
-      if (typeof from !== 'string' || from.trim().toLowerCase() !== sender.trim().toLowerCase()) {
+      const accepted = [sender, bareAddress(sender)]
+        .filter((value): value is string => typeof value === 'string')
+        .map((value) => value.trim().toLowerCase());
+      if (typeof from !== 'string' || !accepted.includes(from.trim().toLowerCase())) {
         return jsonAnswer({ error: 'Invalid from' }, 400);
       }
     }
 
     // Argument names must match the SQL function's parameter names exactly: PostgREST resolves overloads by named argument, and `resolve_email_variables` declares p_project_id / p_user_ids / p_template_body / p_template_subject (schema/502-email-helpers.sql).
     const { data: recipients, error: rpcError } = await supabaseAdmin.rpc('resolve_email_variables', {
-      p_project_id: configuredProjectId,
+      p_project_id: projectId,
       p_user_ids: recipient_user_ids,
       p_template_body: '',
       p_template_subject: ''
@@ -147,13 +195,7 @@ async function handleRequest(req: Request): Promise<Response> {
     // -------------------------------------------------------------------------
     const availableLocales = Object.keys(templates);
 
-    const renderedEmails: Array<{
-      user_id: string;
-      email: string;
-      subject: string;
-      body: string;
-      html: string;
-    }> = [];
+    const renderedEmails: Array<BulkMail & { user_id: string }> = [];
 
     for (const recipient of recipients) {
       // The recipient's locale, else the project's default locale, else the first template sent.
@@ -170,8 +212,9 @@ async function handleRequest(req: Request): Promise<Response> {
       renderedEmails.push({
         user_id: recipient.user_id,
         email: recipient.email,
+        locale,
         subject: renderTemplate(template.subject, vars),
-        body: renderTemplate(template.body, vars),
+        text: renderTemplate(template.body, vars),
         // The HTML part escapes every substituted value; the template markup itself is the operator's and is left as written.
         html: renderTemplateHtml(template.body, vars)
       });
@@ -185,7 +228,7 @@ async function handleRequest(req: Request): Promise<Response> {
         user_id: r.user_id,
         email: r.email,
         subject: r.subject,
-        body: r.body
+        body: r.text
       }));
 
       return jsonAnswer(
@@ -199,46 +242,25 @@ async function handleRequest(req: Request): Promise<Response> {
     }
 
     // -------------------------------------------------------------------------
-    // 6. Send emails via SMTP
+    // 6. Send emails via SMTP, as the served project
     // -------------------------------------------------------------------------
     const smtp = smtpEnv();
-    const transport = nodemailer.createTransport(smtpTransportConfig(smtp));
+    const outcomes = await sendBulk(projectId, renderedEmails, {
+      mailSettings: () => fetchMailSettings(supabaseAdmin, projectId),
+      smtpFrom: configuredSender(smtp),
+      defaultReplyTo: defaultReplyTo(),
+      transport: nodemailer.createTransport(smtpTransportConfig(smtp)),
+      log: requestLog
+    });
 
-    // The sender is always the configured one: a request's `from` is accepted only when it names it, and refused above otherwise.
-    const senderAddress = configuredSender(smtp);
-    const results: Array<RecipientResult> = [];
-    let sentCount = 0;
-    let failedCount = 0;
-
-    for (const rendered of renderedEmails) {
-      try {
-        await transport.sendMail({
-          from: senderAddress,
-          to: rendered.email,
-          subject: rendered.subject,
-          text: rendered.body,
-          html: rendered.html
-        });
-
-        results.push({
-          user_id: rendered.user_id,
-          email: rendered.email,
-          status: 'sent'
-        });
-        sentCount++;
-      } catch (sendErr) {
-        const errorMessage = sendErr instanceof Error ? sendErr.message : 'Unknown send error';
-        console.error(`Failed to send email to ${rendered.email}:`, errorMessage);
-
-        results.push({
-          user_id: rendered.user_id,
-          email: rendered.email,
-          status: 'failed',
-          error: errorMessage
-        });
-        failedCount++;
-      }
-    }
+    const results: Array<RecipientResult> = renderedEmails.map((rendered, index) => {
+      const sent = outcomes[index];
+      return sent.outcome === 'sent'
+        ? { user_id: rendered.user_id, email: rendered.email, status: 'sent' }
+        : { user_id: rendered.user_id, email: rendered.email, status: 'failed', error: sent.error };
+    });
+    const sentCount = outcomes.filter((sent) => sent.outcome === 'sent').length;
+    const failedCount = outcomes.length - sentCount;
 
     // If ALL sends failed, return 500
     if (sentCount === 0 && failedCount > 0) {
@@ -264,9 +286,8 @@ async function handleRequest(req: Request): Promise<Response> {
       },
       200
     );
-  } catch (err) {
-    // The real error goes to the log and a FIXED LITERAL goes to the caller, with nothing interpolated. This arm receives the three `requireEnv` throws above, whose messages name environment variables; echoing `err.message` here would turn an unconfigured deployment into a configuration-disclosure primitive for anyone who can reach this endpoint. The property that matters is the absence of a template, so the same guarantee holds for throws added later.
-    console.error('send-email error:', err);
+  } catch (error) {
+    requestLog('the bulk send failed', describeFailure(error));
     return jsonAnswer({ error: 'Internal server error' }, 500);
   }
 }
