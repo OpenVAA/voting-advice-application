@@ -18,6 +18,12 @@ export function isLocale(locale: unknown): locale is string {
   return typeof locale === 'string' && locales.includes(locale);
 }
 
+/** A compiled locale matched case-insensitively, in its canonical casing, as the real runtime answers. */
+export function toLocale(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  return locales.find((locale) => locale.toLowerCase() === value.toLowerCase());
+}
+
 export function localizeHref(href: string, _options?: { locale?: string }): string {
   return href;
 }
