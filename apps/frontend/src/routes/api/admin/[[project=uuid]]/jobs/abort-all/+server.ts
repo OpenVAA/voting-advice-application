@@ -1,3 +1,4 @@
+import { log } from '@openvaa/app-shared';
 import { json } from '@sveltejs/kit';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { requireVerifiedAdmin } from '#lib/server/admin/requireVerifiedAdmin.ts';
@@ -34,7 +35,7 @@ export async function POST({ fetch, locals }) {
       { status: 202 }
     );
   } catch (error) {
-    console.error('Error aborting all jobs:', error);
+    log.error('Admin job request failed', { route: 'abort-all', err: error });
     return json({ error: 'Failed to abort all jobs' } as AbortAllResponse, { status: 500 });
   }
 }

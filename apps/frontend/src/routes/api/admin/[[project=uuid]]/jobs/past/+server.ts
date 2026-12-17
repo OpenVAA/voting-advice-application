@@ -1,3 +1,4 @@
+import { log } from '@openvaa/app-shared';
 import { json } from '@sveltejs/kit';
 import qs from 'qs';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
@@ -38,7 +39,7 @@ export async function GET({ url, fetch, locals }) {
     });
     return json(jobs as PastJobsResponse);
   } catch (error) {
-    console.error('Error getting past jobs:', error);
+    log.error('Admin job request failed', { route: 'past', err: error });
     return json({ error: 'Failed to get past jobs' } as PastJobsResponse, { status: 500 });
   }
 }

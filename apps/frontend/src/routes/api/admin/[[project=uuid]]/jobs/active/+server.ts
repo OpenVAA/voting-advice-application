@@ -1,3 +1,4 @@
+import { log } from '@openvaa/app-shared';
 import { json } from '@sveltejs/kit';
 import qs from 'qs';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
@@ -22,7 +23,7 @@ export async function GET({ url, fetch, locals }) {
     const jobs = await createAdminWriter({ fetch, locals }).listJobRecords({ live: true, jobType: params.jobType });
     return json(jobs as ActiveJobsResponse);
   } catch (error) {
-    console.error('Error getting active jobs:', error);
+    log.error('Admin job request failed', { route: 'active', err: error });
     return json({ error: 'Failed to get active jobs' } as ActiveJobsResponse, { status: 500 });
   }
 }
