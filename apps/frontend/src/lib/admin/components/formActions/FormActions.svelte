@@ -128,12 +128,14 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
       <Button
         href={cancelHref}
         text={cancelLabel ?? t('common.cancel')}
+        class="w-auto"
         disabled={pending}
         data-testid={cancelTestId} />
     {:else if onCancel}
       <Button
         type="button"
         text={cancelLabel ?? t('common.cancel')}
+        class="w-auto"
         disabled={pending}
         onclick={onCancel}
         data-testid={cancelTestId} />
@@ -141,6 +143,7 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
     <Button
       variant="main"
       text={submitLabel}
+      class="w-auto"
       type={submitType}
       {form}
       id={saveId}

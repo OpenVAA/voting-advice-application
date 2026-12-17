@@ -100,6 +100,15 @@ describe('FormActions', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
+  it('sizes Cancel and Save to their text, so Cancel sits beside Save rather than above it', async () => {
+    const { target } = await render({ onCancel: () => undefined });
+    for (const id of ['cancel', 'save']) {
+      const button = byTestId(target, id)!;
+      expect(button.classList.contains('w-auto')).toBe(true);
+      expect(button.classList.contains('w-full')).toBe(false);
+    }
+  });
+
   it('disables Cancel while pending', async () => {
     const { target } = await render({ onCancel: () => undefined, pending: true });
     expect(byTestId<HTMLButtonElement>(target, 'cancel')!.disabled).toBe(true);
