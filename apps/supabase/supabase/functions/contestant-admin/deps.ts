@@ -34,7 +34,7 @@ const redirectAdmitted = createRedirectCheck({ access: authServiceAccess });
  */
 export function contestantAdminDeps(admin: AdminClient): ContestantAdminDeps {
   return {
-    siteUrl: requireEnv('SITE_URL', Deno.env.get('SITE_URL')),
+    origin: requireEnv('SITE_URL', Deno.env.get('SITE_URL')),
 
     // Optional: an unset or malformed value is the default mask, never an error.
     mask: resolveIdentityMask(Deno.env.get('IDENTITY_MATCH_MASK')),

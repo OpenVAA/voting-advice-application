@@ -49,8 +49,8 @@ export type ContestantAdminRpc =
 
 /** Every effect an operation has: the minting effects of {@link LinkMinter} and the rest. */
 export interface ContestantAdminDeps extends LinkMinter {
-  /** The configured site origin every link points at. */
-  siteUrl: string;
+  /** The project's own origin, where every link, a Contestant App link, starts. */
+  origin: string;
   /** How identifiers are masked in the list and the account summary. */
   mask: IdentityMaskSpec;
   /** Call a service-role SQL function with its named arguments. Rejects with the database's error. */
@@ -225,8 +225,8 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
   const preferred =
     request.target.kind === 'account' ? await deps.accountLocale(request.target.userId).catch(() => null) : null;
   const locale = resolveMailLocale(preferred, settings);
-  if ((await deps.redirectAdmitted(confirmPageUrl({ siteUrl: deps.siteUrl, locale }))) !== true) {
-    say(deps, 'SITE_URL is not admitted by the auth redirect allowlist; no link issued');
+  if ((await deps.redirectAdmitted(confirmPageUrl({ origin: deps.origin, locale }))) !== true) {
+    say(deps, 'the project origin is not admitted by the auth redirect allowlist; no link issued');
     return { ...INTERNAL };
   }
 
@@ -255,7 +255,7 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
 
   let url: string;
   try {
-    url = await mintAccountLink(deps, { siteUrl: deps.siteUrl, address, mail, locale, app: 'contestant' });
+    url = await mintAccountLink(deps, { origin: deps.origin, address, mail, locale, app: 'contestant' });
     if (request.operation === 'send-link') {
       const rendered =
         mail === 'recovery'
