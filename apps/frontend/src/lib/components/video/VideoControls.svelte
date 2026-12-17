@@ -83,7 +83,7 @@ The seek slider is a native range input below the buttons, last in the Tab order
 
   /** A dark disc inside a white ring, so each button keeps at least 3:1 against any picture: the ring against dark areas, the disc against light ones. The same treatment as the play button and the loop toggle. In a player narrower than 30rem the buttons shrink to 2.25rem, so the row of eight still fits at 320 px. */
   const OVERLAY_BUTTON_CLASS =
-    '@max-[30rem]:min-h-9 @max-[30rem]:min-w-9 @max-[30rem]:px-0 rounded-full bg-black/60 ring-2 ring-white shadow-md hover:bg-black/75 active:bg-white active:!text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black focus-visible:ring-offset-2 focus-visible:ring-offset-black';
+    '@max-[30rem]:min-h-[2.25rem] @max-[30rem]:min-w-[2.25rem] @max-[30rem]:px-0 rounded-full bg-black/60 ring-2 ring-white shadow-md hover:bg-black/75 active:bg-white active:!text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black focus-visible:ring-offset-2 focus-visible:ring-offset-black';
 
   /** The look of a button while its tap zone is pressed, the same as the button's own `active` look. */
   const PRESSED_CLASS = '!bg-white !text-black';
@@ -169,7 +169,7 @@ The seek slider is a native range input below the buttons, last in the Tab order
 
   <!-- Icon buttons -->
   <div
-    class="px-sm flex items-center justify-between py-4 {!hideControls || hideControls.length === 0
+    class="px-sm flex items-center justify-between pt-4 {!hideControls || hideControls.length === 0
       ? "before:from-neutral before:absolute before:right-0 before:bottom-0 before:left-0 before:h-[4rem] before:bg-gradient-to-t before:from-50% before:opacity-50 before:content-['']"
       : ''}">
     {#if !hideControls?.includes('transcript')}
@@ -277,7 +277,7 @@ The seek slider is a native range input below the buttons, last in the Tab order
       oninput={(event) => onSeek(event.currentTarget.valueAsNumber)}
       onkeydown={handleSeekKey}
       style:--progress={`${progressPercent}%`}
-      class="video-seek relative block h-6 w-full cursor-pointer appearance-none rounded-full bg-transparent disabled:cursor-default" />
+      class="video-seek relative block h-24 w-full cursor-pointer appearance-none rounded-full bg-transparent disabled:cursor-default" />
   </div>
 </div>
 
