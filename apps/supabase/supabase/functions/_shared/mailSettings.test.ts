@@ -35,6 +35,12 @@ describe('fetchMailSettings', () => {
     await expect(fetchMailSettings(client, 'project-1')).resolves.toEqual(parseMailSettings(data));
   });
 
+  it('carries the offered locales of the answer into the settings', async () => {
+    const data = { defaultLocale: 'fi', locales: ['fi', 'en'], overrides: {} };
+    const { client } = stubClient({ data, error: null });
+    await expect(fetchMailSettings(client, 'project-1')).resolves.toMatchObject({ locales: ['fi', 'en'] });
+  });
+
   it('reads an answer of another shape as the empty settings', async () => {
     const { client } = stubClient({ data: 'unexpected', error: null });
     await expect(fetchMailSettings(client, 'project-1')).resolves.toEqual(EMPTY_MAIL_SETTINGS);

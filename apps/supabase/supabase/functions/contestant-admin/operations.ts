@@ -198,7 +198,7 @@ async function changeAddress(
 
   const settings = await readMailSettings(request.projectId, deps);
   const notice = renderAddressChangeNotice({
-    locale: resolveMailLocale(check.preferred_locale, settings.defaultLocale),
+    locale: resolveMailLocale(check.preferred_locale, settings),
     settings
   });
   const recipients =
@@ -224,7 +224,7 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
   const settings = await readMailSettings(request.projectId, deps);
   const preferred =
     request.target.kind === 'account' ? await deps.accountLocale(request.target.userId).catch(() => null) : null;
-  const locale = resolveMailLocale(preferred, settings.defaultLocale);
+  const locale = resolveMailLocale(preferred, settings);
   if ((await deps.redirectAdmitted(confirmPageUrl({ siteUrl: deps.siteUrl, locale }))) !== true) {
     say(deps, 'SITE_URL is not admitted by the auth redirect allowlist; no link issued');
     return { ...INTERNAL };
@@ -312,7 +312,7 @@ async function notify(
       if (sent.has(address)) continue;
       sent.add(address);
       const notice = renderRequestOutcomeNotice({
-        locale: resolveMailLocale(preferredLocale, settings.defaultLocale),
+        locale: resolveMailLocale(preferredLocale, settings),
         notices,
         settings
       });
