@@ -1491,10 +1491,11 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
       await waitForNavigationFocusReset(page);
     },
 
-    /** Open a question's page and wait for its form. */
+    /** Open a question's page and wait until it has hydrated: text typed earlier is read as the form's starting point, so Save question would stay idle. */
     async goto(id: string): Promise<void> {
       await page.goto(this.path(id), { waitUntil: 'domcontentloaded' });
       await this.expectLoaded();
+      await waitForNavigationFocusReset(page);
     },
 
     /** Wait until the page shows its form's Save button. */
@@ -1561,6 +1562,16 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
       return save;
     },
 
+    /** The Cancel button left of Save question. */
+    cancelButton(): Locator {
+      return page.getByTestId(EDITOR_TEST_IDS.cancel);
+    },
+
+    /** The save row at the end of the form: Cancel, Save question and the messages above them. */
+    saveRow(): Locator {
+      return page.getByRole('group', { name: messageOf('adminApp.kit', 'formActions.label'), exact: true });
+    },
+
     /** Press Save question. What it causes is the caller's to assert. */
     async save(): Promise<void> {
       await save.click();
@@ -1587,9 +1598,19 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
       return page.getByTestId(EDITOR_TEST_IDS.conflict);
     },
 
-    /** The page's live outcome banner. */
+    /** The outcome banner above Save question. */
     banner(): Locator {
       return page.getByTestId(EDITOR_TEST_IDS.status);
+    },
+
+    /** The outcome banner's Dismiss message button. */
+    dismissBanner(): Locator {
+      return page.getByTestId(`${EDITOR_TEST_IDS.status}-dismiss`);
+    },
+
+    /** The edit page's screen-reader live region that announces each outcome. */
+    announcer(): Locator {
+      return page.getByTestId(EDITOR_TEST_IDS.announcer);
     },
 
     /** The error summary a refused save shows. */

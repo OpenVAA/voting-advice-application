@@ -1957,6 +1957,142 @@ test.describe("the Admin App's question list", () => {
     expect((await adminQuestions.readQuestion(id)).updated_at).toBe(before.updated_at);
   });
 
+  test('editor: Save question waits for a change and says why, and a change enables it, on the editor and the new-question page', async ({
+    page,
+    adminQuestions,
+    adminQuestionEditor: editor
+  }) => {
+    await signInToAdminApp(page, persona);
+    const id = owned.questions['q-edit'];
+    const before = await adminQuestions.readQuestion(id);
+    const unchanged = messageOf('adminApp.kit', 'formActions.unchanged');
+    const posts: Array<string> = [];
+    page.on('request', (request) => {
+      if (request.method() === 'POST') posts.push(request.url());
+    });
+
+    await editor.goto(id);
+    const save = editor.saveButton();
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+    await expect(save).toHaveAccessibleDescription(unchanged);
+    await save.press('Enter');
+    const stored = await editor.field('name', 'en').inputValue();
+    await editor.fill('name', { en: `${stored} ${randomToken()}` });
+    await expect(save).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(save).not.toHaveAccessibleDescription(unchanged);
+    await editor.fill('name', { en: stored });
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+    await expect(save).toHaveAccessibleDescription(unchanged);
+    expect(posts).toEqual([]);
+    expect((await adminQuestions.readQuestion(id)).updated_at).toBe(before.updated_at);
+
+    await editor.gotoNew(owned.categories['cat-editor']);
+    await expect(save).toHaveAccessibleName(messageOf(MESSAGES, 'editor.create'));
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+    await expect(save).toHaveAccessibleDescription(unchanged);
+    await editor.fill('name', { en: `New ${randomToken()}` });
+    await expect(save).not.toHaveAttribute('aria-disabled', 'true');
+    expect(posts).toEqual([]);
+  });
+
+  test('editor: Cancel returns to the questions list without asking and writes nothing', async ({
+    page,
+    adminQuestions,
+    adminQuestionEditor: editor
+  }) => {
+    await signInToAdminApp(page, persona);
+    const id = owned.questions['q-edit'];
+    const before = await adminQuestions.readQuestion(id);
+    await editor.goto(id);
+    await editor.fill('name', { en: `Typed ${randomToken()}` });
+    await expect(editor.saveButton()).not.toHaveAttribute('aria-disabled', 'true');
+
+    const cancel = editor.cancelButton();
+    await expect(cancel).toHaveAccessibleName(messageOf('common', 'cancel'));
+    const cancelBox = await cancel.boundingBox();
+    const saveBox = await editor.saveButton().boundingBox();
+    expect(cancelBox && saveBox && cancelBox.x + cancelBox.width <= saveBox.x).toBe(true);
+    let dialogs = 0;
+    page.on('dialog', () => (dialogs += 1));
+    await cancel.click();
+
+    await expect(page).toHaveURL((url) => url.pathname === LIST_PATH, { timeout: TIMEOUTS.slowPage });
+    await expect(editor.leaveDialog()).toHaveCount(0);
+    expect(dialogs).toBe(0);
+    expect(await adminQuestions.readQuestion(id)).toEqual(before);
+  });
+
+  test('editor: the save row stays in view while the form is on screen, and the saved message above Save question can be dismissed', async ({
+    page,
+    adminQuestions,
+    adminQuestionEditor: editor
+  }) => {
+    await signInToAdminApp(page, persona);
+    const id = owned.questions['q-edit'];
+    const name = ownedQuestion('q-edit').name.en;
+    const savedText = fillMessage(messageOf(MESSAGES, 'editor.saved'), { question: name });
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await editor.goto(id);
+    const row = editor.saveRow();
+    const save = editor.saveButton();
+
+    await expect(row).toBeInViewport({ ratio: 1 });
+    const stuck = await row.boundingBox();
+    expect(stuck && 600 - (stuck.y + stuck.height)).toBeGreaterThanOrEqual(0);
+    expect(stuck && 600 - (stuck.y + stuck.height)).toBeLessThanOrEqual(8);
+    await page.mouse.wheel(0, 200);
+    await expect
+      .poll(async () => {
+        const box = await row.boundingBox();
+        return !!box && !!stuck && Math.abs(box.y - stuck.y) <= 1 && (await page.evaluate(() => window.scrollY)) > 0;
+      })
+      .toBe(true);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const lastSection = page
+      .getByTestId(EDITOR_TEST_IDS.form)
+      .getByRole('region', { name: messageOf(MESSAGES, 'editor.sections.scope'), exact: true });
+    await expect
+      .poll(async () => {
+        const [rowBox, sectionBox] = await Promise.all([row.boundingBox(), lastSection.boundingBox()]);
+        return !!rowBox && !!sectionBox && rowBox.y >= sectionBox.y + sectionBox.height - 1;
+      })
+      .toBe(true);
+
+    await editor.setting('maxlength').fill('400');
+    await editor.save();
+    await expect(editor.banner()).toHaveText(savedText, { timeout: TIMEOUTS.page });
+    await expect(row.getByTestId(EDITOR_TEST_IDS.status)).toHaveCount(1);
+    const statusBox = await editor.banner().boundingBox();
+    const saveBox = await save.boundingBox();
+    expect(statusBox && saveBox && statusBox.y + statusBox.height <= saveBox.y).toBe(true);
+    await expect(editor.announcer()).toHaveText(savedText);
+    await editor.dismissBanner().click();
+    await expect(editor.banner()).toHaveText('');
+    await expect(save).toBeFocused();
+
+    await editor.setting('maxlength').fill('300');
+    await editor.save();
+    await expect(editor.banner()).toHaveText(savedText, { timeout: TIMEOUTS.page });
+    expect((await adminQuestions.readQuestion(id)).custom_data?.maxlength).toBe(300);
+
+    await page.setViewportSize({ width: 390, height: 664 });
+    const mobileRow = await row.boundingBox();
+    expect(mobileRow && mobileRow.height).toBeLessThanOrEqual(332);
+
+    await editor.fill('name', { en: '' });
+    await editor.save();
+    const summary = editor.errorSummary();
+    await expect(row.getByTestId(EDITOR_TEST_IDS.errors)).toBeVisible({ timeout: TIMEOUTS.page });
+    await expect(summary).toBeFocused();
+    const withErrors = await row.boundingBox();
+    expect(withErrors && withErrors.height).toBeLessThanOrEqual(332);
+    await expect(save).toBeInViewport({ ratio: 1 });
+    await expect(editor.cancelButton()).toBeInViewport({ ratio: 1 });
+    await summary.getByRole('link').first().click();
+    await expect(editor.field('name', 'en')).toBeFocused();
+    await expect(editor.field('name', 'en')).toBeInViewport();
+  });
+
   test("editor: a text, number, multiple-text and yes-no question is each created as a draft, last in its category, with every locale's name", async ({
     page,
     adminQuestions,

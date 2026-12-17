@@ -177,6 +177,8 @@ export const EDITOR_TEST_IDS = Object.freeze({
   entityTypes: 'admin-question-editor-entity-types',
   scopeWarning: 'admin-question-editor-scope-warning',
   save: 'admin-question-editor-save',
+  cancel: 'admin-question-editor-cancel',
+  announcer: 'admin-question-editor-announcer',
   confirm: 'admin-question-editor-confirm',
   leaveConfirm: 'admin-question-editor-leave-confirm'
 });
