@@ -12,8 +12,42 @@
 -- - 512-project-settings-rpcs.sql (project_admin_contact)
 --
 -- Functions:
+-- - private.localized_in_locales: a localized value narrowed to a project's locale subset
 -- - resolve_email_variables: the recipients, locales and template variables of a send-email request
 -- - account_access_mail_settings: the default locale, locale subset, mail translation overrides, display name and public contact the account-access mails read
+--------------------------------------------------------------------------------
+-- localized_in_locales: a localized value narrowed to a project's locale subset
+--
+-- Answers the value unchanged for a NULL subset, which offers every supported locale, and for a value that is not a JSON object. Otherwise it answers the object with only the keys of the subset's language families: a key is kept when its language subtag, compared without case, is that of a code in the subset, so `fi-FI` is kept for an offered `fi` and `es` for an offered `es-CO`, as the frontend's offered-locales filter keeps them. An object left with no key is `{}`, which public.get_localized answers as NULL.
+--
+-- Only public.resolve_email_variables calls it, as its SECURITY DEFINER owner, so no API role executes it.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.localized_in_locales (p_val jsonb, p_locales text[]) RETURNS jsonb LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT CASE
+    WHEN p_locales IS NULL OR jsonb_typeof(p_val) IS DISTINCT FROM 'object' THEN p_val
+    ELSE COALESCE(
+      (
+        SELECT jsonb_object_agg(e.key, e.value)
+        FROM jsonb_each(p_val) AS e (key, value)
+        WHERE lower(split_part(e.key, '-', 1)) IN (
+          SELECT lower(split_part(l.code, '-', 1)) FROM unnest(p_locales) AS l (code)
+        )
+      ),
+      '{}'::jsonb
+    )
+  END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION private.localized_in_locales (jsonb, text[])
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
 --------------------------------------------------------------------------------
 -- resolve_email_variables: resolve template variables for a set of users
 --
@@ -21,7 +55,7 @@
 --
 -- Returns a row per user with their email, preferred_locale, the project's default_locale, and a flat JSONB object of resolved variables.
 --
--- preferred_locale is the user's stored `preferred_locale` metadata when it is a well-formed locale code (`^[a-z]{2,3}(-[A-Z]{2})?$`) and one the project offers, that is, the project stores no locale subset or the code is in it; else the project's default locale: any signed-in user can write their own user metadata through the auth API, so the stored value is checked before use. Every localized name falls back to the project's default locale too.
+-- preferred_locale is the user's stored `preferred_locale` metadata when it is a well-formed locale code (`^[a-z]{2,3}(-[A-Z]{2})?$`) and one the project offers, that is, the project stores no locale subset or the code is in it; else the project's default locale: any signed-in user can write their own user metadata through the auth API, so the stored value is checked before use. Every localized name falls back to the project's default locale too, and is read only in the locales the project offers (private.localized_in_locales), so a name stored only in a locale outside the subset is not resolved.
 --
 -- p_project_id is required and carries no DEFAULT: every entity lookup below is qualified by it, so a caller that omits it gets an undefined_function error rather than another project's names rendered into an email.
 --
@@ -143,9 +177,9 @@ BEGIN
       --
       -- The organization is the one on the parent nomination. Both parent joins are LEFT joins: a candidate nomination with no parent is legal, and an inner join would drop the constituency and election names along with the organization. A candidate with no nomination emits no organization key.
       SELECT
-        public.get_localized(con.name, u_locale, v_default_locale),
-        public.get_localized(el.name, u_locale, v_default_locale),
-        public.get_localized(parent_org.name, u_locale, v_default_locale)
+        public.get_localized(private.localized_in_locales(con.name, v_locales), u_locale, v_default_locale),
+        public.get_localized(private.localized_in_locales(el.name, v_locales), u_locale, v_default_locale),
+        public.get_localized(private.localized_in_locales(parent_org.name, v_locales), u_locale, v_default_locale)
       INTO nom_constituency_name, nom_election_name, org_name
       FROM public.nominations n
       JOIN public.constituencies con ON con.id = n.constituency_id
@@ -171,7 +205,7 @@ BEGIN
 
     ELSIF u_entity_kind = 'organization' AND u_scope_id IS NOT NULL THEN
       -- Resolve organization fields for the organization-scoped grantee
-      SELECT public.get_localized(o.name, u_locale, v_default_locale)
+      SELECT public.get_localized(private.localized_in_locales(o.name, v_locales), u_locale, v_default_locale)
       INTO org_name
       FROM public.organizations o
       WHERE o.id = u_scope_id
