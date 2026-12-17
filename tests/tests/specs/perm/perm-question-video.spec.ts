@@ -1475,3 +1475,31 @@ test.describe('perm-question-video (candidate hideVideo slice — authenticated)
     await video.expectVideo(false);
   });
 });
+
+/**
+ * Make every document of the page start each View Transition 1.5 s late, while the page stays interactive and the navigation that asked for it stays pending.
+ *
+ * A real transition starts within a frame of the click; the delay stretches that window so a walk that presses `question-next` again before the previous navigation has committed is caught every time.
+ */
+async function delayViewTransitions(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const original = document.startViewTransition?.bind(document);
+    if (!original) return;
+    document.startViewTransition = ((callback: ViewTransitionUpdateCallback) => {
+      let settle: () => void = () => undefined;
+      const finished = new Promise<void>((resolve) => (settle = resolve));
+      setTimeout(() => original(callback).finished.then(settle, settle), 1_500);
+      return { finished, ready: finished, updateCallbackDone: finished, skipTransition: () => undefined };
+    }) as typeof document.startViewTransition;
+  });
+}
+
+test.describe('perm-question-video (walk — unauthenticated)', () => {
+  test('a page transition that starts late does not make the walk to q5 stop short', async ({ page }) => {
+    await delayViewTransitions(page);
+
+    await walkToFittedQuestion(page);
+
+    await expect(page.getByTestId(testIds.voter.questions.heading)).toContainText('[QU5-VIDEO]');
+  });
+});
