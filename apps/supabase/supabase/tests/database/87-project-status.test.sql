@@ -1,4 +1,4 @@
--- 86-project-status.test.sql: what a project's lifecycle status closes, and who may change it
+-- 87-project-status.test.sql: what a project's lifecycle status closes, and who may change it
 --
 -- A project whose `status` is not `active` is closed to voters and locked to contestants whatever `open_for_voters` and its settings say: `project_open_for_voters` answers false, so anon reads none of its rows and none of its stored files; `private.project_contestant_editing` answers `locked`, so the entity's own editor is refused by `upsert_answers`, `update_entity_properties`, `set_entity_nominations` and `request_entity_name_change` (OV002), by the self-update policy and by the entity-scope storage write; and `private.project_contestant_app_closed` answers true, so no invitation is honoured and the identity provider registers no one. A project admin and a project editor still write. Setting the status back to `active` restores each, and `open_for_voters` is never written by a status change.
 --

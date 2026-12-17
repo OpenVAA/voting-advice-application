@@ -299,7 +299,7 @@ SET
     AND p.status <> 'archived';
 $$;
 
--- The frontend server asks over PostgREST with the anon client, and a signed-in browser may ask as authenticated, so the grant is declared here rather than inherited from default privileges. 84-project-domains.test.sql asserts both rights.
+-- The frontend server asks over PostgREST with the anon client, and a signed-in browser may ask as authenticated, so the grant is declared here rather than inherited from default privileges. 85-project-domains.test.sql asserts both rights.
 GRANT
 EXECUTE ON FUNCTION public.project_for_host (text) TO anon,
 authenticated;

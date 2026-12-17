@@ -1,4 +1,4 @@
--- 88-user-projects.test.sql: get_user_projects, the projects a signed-in user reaches
+-- 89-user-projects.test.sql: get_user_projects, the projects a signed-in user reaches
 --
 -- Asserts who may call it, which projects each identity receives, the widest grant it reports as the role, and that the permissions it reports for each project are exactly the verbs `user_can('project', <id>, <verb>)` answers true for, asked as the same identity. That equality is asserted once per identity over every project in its reply, an entity admin's grant, whose own matrix row is empty, included.
 --

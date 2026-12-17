@@ -1,6 +1,6 @@
 -- 64-admin-audit-log.test.sql: the administrators' audit log
 --
--- `public.admin_audit_log` is append-only: no API role inserts, updates or deletes a row, and an entity row is written only through `private.audit_record`, whose actor is `auth.uid()`, and `private.audit_record_as`. A holder of `project.edit_entities` on the row's project reads it; a candidate reads nothing, and another project's admin reads no row but their own project's. The rows without an entity, written through `private.audit_append`, are asserted in 87-audit-scope.test.sql. Every assertion's description begins with `AUDIT-LOG: `.
+-- `public.admin_audit_log` is append-only: no API role inserts, updates or deletes a row, and an entity row is written only through `private.audit_record`, whose actor is `auth.uid()`, and `private.audit_record_as`. A holder of `project.edit_entities` on the row's project reads it; a candidate reads nothing, and another project's admin reads no row but their own project's. The rows without an entity, written through `private.audit_append`, are asserted in 88-audit-scope.test.sql. Every assertion's description begins with `AUDIT-LOG: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)

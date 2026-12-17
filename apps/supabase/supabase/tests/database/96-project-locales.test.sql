@@ -1,4 +1,4 @@
--- 95-project-locales.test.sql: a project's locale subset, its reader, its writer, its audit row and the locale the mail readers choose inside it
+-- 96-project-locales.test.sql: a project's locale subset, its reader, its writer, its audit row and the locale the mail readers choose inside it
 --
 -- Section 1 asserts the reader, `public.project_locale_settings`: anon, authenticated and the service role read a project's default locale and its stored subset, NULL standing for every supported locale, and an unknown project answers SQL NULL.
 --
