@@ -173,6 +173,7 @@
       "playVideo": "Play video",
       "playbackSpeed": "Playback speed",
       "progressLabel": "Video progress",
+      "progressValue": "{current} of {total}",
       "replay": "Replay",
       "resumeLoop": "Play background video",
       "settings": "Video settings",

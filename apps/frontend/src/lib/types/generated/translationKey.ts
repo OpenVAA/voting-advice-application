@@ -822,6 +822,7 @@ export type TranslationKey =
   | 'components.video.playVideo'
   | 'components.video.playbackSpeed'
   | 'components.video.progressLabel'
+  | 'components.video.progressValue'
   | 'components.video.replay'
   | 'components.video.resumeLoop'
   | 'components.video.settings'

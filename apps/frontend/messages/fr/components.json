@@ -173,6 +173,7 @@
       "playVideo": "Lire la vidéo",
       "playbackSpeed": "Vitesse de lecture",
       "progressLabel": "Progression de la vidéo",
+      "progressValue": "{current} sur {total}",
       "replay": "Rejouer",
       "resumeLoop": "Lire la vidéo d’arrière-plan",
       "settings": "Paramètres de la vidéo",

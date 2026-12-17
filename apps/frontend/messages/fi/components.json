@@ -173,6 +173,7 @@
       "playVideo": "Toista video",
       "playbackSpeed": "Toistonopeus",
       "progressLabel": "Videon edistyminen",
+      "progressValue": "{current}, kesto {total}",
       "replay": "Toista uudelleen",
       "resumeLoop": "Toista taustavideo",
       "settings": "Videon asetukset",

@@ -173,6 +173,7 @@
       "playVideo": "Esita video",
       "playbackSpeed": "Taasesituse kiirus",
       "progressLabel": "Video edenemine",
+      "progressValue": "{current}, kestus {total}",
       "replay": "Esita uuesti",
       "resumeLoop": "Esita taustavideo",
       "settings": "Video seaded",

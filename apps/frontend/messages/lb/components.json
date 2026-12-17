@@ -173,6 +173,7 @@
       "playVideo": "Video ofspillen",
       "playbackSpeed": "Ofspillvitess",
       "progressLabel": "Fortschrëtt vum Video",
+      "progressValue": "{current} vun {total}",
       "replay": "Nach eng Kéier spillen",
       "resumeLoop": "Hannergrondvideo ofspillen",
       "settings": "Video-Astellungen",
