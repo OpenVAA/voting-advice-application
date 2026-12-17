@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Completed 270-03 (project_primary_host, migration 00046, pgTAP 97); next: execute 270-04; Q8 ★ (a) and 269 Q1 confirmed by the operator 2026-12-17; Phase 269 round 1 complete, STATIC-04/05 held on v2.20"
-last_updated: "2026-12-17T20:00:00.000Z"
+stopped_at: "Completed 270-04 (account-access per project: served gate, origins, sender identity, call and mail lines); next: execute 270-05; Q8 ★ (a) and 269 Q1 confirmed by the operator 2026-12-17; Phase 269 round 1 complete, STATIC-04/05 held on v2.20"
+last_updated: "2026-12-17T21:15:00.000Z"
 last_activity: 2026-12-17
 progress:
   total_phases: 16
   completed_phases: 9
   total_plans: 71
-  completed_plans: 64
-  percent: 56
+  completed_plans: 65
+  percent: 57
 ---
 
 # Project State
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.22 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 270 (Edge Functions per Project), 3 of 10 plans complete; next: execute 270-04. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
+**Current focus:** Phase 270 (Edge Functions per Project), 4 of 10 plans complete; next: execute 270-05. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
 
 ## Current Position
 
 Phase: 270 (Edge Functions per Project) — IN PROGRESS
-Plan: 3 of 10 complete (270-01 served-project and origin core, `00a4a133d`, `5aafd647b`, `270-01-SUMMARY.md`; 270-02 mail identity (`senderName`, `adminContact`, `mailIdentity`, `MAIL_REPLY_TO`) and JSON log line (`makeLog(fn)`, `bindLog`), `f719bdd35`, `13b3a32d2`, `270-02-SUMMARY.md`; 270-03 `public.project_primary_host(uuid)` (verified primary host of a non-archived project, service_role only), migration `00046`, pgTAP `97`, types regenerated, `f733794c7`, `270-03-SUMMARY.md`; pgTAP 105 files / 4937 tests, schema-equivalence EQUAL, migrations frozen (46); targeted runs skipped per the operator ruling of 2026-12-17). Plans: (`phases/270-edge-functions-per-project/270-01` … `270-10-PLAN.md`; research, patterns, validation map and plan check beside them). Written at the ★ of `270-OPERATOR-ROUND.md` Q1–Q11 (operator away at planning; stop items Q4 option 3, Q8 option 2, Q9 apply, Q10 whole-suite host mode). One migration `00046_project_primary_host.sql` and pgTAP `97` (numbered after the 2026-12-17 rebase). Closing runs: `270-full` (1127, delta 0 against `269-full`), `270-full-consent-free` (7), `270-full-edge-host` (the new standalone `edge-host-mode` project).
-Status: Phase 270 in progress: 270-01 to 270-03 complete; next: execute 270-04. Operator decisions of 2026-12-17: Q8 ★ (a) confirmed (in host mode Admin App links start with the central origin `ADMIN_ORIGIN`; they land on `/admin`, the administrator's first project, not the mailing project); 269 Q1 confirmed ("in the app only", no database-side pool check); per-plan targeted E2E runs skipped in favour of the phase-end full run unless the work is very uncertain.
+Plan: 4 of 10 complete (270-01 served-project and origin core, `00a4a133d`, `5aafd647b`, `270-01-SUMMARY.md`; 270-02 mail identity (`senderName`, `adminContact`, `mailIdentity`, `MAIL_REPLY_TO`) and JSON log line (`makeLog(fn)`, `bindLog`), `f719bdd35`, `13b3a32d2`, `270-02-SUMMARY.md`; 270-03 `public.project_primary_host(uuid)` (verified primary host of a non-archived project, service_role only), migration `00046`, pgTAP `97`, types regenerated, `f733794c7`, `270-03-SUMMARY.md`; 270-04 `account-access` serves every served project through `_shared/servedProjectEnv.ts` (`servedProject(projectId, client)`), Contestant App links on the project's origin, Admin App links on `adminOrigin`, sends with the project's settings, one `call` line per served request and one `mail` line per send, every line bound to the project, `71d14f196`, `5ea66886c`, `270-04-SUMMARY.md`; pgTAP 105 files / 4937 tests, schema-equivalence EQUAL, migrations frozen (46); targeted runs skipped per the operator ruling of 2026-12-17). Plans: (`phases/270-edge-functions-per-project/270-01` … `270-10-PLAN.md`; research, patterns, validation map and plan check beside them). Written at the ★ of `270-OPERATOR-ROUND.md` Q1–Q11 (operator away at planning; stop items Q4 option 3, Q8 option 2, Q9 apply, Q10 whole-suite host mode). One migration `00046_project_primary_host.sql` and pgTAP `97` (numbered after the 2026-12-17 rebase). Closing runs: `270-full` (1127, delta 0 against `269-full`), `270-full-consent-free` (7), `270-full-edge-host` (the new standalone `edge-host-mode` project).
+Status: Phase 270 in progress: 270-01 to 270-04 complete; next: execute 270-05. Operator decisions of 2026-12-17: Q8 ★ (a) confirmed (in host mode Admin App links start with the central origin `ADMIN_ORIGIN`; they land on `/admin`, the administrator's first project, not the mailing project); 269 Q1 confirmed ("in the app only", no database-side pool check); per-plan targeted E2E runs skipped in favour of the phase-end full run unless the work is very uncertain.
 
 Previous phase:
 Phase: 269 (StaticSettings Pruned) — ROUND 1 COMPLETE (phase open: STATIC-04/05 held on v2.20 BRAND-01/02)
@@ -48,6 +48,7 @@ Progress: [██████████] 100%
 - Decision (operator, 2026-12-17): per-plan targeted E2E runs are skipped from now on in favour of the phase-end full run, unless the work is very uncertain. Plans record "skipped, ruling 2026-12-17" in place of their targeted runs; the phase's final plan still makes the full run.
 - Decision (operator, 2026-12-17): Phase 270 Q8 ★ (a) confirmed: in host mode Admin App links use the central host's Admin App origin (`ADMIN_ORIGIN`). Such a link lands on `/admin` (the administrator's first project), not the project that sent the mail.
 - Decision (operator, 2026-12-17): Phase 269 Q1 confirmed at the ★, "in the app only": the locale pool is enforced at the application tier, with no database-side pool check (`269-VERIFICATION.md` human item resolved).
+- 2026-12-17: 270-04 complete (`270-04-SUMMARY.md`; `71d14f196`, `5ea66886c`): `account-access` decides the served project after the parse (unserved 400, undecidable 500), binds `requestLog`, builds links from `served.origin`/`served.adminOrigin`, sends with the project's settings, writes one `call` and one `mail` line per served call and send. Behaviour change for 270-09: an unset `SITE_URL` (or, in host mode, `ADMIN_ORIGIN`) now answers 500 on every operation. W6 checked without E2E: `supabase functions serve` writes `<RFC3339 ns timestamp> [Error] {"fn":…}` per line; 270-08 parses from the first `{`.
 - 2026-12-17: 270-03 complete (`270-03-SUMMARY.md`; `f733794c7`): `public.project_primary_host(uuid)` in `306-project-domains.sql` and migration `00046`, pgTAP `97` (14) and three `07` census lines; three planted controls seen red. Run `db:types` only on a fresh reset (after `test:db` it picks up the pgTAP helpers).
 - 2026-12-17: 270-02 complete (`270-02-SUMMARY.md`; `f719bdd35`, `13b3a32d2`): `parseMailSettings` keeps `senderName`/`adminContact`, `mailIdentity` composes From/Reply-To (`SMTP_FROM` address, explicit contact else `MAIL_REPLY_TO`), `sendMail(mail, settings?)`; `makeLog(fn)` writes one JSON object per line, `bindLog` binds a served project. No caller wired yet (270-04/05).
 - 2026-12-17: 270-01 complete (`270-01-SUMMARY.md`; `00a4a133d`, `5aafd647b`): the served-project gate and origin core in `_shared/servedProject.ts`; every link builder takes the origin as a value.
