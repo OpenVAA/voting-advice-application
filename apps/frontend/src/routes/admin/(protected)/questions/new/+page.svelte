@@ -2,7 +2,7 @@
 
 # Admin new question
 
-The form a new question is created with: its texts in every project locale, its type, choices and answer settings, its category and its scope. The category named in the address is preselected when it is one of the project's. A saved question is created as a draft after every other question of its category, and the page then opens the question's editor, which says it was added. Back to questions leaves, asking first while the form has unsaved changes.
+The form a new question is created with: its texts in every project locale, its type, choices and answer settings, its category and its scope. The category named in the address is preselected when it is one of the project's. A saved question is created as a draft after every other question of its category, and the page then opens the question's editor, which says it was added. Add question waits until something is entered. Back to questions leaves, asking first while the form has unsaved changes; Cancel beside Add question leaves without saving and without asking.
 -->
 
 <script lang="ts">

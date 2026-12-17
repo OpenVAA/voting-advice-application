@@ -259,6 +259,21 @@ describe('StatusBanner dismissal', () => {
     expect(box(target)).not.toBeNull();
   });
 
+  it('hides the text under an object dismissKey, such as an action reply', async () => {
+    const target = document.body.appendChild(document.createElement('div'));
+    const component = mount(StatusBanner, {
+      target,
+      props: { tone: 'error', message: 'Failed.', dismissKey: { type: 'refused' } }
+    });
+    flushSync();
+    teardown.push(() => {
+      unmount(component);
+      target.remove();
+    });
+    await press(dismissButton(target)!);
+    expect(box(target)).toBeNull();
+  });
+
   it('shows a banner with only children on mount', async () => {
     const children = createRawSnippet(() => ({ render: () => '<a href="/admin/jobs">Open the jobs</a>' }));
     const { target } = await render({ tone: 'success', children });

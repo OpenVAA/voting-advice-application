@@ -1,5 +1,5 @@
 /**
- * `QuestionForm.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the new and the edit form with the summary band, the live note and the answered-type note; the missing-translation lines and the Before-publishing line as the admin types; the type switch keeping typed choices and seeding two for a new choice question; the category options, the scope line and the outside-scope warning; the browser validation with the error summary; the semantic-change confirmation before a save that changes what stored answers mean, also on the server's `confirm` reply; the conflict banner with Reload question and Save question again; one banner per refusal; the leave guard and the browser's unload prompt while the form is dirty; and no axe violation in each state.
+ * `QuestionForm.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the new and the edit form with the summary band, the live note and the answered-type note; the missing-translation lines and the Before-publishing line as the admin types; the type switch keeping typed choices and seeding two for a new choice question; the category options, the scope line and the outside-scope warning; the browser validation with the error summary; the semantic-change confirmation before a save that changes what stored answers mean, also on the server's `confirm` reply; the conflict banner with Reload question and Save question again; one banner per refusal; the leave guard and the browser's unload prompt while the form is dirty; the save row with Cancel, Save question idle until a change and the status, refusals, conflict banner and error summary above it; and no axe violation in each state.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -779,5 +779,129 @@ describe('QuestionForm — leave guard', () => {
     expect(unload()).toBe(true);
     await typeInto(name, 'Taxes should rise');
     expect(unload()).toBe(false);
+  });
+});
+
+describe('QuestionForm — save row', () => {
+  const UNCHANGED = 'adminApp.kit.formActions.unchanged';
+
+  function row(root: ParentNode): HTMLElement {
+    return root.querySelector<HTMLElement>('[role="group"][aria-label="adminApp.kit.formActions.label"]')!;
+  }
+
+  function cancelButton(root: ParentNode): HTMLElement {
+    return byTestId(root, 'admin-question-editor-cancel')!;
+  }
+
+  function expectIdle(save: HTMLElement): void {
+    expect(save.getAttribute('aria-disabled')).toBe('true');
+    const reason = document.getElementById(save.getAttribute('aria-describedby')?.split(' ')[0] ?? '');
+    expect(reason?.textContent?.trim()).toBe(UNCHANGED);
+  }
+
+  it('is the last child of the form, with Cancel before Save question', () => {
+    const target = renderEdit();
+    const form = byTestId(target, 'admin-question-editor-form')!;
+    expect(form.lastElementChild).toBe(row(target));
+    const cancel = cancelButton(target);
+    expect(cancel.tagName).toBe('BUTTON');
+    expect(cancel.getAttribute('href')).toBeNull();
+    expect(cancel.textContent?.trim()).toBe('common.cancel');
+    expect(cancel.compareDocumentPosition(saveButton(target)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('keeps Save question idle with its reason while the stored question is unchanged, and a press submits nothing', async () => {
+    const target = renderEdit();
+    const save = saveButton(target);
+    expectIdle(save);
+    const submitted = vi.fn((event: Event) => event.preventDefault());
+    byTestId(target, 'admin-question-editor-form')!.addEventListener('submit', submitted);
+    save.click();
+    await settle();
+    expect(submitted).not.toHaveBeenCalled();
+
+    const name = field<HTMLTextAreaElement>(target, 'admin-question-editor-name-en');
+    await typeInto(name, 'Taxes must rise');
+    expect(save.getAttribute('aria-disabled')).toBeNull();
+    expect(target.textContent).not.toContain(UNCHANGED);
+    await typeInto(name, 'Taxes should rise');
+    expectIdle(save);
+    await expectNoAxeViolations(target);
+  });
+
+  it('enables Save question again after a save over a newer version', () => {
+    const target = renderEdit({
+      form: { type: 'changed', current: { ...QUESTION, updated_at: NEWER }, counts: COUNTS }
+    });
+    const save = saveButton(target);
+    expect(save.textContent?.trim()).toBe(`${E}.saveAgain`);
+    expect(save.getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('keeps Add question idle on an empty new question until something is entered', async () => {
+    const target = render();
+    expectIdle(saveButton(target));
+    await typeInto(field(target, 'admin-question-editor-name-en'), 'A new question');
+    expect(saveButton(target).getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('Cancel returns to the questions list without the leave dialog, even with unsaved changes', async () => {
+    const target = renderEdit();
+    await typeInto(field(target, 'admin-question-editor-name-en'), 'Taxes must rise');
+    cancelButton(target).click();
+    await settle();
+    expect(mocks.goto).toHaveBeenCalledTimes(1);
+    expect(mocks.goto.mock.calls[0][0]).toBe('/route/AdminAppQuestions');
+    const cancelled = vi.fn();
+    guard()({
+      type: 'goto',
+      to: { url: new URL('/route/AdminAppQuestions', window.location.href) },
+      cancel: cancelled
+    });
+    await settle();
+    expect(cancelled).not.toHaveBeenCalled();
+    expect(openDialog()).toBeUndefined();
+  });
+
+  it('shows the status above Save question as a dismissible copy that returns focus to Save question', async () => {
+    const target = renderEdit({ status: 'Saved it', statusKey: 1 });
+    const status = byTestId(target, 'admin-question-editor-status')!;
+    expect(row(target).contains(status)).toBe(true);
+    expect(status.getAttribute('role')).toBeNull();
+    expect(status.textContent?.trim()).toBe('Saved it');
+    expect(status.compareDocumentPosition(saveButton(target)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    byTestId(target, 'admin-question-editor-status-dismiss')!.click();
+    await settle();
+    expect(status.textContent?.trim()).toBe('');
+    expect(document.activeElement).toBe(saveButton(target));
+  });
+
+  it('shows a refusal in the row above Save question, dismissible', async () => {
+    const target = renderEdit({ form: { type: 'refused', reason: 'answers' } });
+    const refused = byTestId(target, 'admin-question-editor-refused')!;
+    expect(row(target).contains(refused)).toBe(true);
+    byTestId(target, 'admin-question-editor-refused-dismiss')!.click();
+    await settle();
+    expect(refused.textContent?.trim()).toBe('');
+    expect(document.activeElement).toBe(saveButton(target));
+  });
+
+  it('shows the conflict banner in the row, not dismissible', () => {
+    const target = renderEdit({
+      form: { type: 'changed', current: { ...QUESTION, updated_at: NEWER }, counts: COUNTS }
+    });
+    const conflict = byTestId(target, 'admin-question-editor-conflict')!;
+    expect(row(target).contains(conflict)).toBe(true);
+    expect(byTestId(target, 'admin-question-editor-conflict-dismiss')).toBeNull();
+  });
+
+  it('shows the error summary in the row above Save question, not dismissible, and focuses it', async () => {
+    const target = render();
+    await typeInto(field(target, 'admin-question-editor-name-en'), ' ');
+    expect((await submit()).cancelled).toBe(true);
+    const summary = byTestId(target, 'admin-question-editor-errors')!;
+    expect(row(target).contains(summary)).toBe(true);
+    expect(document.activeElement).toBe(summary);
+    expect(summary.querySelector('button')).toBeNull();
   });
 });

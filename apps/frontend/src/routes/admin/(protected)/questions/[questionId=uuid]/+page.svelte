@@ -2,13 +2,12 @@
 
 # Admin question editor
 
-One question's editor: its texts in every project locale, its type, choices and answer settings, its category and its scope. Opened on a question just created, which `?created=1` says, it says the question was added as a draft and takes the parameter out of the address, so a reload does not say it again. A save stays on the page and says the question was saved, and where it was moved when its category changed; the form is remounted with every new version of the question, so after a save or a reload it shows the question as stored, and focus stays on Save question. Reload question, offered after a save over a newer version, loads the current version, moves focus to the title and says so. Back to questions leaves, asking first while the form has unsaved changes.
+One question's editor: its texts in every project locale, its type, choices and answer settings, its category and its scope. Opened on a question just created, which `?created=1` says, it says the question was added as a draft and takes the parameter out of the address, so a reload does not say it again. A save stays on the page and says the question was saved, and where it was moved when its category changed; the form is remounted with every new version of the question, so after a save or a reload it shows the question as stored, and focus stays on Save question. Reload question, offered after a save over a newer version, loads the current version, moves focus to the title and says so. Each outcome is shown above Save question, where it can be dismissed, and announced from a live region outside the remounting form. Back to questions leaves, asking first while the form has unsaved changes; Cancel beside Save question leaves without saving and without asking.
 -->
 
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
-  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { QuestionForm } from '#lib/admin/questions/components/index.ts';
   import { displayName } from '#lib/admin/questions/labels.ts';
   import { projectLocales } from '#lib/admin/questions/readinessMessages.ts';
@@ -35,7 +34,7 @@ One question's editor: its texts in every project locale, its type, choices and 
 
   let formHost = $state<HTMLElement | undefined>();
 
-  /** Whether the page was opened on a question just created. Set after mount, so the always-mounted live banner announces it. */
+  /** Whether the page was opened on a question just created. Set after mount, so the always-mounted live region announces it. */
   let created = $state(false);
 
   onMount(() => {
@@ -96,12 +95,14 @@ One question's editor: its texts in every project locale, its type, choices and 
       class="w-auto self-start"
       text={t('adminApp.questions.category.back')}
       data-testid="admin-question-editor-back" />
-    <StatusBanner
-      mode="live"
-      tone="success"
-      message={outcome}
-      dismissKey={form}
-      data-testid="admin-question-editor-status" />
+    <div
+      class="sr-only"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      data-testid="admin-question-editor-announcer">
+      {outcome}
+    </div>
     <!-- bind: keep — formHost is a $state single ref; Save question is found in it to return focus after a save -->
     <div bind:this={formHost}>
       {#if data.question}
@@ -115,7 +116,9 @@ One question's editor: its texts in every project locale, its type, choices and 
             elections={data.elections}
             constituencies={data.constituencies}
             form={editorForm}
-            onreload={announceReload} />
+            onreload={announceReload}
+            status={outcome}
+            statusKey={form ?? reloadedUnder ?? created} />
         {/key}
       {/if}
     </div>

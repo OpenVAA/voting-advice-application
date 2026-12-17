@@ -1,5 +1,5 @@
 /**
- * The new-question page, mounted for real with the real form against fake contexts: the title, Back to questions, the form in its new mode with the category the load preselected or none, Add question as its save button, the server's field errors in the error summary with the posted values kept, and a refusal by the admin gate read as a lost permission; axe clean empty and with errors.
+ * The new-question page, mounted for real with the real form against fake contexts: the title, Back to questions, the form in its new mode with the category the load preselected or none, Add question as its save button, idle until something is entered, with Cancel beside it, the server's field errors in the error summary with the posted values kept, and a refusal by the admin gate read as a lost permission; axe clean empty and with errors.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -128,6 +128,15 @@ describe('the new question page', () => {
     expect((byTestId(target, 'admin-question-editor-type') as HTMLSelectElement).value).toBe('');
     expect((byTestId(target, 'admin-question-editor-name-en') as HTMLTextAreaElement).value).toBe('');
     await expectNoAxeViolations(target);
+  });
+
+  it('keeps Add question idle, with its reason, until something is entered, and offers Cancel', () => {
+    const target = render();
+    const save = byTestId(target, 'admin-question-editor-save')!;
+    expect(save.getAttribute('aria-disabled')).toBe('true');
+    const reason = document.getElementById(save.getAttribute('aria-describedby')?.split(' ')[0] ?? '');
+    expect(reason?.textContent?.trim()).toBe('adminApp.kit.formActions.unchanged');
+    expect(byTestId(target, 'admin-question-editor-cancel')?.textContent?.trim()).toBe('common.cancel');
   });
 
   it('with no category preselected, the category select starts on its placeholder', () => {

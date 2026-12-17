@@ -80,7 +80,8 @@ A persistent line reporting an action's outcome or a condition of the page. It s
   };
 
   let root = $state<HTMLDivElement | undefined>();
-  let dismissedKey = $state<unknown>(NOT_DISMISSED);
+  // Raw, so an object key is compared by identity rather than through a proxy of it.
+  let dismissedKey = $state.raw<unknown>(NOT_DISMISSED);
 
   const toneStyle = $derived(TONES[tone]);
   const hasContent = $derived(!!message || !!children);

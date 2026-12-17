@@ -8,9 +8,11 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 - **Question text:** the question, short name and description, one input per project locale, the default locale first; the question is required in the default locale. Under each field, a line names the languages it is missing in, as the admin types: always for the question, and for the short name and description once one locale has text. The Before-publishing line lists everything the question lacks before it may be published, by the same rule as the questions list.
 - **Type and answers:** the answer type with a hint that follows it; on an answered question a note says what a type change does. A choice type shows its choices, the several-choice and ranking types their limits too, and every other type its own settings. Choices typed in the form survive a switch to another type and back; a switch into a choice type with no choices seeds two empty ones. Allow an explanation and Answer required apply to every type.
 - **Category and scope:** the category, each named with its type and marked when a draft; a line says where the chosen category applies; the elections, shown only when the project has more than one, the constituencies, shown only when it has any, and who answers it. A warning names what is checked outside the category's scope.
-- The form is checked in the browser before it is sent, and again on the server. Field errors are shown on the fields and in an error summary above the form, which takes focus and links to each field.
+- **Save row:** the form ends in the kit's `FormActions`: Cancel left of Save question, and above them the messages about the save. It stays at the bottom of the window while the form is on screen and rests after the form's last section once scrolled past. Save question is idle, with the reason No changes to save, while the form equals what it was mounted with, and enabled after any change and after a save over a newer version. Cancel returns to the questions list without asking and writes nothing.
+- The form is checked in the browser before it is sent, and again on the server. Field errors are shown on the fields and in an error summary above Save question, which takes focus and links to each field.
 - Editing, the form carries the version the question was loaded with. A save over a newer version is refused: an alert offers Reload question, the form keeps what the admin wrote, carries the newer version, and its button reads Save question again.
-- A refused write shows one alert naming why; a question deleted meanwhile, or a permission lost, also offers Back to questions.
+- A refused write shows one dismissible alert above Save question naming why; a question deleted meanwhile, or a permission lost, also offers Back to questions. The conflict alert and the error summary cannot be dismissed.
+- The page's outcome message, `status`, is shown above Save question as a dismissible copy; the page announces it itself.
 - **Semantic changes:** editing a question with answers, or whose answers could not be counted, a save that changes what the stored answers mean first asks in a danger dialog naming the candidate and party answer counts and listing each change. Cancel sends nothing and returns focus to Save question; Save changes sends the form confirmed. After a conflict the changes are judged against the newer question and its counts. The server's own `confirm` reply opens the same dialog with its counts and changes.
 - **Leaving:** while the form differs from what it was mounted with, a navigation away is held by a danger dialog. Cancel keeps everything and focuses Save question; Leave without saving goes on. A navigation while a save is pending is not held. Closing or reloading the tab uses the browser's own prompt.
 
@@ -25,13 +27,15 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 - `constituencies`: the project's constituencies.
 - `form`: what the page's `save` action last answered.
 - `onreload`: called after Reload question has re-read the page's data.
+- `status`: the page's outcome message, shown above Save question.
+- `statusKey`: what a dismissal of `status` hides, new per outcome. Default: `status`
 - Any valid attributes of a `<form>` element.
 
 ### Usage
 
 ```tsx
 {#key data.question?.updated_at}
-  <QuestionForm mode="edit" question={data.question} categories={data.categories} counts={data.counts} initialCategoryId={null} elections={data.elections} constituencies={data.constituencies} {form} onreload={announceReload} />
+  <QuestionForm mode="edit" question={data.question} categories={data.categories} counts={data.counts} initialCategoryId={null} elections={data.elections} constituencies={data.constituencies} {form} onreload={announceReload} status={outcome} statusKey={form} />
 {/key}
 ```
 -->
@@ -40,6 +44,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import { onMount, tick, untrack } from 'svelte';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { ErrorSummary } from '#lib/admin/components/errorSummary/index.ts';
+  import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
@@ -94,6 +99,8 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     constituencies,
     form,
     onreload,
+    status,
+    statusKey,
     ...restProps
   }: QuestionFormProps = $props();
 
@@ -161,6 +168,8 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   let browserErrors = $state<Array<QuestionFormError> | null>(null);
 
   const dirty = $derived(baseline !== null && canonical(model) !== baseline);
+  /** Whether the form was mounted with the values of a refused post, which are not the stored question and so may be sent again unchanged. */
+  const mountedWithPostedValues = untrack(() => form?.type === 'invalid');
 
   /** The newer stored question and its counts a save over an older version was refused with; the form then carries that version. */
   let newer = $state<{ row: AdminQuestionEditorRow; counts: AnswerCounts } | null>(untrack(() => changedOf(form)));
@@ -470,6 +479,9 @@ A question as an admin creates or edits it, posted to the page's `save` action.
         : t('adminApp.questions.editor.save')
   );
 
+  /** Save question waits for a change, except after a conflict, whose save carries the newer version. */
+  const saveIdle = $derived(!dirty && !newer && !mountedWithPostedValues);
+
   onMount(() => {
     reread();
     baseline = canonical(model);
@@ -598,8 +610,18 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     onreload?.();
   }
 
+  function saveElement(): HTMLElement | null {
+    return document.getElementById(IDS.save);
+  }
+
   function focusSave(): void {
-    document.getElementById(IDS.save)?.focus();
+    saveElement()?.focus();
+  }
+
+  /** Leave for the questions list, discarding the changes, without the leave dialog. A button, so no modified click can open the list elsewhere and leave the guard released. */
+  function cancel(): void {
+    leaving = true;
+    goto(getRoute.current('AdminAppQuestions'));
   }
 
   function changedOf(
@@ -663,37 +685,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       <Icon name="warning" size="sm" class="text-warning" aria-hidden="true" />{readiness}
     </p>
   {/if}
-
-  {#if newer}
-    <StatusBanner
-      mode="alert"
-      tone="warning"
-      message={t('adminApp.questions.editor.conflict')}
-      data-testid="admin-question-editor-conflict">
-      <Button
-        type="button"
-        class="w-auto"
-        text={t('adminApp.questions.editor.reload')}
-        onclick={reload}
-        data-testid="admin-question-editor-reload" />
-    </StatusBanner>
-  {/if}
-  {#if refusalKey && refusalOffersBack}
-    <StatusBanner mode="alert" tone="error" message={t(refusalKey)} data-testid="admin-question-editor-refused">
-      <Button
-        href={getRoute.current('AdminAppQuestions')}
-        icon="previous"
-        iconPos="left"
-        class="w-auto"
-        text={t('adminApp.questions.category.back')} />
-    </StatusBanner>
-  {:else if refusalKey}
-    <StatusBanner mode="alert" tone="error" message={t(refusalKey)} data-testid="admin-question-editor-refused" />
-  {/if}
-
-  {#key answered}
-    <ErrorSummary errors={summaryItems} data-testid="admin-question-editor-errors" />
-  {/key}
 
   <!-- bind: keep — formElement is a $state single ref; read into the model on every input and submitted again once a change is confirmed -->
   <form
@@ -888,14 +879,64 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       {/if}
     </section>
 
-    <Button
-      type="submit"
-      variant="main"
-      id={IDS.save}
-      class="w-auto self-start"
-      text={saveLabel}
-      loading={saving}
-      data-testid="admin-question-editor-save" />
+    <FormActions
+      submitLabel={saveLabel}
+      submitId={IDS.save}
+      pending={saving}
+      submitDisabled={saveIdle}
+      submitDisabledReason={t('adminApp.kit.formActions.unchanged')}
+      onCancel={cancel}
+      {status}
+      {statusKey}
+      statusLive={false}
+      submitTestId="admin-question-editor-save"
+      cancelTestId="admin-question-editor-cancel"
+      statusTestId="admin-question-editor-status">
+      {#snippet messages()}
+        {#key answered}
+          <ErrorSummary errors={summaryItems} data-testid="admin-question-editor-errors" />
+        {/key}
+        {#if newer}
+          <StatusBanner
+            mode="alert"
+            tone="warning"
+            dismissible={false}
+            message={t('adminApp.questions.editor.conflict')}
+            data-testid="admin-question-editor-conflict">
+            <Button
+              type="button"
+              class="w-auto"
+              text={t('adminApp.questions.editor.reload')}
+              onclick={reload}
+              data-testid="admin-question-editor-reload" />
+          </StatusBanner>
+        {/if}
+        {#if refusalKey && refusalOffersBack}
+          <StatusBanner
+            mode="alert"
+            tone="error"
+            message={t(refusalKey)}
+            dismissKey={form}
+            focusAfterDismiss={saveElement}
+            data-testid="admin-question-editor-refused">
+            <Button
+              href={getRoute.current('AdminAppQuestions')}
+              icon="previous"
+              iconPos="left"
+              class="w-auto"
+              text={t('adminApp.questions.category.back')} />
+          </StatusBanner>
+        {:else if refusalKey}
+          <StatusBanner
+            mode="alert"
+            tone="error"
+            message={t(refusalKey)}
+            dismissKey={form}
+            focusAfterDismiss={saveElement}
+            data-testid="admin-question-editor-refused" />
+        {/if}
+      {/snippet}
+    </FormActions>
   </form>
 </div>
 
