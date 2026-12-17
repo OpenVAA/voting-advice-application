@@ -1,0 +1,1270 @@
+import {
+  AdminCandidateRowSchema,
+  AdminEntityUpdateReplySchema,
+  AdminInvitationReplySchema,
+  AdminOrganizationRowSchema,
+  ContestantAccountSummarySchema,
+  ContestantAddressChangeSchema,
+  ContestantAdminEnvelopeSchema,
+  ContestantIdentifierRevealSchema,
+  ContestantLinkCopySchema,
+  ContestantLinkSentSchema,
+  ContestantListPageSchema,
+  log,
+  NominationActionsReplySchema,
+  NominationPanelSchema,
+  NotifyReplySchema,
+  ParentEntityListSchema,
+  PendingTasksPageSchema,
+  SendEmailResultSchema,
+  STORED_IMAGE_CACHE_CONTROL
+} from '@openvaa/app-shared';
+import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
+import { constants } from '#lib/utils/constants.ts';
+import { supabaseAdapterMixin } from '../supabaseAdapter';
+import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
+import { removeUploadedEntityImages, uploadEntityImage as uploadEntityImageFile } from '../utils/entityImageUpload';
+import { mapRowToDb } from '../utils/mapRow';
+import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
+import { isRefusal } from '../utils/refusalCodes';
+import { parseStoredImage } from '../utils/storageUrl';
+import type {
+  AdminCandidateRow,
+  AdminOrganizationRow,
+  ContestantAccountState,
+  ContestantAccountSummary,
+  ContestantAdminOperation,
+  ContestantAdminRefusal,
+  ContestantAdminResults,
+  ContestantLinkMail,
+  ContestantListPage,
+  LocalizedString,
+  NominationAction,
+  NominationActionResult,
+  NominationPanelElement,
+  ParentEntity,
+  PendingTaskKind,
+  PendingTasksPage,
+  SendEmailResult,
+  ServedEntityType,
+  StoredCustomization,
+  StoredImage
+} from '@openvaa/app-shared';
+import type { Enums, Json } from '@openvaa/supabase-types';
+import type { z } from 'zod';
+import type { AdminFeature } from '#lib/admin/features.ts';
+import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
+import type {
+  ListJobRecordsOptions,
+  SetQuestionLocaleOptions,
+  SetQuestionOptions,
+  StartJobRecordOptions,
+  UpdateJobRecordOptions
+} from '#lib/api/base/dataWriter.type.ts';
+import type { JobInfo, JobMessage, JobMessageParams, JobStatus } from '#lib/server/admin/jobs/jobStore.type.ts';
+import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
+import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
+import type { EntityImageTable } from '../utils/entityImageUpload';
+import type { ParseSource } from '../utils/parseOutcome.type';
+
+/**
+ * The event name a malformed or absent `send-email` result is reported under.
+ *
+ * A constant, never an interpolation: a downstream sink keys events on a stable message, and every varying value belongs in the attribute bag instead. It covers both non-`ok` outcomes because they are the same event from the operator's side: the function was invoked and did not report a usable outcome.
+ */
+const SEND_EMAIL_PARSE_FAILURE_MESSAGE = 'A send-email result did not match its schema.';
+
+/**
+ * Where the `send-email` result came from, for the failure record.
+ *
+ * {@link ParseSource} names a `table.column` because every other site in this adapter reads a JSONB column. This value is an Edge Function response, so the locator carries the function name in the same field, and one attribute bag shape serves every parse failure.
+ */
+const SEND_EMAIL_SOURCE: ParseSource = { column: 'send-email' };
+
+/**
+ * What {@link SupabaseAdminWriter.sendEmail} resolves to.
+ *
+ * The failure arm speaks the `type` discriminant of {@link DataApiActionResult}, which this class's other write methods already return. It is a union rather than a success shape with zeroed counts, so a caller has to read `type` before it can reach an outcome that was never verified.
+ */
+export type SendEmailOutcome =
+  | { type: 'success'; sent: number; failed: number; results: SendEmailResult['results'] }
+  | { type: 'failure'; status?: number };
+
+/** The event name of a `contestant-admin` call that answered with no usable result. A constant, so a sink keys on it; the operation and the status go in the attributes. */
+const CONTESTANT_ADMIN_FAILURE_MESSAGE = 'A contestant-admin call did not answer with a usable result.';
+
+/** The event name of a `contestant-admin` answer or an admin RPC reply that did not match its schema. The call goes in the record's `column`. */
+const ADMIN_ANSWER_PARSE_FAILURE_MESSAGE = 'An admin contestant answer did not match its schema.';
+
+/** The event name of an admin write RPC that failed or replied out of shape. The RPC and the SQLSTATE go in the attributes. */
+const ADMIN_RPC_FAILURE_MESSAGE = 'An admin contestant write did not complete.';
+
+/** The event name of replaced branding files that could not be removed. */
+const ORPHAN_BRANDING_MESSAGE = 'Replaced branding files could not be removed.';
+
+/** The table of each entity type the admin pages serve, which is also the folder segment of its image uploads. */
+const ADMIN_ENTITY_TABLES = {
+  candidate: 'candidates',
+  organization: 'organizations'
+} as const satisfies Record<ServedEntityType, EntityImageTable>;
+
+/**
+ * What a `contestant-admin` operation resolves to: its result spread into the `success` arm, a refusal with its reason, or a failure.
+ *
+ * A failure is an invocation that did not answer 2xx (`status` is then its HTTP status, when the client reported one), or an answer that did not match its schema. Nothing of the request or the answer is carried on it.
+ */
+export type ContestantAdminOutcome<TOk extends object> =
+  | ({ type: 'success' } & TOk)
+  | { type: 'refused'; reason: ContestantAdminRefusal }
+  | { type: 'failure'; status?: number };
+
+/** The list's filters as the list query holds them. An absent filter does not narrow the list. */
+export interface ContestantListFilters {
+  state?: ContestantAccountState;
+  confirmed?: boolean;
+  /** An election id. */
+  election?: string;
+  /** A constituency id. */
+  constituency?: string;
+}
+
+/** What one list page is asked with. The page size is the Edge Function's and is never sent. */
+export interface ListContestantsOptions {
+  /** The entity type listed. */
+  tab: ServedEntityType;
+  /** The search text. */
+  q?: string;
+  /** The page, from 1. */
+  page: number;
+  filters: ContestantListFilters;
+  /** The locale names are sorted in; the project's default when absent. */
+  locale?: string;
+}
+
+/** The account or the open invitation a link is for: a recovery link for an account, a sign-in link for an invitation. */
+export type ContestantLinkTarget = { userId: string } | { invitationId: string };
+
+/** The properties an administrator sets on an entity through `update_entity_properties`, the one writer of an entity's properties, mapped to their columns on the way. A candidate takes the person names, an organization `name`; both take the rest. */
+export type AdminEntityChanges = {
+  firstName?: string;
+  lastName?: string;
+  name?: LocalizedString;
+  shortName?: LocalizedString | null;
+  image?: StoredImage | null;
+  confirmed?: boolean;
+};
+
+/** The outcome of an admin entity write: saved with the row's new version, refused because the row changed since it was read, refused for the caller, or failed. */
+export type AdminEntityUpdateOutcome =
+  { type: 'saved'; version: string } | { type: 'changed' } | { type: 'forbidden' } | { type: 'failure' };
+
+/**
+ * The outcome of reading the project's branding: the stored `customization` as it is, unvalidated, so the editor can show a member that no longer passes, with the row's `updated_at` as the version a save carries. `version` is null when the project has no settings row yet.
+ */
+export type BrandingReadOutcome =
+  { type: 'ok'; customization: Record<string, unknown>; version: string | null } | { type: 'failure' };
+
+/** The outcome of saving the project's branding: saved with the row's new version, refused because the row changed since it was read, refused for the caller, or failed. */
+export type BrandingSaveOutcome =
+  { type: 'saved'; version: string } | { type: 'changed' } | { type: 'forbidden' } | { type: 'failure' };
+
+/** An entity as the admin page edits it, with `version` the exact `updated_at` string every write of it carries. */
+export type AdminContestantEntity =
+  | ({ entityType: 'candidate' } & AdminEntityFields & { firstName: string; lastName: string })
+  | ({ entityType: 'organization' } & AdminEntityFields & { name: LocalizedString | null });
+
+/** The fields every entity the admin page edits has. */
+interface AdminEntityFields {
+  id: string;
+  shortName: LocalizedString | null;
+  image: StoredImage | null;
+  /** The public address of `image`, or null when the entity has none. */
+  imageUrl: string | null;
+  confirmed: boolean;
+  externalId: string | null;
+  version: string;
+}
+
+/** The outcome of reading an entity for the admin page. `not-found` is an entity the caller's row-level security does not show in this project. */
+export type AdminContestantEntityOutcome =
+  { type: 'success'; entity: AdminContestantEntity } | { type: 'not-found' } | { type: 'failure' };
+
+/** The refusals every admin write RPC can answer besides its own. */
+type AdminRpcRefusal = { type: 'forbidden' } | { type: 'invalid' } | { type: 'failure' };
+
+/** The outcome of detaching an editor. `not-found`: the user is no editor of the entity. */
+export type AdminDetachOutcome = { type: 'success' } | { type: 'not-found' } | AdminRpcRefusal;
+
+/** The outcome of replacing an invitation: the new invitation, and its code once for a code invitation. */
+export type AdminReplaceInvitationOutcome =
+  { type: 'success'; invitationId: string; code: string | null } | AdminRpcRefusal;
+
+/** The outcome of creating an invitation. `duplicate`: the address already holds an open invitation to the entity. */
+export type AdminCreateInvitationOutcome =
+  { type: 'success'; invitationId: string } | { type: 'duplicate' } | AdminRpcRefusal;
+
+/** The rows of one page of the pending-tasks queue, as `admin_pending_tasks` clamps it. */
+export const PENDING_TASKS_PAGE_SIZE = 50;
+
+/** The columns of an `admin_jobs` row a `JobInfo` is read from. */
+const JOB_RECORD_COLUMNS =
+  'job_id, job_type, author, end_status, progress, start_time, end_time, heartbeat_at, messages, created_at';
+
+/** The statuses of a live job, one whose task is still running it. */
+const LIVE_JOB_STATUSES: Array<JobStatus> = ['running', 'aborting'];
+
+/** Every value of `admin_jobs.end_status`. */
+const JOB_STATUSES: ReadonlyArray<JobStatus> = ['running', 'aborting', 'completed', 'failed', 'aborted'];
+
+/** The most jobs one listing returns. */
+export const JOB_LIST_LIMIT = 100;
+
+/**
+ * What one page of the pending-tasks queue is asked with. An absent filter does not narrow the queue.
+ *
+ * The keys are the ones the queue's address bar carries, so a query parsed from the URL is passed here as it is.
+ */
+export interface PendingTasksQuery {
+  /** The kind of task shown; absent for every kind. */
+  kind?: PendingTaskKind;
+  /** An election id, in lower case; absent for every election. */
+  election?: string;
+  /** The search text, trimmed; absent for none. */
+  q?: string;
+  /** The page, from 1. */
+  page: number;
+}
+
+/** The outcome of reading one page of the pending-tasks queue. */
+export type PendingTasksOutcome = { type: 'success'; page: PendingTasksPage } | { type: 'failure' };
+
+/**
+ * The outcome of applying a list of nomination actions: `success` with the batch the call's notices share (null when it recorded none) and one result per action in their order, or a refusal of the whole call.
+ *
+ * `forbidden`: the caller may not resolve nominations in the project. `invalid`: an argument of another shape, which nothing was read for.
+ */
+export type NominationActionsOutcome =
+  | { type: 'success'; batchId: string | null; results: Array<NominationActionResult> }
+  | { type: 'forbidden' }
+  | { type: 'invalid' }
+  | { type: 'failure' };
+
+/** The outcome of mailing a batch's request outcomes: how many mails the transport accepted and how many it did not, or a failure. */
+export type NotifyOutcome = { type: 'success'; mailed: number; failed: number } | { type: 'failure' };
+
+/** The outcome of an admin read of one entity. `not-found`: the entity is not the project's, or the caller may not read it. */
+export type AdminEntityReadOutcome<TOk extends object> =
+  ({ type: 'success' } & TOk) | { type: 'not-found' } | { type: 'failure' };
+
+/** The outcome of listing a project's parties or alliances. */
+export type ParentEntitiesOutcome = { type: 'success'; entities: Array<ParentEntity> } | { type: 'failure' };
+
+/**
+ * Supabase implementation of admin-specific write operations.
+ *
+ * It provides the access point for:
+ * - Question custom data operations (the merge_question_custom_data and merge_question_custom_data_locale RPCs)
+ * - The admin job store (admin_jobs table)
+ * - Email sending (send-email Edge Function)
+ * - Contestant management: the `contestant-admin` Edge Function, the admin write RPCs and the entity read
+ * - Nomination review: the pending-tasks queue, the nomination actions and their outcome mail, the nomination panel and the parent list
+ *
+ * TODO: Rename to something more descriptive (future requirement).
+ */
+export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) {
+  /**
+   * @param config - This request's own client, its `fetch` and the locales it extracts JSONB in.
+   *
+   * Declared explicitly rather than inherited: the mixin's construct signature erases its parameter types, so without this signature an adapter built from any argument at all would typecheck.
+   */
+  constructor(config: SupabaseAdapterConfig) {
+    super(config);
+  }
+
+  /**
+   * Whether the caller holds `permission` on this adapter's configured project, as the database's `user_can` answers it.
+   *
+   * Asked through this adapter's own client, so the answer is about the request's verified session and its `grants` claim -- the same claim every RLS policy reads -- and the matrix is never re-derived in TypeScript. The project is the adapter's configured one, never a caller-supplied id.
+   *
+   * Fails closed: an RPC error or any answer other than a literal `true` is `false`.
+   * @param permission - A member of the database's `grant_permission` enum.
+   * @returns `true` only when `user_can` answers `true`.
+   */
+  async callerMayOnProject(permission: Enums<'grant_permission'>): Promise<boolean> {
+    const { data, error } = await this.supabase.rpc('user_can', {
+      p_scope: 'project',
+      p_target_id: this.projectId,
+      p_permission: permission
+    });
+    return !error && data === true;
+  }
+
+  /**
+   * Update a question's custom data by merging new data into the existing JSONB.
+   * Uses the `merge_question_custom_data` RPC function.
+   */
+  async updateQuestion({ id, data: { customData } }: SetQuestionOptions): Promise<DataApiActionResult> {
+    if (!customData || typeof customData !== 'object')
+      throw new Error(`Expected a customData object but got type: ${typeof customData}`);
+
+    const { error } = await this.supabase.rpc('merge_question_custom_data', {
+      p_question_id: id,
+      p_patch: customData
+    });
+    if (error) throw new Error(`updateQuestion: ${error.message}`);
+    return { type: 'success' as const };
+  }
+
+  /**
+   * Write one locale's lists of a question's locale-keyed custom data (`arguments`, `infoSections`, `terms`), keeping the other locales' lists.
+   * Uses the `merge_question_custom_data_locale` RPC function.
+   */
+  async updateQuestionLocale({
+    id,
+    locale,
+    data: { customData }
+  }: SetQuestionLocaleOptions): Promise<DataApiActionResult> {
+    if (!customData || typeof customData !== 'object')
+      throw new Error(`Expected a customData object but got type: ${typeof customData}`);
+
+    const { error } = await this.supabase.rpc('merge_question_custom_data_locale', {
+      p_question_id: id,
+      p_locale: locale,
+      p_patch: customData
+    });
+    if (error) throw new Error(`updateQuestionLocale: ${error.message}`);
+    return { type: 'success' as const };
+  }
+
+  /**
+   * Start an admin job: insert its `admin_jobs` row as `running`.
+   *
+   * The database admits one live job per project and feature, so a start while the feature has a live job is refused by the unique index and answers `undefined`. A live job whose task has stopped writing is set to `failed` before the row is inserted, so it does not hold the feature.
+   * @param options - The feature, the admin starting it and the election it is scoped to.
+   * @returns The new job, or `undefined` when a job of the feature is already live.
+   */
+  async startJobRecord({ jobType, author, electionId }: StartJobRecordOptions): Promise<JobInfo | undefined> {
+    const { data, error } = await this.scopedFrom('admin_jobs')
+      .insert({
+        job_id: crypto.randomUUID(),
+        job_type: jobType,
+        author,
+        election_id: electionId ?? null,
+        end_status: 'running',
+        start_time: new Date().toISOString()
+      })
+      .select(JOB_RECORD_COLUMNS)
+      .single();
+    if (error && isRefusal(error, 'duplicate')) return undefined;
+    if (error) throw new Error(`startJobRecord: ${error.message}`);
+    return jobInfoFromRow(data);
+  }
+
+  /**
+   * Write a live job's row, as the task running the job does about once a second and once more when the job ends.
+   *
+   * Only a live row (`running` or `aborting`) is written: a finished row, or one the stale rule has set to `failed`, is left as it is.
+   * @param options - The job and the columns to write.
+   * @returns The job's status after the write, `aborting` when an admin has asked it to stop, or `undefined` when the job is no longer live.
+   */
+  async updateJobRecord({ jobId, data }: UpdateJobRecordOptions): Promise<JobStatus | undefined> {
+    const { progress, messages, endStatus, input, output, metadata } = data;
+    const { data: row, error } = await this.scopedFrom('admin_jobs')
+      .update({
+        ...(progress === undefined ? {} : { progress: Math.max(0, Math.min(1, progress)) }),
+        ...(messages === undefined ? {} : { messages: messages as unknown as Json }),
+        ...(endStatus === undefined ? {} : { end_status: endStatus, end_time: new Date().toISOString() }),
+        ...(input === undefined ? {} : { input: input as Json }),
+        ...(output === undefined ? {} : { output: output as Json }),
+        ...(metadata === undefined ? {} : { metadata: metadata as Json })
+      })
+      .eq('job_id', jobId)
+      .in('end_status', LIVE_JOB_STATUSES)
+      .select('end_status')
+      .maybeSingle();
+    if (error) throw new Error(`updateJobRecord: ${error.message}`);
+    return row ? toJobStatus(row.end_status) : undefined;
+  }
+
+  /**
+   * List the project's live or ended jobs, newest first. The project's stale live jobs are first set to `failed`, so a job whose task has stopped is listed as ended.
+   * @param options - Which jobs to list.
+   * @returns The jobs, at most {@link JOB_LIST_LIMIT}.
+   */
+  async listJobRecords({ live, jobType, statuses, updatedAfter }: ListJobRecordsOptions): Promise<Array<JobInfo>> {
+    const { error: staleError } = await this.supabase.rpc('fail_stale_admin_jobs', { p_project_id: this.projectId });
+    if (staleError) throw new Error(`listJobRecords: ${staleError.message}`);
+    let query = this.scopedFrom('admin_jobs')
+      .select(JOB_RECORD_COLUMNS)
+      .order('start_time', { ascending: false })
+      .limit(JOB_LIST_LIMIT);
+    query = live ? query.in('end_status', LIVE_JOB_STATUSES) : query.not('end_status', 'in', `(${LIVE_JOB_STATUSES})`);
+    if (jobType) query = query.eq('job_type', jobType);
+    if (statuses) query = query.in('end_status', [...statuses]);
+    if (updatedAfter) query = query.gt('updated_at', updatedAfter.toISOString());
+    const { data, error } = await query;
+    if (error) throw new Error(`listJobRecords: ${error.message}`);
+    return data.map(jobInfoFromRow);
+  }
+
+  /**
+   * Read one job of the project.
+   * @param jobId - The job's id.
+   * @returns The job, or `undefined` when the project has no such job.
+   */
+  async getJobRecord(jobId: string): Promise<JobInfo | undefined> {
+    const { error: staleError } = await this.supabase.rpc('fail_stale_admin_jobs', { p_project_id: this.projectId });
+    if (staleError) throw new Error(`getJobRecord: ${staleError.message}`);
+    const { data, error } = await this.scopedFrom('admin_jobs')
+      .select(JOB_RECORD_COLUMNS)
+      .eq('job_id', jobId)
+      .maybeSingle();
+    if (error) throw new Error(`getJobRecord: ${error.message}`);
+    return data ? jobInfoFromRow(data) : undefined;
+  }
+
+  /**
+   * Ask running jobs of the project to stop by setting them `aborting`. The task running each job reads this on its next write and stops at its next abort check.
+   * @param jobId - The job to stop, or none to stop every running job of the project.
+   * @returns The number of jobs asked to stop.
+   */
+  async requestJobAbort(jobId?: string): Promise<number> {
+    let query = this.scopedFrom('admin_jobs').update({ end_status: 'aborting' }).eq('end_status', 'running');
+    if (jobId) query = query.eq('job_id', jobId);
+    const { data, error } = await query.select('job_id');
+    if (error) throw new Error(`requestJobAbort: ${error.message}`);
+    return data.length;
+  }
+
+  /**
+   * Send emails via the send-email Edge Function.
+   *
+   * Each template is `{ subject, body }`, the shape the function validates; it renders `body` as both the plain-text and the HTML part, escaping substituted values in the HTML one.
+   *
+   * The response is validated before `sent`, `failed` and `results` are read. `sent` and `failed` are absent from the dry-run branch, which sends nothing, so both default to zero.
+   *
+   * A response that fails validation, or an invocation that answers with no body at all, returns the failure arm of {@link SendEmailOutcome} and emits one structured record. A transport error throws instead, because it signals that nothing was attempted.
+   *
+   * A request the edge runtime refused before any worker ran it is sent once more after a short wait; the function did no work for it, so no mail goes out twice.
+   */
+  async sendEmail({
+    templates,
+    recipientUserIds,
+    from,
+    dryRun
+  }: {
+    templates: Record<string, { subject: string; body: string }>;
+    recipientUserIds: Array<string>;
+    from?: string;
+    dryRun?: boolean;
+  }): Promise<SendEmailOutcome> {
+    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions.invoke('send-email', {
+        body: {
+          templates,
+          recipient_user_ids: recipientUserIds,
+          // The Edge Function refuses an invocation naming a project other than the one its deployment serves, so the names rendered into these messages can only come from this project.
+          project_id: this.projectId,
+          from,
+          dry_run: dryRun
+        }
+      })
+    );
+
+    if (error) throw new Error(`send-email: ${error.message}`);
+
+    const outcome = parseWithPartialPreserve<SendEmailResult>(
+      SendEmailResultSchema,
+      data,
+      SEND_EMAIL_SOURCE,
+      SEND_EMAIL_PARSE_FAILURE_MESSAGE
+    );
+
+    if (outcome.status !== 'ok') {
+      // The helper reports a `malformed` outcome itself and stays silent for an `absent` one, which is right for a column and wrong for an invocation, so the `absent` record is emitted here. Either way exactly one record is emitted, carrying the function name, the issue paths and the refused key names, never the recipient addresses or message bodies the payload holds.
+      if (outcome.status === 'absent')
+        reportParseFailure(SEND_EMAIL_PARSE_FAILURE_MESSAGE, SEND_EMAIL_SOURCE, [], false);
+      // A partially preserved survivor is not reported as a success: its counts come from a response that did not validate as a whole.
+      return { type: 'failure' as const };
+    }
+
+    return {
+      type: 'success' as const,
+      sent: outcome.value.sent ?? 0,
+      failed: outcome.value.failed ?? 0,
+      results: outcome.value.results
+    };
+  }
+
+  /**
+   * One page of the contestant list.
+   * @param options - The list query and the locale names are sorted in.
+   * @returns The page, or a refusal or a failure.
+   */
+  async listContestants({
+    tab,
+    q,
+    page,
+    filters,
+    locale
+  }: ListContestantsOptions): Promise<ContestantAdminOutcome<{ page: ContestantListPage }>> {
+    const outcome = await this.#invokeContestantAdmin('list', ContestantListPageSchema, {
+      entity_type: tab,
+      query: q ?? null,
+      filters: {
+        account_state: filters.state,
+        confirmed: filters.confirmed,
+        election_id: filters.election,
+        constituency_id: filters.constituency
+      },
+      page,
+      locale
+    });
+    return outcome.type === 'success' ? { type: 'success', page: outcome.result } : outcome;
+  }
+
+  /**
+   * The support summary of an entity's accounts, invitations and history.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @returns The summary, `refused` with `not-found` for an entity that is not the project's, or a failure.
+   */
+  async getContestantAccount(
+    type: ServedEntityType,
+    id: string
+  ): Promise<ContestantAdminOutcome<{ summary: ContestantAccountSummary }>> {
+    const outcome = await this.#invokeContestantAdmin('account', ContestantAccountSummarySchema, {
+      entity_type: type,
+      entity_id: id
+    });
+    return outcome.type === 'success' ? { type: 'success', summary: outcome.result } : outcome;
+  }
+
+  /**
+   * The full identifier of one account of the entity. The Edge Function records the reveal.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @param userId - The account.
+   * @returns `{ value }`, null when the account has none, or a refusal or a failure.
+   */
+  async revealIdentifier(
+    type: ServedEntityType,
+    id: string,
+    userId: string
+  ): Promise<ContestantAdminOutcome<ContestantAdminResults['reveal']>> {
+    const outcome = await this.#invokeContestantAdmin('reveal', ContestantIdentifierRevealSchema, {
+      entity_type: type,
+      entity_id: id,
+      user_id: userId
+    });
+    return outcome.type === 'success' ? { type: 'success', ...outcome.result } : outcome;
+  }
+
+  /**
+   * Change the address of one account of the entity, and mail a notice to the old and the new address.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @param userId - The account.
+   * @param email - The new address.
+   * @returns The address now set and whether a notice failed, or `taken`, `placeholder`, `privileged` or `not-found`, or a failure.
+   */
+  async changeAddress(
+    type: ServedEntityType,
+    id: string,
+    userId: string,
+    email: string
+  ): Promise<ContestantAdminOutcome<{ email: string; noticeFailed: boolean; auditFailed: boolean }>> {
+    const outcome = await this.#invokeContestantAdmin('change-address', ContestantAddressChangeSchema, {
+      entity_type: type,
+      entity_id: id,
+      user_id: userId,
+      email
+    });
+    return outcome.type === 'success'
+      ? {
+          type: 'success',
+          email: outcome.result.email,
+          noticeFailed: outcome.result.notice_failed,
+          auditFailed: outcome.result.audit_failed
+        }
+      : outcome;
+  }
+
+  /**
+   * Mail a recovery link to an account of the entity, or a sign-in link to an open invitation of it.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @param target - The account or the invitation.
+   * @returns The mail sent, or `throttled`, `no-address`, `privileged` or `not-found`, or a failure.
+   */
+  async sendSignInLink(
+    type: ServedEntityType,
+    id: string,
+    target: ContestantLinkTarget
+  ): Promise<ContestantAdminOutcome<{ mail: ContestantLinkMail }>> {
+    const outcome = await this.#invokeContestantAdmin(
+      'send-link',
+      ContestantLinkSentSchema,
+      linkBody(type, id, target)
+    );
+    return outcome.type === 'success' ? { type: 'success', ...outcome.result } : outcome;
+  }
+
+  /**
+   * Make the link {@link sendSignInLink} would mail and return it instead, once. The link is as good as a password: it is returned only inside the `success` arm and is never logged here.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @param target - The account or the invitation.
+   * @returns The mail kind and the link, or the refusals of {@link sendSignInLink}, or a failure.
+   */
+  async copySignInLink(
+    type: ServedEntityType,
+    id: string,
+    target: ContestantLinkTarget
+  ): Promise<ContestantAdminOutcome<ContestantAdminResults['copy-link']>> {
+    const outcome = await this.#invokeContestantAdmin(
+      'copy-link',
+      ContestantLinkCopySchema,
+      linkBody(type, id, target)
+    );
+    return outcome.type === 'success' ? { type: 'success', ...outcome.result } : outcome;
+  }
+
+  /**
+   * Read an entity for the admin page, through the caller's own row-level security in this project.
+   *
+   * `version` is the row's `updated_at` exactly as PostgREST delivered it, never passed through `Date`, so the database compares it with the stored value unchanged.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @returns The entity, `not-found` when no row is visible, or a failure for a read error or a row out of shape.
+   */
+  async getContestantEntity(type: ServedEntityType, id: string): Promise<AdminContestantEntityOutcome> {
+    if (type === 'candidate') {
+      const { data, error } = await this.scopedFrom('candidates')
+        .select('id, first_name, last_name, short_name, image, confirmed, external_id, updated_at')
+        .eq('id', id)
+        .maybeSingle();
+      return this.#entityOutcome(type, error, data, (row) => {
+        const parsed = AdminCandidateRowSchema.safeParse(row);
+        return parsed.success ? candidateEntity(parsed.data) : undefined;
+      });
+    }
+    const { data, error } = await this.scopedFrom('organizations')
+      .select('id, name, short_name, image, confirmed, external_id, updated_at')
+      .eq('id', id)
+      .maybeSingle();
+    return this.#entityOutcome(type, error, data, (row) => {
+      const parsed = AdminOrganizationRowSchema.safeParse(row);
+      return parsed.success ? organizationEntity(parsed.data) : undefined;
+    });
+  }
+
+  /**
+   * Set columns of an entity as an administrator, while the row still holds the version the edit was made on.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @param changes - The columns to set; a column left out keeps its value.
+   * @param expectedVersion - The `updated_at` the entity was read with.
+   * @returns `saved` with the new version, `changed` when the row was written since it was read, `forbidden`, or a failure.
+   */
+  async updateEntity(
+    type: ServedEntityType,
+    id: string,
+    changes: AdminEntityChanges,
+    expectedVersion: string
+  ): Promise<AdminEntityUpdateOutcome> {
+    const { data, error } = await this.supabase.rpc('update_entity_properties', {
+      p_entity_type: type,
+      p_entity_id: id,
+      p_properties: mapRowToDb(changes) as Json,
+      p_expected_version: expectedVersion
+    });
+    if (error) {
+      if (isRefusal(error, 'entityChanged')) return { type: 'changed' };
+      reportRpcFailure('update_entity_properties', error.code);
+      if (isRefusal(error, 'forbidden')) return { type: 'forbidden' };
+      return { type: 'failure' };
+    }
+    const reply = AdminEntityUpdateReplySchema.safeParse(data);
+    if (!reply.success) return reportAnswerFailure('update_entity_properties', reply.error);
+    return { type: 'saved', version: reply.data.updated_at };
+  }
+
+  /**
+   * Upload a new image for an entity and set it, while the row still holds the version the edit was made on.
+   *
+   * The file goes through the shared upload helper, so its path is `<project>/<table>/<id>/<uuid>.<known-ext>`. When the write does not land, `changed` included, the uploaded file is removed, best effort, so no file is left that no row names.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @param file - The image file.
+   * @param expectedVersion - The `updated_at` the entity was read with. Never null: the database refuses a write without a version.
+   * @returns The {@link updateEntity} outcome, or a failure when the upload is refused.
+   */
+  async uploadEntityImage(
+    type: ServedEntityType,
+    id: string,
+    file: File,
+    expectedVersion: string
+  ): Promise<AdminEntityUpdateOutcome> {
+    let path: string;
+    try {
+      path = await uploadEntityImageFile({
+        client: this.supabase,
+        projectId: this.projectId,
+        table: ADMIN_ENTITY_TABLES[type],
+        id,
+        file
+      });
+    } catch {
+      reportRpcFailure('storage.upload', undefined);
+      return { type: 'failure' };
+    }
+    const outcome = await this.updateEntity(type, id, { image: { path } }, expectedVersion);
+    if (outcome.type !== 'saved') await removeUploadedEntityImages(this.supabase, [path]);
+    return outcome;
+  }
+
+  /**
+   * Remove one user's editor grant on the entity. The user's account stays.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @param userId - The editor.
+   * @returns `success`, `not-found` when the user is no editor of the entity, `forbidden`, `invalid` or a failure.
+   */
+  async detachEditor(type: ServedEntityType, id: string, userId: string): Promise<AdminDetachOutcome> {
+    const { error } = await this.supabase.rpc('admin_detach_entity_editor', {
+      p_entity_type: type,
+      p_entity_id: id,
+      p_user_id: userId
+    });
+    if (!error) return { type: 'success' };
+    reportRpcFailure('admin_detach_entity_editor', error.code);
+    if (isRefusal(error, 'notFound')) return { type: 'not-found' };
+    return rpcRefusalOf(error);
+  }
+
+  /**
+   * Replace an unclaimed invitation of the entity, in the project this writer serves: an email invitation by one to the given or the same address, a code invitation by one with a new code.
+   * @param type - The entity type.
+   * @param id - The entity the invitation must be to.
+   * @param invitationId - The invitation.
+   * @param options.email - The new address of an email invitation.
+   * @param options.expiresAt - When the new invitation expires; never when absent.
+   * @returns The new invitation and its code, once, or `forbidden` (an invitation of another entity or project included), `invalid` or a failure.
+   */
+  async replaceInvitation(
+    type: ServedEntityType,
+    id: string,
+    invitationId: string,
+    { email, expiresAt }: { email?: string; expiresAt?: string } = {}
+  ): Promise<AdminReplaceInvitationOutcome> {
+    const { data, error } = await this.supabase.rpc('admin_replace_invitation', {
+      p_project_id: this.projectId,
+      p_entity_type: type,
+      p_entity_id: id,
+      p_invitation_id: invitationId,
+      ...(email === undefined ? {} : { p_email: email }),
+      ...(expiresAt === undefined ? {} : { p_expires_at: expiresAt })
+    });
+    if (error) {
+      reportRpcFailure('admin_replace_invitation', error.code);
+      return rpcRefusalOf(error);
+    }
+    const reply = AdminInvitationReplySchema.safeParse(data);
+    if (!reply.success) return reportAnswerFailure('admin_replace_invitation', reply.error);
+    return { type: 'success', invitationId: reply.data.invitation_id, code: reply.data.code };
+  }
+
+  /**
+   * Invite an address to edit the entity. Nothing is mailed: {@link sendSignInLink} mails the invitation's link.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @param email - The address.
+   * @param expiresAt - When the invitation expires; never when absent.
+   * @returns The invitation, `duplicate` when the address holds an open invitation to the entity, `invalid` for an address no invitation can go to, `forbidden`, or a failure.
+   */
+  async createInvitation(
+    type: ServedEntityType,
+    id: string,
+    email: string,
+    expiresAt?: string
+  ): Promise<AdminCreateInvitationOutcome> {
+    const { data, error } = await this.supabase.rpc('admin_create_invitation', {
+      p_entity_type: type,
+      p_entity_id: id,
+      p_email: email,
+      ...(expiresAt === undefined ? {} : { p_expires_at: expiresAt })
+    });
+    if (error) {
+      reportRpcFailure('admin_create_invitation', error.code);
+      if (isRefusal(error, 'duplicate')) return { type: 'duplicate' };
+      return rpcRefusalOf(error);
+    }
+    const reply = AdminInvitationReplySchema.safeParse(data);
+    if (!reply.success) return reportAnswerFailure('admin_create_invitation', reply.error);
+    return { type: 'success', invitationId: reply.data.invitation_id };
+  }
+
+  /**
+   * One page of the project's pending tasks, oldest first.
+   * @param query - The filters and the page.
+   * @returns The page, or a failure for an error, a refused read or a page out of shape.
+   */
+  async listPendingTasks({ kind, election, q, page }: PendingTasksQuery): Promise<PendingTasksOutcome> {
+    const { data, error } = await this.supabase.rpc('admin_pending_tasks', {
+      p_project_id: this.projectId,
+      // reason: the generator types every argument non-null, and NULL is how the function is told not to filter by kind, election or text.
+      p_kind: (kind ?? null) as string,
+      // reason: as above.
+      p_election_id: (election ?? null) as string,
+      // reason: as above.
+      p_search: (q ?? null) as string,
+      p_offset: (Math.max(1, Math.trunc(page)) - 1) * PENDING_TASKS_PAGE_SIZE,
+      p_limit: PENDING_TASKS_PAGE_SIZE
+    });
+    if (error || data === null) {
+      reportRpcFailure('admin_pending_tasks', error ? error.code : 'refused');
+      return { type: 'failure' };
+    }
+    const parsed = PendingTasksPageSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('admin_pending_tasks', parsed.error);
+    return { type: 'success', page: parsed.data };
+  }
+
+  /**
+   * Apply a list of nomination actions. Each action is written on its own, so its result is its own; versions are passed exactly as they were read.
+   * @param actions - The actions, 1 to 1000.
+   * @returns `success` with one result per action, or `forbidden`, `invalid` or a failure for the whole call.
+   */
+  async nominationActions(actions: Array<NominationAction>): Promise<NominationActionsOutcome> {
+    const { data, error } = await this.supabase.rpc('admin_nomination_actions', {
+      p_project_id: this.projectId,
+      p_actions: actions as Array<Json>
+    });
+    if (error) {
+      reportRpcFailure('admin_nomination_actions', error.code);
+      if (isRefusal(error, 'forbidden')) return { type: 'forbidden' };
+      if (isRefusal(error, 'invalid')) return { type: 'invalid' };
+      return { type: 'failure' };
+    }
+    const reply = NominationActionsReplySchema.safeParse(data);
+    if (!reply.success) return reportAnswerFailure('admin_nomination_actions', reply.error);
+    const { results } = reply.data;
+    if (results.length !== actions.length || results.some((result, index) => result.index !== index)) {
+      reportRpcFailure('admin_nomination_actions', 'results');
+      return { type: 'failure' };
+    }
+    return { type: 'success', batchId: reply.data.batch_id, results };
+  }
+
+  /**
+   * Mail the request outcomes a call of {@link nominationActions} recorded under its batch. The resolution stands whether or not a mail goes out.
+   *
+   * One call of the function mails the notices of a limited number of contestants and answers `more` while others remain, so the call is repeated until none do. Each call claims the notices it mails, so every repetition makes progress.
+   * @param batchId - The batch the call answered.
+   * @returns The counts of mails accepted and failed over every call, or a failure when a call fails.
+   */
+  async notifyOutcome(batchId: string): Promise<NotifyOutcome> {
+    let mailed = 0;
+    let failed = 0;
+    for (;;) {
+      const outcome = await this.#invokeContestantAdmin('notify', NotifyReplySchema, { batch_id: batchId });
+      if (outcome.type !== 'success') {
+        if (outcome.type === 'refused') reportRpcFailure('contestant-admin.notify', outcome.reason);
+        return { type: 'failure' };
+      }
+      mailed += outcome.result.mailed;
+      failed += outcome.result.failed;
+      if (!outcome.result.more) return { type: 'success', mailed, failed };
+    }
+  }
+
+  /**
+   * The nominations of one entity, each with its parent's status, for the admin panel.
+   * @param type - The entity type.
+   * @param id - The entity.
+   * @returns The nominations, `not-found`, or a failure.
+   */
+  async getNominationPanel(
+    type: ServedEntityType,
+    id: string
+  ): Promise<AdminEntityReadOutcome<{ nominations: Array<NominationPanelElement> }>> {
+    const { data, error } = await this.supabase.rpc('admin_get_nomination_panel', {
+      p_project_id: this.projectId,
+      p_entity_type: type,
+      p_entity_id: id
+    });
+    if (error) {
+      reportRpcFailure('admin_get_nomination_panel', error.code);
+      return { type: 'failure' };
+    }
+    if (data === null) return { type: 'not-found' };
+    const parsed = NominationPanelSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('admin_get_nomination_panel', parsed.error);
+    return { type: 'success', nominations: parsed.data };
+  }
+
+  /**
+   * The project's parties or alliances, by id and name, for a link or merge choice.
+   * @param kind - `organization` for parties, `alliance` for alliances.
+   * @returns The entities, or a failure.
+   */
+  async listParentEntities(kind: 'organization' | 'alliance'): Promise<ParentEntitiesOutcome> {
+    const table = kind === 'organization' ? 'organizations' : 'alliances';
+    const { data, error } =
+      kind === 'organization'
+        ? await this.scopedFrom('organizations').select('id, name')
+        : await this.scopedFrom('alliances').select('id, name');
+    if (error) {
+      reportRpcFailure(`${table}.select`, error.code);
+      return { type: 'failure' };
+    }
+    const parsed = ParentEntityListSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure(`${table}.select`, parsed.error);
+    return { type: 'success', entities: parsed.data };
+  }
+
+  /**
+   * Invoke one `contestant-admin` operation for this adapter's project and validate its answer.
+   *
+   * The project is set after the operation's own fields, so no field can name another one; the function refuses a project other than the one its deployment serves.
+   *
+   * The envelope is validated first, then the result by the operation's own schema, so a refusal never needs a result and a result is never read unvalidated.
+   *
+   * A request the edge runtime refused before any worker ran it is sent once more after a short wait; the function did no work for it.
+   * @param operation - The operation.
+   * @param resultSchema - The schema of the operation's result.
+   * @param fields - The operation's fields, under the function's keys.
+   * @returns The validated result, the refusal, or a failure.
+   */
+  async #invokeContestantAdmin<TResult>(
+    operation: ContestantAdminOperation,
+    resultSchema: z.ZodType<TResult>,
+    fields: Record<string, unknown>
+  ): Promise<
+    | { type: 'success'; result: TResult }
+    | { type: 'refused'; reason: ContestantAdminRefusal }
+    | { type: 'failure'; status?: number }
+  > {
+    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions.invoke('contestant-admin', {
+        body: { ...fields, operation, project_id: this.projectId }
+      })
+    );
+    if (error) {
+      const status = httpStatusOf(error);
+      log.warn(CONTESTANT_ADMIN_FAILURE_MESSAGE, { operation, status });
+      return status === undefined ? { type: 'failure' } : { type: 'failure', status };
+    }
+    const envelope = ContestantAdminEnvelopeSchema.safeParse(data);
+    if (!envelope.success) return reportAnswerFailure(`contestant-admin.${operation}`, envelope.error);
+    if (!envelope.data.ok) return { type: 'refused', reason: envelope.data.refused };
+    const result = resultSchema.safeParse(envelope.data.result);
+    if (!result.success) return reportAnswerFailure(`contestant-admin.${operation}`, result.error);
+    return { type: 'success', result: result.data };
+  }
+
+  /**
+   * Read the project's branding: its settings row's `customization` and `updated_at`, through the caller's own client.
+   *
+   * The column is returned unvalidated: a member the read side would drop is still shown to the editor, who can then correct or reset it. A column that is not an object is answered as an empty customization.
+   * @returns The customization and its version, null when the project has no settings row, or a failure.
+   */
+  async getBranding(): Promise<BrandingReadOutcome> {
+    const { data, error } = await this.scopedFrom('app_settings').select('customization, updated_at').maybeSingle();
+    if (error) {
+      reportRpcFailure('app_settings.select', error.code);
+      return { type: 'failure' };
+    }
+    if (!data) return { type: 'ok', customization: {}, version: null };
+    const { customization } = data;
+    return {
+      type: 'ok',
+      customization:
+        typeof customization === 'object' && customization !== null && !Array.isArray(customization)
+          ? customization
+          : {},
+      version: data.updated_at
+    };
+  }
+
+  /**
+   * Write the project's branding, while its settings row still holds the version the edit was made on.
+   *
+   * The update is filtered by the project and by `updated_at`, so a row written since it was read matches nothing and is never overwritten. Row-level security refuses an update silently as well, by matching no row, so when nothing matched the caller's `project.edit_app_settings` is asked through `user_can` to tell a concurrent edit (`changed`) from a refusal (`forbidden`). With no version the project has no row yet and one is inserted: a row inserted meanwhile answers `changed`, a refusal `forbidden`.
+   *
+   * A failure is logged by the call and its SQLSTATE alone, never the customization.
+   * @param customization - The whole customization to store, already validated.
+   * @param expectedVersion - The `updated_at` the branding was read with, or null when it was read with no row.
+   * @returns The outcome, `saved` carrying the row's new version.
+   */
+  async saveBranding(customization: StoredCustomization, expectedVersion: string | null): Promise<BrandingSaveOutcome> {
+    if (expectedVersion === null) {
+      const { data, error } = await this.scopedFrom('app_settings')
+        .insert({ customization })
+        .select('updated_at')
+        .single();
+      if (error) {
+        if (isRefusal(error, 'duplicate')) return { type: 'changed' };
+        reportRpcFailure('app_settings.insert', error.code);
+        return isRefusal(error, 'forbidden') ? { type: 'forbidden' } : { type: 'failure' };
+      }
+      return savedBranding('app_settings.insert', data);
+    }
+    const { data, error } = await this.scopedFrom('app_settings')
+      .update({ customization })
+      .eq('updated_at', expectedVersion)
+      .select('updated_at');
+    if (error) {
+      reportRpcFailure('app_settings.update', error.code);
+      return { type: 'failure' };
+    }
+    const [row] = data ?? [];
+    if (!row)
+      return (await this.callerMayOnProject('project.edit_app_settings')) ? { type: 'changed' } : { type: 'forbidden' };
+    return savedBranding('app_settings.update', row);
+  }
+
+  /**
+   * Store one branding file in `public-assets`, never overwriting an object already there.
+   *
+   * The path is built by the caller; this method only refuses one that is not a file directly under this project's branding prefix, `<project>/project/branding/`.
+   * @param object.path - The object path, `<project>/project/branding/<uuid>.<ext>`.
+   * @param object.bytes - The file's bytes.
+   * @param object.contentType - The content type the file is served with.
+   * @returns The stored path, or a failure, logged by kind alone, when Storage refuses the upload.
+   * @throws When the path is not a file directly under this project's branding prefix.
+   */
+  async uploadBrandingObject({
+    path,
+    bytes,
+    contentType
+  }: {
+    path: string;
+    bytes: Uint8Array;
+    contentType: string;
+  }): Promise<{ type: 'ok'; path: string } | { type: 'failure' }> {
+    if (!this.#isBrandingPath(path))
+      throw new Error("uploadBrandingObject: the path is not under the project's branding prefix");
+    try {
+      const { error } = await this.supabase.storage
+        .from('public-assets')
+        .upload(path, bytes, { contentType, upsert: false, cacheControl: STORED_IMAGE_CACHE_CONTROL });
+      if (!error) return { type: 'ok', path };
+    } catch {
+      // A transport failure is answered as a refusal is.
+    }
+    reportRpcFailure('storage.upload', undefined);
+    return { type: 'failure' };
+  }
+
+  /**
+   * Remove branding files no longer referenced, best effort, in one call.
+   *
+   * Only the paths of files directly under this project's branding prefix are removed; any other path is ignored. A failure is logged by its step alone and never thrown: the save it follows has already landed.
+   * @param paths - The object paths to remove.
+   */
+  async removeBrandingObjects(paths: ReadonlyArray<string>): Promise<void> {
+    const removable = paths.filter((path) => this.#isBrandingPath(path));
+    if (removable.length === 0) return;
+    try {
+      const { error } = await this.supabase.storage.from('public-assets').remove(removable);
+      if (error) log.warn(ORPHAN_BRANDING_MESSAGE, { step: 'remove-branding' });
+    } catch {
+      log.warn(ORPHAN_BRANDING_MESSAGE, { step: 'remove-branding' });
+    }
+  }
+
+  /** Whether a path names a file directly under this project's branding prefix. */
+  #isBrandingPath(path: string): boolean {
+    const prefix = `${this.projectId}/project/branding/`;
+    if (!path.startsWith(prefix)) return false;
+    const name = path.slice(prefix.length);
+    return name !== '' && !name.includes('/');
+  }
+
+  /** Map an entity read to its outcome; `toEntity` answers undefined for a row out of shape. */
+  #entityOutcome(
+    type: ServedEntityType,
+    error: { code?: string } | null,
+    data: unknown,
+    toEntity: (row: unknown) => AdminContestantEntity | undefined
+  ): AdminContestantEntityOutcome {
+    if (error) {
+      reportRpcFailure(`${ADMIN_ENTITY_TABLES[type]}.select`, error.code);
+      return { type: 'failure' };
+    }
+    if (data == null) return { type: 'not-found' };
+    const entity = toEntity(data);
+    if (!entity) {
+      reportRpcFailure(`${ADMIN_ENTITY_TABLES[type]}.select`, 'reply');
+      return { type: 'failure' };
+    }
+    return { type: 'success', entity };
+  }
+}
+
+/**
+ * Record an answer that did not match its schema, by the call and the refused paths alone, and answer the failure.
+ * @param call - The `contestant-admin` operation or the RPC the answer came from.
+ * @param error - The zod error.
+ * @returns The failure arm.
+ */
+function reportAnswerFailure(call: string, error: z.ZodError): { type: 'failure' } {
+  reportParseFailure(
+    ADMIN_ANSWER_PARSE_FAILURE_MESSAGE,
+    { column: call },
+    error.issues.map((issue) => ({ path: issue.path.join('.') })),
+    false
+  );
+  return { type: 'failure' };
+}
+
+/** The body fields of a link operation: exactly one of the account and the invitation. */
+function linkBody(type: ServedEntityType, id: string, target: ContestantLinkTarget): Record<string, unknown> {
+  return 'userId' in target
+    ? { entity_type: type, entity_id: id, user_id: target.userId }
+    : { entity_type: type, entity_id: id, invitation_id: target.invitationId };
+}
+
+/**
+ * The HTTP status of a failed Edge Function invocation, when the client reported one: a non-2xx answer carries its `Response` as `context`.
+ * @param error - The invocation error.
+ * @returns The status, or undefined for a transport failure.
+ */
+function httpStatusOf(error: unknown): number | undefined {
+  if (typeof error !== 'object' || error === null || !('context' in error)) return undefined;
+  const { context } = error;
+  return typeof Response !== 'undefined' && context instanceof Response ? context.status : undefined;
+}
+
+/** Log a failed admin write by the call and the SQLSTATE alone, never a value it carried. */
+function reportRpcFailure(call: string, code: string | undefined): void {
+  log.warn(ADMIN_RPC_FAILURE_MESSAGE, { call, code });
+}
+
+/**
+ * The saved outcome of a branding write's returned row, or a failure, logged by the call, when the row carries no version.
+ * @param call - The write, for the failure record.
+ * @param row - The row the write returned.
+ * @returns The outcome.
+ */
+function savedBranding(call: string, row: { updated_at: unknown } | null): BrandingSaveOutcome {
+  if (typeof row?.updated_at === 'string') return { type: 'saved', version: row.updated_at };
+  reportRpcFailure(call, 'reply');
+  return { type: 'failure' };
+}
+
+/** The refusal an admin write RPC's SQLSTATE means, failure for any code that is not one. */
+function rpcRefusalOf(error: { code?: string }): AdminRpcRefusal {
+  if (isRefusal(error, 'forbidden')) return { type: 'forbidden' };
+  if (isRefusal(error, 'invalid')) return { type: 'invalid' };
+  return { type: 'failure' };
+}
+
+/** The fields a candidate and an organization row share, as the admin page edits them. */
+function adminEntityFields(row: AdminCandidateRow | AdminOrganizationRow): AdminEntityFields {
+  return {
+    id: row.id,
+    shortName: row.short_name,
+    image: row.image,
+    imageUrl: parseStoredImage(row.image, constants.PUBLIC_SUPABASE_URL)?.url ?? null,
+    confirmed: row.confirmed,
+    externalId: row.external_id,
+    version: row.updated_at
+  };
+}
+
+/** A candidate row as the admin page edits it. */
+function candidateEntity(row: AdminCandidateRow): AdminContestantEntity {
+  return { entityType: 'candidate', ...adminEntityFields(row), firstName: row.first_name, lastName: row.last_name };
+}
+
+/** An organization row as the admin page edits it. */
+function organizationEntity(row: AdminOrganizationRow): AdminContestantEntity {
+  return { entityType: 'organization', ...adminEntityFields(row), name: row.name };
+}
+
+/**
+ * Read a stored `end_status` as a job status.
+ * @param value - The column's value.
+ * @returns The status; a value the column's check constraint does not admit reads as `failed`.
+ */
+function toJobStatus(value: string): JobStatus {
+  return (JOB_STATUSES as ReadonlyArray<string>).includes(value) ? (value as JobStatus) : 'failed';
+}
+
+/**
+ * Read the stored messages of a job. The column is an opaque JSON array written by the task running the job. An entry is read when it has a known type, a timestamp and a translation key, with its parameters when they are an object of strings and numbers; an entry holding a `message` text instead of a key is read as the text of `adminApp.jobs.log.detail`. Any other entry is skipped.
+ * @param value - The `messages` column.
+ * @returns The messages, in their stored order.
+ */
+function jobMessagesFromColumn(value: Json | null): Array<JobMessage> {
+  if (!Array.isArray(value)) return [];
+  const messages: Array<JobMessage> = [];
+  for (const entry of value) {
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) continue;
+    const { type, timestamp, key, params, message } = entry;
+    if ((type !== 'info' && type !== 'warning' && type !== 'error') || typeof timestamp !== 'string') continue;
+    if (typeof key === 'string') {
+      const jobParams = jobMessageParams(params);
+      messages.push({
+        type,
+        // reason: the key is written by the job from the `TranslationKey` union; one the catalogue has since dropped renders as the key itself
+        key: key as TranslationKey,
+        ...(jobParams ? { params: jobParams } : {}),
+        timestamp
+      });
+    } else if (typeof message === 'string') {
+      messages.push({ type, key: 'adminApp.jobs.log.detail', params: { detail: message }, timestamp });
+    }
+  }
+  return messages;
+}
+
+/**
+ * Read the stored parameters of a job message.
+ * @param value - The entry's `params`.
+ * @returns The parameters whose values are strings or numbers, or `undefined` when the value is not an object.
+ */
+function jobMessageParams(value: Json | undefined): JobMessageParams | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined;
+  const params: JobMessageParams = {};
+  for (const [name, param] of Object.entries(value)) {
+    if (typeof param === 'string' || typeof param === 'number') params[name] = param;
+  }
+  return params;
+}
+
+/**
+ * Build the `JobInfo` the Admin App shows from a job's row.
+ * @param row - The row's {@link JOB_RECORD_COLUMNS}.
+ * @returns The job.
+ */
+function jobInfoFromRow(row: {
+  job_id: string;
+  job_type: string;
+  author: string;
+  end_status: string;
+  progress: number;
+  start_time: string | null;
+  end_time: string | null;
+  heartbeat_at: string;
+  messages: Json | null;
+  created_at: string;
+}): JobInfo {
+  const messages = jobMessagesFromColumn(row.messages);
+  return {
+    id: row.job_id,
+    jobType: row.job_type as AdminFeature,
+    author: row.author,
+    status: toJobStatus(row.end_status),
+    progress: row.progress,
+    startTime: row.start_time ?? row.created_at,
+    ...(row.end_time ? { endTime: row.end_time } : {}),
+    lastActivityTime: row.heartbeat_at,
+    infoMessages: messages.filter(({ type }) => type === 'info'),
+    warningMessages: messages.filter(({ type }) => type === 'warning'),
+    errorMessages: messages.filter(({ type }) => type === 'error')
+  };
+}

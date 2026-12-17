@@ -1,0 +1,100 @@
+{
+  "adminApp.jobs": {
+    "title": "Kontrollipaneeli",
+    "emergencyCleanup": "Lopeta kaikki prosessit",
+    "features": {
+      "ArgumentCondensation": {
+        "title": "Argumenttien tiivistäminen"
+      },
+      "QuestionInfoGeneration": {
+        "title": "Kysymystietojen luominen"
+      }
+    },
+    "confirmAbortAll": "Oletko varma, että haluat keskeyttää KAIKKI käynnissä olevat prosessit?",
+    "abortAllFailed": "Prosessien keskeyttäminen epäonnistui. Tarkista logit lisätietoja varten.",
+    "systemHealth": "Järjestelmän tila",
+    "activeJobs": "Aktiiviset prosessit",
+    "successfulJobs": "Onnistuneet prosessit",
+    "failedJobs": "Epäonnistuneet prosessit",
+    "abortedJobs": "Keskeytetyt prosessit",
+    "abortingInfo": "Keskeytystä pyydetty. Voi mennä hetki, kunnes prosessi pysähtyy turvallisesti.",
+    "abortJob": "Keskeytä prosessi",
+    "pastJobs": "Aiemmat prosessit",
+    "hidePastJobs": "Piilota aiemmat prosessit",
+    "showPastJobs": "Näytä aiemmat prosessit",
+    "noActiveJobs": "Ei aktiivisia prosesseja",
+    "noPastJobs": "Ei tallennettuja prosesseja",
+    "started": "Aloitettu",
+    "messages": "Viestit",
+    "notAvailable": "Ei saatavilla",
+    "confirmAbortJob": "Oletko varma, että haluat keskeyttää tämän {feature} prosessin?",
+    "abortJobFailed": "Prosessin keskeyttäminen epäonnistui. Tarkista logit lisätietoja varten.",
+    "alreadyRunning": "Prosessi on jo käynnissä. Odota sen valmistumista.",
+    "progress": "Edistyminen",
+    "warningsAndErrors": "Varoitukset ja virheet",
+    "noWarningsOrErrors": "Ei varoituksia tai virheitä",
+    "infoMessages": "Info-viestit",
+    "noInfoMessages": "Ei info-viestejä",
+    "author": "Tekijä",
+    "duration": "Kesto",
+    "aborting": "Keskeytetään…",
+    "hideMessages": "Piilota viestit",
+    "showMessages": "Näytä viestit",
+    "id": "ID",
+    "log": {
+      "detail": "{detail}",
+      "loadingData": "Ladataan vaalin ja kysymysten tietoja…",
+      "dataLoaded": "Tiedot ladattu",
+      "questionsResolved": [
+        {
+          "declarations": ["input count", "input names"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Kysymyksiä ei valittu",
+            "count=1": "1 kysymys valittu: {names}",
+            "count=*": "{count} kysymystä valittu: {names}"
+          }
+        }
+      ],
+      "supportedQuestions": [
+        {
+          "declarations": ["input count", "input names"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Mikään niistä ei ole tuettua tyyppiä",
+            "count=1": "1 niistä on tuettua tyyppiä: {names}",
+            "count=*": "{count} niistä on tuettua tyyppiä: {names}"
+          }
+        }
+      ],
+      "noSupportedQuestions": "Vaalissa {electionId} ei ole käsiteltäviä tuettua tyyppiä olevia kysymyksiä",
+      "noQuestions": "Vaalissa {electionId} ei ole käsiteltäviä kysymyksiä",
+      "noNominatedEntities": "Vaalissa {electionId} ei ole käsiteltäviä asetettuja ehdokkaita tai puolueita",
+      "processingQuestion": "Käsitellään kysymystä ”{name}” ({index}/{total})",
+      "processingQuestions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ei käsiteltäviä kysymyksiä",
+            "count=1": "Käsitellään 1 kysymystä",
+            "count=*": "Käsitellään {count} kysymystä rinnakkain"
+          }
+        }
+      ],
+      "noArguments": "Kysymykselle ”{name}” ei löytynyt perusteluja",
+      "savingArguments": "Tallennetaan kysymyksen ”{name}” perusteluja",
+      "argumentsSaved": "Kysymyksen ”{name}” perustelut tallennettu",
+      "argumentsSaveFailed": "Kysymyksen ”{name}” perusteluja ei voitu tallentaa: {detail}",
+      "noQuestionInfo": "Kysymykselle ”{name}” ei luotu lisätietoja",
+      "savingQuestionInfo": "Tallennetaan kysymyksen ”{name}” lisätietoja",
+      "questionInfoSaved": "Kysymyksen ”{name}” lisätiedot tallennettu",
+      "questionInfoSaveFailed": "Kysymyksen ”{name}” lisätietoja ei voitu tallentaa: {detail}",
+      "argumentCondensationFailed": "Perustelujen tiivistäminen epäonnistui: {detail}",
+      "questionInfoGenerationFailed": "Kysymysten lisätietojen luominen epäonnistui: {detail}",
+      "abortRequested": "Keskeytystä pyydetty",
+      "endedElsewhere": "Työ päätettiin muualla",
+      "aborted": "Työ keskeytetty"
+    }
+  }
+}
