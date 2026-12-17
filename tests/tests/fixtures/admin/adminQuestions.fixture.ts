@@ -1240,6 +1240,16 @@ export function createAdminQuestionsList(page: Page, locale = 'en') {
       return page.getByTestId(LIST_TEST_IDS.refused);
     },
 
+    /** The Dismiss message button of the refusal banner. */
+    dismissRefused(): Locator {
+      return page.getByTestId(`${LIST_TEST_IDS.refused}-dismiss`);
+    },
+
+    /** Reorder mode's save row: Discard new order, Save order and the messages above them. */
+    reorderSaveRow(): Locator {
+      return page.getByRole('group', { name: messageOf('adminApp.kit', 'formActions.label'), exact: true });
+    },
+
     /** The Reload questions button a stale reorder save offers. */
     reloadQuestionsButton(): Locator {
       return page.getByTestId(LIST_TEST_IDS.reorderReload);
@@ -1339,16 +1349,18 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
       return localePath(locale) + buildRoute({ route: 'AdminAppQuestionCategory', locale, params: { categoryId: id } });
     },
 
-    /** Open the new-category page and wait for its form. */
+    /** Open the new-category page and wait until it has hydrated: text typed earlier is read as the form's starting point, so Save category would stay idle. */
     async gotoNew(): Promise<void> {
       await page.goto(this.newPath(), { waitUntil: 'domcontentloaded' });
       await this.expectLoaded();
+      await waitForNavigationFocusReset(page);
     },
 
-    /** Open a category's page and wait for its form. */
+    /** Open a category's page and wait until it has hydrated, as `gotoNew` does. */
     async gotoEdit(id: string): Promise<void> {
       await page.goto(this.editPath(id), { waitUntil: 'domcontentloaded' });
       await this.expectLoaded();
+      await waitForNavigationFocusReset(page);
     },
 
     /** Wait until the page shows its form's Save button. */
@@ -1410,9 +1422,24 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
       return page.getByTestId(CATEGORY_PAGE_TEST_IDS.conflict);
     },
 
-    /** The page's outcome banner. */
+    /** The page's outcome message, shown above Save category where it can be dismissed. */
     banner(): Locator {
       return page.getByTestId(CATEGORY_PAGE_TEST_IDS.status);
+    },
+
+    /** The Cancel link of the save row, left of Save category. */
+    cancelButton(): Locator {
+      return page.getByTestId(CATEGORY_PAGE_TEST_IDS.cancel);
+    },
+
+    /** The save row: Cancel, Save category and the messages above them. */
+    saveRow(): Locator {
+      return page.getByRole('group', { name: messageOf('adminApp.kit', 'formActions.label'), exact: true });
+    },
+
+    /** The live region outside the form that announces the page's outcome. */
+    announcer(): Locator {
+      return page.getByTestId(CATEGORY_PAGE_TEST_IDS.announcer);
     },
 
     /** The Reload category button of the conflict banner. */

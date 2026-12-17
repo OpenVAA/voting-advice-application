@@ -128,8 +128,10 @@ export type QuestionListFilter = keyof typeof LIST_TEST_IDS.filter;
 export const CATEGORY_PAGE_TEST_IDS = Object.freeze({
   back: 'admin-question-category-back',
   save: 'admin-question-category-save',
+  cancel: 'admin-question-category-cancel',
   reload: 'admin-question-category-reload',
   status: 'admin-question-category-status',
+  announcer: 'admin-question-category-announcer',
   conflict: 'admin-question-category-conflict',
   errors: 'admin-question-category-errors',
   externalId: 'admin-question-category-external-id',

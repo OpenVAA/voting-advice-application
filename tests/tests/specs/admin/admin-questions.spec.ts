@@ -1248,6 +1248,50 @@ test.describe("the Admin App's question list", () => {
     expect((await adminQuestions.projectCounts()).categories).toBe(before.categories);
   });
 
+  test('category: Save category waits for a change, and Cancel returns to the list without saving', async ({
+    page,
+    adminQuestions,
+    adminQuestionCategoryPage: form
+  }) => {
+    await signInToAdminApp(page, persona);
+    const id = owned.categories['cat-b'];
+    const before = await adminQuestions.categoryRow(id);
+    const unchanged = messageOf('adminApp.kit', 'formActions.unchanged');
+    const posts: Array<string> = [];
+    page.on('request', (request) => {
+      if (request.method() === 'POST') posts.push(request.url());
+    });
+
+    await form.gotoEdit(id);
+    const save = form.saveButton();
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+    await expect(save).toHaveAccessibleDescription(unchanged);
+    await save.press('Enter');
+    const stored = await form.input('name', 'en').inputValue();
+    await form.fillLocalized('name', { en: `${stored} ${randomToken()}` });
+    await expect(save).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(save).not.toHaveAccessibleDescription(unchanged);
+
+    const cancel = form.cancelButton();
+    await expect(cancel).toHaveAccessibleName(messageOf('common', 'cancel'));
+    await expect(form.saveRow().getByTestId(CATEGORY_PAGE_TEST_IDS.cancel)).toHaveCount(1);
+    const cancelBox = await cancel.boundingBox();
+    const saveBox = await save.boundingBox();
+    expect(cancelBox && saveBox && cancelBox.x + cancelBox.width <= saveBox.x).toBe(true);
+    await cancel.click();
+    await expect(page).toHaveURL((url) => url.pathname === LIST_PATH, { timeout: TIMEOUTS.slowPage });
+    expect(posts).toEqual([]);
+    expect(await adminQuestions.categoryRow(id)).toEqual(before);
+
+    await form.gotoNew();
+    await expect(save).toHaveAccessibleName(messageOf(MESSAGES, 'category.save'));
+    await expect(save).toHaveAttribute('aria-disabled', 'true');
+    await expect(save).toHaveAccessibleDescription(unchanged);
+    await form.fillLocalized('name', { en: `${UI_NAME_MARKER} New ${randomToken()}` });
+    await expect(save).not.toHaveAttribute('aria-disabled', 'true');
+    expect(posts).toEqual([]);
+  });
+
   declareLightAndDarkScans(
     {
       name: 'admin-question-category-page-errors',
@@ -1257,7 +1301,7 @@ test.describe("the Admin App's question list", () => {
       reach: async (page) => {
         const form = createAdminQuestionCategoryPage(page);
         await form.gotoNew();
-        await form.fillLocalized('name', { en: '' });
+        await form.fillLocalized('name', { fi: `${UI_NAME_MARKER} Nameless ${randomToken()}` });
         await form.save();
       },
       proveReach: async (page) => {
@@ -1511,6 +1555,60 @@ test.describe("the Admin App's question list", () => {
     await expect(list.rowsNamed(late.name)).toHaveCount(1);
     await list.expectFocused(list.reorderButton());
     expect(await adminQuestions.storedOrder(ownedIds)).toEqual(storedBefore);
+  });
+
+  test('reorder: the Save order row stays in view below a long list, and a refused save shows above Save order', async ({
+    page,
+    adminQuestions,
+    adminQuestionsList: list
+  }) => {
+    await signInToAdminApp(page, persona);
+    const ownedIds = ownedCategoryIds();
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await list.goto();
+    await list.expectLoaded();
+    await list.enterReorder();
+    const row = list.reorderSaveRow();
+    const save = list.saveOrderButton();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight),
+      'the reorder list overflows'
+    ).toBeGreaterThan(700);
+
+    await list.moveButton('category', ownedCategory('cat-b').name.en, 'up').click();
+    await expect(save).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(row.getByTestId(LIST_TEST_IDS.reorderDiscard)).toHaveCount(1);
+    const discardBox = await list.discardButton().boundingBox();
+    const saveBox = await save.boundingBox();
+    expect(discardBox && saveBox && discardBox.x + discardBox.width <= saveBox.x).toBe(true);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(row).toBeInViewport({ ratio: 1 });
+    const stuck = await row.boundingBox();
+    expect(stuck && 600 - (stuck.y + stuck.height)).toBeGreaterThanOrEqual(0);
+    expect(stuck && 600 - (stuck.y + stuck.height)).toBeLessThanOrEqual(8);
+    const lastIds = await list.sectionIds();
+    const sectionBox = await list.section(lastIds[lastIds.length - 1]).boundingBox();
+    expect(sectionBox && stuck && sectionBox.y + sectionBox.height > stuck.y + stuck.height).toBe(true);
+
+    const late = await adminQuestions.insertDraftQuestionAfterLoad('cat-b');
+    const storedBefore = await adminQuestions.storedOrder(ownedIds);
+    await list.saveOrder();
+    const refused = row.getByTestId(LIST_TEST_IDS.refused);
+    await expect(refused).toContainText(messageOf(MESSAGES, 'reorder.stale'), { timeout: TIMEOUTS.page });
+    await expect(list.refused()).toHaveCount(1);
+    await expect(row.getByTestId(LIST_TEST_IDS.reorderReload)).toHaveAccessibleName(
+      messageOf(MESSAGES, 'reorder.reload')
+    );
+    const refusedBox = await refused.boundingBox();
+    const saveAfter = await save.boundingBox();
+    expect(refusedBox && saveAfter && refusedBox.y + refusedBox.height <= saveAfter.y).toBe(true);
+    await expect(save).toBeInViewport({ ratio: 1 });
+
+    await list.dismissRefused().click();
+    await expect(refused).toHaveText('');
+    await list.expectFocused(save);
+    expect(await adminQuestions.storedOrder(ownedIds)).toEqual(storedBefore);
+    expect(storedBefore.find(({ id }) => id === owned.categories['cat-b'])?.questionIds).toContain(late.id);
   });
 
   test('reorder: leaving with an unsaved order asks first, and Cancel keeps the arrangement', async ({
