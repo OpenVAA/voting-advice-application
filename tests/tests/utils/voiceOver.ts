@@ -1,7 +1,7 @@
 /**
  * voiceOver — driving the real VoiceOver screen reader from a Playwright test and asserting on what it speaks.
  *
- * Only for the `voiceover` project, which runs on macOS in a headed WebKit with VoiceOver set up by `yarn test:e2e:voiceover:setup`. VoiceOver's own speech is matched loosely, by a pattern over the whole log, because its verbosity and punctuation differ between macOS releases; focus is asserted through Playwright, which is exact.
+ * Only for the `voiceover` and `voiceover-video` projects, which run on macOS in a headed WebKit with VoiceOver set up by `yarn test:e2e:voiceover:setup`. VoiceOver's own speech is matched loosely, by a pattern over the whole log, because its verbosity and punctuation differ between macOS releases; focus is asserted through Playwright, which is exact.
  */
 
 import { voiceOverTest } from '@guidepup/playwright';
@@ -107,6 +107,23 @@ export async function findUntil(
   }
   expect(await voiceOver.lastSpokenPhrase(), `VoiceOver's ${command} never reached ${pattern}`).toMatch(pattern);
 }
+
+/**
+ * Move the VoiceOver cursor item by item until it has spoken text matching `pattern`, for content no key press focuses, such as a video's description or the text of a region.
+ *
+ * Each step reads everything spoken since the walk began, not only the item's first phrase, so a description VoiceOver speaks after the item's name counts. A walk that ends without the text waits for it as {@link expectSpoken} does, for speech that comes after the last step.
+ */
+export async function nextUntil(voiceOver: VoiceOverPlaywright, pattern: RegExp): Promise<void> {
+  const since = (await voiceOver.spokenPhraseLog()).length;
+  for (let i = 0; i < MAX_CURSOR_STEPS; i++) {
+    await voiceOver.next();
+    if (pattern.test((await voiceOver.spokenPhraseLog()).slice(since).join(' | '))) return;
+  }
+  await expectSpoken(voiceOver, pattern, since);
+}
+
+/** The most items a cursor walk to one piece of content may take. */
+const MAX_CURSOR_STEPS = 30;
 
 /**
  * Attach everything VoiceOver spoke in the test, so a failure can be read against the speech that led to it.

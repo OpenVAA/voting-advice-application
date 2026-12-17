@@ -305,7 +305,7 @@ describe('the E2E wrapper runs and --no-restore', () => {
     );
     expect(planted).not.toBe(MAIN_WORKFLOW);
     expect(noRestoreViolations('main.yaml', planted)).toEqual([
-      'main.yaml e2e-visual "Run visual regression tests (blocking)": followed by "Read the stack", which runs a command'
+      'main.yaml webkit-video "Run the WebKit video tests (blocking)": followed by "Read the stack", which runs a command'
     ]);
   });
 });

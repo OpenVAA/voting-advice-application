@@ -392,7 +392,7 @@ const BASE_PROJECTS: Array<Project> = [
   // === Shared base auth setup (DEFAULT-ON) ===
   //
   // The specialized projects below depend on `data-setup-base` for their seed.
-  // performance / a11y-smoke / contestant-a11y-scan run by default (opt-OUT via PLAYWRIGHT_NO_*); visual-regression (PLAYWRIGHT_VISUAL), translation-review-shots (PLAYWRIGHT_TRANSLATION_REVIEW_SHOTS) and perm-question-video-webkit (PLAYWRIGHT_WEBKIT) are opt-IN and are excluded from the default run -- see the OPT-IN list in the docblock above and the gate expressions on each project below. The identity-provider projects (`bank-auth`, and `contestant-identity-provider` with its setup and teardown) are declared unconditionally and run by default; `tests/scripts/e2e-run.sh` prepares their environment. `auth-setup` (candidate storageState) also depends on `data-setup-base`, and is declared UNCONDITIONALLY, so the default `yarn test:e2e` DOES run the candidate-login storageState step.
+  // performance / a11y-smoke / contestant-a11y-scan run by default (opt-OUT via PLAYWRIGHT_NO_*); visual-regression (PLAYWRIGHT_VISUAL), translation-review-shots (PLAYWRIGHT_TRANSLATION_REVIEW_SHOTS), perm-question-video-webkit (PLAYWRIGHT_WEBKIT) and the voiceover family (PLAYWRIGHT_VOICEOVER) are opt-IN and are excluded from the default run -- see the OPT-IN list in the docblock above and the gate expressions on each project below. The identity-provider projects (`bank-auth`, and `contestant-identity-provider` with its setup and teardown) are declared unconditionally and run by default; `tests/scripts/e2e-run.sh` prepares their environment. `auth-setup` (candidate storageState) also depends on `data-setup-base`, and is declared UNCONDITIONALLY, so the default `yarn test:e2e` DOES run the candidate-login storageState step.
   //
   // SOURCE OF TRUTH: the `...(process.env.X ? [...] : [])` gate expression on each project below decides whether it runs, not any prose in this file.
   // If a comment and a gate disagree, the gate is right and the comment is a bug.
@@ -441,28 +441,6 @@ const BASE_PROJECTS: Array<Project> = [
           fullyParallel: false,
           use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
           dependencies: ['data-setup-base', 'auth-setup', 'data-setup-passwordless-session']
-        }
-      ]
-    : []),
-
-  // VoiceOver (OPT-IN, PLAYWRIGHT_VOICEOVER): the ranking question walked with the real VoiceOver screen reader in a headed WebKit, asserting what it speaks and where focus lands. macOS only, and VoiceOver must be set up once per machine with `yarn test:e2e:voiceover:setup`, from a process with Full Disk Access. VoiceOver is a single instance that takes over the keyboard and the screen, so the project runs one test at a time and the Mac must be left alone while it runs: `yarn test:e2e:voiceover` through the wrapper. It only reads the base dataset and saves nothing.
-  ...(process.env.PLAYWRIGHT_VOICEOVER
-    ? [
-        {
-          name: 'voiceover-warmup',
-          testDir: './tests/setup/voiceover',
-          testMatch: /voiceover-warmup\.setup\.ts$/,
-          dependencies: ['data-setup-base', 'auth-setup']
-        },
-        {
-          name: 'voiceover',
-          testDir: './tests/specs/voiceover',
-          testMatch: /\.voiceover\.spec\.ts$/,
-          fullyParallel: false,
-          workers: 1,
-          timeout: 5 * 60 * 1000,
-          use: { ...devices['Desktop Safari'], headless: false, video: 'retain-on-failure' as const },
-          dependencies: ['voiceover-warmup']
         }
       ]
     : []),
@@ -1215,6 +1193,71 @@ const ANALYTICS_STANDALONE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_ANA
   : [];
 
 /**
+ * VOICEOVER GUARD.
+ *
+ * VoiceOver is a single instance that takes over the Mac's keyboard and screen, and `voiceover-video-setup` REPLACES the `app_settings` singleton outside the perm serial chain. The VoiceOver projects are safe only as a single-project run, so when `PLAYWRIGHT_VOICEOVER` is set the command line must name exactly one project, not by a wildcard; otherwise the run stops here, before any spec, by name. As for the guard above, it applies in the runner only.
+ */
+if (process.env.PLAYWRIGHT_VOICEOVER && process.env.TEST_WORKER_INDEX === undefined) {
+  const projects = projectArguments(process.argv);
+  if (projects.length !== 1 || projects[0].includes('*')) {
+    throw new Error(
+      'PLAYWRIGHT_VOICEOVER is set, but the command line does not name exactly one project ' +
+        `(--project: [${projects.join(', ')}]). The VoiceOver projects share one screen reader, and the video walk ` +
+        'replaces the app_settings row outside the perm serial chain: run `yarn test:e2e:voiceover` or ' +
+        '`yarn test:e2e:voiceover:video`. Unset the variable for a full-suite run.'
+    );
+  }
+}
+
+// VoiceOver (OPT-IN, PLAYWRIGHT_VOICEOVER, and refused by the guard above unless one project is named): the app walked with the real VoiceOver screen reader in a headed WebKit, asserting what it speaks and where focus lands. macOS only, and VoiceOver must be set up once per machine with `yarn test:e2e:voiceover:setup`, from a process with Full Disk Access. The projects run one test at a time and the Mac must be left alone while they run, through the wrapper.
+//
+// `voiceover` walks the ranking question on the base dataset, which it only reads. `voiceover-video` walks the video player on the `perm-question-video` dataset, which `voiceover-video-setup` seeds without the perm chain; its teardown project runs the perm pair's own teardown file, so the prefix and its teardown accounting stay the perm project's. The projects are kept out of `BASE_PROJECTS`, so the terminal closed-project node never waits for them. `scripts/assert-voiceover-wiring.mjs` keeps them behind the variable.
+const VOICEOVER_WALK = {
+  testDir: './tests/specs/voiceover',
+  fullyParallel: false,
+  timeout: 5 * 60 * 1000,
+  use: { ...devices['Desktop Safari'], headless: false, video: 'retain-on-failure' as const }
+};
+const VOICEOVER_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_VOICEOVER
+  ? [
+      {
+        name: 'voiceover-warmup',
+        testDir: './tests/setup/voiceover',
+        testMatch: /voiceover-warmup\.setup\.ts$/,
+        dependencies: ['data-setup-base', 'auth-setup']
+      },
+      {
+        ...VOICEOVER_WALK,
+        workers: 1,
+        name: 'voiceover',
+        testMatch: /\.voiceover\.spec\.ts$/,
+        testIgnore: /video\.voiceover\.spec\.ts$/,
+        dependencies: ['voiceover-warmup']
+      },
+      {
+        name: 'voiceover-video-setup',
+        testDir: './tests/setup/voiceover',
+        testMatch: /voiceover-video\.setup\.ts$/,
+        teardown: 'voiceover-video-teardown',
+        dependencies: ['voiceover-warmup']
+      },
+      {
+        name: 'voiceover-video-teardown',
+        testMatch: /perm-question-video\.teardown\.ts$/,
+        // reason: as for every `dataTriad` teardown.
+        retries: 0
+      },
+      {
+        ...VOICEOVER_WALK,
+        workers: 1,
+        name: 'voiceover-video',
+        testMatch: /video\.voiceover\.spec\.ts$/,
+        dependencies: ['voiceover-video-setup']
+      }
+    ]
+  : [];
+
+/**
  * Playwright configuration with project dependencies pattern.
  *
  * The suite is:
@@ -1226,6 +1269,7 @@ const ANALYTICS_STANDALONE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_ANA
  *   - specialized projects that run BY DEFAULT and are opt-OUT via env: performance (disable with PLAYWRIGHT_NO_PERF) and the two-project a11y scan family, a11y-smoke + contestant-a11y-scan (both disabled together with PLAYWRIGHT_NO_A11Y). performance and a11y-smoke depend on `data-setup-base` (e2e/base dataset); contestant-a11y-scan additionally depends on `auth-setup`, because it scans candidate `(protected)` routes, and on `data-setup-entity-selection`, because three of its entries read the two sessions that setup stores.
  *   - OPT-IN projects (excluded from the default run): · visual-regression (PLAYWRIGHT_VISUAL) — opt-in because its PNG baselines are Linux/x86_64 captures that only reproduce on the CI runner image, not because it is broken: it is a BLOCKING job in .github/workflows/main.yaml.
  *       · translation-review-shots (PLAYWRIGHT_TRANSLATION_REVIEW_SHOTS) — phone-width screenshots of the entry flow in Finnish and Swedish and the measured label widths, for the native speakers' translation review; artefacts, not baselines. Run alone with `--project translation-review-shots`; the same variable makes the `locales:` tests of `perm-contestant-nominations` capture the nomination editor's steps.
+ *       · voiceover-warmup, voiceover, voiceover-video-setup, voiceover-video-teardown, voiceover-video (PLAYWRIGHT_VOICEOVER) — the ranking question (`yarn test:e2e:voiceover`) and the video player (`yarn test:e2e:voiceover:video`) walked with the real VoiceOver in a headed WebKit, on a Mac set up with `yarn test:e2e:voiceover:setup`; the config refuses them in a run that does not name exactly one project.
  *       · perm-question-video-webkit (PLAYWRIGHT_WEBKIT) — WebKit evidence for the video player: the `perm-question-video` spec in Desktop Safari, after the Chromium project. CI only, because WebKit cannot be installed in every development environment; the `webkit-video` job in .github/workflows/main.yaml runs it alone with `--project perm-question-video-webkit`, and it blocks.
  *       · data-setup-analytics-standalone, data-teardown-analytics-standalone, analytics-default-standalone (PLAYWRIGHT_ANALYTICS_STANDALONE) — a short stand-alone form of the tail of the perm chain, for runs that must be repeated quickly and for runs in another consent mode; the config refuses them in a run that does not name its projects.
  *       · analytics-consent-free (PLAYWRIGHT_ANALYTICS_STANDALONE) — the consent-free spec, run alone with the dev server in consent-free mode, which the wrapper starts from the same environment: `PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --project analytics-consent-free`. The wrapper resets the database first, as it does by default.
@@ -1312,5 +1356,5 @@ export default defineConfig({
     baseURL: runOriginFromEnv()
   },
 
-  projects: [...QUEUED_PROJECTS, ...CLOSED_PROJECT_TRIO, ...ANALYTICS_STANDALONE_PROJECTS]
+  projects: [...QUEUED_PROJECTS, ...CLOSED_PROJECT_TRIO, ...ANALYTICS_STANDALONE_PROJECTS, ...VOICEOVER_PROJECTS]
 });
