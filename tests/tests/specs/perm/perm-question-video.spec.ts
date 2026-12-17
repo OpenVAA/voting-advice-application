@@ -28,6 +28,8 @@
  *
  *  9. FULLSCREEN (unauthenticated). The fullscreen button puts the player box itself in fullscreen, where the app's captions stay drawn, and leaves it again. On an iPhone, emulated by an init script that removes the element Fullscreen API and stubs `webkitEnterFullscreen`, the native track is `showing` when native fullscreen starts and the app's caption layer hides; both return when it ends.
  *
+ * 10. KEYBOARD AND TOUCH WALK (unauthenticated). The seek slider moves a paused video by its keys and speaks its value; Tab reaches every control and the slider in visual order; on a touch phone the settings, a settings option and the three tap zones respond to taps through the caption layer; at 320 CSS px every control is on screen with no horizontal scrolling.
+ *
  * ## Navigation note (reactive churn).
  * The questions-intro start and the category-intro start <a> re-render reactively from `voterCtx.selectedQuestionBlocks` (a post-hydration `$state`), so a plain `.click()` detaches mid-click. The category-intro <a> is followed via `dispatchEvent('click')` (churn-robust client-side nav — NOT page.goto, which is a cold/direct entry racing the dataRoot #version-bridge repopulation). The in-question `question-next` button is stable once the question paints.
  *
@@ -1331,8 +1333,6 @@ test.describe('perm-question-video (caption settings — unauthenticated)', () =
   });
 });
 
-// video renders on mobile.
-//
 /** The window fields the stubbed iPhone fullscreen records. */
 interface NativeFullscreenWindow {
   __modeAtEnter?: string;
@@ -1410,6 +1410,223 @@ test.describe('perm-question-video (fullscreen — unauthenticated)', () => {
     await mainVideoOf(page).dispatchEvent('webkitendfullscreen');
     await expect.poll(() => firstTextTrackMode(page), { timeout: 15_000 }).toBe('hidden');
     await expect(captions).toBeVisible();
+  });
+});
+
+/** The player's `END_EPS`: how close to the duration a position counts as the end, in seconds. */
+const END_EPS = 0.05;
+
+/** The window field that records the position the main video seeks to, at each `seeking` event. */
+interface SeekWindow {
+  __seekTargets?: Array<number>;
+}
+
+/** A keyboard-operable control of the player: its accessible name, its locator and its box. */
+interface PlayerControl {
+  name: string;
+  locator: Locator;
+  box: { x: number; y: number; width: number; height: number };
+}
+
+/** The `progressValue` text of the seek slider for the given `m:ss` times. */
+function progressValueText(current: string, total: string): string {
+  return messageOf('components', 'video.progressValue').replace('{current}', current).replace('{total}', total);
+}
+
+/**
+ * Pause the main video with the controls' own pause button, pressed by keyboard once the page's post-navigation focus has run, so the player knows the video should stay paused.
+ */
+async function pauseFromControls(page: Page): Promise<void> {
+  const pauseButton = page
+    .getByTestId(testIds.shared.video)
+    .getByRole('button', { name: messageOf('components', 'video.pause'), exact: true });
+  await focusAfterNavigationFocus(page, pauseButton);
+  await page.keyboard.press('Enter');
+  await expect.poll(() => isPaused(mainVideoOf(page)), { timeout: 15_000 }).toBe(true);
+}
+
+/** The main video's playback position. */
+async function mainCurrentTime(page: Page): Promise<number> {
+  return mainVideoOf(page).evaluate((element: HTMLVideoElement) => element.currentTime);
+}
+
+/** Press `key` on the focused seek slider and wait for the paused main video to reach `expected` seconds. */
+async function seekByKey(page: Page, key: string, expected: number): Promise<void> {
+  await page.keyboard.press(key);
+  await expect
+    .poll(async () => Math.abs((await mainCurrentTime(page)) - expected), {
+      message: `${key} seeks to ${expected} s`,
+      timeout: 5_000
+    })
+    .toBeLessThanOrEqual(END_EPS);
+  expect(await isPaused(mainVideoOf(page))).toBe(true);
+}
+
+/**
+ * The player's visible buttons and its seek slider, whatever their tab index, in visual order: top to bottom by row, then left to right. The tap zones are hidden from assistive technology and left out.
+ */
+async function controlsInVisualOrder(page: Page): Promise<Array<PlayerControl>> {
+  const player = page.getByTestId(testIds.shared.video);
+  const controls = new Array<PlayerControl>();
+  for (const locator of await player.getByRole('button').or(player.getByRole('slider')).all()) {
+    if (!(await locator.isVisible())) continue;
+    const box = await locator.boundingBox();
+    if (!box) continue;
+    controls.push({ name: (await locator.getAttribute('aria-label')) ?? '', locator, box });
+  }
+  const centreY = ({ box }: PlayerControl): number => box.y + box.height / 2;
+  return controls.sort((a, b) =>
+    Math.abs(centreY(a) - centreY(b)) > Math.min(a.box.height, b.box.height) / 2
+      ? centreY(a) - centreY(b)
+      : a.box.x - b.box.x
+  );
+}
+
+/** Record in `window.__seekTargets` the position the main video seeks to, from now on. */
+async function recordSeekTargets(page: Page): Promise<void> {
+  await mainVideoOf(page).evaluate((element: HTMLVideoElement) => {
+    const target = window as unknown as SeekWindow;
+    target.__seekTargets = [];
+    element.addEventListener('seeking', () => target.__seekTargets!.push(element.currentTime));
+  });
+}
+
+/** The positions the main video has sought to since {@link recordSeekTargets}. */
+async function seekTargets(page: Page): Promise<Array<number>> {
+  return page.evaluate(() => (window as unknown as SeekWindow).__seekTargets ?? []);
+}
+
+/**
+ * Tap the player at the height of the drawn bottom cue: in the left, middle or right third, the middle tap on the cue itself. The caption layer lies over the tap zones there.
+ */
+async function tapAtCueHeight(page: Page, zone: -1 | 0 | 1): Promise<void> {
+  const cue = await bottomCueOf(page).boundingBox();
+  const player = await page.getByTestId(testIds.shared.video).boundingBox();
+  expect(cue, 'a drawn cue').not.toBeNull();
+  expect(player, 'the player box').not.toBeNull();
+  const x = zone === 0 ? cue!.x + cue!.width / 2 : player!.x + player!.width * (zone < 0 ? 1 / 6 : 5 / 6);
+  await page.touchscreen.tap(x, cue!.y + cue!.height / 2);
+}
+
+/** Tap a side zone of the playing video and check that the video seeks forward (`1`) or back (`-1`) from where it was. */
+async function expectSideTapSeeks(page: Page, zone: -1 | 1): Promise<void> {
+  const seeksBefore = (await seekTargets(page)).length;
+  const timeBefore = await mainCurrentTime(page);
+  await tapAtCueHeight(page, zone);
+  await expect.poll(async () => (await seekTargets(page)).length, { timeout: 5_000 }).toBeGreaterThan(seeksBefore);
+  const target = (await seekTargets(page)).at(-1)!;
+  if (zone > 0) expect(target).toBeGreaterThan(timeBefore);
+  else expect(target).toBeLessThan(timeBefore);
+}
+
+// Each test walks its own fresh page, so the tests share no state and a failure in one does not skip the others.
+test.describe('perm-question-video (keyboard and touch walk — unauthenticated)', () => {
+  test('the seek slider moves the video by arrow, page, Home and End keys and speaks its value', async ({ page }) => {
+    const video = createVideoReader(page);
+    const slider = page.getByTestId(testIds.shared.videoSeek);
+    await serveVideoMedia(page, { overrides: { q1: 'main-16x9-8s' } });
+
+    await walkToQuestion(page, 'q1');
+    await video.expectVideo(true);
+    await pauseFromControls(page);
+    await expect(slider).toBeEnabled({ timeout: 15_000 });
+    const duration = await mainVideoOf(page).evaluate((element: HTMLVideoElement) => element.duration);
+    expect(Math.floor(duration)).toBe(8);
+    await slider.focus();
+    await expect(slider).toBeFocused();
+
+    await seekByKey(page, 'End', duration);
+    await seekByKey(page, 'Home', 0);
+    await expect(slider).toHaveAttribute('aria-valuetext', progressValueText('0:00', '0:08'));
+    await seekByKey(page, 'ArrowRight', 5);
+    await seekByKey(page, 'ArrowLeft', 0);
+    await seekByKey(page, 'PageUp', duration / 10);
+    await expect(slider).toBeFocused();
+  });
+
+  test('keyboard: Tab reaches every video control and the seek slider in order, none skipped', async ({ page }) => {
+    const video = createVideoReader(page);
+    await serveVideoMedia(page, { overrides: { q1: 'main-16x9-8s' } });
+
+    await walkToQuestion(page, 'q1');
+    await video.expectVideo(true);
+    await pauseFromControls(page);
+
+    const controls = await controlsInVisualOrder(page);
+    const names = controls.map(({ name }) => name);
+    expect(names).toContain(messageOf('components', 'video.progressLabel'));
+    expect(new Set(names).size, `every control has its own name: ${names.join(', ')}`).toBe(names.length);
+
+    await controls[0].locator.focus();
+    const focused = [await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '')];
+    for (let press = 1; press < controls.length; press++) {
+      await page.keyboard.press('Tab');
+      focused.push(await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? ''));
+    }
+    expect(focused).toEqual(names);
+  });
+
+  test('320 px: every video control is reachable without horizontal scrolling', async ({ page }) => {
+    const video = createVideoReader(page);
+    await page.setViewportSize({ width: 320, height: 640 });
+
+    await walkToQuestion(page, 'q1', { awaitConsentClosed: true });
+    await video.expectVideo(true);
+    await expect(page.getByTestId(testIds.shared.videoFullscreenButton)).toBeInViewport({ timeout: 15_000 });
+
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    const controls = await controlsInVisualOrder(page);
+    expect(controls.map(({ name }) => name)).toContain(messageOf('components', 'video.progressLabel'));
+    for (const { name, locator, box } of controls) {
+      await expect(locator, name).toBeVisible();
+      expect(box.x, `${name} starts on screen`).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, `${name} ends on screen`).toBeLessThanOrEqual(320);
+    }
+  });
+
+  test.describe('on a phone', () => {
+    test.use(phoneUse(COMMON_PHONE));
+
+    test('phone touch: the settings, an option and the tap zones respond, and the caption layer does not block the taps', async ({
+      page
+    }) => {
+      const video = createVideoReader(page);
+      const settingsButton = page.getByTestId(testIds.shared.videoSettingsButton);
+      await serveVideoMedia(page, {
+        overrides: { q1: 'main-16x9-8s' },
+        captionOverrides: { 'q1-en.vtt': 'eight-cues.vtt' }
+      });
+
+      await walkToQuestion(page, 'q1', { awaitConsentClosed: true });
+      await video.expectVideo(true);
+      await expect(bottomCueOf(page)).toBeVisible({ timeout: 15_000 });
+      const sizeBefore = (await drawnCueStyle(page)).fontSize;
+
+      await expect(settingsButton).toBeInViewport({ timeout: 15_000 });
+      await settingsButton.tap();
+      await expect(settingsDialogOf(page)).toBeVisible();
+      const largeSize = settingsGroupOf(page, 'video.captionSize').getByRole('radio', { name: '150%', exact: true });
+      await largeSize.tap();
+      await expect(largeSize).toBeChecked();
+      await closeSettings(page);
+      await expect
+        .poll(async () => {
+          const style = await drawnCueStyle(page);
+          return style.fontSize / style.stackFontSize;
+        })
+        .toBeCloseTo(1.5, 2);
+      expect((await drawnCueStyle(page)).fontSize).not.toBe(sizeBefore);
+
+      await restartMuted(page);
+      await recordSeekTargets(page);
+      await expect(bottomCueOf(page)).toBeVisible();
+      await expectSideTapSeeks(page, 1);
+      await expectSideTapSeeks(page, -1);
+
+      const pausedBefore = await isPaused(mainVideoOf(page));
+      await tapAtCueHeight(page, 0);
+      await expect.poll(() => isPaused(mainVideoOf(page)), { timeout: 5_000 }).toBe(!pausedBefore);
+    });
   });
 });
 

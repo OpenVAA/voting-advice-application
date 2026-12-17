@@ -1,5 +1,5 @@
 /**
- * `VideoControls` mounted for real against a fake component context whose `t` returns its key.
+ * `VideoControls` mounted for real against a fake component context whose `t` returns its key, followed by its parameters as JSON when it is given any.
  *
  * Assertions are on the DOM, never on component state.
  */
@@ -9,7 +9,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Component } from 'svelte';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: (key: string) => key, locale: 'en', darkMode: false })
+  getComponentContext: () => ({
+    t: (key: string, params?: Record<string, unknown>) => (params ? `${key} ${JSON.stringify(params)}` : key),
+    locale: 'en',
+    darkMode: false
+  })
 }));
 
 const { VideoControls } = await import('.');
@@ -109,5 +113,86 @@ describe('VideoControls — the fullscreen button', () => {
 
   it("is hidden when hideControls includes 'fullscreen'", () => {
     expect(fullscreenButtonOf(render({ hideControls: ['fullscreen'] }))).toBeNull();
+  });
+});
+
+/** The seek slider, if rendered. */
+function seekSliderOf(target: HTMLElement): HTMLInputElement | null {
+  return target.querySelector<HTMLInputElement>('[data-testid="video-seek"]');
+}
+
+/** Press `key` on the slider and return whether the press was cancelled. */
+function pressKey(slider: HTMLInputElement, key: string): boolean {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  slider.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+describe('VideoControls — the seek slider', () => {
+  it('is a range input named components.video.progressLabel, and no progress bar remains', () => {
+    const target = render({ currentTime: 4, duration: 10 });
+    const slider = seekSliderOf(target);
+    expect(slider).not.toBeNull();
+    expect(slider!.type).toBe('range');
+    expect(slider!.getAttribute('aria-label')).toBe('components.video.progressLabel');
+    expect(slider!.min).toBe('0');
+    expect(slider!.max).toBe('10');
+    expect(slider!.valueAsNumber).toBe(4);
+    expect(target.querySelector('[role="progressbar"]')).toBeNull();
+  });
+
+  it.each([NaN, Infinity, 0])('is disabled while the duration is %s', (duration) => {
+    const slider = seekSliderOf(render({ duration }))!;
+    expect(slider.disabled).toBe(true);
+    expect(Number.isFinite(Number(slider.max))).toBe(true);
+  });
+
+  it('is enabled once the duration is known', () => {
+    expect(seekSliderOf(render({ duration: 10 }))!.disabled).toBe(false);
+  });
+
+  it.each([
+    ['ArrowRight', 6, 11],
+    ['ArrowLeft', 6, 1],
+    ['PageUp', 6, 7],
+    ['PageDown', 6, 5],
+    ['Home', 6, 0],
+    ['End', 6, 10],
+    ['ArrowRight', 8, 10],
+    ['ArrowLeft', 3, 0]
+  ])('%s at %ss seeks to the time the key gives, within the video', (key, currentTime, expected) => {
+    const onSeek = vi.fn();
+    const slider = seekSliderOf(render({ currentTime, duration: 10, onSeek }))!;
+    expect(pressKey(slider, key)).toBe(true);
+    expect(onSeek).toHaveBeenCalledTimes(1);
+    expect(onSeek).toHaveBeenCalledWith(Math.min(10, expected));
+  });
+
+  it('leaves other keys to the browser', () => {
+    const onSeek = vi.fn();
+    const slider = seekSliderOf(render({ currentTime: 6, duration: 10, onSeek }))!;
+    expect(pressKey(slider, 'Tab')).toBe(false);
+    expect(onSeek).not.toHaveBeenCalled();
+  });
+
+  it('seeks to the value a drag or a tap sets', () => {
+    const onSeek = vi.fn();
+    const slider = seekSliderOf(render({ currentTime: 0, duration: 10, onSeek }))!;
+    slider.value = '3.5';
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(onSeek).toHaveBeenCalledWith(3.5);
+  });
+
+  it('speaks its value as the current time of the total, in m:ss', () => {
+    const slider = seekSliderOf(render({ currentTime: 65.7, duration: 125.2 }))!;
+    expect(slider.getAttribute('aria-valuetext')).toBe(
+      `components.video.progressValue ${JSON.stringify({ current: '1:05', total: '2:05' })}`
+    );
+  });
+
+  it('comes after every button, at the end of the Tab order', () => {
+    const target = render({ duration: 10 });
+    const focusable = [...target.querySelectorAll<HTMLElement>('button, input')].filter((el) => el.tabIndex >= 0);
+    expect(focusable.at(-1)).toBe(seekSliderOf(target));
   });
 });
