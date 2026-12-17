@@ -118,6 +118,7 @@
   "perm-hide-hero": 1,
   "perm-hide-if-missing-answers": 1,
   "perm-interactive-info": 4,
+  "perm-locale-subset": 6,
   "perm-localisation-positive": 2,
   "perm-missing-nominations": 1,
   "perm-not-located-2e2cg": 5,
@@ -139,5 +140,5 @@
   "voter-portrait-cache": 1,
   "voter-prefs-tracking": 26,
   "voter-results-redraw": 5,
-  "total": 1121
+  "total": 1127
 }
