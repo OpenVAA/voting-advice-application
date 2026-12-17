@@ -455,6 +455,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/dataWriter/supabaseDataWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseAdminWriter.ts`,
   `${ADAPTER_DIR}/feedbackWriter/supabaseFeedbackWriter.ts`,
+  `${ADAPTER_DIR}/pageSize.ts`,
   `${ADAPTER_DIR}/sessionGone.ts`,
   `${ADAPTER_DIR}/utils/convertFilterValue.ts`,
   `${ADAPTER_DIR}/utils/entityImageUpload.ts`,

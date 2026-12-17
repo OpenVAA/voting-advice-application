@@ -19,13 +19,12 @@ extra_search_path = ["public", "extensions"]
 # The maximum number of rows returns from a view, table, or stored procedure. Limits payload size
 # for accidental or malicious requests.
 #
-# Supabase's default is 1000, and a response over the cap is truncated silently with HTTP 200 (measured:
-# an unpaged read of a Helsinki-sized constituency returned 1000 of 1510 nominations). The frontend's data
-# provider reads page by page, and its page size (`staticSettings.dataAdapter.pageSize`) must equal this
-# value. 50000 holds the largest Finnish election (municipal, ~39k nominations) in a single response.
-# ⚠ This file configures the LOCAL stack only. A hosted project takes the same value from group `api` of
-# infra/modules/supabase/hosted-settings.json, and the two must agree; see the hosted-settings page of the
-# deployment guide.
+# 50000 holds the largest Finnish election (municipal, ~39k nominations) in a single response.
+# Must equal the frontend's `SUPABASE_PAGE_SIZE` (apps/frontend/src/lib/api/adapters/supabase/pageSize.ts),
+# the page size of its paged reads, and the hosted `api.max_rows` in
+# infra/modules/supabase/hosted-settings.json, which Terraform writes to a hosted project. This file
+# configures the local stack only. `pageSize.parity.test.ts` and `yarn assert:hosted-settings-parity`
+# hold the three equal.
 max_rows = 50000
 
 [api.tls]

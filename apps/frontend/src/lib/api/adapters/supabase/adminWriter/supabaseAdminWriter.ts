@@ -36,14 +36,14 @@ import {
   QuestionAnswerCountsSchema,
   QuestionAnswersFitSchema,
   QuestionImportResultSchema,
-  SendEmailResultSchema,
-  staticSettings
+  SendEmailResultSchema
 } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { generateCategoryExternalId, generateQuestionExternalId } from '#lib/admin/questions/externalId.ts';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { isOfferedLocale } from '#lib/i18n/index.ts';
 import { constants } from '#lib/utils/constants.ts';
+import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { removeUploadedEntityImages, uploadEntityImage as uploadEntityImageFile } from '../utils/entityImageUpload';
 import { mapRowToDb } from '../utils/mapRow';
@@ -1224,7 +1224,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
               .order('sort_order', { nullsFirst: false })
               .order('id')
               .range(from, to),
-          { pageSize: staticSettings.dataAdapter.pageSize, label: 'readQuestionManagement' }
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'readQuestionManagement' }
         ),
         fetchAllRows<unknown>(
           (from, to) =>
@@ -1233,7 +1233,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
               .order('sort_order', { nullsFirst: false })
               .order('id')
               .range(from, to),
-          { pageSize: staticSettings.dataAdapter.pageSize, label: 'readQuestionManagement' }
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'readQuestionManagement' }
         )
       ]);
     } catch {
@@ -1283,7 +1283,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
               .order('sort_order', { nullsFirst: false })
               .order('id')
               .range(from, to),
-          { pageSize: staticSettings.dataAdapter.pageSize, label: 'readQuestionInterchangeRows' }
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'readQuestionInterchangeRows' }
         ),
         fetchAllRows<unknown>(
           (from, to) =>
@@ -1292,7 +1292,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
               .order('sort_order', { nullsFirst: false })
               .order('id')
               .range(from, to),
-          { pageSize: staticSettings.dataAdapter.pageSize, label: 'readQuestionInterchangeRows' }
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'readQuestionInterchangeRows' }
         )
       ]);
     } catch {
@@ -1323,11 +1323,11 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       [electionRows, constituencyRows] = await Promise.all([
         fetchAllRows<unknown>(
           (from, to) => this.scopedFrom('elections').select('id, external_id').order('id').range(from, to),
-          { pageSize: staticSettings.dataAdapter.pageSize, label: 'readScopeExternalIds' }
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'readScopeExternalIds' }
         ),
         fetchAllRows<unknown>(
           (from, to) => this.scopedFrom('constituencies').select('id, external_id').order('id').range(from, to),
-          { pageSize: staticSettings.dataAdapter.pageSize, label: 'readScopeExternalIds' }
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'readScopeExternalIds' }
         )
       ]);
     } catch {
@@ -1482,7 +1482,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
             .order('sort_order', { nullsFirst: false })
             .order('id')
             .range(from, to),
-        { pageSize: staticSettings.dataAdapter.pageSize, label: 'getQuestionCategory' }
+        { pageSize: SUPABASE_PAGE_SIZE, label: 'getQuestionCategory' }
       );
     } catch {
       reportRpcFailure('questions.select', 'read');
@@ -1625,7 +1625,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
             .order('sort_order', { nullsFirst: false })
             .order('id')
             .range(from, to),
-        { pageSize: staticSettings.dataAdapter.pageSize, label: 'listQuestionCategories' }
+        { pageSize: SUPABASE_PAGE_SIZE, label: 'listQuestionCategories' }
       );
     } catch {
       reportRpcFailure('question_categories.select', 'read');
@@ -1831,7 +1831,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
               .order('sort_order', { nullsFirst: false })
               .order('id')
               .range(from, to),
-          { pageSize: staticSettings.dataAdapter.pageSize, label: 'readOrderKeys' }
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'readOrderKeys' }
         ),
         fetchAllRows<KeyedRow & { category_id: string }>(
           (from, to) =>
@@ -1840,7 +1840,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
               .order('sort_order', { nullsFirst: false })
               .order('id')
               .range(from, to),
-          { pageSize: staticSettings.dataAdapter.pageSize, label: 'readOrderKeys' }
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'readOrderKeys' }
         )
       ]);
       return { categories, questions };
