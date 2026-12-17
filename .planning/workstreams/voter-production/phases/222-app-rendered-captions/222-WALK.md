@@ -4,8 +4,8 @@ The player of a question video (`Video`, `VideoControls`, `VideoCaptions`, `Vide
 
 | Section | Walked by | Head | Tools |
 | ------- | --------- | ---- | ----- |
-| Keyboard | Plan 222-12 | (filled at the plan's close) | Playwright Chromium, `perm-question-video (keyboard and touch walk — unauthenticated)`; CI `webkit-video` runs the same spec in WebKit |
-| Touch | Plan 222-12 | (filled at the plan's close) | Playwright Chromium with `phoneUse(COMMON_PHONE)` (390x844, `hasTouch`, `isMobile`) and a 320x640 viewport |
+| Keyboard | Plan 222-12 | 309d3b4a4 (green run 222-12-perm-question-video-3) | Playwright Chromium, `perm-question-video (keyboard and touch walk — unauthenticated)`; CI `webkit-video` runs the same spec in WebKit |
+| Touch | Plan 222-12 | 309d3b4a4 (green run 222-12-perm-question-video-3) | Playwright Chromium with `phoneUse(COMMON_PHONE)` (390x844, `hasTouch`, `isMobile`) and a 320x640 viewport |
 | macOS VoiceOver | Plan 222-15 | | Operator's Mac |
 | iPhone | Plan 222-15 | | Operator's iPhone |
 
@@ -13,15 +13,19 @@ The player of a question video (`Video`, `VideoControls`, `VideoCaptions`, `Vide
 
 | # | Where | Do | Expected | Found | Fix (commit) |
 | - | ----- | -- | -------- | ----- | ------------ |
-| K1 | q1, the controls' play/pause button | Let the video autoplay, focus the play/pause button, press Enter | The button is named "Pause" while the video plays, and Enter pauses it | Named "Play" while the video plays, and pressing it never pauses (red run 222-12-perm-question-video-red: no "Pause" button within 15 s in the slider and Tab tests; the trace shows the play icon over a playing video). Cause: `playing` is derived from `!!video && currentTime > 0 && …`; its first read happens before `bind:this` sets the non-reactive `video`, so the read short-circuits, the derived records no dependency and stays `false` | (pending) |
-| K2 | q1, the progress bar | Tab to the progress bar and press arrow, Page and Home/End keys | A seekable slider that speaks its value | A `role="progressbar"` div: not focusable, not seekable (A14) | (pending) |
+| K1 | q1, the controls' play/pause button | Let the video autoplay, focus the play/pause button, press Enter | The button is named "Pause" while the video plays, and Enter pauses it | Named "Play" while the video plays, and pressing it never pauses (red run 222-12-perm-question-video-red: no "Pause" button within 15 s in the slider and Tab tests; the trace shows the play icon over a playing video). Cause: `playing` is derived from `!!video && currentTime > 0 && …`; its first read happens before `bind:this` sets the non-reactive `video`, so the read short-circuits, the derived records no dependency and stays `false` | 15fda0ff9 (red unit tests a74accfd0) |
+| K2 | q1, the progress bar | Tab to the progress bar and press arrow, Page and Home/End keys | A seekable slider that speaks its value | A `role="progressbar"` div: not focusable, not seekable (A14) | f3aeeb40c, a0db7d03b (the slider's hit area on the app's pixel spacing scale) |
+| K3 | q1, paused, the seek slider | End, Home, ArrowRight, ArrowLeft, PageUp | The video moves to the end, 0, 5 s, 0, 0.8 s and stays paused; the value reads "0:00 of 0:08" after Home | Every seek landed at 0 in the test browser (green attempt 222-12-perm-question-video-2). Cause: the test fixture served clips as a plain 200 without byte ranges, so Chromium kept `seekable` at [0, 0]; a production storage server answers ranges. Not a player defect | 309d3b4a4 (fixture serves byte ranges) |
+| K4 | q1, paused | Tab from the first control through the row | Every button and the slider in visual order, none skipped | No finding (after K1 and K2) | no finding |
 
 ## Touch
 
 | # | Where | Do | Expected | Found | Fix (commit) |
 | - | ----- | -- | -------- | ----- | ------------ |
-| T1 | q1 at 320x640 | Look at the controls row | Every control on screen, no horizontal scrolling | The fullscreen button lies outside the viewport (viewport ratio 0): the row of eight 44 px buttons is wider than the player | (pending) |
-| T2 | q1 on a phone, video playing | Tap the right and the left third of the picture at the height of the caption | The video jumps forward, then back, by cue | No seek: the tap toggles play instead, because the player thinks the video is not playing (the cause of K1) | (pending) |
+| T1 | q1 at 320x640 | Look at the controls row | Every control on screen, no horizontal scrolling | The fullscreen button lies outside the viewport (viewport ratio 0): the row of eight touch-size buttons is wider than the player | 395b3ca99, a0db7d03b (2.25rem buttons in a player narrower than 30rem) |
+| T2 | q1 on a phone, video playing | Tap the right and the left third of the picture at the height of the caption | The video jumps forward, then back, by cue | No seek: the tap toggles play instead, because the player thinks the video is not playing (the cause of K1); after that fix the seeks still landed at 0 in the test browser (K3) | 15fda0ff9, 309d3b4a4 |
+| T3 | q1 on a phone | Tap the settings button, tap the 150% size option, close | The dialog opens, the option is chosen, the drawn caption grows to 150% | No finding | no finding |
+| T4 | q1 on a phone, video playing | Tap the drawn caption itself | The middle tap zone under the caption layer toggles play | No finding: the layer is `pointer-events-none`, and the bottom caption stays above the button row, also with the taller slider (a0db7d03b dropped the row's bottom padding) | no finding |
 
 ## macOS VoiceOver
 
