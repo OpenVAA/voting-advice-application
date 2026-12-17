@@ -25,8 +25,8 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
 -->
 
 <script lang="ts">
-  import { staticSettings } from '@openvaa/app-shared';
   import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { localeName } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -56,12 +56,8 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
       ? new Date(account.last_sign_in_at).toLocaleString(ctx.locale)
       : t('adminApp.contestants.account.neverSignedIn')
   );
-  /** The name of the account's language in that language, or its code when it is not a supported locale. */
-  const languageName = $derived(
-    staticSettings.supportedLocales.find(({ code }) => code === account.preferred_locale)?.name ??
-      account.preferred_locale ??
-      '–'
-  );
+  /** The name of the account's language in the interface's language, or a dash when the account has none. */
+  const languageName = $derived(account.preferred_locale ? localeName(account.preferred_locale, ctx.locale) : '–');
 </script>
 
 <section

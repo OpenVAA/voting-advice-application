@@ -15,9 +15,16 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({ t })
 }));
 
+const ui = vi.hoisted(() => ({ locale: 'fi' }));
+
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t, locales: ['en', 'fi', 'sv'], locale: 'fi' })
+  getComponentContext: () => ({ t, locales: ['en', 'fi', 'sv'], locale: ui.locale })
 }));
+
+/** The name of a language in a UI locale, as the runtime's `Intl.DisplayNames` gives it. */
+function languageName(code: string, uiLocale: string): string {
+  return new Intl.DisplayNames([uiLocale], { type: 'language' }).of(code)!;
+}
 
 const LanguageSelector = (await import('./LanguageSelector.svelte')).default;
 const FormField = (await import('../formField/FormField.svelte')).default;
@@ -30,6 +37,7 @@ let teardown: Array<() => void> = [];
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
+  ui.locale = 'fi';
 });
 
 function render(props: LanguageSelectorProps = {}): HTMLElement {
@@ -67,7 +75,7 @@ describe('LanguageSelector', () => {
     expect(getComboboxByName(render({ name: 'targetLanguage' }), LABEL).name).toBe('targetLanguage');
   });
 
-  it('offers exactly the locales, labelled by their names, with no placeholder', () => {
+  it("offers exactly the locales, named in the interface's language, with no placeholder", () => {
     const select = getComboboxByName(render(), LABEL);
     const options = [...select.options].map((o) => ({
       value: o.value,
@@ -75,10 +83,24 @@ describe('LanguageSelector', () => {
       disabled: o.disabled
     }));
     expect(options).toEqual([
-      { value: 'en', label: t('lang.en'), disabled: false },
-      { value: 'fi', label: t('lang.fi'), disabled: false },
-      { value: 'sv', label: t('lang.sv'), disabled: false }
+      { value: 'en', label: languageName('en', 'fi'), disabled: false },
+      { value: 'fi', label: languageName('fi', 'fi'), disabled: false },
+      { value: 'sv', label: languageName('sv', 'fi'), disabled: false }
     ]);
+  });
+
+  it('names Finnish "Finnish" in English and "suomi" in Finnish, with the same values', () => {
+    function optionOf(target: HTMLElement): HTMLOptionElement {
+      return [...getComboboxByName(target, LABEL).options].find((o) => o.value === 'fi')!;
+    }
+    ui.locale = 'en';
+    const inEnglish = optionOf(render());
+    expect(inEnglish.textContent?.trim()).toBe('Finnish');
+    ui.locale = 'fi';
+    const inFinnish = optionOf(render());
+    expect(inFinnish.textContent?.trim()).toBe('suomi');
+    expect(inEnglish.value).toBe('fi');
+    expect(inFinnish.value).toBe('fi');
   });
 
   it("starts on the context's locale", () => {

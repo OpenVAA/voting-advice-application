@@ -1,5 +1,5 @@
 <!--
-@component The target-language select of the language-based features (question info, argument condensation): the kit's `FormField` select with one option per supported locale, starting on the current locale.
+@component The target-language select of the language-based features (question info, argument condensation): the kit's `FormField` select with one option per supported locale, named in the interface's language, starting on the current locale.
 
 ### Properties
 
@@ -17,8 +17,8 @@
 
 <script lang="ts">
   import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { localeName } from '#lib/admin/utils/localeNames.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
   import type { LanguageSelectorProps } from './LanguageSelector.type';
 
   // `locale` here is the i18n plain-string locale from ComponentContext, not the AppContext reactive accessor of the same name; read it off `ctx` either way.
@@ -37,6 +37,6 @@
   {name}
   bind:value={selected}>
   {#each locales as l (l)}
-    <option value={l}>{t(assertTranslationKey(`lang.${l}`))}</option>
+    <option value={l}>{localeName(l, ctx.locale)}</option>
   {/each}
 </FormField>
