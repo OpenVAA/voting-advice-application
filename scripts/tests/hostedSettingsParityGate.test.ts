@@ -32,6 +32,7 @@ const REPO_ROOT = resolve(HERE, '../..');
 const GUARD_PATH = 'scripts/assert-hosted-settings-parity.mjs';
 const SETTINGS_PATH = 'infra/modules/supabase/hosted-settings.json';
 const FIXTURE_MAX_ROWS = 'scripts/fixtures/hosted-settings-parity/hosted-settings.max-rows-49999.json';
+const PAGE_SIZE_PATH = 'apps/frontend/src/lib/api/adapters/supabase/pageSize.ts';
 
 const ROOT_PACKAGE_JSON = JSON.parse(readFileSync(resolve(REPO_ROOT, 'package.json'), 'utf8')) as {
   scripts: Record<string, string>;
@@ -169,6 +170,17 @@ describe('the hosted-settings parity guard still has teeth', () => {
     expect(result.stdout).toContain('api/max_rows');
   });
 
+  it('fails on a page-size module that disagrees with max_rows and names the constant and the file', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hosted-settings-parity-page-size-'));
+    COPIES.push(dir);
+    const pageSize = join(dir, 'pageSize.ts');
+    copyFileSync(resolve(REPO_ROOT, PAGE_SIZE_PATH), pageSize);
+    edit(pageSize, /^export const SUPABASE_PAGE_SIZE = \d+;$/m, 'export const SUPABASE_PAGE_SIZE = 1000;');
+    const result = runGuard(['--page-size', pageSize]);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toMatch(/pageSize\.ts: api\/max_rows: .*SUPABASE_PAGE_SIZE 1000/);
+  });
+
   it('fails when no Supabase root yields an origin, because a check that examined nothing does not pass', () => {
     const result = runGuard(['--envs-dir', EMPTY_ENVS]);
     expect(result.status).toBe(1);
@@ -271,6 +283,7 @@ describe('the hosted-settings parity guard still has teeth', () => {
     const result = runGuard(['--no-such-flag']);
     expect(result.status).toBe(2);
     expect(result.stderr).toContain('usage:');
+    expect(result.stderr).toContain('--page-size <file>');
   });
 });
 
