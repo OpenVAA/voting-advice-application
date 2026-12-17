@@ -86,7 +86,6 @@
       "checkFailed": "Filen kunne ikke kontrolleres mod de gemte spørgsmål, og intet blev importeret. Prøv igen.",
       "checkAgain": "Kontrollér igen",
       "previewRegion": "Rækker i filen",
-      "chooseAnother": "Vælg en anden fil",
       "commit": "Importér ændringer"
     },
     "file": {

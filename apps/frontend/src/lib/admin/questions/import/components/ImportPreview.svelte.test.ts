@@ -190,6 +190,21 @@ describe('ImportPreview', () => {
     await expectNoAxeViolations(target);
   });
 
+  it('marks the Needs confirmation heading with a hidden warning icon and the error colour, and no other heading', () => {
+    const target = render({ plan: planOf(everySection, ANSWERED) });
+    const heading = target.querySelector<HTMLElement>('#p-section-acknowledge')!;
+    expect(heading.classList).toContain('text-error');
+    const icon = heading.querySelector('svg')!;
+    expect(icon).not.toBeNull();
+    expect(icon.getAttribute('aria-hidden')).toBe('true');
+    expect(heading.textContent?.trim()).toBe(`${I}.sections.acknowledge${JSON.stringify({ count: 1 })}`);
+    for (const key of ['errors', 'create', 'update']) {
+      const other = target.querySelector<HTMLElement>(`#p-section-${key}`)!;
+      expect(other.classList).not.toContain('text-error');
+      expect(other.querySelector('svg')).toBeNull();
+    }
+  });
+
   it('shows the acknowledgement as ticked from its prop', () => {
     const target = render({ plan: planOf(relabelAnswered, ANSWERED), acknowledged: true });
     expect(byTestId<HTMLInputElement>(target, 'admin-import-acknowledge')!.checked).toBe(true);

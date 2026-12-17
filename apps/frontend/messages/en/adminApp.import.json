@@ -86,7 +86,6 @@
       "checkFailed": "The file could not be checked against the stored questions, and nothing was imported. Try again.",
       "checkAgain": "Check again",
       "previewRegion": "Rows in the file",
-      "chooseAnother": "Choose another file",
       "commit": "Import changes"
     },
     "file": {

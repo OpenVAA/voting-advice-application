@@ -242,7 +242,7 @@ describe('createImportSession: the commit', () => {
     expect(onImported).not.toHaveBeenCalled();
   });
 
-  it('returns to the first step on chooseAnother and drops a check that answers late', async () => {
+  it('returns to the first step on reset, from a check that answers late and from the preview', async () => {
     const fixture = importFixture();
     const check: { resolve?: (reply: Reply) => void } = {};
     const post = vi.fn<ImportPostAction>(
@@ -263,7 +263,7 @@ describe('createImportSession: the commit', () => {
 
     const again = session(fakePost(checkedReply(fixture)));
     await again.choose(jsonFile(editedDocument(fixture.exported, renameFirst)));
-    again.chooseAnother();
+    again.reset();
     expect(again.step).toBe('choose');
     expect(again.read).toBeNull();
     expect(again.plan).toBeNull();

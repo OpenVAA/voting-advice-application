@@ -303,7 +303,6 @@ export type TranslationKey =
   | 'adminApp.import.import.checkAgain'
   | 'adminApp.import.import.checkFailed'
   | 'adminApp.import.import.checking'
-  | 'adminApp.import.import.chooseAnother'
   | 'adminApp.import.import.commit'
   | 'adminApp.import.import.file.hint'
   | 'adminApp.import.import.file.label'

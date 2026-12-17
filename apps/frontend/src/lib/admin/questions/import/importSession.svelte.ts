@@ -171,11 +171,6 @@ export class ImportSession {
     await this.choose(this.#file);
   }
 
-  /** Return to the first step with no file chosen. */
-  chooseAnother(): void {
-    this.reset();
-  }
-
   /** Forget the file and every result, back on the first step; a reply still on its way is dropped. */
   reset(): void {
     this.#start();

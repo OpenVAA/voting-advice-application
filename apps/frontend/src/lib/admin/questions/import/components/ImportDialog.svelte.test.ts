@@ -1,5 +1,5 @@
 /**
- * `ImportDialog.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters and a fake `postAction`: the first step's file field and its errors, the checking step and a failed check, the preview with its disabled commit and the reason, Choose another file, the stale and refusal banners with Check the file again, the result step, the focus each step takes, nothing posted when the dialog closes before the commit, and no axe violation in any state.
+ * `ImportDialog.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters and a fake `postAction`: the first step's file field and its errors, the checking step and a failed check, the preview with its disabled commit, the reason in the actions and only Import changes and Cancel to press, the stale and refusal banners with Check the file again, the result step, the focus each step takes, nothing posted when the dialog closes before the commit, and no axe violation in any state.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -335,16 +335,16 @@ describe('ImportDialog: the preview', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('returns to the first step with the field cleared and focused on Choose another file', async () => {
+  it('offers only Import changes and Cancel in the preview step', async () => {
     const fixture = importFixture();
     const { target } = await open(checkedReply(fixture));
-    await preview(target, fileOf());
-    byTestId(target, 'admin-import-choose-another')!.click();
-    flushSync();
-    const input = byTestId<HTMLInputElement>(target, 'admin-import-file')!;
-    expect(stepHeading(target).textContent).toBe(`${I}.import.steps.choose`);
-    expect(input.files?.length ?? 0).toBe(0);
-    await vi.waitFor(() => expect(document.activeElement).toBe(input));
+    await preview(target, fileOf(renameFirst));
+    const actions = dialogOf(target).querySelector('.modal-action')!;
+    expect([...actions.querySelectorAll('button')].map((button) => button.dataset.testid)).toEqual([
+      'admin-import-commit',
+      'admin-import-cancel'
+    ]);
+    expect(byTestId(target, 'admin-dialog-body')!.querySelector('button')).toBeNull();
   });
 
   it('posts nothing more when the dialog is closed before the commit', async () => {

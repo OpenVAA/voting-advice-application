@@ -86,7 +86,6 @@
       "checkFailed": "Faili ei õnnestunud salvestatud küsimustega võrrelda ja midagi ei imporditud. Proovi uuesti.",
       "checkAgain": "Kontrolli uuesti",
       "previewRegion": "Faili read",
-      "chooseAnother": "Vali teine fail",
       "commit": "Impordi muudatused"
     },
     "file": {

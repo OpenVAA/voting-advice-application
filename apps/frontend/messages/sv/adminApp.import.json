@@ -86,7 +86,6 @@
       "checkFailed": "Filen kunde inte kontrolleras mot de sparade frågorna, och inget importerades. Försök igen.",
       "checkAgain": "Kontrollera igen",
       "previewRegion": "Rader i filen",
-      "chooseAnother": "Välj en annan fil",
       "commit": "Importera ändringarna"
     },
     "file": {

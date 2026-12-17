@@ -6,7 +6,7 @@ The body of the question import's preview: what the file would change, row by ro
 
 - The file line names the file, its format and its size; the file's own notices follow it once.
 - The summary band counts what the import would do.
-- The rows are in a region of their own that scrolls and takes focus. In a dialog it gives up height first, down to 10rem, so the summary, the acknowledgement and the dialog's actions stay in view; it is never taller than its rows. Its sections come in a fixed order — Errors, Needs confirmation, Create, Update, Unchanged — each shown only when it has rows; a row is in exactly one of them, in file order. Unchanged is closed by default and its rows are one line each unless they carry notices.
+- The rows are in a region of their own that scrolls and takes focus. In a dialog it gives up height first, down to 10rem, so the summary, the acknowledgement and the dialog's actions stay in view; it is never taller than its rows. Its sections come in a fixed order — Errors, Needs confirmation, Create, Update, Unchanged — each shown only when it has rows, the Needs confirmation heading in the error colour with a warning icon; a row is in exactly one of them, in file order. Unchanged is closed by default and its rows are one line each unless they carry notices.
 - The acknowledgement checkbox shows only when an answered question's change alters what its answers mean; one tick covers every listed row.
 
 ### Properties
@@ -150,9 +150,16 @@ The body of the question import's preview: what the file would change, row by ro
             class="gap-sm flex flex-col"
             aria-labelledby="{idPrefix}-section-{key}"
             data-testid="admin-import-section-{key}">
-            <h3 id="{idPrefix}-section-{key}" class="text-md">
-              {t(`adminApp.import.sections.${key}`, { count: rows.length })}
-            </h3>
+            {#if key === 'acknowledge'}
+              <h3 id="{idPrefix}-section-{key}" class="text-md text-error gap-xs flex items-center">
+                <Icon name="warning" aria-hidden="true" />
+                {t(`adminApp.import.sections.${key}`, { count: rows.length })}
+              </h3>
+            {:else}
+              <h3 id="{idPrefix}-section-{key}" class="text-md">
+                {t(`adminApp.import.sections.${key}`, { count: rows.length })}
+              </h3>
+            {/if}
             {#if INTROS[key]}
               <p class="small-info">{t(INTROS[key])}</p>
             {/if}

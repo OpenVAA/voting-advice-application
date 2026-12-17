@@ -181,11 +181,6 @@ The dialog that imports categories and questions from a file, one step at a time
     await session.choose(chosenFile);
     if (session.fileError) requestAnimationFrame(focusFile);
   }
-
-  function chooseAnother(): void {
-    chosenFile = undefined;
-    session.chooseAnother();
-  }
 </script>
 
 <!-- bind: keep — dialog is a $state single ref; bind:isOpen against AdminDialog.isOpen = $bindable(false) -->
@@ -260,12 +255,6 @@ The dialog that imports categories and questions from a file, one step at a time
       serverCheckPending={session.serverCheckPending}
       {categoryNames}
       idPrefix="{uid}-preview" />
-    <Button
-      text={t('adminApp.import.import.chooseAnother')}
-      class="w-auto self-start"
-      disabled={session.pending}
-      onclick={chooseAnother}
-      data-testid="admin-import-choose-another" />
   {:else if session.step === 'result' && session.result}
     {@const result = session.result}
     <StatusBanner

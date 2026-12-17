@@ -86,7 +86,6 @@
       "checkFailed": "Le fichier n’a pas pu être comparé aux questions enregistrées, et rien n’a été importé. Réessayez.",
       "checkAgain": "Vérifier à nouveau",
       "previewRegion": "Lignes du fichier",
-      "chooseAnother": "Choisir un autre fichier",
       "commit": "Importer les modifications"
     },
     "file": {

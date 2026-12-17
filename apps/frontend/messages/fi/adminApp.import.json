@@ -86,7 +86,6 @@
       "checkFailed": "Tiedostoa ei voitu tarkistaa tallennettuja kysymyksiä vasten, eikä mitään tuotu. Yritä uudelleen.",
       "checkAgain": "Tarkista uudelleen",
       "previewRegion": "Tiedoston rivit",
-      "chooseAnother": "Valitse toinen tiedosto",
       "commit": "Tuo muutokset"
     },
     "file": {
