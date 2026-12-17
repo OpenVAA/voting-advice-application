@@ -4,6 +4,7 @@
  * The production server refuses to start without `PUBLIC_PROJECT_ID` and `ORIGIN`, and it reads `ADDRESS_HEADER` and `XFF_DEPTH` to find the client address behind a proxy. This suite specifies where each of the four is written down:
  *
  * - `docker-compose.dev.yml` passes all four with a default, so an unset variable never reaches the container as an empty string by accident.
+ * - `docker-compose.dev.yml` defaults `PUBLIC_SUPABASE_URL` to `http://supabase.localhost:54321` and maps that name to the host gateway, so the server in the container and a browser on the host reach the same address.
  * - `.env.example` lists the three proxy variables as commented lines only. CI copies that file to `.env` and Compose reads `.env`, so a live `ORIGIN` there would reach the production test image and make it refuse every form post.
  * - `apps/supabase/supabase/config.toml` declares `verify_jwt = false` for `identity-callback`, which verifies the identity provider's token itself.
  * - `apps/supabase/supabase/config.toml` declares `verify_jwt = false` for `account-access`, which admits an anonymous caller and makes its own checks of every request.
@@ -79,6 +80,14 @@ describe('deployment templates', () => {
 
     it.each(SERVER_VARIABLES)('passes %s with a default', (name) => {
       expect(composeEntriesWithDefault(entries, name).length).toBeGreaterThan(0);
+    });
+
+    it('defaults PUBLIC_SUPABASE_URL to the supabase.localhost address', () => {
+      expect(entries).toContain('PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-http://supabase.localhost:54321}');
+    });
+
+    it('maps supabase.localhost to the host gateway', () => {
+      expect(text).toMatch(/^\s*extra_hosts:\s*\n\s*- "supabase\.localhost:host-gateway"\s*$/m);
     });
 
     it('does not count a bare substitution as an entry with a default', () => {
