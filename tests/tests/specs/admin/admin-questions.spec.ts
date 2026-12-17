@@ -200,28 +200,33 @@ function isReorderAction(url: URL): boolean {
 /** The `custom_data` key the editor tests merge in as a background job would. */
 const JOB_KEY = 'e2eJobNote';
 
-/** The names of locales, joined as the editor and the list join them in English. */
-function languageList(locales: ReadonlyArray<{ name: string }>): string {
-  return new Intl.ListFormat('en', { type: 'conjunction' }).format(locales.map(({ name }) => name));
+/** A language's name in a UI locale, as the Admin App names it: through `Intl.DisplayNames`, the code when it has no name. */
+function languageName(code: string, uiLocale = 'en'): string {
+  return new Intl.DisplayNames([uiLocale], { type: 'language' }).of(code) ?? code;
+}
+
+/** The names of locales in English, joined as the editor and the list join them. */
+function languageList(locales: ReadonlyArray<{ code: string }>): string {
+  return new Intl.ListFormat('en', { type: 'conjunction' }).format(locales.map(({ code }) => languageName(code)));
 }
 
 /** The editor's line under a field that is missing in these locales. */
-function missingIn(locales: ReadonlyArray<{ name: string }>): string {
+function missingIn(locales: ReadonlyArray<{ code: string }>): string {
   return fillMessage(messageOf(MESSAGES, 'editor.translations.missing'), { languages: languageList(locales) });
 }
 
 /** The readiness line of a question whose name, and nothing else, is missing in these locales. */
-function nameNotReady(locales: ReadonlyArray<{ name: string }>): string {
+function nameNotReady(locales: ReadonlyArray<{ code: string }>): string {
   return fillMessage(messageOf(MESSAGES, 'readiness.notReady'), {
     reasons: fillMessage(messageOf(MESSAGES, 'readiness.nameMissing'), { languages: languageList(locales) })
   });
 }
 
-/** The name of the project's default locale, as the project's locale settings give it. */
+/** The name of the project's default locale in English. */
 function defaultLocaleName(): string {
   const locale =
     staticSettings.supportedLocales.find(({ isDefault }) => isDefault) ?? staticSettings.supportedLocales[0];
-  return locale.name;
+  return languageName(locale.code);
 }
 
 /** The catalogue file of the import and export dialogs. */
@@ -267,10 +272,9 @@ function atColumn(column: string, message: string): string {
   return fillMessage(messageOf(IMPORT_MESSAGES, 'issue.atColumn'), { column, message });
 }
 
-/** A field in one language, as the import's change table and notices label it. */
+/** A field in one language, as the import's change table and notices label it in English. */
 function fieldInLanguage(field: string, code: string): string {
-  const language = staticSettings.supportedLocales.find((locale) => locale.code === code)?.name ?? code;
-  return fillMessage(messageOf(IMPORT_MESSAGES, 'changes.fieldLocale'), { field, language });
+  return fillMessage(messageOf(IMPORT_MESSAGES, 'changes.fieldLocale'), { field, language: languageName(code) });
 }
 
 /** The first letter of a label lowered, as a label reads inside an English sentence. */
@@ -440,7 +444,7 @@ test.describe("the Admin App's question list", () => {
     const missing = staticSettings.supportedLocales.filter(({ code }) => !ownedQuestion('q-unready').name[code]);
     expect(missing.length).toBeGreaterThan(0);
     const reasons = fillMessage(messageOf(MESSAGES, 'readiness.nameMissing'), {
-      languages: new Intl.ListFormat('en', { type: 'conjunction' }).format(missing.map(({ name }) => name))
+      languages: languageList(missing)
     });
     await expect(list.readinessOf(unready, owned.questions['q-unready'])).toHaveText(
       fillMessage(messageOf(MESSAGES, 'readiness.notReady'), { reasons })
@@ -1655,6 +1659,32 @@ test.describe("the Admin App's question list", () => {
     );
   });
 
+  test("editor: language names are in the interface's language: Finnish and Swedish in English, suomi and ruotsi in Finnish", async ({
+    page
+  }) => {
+    const codes = staticSettings.supportedLocales
+      .map(({ code }) => code)
+      .filter((code) => code === 'fi' || code === 'sv');
+    expect(codes).toEqual(['fi', 'sv']);
+    await signInToAdminApp(page, persona);
+    for (const uiLocale of ['en', 'fi']) {
+      const editor = createAdminQuestionEditorPage(page, uiLocale);
+      await editor.goto(owned.questions['q-ordinal']);
+      await expectDocumentLocale(page, uiLocale);
+      for (const code of codes) {
+        const name = languageName(code, uiLocale);
+        const endonym = staticSettings.supportedLocales.find((locale) => locale.code === code)?.name ?? code;
+        expect(name).not.toBe(endonym);
+        const label = fillMessage(messageOf('adminApp.kit', 'localizedField.inputLabel', uiLocale), {
+          field: messageOf(MESSAGES, 'editor.fields.name', uiLocale),
+          language: name
+        });
+        await expect(editor.field('name', code)).toHaveAccessibleName(label);
+        await expect(editor.field('name', code)).not.toHaveAccessibleName(new RegExp(`\\(${endonym}\\)`));
+      }
+    }
+  });
+
   test('editor: moving choices changes only their order; their ids and values stay', async ({
     page,
     adminQuestions,
@@ -2356,7 +2386,7 @@ test.describe("the Admin App's question list", () => {
       await adminQuestions.writeQuestionNameIn(id, 'da', 'Ejet spørgsmål på dansk');
       await adminQuestions.writeQuestionInfo(id, { en: 'Stored description', da: 'Gemt beskrivelse' });
       const stored = await adminQuestions.readQuestion(id);
-      const languages = new Intl.DisplayNames(['en'], { type: 'language' }).of('da') ?? 'da';
+      const languages = languageName('da');
       await signInToAdminApp(page, persona);
       await list.goto();
       await list.expectLoaded();
@@ -2402,7 +2432,7 @@ test.describe("the Admin App's question list", () => {
       await adminQuestions.writeQuestionNameIn(id, 'da', 'Ejet spørgsmål på dansk');
       await adminQuestions.writeQuestionInfo(id, { en: 'Stored description', da: danishInfo });
       const stored = await adminQuestions.readQuestion(id);
-      const languages = new Intl.DisplayNames(['en'], { type: 'language' }).of('da') ?? 'da';
+      const languages = languageName('da');
       const newName = `Kept name ${randomToken()}`;
       await signInToAdminApp(page, persona);
       await list.goto();
