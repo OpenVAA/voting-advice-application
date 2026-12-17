@@ -1,0 +1,193 @@
+{
+  "components": {
+    "accordionSelect": {
+      "collapsedAriaInfo": "Napauta näyttääksesi kaikki vaihtoehdot",
+      "listboxAriaLabel": "Valitse vaihtoehto"
+    },
+    "constituencySelector": {
+      "selectPrompt": "Valitse {constituencyGroup}"
+    },
+    "headingGroup": {
+      "roleDescription": "Otsikkoryhmä"
+    },
+    "input": {
+      "addImage": "Lisää kuva",
+      "allSelected": "Kaikki valittu",
+      "changeImage": "Vaihda kuva",
+      "colorPicker": "Värivalitsin",
+      "deleteOption": "Poista valinta: {option}",
+      "error": {
+        "fileLoadingError": "Tiedoston lataaminen ei onnistunut.",
+        "invalidColor": "Väri ei kelpaa. Anna heksakoodi, esimerkiksi #2546a8.",
+        "invalidDate": "Päivämäärä ei kelpaa.",
+        "invalidEmail": "Sähköpostiosoite ei kelpaa.",
+        "invalidFile": "Tiedosto on vääränlainen.",
+        "invalidNumber": "Luku ei kelpaa.",
+        "invalidUrl": "Verkko-osoite ei ole kelvollinen.",
+        "oversizeFile": "Tiedosto on liian suuri. Enimmäiskoko on {maxFilesize} Mt."
+      },
+      "hideTranslations": "Piilota",
+      "hideTranslationsLabel": "Piilota käännökset",
+      "imageInfo": "Kuvan enimmäiskoko on {maxFilesize} Mt. Olethan kärsivällinen tallennettaessa, sillä kuvan latautuminen voi kestää hetken.",
+      "itemPosition": "kohde {position}/{count}",
+      "moveOptionDown": "Siirrä {option} alas",
+      "moveOptionUp": "Siirrä {option} ylös",
+      "multilingualInfo": "Voit syöttää vastauksesi halutessasi kaikilla vaalikoneen kielillä.",
+      "noColor": "Ei väriä",
+      "noImage": "Ei kuvaa",
+      "noneSelected": "Ei valintoja",
+      "optionAdded": "{option} lisätty. {selection}",
+      "optionMoved": "{option} siirretty sijalle {position}/{count}",
+      "optionRemoved": "{option} poistettu. {selection}",
+      "requiredLocaleInfo": "Vaadittava kieli: {language}. Muut kielet ovat vapaaehtoisia.",
+      "selectAnother": "Valitse lisää",
+      "selectFirst": "Valitse ensimmäinen",
+      "selectOne": "Valitse",
+      "selectedOptions": "Valittu: {options}",
+      "showTranslations": "Käännökset"
+    },
+    "matchScore": {
+      "label": "sopivuus",
+      "score": "{score}%"
+    },
+    "multipleTextInput": {
+      "add": "Lisää kohde",
+      "itemMoved": "Kohde siirretty sijalle {position}/{count}",
+      "itemRemoved": "Kohde {position} poistettu",
+      "moveDown": "Siirrä alas",
+      "moveUp": "Siirrä ylös",
+      "namedItemMoved": "”{text}” siirretty sijalle {position}/{count}",
+      "namedItemRemoved": "”{text}” poistettu",
+      "remove": "Poista kohde"
+    },
+    "passwordInput": {
+      "password": "Salasana",
+      "placeholder": "Salasana",
+      "showPassword": "Näytä salasana"
+    },
+    "preHeading": {
+      "roleDescription": "Otsikon esirivi"
+    },
+    "preventNavigation": {
+      "unsavedChanges": "Sinulla on tallentamattomia muutoksia. Haluatko varmasti jatkaa?"
+    },
+    "ranking": {
+      "poolLabel": "Ei vielä järjestetty",
+      "emptyHint": "Valitse alla olevat vaihtoehdot mieluisuusjärjestyksessä.",
+      "rankOption": "Aseta {option} sijalle {rank}",
+      "rowControl": "{action}, sija {position}/{count}, {question}",
+      "sharedCell": "{both}:",
+      "removeOption": "Poista {option} järjestyksestä",
+      "startOver": "Aloita alusta",
+      "added": "{option} lisätty sijalle {rank}/{count}.",
+      "moved": "{option} siirretty sijalle {rank}/{count}.",
+      "removed": "{option} poistettu järjestyksestä.",
+      "cleared": "Järjestys tyhjennetty.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Vielä 1 sija jäljellä.",
+            "count=*": "Vielä {count} sijaa jäljellä."
+          }
+        }
+      ],
+      "complete": "Järjestys on valmis.",
+      "capReached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Olet järjestänyt enimmäismäärän, 1 vaihtoehdon. Poista se valitaksesi toisen.",
+            "count=*": "Olet järjestänyt enimmäismäärän, {count} vaihtoehtoa. Poista jokin valitaksesi toisen."
+          }
+        }
+      ],
+      "rankAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Järjestä 1 vaihtoehto.",
+            "count=*": "Järjestä kaikki {count} vaihtoehtoa."
+          }
+        }
+      ],
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Valitse tärkein vaihtoehtosi.",
+            "count=*": "Järjestä {count} tärkeintä vaihtoehtoasi."
+          }
+        }
+      ],
+      "rankAtLeast": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Järjestä vähintään 1 vaihtoehto.",
+            "count=*": "Järjestä vähintään {count} vaihtoehtoa."
+          }
+        }
+      ],
+      "rankRange": "Järjestä {min}–{max} vaihtoehtoa.",
+      "notRanked": "Ei järjestetty",
+      "notRankedList": "Ei järjestetty: {options}",
+      "rankHeader": "Sija"
+    },
+    "select": {
+      "noMatchingOptions": "Ei hakuasi vastaavia vaihtoehtoja",
+      "placeholder": "Valitse vaihtoehto alta"
+    },
+    "video": {
+      "captionBackground": "Tekstityksen tausta",
+      "captionBackgrounds": {
+        "none": "Ei taustaa, ääriviivoitettu teksti",
+        "solid": "Peittävä",
+        "translucent": "Läpikuultava"
+      },
+      "captionColour": "Tekstityksen väri",
+      "captionColours": {
+        "black": "Musta valkoisella",
+        "white": "Valkoinen mustalla",
+        "yellow": "Keltainen mustalla"
+      },
+      "captionSample": "Tältä tekstitykset näyttävät.",
+      "captionSize": "Tekstityksen koko",
+      "captions": "Kuvailevat tekstitykset",
+      "error": "Anteeksi, videon lataamisessa näyttää olevan hankaluuksia. Voit kokeilla ladata sivun uudelleen tai vaihtaa alta tekstinäkymään videon sijaan.",
+      "exitFullscreen": "Poistu koko näytöstä",
+      "fullscreen": "Koko näyttö",
+      "hideCaptions": "Piilota tekstitykset",
+      "jumpBack": "Hyppää taaksepäin",
+      "jumpForward": "Hyppää eteenpäin",
+      "mute": "Äänet pois",
+      "normalSpeed": "Normaali",
+      "pause": "Tauota",
+      "pauseLoop": "Tauota taustavideo",
+      "play": "Toista",
+      "playVideo": "Toista video",
+      "playbackSpeed": "Toistonopeus",
+      "progressLabel": "Videon edistyminen",
+      "replay": "Toista uudelleen",
+      "resumeLoop": "Toista taustavideo",
+      "settings": "Videon asetukset",
+      "showCaptions": "Näytä tekstitykset",
+      "showTranscript": "Näytä video tekstinä",
+      "showVideo": "Näytä video",
+      "subtitles": "Tekstitykset",
+      "transcript": "Teksti",
+      "transcriptToggleLabel": "Vaihda teksti- ja videonäkymän välillä",
+      "unmute": "Äänet päälle",
+      "unsupportedWarning": "Selaimesi ei valitettavasti voi näyttää tätä videota.",
+      "video": "Video"
+    },
+    "questionExtendedInfo": {
+      "title": "Tutustu aiheeseen"
+    }
+  }
+}

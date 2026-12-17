@@ -1,0 +1,53 @@
+{
+  "contestantApp.basicInfo": {
+    "colorInfo": "Kuvatakse sinu erakonna lühendi taustal, kui erakonnal logo puudub, ning erakonna sümbolil erakonna kandidaatide juures. Sisesta hex-kood, näiteks #2546a8, või kasuta värvivalijat; kui sa värvi ei soovi, jäta väli tühjaks. Värvi võidakse loetavuse tagamiseks automaatselt kohandada; tulemust näitab eelvaade.",
+    "editableInfos": {
+      "title": "Sinu profiil"
+    },
+    "instructions": {
+      "candidate": "Täida esmalt oma põhiandmed ja soovi korral laadi üles foto. Seejärel küsitakse sinult poliitilisi arvamusi.",
+      "organization": "Täida esmalt oma erakonna põhiandmed ja soovi korral laadi üles logo. Seejärel küsitakse sinult erakonna poliitilisi arvamusi."
+    },
+    "instructionsNoQuestions": {
+      "candidate": "Täida oma põhiandmed ja soovi korral laadi üles foto.",
+      "organization": "Täida oma erakonna põhiandmed ja soovi korral laadi üles logo."
+    },
+    "invalidField": "Välja „{field}” sisu ei saa salvestada. Salvestamiseks paranda see või tühjenda väli.",
+    "logoInfo": "Kõige paremini sobib ruudukujuline pilt: logo kuvatakse väikeses ruudus ja sellest välja jääv osa lõigatakse ära.",
+    "nameRequest": {
+      "approved": "Nimemuutus {names} kiideti heaks.",
+      "blocked": {
+        "nameMissing": "Taotluse saatmiseks täida kohustuslikud nimed.",
+        "unchanged": "Taotluse saatmiseks muuda nime."
+      },
+      "cancel": "Tühista",
+      "dismiss": "Peida",
+      "dismissFailed": "Teadet ei õnnestunud peita. Proovi uuesti.",
+      "intro": {
+        "candidate": "Sinu nime ei saa siin enam muuta, sest sinu profiil on kinnitatud. Kirjuta soovitud nimi ja administraatorid vaatavad sinu taotluse läbi.",
+        "organization": "Sinu erakonna nime ei saa siin enam muuta, sest erakond on kinnitatud. Kirjuta soovitud nimi ja lühend igas keeles ning administraatorid vaatavad sinu taotluse läbi."
+      },
+      "loadFailed": "Nimemuutuse taotlusi ei õnnestunud laadida.",
+      "open": "Taotle nimemuutust",
+      "openReplace": "Muuda taotlust",
+      "pending": "Taotletud: {names}. Ootab administraatorite otsust.",
+      "reasonLabel": "Põhjendus",
+      "refused": {
+        "failure": "Taotlust ei õnnestunud saata. Proovi uuesti.",
+        "locked": "Nimemuutust ei saa praegu taotleda, sest muutmine on lukustatud.",
+        "notConfirmed": "Taotlust pole vaja: nime saab muuta otse sellel lehel."
+      },
+      "rejected": "Nimemuutust {names} ei kiidetud heaks.",
+      "replaceNote": "See taotlus asendab administraatorite otsust ootava taotluse.",
+      "submit": "Saada taotlus",
+      "title": "Taotle nimemuutust"
+    },
+    "removeImage": {
+      "candidate": "Eemalda portree",
+      "organization": "Eemalda logo"
+    },
+    "requiredInfo": "Selleks et sinu profiili valimisnõustajas kuvataks, pead täitma selle ikooniga märgitud väljad. Siiski saad oma senised vastused salvestada ja jätkata hiljem.",
+    "shortNameInfo": "Nime lühivorm, näiteks akronüüm. Seda kuvatakse seal, kus ruumi on vähe, näiteks erakonna kandidaatide juures. Valikuline.",
+    "title": "Põhiandmed"
+  }
+}

@@ -5,6 +5,7 @@ import {
   MultipleChoiceCategoricalQuestion,
   MultipleTextQuestion,
   NumberQuestion,
+  PreferenceOrderQuestion,
   QUESTION_TYPE,
   SingleChoiceCategoricalQuestion,
   SingleChoiceOrdinalQuestion,
@@ -13,8 +14,7 @@ import {
 import type { DataRoot, QuestionType } from '../../../internal';
 
 /**
- * Question variants
- * This file contains a utility function for creating question variants as well as type and class mappings for all concrete question types, i.e. those that are not abstract base classes.
+ * Question variants This file contains a utility function for creating question variants as well as type and class mappings for all concrete question types, i.e. those that are not abstract base classes.
  * NB. Make sure to update the types below whenever implemeting new question variants. The code below could most likely be refactored to get rid of some redundancy.
  */
 
@@ -54,8 +54,8 @@ export const QUESTION_VARIANT: {
   [QUESTION_TYPE.MultipleText]: MultipleTextQuestion,
   [QUESTION_TYPE.SingleChoiceOrdinal]: SingleChoiceOrdinalQuestion,
   [QUESTION_TYPE.SingleChoiceCategorical]: SingleChoiceCategoricalQuestion,
-  [QUESTION_TYPE.MultipleChoiceCategorical]: MultipleChoiceCategoricalQuestion
-  // [QUESTION_TYPE.PreferenceOrder]: PreferenceOrderQuestion, // TODO: Implement
+  [QUESTION_TYPE.MultipleChoiceCategorical]: MultipleChoiceCategoricalQuestion,
+  [QUESTION_TYPE.PreferenceOrder]: PreferenceOrderQuestion
 } as const;
 
 /**
@@ -78,6 +78,7 @@ export type QuestionVariant = {
   [QUESTION_TYPE.SingleChoiceOrdinal]: SingleChoiceOrdinalQuestion;
   [QUESTION_TYPE.SingleChoiceCategorical]: SingleChoiceCategoricalQuestion;
   [QUESTION_TYPE.MultipleChoiceCategorical]: MultipleChoiceCategoricalQuestion;
+  [QUESTION_TYPE.PreferenceOrder]: PreferenceOrderQuestion;
 };
 
 /**
@@ -98,6 +99,7 @@ export type QuestionVariantData = {
   [QUESTION_TYPE.SingleChoiceOrdinal]: ConstructorParameters<typeof SingleChoiceOrdinalQuestion>[0]['data'];
   [QUESTION_TYPE.SingleChoiceCategorical]: ConstructorParameters<typeof SingleChoiceCategoricalQuestion>[0]['data'];
   [QUESTION_TYPE.MultipleChoiceCategorical]: ConstructorParameters<typeof MultipleChoiceCategoricalQuestion>[0]['data'];
+  [QUESTION_TYPE.PreferenceOrder]: ConstructorParameters<typeof PreferenceOrderQuestion>[0]['data'];
 };
 
 /**

@@ -5,6 +5,7 @@ import {
   ENTITY_TYPE,
   MultipleChoiceCategoricalQuestion,
   NumberQuestion,
+  PreferenceOrderQuestion,
   QUESTION_CATEGORY_TYPE
 } from '../internal';
 import { ENTITY_NOMINATIONS, getTestData, getTestDataRoot, NOMINATION_COUNTS } from '../testUtils';
@@ -82,7 +83,7 @@ describe('FindQuestions', () => {
       entityType: ENTITY_TYPE.Organization // Filter out those with entityType: 'candidate'
     });
     const ids = [1, 2, 6, 7].map((i) => `question-${i}`);
-    expect(questions?.map((q) => q.id)).toEqual(expect.arrayContaining(ids));
+    expect(questions?.map((q) => q.id)).toEqual(ids);
   });
   test('Should exclude those where filter is different', () => {
     const questions = root.findQuestions({
@@ -90,7 +91,7 @@ describe('FindQuestions', () => {
       constituencies: root.getConstituency('constituency-1-2') // question-10 has constituency filter 'constituency-1-1'
     });
     const ids = [8, 9, 11, 12, 13].map((i) => `question-${i}`);
-    expect(questions?.map((q) => q.id)).toEqual(expect.arrayContaining(ids));
+    expect(questions?.map((q) => q.id)).toEqual(ids);
   });
   test('Should include questions where filter is not defined', () => {
     const questions = root.findQuestions({
@@ -98,7 +99,7 @@ describe('FindQuestions', () => {
       entityType: ENTITY_TYPE.Candidate // No opinion question has an entityType filter
     });
     const ids = [8, 9, 10, 11, 12, 13].map((i) => `question-${i}`);
-    expect(questions?.map((q) => q.id)).toEqual(expect.arrayContaining(ids));
+    expect(questions?.map((q) => q.id)).toEqual(ids);
   });
   test('Should apply filters to categories', () => {
     const questions = root.findQuestions({
@@ -106,7 +107,7 @@ describe('FindQuestions', () => {
       entityType: ENTITY_TYPE.Candidate // questionCategory-2 has an Organization entityType filter
     });
     const ids = [1, 2, 3, 4, 5].map((i) => `question-${i}`);
-    expect(questions?.map((q) => q.id)).toEqual(expect.arrayContaining(ids));
+    expect(questions?.map((q) => q.id)).toEqual(ids);
   });
 });
 
@@ -180,6 +181,32 @@ describe('formatAnswer', () => {
         answer: { value: ['choice-3', 'choice-1', 'choice-2'] }
       })
     ).toBe('Choice 3, Choice 1, Choice 2');
+  });
+
+  test('Should format a ranking answer in rank order', () => {
+    const question = new PreferenceOrderQuestion({
+      data: {
+        type: 'preferenceOrder',
+        name: 'Ranking',
+        categoryId: 'X',
+        id: 'question-ranking',
+        choices: [
+          { id: 'choice-1', label: 'Choice 1' },
+          { id: 'choice-2', label: '  Choice 2' },
+          { id: 'choice-3', label: '  Choice 3  ' }
+        ]
+      },
+      root
+    });
+    expect(root.formatAnswer({ question, answer: { value: ['choice-3', 'choice-1', 'choice-2'] } })).toBe(
+      'Choice 3, Choice 1, Choice 2'
+    );
+    expect(root.formatAnswer({ question, answer: { value: ['choice-2'] } })).toBe('Choice 2');
+    expect(root.formatAnswer({ question, answer: { value: ['gone', 'choice-1'] } })).toBe('Choice 1');
+    expect(
+      root.formatAnswer({ question, answer: { value: ['choice-3', 'choice-1', 'choice-2'] }, separator: ' > ' })
+    ).toBe('Choice 3 > Choice 1 > Choice 2');
+    expect(root.formatAnswer({ question, answer: { value: [] } })).toBe(root.formatAnswer({ question, answer: null }));
   });
 });
 
