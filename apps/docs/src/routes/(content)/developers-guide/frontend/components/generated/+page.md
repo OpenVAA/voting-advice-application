@@ -44,6 +44,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { ConstituencySelector } from '#lib/components/constituencySelector/index.ts';`
 
+- [CueText](/developers-guide/frontend/components/generated/components/video/CueText)
+
+  `import { CueText } from '#lib/components/video/index.ts';`
+
 - [Drawer](/developers-guide/frontend/components/generated/components/modal/drawer/Drawer)
 
   `import { Drawer } from '#lib/components/modal/drawer/index.ts';`
@@ -324,6 +328,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { Video } from '#lib/components/video/index.ts';`
 
+- [VideoCaptions](/developers-guide/frontend/components/generated/components/video/VideoCaptions)
+
+  `import { VideoCaptions } from '#lib/components/video/index.ts';`
+
 - [VideoControls](/developers-guide/frontend/components/generated/components/video/VideoControls)
 
   `import { VideoControls } from '#lib/components/video/index.ts';`
@@ -335,6 +343,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [VideoPlayButton](/developers-guide/frontend/components/generated/components/video/VideoPlayButton)
 
   `import { VideoPlayButton } from '#lib/components/video/index.ts';`
+
+- [VideoSettings](/developers-guide/frontend/components/generated/components/video/VideoSettings)
+
+  `import { VideoSettings } from '#lib/components/video/index.ts';`
 
 - [Warning](/developers-guide/frontend/components/generated/components/warning/Warning)
 
@@ -606,4 +618,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 148 components
+Total: 151 components
