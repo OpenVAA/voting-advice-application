@@ -21,6 +21,9 @@
         "label": "Bekræft ved at skrive {phrase}",
         "reason": "Knappen aktiveres, når teksten passer nøjagtigt."
       }
+    },
+    "statusBanner": {
+      "dismiss": "Luk beskeden"
     }
   }
 }

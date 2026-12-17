@@ -21,6 +21,9 @@
         "label": "Kinnitamiseks kirjuta {phrase}",
         "reason": "Nupp muutub kasutatavaks, kui tekst ühtib täpselt."
       }
+    },
+    "statusBanner": {
+      "dismiss": "Sulge teade"
     }
   }
 }

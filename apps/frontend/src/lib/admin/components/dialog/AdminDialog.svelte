@@ -95,6 +95,7 @@ A modal dialog of the Admin App: the shared `Modal`'s native `<dialog>` with the
   let modalRef: Modal | undefined = $state(undefined);
   let internalPending = $state(false);
   let refusal = $state('');
+  let attempt = $state(0);
   let opener: Element | null = null;
 
   const isPending = $derived(pending || internalPending);
@@ -104,6 +105,7 @@ A modal dialog of the Admin App: the shared `Modal`'s native `<dialog>` with the
   export function openModal(): void {
     opener = document.activeElement;
     refusal = '';
+    attempt += 1;
     modalRef?.openModal();
   }
 
@@ -122,6 +124,7 @@ A modal dialog of the Admin App: the shared `Modal`'s native `<dialog>` with the
   async function handleConfirm(): Promise<void> {
     if (!onConfirm || isPending) return;
     refusal = '';
+    attempt += 1;
     const result: AdminDialogConfirmResult = onConfirm();
     let outcome: void | string;
     if (result instanceof Promise) {
@@ -152,7 +155,7 @@ A modal dialog of the Admin App: the shared `Modal`'s native `<dialog>` with the
   onClose={handleClose}>
   <div class="gap-md flex flex-col text-start">
     {#if bannerMessage}
-      <StatusBanner mode="alert" tone="error" message={bannerMessage} />
+      <StatusBanner mode="alert" tone="error" message={bannerMessage} dismissKey="{attempt}:{bannerMessage}" />
     {/if}
     {@render children?.()}
   </div>

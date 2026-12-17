@@ -21,6 +21,9 @@
         "label": "Pour confirmer, saisissez {phrase}",
         "reason": "Le bouton est activé dès que le texte correspond exactement."
       }
+    },
+    "statusBanner": {
+      "dismiss": "Fermer le message"
     }
   }
 }

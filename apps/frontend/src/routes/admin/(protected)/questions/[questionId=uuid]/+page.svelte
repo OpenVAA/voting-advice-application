@@ -96,7 +96,12 @@ One question's editor: its texts in every project locale, its type, choices and 
       class="w-auto self-start"
       text={t('adminApp.questions.category.back')}
       data-testid="admin-question-editor-back" />
-    <StatusBanner mode="live" tone="success" message={outcome} data-testid="admin-question-editor-status" />
+    <StatusBanner
+      mode="live"
+      tone="success"
+      message={outcome}
+      dismissKey={form}
+      data-testid="admin-question-editor-status" />
     <!-- bind: keep — formHost is a $state single ref; Save question is found in it to return focus after a save -->
     <div bind:this={formHost}>
       {#if data.question}

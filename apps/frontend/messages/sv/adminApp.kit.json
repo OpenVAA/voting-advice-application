@@ -21,6 +21,9 @@
         "label": "Bekräfta genom att skriva {phrase}",
         "reason": "Knappen aktiveras när texten stämmer exakt."
       }
+    },
+    "statusBanner": {
+      "dismiss": "Stäng meddelandet"
     }
   }
 }

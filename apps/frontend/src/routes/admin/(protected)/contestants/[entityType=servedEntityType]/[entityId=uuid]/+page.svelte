@@ -235,6 +235,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
       mode="live"
       tone={status?.error ? 'error' : 'success'}
       message={status?.text ?? ''}
+      dismissKey={status}
       data-testid="admin-contestant-status" />
 
     {#if !contestant}

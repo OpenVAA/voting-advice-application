@@ -21,6 +21,9 @@
         "label": "To confirm, type {phrase}",
         "reason": "The button is enabled once the text matches exactly."
       }
+    },
+    "statusBanner": {
+      "dismiss": "Dismiss message"
     }
   }
 }

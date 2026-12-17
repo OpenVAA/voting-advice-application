@@ -21,6 +21,9 @@
         "label": "Vahvista kirjoittamalla {phrase}",
         "reason": "Painike otetaan käyttöön, kun teksti vastaa täsmälleen."
       }
+    },
+    "statusBanner": {
+      "dismiss": "Sulje viesti"
     }
   }
 }

@@ -21,6 +21,9 @@
         "label": "Fir ze confirméieren, tippt {phrase}",
         "reason": "De Knäppchen gëtt aktivéiert, soubal den Text genee iwwereneestëmmt."
       }
+    },
+    "statusBanner": {
+      "dismiss": "Message zoumaachen"
     }
   }
 }

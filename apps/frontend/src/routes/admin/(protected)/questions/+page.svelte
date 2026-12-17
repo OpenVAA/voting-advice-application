@@ -817,9 +817,15 @@ The project's question categories in stored order, each with its questions, thei
       mode="live"
       tone="success"
       message={status && !status.error ? status.text : ''}
+      dismissKey={status}
       data-testid="admin-questions-status" />
     {#if status?.error}
-      <StatusBanner mode="alert" tone="error" message={status.text} data-testid="admin-questions-refused">
+      <StatusBanner
+        mode="alert"
+        tone="error"
+        message={status.text}
+        dismissKey={status}
+        data-testid="admin-questions-refused">
         {#if status.stale}
           <Button
             type="button"

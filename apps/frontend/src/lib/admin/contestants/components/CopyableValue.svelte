@@ -79,6 +79,7 @@ A value the admin hands on, such as a sign-in link or a registration code: a lab
         ? t('adminApp.contestants.refusals.failure')
         : copiedText
       : ''}
+    dismissKey={copyResult}
     data-testid={part('status')} />
   <Button
     text={t('adminApp.contestants.actions.copy')}

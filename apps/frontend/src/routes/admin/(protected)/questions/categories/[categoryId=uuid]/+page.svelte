@@ -42,6 +42,7 @@ One question category's form: its names, description, type and scope. A save sta
       mode="live"
       tone="success"
       message={form?.type === 'saved' ? t('adminApp.questions.category.saved', { category: categoryName }) : ''}
+      dismissKey={form}
       data-testid="admin-question-category-status" />
     {#if data.category}
       {#key data.category.updated_at}

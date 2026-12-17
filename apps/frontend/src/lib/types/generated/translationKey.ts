@@ -489,6 +489,7 @@ export type TranslationKey =
   | 'adminApp.kit.pagination.next'
   | 'adminApp.kit.pagination.pageOf'
   | 'adminApp.kit.pagination.previous'
+  | 'adminApp.kit.statusBanner.dismiss'
   | 'adminApp.kit.table.sortedAscending'
   | 'adminApp.kit.table.sortedDescending'
   | 'adminApp.languageFeatures.targetLanguage.help'
