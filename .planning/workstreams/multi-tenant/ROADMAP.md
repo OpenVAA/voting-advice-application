@@ -255,7 +255,17 @@ Plans:
   2. Every mailed link starts with the project's primary origin, not `SITE_URL`, and is still admitted by the auth service's redirect check. The origin is read from the project's verified primary `project_domains` row and never from the request: the auth service's wildcard entries also admit `<host>?<text>.<zone>/auth/confirm` (Phase 264 verification), so the allow list is not the boundary of a tenant host.
   3. Account and bulk mail are sent from the one verified deployment sender with the project's display name and the project's resolved admin contact as reply-to, checked in Mailpit for two projects.
   4. Every mail send, Edge Function call and frontend server log line that serves a project carries the project id in a structured field; a test shows a send for each of two projects logged with its own project, and the guide names one way to read per-project figures (a Supabase log drain or the relay's stamped events). The phase closes on a green full E2E run.
-**Plans**: TBD
+**Plans**: 10 plans (written at the ★ of `270-OPERATOR-ROUND.md`)
+- [ ] 270-01-PLAN.md — operator round; pure served-project gate and origin core (`_shared/servedProject.ts`); every link builder takes the origin as a value
+- [ ] 270-02-PLAN.md — the project's sender identity (`senderName`, `adminContact`, `MAIL_REPLY_TO`) in `sendMail`; the functions' log line as one JSON object
+- [ ] 270-03-PLAN.md — `project_primary_host(uuid)`, migration `00044`, pgTAP `96` (renumbered by the v2.21 rebase)
+- [ ] 270-04-PLAN.md — `account-access` serves the request's project through the gate, mails from its origin, as it, with call and mail lines
+- [ ] 270-05-PLAN.md — `send-email` and `contestant-admin` the same; `identity-callback` gains its call line
+- [ ] 270-06-PLAN.md — frontend server log sink carries the project; client-error line's project; raw `console.error` writes converted and guarded
+- [ ] 270-07-PLAN.md — Supabase module sends `PROJECT_RESOLUTION=host` under `tenant_zone` and `MAIL_REPLY_TO` (no apply); local templates
+- [ ] 270-08-PLAN.md — wrapper opt-in `PLAYWRIGHT_EDGE_HOST_MODE`; standalone `edge-host-mode` project: two projects mailed and logged in host mode, checked in Mailpit
+- [ ] 270-09-PLAN.md — docs, the operations guide's "Per-project figures", stale comments, CLAUDE.md, database skill
+- [ ] 270-10-PLAN.md — orchestrator close: gates, migration-number check, targeted-run record, `270-full`, `270-full-consent-free`, `270-full-edge-host`, records
 
 ### Phase 270.1: Support Tickets (INSERTED)
 **Goal**: A voter, a contestant (signed in or not) and an admin can ask for help from inside the app without leaving it. The request becomes a support ticket that carries who, where and what went wrong, and project admins work through tickets as they do pending tasks. The admins who opted in are told by mail without their address ever reaching a user. When the app itself is failing, the user's typed message is never lost: it survives a reload and is carried into the fallback email.
