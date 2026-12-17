@@ -1480,4 +1480,21 @@ describe('Video — the play state of the controls', () => {
     zones[2].click();
     expect(video.currentTime).toBeGreaterThan(1);
   });
+
+  it('counts a video whose time advances as playing, though its ready state stays at current data', async () => {
+    const { root } = await renderLoaded(CONTENT);
+    const video = videoOf(root);
+    Object.defineProperty(video, 'paused', { configurable: true, get: () => false });
+    Object.defineProperty(video, 'readyState', { configurable: true, get: () => HTMLMediaElement.HAVE_CURRENT_DATA });
+    video.dispatchEvent(new Event('play'));
+    for (const seconds of [1, 1.25, 1.5]) {
+      stubCurrentTime(video, seconds);
+      video.dispatchEvent(new Event('timeupdate'));
+    }
+    flushSync();
+    expect(buttonNamed(root, 'components.video.pause')).toBeDefined();
+    const zones = root.querySelectorAll<HTMLButtonElement>('button[aria-hidden="true"]');
+    zones[2].click();
+    expect(video.currentTime).toBeGreaterThan(1.5);
+  });
 });

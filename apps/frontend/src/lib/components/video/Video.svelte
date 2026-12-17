@@ -406,12 +406,33 @@ Pressing the play button starts the main video from the beginning with sound and
   });
 
   /**
+   * Whether the main video's time advanced at its last `timeupdate` while it was not paused. WebKit on Linux keeps `readyState` at `HAVE_CURRENT_DATA` while it plays after a seek, so advancing time also counts as playing.
+   */
+  let progressing = $state(false);
+
+  /**
    * We need a custom `playing` property because the bound one from the video element does not always work.
    * For more criteria, see https://stackoverflow.com/questions/6877403/how-to-tell-if-a-video-element-is-currently-playing
    *
    * The reactive `currentTime` and `boundPaused` are read before the element, which is not reactive: the first read happens before `bind:this` has set it, and a read that stopped at the element would leave the derived with no dependencies, `false` for good.
    */
-  let playing = $derived(currentTime > 0 && !boundPaused && !!video && !video.ended && video.readyState > 2);
+  let playing = $derived(
+    currentTime > 0 && !boundPaused && !!video && !video.ended && (video.readyState > 2 || progressing)
+  );
+
+  /** The main video's time at its last `timeupdate` or seek. */
+  let lastProgressTime = 0;
+
+  function trackProgress(): void {
+    if (!video) return;
+    progressing = !video.paused && video.currentTime > lastProgressTime;
+    lastProgressTime = video.currentTime;
+  }
+
+  function resetProgress(): void {
+    progressing = false;
+    lastProgressTime = video?.currentTime ?? 0;
+  }
 
   ////////////////////////////////////////////////////////////////////////////////
   // ERROR DETECTION
@@ -966,7 +987,12 @@ Pressing the play button starts the main video from the beginning with sound and
         syncPaused();
         dispatch({ type: 'paused' });
       }}
-      onemptied={syncPaused}
+      onemptied={() => {
+        syncPaused();
+        resetProgress();
+      }}
+      ontimeupdate={trackProgress}
+      onseeking={resetProgress}
       oncanplay={() => {
         syncPaused();
         watchdog.markNormal();
