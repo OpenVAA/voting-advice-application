@@ -24,6 +24,10 @@
     },
     "statusBanner": {
       "dismiss": "Sulge teade"
+    },
+    "formActions": {
+      "label": "Salvestamise toimingud",
+      "unchanged": "Salvestamiseks pole muudatusi."
     }
   }
 }

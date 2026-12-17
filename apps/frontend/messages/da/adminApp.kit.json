@@ -24,6 +24,10 @@
     },
     "statusBanner": {
       "dismiss": "Luk beskeden"
+    },
+    "formActions": {
+      "label": "Gem-handlinger",
+      "unchanged": "Ingen ændringer at gemme."
     }
   }
 }

@@ -24,6 +24,10 @@
     },
     "statusBanner": {
       "dismiss": "Stäng meddelandet"
+    },
+    "formActions": {
+      "label": "Spara-åtgärder",
+      "unchanged": "Inga ändringar att spara."
     }
   }
 }

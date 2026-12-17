@@ -24,6 +24,10 @@
     },
     "statusBanner": {
       "dismiss": "Message zoumaachen"
+    },
+    "formActions": {
+      "label": "Späicheraktiounen",
+      "unchanged": "Keng Ännerungen ze späicheren."
     }
   }
 }

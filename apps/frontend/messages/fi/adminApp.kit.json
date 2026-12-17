@@ -24,6 +24,10 @@
     },
     "statusBanner": {
       "dismiss": "Sulje viesti"
+    },
+    "formActions": {
+      "label": "Tallennustoiminnot",
+      "unchanged": "Ei tallennettavia muutoksia."
     }
   }
 }

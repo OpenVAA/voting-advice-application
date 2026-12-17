@@ -24,6 +24,10 @@
     },
     "statusBanner": {
       "dismiss": "Dismiss message"
+    },
+    "formActions": {
+      "label": "Save actions",
+      "unchanged": "No changes to save."
     }
   }
 }

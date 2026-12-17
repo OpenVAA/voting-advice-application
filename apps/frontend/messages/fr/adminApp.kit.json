@@ -24,6 +24,10 @@
     },
     "statusBanner": {
       "dismiss": "Fermer le message"
+    },
+    "formActions": {
+      "label": "Actions d'enregistrement",
+      "unchanged": "Aucune modification à enregistrer."
     }
   }
 }

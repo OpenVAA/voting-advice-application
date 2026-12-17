@@ -484,6 +484,8 @@ export type TranslationKey =
   | 'adminApp.kit.confirmDialog.typeToConfirm.label'
   | 'adminApp.kit.confirmDialog.typeToConfirm.reason'
   | 'adminApp.kit.errorSummary.heading'
+  | 'adminApp.kit.formActions.label'
+  | 'adminApp.kit.formActions.unchanged'
   | 'adminApp.kit.localizedField.inputLabel'
   | 'adminApp.kit.pagination.label'
   | 'adminApp.kit.pagination.next'
