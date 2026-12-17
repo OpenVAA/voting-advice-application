@@ -9,6 +9,10 @@
 import { supabasePublishableKey } from './supabasePublishableKey';
 import { supabaseSecretKey } from './supabaseSecretKey';
 import { supabaseUrl } from './supabaseUrl';
+import {
+  EDGE_RUNTIME_REFUSAL_RETRY_DELAY_MS,
+  isEdgeRuntimeRefusal
+} from '../../../apps/frontend/src/lib/api/adapters/supabase/utils/edgeRuntimeRefusal';
 
 /** The endpoint of the function. */
 const ACCOUNT_ACCESS_URL = `${supabaseUrl()}/functions/v1/account-access`;
@@ -22,6 +26,8 @@ export interface AccountAccessAnswer {
 /**
  * One `POST` to the function with the publishable key as `apikey`, and as bearer unless `bearer` names another key.
  *
+ * A request the edge runtime refused before any worker ran it is sent once more after a short wait, as the application's own client does, and the answer is the second request's: the function did no work for the first.
+ *
  * @param operation - The operation named in the body, and in an error.
  * @param fields - The body's other fields. A field whose value is `undefined` is not sent.
  * @param headers - Extra request headers. They cannot replace the key headers.
@@ -33,6 +39,19 @@ async function post(
   fields: Record<string, unknown>,
   headers: Record<string, string> = {},
   bearer?: string
+): Promise<AccountAccessAnswer> {
+  const answer = await postOnce(operation, fields, headers, bearer);
+  if (!isEdgeRuntimeRefusal(answer.status, answer.body)) return answer;
+  await new Promise((resolve) => setTimeout(resolve, EDGE_RUNTIME_REFUSAL_RETRY_DELAY_MS));
+  return postOnce(operation, fields, headers, bearer);
+}
+
+/** One `POST` to the function, as {@link post} describes, with no second request. */
+async function postOnce(
+  operation: string,
+  fields: Record<string, unknown>,
+  headers: Record<string, string>,
+  bearer: string | undefined
 ): Promise<AccountAccessAnswer> {
   const key = supabasePublishableKey();
   const response = await fetch(ACCOUNT_ACCESS_URL, {

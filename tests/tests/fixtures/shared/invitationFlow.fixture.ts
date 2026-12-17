@@ -33,6 +33,7 @@
 import { createServer } from 'node:http';
 import { expect, test as base } from '@playwright/test';
 import { createEmailBucket } from './emailBucket.fixture';
+import { isEdgeRuntimeRefusal } from '../../../../apps/frontend/src/lib/api/adapters/supabase/utils/edgeRuntimeRefusal';
 import { TIMEOUTS } from '../../helpers';
 import { checkCode, codeSignIn, requestLink, requestRecovery } from '../../utils/accountAccessClient';
 import {
@@ -58,7 +59,7 @@ import { resolveE2eProjectId, SupabaseAdminClient } from '../../utils/supabaseAd
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import type { ServedEntityType } from '@openvaa/app-shared';
 import type { SeededInvitation } from '@openvaa/dev-seed';
-import type { Page, Route } from '@playwright/test';
+import type { Page, Request, Route } from '@playwright/test';
 import type { GrantClaim } from '../../../../apps/frontend/src/lib/auth/roles';
 import type { AccountAccessAnswer } from '../../utils/accountAccessClient';
 import type { RpcAnswer, SessionTokens } from '../../utils/authApi';
@@ -503,9 +504,9 @@ export function createInvitationFlow(
     /**
      * Run an action in which a page asks the function for a link, give that request a completion witness, and return what the request's background work did.
      *
-     * What it changes of the request: the first request the page sends to the function whose body names the operation `request-link` or `request-recovery` goes out with the same body plus the one member `witness`, and with the secret key as its bearer, without which the function ignores a witness. Nothing else of it is touched — not its other headers, its address or any other member — and every other request the page makes is passed on as it is. The function's answer does not depend on a witness, so the page is answered exactly as it would be without this step.
+     * What it changes of the request: every request the page sends to the function whose body names the operation `request-link` or `request-recovery` goes out with the same body plus the one member `witness`, and with the secret key as its bearer, without which the function ignores a witness. Nothing else of it is touched — not its other headers, its address or any other member — and every other request the page makes is passed on as it is. The function's answer does not depend on a witness, so the page is answered exactly as it would be without this step.
      *
-     * The step fails when the page sent no such request by the time expectations stop waiting, and when it sent more than one: a second request would carry no witness, and nothing could be concluded about its work.
+     * The step fails when the function ran no such request of the page by the time expectations stop waiting, and when it ran more than one: two requests would share the witness, and nothing could be concluded about either's work. A request the edge runtime refused before any worker ran it is not counted: the function did no work for it, and the page sends it once more.
      *
      * The returned outcome is the only thing an assertion that no mail was sent may follow: hand it to {@link expectNoMailAfter}. It is read once the request's work is over, so a caller may look at the mail catcher and the accounts straight away, in either direction.
      *
@@ -515,28 +516,24 @@ export function createInvitationFlow(
      */
     async witnessPageRequest(page: Page, action: () => Promise<void>): Promise<LinkWitnessOutcome> {
       const witness = await admin.openLinkWitness();
-      let witnessed = 0;
-      let unwitnessed = 0;
+      const ranByFunction: Array<Promise<boolean>> = [];
       const addWitness = async (route: Route): Promise<void> => {
         const request = route.request();
         const body = request.method() === 'POST' ? jsonObjectOf(request.postData()) : undefined;
         if (!body || !WITNESSED_OPERATIONS.includes(String(body.operation))) return route.fallback();
-        if (witnessed > 0) {
-          unwitnessed += 1;
-          return route.fallback();
-        }
-        witnessed += 1;
+        ranByFunction.push(isRunByFunction(request));
         return route.continue({
           postData: JSON.stringify({ ...body, witness }),
           headers: { ...request.headers(), authorization: `Bearer ${supabaseSecretKey()}` }
         });
       };
+      const ranCount = async (): Promise<number> => (await Promise.all(ranByFunction)).filter(Boolean).length;
 
       const endWitnessing = await routeUntilEnded(page, ACCOUNT_ACCESS_ROUTE, addWitness);
       await action();
-      await expect.poll(() => witnessed, 'link requests of the page that were given the witness').toBe(1);
+      await expect.poll(ranCount, 'link requests of the page that the function ran').toBeGreaterThanOrEqual(1);
       endWitnessing();
-      expect(unwitnessed, 'further link requests of the page, which carried no witness').toBe(0);
+      expect(await ranCount(), 'link requests of the page that the function ran, which share one witness').toBe(1);
 
       return admin.awaitLinkWitness(witness);
     },
@@ -949,6 +946,16 @@ export const test = base.extend<object, { invitationFlow: InvitationFlowFixture 
 /** A password the auth service's policy accepts, unique per call. */
 function freshPassword(): string {
   return `${crypto.randomUUID()}-Aa1!`;
+}
+
+/**
+ * Whether the function ran a request the page made: false when the edge runtime refused it before any worker ran it, true for every other answer.
+ */
+async function isRunByFunction(request: Request): Promise<boolean> {
+  const response = await request.response();
+  if (!response) return true;
+  const body: unknown = await response.json().catch(() => undefined);
+  return !isEdgeRuntimeRefusal(response.status(), body);
 }
 
 /**
