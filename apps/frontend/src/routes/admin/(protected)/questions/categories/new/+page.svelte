@@ -2,7 +2,7 @@
 
 # Admin new question category
 
-The form a new question category is created with. A saved category is created as a draft after every other category, and the page then returns to the question list, which says it was added. Back to questions leaves without saving.
+The form a new question category is created with. A saved category is created as a draft after every other category, and the page then returns to the question list, which says it was added. Back to questions and Cancel leave without saving.
 -->
 
 <script lang="ts">

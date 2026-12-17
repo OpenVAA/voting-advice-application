@@ -2,12 +2,11 @@
 
 # Admin question category
 
-One question category's form: its names, description, type and scope. A save stays on the page and says the category was saved; the form is remounted with every new version of the category, so after a save or a reload it shows the category as stored. Back to questions leaves without saving.
+One question category's form: its names, description, type and scope. A save stays on the page and says the category was saved: above Save category, where it can be dismissed, and from a live region outside the remounting form. The form is remounted with every new version of the category, so after a save or a reload it shows the category as stored, and focus is on Save category after a save. Back to questions and Cancel leave without saving.
 -->
 
 <script lang="ts">
   import { AdminPage } from '#lib/admin/components/page/index.ts';
-  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { CategoryForm } from '#lib/admin/questions/components/index.ts';
   import { displayName } from '#lib/admin/questions/labels.ts';
   import { projectLocales } from '#lib/admin/questions/readinessMessages.ts';
@@ -27,6 +26,10 @@ One question category's form: its names, description, type and scope. A save sta
     (data.category && displayName(data.category.name, ctx.locale, DEFAULT_LOCALE)) ||
       t('adminApp.questions.category.untitled')
   );
+
+  const saved = $derived(
+    form?.type === 'saved' ? t('adminApp.questions.category.saved', { category: categoryName }) : ''
+  );
 </script>
 
 <AdminPage title={t('adminApp.questions.category.editTitle', { category: categoryName })}>
@@ -38,12 +41,14 @@ One question category's form: its names, description, type and scope. A save sta
       class="w-auto self-start"
       text={t('adminApp.questions.category.back')}
       data-testid="admin-question-category-back" />
-    <StatusBanner
-      mode="live"
-      tone="success"
-      message={form?.type === 'saved' ? t('adminApp.questions.category.saved', { category: categoryName }) : ''}
-      dismissKey={form}
-      data-testid="admin-question-category-status" />
+    <div
+      class="sr-only"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      data-testid="admin-question-category-announcer">
+      {saved}
+    </div>
     {#if data.category}
       {#key data.category.updated_at}
         <CategoryForm
@@ -52,7 +57,9 @@ One question category's form: its names, description, type and scope. A save sta
           answerTotal={data.answerTotal}
           elections={data.elections}
           constituencies={data.constituencies}
-          {form} />
+          {form}
+          status={saved}
+          statusKey={form} />
       {/key}
     {/if}
   </div>

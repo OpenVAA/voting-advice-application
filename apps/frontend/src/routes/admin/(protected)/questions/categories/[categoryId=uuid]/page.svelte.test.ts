@@ -1,5 +1,5 @@
 /**
- * The category page, mounted for real against fake contexts: the title naming the category, Back to questions, the always-mounted outcome banner saying the category was saved, and the form remounted with the stored values when the category's version changes; axe clean.
+ * The category page, mounted for real against fake contexts: the title naming the category, Back to questions, the always-mounted live region announcing that the category was saved outside the remounting form, its visible copy above Save category, and the form remounted with the stored values when the category's version changes; axe clean.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -92,25 +92,42 @@ function byTestId(root: ParentNode, testId: string): HTMLElement | null {
 }
 
 describe('the category page', () => {
-  it('names the category in its title, links back to the questions and keeps an empty outcome banner mounted', async () => {
+  it('names the category in its title, links back to the questions and keeps an empty announcer mounted outside the form', async () => {
     const { target } = render();
     expect(target.querySelector('h1')?.textContent?.trim()).toBe(`${Q}.category.editTitle{"category":"Economy"}`);
     const back = byTestId(target, 'admin-question-category-back') as HTMLAnchorElement;
     expect(back.tagName).toBe('A');
     expect(back.getAttribute('href')).toBe('/route/AdminAppQuestions');
     expect(back.textContent?.trim()).toBe(`${Q}.category.back`);
-    const banner = byTestId(target, 'admin-question-category-status');
-    expect(banner).not.toBeNull();
-    expect(banner?.textContent?.trim()).toBe('');
+    const announcer = byTestId(target, 'admin-question-category-announcer');
+    expect(announcer?.getAttribute('role')).toBe('status');
+    expect(announcer?.getAttribute('aria-live')).toBe('polite');
+    expect(announcer?.classList.contains('sr-only')).toBe(true);
+    expect(announcer?.closest('[data-testid="admin-question-category-form"]')).toBeNull();
+    expect(announcer?.textContent?.trim()).toBe('');
     expect(byTestId(target, 'admin-question-category-save')).not.toBeNull();
     await expectNoAxeViolations(target);
   });
 
-  it('says the category was saved', () => {
+  it('says the category was saved, announced and above Save category', () => {
     const { target } = render({ type: 'saved', version: VERSION });
-    expect(byTestId(target, 'admin-question-category-status')?.textContent?.trim()).toBe(
-      `${Q}.category.saved{"category":"Economy"}`
-    );
+    const saved = `${Q}.category.saved{"category":"Economy"}`;
+    expect(byTestId(target, 'admin-question-category-announcer')?.textContent?.trim()).toBe(saved);
+    const status = byTestId(target, 'admin-question-category-status')!;
+    expect(status.closest('[data-testid="admin-question-category-form"]')).not.toBeNull();
+    expect(status.textContent?.trim()).toBe(saved);
+  });
+
+  it('keeps the same announcer when a save remounts the form with the new version', () => {
+    const { target, props } = render();
+    const announcer = byTestId(target, 'admin-question-category-announcer')!;
+    const form = byTestId(target, 'admin-question-category-form');
+    props.data = dataOf({ ...CATEGORY, updated_at: NEWER });
+    props.form = { type: 'saved', version: NEWER };
+    flushSync();
+    expect(byTestId(target, 'admin-question-category-form')).not.toBe(form);
+    expect(byTestId(target, 'admin-question-category-announcer')).toBe(announcer);
+    expect(announcer.textContent?.trim()).toBe(`${Q}.category.saved{"category":"Economy"}`);
   });
 
   it('remounts the form with the stored values when the category has a new version', () => {

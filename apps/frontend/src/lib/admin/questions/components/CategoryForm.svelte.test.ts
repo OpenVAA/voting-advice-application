@@ -1,5 +1,5 @@
 /**
- * `CategoryForm.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the two sections with a localized name, short name and description per project locale, the type with Opinion first and default, the scope groups shown by what the project holds, the read-only external id and the version when editing; the error summary and field errors after a refused save; the conflict banner with Reload category, the newer version and Save category again; the type-change confirmation before a save that changes an answered category's type; and no axe violation in each state.
+ * `CategoryForm.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the two sections with a localized name, short name and description per project locale, the type with Opinion first and default, the scope groups shown by what the project holds, the read-only external id and the version when editing; the error summary and field errors after a refused save; the conflict banner with Reload category, the newer version and Save category again; the type-change confirmation before a save that changes an answered category's type; the save row with Cancel, an idle Save category on an unchanged form and the messages above it; and no axe violation in each state.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -21,6 +21,7 @@ function t(key: string, params?: Record<string, unknown>): string {
 
 const context = {
   t,
+  getRoute: { current: (route: string) => `/route/${route}` },
   get locale() {
     return 'en';
   }
@@ -157,6 +158,16 @@ async function submit(): Promise<{ cancelled: boolean; after?: (input: { update:
   return { cancelled, after };
 }
 
+function row(root: ParentNode): HTMLElement {
+  return root.querySelector<HTMLElement>('[role="group"][aria-label="adminApp.kit.formActions.label"]')!;
+}
+
+async function typeInto(element: HTMLInputElement | HTMLTextAreaElement, value: string): Promise<void> {
+  element.value = value;
+  element.dispatchEvent(new Event('input', { bubbles: true }));
+  await settle();
+}
+
 function openDialog(): HTMLDialogElement | undefined {
   return [...document.querySelectorAll('dialog')].find((element) => element.open);
 }
@@ -238,7 +249,7 @@ describe('CategoryForm', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('after a refused save: the error summary above the fields, focused, the posted values and each field error', async () => {
+  it('after a refused save: the error summary in the save row, focused, the posted values and each field error', async () => {
     const target = render({
       form: {
         type: 'invalid',
@@ -270,7 +281,12 @@ describe('CategoryForm', () => {
     ]);
     const nameInput = input(target, 'admin-question-category-name-en');
     expect(links[0].getAttribute('href')).toBe(`#${nameInput.id}`);
-    expect(summary.compareDocumentPosition(nameInput) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(row(target).contains(summary)).toBe(true);
+    expect(summary.querySelector('button')).toBeNull();
+    expect(
+      summary.compareDocumentPosition(byTestId(target, 'admin-question-category-save')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
     expect(input(target, 'admin-question-category-name-fi').value).toBe('Nimi');
     expect(target.querySelector<HTMLInputElement>('input[value="info"]')?.checked).toBe(true);
     expect(byTestId(target, 'admin-question-category-elections')?.textContent).toContain(
@@ -373,5 +389,109 @@ describe('CategoryForm', () => {
     created.querySelector<HTMLInputElement>('input[value="info"]')!.click();
     flushSync();
     expect((await submit()).cancelled).toBe(false);
+  });
+});
+
+describe('CategoryForm — save row', () => {
+  const UNCHANGED = 'adminApp.kit.formActions.unchanged';
+
+  function save(root: ParentNode): HTMLElement {
+    return byTestId(root, 'admin-question-category-save')!;
+  }
+
+  function expectIdle(button: HTMLElement): void {
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.hasAttribute('disabled')).toBe(false);
+    const reason = document.getElementById(button.getAttribute('aria-describedby')?.split(' ')[0] ?? '');
+    expect(reason?.textContent?.trim()).toBe(UNCHANGED);
+  }
+
+  function renderEdit(props: Partial<CategoryFormProps> = {}): HTMLElement {
+    return render({ mode: 'edit', category: CATEGORY, answerTotal: 0, ...props });
+  }
+
+  it('is the last child of the form, with Cancel, a link to the questions list, before Save category', () => {
+    const target = renderEdit();
+    const form = byTestId(target, 'admin-question-category-form')!;
+    expect(form.lastElementChild).toBe(row(target));
+    const cancel = byTestId(target, 'admin-question-category-cancel')!;
+    expect(cancel.tagName).toBe('A');
+    expect(cancel.getAttribute('href')).toBe('/route/AdminAppQuestions');
+    expect(cancel.textContent?.trim()).toBe('common.cancel');
+    expect(cancel.compareDocumentPosition(save(target)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(row(target).contains(save(target))).toBe(true);
+  });
+
+  it('keeps Save category idle with its reason while the stored category is unchanged, and a press submits nothing', async () => {
+    const target = renderEdit();
+    await settle();
+    expectIdle(save(target));
+    const submitted = vi.fn((event: Event) => event.preventDefault());
+    byTestId(target, 'admin-question-category-form')!.addEventListener('submit', submitted);
+    save(target).click();
+    await settle();
+    expect(submitted).not.toHaveBeenCalled();
+
+    const name = input(target, 'admin-question-category-name-en');
+    await typeInto(name, 'Economy and work');
+    expect(save(target).getAttribute('aria-disabled')).toBeNull();
+    expect(target.textContent).not.toContain(UNCHANGED);
+    await typeInto(name, 'Economy');
+    expectIdle(save(target));
+    await expectNoAxeViolations(target);
+  });
+
+  it('keeps Save category idle on a new category until a name is entered', async () => {
+    const target = render();
+    await settle();
+    expectIdle(save(target));
+    await typeInto(input(target, 'admin-question-category-name-en'), 'Economy');
+    expect(save(target).getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('sees a scope change once the form has rendered it, and an undone one as no change', async () => {
+    const target = renderEdit();
+    await settle();
+    const box = target.querySelector<HTMLInputElement>(`input[name="election_ids"][value="${EL_1}"]`)!;
+    box.click();
+    await settle();
+    expect(save(target).getAttribute('aria-disabled')).toBeNull();
+    box.click();
+    await settle();
+    expectIdle(save(target));
+  });
+
+  it('enables Save category again after a save over a newer version, with the conflict banner in the row, not dismissible', async () => {
+    const current = { ...CATEGORY, updated_at: NEWER };
+    const target = renderEdit({ form: { type: 'changed', current } });
+    await settle();
+    expect(save(target).textContent?.trim()).toBe(`${Q}.category.saveAgain`);
+    expect(save(target).getAttribute('aria-disabled')).toBeNull();
+    const conflict = byTestId(target, 'admin-question-category-conflict')!;
+    expect(row(target).contains(conflict)).toBe(true);
+    expect(byTestId(target, 'admin-question-category-conflict-dismiss')).toBeNull();
+  });
+
+  it('shows the status above Save category as a dismissible copy that returns focus to Save category', async () => {
+    const target = renderEdit({ status: 'Saved it', statusKey: 1 });
+    const status = byTestId(target, 'admin-question-category-status')!;
+    expect(row(target).contains(status)).toBe(true);
+    expect(status.getAttribute('role')).toBeNull();
+    expect(status.textContent?.trim()).toBe('Saved it');
+    expect(status.compareDocumentPosition(save(target)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    byTestId(target, 'admin-question-category-status-dismiss')!.click();
+    await settle();
+    expect(status.textContent?.trim()).toBe('');
+    expect(document.activeElement).toBe(save(target));
+  });
+
+  it('shows a write failure in the row above Save category, dismissible', async () => {
+    const target = renderEdit({ form: { type: 'error', error: 'Internal server error' } });
+    const refused = byTestId(target, 'admin-question-category-refused')!;
+    expect(row(target).contains(refused)).toBe(true);
+    byTestId(target, 'admin-question-category-refused-dismiss')!.click();
+    await settle();
+    expect(refused.textContent?.trim()).toBe('');
+    expect(document.activeElement).toBe(save(target));
   });
 });

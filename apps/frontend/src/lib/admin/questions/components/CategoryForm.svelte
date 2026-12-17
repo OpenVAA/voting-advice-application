@@ -6,8 +6,10 @@ A question category as an admin creates or edits it, posted to the page's `save`
 
 - **Names:** the name, short name and description, one input per project locale, the default locale first. The name is required in the default locale. Saving keeps every stored locale the form does not show: the action merges what was submitted over what is stored.
 - **Type and scope:** the category type, Opinion or Information, Opinion for a new category; the elections it applies to, shown only when the project has more than one; the constituencies, shown only when the project has any; and who answers its questions. Nothing checked in a group means all of them. On a stored category, its external id is shown read-only.
-- The form is checked on the server. A refused save shows an error summary above the first field, which takes focus, and each field's own error.
-- Editing, the form carries the version the category was loaded with. A save over a newer version is refused: the form says so in an alert with Reload category, keeps what the admin wrote, carries the newer version, and its button reads Save category again.
+- **Save row:** the form ends in the kit's `FormActions`: Cancel, a link back to the questions list that saves nothing, left of Save category, and above them the messages about the save. It stays at the bottom of the window while the form is on screen. Save category is idle, with the reason No changes to save, while the form as rendered equals what it was mounted with, and enabled after any change and after a save over a newer version.
+- The form is checked on the server. A refused save shows an error summary in the save row, which takes focus, and each field's own error. A failed write shows a dismissible alert there.
+- Editing, the form carries the version the category was loaded with. A save over a newer version is refused: the form says so in an alert in the save row with Reload category, keeps what the admin wrote, carries the newer version, and its button reads Save category again.
+- The page's outcome message, `status`, is shown above Save category as a dismissible copy; the page announces it itself. Mounted after a save, the form puts focus on Save category.
 - Editing a category whose questions have answers, or whose answers could not be counted, a save that changes its type first asks in a dialog that names the answer total.
 
 ### Properties
@@ -18,19 +20,22 @@ A question category as an admin creates or edits it, posted to the page's `save`
 - `elections`: the project's elections.
 - `constituencies`: the project's constituencies.
 - `form`: what the page's `save` action last answered.
+- `status`: the page's outcome message, shown above Save category.
+- `statusKey`: what a dismissal of `status` hides, new per outcome. Default: `status`
 - Any valid attributes of a `<form>` element.
 
 ### Usage
 
 ```tsx
-<CategoryForm mode="edit" category={data.category} answerTotal={data.answerTotal} elections={data.elections} constituencies={data.constituencies} {form} />
+<CategoryForm mode="edit" category={data.category} answerTotal={data.answerTotal} elections={data.elections} constituencies={data.constituencies} {form} status={saved} statusKey={form} />
 ```
 -->
 
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { ErrorSummary } from '#lib/admin/components/errorSummary/index.ts';
+  import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
@@ -57,12 +62,14 @@ A question category as an admin creates or edits it, posted to the page's `save`
     elections,
     constituencies,
     form = null,
+    status,
+    statusKey,
     ...restProps
   }: CategoryFormProps = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
-  const { t } = ctx;
+  const { t, getRoute } = ctx;
 
   const uid = $props.id();
 
@@ -83,7 +90,8 @@ A question category as an admin creates or edits it, posted to the page's `save`
     type: `${uid}-type`,
     elections: `${uid}-elections`,
     constituencies: `${uid}-constituencies`,
-    entityTypes: `${uid}-entity-types`
+    entityTypes: `${uid}-entity-types`,
+    save: `${uid}-save`
   } as const;
 
   /** What the form is filled with when it is mounted: the posted values after a refused save, else the stored category, else nothing. The page remounts the form on every new version, so later changes of these props never overwrite what the admin is writing. */
@@ -204,6 +212,15 @@ A question category as an admin creates or edits it, posted to the page's `save`
     })
   );
 
+  /** The form's fields as rendered when it was mounted, and as rendered now, serialized; null until mounted. */
+  let baseline = $state<string | null>(null);
+  let current = $state<string | null>(null);
+  const dirty = $derived(baseline !== null && current !== baseline);
+  /** Whether the form was mounted with the values of a refused post, which are not the stored category and so may be sent again unchanged. */
+  const mountedWithPostedValues = untrack(() => form?.type === 'invalid');
+  /** Save category waits for a change, except after a conflict, whose save carries the newer version. */
+  const saveIdle = $derived(!dirty && !conflict && !mountedWithPostedValues);
+
   /** How many saves have been answered, so the error summary is mounted, and takes focus, once per refused save. */
   let answered = $state(0);
   let saving = $state(false);
@@ -221,6 +238,28 @@ A question category as an admin creates or edits it, posted to the page's `save`
   const categoryName = $derived(
     (category && displayName(category.name, ctx.locale, DEFAULT_LOCALE)) || t('adminApp.questions.category.untitled')
   );
+
+  onMount(async () => {
+    await tick();
+    baseline = current = serialized();
+    if (form?.type === 'saved') saveElement()?.focus();
+  });
+
+  /** The form's fields as posted. Read after a render, because some inputs follow the state their controls set. */
+  function serialized(): string | null {
+    if (!formElement) return null;
+    const entries = [...new FormData(formElement).entries()].map(([key, value]) => [key, String(value)]);
+    return new URLSearchParams(entries).toString();
+  }
+
+  async function handleChange(): Promise<void> {
+    await tick();
+    current = serialized();
+  }
+
+  function saveElement(): HTMLElement | null {
+    return document.getElementById(IDS.save);
+  }
 
   function submit({ cancel }: Parameters<SubmitFunction>[0]): ReturnType<SubmitFunction> {
     if (asksTypeChange && !typeChangeConfirmed) {
@@ -257,37 +296,13 @@ A question category as an admin creates or edits it, posted to the page's `save`
   novalidate
   use:enhance={submit}
   bind:this={formElement}
+  oninput={handleChange}
+  onchange={handleChange}
   {...concatClass(restProps, 'gap-lg flex flex-col')}
   data-testid="admin-question-category-form">
   {#if mode === 'edit'}
     <input type="hidden" name="expectedVersion" value={expectedVersion} />
   {/if}
-
-  {#if conflict}
-    <StatusBanner
-      mode="alert"
-      tone="warning"
-      message={t('adminApp.questions.category.conflict')}
-      data-testid="admin-question-category-conflict">
-      <Button
-        type="button"
-        class="w-auto"
-        text={t('adminApp.questions.category.reload')}
-        onclick={() => invalidateAll()}
-        data-testid="admin-question-category-reload" />
-    </StatusBanner>
-  {/if}
-  {#if writeFailed}
-    <StatusBanner
-      mode="alert"
-      tone="error"
-      message={t('adminApp.questions.errors.writeFailed')}
-      data-testid="admin-question-category-refused" />
-  {/if}
-
-  {#key answered}
-    <ErrorSummary errors={summaryItems} data-testid="admin-question-category-errors" />
-  {/key}
 
   <section class="gap-md flex flex-col" aria-labelledby="{uid}-names">
     <h2 id="{uid}-names">{t('adminApp.questions.category.sections.names')}</h2>
@@ -389,13 +404,49 @@ A question category as an admin creates or edits it, posted to the page's `save`
     {/if}
   </section>
 
-  <Button
-    type="submit"
-    variant="main"
-    class="w-auto self-start"
-    text={t(conflict ? 'adminApp.questions.category.saveAgain' : 'adminApp.questions.category.save')}
-    loading={saving}
-    data-testid="admin-question-category-save" />
+  <FormActions
+    submitLabel={t(conflict ? 'adminApp.questions.category.saveAgain' : 'adminApp.questions.category.save')}
+    submitId={IDS.save}
+    pending={saving}
+    submitDisabled={saveIdle}
+    submitDisabledReason={t('adminApp.kit.formActions.unchanged')}
+    cancelHref={getRoute.current('AdminAppQuestions')}
+    {status}
+    {statusKey}
+    statusLive={false}
+    submitTestId="admin-question-category-save"
+    cancelTestId="admin-question-category-cancel"
+    statusTestId="admin-question-category-status">
+    {#snippet messages()}
+      {#key answered}
+        <ErrorSummary errors={summaryItems} data-testid="admin-question-category-errors" />
+      {/key}
+      {#if conflict}
+        <StatusBanner
+          mode="alert"
+          tone="warning"
+          dismissible={false}
+          message={t('adminApp.questions.category.conflict')}
+          data-testid="admin-question-category-conflict">
+          <Button
+            type="button"
+            class="w-auto"
+            text={t('adminApp.questions.category.reload')}
+            onclick={() => invalidateAll()}
+            data-testid="admin-question-category-reload" />
+        </StatusBanner>
+      {/if}
+      {#if writeFailed}
+        <StatusBanner
+          mode="alert"
+          tone="error"
+          message={t('adminApp.questions.errors.writeFailed')}
+          dismissKey={form}
+          focusAfterDismiss={saveElement}
+          data-testid="admin-question-category-refused" />
+      {/if}
+    {/snippet}
+  </FormActions>
 </form>
 
 <!-- bind: keep — typeChangeDialog is a $state single ref; opened from the form's submit -->

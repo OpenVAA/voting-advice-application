@@ -67,4 +67,12 @@ export type CategoryFormProps = Omit<SvelteHTMLElements['form'], 'children'> & {
    * What the page's `save` action last answered.
    */
   form?: CategoryFormActionResult;
+  /**
+   * The page's outcome message, shown above Save category as a dismissible copy. The page announces it from a live region of its own.
+   */
+  status?: string;
+  /**
+   * What a dismissal of `status` hides, new per outcome so that an identical message shows again. @default `status`
+   */
+  statusKey?: unknown;
 };
