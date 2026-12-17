@@ -237,13 +237,13 @@ Plans:
   2. The page size is one frontend constant, and a unit test holds it equal to `max_rows` in `config.toml` and in the hosted settings, seen failing on a planted mismatch.
   3. A project with stored theme inputs and a stored font renders with them, and a project without renders with the static colours and font; no per-instance theme is compiled that a project cannot override.
   4. `supportedLocales` is the pool every project's subset is drawn from (a subset entry outside it is refused), and the `instance/staticSettings.json` overlay documentation says which keys are defaults and which are deployment-wide. The phase closes on a green full E2E run.
-**Plans**: 5 plans in round 1 (STATIC-02, STATIC-03, STATIC-06); STATIC-04/05 held on v2.20 BRAND-01/02, which are not in this branch's history (checked 2026-12-17), so their plans (269-06 onward) are written after a rebase brings them. Operator round: `269-OPERATOR-ROUND.md` (Q1–Q7, plans at ★).
+**Plans**: 5 plans in round 1 (STATIC-02, STATIC-03, STATIC-06); STATIC-04/05 held on v2.20 BRAND-01/02, which are not in this branch's history (checked 2026-12-17), so their plans (269-06 onward) are written after a rebase brings them. Operator round: `269-OPERATOR-ROUND.md` (Q1–Q7, plans at ★). Round 1 closed 2026-12-17 on `tests/e2e-runs/269-full` (1127/1127, delta 0) and `269-full-consent-free` (7/7) at `2074bfa86`.
 Plans:
 - [x] 269-01-PLAN.md — `SUPABASE_PAGE_SIZE` frontend constant, its parity test against `config.toml` and `hosted-settings.json` (seen red), the parity guard and hosted probe repointed, every `dataAdapter` reader switched (STATIC-03; wave 1)
 - [x] 269-02-PLAN.md — `publisherLogo` and `dataAdapter` removed (AppLogo: project logo or the OpenVAA logo), the five-key pin, `appVersion` pinned deployment-wide (STATIC-06, STATIC-02, STATIC-03; wave 2)
 - [x] 269-03-PLAN.md — `createProject` refuses locales outside `supportedLocales` before the request; one pool for writers and readers (STATIC-06; wave 3)
 - [x] 269-04-PLAN.md — Overlay and developer docs: defaults vs deployment-wide, the page-size constant, the logo, the pool; `CLAUDE.md` (STATIC-02/03/06; wave 4)
-- [ ] 269-05-PLAN.md — Orchestrator: gates, targeted-run record, `269-full` judged against `268-full` (1127, delta 0), records; the phase stays open for STATIC-04/05 (wave 5)
+- [x] 269-05-PLAN.md — Orchestrator: gates, targeted-run record, `269-full` judged against `268-full` (1127, delta 0), records; the phase stays open for STATIC-04/05 (wave 5)
 **UI hint**: yes
 
 ### Phase 270: Edge Functions per Project
@@ -392,7 +392,7 @@ Plans:
 | 266. Authority, Queue and Audit RPCs | v2.22 | 7/7 | Complete    | 2026-12-14 |
 | 267. Per-Project Settings and Admin Contact | v2.22 | 9/9 | Complete    | 2026-12-14 |
 | 268. Per-Project Locale Subsets | v2.22 | 13/13 | Complete    | 2026-12-17 |
-| 269. StaticSettings Pruned | v2.22 | 4/5 (round 1) | In progress; STATIC-04/05 held on v2.20 BRAND-01/02 | - |
+| 269. StaticSettings Pruned | v2.22 | 5/TBD | Round 1 complete (STATIC-02/03/06); STATIC-04/05 held on v2.20 BRAND-01/02 | - |
 | 270. Edge Functions per Project | v2.22 | 0/TBD | Not started | - |
 | 271. Downstream Contract and Seams | v2.22 | 0/TBD | Not started | - |
 | 272. Central Bank-ID Callback and Multi-Host Probes | v2.22 | 0/TBD | Not started | - |

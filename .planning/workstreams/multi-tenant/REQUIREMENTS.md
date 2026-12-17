@@ -181,7 +181,9 @@ AUDIT § 11.
 
   Done in Phase 267 with these narrowings: the reply-to is answered to the mail functions (`account_access_mail_settings.adminContact`) but not yet set on a message, which EDGE-03 (Phase 270) does (267 Q1); the opt-in (`set_admin_contact_opt_in`, stored in `private.admin_contact_opt_ins`) is listed only by the definer-only `private.project_contact_recipients`, whose notifications Phase 270.1 delivers (267 Q2).
 - [x] **STATIC-02**: `appVersion` stays a static, deployment-wide setting.
+  - Done in 269-02 (type-level and run-time pins out of `StoredSettings`/`DynamicSettings`) and 269-04 (documented as deployment-wide).
 - [x] **STATIC-03**: `dataAdapter.pageSize` leaves `StaticSettings` for one frontend constant. A test holds that constant equal to `max_rows` in both `config.toml` and the hosted settings.
+  - Done in 269-01 (`SUPABASE_PAGE_SIZE`, its parity test, the guard and probe repointed) and 269-02 (`dataAdapter` removed, named overlay refusal).
 - [ ] **STATIC-04**: The static `colors` are only the default theme.
   - The project's stored theme inputs (v2.20 BRAND-01) override them per request.
   - No per-instance theme is compiled that a project cannot override.
@@ -189,6 +191,7 @@ AUDIT § 11.
 - [x] **STATIC-06**: `supportedLocales` means "the locales any project may use", and TEN-05's subset is drawn from it.
   - The `logo` key, still in `StaticSettings` on this branch, is not kept: the logo is per-project branding (v2.20), with the bundled default as fallback.
   - **Done when** `StaticSettings` holds exactly `admin.email`, `appVersion`, `colors`, `font` and `supportedLocales`.
+  - Done in 269-02 (five-key pin, `publisherLogo` removed), 269-03 (`createProject` refuses pool-external locales) and 269-04 (overlay docs: defaults vs deployment-wide).
 
 ### Analytics (ANL)
 
@@ -394,8 +397,8 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | STATIC-01 | Phase 267 | Complete |
 | STATIC-02 | Phase 269 | Complete |
 | STATIC-03 | Phase 269 | Complete |
-| STATIC-04 | Phase 269 | Pending |
-| STATIC-05 | Phase 269 | Pending |
+| STATIC-04 | Phase 269 | Pending (held on v2.20 BRAND-01/02) |
+| STATIC-05 | Phase 269 | Pending (held on v2.20 BRAND-01/02) |
 | STATIC-06 | Phase 269 | Complete |
 | ANL-01 | Phase 263 | Complete |
 | INFRA-01 | Phase 264 | Built and tested; hosted apply pending |
