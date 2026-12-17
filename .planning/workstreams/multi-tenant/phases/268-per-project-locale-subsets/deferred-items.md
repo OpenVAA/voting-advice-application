@@ -10,3 +10,7 @@ Found while writing plan 268-12, which changes only documentation. These are cod
 | `apps/supabase/supabase/config.toml` | 193 | "the base locale, which Paraglide serves unprefixed" | The project's default locale is served unprefixed. The two allowlist forms (unprefixed and `/*/auth/confirm`) still cover every case. |
 
 None of these scripts refuses a default other than the build's base locale. They only describe it wrongly, so nothing blocks this plan. A follow-up comment-only commit, made by plan 268-13 or a later quick task, should correct them.
+
+## Status
+
+**Done (plan 268-13, Step 0).** All four comments were checked against the code and corrected, comments only: `effectiveProjectLocales` serves any offered stored default and falls back to the static default or the first offered locale, nothing refuses to start, `set_project_locales` changes the default at run time, and the `custom-project` strategy serves each project's default unprefixed. Commit: `fix(268-13): stale locale-routing comments follow per-project defaults`.
