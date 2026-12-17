@@ -149,7 +149,7 @@ The typed address becomes the account's only when that link is opened; it is nev
 
 ### Callers
 
-The frontend reaches the function through the Supabase data writer, [`supabaseDataWriter.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/api/adapters/supabase/dataWriter/supabaseDataWriter.ts). One private method builds every request and adds `operation` and the deployment's `PUBLIC_PROJECT_ID` as `project_id`:
+The frontend reaches the function through the Supabase data writer, [`supabaseDataWriter.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/api/adapters/supabase/dataWriter/supabaseDataWriter.ts). One private method builds every request and adds `operation` and, as `project_id`, the project of the request the writer serves:
 
 | Data writer method           | Operation          | Resolves to                                                                                                                    |
 | ---------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
