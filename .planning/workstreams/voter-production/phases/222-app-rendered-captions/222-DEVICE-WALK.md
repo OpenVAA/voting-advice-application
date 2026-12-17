@@ -7,7 +7,7 @@ Two parts, on the operator's Mac and an iPhone, in this order:
 - **Part A**, the macOS VoiceOver walk: five automated Guidepup tests (plan 222-13) that drive the real VoiceOver in WebKit. About 10 minutes, hands off.
 - **Part B**, the real-iPhone pass: the questions' videos served from the Mac to an iPhone on the same Wi-Fi, walked by hand from the table in § B3. About 30 minutes.
 
-Part A's wrapper starts and stops its own dev server on port 5173, so finish Part A before starting Part B's server. Every finding of either part becomes a row of `222-WALK.md` (§ macOS VoiceOver or § iPhone).
+Part A's wrapper starts and stops its own dev server, so finish Part A before starting Part B's server. Every finding of either part becomes a row of `222-WALK.md` (§ macOS VoiceOver or § iPhone).
 
 Every command runs in the `voting-advice-application` checkout on the Mac, from the repository root. Lines ending in `\` are one command: paste the whole block.
 
@@ -40,7 +40,7 @@ Expected: `yarn install` ends with `Done` and no error lines; `yarn build` ends 
 yarn db:start
 ```
 
-Expected: the service table (`API URL: http://127.0.0.1:54321`, `Studio URL`, ...), or `supabase start is already running.`
+Expected: the service table (`API URL: http://127.0.0.1:54421`, `Studio URL`, ...), or `supabase start is already running.`
 
 **0.5** The root `.env` must hold the stack's real keys, or the E2E wrapper stops with exit 4. Check that both are present (this prints the names only, never the values):
 
@@ -97,13 +97,13 @@ Expected: one line naming the zip on the Desktop and its size. To read a log you
 
 ## Part B: the real-iPhone pass (plan 222-15, Task 2)
 
-The iPhone and the Mac must be on the same Wi-Fi network. Below, `<mac-ip>` stands for the Mac's address found in B1.2; type the real address in its place.
+The iPhone and the Mac must be on the same Wi-Fi network. The commands below look the Mac's address up themselves. They are written for this checkout's stack slot 1 (`.stack-slot`): the API on port 54421 and the dev server on 5183.
 
 ### B1. Setup on the Mac
 
 **B1.1** Part A must be finished (its wrapper has exited) and the stack up (0.4).
 
-**B1.2** Find the Mac's LAN address:
+**B1.2** Find the Mac's LAN address; the phone's address in B1.7 uses it:
 
 ```bash
 ipconfig getifaddr en0
@@ -111,25 +111,27 @@ ipconfig getifaddr en0
 
 Expected: one address such as `192.168.1.23`. Nothing printed means Wi-Fi is not `en0`; try `ipconfig getifaddr en1`.
 
-**B1.3** Check that the Supabase API answers on that address (replace `<mac-ip>`):
+**B1.3** Check that the Supabase API answers on that address:
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' \
-  http://<mac-ip>:54321/rest/v1/
+MAC_IP=$(ipconfig getifaddr en0) && \
+  curl -s -o /dev/null -w '%{http_code}\n' \
+  "http://$MAC_IP:54421/rest/v1/"
 ```
 
 Expected: `401` or `200`. If it prints `000` (no answer), the stack listens on loopback only. Then open a tunnel in a second terminal and keep it open:
 
 ```bash
-cloudflared tunnel --url http://localhost:54321
+cloudflared tunnel --url http://localhost:54421
 ```
 
-Expected: a box with a `https://<words>.trycloudflare.com` address. Use that address in place of `http://<mac-ip>:54321` in B1.6. (`cloudflared` comes from `brew install cloudflared`.)
+Expected: a box with a `https://<words>.trycloudflare.com` address. Use that address in place of `http://$MAC_IP:54421` in B1.6. (`cloudflared` comes from `brew install cloudflared`.)
 
 **B1.4** Seed the video dataset into the E2E project. This script creates the project when a fresh stack lacks it (`yarn db:seed` never creates a project), clears earlier test rows and replaces the project's settings with the dataset's own:
 
 ```bash
-yarn tsx tests/scripts/device-walk-seed.ts
+scripts/stack-slot.sh exec \
+  yarn tsx tests/scripts/device-walk-seed.ts
 ```
 
 Expected: `device-walk-seed: seeded perm-question-video into project 00000000-0000-0000-0000-0000000000e2` and exit 0. It may first print a warning that the project holds rows this run does not own; that is harmless here.
@@ -142,18 +144,22 @@ bash tests/scripts/device-walk-media.sh
 
 Expected: `device-walk-media: copied 20 files into apps/frontend/static/e2e-placeholder`.
 
-**B1.6** Start the dev server so the phone can reach it (replace both `<mac-ip>`; with the tunnel of B1.3, the `PUBLIC_SUPABASE_URL` is the tunnel's `https://` address). `PUBLIC_SUPABASE_URL` is the only Supabase address the browser uses (`apps/frontend/src/env.ts`):
+**B1.6** Start the dev server so the phone can reach it (with the tunnel of B1.3, the `PUBLIC_SUPABASE_URL` is the tunnel's `https://` address). `PUBLIC_SUPABASE_URL` is the only Supabase address the browser uses (`apps/frontend/src/env.ts`). The command starts Vite itself, because the `dev` script would set that address back to the slot's `127.0.0.1`:
 
 ```bash
-PUBLIC_PROJECT_ID=00000000-0000-0000-0000-0000000000e2 \
-  PUBLIC_SUPABASE_URL=http://<mac-ip>:54321 \
-  ORIGIN=http://<mac-ip>:5173 \
-  yarn workspace @openvaa/frontend dev --host 0.0.0.0
+MAC_IP=$(ipconfig getifaddr en0) && \
+  P=00000000-0000-0000-0000-0000000000e2 && \
+  scripts/stack-slot.sh exec env \
+  PUBLIC_PROJECT_ID=$P \
+  PUBLIC_SUPABASE_URL="http://$MAC_IP:54421" \
+  ORIGIN="http://$MAC_IP:5183" \
+  yarn workspace @openvaa/frontend \
+  exec vite dev --host 0.0.0.0 --port 5183
 ```
 
-Expected: Vite's banner with `Local: http://localhost:5173/` and `Network: http://<mac-ip>:5173/`. If macOS asks whether `node` may accept incoming connections, choose Allow. Leave it running; `Port 5173 is already in use` means Part A's server or another one is still running.
+Expected: Vite's banner with `Local: http://localhost:5183/` and `Network: http://<the address of B1.2>:5183/`. If macOS asks whether `node` may accept incoming connections, choose Allow. Leave it running; `Port 5183 is already in use` means Part A's server or another one is still running.
 
-**B1.7** First-page check on the iPhone: in Safari open `http://<mac-ip>:5173/en`, press the start button and continue until a question appears (answer a data-consent prompt either way if one opens). Expected: the first question, `[QU1-VIDEO] Opinion 1 — has video.`, with the video player open above it. That proves the phone reaches both the frontend and Supabase. If the questions do not load, recheck B1.3 and the `PUBLIC_SUPABASE_URL` of B1.6.
+**B1.7** First-page check on the iPhone: in Safari open `http://<the address of B1.2>:5183/en`, press the start button and continue until a question appears (answer a data-consent prompt either way if one opens). Expected: the first question, `[QU1-VIDEO] Opinion 1 — has video.`, with the video player open above it. That proves the phone reaches both the frontend and Supabase. If the questions do not load, recheck B1.3 and the `PUBLIC_SUPABASE_URL` of B1.6.
 
 ### B2. The videos of the dataset
 
@@ -199,7 +205,9 @@ Expected: `device-walk-media: removed apps/frontend/static/e2e-placeholder`.
 **B4.3** Remove the dataset:
 
 ```bash
-yarn tsx tests/scripts/device-walk-seed.ts --teardown
+scripts/stack-slot.sh exec \
+  yarn tsx tests/scripts/device-walk-seed.ts \
+  --teardown
 ```
 
 Expected: `device-walk-seed: removed the e2e-perm-qvid- rows from project 00000000-0000-0000-0000-0000000000e2`.
