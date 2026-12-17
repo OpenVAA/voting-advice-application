@@ -260,7 +260,7 @@ Plans:
 - [x] 248-09-PLAN.md — gap closure: kit `FormActions`, dismissible `StatusBanner`, `localeNames` helper, message-surface inventory (UAT gaps 5, 6, 7 foundations) (wave 1)
 - [x] 248-10-PLAN.md — gap closure, optional side finding: `docker-compose.dev.yml` Supabase address default and docs (wave 1)
 - [x] 248-11-PLAN.md — gap closure: language names in the UI locale across question management (UAT gap 7) (wave 2)
-- [ ] 248-12-PLAN.md — gap closure: language selector and account language in the UI locale; shared `lang.*` exception recorded (UAT gap 7) (wave 2)
+- [x] 248-12-PLAN.md — gap closure: language selector and account language in the UI locale; shared `lang.*` exception recorded (UAT gap 7) (wave 2)
 - [ ] 248-13-PLAN.md — gap closure: question editor on `FormActions` — idle Save, Cancel, sticky row, messages and error summary above Save, stable announcer (UAT gaps 3–6) (wave 3)
 - [ ] 248-14-PLAN.md — gap closure: contestant fields, generate forms, result report and login error (UAT gaps 5, 6 app-wide) (wave 3)
 - [ ] 248-15-PLAN.md — gap closure: import dialog fits its content with actions and Commit's reason in view, no Choose another file, marked Needs confirmation (UAT gaps 8–10) (wave 4)
@@ -303,4 +303,4 @@ Plans:
 | 245. Category and Question Management | v2.21 | 14/14 | Complete | 2026-12-14 |
 | 246. Question Editor | v2.21 | 18/18 | Complete   | 2026-12-15 |
 | 247. Question Import and Export | v2.21 | 17/17 | Complete   | 2026-12-16 |
-| 248. Question Management End to End — Sign-off and Docs | v2.21 | 11/17 | In Progress |  |
+| 248. Question Management End to End — Sign-off and Docs | v2.21 | 12/17 | In Progress |  |
