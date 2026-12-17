@@ -434,7 +434,8 @@ deno_version = 2
 
 [edge_runtime.secrets]
 # The entry names an environment variable and carries no value, so nothing secret enters git.
-# send-email requires this variable and refuses to run without it.
+# send-email, account-access and contestant-admin read this variable in single mode and answer
+# their internal error without it; in host mode (PROJECT_RESOLUTION=host) they do not read it.
 PUBLIC_PROJECT_ID = "env(PUBLIC_PROJECT_ID)"
 
 [functions.identity-callback]
