@@ -72,6 +72,7 @@ import { signInWithPassword } from '../../utils/authApi';
 import { buildRoute } from '../../utils/buildRoute';
 import { freshInvitationAddress, freshPassword } from '../../utils/invitationConstants';
 import { runOriginFromEnv } from '../../utils/mailedLink';
+import { messageOf } from '../../utils/messages';
 import { questionId, readRows } from '../../utils/permStateSteps';
 import { E2E_PROJECT_ID, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
@@ -606,6 +607,8 @@ export function contestantListAddress(params: Record<string, string> = {}): stri
  * @param page - The page, signed in as whoever the test needs.
  */
 export function createAdminContestantPage(page: Page) {
+  /** The accessible name of a kit save row. */
+  const SAVE_ROW_NAME = messageOf('adminApp.kit', 'formActions.label');
   const status = page.getByTestId(PAGE_TEST_IDS.status);
   const multilingual = createMultilingualTextField(page);
 
@@ -636,9 +639,14 @@ export function createAdminContestantPage(page: Page) {
       return page.getByTestId(PAGE_TEST_IDS.openInContestantApp);
     },
 
-    /** The status line that announces the latest result. */
+    /** The banner at the top of the page that shows the latest result of every action but a fields save. */
     status(): Locator {
       return status;
+    },
+
+    /** The page's always-mounted live region, which announces the latest result of every action. */
+    announcer(): Locator {
+      return page.getByTestId(PAGE_TEST_IDS.announcer);
     },
 
     /** An input of the fields form: a person name, or one locale of a localized name. Another locale's input than the displayed one exists only once its translations are open. */
@@ -661,6 +669,26 @@ export function createAdminContestantPage(page: Page) {
     /** Press the fields form's save button. */
     async saveFields(): Promise<void> {
       await page.getByTestId(PAGE_TEST_IDS.fieldsSave).click();
+    },
+
+    /** The fields form's save row, which holds Save and the messages above it. */
+    fieldsRow(): Locator {
+      return page.getByTestId(PAGE_TEST_IDS.fieldsForm).getByRole('group', { name: SAVE_ROW_NAME, exact: true });
+    },
+
+    /** The fields form's Save button. */
+    fieldsSaveButton(): Locator {
+      return page.getByTestId(PAGE_TEST_IDS.fieldsSave);
+    },
+
+    /** The latest result of a fields save, shown above the fields' Save. */
+    fieldsStatus(): Locator {
+      return page.getByTestId(PAGE_TEST_IDS.fieldsStatus);
+    },
+
+    /** Press Dismiss message on the latest result of a fields save. */
+    async dismissFieldsStatus(): Promise<void> {
+      await page.getByTestId(PAGE_TEST_IDS.fieldsStatusDismiss).click();
     },
 
     /** The message the fields form shows after a save over a newer row. */

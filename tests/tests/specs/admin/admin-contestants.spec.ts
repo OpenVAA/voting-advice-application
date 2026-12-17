@@ -599,7 +599,9 @@ test.describe('the contestant page', () => {
     await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
     await contestant.fillField('first_name', renamed);
     await contestant.saveFields();
-    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
+    await expect(contestant.fieldsStatus()).toHaveText(messageOf(MESSAGES, 'notices.saved'), {
+      timeout: TIMEOUTS.slowPage
+    });
     expect((await adminContestants.readEntity(CANDIDATE_FIX.externalId))?.first_name).toBe(renamed);
 
     // One navigation inside the entity, from the questions back to the profile, shows the new name.
@@ -625,10 +627,52 @@ test.describe('the contestant page', () => {
     await contestant.openFieldTranslations('short_name');
     await contestant.fillField('short_name', 'ACP-fi', 'fi');
     await contestant.saveFields();
-    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
+    await expect(contestant.fieldsStatus()).toHaveText(messageOf(MESSAGES, 'notices.saved'), {
+      timeout: TIMEOUTS.slowPage
+    });
     const organization = await adminContestants.readEntity(ORGANIZATION.externalId);
     expect(organization?.short_name).toEqual({ en: ORGANIZATION.shortName, fi: 'ACP-fi' });
     expect(organization?.name).toEqual({ en: ORGANIZATION.name });
+  });
+
+  test("contestant page: the fields' Save stays in view while the form is on screen, and its saved message above Save can be dismissed", async ({
+    page,
+    adminContestantPage: contestant
+  }) => {
+    const viewportHeight = 600;
+    const savedText = messageOf(MESSAGES, 'notices.saved');
+    await page.setViewportSize({ width: 1280, height: viewportHeight });
+    await signInToAdminApp(page, personas.admin);
+    await contestant.open('candidate', await entityIdOf(CANDIDATE_FIX.externalId));
+    const row = contestant.fieldsRow();
+    const save = contestant.fieldsSaveButton();
+
+    const form = await page.getByTestId(PAGE_TEST_IDS.fieldsForm).boundingBox();
+    expect(form && form.y + form.height, 'the fields form reaches below the window').toBeGreaterThan(viewportHeight);
+    await expect(row).toBeInViewport({ ratio: 1 });
+    const stuck = await row.boundingBox();
+    expect(stuck && viewportHeight - (stuck.y + stuck.height)).toBeGreaterThanOrEqual(0);
+    expect(stuck && viewportHeight - (stuck.y + stuck.height)).toBeLessThanOrEqual(8);
+
+    await contestant.fillField('short_name', 'AA-short', 'en');
+    await contestant.saveFields();
+    await expect(contestant.fieldsStatus()).toHaveText(savedText, { timeout: TIMEOUTS.slowPage });
+    await expect(row.getByTestId(PAGE_TEST_IDS.fieldsStatus)).toHaveCount(1);
+    const statusBox = await contestant.fieldsStatus().boundingBox();
+    const saveBox = await save.boundingBox();
+    expect(statusBox && saveBox && statusBox.y + statusBox.height <= saveBox.y).toBe(true);
+    await expect(contestant.status()).toHaveText('');
+    await expect(contestant.announcer()).toHaveText(savedText);
+
+    await contestant.dismissFieldsStatus();
+    await expect(contestant.fieldsStatus()).toHaveText('');
+    await expect(save).toBeFocused();
+
+    // Another action's outcome is shown at the top of the page, not above the fields' Save.
+    await contestant.uploadImage(PORTRAIT);
+    await expect(contestant.status()).toHaveText(savedText, { timeout: TIMEOUTS.slowPage });
+    await expect(contestant.fieldsStatus()).toHaveText('');
+    await expect(contestant.announcer()).toHaveText(savedText);
   });
 
   test('fields: an admin replaces the portrait, and a stale upload is refused', async ({
@@ -723,7 +767,9 @@ test.describe('the contestant page', () => {
     await contestant.fillField('first_name', draft);
     const saveReloaded = nextPageDataReload(page);
     await contestant.saveFields();
-    await expect(contestant.status()).toHaveText(messageOf(MESSAGES, 'notices.saved'), { timeout: TIMEOUTS.slowPage });
+    await expect(contestant.fieldsStatus()).toHaveText(messageOf(MESSAGES, 'notices.saved'), {
+      timeout: TIMEOUTS.slowPage
+    });
     await saveReloaded;
     await expect(contestant.fieldsChanged()).toHaveCount(0);
     expect(await adminContestants.readEntity(CANDIDATE_FIX.externalId)).toEqual(

@@ -417,6 +417,21 @@ export function createAdminPendingTasksQueue(page: Page) {
       await page.getByTestId(T.bulkConfirm).click();
     },
 
+    /** The result report of the latest applied action. */
+    result(): Locator {
+      return page.getByTestId(T.result);
+    },
+
+    /** Press Dismiss message on the result report. */
+    async dismissResult(): Promise<void> {
+      await page.getByTestId(T.resultDismiss).click();
+    },
+
+    /** The scrolling region that holds the task table. */
+    tableRegion(): Locator {
+      return page.getByTestId(T.scrollRegion);
+    },
+
     /** Wait for the result report to list `count` rows, each done, with focus on its heading. */
     async expectAllDone(count: number): Promise<void> {
       await expect(page.getByTestId(T.resultHeading)).toBeFocused({ timeout: TIMEOUTS.slowPage });
