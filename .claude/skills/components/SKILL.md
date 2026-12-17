@@ -263,9 +263,10 @@ App, so neither app grows a second copy:
 The Admin App's own kit (`apps/frontend/src/lib/admin/components/`), what each kit component replaces,
 the decision not to adopt `bits-ui` and the bundle and CSS baseline it was made against are in
 [admin-kit.md](admin-kit.md). The delivered kit is `FormField`, `CheckboxGroup`, `LocalizedField`,
-`ErrorSummary`, `AdminDialog`, `ConfirmDialog`, `StatusBanner`, `EmptyState`, `AdminTable` and
-`Pagination`; `admin-kit.md` gives each one's import path and props and the rules the markup guard and
-the `admin-a11y-scan` project hold them to. Read it before adding an Admin control or any UI library.
+`ErrorSummary`, `AdminDialog`, `ConfirmDialog`, `StatusBanner` (success and error banners
+dismissible), `EmptyState`, `AdminTable`, `Pagination`, the page frame `AdminPage` and the sticky save
+row `FormActions`; `admin-kit.md` gives each one's import path and props and the rules the markup guard,
+the `admin-a11y-scan` project and the page, save-row and message-placement conventions hold them to. Read it before adding an Admin control or any UI library.
 It also lists the question-management components (`apps/frontend/src/lib/admin/questions/components/`
 and `.../questions/import/components/`) with the error-summary id-base convention and the import and
 export dialogs' `postAction` + `deserialize` pattern.
@@ -327,3 +328,10 @@ Re-measured on this date: convention 1's 122 `$props()` files and 122 `*.type.ts
 **Reviewed 2026-12-06.** The audit reported `DRIFT 1 commits, 1 files` since `2b1729e37`: `849b8e038`
 narrows the `onNavigate` mock of `LogoutButton.svelte.test.ts` in the dynamic library to a callback with
 no argument. It is a test-only change: no component, convention or count in this skill moves.
+
+**Reviewed 2026-12-17** (Admin UAT gap closure). Re-checked the Admin kit section and `admin-kit.md`
+against `apps/frontend/src/lib/admin/components/`: `AdminPage` and `FormActions` added to the kit
+list and table; `StatusBanner`'s `dismissible`, `dismissKey`, `onDismiss`, `focusAfterDismiss` and
+`messageId`; `AdminDialog`'s column layout and `boxClass`; the rules for `AdminPage`, the save row, where
+messages go and language names in the UI locale. The markup guard's seven exempt kit directories are
+unchanged. No count in this file or in `context-reactivity.md` moved.

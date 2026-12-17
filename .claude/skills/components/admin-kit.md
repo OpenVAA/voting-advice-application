@@ -16,9 +16,11 @@ Every prop is in the component's type file beside it and in its `@component` doc
 | `CheckboxGroup` | `apps/frontend/src/lib/admin/components/formField/index.ts` | `legend`, `options` (`{ value, label, disabled?, testId?, rowTestId? }`), bindable `selected`, `name`, `selectAll` (indeterminate row), `scrollable` (a focusable `role="group"` region capped at `max-h-[50vh]`, named by the legend, select-all row outside it), `hint`, `error`, `onChange` | a `<fieldset>` of native checkboxes |
 | `LocalizedField` | `apps/frontend/src/lib/admin/components/localizedField/index.ts` | `label`, `name` (inputs named `{name}.{code}`), `locales` (`{ code, name }`, default first), `values`, `multiline`, `required` (first locale only), `maxlength`, `testIdPrefix` (`{prefix}-{code}`) | a `<fieldset>` of native inputs, each a `FormField` with `lang` set; **not** the shared `Input` multilingual kinds |
 | `ErrorSummary` | `apps/frontend/src/lib/admin/components/errorSummary/index.ts` | `errors` (`{ fieldId, message }`), `focusOnMount` | a heading and one link per error that focuses the field; the caller remounts it per failed submit with `{#key}` |
-| `AdminDialog` | `apps/frontend/src/lib/admin/components/dialog/index.ts` | `title`, `confirmLabel`, `onConfirm` (a string result is a refusal shown in the dialog), `confirmColor`, `confirmDisabled` + `confirmDisabledReasonId`, `confirmType`/`confirmForm`, `pending`, `error`, `autofocusId`, `closeOnBackdropClick`, `children`, `actions`; bindable `openModal`/`closeModal` | the shared native-`<dialog>` `Modal`; holds open while pending, restores focus to the opener on close |
+| `AdminDialog` | `apps/frontend/src/lib/admin/components/dialog/index.ts` | `title`, `confirmLabel`, `onConfirm` (a string result is a refusal shown in the dialog), `confirmColor`, `confirmDisabled` + `confirmDisabledReasonId`, `confirmType`/`confirmForm`, `pending`, `error`, `autofocusId`, `closeOnBackdropClick`, `boxClass` (the box's width and the like), `children`, `actions`; bindable `openModal`/`closeModal` | the shared native-`<dialog>` `Modal`; holds open while pending, restores focus to the opener on close. The box is a column as tall as its content up to the window's limit: the body (`data-testid="admin-dialog-body"`) is `min-h-0` and scrolls, the actions stay outside it and in view. A body child that should give up height before the body scrolls is `min-h-0` with its own overflow (the import preview's rows region) |
 | `ConfirmDialog` | `apps/frontend/src/lib/admin/components/dialog/index.ts` | `title` (the question), `confirmLabel`, `tone` (`default` / `danger`), `typeToConfirm`, `onConfirm`, `children` (the consequence) | an `AdminDialog`; every dialog-mode confirmation became one. The six inline row confirms stay `ButtonWithConfirmation confirmationType="inline"` |
-| `StatusBanner` | `apps/frontend/src/lib/admin/components/statusBanner/index.ts` | `mode` (`live` `role="status"`, `alert`, `static`), `tone` (`info`, `success`, `warning`, `error`), `message`, `children` | a `bg-base-200` box with a 4-px start border in the tone's colour (`border-s-4`) and an icon; replaces scattered `role` lines, ad-hoc `alert`s and the two browser `alert()` calls |
+| `StatusBanner` | `apps/frontend/src/lib/admin/components/statusBanner/index.ts` | `mode` (`live` `role="status"`, `alert`, `static`), `tone` (`info`, `success`, `warning`, `error`), `message`, `children`, `dismissible` (default: on for a `success` or `error` banner whose mode is not `static`), `dismissKey` (what a dismissal hides; default the message, a caller whose identical text recurs passes something new per event, such as the action reply), `onDismiss`, `focusAfterDismiss` (default: the next focusable control in a dialog, else the page's `h1`), `messageId` (the message `span`'s id, for a control's `aria-describedby`) | a `bg-base-200` box with a 4-px start border in the tone's colour (`border-s-4`) and an icon, ending in a Dismiss message button (`type="button"`) when dismissible; replaces scattered `role` lines, ad-hoc `alert`s and the two browser `alert()` calls |
+| `AdminPage` | `apps/frontend/src/lib/admin/components/page/index.ts` | `title` (the `h1`, the document and route title), `ingress` snippet (prose at reading width), `heading` snippet (replaces the `h1`, uncapped, for a title with actions), `primaryActions`, `children` | the frame of every protected Admin page: `MainContent` with the content column as wide as the page and only the title and ingress capped |
+| `FormActions` | `apps/frontend/src/lib/admin/components/formActions/index.ts` | `submitLabel`, `submitType` (`submit` / `button` + `onSubmit`), `form`, `submitId`, `pending`, `submitDisabled` + `submitDisabledReason` (or `submitDisabledReasonId`), `onDisabledPress`, `cancelLabel`, `cancelHref` (a link) or `onCancel` (a button; neither: no Cancel), `status` + `statusTone` + `statusKey`, `statusLive` (`false` for a remounted form, whose page announces from its own always-mounted live region), `messages` snippet (an error summary, a conflict banner), `sticky` (default `true`), test ids | the save row a form or section ends in: messages above, then Cancel left of the primary Save, sticking to the bottom of the viewport while its container is on screen |
 | `EmptyState` | `apps/frontend/src/lib/admin/components/emptyState/index.ts` | `message`, `icon`, `action` snippet | the lists' and panels' empty / no-result paragraphs |
 | `AdminTable` | `apps/frontend/src/lib/admin/components/table/index.ts` | `rows`, `rowId`, `columns` (`AdminColumn`: `id`, `header`, `cell`, `rowHeader`, `sticky`, `sortable`, test ids, `cellClass`), `caption`, `regionLabel`, `selection`, `sort` (`{ column, direction, href? \| onSort? }`, `aria-sort` on the sorted header), `pagination` (`PaginationProps`), `empty` snippet | the one admin table; renders `Pagination` below itself |
 | `Pagination` | `apps/frontend/src/lib/admin/components/table/index.ts` | `page` (from 1), `pageCount`, `href(page)` (links) or `onPage(page)` (buttons), test ids | a labelled `<nav>` of Previous, "Page X of Y", Next; replaces the two hand-rolled pagers |
@@ -81,7 +83,7 @@ Conventions:
   a `ButtonWithConfirmation` that is not `confirmationType="inline"`, `alert(` calls and non-semantic
   colours (`non-semantic-colour`: Tailwind palette colours, arbitrary colours, hex literals). The seven
   kit directories (`formField`, `localizedField`, `errorSummary`, `dialog`, `statusBanner`,
-  `emptyState`, `table`) are its only exemption; the `jobs` and `languageFeatures` directories are checked like pages.
+  `emptyState`, `table`) are its only exemption; the `page`, `formActions`, `jobs` and `languageFeatures` directories are checked like pages.
   A hidden input (the login page's `redirectTo`) passes.
 - **Semantic colours only** (`primary`, `error`, `base-*`, …), so v2.20's runtime branding applies.
 - **T-shirt spacing** (`xs`, `sm`, `md`, `lg`, `xl`, `touch`). Numeric steps exist but are pixel-named in
@@ -89,6 +91,21 @@ Conventions:
 - **`vaa-control-edge`** on every text-like control: the theme sets `--border: 0px` and the
   `*-bordered` classes are not DaisyUI 5 classes, so without it a control draws no edge.
 - **One `main` button per page** (the page's focal action); everything else is the default or a lesser variant.
+- **Every protected Admin page renders `AdminPage`.** The content column is full width; prose (the
+  title and the `ingress`) keeps a reading width. The Admin shell (`apps/frontend/src/routes/admin/+layout.svelte`) fills
+  the window. The v2.20-owned front page and the entry pages (login, forgot-password, password-reset,
+  email-sent) are not on it.
+- **A form or section whose save may be off-screen ends in `FormActions`,** as its last child, with no
+  `overflow` ancestor between it and the viewport, or the sticky row cannot stick.
+- **Where messages go.** A form's save outcome, its error summary and its refusals sit in the
+  `FormActions` message area above Save; the message of a row or page action stays at the top of the
+  page. Success and error messages are dismissible (the `StatusBanner` default); static reasons, such as
+  why Save is disabled, are not. Jobs' warning and info messages, `ErrorSummary` itself and the
+  sign-out `Alert` are not dismissible.
+- **Language names in the UI locale.** Name a locale with `localeName(code, ctx.locale)` or
+  `localeNames` from `apps/frontend/src/lib/admin/utils/localeNames.ts` (`Intl.DisplayNames`, with
+  the static settings' locale names only as the fallback): an English interface says Finnish,
+  not Suomi.
 - **`StatusBanner` mounted before its first message**: a `live` banner is rendered unconditionally and only
   its `message` changes, or the first message is not announced.
 - **`AdminDialog` restores focus** to the element that opened it; **`ConfirmDialog` `danger` opens on Cancel**.
