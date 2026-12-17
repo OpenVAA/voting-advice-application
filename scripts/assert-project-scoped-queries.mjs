@@ -354,6 +354,8 @@ const NON_PROJECT_SCOPED_TABLES = {
  * argument, and the admin writer passes its own, so each is held to check 4. `set_project_features`
  * takes the project the caller names, not the adapter's, and asks `account.manage_projects` on that
  * project's account in its body, so it is dispositioned by identity, as `set_project_status` is.
+ * `set_project_locales` likewise takes the project the caller names and asks
+ * `project.edit_project_settings` on that project in its body, so it is dispositioned by identity.
  *
  * `project_for_host` is callable anonymously and answers, for the one host it is given, the id of
  * the project that host serves, or NULL, and never a row. It derives its scope from that host, so
@@ -391,6 +393,8 @@ const PROJECT_SCOPED_RPCS = {
   set_admin_contact_opt_in: 'requires p_project_id',
   set_project_features:
     "scoped-by-identity: a project id argument, authorised in the body by user_can (account.manage_projects) on the project's account",
+  set_project_locales:
+    'scoped-by-identity: a project id argument, authorised in the body by user_can (project.edit_project_settings) on that project',
   dismiss_contestant_notice: 'requires p_project_id',
   get_entity_notices: 'requires p_project_id',
   request_entity_name_change: 'requires p_project_id',

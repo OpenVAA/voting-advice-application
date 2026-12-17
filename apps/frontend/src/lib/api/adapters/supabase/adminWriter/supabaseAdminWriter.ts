@@ -44,6 +44,7 @@ import {
 import { z } from 'zod';
 import { generateCategoryExternalId, generateQuestionExternalId } from '#lib/admin/questions/externalId.ts';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
+import { isOfferedLocale } from '#lib/i18n/index.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
@@ -544,6 +545,12 @@ export type DeleteInvitationOutcome = { type: 'ok' } | { type: 'not-deleted' } |
  */
 export type SetProjectFeaturesOutcome =
   { type: 'ok' } | { type: 'not-found' } | { type: 'invalid' } | { type: 'forbidden' } | { type: 'failure' };
+
+/**
+ * The outcome of {@link SupabaseAdminWriter.setProjectLocales}. `forbidden`: the caller does not hold `project.edit_project_settings` on the project. `not-found`: no such project, told only to a caller whose authority reaches every project. `invalid`: a locale outside `supportedLocales`, an empty list, a repeat, a default outside the list, or a value the database refuses.
+ */
+export type SetProjectLocalesOutcome =
+  { type: 'ok' } | { type: 'forbidden' } | { type: 'not-found' } | { type: 'invalid' } | { type: 'failure' };
 
 /** The outcome of reading the project's enabled features. `forbidden`: the caller may not read the project's structure. */
 export type EnabledFeaturesOutcome =
@@ -2194,6 +2201,34 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   }
 
   /**
+   * Write the offered locales and the default of the project named, which need not be this adapter's, through `set_project_locales`. A holder of `project.edit_project_settings` on the project may: its admins, its account's admins, a global admin.
+   *
+   * The values are checked against this deployment's pool, `supportedLocales`, before any request: the database checks only the shape of a code. A localized value stored in a locale the new list leaves out is kept, hidden, and is offered again when the locale is added back.
+   * @param projectId - The project.
+   * @param locales - The offered locales, in order, or null to offer every supported locale.
+   * @param defaultLocale - The default locale, one of `locales` when a list is given.
+   * @returns `ok`; `forbidden` for a caller without `project.edit_project_settings` on the project; `not-found` for a missing project, told only to a global admin; `invalid` for a value outside the pool, an empty list, a repeat, a default outside the list or a value the database refuses; or a failure.
+   */
+  async setProjectLocales(
+    projectId: string,
+    locales: ReadonlyArray<string> | null,
+    defaultLocale: string
+  ): Promise<SetProjectLocalesOutcome> {
+    if (!isValidLocaleSubset(locales, defaultLocale)) return { type: 'invalid' };
+    const { error } = await this.supabase.rpc('set_project_locales', {
+      p_project_id: projectId,
+      // reason: the generator types the list non-null, and NULL is how the function is told to offer every supported locale.
+      p_locales: (locales === null ? null : [...locales]) as Array<string>,
+      p_default_locale: defaultLocale
+    });
+    if (!error) return { type: 'ok' };
+    reportRpcFailure('set_project_locales', error.code);
+    if (isRefusal(error, 'notFound')) return { type: 'not-found' };
+    if (isRefusal(error, 'checkViolation') || isRefusal(error, 'invalid')) return { type: 'invalid' };
+    return rpcRefusalOf(error);
+  }
+
+  /**
    * The enabled features of this adapter's project, through `project_features`: the project's own list, or the deployment's default when it has none. Any holder of `project.read_structure` on the project may read it.
    * @returns `ok` with the keywords; `forbidden` for a caller who may not read the project's structure; or a failure for any other error or an answer out of shape.
    */
@@ -2319,6 +2354,18 @@ function isInvitableAddress(address: string): boolean {
   const placeholderSuffix = '@bank-auth.placeholder';
   if (address.length > placeholderSuffix.length && address.endsWith(placeholderSuffix)) return false;
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address);
+}
+
+/** A locale subset `set_project_locales` may be asked to store: a default this deployment offers and, when a list is given, a non-empty list of offered locales without a repeat that holds the default. */
+function isValidLocaleSubset(locales: ReadonlyArray<string> | null, defaultLocale: string): boolean {
+  if (!isOfferedLocale(defaultLocale)) return false;
+  if (locales === null) return true;
+  return (
+    locales.length > 0 &&
+    new Set(locales).size === locales.length &&
+    locales.every(isOfferedLocale) &&
+    locales.includes(defaultLocale)
+  );
 }
 
 /** Log a failed admin write by the call and the SQLSTATE alone, never a value it carried. */

@@ -3173,6 +3173,62 @@ describe('SupabaseAdminWriter', () => {
       });
     });
 
+    describe('setProjectLocales', () => {
+      it('writes the subset and the default of the named project, not the adapter project', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
+        await expect(writer.setProjectLocales(OTHER_PROJECT, ['fi', 'en'], 'fi')).resolves.toEqual({ type: 'ok' });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('set_project_locales', {
+          p_project_id: OTHER_PROJECT,
+          p_locales: ['fi', 'en'],
+          p_default_locale: 'fi'
+        });
+        expect(JSON.stringify(mockSupabase.rpc.mock.lastCall?.[1])).not.toContain(PROJECT_ID);
+      });
+
+      it('passes a NULL list to offer every supported locale', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: null });
+        await expect(writer.setProjectLocales(OTHER_PROJECT, null, 'en')).resolves.toEqual({ type: 'ok' });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('set_project_locales', {
+          p_project_id: OTHER_PROJECT,
+          p_locales: null,
+          p_default_locale: 'en'
+        });
+      });
+
+      it.each<[string, Array<string> | null, string]>([
+        ['a locale outside the pool', ['fi', 'da'], 'fi'],
+        ['an empty list', [], 'fi'],
+        ['a repeat', ['fi', 'fi'], 'fi'],
+        ['a default outside the list', ['fi', 'en'], 'sv'],
+        ['a default outside the pool', null, 'da']
+      ])('refuses %s as invalid without a request', async (_label, locales, defaultLocale) => {
+        mockSupabase.rpc.mockClear();
+        await expect(writer.setProjectLocales(OTHER_PROJECT, locales, defaultLocale)).resolves.toEqual({
+          type: 'invalid'
+        });
+        expect(mockSupabase.rpc).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ['42501', 'forbidden'],
+        ['P0002', 'not-found'],
+        ['22023', 'invalid'],
+        ['23514', 'invalid'],
+        ['OV106', 'failure']
+      ])('answers %s as %s', async (code, type) => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
+        await expect(writer.setProjectLocales(OTHER_PROJECT, ['en'], 'en')).resolves.toEqual({ type });
+      });
+
+      it('logs a refusal by call and code', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'x' } });
+        const { records } = await withCapturedLogs(() => writer.setProjectLocales(OTHER_PROJECT, ['sv'], 'sv'));
+        const logged = JSON.stringify(records);
+        expect(logged).toContain('set_project_locales');
+        expect(logged).toContain('42501');
+      });
+    });
+
     describe('getEnabledFeatures', () => {
       it("reads the adapter's project and answers the parsed list", async () => {
         mockSupabase.rpc.mockResolvedValue({ data: ['llm'], error: null });
