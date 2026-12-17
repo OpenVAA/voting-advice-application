@@ -231,7 +231,7 @@ The development stack uses Supabase CLI for backend services:
 
 **Routing**:
 
-- No locale route param: locale is resolved by Paraglide's `url` strategy (`strategy: ['url', 'cookie', 'baseLocale']`), so no `ROUTE` constant carries a locale segment
+- No locale route param, so no `ROUTE` constant carries a locale segment: the locale is decided per project at run time by Paraglide's `custom-project` strategy (`strategy: ['custom-project', 'baseLocale']`, `apps/frontend/src/lib/i18n/strategy.ts`). The project's default locale is served without a prefix, every other locale the project offers under its own, and a prefix the project does not serve (its default's, or a locale it does not offer) redirects (307) to the unprefixed URL. Build same-origin hrefs with `localizeHref` from `#lib/i18n/routing.ts` (or `buildRoute`), never with Paraglide's URL functions; read the offered list with `getProjectLocales()`
 - Voters app: `apps/frontend/src/routes/(voters)/`
 - Contestant app: `apps/frontend/src/routes/contestant/`, protected routes under `apps/frontend/src/routes/contestant/(protected)/`
 - Route constants, the route builder and the app gates live in `apps/frontend/src/lib/routes/` and are imported as `#lib/routes/index.ts`; the param matchers are declared in `apps/frontend/src/params.ts`
