@@ -1,0 +1,12 @@
+{
+  "contestantApp.actAs": {
+    "exit": "Välju haldusvaatesse",
+    "lock": {
+      "closed": "Kandidaatide rakendus on selle kandidaadi jaoks suletud.",
+      "locked": "Muutmine on selle kandidaadi jaoks lukustatud.",
+      "nominationsLocked": "Kandidatuurid on selle kandidaadi jaoks lukustatud."
+    },
+    "names": "Nimesid ja kinnitust muudetakse haldusvaates kandidaadi lehel.",
+    "title": "Muudad administraatorina: {name}"
+  }
+}
