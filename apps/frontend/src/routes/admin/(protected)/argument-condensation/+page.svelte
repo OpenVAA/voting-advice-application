@@ -2,16 +2,18 @@
 # Argument Condensation Page
 
 Page for controlling the argument condensation feature.
+
+The generate form ends in the kit's save row, `FormActions`, with Generate as its primary button. Whenever Generate is disabled and not busy, a visible reason above it says why and describes it: no election chosen, no question ticked under "selected questions", or a job already running.
 -->
 
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
+  import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
   import { FeatureJobs } from '#lib/admin/components/jobs/index.ts';
   import { LanguageSelector } from '#lib/admin/components/languageFeatures/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
-  import { Button } from '#lib/components/button/index.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { enhance } from '$app/forms';
@@ -60,6 +62,27 @@ Page for controlling the argument condensation feature.
   ] as const;
 
   let selectedIds = $state<Array<string>>([]);
+
+  const JOB_RUNNING_ID = `${uid}-job-running`;
+  const NO_ELECTION_ID = `${uid}-no-election`;
+  const NO_QUESTIONS_ID = `${uid}-no-questions`;
+
+  /** The first condition that keeps Generate disabled while it is not busy, each shown in a sentence Generate is described by. */
+  const blocker = $derived.by<'job-running' | 'no-election' | 'no-questions' | undefined>(() => {
+    if (argumentCondensationJob) return 'job-running';
+    if (!selectedElectionId) return 'no-election';
+    if (selectedOption === 'selectedQuestions' && selectedIds.length === 0) return 'no-questions';
+    return undefined;
+  });
+
+  const BLOCKER_REASON_IDS = {
+    'job-running': JOB_RUNNING_ID,
+    'no-election': NO_ELECTION_ID,
+    'no-questions': NO_QUESTIONS_ID
+  } as const;
+
+  const loading = $derived(status === 'loading');
+  const blockerReasonId = $derived(blocker && !loading ? BLOCKER_REASON_IDS[blocker] : undefined);
   let availableQuestions = $state<Array<AnyQuestionVariant>>([]);
   let questionsFailed = $state(false);
 
@@ -128,7 +151,7 @@ Page for controlling the argument condensation feature.
     class="gap-lg grid w-full"
     use:enhance={handleSubmit}
     data-testid="admin-argument-condensation-form">
-    {#if status !== 'loading' && !argumentCondensationJob}
+    {#if !loading && !argumentCondensationJob}
       <FormField
         kind="select"
         id="election-select"
@@ -183,23 +206,32 @@ Page for controlling the argument condensation feature.
       <LanguageSelector name="language" />
     {/if}
 
-    <div class="gap-sm flex flex-col items-center">
-      <Button
-        text={status === 'loading'
-          ? t('adminApp.argumentCondensation.generate.buttonLoading')
-          : t('adminApp.argumentCondensation.generate.button')}
-        type="submit"
-        variant="main"
-        loading={status === 'loading'}
-        disabled={status === 'loading' ||
-          !!argumentCondensationJob ||
-          !selectedElectionId ||
-          (selectedOption === 'selectedQuestions' && selectedIds.length === 0)} />
-
-      {#if !!argumentCondensationJob}
-        <p class="text-neutral mt-1 text-xs">{t('adminApp.jobs.alreadyRunning')}</p>
-      {/if}
-    </div>
+    <FormActions
+      submitLabel={loading
+        ? t('adminApp.argumentCondensation.generate.buttonLoading')
+        : t('adminApp.argumentCondensation.generate.button')}
+      pending={loading}
+      submitDisabled={loading || !!blocker}
+      submitDisabledReasonId={blockerReasonId}>
+      {#snippet messages()}
+        {#if !loading && blocker === 'no-election'}
+          <StatusBanner
+            id={NO_ELECTION_ID}
+            mode="static"
+            tone="warning"
+            message={t('adminApp.argumentCondensation.generate.reasons.noElection')} />
+        {:else if !loading && blocker === 'no-questions'}
+          <StatusBanner
+            id={NO_QUESTIONS_ID}
+            mode="static"
+            tone="warning"
+            message={t('adminApp.argumentCondensation.generate.reasons.noQuestions')} />
+        {/if}
+        {#if blocker === 'job-running'}
+          <p id={JOB_RUNNING_ID} class="small-info">{t('adminApp.jobs.alreadyRunning')}</p>
+        {/if}
+      {/snippet}
+    </FormActions>
   </form>
 
   <!-- Both active and past jobs -->

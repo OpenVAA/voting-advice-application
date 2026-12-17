@@ -13,7 +13,11 @@
       "questionType": "Küsimuste valik",
       "selectAll": "Vali kõik",
       "unselectAll": "Tühista kõik valikud",
-      "loadingQuestionsFailed": "Valimiste küsimusi ei õnnestunud laadida. Laadi leht uuesti, et uuesti proovida."
+      "loadingQuestionsFailed": "Valimiste küsimusi ei õnnestunud laadida. Laadi leht uuesti, et uuesti proovida.",
+      "reasons": {
+        "noElection": "Valige kõigepealt valimised.",
+        "noQuestions": "Valige vähemalt üks küsimus."
+      }
     }
   }
 }

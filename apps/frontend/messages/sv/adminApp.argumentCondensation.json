@@ -13,7 +13,11 @@
       "questionType": "Frågeval",
       "selectAll": "Välj alla",
       "unselectAll": "Avmarkera alla",
-      "loadingQuestionsFailed": "Valets frågor kunde inte läsas in. Ladda om sidan för att försöka igen."
+      "loadingQuestionsFailed": "Valets frågor kunde inte läsas in. Ladda om sidan för att försöka igen.",
+      "reasons": {
+        "noElection": "Välj ett val först.",
+        "noQuestions": "Välj minst en fråga."
+      }
     }
   }
 }

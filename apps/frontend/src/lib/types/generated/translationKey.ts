@@ -15,6 +15,8 @@ export type TranslationKey =
   | 'adminApp.argumentCondensation.generate.loadingQuestionsFailed'
   | 'adminApp.argumentCondensation.generate.noQuestionsForElection'
   | 'adminApp.argumentCondensation.generate.questionType'
+  | 'adminApp.argumentCondensation.generate.reasons.noElection'
+  | 'adminApp.argumentCondensation.generate.reasons.noQuestions'
   | 'adminApp.argumentCondensation.generate.selectAll'
   | 'adminApp.argumentCondensation.generate.selectElection'
   | 'adminApp.argumentCondensation.generate.selectElectionPlaceholder'

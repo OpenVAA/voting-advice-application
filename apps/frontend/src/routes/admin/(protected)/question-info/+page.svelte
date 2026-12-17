@@ -2,16 +2,18 @@
 # Question Info Generation Page
 
 Page for controlling the question info generation feature.
+
+The generate form ends in the kit's save row, `FormActions`, with Generate as its primary button. Whenever Generate is disabled and not busy, a visible reason above it says why and describes it: no election chosen, no question ticked under "selected questions", nothing to generate, or a job already running.
 -->
 
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
+  import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
   import { FeatureJobs } from '#lib/admin/components/jobs/index.ts';
   import { LanguageSelector } from '#lib/admin/components/languageFeatures/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
-  import { Button } from '#lib/components/button/index.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { enhance } from '$app/forms';
@@ -101,7 +103,8 @@ Page for controlling the question info generation feature.
     'no-operations': NO_OPERATIONS_ID
   } as const;
 
-  const blockerReasonId = $derived(blocker ? BLOCKER_REASON_IDS[blocker] : undefined);
+  const loading = $derived(status === 'loading');
+  const blockerReasonId = $derived(blocker && !loading ? BLOCKER_REASON_IDS[blocker] : undefined);
 
   ////////////////////////////////////////////////////////////////////////
   // Available questions
@@ -241,41 +244,37 @@ Page for controlling the question info generation feature.
       placeholder={t('adminApp.questionInfo.questionContext.placeholder')}
       bind:value={questionContext} />
 
-    {#if blocker === 'no-election'}
-      <StatusBanner
-        id={NO_ELECTION_ID}
-        mode="static"
-        tone="warning"
-        message={t('adminApp.questionInfo.validation.noElection')} />
-    {:else if blocker === 'no-selections'}
-      <StatusBanner
-        id={NO_SELECTIONS_ID}
-        mode="static"
-        tone="warning"
-        message={t('adminApp.questionInfo.validation.noQuestions')} />
-    {:else if blocker === 'no-operations'}
-      <StatusBanner
-        id={NO_OPERATIONS_ID}
-        mode="static"
-        tone="warning"
-        message={t('adminApp.questionInfo.validation.noOperations')} />
-    {/if}
-
-    <div class="gap-sm flex flex-col items-center">
-      <Button
-        text={status === 'loading'
-          ? t('adminApp.questionInfo.generate.buttonLoading')
-          : t('adminApp.questionInfo.generate.button')}
-        type="submit"
-        variant="main"
-        loading={status === 'loading'}
-        disabled={status === 'loading' || !!blocker}
-        disabledReasonId={blockerReasonId} />
-
-      {#if blocker === 'job-running'}
-        <p id={JOB_RUNNING_ID} class="small-info">{t('adminApp.jobs.alreadyRunning')}</p>
-      {/if}
-    </div>
+    <FormActions
+      submitLabel={loading
+        ? t('adminApp.questionInfo.generate.buttonLoading')
+        : t('adminApp.questionInfo.generate.button')}
+      pending={loading}
+      submitDisabled={loading || !!blocker}
+      submitDisabledReasonId={blockerReasonId}>
+      {#snippet messages()}
+        {#if blocker === 'no-election'}
+          <StatusBanner
+            id={NO_ELECTION_ID}
+            mode="static"
+            tone="warning"
+            message={t('adminApp.questionInfo.validation.noElection')} />
+        {:else if blocker === 'no-selections'}
+          <StatusBanner
+            id={NO_SELECTIONS_ID}
+            mode="static"
+            tone="warning"
+            message={t('adminApp.questionInfo.validation.noQuestions')} />
+        {:else if blocker === 'no-operations'}
+          <StatusBanner
+            id={NO_OPERATIONS_ID}
+            mode="static"
+            tone="warning"
+            message={t('adminApp.questionInfo.validation.noOperations')} />
+        {:else if blocker === 'job-running'}
+          <p id={JOB_RUNNING_ID} class="small-info">{t('adminApp.jobs.alreadyRunning')}</p>
+        {/if}
+      {/snippet}
+    </FormActions>
   </form>
 
   <!-- Both active and past jobs -->
