@@ -62,27 +62,7 @@ export const StaticSettingsSchema = z
       })
       .readonly(),
     /**
-     * Settings of the Supabase data provider.
-     */
-    dataAdapter: z
-      .strictObject({
-        /**
-         * Rows requested per page by the Supabase data provider's paged reads.
-         *
-         * Must equal PostgREST `max_rows` — `apps/supabase/supabase/config.toml` sets `max_rows = 50000` locally, and a hosted project sets it in its API settings. A server cap below this value is caught by the provider's short-page guard, which issues one confirming request and logs a warning rather than truncating the read.
-         */
-        pageSize: z.number().int().positive()
-      })
-      .readonly(),
-    /**
-     * The brand colour inputs of the light and dark schemes, each a six-digit hex value. The complete daisyUI palette and the application's per-scheme variables are derived from them by `deriveTheme` and written into the frontend's themes at build time.
-     *
-     * - Each scheme gives `primary`, `secondary`, `accent`, `neutral`, `base-100` and `warning`. `success`, `info` and `error` follow `primary`, `accent` and `warning`.
-     * - `tint` is the hue of the `base-200` and `base-300` shades; it defaults to `primary`.
-     * - `overrides` pins any derived colour, such as `base-300` or `primary-content`.
-     * - `dark` may be omitted, in which case it is derived from `light`.
-     *
-     * Every palette must pass the WCAG 2.1 AA contrast pairs of `THEME_CONTRAST_PAIRS`; brand colours and overrides are never adjusted, so a failing pair fails validation, naming the scheme, the pair and the ratio.
+     * The main DaisyUI colors used by the application, written into the frontend's DaisyUI light and dark themes at build time. These have to be defined separately for both the light (default) and dark themes. Only some of the named colors are used in the application: e.g., 'warning' is also used for 'error'. Every color is a six-digit hex value, e.g. `#2546a8`.
      */
     colors: ThemeInputSchema.superRefine(reportThemeContrastFailures),
     /**
@@ -114,22 +94,6 @@ export const StaticSettingsSchema = z
         (locales) => locales.filter((locale) => locale.isDefault === true).length <= 1,
         'supportedLocales may mark at most one locale as isDefault'
       )
-      .readonly(),
-    /**
-     * The static fallback for the publisher logo, used when the backend's `appCustomization` supplies no `publisherLogo`.
-     */
-    publisherLogo: z
-      .strictObject({
-        /**
-         * A same-origin path (e.g. a file under `instance/static/`) or an `https:` URL. An `https:` URL on another host makes every voter's browser send its IP address and user agent to that host on every page load, before any consent; prefer a file under `instance/static/`.
-         */
-        url: AssetUrlSchema,
-        /**
-         * The version of the logo for a dark background, in the same form as `url`.
-         */
-        urlDark: AssetUrlSchema.optional()
-      })
       .readonly()
-      .optional()
   })
   .readonly();
