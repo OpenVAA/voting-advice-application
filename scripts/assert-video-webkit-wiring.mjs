@@ -106,6 +106,11 @@ function projectsDeclaredWithoutGate() {
       `[ERROR] ${SELF}: 'playwright test -c ${PLAYWRIGHT_CONFIG} --list' failed (${error.message.split('\n')[0]}). ` +
         'Without the listing the gate cannot be observed, so this fails closed.'
     );
+    const stderr = typeof error.stderr === 'string' ? error.stderr.trim() : '';
+    if (stderr)
+      console.error(
+        `[ERROR] ${SELF}: the listing's stderr, last 40 lines:\n${stderr.split('\n').slice(-40).join('\n')}`
+      );
     return null;
   }
   try {
