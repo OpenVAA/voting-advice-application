@@ -213,14 +213,14 @@ A wave's phases have no dependency on each other and can run at the same time. A
   4. Removing a locale from a project hides its stored translations without deleting them: adding the locale back shows them again. The phase closes on a green full E2E run.
 **Plans**: 13 plans
 Plans:
-- [ ] 268-01-PLAN.md — Operator round, post-265 re-read, scope locales accessors, effective subset and routing functions (pure i18n core)
-- [ ] 268-02-PLAN.md — SQL reader `project_locale_settings`, writer `set_project_locales`, audit, migration 00042, pgTAP 95, mail readers inside the subset
-- [ ] 268-03-PLAN.md — Project-keyed memo of `{defaultLocale, locales}`, `projectLocalesHandle`, `init`, locals and root data
-- [ ] 268-04-PLAN.md — `custom-project` Paraglide strategy, generalised locale-prefix redirect, hooks and HTML root attributes
-- [ ] 268-05-PLAN.md — `buildRoute`, password login target, language switcher and i18n context offer the project's locales; import guard
-- [ ] 268-06-PLAN.md — Admin questions and readiness use the project's subset, default first
-- [ ] 268-07-PLAN.md — Admin entity form, identity-provider refusal and OIDC landing locale inside the subset
-- [ ] 268-08-PLAN.md — Hidden-translation filter: `pickLocalized`/`getLocalized` `locales` option through `translateObject` and the adapters
+- [x] 268-01-PLAN.md — Operator round, post-265 re-read, scope locales accessors, effective subset and routing functions (pure i18n core)
+- [x] 268-02-PLAN.md — SQL reader `project_locale_settings`, writer `set_project_locales`, audit, migration 00042, pgTAP 95, mail readers inside the subset
+- [x] 268-03-PLAN.md — Project-keyed memo of `{defaultLocale, locales}`, `projectLocalesHandle`, `init`, locals and root data
+- [x] 268-04-PLAN.md — `custom-project` Paraglide strategy, generalised locale-prefix redirect, hooks and HTML root attributes
+- [x] 268-05-PLAN.md — `buildRoute`, password login target, language switcher and i18n context offer the project's locales; import guard
+- [x] 268-06-PLAN.md — Admin questions and readiness use the project's subset, default first
+- [x] 268-07-PLAN.md — Admin entity form, identity-provider refusal and OIDC landing locale inside the subset
+- [x] 268-08-PLAN.md — Hidden-translation filter: `pickLocalized`/`getLocalized` `locales` option through `translateObject` and the adapters
 - [ ] 268-09-PLAN.md — Edge mail: `MailSettings.locales` and subset-aware `resolveMailLocale` at five call sites
 - [ ] 268-10-PLAN.md — `SupabaseAdminWriter.setProjectLocales` and the memo-refreshing server helper
 - [ ] 268-11-PLAN.md — `perm-locale-subset` E2E project (self-seeding, red under a planted control, then green) and the wrapper's `--no-deps`
@@ -385,7 +385,7 @@ Plans:
 | 265. Request-Scoped Project Resolution | v2.22 | 11/11 | Complete | 2026-12-16 |
 | 266. Authority, Queue and Audit RPCs | v2.22 | 7/7 | Complete    | 2026-12-14 |
 | 267. Per-Project Settings and Admin Contact | v2.22 | 9/9 | Complete    | 2026-12-14 |
-| 268. Per-Project Locale Subsets | v2.22 | 0/TBD | Not started | - |
+| 268. Per-Project Locale Subsets | v2.22 | 8/13 | In Progress|  |
 | 269. StaticSettings Pruned | v2.22 | 0/TBD | Not started | - |
 | 270. Edge Functions per Project | v2.22 | 0/TBD | Not started | - |
 | 271. Downstream Contract and Seams | v2.22 | 0/TBD | Not started | - |
