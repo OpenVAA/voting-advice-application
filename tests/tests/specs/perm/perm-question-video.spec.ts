@@ -63,7 +63,6 @@ test.describe('perm-question-video (voter visibility matrix — unauthenticated)
     const video = createVideoReader(page);
     const categoryStart = page.getByTestId(testIds.voter.questions.categoryStart);
     const answerOption = page.getByTestId(testIds.voter.questions.answerOption).first();
-    const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
 
     // walkUntilQuestionsIntro is bypass-tolerant: with questionsIntro.show=false (MINIMAL_BASE_APP_SETTINGS) the intro auto-redirects to the first category intro (categoryIntros.show=true here).
     await walkUntilQuestionsIntro(page);
@@ -81,17 +80,17 @@ test.describe('perm-question-video (voter visibility matrix — unauthenticated)
     await video.expectVideo(true);
 
     // --- q2: no video. ---
-    await nextButton.click();
+    await pressNext(page);
     await expect(answerOption).toBeVisible({ timeout: 15_000 });
     await video.expectVideo(false);
 
     // --- q3: video present. ---
-    await nextButton.click();
+    await pressNext(page);
     await expect(answerOption).toBeVisible({ timeout: 15_000 });
     await video.expectVideo(true);
 
     // --- q-cat 2 intro: no video. Advancing past the last question of cat 1 surfaces the next category intro start link. ---
-    await nextButton.click();
+    await pressNext(page);
     await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: 15_000 });
     await video.expectVideo(false);
 
@@ -101,7 +100,7 @@ test.describe('perm-question-video (voter visibility matrix — unauthenticated)
     await video.expectVideo(false);
 
     // --- q-cat 3 intro: no video. ---
-    await nextButton.click();
+    await pressNext(page);
     await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: 15_000 });
     await video.expectVideo(false);
 
@@ -155,6 +154,9 @@ interface PlayStubWindow {
 
 /** The first-category questions a voter walk can stop at, by the number of `question-next` presses after q1. */
 const QUESTION_STEPS = { q1: 0, q3: 2 } as const;
+
+/** The tag the seed puts at the start of each walk target's text. */
+const QUESTION_TAGS: Record<keyof typeof QUESTION_STEPS, string> = { q1: '[QU1-VIDEO]', q3: '[QU3-VIDEO]' };
 
 /**
  * Replace `HTMLMediaElement.prototype.play` in every document of the page with a stub that rejects with `rejection`.
@@ -236,7 +238,6 @@ async function walkToQuestion(
 ): Promise<void> {
   const categoryStart = page.getByTestId(testIds.voter.questions.categoryStart);
   const answerOption = page.getByTestId(testIds.voter.questions.answerOption).first();
-  const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
   if (locale === 'en') await walkUntilQuestionsIntro(page);
   else await walkUntilQuestionsIntroIn(page, locale);
   // The click below is dispatched, which bypasses actionability, so a modal still open would swallow it.
@@ -246,9 +247,23 @@ async function walkToQuestion(
   await expect(page).toHaveURL(/\/questions\/[^/]+(\?|$)/, { timeout: 15_000 });
   await expect(answerOption).toBeVisible({ timeout: 15_000 });
   for (let step = 0; step < QUESTION_STEPS[label]; step++) {
-    await nextButton.click();
+    await pressNext(page);
     await expect(answerOption).toBeVisible({ timeout: 15_000 });
   }
+  await expect(page.getByTestId(testIds.voter.questions.heading)).toContainText(QUESTION_TAGS[label]);
+}
+
+/**
+ * Press `question-next` and wait until the page shows where it leads.
+ *
+ * The outgoing question's options stay mounted until the navigation commits, and the URL changes before the page is redrawn, so neither a visible answer option nor a new URL shows that the page has moved. A press made before then acts on the question being left. The document title is drawn from the question or category the page shows, so a new title does.
+ */
+async function pressNext(page: Page): Promise<void> {
+  const urlBefore = page.url();
+  const titleBefore = await page.title();
+  await page.getByTestId(testIds.voter.questions.nextButton).click();
+  await expect(page).not.toHaveURL(urlBefore, { timeout: 15_000 });
+  await expect(page).not.toHaveTitle(titleBefore, { timeout: 15_000 });
 }
 
 /** The main `<video>` of the player: the element that is not the waiting loop. */
@@ -592,15 +607,17 @@ interface BoxSize {
 async function walkToFittedQuestion(page: Page, options: WalkOptions = {}): Promise<void> {
   const categoryStart = page.getByTestId(testIds.voter.questions.categoryStart);
   const answerOption = page.getByTestId(testIds.voter.questions.answerOption).first();
-  const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
   await walkToQuestion(page, 'q3', options);
   // q3 → the second category's intro → q4 → the third category's intro → q5.
   for (let category = 0; category < 2; category++) {
-    await nextButton.click();
+    await pressNext(page);
     await expect(categoryStart).toHaveAttribute('href', /\/questions\//, { timeout: 15_000 });
+    const introUrl = page.url();
     await categoryStart.dispatchEvent('click');
+    await expect(page).not.toHaveURL(introUrl, { timeout: 15_000 });
     await expect(answerOption).toBeVisible({ timeout: 15_000 });
   }
+  await expect(page.getByTestId(testIds.voter.questions.heading)).toContainText('[QU5-VIDEO]');
 }
 
 /**
@@ -1150,9 +1167,8 @@ async function restartMuted(page: Page): Promise<void> {
 /** Press `question-next` `steps` times, waiting for each question to paint. */
 async function stepForward(page: Page, steps: number): Promise<void> {
   const answerOption = page.getByTestId(testIds.voter.questions.answerOption).first();
-  const nextButton = page.getByTestId(testIds.voter.questions.nextButton);
   for (let step = 0; step < steps; step++) {
-    await nextButton.click();
+    await pressNext(page);
     await expect(answerOption).toBeVisible({ timeout: 15_000 });
   }
 }
