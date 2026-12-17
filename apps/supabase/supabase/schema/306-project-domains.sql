@@ -1,4 +1,4 @@
--- Project domains: the hosts a project is served at, and the one lookup from a host to its project
+-- Project domains: the hosts a project is served at, the one lookup from a host to its project (public.project_for_host) and the one from a project to the host its own links use (public.project_primary_host)
 --
 -- `public.project_domains` maps a host to exactly one project. A `subdomain` host is one label under the deployment's tenant zone (`private.deployment_settings.tenant_zone`) and is verified when it is written; a `custom` host is any other host and is unverified until the owner sets `verified_at`. A project that has any host has exactly one primary host.
 --
@@ -303,3 +303,33 @@ $$;
 GRANT
 EXECUTE ON FUNCTION public.project_for_host (text) TO anon,
 authenticated;
+
+--------------------------------------------------------------------------------
+-- project_primary_host: the host a project's own links use
+--
+-- The Edge Functions build a project's mailed links on this host in a multi-project deployment. Answers the project's primary host when it is verified and the project is not archived; NULL for an unverified primary, a project with no host, an archived project, an unknown project and a NULL argument. A suspended project's host is answered, as public.project_for_host resolves it.
+--
+-- Its callers are the Edge Functions' service-role clients. The service role reads both tables itself, so the function runs with its caller's rights and EXECUTE is the service role's alone.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.project_primary_host (p_project_id uuid) RETURNS text LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT d.host
+  FROM public.project_domains d
+  JOIN public.projects p ON p.id = d.project_id
+  WHERE d.project_id = p_project_id
+    AND d.is_primary
+    AND d.verified_at IS NOT NULL
+    AND p.status <> 'archived';
+$$;
+
+-- service_role only: Supabase's default privileges grant EXECUTE on every new public function to anon and authenticated, so the REVOKE names them as well as PUBLIC. 97-project-primary-host.test.sql asserts the refusals.
+REVOKE
+EXECUTE ON FUNCTION public.project_primary_host (uuid)
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+GRANT
+EXECUTE ON FUNCTION public.project_primary_host (uuid) TO service_role;

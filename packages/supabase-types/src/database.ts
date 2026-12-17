@@ -1755,6 +1755,7 @@ export type Database = {
       project_for_host: { Args: { p_host: string }; Returns: string };
       project_locale_settings: { Args: { p_project_id: string }; Returns: Json };
       project_open_for_voters: { Args: { p_project_id: string }; Returns: boolean };
+      project_primary_host: { Args: { p_project_id: string }; Returns: string };
       recovery_link_request: { Args: { p_email: string; p_project_id: string }; Returns: Json };
       referenced_storage_paths: { Args: { p_row: Json }; Returns: string[] };
       request_entity_name_change: {

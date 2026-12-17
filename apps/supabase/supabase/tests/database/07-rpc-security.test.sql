@@ -6,6 +6,7 @@
 -- - resolve_email_variables is SECURITY DEFINER (can read auth.users)
 -- - resolve_email_variables is executable by service_role only (anon and authenticated refused)
 -- - account_access_mail_settings is executable by service_role only (anon and authenticated refused); it runs with its caller's rights, so it is outside the SECURITY DEFINER censuses
+-- - project_primary_host is executable by service_role only (anon and authenticated refused); it runs with its caller's rights, so it is outside the SECURITY DEFINER censuses
 -- - resolve_email_variables resolves entity variables only for the project it was asked for, and refuses the call outright when the project is omitted
 -- - the SECURITY DEFINER functions in `public` that anon and authenticated can execute are pinned by census, and so are those the service role alone can execute
 -- - the auth service's hooks are pinned by census, and the mail hook is executable by supabase_auth_admin and by no API role
@@ -25,7 +26,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (51);
+  plan (54);
 
 -- Create test fixture data
 SELECT
@@ -266,6 +267,46 @@ SELECT
       false
     ),
     'account_access_mail_settings is executable by service_role'
+  );
+
+-- project_primary_host answers a project's verified primary host to the Edge Functions' service-role clients and to no API role, read the same way.
+SELECT
+  ok (
+    COALESCE(
+      NOT has_function_privilege(
+        'anon',
+        to_regprocedure('public.project_primary_host(uuid)'),
+        'EXECUTE'
+      ),
+      false
+    ),
+    'project_primary_host is NOT executable by anon'
+  );
+
+SELECT
+  ok (
+    COALESCE(
+      NOT has_function_privilege(
+        'authenticated',
+        to_regprocedure('public.project_primary_host(uuid)'),
+        'EXECUTE'
+      ),
+      false
+    ),
+    'project_primary_host is NOT executable by authenticated'
+  );
+
+SELECT
+  ok (
+    COALESCE(
+      has_function_privilege(
+        'service_role',
+        to_regprocedure('public.project_primary_host(uuid)'),
+        'EXECUTE'
+      ),
+      false
+    ),
+    'project_primary_host is executable by service_role'
   );
 
 -- =====================================================================
