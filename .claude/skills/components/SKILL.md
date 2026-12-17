@@ -169,6 +169,14 @@ The split is a dependency rule, not a filing convention: a base component that r
    constant, and never a literal `'en'`; code outside the frontend reads it with
    `defaultLocaleCode(staticSettings.supportedLocales)` from `@openvaa/app-shared`. See
    `.agents/code-review-checklist.md`.
+   - **The offered locales are the project's, not the pool.** Each project offers a subset of
+     `staticSettings.supportedLocales`. A list of locales a component shows, validates or loops over
+     is `getProjectLocales()` (test one with `isProjectLocale()`), both from `#lib/i18n/index.ts`, or
+     the `locales` of the i18n/app context, which is that list taken once at context init: a plain
+     array, safe to destructure. A localized href is built with `localizeHref` from
+     `#lib/i18n/routing.ts` (or `buildRoute`/`getRoute`), never with Paraglide's URL functions, which
+     answer against the compile-time base locale; `src/lib/i18n/routingImports.test.ts` fails on an
+     import of them.
 
 ## Context reactivity — read this before wiring any data into a component
 
