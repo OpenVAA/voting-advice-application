@@ -1,7 +1,10 @@
 import type { Snippet } from 'svelte';
 import type { SvelteHTMLElements } from 'svelte/elements';
 
-export type AdminPageProps = SvelteHTMLElements['div'] & {
+/**
+ * The attributes are those `MainContent` takes for its outer element, which it types as a `main` element's.
+ */
+export type AdminPageProps = SvelteHTMLElements['main'] & {
   /**
    * The page's title, shown as its `h1` unless `heading` replaces it, and registered as the document and route title.
    */

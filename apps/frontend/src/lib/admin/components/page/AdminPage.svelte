@@ -15,7 +15,7 @@ Put only prose, such as a description or an introduction, in `ingress`.
 - `heading`: optional content replacing the default `h1`; the title block then has no width cap.
 - `primaryActions`: optional primary actions at the bottom of the page.
 - `children`: the page's content, in a full-width column.
-- Any valid attributes of a `<div>` element, set on the outer element.
+- Any valid attributes of the outer element, passed on to `MainContent`.
 
 ### Usage
 
