@@ -40,6 +40,17 @@ variable "tenant_zone" {
   }
 }
 
+variable "central_host_label" {
+  description = "The label under tenant_zone of the deployment host that serves the Admin App, <central_host_label>.<tenant_zone>, equal to the AWS root's central_host_label. The Edge Functions start every Admin App link with that host's origin, sent as ADMIN_ORIGIN. Read only when tenant_zone is set."
+  type        = string
+  default     = "admin"
+
+  validation {
+    condition     = can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", var.central_host_label))
+    error_message = "central_host_label must be one lower-case DNS label: a-z, 0-9 and hyphens, with no dot and no hyphen at either end."
+  }
+}
+
 variable "enable_access_token_hook" {
   description = "Whether this module manages the custom access token hook: when true, the hook is switched on and pointed at its database function. False does not switch the hook off: the hook keys are left out of the settings that are sent, and the hosted value stays as it is."
   type        = bool
@@ -78,6 +89,17 @@ variable "smtp" {
     sender_name = string
   })
   default = null
+}
+
+variable "mail_reply_to" {
+  description = "The deployment's default contact, set to its static admin.email: the Reply-To of a project's mail when the project has no explicit contact. Sent to the Edge Functions as MAIL_REPLY_TO. Null sends none, and such a project's mail then has no Reply-To."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.mail_reply_to == null || can(regex("^[^@\\s<>\"]+@[^@\\s<>\"]+\\.[^@\\s<>\"]+$", var.mail_reply_to))
+    error_message = "mail_reply_to must be one bare address, such as contact@example.org, with no display name and no angle brackets."
+  }
 }
 
 variable "smtp_user" {
