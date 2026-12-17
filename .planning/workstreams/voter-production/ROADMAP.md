@@ -262,7 +262,7 @@ Plans:
 - [x] 222-13-PLAN.md — Guidepup VoiceOver harness port (operator-approved installs) and the video VoiceOver spec, opt-in
 
 **Wave 12**
-- [ ] 222-14-PLAN.md — video content docs (formats, `noSpeech`, WCAG 1.2.5), component docs, iPhone checklist, audit closure, bundle weight
+- [x] 222-14-PLAN.md — video content docs (formats, `noSpeech`, WCAG 1.2.5), component docs, iPhone checklist, audit closure, bundle weight
 
 **Wave 13**
 - [ ] 222-15-PLAN.md — operator's macOS VoiceOver walk and real-iPhone pass; every finding fixed
@@ -368,7 +368,7 @@ Plans:
 | 219. Runtime Per-Project Branding | v2.20 | 10/10 | Complete | 2026-12-14 |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 13/13 | Complete | 2026-12-16 |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
-| 222. App-Rendered Captions | v2.20 | 13/16 | In Progress | - |
+| 222. App-Rendered Captions | v2.20 | 14/16 | In Progress | - |
 | 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
 | 224. Content Pages | v2.20 | 0/TBD | Not started | - |
 | 225. Question Weights | v2.20 | 0/TBD | Not started | - |
