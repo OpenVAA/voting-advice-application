@@ -1,4 +1,5 @@
 import { OIDC_ERROR, oidcErrorFromFunction } from '#contestant/utils/oidcError.ts';
+import { invokeWithEdgeRuntimeRetry } from '#lib/api/adapters/supabase/utils/edgeRuntimeRefusal.ts';
 import type { OidcError } from '#contestant/utils/oidcError.ts';
 import type { IdentityProviderArrival } from '#lib/contestant/gates/gates.ts';
 
@@ -31,6 +32,8 @@ const ARRIVAL_OF_SIGN_IN: Readonly<Record<string, IdentityProviderArrival>> = Ob
  *
  * A registration sends the entity type; a sign-in sends `intent: 'sign_in'` and no type. Each accepts only its own successes: `created`, `found` and `no_entity` for a registration, `signed_in` for a sign-in.
  *
+ * A request the edge runtime refused before any worker ran it is sent once more after a short wait; the function did no work for it, so the token was not used.
+ *
  * Never throws. A failed answer, and a success of the other intent, is mapped to a code by `oidcErrorFromFunction`, and a successful one without a sign-in token is `registration_failed`. The cause names the stage that failed, or the function's closed `result` and its HTTP status, or the name of the error the invoke threw; it holds no value of the tokens and no message the function sent.
  * @param supabase - The request's Supabase client, whose `functions.invoke` is called.
  * @param serverSecret - The frontend server's `IDENTITY_CALLBACK_SERVER_SECRET`.
@@ -55,13 +58,15 @@ export async function invokeIdentityCallback({
   let answer: { result?: unknown; token?: unknown } | undefined;
   let status: FunctionStatus;
   try {
-    const { data, error } = await supabase.functions.invoke('identity-callback', {
-      // The function's `SERVER_CREDENTIAL_HEADER`; its conformance test reads this line.
-      headers: { 'x-identity-callback-secret': serverSecret },
-      body: signIn
-        ? { id_token: idToken, project_id: projectId, intent: 'sign_in' }
-        : { id_token: idToken, project_id: projectId, entity_type: asked.entityType }
-    });
+    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
+      supabase.functions.invoke('identity-callback', {
+        // The function's `SERVER_CREDENTIAL_HEADER`; its conformance test reads this line.
+        headers: { 'x-identity-callback-secret': serverSecret },
+        body: signIn
+          ? { id_token: idToken, project_id: projectId, intent: 'sign_in' }
+          : { id_token: idToken, project_id: projectId, entity_type: asked.entityType }
+      })
+    );
     answer = error ? await failedAnswerOf(error) : (data ?? undefined);
     status = error ? failedStatusOf(error) : '2xx';
   } catch (e) {

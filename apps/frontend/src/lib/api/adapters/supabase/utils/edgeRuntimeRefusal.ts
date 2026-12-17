@@ -40,3 +40,28 @@ export async function isEdgeRuntimeRefusalResponse(response: Response): Promise<
     .catch(() => undefined);
   return isEdgeRuntimeRefusal(response.status, body);
 }
+
+/**
+ * Whether a `functions.invoke` error is the edge runtime's refusal of a request no worker ran. `functions.invoke` keeps the response as the error's `context` when an answer came.
+ *
+ * @param error - The error `functions.invoke` returned.
+ */
+export async function isEdgeRuntimeRefusalError(error: unknown): Promise<boolean> {
+  const context = typeof error === 'object' && error !== null ? (error as { context?: unknown }).context : undefined;
+  return context instanceof Response && isEdgeRuntimeRefusalResponse(context);
+}
+
+/**
+ * Make a `functions.invoke` call, and make it once more after {@link EDGE_RUNTIME_REFUSAL_RETRY_DELAY_MS} when the edge runtime refused it before any worker ran it. The function did no work for the refused request, so the second request is the only one it sees. Every other answer, and the second answer whatever it is, is returned as it came.
+ *
+ * @param invoke - Makes the call.
+ * @returns The answer of the call that counts.
+ */
+export async function invokeWithEdgeRuntimeRetry<TAnswer extends { error: unknown }>(
+  invoke: () => Promise<TAnswer>
+): Promise<TAnswer> {
+  const answer = await invoke();
+  if (!answer.error || !(await isEdgeRuntimeRefusalError(answer.error))) return answer;
+  await new Promise((resolve) => setTimeout(resolve, EDGE_RUNTIME_REFUSAL_RETRY_DELAY_MS));
+  return invoke();
+}

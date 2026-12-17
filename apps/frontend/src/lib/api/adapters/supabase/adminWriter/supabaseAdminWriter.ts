@@ -23,6 +23,7 @@ import {
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
+import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
 import { uploadEntityImage as uploadEntityImageFile } from '../utils/entityImageUpload';
 import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
 import { parseStoredImage } from '../utils/storageUrl';
@@ -335,6 +336,8 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
    * The response is validated before `sent`, `failed` and `results` are read. `sent` and `failed` are absent from the dry-run branch, which sends nothing, so both default to zero.
    *
    * A response that fails validation, or an invocation that answers with no body at all, returns the failure arm of {@link SendEmailOutcome} and emits one structured record. A transport error throws instead, because it signals that nothing was attempted.
+   *
+   * A request the edge runtime refused before any worker ran it is sent once more after a short wait; the function did no work for it, so no mail goes out twice.
    */
   async sendEmail({
     templates,
@@ -347,16 +350,18 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     from?: string;
     dryRun?: boolean;
   }): Promise<SendEmailOutcome> {
-    const { data, error } = await this.supabase.functions.invoke('send-email', {
-      body: {
-        templates,
-        recipient_user_ids: recipientUserIds,
-        // The Edge Function refuses an invocation naming a project other than the one its deployment serves, so the names rendered into these messages can only come from this project.
-        project_id: this.projectId,
-        from,
-        dry_run: dryRun
-      }
-    });
+    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions.invoke('send-email', {
+        body: {
+          templates,
+          recipient_user_ids: recipientUserIds,
+          // The Edge Function refuses an invocation naming a project other than the one its deployment serves, so the names rendered into these messages can only come from this project.
+          project_id: this.projectId,
+          from,
+          dry_run: dryRun
+        }
+      })
+    );
 
     if (error) throw new Error(`send-email: ${error.message}`);
 
@@ -828,6 +833,8 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
    * The project is set after the operation's own fields, so no field can name another one; the function refuses a project other than the one its deployment serves.
    *
    * The envelope is validated first, then the result by the operation's own schema, so a refusal never needs a result and a result is never read unvalidated.
+   *
+   * A request the edge runtime refused before any worker ran it is sent once more after a short wait; the function did no work for it.
    * @param operation - The operation.
    * @param resultSchema - The schema of the operation's result.
    * @param fields - The operation's fields, under the function's keys.
@@ -842,9 +849,11 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     | { type: 'refused'; reason: ContestantAdminRefusal }
     | { type: 'failure'; status?: number }
   > {
-    const { data, error } = await this.supabase.functions.invoke('contestant-admin', {
-      body: { ...fields, operation, project_id: this.projectId }
-    });
+    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions.invoke('contestant-admin', {
+        body: { ...fields, operation, project_id: this.projectId }
+      })
+    );
     if (error) {
       const status = httpStatusOf(error);
       log.warn(CONTESTANT_ADMIN_FAILURE_MESSAGE, { operation, status });
