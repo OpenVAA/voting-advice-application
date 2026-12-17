@@ -351,17 +351,19 @@ Four functions under `supabase/functions/`:
   slot per address. `confirm-address`, with the caller's own access token, proves an address for
   an account an identity provider created: it takes the account's and the address's slot, answers
   `sent`, `in-use` or `refused`, and mails a `type=email_change` link. It serves the
-  project `PUBLIC_PROJECT_ID` names and refuses a request for another; `email_confirmation_request`
+  projects of its mode (see below) and refuses a request for another; `email_confirmation_request`
   refuses a project the account registered no entity in, and neither slot is per project. Reads
-  `PUBLIC_PROJECT_ID`, `SITE_URL`, `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`.
+  the mode variables, `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the optional
+  `MAIL_REPLY_TO`.
 - **`contestant-admin`** — admin-gated. The one privileged path the Admin App uses for contestant
   accounts, their auth users and the private identity values. It asks `public.user_can` for the
   caller's `project.edit_entities` on the named project through `callerAuthority.ts` before it
-  makes the `service_role` client, and serves only the project `PUBLIC_PROJECT_ID` names. Seven
+  makes the `service_role` client, and serves only the projects of its mode. Seven
   operations: `list`, `account`, `reveal`, `change-address`, `send-link`, `copy-link` and
   `notify`. `send-link` and `copy-link` both first make the two deployment checks; a deployment
-  that fails either takes no slot and is answered 500 `internal`. Reads `PUBLIC_PROJECT_ID`,
-  `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the optional `IDENTITY_MATCH_MASK`.
+  that fails either takes no slot and is answered 500 `internal`. Reads the mode variables,
+  `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the optional `MAIL_REPLY_TO` and
+  `IDENTITY_MATCH_MASK`.
 - **`identity-callback`** — **server-only**. Refuses every caller without the frontend server's
   `x-identity-callback-secret`; accepts a bank-authentication `id_token` with the request's
   `project_id` and entity type, verifies it against the provider's JWKS, chooses the type among those
@@ -369,8 +371,20 @@ Four functions under `supabase/functions/`:
   password), its candidate or party and the editor grant between them. Reads the
   `IDENTITY_PROVIDER_*` variables and `IDENTITY_CALLBACK_SERVER_SECRET`.
 - **`send-email`** — admin-gated. Resolves per-recipient template variables via the
-  `resolve_email_variables` RPC and sends through SMTP. Reads `PUBLIC_PROJECT_ID`, `SMTP_HOST`,
-  `SMTP_PORT` and `SMTP_FROM`.
+  `resolve_email_variables` RPC and sends through SMTP, after it has decided it serves the named
+  project. Reads the mode variables, `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the
+  optional `MAIL_REPLY_TO`.
+
+**The functions' two modes.** `account-access`, `send-email` and `contestant-admin` read
+`PROJECT_RESOLUTION` (the mode variables are it, `PUBLIC_PROJECT_ID` and `ADMIN_ORIGIN`). Unset,
+empty or `single`, they serve the one project `PUBLIC_PROJECT_ID` names and build every link on
+`SITE_URL`; the local stack runs this way. `host`, they serve every non-archived project with a
+verified primary host, read through `public.project_primary_host` (migration `00046`), build its
+Contestant App links on that host under `SITE_URL`'s scheme and port and its Admin App links on
+`ADMIN_ORIGIN`, and refuse every other project with their bad-request answer. Each mail is sent from
+`SMTP_FROM`'s address under the project's display name, with the project's contact, else
+`MAIL_REPLY_TO`, as Reply-To, and every log line is one JSON object carrying the served `project`.
+The docs site's Edge Functions page describes both modes.
 
 `send-email` and `contestant-admin` both verify the caller before creating a `service_role`
 client: first `auth.getUser()` against the caller's token, then `public.user_can` asked through

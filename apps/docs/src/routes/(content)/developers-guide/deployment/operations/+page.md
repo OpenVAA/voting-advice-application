@@ -84,6 +84,7 @@ The browser reduces each error to a short record and posts it to the app's own `
 | `attributes.status`      | The error page's status, for `navigation` only                                                                                                                                                                                                                                                                                         |
 | `attributes.build`       | The server's build id                                                                                                                                                                                                                                                                                                                  |
 | `attributes.clientBuild` | The build id the browser was running                                                                                                                                                                                                                                                                                                   |
+| `attributes.project`     | The project the server served the report's request for                                                                                                                                                                                                                                                                                 |
 | `err.type`               | The error's class name, such as `TypeError`; `NonError` for a rejection whose reason is not an error                                                                                                                                                                                                                                   |
 | `err.message`            | Kept only for the error types the JavaScript engine composes (`TypeError`, `ReferenceError`, `RangeError`, `SyntaxError`, `URIError`, `EvalError`): the first line, with URLs, quoted text, email addresses, tokens, UUIDs and runs of four or more digits replaced by placeholders, cut to 300 characters. Empty for every other type |
 | `err.stack`              | At most five frames of the app's own scripts, each `function path:line:column`, with no host, query or fragment                                                                                                                                                                                                                        |
@@ -123,6 +124,49 @@ fields @timestamp, attributes.app, attributes.routeId, err.type, err.message, at
 ```
 
 A record whose `attributes.clientBuild` differs from `attributes.build` comes from a browser tab still running the previous deployment.
+
+## Per-project figures
+
+**What:** how much each project of a deployment is used and mailed, read from the logs alone. Two sources carry the project on every line, and the analytics relay's events are a third.
+
+**The Edge Functions' lines.** `account-access`, `send-email` and `contestant-admin` write one JSON line per served call, with `event` `call`, and one per mail handed to the transport, with `event` `mail`; each carries the served project as `project`, and none carries an address or a token ([Edge Functions § Logs](/developers-guide/backend/edge-functions#logs)). Supabase keeps them in the project's function logs, which the Logs Explorer of the Supabase dashboard queries, and a log drain can forward them to a store of your own. This query counts the mails each project sent per day:
+
+```sql
+select
+  timestamp_trunc (timestamp, day) as day,
+  json_value (
+    regexp_extract (event_message, r '\{.*\}'),
+    '$.project'
+  ) as project,
+  count(*) as mails
+from
+  function_logs
+where
+  regexp_contains (event_message, r '"event":"mail"')
+  and regexp_contains (event_message, r '"outcome":"sent"')
+group by
+  day,
+  project
+order by
+  day desc,
+  mails desc
+```
+
+The same shape with `"event":"call"` counts calls, and grouping also by `json_value(…, '$.fn')` or `'$.mail'` splits them by function or by kind of mail. The line is read from its first `{`, because a function server may write a timestamp and a level before it.
+
+**The frontend server's lines.** Every line the server writes while it serves a request that has a project is one JSON line with the project in `attributes.project`, the client error lines of [Client errors](#client-errors) included. In CloudWatch Logs Insights, on the service's log group, this query counts each project's lines per day:
+
+```
+fields @timestamp, attributes.project
+| filter ispresent(attributes.project)
+| stats count(*) as lines by attributes.project, bin(1d)
+```
+
+Adding `| filter msg = "Client error"` before `stats` counts each project's client errors instead.
+
+These are the server's lines only. What a browser writes to its own console is not a server line and is not in the log group; a browser's error reaches it only as a client error report.
+
+**The analytics relay's events.** Each usage event the relay forwards carries the project the server served as `openvaa.project` ([Analytics](/developers-guide/configuration/analytics)), so a provider's own reports split by that property. The logs above need no analytics provider and cover what the events do not, mail among it; the events cover what visitors do, which the logs do not.
 
 ## Teardown
 
@@ -326,7 +370,7 @@ The replacement deletes the old key before it creates the new one, and the modul
 
 ### The function secrets
 
-The Edge Functions' secrets set by Terraform are `PUBLIC_PROJECT_ID`, `SITE_URL`, `FUNCTIONS_SECRET_KEY_NAME`, `FUNCTIONS_PUBLISHABLE_KEY_NAME`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_USER` and `SMTP_PASS`, and, with bank authentication on, the six identity-provider secrets of `identity-callback`, written by `supabase_edge_function_secrets.this` in `infra/modules/supabase/function-secrets.tf` from the Supabase root's inputs: `public_project_id`, `public_origin`, `functions_secret_key_name`, `functions_publishable_key_name`, the `smtp` object, the two SMTP variables, the `identity_provider` object and its two secret variables. That resource is their only writer, and the values are kept in the root's state in clear text, which is why the state is in the encrypted bucket. Most of them are configuration. Four are secrets, and each protects something of its own: `SMTP_USER` and `SMTP_PASS` let a function send mail through SES as the stack ([§ The SES SMTP key](#the-ses-smtp-key)); `IDENTITY_CALLBACK_SERVER_SECRET` admits the frontend server's calls to `identity-callback` ([§ The identity-callback server secret](#the-identity-callback-server-secret)); and `IDENTITY_PROVIDER_DECRYPTION_JWKS` is the private half of the encryption pair with which the frontend server and `identity-callback` decrypt the provider's ID tokens. The frontend task holds the last two as parameters too, and the provider holds the public half of the encryption pair, so these change on every side that holds them ([§ Identity provider settings](/developers-guide/deployment#identity-provider-settings) of the guide). To change one, change its input and plan and apply the Supabase root as the guide does. [Supabase documents](https://supabase.com/docs/guides/functions/secrets) that functions read a new secret at once, with no new deploy, so one apply leaves no window but the SMTP one above and that of a value the frontend task holds too, which lasts until its new tasks serve. Expected: a second plan reads `No changes`, and the read-back of [Step 18 of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-18-the-settings-and-the-function-secrets) lists the secrets by name, never by value. [Hosted Supabase settings](/developers-guide/deployment/hosted-settings) lists each.
+The Edge Functions' secrets set by Terraform are `PUBLIC_PROJECT_ID`, `SITE_URL`, `PROJECT_RESOLUTION` and `ADMIN_ORIGIN` (with `tenant_zone` set), `MAIL_REPLY_TO` (with `mail_reply_to` set), `FUNCTIONS_SECRET_KEY_NAME`, `FUNCTIONS_PUBLISHABLE_KEY_NAME`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, `SMTP_USER` and `SMTP_PASS`, and, with bank authentication on, the six identity-provider secrets of `identity-callback`, written by `supabase_edge_function_secrets.this` in `infra/modules/supabase/function-secrets.tf` from the Supabase root's inputs: `public_project_id`, `public_origin`, `tenant_zone`, `central_host_label`, `mail_reply_to`, `functions_secret_key_name`, `functions_publishable_key_name`, the `smtp` object, the two SMTP variables, the `identity_provider` object and its two secret variables. That resource is their only writer, and the values are kept in the root's state in clear text, which is why the state is in the encrypted bucket. Most of them are configuration. Four are secrets, and each protects something of its own: `SMTP_USER` and `SMTP_PASS` let a function send mail through SES as the stack ([§ The SES SMTP key](#the-ses-smtp-key)); `IDENTITY_CALLBACK_SERVER_SECRET` admits the frontend server's calls to `identity-callback` ([§ The identity-callback server secret](#the-identity-callback-server-secret)); and `IDENTITY_PROVIDER_DECRYPTION_JWKS` is the private half of the encryption pair with which the frontend server and `identity-callback` decrypt the provider's ID tokens. The frontend task holds the last two as parameters too, and the provider holds the public half of the encryption pair, so these change on every side that holds them ([§ Identity provider settings](/developers-guide/deployment#identity-provider-settings) of the guide). To change one, change its input and plan and apply the Supabase root as the guide does. [Supabase documents](https://supabase.com/docs/guides/functions/secrets) that functions read a new secret at once, with no new deploy, so one apply leaves no window but the SMTP one above and that of a value the frontend task holds too, which lasts until its new tasks serve. Expected: a second plan reads `No changes`, and the read-back of [Step 18 of the Supabase runbook](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/envs/staging/supabase/README.md#step-18-the-settings-and-the-function-secrets) lists the secrets by name, never by value. [Hosted Supabase settings](/developers-guide/deployment/hosted-settings) lists each.
 
 ### The identity-callback server secret
 
