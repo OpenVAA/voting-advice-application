@@ -237,7 +237,15 @@ describe('account-access flow conformance', () => {
       expect(send).toMatch(/const \{ config, from \} = requireSmtpTransport\(\);/);
       expect(functionBody('requireSmtpTransport', MAILER_CODE)).toMatch(/from: configuredSender\(smtp\)/);
       expect(send).not.toContain('request');
-      expect(send).not.toMatch(/\b(cc|bcc|replyTo)\b/);
+      expect(send).not.toMatch(/\b(cc|bcc)\b/);
+    });
+
+    it("takes its From and Reply-To only from the project's identity on the configured sender", () => {
+      const send = functionBody('sendMail', MAILER_CODE);
+      expect(send).toMatch(/mailIdentity\(\{\s*smtpFrom: from,/);
+      expect(send).toMatch(/from: identity\.from,/);
+      expect(count(send, 'replyTo:')).toBe(1);
+      expect(send).toMatch(/\{ replyTo: identity\.replyTo \}/);
     });
   });
 

@@ -98,8 +98,10 @@ export interface MailSettings {
   appNames: Readonly<Partial<Record<MailLocale, string>>>;
   /** The sentence overrides per key, each per locale. */
   sentences: Readonly<Partial<Record<MailOverrideKey, Readonly<Partial<Record<MailLocale, string>>>>>>;
-  /** The project's branding of the sign-in and recovery mails, the administrators' two included, or `null` for the plain html. */
-  branding: MailBranding | null;
+  /** The project's display name for the From header, or `null`. Kept only under the rule of {@link isMailSenderName}, the rule of `public.account_access_mail_settings`. */
+  senderName: string | null;
+  /** The project's explicit public contact, a bare address, or `null`, on which the deployment's default contact applies. */
+  adminContact: string | null;
 }
 
 /** The settings of a project that overrides nothing, and of a read that failed. */
@@ -108,7 +110,8 @@ export const EMPTY_MAIL_SETTINGS: MailSettings = Object.freeze({
   locales: null,
   appNames: Object.freeze({}),
   sentences: Object.freeze({}),
-  branding: null
+  senderName: null,
+  adminContact: null
 });
 
 /** One locale's sentences of the address-change notice: the subject line, the sentences saying what changed, and the sentence for a recipient who did not expect it. */
@@ -170,7 +173,9 @@ export function resolveMailLocale(
  *
  * `locales` keeps the members of a list that are mail locales, in order and once each; a list that keeps none, `null`, an absent member and any other value read as `null`.
  *
- * Only `dynamic.appName`, the keys `accountAccess.<mail>.<part>` of the five link mails and their five parts, and the keys `accountAccess.addressChangeNotice.<part>` and `accountAccess.requestOutcomeNotice.<part>` of the two notices' sentences are kept, each only in the locales of the set and only as strings. A value is trimmed and then kept only when it is not empty and within its bound: the app name and a subject on one line, at most 100 and 200 characters, any other sentence at most 1000. A value that breaks its rule is left out, so its mail uses the shipped sentence. Never throws: an answer of any other shape reads as the empty settings.
+ * Only `dynamic.appName`, the keys `accountAccess.<mail>.<part>` of the five link mails and their five parts, and the keys `accountAccess.addressChangeNotice.<part>` and `accountAccess.requestOutcomeNotice.<part>` of the two notices' sentences are kept, each only in the locales of the set and only as strings. A value is trimmed and then kept only when it is not empty and within its bound: the app name and a subject on one line, at most 100 and 200 characters, any other sentence at most 1000. A value that breaks its rule is left out, so its mail uses the shipped sentence.
+ *
+ * `senderName` is kept only when {@link isMailSenderName} admits it, and `adminContact` only when it is `{ email }` with a bare address ({@link isBareAddress}); either is `null` otherwise. Never throws: an answer of any other shape reads as the empty settings.
  *
  * @param raw - The function's answer, as the client returned it
  * @returns The settings, with `branding` always `null`: `fetchMailSettings` in `mailSettings.ts` reads that member of the answer for a branded mail
@@ -197,7 +202,46 @@ export function parseMailSettings(raw: unknown): MailSettings {
     const value = localizedOverride(overrides, key, subject ? MAX_SUBJECT_LENGTH : MAX_SENTENCE_LENGTH, subject);
     if (Object.keys(value).length > 0) parsed[key] = value;
   }
-  return { defaultLocale, locales, appNames, sentences: parsed };
+  const senderName = isMailSenderName(raw.senderName) ? raw.senderName : null;
+  const contact = isPlainObject(raw.adminContact) ? raw.adminContact.email : undefined;
+  const adminContact = isBareAddress(contact) ? contact : null;
+  return { defaultLocale, locales, appNames, sentences: parsed, senderName, adminContact };
+}
+
+/** The longest display name a From header carries, in characters (code points). */
+const MAX_SENDER_NAME_LENGTH = 64;
+
+/** A control character (Unicode's `Cc`, U+0000 to U+001F and U+007F to U+009F), or one of the characters that would end or escape a display name. */
+const UNSAFE_SENDER_NAME_CHARACTER = /[\p{Cc}<>"\\]/u;
+
+/** A name made of white space alone: what `trim` removes, less the control characters already refused. */
+const BLANK_SENDER_NAME = /^[ \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*$/;
+
+/**
+ * Whether a value is a display name a From header may carry: a string of 1 to 64 characters (code points), holding no control character and none of `<`, `>`, `"` and backslash, and not white space alone. The character sets are written as code points, as the rule's other copy in `public.account_access_mail_settings` writes them, so both apply the same rule; `isMailSenderName` in `@openvaa/app-shared` applies it where the name is stored.
+ *
+ * @param value - The answered `senderName`
+ * @returns Whether the name is kept
+ */
+function isMailSenderName(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const length = [...value].length;
+  return (
+    length >= 1 &&
+    length <= MAX_SENDER_NAME_LENGTH &&
+    !UNSAFE_SENDER_NAME_CHARACTER.test(value) &&
+    !BLANK_SENDER_NAME.test(value)
+  );
+}
+
+/**
+ * Whether a value has the shape of a bare address: one `@` with text on each side, and no white space, angle bracket or quote, so no display name. The database validated the stored contact; this guards against an answer of another shape and does not validate an address.
+ *
+ * @param value - The answered contact address
+ * @returns Whether the address is kept
+ */
+function isBareAddress(value: unknown): value is string {
+  return typeof value === 'string' && /^[^\s@<>"]+@[^\s@<>"]+$/.test(value);
 }
 
 /**
