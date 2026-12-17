@@ -192,7 +192,7 @@
       "playVideo": "Afspil video",
       "playbackSpeed": "Afspilningshastighed",
       "progressLabel": "Videoens forløb",
-      "progressValue": "{elapsed} af {total}",
+      "progressValue": "{current} af {total}",
       "replay": "Afspil igen",
       "resumeLoop": "Afspil baggrundsvideoen",
       "settings": "Videoindstillinger",

@@ -76,6 +76,7 @@ Pressing the play button starts the main video from the beginning with sound and
 - `toggleFullscreen`: Enter or leave fullscreen (see Fullscreen).
 - `jump`: Skip the video a number of steps based on the caption cues or `skipAmount` if cues are not available. If the video is at the end, a `steps` of `-1` skips to the beginning of the last cue. If `steps` would result in a negative index or one greater than the number of cues, the video will be scrolled to the beginning or the end.
 - `gotoAndPlay`: Scroll the video to the given time and play.
+- `seek`: Move the video to the given time, clamped to the video, and keep it paused or playing. The controls' seek slider calls it.
 - `load`: Change the video contents, i.e. sources, captions, poster and transcript, and optionally other properties.
 
 ### Tracking events
@@ -699,6 +700,17 @@ Pressing the play button starts the main video from the beginning with sound and
   }
 
   /**
+   * Move the video to a time, clamped to the video, and keep it paused or playing.
+   * @param time - The time in seconds.
+   */
+  export function seek(time: number): void {
+    if (!video || !hasContent) return;
+    const target = Math.max(0, Number.isFinite(duration) ? Math.min(time, duration) : time);
+    video.currentTime = target;
+    currentTime = target;
+  }
+
+  /**
    * Try to play or pause the video.
    * @param paused - Whether to pause or play the video.
    */
@@ -1065,6 +1077,7 @@ Pressing the play button starts the main video from the beginning with sound and
         onTogglePlay={() => togglePlay()}
         onSound={() => toggleSound()}
         onFullscreen={() => toggleFullscreen()}
+        onSeek={seek}
         onScreenJump={screenJump}
         onTryUnmute={tryUnmute} />
     {/if}

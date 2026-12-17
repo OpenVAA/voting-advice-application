@@ -75,6 +75,10 @@ export type VideoControlsProps = SvelteHTMLElements['div'] & {
    */
   onSound: () => void;
   /**
+   * Called with the time in seconds, within the video, that the seek slider is moved to by a drag, a tap or a key.
+   */
+  onSeek: (time: number) => void;
+  /**
    * Called in the capture phase when a tap zone is pressed: `-1` for the left, `0` for the middle and `1` for the right zone.
    */
   onScreenJump: (steps: -1 | 0 | 1) => void;

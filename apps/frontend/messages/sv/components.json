@@ -192,7 +192,7 @@
       "playVideo": "Spela upp videon",
       "playbackSpeed": "Uppspelningshastighet",
       "progressLabel": "Videons förlopp",
-      "progressValue": "{elapsed} av {total}",
+      "progressValue": "{current} av {total}",
       "replay": "Spela igen",
       "resumeLoop": "Spela upp bakgrundsvideon",
       "settings": "Videoinställningar",
