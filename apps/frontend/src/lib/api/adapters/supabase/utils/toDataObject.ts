@@ -19,18 +19,21 @@ const STANDARD_LOCALIZED_FIELDS = ['name', 'short_name', 'info'];
  * @param defaultLocale - Fallback locale, the adapter's default locale
  * @param additionalLocalizedFields - Extra fields to localize beyond name/short_name/info,
  *   supports dot-notation for nested JSONB paths (e.g. "custom_data.fillingInfo")
+ * @param locales - The locales a value may be picked in, the adapter's offered locales. Absent: every key.
  */
 export function toDataObject<TRow extends Record<string, unknown> = Record<string, unknown>>(
   row: TRow,
   locale: string,
   defaultLocale: string,
-  additionalLocalizedFields: Array<string> = []
+  additionalLocalizedFields: Array<string> = [],
+  locales?: ReadonlyArray<string>
 ): Record<string, unknown> {
   const localized = localizeRow(
     row,
     [...STANDARD_LOCALIZED_FIELDS, ...additionalLocalizedFields],
     locale,
-    defaultLocale
+    defaultLocale,
+    locales
   );
   return mapRow(localized);
 }

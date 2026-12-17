@@ -112,6 +112,7 @@ export function translate(strings: LocalizedString | string | undefined | null, 
 
 /**
  * Return the correct property for the locale from the supplied localized object, with the tiers of `pickLocalized` from `@openvaa/core`: the target locale, a soft match of it, the default locale and the first value.
+ * Only the project's offered locales, {@link getProjectLocales}, are considered in any tier, so a translation stored in a locale the project does not offer is never shown.
  * NB. Empty strings and nullish values are skipped in every tier.
  */
 export function translateObject<
@@ -121,7 +122,8 @@ export function translateObject<
   if (!isLocalizedObject(obj)) return undefined;
   return pickLocalized(obj as Record<string, TValue>, {
     locale: targetLocale ?? getLocale(),
-    defaultLocale: getDefaultLocale()
+    defaultLocale: getDefaultLocale(),
+    locales: getProjectLocales()
   });
 }
 

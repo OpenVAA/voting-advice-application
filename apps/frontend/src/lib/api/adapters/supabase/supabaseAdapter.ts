@@ -1,4 +1,4 @@
-import { getDefaultLocale } from '#lib/i18n/index.ts';
+import { getDefaultLocale, getProjectLocales } from '#lib/i18n/index.ts';
 import { normaliseProjectId, projectIdProblem } from '#lib/utils/projectId.ts';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -45,7 +45,7 @@ type Constructor<TClass = UniversalAdapter> = abstract new (...args: Array<any>)
 
 /**
  * A mixin for all Supabase Data API services.
- * Provides a typed SupabaseClient<Database>, locale, and defaultLocale.
+ * Provides a typed SupabaseClient<Database>, locale, defaultLocale and the offered locales.
  * This exposes the Supabase client directly -- the PostgREST query builder IS the abstraction.
  *
  * The client is an INPUT, never an inference: the mixin builds none of its own and reads no environment flag to decide which one it should have. Whoever constructs the adapter has already named the client, and a caller who names none does not compile.
@@ -58,6 +58,7 @@ export function supabaseAdapterMixin<TBase extends Constructor>(base: TBase): Co
     readonly #projectId: string | null;
     #locale = '';
     readonly #defaultLocale: string;
+    readonly #locales: ReadonlyArray<string>;
 
     // reason: TS2545 requires a mixin class to declare exactly one rest parameter of type `any[]`, so this signature cannot name its own parameter; the `any` is exempted by `ignoreRestArgs: true` for the reason given on `Constructor` above. It is what makes the explicit `constructor(config: SupabaseAdapterConfig)` on each of the four concrete adapter classes load-bearing rather than decorative — a subclass's own signature is what every caller is checked against.
     constructor(...args: Array<any>) {
@@ -67,6 +68,7 @@ export function supabaseAdapterMixin<TBase extends Constructor>(base: TBase): Co
       this.#projectId = resolveProjectId(config.projectId);
       if (config.locale) this.#locale = config.locale;
       this.#defaultLocale = config.defaultLocale || getDefaultLocale();
+      this.#locales = getProjectLocales();
     }
 
     get supabase(): SupabaseClient<Database> {
@@ -79,6 +81,13 @@ export function supabaseAdapterMixin<TBase extends Constructor>(base: TBase): Co
 
     get defaultLocale(): string {
       return this.#defaultLocale;
+    }
+
+    /**
+     * The locales the project offers, read from the i18n scope at construction: a localized column is resolved only among them, so a value stored in another locale is never shown.
+     */
+    get locales(): ReadonlyArray<string> {
+      return this.#locales;
     }
 
     /**

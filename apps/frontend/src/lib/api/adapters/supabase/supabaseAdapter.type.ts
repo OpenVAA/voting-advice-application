@@ -84,6 +84,8 @@ export interface SupabaseAdapter {
   readonly locale: string;
   /** The default locale for fallback. */
   readonly defaultLocale: string;
+  /** The locales the project offers, the only ones a localized column is resolved among. */
+  readonly locales: ReadonlyArray<string>;
   /** The project every query of this adapter is scoped to, resolved once at construction and read when a method needs it. Throws `No project for this page` on a projectless page's session-only writer. */
   readonly projectId: string;
   /** The project-scoped entry point to a table. Every read and write against a table carrying a `project_id` foreign key to `public.projects` goes through here, so the project is applied by construction rather than by each call site remembering it. */
