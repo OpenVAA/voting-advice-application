@@ -1,0 +1,53 @@
+{
+  "contestantApp.basicInfo": {
+    "colorInfo": "Shown behind your party’s abbreviation where it has no logo, and on the party symbol beside your candidates. Type a hex code such as #2546a8 or use the picker, or leave the field empty for no colour. The colour may be adjusted automatically to keep it readable; the preview shows the result.",
+    "editableInfos": {
+      "title": "Your Profile"
+    },
+    "instructions": {
+      "candidate": "Fill in first your basic details and, if you wish, upload a photo. You'll be asked for your political opinions thereafter.",
+      "organization": "Fill in first your party’s basic details and, if you wish, upload a logo. You’ll be asked for the party’s political opinions thereafter."
+    },
+    "instructionsNoQuestions": {
+      "candidate": "Fill in your basic details and, if you wish, upload a photo.",
+      "organization": "Fill in your party’s basic details and, if you wish, upload a logo."
+    },
+    "invalidField": "“{field}” holds an entry that cannot be saved. Correct it or empty the field to save.",
+    "logoInfo": "A square image works best: the logo is shown in a small square, and anything outside it is cropped.",
+    "nameRequest": {
+      "approved": "The name change to {names} was approved.",
+      "blocked": {
+        "nameMissing": "Fill in the required names to send the request.",
+        "unchanged": "Change the name to send the request."
+      },
+      "cancel": "Cancel",
+      "dismiss": "Dismiss",
+      "dismissFailed": "The notice could not be dismissed. Please try again.",
+      "intro": {
+        "candidate": "Your name can no longer be changed here because your profile has been confirmed. Type the name you want, and the administrators will review your request.",
+        "organization": "Your party’s name can no longer be changed here because the party has been confirmed. Type the name and short name you want in each language, and the administrators will review your request."
+      },
+      "loadFailed": "Your name change requests could not be loaded.",
+      "open": "Request a name change",
+      "openReplace": "Change your request",
+      "pending": "Requested: {names}. Waiting for the administrators.",
+      "reasonLabel": "Reason",
+      "refused": {
+        "failure": "The request could not be sent. Please try again.",
+        "locked": "A name change cannot be requested now, because editing is locked.",
+        "notConfirmed": "No request is needed: the name can be edited directly on this page."
+      },
+      "rejected": "The name change to {names} was not accepted.",
+      "replaceNote": "This request replaces the one waiting for the administrators.",
+      "submit": "Send request",
+      "title": "Request a name change"
+    },
+    "removeImage": {
+      "candidate": "Remove portrait",
+      "organization": "Remove logo"
+    },
+    "requiredInfo": "You must fill in the fields marked with this icon for your profile to be shown in the Election Compass. However, you can save your answers so far and continue filling them in later.",
+    "shortNameInfo": "A short form of the name, such as an acronym. It is shown where there is little room, for example beside your candidates. Optional.",
+    "title": "Basic Information"
+  }
+}

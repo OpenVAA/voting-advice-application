@@ -1,0 +1,121 @@
+import { beforeEach, describe, expect, test } from 'vitest';
+import { getLocale, locales } from '#lib/paraglide/runtime.js';
+import { clearOverrides, getOverride, setOverrides } from '../overrides';
+
+const locale = getLocale();
+const otherLocale = locales.find((candidate) => candidate !== locale)!;
+
+describe('Runtime override wrapper', () => {
+  beforeEach(() => {
+    clearOverrides();
+  });
+
+  test('getOverride returns undefined when no overrides set', () => {
+    expect(getOverride('dynamic.appName')).toBeUndefined();
+  });
+
+  test('setOverrides + getOverride returns override value', () => {
+    setOverrides(locale, { dynamic: { appName: 'My Custom VAA' } });
+    expect(getOverride('dynamic.appName')).toBe('My Custom VAA');
+  });
+
+  test('getOverride returns undefined for non-overridden key', () => {
+    setOverrides(locale, { dynamic: { appName: 'My Custom VAA' } });
+    expect(getOverride('dynamic.otherKey')).toBeUndefined();
+  });
+
+  test('getOverride handles ICU plural in override string', () => {
+    setOverrides(locale, {
+      results: { numShown: '{numShown, plural, =0 {None} =1 {One item} other {# items}}' }
+    });
+    expect(getOverride('results.numShown', { numShown: 0 })).toBe('None');
+    expect(getOverride('results.numShown', { numShown: 1 })).toBe('One item');
+    expect(getOverride('results.numShown', { numShown: 5 })).toBe('5 items');
+  });
+
+  test('getOverride returns undefined on an ICU parse error, so t() falls back to the message', () => {
+    setOverrides(locale, { bad: { key: '{broken, plural, }' } });
+    expect(getOverride('bad.key', { broken: 1 })).toBeUndefined();
+    expect(getOverride('bad.key')).toBeUndefined();
+  });
+
+  test('getOverride fills an argument omitted from the params with an empty string', () => {
+    setOverrides(locale, { greeting: 'Hi {name}!' });
+    expect(getOverride('greeting')).toBe('Hi !');
+    expect(getOverride('greeting', {})).toBe('Hi !');
+  });
+
+  test('getOverride fills only the arguments the params omit', () => {
+    setOverrides(locale, { greeting: 'Hi {name} and {other}!' });
+    expect(getOverride('greeting', { name: 'A' })).toBe('Hi A and !');
+    expect(getOverride('greeting', { name: 'A', other: null })).toBe('Hi A and !');
+  });
+
+  test('getOverride returns undefined when a plural count is omitted, so t() falls back to the message', () => {
+    setOverrides(locale, {
+      items: '{count, plural, one {# item} other {# items}}',
+      place: '{n, selectordinal, one {#st} other {#th}}'
+    });
+    expect(getOverride('items')).toBeUndefined();
+    expect(getOverride('items', { count: null })).toBeUndefined();
+    expect(getOverride('place')).toBeUndefined();
+  });
+
+  test('getOverride returns undefined when a number argument is omitted, so t() falls back to the message', () => {
+    setOverrides(locale, { total: 'Total: {x, number}' });
+    expect(getOverride('total')).toBeUndefined();
+    expect(getOverride('total', { x: 3 })).toBe('Total: 3');
+  });
+
+  test("getOverride returns undefined when one of a repeated argument's uses is a plural", () => {
+    setOverrides(locale, { mixed: '{count} / {count, plural, one {# item} other {# items}}' });
+    expect(getOverride('mixed')).toBeUndefined();
+  });
+
+  test('getOverride reaches the catch-all of a select with its selector omitted', () => {
+    setOverrides(locale, { choice: '{choice, select, a {A} other {Other}}' });
+    expect(getOverride('choice')).toBe('Other');
+  });
+
+  test('getOverride fills an argument nested in a select option', () => {
+    setOverrides(locale, { nested: '{choice, select, a {A {name}} other {Other {name}}}' });
+    expect(getOverride('nested', { choice: 'a' })).toBe('A ');
+  });
+
+  test('getOverride returns undefined when a date argument is omitted, so t() falls back to the message', () => {
+    setOverrides(locale, { when: 'On {d, date, short}' });
+    expect(getOverride('when')).toBeUndefined();
+  });
+
+  test('getOverride returns an override without arguments as written', () => {
+    setOverrides(locale, { plain: "It's fine" });
+    expect(getOverride('plain')).toBe("It's fine");
+    expect(getOverride('plain', { x: 1 })).toBe("It's fine");
+  });
+
+  test('getOverride resolves ICU quoting in an override without arguments', () => {
+    setOverrides(locale, { quoted: "It''s '{fine}'" });
+    expect(getOverride('quoted')).toBe("It's {fine}");
+    expect(getOverride('quoted', { x: 1 })).toBe("It's {fine}");
+  });
+
+  test('getOverride keeps HTML tags as literal text', () => {
+    setOverrides(locale, { html: '<p>Custom</p>', htmlArg: '<p>Hi {name}</p> <a href="x">link</a>' });
+    expect(getOverride('html')).toBe('<p>Custom</p>');
+    expect(getOverride('htmlArg', { name: 'A' })).toBe('<p>Hi A</p> <a href="x">link</a>');
+    expect(getOverride('htmlArg')).toBe('<p>Hi </p> <a href="x">link</a>');
+  });
+
+  test('clearOverrides removes all overrides', () => {
+    setOverrides(locale, { dynamic: { appName: 'Custom' } });
+    expect(getOverride('dynamic.appName')).toBe('Custom');
+    clearOverrides();
+    expect(getOverride('dynamic.appName')).toBeUndefined();
+  });
+
+  test('overrides are locale-scoped', () => {
+    setOverrides(locale, { dynamic: { appName: 'Current Custom' } });
+    setOverrides(otherLocale, { dynamic: { appName: 'Other Custom' } });
+    expect(getOverride('dynamic.appName')).toBe('Current Custom');
+  });
+});

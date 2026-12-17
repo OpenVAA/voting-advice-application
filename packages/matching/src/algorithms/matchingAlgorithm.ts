@@ -1,4 +1,4 @@
-import { MISSING_VALUE } from '@openvaa/core';
+import { isMissingValue, MISSING_VALUE } from '@openvaa/core';
 import { measureDistance } from '../distance';
 import { Match, SubMatch } from '../match';
 import { createSubspace, MatchingSpace, Position } from '../space';
@@ -38,7 +38,7 @@ export class MatchingAlgorithm {
 
   /**
    * Calculate matches between the reference and the other targets.
-   * @param questions - The questions to include in the matching. Note that only those of the questions that the reference has answered will be included in the matching.
+   * @param questions - The questions to include in the matching. Note that only those of the questions that the reference has answered will be included in the matching, and a question whose reference answer normalises to all-missing coordinates is left out too.
    * @param reference - The entity to match against, e.g. voter
    * @param targets - The targets to match with, e.g. candidates
    * @param options - Matching options, see. `MatchingOptions`.
@@ -64,11 +64,7 @@ export class MatchingAlgorithm {
       if (ids.has(q.id)) throw new Error(`Duplicate question id: ${q.id}`);
       ids.add(q.id);
     }
-    // Filter questions so that only those that the reference has answers for are included
-    questions = questions.filter((q) => {
-      const v = reference.answers[q.id]?.value;
-      return v !== undefined && v !== MISSING_VALUE;
-    });
+    questions = questions.filter((q) => hasMatchableAnswer(q, reference.answers[q.id]?.value));
     if (questions.length === 0) throw new Error('Reference has no answers matching the questions');
     let positions = this.projectToNormalizedSpace({
       questions,
@@ -152,4 +148,16 @@ export class MatchingAlgorithm {
     }
     return positions;
   }
+}
+
+/**
+ * Whether an answer to `question` takes part in matching: it is neither `undefined` nor `MISSING_VALUE` and normalises to at least one non-missing coordinate. `MatchingAlgorithm.match` leaves out every question whose reference answer fails this.
+ * @param question - The question answered
+ * @param value - The answer's value
+ * @returns `true` if the answer is matched, `false` if matching ignores it
+ */
+export function hasMatchableAnswer(question: MatchableQuestion, value: unknown): boolean {
+  if (value === undefined || value === MISSING_VALUE) return false;
+  const normalized = question.normalizeValue(value);
+  return Array.isArray(normalized) ? normalized.some((c) => !isMissingValue(c)) : !isMissingValue(normalized);
 }
