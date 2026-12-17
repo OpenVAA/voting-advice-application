@@ -233,6 +233,19 @@ describe('StatusBanner dismissal', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
+  it('is a plain button, so a press inside a form does not submit the form', async () => {
+    const { target } = await render({ tone: 'success', message: 'Saved.' });
+    const form = document.createElement('form');
+    target.replaceWith(form);
+    form.append(target);
+    const submitted = vi.fn((event: Event) => event.preventDefault());
+    form.addEventListener('submit', submitted);
+    expect(dismissButton(target)!.getAttribute('type')).toBe('button');
+    await press(dismissButton(target)!);
+    expect(submitted).not.toHaveBeenCalled();
+    teardown.push(() => form.remove());
+  });
+
   it('shows the same text again after the message is cleared', async () => {
     const { target, props } = await render({ tone: 'error', message: 'Failed.' });
     await press(dismissButton(target)!);

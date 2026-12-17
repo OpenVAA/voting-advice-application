@@ -13,7 +13,7 @@ A persistent line reporting an action's outcome or a condition of the page. It s
 ### Dismissal
 
 - A `success` or `error` banner in `live` or `alert` mode ends with a Dismiss message button; a `static`, `info` or `warning` banner carries one only with `dismissible`.
-- A press hides the box; the outer element, and with it the live region, stays mounted.
+- A press hides the box; the outer element, and with it the live region, stays mounted. Dismiss message is a plain `type="button"`, so a banner inside a form never submits it.
 - The box shows again when the message and children become empty and a message comes back, and when `dismissKey` changes. A caller whose identical text can recur from a new event passes a new `dismissKey` per event.
 - After a press, focus goes to `focusAfterDismiss()`'s element; when it returns nothing, inside a dialog to the dialog's first focusable control after the banner (its close button when nothing else follows), else to the page's `h1`.
 
@@ -136,6 +136,7 @@ A persistent line reporting an action's outcome or a condition of the page. It s
       </div>
       {#if canDismiss}
         <Button
+          type="button"
           variant="icon"
           icon="close"
           text={t('adminApp.kit.statusBanner.dismiss')}
