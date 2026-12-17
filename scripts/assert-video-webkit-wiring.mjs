@@ -84,6 +84,23 @@ function workflowJobs(text) {
   return found;
 }
 
+/**
+ * The errors a JSON listing reports, such as a test file that fails to load, which leave the listing's exit status non-zero with nothing on stderr.
+ *
+ * @param stdout - The listing's standard output.
+ * @returns The first 2000 characters of each error's message; none when the output is not a JSON report.
+ */
+function listingErrors(stdout) {
+  try {
+    const errors = JSON.parse(typeof stdout === 'string' ? stdout : '').errors ?? [];
+    return errors.map((reported) =>
+      String(reported.message ?? reported.value ?? JSON.stringify(reported)).slice(0, 2000)
+    );
+  } catch {
+    return [];
+  }
+}
+
 /** The names of the projects the config declares with `PLAYWRIGHT_WEBKIT` unset, or null when the listing fails. */
 function projectsDeclaredWithoutGate() {
   const env = { ...process.env };
@@ -107,10 +124,13 @@ function projectsDeclaredWithoutGate() {
         'Without the listing the gate cannot be observed, so this fails closed.'
     );
     const stderr = typeof error.stderr === 'string' ? error.stderr.trim() : '';
-    if (stderr)
+    if (stderr) {
       console.error(
         `[ERROR] ${SELF}: the listing's stderr, last 40 lines:\n${stderr.split('\n').slice(-40).join('\n')}`
       );
+    }
+    for (const message of listingErrors(error.stdout))
+      console.error(`[ERROR] ${SELF}: the listing reported: ${message}`);
     return null;
   }
   try {
