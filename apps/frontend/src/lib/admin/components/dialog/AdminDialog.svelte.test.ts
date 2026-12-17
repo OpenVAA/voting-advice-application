@@ -160,6 +160,22 @@ describe('AdminDialog', () => {
     expect(confirm.parentElement?.className).toContain('flex-col');
   });
 
+  it('lays the box out as a column whose body shrinks and scrolls, with the actions outside the body', () => {
+    const rendered = render({ boxClass: 'sm:max-w-5xl' });
+    open(rendered);
+    const body = byTestId(rendered.target, 'admin-dialog-body');
+    expect(body.querySelector('#body-input')).not.toBeNull();
+    expect(body.contains(byTestId(rendered.target, CONFIRM))).toBe(false);
+    expect(body.contains(byTestId(rendered.target, CANCEL))).toBe(false);
+    expect(body.classList).toContain('min-h-0');
+    expect(body.classList).toContain('overflow-y-auto');
+    const box = body.parentElement!;
+    expect(box.classList).toContain('modal-box');
+    expect(box.classList).toContain('flex');
+    expect(box.classList).toContain('flex-col');
+    expect(box.classList).toContain('sm:max-w-5xl');
+  });
+
   it('does not close on a backdrop click, closes on Escape and runs onClose', () => {
     const onClose = vi.fn();
     const rendered = render({ onClose });

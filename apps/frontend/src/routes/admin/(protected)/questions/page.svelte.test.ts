@@ -24,6 +24,7 @@ import { EMPTY_QUESTION_LIST_QUERY } from '#lib/admin/questions/listQuery.ts';
 import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
 import type { Component } from 'svelte';
 import type * as WriteExportFile from '#lib/admin/questions/import/writeExportFile.ts';
@@ -56,6 +57,8 @@ const mocks = vi.hoisted(() => ({
   enhanced: [] as Array<{ form: HTMLFormElement; submit: (input: unknown) => unknown }>,
   downloadBlob: vi.fn()
 }));
+
+installResizeObserver();
 
 vi.mock('#lib/contexts/admin/index.ts', () => ({ getAdminContext: () => context }));
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));

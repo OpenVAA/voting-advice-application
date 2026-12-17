@@ -6,6 +6,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs, pressEscape } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
 import {
   addQuestion,
   ANSWERED_QUESTION,
@@ -27,6 +28,8 @@ import type { ImportDialogProps } from './ImportDialog.type';
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
+
+installResizeObserver();
 
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
@@ -264,6 +267,11 @@ describe('ImportDialog: the preview', () => {
     const reason = dialogOf(target).querySelector<HTMLElement>('[id$="-commit-reason"]')!;
     expect(reason.textContent).toBe(`${I}.commit.reasonErrors${JSON.stringify({ count: 1 })}`);
     expect(commit.getAttribute('aria-describedby')).toContain(reason.id);
+    const actions = dialogOf(target).querySelector('.modal-action')!;
+    expect(actions.contains(reason)).toBe(true);
+    expect(byTestId(target, 'admin-dialog-body')!.contains(reason)).toBe(false);
+    expect(reason.compareDocumentPosition(commit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(byTestId(target, 'admin-dialog-body')!.contains(byTestId(target, 'admin-import-preview'))).toBe(true);
     await expectNoAxeViolations(target);
   });
 

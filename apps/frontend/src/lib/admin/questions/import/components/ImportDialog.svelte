@@ -7,7 +7,8 @@ The dialog that imports categories and questions from a file, one step at a time
 - Each step starts with a heading that takes focus when the step is entered; the first step focuses the file field instead, and Check file keeps focus while the check runs.
 - A file the browser refuses, or one that cannot be read item by item, is the file field's error, and focus returns to the field.
 - A clean file is checked by the server at once and previewed with its results; a file with parse errors is previewed at once, the server check waiting for them to be fixed. A failed check offers Check again.
-- Import changes is disabled with a visible reason while the file has errors, would change nothing, or needs the acknowledgement of the answered questions' changes.
+- Import changes is disabled with a visible reason, shown in the actions above it, while the file has errors, would change nothing, or needs the acknowledgement of the answered questions' changes.
+- The dialog is as tall as its content; with a long file the preview's rows give up height first, so the actions stay in view.
 - A commit is one request. A stale plan shows a warning and a refused one an error, both with Check the file again, which rebuilds the preview from the same file; a commit refused for want of permission has no recheck.
 - The result step lists what was saved, with a single Close.
 - The dialog holds open while a file is read, checked or committed. Closing it before the commit writes nothing.
@@ -259,9 +260,6 @@ The dialog that imports categories and questions from a file, one step at a time
       serverCheckPending={session.serverCheckPending}
       {categoryNames}
       idPrefix="{uid}-preview" />
-    {#if commitReasonText}
-      <p id={REASON_ID} class="small-info">{commitReasonText}</p>
-    {/if}
     <Button
       text={t('adminApp.import.import.chooseAnother')}
       class="w-auto self-start"
@@ -295,6 +293,9 @@ The dialog that imports categories and questions from a file, one step at a time
           onclick={check}
           data-testid="admin-import-check" />
       {:else if session.step === 'preview'}
+        {#if commitReasonText}
+          <p id={REASON_ID} class="small-info mb-sm text-center">{commitReasonText}</p>
+        {/if}
         <Button
           variant="main"
           text={t('adminApp.import.import.commit')}

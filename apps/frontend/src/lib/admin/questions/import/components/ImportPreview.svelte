@@ -6,7 +6,7 @@ The body of the question import's preview: what the file would change, row by ro
 
 - The file line names the file, its format and its size; the file's own notices follow it once.
 - The summary band counts what the import would do.
-- The rows are in a region of their own that scrolls and takes focus, so the summary, the acknowledgement and the dialog's actions stay in view. Its sections come in a fixed order — Errors, Needs confirmation, Create, Update, Unchanged — each shown only when it has rows; a row is in exactly one of them, in file order. Unchanged is closed by default and its rows are one line each unless they carry notices.
+- The rows are in a region of their own that scrolls and takes focus. In a dialog it gives up height first, down to 10rem, so the summary, the acknowledgement and the dialog's actions stay in view; it is never taller than its rows. Its sections come in a fixed order — Errors, Needs confirmation, Create, Update, Unchanged — each shown only when it has rows; a row is in exactly one of them, in file order. Unchanged is closed by default and its rows are one line each unless they carry notices.
 - The acknowledgement checkbox shows only when an answered question's change alters what its answers mean; one tick covers every listed row.
 
 ### Properties
@@ -70,6 +70,12 @@ The body of the question import's preview: what the file would change, row by ro
 
   const localeNames = $derived(projectLocaleNames(ctx.locale));
 
+  /** The region's height with all its rows shown, so that its 10rem floor never makes it taller than they need. */
+  let rowsHeight = $state(0);
+  let regionOuterHeight = $state(0);
+  let regionInnerHeight = $state(0);
+  const fullHeight = $derived(rowsHeight + regionOuterHeight - regionInnerHeight);
+
   /** The sections shown as lists, in their order; Unchanged follows as a closed disclosure. */
   type ListedSection = 'errors' | 'acknowledge' | 'create' | 'update';
   const LISTED: ReadonlyArray<ListedSection> = ['errors', 'acknowledge', 'create', 'update'];
@@ -107,7 +113,7 @@ The body of the question import's preview: what the file would change, row by ro
   }
 </script>
 
-<div {...concatClass(restProps, 'gap-md flex flex-col')}>
+<div {...concatClass(restProps, 'gap-md flex min-h-0 flex-col')}>
   <p class="small-info" data-testid="admin-import-file-line">{fileLine(read, messageContext)}</p>
   {#if plan.fileNotices.length}
     <ul class="gap-xs flex flex-col">
@@ -130,10 +136,13 @@ The body of the question import's preview: what the file would change, row by ro
     role="region"
     aria-labelledby="{idPrefix}-preview-heading"
     tabindex="0"
-    class="border-base-300 py-md focus-visible:outline-primary max-h-[50vh] overflow-y-auto border-y focus-visible:outline-2"
+    class="border-base-300 focus-visible:outline-primary min-h-[min(10rem,var(--import-rows-height))] shrink overflow-y-auto border-y focus-visible:outline-2"
+    style:--import-rows-height="{fullHeight}px"
+    bind:offsetHeight={regionOuterHeight}
+    bind:clientHeight={regionInnerHeight}
     data-testid="admin-import-preview">
     <h3 id="{idPrefix}-preview-heading" class="sr-only">{t('adminApp.import.import.previewRegion')}</h3>
-    <div class="gap-lg flex flex-col">
+    <div class="gap-lg py-md flex flex-col" bind:clientHeight={rowsHeight}>
       {#each LISTED as key (key)}
         {@const rows = sections[key]}
         {#if rows.length}

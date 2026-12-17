@@ -6,6 +6,7 @@ import { parseQuestionImportJson } from '@openvaa/app-shared';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import { installResizeObserver } from '#lib/testing/resizeObserver.ts';
 import {
   addQuestion,
   ANSWERED_QUESTION,
@@ -23,6 +24,8 @@ import type { ImportPreviewProps } from './ImportPreview.type';
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
+
+installResizeObserver();
 
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
@@ -125,7 +128,10 @@ describe('ImportPreview', () => {
     const region = byTestId(target, 'admin-import-preview')!;
     expect(region.getAttribute('role')).toBe('region');
     expect(region.getAttribute('tabindex')).toBe('0');
-    expect(region.classList).toContain('max-h-[50vh]');
+    expect(region.classList).toContain('min-h-[min(10rem,var(--import-rows-height))]');
+    expect(region.classList).toContain('shrink');
+    expect([...region.classList].some((name) => name.startsWith('max-h-'))).toBe(false);
+    expect(target.firstElementChild?.classList).toContain('min-h-0');
     expect(region.classList).toContain('overflow-y-auto');
     const heading = target.querySelector('#p-preview-heading')!;
     expect(heading.tagName).toBe('H3');

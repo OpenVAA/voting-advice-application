@@ -10,10 +10,12 @@ A modal dialog of the Admin App: the shared `Modal`'s native `<dialog>` with the
 - On close, focus returns to the element that had it when `openModal` was called, if that element is still in the document.
 - While a confirm's promise or the caller's `pending` is up, the dialog holds open, the primary button shows loading and Cancel is disabled.
 - A refusal, returned by `onConfirm` or given as `error`, is shown in an error banner at the top of the body, and the dialog stays open. Opening the dialog again clears a returned refusal.
+- The box is as tall as its content, up to the window's limit. The actions stay in view: a body taller than the box allows shrinks and scrolls. A body child that should give up height before the body scrolls is a `min-h-0` flex column, or carries `min-h-0` and its own overflow.
 
 ### Properties
 
 - `title`: the title of the dialog.
+- `boxClass`: classes added to the dialog box, such as its width.
 - `confirmLabel`: the text of the default primary button.
 - `confirmColor`: `warning` for a destructive action.
 - `confirmDisabled`: whether the primary button is disabled. Default: `false`
@@ -67,6 +69,7 @@ A modal dialog of the Admin App: the shared `Modal`'s native `<dialog>` with the
 
   let {
     title,
+    boxClass = '',
     children,
     actions: actionsSnippet,
     confirmLabel = '',
@@ -148,12 +151,13 @@ A modal dialog of the Admin App: the shared `Modal`'s native `<dialog>` with the
   bind:isOpen
   {...restProps}
   {title}
+  boxClass="flex flex-col {boxClass}"
   {autofocusId}
   {closeOnBackdropClick}
   holdOpen={isPending}
   {onOpen}
   onClose={handleClose}>
-  <div class="gap-md flex flex-col text-start">
+  <div class="gap-md flex min-h-0 flex-col overflow-y-auto text-start" data-testid="admin-dialog-body">
     {#if bannerMessage}
       <StatusBanner mode="alert" tone="error" message={bannerMessage} dismissKey="{attempt}:{bannerMessage}" />
     {/if}
