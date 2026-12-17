@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { ReviewInputError, readCsv, writeCsv } from './csv.ts';
+import { readCsv, ReviewInputError, writeCsv } from './csv.ts';
 
 const ROWS: Array<Array<string>> = [
   ['id', 'current', 'corrected'],
