@@ -13,7 +13,7 @@
  *
  * A `witness` names a completion record the service role opened, which the request's background work completes; it is a test instrument and is kept only on a request whose bearer is the function's own secret key. The record and its functions exist only in a database the test setup installed them in; where they are absent the request has no witness, and nothing is logged.
  *
- * Every mail carries the project's app name in its subject. The app name and the overrides of each mail's sentences come from the project's stored customisation, its translation overrides, read through `public.account_access_mail_settings`; a mail's locale is the request's, else the project's default locale, else `en`. A failed read sends the shipped texts.
+ * Every mail is sent from SMTP_FROM's address under the project's display name, when it has one, with the project's explicit contact, else MAIL_REPLY_TO, as its Reply-To. Every mail carries the project's app name in its subject. The app name and the overrides of each mail's sentences come from the project's stored customisation, its translation overrides, read through `public.account_access_mail_settings`; a mail's locale is the request's, else the project's default locale, else `en`. A failed read sends the shipped texts.
  *
  * No answer depends on whether an address, a code or an account exists, except the three words of the code check and the `in-use` and `invited` answers of `confirm-address`, which a signed-in caller gets about the address they typed for their own account, behind the account's and the address's slot.
  *
@@ -28,6 +28,7 @@
  * - SITE_URL: the browser-facing site origin, where every link starts in single mode and which gives a project host's origin its scheme and port in host mode (required in both modes, by every operation; an unset value answers every request with the internal error)
  * - SMTP_HOST, SMTP_PORT, SMTP_FROM: the mail transport and the sender (required; an unset value means no link is issued and no account is made, and the log line names the variable)
  * - SMTP_USER, SMTP_PASS: transport credentials (optional; without them the transport is the local mail catcher's)
+ * - MAIL_REPLY_TO: the deployment's default contact, the Reply-To of a mail whose project names no explicit contact (optional; unset, such a mail has no Reply-To)
  * - SUPABASE_URL: set by the platform
  * - SUPABASE_PUBLISHABLE_KEYS, SUPABASE_SECRET_KEYS: the platform's key dictionaries, read through `_shared/apiKeys.ts`, which reads the legacy SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY the platform also sets only when a dictionary holds no key at all
  * - FUNCTIONS_PUBLISHABLE_KEY_NAME, FUNCTIONS_SECRET_KEY_NAME: the entry of each key dictionary the function uses (required; an unset value throws ERR_ENV_UNCONFIGURED)
@@ -121,7 +122,9 @@ async function handleRequest(req: Request): Promise<Response> {
   }
   if (!served.served) return answer(BAD_REQUEST_BODY, 400);
   const requestLog = bindLog(log, { project: served.projectId });
-  return serveRequest(req, parsed, served, requestLog);
+  const response = await serveRequest(req, parsed, served, requestLog);
+  requestLog('call', { event: 'call', operation: parsed.operation, status: response.status });
+  return response;
 }
 
 /** A request for a served project: the witness, the caller slot, the operation, and the answer of that operation. Every line it writes goes through `requestLog`. */

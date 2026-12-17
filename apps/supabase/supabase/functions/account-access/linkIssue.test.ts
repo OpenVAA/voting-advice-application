@@ -44,9 +44,13 @@ type Step =
 interface Recorded {
   /** Every dependency call, in order. */
   calls: Array<{ step: Step; args: Array<unknown> }>;
-  /** Every argument list passed to `log`. */
+  /** Every argument list passed to `log`, but the `mail` lines. */
   logs: Array<Array<unknown>>;
   mails: Array<OutgoingMail>;
+  /** The members of every `mail` line, in order. */
+  mailLines: Array<LogFields>;
+  /** The settings each send was handed, in order. */
+  sendSettings: Array<unknown>;
 }
 
 interface Behaviour {
@@ -78,7 +82,7 @@ function failure(step: string): Error {
 }
 
 function harness(behaviour: Behaviour = {}): { deps: LinkIssueDeps; recorded: Recorded } {
-  const recorded: Recorded = { calls: [], logs: [], mails: [] };
+  const recorded: Recorded = { calls: [], logs: [], mails: [], mailLines: [], sendSettings: [] };
   function record(step: Step, ...args: Array<unknown>): void {
     recorded.calls.push({ step, args });
   }
@@ -123,8 +127,9 @@ function harness(behaviour: Behaviour = {}): { deps: LinkIssueDeps; recorded: Re
       failIf('mintRecoveryToken');
       return behaviour.recoveryTokenHash ?? RECOVERY_TOKEN_HASH;
     },
-    async sendMail(mail) {
+    async sendMail(mail, settings) {
       record('sendMail', mail);
+      recorded.sendSettings.push(settings);
       failIf('sendMail');
       recorded.mails.push(mail);
     },
@@ -139,7 +144,8 @@ function harness(behaviour: Behaviour = {}): { deps: LinkIssueDeps; recorded: Re
     log:
       behaviour.log ??
       ((...args) => {
-        recorded.logs.push(args);
+        if (args[0] === 'mail') recorded.mailLines.push(args[1] ?? {});
+        else recorded.logs.push(args);
         if (behaviour.logThrows) throw new Error('the logger failed');
       })
   };
@@ -465,7 +471,7 @@ describe('the log', () => {
   it.each(EVERY_PATH)('never receives the address, the code or the token hash after %s', async (_label, behaviour) => {
     const { deps, recorded } = harness(behaviour);
     await issueSignInLink(request({ witness: WITNESS }), deps);
-    const written = JSON.stringify(recorded.logs);
+    const written = JSON.stringify([recorded.logs, recorded.mailLines]);
     for (const secret of SECRETS) expect(written).not.toContain(secret);
   });
 
@@ -857,7 +863,7 @@ describe('issueRecoveryLink: the log', () => {
     async (_label, behaviour) => {
       const { deps, recorded } = harness(behaviour);
       await issueRecoveryLink(recoveryRequest({ witness: WITNESS, locale: CALLER_LOCALE }), deps);
-      const written = JSON.stringify(recorded.logs);
+      const written = JSON.stringify([recorded.logs, recorded.mailLines]);
       for (const secret of SECRETS) expect(written).not.toContain(secret);
     }
   );
@@ -1038,6 +1044,94 @@ describe('every line of a served request carries its project', () => {
     await issueRecoveryLink(recoveryRequest({ witness: WITNESS }), deps);
     expect(recorder.lines.length).toBeGreaterThan(0);
     for (const [message, fields] of recorder.lines) expect(fields?.project, message).toBe(SERVED);
+  });
+});
+
+describe("each send: the project's identity and one mail line", () => {
+  const P1 = '22222222-3333-4444-5555-666666666666';
+  const P2 = '33333333-4444-5555-6666-777777777777';
+  const NAMED: MailSettings = { ...EMPTY_MAIL_SETTINGS, senderName: 'P1', adminContact: 'c@p1.example' };
+
+  it("hands the transport the project's display name and contact", async () => {
+    const { deps, recorded } = harness({ mailSettings: async () => NAMED });
+    await issueSignInLink(request(), deps);
+    expect(recorded.sendSettings).toHaveLength(1);
+    expect(recorded.sendSettings[0]).toMatchObject({ senderName: 'P1', adminContact: 'c@p1.example' });
+  });
+
+  it('hands the transport no display name and no contact when the settings cannot be read', async () => {
+    const { deps, recorded } = harness({
+      mailSettings: async () => {
+        throw failure('mailSettings');
+      }
+    });
+    await issueRecoveryLink(recoveryRequest(), deps);
+    expect(recorded.sendSettings).toHaveLength(1);
+    expect(recorded.sendSettings[0]).toMatchObject({ senderName: null, adminContact: null });
+  });
+
+  it.each([
+    ['a link request', () => issueSignInLink, {}, 'contestant', 'signIn'],
+    ['a recovery request', () => issueRecoveryLink, {}, 'contestant', 'recovery'],
+    [
+      'a recovery request earning the sign-in mail',
+      () => issueRecoveryLink,
+      { recovery: signInAnswer },
+      'contestant',
+      'signIn'
+    ],
+    ['an Admin App recovery request', () => issueRecoveryLink, {}, 'admin', 'adminRecovery'],
+    [
+      'an Admin App recovery request earning the sign-in mail',
+      () => issueRecoveryLink,
+      { recovery: signInAnswer },
+      'admin',
+      'adminSignIn'
+    ]
+  ] as Array<[string, () => typeof issueRecoveryLink, Behaviour, 'contestant' | 'admin', string]>)(
+    'writes one sent mail line for %s, naming the project, the mail and its locale',
+    async (_label, issuer, behaviour, app, kind) => {
+      const { deps, recorded } = harness(behaviour);
+      await expect(issuer()(recoveryRequest({ app }), deps)).resolves.toBe('sent');
+      expect(recorded.mailLines).toEqual([
+        { project: PROJECT, event: 'mail', mail: kind, locale: 'fi', outcome: 'sent' }
+      ]);
+    }
+  );
+
+  it('writes one failed mail line when the transport rejects, and none when nothing was handed to it', async () => {
+    const failed = harness({ failAt: 'sendMail' });
+    await issueSignInLink(request(), failed.deps);
+    expect(failed.recorded.mailLines).toEqual([
+      { project: PROJECT, event: 'mail', mail: 'signIn', locale: 'fi', outcome: 'failed' }
+    ]);
+    for (const behaviour of [
+      { failAt: 'mintMagicLink' },
+      { redirectAdmitted: async () => false }
+    ] as Array<Behaviour>) {
+      const { deps, recorded } = harness(behaviour);
+      await issueSignInLink(request(), deps);
+      expect(recorded.mailLines).toEqual([]);
+    }
+  });
+
+  it('writes no address, code or token into a mail line', async () => {
+    for (const behaviour of [{}, { failAt: 'sendMail' }] as Array<Behaviour>) {
+      const { deps, recorded } = harness(behaviour);
+      await issueSignInLink(request({ witness: WITNESS }), deps);
+      const written = JSON.stringify(recorded.mailLines);
+      expect(written).not.toContain('@');
+      for (const secret of [CODE, TOKEN_HASH, 'token_hash', WITNESS, ORIGIN]) expect(written).not.toContain(secret);
+    }
+  });
+
+  it("writes each of two projects' mail lines with its own project", async () => {
+    const first = harness();
+    const second = harness();
+    await issueSignInLink(request({ projectId: P1 }), first.deps);
+    await issueRecoveryLink(recoveryRequest({ projectId: P2 }), second.deps);
+    expect(first.recorded.mailLines.map((line) => line.project)).toEqual([P1]);
+    expect(second.recorded.mailLines.map((line) => line.project)).toEqual([P2]);
   });
 });
 

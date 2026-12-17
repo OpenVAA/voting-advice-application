@@ -521,6 +521,39 @@ describe('account-access flow conformance', () => {
   });
 
   describe('the log', () => {
+    /** The arguments of the one `call` line: the operation and the answered status, and nothing else. */
+    const CALL_LINE = "'call', { event: 'call', operation: parsed.operation, status: response.status }";
+
+    /** The arguments of a `mail` line: the project, the kind of mail, its locale and the outcome, and nothing else. */
+    const MAIL_LINE =
+      /^'mail', \{ project: request\.projectId, event: 'mail', mail: (kind|'addressConfirmation'), locale, outcome: '(sent|failed)' \}$/;
+
+    it('writes one call line per served request, after the bind, with its operation and the answered status', () => {
+      const handler = functionBody('handleRequest');
+      const bound = handler.indexOf('const requestLog = bindLog(');
+      const served = handler.indexOf('const response = await serveRequest(req, parsed, served, requestLog);');
+      const line = handler.indexOf(`requestLog(${CALL_LINE});`);
+      expect(bound).toBeGreaterThan(-1);
+      expect(served).toBeGreaterThan(bound);
+      expect(line).toBeGreaterThan(served);
+      expect(handler.slice(line)).toMatch(/^[^\n]*\n\s*return response;$/);
+      expect(count(CODE, "requestLog('call',")).toBe(1);
+      expect(Array.from(CODE.matchAll(/(?<!function )\bserveRequest\(/g))).toHaveLength(1);
+    });
+
+    it('writes one mail line after each send, sent or failed, and hands each send the project settings', () => {
+      for (const [name, code] of [
+        ['linkIssue.ts', LINK_ISSUE_CODE],
+        ['addressConfirmation.ts', CONFIRMATION_CODE]
+      ] as const) {
+        const sends = Array.from(code.matchAll(/deps\.sendMail\(([^;]*)\);/g)).map((match) => match[1]);
+        expect(sends.length, name).toBeGreaterThan(0);
+        for (const args of sends) expect(args, name).toMatch(/, settings\)?$/);
+        expect(count(code, "outcome: 'sent'"), name).toBe(sends.length);
+        expect(count(code, "outcome: 'failed'"), name).toBe(sends.length);
+      }
+    });
+
     /** The identifiers that hold an address, a code, a password, a token or a request anywhere in the handler. */
     const SENSITIVE = [
       'recipient',
@@ -554,6 +587,7 @@ describe('account-access flow conformance', () => {
       const calls = Array.from(CODE.matchAll(/(?<![\w.])(?:log|requestLog)\((.*)\);$/gm)).map((match) => match[1]);
       expect(calls.length).toBeGreaterThan(0);
       for (const args of calls) {
+        if (args === CALL_LINE) continue;
         expect(args, `a log call with the arguments ${args}`).toMatch(
           /^'[^'$]*'(, describeFailure\((error|lookupError)\))?$/
         );
@@ -596,6 +630,7 @@ describe('account-access flow conformance', () => {
       const calls = Array.from(LINK_ISSUE_CODE.matchAll(/\bsay\(deps, (.*)\);$/gm)).map((match) => match[1]);
       expect(calls.length).toBeGreaterThan(0);
       for (const args of calls) {
+        if (MAIL_LINE.test(args)) continue;
         expect(args, `a log call with the arguments ${args}`).toMatch(
           /^'[^'$]*'(, describeFailure\((error|releaseError|witnessError)\))?$/
         );
@@ -610,6 +645,7 @@ describe('account-access flow conformance', () => {
       );
       expect(calls.length).toBeGreaterThan(0);
       for (const args of calls) {
+        if (MAIL_LINE.test(args)) continue;
         expect(args, `a log call with the arguments ${args}`).toMatch(
           /^'[^'$]*',? ?(describeFailure\((error|releaseError)\),?)?$/
         );
