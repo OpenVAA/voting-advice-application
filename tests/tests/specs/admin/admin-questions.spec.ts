@@ -41,7 +41,7 @@ import { routeUntilEnded } from '../../utils/endableRoute';
 import { expectNoEnglishLeak } from '../../utils/englishLeakScan';
 import { fillMessage, messageOf } from '../../utils/messages';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
-import type { Page } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 import type {
   AdminQuestionImportDialogFixture,
   DownloadedFile,
@@ -379,6 +379,11 @@ async function exportJson(page: Page): Promise<DownloadedFile> {
 /** An import file renaming one owned question in English, every other value left to the stored row. */
 function renameImport(key: string, name: string): ImportFile {
   return jsonImport(`${key}.json`, [{ external_id: ownedExternalId(key), name: { en: name } }]);
+}
+
+/** Whether a request posts to the application itself, as a form action does. Database reads the page makes through Supabase RPCs are POSTs too, and write nothing. */
+function isFormActionPost(page: Page, request: Request): boolean {
+  return request.method() === 'POST' && new URL(request.url()).origin === new URL(page.url()).origin;
 }
 
 /** The layout of the open import dialog: its box, its actions and its preview's rows region, in CSS pixels. */
@@ -1259,7 +1264,7 @@ test.describe("the Admin App's question list", () => {
     const unchanged = messageOf('adminApp.kit', 'formActions.unchanged');
     const posts: Array<string> = [];
     page.on('request', (request) => {
-      if (request.method() === 'POST') posts.push(request.url());
+      if (isFormActionPost(page, request)) posts.push(request.url());
     });
 
     await form.gotoEdit(id);
@@ -2126,7 +2131,7 @@ test.describe("the Admin App's question list", () => {
     const unchanged = messageOf('adminApp.kit', 'formActions.unchanged');
     const posts: Array<string> = [];
     page.on('request', (request) => {
-      if (request.method() === 'POST') posts.push(request.url());
+      if (isFormActionPost(page, request)) posts.push(request.url());
     });
 
     await editor.goto(id);
@@ -3206,7 +3211,7 @@ test.describe("the Admin App's question list", () => {
 
       const heading = importDialog
         .section('acknowledge')
-        .getByRole('heading', { name: selectedMessageOf(IMPORT_MESSAGES, 'sections.acknowledge', { count: 1 }) });
+        .getByRole('heading', { name: fillMessage(messageOf(IMPORT_MESSAGES, 'sections.acknowledge'), { count: 1 }) });
       await expect(heading).toBeVisible();
       // reason: the warning icon is an aria-hidden svg, which has no role, name or test id; its tag is what marks it.
       // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
