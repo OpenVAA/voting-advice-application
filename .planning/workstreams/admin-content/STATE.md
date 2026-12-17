@@ -128,6 +128,7 @@ Progress: [██████████] 100%
 - [Phase 247]: 247-15: read-excel-file 9.3.25 and write-excel-file 4.1.9 at exact pins (operator-approved 2026-12-16), loaded only by import() in xlsx.ts and run with worker: false (no CSP worker-src change)
 - [Phase 247]: 247-15: workbook cells are read as text (numbers as their file text, untrimmed); a date cell is invalid_value with row and column; a non-workbook is unsupported_format
 - [Phase 247]: 247-15: Excel (XLSX) is the Export dialog's default and first format; exportBlob is async for every format; 247-16 expects admin-questions 92
+- **Rebased onto `akita-ship-wip` `77965c408` (operator, 2026-12-17):** old tip `c1cc2498c` (local backup `backup/admin-content-pre-rebase`), new tip `764102c3a`. The restack merge was redone as one merge of `2837d4457` with `77965c408` (`983f3c0e4`, the earlier resolutions kept), and the 405 commits after it replayed linearly (merge `70350b921` linearised). No migration or pgTAP renumbering: akita added none since `42560169a`, ours stay 00033–00039 and pgTAP 80–84. Four fix commits on top for akita's new gates (seedDates anchor in `perm-question-drafts`, `supabase.localhost` in the dev-seed locality guard, two lint rules, an import sort). akita brings phase 250/251's E2E queue order (`LONG_SERIAL_FIRST`) and `--no-restore`; worker posture unchanged (3 on `E2E_SLOW_HOST`). `248-full` predates the rebase, so the phase-end full run judges against it plus akita's own test-count changes.
 
 ### Coordination with v2.20
 
