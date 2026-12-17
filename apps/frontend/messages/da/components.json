@@ -179,6 +179,8 @@
       "captionSize": "Størrelse på undertekster",
       "captions": "Undertekster",
       "error": "Beklager, der opstod et problem med videoen. Prøv at genindlæse siden eller brug knappen nedenfor for at skifte til tekstvisning.",
+      "exitFullscreen": "Afslut fuld skærm",
+      "fullscreen": "Fuld skærm",
       "hideCaptions": "Skjul undertekster",
       "jumpBack": "Hop tilbage",
       "jumpForward": "Hop frem",

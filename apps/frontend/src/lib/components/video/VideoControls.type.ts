@@ -27,6 +27,10 @@ export type VideoControlsProps = SvelteHTMLElements['div'] & {
    */
   playButtonAction: PlayButtonAction;
   /**
+   * Whether the player is in fullscreen.
+   */
+  fullscreen: boolean;
+  /**
    * The controls to hide. All are shown if the list is not defined. @default undefined
    */
   hideControls?: Array<VideoControl>;
@@ -54,6 +58,10 @@ export type VideoControlsProps = SvelteHTMLElements['div'] & {
    * Called when the settings button is pressed.
    */
   onSettings: () => void;
+  /**
+   * Called when the fullscreen button is pressed.
+   */
+  onFullscreen: () => void;
   /**
    * Called with `-1` or `+1` when a jump button is pressed, after `onTryUnmute`.
    */

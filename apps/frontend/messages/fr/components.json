@@ -179,6 +179,8 @@
       "captionSize": "Taille des sous-titres",
       "captions": "Sous-titres",
       "error": "Désolé, il semble y avoir un problème avec la vidéo. Vous pouvez essayer de recharger la page ou utiliser le bouton ci-dessous pour passer à une version texte.",
+      "exitFullscreen": "Quitter le plein écran",
+      "fullscreen": "Plein écran",
       "hideCaptions": "Masquer les sous-titres",
       "jumpBack": "Reculer",
       "jumpForward": "Avancer",

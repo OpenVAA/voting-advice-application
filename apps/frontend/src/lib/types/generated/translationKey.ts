@@ -842,6 +842,8 @@ export type TranslationKey =
   | 'components.video.captionSize'
   | 'components.video.captions'
   | 'components.video.error'
+  | 'components.video.exitFullscreen'
+  | 'components.video.fullscreen'
   | 'components.video.hideCaptions'
   | 'components.video.jumpBack'
   | 'components.video.jumpForward'

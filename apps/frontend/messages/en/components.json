@@ -179,6 +179,8 @@
       "captionSize": "Caption size",
       "captions": "Captions",
       "error": "Sorry, there seems to be some trouble with the video. You can try to reload the page or use the button below to switch to a text view.",
+      "exitFullscreen": "Exit full screen",
+      "fullscreen": "Full screen",
       "hideCaptions": "Hide subtitles",
       "jumpBack": "Jump back",
       "jumpForward": "Jump forward",

@@ -179,6 +179,8 @@
       "captionSize": "Tekstityksen koko",
       "captions": "Kuvailevat tekstitykset",
       "error": "Anteeksi, videon lataamisessa näyttää olevan hankaluuksia. Voit kokeilla ladata sivun uudelleen tai vaihtaa alta tekstinäkymään videon sijaan.",
+      "exitFullscreen": "Poistu koko näytöstä",
+      "fullscreen": "Koko näyttö",
       "hideCaptions": "Piilota tekstitykset",
       "jumpBack": "Hyppää taaksepäin",
       "jumpForward": "Hyppää eteenpäin",

@@ -39,6 +39,8 @@ export const ICONS = {
   expand: ['material', 'expand_more'],
   feedback: ['material', 'feedback'],
   filter: ['material', 'filter_alt'],
+  fullscreen: ['material', 'fullscreen'],
+  fullscreenExit: ['material', 'fullscreen_exit'],
   help: ['material', 'help'],
   hide: ['material', 'visibility_off'],
   home: ['material', 'home'],
