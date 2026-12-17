@@ -3,6 +3,8 @@
 
 The tap zones are hidden from assistive technology and left out of the Tab order, because every action they offer is also an icon button.
 
+In a player narrower than 30rem the buttons shrink from the touch size to 2.25rem, still above the 24 px minimum target size, so that the row fits down to 320 px.
+
 The seek slider is a native range input below the buttons, last in the Tab order. Dragging or tapping it seeks; ArrowLeft and ArrowRight (and ArrowDown and ArrowUp) move 5 seconds, PageDown and PageUp a tenth of the duration, Home to the start and End to the end. It speaks its value as the current time of the total, in `m:ss`, and is disabled until the duration is known.
 
 ### Properties
@@ -79,9 +81,9 @@ The seek slider is a native range input below the buttons, last in the Tab order
 
   const { t } = getComponentContext();
 
-  /** A dark disc inside a white ring, so each button keeps at least 3:1 against any picture: the ring against dark areas, the disc against light ones. The same treatment as the play button and the loop toggle. */
+  /** A dark disc inside a white ring, so each button keeps at least 3:1 against any picture: the ring against dark areas, the disc against light ones. The same treatment as the play button and the loop toggle. In a player narrower than 30rem the buttons shrink to 2.25rem, so the row of eight still fits at 320 px. */
   const OVERLAY_BUTTON_CLASS =
-    'rounded-full bg-black/60 ring-2 ring-white shadow-md hover:bg-black/75 active:bg-white active:!text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black focus-visible:ring-offset-2 focus-visible:ring-offset-black';
+    '@max-[30rem]:min-h-9 @max-[30rem]:min-w-9 @max-[30rem]:px-0 rounded-full bg-black/60 ring-2 ring-white shadow-md hover:bg-black/75 active:bg-white active:!text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black focus-visible:ring-offset-2 focus-visible:ring-offset-black';
 
   /** The look of a button while its tap zone is pressed, the same as the button's own `active` look. */
   const PRESSED_CLASS = '!bg-white !text-black';
@@ -139,7 +141,7 @@ The seek slider is a native range input below the buttons, last in the Tab order
   }
 </script>
 
-<div {...concatClass(restProps, 'absolute top-0 right-0 bottom-0 left-0 flex flex-col')}>
+<div {...concatClass(restProps, '@container absolute top-0 right-0 bottom-0 left-0 flex flex-col')}>
   <!-- Invisible tap zones -->
   <div class="flex grow flex-row justify-stretch">
     <button
