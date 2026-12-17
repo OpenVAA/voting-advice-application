@@ -5,11 +5,7 @@
  *   yarn tsx tests/scripts/device-walk-seed.ts              # create the suite's project if missing, then seed
  *   yarn tsx tests/scripts/device-walk-seed.ts --teardown   # remove the dataset's rows
  *
- * It seeds exactly as the E2E project `data-setup-perm-question-video` does, without the candidate session: it
- * creates the suite's project when a fresh stack lacks it (`yarn db:seed` never creates a project), clears earlier
- * `test-` and `e2e-perm-` rows, and replaces the project's settings and customization with the dataset's own, so no
- * setting left by an earlier run reaches the walk. It works only in the suite's project (`E2E_PROJECT_ID` of the root
- * `.env`, the committed default when unset) and refuses a Supabase URL that is not local.
+ * It seeds exactly as the E2E project `data-setup-perm-question-video` does, without the candidate session: it creates the suite's project when a fresh stack lacks it (`yarn db:seed` never creates a project), clears earlier `test-` and `e2e-perm-` rows, and replaces the project's settings and customization with the dataset's own, so no setting left by an earlier run reaches the walk. It works only in the suite's project (`E2E_PROJECT_ID` of the root `.env`, the committed default when unset) and refuses a Supabase URL that is not local.
  */
 
 import path from 'node:path';
