@@ -76,3 +76,95 @@ Titles in `248-full` and not in the tree (14, all moved to `contestant-identity-
 [contestant-identity-provider] utils/themedAxeScans.ts › both entity types registered with the provider › accessibility scans › axe accessibility scan — identity-provider-gate-new-organization
 [contestant-identity-provider] utils/themedAxeScans.ts › both entity types registered with the provider › accessibility scans › axe accessibility scan — identity-provider-gate-new-organization (dark)
 ```
+
+## Tree gates
+
+Run after the last code commit of this plan, `45aa933d3` (the two fixes the first full run called for, below). The coordinator's `8fcc40a50`, pushed afterwards, changes only `infra/modules/frontend-service/tests/frontend_service.tftest.hcl` (a Terraform test, run by `terraform test`, which no yarn gate reaches; the coordinator reports 48/48). The DB gates and the bundle ran at `8fcc40a50`.
+
+yarn build exit=0
+yarn lint:check exit=0
+yarn workspace @openvaa/frontend check exit=0
+yarn typecheck:tests exit=0
+yarn test:unit exit=0
+(cd apps/supabase/supabase/functions && yarn deno check .) exit=0
+yarn format:check exit=1
+yarn workspace @openvaa/docs check exit=0
+yarn workspace @openvaa/docs validate:links exit=0
+yarn assert:unit-coverage exit=0
+yarn assert:i18n-catalog-namespaces exit=0
+yarn assert:a11y-scan-wiring exit=0
+yarn assert:admin-kit-markup exit=0
+yarn assert:admin-literals exit=0
+yarn assert:rpc-nullability exit=0
+yarn assert:project-scoped-queries exit=0
+yarn assert:comment-hygiene exit=0
+yarn assert:no-candidate-app-names exit=0
+yarn assert:e2e-coverage-tags exit=0
+yarn assert:test-keys-scope exit=0
+yarn assert:edge-env-defaults exit=0
+yarn assert:declared-binaries exit=0
+yarn assert:declared-imports exit=0
+yarn assert:node-engine exit=0
+yarn assert:env-pair-registry exit=0
+yarn assert:env-names-current exit=0
+yarn assert:migrations-frozen exit=0
+yarn assert:adapter-casts exit=0
+yarn assert:cookie-names exit=0
+yarn assert:no-session-in-loads exit=0
+yarn assert:grant-permission-enum exit=0
+yarn assert:edge-function-env exit=0
+yarn assert:auth-signup-closed exit=0
+yarn assert:no-inline-iam-policies exit=0
+yarn assert:hosted-settings-parity exit=0
+yarn test:unit:infra exit=0
+
+- `yarn test:unit` (which runs `assert:unit-coverage`, every workspace's unit tests, `test:unit:tests` and `test:unit:infra`): frontend 530 files passed, 1 skipped, 14578 tests passed, 33 skipped; supabase 1802; dev-seed 1412; app-shared 811; repo-gates 389 (+1 skipped); data 343; infra 1050; every other workspace green.
+- `yarn lint:check` (turbo lint, `eslint tests`, `typecheck:tests`, `typecheck`, and its own chain of asserts) exit 0: only the pre-existing `ctx` unused-argument warnings in `@openvaa/dev-seed`.
+- `yarn workspace @openvaa/frontend check`: 4620 files, 0 errors, 0 warnings.
+- `yarn format:check` exit 1, pre-existing: its last step (`yarn workspace @openvaa/docs format:check`) flags only `apps/docs/src/routes/(content)/developers-guide/contributing/workflows/+page.md`, which is byte-identical to akita-ship-wip `77965c408` (`git diff --quiet 77965c408 HEAD -- <file>` exit 0); the root `prettier --check .` passes. Not fixed here (not this branch's file).
+- `audit-skill-links.sh components`: the two citations this plan added resolve; 6 pre-existing dangling tokens remain (`.svelte.test.ts`, `.type.ts`, `read-excel-file/browser`, `write-excel-file/browser`, `.../questions/import/components/`, `taskState.known`).
+
+## DB gates (one stack-lock hold, at `8fcc40a50`)
+
+yarn db:reset exit=0
+yarn workspace @openvaa/supabase test:db exit=0
+yarn db:lint:sql exit=0
+applied-gate 248-gaps last 00039 exit=0
+
+- `test:db`: Files=92, Tests=4148, Result: PASS (unchanged; the gap closure adds no migration and no pgTAP).
+- `db:lint:sql`: 0 error(s), 3 warning(s), the three known unindexed-FK advisories.
+- `applied-gate`: applied 00001…00039 equal to the worktree's files, verdict ok (line in `248-applied-versions.txt`).
+
+## Bundle (`248-gaps-measure.json`, production build at `8fcc40a50`)
+
+| Measure | `248-07-measure.json` (old base, `a667efa48`) | 248-07's tree on the new base (`11b7aedf6`) | Now | Now minus `11b7aedf6` |
+| --- | --- | --- | --- | --- |
+| Voter JS closure raw / gzip | 2,290,386 / 669,986 (89 files) | 2,294,398 / 671,806 (89) | 2,297,102 / 673,084 (89) | +2,704 / +1,278 |
+| Admin-only JS raw / gzip | 483,923 / 154,082 (51) | 483,927 / 154,111 (51) | 494,042 / 158,691 (53) | +10,115 / +4,580 |
+| app.css raw / gzip | 186,496 / 30,574 | 187,275 / 30,656 | 187,483 / 30,695 | +208 / +39 |
+
+`248-07-measure.json` was built on the old base (`42560169a`); the rebase onto `77965c408` brings akita's own voter changes (+4,012 raw between the first two columns), so the gap closure is measured against a build of 248-07's tree on the new base (`11b7aedf6`, a temporary worktree, removed). Of the voter +2,704: the message catalogue chunk (`t()` imports every message, the gap plans' new Admin keys in seven locales included) +2,017; the shared Svelte runtime chunk +532 (it now carries the `ResizeObserver` element-size binding that `ImportPreview`'s `bind:clientHeight`/`bind:offsetHeight` compile to; the same mechanism as Phase 241's +314); the rest +155. The gap plans changed no voter-closure source other than the catalogue and the type-only `translationKey.ts` (`git diff --name-only 11b7aedf6 HEAD -- apps/frontend/src packages`, admin and test files aside: `lib/testing/resizeObserver.ts`, a unit-test helper, and `translationKey.ts`).
+
+`node $P248/scripts/voter-grep.mjs apps/frontend excel xl/worksheets sharedStrings spreadsheetml saxen questionInterchangeClear '#CLEAR' parseQuestionImport toBulkImportItems importQuestions read-excel-file write-excel-file admin-dialog-body formActions.unchanged`: no voter file for any marker except `formActions.unchanged`, the catalogue key, in the catalogue chunk (as every message is); `admin-dialog-body`, `spreadsheetml`, `#CLEAR` and `importQuestions` each in one admin-only file. No client file contains `bits-ui`.
+
+## v2.20 boundary
+
+`git diff --stat aa305de4a HEAD -- apps/frontend/src/lib/layouts/main/Header.svelte apps/frontend/src/lib/layouts/main/Layout.svelte 'apps/frontend/src/routes/admin/(protected)/+page.svelte' apps/frontend/src/lib/dynamic-components/navigation/admin/AdminNav.svelte 'apps/frontend/messages/*/adminApp.common.json' packages/app-shared/src/settings/` is empty: no v2.20-owned file changed since `248-full` (248-08's `Layout.svelte` fallback was not used). The staged-path guard printed nothing before every commit of this plan.
+
+## Fixes the first full run called for
+
+`248-gaps-full` (HEAD `425b18d05`… see `248-gaps-full-run.md`) failed four new admin-questions tests; 537 tests in dependent projects did not run.
+
+| Commit | Kind | Root cause | Fix |
+| --- | --- | --- | --- |
+| `6ad1f6f67` | fix (app) | `.modal-box` carries a `translate`/`scale` transform, so it is the containing block of every absolutely positioned descendant. The import preview's screen-reader-only text (`sr-only` is `position: absolute`) deep in a long list escaped the clipping of the scrolling dialog body and rows region and made the box itself scroll (scrollHeight 18,142 against 646): the dialog had an empty scroll range below its actions | `relative` on `AdminDialog`'s body and on the import preview's rows region, so each clips what it holds |
+| `8765e00ed`, `45aa933d3` | test | The Save-waits and category Cancel tests counted every POST; the page's Supabase RPC read (`get_caller_account_state`) and the analytics usage beacon (`/api/usage`) are POSTs that write nothing | count only requests submitting a form action: a POST to the application's origin carrying `x-sveltekit-action: true` |
+| `8765e00ed` | test | The Needs confirmation heading test read `sections.acknowledge` as a varying (plural) message; it is a plain message with `{count}` | `fillMessage(messageOf(…))` |
+
+Targeted runs (through the hold):
+
+| Run | HEAD | Project | Exit | Counts | Note |
+| --- | --- | --- | --- | --- | --- |
+| `248-17-fix-admin-questions` | `425b18d05` | admin-questions | 1 | 102/103, 1 failed | the import tests green after `6ad1f6f67`; the category Cancel test now failed on `/api/usage` (fixed by `45aa933d3`). The test file was edited while this diagnostic run was in flight; it is superseded and not counted |
+| `248-17-fix-admin-questions-2` | `45aa933d3` | admin-questions | 0 | 103/103 | green; not void |
+| `248-17-fix-admin-access` | `45aa933d3` | admin-access | 130 | 278 passed, 0 failed, 727 not run | interrupted on purpose (SIGINT, stack restored): `--project admin-access` pulls 1007 tests through its dependencies, nearly the whole suite, so the complete full run was made instead. Not evidence |
