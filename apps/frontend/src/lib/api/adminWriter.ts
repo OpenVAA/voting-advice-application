@@ -36,6 +36,7 @@ export type {
   SaveQuestionOutcome,
   ScopeExternalIdRow,
   ScopeExternalIdsOutcome,
+  SetProjectLocalesOutcome,
   UserProjectsOutcome
 } from './adapters/supabase/adminWriter/supabaseAdminWriter';
 export { PENDING_TASKS_PAGE_SIZE } from './adapters/supabase/adminWriter/supabaseAdminWriter';
