@@ -20,7 +20,7 @@ import type { ContestantAdminDeps } from './operations.ts';
 export type AdminClient = SupabaseClient;
 
 /** The one place that writes a log line. A caller passes a fixed message and, at most, the name and code of a failure, from `describeFailure`. */
-export const log = makeLog('contestant-admin:');
+export const log = makeLog('contestant-admin');
 
 // A worker serves many requests, so these two outlive a request. Each remembers positive answers only and forgets one after its lifetime: a deployment whose sign-up is reopened stops being served links within a minute.
 const signUpClosed = createSignUpCheck({ access: authServiceAccess });

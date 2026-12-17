@@ -1,8 +1,10 @@
 /**
- * What a log line of an Edge Function may say about a failure: the error's name and code, each only when it is a short token, and, for an unset environment variable, the variable's name, which is configuration rather than anything a user sent.
+ * The log line of an Edge Function and what it may say: one JSON object per line, holding the function, a fixed message, the project the function serves when it is a uuid, and a few members each of which is a short token. About a failure it says the error's name and code, each only when it is a short token, and, for an unset environment variable, the variable's name, which is configuration rather than anything a user sent.
  *
  * Pure functions with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Functions and vitest.
  */
+
+import { isUuid } from './guards.ts';
 
 /** What a log line may carry about a failure: the error's name and its code, and the name of an unset environment variable, and nothing else. */
 export interface LogDetail {
@@ -34,35 +36,74 @@ export function describeFailure(error: unknown): LogDetail {
   return detail;
 }
 
+/** The members a log line may carry beyond its message. */
+export interface LogFields extends LogDetail {
+  /** The project the function serves for this request; written only when it is a uuid. */
+  project?: string;
+  /** What the line records: one function call, or one mail. */
+  event?: 'call' | 'mail';
+  /** The operation the call asked for. */
+  operation?: string;
+  /** The HTTP status the call was answered with. */
+  status?: number;
+  /** The mail the line records. */
+  mail?: string;
+  /** The locale the mail was written in. */
+  locale?: string;
+  /** Whether the transport accepted the mail. */
+  outcome?: 'sent' | 'failed';
+}
+
+/** A function's logger: a fixed message and, at most, the members of {@link LogFields}. */
+export type Log = (message: string, fields?: LogFields) => void;
+
+/** The string members a line keeps, each only when it is a short token. */
+const TOKEN_MEMBERS = ['event', 'operation', 'mail', 'locale', 'outcome', 'name', 'code', 'variable'] as const;
+
 /**
  * Write one log line through a logger that may throw. A logger that throws cannot change an outcome or an answer.
  *
  * @param deps - Whatever holds the logger
  * @param message - The fixed message
- * @param detail - What the line may say about a failure
+ * @param fields - The members the line carries
  */
-export function say(
-  deps: { log(message: string, detail?: LogDetail): void },
-  message: string,
-  detail?: LogDetail
-): void {
+export function say(deps: { log: Log }, message: string, fields?: LogFields): void {
   try {
-    if (detail === undefined) deps.log(message);
-    else deps.log(message, detail);
+    if (fields === undefined) deps.log(message);
+    else deps.log(message, fields);
   } catch {
     // Nothing can be done about a logger that fails, and the outcome does not depend on it.
   }
 }
 
 /**
- * The one writer of a function's log lines. A caller passes a fixed message and, at most, the name and code of a failure from {@link describeFailure}.
+ * The one writer of a function's log lines. A caller passes a fixed message and, at most, the members of {@link LogFields}, a failure's from {@link describeFailure}.
  *
- * @param prefix - The function's prefix, written before every message
- * @returns A logger that writes `<prefix> <message>` to the console's error stream, followed by the detail as JSON when it holds anything
+ * @param fn - The function's name, written as `fn` on every line
+ * @returns A logger that writes one JSON object per line to the console's error stream: `{ fn, msg, ...fields }`, with `project` kept only when it is a uuid, `status` only when it is an integer, every other string member only when it is a short token, and any other member dropped
  */
-export function makeLog(prefix: string): (message: string, detail?: LogDetail) => void {
-  return (message, detail) => {
-    const suffix = detail && Object.keys(detail).length > 0 ? ` ${JSON.stringify(detail)}` : '';
-    console.error(`${prefix} ${message}${suffix}`);
+export function makeLog(fn: string): Log {
+  return (message, fields) => {
+    const line: Record<string, string | number> = { fn, msg: message };
+    if (fields !== undefined) {
+      if (isUuid(fields.project)) line.project = fields.project;
+      for (const member of TOKEN_MEMBERS) {
+        const value = fields[member];
+        if (typeof value === 'string' && SAFE_LOG_TOKEN.test(value)) line[member] = value;
+      }
+      if (Number.isInteger(fields.status)) line.status = fields.status as number;
+    }
+    console.error(JSON.stringify(line));
   };
+}
+
+/**
+ * A logger every line of which carries one project. A function binds it right after deciding it serves the request's project and passes it, as `log`, to every deps object of that request, so no line of a served request is written without `project`.
+ *
+ * @param log - The function's logger
+ * @param bound - The served project
+ * @returns A logger that writes through `log` with `project` set to `bound.project`, replacing any `project` the call site passes
+ */
+export function bindLog(log: Log, bound: { project: string }): Log {
+  return (message, fields) => log(message, { ...fields, project: bound.project });
 }

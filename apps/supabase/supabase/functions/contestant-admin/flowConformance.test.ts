@@ -86,7 +86,7 @@ describe('contestant-admin flow conformance', () => {
     expect(INDEX).not.toContain('console.');
     expect(OPERATIONS).not.toContain('console.');
     expect(DEPS).not.toContain('console.');
-    expect(DEPS).toMatch(/^export const log = makeLog\('contestant-admin:'\);$/m);
+    expect(DEPS).toMatch(/^export const log = makeLog\('contestant-admin'\);$/m);
     expect(DEPS).toMatch(/^import \{ makeLog \} from '\.\.\/_shared\/failureDetail\.ts';$/m);
     for (const call of INDEX.matchAll(/\blog\(([^)]*\)?)\)/g)) {
       expect(call[1]).toMatch(/^'[^'$]*'(, describeFailure\(error\))?$/);
