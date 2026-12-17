@@ -408,8 +408,10 @@ Pressing the play button starts the main video from the beginning with sound and
   /**
    * We need a custom `playing` property because the bound one from the video element does not always work.
    * For more criteria, see https://stackoverflow.com/questions/6877403/how-to-tell-if-a-video-element-is-currently-playing
+   *
+   * The reactive `currentTime` and `boundPaused` are read before the element, which is not reactive: the first read happens before `bind:this` has set it, and a read that stopped at the element would leave the derived with no dependencies, `false` for good.
    */
-  let playing = $derived(!!video && currentTime > 0 && !boundPaused && !video.ended && video.readyState > 2);
+  let playing = $derived(currentTime > 0 && !boundPaused && !!video && !video.ended && video.readyState > 2);
 
   ////////////////////////////////////////////////////////////////////////////////
   // ERROR DETECTION
