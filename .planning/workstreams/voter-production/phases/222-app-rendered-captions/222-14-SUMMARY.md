@@ -105,6 +105,12 @@ Phase 222 adds 22.6 KB to the route, within the 50 KB ceiling. Against the 221 f
 - `generate:docs` also rewrote the Input page (props added by Phase 220's image input), the components index and the routing map (`admin/(protected)/branding/`). They are committed with the plan's pages so `apps/docs` is clean, as the acceptance criterion requires.
 - **Commit:** a9a5a34a5
 
+**4. [Rule 1 - Bug] Comment hygiene in the two walk scripts (found after the plan closed)**
+- **Found during:** the `yarn lint:check` of the edge-runtime retry work that followed this plan
+- **Issue:** `assert:comment-hygiene` (rule 2) refused the wrapped comment lines of `device-walk-media.sh` and `device-walk-seed.ts`; the plan's own check had run before the files were tracked, when the guard did not scan them.
+- **Fix:** each comment sentence run on one line; `yarn lint:check` exit 0.
+- **Commit:** c5b99e6a1
+
 ## Known Stubs
 
 None.
