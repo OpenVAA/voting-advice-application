@@ -477,7 +477,7 @@ export interface CreateProjectOptions {
 /**
  * The outcome of creating a project: `ok` with the new project's id, or a refusal.
  *
- * `forbidden`: the caller does not hold `account.manage_projects` on the account. `not-found`: the account does not exist, told only to a caller whose authority reaches every account. `invalid`: an argument the function does not take, or a row a CHECK constraint other than the locales check refuses. `invalid-label`, `reserved-label`, `no-tenant-zone` and `host-taken` refuse the subdomain: no DNS label, one the deployment reserves, a deployment without a tenant zone, a host another project holds. `invalid-locales`: the locales are empty, repeat or misspell a code, or do not hold the default locale.
+ * `forbidden`: the caller does not hold `account.manage_projects` on the account. `not-found`: the account does not exist, told only to a caller whose authority reaches every account. `invalid`: an argument the function does not take, or a row a CHECK constraint other than the locales check refuses. `invalid-label`, `reserved-label`, `no-tenant-zone` and `host-taken` refuse the subdomain: no DNS label, one the deployment reserves, a deployment without a tenant zone, a host another project holds. `invalid-locales`: the default or a listed locale is outside this deployment's pool, `supportedLocales`, or the list is empty, repeats a code or leaves out the default; a locale outside the pool is refused before any request.
  */
 export type CreateProjectOutcome =
   | { type: 'ok'; projectId: string }
@@ -2044,6 +2044,8 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
 
   /**
    * Create a project in an account. The project is created closed to voters. Acts on the account named, never on this adapter's project.
+   *
+   * The locales are checked against this deployment's pool, `supportedLocales`, before any request: the database checks only the shape of a code.
    * @param options - The account, the name, the locales and the subdomain.
    * @returns `ok` with the new project's id, `forbidden`, `not-found`, `invalid`, `invalid-label`, `reserved-label`, `no-tenant-zone`, `host-taken`, `invalid-locales` or a failure.
    */
@@ -2054,6 +2056,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     locales,
     subdomain
   }: CreateProjectOptions): Promise<CreateProjectOutcome> {
+    if (!isValidLocaleSubset(locales ?? null, defaultLocale)) return { type: 'invalid-locales' };
     const { data, error } = await this.supabase.rpc('create_project', {
       p_account_id: accountId,
       p_name: name,
@@ -2409,7 +2412,7 @@ function isInvitableAddress(address: string): boolean {
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address);
 }
 
-/** A locale subset `set_project_locales` may be asked to store: a default this deployment offers and, when a list is given, a non-empty list of offered locales without a repeat that holds the default. */
+/** A locale subset `createProject` and `setProjectLocales` may send to `create_project` or `set_project_locales`: a default this deployment offers and, when a list is given, a non-empty list of offered locales without a repeat that holds the default. */
 function isValidLocaleSubset(locales: ReadonlyArray<string> | null, defaultLocale: string): boolean {
   if (!isOfferedLocale(defaultLocale)) return false;
   if (locales === null) return true;

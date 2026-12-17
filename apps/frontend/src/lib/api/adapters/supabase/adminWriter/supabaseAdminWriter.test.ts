@@ -2815,6 +2815,44 @@ describe('SupabaseAdminWriter', () => {
         expect(lastRpcArguments()).not.toContain(PROJECT_ID);
       });
 
+      it.each<[string, Array<string> | undefined, string]>([
+        ['a default outside the pool', undefined, 'da'],
+        ['a locale outside the pool', ['fi', 'da'], 'fi'],
+        ['an empty list', [], 'fi'],
+        ['a repeat', ['fi', 'fi'], 'fi'],
+        ['a default outside the list', ['fi', 'en'], 'sv']
+      ])('refuses %s as invalid-locales without a request', async (_label, locales, defaultLocale) => {
+        mockSupabase.rpc.mockClear();
+        await expect(
+          writer.createProject({ accountId: ACCOUNT, name: 'Regional election', defaultLocale, locales })
+        ).resolves.toEqual({ type: 'invalid-locales' });
+        expect(mockSupabase.rpc).not.toHaveBeenCalled();
+      });
+
+      it('sends a subset of the pool as given, and no list when none is given', async () => {
+        mockSupabase.rpc.mockResolvedValue({ data: NEW_PROJECT, error: null });
+        await expect(
+          writer.createProject({
+            accountId: ACCOUNT,
+            name: 'Regional election',
+            defaultLocale: 'fi',
+            locales: ['fi', 'en']
+          })
+        ).resolves.toEqual({ type: 'ok', projectId: NEW_PROJECT });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('create_project', {
+          p_account_id: ACCOUNT,
+          p_name: 'Regional election',
+          p_default_locale: 'fi',
+          p_locales: ['fi', 'en']
+        });
+        await writer.createProject({ accountId: ACCOUNT, name: 'Regional election', defaultLocale: 'en' });
+        expect(mockSupabase.rpc).toHaveBeenLastCalledWith('create_project', {
+          p_account_id: ACCOUNT,
+          p_name: 'Regional election',
+          p_default_locale: 'en'
+        });
+      });
+
       it.each([
         ['42501', 'forbidden'],
         ['P0002', 'not-found'],
