@@ -2534,6 +2534,78 @@ describe('SupabaseDataWriter', () => {
       });
     });
 
+    describe('a request the edge runtime refused before the function ran', () => {
+      /** The error `functions.invoke` gives for an answer of `status` with `body`. */
+      function httpError(status: number, body: unknown) {
+        return {
+          data: null,
+          error: {
+            name: 'FunctionsHttpError',
+            message: 'Edge Function returned a non-2xx status code',
+            context: new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+          }
+        };
+      }
+
+      /** The runtime's answer for a request it could hand to no worker, as when the worker had retired. */
+      const RUNTIME_REFUSAL = httpError(500, {
+        code: 'Internal Server Error',
+        message: 'Request failed due to an internal server error'
+      });
+
+      it('sends a recovery request again once, and resolves to the answer of the second', async () => {
+        mockSupabase.functions.invoke
+          .mockResolvedValueOnce(RUNTIME_REFUSAL)
+          .mockResolvedValueOnce({ data: { accepted: true }, error: null });
+
+        const result = await writer.requestPasswordRecovery({ email: 'user@example.com', locale: 'en', app: 'admin' });
+
+        expect(result).toStrictEqual({ type: 'success' });
+        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
+        const [first, second] = mockSupabase.functions.invoke.mock.calls;
+        expect(second).toStrictEqual(first);
+      });
+
+      it('sends a link request again once after a worker that failed to boot', async () => {
+        mockSupabase.functions.invoke
+          .mockResolvedValueOnce(
+            httpError(503, { code: 'BOOT_ERROR', message: 'Worker failed to boot (please check logs)' })
+          )
+          .mockResolvedValueOnce({ data: { accepted: true }, error: null });
+
+        const result = await writer.requestSignInLink({ email: 'user@example.com', locale: 'en' });
+
+        expect(result).toStrictEqual({ type: 'success' });
+        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
+      });
+
+      it('throws the plain error when the second request is refused too, and sends no third', async () => {
+        mockSupabase.functions.invoke.mockResolvedValue(RUNTIME_REFUSAL);
+
+        await expect(writer.requestPasswordRecovery({ email: 'user@example.com', locale: 'en' })).rejects.toThrow(
+          'account-access request-recovery: Edge Function returned a non-2xx status code'
+        );
+        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
+      });
+
+      it.each([
+        ["the function's own internal error", 500, { error: 'internal' }],
+        [
+          'a function that failed while it ran',
+          500,
+          { code: 'WORKER_ERROR', message: 'Function exited due to an error' }
+        ],
+        ['a function stopped at a resource limit', 546, { code: 'WORKER_LIMIT', message: 'Worker failed to respond' }]
+      ])('sends nothing again after %s', async (_name, status, body) => {
+        mockSupabase.functions.invoke.mockResolvedValue(httpError(status, body));
+
+        await expect(writer.requestPasswordRecovery({ email: 'user@example.com', locale: 'en' })).rejects.toThrow(
+          'account-access request-recovery: Edge Function returned a non-2xx status code'
+        );
+        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(1);
+      });
+    });
+
     describe('requestPasswordRecovery', () => {
       it('sends the operation, this adapter project, the address and the locale, and nothing else', async () => {
         mockSupabase.functions.invoke.mockResolvedValue({ data: { accepted: true }, error: null });
