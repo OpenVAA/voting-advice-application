@@ -108,7 +108,7 @@ Every user interface for these affordances is built downstream, in the private `
   - the first project's step and the TEN-02 RPC run the same private SQL, so a bootstrapped project and an RPC-created project are seeded alike. The step stays idempotent, takes an operator-chosen project id and runs with no signed-in user, as today;
   - the local seed, dev-seed and the E2E datasets keep creating their fixed-id projects as they do now.
 - [x] **TEN-06**: A documented, idempotent operator script grants `(global, admin)` to a named existing user. It is the only way the first global admin is made, because an invitation cannot promise a global or account grant.
-- [ ] **TEN-05**: Each project stores its own locale subset, with a default inside it, drawn from `StaticSettings.supportedLocales`. Every locale surface honours the subset:
+- [x] **TEN-05**: Each project stores its own locale subset, with a default inside it, drawn from `StaticSettings.supportedLocales`. Every locale surface honours the subset:
   - the language switcher;
   - the unprefixed URL locale, which is the project's default;
   - the contestant and admin locale lists;
@@ -117,6 +117,8 @@ Every user interface for these affordances is built downstream, in the private `
   - mail locale selection.
 
   Removing a locale hides its stored translations without deleting them.
+
+  Complete (Phase 268, operator round all ★): the subset lives in `projects.locales`, read through `project_locale_settings` and written by `set_project_locales`; Paraglide routes by the `custom-project` strategy, the project's default unprefixed and a prefix it does not serve (its default's, or a locale it does not offer, compiled-but-unoffered da/et/fr/lb included) redirected with 307; a field stored only in a withdrawn locale is hidden, never deleted, also from the fallback.
 
 ### Authority, queue and audit (ACC)
 
@@ -376,7 +378,7 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | TEN-03 | Phase 262 | Complete |
 | TEN-04 | Phase 262 | Complete |
 | TEN-06 | Phase 262 | Complete |
-| TEN-05 | Phase 268 | Pending |
+| TEN-05 | Phase 268 | Complete |
 | ACC-01 | Phase 266 | Complete |
 | ACC-02 | Phase 266 | Complete |
 | ACC-03 | Phase 266 | Complete |

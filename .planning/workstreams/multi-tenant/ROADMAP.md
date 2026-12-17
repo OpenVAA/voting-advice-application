@@ -60,7 +60,7 @@ This file is the roadmap of the `multi-tenant` workstream (branch `feat/multi-te
 - [x] **Phase 265: Request-Scoped Project Resolution** - A deployment resolves its project per request in `host` mode or keeps the pinned project in `single` mode, with the tenant's own origin and no project-unkeyed server state (RES-01, RES-02, RES-03, RES-04)
 - [x] **Phase 266: Authority, Queue and Audit RPCs** - Projects I reach, a project's people, revoke, a cross-project pending-task page, a wider audit log, and typed admin-writer methods for every TEN and ACC RPC (ACC-01, ACC-02, ACC-03, ACC-04, ACC-05, ACC-06, ACC-07) (completed 2026-12-14)
 - [x] **Phase 267: Per-Project Settings and Admin Contact** - The prioritised per-project items move into stored settings with the environment as default, and each project resolves its own admin contact (CFG-02, CFG-03, CFG-04, CFG-05, STATIC-01) (completed 2026-12-14)
-- [ ] **Phase 268: Per-Project Locale Subsets** - Each project offers only its own locale subset, with its default served unprefixed, on every locale surface (TEN-05)
+- [x] **Phase 268: Per-Project Locale Subsets** - Each project offers only its own locale subset, with its default served unprefixed, on every locale surface (TEN-05)
 - [ ] **Phase 269: StaticSettings Pruned** - `StaticSettings` holds exactly five keys; page size is one checked constant; colours, font and locales are only defaults or the pool a project draws from (STATIC-02, STATIC-03, STATIC-04, STATIC-05, STATIC-06)
 - [ ] **Phase 270: Edge Functions per Project** - `account-access`, `send-email` and `contestant-admin` serve every served project, build links from its primary origin and send as it (EDGE-01, EDGE-02, EDGE-03)
 - [ ] **Phase 270.1: Support Tickets** (INSERTED 2026-12-14) - Contact support becomes an in-app form that files a ticket admins work like pending tasks; opted-in admins are notified without their address reaching a user; a typed message is never lost when the app is failing (SUP-01 to SUP-10)
@@ -225,7 +225,7 @@ Plans:
 - [x] 268-10-PLAN.md — `SupabaseAdminWriter.setProjectLocales` and the memo-refreshing server helper
 - [x] 268-11-PLAN.md — `perm-locale-subset` E2E project (self-seeding, red under a planted control, then green) and the wrapper's `--no-deps`
 - [x] 268-12-PLAN.md — Developer docs, READMEs, CLAUDE.md routing and the two skills
-- [ ] 268-13-PLAN.md — Orchestrator-owned gates, targeted-run record and the phase-closing `268-full` run
+- [x] 268-13-PLAN.md — Orchestrator-owned gates, targeted-run record and the phase-closing `268-full` run
 **UI hint**: yes
 
 ### Phase 269: StaticSettings Pruned
@@ -385,7 +385,7 @@ Plans:
 | 265. Request-Scoped Project Resolution | v2.22 | 11/11 | Complete | 2026-12-16 |
 | 266. Authority, Queue and Audit RPCs | v2.22 | 7/7 | Complete    | 2026-12-14 |
 | 267. Per-Project Settings and Admin Contact | v2.22 | 9/9 | Complete    | 2026-12-14 |
-| 268. Per-Project Locale Subsets | v2.22 | 12/13 | In Progress|  |
+| 268. Per-Project Locale Subsets | v2.22 | 13/13 | Complete    | 2026-12-17 |
 | 269. StaticSettings Pruned | v2.22 | 0/TBD | Not started | - |
 | 270. Edge Functions per Project | v2.22 | 0/TBD | Not started | - |
 | 271. Downstream Contract and Seams | v2.22 | 0/TBD | Not started | - |
