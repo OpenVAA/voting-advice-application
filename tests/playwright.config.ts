@@ -1198,6 +1198,34 @@ if (process.env.PLAYWRIGHT_ANALYTICS_STANDALONE && process.env.TEST_WORKER_INDEX
   }
 }
 
+/**
+ * EDGE-HOST-MODE GUARD.
+ *
+ * `PLAYWRIGHT_EDGE_HOST_MODE` makes the wrapper serve the Edge Functions in host mode, where they refuse the project every other spec drives. So when it is set, the command line must name its projects, and none of them by a wildcard; otherwise the run stops here, before any spec, by name. In the runner only, as for the guard above.
+ */
+if (process.env.PLAYWRIGHT_EDGE_HOST_MODE && process.env.TEST_WORKER_INDEX === undefined) {
+  const projects = projectArguments(process.argv);
+  if (projects.length === 0 || projects.some((name) => name.includes('*'))) {
+    throw new Error(
+      'PLAYWRIGHT_EDGE_HOST_MODE is set, but the command line does not name its projects ' +
+        `(--project: [${projects.join(', ')}]). With it the Edge Functions run in host mode and refuse the ` +
+        'project every other spec drives, so it may run only as `--project edge-host-mode`. Unset the variable for any other run.'
+    );
+  }
+}
+
+// edge-host-mode — OPT-IN (PLAYWRIGHT_EDGE_HOST_MODE), and refused without `--project` by the guard above. API-only, no dependency, no stored session. It needs the Edge Functions in host mode, which the wrapper serves only under the same variable and which no other project of any run expects. Its first test checks the mode by the functions' own answers and fails by name without it.
+const EDGE_HOST_MODE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_EDGE_HOST_MODE
+  ? [
+      {
+        name: 'edge-host-mode',
+        testDir: './tests/specs/ops',
+        testMatch: /edge-host-mode\.spec\.ts$/,
+        fullyParallel: false
+      }
+    ]
+  : [];
+
 // Standalone analytics — OPT-IN (PLAYWRIGHT_ANALYTICS_STANDALONE), and refused without `--project` by the guard above.
 //
 // A short stand-alone form of the tail of the perm chain: the same dataset and the same four spec files the `voter-prefs-tracking` project runs (the tracking spec, the analytics privacy journey, the Global Privacy Control spec and the Contestant terms-tracking spec), behind a setup that depends on nothing. The project `analytics-consent-free` runs the consent-free spec behind the same setup. A single-project run therefore seeds one dataset and runs its spec files instead of pulling the whole perm chain, which is what makes it usable for a run repeated until it is understood, and for a run with the dev server in another consent mode.
@@ -1250,6 +1278,7 @@ const ANALYTICS_STANDALONE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_ANA
  *   - OPT-IN projects (excluded from the default run): · visual-regression (PLAYWRIGHT_VISUAL) — opt-in because its PNG baselines are Linux/x86_64 captures that only reproduce on the CI runner image, not because it is broken: it is a BLOCKING job in .github/workflows/main.yaml.
  *       · translation-review-shots (PLAYWRIGHT_TRANSLATION_REVIEW_SHOTS) — phone-width screenshots of the entry flow in Finnish and Swedish and the measured label widths, for the native speakers' translation review; artefacts, not baselines. Run alone with `--project translation-review-shots`; the same variable makes the `locales:` tests of `perm-contestant-nominations` capture the nomination editor's steps.
  *       · data-setup-analytics-standalone, data-teardown-analytics-standalone, analytics-default-standalone (PLAYWRIGHT_ANALYTICS_STANDALONE) — a short stand-alone form of the tail of the perm chain, for runs that must be repeated quickly and for runs in another consent mode; the config refuses them in a run that does not name its projects.
+ *       · edge-host-mode (PLAYWRIGHT_EDGE_HOST_MODE) — the Edge Functions in host mode for two projects of the spec's own, checked in Mailpit and in the edge log; run alone with the functions in host mode, which the wrapper serves from the same variable: `FRONTEND_PORT=5173 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch --project edge-host-mode`. The config refuses it in a run that does not name its projects.
  *       · analytics-consent-free (PLAYWRIGHT_ANALYTICS_STANDALONE) — the consent-free spec, run alone with the dev server in consent-free mode, which the wrapper starts from the same environment: `PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --project analytics-consent-free`. The wrapper resets the database first, as it does by default.
  *   - the identity-provider projects, in the default run: bank-auth (depending on `data-setup-base`) calls `identity-callback` directly; data-setup-identity-provider -> contestant-identity-provider (with data-teardown-identity-provider) walks the browser through the mock OIDC issuer, at the tail of the perm chain. `tests/scripts/e2e-run.sh` starts that issuer, serves `identity-callback` with the identity provider's test environment, gives the dev server the same environment and restores the shared stack afterwards; a server started without that environment fails these specs.
  *   - auth-service-contract: an API-only project in the default run, with no dependency and no stored session. It observes the running auth service refuse to create a user for an unauthenticated caller. It also observes the service's redirect check for a tenant subdomain.
@@ -1335,5 +1364,11 @@ export default defineConfig({
     baseURL: runOriginFromEnv()
   },
 
-  projects: [...QUEUED_PROJECTS, ...CLOSED_PROJECT_TRIO, LOCALE_SUBSET_PROJECT, ...ANALYTICS_STANDALONE_PROJECTS]
+  projects: [
+    ...QUEUED_PROJECTS,
+    ...CLOSED_PROJECT_TRIO,
+    LOCALE_SUBSET_PROJECT,
+    ...ANALYTICS_STANDALONE_PROJECTS,
+    ...EDGE_HOST_MODE_PROJECTS
+  ]
 });
