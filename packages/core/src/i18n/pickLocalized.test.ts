@@ -58,9 +58,21 @@ describe('pickLocalized', () => {
       expect(pickLocalized({ sv: 'S', fi: 'F' }, { locale: 'sv', defaultLocale, locales })).toBe('F');
     });
 
-    test('never picks a soft match outside them', () => {
-      expect(pickLocalized({ 'en-GB': 'G' }, { locale: 'en', defaultLocale, locales: ['en'] })).toBeUndefined();
-      expect(pickLocalized({ 'en-GB': 'G' }, { locale: 'en', defaultLocale })).toBe('G');
+    test('picks a key of an offered locale family through the soft match', () => {
+      expect(pickLocalized({ 'en-GB': 'G' }, { locale: 'en', defaultLocale, locales: ['en'] })).toBe('G');
+      expect(pickLocalized({ 'fi-FI': 'x' }, { locale: 'fi', defaultLocale, locales: ['fi'] })).toBe('x');
+      expect(
+        pickLocalized({ es: 'Hola', en: '' }, { locale: 'es-CO', defaultLocale: 'es-CO', locales: ['es-CO', 'en'] })
+      ).toBe('Hola');
+    });
+
+    test('prefers an exact key over a key of the same family', () => {
+      expect(pickLocalized({ 'fi-FI': 'R', fi: 'E' }, { locale: 'fi', defaultLocale, locales: ['fi'] })).toBe('E');
+    });
+
+    test('never picks a key outside every offered locale family', () => {
+      expect(pickLocalized({ 'sv-FI': 'S' }, { locale: 'sv', defaultLocale, locales: ['en', 'fi'] })).toBeUndefined();
+      expect(pickLocalized({ 'sv-FI': 'S', fi: 'F' }, { locale: 'sv', defaultLocale, locales: ['fi'] })).toBe('F');
     });
 
     test('picks nothing when no locale is offered', () => {
