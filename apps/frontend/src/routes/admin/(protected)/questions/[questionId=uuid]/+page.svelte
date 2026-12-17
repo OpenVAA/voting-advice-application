@@ -7,7 +7,7 @@ One question's editor: its texts in every project locale, its type, choices and 
 
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
-  import { MainContent } from '#layouts/main/index.ts';
+  import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { QuestionForm } from '#lib/admin/questions/components/index.ts';
   import { displayName } from '#lib/admin/questions/labels.ts';
@@ -87,7 +87,7 @@ One question's editor: its texts in every project locale, its type, choices and 
   }
 </script>
 
-<MainContent title={t('adminApp.questions.editor.editTitle', { question: questionName })}>
+<AdminPage title={t('adminApp.questions.editor.editTitle', { question: questionName })}>
   <div class="gap-lg flex w-full flex-col">
     <Button
       href={getRoute.current('AdminAppQuestions')}
@@ -115,4 +115,4 @@ One question's editor: its texts in every project locale, its type, choices and 
       {/if}
     </div>
   </div>
-</MainContent>
+</AdminPage>

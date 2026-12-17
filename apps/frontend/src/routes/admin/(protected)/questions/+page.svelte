@@ -24,10 +24,10 @@ The project's question categories in stored order, each with its questions, thei
 
 <script lang="ts">
   import { tick, untrack } from 'svelte';
-  import { MainContent } from '#layouts/main/index.ts';
   import { AdminDialog, ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { DeleteQuestionBody, QuestionCategorySection } from '#lib/admin/questions/components/index.ts';
   import { ExportDialog, ImportDialog } from '#lib/admin/questions/import/components/index.ts';
@@ -807,8 +807,10 @@ The project's question categories in stored order, each with its questions, thei
   <Button href={clearHref} text={t('adminApp.common.filters.clear')} class="w-auto" />
 {/snippet}
 
-<MainContent title={t('adminApp.questions.title')}>
-  <p class="mb-md text-center">{t('adminApp.questions.intro')}</p>
+<AdminPage title={t('adminApp.questions.title')}>
+  {#snippet ingress()}
+    <p>{t('adminApp.questions.intro')}</p>
+  {/snippet}
 
   <div class="gap-md flex w-full flex-col">
     <StatusBanner
@@ -1214,4 +1216,4 @@ The project's question categories in stored order, each with its questions, thei
     counts={{ categories: data.categories.length, questions: data.questions.length }}
     onExported={handleExported}
     data-testid="admin-export-dialog" />
-</MainContent>
+</AdminPage>

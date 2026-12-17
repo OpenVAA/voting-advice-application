@@ -13,9 +13,9 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 
 <script lang="ts">
   import { CONTESTANT_ACCOUNT_STATES } from '@openvaa/app-shared';
-  import { MainContent } from '#layouts/main/index.ts';
   import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { contestantColumns } from '#lib/admin/contestants/columns.ts';
   import { ContestantTable } from '#lib/admin/contestants/components/index.ts';
@@ -109,8 +109,10 @@ The project's candidates and parties, one tab each, searched, filtered and paged
   }
 </script>
 
-<MainContent title={t('adminApp.contestants.title')}>
-  <p class="mb-md text-center">{t('adminApp.contestants.intro')}</p>
+<AdminPage title={t('adminApp.contestants.title')}>
+  {#snippet ingress()}
+    <p>{t('adminApp.contestants.intro')}</p>
+  {/snippet}
 
   <div class="gap-md flex w-full flex-col">
     <Tabs
@@ -242,4 +244,4 @@ The project's candidates and parties, one tab each, searched, filtered and paged
       {/if}
     </div>
   </div>
-</MainContent>
+</AdminPage>

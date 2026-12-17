@@ -19,9 +19,9 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   import { PENDING_TASK_KINDS } from '@openvaa/app-shared';
   import { tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import { MainContent } from '#layouts/main/index.ts';
   import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { AdminTable } from '#lib/admin/components/table/index.ts';
   import { queueColumns } from '#lib/admin/pendingTasks/columns.ts';
@@ -428,8 +428,10 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   <time datetime={row.sort_at}>{new Date(row.sort_at).toLocaleString(ctx.locale)}</time>
 {/snippet}
 
-<MainContent title={t('adminApp.pendingTasks.title')}>
-  <p class="mb-md text-center">{t('adminApp.pendingTasks.description')}</p>
+<AdminPage title={t('adminApp.pendingTasks.title')}>
+  {#snippet ingress()}
+    <p>{t('adminApp.pendingTasks.description')}</p>
+  {/snippet}
 
   <div class="gap-md flex w-full flex-col">
     {#if queuePage && !mayResolveSome}
@@ -563,4 +565,4 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
       </AdminTable>
     {/if}
   </div>
-</MainContent>
+</AdminPage>

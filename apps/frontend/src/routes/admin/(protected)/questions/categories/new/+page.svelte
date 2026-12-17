@@ -6,7 +6,7 @@ The form a new question category is created with. A saved category is created as
 -->
 
 <script lang="ts">
-  import { MainContent } from '#layouts/main/index.ts';
+  import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { CategoryForm } from '#lib/admin/questions/components/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
@@ -18,7 +18,7 @@ The form a new question category is created with. A saved category is created as
   const { t, getRoute } = getAdminContext();
 </script>
 
-<MainContent title={t('adminApp.questions.category.newTitle')}>
+<AdminPage title={t('adminApp.questions.category.newTitle')}>
   <div class="gap-lg flex w-full flex-col">
     <Button
       href={getRoute.current('AdminAppQuestions')}
@@ -29,4 +29,4 @@ The form a new question category is created with. A saved category is created as
       data-testid="admin-question-category-back" />
     <CategoryForm mode="new" elections={data.elections} constituencies={data.constituencies} {form} />
   </div>
-</MainContent>
+</AdminPage>

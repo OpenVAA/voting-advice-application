@@ -6,7 +6,7 @@ One question category's form: its names, description, type and scope. A save sta
 -->
 
 <script lang="ts">
-  import { MainContent } from '#layouts/main/index.ts';
+  import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { CategoryForm } from '#lib/admin/questions/components/index.ts';
   import { displayName } from '#lib/admin/questions/labels.ts';
@@ -29,7 +29,7 @@ One question category's form: its names, description, type and scope. A save sta
   );
 </script>
 
-<MainContent title={t('adminApp.questions.category.editTitle', { category: categoryName })}>
+<AdminPage title={t('adminApp.questions.category.editTitle', { category: categoryName })}>
   <div class="gap-lg flex w-full flex-col">
     <Button
       href={getRoute.current('AdminAppQuestions')}
@@ -55,4 +55,4 @@ One question category's form: its names, description, type and scope. A save sta
       {/key}
     {/if}
   </div>
-</MainContent>
+</AdminPage>

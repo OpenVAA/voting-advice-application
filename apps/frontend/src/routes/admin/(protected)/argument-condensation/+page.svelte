@@ -6,10 +6,10 @@ Page for controlling the argument condensation feature.
 
 <script lang="ts">
   import { log } from '@openvaa/app-shared';
-  import { MainContent } from '#layouts/main/index.ts';
   import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
   import { FeatureJobs } from '#lib/admin/components/jobs/index.ts';
   import { LanguageSelector } from '#lib/admin/components/languageFeatures/index.ts';
+  import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
@@ -118,96 +118,90 @@ Page for controlling the argument condensation feature.
   }
 </script>
 
-<MainContent title={t('adminApp.argumentCondensation.title')}>
-  <div class="flex flex-col items-center">
-    <p class="mb-lg max-w-xl text-center">{t('adminApp.argumentCondensation.description')}</p>
+<AdminPage title={t('adminApp.argumentCondensation.title')}>
+  {#snippet ingress()}
+    <p>{t('adminApp.argumentCondensation.description')}</p>
+  {/snippet}
 
-    <form
-      method="POST"
-      class="gap-lg grid w-full max-w-xl"
-      use:enhance={handleSubmit}
-      data-testid="admin-argument-condensation-form">
-      {#if status !== 'loading' && !argumentCondensationJob}
-        <FormField
-          kind="select"
-          id="election-select"
-          name="electionId"
-          label={t('adminApp.argumentCondensation.generate.selectElection')}
-          bind:value={selectedElectionId}
-          onchange={() => (selectedIds = [])}
-          required>
-          <option value="">{t('adminApp.argumentCondensation.generate.selectElectionPlaceholder')}</option>
-          {#each ctx.dataRoot.elections as election}
-            <option value={election.id}>{election.name}</option>
-          {/each}
-        </FormField>
+  <form
+    method="POST"
+    class="gap-lg grid w-full"
+    use:enhance={handleSubmit}
+    data-testid="admin-argument-condensation-form">
+    {#if status !== 'loading' && !argumentCondensationJob}
+      <FormField
+        kind="select"
+        id="election-select"
+        name="electionId"
+        label={t('adminApp.argumentCondensation.generate.selectElection')}
+        bind:value={selectedElectionId}
+        onchange={() => (selectedIds = [])}
+        required>
+        <option value="">{t('adminApp.argumentCondensation.generate.selectElectionPlaceholder')}</option>
+        {#each ctx.dataRoot.elections as election}
+          <option value={election.id}>{election.name}</option>
+        {/each}
+      </FormField>
 
-        <RadioGroup
-          legend={t('adminApp.argumentCondensation.generate.questionType')}
-          legendProps={{ class: 'sr-only' }}
-          name={radioGroupName}
-          {options}
-          radioProps={() => ({ disabled: !selectedElectionId })}
-          bind:selected={selectedOption} />
+      <RadioGroup
+        legend={t('adminApp.argumentCondensation.generate.questionType')}
+        legendProps={{ class: 'sr-only' }}
+        name={radioGroupName}
+        {options}
+        radioProps={() => ({ disabled: !selectedElectionId })}
+        bind:selected={selectedOption} />
 
-        {#if selectedOption === 'selectedQuestions' && selectedElectionId}
-          {#if questionsFailed}
-            <StatusBanner
-              mode="alert"
-              tone="error"
-              message={t('adminApp.argumentCondensation.generate.loadingQuestionsFailed')} />
-          {:else if availableQuestions.length === 0}
-            <p class="small-info text-center">
-              {t('adminApp.argumentCondensation.generate.noQuestionsForElection')}
-            </p>
-          {:else}
-            <CheckboxGroup
-              legend={t('adminApp.argumentCondensation.generate.selectedQuestions')}
-              legendClass="sr-only"
-              name="questionIds"
-              selectAll={{
-                label:
-                  selectedIds.length === availableQuestions.length
-                    ? t('adminApp.argumentCondensation.generate.unselectAll')
-                    : t('adminApp.argumentCondensation.generate.selectAll')
-              }}
-              options={availableQuestions.map((question, i) => ({
-                value: question.id,
-                label: `${i + 1}: ${question.name}`
-              }))}
-              bind:selected={selectedIds} />
-          {/if}
+      {#if selectedOption === 'selectedQuestions' && selectedElectionId}
+        {#if questionsFailed}
+          <StatusBanner
+            mode="alert"
+            tone="error"
+            message={t('adminApp.argumentCondensation.generate.loadingQuestionsFailed')} />
+        {:else if availableQuestions.length === 0}
+          <p class="small-info text-center">
+            {t('adminApp.argumentCondensation.generate.noQuestionsForElection')}
+          </p>
+        {:else}
+          <CheckboxGroup
+            legend={t('adminApp.argumentCondensation.generate.selectedQuestions')}
+            legendClass="sr-only"
+            name="questionIds"
+            selectAll={{
+              label:
+                selectedIds.length === availableQuestions.length
+                  ? t('adminApp.argumentCondensation.generate.unselectAll')
+                  : t('adminApp.argumentCondensation.generate.selectAll')
+            }}
+            options={availableQuestions.map((question, i) => ({
+              value: question.id,
+              label: `${i + 1}: ${question.name}`
+            }))}
+            bind:selected={selectedIds} />
         {/if}
-
-        <LanguageSelector name="language" />
       {/if}
 
-      <div class="gap-sm flex flex-col items-center">
-        <Button
-          text={status === 'loading'
-            ? t('adminApp.argumentCondensation.generate.buttonLoading')
-            : t('adminApp.argumentCondensation.generate.button')}
-          type="submit"
-          variant="main"
-          loading={status === 'loading'}
-          disabled={status === 'loading' ||
-            !!argumentCondensationJob ||
-            !selectedElectionId ||
-            (selectedOption === 'selectedQuestions' && selectedIds.length === 0)} />
+      <LanguageSelector name="language" />
+    {/if}
 
-        {#if !!argumentCondensationJob}
-          <p class="text-neutral mt-1 text-xs">{t('adminApp.jobs.alreadyRunning')}</p>
-        {/if}
-      </div>
-    </form>
-  </div>
+    <div class="gap-sm flex flex-col items-center">
+      <Button
+        text={status === 'loading'
+          ? t('adminApp.argumentCondensation.generate.buttonLoading')
+          : t('adminApp.argumentCondensation.generate.button')}
+        type="submit"
+        variant="main"
+        loading={status === 'loading'}
+        disabled={status === 'loading' ||
+          !!argumentCondensationJob ||
+          !selectedElectionId ||
+          (selectedOption === 'selectedQuestions' && selectedIds.length === 0)} />
+
+      {#if !!argumentCondensationJob}
+        <p class="text-neutral mt-1 text-xs">{t('adminApp.jobs.alreadyRunning')}</p>
+      {/if}
+    </div>
+  </form>
 
   <!-- Both active and past jobs -->
-  {#snippet fullWidth()}
-    <div class="mt-8 w-full">
-      <div class="mx-auto max-w-4xl px-4">
-        <FeatureJobs class="w-full" feature="ArgumentCondensation" showFeatureLink={false} />
-      </div>
-    </div>
-  {/snippet}
-</MainContent>
+  <FeatureJobs class="w-full" feature="ArgumentCondensation" showFeatureLink={false} />
+</AdminPage>

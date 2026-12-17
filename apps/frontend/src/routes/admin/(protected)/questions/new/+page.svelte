@@ -6,7 +6,7 @@ The form a new question is created with: its texts in every project locale, its 
 -->
 
 <script lang="ts">
-  import { MainContent } from '#layouts/main/index.ts';
+  import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { QuestionForm } from '#lib/admin/questions/components/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
@@ -24,7 +24,7 @@ The form a new question is created with: its texts in every project locale, its 
   );
 </script>
 
-<MainContent title={t('adminApp.questions.editor.newTitle')}>
+<AdminPage title={t('adminApp.questions.editor.newTitle')}>
   <div class="gap-lg flex w-full flex-col">
     <Button
       href={getRoute.current('AdminAppQuestions')}
@@ -43,4 +43,4 @@ The form a new question is created with: its texts in every project locale, its 
       constituencies={data.constituencies}
       form={editorForm} />
   </div>
-</MainContent>
+</AdminPage>

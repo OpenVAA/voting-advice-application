@@ -14,9 +14,9 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
 -->
 
 <script lang="ts">
-  import { MainContent } from '#layouts/main/index.ts';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import {
     AccountSummary,
@@ -197,7 +197,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
   }
 </script>
 
-<MainContent title={contestant ? contestantName : t('adminApp.contestants.title')}>
+<AdminPage title={contestant ? contestantName : t('adminApp.contestants.title')}>
   {#snippet heading()}
     <div class="gap-md flex w-full flex-wrap items-center justify-between">
       <h1 data-testid="admin-contestant-title">{contestant ? contestantName : t('adminApp.contestants.title')}</h1>
@@ -378,4 +378,4 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
       </section>
     {/if}
   </div>
-</MainContent>
+</AdminPage>
