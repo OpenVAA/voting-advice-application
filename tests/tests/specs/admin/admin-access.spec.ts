@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
 import { createHeaderLogout } from '../../fixtures/shared/headerLogout.fixture';
+import { TIMEOUTS } from '../../helpers';
 import { TEST_ADMIN_EMAIL, TEST_ADMIN_PASSWORD } from '../../utils/adminCredentials';
 import { buildRoute } from '../../utils/buildRoute';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
@@ -98,7 +99,8 @@ test.describe('admin-access (D10-C11 / D10-C08 / D10-C12)', () => {
     await page.goto(adminHome);
     await expect(page).toHaveURL(new RegExp(`${adminHome}$`));
     await expect(page).not.toHaveURL(loginAddress);
-    await expect(postGateContent).toBeVisible();
+    // The server renders the home as Loading…; its links appear once a fresh context has loaded the client and its data, a cold-start wait.
+    await expect(postGateContent).toBeVisible({ timeout: TIMEOUTS.slowPage });
 
     // ---------------------------------------------------------------------
     // 2. RELOAD — a real browser reload, which issues a NEW server-rendered request.
@@ -108,7 +110,7 @@ test.describe('admin-access (D10-C11 / D10-C08 / D10-C12)', () => {
     await page.reload();
     await expect(page).toHaveURL(new RegExp(`${adminHome}$`));
     await expect(page).not.toHaveURL(loginAddress);
-    await expect(postGateContent).toBeVisible();
+    await expect(postGateContent).toBeVisible({ timeout: TIMEOUTS.slowPage });
 
     // ---------------------------------------------------------------------
     // 3. THE HOOK GATE, ON THE ARM THAT DISCRIMINATES.

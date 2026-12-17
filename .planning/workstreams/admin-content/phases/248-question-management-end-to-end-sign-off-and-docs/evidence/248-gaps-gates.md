@@ -153,7 +153,7 @@ applied-gate 248-gaps last 00039 exit=0
 
 ## Fixes the first full run called for
 
-`248-gaps-full` (HEAD `425b18d05`… see `248-gaps-full-run.md`) failed four new admin-questions tests; 537 tests in dependent projects did not run.
+`248-gaps-full` (HEAD `65d716c40`, see `248-gaps-full-run.md`) failed four new admin-questions tests; 537 tests in dependent projects did not run.
 
 | Commit | Kind | Root cause | Fix |
 | --- | --- | --- | --- |
