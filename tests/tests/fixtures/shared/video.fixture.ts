@@ -24,6 +24,7 @@
  */
 
 import { expect } from '@playwright/test';
+import { readFile } from 'fs/promises';
 import path from 'path';
 import { testIds } from '../../utils/testIds';
 import { TESTS_DIR } from '../../utils/testsDir';
@@ -84,6 +85,8 @@ export interface HeldVideoMedia {
  *
  * A caption override is keyed on the requested caption basename (`q1-en.vtt`) and names the fixture file that answers it instead.
  *
+ * A clip is served as a server that supports byte ranges serves it: with `Accept-Ranges: bytes`, and a request with a `Range` header gets a 206 with that slice. A browser makes a media resource seekable only when its server answers ranges; without them every seek lands at 0.
+ *
  * The clip override and the hold are keyed on the clip label, which is the basename without its extension (`q1`, `q3-loop`, `q5`), so an override or a hold applies to every extension of that clip: to the WebM source Chromium plays and to the MP4 source a WebKit browser may pick instead.
  *
  * @param page - The page whose requests are answered.
@@ -104,10 +107,37 @@ export async function serveVideoMedia(page: Page, options: ServeVideoMediaOption
       : fixtureFileFor(label, extension, overrides);
     if (!file) return route.fulfill({ status: 404 });
     if (hold !== undefined && label === hold) await released;
+    if (extension === '.webm' || extension === '.mp4') return fulfillRanged(route, file, CONTENT_TYPES[extension]);
     return route.fulfill({ path: path.join(MEDIA_DIR, file), contentType: CONTENT_TYPES[extension] });
   });
 
   return { release };
+}
+
+/**
+ * Answer a media request from a fixture file as a server with byte-range support does: the whole file with `Accept-Ranges: bytes`, or, for a `Range: bytes=<start>-<end>` or `bytes=-<suffix>` request, a 206 with that slice and its `Content-Range`. A range that does not fit the file gets a 416.
+ */
+async function fulfillRanged(route: Route, file: string, contentType: string): Promise<void> {
+  const body = await readFile(path.join(MEDIA_DIR, file));
+  const size = body.length;
+  const range = /^bytes=(\d*)-(\d*)$/.exec(route.request().headers()['range'] ?? '');
+  if (!range || (range[1] === '' && range[2] === '')) {
+    return route.fulfill({ status: 200, body, headers: { 'content-type': contentType, 'accept-ranges': 'bytes' } });
+  }
+  const start = range[1] === '' ? Math.max(0, size - Number(range[2])) : Number(range[1]);
+  const end = range[1] === '' || range[2] === '' ? size - 1 : Math.min(Number(range[2]), size - 1);
+  if (start > end || start >= size) {
+    return route.fulfill({ status: 416, headers: { 'content-range': `bytes */${size}` } });
+  }
+  return route.fulfill({
+    status: 206,
+    body: body.subarray(start, end + 1),
+    headers: {
+      'content-type': contentType,
+      'accept-ranges': 'bytes',
+      'content-range': `bytes ${start}-${end}/${size}`
+    }
+  });
 }
 
 /**
