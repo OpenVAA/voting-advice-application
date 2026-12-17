@@ -30,7 +30,7 @@ describe('contestant-admin flow conformance', () => {
     expect(INDEX).toContain('Deno.serve(handleRequest)');
   });
 
-  it('parses the body, then verifies the caller, asks its authority, checks the project, and only then makes the service-role client', () => {
+  it('parses the body, then verifies the caller and asks its authority, and only then makes the service-role client, decides the served project and runs the operation', () => {
     const order = [
       "req.method === 'OPTIONS'",
       "req.method !== 'POST'",
@@ -39,8 +39,10 @@ describe('contestant-admin flow conformance', () => {
       "req.headers.get('Authorization')",
       'callerClient.auth.getUser()',
       'callerMayOnProject(',
-      'isDeploymentProject(',
       'secretClient()',
+      'servedProject(request.projectId, admin)',
+      "if (!served.served) return refuse('bad-request');",
+      'const requestLog = bindLog(log, { project: served.projectId });',
       'runContestantAdminOperation('
     ].map((fragment) => at(INDEX, fragment));
     expect(order).toEqual([...order].sort((a, b) => a - b));
@@ -64,8 +66,49 @@ describe('contestant-admin flow conformance', () => {
     expect(INDEX).not.toContain('createClient(');
   });
 
+  it('answers an undecidable served project the internal error with a line naming only the failure', () => {
+    const decision = INDEX.slice(at(INDEX, 'servedProject(request.projectId, admin)'));
+    const catchArm = decision.slice(decision.indexOf('} catch (error) {'), decision.indexOf('if (!served.served)'));
+    expect(catchArm).toContain(
+      "log('the served project could not be decided; nothing served', describeFailure(error));"
+    );
+    expect(catchArm).toContain("return refuse('internal');");
+    expect(INDEX).toMatch(/^import \{ servedProject \} from '\.\.\/_shared\/servedProjectEnv\.ts';$/m);
+  });
+
+  it('reads no project, site or Admin App origin itself: every link starts with the served project origin', () => {
+    expect(`${INDEX}${DEPS}`).not.toMatch(/PUBLIC_PROJECT_ID|'SITE_URL'|'ADMIN_ORIGIN'|isDeploymentProject|requireEnv/);
+    expect(DEPS).toMatch(/origin: served\.origin,/);
+    expect(DEPS).toMatch(/\n {4}log: requestLog\n {2}\};/);
+  });
+
+  it('passes the bound logger to the deps, and writes no line through the unbound one after the decision', () => {
+    expect(INDEX).toContain('contestantAdminDeps(admin, served, requestLog)');
+    const boundAt = at(INDEX, 'const requestLog = bindLog(log, { project: served.projectId });');
+    const servedPart = INDEX.slice(boundAt, INDEX.indexOf('} catch (error) {', boundAt));
+    expect(servedPart).not.toMatch(/(?<![\w.])log\(/);
+    expect(INDEX.slice(at(INDEX, 'async function serveOperation('))).not.toMatch(/(?<![\w.])log\(/);
+  });
+
+  it('writes one call line per served request, with its operation and the answered status', () => {
+    const line = "requestLog('call', { event: 'call', operation: request.operation, status: response.status });";
+    expect(INDEX.split(line).length - 1).toBe(1);
+    expect(INDEX.indexOf(line)).toBeGreaterThan(at(INDEX, 'const response = await serveOperation('));
+  });
+
+  it('hands every send the project settings and writes one mail line after each, sent or failed', () => {
+    const sends = Array.from(OPERATIONS.matchAll(/deps\.sendMail\(([^;]*)\);/g)).map((match) => match[1]);
+    expect(sends.length).toBe(3);
+    for (const args of sends) expect(args).toMatch(/, settings\)?$/);
+    expect(OPERATIONS.split("outcome: 'sent'").length - 1).toBe(sends.length);
+    expect(OPERATIONS.split("outcome: 'failed'").length - 1).toBe(sends.length);
+  });
+
   it('passes the verified caller as the actor, and no body field', () => {
-    expect(INDEX).toContain('runContestantAdminOperation(request, callerUser.id, contestantAdminDeps(admin))');
+    expect(INDEX).toContain(
+      'runContestantAdminOperation(request, actorId, contestantAdminDeps(admin, served, requestLog))'
+    );
+    expect(INDEX).toContain('serveOperation(request, callerUser.id, admin, served, requestLog)');
     expect(`${INDEX}${OPERATIONS}`).not.toMatch(/\bp_actor:\s*request\./);
     expect(OPERATIONS).toMatch(/p_actor: actorId/);
   });
@@ -81,7 +124,8 @@ describe('contestant-admin flow conformance', () => {
     expect(DEPS).not.toContain('console.');
     expect(DEPS).toMatch(/^export const log = makeLog\('contestant-admin'\);$/m);
     expect(DEPS).toMatch(/^import \{ makeLog \} from '\.\.\/_shared\/failureDetail\.ts';$/m);
-    for (const call of INDEX.matchAll(/\blog\(([^)]*\)?)\)/g)) {
+    for (const call of INDEX.matchAll(/\b(?:log|requestLog)\(([^)]*\)?)\)/g)) {
+      if (call[1].startsWith("'call'")) continue;
       expect(call[1]).toMatch(/^'[^'$]*'(, describeFailure\(error\))?$/);
     }
   });

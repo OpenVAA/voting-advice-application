@@ -1,24 +1,25 @@
 /**
- * The effects of contestant-admin's operations, each wired to the service-role client, the auth admin API or the mail transport, and the function's one logger.
+ * The effects of contestant-admin's operations, each wired to the service-role client, the auth admin API or the mail transport, and the function's logger.
  *
- * The service-role client is made by the handler only after the caller's authority on the project was confirmed, and is passed in here.
+ * The service-role client is made by the handler only after the caller's authority on the project was confirmed, and is passed in here with the served project and the logger bound to it.
  */
 
 import { authServiceAccess } from '../_shared/clients.ts';
 import { createRedirectCheck, createSignUpCheck } from '../_shared/deploymentChecks.ts';
-import { requireEnv } from '../_shared/envConfig.ts';
 import { makeLog } from '../_shared/failureDetail.ts';
 import { resolveIdentityMask } from '../_shared/identityMask.ts';
 import { linkMinter } from '../_shared/linkMinter.ts';
 import { sendMail } from '../_shared/mailer.ts';
 import { fetchMailSettings } from '../_shared/mailSettings.ts';
 import type { SupabaseClient } from '../_shared/clients.ts';
+import type { Log } from '../_shared/failureDetail.ts';
+import type { ServedProject } from '../_shared/servedProject.ts';
 import type { ContestantAdminDeps } from './operations.ts';
 
 /** A client holding the service role, made for one request and keeping no session. */
 export type AdminClient = SupabaseClient;
 
-/** The one place that writes a log line. A caller passes a fixed message and, at most, the name and code of a failure, from `describeFailure`. */
+/** The function's logger. The handler writes the lines before the served decision through it; a served request writes through it bound to its project. */
 export const log = makeLog('contestant-admin');
 
 // A worker serves many requests, so these two outlive a request. Each remembers positive answers only and forgets one after its lifetime: a deployment whose sign-up is reopened stops being served links within a minute.
@@ -26,15 +27,20 @@ const signUpClosed = createSignUpCheck({ access: authServiceAccess });
 const redirectAdmitted = createRedirectCheck({ access: authServiceAccess });
 
 /**
- * Build the effects of one request.
+ * Build the effects of one request for a served project.
  *
  * @param admin - The service-role client the handler made after the authority check
+ * @param served - The served project; every link of this function is a Contestant App link and starts with its origin
+ * @param requestLog - The logger bound to the served project
  * @returns Every effect the operations use
- * @throws {Error} `ERR_ENV_UNCONFIGURED` when SITE_URL is unset
  */
-export function contestantAdminDeps(admin: AdminClient): ContestantAdminDeps {
+export function contestantAdminDeps(
+  admin: AdminClient,
+  served: Extract<ServedProject, { served: true }>,
+  requestLog: Log
+): ContestantAdminDeps {
   return {
-    origin: requireEnv('SITE_URL', Deno.env.get('SITE_URL')),
+    origin: served.origin,
 
     // Optional: an unset or malformed value is the default mask, never an error.
     mask: resolveIdentityMask(Deno.env.get('IDENTITY_MATCH_MASK')),
@@ -77,6 +83,6 @@ export function contestantAdminDeps(admin: AdminClient): ContestantAdminDeps {
 
     mailSettings: (projectId) => fetchMailSettings(admin, projectId),
 
-    log
+    log: requestLog
   };
 }
