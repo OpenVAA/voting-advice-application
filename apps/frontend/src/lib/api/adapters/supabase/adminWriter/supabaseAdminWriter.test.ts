@@ -150,6 +150,31 @@ function asSuccess(
   return result;
 }
 
+/** The error `functions.invoke` gives for an answer of `status` with `body`, keeping the response as its `context`. */
+function httpError(status: number, body: unknown) {
+  return {
+    data: null,
+    error: {
+      name: 'FunctionsHttpError',
+      message: 'Edge Function returned a non-2xx status code',
+      context: new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+    }
+  };
+}
+
+/** The edge runtime's answer for a request it could hand to no worker, as when the worker had retired. */
+const RUNTIME_REFUSAL = httpError(500, {
+  code: 'Internal Server Error',
+  message: 'Request failed due to an internal server error'
+});
+
+/** Failure answers that come after the function ran, or from the function itself: none is a refusal. */
+const NOT_REFUSALS: Array<[string, number, unknown]> = [
+  ["the function's own internal error", 500, { error: 'internal' }],
+  ['a function that failed while it ran', 500, { code: 'WORKER_ERROR', message: 'Function exited due to an error' }],
+  ['a function stopped at a resource limit', 546, { code: 'WORKER_LIMIT', message: 'Worker failed to respond' }]
+];
+
 describe('SupabaseAdminWriter', () => {
   let writer: SupabaseAdminWriter;
   let mockSupabase: MockClient;
@@ -470,6 +495,42 @@ describe('SupabaseAdminWriter', () => {
     });
   });
 
+  describe('send-email, when the edge runtime refused the request before the function ran', () => {
+    const SENT = { data: { success: true, sent: 1, failed: 0, dry_run: false, results: [] }, error: null };
+    const ARGS = { templates: { default: { subject: 's', body: 'b' } }, recipientUserIds: ['u1'] };
+
+    it('sends the request again once, and resolves to the answer of the second', async () => {
+      mockSupabase.functions.invoke.mockResolvedValueOnce(RUNTIME_REFUSAL).mockResolvedValueOnce(SENT);
+      const result = await writer.sendEmail(ARGS);
+      expect(result).toMatchObject({ type: 'success', sent: 1, failed: 0 });
+      expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
+      const [first, second] = mockSupabase.functions.invoke.mock.calls;
+      expect(second).toStrictEqual(first);
+    });
+
+    it('sends the request again once after a worker that failed to boot', async () => {
+      mockSupabase.functions.invoke
+        .mockResolvedValueOnce(
+          httpError(503, { code: 'BOOT_ERROR', message: 'Worker failed to boot (please check logs)' })
+        )
+        .mockResolvedValueOnce(SENT);
+      await expect(writer.sendEmail(ARGS)).resolves.toMatchObject({ type: 'success' });
+      expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
+    });
+
+    it('throws the plain error when the second request is refused too, and sends no third', async () => {
+      mockSupabase.functions.invoke.mockResolvedValue(RUNTIME_REFUSAL);
+      await expect(writer.sendEmail(ARGS)).rejects.toThrow('send-email: Edge Function returned a non-2xx status code');
+      expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
+    });
+
+    it.each(NOT_REFUSALS)('sends nothing again after %s', async (_name, status, body) => {
+      mockSupabase.functions.invoke.mockResolvedValue(httpError(status, body));
+      await expect(writer.sendEmail(ARGS)).rejects.toThrow('send-email: Edge Function returned a non-2xx status code');
+      expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('contestant-admin operations', () => {
     const ENTITY = '11111111-1111-4111-8111-111111111111';
     const USER = '22222222-2222-4222-8222-222222222222';
@@ -575,6 +636,48 @@ describe('SupabaseAdminWriter', () => {
       );
       expect(result).toEqual({ type: 'failure', status: 403 });
       expect(JSON.stringify(records)).not.toContain('sentinel-address');
+    });
+
+    describe('a request the edge runtime refused before the function ran', () => {
+      it('sends the operation again once, and maps the answer of the second', async () => {
+        mockSupabase.functions.invoke
+          .mockResolvedValueOnce(RUNTIME_REFUSAL)
+          .mockResolvedValueOnce({ data: { ok: true, result: { mail: 'recovery' } }, error: null });
+        await expect(writer.sendSignInLink('candidate', ENTITY, { userId: USER })).resolves.toEqual({
+          type: 'ok',
+          mail: 'recovery'
+        });
+        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
+        const [first, second] = mockSupabase.functions.invoke.mock.calls;
+        expect(second).toStrictEqual(first);
+      });
+
+      it('sends the operation again once after a worker that failed to boot', async () => {
+        mockSupabase.functions.invoke
+          .mockResolvedValueOnce(
+            httpError(503, { code: 'BOOT_ERROR', message: 'Worker failed to boot (please check logs)' })
+          )
+          .mockResolvedValueOnce({ data: { ok: true, result: PAGE }, error: null });
+        await expect(writer.listContestants({ tab: 'candidate', page: 1, filters: {} })).resolves.toEqual({
+          type: 'ok',
+          page: PAGE
+        });
+        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
+      });
+
+      it('maps a second refusal to a failure with its status, and sends no third', async () => {
+        mockSupabase.functions.invoke.mockResolvedValue(RUNTIME_REFUSAL);
+        const { result } = await withCapturedLogs(() => writer.sendSignInLink('candidate', ENTITY, { userId: USER }));
+        expect(result).toEqual({ type: 'failure', status: 500 });
+        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
+      });
+
+      it.each(NOT_REFUSALS)('sends nothing again after %s', async (_name, status, body) => {
+        mockSupabase.functions.invoke.mockResolvedValue(httpError(status, body));
+        const { result } = await withCapturedLogs(() => writer.sendSignInLink('candidate', ENTITY, { userId: USER }));
+        expect(result).toEqual({ type: 'failure', status });
+        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(1);
+      });
     });
 
     it('maps an answer that fails its schema to a failure', async () => {
