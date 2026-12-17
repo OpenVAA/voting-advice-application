@@ -14,6 +14,16 @@ Three Edge Functions send email, and Supabase Auth sends none:
 
 Creating an invitation sends nothing. A link is mailed when somebody asks for one, and only to an address the database returns for the request; see [Invitation](/developers-guide/contestant-app/invitation#asking-for-a-sign-in-link).
 
+## Sender and reply-to
+
+Every mail of the three functions, account mail and bulk mail alike, is sent as the project it is sent for:
+
+- **From** is the deployment's one sending address, the bare address of `SMTP_FROM`, under the project's display name `mail.senderName` when the project has set a valid one (see [App settings](/developers-guide/configuration/app-settings)). Without a display name the mail is sent from `SMTP_FROM` as written.
+- **Reply-To** is the project's explicit public contact, `admin.email` in its settings, when it is set; else the function variable `MAIL_REPLY_TO`, the deployment's default contact, which a deployment sets to its static `admin.email`; else the mail has no Reply-To and replies go to the sending address.
+- **Never an administrator's own address.** An administrator who opts in to support-request notifications is not a Reply-To: the database function that answers the contact reads no address of a user.
+
+The functions read the display name and the contact through `account_access_mail_settings`, with the project's other mail settings. A failed read sends the mail as for a project with neither: from `SMTP_FROM` as written, with `MAIL_REPLY_TO` as its Reply-To when that is set. On a hosted deployment `MAIL_REPLY_TO` is written by the Supabase module from its input `mail_reply_to`, which no root passes yet, so there a project with no explicit contact sends no Reply-To until its Supabase root adds and passes that input; see [Deployment](/developers-guide/deployment#serving-several-projects-host-mode).
+
 ## Supabase Auth sends no mail
 
 The auth service hands every mail it would send to a hook instead of sending it. `[auth.hook.send_email]` in `config.toml` names `public.send_email_hook` ([`301-auth-functions.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/schema/301-auth-functions.sql)), a function that takes the mail and sends none. Only `supabase_auth_admin` may execute it, because the event it receives holds an address and a token. The application's link mails, the sign-in, recovery and address-confirmation links, are sent by `account-access`, and the links an administrator sends by `contestant-admin`, each behind the database's checks, its limits and its own texts.
@@ -31,7 +41,7 @@ The auth service hands every mail it would send to a hook instead of sending it.
 - **Text.** The function ships the subject and body in five parts (the subject, the sentence before the link, the link's label, the sentences that say the link works once, that only the newest link works and where to ask for a new one, and the sentence for a recipient who did not ask), in seven locales (`da`, `en`, `et`, `fi`, `fr`, `lb` and `sv`), in [`mailTemplates.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/functions/_shared/mailTemplates.ts). The request's `locale` picks one; a missing or other value gives the project's default locale, and `en` when that is none of the seven. The caller supplies no text, subject or sender.
 - **App name.** Every subject starts with the project's app name, `{appName}: <subject>` (French puts a space before the colon, `{appName} : <subject>`): the project's `translationOverrides['dynamic.appName']` in the mail's locale when it is set, else the name the frontend's message catalogue gives `dynamic.appName` in that locale (for example `Election Compass: Sign-in link`).
 - **Overrides.** A project may replace any sentence of the five link mails through its stored `translationOverrides`, under the 25 keys `accountAccess.<mail>.<part>`, `<mail>` one of `signIn`, `recovery`, `addressConfirmation`, `adminSignIn` and `adminRecovery` and `<part>` one of `subject`, `intro`, `linkLabel`, `once` and `ignore`, each a localized string. The two notices take overrides in the same way, under `accountAccess.addressChangeNotice.<part>` (`subject`, `body`, `unexpected`) and `accountAccess.requestOutcomeNotice.<part>` (see [The decision notice](#the-decision-notice)). An override is used only in its own locale, `{appName}` in it is replaced by the app name, and it enters the text part as written and the HTML part escaped; the link is never taken from a sentence. A subject override and the app name must be one line, at most 200 and 100 characters after trimming, and any other sentence at most 1000; a value that breaks its rule is ignored for the shipped sentence. The function reads them through `account_access_mail_settings`, a database function only the service role may call; a failed read sends the shipped texts.
-- **Link.** The message holds one link, `<SITE_URL>/<locale>/auth/confirm?token_hash=…&type=magiclink`, which opens the confirm page; the token is verified only when Continue is pressed there. The type is `magiclink` for a first-time and for a returning user alike. Its origin is the function's `SITE_URL` and never a header of the request. A later link for the same address stops an earlier unopened one from working.
+- **Link.** The message holds one link, `<origin>/<locale>/auth/confirm?token_hash=…&type=magiclink`, which opens the confirm page; the token is verified only when Continue is pressed there. The type is `magiclink` for a first-time and for a returning user alike. Its origin is the project's, as [The served project](/developers-guide/backend/edge-functions#the-served-project) describes: `SITE_URL`'s in single mode, the project's verified primary host in host mode, and never a header of the request. A later link for the same address stops an earlier unopened one from working.
 - **Limit.** A sign-in mail and a recovery mail take the same slots of the address; see [Limits](/developers-guide/contestant-app/invitation#limits).
 - **Branding.** The HTML part of the sign-in and recovery mails carries the project's branding; the text part never changes. See [Branded mail](#branded-mail).
 
@@ -39,13 +49,13 @@ The auth service hands every mail it would send to a hook instead of sending it.
 
 The `request-recovery` operation of `account-access` mails one of two messages, or none, as the database function `recovery_link_request` decides for the address:
 
-- **An account that holds a grant reaching the project** is sent the recovery mail: a project grant on the project, an entity grant on one of its entities, any global grant, or an account grant on the project's account, whatever its role. Its link is `<SITE_URL>/<locale>/auth/confirm?token_hash=…&type=recovery`, minted for the existing account; no user is created. Whether the account has a password is not asked: opening the link stores none, and the page it leads to sets one.
+- **An account that holds a grant reaching the project** is sent the recovery mail: a project grant on the project, an entity grant on one of its entities, any global grant, or an account grant on the project's account, whatever its role. Its link is `<origin>/<locale>/auth/confirm?token_hash=…&type=recovery`, on the project's origin, or for an Admin App request on the Admin App's, minted for the existing account; no user is created. Whether the account has a password is not asked: opening the link stores none, and the page it leads to sets one.
 - **An address with an open invitation whose registration mode is allowed, and no account,** is sent the sign-in mail, because it has no password to recover. The function does for it what a sign-in request does, and creates the user without a password.
 - **Any other address** is sent nothing, and the caller's answer is the same.
 
 The recovery mail is fixed in [`mailTemplates.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/functions/_shared/mailTemplates.ts) in the same seven locales and the same five parts as the sign-in mail. Each locale's text names the control that asks for a new link by the label its message catalogue gives `common.account.forgotPassword`; `mailTemplates.test.ts` reads that label from the seven catalogues. A recovery link and a sign-in link share one slot per address, so a later link of either kind stops an earlier unopened one of either kind, and both mails say that only the newest link works.
 
-- **SMTP.** The function reads the same SMTP variables as `send-email`, described below, and `SMTP_FROM` is the sender.
+- **SMTP.** The function reads the same SMTP variables as `send-email`, described below, and sends as [Sender and reply-to](#sender-and-reply-to) describes.
 
 ## Branded mail
 
@@ -102,13 +112,14 @@ When an administrator resolves a contestant's requests in the Admin App's [pendi
 
 A placeholder with no value for a recipient is left in the message as written.
 
-`send-email` and `account-access` read their SMTP settings from the function environment (see [Edge Functions](/developers-guide/backend/edge-functions#configuration)):
+`send-email`, `account-access` and `contestant-admin` read their SMTP settings from the function environment (see [Edge Functions](/developers-guide/backend/edge-functions#configuration)):
 
-| Variable                 | Use                                                     |
-| ------------------------ | ------------------------------------------------------- |
-| `SMTP_HOST`, `SMTP_PORT` | the SMTP server; required                               |
-| `SMTP_FROM`              | the sender address of every message; required           |
-| `SMTP_USER`, `SMTP_PASS` | the SMTP credentials; set both for any real SMTP server |
+| Variable                 | Use                                                          |
+| ------------------------ | ------------------------------------------------------------ |
+| `SMTP_HOST`, `SMTP_PORT` | the SMTP server; required                                    |
+| `SMTP_FROM`              | the sender address of every message; required                |
+| `MAIL_REPLY_TO`          | the Reply-To of a project with no explicit contact; optional |
+| `SMTP_USER`, `SMTP_PASS` | the SMTP credentials; set both for any real SMTP server      |
 
 The values in [`functions/.env.example`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/functions/.env.example) point at the local email testing server and need no credentials:
 

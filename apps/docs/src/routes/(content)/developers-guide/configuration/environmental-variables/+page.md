@@ -33,7 +33,7 @@ cp apps/supabase/supabase/functions/.env.example apps/supabase/supabase/function
 yarn db:stop && yarn db:start
 ```
 
-A running Edge runtime keeps the environment it started with, so restart the stack after every change. The template lists the fourteen variables the functions need: `FUNCTIONS_SECRET_KEY_NAME` and `FUNCTIONS_PUBLISHABLE_KEY_NAME`, both `default` locally, the identity-provider settings, `IDENTITY_CALLBACK_SERVER_SECRET`, `PUBLIC_PROJECT_ID`, `SITE_URL`, `ASSETS_URL` and the SMTP settings. The runtime sets `SUPABASE_URL` and the project's API keys itself; see [The Supabase keys](#the-supabase-keys). [Edge Functions](/developers-guide/backend/edge-functions#configuration) shows which function reads which variable.
+A running Edge runtime keeps the environment it started with, so restart the stack after every change. The template lists the variables the functions read: `FUNCTIONS_SECRET_KEY_NAME` and `FUNCTIONS_PUBLISHABLE_KEY_NAME`, both `default` locally, the identity-provider settings, `IDENTITY_CALLBACK_SERVER_SECRET`, `PROJECT_RESOLUTION` and `ADMIN_ORIGIN` (both empty: the local stack runs in single mode), `PUBLIC_PROJECT_ID`, `SITE_URL`, the SMTP settings with `MAIL_REPLY_TO`, and the optional `IDENTITY_MATCH_MASK`. The runtime sets `SUPABASE_URL` and the project's API keys itself; see [The Supabase keys](#the-supabase-keys). [Edge Functions](/developers-guide/backend/edge-functions#configuration) shows which function reads which variable.
 
 ## Variables that exist twice
 
@@ -198,10 +198,13 @@ On the AWS path these are off until the AWS root sets `identity_provider_type` a
 
 The functions read these from the secrets of the Supabase project, which the Supabase Terraform module writes, and locally from their own `.env`. The root `.env` carries them too, for serving a function directly against the root file, as the comments in `.env.example` describe.
 
-- `SITE_URL`: the site origin of the sign-in links `account-access` mails. There is no fallback. The module sets it to the deployment's public origin.
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`: the mail server and sender that `send-email` and `account-access` use (the local email testing server in the template). Each is required; a function without one refuses to send. `SMTP_FROM` is the one sender address of every project. A project's display name for it is not an environment variable: it is stored in the project's settings as `mail.senderName` (see [App settings](/developers-guide/configuration/app-settings)) and answered by `account_access_mail_settings` with the project's other mail settings; no mail sets it on its messages yet.
+- `PROJECT_RESOLUTION`: the functions' mode, read by `account-access`, `send-email` and `contestant-admin`. Unset, empty or `single`, they serve the one project `PUBLIC_PROJECT_ID` names; `host`, every project with a verified primary host, each on its own origin. Any other value answers every request of the three with HTTP 500. The Supabase module sends `host` exactly when the root sets `tenant_zone`, the rule the frontend task follows. See [Edge Functions § The served project](/developers-guide/backend/edge-functions#the-served-project).
+- `PUBLIC_PROJECT_ID`: the one project the three serve in single mode; unread in host mode. See [`PUBLIC_PROJECT_ID`](#public_project_id).
+- `ADMIN_ORIGIN`: in host mode, the origin of the central host the Admin App is served on, where an Admin App link starts; required in host mode, unread in single mode. The module sends `https://<central_host_label>.<tenant_zone>` with `PROJECT_RESOLUTION=host`; locally it would be `http://admin.localhost:5173`.
+- `SITE_URL`: the deployment's public origin, required by every operation of the three in both modes. In single mode every link starts with it; in host mode it gives a project host's origin its scheme and port. There is no fallback. The module sets it to the deployment's public origin.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`: the mail server and sender that the three use (the local email testing server in the template). Each is required; a function without one refuses to send. `SMTP_FROM` is the one sender address of every project. A project's display name for it is not an environment variable: it is stored in the project's settings as `mail.senderName` (see [App settings](/developers-guide/configuration/app-settings)), answered by `account_access_mail_settings` with the project's other mail settings, and set on every mail of the project; see [Email § Sender and reply-to](/developers-guide/backend/email#sender-and-reply-to).
+- `MAIL_REPLY_TO`, optional: the deployment's default contact, the Reply-To of a mail of a project that has no explicit contact; set it to the static `admin.email`. Unset, such a mail has no Reply-To. The module sends it from its input `mail_reply_to`, which no root passes yet.
 - `SMTP_USER`, `SMTP_PASS`: the mail server's user name and password, sent when set.
-- `PUBLIC_PROJECT_ID`: read by `account-access` and `send-email`; see [`PUBLIC_PROJECT_ID`](#public_project_id).
 
 ## Bootstrap
 
