@@ -32,8 +32,8 @@ Options:
                                     invocation; requires --project-id. Without
                                     it the service-role client only accepts
                                     localhost, 127.0.0.0/8, [::1],
-                                    host.docker.internal, kong and
-                                    supabase_kong_<project>.
+                                    host.docker.internal, supabase.localhost,
+                                    kong and supabase_kong_<project>.
       --confirm-ref <ref>           Required to seed the load or load-served
                                     template into a non-local host: the URL
                                     must be https://<ref>.supabase.co and <ref>

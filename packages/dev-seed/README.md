@@ -624,6 +624,7 @@ connects:
 
 - `localhost`, any `127.0.0.0/8` address and `[::1]`
 - `host.docker.internal` (the Docker host)
+- `supabase.localhost` (the Docker host as `docker-compose.dev.yml` maps it)
 - `kong` and `supabase_kong_<project>` (the local gateway inside the Docker network)
 
 The host is matched exactly after URL normalisation, so look-alikes such as
