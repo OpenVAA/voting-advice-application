@@ -8,16 +8,15 @@ The full pipeline that `MatchingAlgorithm.match()` follows (source: `algorithms/
 
 1. **Receive inputs:** questions (`MatchableQuestion[]`), reference entity (voter), targets array (candidates), and optional `MatchingOptions` (questionGroups, questionWeights).
 2. **Validate:** Throw if questions or targets are empty, or if duplicate question ids exist.
-3. **Filter questions:** Keep only questions where the reference has an answer that `normalizeValue` turns into at least one non-missing coordinate -- the exported predicate `hasMatchableAnswer(question, value)`, which the voter app's minimum-answers count uses too. An unanswered question, or an answer normalising to all-missing (an empty ranking or multiple-choice selection, a stale choice id), drops its question -- it never reaches distance measurement. A partly missing vector is kept and throws in the distance step, and errors from `normalizeValue` propagate. If none remain, throw.
+3. **Filter questions:** Keep only questions where the reference has an answer that `normalizeValue` turns into coordinates none of which is missing -- the exported predicate `hasMatchableAnswer(question, value)`, which the voter app's minimum-answers count uses too. An unanswered question, or an answer normalising to all-missing (an empty ranking or multiple-choice selection, a stale choice id) or partly missing coordinates, drops its question -- it never reaches distance measurement, which throws on a missing reference coordinate. Errors from `normalizeValue` propagate. If none remain, throw.
 4. **Create MatchingSpace:** Call `MatchingSpace.fromQuestions(questions, questionWeights?)`. The space's shape is derived from each question's `normalizedDimensions` (1 for ordinal, N for categorical with N>2 choices, N(N-1)/2 for a `PreferenceOrderQuestion` with N choices, 1 for two choices). Weights default to 1 for all dimensions.
 5. **Project to positions:** For each entity (reference + all targets), iterate over filtered questions. Call `question.normalizeValue(entity.answers[question.id]?.value)` for each. The results are assembled into `PositionCoordinates` (flat or nested arrays) and wrapped in `Position` objects bound to the MatchingSpace.
-6. **Optional projection:** If a `MatchingSpaceProjector` was provided, call `projector.project(positions)` to transform all Positions to a lower-dimensional space (e.g., 2D political compass). The projector returns new Positions in a new MatchingSpace.
-7. **Measure distances:** For each target, call `measureDistance(reference, target, options, subspaces?)`:
+6. **Measure distances:** For each target, call `measureDistance(reference, target, options, subspaces?)`:
    - a. `imputeMissingPosition()` replaces `MISSING_VALUE` coordinates in the target based on reference coordinates and the chosen imputation method. Creates a new Position -- never mutates the original.
    - b. The distance metric function computes the normalized global distance between reference and imputed target.
    - c. If `questionGroups` were provided, compute SubMatch distances using `createSubspace()` for each group. Subspaces are MatchingSpaces where excluded questions have weight 0.
-8. **Create Match objects:** Wrap each result in a `Match<TTarget>` containing: the target entity reference, global distance, and optional `subMatches` array of `SubMatch<TGroup>` objects.
-9. **Sort and return:** Sort matches by ascending distance (best match = lowest distance = first in array).
+7. **Create Match objects:** Wrap each result in a `Match<TTarget>` containing: the target entity reference, global distance, and optional `subMatches` array of `SubMatch<TGroup>` objects.
+8. **Sort and return:** Sort matches by ascending distance (best match = lowest distance = first in array).
 
 ## Distance Metrics
 

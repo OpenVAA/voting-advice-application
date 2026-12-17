@@ -34,16 +34,15 @@ Accesses `AppContext` and renders the dynamic `Banner` component.
     drawerOpenElement?: HTMLButtonElement;
   } = $props();
 
-  // `darkMode` is a stable `{ readonly current }` rune handle from AppContext.
-  // `appSettings` is a reactive accessor — read via `ctx.appSettings`, never destructure (the alias below tracks it).
+  // `appSettings` and `darkMode` are reactive accessors — read via `ctx.X`, never destructure (the alias below tracks `appSettings`).
   const ctx = getAppContext();
-  const { darkMode, t } = ctx;
+  const { t } = ctx;
   const appSettings = $derived(ctx.appSettings);
 
   const { navigationSettings, progress, topBarSettings } = getLayoutContext();
 
   const bgColor = $derived.by(() => {
-    const mode = darkMode.current ? appSettings.headerStyle.dark : appSettings.headerStyle.light;
+    const mode = ctx.darkMode ? appSettings.headerStyle.dark : appSettings.headerStyle.light;
     return topBarSettings.current.imageSrc ? mode.overImgBgColor : mode.bgColor;
   });
 
@@ -59,9 +58,6 @@ Accesses `AppContext` and renders the dynamic `Banner` component.
 
   let screenWidth = 0;
   */
-
-  /** The complicated condition for invertLogo ensures that when video is present behind the header, the logo is always white. Invert would otherwise render the default logo in dark mode. */
-  /* let invertLogo = hasVideo && screenWidth < Breakpoints.sm && !darkMode.current; */
 </script>
 
 <!-- {hasVideo ? '!absolute w-full bg-transparent z-10' : ''} -->
@@ -93,7 +89,7 @@ Accesses `AppContext` and renders the dynamic `Banner` component.
       aria-controls={menuId}
       aria-label={t('common.openMenu')}
       disabled={navigationSettings.current.hide}
-      class="btn btn-ghost drawer-button gap-md text-neutral flex cursor-pointer items-center">
+      class="btn btn-ghost gap-md text-neutral flex cursor-pointer items-center">
       <Icon name="menu" class={navigationSettings.current.hide ? 'hidden' : undefined} />
       <!-- inverse={invertLogo} -->
       <AppLogo inverse={false} aria-hidden="true" />

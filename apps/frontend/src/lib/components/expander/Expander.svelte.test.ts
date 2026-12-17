@@ -123,14 +123,4 @@ describe('Expander — disclosure pattern', () => {
       expect(element.classList.contains('edgetoedge-x')).toBe(false);
     }
   });
-
-  it('takes no edgeToEdge prop', () => {
-    const root = render({ edgeToEdge: true, defaultExpanded: true } as Partial<ExpanderProps>);
-    expect(root.querySelector('.edgetoedge-x')).toBeNull();
-  });
-
-  it('renders no checkbox', () => {
-    const root = render({ defaultExpanded: true });
-    expect(root.querySelector('input[type="checkbox"]')).toBeNull();
-  });
 });

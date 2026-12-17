@@ -10,9 +10,10 @@
  * Tested in `nominationDraft.test.ts`.
  */
 
+import { requestedParentName } from '@openvaa/app-shared';
 import { allowedParentTypes, ENTITY_TYPE } from '@openvaa/data';
+import { byName } from '#lib/utils/sorting.ts';
 import { admissibleElectionsOf, choosesSeveralConstituenciesOf } from './editorFacts';
-import type { CustomData } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { EntityType, NominationShape } from '@openvaa/data';
 import type {
@@ -27,9 +28,6 @@ export const NO_PARENT_CHOICE = 'none';
 
 /** The value of the option under which the name of an entity that is not listed is typed. */
 export const OTHER_PARENT_CHOICE = 'other';
-
-/** The key of a nomination's custom data that holds a typed parent name. */
-const TYPED_PARENT_NAME_KEY: keyof CustomData['Nomination'] = 'requestedParentOrganization';
 
 /** What a card's election asks of the entity's parent. */
 export type ParentRule = {
@@ -369,8 +367,7 @@ function existingCardOf({
  * @returns The stored name, trimmed. Empty when the nomination's custom data holds none.
  */
 export function typedParentNameOf(nomination: Pick<EntityNomination, 'customData'>): string {
-  const value = nomination.customData?.[TYPED_PARENT_NAME_KEY];
-  return typeof value === 'string' ? value.trim() : '';
+  return requestedParentName(nomination.customData);
 }
 
 /** Whether a card carries its stored parent: always on a card that stays in its constituency, and on a moved card only where the parent's type is one the election pairs with the entity. */
@@ -404,7 +401,6 @@ export function parentChoicesOf({
   const rule = card.parentRule;
   if (rule.types.length === 0) return { options: [], selected: undefined, required: false };
 
-  const collator = new Intl.Collator(locale);
   const listedIds = new Set<Id>();
   const entities = listed
     .filter((entity) => {
@@ -412,7 +408,13 @@ export function parentChoicesOf({
       listedIds.add(entity.id);
       return true;
     })
-    .sort((a, b) => collator.compare(a.name, b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    .sort(
+      byName(
+        locale,
+        (entity) => entity.name,
+        (entity) => entity.id
+      )
+    );
 
   const options: Array<ParentOption> = [];
 

@@ -26,7 +26,7 @@
 
   const { t } = getComponentContext();
 
-  // filteredEntities seeds from `entities` prop and is then replaced by EntityListControls' onUpdate callback (mutable thereafter).
+  // svelte-warning: accepted — `entities` only seeds the list, which EntityListControls' onUpdate callback replaces from then on.
   // svelte-ignore state_referenced_locally
   let filteredEntities = $state(entities);
 

@@ -1,5 +1,6 @@
+import { ENTITY_TYPE } from '@openvaa/data';
 import type { Id } from '@openvaa/core';
-import type { ENTITY_TYPE, EntityType } from '@openvaa/data';
+import type { EntityType } from '@openvaa/data';
 import type { LocalizedString } from '../data/localized.type';
 import type { ContestantEditing, RegistrationMode, ServedEntityType } from './contestantAppSettings';
 
@@ -18,7 +19,7 @@ export type DynamicSettings = {
     /**
      * Where the survey prompt should be shown. The `resultsPopup` option means that the survey will be shown in a popup after a timeout starting when the user reaches the results page. Use `results.showSurveyPopup` to set the delay.
      */
-    showIn: Array<'frontpage' | 'entityDetails' | 'navigation' | 'resultsPopup'>;
+    showIn: Array<SurveyPlacement>;
   };
   /**
    * Settings related to the entity details view, i.e. the pages for individual candidates and parties.
@@ -133,7 +134,7 @@ export type DynamicSettings = {
      */
     minimumAnswers: number;
     /**
-     * The method with which parties are matched.
+     * The method with which organizations are matched, and through them factions and alliances, whose answers are derived the same way.
      */
     organizationMatching: OrganizationMatchingMethod;
   };
@@ -247,7 +248,7 @@ export type DynamicSettings = {
     /**
      * Which entity types to show in the results view. There must be at least one.
      */
-    sections: Array<typeof ENTITY_TYPE.Candidate | typeof ENTITY_TYPE.Organization | typeof ENTITY_TYPE.Alliance>;
+    sections: Array<ResultsSection>;
     /**
      * The delay in seconds after which a feedback popup will be shown on the next page load, when the user has reached the results section. The popup will not be shown, if the user has already given some feedback. A value of `0` disables the popup; a stored value that leaves this member out keeps the shipped default.
      */
@@ -282,14 +283,6 @@ export type DynamicSettings = {
      * If `true`, the Contestant App can be accessed. While it is `false`, entity invitations are not honoured and the identity provider registers no one.
      */
     contestantApp: boolean;
-    /**
-     * If `true`, the Voter App can be accessed.
-     */
-    voterApp: boolean;
-    /**
-     * If `true`, the Admin App can be accessed.
-     */
-    adminApp: boolean;
     /**
      * If `true`, an under maintenance error page will be shown when attempting to access any part of the app.
      */
@@ -350,13 +343,38 @@ export type DynamicSettings = {
   };
 };
 
-export type OrganizationMatchingMethod =
-  /** No party matching is done */
-  | 'none'
-  /** Matching is only performed on the parties explicit answers. */
-  | 'answersOnly'
-  /** Missing party answers are substituted with an anwswer imputed from the party's candidates' answers. */
-  | 'impute';
+/**
+ * The values of `matching.organizationMatching`:
+ * - `none`: organizations, factions and alliances are not matched.
+ * - `answersOnly`: organizations, factions and alliances are matched on their own answers only.
+ * - `impute`: an organization's or faction's missing answers are imputed from its candidates' answers, and an alliance's from its member organizations'.
+ */
+export const ORGANIZATION_MATCHING_METHODS = ['none', 'answersOnly', 'impute'] as const;
+
+/**
+ * The method with which organizations, factions and alliances are matched. See {@link ORGANIZATION_MATCHING_METHODS}.
+ */
+export type OrganizationMatchingMethod = (typeof ORGANIZATION_MATCHING_METHODS)[number];
+
+/**
+ * The entity types the results view can show a section for.
+ */
+export const RESULTS_SECTIONS = [ENTITY_TYPE.Candidate, ENTITY_TYPE.Organization, ENTITY_TYPE.Alliance] as const;
+
+/**
+ * An entity type the results view can show a section for.
+ */
+export type ResultsSection = (typeof RESULTS_SECTIONS)[number];
+
+/**
+ * The places a survey prompt can be shown. `resultsPopup` shows it in a popup after `results.showSurveyPopup` seconds on the results page.
+ */
+export const SURVEY_PLACEMENTS = ['frontpage', 'entityDetails', 'navigation', 'resultsPopup'] as const;
+
+/**
+ * A place a survey prompt can be shown.
+ */
+export type SurveyPlacement = (typeof SURVEY_PLACEMENTS)[number];
 
 /**
  * Used to show the entity's answer to a specific question. Only applies to the results list.

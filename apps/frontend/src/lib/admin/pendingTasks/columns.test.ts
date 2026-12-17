@@ -1,4 +1,4 @@
-import { QUEUE_KINDS } from '@openvaa/app-shared';
+import { PENDING_TASK_KINDS } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { QUEUE_COLUMNS, queueColumns } from './columns';
 
@@ -13,7 +13,7 @@ describe('queueColumns', () => {
     ]);
   });
 
-  it.each(QUEUE_KINDS)('puts the kind column first for %s', (kind) => {
+  it.each(PENDING_TASK_KINDS)('puts the kind column first for %s', (kind) => {
     expect(queueColumns(kind)[0].id).toBe('kind');
   });
 
@@ -28,8 +28,8 @@ describe('queueColumns', () => {
   });
 
   it('has an entry for every kind and gives every column a unique id and a key of this page', () => {
-    expect(Object.keys(QUEUE_COLUMNS).sort()).toEqual([...QUEUE_KINDS].sort());
-    for (const kind of [undefined, ...QUEUE_KINDS]) {
+    expect(Object.keys(QUEUE_COLUMNS).sort()).toEqual([...PENDING_TASK_KINDS].sort());
+    for (const kind of [undefined, ...PENDING_TASK_KINDS]) {
       const columns = queueColumns(kind);
       expect(new Set(columns.map(({ id }) => id)).size).toBe(columns.length);
       for (const { label } of columns) expect(label).toMatch(/^adminApp\.pendingTasks\.columns\./);

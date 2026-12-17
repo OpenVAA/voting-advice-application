@@ -46,7 +46,10 @@ interface ComponentDoc {
   sourcePath: string;
   typeFilePath?: string;
   readmePath?: string;
-  importPath: string;
+  /**
+   * The `index.ts` the component is imported from, when its directory has one that exports it.
+   */
+  importPath?: string;
   componentDir: ComponentDir;
 }
 
@@ -94,10 +97,9 @@ export async function generateComponentDocs({
       const dirPath = path.dirname(file);
       const readmePath = await findReadme(dirPath);
 
-      // Calculate import path
       const relativeDir = path.dirname(relativePath);
       const importDir = relativeDir === '.' ? componentDir.importPrefix : `${componentDir.importPrefix}/${relativeDir}`;
-      const importPath = `${importDir}/index.ts`;
+      const importPath = (await barrelExports(dirPath, name)) ? `${importDir}/index.ts` : undefined;
 
       const doc: ComponentDoc = {
         name,
@@ -171,6 +173,27 @@ export async function findTypeFile(svelteFilePath: string): Promise<string | nul
   } catch {
     return null;
   }
+}
+
+/**
+ * Whether the `index.ts` of a directory exists and exports a value under a name in an `export { … }` list.
+ * @param dirPath - The directory.
+ * @param name - The exported name looked for.
+ */
+async function barrelExports(dirPath: string, name: string): Promise<boolean> {
+  let barrel: string;
+  try {
+    barrel = await fs.readFile(path.join(dirPath, 'index.ts'), 'utf-8');
+  } catch {
+    return false;
+  }
+  return [...barrel.matchAll(/export\s*\{([^}]*)\}/g)].some(([, list]) =>
+    list
+      .split(',')
+      .map((specifier) => specifier.trim())
+      .filter((specifier) => !specifier.startsWith('type '))
+      .some((specifier) => specifier.split(/\s+as\s+/).at(-1) === name)
+  );
 }
 
 /**
@@ -289,9 +312,10 @@ async function generateTableOfContents(
         .replace(/\\/g, '/'); // Normalize path separators for URLs
       const absoluteUrl = `${routeRoot}/${componentPath}`;
 
-      lines.push(
-        `- [${component.name}](${absoluteUrl})\n\n  \`import { ${component.name} } from '${component.importPath}';\`\n`
-      );
+      const importLine = component.importPath
+        ? `\`import { ${component.name} } from '${component.importPath}';\``
+        : 'Internal: not exported from a barrel.';
+      lines.push(`- [${component.name}](${absoluteUrl})\n\n  ${importLine}\n`);
     }
 
     lines.push('');

@@ -26,7 +26,13 @@ function createMockLLMResponse(args: Array<{ id: string; text: string }>, reason
       arguments: args,
       reasoning: reasoning
     },
-    usage: { inputTokens: 10, outputTokens: 10, totalTokens: 20 },
+    usage: {
+      inputTokens: 10,
+      inputTokenDetails: { noCacheTokens: 10, cacheReadTokens: 0, cacheWriteTokens: 0 },
+      outputTokens: 10,
+      outputTokenDetails: { textTokens: 10, reasoningTokens: 0 },
+      totalTokens: 20
+    },
     costs: { input: 0.001, output: 0.001, reasoning: 0, total: 0.002 },
     finishReason: 'stop' as const,
     latencyMs: 100,

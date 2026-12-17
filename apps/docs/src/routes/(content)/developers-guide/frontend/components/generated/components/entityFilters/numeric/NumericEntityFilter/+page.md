@@ -5,13 +5,14 @@ Render a numeric filter for entities.
 ### Properties
 
 - `filter`: The filter object
+- `label`: The name of the filter, read to assistive technology as the name of the group of controls
 - `targets`: An array of target entities or rankings
-- Any valid attributes of a `<div>` element
+- Any valid attributes of a `<fieldset>` element
 
 ### Usage
 
 ```tsx
-<NumericEntityFilter {filter} targets={candidates}/>
+<NumericEntityFilter {filter} label={filter.name} targets={candidates}/>
 ```
 
 ## Source

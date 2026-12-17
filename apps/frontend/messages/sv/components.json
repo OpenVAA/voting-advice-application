@@ -26,12 +26,13 @@
         "invalidUrl": "Webbadressen är inte giltig.",
         "oversizeFile": "Filen är för stor. Den maximala storleken är {maxFilesize} MB."
       },
+      "errorWithLabel": "{label}: {error}",
       "hideTranslations": "Dölja",
       "hideTranslationsLabel": "Dölja översättningar",
       "imageInfo": "Den maximala storleken för bilden är {maxFilesize} MB. Ha tålamod vid sparande, det kan ta en stund att ladda upp bilden.",
       "itemPosition": "objekt {position} av {count}",
-      "moveOptionDown": "Flytta ned {option}",
-      "moveOptionUp": "Flytta upp {option}",
+      "moveOptionDown": "Flytta ned {option}, {position}, {field}",
+      "moveOptionUp": "Flytta upp {option}, {position}, {field}",
       "multilingualInfo": "Du kan skriva in ditt svar på alla valkomatens språk om du vill.",
       "noColor": "Ingen färg",
       "noImage": "Ingen bild",
@@ -39,6 +40,7 @@
       "optionAdded": "{option} tillagd. {selection}",
       "optionMoved": "{option} flyttad till plats {position} av {count}",
       "optionRemoved": "{option} borttagen. {selection}",
+      "removeOptionInField": "Välj bort {option}, {position}, {field}",
       "requiredLocaleInfo": "Obligatoriskt språk: {language}. Övriga språk är valfria.",
       "selectAnother": "Välj en annan",
       "selectFirst": "Välj först",
@@ -54,16 +56,19 @@
       "add": "Lägg till objekt",
       "itemMoved": "Objektet flyttat till plats {position} av {count}",
       "itemRemoved": "Objekt {position} borttaget",
-      "moveDown": "Flytta ner",
-      "moveUp": "Flytta upp",
+      "moveDown": "Flytta ner, {position}",
+      "moveUp": "Flytta upp, {position}",
       "namedItemMoved": "”{text}” flyttat till plats {position} av {count}",
       "namedItemRemoved": "”{text}” borttaget",
-      "remove": "Ta bort objekt"
+      "remove": "Ta bort objekt, {position}"
     },
     "passwordInput": {
-      "password": "Lösenord",
-      "placeholder": "Lösenord",
       "showPassword": "Visa lösenord"
+    },
+    "passwordValidator": {
+      "met": "Uppfyllt:",
+      "notMet": "Inte uppfyllt:",
+      "strength": "Lösenordets styrka"
     },
     "preHeading": {
       "roleDescription": "Förtexter"
@@ -74,8 +79,10 @@
     "ranking": {
       "poolLabel": "Ännu inte rangordnade",
       "emptyHint": "Välj alternativen nedan i den ordning du föredrar dem.",
-      "rankOption": "Placera {option} som nummer {rank}",
+      "rankOption": "Placera {option} som nummer {rank}, {question}",
       "rowControl": "{action}, plats {position} av {count}, {question}",
+      "moveOptionUp": "Flytta upp {option}",
+      "moveOptionDown": "Flytta ned {option}",
       "sharedCell": "{both}:",
       "removeOption": "Ta bort {option} från rangordningen",
       "startOver": "Börja om",
@@ -143,6 +150,18 @@
       "noMatchingOptions": "Inga alternativ matchade din sökning",
       "placeholder": "Välj ett alternativ nedan"
     },
+    "timedModal": {
+      "timeLeft": [
+        {
+          "declarations": ["input seconds"],
+          "selectors": ["seconds"],
+          "match": {
+            "seconds=1": "1 sekund kvar",
+            "seconds=*": "{seconds} sekunder kvar"
+          }
+        }
+      ]
+    },
     "video": {
       "captions": "Bildtexter",
       "error": "Tyvärr, det verkar vara några problem med videon. Du kan försöka ladda om sidan eller använda knappen nedan för att växla till en textvy.",
@@ -152,7 +171,8 @@
       "mute": "Ljud av",
       "pause": "Paus",
       "play": "Spela",
-      "progessbarLabel": "Återstående tid",
+      "progressLabel": "Videons förlopp",
+      "progressValue": "{elapsed} av {total}",
       "replay": "Spela igen",
       "showCaptions": "Visa undertexter",
       "showTranscript": "Visa video som text",

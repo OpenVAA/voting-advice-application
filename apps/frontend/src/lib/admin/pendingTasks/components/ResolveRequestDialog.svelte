@@ -6,6 +6,7 @@ The dialog in which an administrator resolves one requested-parent group: links 
 
 - Every nomination of the group is listed with a checkbox, checked, labelled by its contestant and constituency. Only the checked ones are sent, and with none checked nothing can be submitted.
 - One action takes at most `MAX_ACTION_MEMBERS` nominations. For a larger group only that many are checked when it opens, a line says the rest are resolved afterwards, and with more checked nothing can be submitted.
+- While nothing can be submitted for the checked nominations, Link, Create and Reject stay in the Tab order marked unavailable, described by one sentence above them that says why, and a press of any of them moves focus to the first checkbox.
 - Link chooses from the project's parties, or from its alliances for parties' request, named in the current locale. When the list could not be read, the dialog says so and offers no link. Until one is chosen, Link stays in the Tab order marked unavailable, described by the sentence above it that asks for a choice, and a press of it moves focus to the list.
 - Create opens the create dialog for the checked nominations, with the requested name prefilled under the project's default locale.
 - Reject, with an optional reason shown to the contestants, is offered only when the election does not require a party: a nomination there must be given another one.
@@ -13,14 +14,14 @@ The dialog in which an administrator resolves one requested-parent group: links 
 
 ### Properties
 
-- `parents`: the project's parties and alliances, or null when they could not be read.
+- `parents`: the project's parties and alliances, or null when they could not be read or the user may not resolve nominations.
 - `defaultLocale`: the project's default locale.
 - `onSubmit`: sends one action and answers its result.
 - `onUploadImage`: uploads a created party's logo.
 - `partyHref`: the Admin App page of a party.
 - `onCreated`: called when the create dialog closes after the party was created. @default undefined
 
-Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-resolve`, its parts `-member`, `-limit`, `-parent`, `-no-parents`, `-link`, `-create`, `-reason`, `-reject` and `-cancel`.
+Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-resolve`, its parts `-member`, `-limit`, `-parent`, `-no-parents`, `-blocked-reason`, `-link-reason`, `-link`, `-create`, `-reason`, `-reject` and `-cancel`.
 
 ### Usage
 
@@ -37,8 +38,10 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import CreatePartyDialog from './CreatePartyDialog.svelte';
+  import { reasonField } from '../bulkPlan';
   import { nameText } from '../subject';
   import type { NominationAction } from '@openvaa/app-shared';
+  import type { TranslationKey } from '#types/index.ts';
   import type { RequestGroupRow, ResolveRequestDialogProps } from './ResolveRequestDialog.type';
 
   let { parents, defaultLocale, onSubmit, onUploadImage, partyHref, onCreated }: ResolveRequestDialogProps = $props();
@@ -54,6 +57,8 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
   const uid = $props.id();
   const parentId = `${uid}-parent`;
   const reasonId = `${uid}-reason`;
+  const blockedReasonId = `${parentId}-blocked-reason`;
+  const firstMemberId = `${uid}-member-0`;
 
   let modalRef = $state<AdminDialog | undefined>();
   let createRef = $state<CreatePartyDialog | undefined>();
@@ -72,8 +77,9 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
       .map(({ nomination_id, version }) => ({ id: nomination_id, version }))
   );
   const memberOptions = $derived(
-    (row?.members ?? []).map((member) => ({
+    (row?.members ?? []).map((member, index) => ({
       value: member.nomination_id,
+      id: `${uid}-member-${index}`,
       label: `${nameText(member.contestant_name, ctx.locale, noName)} ${nameText(member.constituency.name, ctx.locale, noName)}`,
       disabled: pending,
       rowTestId: `${TEST_ID}-member`
@@ -83,6 +89,15 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
   const tooMany = $derived(members.length > MAX_ACTION_MEMBERS);
   /** Whether nothing can be submitted for the checked members: none, or more than one action takes. */
   const blocked = $derived(none || tooMany);
+  /** Why nothing can be submitted for the checked members, or undefined when something can. */
+  const blockedReason = $derived<TranslationKey | undefined>(
+    none ? 'adminApp.pendingTasks.resolve.noneSelected' : tooMany ? 'adminApp.pendingTasks.resolve.limit' : undefined
+  );
+
+  /** Move focus to what keeps a disabled submit from being pressed: the first checkbox while the checked members block it, else the party list. */
+  function focusBlocker(): void {
+    document.getElementById(blocked ? firstMemberId : parentId)?.focus();
+  }
 
   /**
    * Open the dialog for a group, every nomination checked up to the most one action takes.
@@ -114,8 +129,7 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
 
   function reject(): void {
     if (blocked || row?.parent_required) return;
-    const trimmed = reason.trim();
-    send({ action: 'reject', members, ...(trimmed ? { reason: trimmed } : {}) });
+    send({ action: 'reject', members, ...reasonField(reason) });
   }
 
   function create(): void {
@@ -139,9 +153,8 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
     <CheckboxGroup
       legend={t('adminApp.pendingTasks.resolve.members')}
       options={memberOptions}
-      bind:selected={checked}
-      error={none ? t('adminApp.pendingTasks.resolve.noneSelected') : undefined} />
-    {#if row.members.length > MAX_ACTION_MEMBERS}
+      bind:selected={checked} />
+    {#if row.members.length > MAX_ACTION_MEMBERS && !tooMany}
       <StatusBanner
         mode="static"
         tone="warning"
@@ -167,12 +180,23 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
       <StatusBanner
         mode="alert"
         tone="error"
-        message={t('adminApp.pendingTasks.resolve.parentsFailed')}
+        message={t(
+          isAlliance
+            ? 'adminApp.pendingTasks.resolve.parentsFailed.alliance'
+            : 'adminApp.pendingTasks.resolve.parentsFailed.party'
+        )}
         data-testid="{TEST_ID}-no-parents" />
     {/if}
 
     {#if row.parent_required}
-      <StatusBanner mode="static" tone="warning" message={t('adminApp.pendingTasks.parentRequired.group')} />
+      <StatusBanner
+        mode="static"
+        tone="warning"
+        message={t(
+          isAlliance
+            ? 'adminApp.pendingTasks.parentRequired.group.alliance'
+            : 'adminApp.pendingTasks.parentRequired.group.party'
+        )} />
     {:else}
       <FormField
         kind="textarea"
@@ -186,10 +210,15 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
   {/if}
   {#snippet actions()}
     <div class="flex w-full flex-col items-center">
+      {#if blockedReason}
+        <p id={blockedReasonId} class="mb-md text-center" data-testid="{TEST_ID}-blocked-reason">
+          {t(blockedReason, tooMany ? { max: MAX_ACTION_MEMBERS } : undefined)}
+        </p>
+      {/if}
       {#if choices}
         {#if !blocked && !parentChoice}
           <p id="{parentId}-reason" class="mb-md text-center" data-testid="{TEST_ID}-link-reason">
-            {t('adminApp.pendingTasks.chooseFirst')}
+            {t('adminApp.pendingTasks.resolve.chooseFirst')}
           </p>
         {/if}
         <Button
@@ -197,8 +226,14 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
           variant="main"
           text={t('adminApp.pendingTasks.resolve.link')}
           disabled={pending || blocked || !parentChoice}
-          disabledReasonId={!blocked && !parentChoice ? `${parentId}-reason` : undefined}
-          onDisabledPress={() => document.getElementById(parentId)?.focus()}
+          disabledReasonId={pending
+            ? undefined
+            : blocked
+              ? blockedReasonId
+              : !parentChoice
+                ? `${parentId}-reason`
+                : undefined}
+          onDisabledPress={focusBlocker}
           onclick={link}
           data-testid="{TEST_ID}-link" />
       {/if}
@@ -208,6 +243,8 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
           isAlliance ? 'adminApp.pendingTasks.resolve.createAlliance' : 'adminApp.pendingTasks.resolve.createParty'
         )}
         disabled={pending || blocked}
+        disabledReasonId={pending || !blocked ? undefined : blockedReasonId}
+        onDisabledPress={focusBlocker}
         onclick={create}
         data-testid="{TEST_ID}-create" />
       {#if row && !row.parent_required}
@@ -216,12 +253,14 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
           color="warning"
           text={t('adminApp.pendingTasks.resolve.reject')}
           disabled={pending || blocked}
+          disabledReasonId={pending || !blocked ? undefined : blockedReasonId}
+          onDisabledPress={focusBlocker}
           onclick={reject}
           data-testid="{TEST_ID}-reject" />
       {/if}
       <Button
         type="button"
-        text={t('adminApp.pendingTasks.bulk.cancel')}
+        text={t('common.cancel')}
         onclick={() => modalRef?.closeModal()}
         data-testid="{TEST_ID}-cancel" />
     </div>

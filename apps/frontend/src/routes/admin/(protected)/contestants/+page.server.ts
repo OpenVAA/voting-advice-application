@@ -18,6 +18,6 @@ export async function load({ fetch, locals, parent, url }) {
   if (!admitted) return { query, page: null, error: false };
 
   const outcome = await createAdminWriter({ fetch, locals }).listContestants({ ...query, locale: getLocale() });
-  if (outcome.type !== 'ok') return { query, page: null, error: true };
+  if (outcome.type !== 'success') return { query, page: null, error: true };
   return { query, page: outcome.page, error: false };
 }

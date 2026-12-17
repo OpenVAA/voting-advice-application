@@ -4,7 +4,7 @@
  *
  * What this file holds:
  *
- * 1. **Who is served** — a signed-in caller only, and only a JSON request from the endpoint's own origin.
+ * 1. **Who is served** — a signed-in caller only, and only a JSON request from the endpoint's own origin with a body within the cap.
  * 2. **The names** — written to the organization the identity registered alone, found by the user-level read and never by the request, only while it is unconfirmed and only with text in the default locale.
  * 3. **The address** — handed to the confirmation request only for an account with no proved address, its three outcomes mapped, and the names saved first.
  * 4. **The resend and the acknowledgement** — the pending address asked for again, and the marker cleared.
@@ -12,9 +12,11 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
+import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import {
   handleIdentityProviderRegistration,
-  IDENTITY_PROVIDER_REGISTRATION_RESULT
+  IDENTITY_PROVIDER_REGISTRATION_RESULT,
+  MAX_REGISTRATION_BODY_BYTES
 } from './identityProviderRegistration';
 import type { BasicUserData, UserEntity } from '#lib/api/base/dataWriter.type.ts';
 import type { AddressStateName } from '#lib/contestant/utils/identityProviderAccount.ts';
@@ -142,6 +144,38 @@ describe('who is served', () => {
     expect(deps.updateEntityProperties).not.toHaveBeenCalled();
     expect(deps.requestAddressConfirmation).not.toHaveBeenCalled();
     expect(deps.deleteArrivalMarker).not.toHaveBeenCalled();
+  });
+
+  it('answers 413 failed for a body over the cap, with or without a declared length, and does nothing', async () => {
+    const body = JSON.stringify({ intent: 'acknowledge', padding: 'x'.repeat(MAX_REGISTRATION_BODY_BYTES) });
+    const declared = post(body, { 'content-length': String(body.length) });
+    const undeclared = post(body);
+    expect(undeclared.headers.get('content-length')).toBeNull();
+
+    for (const request of [declared, undeclared]) {
+      const deps = depsWith();
+      expect(await handleIdentityProviderRegistration(request, deps)).toEqual({
+        status: 413,
+        body: { result: 'failed' }
+      });
+      expect(deps.deleteArrivalMarker).not.toHaveBeenCalled();
+    }
+  });
+
+  it('serves a body just within the cap', async () => {
+    const deps = depsWith();
+    const base = JSON.stringify({ intent: 'acknowledge', padding: '' });
+    const body = JSON.stringify({
+      intent: 'acknowledge',
+      padding: 'x'.repeat(MAX_REGISTRATION_BODY_BYTES - base.length)
+    });
+    expect(new TextEncoder().encode(body).byteLength).toBe(MAX_REGISTRATION_BODY_BYTES);
+
+    expect(await handleIdentityProviderRegistration(post(body), deps)).toEqual({
+      status: 200,
+      body: { result: 'acknowledged' }
+    });
+    expect(deps.deleteArrivalMarker).toHaveBeenCalledTimes(1);
   });
 
   it('serves JSON with a charset', async () => {
@@ -323,6 +357,20 @@ describe('save, the names', () => {
     expect((await handleIdentityProviderRegistration(post({ intent: 'save', name: NAME }), deps)).body.result).toBe(
       'failed'
     );
+    expect(deps.deleteArrivalMarker).not.toHaveBeenCalled();
+  });
+
+  it('answers failed and keeps the marker when the write meets the lock', async () => {
+    const deps = depsWith({
+      updateEntityProperties: vi.fn(async () => {
+        throw new AnswersLockedError();
+      })
+    });
+
+    expect(await handleIdentityProviderRegistration(post({ intent: 'save', name: NAME }), deps)).toEqual({
+      status: 200,
+      body: { result: 'failed' }
+    });
     expect(deps.deleteArrivalMarker).not.toHaveBeenCalled();
   });
 

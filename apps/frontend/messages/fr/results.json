@@ -66,7 +66,6 @@
     },
     "inConstituency": "dans la circonscription",
     "ingress": {
-      "answerMinQuestions": "Si vous souhaitez trouver les partis qui partagent le plus vos opinions, veuillez d’abord {questionsLink}.",
       "questionsLinkText": [
         {
           "declarations": ["input numQuestions"],

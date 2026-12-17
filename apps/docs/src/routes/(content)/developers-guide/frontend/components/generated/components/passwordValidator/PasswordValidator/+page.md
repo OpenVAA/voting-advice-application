@@ -26,7 +26,14 @@ Accesses validation functions from `#lib/utils/password-validation/passwordValid
 - `password`: The password to validate.
 - `username`: The username used to prevent the password from being too similar. Default: `''`
 - `validPassword`: Bindable: Whether the password is valid.
+- `id`: The id of the rule list, for a password field to name in its `aria-describedby`. @default a per-instance id from `$props.id()`
 - Any valid attributes of a `<div>` element
+
+### Accessibility
+
+- Each rule is preceded by a visually hidden word saying whether it is met, and a met rule also shows a check icon, so its state is not told by colour and weight alone.
+- The ✘ before a violated rule is hidden from assistive technology.
+- The strength bar is named by its `aria-label`.
 
 ### Usage
 

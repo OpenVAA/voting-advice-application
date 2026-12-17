@@ -7,18 +7,17 @@
     "organizationMatching": {
       "content": [
         {
-          "declarations": ["input partyMatchingMethod"],
-          "selectors": ["partyMatchingMethod"],
+          "declarations": ["input organizationMatching"],
+          "selectors": ["organizationMatching"],
           "match": {
-            "partyMatchingMethod=answersOnly": "<p>Partiernes resultater er beregnet ud fra de svar, de selv har afgivet.</p> ",
-            "partyMatchingMethod=impute": "<p>Partiernes resultater er beregnet ud fra deres egne svar, eller hvis et parti ikke har svaret, ud fra flertallet eller gennemsnittet af deres kandidaters svar i valgkredsen.</p> <p>Bemærk, at partiets kandidater kan være uenige med deres parti i visse spørgsmål, så det beregnede standpunkt repræsenterer ikke nødvendigvis partiets officielle holdning.</p>",
-            "partyMatchingMethod=*": "<p>Partiernes resultater er beregnet ud fra deres egne svar, eller hvis et parti ikke har svaret, ud fra deres kandidaters svar i valgkredsen.</p>"
+            "organizationMatching=answersOnly": "<p>Partiernes resultater er beregnet ud fra de svar, de selv har afgivet.</p> ",
+            "organizationMatching=impute": "<p>Partiernes resultater er beregnet ud fra deres egne svar, eller hvis et parti ikke har svaret, ud fra flertallet eller gennemsnittet af deres kandidaters svar i valgkredsen.</p> <p>Bemærk, at partiets kandidater kan være uenige med deres parti i visse spørgsmål, så det beregnede standpunkt repræsenterer ikke nødvendigvis partiets officielle holdning.</p>",
+            "organizationMatching=*": "<p>Partiernes resultater er beregnet ud fra deres egne svar, eller hvis et parti ikke har svaret, ud fra deres kandidaters svar i valgkredsen.</p>"
           }
         }
       ],
       "title": "Partimatch"
     },
-    "returnButton": "Tilbage til forsiden",
     "source": {
       "content": "Kildekoden til applikationen er tilgængelig på",
       "sitename": "GitHub",

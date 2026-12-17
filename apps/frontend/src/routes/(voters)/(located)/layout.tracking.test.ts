@@ -15,7 +15,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { isVoterAppPath } from '#lib/routes/index.ts';
 import { load } from './+layout';
 
-vi.mock('#lib/paraglide/runtime', () => ({ getLocale: () => 'en', locales: ['en', 'fi'] }));
+vi.mock('#lib/paraglide/runtime.js', () => ({ getLocale: () => 'en', locales: ['en', 'fi'] }));
 vi.mock('#lib/i18n/index.ts', () => ({ t: (key: string) => key }));
 vi.mock('#lib/api/dataProvider.ts', () => ({
   createSupabaseUniversalClient: () => ({}),

@@ -12,7 +12,6 @@
     "reset": "Nollaa suodattimet",
     "selectAll": "Valitse kaikki",
     "text": {
-      "ariaLabel": "Hakusana:",
       "placeholder": "Hakusana"
     },
     "unselectAll": "Poista valinta kaikista"

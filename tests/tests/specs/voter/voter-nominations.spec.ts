@@ -4,7 +4,7 @@
  * Read-only LEAF spec on `data-setup-base` (`e2e/base`). The `/nominations` route is UNSCOPED (`(voters)/nominations/+layout.ts`): it is gated only by `entities.showAllNominations` (true in e2e/base) and loads locale-only question/nomination data — no election/constituency selection is required.
  * So a DIRECT `page.goto` reaches it for a fresh leaf context (the raw-goto idiom mirrors `perm-hide-all-nominations.spec.ts`).
  *
- * This is a DEDICATED spec per — NOT a voter-journey step. The old commented journey step (since removed) used soft assertions; this spec carries HARD assertions only.
+ * This is a DEDICATED spec, NOT a voter-journey step, and it carries HARD assertions only.
  *
  * Seed is ASSERT-ONLY: no dev-seed or product files are modified.
  *

@@ -10,7 +10,7 @@ if [ "$(/opt/node24/bin/node -v 2>/dev/null)" != "v$NODE_VER" ]; then
   mkdir -p /opt/node24
   curl -fsSL "https://nodejs.org/dist/v$NODE_VER/node-v$NODE_VER-linux-x64.tar.xz" | tar -xJ -C /opt/node24 --strip-components=1
 fi
-# NODE_USE_ENV_PROXY: Node's fetch (Paraglide's inlang plugin download) otherwise ignores HTTPS_PROXY.
+# NODE_USE_ENV_PROXY: Node's fetch (for example yarn audit:deps' advisory query) otherwise ignores HTTPS_PROXY.
 export PATH=/opt/node24/bin:$PATH NODE_USE_ENV_PROXY=1
 # Claude's shell resets PATH after ~/.bashrc, so link Node 24 into ~/.local/bin (ahead of /opt/node22/bin).
 mkdir -p /root/.local/bin

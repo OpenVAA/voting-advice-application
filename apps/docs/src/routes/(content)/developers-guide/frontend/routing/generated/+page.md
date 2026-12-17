@@ -11,7 +11,6 @@ This is an automatically generated map of the route directories under `apps/fron
     │   │   │   │   └── [categoryId]/
     │   │   │   └── [questionId]/
     │   │   └── results/
-    │   │       ├── statistics/
     │   │       └── [[electionTab]]/
     │   │           └── [[entityTab=etPl]]/
     │   │               └── [[entity=etSg]]/
@@ -42,21 +41,17 @@ This is an automatically generated map of the route directories under `apps/fron
     │   │       ├── abort-all/
     │   │       ├── active/
     │   │       ├── past/
-    │   │       ├── single/
-    │   │       │   └── [jobId]/
-    │   │       │       ├── abort/
-    │   │       │       └── progress/
-    │   │       └── start/
+    │   │       └── single/
+    │   │           └── [jobId]/
+    │   │               ├── abort/
+    │   │               └── progress/
     │   ├── auth/
     │   │   ├── callback/
     │   │   └── logout/
     │   ├── client-error/
     │   ├── contestant/
     │   │   └── identity-provider/
-    │   ├── data/
-    │   │   └── [collection]/
     │   ├── diagnostics/
-    │   ├── feedback/
     │   ├── health/
     │   ├── oidc/
     │   │   ├── authorize/

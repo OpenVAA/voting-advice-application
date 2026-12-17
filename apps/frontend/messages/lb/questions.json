@@ -28,7 +28,6 @@
       ],
       "skip": "Dës Kategorie iwwersprangen"
     },
-    "infoDescription": "Hannergrondinformatioun iwwer d’Fro",
     "intro": {
       "ingress": {
         "withCategorySelection": [
@@ -54,7 +53,7 @@
           }
         ]
       },
-      "selectFirst": [
+      "selectionRequired": [
         {
           "declarations": ["input minQuestions"],
           "selectors": ["minQuestions"],

@@ -98,7 +98,7 @@ async function saveOpinionAnswer(pages: ActAsPages, adminId: string): Promise<vo
 /** Type one key into the biography on the profile, wait for its autosave, read the answer back, and assert one new `answers.write` row by the admin. */
 async function saveInfoAnswer(pages: ActAsPages, adminId: string): Promise<void> {
   const before = rowsOf(await auditRowsOf(adminId), 'answers.write').length;
-  await pages.contestantEntityPages.open(CANDIDATE, 'profile');
+  await pages.contestantEntityPages.request(CANDIDATE, 'profile');
   await pages.contestantEntityPages.expectOnProfile(CANDIDATE);
   await pages.contestantProfilePage.expectLoaded();
   await pages.contestantProfilePage.typeIntoQuestion(BIOGRAPHY, TYPED_KEY);
@@ -109,20 +109,20 @@ async function saveInfoAnswer(pages: ActAsPages, adminId: string): Promise<void>
   expect(rowsOf(await auditRowsOf(adminId), 'answers.write')).toHaveLength(before + 1);
 }
 
-/** Upload a portrait on the profile and save it, read the image back, and assert one new `profile.write` row by the admin that names `image`. */
+/** Upload a portrait on the profile and save it, read the image back, and assert one new `entity.image` row by the admin that names `image`. */
 async function savePortrait(pages: ActAsPages, adminId: string): Promise<void> {
   expect(await readImage()).toBeNull();
-  const before = rowsOf(await auditRowsOf(adminId), 'profile.write').length;
-  await pages.contestantEntityPages.open(CANDIDATE, 'profile');
+  const before = rowsOf(await auditRowsOf(adminId), 'entity.image').length;
+  await pages.contestantEntityPages.request(CANDIDATE, 'profile');
   await pages.contestantEntityPages.expectOnProfile(CANDIDATE);
   await pages.contestantProfilePage.expectLoaded();
   await pages.contestantProfilePage.uploadPortrait({ path: PORTRAIT_PATH });
   await pages.contestantProfilePage.expectLogo();
   await pages.contestantProfilePage.save({ expect: 'navigation' });
   expect(await readImage()).not.toBeNull();
-  const rows = rowsOf(await auditRowsOf(adminId), 'profile.write');
+  const rows = rowsOf(await auditRowsOf(adminId), 'entity.image');
   expect(rows).toHaveLength(before + 1);
-  expect(rows[rows.length - 1].fields).toContain('image');
+  expect(rows[rows.length - 1].fields).toEqual(['image']);
 }
 
 /** Change the nomination's symbol in the nomination-detail editor and save it, read it back, and assert one new `nominations.write` row by the admin. */

@@ -6,7 +6,7 @@
  * Surface:
  *   - `test`   — Playwright test extended with the page fixtures the contestant tests speak in.
  *   - `expect` — re-exported from @playwright/test.
- *   - `chooseConstituencyGroupFirst`, `restoreConstituencyGroupFirst`, `removeCandidateNominations`, `clearWrittenNominations`, `setNominationShape` — the state steps.
+ *   - `chooseConstituencyFirst`, `restoreConstituencyFirst`, `removeCandidateNominations`, `clearWrittenNominations`, `setNominationShape` — the state steps.
  *
  * A contestant test's body holds no locator: a step it needs is a method of a fixture registered here.
  *
@@ -21,14 +21,8 @@ import { expect, test as base } from '@playwright/test';
 import { createContestantEntityHomePage } from './contestantEntityHomePage.fixture';
 import { createContestantNominationEditor } from './contestantNominationEditor.fixture';
 import { createContestantNominationsPage } from './contestantNominationsPage.fixture';
+import { CANDIDATE_EDITOR, CANDIDATE_EXTERNAL_ID, SEEDED_NOMINATION_SHAPES } from '../../utils/permStartFromCgData';
 import {
-  CANDIDATE_EDITOR,
-  CANDIDATE_EXTERNAL_ID,
-  FIRST_GROUP_EXTERNAL_ID,
-  SEEDED_NOMINATION_SHAPES
-} from '../../utils/permStartFromCgData';
-import {
-  attempt,
   clearWrittenNominations as clearWrittenNominationsOfEntities,
   deleteNominationsWithDescendants,
   readRows,
@@ -65,42 +59,7 @@ export const test = base.extend<StartFromCgContestantFixtures>({
 
 export { expect };
 
-/**
- * Name the dataset's group of municipalities in `elections.startFromConstituencyGroup`, as an administrator would, so that a constituency of that group is chosen before an election. No other setting is written.
- *
- * The setting is the project's and every later test reads it: the caller hands what this step returns to `restoreConstituencyGroupFirst` when its tests have run. The step after a flip is a full page load.
- *
- * @returns The id the setting held before, or `null` when it named no group.
- * @throws If the group is not found, or if a read or the write fails.
- */
-export async function chooseConstituencyGroupFirst(): Promise<string | null> {
-  const step = 'chooseConstituencyGroupFirst';
-  const admin = new SupabaseAdminClient();
-  const groups = await readRows(admin, step, 'constituency_groups', { external_id: { $eq: FIRST_GROUP_EXTERNAL_ID } });
-  const groupId = groups[0]?.id;
-  if (groups.length !== 1 || typeof groupId !== 'string') {
-    throw new Error(`${step}: the constituency group ${FIRST_GROUP_EXTERNAL_ID} was not found`);
-  }
-  const settings = await attempt(step, 'reading the settings', () => admin.getAppSettings());
-  const prior = (settings?.elections as { startFromConstituencyGroup?: unknown } | undefined)
-    ?.startFromConstituencyGroup;
-  await attempt(step, 'writing the setting', () =>
-    admin.updateAppSettings({ elections: { startFromConstituencyGroup: groupId } })
-  );
-  return typeof prior === 'string' ? prior : null;
-}
-
-/**
- * Put `elections.startFromConstituencyGroup` back to what it held, as an administrator would. No other setting is written.
- *
- * @param prior - What `chooseConstituencyGroupFirst` returned.
- * @throws If the write fails.
- */
-export async function restoreConstituencyGroupFirst(prior: string | null): Promise<void> {
-  await attempt('restoreConstituencyGroupFirst', 'writing the setting', () =>
-    new SupabaseAdminClient().updateAppSettings({ elections: { startFromConstituencyGroup: prior } })
-  );
-}
+export { chooseConstituencyFirst, restoreConstituencyFirst } from '../../utils/permStateSteps';
 
 /**
  * Give the dataset's candidate no nomination, as an administrator would: every nomination of the candidate is deleted, the one the template seeds among them. Nothing writes the seeded one again, so the step is for tests that run after everything else that reads the dataset.

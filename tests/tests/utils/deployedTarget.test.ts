@@ -219,8 +219,14 @@ describe('runDeployedGate against a stub target', () => {
   it('passes all five checks, in order, against the dedicated identity', async () => {
     const result = await gate(await startStub());
     expect(result.checks.map((check) => check.name)).toEqual([...GATE_CHECK_ORDER]);
-    expect(GATE_CHECK_ORDER).toEqual(['secret-key-absent', 'origin', 'sha', 'ref', 'project-id']);
-    expect(result.lines).toEqual(['PASS secret-key-absent', 'PASS origin', 'PASS sha', 'PASS ref', 'PASS project-id']);
+    expect(GATE_CHECK_ORDER).toEqual(['privileged-credentials-absent', 'origin', 'sha', 'ref', 'project-id']);
+    expect(result.lines).toEqual([
+      'PASS privileged-credentials-absent',
+      'PASS origin',
+      'PASS sha',
+      'PASS ref',
+      'PASS project-id'
+    ]);
     expect(result.failed).toBe(0);
     expect(result.dedicated).toEqual(DEDICATED);
   });
@@ -231,7 +237,7 @@ describe('runDeployedGate against a stub target', () => {
     expect(failedNames(result)).toEqual(['sha']);
     expect(lineOf(result, 'sha').startsWith(`FAIL sha: observed ${SHA}, expected ${OTHER_SHA}`)).toBe(true);
     expect(result.lines.filter((line) => line.startsWith('PASS '))).toEqual([
-      'PASS secret-key-absent',
+      'PASS privileged-credentials-absent',
       'PASS origin',
       'PASS ref',
       'PASS project-id'
@@ -252,14 +258,14 @@ describe('runDeployedGate against a stub target', () => {
     expect(result.failed).toBe(1);
   });
 
-  it('fails only the secret-key-absent check when the secret key is set, naming the variable and not its value', async () => {
+  it('fails only the privileged-credentials-absent check when the secret key is set, naming the variable and not its value', async () => {
     const result = await gate(await startStub(), {
       SMOKE_EXPECTED_SHA: SHA,
       SUPABASE_SECRET_KEY: MADE_UP_KEY_VALUE
     });
-    expect(failedNames(result)).toEqual(['secret-key-absent']);
-    expect(lineOf(result, 'secret-key-absent')).toContain('SUPABASE_SECRET_KEY');
-    expect(lineOf(result, 'secret-key-absent')).not.toContain(MADE_UP_KEY_VALUE);
+    expect(failedNames(result)).toEqual(['privileged-credentials-absent']);
+    expect(lineOf(result, 'privileged-credentials-absent')).toContain('SUPABASE_SECRET_KEY');
+    expect(lineOf(result, 'privileged-credentials-absent')).not.toContain(MADE_UP_KEY_VALUE);
   });
 });
 
@@ -347,7 +353,7 @@ describe('the ref check fails closed', () => {
 describe('the env line as SvelteKit 3 serves it', () => {
   /** The line as staging serves it from SvelteKit 3.4, with a made-up publishable key. */
   const stagingLine = [
-    '\t\t\t\t\t\tenv: {PUBLIC_DEBUG:void 0,PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT:void 0,',
+    '\t\t\t\t\t\tenv: {PUBLIC_DEBUG:void 0,',
     'PUBLIC_IDENTITY_PROVIDER_CLIENT_ID:"urn:my:application:identifier:498295",PUBLIC_IDENTITY_PROVIDER_TYPE:"idura-ftn",',
     `PUBLIC_LOG_LEVEL:"warn",PUBLIC_PROJECT_ID:"${DEDICATED.publicProjectId}",`,
     `PUBLIC_SUPABASE_PUBLISHABLE_KEY:"sb_publishable_made-up",PUBLIC_SUPABASE_URL:"${DEDICATED_URL}"}`
@@ -356,7 +362,6 @@ describe('the env line as SvelteKit 3 serves it', () => {
   it('reads the staging line', () => {
     expect(extractServedEnv(`<script>\n${stagingLine}\n</script>`)).toEqual({
       PUBLIC_DEBUG: undefined,
-      PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT: undefined,
       PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: 'urn:my:application:identifier:498295',
       PUBLIC_IDENTITY_PROVIDER_TYPE: 'idura-ftn',
       PUBLIC_LOG_LEVEL: 'warn',
@@ -498,7 +503,7 @@ describe('the sha check', () => {
   });
 });
 
-describe('the secret-key-absent check', () => {
+describe('the privileged-credentials-absent check', () => {
   it.each([
     [{ SUPABASE_SERVICE_ROLE_KEY: MADE_UP_KEY_VALUE }, 'SUPABASE_SERVICE_ROLE_KEY is set (value withheld)'],
     [{ SUPABASE_SECRET_KEY: MADE_UP_KEY_VALUE }, 'SUPABASE_SECRET_KEY is set (value withheld)'],
@@ -512,8 +517,10 @@ describe('the secret-key-absent check', () => {
     ]
   ])('refuses %o without printing the value', async (keys, observed) => {
     const result = await gate(await startStub(), { SMOKE_EXPECTED_SHA: SHA, ...keys });
-    expect(failedNames(result)).toEqual(['secret-key-absent']);
-    expect(lineOf(result, 'secret-key-absent')).toBe(`FAIL secret-key-absent: observed ${observed}, expected unset`);
+    expect(failedNames(result)).toEqual(['privileged-credentials-absent']);
+    expect(lineOf(result, 'privileged-credentials-absent')).toBe(
+      `FAIL privileged-credentials-absent: observed ${observed}, expected unset`
+    );
     expect(JSON.stringify(result)).not.toContain(MADE_UP_KEY_VALUE);
     expect(gateFailureMessage(result)).not.toContain(MADE_UP_KEY_VALUE);
   });
@@ -542,7 +549,7 @@ describe('every check is evaluated', () => {
     const result = await gate(await startStub({ page }), { SUPABASE_SERVICE_ROLE_KEY: MADE_UP_KEY_VALUE });
     expect(result.failed).toBe(4);
     expect(result.lines.map((line) => line.split(':')[0])).toEqual([
-      'FAIL secret-key-absent',
+      'FAIL privileged-credentials-absent',
       'PASS origin',
       'FAIL sha',
       'FAIL ref',

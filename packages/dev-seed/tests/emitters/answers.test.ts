@@ -11,7 +11,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { defaultRandomValidEmit, rankingBoundsOf } from '../../src/emitters/answers';
+import { defaultRandomValidEmit, multiChoiceBoundsOf, rankingBoundsOf } from '../../src/emitters/answers';
+import { defaultProject } from '../../src/emitters/latent/project';
 import { makeCtx } from '../utils';
 import type { Enums, TablesInsert } from '@openvaa/supabase-types';
 
@@ -170,5 +171,126 @@ describe('defaultRandomValidEmit — ranking answers lie in the effective bounds
   it('emits null for a ranking question without choices', () => {
     const q = { ...mkRankingQ('seed_q_ranking_empty'), choices: [] } as TablesInsert<'questions'>;
     expect(drawRankings(q)[0]).toBeNull();
+  });
+});
+
+const MULTI_CHOICES = [
+  { id: 'm1', label: { en: 'One' } },
+  { id: 'm2', label: { en: 'Two' } },
+  { id: 'm3', label: { en: 'Three' } },
+  { id: 'm4', label: { en: 'Four' } }
+];
+
+/** Enough draws that a selection count outside a 2–3 window, about a third of unconstrained draws, is certain to be observed. */
+const MULTI_ITERATIONS = 500;
+
+function mkMultiQ(extId: string, customData?: unknown): TablesInsert<'questions'> {
+  return {
+    external_id: extId,
+    project_id: PROJECT_UUID,
+    type: 'multipleChoiceCategorical' satisfies Enums<'question_type'>,
+    category_id: CATEGORY_UUID,
+    choices: MULTI_CHOICES,
+    ...(customData !== undefined ? { custom_data: customData } : {})
+  } as TablesInsert<'questions'>;
+}
+
+/** The selections of `values` that are not distinct choice ids of `q` with a count in `[min, max]`. */
+function multiOffenders(
+  q: TablesInsert<'questions'>,
+  values: Array<unknown>,
+  min: number,
+  max: number
+): Array<unknown> {
+  const ids = choiceIdsOf(q);
+  return values.filter(
+    (v) =>
+      !Array.isArray(v) ||
+      v.length < min ||
+      v.length > max ||
+      new Set(v).size !== v.length ||
+      v.some((id) => typeof id !== 'string' || !ids.includes(id))
+  );
+}
+
+const MULTI_CASES = [
+  { label: 'neither bound', custom_data: undefined, min: 1, max: 4 },
+  { label: 'both bounds', custom_data: { minSelections: 2, maxSelections: 3 }, min: 2, max: 3 },
+  { label: 'an equal window', custom_data: { minSelections: 1, maxSelections: 1 }, min: 1, max: 1 },
+  { label: 'min only', custom_data: { minSelections: 3 }, min: 3, max: 4 },
+  { label: 'max only', custom_data: { maxSelections: 2 }, min: 1, max: 2 },
+  { label: 'a min of 0, which counts as 1', custom_data: { minSelections: 0, maxSelections: 2 }, min: 1, max: 2 }
+];
+
+describe('multiChoiceBoundsOf', () => {
+  it.each(MULTI_CASES)('gives the effective bounds for $label', ({ custom_data, min, max }) => {
+    expect(multiChoiceBoundsOf(MULTI_CHOICES.length, custom_data)).toEqual({ min, max });
+  });
+});
+
+describe('defaultRandomValidEmit — multi-choice answers lie in the effective bounds', () => {
+  it.each(MULTI_CASES)(
+    'emits distinct choice ids, minSelections to maxSelections of them, for $label',
+    ({ custom_data, min, max }) => {
+      const q = mkMultiQ('seed_q_multi', custom_data);
+      const ctx = makeCtx();
+      const cand = { external_id: 'seed_c_test', project_id: PROJECT_UUID } as TablesInsert<'candidates'>;
+      const values: Array<unknown> = [];
+      for (let i = 0; i < MULTI_ITERATIONS; i++) values.push(defaultRandomValidEmit(cand, [q], ctx).seed_q_multi.value);
+      const offenders = multiOffenders(q, values, min, max);
+      expect(offenders, `${offenders.length}/${MULTI_ITERATIONS} selections fall outside [${min}, ${max}]`).toEqual([]);
+      if (min < max) expect(new Set(values.map((v) => (v as Array<string>).length)).size).toBe(max - min + 1);
+    }
+  );
+});
+
+describe('defaultProject — latent multi-choice answers lie in the effective bounds', () => {
+  it.each(MULTI_CASES)('selects minSelections to maxSelections choices for $label', ({ custom_data, min, max }) => {
+    const q = mkMultiQ('seed_q_multi', custom_data);
+    const ctx = makeCtx();
+    const values: Array<unknown> = [];
+    for (let i = 0; i < MULTI_ITERATIONS; i++) {
+      const position = [ctx.faker.number.float({ min: -1, max: 1 }), ctx.faker.number.float({ min: -1, max: 1 })];
+      values.push(defaultProject(position, {}, [q], 0, ctx).seed_q_multi.value);
+    }
+    const offenders = multiOffenders(q, values, min, max);
+    expect(offenders, `${offenders.length}/${MULTI_ITERATIONS} selections fall outside [${min}, ${max}]`).toEqual([]);
+  });
+});
+
+describe('defaultRandomValidEmit — date answers are an adult date of birth', () => {
+  const YEAR_MS = 365.25 * 24 * 60 * 60 * 1000;
+
+  function drawDates(refDate: Date): Array<unknown> {
+    const ctx = makeCtx({ refDate });
+    const q = {
+      external_id: 'seed_q_birthdate',
+      project_id: PROJECT_UUID,
+      type: 'date' satisfies Enums<'question_type'>,
+      category_id: CATEGORY_UUID
+    } as TablesInsert<'questions'>;
+    const cand = { external_id: 'seed_c_test', project_id: PROJECT_UUID } as TablesInsert<'candidates'>;
+    return Array.from(
+      { length: ITERATIONS },
+      () => defaultRandomValidEmit(cand, [q], ctx)[q.external_id as string].value
+    );
+  }
+
+  it('lies between 18 and 100 years before refDate', () => {
+    const refDate = new Date('2027-01-01T00:00:00.000Z');
+    const values = drawDates(refDate);
+    const offenders = values.filter((v) => {
+      if (typeof v !== 'string' || new Date(v).toISOString() !== v) return true;
+      const age = (refDate.getTime() - Date.parse(v)) / YEAR_MS;
+      return age < 18 || age > 100;
+    });
+    expect(offenders, `${offenders.length}/${ITERATIONS} date answers are not 18 to 100 years before refDate`).toEqual(
+      []
+    );
+  });
+
+  it('is deterministic for a fixed seed', () => {
+    const refDate = new Date('2027-01-01T00:00:00.000Z');
+    expect(drawDates(refDate)).toEqual(drawDates(refDate));
   });
 });

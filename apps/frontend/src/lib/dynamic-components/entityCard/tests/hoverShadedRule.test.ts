@@ -13,7 +13,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
     getRoute: { current: () => '/results/candidate/c1' },
     track: () => undefined,
     t: (key: string) => key,
-    appSettings: { results: { cardContents: {} } },
+    appSettings: { results: { cardContents: { candidate: [], organization: [] } } },
     dataRoot: {}
   })
 }));
@@ -23,7 +23,7 @@ vi.mock('#lib/contexts/voter/index.ts', () => ({
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
 const { default: EntityCard } = await import('../EntityCard.svelte');

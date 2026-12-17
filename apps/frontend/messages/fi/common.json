@@ -76,6 +76,7 @@
     "confirmed": "Vahvistettu",
     "constituency": "Vaalipiiri",
     "continue": "Jatka",
+    "dismiss": "Piilota",
     "election": "Vaali",
     "electionList": "Vaalilista",
     "electionSymbol": {
@@ -86,12 +87,10 @@
     },
     "email": "Sähköposti",
     "emailConfirmation": "Vahvista sähköposti",
-    "emailPlaceholder": "Sähköposti",
     "entityImage": {
       "candidate": "Omakuva",
       "organization": "Logo"
     },
-    "expandOrCollapse": "Laajenna tai pienennä tämä sisältö",
     "faction": {
       "plural": "ryhmittymät",
       "singular": "ryhmittymä"
@@ -119,6 +118,7 @@
     "nomination": "Ehdokkuus",
     "openCloseMenu": "Avaa tai sulje valikko",
     "openMenu": "Avaa valikko",
+    "menu": "Valikko",
     "openVAA": "OpenVAA",
     "or": "Tai",
     "organization": {
@@ -147,10 +147,10 @@
     "saving": "Tallennetaan…",
     "shortName": "Lyhenne",
     "showFullImage": "Näytä täysikokoinen kuva",
+    "showLess": "Näytä vähemmän",
+    "showMore": "Näytä lisää",
     "skipToMain": "Hyppää sisältöön",
     "success": "Toiminto onnistui!",
-    "thanksNo": "Ei kiitos",
-    "unaffiliated": "Sitoutumaton",
-    "website": "Verkkosivusto"
+    "thanksNo": "Ei kiitos"
   }
 }

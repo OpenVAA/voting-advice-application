@@ -9,10 +9,13 @@
  *
  * Only what the scrubber of `scrub.ts` admits: the kind, the page's route id when it is a page route of the apps, the browser's build id, a navigation status, the error's type, its message only for an engine error class and redacted, and at most five same-origin frames reduced to their paths. It never reads the page's URL, query, fragment, route parameters, locale or cookies, and sends without credentials. At most {@link MAX_REPORTS_PER_PAGE} reports leave one page, and the same error is sent once.
  *
+ * Each report also says whether the server may forward it to the analytics provider: the policy registered with {@link setClientErrorForwardPolicy}, which the tracking service sets to its own event send policy. Until one is registered, no report may be forwarded.
+ *
  * ## What it never does
  *
  * Raise an error of its own: a failed or throwing send is swallowed, and an error raised while a report is being built is not reported.
  */
+import { postKeepalive } from '#lib/utils/postKeepalive.ts';
 import { version } from '$app/env';
 import { page } from '$app/state';
 import { CLIENT_ERROR_PATH, MAX_CLIENT_ERROR_REPORT_BYTES, MAX_REPORTS_PER_PAGE } from './clientErrorReport';
@@ -30,6 +33,34 @@ const CHROME_FRAME = /^\s*at (?:(.+?) \()?(\S+?):(\d+):(\d+)\)?\s*$/;
 
 /** A Firefox stack line: `fn@url:line:column`. */
 const FIREFOX_FRAME = /^(.*?)@(\S+?):(\d+):(\d+)$/;
+
+/** The forward policy until one is registered: no report may be forwarded. */
+function forwardNothing(): boolean {
+  return false;
+}
+
+/** Whether the server may forward a report to the analytics provider; read once per report. */
+let forwardPolicy: () => boolean = forwardNothing;
+
+/**
+ * Register the policy that decides, for each report, whether the server may forward it to the analytics provider. The server writes its log line either way.
+ *
+ * @param policy - Read when a report is built; `true` allows the forward.
+ */
+export function setClientErrorForwardPolicy(policy: () => boolean): void {
+  forwardPolicy = policy;
+}
+
+/**
+ * Read the forward policy; a policy that throws allows nothing.
+ */
+function mayForward(): boolean {
+  try {
+    return forwardPolicy() === true;
+  } catch {
+    return false;
+  }
+}
 
 /** A reporter bound to one page. */
 export type ClientErrorReporter = {
@@ -71,11 +102,11 @@ export function createClientErrorReporter(): ClientErrorReporter {
     reporting = true;
     try {
       if (errorName(value) === ABORT_ERROR) return;
-      const wire = buildWireReport(kind, value, routeId, origin, status);
+      const wire = buildWireReport(kind, value, routeId, origin, mayForward(), status);
       const fingerprint = [kind, wire.error.type, wire.error.message ?? '', wire.error.frames[0] ?? ''].join('|');
       if (fingerprints.has(fingerprint)) return;
       fingerprints.add(fingerprint);
-      send(wire);
+      postKeepalive(CLIENT_ERROR_PATH, JSON.stringify(wire));
     } catch {
       // A report that cannot be built is dropped.
     } finally {
@@ -151,6 +182,7 @@ export function reportNavigationError(error: unknown, routeId: string | null, st
  * @param value - The error or rejection reason.
  * @param routeId - The route id to report.
  * @param origin - The page's origin; only frames of it are kept.
+ * @param forward - Whether the server may forward the report to the analytics provider.
  * @param status - The status of a navigation error.
  */
 function buildWireReport(
@@ -158,6 +190,7 @@ function buildWireReport(
   value: unknown,
   routeId: string | null,
   origin: string,
+  forward: boolean,
   status?: number
 ): WireReport {
   const isError = typeof value === 'object' && value !== null && typeof errorName(value) === 'string';
@@ -172,7 +205,8 @@ function buildWireReport(
     routeId: safeRouteId(routeId),
     build: safeBuild(version) ?? '',
     ...(kind === 'navigation' && status !== undefined && status >= 500 && status <= 599 ? { status } : {}),
-    error: { type, ...(message === undefined ? {} : { message }), frames }
+    error: { type, ...(message === undefined ? {} : { message }), frames },
+    forward
   };
   while (byteSize(wire) > MAX_CLIENT_ERROR_REPORT_BYTES && wire.error.frames.length > 0) wire.error.frames.pop();
   if (byteSize(wire) > MAX_CLIENT_ERROR_REPORT_BYTES) delete wire.error.message;
@@ -251,23 +285,4 @@ function errorName(value: unknown): string | undefined {
  */
 function byteSize(wire: WireReport): number {
   return new TextEncoder().encode(JSON.stringify(wire)).byteLength;
-}
-
-/**
- * Send one report and forget it, as the tracking transport sends its batches: `keepalive`, no cookies, every failure swallowed.
- *
- * @param wire - The report.
- */
-function send(wire: WireReport): void {
-  try {
-    fetch(CLIENT_ERROR_PATH, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(wire),
-      keepalive: true,
-      credentials: 'omit'
-    }).catch(() => undefined);
-  } catch {
-    // A fetch that throws before it returns a promise is dropped like a rejected one.
-  }
 }

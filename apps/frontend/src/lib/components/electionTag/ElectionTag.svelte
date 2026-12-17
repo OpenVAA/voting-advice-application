@@ -18,27 +18,15 @@ Used when the application has multiple elections and question may apply to only 
 -->
 
 <script lang="ts">
-  import { concatClass } from '#lib/utils/components.ts';
+  import { ColorTag } from '#lib/components/colorTag/index.ts';
   import type { ElectionTagProps } from './ElectionTag.type';
 
   let { election, variant = 'short', onShadedBg, ...restProps }: ElectionTagProps = $props();
-
-  // Create styles
-  let tagStyles = $derived.by(() => {
-    let classes = `tag ${onShadedBg ? 'bg-base-100' : 'bg-base-200'}`;
-    let styles = '';
-    if (election.color?.normal) {
-      styles += ` --tag-color: ${election.color.normal};`;
-      classes += ' text-[var(--tag-color)]';
-    }
-    if (election.color?.dark) {
-      styles += ` --tag-color-dark: ${election.color.dark};`;
-      classes += ' dark:text-[var(--tag-color-dark)]';
-    }
-    return { classes, styles };
-  });
 </script>
 
-<span {...concatClass(restProps, tagStyles.classes)} style={tagStyles.styles} data-testid="election-tag">
-  {variant === 'full' ? election.name : election.shortName}
-</span>
+<ColorTag
+  {...restProps}
+  text={variant === 'full' ? election.name : election.shortName}
+  color={election.color}
+  {onShadedBg}
+  data-testid="election-tag" />

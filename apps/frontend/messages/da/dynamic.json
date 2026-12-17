@@ -130,9 +130,6 @@
       },
       "multipleElections": "Vælg først nedenfor, hvilket valgs kandidater og partier du vil se, og derefter om du vil se kandidater eller partier."
     },
-    "statistics": {
-      "heroEmoji": "🧮"
-    },
     "success": {
       "heroEmoji": "🎉"
     },

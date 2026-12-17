@@ -23,9 +23,6 @@ const { mockConstants, localJwksState } = vi.hoisted(() => ({
     IDENTITY_PROVIDER_DECRYPTION_JWKS: '[]',
     IDENTITY_PROVIDER_JWKS_URI: 'https://test.idura.broker/.well-known/jwks',
     IDENTITY_PROVIDER_ISSUER: 'https://test.idura.broker',
-    IDENTITY_PROVIDER_TOKEN_ENDPOINT: 'https://test.idura.broker/oauth2/token',
-    IDENTITY_PROVIDER_CLIENT_SECRET: '',
-    LOCAL_DATA_DIR: '',
     LLM_OPENAI_API_KEY: ''
   },
   localJwksState: {

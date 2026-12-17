@@ -56,35 +56,6 @@ Follow these steps in order. Each step names the file to create or modify.
    - Test with weighted dimensions via custom `MatchingSpace`
    - Pattern: follow existing Manhattan/Directional/Euclidean test blocks in `tests/distance.test.ts`
 
-## Adding a New MatchingSpaceProjector
-
-The `MatchingSpaceProjector` interface enables projecting positions from the full matching space to a lower-dimensional space (e.g., 2D political compass maps).
-
-Reference: `algorithms/matchingSpaceProjector.ts` defines the interface.
-
-Follow these steps in order:
-
-1. **Create projector class file** `algorithms/{name}Projector.ts`
-   - Implement the `MatchingSpaceProjector` interface:
-     - `project(positions: ReadonlyArray<Position>): Array<Position>`
-   - Input: an array of all entity Positions (reference + targets) in the full MatchingSpace
-   - Output: a new array of Positions in a lower-dimensional MatchingSpace
-   - The projected MatchingSpace shape defines the target dimensions (e.g., `[1, 1]` for a 2D map)
-   - You must create the new MatchingSpace and new Position objects -- do not mutate inputs
-   - All projected coordinates must be in valid `[COORDINATE.Min, COORDINATE.Max]` range
-
-2. **Export from module barrel** `algorithms/index.ts`
-   - Add `export { {Name}Projector } from './{name}Projector'`
-   - Follow the existing export pattern
-
-3. **Create tests** in `tests/` directory (relative to `packages/matching/`)
-   - Test that projection produces correct target space shape
-   - Test that projected positions are valid within the new space (coordinates in range, shape matches)
-   - Test with varying numbers of input dimensions
-   - Test round-trip properties if applicable (e.g., PCA reconstruction error)
-
-4. **Usage:** Pass the projector instance to `MatchingAlgorithm` constructor via `MatchingAlgorithmOptions.projector`. The algorithm calls `projector.project(positions)` after creating initial Positions and before distance measurement. The projector receives all Positions (reference + targets) and must return the same number of Positions in the same order.
-
 ## Verification After Extension
 
 After completing any extension, verify:
@@ -95,6 +66,5 @@ After completing any extension, verify:
 4. Edge case verification: all-same answers produce distance 0, all-opposite answers produce distance `COORDINATE.Extent`
 5. For new question types: `normalizedDimensions` matches `normalizeValue()` return array length for all inputs
 6. For new metrics: result is normalized to `[0, COORDINATE.Extent]` for all input combinations
-7. For new projectors: projected space shape matches intended target dimensions and all positions are valid
-8. Re-check this skill's own files -- `.claude/skills/matching/extension-patterns.md`, `.claude/skills/matching/algorithm-reference.md` and `.claude/skills/matching/SKILL.md` -- and update whatever the extension invalidated, in the same commit. They carry listings: enumerations of source files, type names, directory paths and counts, none of which any build step keeps true.
-   - The cost is measured, not asserted. Re-derived 2026-09-13: `.claude/skills/database/schema-reference.md` opens by calling itself a complete column listing for 17 tables drawn from 18 SQL files, while `apps/supabase/supabase/schema/` declares 20 tables across 25 files -- three tables (feedback, feedback_rate_limits, admin_jobs) absent from a listing that announces itself complete. Nothing caught it, because nothing re-checked the skill after the schema grew.
+7. Re-check this skill's own files -- `.claude/skills/matching/extension-patterns.md`, `.claude/skills/matching/algorithm-reference.md` and `.claude/skills/matching/SKILL.md` -- and update whatever the extension invalidated, in the same commit. They carry listings: enumerations of source files, type names, directory paths and counts, none of which any build step keeps true.
+   - The cost is measured, not asserted. Re-derived 2026-09-13: `.claude/skills/database/schema-reference.md` opens by calling itself a complete column listing for 17 tables drawn from 18 SQL files, while `apps/supabase/supabase/schema/` declares 20 tables across 25 files -- three tables (feedback, admin_jobs and the private table the feedback rate limit then kept) absent from a listing that announces itself complete. Nothing caught it, because nothing re-checked the skill after the schema grew.

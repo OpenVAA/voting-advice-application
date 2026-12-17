@@ -1,5 +1,96 @@
 # Milestones
 
+## v2.22.2 Operator Rulings Follow-ups (Shipped: 2026-12-15)
+
+**Workstream:** `test-speed-debt` (branch `feat/test-speed-and-debt`)
+**Phases completed:** 1 phase (256), 5 plans, 13 tasks
+**Requirements:** 6/6 success criteria satisfied (no REQUIREMENTS.md; the criteria are the roadmap's)
+**Milestone audit:** `passed` — `.planning/milestones/v2.22.2-MILESTONE-AUDIT.md`
+**Milestone-close gate:** full E2E `tests/e2e-runs/256-final` **1034/1034** in 139 projects at `cf5ea00d1` (exit 0, not void, no `--project`, 0 failed/flaky/skipped/did-not-run; test identities equal to `255-final`'s, summed deltas 0). Playwright 55.2 min, against 54.8 for `255-final`
+**Git range:** `c94959804` (the operator's rulings recorded, 2026-12-15) → `ef415a4e7` (audit, 2026-12-15), 27 commits, no merges; 26 files changed outside `.planning/` (+4,601 / −70, of which 4,125 lines are the two vendored bundles), 21 of them under `apps/`, `packages/`, `tests/` and `infra/`
+**Archives:** `.planning/milestones/v2.22.2-ROADMAP.md`, `v2.22.2-MILESTONE-AUDIT.md`, `v2.22.2-phases/` (no requirements archive)
+
+**Delivered:** The operator's four rulings of 2026-12-15 are carried out. Three are implemented, and their todos are closed (`resolves_phase: 256`). The fourth, the embedding spike, gives the operator measured evidence to decide how the Voter App is embedded; its todo stays `needs_decision: yes`. `akita-ship-wip` was fast-forwarded to the green tip at the phase's close, by the operator's authorisation.
+
+**Key accomplishments:**
+
+- **inlang plugins vendored (256-01)** — `@inlang/plugin-message-format` 4.6.4 and `@inlang/plugin-m-function-matcher` 2.4.6 are tracked in `apps/frontend/i18n-plugins/`, byte-identical to jsDelivr. `PROVENANCE.json` records each bundle's URLs, size and SHA-256, and a guard test (red first) fails on any non-local, untracked or hash-mismatched module. The instance project rebases the local modules. ESLint, Prettier, the comment-hygiene guard and the planning-reference report exclude the bundles. The compile and build work with the CDN unreachable, byte-identical to the online compile, and Turbo hashes the bundles. No manifest or lock change.
+- **`getLinkText` without `tldts` (256-02)** — links are labelled by a heuristic with eleven two-part suffixes and `punycode`. `InfoAnswer` imports it statically, so a link list is in the server-rendered HTML (SSR test red first). `tldts` left the frontend, and the client went from 910,815 to 799,129 B gzip, under the 808,080 B bar.
+- **Demo election year (256-03)** — the default template's election `name` and `short_name` end with the year of `SEED_ELECTION_DATE` (2027), pinned in every locale the pipeline writes.
+- **Embedding spike (256-04)** — full Chromium 158 was measured in a cross-site iframe harness, in default and third-party-cookie-blocked modes. The voter answers persist in the iframe, partitioned per embedding site, and the voter journey needs no cookie. The Lax session cookie is rejected in an iframe, so contestant sign-in fails there. A `frame-ancestors` allowlist admits a listed embedder and refuses others. Playwright disables storage partitioning by default, so the harness re-enabled it. Firefox and Safari are documented, not measured. The recommendation (an iframe on voter routes only) is advice.
+- **Close (256-05)** — every gate was green at `cf5ea00d1`, and `256-final` was 1034/1034 with identities equal to `255-final`'s. Restack notes for v2.20, v2.21 and multi-tenant were added.
+
+**Known gaps:** none. Owed instead:
+
+- **Phase 251's CI-only proofs**, carried from v2.22. The branch still has no workflow runs.
+
+Known deferred items at close: 14 (see the audit's `tech_debt`):
+
+- the embedding decision (`needs_decision: yes`) and its sub-decisions;
+- the Firefox and Safari measurement list, with Safari's 8-day revisit;
+- the spike's open questions (locale cookie, auto-height and the voter's path out, a production-build run);
+- the spike's harness and evidence, which are kept only in the session scratchpad;
+- the slow compile of instance message overrides (about 4 min; pre-existing; no todo);
+- the phase 256 restack hunks;
+- four info notes (Playwright's partitioning switch, `short_name` in `en` only, no bundle exclusion in the skill hygiene report, `cdn.jsdelivr.net` possibly still in the cloud environment);
+- the carried CI proofs, todos, restacks and checkout notes from v2.22 and v2.22.1.
+
+---
+
+## v2.22.1 Milestone Code Debt and Planning-Reference Sweep (Shipped: 2026-12-15)
+
+**Workstream:** `test-speed-debt` (branch `feat/test-speed-and-debt`)
+**Phases completed:** 2 phases (254-255), 23 plans, 56 tasks
+**Requirements:** 8/8 success criteria satisfied (no REQUIREMENTS.md; the criteria are the roadmap's); phase 255's SC1 by the completeness standard of its CONTEXT D-35, with the residue classified
+**Milestone audit:** `passed` — `.planning/milestones/v2.22.1-MILESTONE-AUDIT.md`
+**Milestone-close gate:** full E2E `tests/e2e-runs/255-final` **1034/1034** in 139 projects at `e7033ba1a` (exit 0, not void, 0 failed/flaky/skipped/did-not-run; test identities equal to `254-final`'s and `253-final`'s, summed deltas 0). Playwright 54.8 min, against 60.9 for `254-final` and 60.4 for `253-final`
+**Git range:** `01b252c07` (follow-up opened, 2026-12-14) → `6ca9521d8` (audit, 2026-12-15), 107 commits, no merges (the branch was rebased onto `akita-ship-wip` `cf200e601` before it opened); 219 files changed outside `.planning/` (+2,863 / −1,130), 196 of them under `apps/`, `packages/`, `tests/` and `infra/` (+2,094 / −1,115)
+**Archives:** `.planning/milestones/v2.22.1-ROADMAP.md`, `v2.22.1-MILESTONE-AUDIT.md`, `v2.22.1-phases/` (no requirements archive)
+
+**Delivered:** The tech debt and todos v2.22 deferred or filed are fixed or ruled with evidence, 13 todos are closed (11 by phase 254, 2 by phase 255), among them v2.22's SC6 override pair, and no comment under `apps/`, `packages/`, `tests/` or `infra/` cites planning beyond the bare `see phase N` form. `akita-ship-wip` was fast-forwarded to this branch's green tip after each phase, by the operator's authorisation.
+
+**Key accomplishments:**
+
+- **Slowdown ruled the host's (254)** — A-B-A `--project` runs of the head against the pre-slowdown tree were within 10 % of each other, so the 49 → 61 min full runs are the host's, not the tree's; the `voter-journey` category-intro red did not reproduce under five loaded cold-server runs, and its open questions went to a todo.
+- **Code debt (254)** — WR-02: `supabaseHandle` awaits the session before `resolve`, so a late refresh lands on the response (unit and cold-entry E2E red first); a Paraglide empty-catalogue guard (`assertCompiledMessages`) fails the compile and the build instead of caching an index with no messages; dev-seed dates derive from `SEED_REF_DATE` (`SEED_ELECTION_DATE`), the constituency ids are semantic and `e2e/base` declares its external-id prefix with its emitted rows pinned byte-identical; `getLinkText` reads the registrable label through `tldts` and shows IDNs in Unicode, loaded dynamically to keep it out of the route closures; the ICU `TYPE` enum, the `svelte-eslint-parser` bump that removes the four `no-useless-assignment` disables, the task state built once (`taskStateWith`), the 253 review's info items, `lint-schema.mjs` naming its database, the `examples/` and `tools/` typecheck, and the CI step printing the functions log. The pre-commit hook now runs ESLint through `scripts/lint-staged-eslint.mjs`, which follows the workspaces' own lint scopes. Full E2E `254-final` 1034/1034.
+- **Planning-reference sweep (255)** — 122 files' comments swept in six batches under one canonical pattern table, each batch proven comments-only (`comments-only.mjs`, 122/122 equal) and recorded in a replayable rewrite ledger (562 entries, `ledger.mjs verify` byte-identical) with a restack recipe for v2.20, v2.21 and multi-tenant (`255-10-SUMMARY.md` § Restack recipe; dry runs drift V 6, A 2, M 7 entries; the sweep causes 3 conflict hunks). Rule 3 lands as the report-only `yarn report:planning-refs`, at 0 findings. Full E2E `255-final` 1034/1034, 54.8 min.
+
+**Known gaps:** none. Owed instead:
+
+- **Phase 251's CI-only proofs**, carried from v2.22 — Yarn cache saved then restored on two consecutive `main.yaml` runs; the first consolidated `sql-lint` green inside 30 min; `e2e-visual` green under its 15-minute timeout with the `--no-restore` line; `yarn dedupe --check` and `validate:links --check` green on the first pull request. The branch still has no workflow runs.
+
+Known deferred items at close: 14 (see the audit's `tech_debt`) — six open todos (the voter-journey reload operator questions and the inlang plugins without the CDN, both `needs_decision`; D1/D2 parallel perm projects, deferred until the multi-tenant milestone completes; rule 3 made enforcing after the three restacks; a comments-only mode for the hygiene report; four planning references found after the close), `voter-app-embeddable` kept pending by ruling, the CI-only proofs above, the pre-commit hook not installed in this checkout, the two `lint-schema.mjs` notes (unquoted `DB_URL` in `execSync`, 21 ESLint errors outside every lint scope), 139 tracked files outside every lint scope, the `pre-fix` wording in `verifyConfig.test.ts`, and the restack exposure with its skipped rebase rehearsal.
+
+---
+
+## v2.22 Faster Tests, CI Tooling and Low-Attention Debt (Shipped: 2026-12-14)
+
+**Workstream:** `test-speed-debt` (branch `feat/test-speed-and-debt`)
+**Phases completed:** 4 phases (250-253), 26 plans, 73 tasks
+**Requirements:** 21/21 success criteria satisfied (no REQUIREMENTS.md; the criteria are the roadmap's); Phase 251's SC6 met by its recorded override
+**Milestone audit:** `passed` — `.planning/milestones/v2.22-MILESTONE-AUDIT.md`
+**Milestone-close gate:** full E2E `tests/e2e-runs/253-final` **1034/1034** at `bf51269ff` (exit 0, not void, 0 failed/flaky/skipped/did-not-run; title multiset equal to `253-rebased-ref`'s and to `252-final-2`'s plus invitation-landing +1; 1030 at `250-baseline`, 1029 after the first akita merge). Its wall clock was 60.4 min, as was `253-rebased-ref`'s (60.7), against 49.0 for `252-final-2`: the slowdown is unexplained and attributed to the host after the container restart, so this run does not itself show Phase 250's saving
+**Git range:** `32da442f0` (workstream opened, 2026-12-13) → `422cfea04` (audit, 2026-12-14), 172 first-parent commits (170 plus the two `akita-ship-wip` merges `db7eefe31` and `19b74a062`); against the last merged base `cf200e601`, 192 files changed outside `.planning/` (+3,972 / −1,116), 173 of them under `apps/`, `packages/` and `tests/` (+3,395 / −686)
+**Archives:** `.planning/milestones/v2.22-ROADMAP.md`, `v2.22-MILESTONE-AUDIT.md`, `v2.22-phases/` (no requirements archive)
+
+**Delivered:** The full E2E run and the frontend unit suite are faster on this host, CI no longer repeats installs and Supabase starts it does not need, and 39 bug, tech-debt, CI-tooling and test todos that needed no operator decision are closed, each proven by an existing or slightly extended test. The branch holds the current `akita-ship-wip` by merge.
+
+**Key accomplishments:**
+
+- **E2E schedule measured, then cut (250)** — `e2e-timing.mjs` attributes a run's wall time by scheduling phase from a config-derived project graph (`250-MEASUREMENT.md`, every candidate with a disposition); the long single-worker projects queue longest first and the identity-provider spec runs its describes over three slots: full E2E 53.5 → 50.9 min wall on the same base (`250-baseline` → `250-final`, 1030/1030). The frontend Vitest suite splits into node and jsdom projects (−12.6 %); `env-posture.txt` records the workers actually used; the walk lands on a fixed election, one shared results-card step, a hydration wait instead of a sleep. Admin session reuse was measured at 16 s, under the 30 s gate, and reverted.
+- **CI and tooling (251)** — every installing job on the shared yarn-install action, held by a test; `supabase-tests` and `supabase-types-drift` folded into `sql-lint`; only `.planning/` Markdown skips CI; `yarn dedupe --check` and `validate:links --check` in the lint job; eleven workspaces lint their whole tree and eight packages typecheck their specs (58 lint and 22 type errors fixed); Terraform roots found at any depth; `e2e-run.sh --no-restore` on the two CI runs that end in a stack stop; repository hygiene (`.bg-shell/`, `tsBuildInfoFile`, dead config). Full E2E `251-final` 1029/1029, 48.2 min.
+- **Low-attention bug fixes (252)** — ten bug todos closed: dev-seed's blank `external_id`, unset `SUPABASE_URL` and multi-choice bounds; `account-access` naming an unset variable and checking SMTP before issuing; pgTAP audit counts scoped to their project; constituency `sort_order`; `Drawer` opening only when `isOpen`; a broken override logged at warn; the cold `/results` server crash on an expired session; the intro step list waiting for data; the confirm page's Continue disabled before hydration. Full E2E `252-final-2` 1033/1033, 49.0 min.
+- **Tech debt, test hardening and close (253)** — the reach proof on the pathname, an exact required-badge assertion, the anon RLS guard scoped and error-checked, portraits only for the candidates a write wrote; `dataWriter` keeps the RPC's nullability, `closedReasonOf`, the elections-listing rule and the catalogue reader written once; the Edge Functions tree lint-clean and inside `lint:check`. The voter selectable-flags report did not reproduce. `akita-ship-wip` `cf200e601` merged (stack slots, VoiceOver opt-in) before the closing run.
+
+**Known gaps:** none. Owed instead:
+
+- **Phase 251's CI-only proofs** — two consecutive `main.yaml` runs showing the Yarn cache saved, then restored, in every installing job (SC1); the first green consolidated `sql-lint` run inside 30 min with no `supabase-tests` or `supabase-types-drift` job (SC2); `e2e-visual` green under its 15-minute timeout with `restore: skipped (--no-restore)`, the same for the consent-free run, and the next `deploy/staging` push carrying the line (SC3); the `yarn dedupe --check` and `validate:links --check` steps green on the first pull request, and a Markdown-only change outside `.planning/` starting a run (SC3, SC4).
+- **Phase 251's SC6 override** — `2026-09-02-chain-d-n1-planning-reference-scan` (780 occurrences, re-measured) and `2026-08-29-153-pre-commit-eslint-red-on-mjs-and-apps-docs` (needs a decision) stay pending with dated reasons.
+
+Known deferred items at close: 27 (see the audit's `tech_debt`) — the two parallelisation candidates of Phase 250, the CI-only proofs and SC6 override above, the todos deferred or split off for v2.20 and v2.21 overlap, review WR-02 (a lost refresh-token write, needs a decision), the 253 review's info items, the unexplained 61-minute closing runs, and SUMMARY frontmatter gaps.
+
+---
+
 ## v2.19 Preference-Order Question Type (Shipped: 2026-12-11)
 
 **Workstream:** `preference-order` (branch `feat/preference-order-question`)

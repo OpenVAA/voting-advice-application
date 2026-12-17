@@ -11,7 +11,7 @@ Display, for each election, the constituencies to select from, each with a check
 ### Properties
 
 - `elections`: The `Election`s for which to show the `Constituency`s.
-- `disableSorting`: If `true`, the `Constituency`s are not ordered alphabetically. Default: `false`
+- `disableSorting`: If `true`, the `Constituency`s are shown in the order given. By default they are ordered by their `order` and then by name. Default: `false`
 - `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. Default: `false`
 - `selected`: Bindable value for the `Id`s of the selected `Constituency`s of each `Election`, by the `Election`'s `Id`.
 - `useSingleGroup`: If specified, only this group is offered for selection, as one list for every `Election`. To be used when the `elections.startFromConstituencyGroup` setting is set.

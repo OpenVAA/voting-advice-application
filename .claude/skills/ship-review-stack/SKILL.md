@@ -429,3 +429,18 @@ _E2E Tests_ section (page-object fixture size, single-spec steps stay in their s
 **additive**: the _Shipping a Large Branch_ section this skill's disposition step reads is unchanged,
 and nothing this skill says became untrue. The `sources/` copy still matches the phase-151 scripts
 byte for byte (`diff -r` as above, no differences).
+
+**Reviewed 2026-12-06** at the v2.17 stack's merge. The audit reported `DRIFT 3 commits, 2 files`
+over the `.agents` and `.claude/scripts` targets:
+
+- `.agents/code-review-checklist.md` gained two general items (no hard-coded default locale; tests
+  assert behaviour, not incidentals) and reworded its Edge Function key item. All three are outside
+  _Shipping a Large Branch_, the section the disposition step reads.
+- `.claude/scripts/audit-skill-links.sh` now resolves the frontend's `#` subpath imports. It is not one
+  of the scripts this skill documents.
+
+Nothing this skill says became untrue through them. One claim above did, earlier: `sources/` no longer
+matches the phase-151 scripts byte for byte. `.claude/skills/ship-review-stack/sources/hygiene-codemod.mjs`
+and `.claude/skills/ship-review-stack/sources/hygiene-grep-report.sh` were extended in place, with the `infra/` scan root and the
+lettered-decision, two-letter task and phase-plan id rows. `sources/` is the maintained copy, and the
+phase-151 scripts are only where it started.

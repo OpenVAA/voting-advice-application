@@ -26,8 +26,9 @@
 <script lang="ts">
   import { MainContent } from '#layouts/main/index.ts';
   import { getErrorTranslationKey } from '#lib/admin/utils/loginError.ts';
+  import { AUTH_RATE_LIMIT_MINUTES } from '#lib/auth/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeadingGroup } from '#lib/components/headingGroup/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
@@ -45,10 +46,10 @@
   // Get contexts
   ////////////////////////////////////////////////////////////////////
 
-  // `darkMode` / `getRoute` are stable rune-native `{ readonly current }` handles from AdminContext (inherited from AppContext); read `.current` directly.
-  // `appSettings` is a reactive accessor — read via `ctx.appSettings`, never destructure (the alias below tracks it).
+  // `getRoute` is a stable rune-native `{ readonly current }` handle from AdminContext (inherited from AppContext); read `.current` directly.
+  // `appSettings` and `darkMode` are reactive accessors — read via `ctx.X`, never destructure (the alias below tracks `appSettings`).
   const ctx = getAdminContext();
-  const { darkMode, getRoute, t } = ctx;
+  const { getRoute, t } = ctx;
   const appSettings = $derived(ctx.appSettings);
   const { pageStyles, topBarSettings } = getLayoutContext();
 
@@ -68,16 +69,19 @@
   function failureSentence(refusal: number): string {
     if (refusal === 400) return t('error.wrongEmailOrPassword');
     if (refusal === 403) return t('error.403');
+    if (refusal === 429) return t('common.account.tooManyAttempts', { minutes: AUTH_RATE_LIMIT_MINUTES });
     return t('error.general');
   }
 
   /** The message key of why the page was opened, the load's reason before the address bar's, read once: later messages come from the form's handler. */
+  // svelte-warning: accepted — the load's reason and the address bar are read once at init; later messages come from the form's handler.
   // svelte-ignore state_referenced_locally
   const reasonKey =
     getErrorTranslationKey(data.signedOutReason ?? null) ??
     getErrorTranslationKey(page.url.searchParams.get('errorMessage') as LoginError | null);
 
   /** The message the page opens with, read once: the refusal of the post the page was rendered from, else why the page was opened. */
+  // svelte-warning: accepted — the opening message is read once at init; later messages come from the form's handler.
   // svelte-ignore state_referenced_locally
   const initialMessage = form?.status ? failureSentence(form.status) : reasonKey ? t(reasonKey) : undefined;
 
@@ -117,7 +121,7 @@
 
   pageStyles.use({ drawer: { background: 'bg-base-300' } });
   topBarSettings.use({
-    imageSrc: darkMode.current ? '/images/hero-admin.png' : '/images/hero-admin.png'
+    imageSrc: ctx.darkMode ? '/images/hero-admin.png' : '/images/hero-admin.png'
   });
 </script>
 
@@ -181,9 +185,11 @@
           data-testid="password-field"
           onShadedBg />
       </div>
-      {#if status === 'error'}
-        <ErrorMessage id={messageId} inline role="alert" message={errorMessage} class="mb-md" />
-      {/if}
+      <LiveErrorMessage
+        id={messageId}
+        message={status === 'error' ? errorMessage : undefined}
+        class="mb-md"
+        data-testid="admin-login-notice" />
       {#if credentialsMissing}
         <p id={SUBMIT_REASON_ID} class="mb-md text-center" data-testid={SUBMIT_REASON_ID}>
           {t('adminApp.login.fillInFirst')}
@@ -210,10 +216,9 @@
     </div>
 
     <div class="mt-lg">
-      {#if appSettings.access.voterApp}
-        <!-- We call invalidateAll when navigation to the Voter App to remove the Nominations we have added when loading User data -->
+      {#if !appSettings.projectClosed}
         <Button
-          onclick={() => goto(getRoute.current('Home'), { invalidateAll: true })}
+          onclick={() => goto(getRoute.current('Home'), { refreshAll: true })}
           text={t('contestantApp.common.voterApp')} />
       {/if}
     </div>

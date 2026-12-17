@@ -11,6 +11,22 @@ files:
   - apps/supabase/README.md
 tags: [supabase, tooling, security]
 keywords: [supabase-cli-3, enable_signup, local_smtp, infra-worktree, shared-stack, deprecation]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "none"
+  type: "tech-debt"
+  type2: "ci-tooling"
+  size: S
+  prod_risk: M
+  user_visible: no
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "[auth.email] keys seem renamed to enabled already; check remaining worktree item"
 ---
 
 ## Problem
@@ -56,3 +72,13 @@ not deprecate, stays). `supabase status` now prints no deprecation warning (2 be
 Evidence: `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-02-cli3-rename.md`.
 
 Part 2 (the `-infra` worktree's move to CLI 3) stays open, so this todo stays in `pending/`.
+
+## Part 2 still open (2026-12-02, phase 190.1.1 plans 13 and 28, decision D-A4)
+
+Nothing in `-infra` was changed. Read again at this phase's close: its HEAD is `ed42fd906` and is contained in this branch,
+and its working tree holds the same two uncommitted planning files. `A4_VERDICT=items-listed`: the one item not on this
+branch is session bookkeeping of 2026-11-25 in its root `.planning/STATE.md`; discarding it loses no fact, and that choice is
+the `-infra` session's. Part 2's steps under Solution are what is left. `-infra` should take this branch's tip, which renames
+the two keys as well, before it next starts the shared stack.
+
+Evidence: `.planning/workstreams/deployment/phases/190.1.1-address-tech-debt/evidence/190.1.1-13-plan-variable-and-infra-worktree.md`.

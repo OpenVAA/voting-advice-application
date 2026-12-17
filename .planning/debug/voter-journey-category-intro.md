@@ -3,6 +3,10 @@ status: awaiting_human_verify
 trigger: "Operator ruling 2026-10-11, before Phase 177: a diagnosis of the voter-journey failure of run 261010-f1-slice-1 (expectCategoryIntroAndAdvance, toHaveText on voter-questions-category-intro timed out at 2000 ms under a held load of 31 on a cold dev server), then a root-cause fix, then slice-shaped loaded runs on AC power."
 created: 2026-10-10T21:45:00Z
 updated: 2026-10-10T23:42:00Z
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+  status: awaiting_human_verify
 ---
 
 ## Current Focus

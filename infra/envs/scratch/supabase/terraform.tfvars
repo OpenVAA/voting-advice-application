@@ -5,9 +5,9 @@
 # The access token (SUPABASE_ACCESS_TOKEN), the database password (TF_VAR_database_password), the SMTP user name (TF_VAR_smtp_user) and the SMTP password (TF_VAR_smtp_password) are given as environment variables in the operator's shell and are never written to this file. Because this file sets smtp, a plan without TF_VAR_smtp_user and TF_VAR_smtp_password fails.
 
 # The ref of the throwaway project. The root imports the project by this ref, so a plan never creates one.
-project_ref     = "dcsjurmfmymogmamdreb"
+project_ref     = "vvywyfweebqtsraustdg"
 organization_id = "gulgrbzofwnwepdnrgrl"
-project_name    = "openvaa-scratch-drill-20261202"
+project_name    = "openvaa-scratch-drill-restored-20261203"
 region          = "eu-north-1"
 
 public_origin            = "https://staging.openvaa.org"

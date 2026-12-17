@@ -8,6 +8,22 @@ files:
   - tests/IDURA-TEST-RUNBOOK.md
 tags: [supabase, infra, tooling, improvement]
 keywords: [edge-runtime, config-toml, public-project-id, send-email, env-file]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "none"
+  type: "ci-tooling"
+  type2: "docs"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "DX friction; documented workaround in CLAUDE.md"
 ---
 
 ## Problem

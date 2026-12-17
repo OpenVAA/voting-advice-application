@@ -23,7 +23,7 @@ under destructuring**.
 
 ### 1a. Stable references — safe to destructure
 
-The translation function `t`; the route helper `getRoute` (still a `{ current }` handle); `darkMode`;
+The translation function `t`; the route helper `getRoute` (still a `{ current }` handle); `locales`;
 `answers`; the `userData` object (whose internal `$state` getters are accessed by property); and the
 lifecycle functions (`logout`, `track`, `*Countdown`). On the contestant
 context also the two nomination functions, `setEntityNominations` and `getNominationParentOptions`:
@@ -40,7 +40,8 @@ const { t, getRoute } = getVoterContext();
 
 Getters returning `$state`- or `$derived`-backed values that change over time. `appSettings`,
 `dataRoot` and `locale` (which became reactive accessors in v2.13 Phase 113 — the handle flatten;
-previously stable `{ current }` handles, now bare reactive fields). Plus: `selectedElections`,
+previously stable `{ current }` handles, now bare reactive fields) and `darkMode`, which follows the
+colour-scheme preference. Plus: `selectedElections`,
 `selectedConstituencies`, `opinionQuestions`, `infoQuestions`, `infoQuestionCategories`,
 `opinionQuestionCategories`, `questionBlocks`, `unansweredOpinionQuestions`,
 `unansweredRequiredInfoQuestions`, `requiredInfoQuestions`, `answersLocked`,
@@ -86,13 +87,16 @@ hold the entity's tasks:
   store holds the entity the route names and `questionsReady` is true.
 
 The context has no member of its own for a part of the state: read each off it, as
-`contestantCtx.taskState.X`, inside the tracking scope.
+`contestantCtx.taskState.X`, inside the tracking scope. The members are those of the `TaskState` type in
+`apps/frontend/src/lib/contestant/tasks/taskState.ts`:
 
 - `taskState.tasks` — the entity's tasks in order, each with a status that is `undefined` while the <!-- skill-link-allow: taskState.tasks -->
-  facts it rests on are not loaded.
+  facts it rests on are not loaded; empty while nothing is known of the entity.
 - `taskState.nextStep` — the first incomplete task and its route, `undefined` when there is none and
   while the state is not known.
 - `taskState.previewOpen` — false while the state is not known.
+- `taskState.known` — whether every task's status is decided; while it is false nothing else in the
+  state says what is left to do.
 - `taskState.allComplete` — false for an entity with no nomination and while the state is not known.
 
 `taskState` and its members `tasks` and `nextStep` are **value-replacing**: `taskStateOf` returns a fresh object on
@@ -186,13 +190,13 @@ first computes; cold entry exposes it because the data arrives after mount.)
 tracking scope (`$derived.by` thunk / template `{#if}` / `{#each}` / `{@const}` / `$effect`) so the
 consumer itself takes the `#version` dependency — **never bind** it to an intermediate read alias.
 Canonical analog, the derivation of `elections` in
-`apps/frontend/src/routes/(voters)/elections/+page.svelte`, which reads `voterCtx.dataRoot.elections`
-inside the `$derived` expression itself, once as an argument and once as the result:
+`apps/frontend/src/routes/(voters)/elections/+page.svelte`, which reads `voterCtx.dataRoot` inside the
+`$derived` expression itself, in both branches:
 
 ```ts
 let elections = $derived(
-  appSettings.elections?.startFromConstituencyGroup
-    ? electionsHeldIn({ elections: voterCtx.dataRoot.elections, constituencies: voterCtx.selectedConstituencies })
+  constituencyFirst
+    ? voterCtx.dataRoot.getElectionsHeldIn(voterCtx.selectedConstituencies)
     : voterCtx.dataRoot.elections
 );
 ```

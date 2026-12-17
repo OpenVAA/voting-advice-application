@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
  * Lock-in self-test — the `svelte/store` ESLint guard's APP-WIDE REACH, proven at four directories x two extensions rather than at a single probe path.
  *
  * Matrix axes:
- *   dir       — lib/components | lib/utils | lib/dynamic-components | lib/contestant/components extension — .ts | .svelte assertion — fires on a static store import | stays silent on clean rune code | parses without a fatal message 4 x 2 x 3 = 24 matrix assertions, plus 3 extension probes, 2 dynamic-import probes and 1 inherited-ban regression case = 30 cases.
+ *   dir       — lib/components | lib/utils | lib/dynamic-components | lib/contestant/components extension — .ts | .svelte assertion — fires on a static store import | stays silent on clean rune code | parses without a fatal message 4 x 2 x 3 = 24 matrix assertions, plus 3 extension probes, 2 dynamic-import probes, 1 inherited-ban regression case and 3 x 2 `require()` probes = 36 cases.
  *
  * The CONSTRUCTION half — widening the guard glob beyond `lib/contexts` + `routes`, clearing every real `svelte/store` import, and closing the dynamic `import()` form — is done and lives in the config. This spec supplies the PROOF half: the guard is asserted to FIRE on a deliberate store import — so a future reintroduction breaks the test suite rather than linting clean by accident — AND to stay SILENT on clean rune code, so "it fires" is a discriminating signal rather than a constant.
  *
@@ -116,6 +116,33 @@ describe('svelte/store ESLint guard — ASSERT-08 app-wide reach', () => {
       );
       expect(dynamicBan.length).toBeGreaterThan(0);
     });
+  });
+
+  // The guard's rules see only `import` syntax, so a CommonJS `require('svelte/store')` never reaches them. That form is closed by `@typescript-eslint/no-require-imports`, which bans every `require()` call under `src`; these cases prove it fires at each script extension the guard glob names.
+  describe('require() form — closed by no-require-imports, not by this guard', () => {
+    const REQUIRE_STORE = "const s = require('svelte/store');\n\nexport const x = s.writable(0);\n";
+
+    it.each([['.cjs'], ['.js'], ['.ts']])(
+      'fires @typescript-eslint/no-require-imports on require(svelte/store) in a %s file',
+      async (ext) => {
+        const [result] = await eslint.lintText(REQUIRE_STORE, {
+          filePath: path.join(SRC, 'lib/utils', `__store_guard_probe__${ext}`)
+        });
+        expect(
+          result.messages.filter((m) => m.ruleId === '@typescript-eslint/no-require-imports').length
+        ).toBeGreaterThan(0);
+      }
+    );
+
+    it.each([['.cjs'], ['.js'], ['.ts']])(
+      'parses require(svelte/store) in a %s file without a fatal message',
+      async (ext) => {
+        const [result] = await eslint.lintText(REQUIRE_STORE, {
+          filePath: path.join(SRC, 'lib/utils', `__store_guard_probe__${ext}`)
+        });
+        expect(result.messages.filter((m) => m.fatal)).toEqual([]);
+      }
+    );
   });
 
   // This enum case lives in a `svelte/store` guard spec on purpose.

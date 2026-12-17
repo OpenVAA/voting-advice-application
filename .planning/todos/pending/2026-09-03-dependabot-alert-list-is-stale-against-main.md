@@ -7,6 +7,22 @@ priority: medium
 suggested_phase: post-v2.15-ship
 tags: [ci, tooling, improvement]
 keywords: [dependabot, audit, cigate-03, security, audit-baseline, yarn-npm-audit, stale-alerts, main-branch]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "ci"
+  app: "none"
+  type: "docs"
+  type2: "ci-tooling"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "Resolves itself once v2 lines merge to main; check and close"
 ---
 
 # Dependabot's alert list is stale against `main`, and the two numbers will confuse a reader
@@ -65,4 +81,3 @@ resolved version) and § 8 (the moderate/low list).
 Dependabot reports should converge on **zero** for this lockfile (plus whatever is published in the interim), and any
 high+ alert on a package that IS in `yarn.lock` at a version inside its range is a gate-blindness finding. Widening
 Dependabot to the monorepo is `2026-10-03-widen-dependabot-after-v2-15-merge.md`. This todo stays pending until then.
-

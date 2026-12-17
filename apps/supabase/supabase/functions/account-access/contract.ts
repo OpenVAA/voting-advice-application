@@ -10,12 +10,9 @@
 
 import { constantTimeEqual } from '../_shared/constantTimeEqual.ts';
 import { BASE_CORS_HEADERS } from '../_shared/cors.ts';
-import { isPlainObject, isUuid } from '../_shared/guards.ts';
+import { isAbsent, isPlainObject, isUuid, MALFORMED, normalizedEmail, optional } from '../_shared/guards.ts';
 import { LINK_APPS } from '../_shared/signInLink.ts';
 import type { LinkApp } from '../_shared/signInLink.ts';
-
-export { LINK_APPS };
-export type { LinkApp };
 
 /** The three words a code check can answer. */
 export type CodeStatus = 'valid' | 'used' | 'unknown';
@@ -33,13 +30,13 @@ export interface RequestLinkRequest {
   operation: 'request-link';
   /** The project the request is about, lower-cased. */
   projectId: string;
-  /** The address as typed, or null when the request names a code only. */
+  /** The address, trimmed and lower-cased, or null when the request names a code only. */
   email: string | null;
   /** The code as typed, or null when the request names an address only. */
   code: string | null;
   /** The locale as sent. It is resolved against the supported set where the mail is rendered. */
   locale: string | undefined;
-  /** The id of a completion record the service role opened, lower-cased, or null. Kept only for a request made with a key that acts as the service role (see {@link admitWitness}). */
+  /** The id of a completion record the service role opened, lower-cased, or null. Kept only for a request whose bearer is the function's own secret key (see {@link admitWitness}). */
   witness: string | null;
 }
 
@@ -48,11 +45,11 @@ export interface RequestRecoveryRequest {
   operation: 'request-recovery';
   /** The project the request is about, lower-cased. */
   projectId: string;
-  /** The address as typed. */
+  /** The address, trimmed and lower-cased. */
   email: string;
   /** The locale as sent. It is resolved against the supported set where the mail is rendered. */
   locale: string | undefined;
-  /** The id of a completion record the service role opened, lower-cased, or null. Kept only for a request made with a key that acts as the service role (see {@link admitWitness}). */
+  /** The id of a completion record the service role opened, lower-cased, or null. Kept only for a request whose bearer is the function's own secret key (see {@link admitWitness}). */
   witness: string | null;
   /** The app the request was made in, one of {@link LINK_APPS}; a request that names none is the Contestant App's. It decides which app the mailed link lands in, and nothing else. */
   app: LinkApp;
@@ -72,7 +69,7 @@ export interface ConfirmAddressRequest {
   operation: 'confirm-address';
   /** The project the request is made in, lower-cased. It must be one the caller's account registered in; the slots the request takes are not per project. */
   projectId: string;
-  /** The address as typed. */
+  /** The address, trimmed and lower-cased. */
   email: string;
   /** The locale as sent. It is resolved against the supported set where the mail is rendered. */
   locale: string | undefined;
@@ -92,12 +89,7 @@ export interface SessionTokens {
 }
 
 const CODE_MAX_LENGTH = 64;
-const EMAIL_MIN_LENGTH = 3;
-const EMAIL_MAX_LENGTH = 320;
 const PASSWORD_MAX_LENGTH = 1024;
-
-/** The marker {@link optional} answers for a field that is present and not acceptable. */
-const MALFORMED = Symbol('malformed');
 
 /** The one answer of `request-link` and of `request-recovery`, whatever the request asked for and whatever became of it. */
 export const ACCEPTED_BODY = Object.freeze({ accepted: true } as const);
@@ -200,7 +192,7 @@ export function parseAccountAccessRequest(body: unknown): AccountAccessRequest |
   }
 
   if (operation === 'request-link') {
-    const email = optional(body.email, isEmail);
+    const email = optionalEmail(body.email);
     const code = optional(body.code, isCode);
     const locale = optional(body.locale, isString);
     if (email === MALFORMED || code === MALFORMED || locale === MALFORMED) return null;
@@ -209,14 +201,15 @@ export function parseAccountAccessRequest(body: unknown): AccountAccessRequest |
   }
 
   if (operation === 'request-recovery') {
-    if (!isEmail(body.email)) return null;
+    const email = normalizedEmail(body.email);
+    if (email === null) return null;
     const locale = optional(body.locale, isString);
     const app = optional(body.app, isLinkApp);
     if (locale === MALFORMED || app === MALFORMED) return null;
     return {
       operation,
       projectId,
-      email: body.email,
+      email,
       locale: locale ?? undefined,
       witness: witnessOf(body.witness),
       app: app ?? 'contestant'
@@ -224,10 +217,11 @@ export function parseAccountAccessRequest(body: unknown): AccountAccessRequest |
   }
 
   if (operation === 'confirm-address') {
-    if (!isEmail(body.email)) return null;
+    const email = normalizedEmail(body.email);
+    if (email === null) return null;
     const locale = optional(body.locale, isString);
     if (locale === MALFORMED) return null;
-    return { operation, projectId, email: body.email, locale: locale ?? undefined };
+    return { operation, projectId, email, locale: locale ?? undefined };
   }
 
   if (operation === 'code-sign-in') {
@@ -247,21 +241,10 @@ function isStringOfLength(value: unknown, min: number, max: number): value is st
   return typeof value === 'string' && value.length >= min && value.length <= max;
 }
 
-/** An optional field: null when absent, the value when it is acceptable, and the malformed marker when it is present and is not. */
-function optional<TValue extends string>(
-  value: unknown,
-  accepts: (candidate: unknown) => candidate is TValue
-): TValue | null | typeof MALFORMED {
+/** An optional address: null when absent, the address trimmed and lower-cased when it is one, and the malformed marker when it is present and is not. */
+function optionalEmail(value: unknown): string | null | typeof MALFORMED {
   if (isAbsent(value)) return null;
-  return accepts(value) ? value : MALFORMED;
-}
-
-function isAbsent(value: unknown): value is undefined | null {
-  return value === undefined || value === null;
-}
-
-function isEmail(value: unknown): value is string {
-  return isStringOfLength(value, EMAIL_MIN_LENGTH, EMAIL_MAX_LENGTH) && value.includes('@');
+  return normalizedEmail(value) ?? MALFORMED;
 }
 
 function isString(value: unknown): value is string {
@@ -282,36 +265,24 @@ export function isLinkApp(value: unknown): value is LinkApp {
   return typeof value === 'string' && (LINK_APPS as ReadonlyArray<string>).includes(value);
 }
 
-/** The two request headers a privileged key can arrive in. */
-export interface WitnessHeaders {
-  /** The request's `Authorization` header, or null. */
-  authorization: string | null;
-  /** The request's `apikey` header, or null. */
-  apikey: string | null;
-}
-
 /**
- * Keep a request's completion witness only when the request is made with a privileged key, and drop it otherwise.
+ * Keep a request's completion witness only when the request's bearer is the function's own secret key, and drop it otherwise.
  *
- * A witness is a test instrument: it names a completion record the service role opened, which the background work of a link or a recovery request completes. Only the service role opens such a record, so only a request made with a key acting as the service role may name one, and an anonymous request's witness is ignored. A request is made with a privileged key when its `apikey` header equals one, or its `Authorization` header equals `Bearer ` and one. Each comparison is of the whole value, in time that does not depend on where the values first differ.
+ * A witness is a test instrument: it names a completion record the service role opened, which the background work of a link or a recovery request completes. Only the service role opens such a record, so only a request made with the secret key the function runs with may name one, and any other request's witness is ignored. The key is read only when the request carries a witness, and the comparison is of the whole `Authorization` value with `Bearer ` and the key, in time that does not depend on where the values first differ.
  *
  * @param request - The parsed request.
- * @param headers - The request's `Authorization` and `apikey` headers.
- * @param privilegedKeys - Every key that acts as the service role: the secret keys, or the legacy service-role key where the runtime gives no secret key. An empty key admits nothing, and so does an empty list.
+ * @param authorization - The request's `Authorization` header, or null.
+ * @param readSecretKey - Reads the secret key the function runs with. An empty key admits nothing.
  * @returns The request unchanged when it carries no witness or its witness is admitted, and otherwise a copy whose witness is null.
+ * @throws Whatever `readSecretKey` throws, on a request that carries a witness.
  */
 export function admitWitness<TRequest extends AccountAccessRequest>(
   request: TRequest,
-  headers: WitnessHeaders,
-  privilegedKeys: ReadonlyArray<string>
+  authorization: string | null,
+  readSecretKey: () => string
 ): TRequest {
   if (!('witness' in request) || request.witness === null) return request;
-  const { authorization, apikey } = headers;
-  const admitted = privilegedKeys.some(
-    (key) =>
-      key !== '' &&
-      ((apikey !== null && constantTimeEqual(apikey, key)) ||
-        (authorization !== null && constantTimeEqual(authorization, `Bearer ${key}`)))
-  );
+  const key = readSecretKey();
+  const admitted = key !== '' && authorization !== null && constantTimeEqual(authorization, `Bearer ${key}`);
   return admitted ? request : { ...request, witness: null };
 }

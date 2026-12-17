@@ -30,7 +30,7 @@ describe('runPipeline', () => {
     expect(out.questions.length).toBeGreaterThan(0);
     expect(out.candidates.length).toBeGreaterThan(0);
 
-    // Entities with default count = 0 per — pipeline still emits the key.
+    // Entities with default count = 0 — pipeline still emits the key.
     expect(Array.isArray(out.accounts)).toBe(true);
     expect(Array.isArray(out.projects)).toBe(true);
     expect(Array.isArray(out.alliances)).toBe(true);

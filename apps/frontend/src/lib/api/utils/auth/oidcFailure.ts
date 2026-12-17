@@ -105,7 +105,7 @@ const OWN_FAILURES: Record<string, OidcFailureDescription> = {
   [OIDC_FAILURE.jwksUriHttpStatus]: {
     code: OIDC_FAILURE.jwksUriHttpStatus,
     stage: 'jwks-fetch',
-    hint: 'The endpoint named by IDENTITY_PROVIDER_JWKS_URI answered, but not with 200. Read the ACTIVE provider live .well-known/openid-configuration and copy its jwks_uri field verbatim -- do not assemble the path by hand. Measured shapes, as a sanity check only: Idura serves https://{IDURA_DOMAIN}/.well-known/jwks (NOT .../openid-configuration/jwks, which 404s -- this hint itself said the wrong one until it was measured against a live tenant); Signicat serves .../auth/open/.well-known/openid-configuration/jwks. A 3xx also lands here: the key set is requested with redirect:manual and redirects are NOT followed, so the variable must name the URL that serves the JWK set DIRECTLY rather than one that redirects to it.'
+    hint: 'The endpoint named by IDENTITY_PROVIDER_JWKS_URI answered, but not with 200. Read the ACTIVE provider live .well-known/openid-configuration and copy its jwks_uri field verbatim -- do not assemble the path by hand. Measured shapes, as a sanity check only: Idura serves https://{IDURA_DOMAIN}/.well-known/jwks (NOT .../openid-configuration/jwks, which 404s -- this hint itself said the wrong one until it was measured against a live tenant). A 3xx also lands here: the key set is requested with redirect:manual and redirects are NOT followed, so the variable must name the URL that serves the JWK set DIRECTLY rather than one that redirects to it.'
   },
   [OIDC_FAILURE.jwksUriNotJson]: {
     code: OIDC_FAILURE.jwksUriNotJson,
@@ -244,7 +244,7 @@ export function describeOidcFailure(code: string | undefined): OidcFailureDescri
  * SAFE TO LOG. Every component is either a code, a stage, a provider type or a fixed hint from this module. This function has no parameter through which a value, URL, host, `kid` or token could enter.
  *
  * @param code - The failure class from `IdTokenClaimsResult.error.code`.
- * @param providerType - The active provider (`'idura-ftn'` / `'signicat-ftn'`). Included because selecting the wrong provider is a real misconfiguration, and a log line that names it makes that fault self-evident.
+ * @param providerType - The active provider (such as `'idura-ftn'`). Included because selecting the wrong provider is a real misconfiguration, and a log line that names it makes that fault self-evident.
  * @returns A single line, no trailing newline.
  */
 export function formatOidcFailure(code: string | undefined, providerType: string): string {

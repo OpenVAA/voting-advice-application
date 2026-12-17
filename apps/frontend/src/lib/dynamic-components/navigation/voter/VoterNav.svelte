@@ -28,6 +28,7 @@
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { NavGroup, Navigation, NavItem } from '#lib/dynamic-components/navigation/index.ts';
+  import { usesSingleConstituencyGroup } from '#lib/routes/index.ts';
   import { LanguageSelection } from '../languages';
   import type { VoterNavProps } from './VoterNav.type';
 
@@ -42,6 +43,10 @@
   const appSettings = $derived(voterCtx.appSettings);
   const elections = $derived(voterCtx.selectedElections);
   const constituencies = $derived(voterCtx.selectedConstituencies);
+  // Whether the constituency is selected before the elections: `startFromConstituencyGroup` names a group the data root holds.
+  const constituencyFirst = $derived(
+    !!usesSingleConstituencyGroup({ appSettings, constituencyGroups: voterCtx.dataRoot.constituencyGroups })
+  );
 </script>
 
 <Navigation {onKeyboardFocusOut} {...restProps}>
@@ -49,17 +54,17 @@
   <NavGroup>
     <NavItem href={getRoute.current('Home')} icon="home" text={t('common.home')} />
     <!-- Elections are selected either before or after constituencies depending on `startFromConstituencyGroup` -->
-    {#if voterCtx.electionsSelectable && !appSettings.elections?.startFromConstituencyGroup}
+    {#if voterCtx.electionsSelectable && !constituencyFirst}
       <NavItem href={getRoute.current('Elections')} icon="election" text={t('elections.title')} />
     {/if}
     {#if voterCtx.constituenciesSelectable}
       <NavItem
-        disabled={!appSettings.elections?.startFromConstituencyGroup && !elections.length}
+        disabled={!constituencyFirst && !elections.length}
         href={getRoute.current('Constituencies')}
         icon="constituency"
         text={t('constituencies.title')} />
     {/if}
-    {#if voterCtx.electionsSelectable && appSettings.elections?.startFromConstituencyGroup}
+    {#if voterCtx.electionsSelectable && constituencyFirst}
       <NavItem
         disabled={!constituencies.length}
         href={getRoute.current('Elections')}

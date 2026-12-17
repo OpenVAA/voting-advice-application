@@ -9,6 +9,22 @@ files:
   - apps/frontend/src/lib/contestant/components/
   - apps/frontend/src/routes/contestant/
   - apps/frontend/src/lib/layouts/
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "ux"
+  type2: "bug"
+  size: L
+  prod_risk: M
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:BAR-01"
+  note: "top bar/banner items overlap v2.20 BAR-01/FRONT-04; privacy popup info button broken"
 ---
 
 ## Problem

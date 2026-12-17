@@ -6,13 +6,13 @@
   "type": "module",
   "scripts": {
     "build": "echo 'Nothing to build.'",
-    "lint": "eslint src/",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "pem-to-jwk": "tsx src/pem-to-jwk.ts",
     "keygen": "tsx src/keygen.ts"
   },
   "dependencies": {
-    "jose": "^6.2.18"
+    "jose": "catalog:"
   },
   "devDependencies": {
     "@openvaa/shared-config": "workspace:^",

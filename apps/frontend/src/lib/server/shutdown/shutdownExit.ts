@@ -10,7 +10,7 @@ import { FORWARD_TIMEOUT_MS } from '../analytics/providers/posthog';
 import type { SignalTarget } from './shutdownLog';
 
 /**
- * How long a process may stay alive after its drain before it is exited: the analytics forward timeout plus one second, so the shutdown flush's one forward completes or times out first. It stays under the 15 seconds the frontend service's stop timeout keeps after `SHUTDOWN_TIMEOUT`.
+ * How long a process may stay alive after its drain before it is exited: the analytics forward timeout plus one second, so the analytics shutdown flush, which forwards everything still queued in one request, completes or times out first. It stays under the 15 seconds the frontend service's stop timeout keeps after `SHUTDOWN_TIMEOUT`.
  */
 export const SHUTDOWN_EXIT_GRACE_MS = FORWARD_TIMEOUT_MS + 1000;
 

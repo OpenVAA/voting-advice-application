@@ -1,0 +1,2461 @@
+[
+  {
+    "plan": "255-07",
+    "path": "packages/app-shared/src/data/schemas/storedSettings.schema.test.ts",
+    "line": 47,
+    "before": [
+      "    );",
+      "  });",
+      ""
+    ],
+    "old": [
+      "  // REGRESSION (157-18). A switched-off notification is stored as `{ show: false }` and carries NO copy — the shape `MINIMAL_BASE_APP_SETTINGS` writes for 23 dev-seed perm templates, and the shape an operator produces by disabling a notification without authoring text. While `title`/`content` were REQUIRED here, this ordinary value failed the parse; and because `SupabaseDataProvider._getAppSettings` degrades a failed parse to `{}` rather than throwing, those two absent fields silently discarded EVERY OTHER SETTING in the column. Asserted on the WHOLE-OBJECT outcome, not on `notifications` alone, because the damage was never local to the notification: the sibling `questions.questionsIntro.show` is what actually changed the app's behaviour, and a test that only parsed a bare notification would pass while the real payload still failed."
+    ],
+    "new": [
+      "  // REGRESSION. A switched-off notification is stored as `{ show: false }` and carries NO copy — the shape `MINIMAL_BASE_APP_SETTINGS` writes for 23 dev-seed perm templates, and the shape an operator produces by disabling a notification without authoring text. With `title`/`content` REQUIRED, this ordinary value fails the parse; and because `SupabaseDataProvider._getAppSettings` degrades a failed parse to `{}` rather than throwing, those two absent fields silently discard EVERY OTHER SETTING in the column. Asserted on the WHOLE-OBJECT outcome, not on `notifications` alone, because the damage is never local to the notification: the sibling `questions.questionsIntro.show` is what actually changes the app's behaviour, and a test that only parsed a bare notification would pass while the real payload still failed."
+    ],
+    "after": [
+      "  it('accepts a switched-off notification carrying only `show`, and keeps its SIBLING settings', () => {",
+      "    const result = StoredSettingsSchema.safeParse({",
+      "      questions: { questionsIntro: { show: false, allowCategorySelection: false } },"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/app-shared/src/data/schemas/storedSettings.schema.ts",
+    "line": 19,
+    "before": [
+      " *",
+      " * `title` and `content` are LOCALE OBJECTS here. The declared `NotificationData` in `../../settings/dynamicSettings.type` types them as `LocalizedString` too, so the schema and the type agree on the STORED side; the divergence is on the OUTPUT side, where `SupabaseDataProvider._getAppSettings` replaces both with a plain string resolved for the active locale before returning. A reader who mistakes the provider's return value for `Partial<DynamicSettings>` will get these two fields wrong in the other direction.",
+      " *"
+    ],
+    "old": [
+      " * `title` and `content` are OPTIONAL here while `NotificationData` declares them required, and that is the schema's third deliberate divergence from the application type rather than an oversight. A notification that is switched OFF is stored as `{ \"show\": false }` and carries no copy at all — the shape 23 of the `@openvaa/dev-seed` perm templates write through `MINIMAL_BASE_APP_SETTINGS`, and the shape any operator produces by disabling a notification without also authoring text for it. Requiring the two fields made that ordinary value fail the parse, and because `SupabaseDataProvider._getAppSettings` degrades a failed parse to `{}` rather than throwing, ONE absent notification title silently discarded EVERY OTHER SETTING in the column — `questions.questionsIntro.show`, `matching.minimumAnswers` and the rest — leaving the app running on shipped defaults with no user-visible signal. Measured, not reasoned: it is what took `perm-1e1cg1co` to the category-selection page instead of the first question, and the accompanying degradation record names the four paths. That record was emitted at the `warn` level when this comment was written; decision **C5(b)** moved it to `error` in `157.1-03`, because a JSONB column that does not match its schema is a data defect a production operator has to act on. The `warn` tier is now empty tree-wide, and deliberately so — see `157.1-OVER-DISCLOSURE-AUDIT.md` § \"The empty `warn` tier is the intended end state\". `getLocalized` already accepts `null | undefined` and returns `null`, so the provider's localisation pass needs no guard beyond the one it has."
+    ],
+    "new": [
+      " * `title` and `content` are OPTIONAL here while `NotificationData` declares them required, and that is the schema's third deliberate divergence from the application type rather than an oversight. A notification that is switched OFF is stored as `{ \"show\": false }` and carries no copy at all — the shape 23 of the `@openvaa/dev-seed` perm templates write through `MINIMAL_BASE_APP_SETTINGS`, and the shape any operator produces by disabling a notification without also authoring text for it. Requiring the two fields would make that ordinary value fail the parse, and because `SupabaseDataProvider._getAppSettings` degrades a failed parse to `{}` rather than throwing, ONE absent notification title would silently discard EVERY OTHER SETTING in the column — `questions.questionsIntro.show`, `matching.minimumAnswers` and the rest — leaving the app running on shipped defaults with no user-visible signal. Measured, not reasoned: with the fields required, `perm-1e1cg1co` lands on the category-selection page instead of the first question, and the degradation record names the four paths. That record is logged at the `error` level, because a JSONB column that does not match its schema is a data defect a production operator has to act on; the `warn` tier is deliberately empty tree-wide. `getLocalized` already accepts `null | undefined` and returns `null`, so the provider's localisation pass needs no guard beyond the one it has."
+    ],
+    "after": [
+      " */",
+      "const StoredNotificationSchema = z.strictObject({",
+      "  show: z.boolean().optional(),"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/app-shared/src/logging/logger.test.ts",
+    "line": 172,
+    "before": [
+      "/**",
+      " * `log.*` must be TOTAL.",
+      " *"
+    ],
+    "old": [
+      " * Every one of this repo's `log.*` call sites sits in a catch block or an error branch, so a logger that throws converts a handled failure into an unhandled one — strictly worse than a logger that is silent. These are the three triggers measured in the 157 review (Lot A CR-03)."
+    ],
+    "new": [
+      " * Every one of this repo's `log.*` call sites sits in a catch block or an error branch, so a logger that throws converts a handled failure into an unhandled one — strictly worse than a logger that is silent. The cases below are the three measured triggers."
+    ],
+    "after": [
+      " */",
+      "describe('log.* never throws', () => {",
+      "  test('survives an unrecognised configured level, including a type-legal `{ level: undefined }`', async () => {"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/argument-condensation/src/core/condensation/condenser.ts",
+    "line": 389,
+    "before": [
+      "      const llmResult = await this.input.options.llmProvider.generateObject({",
+      "        schema: ResponseWithArgumentsSchema,",
+      "        messages,"
+    ],
+    "old": [
+      "        // The whole prompt is sent as a system message, which AI SDK 7 rejects unless this is set. NOTE: the template interpolates candidate-written comments, so untrusted text runs with system-role authority here. The fix (template in `instructions`, comments in a user message) is tracked in `.planning/todos/pending/2026-10-03-llm-move-system-template-to-instructions.md`."
+    ],
+    "new": [
+      "        // The whole prompt is sent as a system message, which AI SDK 7 rejects unless this is set. NOTE: the template interpolates candidate-written comments, so untrusted text runs with system-role authority here, an open prompt-injection risk until the template moves to `instructions` and the comments to a user message."
+    ],
+    "after": [
+      "        allowSystemInMessages: true,",
+      "        temperature: 0.7,",
+      "        maxRetries: 3"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/argument-condensation/src/core/condensation/condenser.ts",
+    "line": 779,
+    "before": [
+      "        requests: llmInputs.map((input) => ({",
+      "          schema: ResponseWithArgumentsSchema,",
+      "          messages: input.messages,"
+    ],
+    "old": [
+      "          // The whole prompt is sent as a system message, which AI SDK 7 rejects unless this is set. NOTE: the templates interpolate candidate-written comments, or arguments the model condensed from them, so untrusted text runs with system-role authority here. The fix is tracked in `.planning/todos/pending/2026-10-03-llm-move-system-template-to-instructions.md`."
+    ],
+    "new": [
+      "          // The whole prompt is sent as a system message, which AI SDK 7 rejects unless this is set. NOTE: the templates interpolate candidate-written comments, or arguments the model condensed from them, so untrusted text runs with system-role authority here, an open prompt-injection risk until the templates move to `instructions` and the comments to a user message."
+    ],
+    "after": [
+      "          allowSystemInMessages: true,",
+      "          temperature: input.temperature,",
+      "          maxRetries: 3,"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/emitters/latent/centroids.ts",
+    "line": 47,
+    "before": [
+      " *   `d` is sampled from `N(0, sqrt(eigenvalues[d]))`.",
+      " * @param organizations read-only list of organizations (`{ external_id }`) from",
+      " *   `ctx.refs.organizations`. Output length matches this length."
+    ],
+    "old": [
+      " * @param ctx seeded `Ctx`; `ctx.faker` is the sole RNG source (Pattern S-1)."
+    ],
+    "new": [
+      " * @param ctx seeded `Ctx`; `ctx.faker` is the sole RNG source, so the output is deterministic for a seed."
+    ],
+    "after": [
+      " * @param tplCentroids optional anchor map keyed by organization `external_id` — when an",
+      " *   organization is anchored, its centroid is the anchor verbatim (copied). Anchors with length ≠ `dims` are silently ignored.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/emitters/latent/centroids.ts",
+    "line": 52,
+    "before": [
+      " *   organization is anchored, its centroid is the anchor verbatim (copied). Anchors with length ≠ `dims` are silently ignored.",
+      " *",
+      " * @returns `Centroids` — `Array<Array<number>>` of length `organizations.length`,"
+    ],
+    "old": [
+      " *   each entry length `dims`. Never contains `NaN` or `Infinity` (inherits the `boxMuller` Pitfall-1 clamp)."
+    ],
+    "new": [
+      " *   each entry length `dims`. Never contains `NaN` or `Infinity` (inherits the `boxMuller` `Math.log(0)` clamp)."
+    ],
+    "after": [
+      " */",
+      "export function defaultCentroids(",
+      "  dims: number,"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/emitters/latent/latentEmitter.ts",
+    "line": 37,
+    "before": [
+      "  let bundle: SpaceBundle | undefined;",
+      "",
+      "  return function emit(candidate, questions, ctx) {"
+    ],
+    "old": [
+      "    // One-shot state build on first invocation. Closure-scoped per — NO mutation of ctx (the WeakMap cache inside defaultProject is per-ctx and is the only state keyed off ctx identity)."
+    ],
+    "new": [
+      "    // One-shot state build on first invocation. Closure-scoped — NO mutation of ctx (the WeakMap cache inside defaultProject is per-ctx and is the only state keyed off ctx identity)."
+    ],
+    "after": [
+      "    if (bundle === undefined) {",
+      "      const { dims, eigenvalues } = ctx.latent?.dimensions?.(template) ?? defaultDimensions(template);",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/emitters/latent/latentTypes.ts",
+    "line": 42,
+    "before": [
+      "/**",
+      " * Memoized one-shot state built by the emitter on first invocation.",
+      " *"
+    ],
+    "old": [
+      " * Lives in the emitter closure per — not on `ctx`. Carries every artifact downstream per-candidate draws need: space dimensionality, centroid anchors, loading matrix, spread / noise scalars, and the organization list that indexes into `centroids`."
+    ],
+    "new": [
+      " * Lives in the emitter closure, not on `ctx`. Carries every artifact downstream per-candidate draws need: space dimensionality, centroid anchors, loading matrix, spread / noise scalars, and the organization list that indexes into `centroids`."
+    ],
+    "after": [
+      " */",
+      "export interface SpaceBundle {",
+      "  dims: number;"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/emitters/latent/project.ts",
+    "line": 212,
+    "before": [
+      "}",
+      "",
+      "/**"
+    ],
+    "old": [
+      " * Extract ordinal choices with `normalizableValue`. Follows the S-5 defensive narrowing pattern from `extractChoiceIds` in answers.ts: treats `q.choices` as JSONB-unsafe, narrows entry-by-entry, drops malformed shapes."
+    ],
+    "new": [
+      " * Extract ordinal choices with `normalizableValue`. Follows the defensive narrowing of `extractChoiceIds` in answers.ts: treats `q.choices` as JSONB-unsafe, narrows entry-by-entry, drops malformed shapes."
+    ],
+    "after": [
+      " *",
+      " * When the choice entry lacks an explicit `normalizableValue`, falls back to parsing the `id` as a number (the Likert convention — `id`s were `'1'..'5'`). QuestionsGenerator emits the explicit field, which is the primary path; the parseInt fallback keeps older templates / fixtures backwards-compatible.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/generators/NominationsGenerator.ts",
+    "line": 18,
+    "before": [
+      " *",
+      " * Parent consistency (migration lines 360–373): if parent_nomination_id is set, the child's election_id / constituency_id / election_round MUST match the parent's. This generator emits top-level candidate nominations only (no parent), sidestepping this trigger path; `fixed[]` rows that include parents rely on the user supplying consistent values — \"pure I/O\" contract.",
+      " *"
+    ],
+    "old": [
+      " * enforcement (.3): BEFORE emitting any generated row, the generator validates that the refs it needs are populated in `ctx.refs`."
+    ],
+    "new": [
+      " * Ref enforcement: BEFORE emitting any generated row, the generator validates that the refs it needs are populated in `ctx.refs`."
+    ],
+    "after": [
+      " * An empty ref throws a descriptive client-side error pointing at the missing category, which surfaces cleanly in the pipeline's exception path — far better than a PL/pgSQL `RAISE EXCEPTION` trace from bulk_import's resolve_external_ref.",
+      " *",
+      " * Emission strategy (deliberately minimal): for each candidate in `ctx.refs.candidates` (up to `fragment.count`), emit ONE candidate-type nomination wired to the FIRST election × FIRST constituency. This exercises the polymorphism + ref-resolution code path end-to-end without combinatorial cross-election × cross-constituency wiring. Templates override via `nominations: (fragment, ctx) => rows[]` for richer topologies."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/generators/NominationsGenerator.ts",
+    "line": 26,
+    "before": [
+      " * Does NOT emit:",
+      " *   - `id` (auto-generated UUID)",
+      " *   - `entity_type` (GENERATED column; migration line 724–731 — would fail \"cannot write to generated column\")"
+    ],
+    "old": [
+      " *   - Redundant `organization` ref on candidate-type rows. The legacy tests/admin-client \"emit both, strip one\" workaround is deliberately NOT reproduced: since dev-seed controls emission, it emits only the authoritative ref. The organization-candidate relationship is expressed by THIS row's `parent_nomination` edge — it used to be stated a second time on `candidates.organization_id`, and 162-07b removed that column precisely so there is one statement of it."
+    ],
+    "new": [
+      " *   - Redundant `organization` ref on candidate-type rows. Since dev-seed controls emission, it emits only the authoritative ref: the organization-candidate relationship is expressed by THIS row's `parent_nomination` edge alone, and `candidates` has no `organization_id` column, so there is one statement of it."
+    ],
+    "after": [
+      " *",
+      " * Polymorphism variants NOT produced in the generated path:",
+      " *   organization / faction / alliance nominations. The SHAPE supports them (PolymorphicRef union + `fixed[]` pass-through); templates that want them supply them via `fixed[]` or an override."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/supabaseAdminClient.ts",
+    "line": 778,
+    "before": [
+      "",
+      "    // Open the project to voters, as a SEPARATE unconditional update rather than as a column on the upsert above.",
+      "    //"
+    ],
+    "old": [
+      "    // The upsert passes `ignoreDuplicates: true` and must keep doing so, because it is also the path that must not clobber a name or a locale on a project that already exists. But `ignoreDuplicates` means the row it hands a pre-existing project is discarded entirely — including this column. And `tests/global-setup.ts` states in its own comment that nothing ever deletes the E2E project: \"the per-family `teardown:` projects clear the run's content by external_id prefix, which is what makes back-to-back runs work without a reset.\" So a developer database carrying an E2E project created before 162-07 would keep `open_for_voters` at its default for ever, and the whole voter suite would go dark the moment 162-08 starts reading the column — on a developer machine, with no reset, and with the cause three plans back."
+    ],
+    "new": [
+      "    // The upsert passes `ignoreDuplicates: true` and must keep doing so, because it is also the path that must not clobber a name or a locale on a project that already exists. But `ignoreDuplicates` means the row it hands a pre-existing project is discarded entirely — including this column. And `tests/global-setup.ts` states in its own comment that nothing ever deletes the E2E project: \"the per-family `teardown:` projects clear the run's content by external_id prefix, which is what makes back-to-back runs work without a reset.\" So a developer database carrying an E2E project created before the column existed would keep `open_for_voters` at its default for ever, and the whole voter suite, which reads the column, would go dark — on a developer machine, with no reset, and with no visible cause."
+    ],
+    "after": [
+      "    //",
+      "    // This method is therefore simultaneously the E2E project's CREATION path and its UPGRADE path, and it has to be both. The update is unconditional and idempotent: a second caller re-performs it to the same result.",
+      "    const { error: opennessError } = await this.client.from('projects').update({ open_for_voters: true }).eq('id', id);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/supabaseAdminClient.ts",
+    "line": 812,
+    "before": [
+      "   *",
+      "   * This method only updates the one column. It never creates a project; {@link SupabaseAdminClient.ensureProject} is the creation path. Updating an id that has no row is a silent no-op, as with any PostgREST update.",
+      "   *"
+    ],
+    "old": [
+      "   * Callers: the Writer's final pass when a template declares `openForVoters` (162.1 D-21), and the dev-seed teardown CLI, which reopens the project it targets (D-19)."
+    ],
+    "new": [
+      "   * Callers: the Writer's final pass when a template declares `openForVoters`, and the dev-seed teardown CLI, which reopens the project it targets."
+    ],
+    "after": [
+      "   *",
+      "   * @param open - the value to write; `false` closes the project's public data to anon.",
+      "   * @param projectId - the project to update; defaults to the client's configured project."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/supabaseAdminClient.ts",
+    "line": 923,
+    "before": [
+      "   * Upload a portrait JPEG to the `public-assets` bucket.",
+      "   *",
+      "   * Path: `${projectId}/candidates/${candidateId}/${filename}` — 3-segment RLS-compliant (VERIFIED at migration line 1934-1936)."
+    ],
+    "old": [
+      "   * The writer passes `${crypto.randomUUID()}.jpg` as `filename`, the application's own upload convention (162.1 D-15): the storage cleanup trigger deletes only UUID object names, and a fixed name would be guessable."
+    ],
+    "new": [
+      "   * The writer passes `${crypto.randomUUID()}.jpg` as `filename`, the application's own upload convention: the storage cleanup trigger deletes only UUID object names, and a fixed name would be guessable."
+    ],
+    "after": [
+      "   *",
+      "   * `upsert: true` lets a retried upload of the same path succeed; with random names a re-seed writes a new object rather than overwriting.",
+      "   * `contentType: 'image/jpeg'` keeps Storage metadata correct."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/supabaseAdminClient.ts",
+    "line": 972,
+    "before": [
+      "   * Storage layout, as written by `uploadPortrait`:",
+      "   *   `${projectId}/candidates/${candidateId}/${filename}`",
+      "   *"
+    ],
+    "old": [
+      "   * The writer names each file `<random uuid>.jpg` (162.1 D-15). The enumeration lists folders and never depends on the file names."
+    ],
+    "new": [
+      "   * The writer names each file `<random uuid>.jpg`. The enumeration lists folders and never depends on the file names."
+    ],
+    "after": [
+      "   *",
+      "   * Enumeration is 2-level: first list candidate-UUID directories, then list files under each. Returns a flat array of fully-qualified paths ready to hand to `.storage.from(...).remove(paths)`.",
+      "   *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/template/schema.ts",
+    "line": 99,
+    "before": [
+      "    /**",
+      "     * when `true`, the pipeline post-processes every localized JSONB field (`name`, `short_name`, `info`, question `choices[].label`, etc.) to contain keys for every locale in `staticSettings.supportedLocales` (`en`, `fi`, `sv`, `da`). When `false` or `undefined`, only the default locale (`en`) is populated.",
+      "     *"
+    ],
+    "old": [
+      "     * The default template sets this to `true` so first-run developers see the app in all four locales. The e2e template sets it to `false` per — Playwright specs run against a single locale and the 4x JSONB payload is pure overhead for them."
+    ],
+    "new": [
+      "     * The default template sets this to `true` so first-run developers see the app in all four locales. The e2e template sets it to `false`: Playwright specs run against a single locale and the 4x JSONB payload is pure overhead for them."
+    ],
+    "after": [
+      "     */",
+      "    generateTranslationsForAllLocales: z.boolean().optional(),",
+      "    /**"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/template/schema.ts",
+    "line": 105,
+    "before": [
+      "    /**",
+      "     * When present, the writer sets the target project's `open_for_voters` to this value after seeding (its last pass). When absent, the project's openness is untouched.",
+      "     *"
+    ],
+    "old": [
+      "     * `false` makes the project's public data unreadable to anon, which is how the closed-project E2E state is reached (162.1 D-21). Teardown through the CLI (`yarn db:seed:teardown`) reopens the project (D-19)."
+    ],
+    "new": [
+      "     * `false` makes the project's public data unreadable to anon, which is how the closed-project E2E state is reached. Teardown through the CLI (`yarn db:seed:teardown`) reopens the project."
+    ],
+    "after": [
+      "     */",
+      "    openForVoters: z.boolean().optional(),",
+      "    /**"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/template/types.ts",
+    "line": 46,
+    "before": [
+      " *   JSONB fields are expanded across every locale in `staticSettings.supportedLocales` (`en`, `fi`, `sv`, `da`). Default false / undefined. Set `true` in the default template; set `false` in the e2e template.",
+      " *",
+      " * - `openForVoters: boolean` — when present, the writer sets the target project's `open_for_voters` to this value after every other pass. Default undefined, which leaves the project's openness untouched."
+    ],
+    "old": [
+      " *   `false` makes the project's public data unreadable to anon; `perm-closed-project` uses it to reach the closed-project state (162.1 D-21). `yarn db:seed:teardown` reopens the project (D-19). dev-seed never creates a project row."
+    ],
+    "new": [
+      " *   `false` makes the project's public data unreadable to anon; `perm-closed-project` uses it to reach the closed-project state. `yarn db:seed:teardown` reopens the project. dev-seed never creates a project row."
+    ],
+    "after": [
+      " *",
+      " * - `portraits: boolean` — when false, the writer uploads no candidate portrait. Absent means true. A template seeding thousands of candidates turns it off so seeding uploads nothing to Storage.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/templates/e2e/perm/perm-closed-project.ts",
+    "line": 4,
+    "before": [
+      "/**",
+      " * perm-closed-project minimal-data template: a project that is NOT open for voters.",
+      " *"
+    ],
+    "old": [
+      " * Purpose: the closed-project state for PERMFU-04/05. Before this template every seeded project was open, so no spec could see the closed state (discharges WINDOWS.md 268, 162.1 D-21). The `openForVoters: false` slot makes the writer's final pass set `projects.open_for_voters = false` on the target project."
+    ],
+    "new": [
+      " * Purpose: the closed-project state, which no other template produces: every other seeded project is open. The `openForVoters: false` slot makes the writer's final pass set `projects.open_for_voters = false` on the target project."
+    ],
+    "after": [
+      " *",
+      " * The settings keep both apps available and the app out of maintenance, so a maintenance page seen against this template can only have been caused by the project being closed.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/templates/e2e/perm/perm-closed-project.ts",
+    "line": 8,
+    "before": [
+      " *",
+      " * The settings keep both apps available and the app out of maintenance, so a maintenance page seen against this template can only have been caused by the project being closed.",
+      " *"
+    ],
+    "old": [
+      " * ⚠ `yarn db:seed --template perm-closed-project` closes the DEFAULT project (`00000000-0000-0000-0000-000000000001`), which is what a local `yarn dev` serves; `yarn db:seed:teardown --prefix e2e-perm-closed-project-` reopens it (D-19). The E2E setup targets the E2E project instead."
+    ],
+    "new": [
+      " * ⚠ `yarn db:seed --template perm-closed-project` closes the DEFAULT project (`00000000-0000-0000-0000-000000000001`), which is what a local `yarn dev` serves; `yarn db:seed:teardown --prefix e2e-perm-closed-project-` reopens it. The E2E setup targets the E2E project instead."
+    ],
+    "after": [
+      " *",
+      " * Topology: 1 election, 1 CG with 1 CO, 1 candidate, 1 opinion Likert-5 question, via `buildMinimal`.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/templates/e2e/perm/perm-hide-category-tags.ts",
+    "line": 6,
+    "before": [
+      " *",
+      " * Topology: 2 elections sharing 1 CG with 1 CO, 2 organisations, 1 candidate, 1 opinion Likert-5 question. The under-test setting is `questions.showCategoryTags: false` which removes CategoryTag from the question heading.",
+      " *"
+    ],
+    "old": [
+      " * The SECOND election is the seeded precondition for this dataset's own positive control, not decoration. `getElectionsToShow` (`apps/frontend/src/lib/utils/questions/electionTags.ts:13`) returns `[]` whenever fewer than two elections are in scope, so with a single election the COMPLEMENTARY ElectionTag — left enabled by the perm baseline's `elections.showElectionTags` (true in `shared.ts`) — could not render at all, and a presence assertion on it would be red for a reason unrelated to the tag component. With two elections it renders, so the spec can pair its CategoryTag absence assertion with an ElectionTag presence assertion and thereby FAIL when the tag-render path stops rendering ANYWHERE — which a lone `toHaveCount(0)`, satisfied by a page that renders no tags at all, cannot detect (finding F9)."
+    ],
+    "new": [
+      " * The SECOND election is the seeded precondition for this dataset's own positive control, not decoration. `getElectionsToShow` (`apps/frontend/src/lib/utils/questions/electionTags.ts:13`) returns `[]` whenever fewer than two elections are in scope, so with a single election the COMPLEMENTARY ElectionTag — left enabled by the perm baseline's `elections.showElectionTags` (true in `shared.ts`) — could not render at all, and a presence assertion on it would be red for a reason unrelated to the tag component. With two elections it renders, so the spec can pair its CategoryTag absence assertion with an ElectionTag presence assertion and thereby FAIL when the tag-render path stops rendering ANYWHERE — which a lone `toHaveCount(0)`, satisfied by a page that renders no tags at all, cannot detect."
+    ],
+    "after": [
+      " *",
+      " * Prefix: 'e2e-perm-hide-cattags-'.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/templates/e2e/perm/perm-hide-category-tags.ts",
+    "line": 10,
+    "before": [
+      " *",
+      " * Prefix: 'e2e-perm-hide-cattags-'.",
+      " *"
+    ],
+    "old": [
+      " * UNAUTHENTICATED — voter walks the standard election-selector + constituency-selector flow to /questions, then asserts `expect(categoryTag).toHaveCount(0)` alongside the forthcoming ElectionTag positive control."
+    ],
+    "new": [
+      " * UNAUTHENTICATED — voter walks the standard election-selector + constituency-selector flow to /questions, then asserts `expect(categoryTag).toHaveCount(0)` alongside the ElectionTag positive control."
+    ],
+    "after": [
+      " */",
+      "",
+      "import { buildMinimal } from '../../_helpers/buildMinimal';"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/templates/e2e/perm/perm-hide-election-tags.ts",
+    "line": 6,
+    "before": [
+      " *",
+      " * Topology: 2 elections sharing 1 CG with 1 CO, 2 organisations, 1 candidate, 1 opinion Likert-5 question. The under-test setting is `elections.showElectionTags: false` which removes ElectionTag from the question heading.",
+      " *"
+    ],
+    "old": [
+      " * The overlay's `questions.showCategoryTags` entry — overridden to true here, against the perm baseline's false in `shared.ts` — is the seeded precondition for this dataset's own positive control, not decoration. It makes the COMPLEMENTARY CategoryTag render, so the spec can pair its ElectionTag absence assertion with a CategoryTag presence assertion and thereby FAIL when the tag-render path stops rendering ANYWHERE — which a lone `toHaveCount(0)`, satisfied by a page that renders no tags at all, cannot detect (finding F9)."
+    ],
+    "new": [
+      " * The overlay's `questions.showCategoryTags` entry — overridden to true here, against the perm baseline's false in `shared.ts` — is the seeded precondition for this dataset's own positive control, not decoration. It makes the COMPLEMENTARY CategoryTag render, so the spec can pair its ElectionTag absence assertion with a CategoryTag presence assertion and thereby FAIL when the tag-render path stops rendering ANYWHERE — which a lone `toHaveCount(0)`, satisfied by a page that renders no tags at all, cannot detect."
+    ],
+    "after": [
+      " *",
+      " * Prefix: 'e2e-perm-hide-eltags-'.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/templates/e2e/perm/perm-hide-election-tags.ts",
+    "line": 10,
+    "before": [
+      " *",
+      " * Prefix: 'e2e-perm-hide-eltags-'.",
+      " *"
+    ],
+    "old": [
+      " * UNAUTHENTICATED — voter walks the standard election-selector + constituency-selector flow then asserts `expect(electionTag).toHaveCount(0)` on /questions, alongside the forthcoming CategoryTag positive control."
+    ],
+    "new": [
+      " * UNAUTHENTICATED — voter walks the standard election-selector + constituency-selector flow then asserts `expect(electionTag).toHaveCount(0)` on /questions, alongside the CategoryTag positive control."
+    ],
+    "after": [
+      " */",
+      "",
+      "import { buildMinimal } from '../../_helpers/buildMinimal';"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/templates/index.ts",
+    "line": 115,
+    "before": [
+      "  // Distinct externalIdPrefix 'e2e-perm-analytics-'. Consent NOT seeded — toggled at runtime by the spec.",
+      "  'perm-analytics-tracking': permAnalyticsTrackingTemplate,",
+      ""
+    ],
+    "old": [
+      "  // Closed-project perm (162.1 D-21): leaves its project with open_for_voters = false. Distinct externalIdPrefix 'e2e-perm-closed-project-'."
+    ],
+    "new": [
+      "  // Closed-project perm: leaves its project with open_for_voters = false. Distinct externalIdPrefix 'e2e-perm-closed-project-'."
+    ],
+    "after": [
+      "  'perm-closed-project': permClosedProjectTemplate,",
+      "",
+      "  // Hosted-project smoke dataset: 1001 candidates and 1001 nominations in one project, no auth user. Prefix 'smoke_'."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/writer.ts",
+    "line": 6,
+    "before": [
+      " *",
+      " * `Writer` composes `SupabaseAdminClient` (does NOT subclass) and routes pipeline output through the correct admin-client methods:",
+      " *"
+    ],
+    "old": [
+      " *   - `accounts` / `projects` — stripped from payload (bootstrap-only; dev-seed never CREATES rows in those tables). The one exception is `projects.open_for_voters` on an existing project, which the final pass sets through `setProjectOpenForVoters` when a template declares `openForVoters` (162.1 D-21)."
+    ],
+    "new": [
+      " *   - `accounts` / `projects` — stripped from payload (bootstrap-only; dev-seed never CREATES rows in those tables). The one exception is `projects.open_for_voters` on an existing project, which the final pass sets through `setProjectOpenForVoters` when a template declares `openForVoters`."
+    ],
+    "after": [
+      " *   - `feedback` — SKIPPED with a `ctx.logger` warning. Writer uses ONLY the public `SupabaseAdminClient` methods, and no `feedback` helper exists on the admin client. Feedback has no `external_id`, so it is not teardown-friendly either way; a narrow `insertFeedback` helper could be added if demand surfaces.",
+      " *   - `app_settings` — routed through `updateAppSettings` (merge_jsonb_column RPC). Direct `bulk_import` of `app_settings` fails with duplicate-key on the `UNIQUE(project_id)` constraint because `seed.sql` pre-inserts a row. Every row is parsed with the shared `StoredSettingsSchema`, the schema the application reads the stored settings with, before the writer writes anything at all; a row the schema refuses is a defect of the template, and the write stops with the database untouched.",
+      " *   - 10 other tables (elections, constituency_groups, constituencies, organizations, alliances, factions, question_categories, questions,"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/writer.ts",
+    "line": 100,
+    "before": [
+      "   *   5b. **Pass 4** — candidate portraits, skipped when `options.portraits` is `false`.",
+      "   *   6. **Pass 5** — the question references of every `app_settings` row are resolved to the ids of the questions written by step 3, and `updateAppSettings` writes each row (`merge_jsonb_column` RPC) — routes around the `UNIQUE(project_id)` conflict that `bulk_import` cannot handle for this table. The rows are written as the template states them, not as the schema's parse normalises them.",
+      "   *   7. `feedback` rows are SKIPPED with a logger warning."
+    ],
+    "old": [
+      "   *   8. **Pass 7** — project openness: `setProjectOpenForVoters(options.openForVoters)`, ONLY when the caller passes the template's `openForVoters`. Absent, no `projects` write is issued. Runs last, so a closed project is closed only after every row is in place (162.1 D-21)."
+    ],
+    "new": [
+      "   *   8. **Pass 7** — project openness: `setProjectOpenForVoters(options.openForVoters)`, ONLY when the caller passes the template's `openForVoters`. Absent, no `projects` write is issued. Runs last, so a closed project is closed only after every row is in place."
+    ],
+    "after": [
+      "   *",
+      "   * @param options.openForVoters - the resolved template's `openForVoters`; both callers (`cli/seed.ts`, the E2E `setupFromTemplate`) pass it, because this method receives rows, not the template.",
+      "   * @param options.portraits - the resolved template's `portraits`; `false` skips the portrait pass, absent uploads as usual; both callers pass it."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/src/writer.ts",
+    "line": 205,
+    "before": [
+      "   *   2. Select the project's candidates by external_id prefix — `bulk_import` does not return UUIDs inline — and keep only those whose `external_id` this write sent. Another writer's candidate in the same project, which the prefix alone would match whenever the prefix is empty, gets no portrait and takes no place in the cycling, so the written candidates' portraits do not depend on what else the project holds.",
+      "   *   3. If no candidates remain, skip silently (templates with count=0 are valid).",
+      "   *   4. For each candidate, upload `portraits[i % portraits.length]` to `${projectId}/candidates/${id}/${crypto.randomUUID()}.jpg` and write the image JSONB."
+    ],
+    "old": [
+      "   *      The random UUID name is the convention the application's own uploads use (`supabaseDataWriter.#uploadCandidateFile`), for two reasons (162.1 D-15): the storage cleanup trigger deletes only object names on its UUID whitelist (D-20), and a fixed name would be guessable."
+    ],
+    "new": [
+      "   *      The random UUID name is the convention the application's own uploads use (`supabaseDataWriter.#uploadCandidateFile`), for two reasons: the storage cleanup trigger deletes only object names on its UUID whitelist, and a fixed name would be guessable."
+    ],
+    "after": [
+      "   *      A re-seed therefore uploads a fresh object per candidate, and the cleanup trigger deletes the one the `image` update just unreferenced.",
+      "   *",
+      "   * Failure modes:"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/auditBaselineShape.test.ts",
+    "line": 6,
+    "before": [
+      " *",
+      " * ## The incident this file exists for",
+      " *"
+    ],
+    "old": [
+      " * Locked decision D-L3(a) and roadmap criterion 4 both say the accepted baseline must be \"recorded as an accepted baseline with severities\", and both say it in those words. That requirement is the whole reason `npmAuditIgnoreAdvisories` in `.yarnrc.yml` was rejected as the mechanism: it is an array of bare advisory IDs carrying no severity, no date and no rationale. A JSON file can carry all three -- and can also quietly stop carrying them. `security/audit-baseline.json` is regenerated by `yarn audit:deps --update-baseline`, and a future edit to that emitter that drops the severity field would leave a file that still parses, still subtracts correctly, and no longer satisfies the criterion it was built for. A comment in the emitter would not catch that; this file does."
+    ],
+    "new": [
+      " * The accepted baseline must be \"recorded as an accepted baseline with severities\". That requirement is the whole reason `npmAuditIgnoreAdvisories` in `.yarnrc.yml` is not the mechanism: it is an array of bare advisory IDs carrying no severity, no date and no rationale. A JSON file can carry all three -- and can also quietly stop carrying them. `security/audit-baseline.json` is regenerated by `yarn audit:deps --update-baseline`, and a future edit to that emitter that drops the severity field would leave a file that still parses, still subtracts correctly, and no longer satisfies the requirement it was built for. A comment in the emitter would not catch that; this file does."
+    ],
+    "after": [
+      " *",
+      " * ## What the marker assertion is for, and why it is the sharpest one here",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/auditBaselineShape.test.ts",
+    "line": 10,
+    "before": [
+      " *",
+      " * ## What the marker assertion is for, and why it is the sharpest one here",
+      " *"
+    ],
+    "old": [
+      " * `--update-baseline` writes newly-discovered advisories with a `REVIEW REQUIRED` rationale rather than inventing a reason for accepting them. The assertion below that NO row carries that marker is what stops the affordance from being a way to clear a red: running it on a red tree moves the finding out of the audit gate and straight into this test, so the tree stays red until a human writes down why the advisory is accepted. Threat T-163-16 in the plan's register is exactly this, and this assertion is its mitigation."
+    ],
+    "new": [
+      " * `--update-baseline` writes newly-discovered advisories with a `REVIEW REQUIRED` rationale rather than inventing a reason for accepting them. The assertion below that NO row carries that marker is what stops the affordance from being a way to clear a red: running it on a red tree moves the finding out of the audit gate and straight into this test, so the tree stays red until a human writes down why the advisory is accepted. That bypass is exactly the threat this assertion mitigates."
+    ],
+    "after": [
+      " *",
+      " * ## Why it lives in packages/dev-seed",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/ciSecretScanFlags.test.ts",
+    "line": 22,
+    "before": [
+      " *",
+      " * No YAML parser is a dependency of this workspace, and adding one to assert a handful of lines would be a worse trade -- again per `ciTypecheckGate.test.ts`. The uniqueness guards below exist so a renamed or duplicated job cannot make the later assertions measure the wrong region, or measure nothing and pass.",
+      " *"
+    ],
+    "old": [
+      " * There is one property this file deliberately does NOT assert: that the job carries no `dorny/paths-filter` step and no `if:` key. That check belongs on a PARSED workflow rather than on its text, for the same comment-versus-usage reason, and comment-stripping alone does not settle it because an `if:` is a key rather than a token. The plan's acceptance criteria run that one structurally against the parsed YAML instead."
+    ],
+    "new": [
+      " * There is one property this file deliberately does NOT assert: that the job carries no `dorny/paths-filter` step and no `if:` key. That check belongs on a PARSED workflow rather than on its text, for the same comment-versus-usage reason, and comment-stripping alone does not settle it because an `if:` is a key rather than a token. With no YAML parser in this workspace, it stays unasserted here."
+    ],
+    "after": [
+      " */",
+      "",
+      "import { existsSync, readFileSync } from 'node:fs';"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/ciSecretScanFlags.test.ts",
+    "line": 101,
+    "before": [
+      "    if (excludeFlag) {",
+      "      expect(existsSync(resolve(REPO_ROOT, excludeFlag.split('=')[1]))).toBe(true);",
+      "    }"
+    ],
+    "old": [
+      "    // The detector config is what makes the criterion-3 plant visible at all; the built-in detectors cannot see a repo-private prefix. A typo in this path yields a scan with only the built-ins, which passes while seeing nothing."
+    ],
+    "new": [
+      "    // The detector config is what makes the planted evidence token visible at all; the built-in detectors cannot see a repo-private prefix. A typo in this path yields a scan with only the built-ins, which passes while seeing nothing."
+    ],
+    "after": [
+      "    expect(existsSync(resolve(REPO_ROOT, DETECTOR_CONFIG))).toBe(true);",
+      "  });",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/ciSecretScanFlags.test.ts",
+    "line": 112,
+    "before": [
+      "  });",
+      "",
+      "  it('keeps the detector config free of a verify: block', () => {"
+    ],
+    "old": [
+      "    // Wired-but-neutered is the third failure mode. Adding `verify:` would make the detector's findings verifiable, which means the plant would have to be a working credential -- forbidden by D-L4 and by CLAUDE.md -- and it would also make this job issue a live request for every match."
+    ],
+    "new": [
+      "    // Wired-but-neutered is the third failure mode. Adding `verify:` would make the detector's findings verifiable, which means the plant would have to be a working credential -- forbidden by CLAUDE.md -- and it would also make this job issue a live request for every match."
+    ],
+    "after": [
+      "    const detectorConfig = readFileSync(resolve(REPO_ROOT, DETECTOR_CONFIG), 'utf8');",
+      "    expect(detectorConfig).toContain('OpenVAACIEvidenceToken');",
+      "    expect(detectorConfig).toContain('OPENVAA_CI_EVIDENCE');"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/ciSecretScanFlags.test.ts",
+    "line": 120,
+    "before": [
+      "  });",
+      "",
+      "  it('keeps the evidence trigger glob on on.push.branches', () => {"
+    ],
+    "old": [
+      "    // Without this glob no push from a non-`main` branch produces a run at all, and a missing run is indistinguishable from a passing one. It is the mechanism every observed-run criterion in Phase 163 and every later one depends on, so its deletion must redden something."
+    ],
+    "new": [
+      "    // Without this glob no push from a non-`main` branch produces a run at all, and a missing run is indistinguishable from a passing one. Every proof that rests on an observed CI run depends on it, so its deletion must redden something."
+    ],
+    "after": [
+      "    expect(WORKFLOW).toContain('- \"ci-evidence/**\"');",
+      "  });",
+      "});"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/edgeEnvDefaultsGate.test.ts",
+    "line": 6,
+    "before": [
+      " *",
+      " * ## Why a comment is not enough here",
+      " *"
+    ],
+    "old": [
+      " * Phase 155's durable deliverable is not the seven environment defaults it removed; it is `scripts/assert-edge-env-defaults.mjs`, running on the one command every local run and every CI pass goes through. Decision D-D2 rejected fixing the seven sites WITHOUT a guard precisely because the next Edge Function reopens the class. Unwire the guard and the phase becomes a snapshot: the tree still looks clean, the script still exists on disk, and nothing anywhere tells anybody it stopped running. That silent-green shape is what this file exists to prevent."
+    ],
+    "new": [
+      " * The durable protection is not the absence of environment defaults from today's Edge Functions; it is `scripts/assert-edge-env-defaults.mjs`, running on the one command every local run and every CI pass goes through. A clean tree WITHOUT a guard does not stay clean, because the next Edge Function reopens the class. Unwire the guard and the clean tree becomes a snapshot: the tree still looks clean, the script still exists on disk, and nothing anywhere tells anybody it stopped running. That silent-green shape is what this file exists to prevent."
+    ],
+    "after": [
+      " *",
+      " * The stakes are higher in this tree than the wording suggests. `turbo run lint --dry` reports the supabase workspace as having no `lint` task and no ESLint configuration reaches `apps/supabase/supabase/functions`. Besides Prettier and the vitest files beside the modules, the checks that reach that tree are this guard and `deno check` (through `yarn typecheck`), and `deno check` reads types alone, so a removed link ends the tree's check for environment defaults rather than degrading it.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/edgeEnvDefaultsGate.test.ts",
+    "line": 16,
+    "before": [
+      " *",
+      " * ## Why it lives in packages/dev-seed",
+      " *"
+    ],
+    "old": [
+      " * `yarn test:unit` is `turbo run test:unit`, so a repo-meta spec needs a package to run in, and this package already reads repo-root files from its tests. It is a sibling of `ciTypecheckGate.test.ts` rather than an edit to it, so that phase 144's fix in that file is not disturbed and this phase's assertion has its own owner. The supabase workspace cannot host this spec: its vitest `include` is scoped to `supabase/functions/**`, so a root-manifest assertion placed there would never be collected."
+    ],
+    "new": [
+      " * `yarn test:unit` is `turbo run test:unit`, so a repo-meta spec needs a package to run in, and this package already reads repo-root files from its tests. It is a sibling of `ciTypecheckGate.test.ts` rather than an edit to it, so that each assertion has its own owner. The supabase workspace cannot host this spec: its vitest `include` is scoped to `supabase/functions/**`, so a root-manifest assertion placed there would never be collected."
+    ],
+    "after": [
+      " */",
+      "",
+      "import { readFileSync } from 'node:fs';"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/edgeEnvDefaultsGate.test.ts",
+    "line": 35,
+    "before": [
+      "describe('the Edge Function environment-default guard is wired so it actually runs', () => {",
+      "  it('keeps `yarn assert:edge-env-defaults` a blocking link of lint:check', () => {",
+      "    // The invariant asserted here is MEMBERSHIP of the `&&` chain, not terminal position: every link after a failing one is equally aborted, so guards may be appended freely."
+    ],
+    "old": [
+      "    // Asserting instead that this link comes LAST would fail the moment somebody appends a correct new guard — a correct change an over-specified assertion has no business rejecting. This is phase 144's fix (commit b410d3a90) carried across deliberately; do not reintroduce the ordering shape here."
+    ],
+    "new": [
+      "    // Asserting instead that this link comes LAST would fail the moment somebody appends a correct new guard — a correct change an over-specified assertion has no business rejecting. `ciTypecheckGate.test.ts` asserts its links the same way; do not reintroduce the ordering shape here."
+    ],
+    "after": [
+      "    const links = ROOT_PACKAGE_JSON.scripts['lint:check'].split('&&').map((link) => link.trim());",
+      "    expect(links).toContain('yarn assert:edge-env-defaults');",
+      "    expect(ROOT_PACKAGE_JSON.scripts['assert:edge-env-defaults']).toBe('node scripts/assert-edge-env-defaults.mjs');"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/edgeEnvDefaultsGate.test.ts",
+    "line": 49,
+    "before": [
+      "  });",
+      "",
+      "  it('keeps the shared comment classifier the guard depends on', () => {"
+    ],
+    "old": [
+      "    // The guard excludes comments STRUCTURALLY rather than by regex approximation, because phase 155 deliberately wrote four docstrings quoting the forbidden `Deno.env.get('X') || fallback` shape in order to explain why it is abolished. Lose the classifier and the guard either reddens on that documentation, which makes it unkeepable, or gets tuned until it stops complaining, which makes it worthless."
+    ],
+    "new": [
+      "    // The guard excludes comments STRUCTURALLY rather than by regex approximation, because Edge Function docstrings deliberately quote the forbidden `Deno.env.get('X') || fallback` shape in order to explain why it is abolished. Lose the classifier and the guard either reddens on that documentation, which makes it unkeepable, or gets tuned until it stops complaining, which makes it worthless."
+    ],
+    "after": [
+      "    expect(readFileSync(resolve(REPO_ROOT, 'scripts/lib/comment-spans.mjs'), 'utf8')).toContain(",
+      "      'export function commentSpans'",
+      "    );"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/generators/CandidatesGenerator.test.ts",
+    "line": 77,
+    "before": [
+      "    });",
+      "  });",
+      ""
+    ],
+    "old": [
+      "  // TEST G — THE PAIR, and the pair is the whole point of 162-07b's reclassification of this key. Since that plan there is no `candidates.organization_id` column, so the reference must be PERMITTED ON THE ROW (the latent answer emitter reads it in memory, and an unresolved findOrganizationIndex falls back to random emission SILENTLY for every synthetic candidate) and ABSENT FROM THE PAYLOAD that reaches `bulk_import` (PostgREST would reject an unknown column name on every candidate row)."
+    ],
+    "new": [
+      "  // TEST G — THE PAIR, and the pair is the whole point of how this key is classified. There is no `candidates.organization_id` column, so the reference must be PERMITTED ON THE ROW (the latent answer emitter reads it in memory, and an unresolved findOrganizationIndex falls back to random emission SILENTLY for every synthetic candidate) and ABSENT FROM THE PAYLOAD that reaches `bulk_import` (PostgREST would reject an unknown column name on every candidate row)."
+    ],
+    "after": [
+      "  //",
+      "  // The one-sided version of this test would pass against a key stripped EVERYWHERE, including where the emitter reads it — which is the other way this can be wrong, and the way no gate in this repository would otherwise report.",
+      "  it('carries the organization ref on the emitted row AND declares it stripped before the write', () => {"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/generators/CandidatesGenerator.test.ts",
+    "line": 87,
+    "before": [
+      "",
+      "    // Half one: present on the row the generator emits, so the emitter can cluster on it.",
+      "    for (const row of rows) {"
+    ],
+    "old": [
+      "      // `toHaveProperty` with a value asserts the shape AND the contents without a narrowing cast, which keeps this test out of the phase-164 cast census that scans the whole diff for widening casts."
+    ],
+    "new": [
+      "      // `toHaveProperty` with a value asserts the shape AND the contents without a narrowing cast, which keeps a widening cast out of this test."
+    ],
+    "after": [
+      "      expect(row).toHaveProperty('organization', ORG_REF);",
+      "    }",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/generators/FactionsGenerator.test.ts",
+    "line": 6,
+    "before": [
+      " *",
+      " * acceptance criteria (a)–(e) + default count = 0 (templates must opt-in explicitly — factions are uncommon in VAA datasets).",
+      " *"
+    ],
+    "old": [
+      " * TEST F lives here: since 162-07b `factions.organization_id` is `NOT NULL`, so every generated row must name an organization and a template that asks for factions with none to attach them to must fail LOUDLY at generation time rather than as a bare not-null violation from inside `bulk_import`. Both halves are asserted, because the raise without the attach would be a generator that only ever fails, and the attach without the raise would be one that emits `undefined` and defers the error to Postgres."
+    ],
+    "new": [
+      " * TEST F lives here: `factions.organization_id` is `NOT NULL`, so every generated row must name an organization and a template that asks for factions with none to attach them to must fail LOUDLY at generation time rather than as a bare not-null violation from inside `bulk_import`. Both halves are asserted, because the raise without the attach would be a generator that only ever fails, and the attach without the raise would be one that emits `undefined` and defers the error to Postgres."
+    ],
+    "after": [
+      " */",
+      "",
+      "import { describe, expect, it } from 'vitest';"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/generators/NominationsGenerator.test.ts",
+    "line": 93,
+    "before": [
+      "    const gen = new NominationsGenerator(makeCtx({ refs: populatedRefs() }));",
+      "    const rows = gen.generate({ count: 2 });",
+      "    rows.forEach((r) => {"
+    ],
+    "old": [
+      "      // Generated candidate-type nominations MUST NOT carry `organization` — the legacy tests/ admin-client workaround (CHECK num_nonnulls=1 fires otherwise) is intentionally dropped; the party-candidate relationship is the `parent_nomination` edge, and since 162-07b that is its only statement."
+    ],
+    "new": [
+      "      // Generated candidate-type nominations MUST NOT carry `organization` (CHECK num_nonnulls=1 fires otherwise); the party-candidate relationship is the `parent_nomination` edge, and that is its only statement."
+    ],
+    "after": [
+      "      expect(r).not.toHaveProperty('organization');",
+      "    });",
+      "  });"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/integration/default-template.integration.test.ts",
+    "line": 2,
+    "before": [
+      "/**"
+    ],
+    "old": [
+      " * DX-03 integration test — applies `defaultTemplate` + `defaultOverrides` to a live local Supabase and asserts end-to-end correctness."
+    ],
+    "new": [
+      " * Integration test — applies `defaultTemplate` + `defaultOverrides` to a live local Supabase and asserts end-to-end correctness."
+    ],
+    "after": [
+      " *",
+      " * gating: `describe.skipIf(!process.env.SUPABASE_URL)` — the test skips in envs without `supabase start`. Developers run `yarn db:start` (or `supabase start` directly) before `yarn test:unit` to exercise it.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/integration/default-template.integration.test.ts",
+    "line": 11,
+    "before": [
+      " * Covers:",
+      " *   - Row counts across the bulk-import tables (in-memory + DB-level)",
+      " *   - Relational wiring (candidates → their organization through the"
+    ],
+    "old": [
+      " *     `parent_nomination_id` edge, which since 162-07b is the only statement of"
+    ],
+    "new": [
+      " *     `parent_nomination_id` edge, which is the only statement of"
+    ],
+    "after": [
+      " *     that relationship; nominations → candidate_id × election_id ×",
+      " *     constituency_id)",
+      " *   - Portraits: 327 candidates with `image.path` populated; `public-assets` bucket has ≥327 objects under `${projectId}/candidates/`"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/integration/default-template.integration.test.ts",
+    "line": 53,
+    "before": [
+      "/**",
+      " * Guard-of-the-guard.",
+      " *"
+    ],
+    "old": [
+      " * `describe.skipIf(!hasSupabase)` below is deliberate and correct for a developer machine without `supabase start`. Its FAILURE MODE is that the skip is SILENT: while nothing asserted otherwise, this whole file — including the operation budget — skipped in CI and the job went green, so a guarantee recorded as repo-wide held only locally."
+    ],
+    "new": [
+      " * `describe.skipIf(!hasSupabase)` below is deliberate and correct for a developer machine without `supabase start`. Its FAILURE MODE is that the skip is SILENT: unless something asserts otherwise, this whole file — including the operation budget — skips in CI and the job goes green, so a guarantee recorded as repo-wide holds only locally."
+    ],
+    "after": [
+      " *",
+      " * The `dev-seed-integration` job in `.github/workflows/main.yaml` now provides Supabase and exports `SUPABASE_URL`, and sets this variable to declare \"this file is REQUIRED to run here\". Throwing at module scope fails collection, so if that wiring is ever removed or renamed, CI turns RED instead of silently reverting to a green skip. Without this, the wiring could regress invisibly.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/integration/default-template.integration.test.ts",
+    "line": 55,
+    "before": [
+      " *",
+      " * `describe.skipIf(!hasSupabase)` below is deliberate and correct for a developer machine without `supabase start`. Its FAILURE MODE is that the skip is SILENT: while nothing asserted otherwise, this whole file — including the operation budget — skipped in CI and the job went green, so a guarantee recorded as repo-wide held only locally.",
+      " *"
+    ],
+    "old": [
+      " * The `dev-seed-integration` job in `.github/workflows/main.yaml` now provides Supabase and exports `SUPABASE_URL`, and sets this variable to declare \"this file is REQUIRED to run here\". Throwing at module scope fails collection, so if that wiring is ever removed or renamed, CI turns RED instead of silently reverting to a green skip. Without this, the wiring could regress invisibly."
+    ],
+    "new": [
+      " * The `dev-seed-integration` job in `.github/workflows/main.yaml` provides Supabase and exports `SUPABASE_URL`, and sets this variable to declare \"this file is REQUIRED to run here\". Throwing at module scope fails collection, so if that wiring is ever removed or renamed, CI turns RED instead of silently reverting to a green skip. Without this, the wiring could regress invisibly."
+    ],
+    "after": [
+      " *",
+      " * Deliberately NOT keyed on `CI === 'true'`: the `frontend-and-shared-module-validation` job legitimately runs `yarn test:unit` with no Supabase, and must keep skipping this file rather than failing it.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/integration/default-template.integration.test.ts",
+    "line": 167,
+    "before": [
+      "  readClient: SupabaseClient",
+      "): Promise<void> {",
+      "  // 1. Delete rows via bulk_delete RPC (10 bulk-deletable tables; accounts,"
+    ],
+    "old": [
+      "  //    projects, app_settings are bootstrap-owned and stay intact per)."
+    ],
+    "new": [
+      "  //    projects, app_settings are bootstrap-owned and stay intact)."
+    ],
+    "after": [
+      "  await adminClient.bulkDelete({",
+      "    nominations: { prefix },",
+      "    candidates: { prefix },"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/integration/default-template.integration.test.ts",
+    "line": 317,
+    "before": [
+      "    // -----------------------------------------------------------------------",
+      "    // 5. Candidates have a non-NULL image.path (the column is `image` JSONB, NOT `image_id`).",
+      "    //"
+    ],
+    "old": [
+      "    //    THE ORGANIZATION ASSERTION THAT STOOD HERE IS RETIRED, not weakened. 162-07b removed `candidates.organization_id`; the candidate-to-organization association is the `parent_nomination_id` edge, and section 6 below already asserts that EVERY candidate-type nomination carries one. So the relationship this row-level check was proving is still proven, one join further out, by an assertion that was already here. The template-level `organization` reference the generator attaches survives as an emitter-only field."
+    ],
+    "new": [
+      "    //    NO ROW-LEVEL ORGANIZATION ASSERTION, and nothing is lost by it. `candidates` has no `organization_id`; the candidate-to-organization association is the `parent_nomination_id` edge, and section 6 below asserts that EVERY candidate-type nomination carries one. So the relationship is proven one join further out. The template-level `organization` reference the generator attaches survives as an emitter-only field."
+    ],
+    "after": [
+      "    // -----------------------------------------------------------------------",
+      "    const { data: candidates, error: candErr } = await readClient",
+      "      .from('candidates')"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/integration/default-template.integration.test.ts",
+    "line": 514,
+    "before": [
+      "",
+      "/**",
+      " * Enumerate every portrait object under `${TEST_PROJECT_ID}/candidates/`."
+    ],
+    "old": [
+      " * Writer uploads to `${projectId}/candidates/${candidateId}/<random uuid>.jpg` (162.1 D-15; VERIFIED: `SupabaseAdminClient.uploadPortrait` path convention)."
+    ],
+    "new": [
+      " * Writer uploads to `${projectId}/candidates/${candidateId}/<random uuid>.jpg` (the `SupabaseAdminClient.uploadPortrait` path convention)."
+    ],
+    "after": [
+      " * Each candidate gets one subdirectory holding its current portrait. The file name is random, so this helper lists folders and never matches on names; after a re-seed the superseded portrait is removed asynchronously by the storage cleanup trigger.",
+      " */",
+      "async function listCandidatePortraitPaths(client: SupabaseClient): Promise<Array<string>> {"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/latent/clustering.integration.test.ts",
+    "line": 160,
+    "before": [
+      "    expect(Number.isFinite(meanInter)).toBe(true);",
+      "    expect(meanInter).toBeGreaterThan(0);",
+      "    // ======================================================================"
+    ],
+    "old": [
+      "    // headline assertion — W2 lock: the `< 0.5` threshold is a HARD acceptance criterion. It MUST NOT be lowered by the test author to ship green. If this assertion fails at `seed: 42`, the bug is in the implementation (loadings too random, noise too high, spread too wide, centroid sampler not separating parties enough, etc.) OR in the TEST FIXTURE (e.g. template `spread`/`noise` overrides needed). Legitimate responses, in order:"
+    ],
+    "new": [
+      "    // headline assertion — locked: the `< 0.5` threshold is a HARD acceptance criterion. It MUST NOT be lowered by the test author to ship green. If this assertion fails at `seed: 42`, the bug is in the implementation (loadings too random, noise too high, spread too wide, centroid sampler not separating parties enough, etc.) OR in the TEST FIXTURE (e.g. template `spread`/`noise` overrides needed). Legitimate responses, in order:"
+    ],
+    "after": [
+      "    //   1. Inspect and fix the implementation bug.",
+      "    //   2. Apply TEST-SIDE `spread: 0.08` or `noise: 0.02` to the Template",
+      "    //      literal above (NOT the production defaults in latent/*.ts)."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/pipeline.test.ts",
+    "line": 33,
+    "before": [
+      "    expect(out.questions.length).toBeGreaterThan(0);",
+      "    expect(out.candidates.length).toBeGreaterThan(0);",
+      ""
+    ],
+    "old": [
+      "    // Entities with default count = 0 per — pipeline still emits the key."
+    ],
+    "new": [
+      "    // Entities with default count = 0 — pipeline still emits the key."
+    ],
+    "after": [
+      "    expect(Array.isArray(out.accounts)).toBe(true);",
+      "    expect(Array.isArray(out.projects)).toBe(true);",
+      "    expect(Array.isArray(out.alliances)).toBe(true);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 51,
+    "before": [
+      "/**",
+      " * Every shape in the fixture corpus whose whole job is to stay UNREPORTED, named here so deleting one is a named failure rather than a silence.",
+      " *"
+    ],
+    "old": [
+      " * The mutation harness further down proves that every admitted POSITION is held in place by a committed fixture shape whose disposition depends on it. That is the POSITIVE half of each pair only. The negative half is held by nothing at all, and necessarily so: a control contributes zero counted sites BY DEFINITION, so deleting it leaves every count identical, the self-test green and the whole suite green. `161-REVIEW.md` names that failure mode WR-04 and measured it — the three bucket shapes deleted from `violation.fixture.ts` left the self-test matching its committed expectation at exit 0. A control nothing asserts is not a control; it is a comment that happens to compile."
+    ],
+    "new": [
+      " * The mutation harness further down proves that every admitted POSITION is held in place by a committed fixture shape whose disposition depends on it. That is the POSITIVE half of each pair only. The negative half is held by nothing at all, and necessarily so: a control contributes zero counted sites BY DEFINITION, so deleting it leaves every count identical, the self-test green and the whole suite green. Measured: deleting the three bucket shapes from `violation.fixture.ts` leaves the self-test matching its committed expectation at exit 0. A control nothing asserts is not a control; it is a comment that happens to compile."
+    ],
+    "after": [
+      " *",
+      " * Membership below is MEASURED rather than reasoned. Each shape was deleted from its fixture on disk on its own, the guard's self-test re-run, and its summary line required back byte-identical at exit 0. Three shapes deliberately NOT on this list — `dispositionedRpc` and `snakeCaseProjectTermInvocation` in `clean.fixture.ts`, `subObjectAliasedClient` in `violation.fixture.ts` — were put through the identical measurement and each moved the counts to exit 1, which is what says the measurement was reading something rather than reporting a uniform silence.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 61,
+    "before": [
+      "  {",
+      "    fixture: 'clean.fixture.ts',",
+      "    shapes: ["
+    ],
+    "old": [
+      "      // The live `auth.getUser()` destructure — 161-18's false-positive control, and the one shape CR-02's closure turns on: the promotion of the binding rule is only free of live cost while this stays unreported."
+    ],
+    "new": [
+      "      // The live `auth.getUser()` destructure — the false-positive control, and the one shape the sub-object binding rule turns on: the promotion of the binding rule is only free of live cost while this stays unreported."
+    ],
+    "after": [
+      "      'destructuredCallResult',",
+      "      // 161-17's two computed-invocation near misses: an identifier that merely ENDS in `functions`, and a key that merely BEGINS with it.",
+      "      'nearMissSuffixedFunctions',"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 63,
+    "before": [
+      "    shapes: [",
+      "      // The live `auth.getUser()` destructure — 161-18's false-positive control, and the one shape CR-02's closure turns on: the promotion of the binding rule is only free of live cost while this stays unreported.",
+      "      'destructuredCallResult',"
+    ],
+    "old": [
+      "      // 161-17's two computed-invocation near misses: an identifier that merely ENDS in `functions`, and a key that merely BEGINS with it."
+    ],
+    "new": [
+      "      // The two computed-invocation near misses: an identifier that merely ENDS in `functions`, and a key that merely BEGINS with it."
+    ],
+    "after": [
+      "      'nearMissSuffixedFunctions',",
+      "      'nearMissFunctionsPrefixedKey',",
+      "      // A storage bucket is not a table, and a client call that reaches no table at all."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 93,
+    "before": [
+      "  {",
+      "    fixture: 'violation.fixture.ts',",
+      "    shapes: ["
+    ],
+    "old": [
+      "      // The three bucket shapes WR-04 deleted to make its point, and the sanctioned route beside them, inside the corpus the guard treats most strictly."
+    ],
+    "new": [
+      "      // The three bucket shapes whose deletion no count notices, and the sanctioned route beside them, inside the corpus the guard treats most strictly."
+    ],
+    "after": [
+      "      'bucketUpload',",
+      "      'optionalChainedBucketUpload',",
+      "      'optionalCallBucketUpload',"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 669,
+    "before": [
+      " *",
+      " * `admitted-by-exclusion` is the fifth, and it is the only one about a position the pattern does not CONSUME. The matcher admits the position solely in order to exclude ONE spelling of it in a negative lookahead, so both punctuator spellings match on the canonical shape — dropping the link matches too — while the input named in `excludedBy`, the spelling the lookahead exists to reject, does NOT. That last clause is what makes the verdict a measurement rather than a shrug: it goes red the moment the lookahead stops excluding what it was written to exclude, which is precisely how a future edit would reintroduce the singular assumption the widened rule replaced.",
+      " *"
+    ],
+    "old": [
+      " * The corpus half of `reported-by` was added after a review found a disposition that was true only where the generated variant happened to measure it. `INVOKE_RE`'s computed cells named `COMPUTED_ACCESS_RE`, a rule `checkOutsideSource` never calls, while `INVOKE_RE` itself is deliberately unanchored so it reads at the boundary address too — so the cell was certified covered at an address where the named rule does not run. A disposition that names a narrower matcher is now a named failure, and both corpora are derived from the guard's own call graph rather than declared here."
+    ],
+    "new": [
+      " * The corpus half of `reported-by` guards against a disposition that is true only where the generated variant happens to measure it. A computed cell of `INVOKE_RE` naming `COMPUTED_ACCESS_RE`, a rule `checkOutsideSource` never calls, while `INVOKE_RE` itself is deliberately unanchored so it reads at the boundary address too, would certify the cell covered at an address where the named rule does not run. A disposition that names a narrower matcher is a named failure, and both corpora are derived from the guard's own call graph rather than declared here."
+    ],
+    "after": [
+      " */",
+      "type Disposition =",
+      "  | { verdict: 'matches' }"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 709,
+    "before": [
+      "/**",
+      " * The three spellings every operator position has in THIS language.",
+      " *"
+    ],
+    "old": [
+      " * `plain` and `optional` are JavaScript's. `non-null` is TypeScript's, and it is the one CR-01 found missing: `this.supabase!.from('elections')` puts the non-null assertion between the receiver and the punctuator, and no matcher admitted it at any position. It was UNCOUNTED rather than merely unreported — `collectAccesses` yielded no site, so check 3's \"a site the guard cannot parse is a site it cannot cover\" never fired and the per-family floor could not see the family go silent."
+    ],
+    "new": [
+      " * `plain` and `optional` are JavaScript's. `non-null` is TypeScript's, and the easiest to miss: `this.supabase!.from('elections')` puts the non-null assertion between the receiver and the punctuator, and a matcher that admits only the other two admits it at no position. Such a site is UNCOUNTED rather than merely unreported — `collectAccesses` yields no site, so check 3's \"a site the guard cannot parse is a site it cannot cover\" never fires and the per-family floor cannot see the family go silent."
+    ],
+    "after": [
+      " *",
+      " * It is a SPELLING here rather than a fourth `PunctuatorKind`, because it is the same POSITION spelled differently — which is exactly what the kind/spelling split already models. Adding it as a spelling is what makes the closure by construction: every cell the matrix generates is now rendered in three spellings instead of two, and every disposition arm has to say what the third one does. A position a future matcher admits `.` and `?.` at but not `!.` is a named failure here rather than the ninth review's finding.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 711,
+    "before": [
+      " *",
+      " * `plain` and `optional` are JavaScript's. `non-null` is TypeScript's, and it is the one CR-01 found missing: `this.supabase!.from('elections')` puts the non-null assertion between the receiver and the punctuator, and no matcher admitted it at any position. It was UNCOUNTED rather than merely unreported — `collectAccesses` yielded no site, so check 3's \"a site the guard cannot parse is a site it cannot cover\" never fired and the per-family floor could not see the family go silent.",
+      " *"
+    ],
+    "old": [
+      " * It is a SPELLING here rather than a fourth `PunctuatorKind`, because it is the same POSITION spelled differently — which is exactly what the kind/spelling split already models. Adding it as a spelling is what makes the closure by construction: every cell the matrix generates is now rendered in three spellings instead of two, and every disposition arm has to say what the third one does. A position a future matcher admits `.` and `?.` at but not `!.` is a named failure here rather than the ninth review's finding."
+    ],
+    "new": [
+      " * It is a SPELLING here rather than a fourth `PunctuatorKind`, because it is the same POSITION spelled differently — which is exactly what the kind/spelling split already models. Adding it as a spelling is what makes the closure by construction: every cell the matrix generates is now rendered in three spellings instead of two, and every disposition arm has to say what the third one does. A position a future matcher admits `.` and `?.` at but not `!.` is a named failure here rather than a later discovery."
+    ],
+    "after": [
+      " */",
+      "type PunctuatorSpelling = 'plain' | 'optional' | 'non-null';",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 991,
+    "before": [
+      "        }",
+      "      },",
+      "      {"
+    ],
+    "old": [
+      "        // The link CR-02 cost this matrix. Until it existed, `CLIENT_BINDING_RE`'s call shape had exactly ONE link, so no chain-link cell was ever generated and the bridge was satisfied by 1 link against 1 token — the links themselves being the hand-written list this matrix exists everywhere else to eliminate. A sub-object alias was therefore a position the matrix structurally could not see."
+    ],
+    "new": [
+      "        // The chain link. Without it, `CLIENT_BINDING_RE`'s call shape has exactly ONE link, so no chain-link cell is generated and the bridge is satisfied by 1 link against 1 token — the links themselves being the hand-written list this matrix exists everywhere else to eliminate. A sub-object alias would then be a position the matrix structurally cannot see."
+    ],
+    "after": [
+      "        id: 'client-to-chain-member',",
+      "        type: 'member',",
+      "        name: 'functions',"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1152,
+    "before": [
+      " *",
+      " * Derived here by walking the tree rather than read off the guard, so this is an INDEPENDENT statement of the same population the guard's own check 5 computes. Two derivations of one set is the point: deleting either leaves the invariant asserted.",
+      " *"
+    ],
+    "old": [
+      " * It used to skip `utils/`, mirroring the guard — and that mirroring is precisely why \"two derivations\" did NOT cover CR-02: both derivations carried the same exclusion, so both were blind at the same address, and a third assertion agreeing with two identical blind spots proves nothing. The skip is gone from both, and `it('partitions the frontend source tree exhaustively between its two corpora')` below is the assertion that makes the pair genuinely independent — it walks the tree ONCE and holds the union of the two corpora against it, so an exclusion added to either walk has to be added to a written predicate as well or the partition stops closing."
+    ],
+    "new": [
+      " * It does not skip `utils/`, and neither does the guard: two derivations carrying the same exclusion are blind at the same address, and a third assertion agreeing with two identical blind spots proves nothing. `it('partitions the frontend source tree exhaustively between its two corpora')` below is the assertion that makes the pair genuinely independent — it walks the tree ONCE and holds the union of the two corpora against it, so an exclusion added to either walk has to be added to a written predicate as well or the partition stops closing."
+    ],
+    "after": [
+      " * @returns The repo-relative paths, sorted.",
+      " */",
+      "function adapterSourcesOnDisk(): Array<string> {"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1251,
+    "before": [
+      "  });",
+      "",
+      "  it('keeps every negative control the fixtures rest on', () => {"
+    ],
+    "old": [
+      "    // The instrument before the measurement, twice over. An unreadable fixture would turn every `toContain` below into a failure whose cause is the READ rather than a deleted control, and an empty `shapes` list would report a pass over nothing — which is the exact shape of the two assertions 161-16 had to replace because they could not go red."
+    ],
+    "new": [
+      "    // The instrument before the measurement, twice over. An unreadable fixture would turn every `toContain` below into a failure whose cause is the READ rather than a deleted control, and an empty `shapes` list would report a pass over nothing — which is the exact shape of an assertion that cannot go red."
+    ],
+    "after": [
+      "    expect(NEGATIVE_CONTROLS.length).toBeGreaterThan(0);",
+      "    for (const { fixture, shapes } of NEGATIVE_CONTROLS) {",
+      "      const text = readFileSync(resolve(REPO_ROOT, `${FIXTURE_DIR}/${fixture}`), 'utf8');"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1259,
+    "before": [
+      "      expect(shapes.length, fixture).toBeGreaterThan(0);",
+      "      // Named one at a time rather than by a count, so the failure message says WHICH control went missing. A count would say only that the total fell, which is the least useful half of what is known here.",
+      "      //"
+    ],
+    "old": [
+      "      // The assertion is over the DECLARATION rather than over the bare name, and that is WR-01's fix rather than a tidy-up. It read `expect(text).toContain(shape)` until here, over the fixture's whole text — and every control's name also appears in PROSE: in its own docblock, in a sibling's, or in a type member declared to make it self-describing. Deleting the control therefore left the assertion satisfied by a comment. The docblock two paragraphs up promised the opposite: \"Presence is the half that has to survive a maintainer tidying the fixtures, and it is the half that goes red when one does.\" It did not."
+    ],
+    "new": [
+      "      // The assertion is over the DECLARATION rather than over the bare name, and that is load-bearing rather than a tidy-up. Every control's name also appears in PROSE: in its own docblock, in a sibling's, or in a type member declared to make it self-describing. An `expect(text).toContain(shape)` over the fixture's whole text therefore stays satisfied by a comment after the control is deleted, which breaks the docblock's promise that presence \"is the half that goes red when one does\"."
+    ],
+    "after": [
+      "      //",
+      "      // MEASURED, by re-running 161-19's deletion sweep over all twenty entries against both spellings rather than over the two the review named. Each control's declaration (plus the docblock immediately above it) was deleted from its fixture on disk on its own, the guard's self-test re-run, and both assertions evaluated against the mutated text. All twenty are still controls — the guard's summary came back byte-identical at exit 0 for every one, which reproduces 161-19's measurement. FIVE of the twenty were un-held by `toContain`: `clean :: destructuredCallResult`, `clean :: scopedFrom`, `outside-boundary.clean :: bucketUpload`, `violation :: scopedFrom` and `violation :: scopedTableRead`. The review named the first and the third; the sweep it asked for found three more, which is why it asked for the sweep. The declaration-anchored form below reddens on all twenty.",
+      "      //"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1261,
+    "before": [
+      "      //",
+      "      // The assertion is over the DECLARATION rather than over the bare name, and that is WR-01's fix rather than a tidy-up. It read `expect(text).toContain(shape)` until here, over the fixture's whole text — and every control's name also appears in PROSE: in its own docblock, in a sibling's, or in a type member declared to make it self-describing. Deleting the control therefore left the assertion satisfied by a comment. The docblock two paragraphs up promised the opposite: \"Presence is the half that has to survive a maintainer tidying the fixtures, and it is the half that goes red when one does.\" It did not.",
+      "      //"
+    ],
+    "old": [
+      "      // MEASURED, by re-running 161-19's deletion sweep over all twenty entries against both spellings rather than over the two the review named. Each control's declaration (plus the docblock immediately above it) was deleted from its fixture on disk on its own, the guard's self-test re-run, and both assertions evaluated against the mutated text. All twenty are still controls — the guard's summary came back byte-identical at exit 0 for every one, which reproduces 161-19's measurement. FIVE of the twenty were un-held by `toContain`: `clean :: destructuredCallResult`, `clean :: scopedFrom`, `outside-boundary.clean :: bucketUpload`, `violation :: scopedFrom` and `violation :: scopedTableRead`. The review named the first and the third; the sweep it asked for found three more, which is why it asked for the sweep. The declaration-anchored form below reddens on all twenty."
+    ],
+    "new": [
+      "      // MEASURED, by a deletion sweep over all twenty entries against both spellings. Each control's declaration (plus the docblock immediately above it) was deleted from its fixture on disk on its own, the guard's self-test re-run, and both assertions evaluated against the mutated text. All twenty are controls — the guard's summary came back byte-identical at exit 0 for every one. FIVE of the twenty are un-held by a whole-text `toContain`: `clean :: destructuredCallResult`, `clean :: scopedFrom`, `outside-boundary.clean :: bucketUpload`, `violation :: scopedFrom` and `violation :: scopedTableRead`. The declaration-anchored form below reddens on all twenty."
+    ],
+    "after": [
+      "      //",
+      "      // Every control is a class METHOD (indented exactly two spaces, the fixtures being Prettier-formatted) or a top-level `export function`. A docblock mention can satisfy neither alternative, because neither admits a leading `*` or `` ` `` before the name and both require the opening parenthesis of a parameter list after it.",
+      "      for (const shape of shapes) {"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1309,
+    "before": [
+      "  });",
+      "",
+      "  it('partitions the frontend source tree exhaustively between its two corpora', () => {"
+    ],
+    "old": [
+      "    // CR-02's real closure. The guard walks the frontend source tree with TWO enumerators, and each one's exclusions are applied INSIDE it — so a file dropped by both is in neither corpus, and no check that iterates either list can ever see it. Check 5's \"a source in neither GUARDED_SOURCES nor DEFERRED_SOURCES is a source nobody decided about\" reads the output of the adapter walk, which is the very list the exclusion has already emptied."
+    ],
+    "new": [
+      "    // The closure that matters. The guard walks the frontend source tree with TWO enumerators, and each one's exclusions are applied INSIDE it — so a file dropped by both is in neither corpus, and no check that iterates either list can ever see it. Check 5's \"a source in neither GUARDED_SOURCES nor DEFERRED_SOURCES is a source nobody decided about\" reads the output of the adapter walk, which is the very list the exclusion has already emptied."
+    ],
+    "after": [
+      "    //",
+      "    // `apps/frontend/src/lib/api/adapters/supabase/utils/**` sat in that gap: skipped by the adapter walk's `utils` test and by the outside walk's `ADAPTER_DIR` prefix test. A probe file there carrying `this.supabase.from('elections')`, a raw `client.from('elections')` and an undispositioned Edge Function invocation produced ZERO violations and left every summary number byte-identical.",
+      "    //"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1311,
+    "before": [
+      "  it('partitions the frontend source tree exhaustively between its two corpora', () => {",
+      "    // CR-02's real closure. The guard walks the frontend source tree with TWO enumerators, and each one's exclusions are applied INSIDE it — so a file dropped by both is in neither corpus, and no check that iterates either list can ever see it. Check 5's \"a source in neither GUARDED_SOURCES nor DEFERRED_SOURCES is a source nobody decided about\" reads the output of the adapter walk, which is the very list the exclusion has already emptied.",
+      "    //"
+    ],
+    "old": [
+      "    // `apps/frontend/src/lib/api/adapters/supabase/utils/**` sat in that gap: skipped by the adapter walk's `utils` test and by the outside walk's `ADAPTER_DIR` prefix test. A probe file there carrying `this.supabase.from('elections')`, a raw `client.from('elections')` and an undispositioned Edge Function invocation produced ZERO violations and left every summary number byte-identical."
+    ],
+    "new": [
+      "    // `apps/frontend/src/lib/api/adapters/supabase/utils/**` falls in that gap whenever the adapter walk skips `utils` while the outside walk skips the `ADAPTER_DIR` prefix. Measured: a probe file there carrying `this.supabase.from('elections')`, a raw `client.from('elections')` and an undispositioned Edge Function invocation then produces ZERO violations and leaves every summary number byte-identical."
+    ],
+    "after": [
+      "    //",
+      "    // Both walks now descend into it, and the two corpora above are no longer enough on their own: mirroring one walk in the other is what let two derivations share one blind spot. So the tree is walked ONCE here, and the union of the two corpora is held against it minus an exclusion predicate that has to be WRITTEN DOWN. An exclusion added to either walk and not to this predicate stops the partition closing, which is a named failure rather than a subtree that quietly leaves.",
+      "    const everySource: Array<string> = [];"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1313,
+    "before": [
+      "    //",
+      "    // `apps/frontend/src/lib/api/adapters/supabase/utils/**` sat in that gap: skipped by the adapter walk's `utils` test and by the outside walk's `ADAPTER_DIR` prefix test. A probe file there carrying `this.supabase.from('elections')`, a raw `client.from('elections')` and an undispositioned Edge Function invocation produced ZERO violations and left every summary number byte-identical.",
+      "    //"
+    ],
+    "old": [
+      "    // Both walks now descend into it, and the two corpora above are no longer enough on their own: mirroring one walk in the other is what let two derivations share one blind spot. So the tree is walked ONCE here, and the union of the two corpora is held against it minus an exclusion predicate that has to be WRITTEN DOWN. An exclusion added to either walk and not to this predicate stops the partition closing, which is a named failure rather than a subtree that quietly leaves."
+    ],
+    "new": [
+      "    // Both walks descend into it, and the two corpora above are not enough on their own: mirroring one walk in the other lets two derivations share one blind spot. So the tree is walked ONCE here, and the union of the two corpora is held against it minus an exclusion predicate that has to be WRITTEN DOWN. An exclusion added to either walk and not to this predicate stops the partition closing, which is a named failure rather than a subtree that quietly leaves."
+    ],
+    "after": [
+      "    const everySource: Array<string> = [];",
+      "    function walkAll(relDir: string): void {",
+      "      for (const entry of readdirSync(resolve(REPO_ROOT, relDir)).sort()) {"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1579,
+    "before": [
+      "",
+      "    expect(binding.test('const db = this.supabase;')).toBe(true);",
+      "    expect(binding.test('const db = this.supabase ?? someOtherClient;')).toBe(true);"
+    ],
+    "old": [
+      "    // The fourth input, added with the third committed alias shape: this rule's own RECEIVER operator position, which was widened in source and exercised by nothing."
+    ],
+    "new": [
+      "    // The fourth input, paired with the third committed alias shape: this rule's own RECEIVER operator position, which nothing else exercises."
+    ],
+    "after": [
+      "    expect(binding.test('const db = this?.supabase;')).toBe(true);",
+      "    // The two added with the promotion: a binding of a client SUB-OBJECT, which is the whole of CR-02, and the optional-CALL access bound to a local, which is the shape the widened lookahead's own call punctuator has to keep excluding.",
+      "    expect(binding.test('const fns = this.supabase.functions;')).toBe(true);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1581,
+    "before": [
+      "    expect(binding.test('const db = this.supabase ?? someOtherClient;')).toBe(true);",
+      "    // The fourth input, added with the third committed alias shape: this rule's own RECEIVER operator position, which was widened in source and exercised by nothing.",
+      "    expect(binding.test('const db = this?.supabase;')).toBe(true);"
+    ],
+    "old": [
+      "    // The two added with the promotion: a binding of a client SUB-OBJECT, which is the whole of CR-02, and the optional-CALL access bound to a local, which is the shape the widened lookahead's own call punctuator has to keep excluding."
+    ],
+    "new": [
+      "    // The two the promotion of the binding rule needs: a binding of a client SUB-OBJECT, and the optional-CALL access bound to a local, which is the shape the widened lookahead's own call punctuator has to keep excluding."
+    ],
+    "after": [
+      "    expect(binding.test('const fns = this.supabase.functions;')).toBe(true);",
+      "    expect(binding.test(\"const b = this.supabase?.from('candidates');\")).toBe(false);",
+      "    expect(binding.test(\"const builder = this.supabase.from?.('constituencies');\")).toBe(false);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1680,
+    "before": [
+      "/**",
+      " * Every operator position every matcher declares, PROVEN load-bearing by mutation.",
+      " *"
+    ],
+    "old": [
+      " * The defect this closes has been found and closed eight times in eight spellings, and each time the shape was the same: a position widened in the source, a sentence saying the closure was total, and nothing measuring it. A position nothing depends on reports green forever, and the only reader who ever finds it is the next review."
+    ],
+    "new": [
+      " * The defect this closes recurs in many spellings, always in the same shape: a position widened in the source, a sentence saying the closure is total, and nothing measuring it. A position nothing depends on reports green forever, and nothing else ever finds it."
+    ],
+    "after": [
+      " *",
+      " * So the positions are not listed here. They are ENUMERATED from the declaration text, each one is reverted to its plain form on its own, and the mutated copy of the guard is required to fail the guard's own self-test. A cell whose mutant stays green is a position admitted with nothing behind it, and it fails HERE, naming the matcher and the ordinal, instead of surviving to a ninth review. The one cell that cannot be proven is not skipped but INVERTED — its mutant is required to stay green — so an exemption is a measurement rather than a note.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1682,
+    "before": [
+      " *",
+      " * The defect this closes has been found and closed eight times in eight spellings, and each time the shape was the same: a position widened in the source, a sentence saying the closure was total, and nothing measuring it. A position nothing depends on reports green forever, and the only reader who ever finds it is the next review.",
+      " *"
+    ],
+    "old": [
+      " * So the positions are not listed here. They are ENUMERATED from the declaration text, each one is reverted to its plain form on its own, and the mutated copy of the guard is required to fail the guard's own self-test. A cell whose mutant stays green is a position admitted with nothing behind it, and it fails HERE, naming the matcher and the ordinal, instead of surviving to a ninth review. The one cell that cannot be proven is not skipped but INVERTED — its mutant is required to stay green — so an exemption is a measurement rather than a note."
+    ],
+    "new": [
+      " * So the positions are not listed here. They are ENUMERATED from the declaration text, each one is reverted to its plain form on its own, and the mutated copy of the guard is required to fail the guard's own self-test. A cell whose mutant stays green is a position admitted with nothing behind it, and it fails HERE, naming the matcher and the ordinal, instead of surviving unnoticed. The one cell that cannot be proven is not skipped but INVERTED — its mutant is required to stay green — so an exemption is a measurement rather than a note."
+    ],
+    "after": [
+      " *",
+      " * The control comes first and is not a formality. A harness in which every spawn fails for an unrelated reason — a bad path, an unreadable fixture, a syntax error in the copy — reports every cell as proven. Running the UNMUTATED source through the same path and requiring exit 0 is what makes a red mutant attributable to the mutation.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1698,
+    "before": [
+      "  it('names every matcher the guard declares that admits an optional punctuator', () => {",
+      "    // Every top-level constant the guard initialises with a REGULAR-EXPRESSION LITERAL, whatever it is named.",
+      "    //"
+    ],
+    "old": [
+      "    // The scan read `^const ([A-Z][A-Z0-9_]*_RE) =` until this fix, which made the whole of the back-pressure below conditional on a NAMING CONVENTION nothing in this repository enforces. A matcher constant spelled `CLIENT_ACCESS_PATTERN` or `NON_NULL_ACCESS` was absent from `declared`, so it was neither required to be on `MATCHER_NAMES` nor required to admit no punctuator — enumerated by nothing, disposed by nothing, mutated by nothing, while every case in this block stayed green. `161-REVIEW.md` names that WR-05."
+    ],
+    "new": [
+      "    // A scan of `^const ([A-Z][A-Z0-9_]*_RE) =` would make the whole of the back-pressure below conditional on a NAMING CONVENTION nothing in this repository enforces. A matcher constant spelled `CLIENT_ACCESS_PATTERN` or `NON_NULL_ACCESS` would be absent from `declared`, so it would be neither required to be on `MATCHER_NAMES` nor required to admit no punctuator — enumerated by nothing, disposed by nothing, mutated by nothing, while every case in this block stays green."
+    ],
+    "after": [
+      "    //",
+      "    // The discriminator is now the INITIALISER rather than the name: `=` followed by a regex literal. The `\\s*` before the slash is load-bearing and measured, not decorative — `CLIENT_BINDING_RE` and `BOUNDARY_ACCESS_RE` both wrap their literal onto the next line, so the review's suggested `= \\/` (a literal space) silently drops two of the nine matchers this list exists to hold. It fails loudly rather than silently, because the `toContain` loop below would then miss them; but a derivation that has to fail to be noticed is the defect, not the fix.",
+      "    const declared = [...GUARD_SOURCE.matchAll(/^const ([A-Z][A-Z0-9_]*) =\\s*\\//gm)].map((match) => match[1]);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1700,
+    "before": [
+      "    //",
+      "    // The scan read `^const ([A-Z][A-Z0-9_]*_RE) =` until this fix, which made the whole of the back-pressure below conditional on a NAMING CONVENTION nothing in this repository enforces. A matcher constant spelled `CLIENT_ACCESS_PATTERN` or `NON_NULL_ACCESS` was absent from `declared`, so it was neither required to be on `MATCHER_NAMES` nor required to admit no punctuator — enumerated by nothing, disposed by nothing, mutated by nothing, while every case in this block stayed green. `161-REVIEW.md` names that WR-05.",
+      "    //"
+    ],
+    "old": [
+      "    // The discriminator is now the INITIALISER rather than the name: `=` followed by a regex literal. The `\\s*` before the slash is load-bearing and measured, not decorative — `CLIENT_BINDING_RE` and `BOUNDARY_ACCESS_RE` both wrap their literal onto the next line, so the review's suggested `= \\/` (a literal space) silently drops two of the nine matchers this list exists to hold. It fails loudly rather than silently, because the `toContain` loop below would then miss them; but a derivation that has to fail to be noticed is the defect, not the fix."
+    ],
+    "new": [
+      "    // The discriminator is the INITIALISER rather than the name: `=` followed by a regex literal. The `\\s*` before the slash is load-bearing and measured, not decorative — `CLIENT_BINDING_RE` and `BOUNDARY_ACCESS_RE` both wrap their literal onto the next line, so a `= \\/` (a literal space) would silently drop two of the nine matchers this list exists to hold. It fails loudly rather than silently, because the `toContain` loop below would then miss them; but a derivation that has to fail to be noticed is the defect, not the fix."
+    ],
+    "after": [
+      "    const declared = [...GUARD_SOURCE.matchAll(/^const ([A-Z][A-Z0-9_]*) =\\s*\\//gm)].map((match) => match[1]);",
+      "",
+      "    // The population proven before it is used, for the reason every other derivation here proves its own: an empty scan would make the loop below assert nothing while still reporting a pass."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1774,
+    "before": [
+      "    const cells = optionalPunctuatorCellsOf('CLIENT_BINDING_RE');",
+      "    expect(cells.length).toBe(3);",
+      ""
+    ],
+    "old": [
+      "    // No exemption was added to make a position pass. An exemption is a CLAIM that a position cannot matter, and all three of these demonstrably can — so this rule may carry none, and a future edit that quiets a stubborn cell by exempting it fails here rather than in the next review."
+    ],
+    "new": [
+      "    // No exemption is carried to make a position pass. An exemption is a CLAIM that a position cannot matter, and all three of these demonstrably can — so this rule may carry none, and a future edit that quiets a stubborn cell by exempting it fails here rather than surviving unnoticed."
+    ],
+    "after": [
+      "    expect(REDUNDANT_CELLS.some((entry) => entry.matcher === 'CLIENT_BINDING_RE')).toBe(false);",
+      "",
+      "    for (const cell of cells) {"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1799,
+    "before": [
+      "    it(`admits no punctuator in ${name} outside the three enumerated token forms`, () => {",
+      "      // What makes the vocabulary CLOSED. Strip every enumerated span from the declaration; whatever is left may not match a punctuator character LITERALLY. An author who admits one in a fourth form fails here, naming the matcher, rather than adding a cell nobody counts.",
+      "      //"
+    ],
+    "old": [
+      "      // WR-02: this tested `not.toContain('\\\\?')` and nothing else, so it was closed only over QUESTION MARKS. It measured the three enumerated forms against themselves rather than the matcher against the language, and any admission not spelled with `?` passed silently — including the `!?\\s*` form the review itself proposed for CR-01, which contains no `\\?` at all. The assertion whose comment promised \"a fourth form is a decision somebody has to make, not a spelling that can arrive unnoticed\" would have stayed green through exactly that arrival."
+    ],
+    "new": [
+      "      // A `not.toContain('\\\\?')` alone closes the vocabulary only over QUESTION MARKS. It measures the three enumerated forms against themselves rather than the matcher against the language, and any admission not spelled with `?` passes silently — including a `!?\\s*` form for the non-null spelling, which contains no `\\?` at all. The promise \"a fourth form is a decision somebody has to make, not a spelling that can arrive unnoticed\" would stay green through exactly that arrival."
+    ],
+    "after": [
+      "      //",
+      "      // Both punctuator characters are tested now, and the difference between them is why the residual has to be reduced first. A literal `?` is spelled `\\?` — escaped, because it is a regex metacharacter — so an unescaped `?` is a QUANTIFIER (`#?supabase`, a lazy `*?`) and must not be flagged. A literal `!` is spelled BARE, because `!` is not a metacharacter, so it is indistinguishable from the `!` in a lookaround opener `(?<!` / `(?!` or in a character class such as `[=!<>]`. `literalResidualOf` removes the regex STRUCTURE — escapes preserved, character classes dropped, group and assertion openers dropped — leaving only what the pattern matches literally. Measured against all nine committed matchers, which leave neither character behind, and against three counterfactual fourth-form admissions, each of which is caught.",
+      "      let remainder = matcherSpanOf(name).text;"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1801,
+    "before": [
+      "      //",
+      "      // WR-02: this tested `not.toContain('\\\\?')` and nothing else, so it was closed only over QUESTION MARKS. It measured the three enumerated forms against themselves rather than the matcher against the language, and any admission not spelled with `?` passed silently — including the `!?\\s*` form the review itself proposed for CR-01, which contains no `\\?` at all. The assertion whose comment promised \"a fourth form is a decision somebody has to make, not a spelling that can arrive unnoticed\" would have stayed green through exactly that arrival.",
+      "      //"
+    ],
+    "old": [
+      "      // Both punctuator characters are tested now, and the difference between them is why the residual has to be reduced first. A literal `?` is spelled `\\?` — escaped, because it is a regex metacharacter — so an unescaped `?` is a QUANTIFIER (`#?supabase`, a lazy `*?`) and must not be flagged. A literal `!` is spelled BARE, because `!` is not a metacharacter, so it is indistinguishable from the `!` in a lookaround opener `(?<!` / `(?!` or in a character class such as `[=!<>]`. `literalResidualOf` removes the regex STRUCTURE — escapes preserved, character classes dropped, group and assertion openers dropped — leaving only what the pattern matches literally. Measured against all nine committed matchers, which leave neither character behind, and against three counterfactual fourth-form admissions, each of which is caught."
+    ],
+    "new": [
+      "      // Both punctuator characters are tested, and the difference between them is why the residual has to be reduced first. A literal `?` is spelled `\\?` — escaped, because it is a regex metacharacter — so an unescaped `?` is a QUANTIFIER (`#?supabase`, a lazy `*?`) and must not be flagged. A literal `!` is spelled BARE, because `!` is not a metacharacter, so it is indistinguishable from the `!` in a lookaround opener `(?<!` / `(?!` or in a character class such as `[=!<>]`. `literalResidualOf` removes the regex STRUCTURE — escapes preserved, character classes dropped, group and assertion openers dropped — leaving only what the pattern matches literally. Measured against all nine committed matchers, which leave neither character behind, and against three counterfactual fourth-form admissions, each of which is caught."
+    ],
+    "after": [
+      "      let remainder = matcherSpanOf(name).text;",
+      "      for (const { token } of PUNCTUATOR_TOKENS) remainder = remainder.split(token).join('');",
+      "      const literal = literalResidualOf(remainder);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1856,
+    "before": [
+      "  });",
+      "",
+      "  it('reddens when a stated residual is deleted from the docblock', () => {"
+    ],
+    "old": [
+      "    // The both-directions invariant above, DEMONSTRATED rather than described. The sibling case says a residual cannot be stated without being measured, and rests that on a bullet count; this case deletes one whole bullet from a scratch copy of the guard's source and shows the count it rests on actually fall — at SIX phrases rather than the four the invariant was written against."
+    ],
+    "new": [
+      "    // The both-directions invariant above, DEMONSTRATED rather than described. The sibling case says a residual cannot be stated without being measured, and rests that on a bullet count; this case deletes one whole bullet from a scratch copy of the guard's source and shows the count it rests on actually fall — at SIX phrases."
+    ],
+    "after": [
+      "    //",
+      "    // The phrase is 161-17's, chosen because it is the newest and the least likely to be load-bearing anywhere else. The copy is never written to disk and never handed to `selfTestOf`: deleting a docblock bullet changes no BEHAVIOUR, so a self-test run over it would come back green and would be measuring the wrong thing entirely. The reading belongs where the sibling case does its own — in the spec's reading of the text.",
+      "    const phrase = 'a computed member whose key is not a string literal is unreported';"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1858,
+    "before": [
+      "  it('reddens when a stated residual is deleted from the docblock', () => {",
+      "    // The both-directions invariant above, DEMONSTRATED rather than described. The sibling case says a residual cannot be stated without being measured, and rests that on a bullet count; this case deletes one whole bullet from a scratch copy of the guard's source and shows the count it rests on actually fall — at SIX phrases rather than the four the invariant was written against.",
+      "    //"
+    ],
+    "old": [
+      "    // The phrase is 161-17's, chosen because it is the newest and the least likely to be load-bearing anywhere else. The copy is never written to disk and never handed to `selfTestOf`: deleting a docblock bullet changes no BEHAVIOUR, so a self-test run over it would come back green and would be measuring the wrong thing entirely. The reading belongs where the sibling case does its own — in the spec's reading of the text."
+    ],
+    "new": [
+      "    // The phrase is chosen because it is the least likely to be load-bearing anywhere else. The copy is never written to disk and never handed to `selfTestOf`: deleting a docblock bullet changes no BEHAVIOUR, so a self-test run over it would come back green and would be measuring the wrong thing entirely. The reading belongs where the sibling case does its own — in the spec's reading of the text."
+    ],
+    "after": [
+      "    const phrase = 'a computed member whose key is not a string literal is unreported';",
+      "    const lines = GUARD_SOURCE.split('\\n');",
+      "    const bulletAt = lines.findIndex((line) => RESIDUAL_BULLET_RE.test(line) && line.includes(phrase));"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1927,
+    "before": [
+      "    //",
+      "    // The binding rule decides from the member NAME alone, and no client-member disposition list is declared: `= this.supabase.functions;` and `= this.supabase.restUrl;` are the same source shape and the rule has nothing to separate them by. So the rule that reports `const fns = this.supabase.functions;` — the finding this whole axis exists for — necessarily reports a plain member read too, and for ANY such site the message is a false statement about what was bound. It is a decided limitation with a committed fixture shape (`boundClientMemberRead`) and a docblock line behind it, not an unstated hole.",
+      "    //"
+    ],
+    "old": [
+      "    // WR-03 corrected the claim this used to rest on. It read \"No source-level rule CAN tell a bound client SUB-OBJECT from a bound SCALAR member\" — an impossibility, used to authorise moving a known false positive out of the negative corpus. One can: a `CLIENT_SUB_OBJECTS` disposition map does it at source level with no type information, exactly as `NON_PROJECT_SCOPED_TABLES` already does for a table literal. The map is not declared because it is a seventh mandatory-disposition list with its own arrival check, fixtures and mutation cells — a decided cost, filed rather than pretended away. WR-04 corrected the scope in the same edit: the false positive is EVERY `const x = this.supabase.<scalar-member>;` a guarded source writes, an unbounded class of which the fixture holds one instance, not \"that one site\"."
+    ],
+    "new": [
+      "    // The limitation is a COST, not an impossibility. A source-level rule CAN tell a bound client SUB-OBJECT from a bound SCALAR member: a `CLIENT_SUB_OBJECTS` disposition map does it with no type information, exactly as `NON_PROJECT_SCOPED_TABLES` already does for a table literal. The map is not declared because it is a seventh mandatory-disposition list with its own arrival check, fixtures and mutation cells — a decided cost, filed rather than pretended away. And the false positive's scope is EVERY `const x = this.supabase.<scalar-member>;` a guarded source writes, an unbounded class of which the fixture holds one instance, not one site."
+    ],
+    "after": [
+      "    //",
+      "    // The two halves are asserted together on purpose. The first is the false positive the promotion accepts; the second is the nearest LIVE shape it must not reach — a destructure of a CALL RESULT, live at `apps/frontend/src/lib/api/adapters/supabase/dataWriter/supabaseDataWriter.ts:166` — and if the second ever became true the limitation would have stopped being a stated cost and become a broken build.",
+      "    const binding = regexDeclarationOf('CLIENT_BINDING_RE');"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1940,
+    "before": [
+      "  });",
+      "",
+      "  it(\"reads TypeScript's non-null assertion at every operator position, and holds each by a fixture\", () => {"
+    ],
+    "old": [
+      "    // CR-01. Every matcher spelled its member operator `\\??\\.`, which is JAVASCRIPT's optional-chaining set. This repository is TypeScript, whose member-access punctuator set additionally contains `!.` — 54 live occurrences under apps/frontend/src, an established house spelling. `this.supabase!.from('elections')` was UNCOUNTED at every position: no site yielded, so check 3 never fired, `tally.accesses` never moved, and the per-family floor could not see the family go silent."
+    ],
+    "new": [
+      "    // A member operator spelled `\\??\\.` covers only JAVASCRIPT's optional-chaining set. This repository is TypeScript, whose member-access punctuator set additionally contains `!.` — 54 live occurrences under apps/frontend/src, an established house spelling. Under such a matcher `this.supabase!.from('elections')` is UNCOUNTED at every position: no site yields, so check 3 never fires, `tally.accesses` never moves, and the per-family floor cannot see the family go silent."
+    ],
+    "after": [
+      "    //",
+      "    // The matrix above already requires the `non-null` SPELLING at every dispositioned cell, which is the by-construction half. This is the other half the phase's standard asks for: each admission is also held down by a COMMITTED FIXTURE whose disposition depends on it, so the closure is a count rather than only a rendering.",
+      "    const violation = readFileSync(resolve(REPO_ROOT, `${FIXTURE_DIR}/violation.fixture.ts`), 'utf8');"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1942,
+    "before": [
+      "  it(\"reads TypeScript's non-null assertion at every operator position, and holds each by a fixture\", () => {",
+      "    // CR-01. Every matcher spelled its member operator `\\??\\.`, which is JAVASCRIPT's optional-chaining set. This repository is TypeScript, whose member-access punctuator set additionally contains `!.` — 54 live occurrences under apps/frontend/src, an established house spelling. `this.supabase!.from('elections')` was UNCOUNTED at every position: no site yielded, so check 3 never fired, `tally.accesses` never moved, and the per-family floor could not see the family go silent.",
+      "    //"
+    ],
+    "old": [
+      "    // The matrix above already requires the `non-null` SPELLING at every dispositioned cell, which is the by-construction half. This is the other half the phase's standard asks for: each admission is also held down by a COMMITTED FIXTURE whose disposition depends on it, so the closure is a count rather than only a rendering."
+    ],
+    "new": [
+      "    // The matrix above already requires the `non-null` SPELLING at every dispositioned cell, which is the by-construction half. This is the other half: each admission is also held down by a COMMITTED FIXTURE whose disposition depends on it, so the closure is a count rather than only a rendering."
+    ],
+    "after": [
+      "    const violation = readFileSync(resolve(REPO_ROOT, `${FIXTURE_DIR}/violation.fixture.ts`), 'utf8');",
+      "    const outside = readFileSync(resolve(REPO_ROOT, `${FIXTURE_DIR}/outside-boundary.violation.fixture.ts`), 'utf8');",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1946,
+    "before": [
+      "    const violation = readFileSync(resolve(REPO_ROOT, `${FIXTURE_DIR}/violation.fixture.ts`), 'utf8');",
+      "    const outside = readFileSync(resolve(REPO_ROOT, `${FIXTURE_DIR}/outside-boundary.violation.fixture.ts`), 'utf8');",
+      ""
+    ],
+    "old": [
+      "    // Declaration-anchored for WR-01's reason: these names appear in prose too, and a control a docblock mention can satisfy is not a control."
+    ],
+    "new": [
+      "    // Declaration-anchored for the negative controls' reason: these names appear in prose too, and a control a docblock mention can satisfy is not a control."
+    ],
+    "after": [
+      "    for (const [text, fixture, shapes] of [",
+      "      [",
+      "        violation,"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1970,
+    "before": [
+      "    expect(violation.match(/this\\.supabase(\\.functions)?!\\s*[.[]/g)?.length ?? 0).toBeGreaterThanOrEqual(4);",
+      "    expect(outside.match(/locals\\.supabase(\\.functions)?!\\s*\\./g)?.length ?? 0).toBeGreaterThanOrEqual(2);",
+      ""
+    ],
+    "old": [
+      "    // THE PARENTHESISED RECEIVER, the decision the review asked for explicitly: a violating shape, or a stated residual. It is a residual, and it is MEASURED rather than asserted. A parenthesis is not a punctuator — it is a piece of the receiver's EXPRESSION GRAMMAR, and widening the receiver is the one widening this guard declines on principle, which is the same distinction the schema-hop docblock draws between a closed punctuator set and an open-ended receiver. There is no live instance."
+    ],
+    "new": [
+      "    // THE PARENTHESISED RECEIVER, which needs an explicit decision: a violating shape, or a stated residual. It is a residual, and it is MEASURED rather than asserted. A parenthesis is not a punctuator — it is a piece of the receiver's EXPRESSION GRAMMAR, and widening the receiver is the one widening this guard declines on principle, which is the same distinction the schema-hop docblock draws between a closed punctuator set and an open-ended receiver. There is no live instance."
+    ],
+    "after": [
+      "    const parenthesised = \"return (this.supabase).from('elections').select('*');\";",
+      "    for (const name of [",
+      "      'ACCESS_RE',"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1989,
+    "before": [
+      "  });",
+      "",
+      "  it('classifies a destructure by brace balance across the statement, not across the line', () => {"
+    ],
+    "old": [
+      "    // WR-06. The alias and destructure counts are pinned separately, with the stated rationale that \"a change that moved one into the other's family would leave a pooled total intact and fail here by name\". That rationale is only worth something while the CLASSIFIER is right, and a line-scoped read of a statement that may wrap is not."
+    ],
+    "new": [
+      "    // The alias and destructure counts are pinned separately, with the stated rationale that \"a change that moved one into the other's family would leave a pooled total intact and fail here by name\". That rationale is only worth something while the CLASSIFIER is right, and a line-scoped read of a statement that may wrap is not."
+    ],
+    "after": [
+      "    //",
+      "    // Two shapes were misclassified, both in the same direction — reported as an ALIAS, counted in the wrong family, with a message that is a false statement about the site. The review named the first; the second was found by measuring it. A destructure a formatter has WRAPPED presents only `} ` before the `=` on the match's own line, which has no opening brace; and a NESTED pattern such as `const { a: { from } } = this.supabase;` is rejected because `[^{}]*` cannot cross the inner braces.",
+      "    //"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1991,
+    "before": [
+      "  it('classifies a destructure by brace balance across the statement, not across the line', () => {",
+      "    // WR-06. The alias and destructure counts are pinned separately, with the stated rationale that \"a change that moved one into the other's family would leave a pooled total intact and fail here by name\". That rationale is only worth something while the CLASSIFIER is right, and a line-scoped read of a statement that may wrap is not.",
+      "    //"
+    ],
+    "old": [
+      "    // Two shapes were misclassified, both in the same direction — reported as an ALIAS, counted in the wrong family, with a message that is a false statement about the site. The review named the first; the second was found by measuring it. A destructure a formatter has WRAPPED presents only `} ` before the `=` on the match's own line, which has no opening brace; and a NESTED pattern such as `const { a: { from } } = this.supabase;` is rejected because `[^{}]*` cannot cross the inner braces."
+    ],
+    "new": [
+      "    // Two shapes are misclassified by a line-scoped read, both in the same direction — reported as an ALIAS, counted in the wrong family, with a message that is a false statement about the site. A destructure a formatter has WRAPPED presents only `} ` before the `=` on the match's own line, which has no opening brace; and a NESTED pattern such as `const { a: { from } } = this.supabase;` is rejected because `[^{}]*` cannot cross the inner braces."
+    ],
+    "after": [
+      "    //",
+      "    // The guard now decides by brace BALANCE from the `=` leftward, which spans newlines and nests by construction. Asserted here over the guard's own exported behaviour surface — the MESSAGE it emits — because the classification is only observable through which of the two message texts a site gets.",
+      "    const violation = readFileSync(resolve(REPO_ROOT, `${FIXTURE_DIR}/violation.fixture.ts`), 'utf8');"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1993,
+    "before": [
+      "    //",
+      "    // Two shapes were misclassified, both in the same direction — reported as an ALIAS, counted in the wrong family, with a message that is a false statement about the site. The review named the first; the second was found by measuring it. A destructure a formatter has WRAPPED presents only `} ` before the `=` on the match's own line, which has no opening brace; and a NESTED pattern such as `const { a: { from } } = this.supabase;` is rejected because `[^{}]*` cannot cross the inner braces.",
+      "    //"
+    ],
+    "old": [
+      "    // The guard now decides by brace BALANCE from the `=` leftward, which spans newlines and nests by construction. Asserted here over the guard's own exported behaviour surface — the MESSAGE it emits — because the classification is only observable through which of the two message texts a site gets."
+    ],
+    "new": [
+      "    // The guard decides by brace BALANCE from the `=` leftward, which spans newlines and nests by construction. Asserted here over the guard's own exported behaviour surface — the MESSAGE it emits — because the classification is only observable through which of the two message texts a site gets."
+    ],
+    "after": [
+      "    const violation = readFileSync(resolve(REPO_ROOT, `${FIXTURE_DIR}/violation.fixture.ts`), 'utf8');",
+      "",
+      "    // The two shapes are COMMITTED, in the spellings that make each repaired reading load-bearing. Presence is asserted the way every other negative-control declaration is, so tidying either away is a named failure rather than a count that quietly returns to the wrong family."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 1996,
+    "before": [
+      "    // The guard now decides by brace BALANCE from the `=` leftward, which spans newlines and nests by construction. Asserted here over the guard's own exported behaviour surface — the MESSAGE it emits — because the classification is only observable through which of the two message texts a site gets.",
+      "    const violation = readFileSync(resolve(REPO_ROOT, `${FIXTURE_DIR}/violation.fixture.ts`), 'utf8');",
+      ""
+    ],
+    "old": [
+      "    // The two shapes are COMMITTED, in the spellings that make each repaired reading load-bearing. Presence is asserted the way every other negative-control declaration is, so tidying either away is a named failure rather than a count that quietly returns to the wrong family."
+    ],
+    "new": [
+      "    // The two shapes are COMMITTED, in the spellings that make each reading load-bearing. Presence is asserted the way every other negative-control declaration is, so tidying either away is a named failure rather than a count that quietly returns to the wrong family."
+    ],
+    "after": [
+      "    for (const shape of ['destructuredAcrossLines', 'destructuredNestedPattern']) {",
+      "      const declared = new RegExp(String.raw`^\\s{2}(?:async\\s+)?${shape}\\s*\\(`, 'm');",
+      "      expect(declared.test(violation), `${shape} must stay DECLARED in violation.fixture.ts`).toBe(true);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 2009,
+    "before": [
+      "    // The classifier itself is a function rather than a regex, precisely because brace balance is not a regular property — so it is exercised through the guard rather than re-implemented here. The guard's own self-test pins destructureCount at 4 and aliasCount at 5; this asserts the guard still SPELLS both families, so a refactor that collapsed them into one message would fail here rather than leaving a four-way discriminator reading a single text.",
+      "    expect(GUARD_SOURCE).toContain('destructures the raw client');",
+      "    expect(GUARD_SOURCE).toContain('aliases the raw client or one of its members');"
+    ],
+    "old": [
+      "    // The line-scoped read is gone, and the absence is anchored on the DECLARATION rather than the bare name — the docblock that explains the repair quotes the old constant, and an absence assertion satisfied by prose fails on correct code, which is WR-01's defect class with its sign flipped."
+    ],
+    "new": [
+      "    // The line-scoped read must not return, and the absence is anchored on the DECLARATION rather than the bare name — the guard's docblock quotes the line-scoped constant, and an absence assertion satisfied by prose fails on correct code, which is the prose-satisfied defect class with its sign flipped."
+    ],
+    "after": [
+      "    expect(GUARD_SOURCE, 'the line-scoped destructure classifier must not return').not.toContain(",
+      "      'const DESTRUCTURING_LHS_RE'",
+      "    );"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 2017,
+    "before": [
+      "  });",
+      "",
+      "  it('leaves a client held in a parameter unread by every adapter-corpus matcher, and says so', () => {"
+    ],
+    "old": [
+      "    // CR-03's residual, MEASURED in both directions rather than asserted in prose."
+    ],
+    "new": [
+      "    // The parameter-held client residual, MEASURED in both directions rather than asserted in prose."
+    ],
+    "after": [
+      "    //",
+      "    // A client reached through a PARAMETER is past every anchor the adapter corpus has. There is no `=`, so the binding rule misses it; the receiver is `client` rather than `this.supabase`, so the table and rpc matcher misses it; and `BOUNDARY_ACCESS_RE`, whose receiver IS wide enough to read it, only ever runs over the corpus outside the adapter directory. The consequence generalises past the one live instance: any guarded source may hand `this.#supabase` to a function that then issues arbitrary unscoped queries, uncounted — so check 3's \"a site the guard cannot parse is a site it cannot cover\" never fires, and `tally.accesses` does not move.",
+      "    const access = regexDeclarationOf('ACCESS_RE');"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 2040,
+    "before": [
+      "      'adapter'",
+      "    );",
+      ""
+    ],
+    "old": [
+      "    // And the LIVE counter-example, read off disk rather than quoted from the review, because the check-6 docblock's corrected sentence is a claim ABOUT THIS REPOSITORY. `tableBuilder` is an exported function taking the client as a parameter and calling `.from(` on it, inside a GUARDED source — which is what makes \"a guarded adapter source has no legitimate need for any of the six\" a sentence that had to lose its clause about the accessor RETURNING the client."
+    ],
+    "new": [
+      "    // And the LIVE counter-example, read off disk rather than quoted, because the check-6 docblock's sentence is a claim ABOUT THIS REPOSITORY. `tableBuilder` is an exported function taking the client as a parameter and calling `.from(` on it, inside a GUARDED source — which is why \"a guarded adapter source has no legitimate need for any of the six\" carries no clause about the accessor RETURNING the client."
+    ],
+    "after": [
+      "    const adapter = readFileSync(resolve(REPO_ROOT, `${ADAPTER_DIR}/supabaseAdapter.ts`), 'utf8');",
+      "    expect(adapter.length).toBeGreaterThan(0);",
+      "    expect(adapter, 'the live param-held client the residual names').toMatch("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 2111,
+    "before": [
+      "",
+      "          const plain = renderCell(shape, link.id, kind, 'plain');",
+      "          const optional = renderCell(shape, link.id, kind, 'optional');"
+    ],
+    "old": [
+      "          // TypeScript's third spelling of the same position. Rendered for every cell and asserted in every arm below, so the CR-01 class — a punctuator the language has that no matcher admits — is a named failure per cell rather than a discovery."
+    ],
+    "new": [
+      "          // TypeScript's third spelling of the same position. Rendered for every cell and asserted in every arm below, so the missing-punctuator class — a punctuator the language has that no matcher admits — is a named failure per cell rather than a discovery."
+    ],
+    "after": [
+      "          const nonNull = renderCell(shape, link.id, kind, 'non-null');",
+      "",
+      "          switch (disposition.verdict) {"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 2175,
+    "before": [
+      "    });",
+      "",
+      "    it(`bridges ${shape.matcher}'s admitted positions to its enumerated tokens`, () => {"
+    ],
+    "old": [
+      "      // The lookahead exclusion is a MEASUREMENT rather than a number. Cells are partitioned by `inLookahead`, which `optionalPunctuatorCellsOf` derives from the declaration's own lookahead spans, so a lookahead widened with a new position moves the in-lookahead count and has to be accounted for — it cannot leave the link-to-token comparison trivially satisfied. That is what CR-02 cost the old shape: `CLIENT_BINDING_RE`'s links WERE the hand-written list this matrix exists to eliminate, so its bridge was satisfied by 1 link against 1 token and said nothing at all about a binding one link along the chain."
+    ],
+    "new": [
+      "      // The lookahead exclusion is a MEASUREMENT rather than a number. Cells are partitioned by `inLookahead`, which `optionalPunctuatorCellsOf` derives from the declaration's own lookahead spans, so a lookahead widened with a new position moves the in-lookahead count and has to be accounted for — it cannot leave the link-to-token comparison trivially satisfied. A one-link `CLIENT_BINDING_RE` shows why: its links would BE the hand-written list this matrix exists to eliminate, so its bridge would be satisfied by 1 link against 1 token and say nothing at all about a binding one link along the chain."
+    ],
+    "after": [
+      "      //",
+      "      // The in-lookahead half counts cells of EVERY form rather than the one form whose name says `lookahead`, because a widened lookahead reads the shape it rejects in the same tokens the pattern reads the shape it matches in. Neither half can absorb the other's positions.",
+      "      const cells = optionalPunctuatorCellsOf(shape.matcher);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 2230,
+    "before": [
+      "  /**",
+      "   * The access matcher's declaration, and a replacement that is valid, global, and matches no source text.",
+      "   *"
+    ],
+    "old": [
+      "   * DERIVED from the guard rather than transcribed beside it. It was a hand-authored copy of the whole regex literal until CR-01 widened the operator, at which point it stopped matching the guard and this case went red — loudly, which is the good half, but it is the same defect class WR-05 names one scope over: a hand-authored constant that has to be edited in lockstep with the guard, and whose only back-pressure is a failure somebody has to interpret. The declaration is read out of the source now, so a widening of `ACCESS_RE` carries this reproduction with it."
+    ],
+    "new": [
+      "   * DERIVED from the guard rather than transcribed beside it. A hand-authored copy of the whole regex literal stops matching the guard the moment the operator is widened, and this case goes red — loudly, which is the good half, but it is a hand-authored constant that has to be edited in lockstep with the guard, and whose only back-pressure is a failure somebody has to interpret. The declaration is read out of the source, so a widening of `ACCESS_RE` carries this reproduction with it."
+    ],
+    "after": [
+      "   */",
+      "  // The reader spans the STATEMENT rather than the LINE, and that is a measured correction rather than a tidy-up. It read `/^const ACCESS_RE = .*$/m` — a single-line pattern requiring content after the `= ` — until Prettier wrapped this declaration's literal onto its own line, at which point the marker line ends at the `=`, the match returned nothing, and the derivation yielded the empty string. The instrument assertion below caught it, which is the good half; but this is the SAME line-versus-statement defect the `declared` scan above already fixed for exactly this reason, recorded there as \"`CLIENT_BINDING_RE` and `BOUNDARY_ACCESS_RE` both wrap their literal onto the next line\". One site was left on the old reading, and a FORMATTING change was therefore enough to redden a case about matcher vacuity. Spanning to the literal's own terminator makes the wrapped and unwrapped spellings read identically, which is what the guard's other slicers already guarantee by balance.",
+      "  const ACCESS_RE_DECL = /^const ACCESS_RE =\\s*\\/[\\s\\S]*?\\/[gimsuy]*;/m.exec(GUARD_SOURCE)?.[0] ?? '';"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 2232,
+    "before": [
+      "   *",
+      "   * DERIVED from the guard rather than transcribed beside it. It was a hand-authored copy of the whole regex literal until CR-01 widened the operator, at which point it stopped matching the guard and this case went red — loudly, which is the good half, but it is the same defect class WR-05 names one scope over: a hand-authored constant that has to be edited in lockstep with the guard, and whose only back-pressure is a failure somebody has to interpret. The declaration is read out of the source now, so a widening of `ACCESS_RE` carries this reproduction with it.",
+      "   */"
+    ],
+    "old": [
+      "  // The reader spans the STATEMENT rather than the LINE, and that is a measured correction rather than a tidy-up. It read `/^const ACCESS_RE = .*$/m` — a single-line pattern requiring content after the `= ` — until Prettier wrapped this declaration's literal onto its own line, at which point the marker line ends at the `=`, the match returned nothing, and the derivation yielded the empty string. The instrument assertion below caught it, which is the good half; but this is the SAME line-versus-statement defect the `declared` scan above already fixed for exactly this reason, recorded there as \"`CLIENT_BINDING_RE` and `BOUNDARY_ACCESS_RE` both wrap their literal onto the next line\". One site was left on the old reading, and a FORMATTING change was therefore enough to redden a case about matcher vacuity. Spanning to the literal's own terminator makes the wrapped and unwrapped spellings read identically, which is what the guard's other slicers already guarantee by balance."
+    ],
+    "new": [
+      "  // The reader spans the STATEMENT rather than the LINE, and that is measured rather than a tidy-up. A single-line pattern such as `/^const ACCESS_RE = .*$/m` — requiring content after the `= ` — returns nothing once Prettier wraps this declaration's literal onto its own line, because the marker line then ends at the `=`, and the derivation yields the empty string. The instrument assertion below catches that, which is the good half; but it is the SAME line-versus-statement defect the `declared` scan above avoids for exactly this reason, recorded there as \"`CLIENT_BINDING_RE` and `BOUNDARY_ACCESS_RE` both wrap their literal onto the next line\", and on the line reading a FORMATTING change is enough to redden a case about matcher vacuity. Spanning to the literal's own terminator makes the wrapped and unwrapped spellings read identically, which is what the guard's other slicers already guarantee by balance."
+    ],
+    "after": [
+      "  const ACCESS_RE_DECL = /^const ACCESS_RE =\\s*\\/[\\s\\S]*?\\/[gimsuy]*;/m.exec(GUARD_SOURCE)?.[0] ?? '';",
+      "  const ACCESS_RE_BROKEN = 'const ACCESS_RE = /this\\\\.matches\\\\.absolutely\\\\.nothing\\\\.at\\\\.all\\\\(/g;';",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 2298,
+    "before": [
+      "});",
+      "",
+      "/**"
+    ],
+    "old": [
+      " * The OWNER rule, which is CR-04's closure and the one matcher deliberately OFF `MATCHER_NAMES`."
+    ],
+    "new": [
+      " * The OWNER rule, which reads a binding of `this` itself, and the one matcher deliberately OFF `MATCHER_NAMES`."
+    ],
+    "after": [
+      " *",
+      " * Why it is off that list, stated as the measured property it rests on rather than as a preference. `MATCHER_NAMES` drives two derivations, and both ask the same question: which optional PUNCTUATOR does this matcher admit at each of its member-access positions. `OWNER_BINDING_RE` has no member-access position at all — it matches a binding of the `this` keyword itself and stops — so every cell those derivations would generate for it is a cell about a position it does not contain. Registering it would mean authoring fake positions to satisfy an enumeration, which is the hand-maintained list the matrix exists to eliminate, wearing the matrix's own shape.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 2302,
+    "before": [
+      " *",
+      " * Why it is off that list, stated as the measured property it rests on rather than as a preference. `MATCHER_NAMES` drives two derivations, and both ask the same question: which optional PUNCTUATOR does this matcher admit at each of its member-access positions. `OWNER_BINDING_RE` has no member-access position at all — it matches a binding of the `this` keyword itself and stops — so every cell those derivations would generate for it is a cell about a position it does not contain. Registering it would mean authoring fake positions to satisfy an enumeration, which is the hand-maintained list the matrix exists to eliminate, wearing the matrix's own shape.",
+      " *"
+    ],
+    "old": [
+      " * The spec's back-pressure rule already ALLOWS this: a declared matcher off the list may admit no optional punctuator, and this one admits none. What that rule does not do is measure the matcher, and an unmeasured rule is how CR-01 through CR-04 each survived a pass. So the omission is not left as a silence — it is tied below to the two facts that justify it, and the rule is given the corpus derivation and the behavioural controls the listed matchers get from the matrix."
+    ],
+    "new": [
+      " * The spec's back-pressure rule already ALLOWS this: a declared matcher off the list may admit no optional punctuator, and this one admits none. What that rule does not do is measure the matcher, and an unmeasured rule is how a gap survives review. So the omission is not left as a silence — it is tied below to the two facts that justify it, and the rule is given the corpus derivation and the behavioural controls the listed matchers get from the matrix."
+    ],
+    "after": [
+      " */",
+      "describe('the owner rule closes CR-04 and is measured despite being off the matcher list', () => {",
+      "  it('is declared by the guard, so the assertions below are not reading an absent constant', () => {"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/projectScopingGate.test.ts",
+    "line": 2324,
+    "before": [
+      "  });",
+      "",
+      "  it('derives its corpus from the guard s own call graph, so it is not a rule wired to nothing', () => {"
+    ],
+    "old": [
+      "    // CR-01's lesson applied to the new rule on the day it lands rather than a pass later: a matcher read by a function no composer calls reports nothing forever, over a corpus nobody walks. The corpus is READ OUT of the call graph here exactly as `deriveCorpusMap` reads it for the listed matchers — never authored beside the claim that depends on it."
+    ],
+    "new": [
+      "    // The same discipline as for the listed matchers: a matcher read by a function no composer calls reports nothing forever, over a corpus nobody walks. The corpus is READ OUT of the call graph here exactly as `deriveCorpusMap` reads it for the listed matchers — never authored beside the claim that depends on it."
+    ],
+    "after": [
+      "    const readers = [...READER_FUNCTIONS].filter(([reader]) =>",
+      "      readsConstant(functionBodyOf(reader), 'OWNER_BINDING_RE')",
+      "    );"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/supabaseAdminClient.test.ts",
+    "line": 175,
+    "before": [
+      "      expect(mockState.selectCalls[0]).toContain('external_id');",
+      "      expect(mockState.selectCalls[0]).toContain('first_name');",
+      "      expect(mockState.selectCalls[0]).toContain('last_name');"
+    ],
+    "old": [
+      "      // Exact selected-column list. The former `toContain('id')` substring-matched `external_id`, so dropping the `id` column — which callers key the portrait storage path off — left this test green (sweep finding F20-4)."
+    ],
+    "new": [
+      "      // Exact selected-column list. A `toContain('id')` would substring-match `external_id`, so dropping the `id` column — which callers key the portrait storage path off — would leave this test green."
+    ],
+    "after": [
+      "      expect(mockState.selectCalls[0]).toBe('id, external_id, first_name, last_name');",
+      "      expect(mockState.eqCalls).toContainEqual(['project_id', 'proj-123']);",
+      "      expect(mockState.likeCalls).toContainEqual(['external_id', 'seed_%']);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/supabaseAdminClient.test.ts",
+    "line": 327,
+    "before": [
+      "});",
+      "",
+      "// ---------------------------------------------------------------------------"
+    ],
+    "old": [
+      "// setProjectOpenForVoters — the one projects column dev-seed writes (162.1 D-21, D-19)"
+    ],
+    "new": [
+      "// setProjectOpenForVoters — the one projects column dev-seed writes"
+    ],
+    "after": [
+      "// ---------------------------------------------------------------------------",
+      "",
+      "describe('SupabaseAdminClient.setProjectOpenForVoters', () => {"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/template/permittedKeys.test.ts",
+    "line": 131,
+    "before": [
+      "  });",
+      "",
+      "  it('resolves organizationId to a real column now that RES-7 is closed, and admits it in both directions', () => {"
+    ],
+    "old": [
+      "    // TEST E. This test used to record the collision as OPEN: `COLUMN_MAP` mapped BOTH `organization_id` and `organization_id_nom` to `organizationId`, reversal into `PROPERTY_MAP` is last-wins, so `FIELD_MAP.organizationId` resolved to `organization_id_nom` — a column on no table at all — and the camel key was therefore admitted NOWHERE. That was RES-7 / T-144-11, open since 2026-08-23, and its sole cause was two tables carrying a column of the same name."
+    ],
+    "new": [
+      "    // TEST E. Were `COLUMN_MAP` to map BOTH `organization_id` and `organization_id_nom` to `organizationId`, reversal into `PROPERTY_MAP` is last-wins, so `FIELD_MAP.organizationId` would resolve to `organization_id_nom` — a column on no table at all — and the camel key would be admitted NOWHERE. Two tables carrying a column of the same name is all it takes."
+    ],
+    "after": [
+      "    //",
+      "    // 162-07b removed `candidates.organization_id`, so one mapping is left and the suffixed spelling retired with it. The camel key now resolves for the first time, which WIDENS what this guard admits on `nominations` and `factions`. That is the intended end state — the guard admitted it nowhere only because the mapping was broken — but it is a behaviour change in a security-adjacent guard, so it is asserted in BOTH directions here rather than inherited.",
+      "    expect(permittedKeys('candidates').has('organization_id')).toBe(false);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/template/permittedKeys.test.ts",
+    "line": 133,
+    "before": [
+      "  it('resolves organizationId to a real column now that RES-7 is closed, and admits it in both directions', () => {",
+      "    // TEST E. This test used to record the collision as OPEN: `COLUMN_MAP` mapped BOTH `organization_id` and `organization_id_nom` to `organizationId`, reversal into `PROPERTY_MAP` is last-wins, so `FIELD_MAP.organizationId` resolved to `organization_id_nom` — a column on no table at all — and the camel key was therefore admitted NOWHERE. That was RES-7 / T-144-11, open since 2026-08-23, and its sole cause was two tables carrying a column of the same name.",
+      "    //"
+    ],
+    "old": [
+      "    // 162-07b removed `candidates.organization_id`, so one mapping is left and the suffixed spelling retired with it. The camel key now resolves for the first time, which WIDENS what this guard admits on `nominations` and `factions`. That is the intended end state — the guard admitted it nowhere only because the mapping was broken — but it is a behaviour change in a security-adjacent guard, so it is asserted in BOTH directions here rather than inherited."
+    ],
+    "new": [
+      "    // `candidates` has no `organization_id`, so one mapping is left and there is no suffixed spelling. The camel key resolves, which WIDENS what this guard admits on `nominations` and `factions`. That is the intended state — a guard admitting it nowhere would only mean a broken mapping — but this is a security-adjacent guard, so it is asserted in BOTH directions here rather than inherited."
+    ],
+    "after": [
+      "    expect(permittedKeys('candidates').has('organization_id')).toBe(false);",
+      "    expect(permittedKeys('candidates').has('organizationId')).toBe(false);",
+      "    expect(permittedKeys('nominations').has('organization_id')).toBe(true);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/template/permittedKeys.test.ts",
+    "line": 145,
+    "before": [
+      "  it('COLUMN_MAP maps no two keys to the same property, and names every offender when it does', () => {",
+      "    // TEST D — THE STANDING GUARD, and it lives in this package for a stated reason: `packages/supabase-types` has no test runner of its own, and this is the package that already modelled the defect. Do not move it somewhere more obvious without carrying that context.",
+      "    //"
+    ],
+    "old": [
+      "    // It compares key count with DISTINCT-VALUE count rather than asserting that one particular property appears once. A test written against THIS collision would not have caught the NEXT one, and the closure claim RES-7 needs is \"a future duplicate of any property name reddens\", not \"this duplicate is gone\"."
+    ],
+    "new": [
+      "    // It compares key count with DISTINCT-VALUE count rather than asserting that one particular property appears once. A test written against THIS collision would not have caught the NEXT one, and the claim this guard makes is \"a future duplicate of any property name reddens\", not \"this duplicate is gone\"."
+    ],
+    "after": [
+      "    //",
+      "    // Measured before the fix: 40 keys, 39 distinct values, one duplicated value (`organizationId`). After: 39 and 39.",
+      "    const counts = new Map<string, number>();"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/template/permittedKeys.test.ts",
+    "line": 147,
+    "before": [
+      "    //",
+      "    // It compares key count with DISTINCT-VALUE count rather than asserting that one particular property appears once. A test written against THIS collision would not have caught the NEXT one, and the closure claim RES-7 needs is \"a future duplicate of any property name reddens\", not \"this duplicate is gone\".",
+      "    //"
+    ],
+    "old": [
+      "    // Measured before the fix: 40 keys, 39 distinct values, one duplicated value (`organizationId`). After: 39 and 39."
+    ],
+    "new": [
+      "    // Measured with the collision present: 40 keys, 39 distinct values, one duplicated value (`organizationId`). Without it: 39 and 39."
+    ],
+    "after": [
+      "    const counts = new Map<string, number>();",
+      "    for (const property of Object.values(COLUMN_MAP)) {",
+      "      counts.set(property, (counts.get(property) ?? 0) + 1);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/writer.test.ts",
+    "line": 26,
+    "before": [
+      "// Imported AFTER vi.mock — Writer's `import { SupabaseAdminClient } from './supabaseAdminClient'` now resolves to the mocked module.",
+      "import { Writer } from '../src/writer';",
+      ""
+    ],
+    "old": [
+      "/** A portrait object name in the application's upload convention: a random v4-shaped UUID plus `.jpg` (162.1 D-15). */"
+    ],
+    "new": [
+      "/** A portrait object name in the application's upload convention: a random v4-shaped UUID plus `.jpg`. */"
+    ],
+    "after": [
+      "const UUID_JPG = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.jpg$/;",
+      "",
+      "/** The portrait pool the writer reads, and the file names it takes from it. */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/dev-seed/tests/writer.test.ts",
+    "line": 438,
+    "before": [
+      "        expect(uploadCalls[0][0]).toBe('uuid-1');",
+      "        expect(uploadCalls[1][0]).toBe('uuid-2');",
+      "        expect(uploadCalls[2][0]).toBe('uuid-3');"
+    ],
+    "old": [
+      "        // Every upload is named `<random uuid>.jpg`, the convention the application's own uploads use (162.1 D-15): the storage cleanup whitelist accepts only UUID object names, and a fixed name would be guessable."
+    ],
+    "new": [
+      "        // Every upload is named `<random uuid>.jpg`, the convention the application's own uploads use: the storage cleanup whitelist accepts only UUID object names, and a fixed name would be guessable."
+    ],
+    "after": [
+      "        const filename = uploadCalls[0][2];",
+      "        expect(filename).toMatch(UUID_JPG);",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/question-info/src/core/infoGeneration.ts",
+    "line": 126,
+    "before": [
+      "              content: promptText",
+      "            }",
+      "          ],"
+    ],
+    "old": [
+      "          // The whole prompt is sent as a system message, which AI SDK 7 rejects unless this is set. The template interpolates admin-authored question data and generation options, not voter or candidate text. Moving it to `instructions` is tracked in `.planning/todos/pending/2026-10-03-llm-move-system-template-to-instructions.md`."
+    ],
+    "new": [
+      "          // The whole prompt is sent as a system message, which AI SDK 7 rejects unless this is set. The template interpolates admin-authored question data and generation options, not voter or candidate text, so the prompt-injection exposure is limited to admin-written text; it is still open until the template moves to `instructions`."
+    ],
+    "after": [
+      "          allowSystemInMessages: true,",
+      "          temperature: 0,",
+      "          validationRetries: 3"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-07",
+    "path": "packages/shared-config/prettier.config.mjs",
+    "line": 12,
+    "before": [
+      "  singleQuote: true,",
+      "  trailingComma: 'none',",
+      "  bracketSameLine: true,"
+    ],
+    "old": [
+      "  // SQL has no built-in prettier parser, which is why a plugin is needed at all and why `format:check` silently skipped every `.sql` file before phase 163 (CIGATE-02)."
+    ],
+    "new": [
+      "  // SQL has no built-in prettier parser, which is why a plugin is needed at all: without it `format:check` silently skips every `.sql` file."
+    ],
+    "after": [
+      "  // `apps/frontend/prettier.config.mjs` and `apps/docs/prettier.config.mjs` each spread this array with a `?? []` fallback, so declaring the plugin HERE is what gives every workspace the same SQL coverage without a leaf-config edit.",
+      "  // The Postgres dialect key is `language`, NOT `dialect`: `dialect` belongs to the plugin's sql-cst backend and `database` to its node-sql-parser backend, so under the default sql-formatter backend either one would be accepted and silently inert, leaving the formatter in generic-SQL mode while appearing configured.",
+      "  plugins: ['prettier-plugin-sql'],"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  }
+]

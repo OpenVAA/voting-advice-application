@@ -23,6 +23,11 @@ smtp = {
   sender_name = "OpenVAA"
 }
 
+# The password sign-ins and the session refreshes of every candidate reach the auth service from the frontend task's address, so one per-address token budget serves them all. 600 in five minutes (120 a minute, bursts of 30) covers a peak of 50 sign-ins a minute, each with a refresh after an invitation is claimed, and the hourly refreshes of the first hour's sessions. Every other limit keeps the module's default. See phase 207.
+auth_rate_limits = {
+  rate_limit_token_refresh = 600
+}
+
 # The id of the project the bootstrap creates by default, the same on the throwaway and the persistent project. It is sent to the Edge Functions as PUBLIC_PROJECT_ID.
 public_project_id = "00000000-0000-0000-0000-000000000001"
 
@@ -37,6 +42,6 @@ identity_provider = {
 # The project's legacy anon and service_role keys are disabled: the deployment runs on the publishable and secret keys. Setting this to true and applying enables the legacy keys again.
 legacy_api_keys_enabled = false
 
-# The API keys the Edge Functions read, by name: the entries of SUPABASE_PUBLISHABLE_KEYS and SUPABASE_SECRET_KEYS sent to them as FUNCTIONS_PUBLISHABLE_KEY_NAME and FUNCTIONS_SECRET_KEY_NAME. A rotation creates a key under a new name and changes these to it before the old key is deleted. Apply only a name that a key of that kind on the project has: a name with no key behind it sends the functions to the disabled legacy fallback.
+# The API keys the Edge Functions read, by name: the entries of SUPABASE_PUBLISHABLE_KEYS and SUPABASE_SECRET_KEYS sent to them as FUNCTIONS_PUBLISHABLE_KEY_NAME and FUNCTIONS_SECRET_KEY_NAME. A rotation creates a key under a new name and changes these to it before the old key is deleted. Apply only a name that a key of that kind on the project has: a name no key of that kind has makes the functions throw an error naming the variable and the entry.
 functions_publishable_key_name = "publishable_2026_11"
 functions_secret_key_name      = "secret_2026_11"

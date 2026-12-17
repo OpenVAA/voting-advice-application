@@ -4,14 +4,15 @@
 ### Properties
 
 - `filter`: The text filter object.
-- `placeholder`: The placeholder text. Default: `t('components.entityFilters.text.placeholder')`
+- `label`: The name of the filter, read to assistive technology as the name of the text field.
+- `placeholder`: The placeholder text. Default: `t('entityFilters.text.placeholder')`
 - `variant`: The styling variant for the text field. Default: `'default'`
 - Any valid attributes of a `<div>` element.
 
 ### Usage
 
 ```tsx
-<TextEntityFilter {filter}/>
+<TextEntityFilter {filter} label={filter.name}/>
 ```
 -->
 
@@ -21,7 +22,7 @@
   import { concatClass } from '#lib/utils/components.ts';
   import type { TextEntityFilterProps } from './TextEntityFilter.type';
 
-  let { filter, placeholder, variant = 'default', ...restProps }: TextEntityFilterProps = $props();
+  let { filter, label, placeholder, variant = 'default', ...restProps }: TextEntityFilterProps = $props();
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -33,7 +34,7 @@
   // Filtering
   ////////////////////////////////////////////////////////////////////
 
-  // value seeds from filter.include at mount; mutable thereafter (bound by the input element). filter is treated as a stable reference for the component's lifetime per filterContext design.
+  // svelte-warning: accepted — `filter` is stable for the component's lifetime, and `value` is seeded from it once and then bound to the input.
   // svelte-ignore state_referenced_locally
   let value: string = $state(filter.include);
 
@@ -75,7 +76,7 @@
 
 <div {...concatClass(restProps, '')}>
   <label class={labelClass}>
-    <span class="sr-only">{t('entityFilters.text.ariaLabel')}</span>
+    <span class="sr-only">{label}</span>
     <!-- bind: keep — two-way DOM input bind:value; value is $state(filter.include) -->
     <input
       bind:value

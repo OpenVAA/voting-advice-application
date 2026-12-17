@@ -19,7 +19,7 @@
   // Get jobs
   ////////////////////////////////////////////////////////////////////////
 
-  // `activeJobsByFeature` and `pastJobs` are read-only prototype getters over `$derived`/`$derived.by` (`jobStates.svelte.ts`) that return a new collection on every recompute, so a destructured or aliased read would freeze at its init value. They are read through `ctx.jobs.X` inside the tracking scope, the template reads included, per CLAUDE.md § Context Destructuring Rule.
+  // `activeJobsByFeature` and `pastJobs` are read-only prototype getters over `$derived`/`$derived.by` (`jobStates.svelte.ts`) that return a new collection on every recompute, so a destructured or aliased read would freeze at its init value. They are read through `ctx.jobs.X` inside the tracking scope, the template reads included, per the Context Destructuring Rule of CLAUDE.md.
   let activeJobsCount = $derived([...ctx.jobs.activeJobsByFeature.values()].filter((j) => !!j).length);
 
   ////////////////////////////////////////////////////////////////////////

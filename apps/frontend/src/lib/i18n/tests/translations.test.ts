@@ -3,7 +3,12 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { describe, expect, test } from 'vitest';
 import { t } from '#lib/i18n/wrapper.ts';
-import { collectStrings, flattenMessageKeys, getHtmlTags, getPlaceholders } from '../utils/messageCatalog';
+import {
+  collectStrings,
+  flattenMessageKeys,
+  getHtmlTags,
+  getPlaceholders
+} from '../../../../scripts/i18n/messageCatalog';
 
 /**
  * Structure tests for the Paraglide message catalog in `apps/frontend/messages/`.
@@ -173,6 +178,7 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     reason: 'the same word in French'
   },
   { locale: 'fr', file: 'common.json', key: 'common.info', value: 'Info', reason: 'the same word in French' },
+  { locale: 'fr', file: 'common.json', key: 'common.menu', value: 'Menu', reason: 'the same word in French' },
   {
     locale: 'fr',
     file: 'common.json',
@@ -341,7 +347,7 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     locale: 'lb',
     file: 'feedback.json',
     key: 'feedback.error.emailSubject',
-    value: 'Feedback',
+    value: 'Feedback: {appName}',
     reason: 'the same word in Luxembourgish'
   },
   {
@@ -371,13 +377,6 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     file: 'components.json',
     key: 'components.video.video',
     value: 'Video',
-    reason: 'the same word in Luxembourgish'
-  },
-  {
-    locale: 'lb',
-    file: 'entityFilters.json',
-    key: 'entityFilters.text.ariaLabel',
-    value: 'Text:',
     reason: 'the same word in Luxembourgish'
   },
   {
@@ -459,6 +458,7 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     reason: 'the same word in Danish'
   },
   { locale: 'da', file: 'common.json', key: 'common.info', value: 'Info', reason: 'the same word in Danish' },
+  { locale: 'da', file: 'common.json', key: 'common.menu', value: 'Menu', reason: 'the same word in Danish' },
   {
     locale: 'da',
     file: 'components.json',
@@ -519,7 +519,7 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     locale: 'da',
     file: 'feedback.json',
     key: 'feedback.error.emailSubject',
-    value: 'Feedback',
+    value: 'Feedback: {appName}',
     reason: 'the same word in Danish'
   },
   {
@@ -679,13 +679,6 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
     file: 'entityFilters.json',
     key: 'entityFilters.filterButtonLabel',
     value: 'Filter',
-    reason: 'the same word in Swedish'
-  },
-  {
-    locale: 'sv',
-    file: 'entityFilters.json',
-    key: 'entityFilters.text.ariaLabel',
-    value: 'Text:',
     reason: 'the same word in Swedish'
   },
   { locale: 'sv', file: 'feedback.json', key: 'feedback.title', value: 'Feedback', reason: 'the same word in Swedish' }

@@ -94,23 +94,23 @@ const RULE_CASES: Array<RuleCase> = [
 
 describe('isNameEditable', () => {
   it.each(RULE_CASES)('is $editable for $title', ({ entity, answersLocked, editable }) => {
-    expect(isNameEditable(entity, answersLocked)).toBe(editable);
+    expect(isNameEditable(entity, answersLocked, false)).toBe(editable);
   });
 
   it('needs the confirmation state alone of the entity', () => {
-    expect(isNameEditable({ confirmed: false }, false)).toBe(true);
-    expect(isNameEditable({ confirmed: true }, false)).toBe(false);
+    expect(isNameEditable({ confirmed: false }, false, false)).toBe(true);
+    expect(isNameEditable({ confirmed: true }, false, false)).toBe(false);
   });
 });
 
 describe('nameState', () => {
   it.each(RULE_CASES)('is $state for $title', ({ entity, answersLocked, state }) => {
-    expect(nameState(entity, answersLocked)).toBe(state);
+    expect(nameState(entity, answersLocked, false)).toBe(state);
   });
 
   it('is editable exactly when the name is editable', () => {
     for (const { entity, answersLocked } of RULE_CASES)
-      expect(nameState(entity, answersLocked) === 'editable').toBe(isNameEditable(entity, answersLocked));
+      expect(nameState(entity, answersLocked, false) === 'editable').toBe(isNameEditable(entity, answersLocked, false));
   });
 });
 

@@ -122,7 +122,7 @@ describe('RankingInput — a ranking of the top 2 of 4', () => {
     expect(document.activeElement).toBe(rowButton(root, 'up', 1));
     expect(rowButton(root, 'up', 0)?.getAttribute('aria-label')).toBe(
       msg('components.ranking.rowControl', {
-        action: msg('components.input.moveOptionUp', { option: 'C' }),
+        action: msg('components.ranking.moveOptionUp', { option: 'C' }),
         position: 1,
         count: 2,
         question: LABEL
@@ -147,7 +147,7 @@ describe('RankingInput — a value ranking more choices than the most allowed', 
     expect(root.querySelector('[data-ranked-item]')?.closest('li')?.firstElementChild?.textContent).toContain('4');
     expect(rowButton(root, 'up', 3)?.getAttribute('aria-label')).toBe(
       msg('components.ranking.rowControl', {
-        action: msg('components.input.moveOptionUp', { option: 'D' }),
+        action: msg('components.ranking.moveOptionUp', { option: 'D' }),
         position: 4,
         count: 4,
         question: LABEL

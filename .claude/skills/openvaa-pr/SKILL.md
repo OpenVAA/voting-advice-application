@@ -317,3 +317,16 @@ Print a short summary:
 ## 12. Human-review brief
 
 Unless the PR is trivial (docs only, a one-file fix, or a dependency bump with no code), finish by running `/openvaa-review <PR#>`. It posts a thematic brief that walks the non-author reviewer through the change, its findings in three comments: decisions needed, critical, and fixed by default. If it finds critical items, fix them (`/openvaa-review fix <PR#>`, or `--auto` to be asked only the hard decisions) and re-run it before requesting review. The re-run updates the same comments.
+
+## Freshness record
+
+**Reviewed 2026-12-06** against the changes to this skill's targets since `74478aa56`:
+
+- **`.agents/code-review-checklist.md`** gained two general items (no hard-coded default locale; tests assert behaviour, not incidentals), and its Edge Function item now names the secret key read through `apps/supabase/supabase/functions/_shared/apiKeys.ts`. Step 3 reads the checklist whole, so nothing here changes.
+- **`tests/scripts/e2e-run.sh`** now refuses a root `.env` that assigns a retired Supabase key variable or holds the legacy service-role JWT, exiting 10 before the database is prepared. Step 5's command and its reading of the exit status stand. A 10 is fixed by changing the `.env` lines the wrapper names.
+- **`tests/scripts/ci-write-local-keys.sh`** writes the publishable and secret keys on the CI runner. This skill never runs it.
+- **`apps/docs/src/routes`** changed in 61 pages. The paths this skill cites, `apps/docs/src/routes/(content)/` and the commit guidelines page, still exist, and `bash .claude/scripts/audit-skill-links.sh openvaa-pr` reports none dangling.
+
+**Reviewed 2026-12-06** against the stack-slot change:
+
+- **`tests/scripts/e2e-run.sh`** (`63a9474c6`): a checkout with a stack slot (`yarn stack:slot set <N>`) runs against a stack of its own, and the wrapper moves its dev-server, key-server and issuer ports by 10 per slot. Step 5's command, its exit codes and step 4's `yarn db:start` stand; the slot is honoured by the scripts themselves.

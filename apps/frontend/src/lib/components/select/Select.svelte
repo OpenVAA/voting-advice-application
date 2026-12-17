@@ -8,7 +8,8 @@ If there's only one option available, the selected value will be set automatical
 
 ### Properties
 
-- `label`: The `aria-label` and `placeholder` text for the select input.
+- `label`: The accessible name of the control, given as its `aria-label` unless `aria-labelledby` names it. @default `t('components.select.placeholder')`
+- `placeholder`: The prompt the control shows while nothing is chosen. @default `label`
 - `options`: The list of selectable options. You can provide an array of objects with `id` and `label` properties, or an array of strings in which case the ids will be the same as the labels.
 - `selected`: A bindable value for the id of the selected option. @default the only option if there's only one, `undefined` otherwise.
 - `onChange`: A callback function triggered when the selection changes.
@@ -16,7 +17,7 @@ If there's only one option available, the selected value will be set automatical
 - `autocomplete`: Controls autocomplete behavior; supported values: `on` or `off`. @default `off`
 - `autoSelectSingle`: Whether a single option is chosen automatically and shown as text instead of a control. With `false`, a single option is offered like any number of options. @default `true`
 - `disabled`: Whether the control is disabled. A disabled combobox cannot be focused and opens no list. @default `false`
-- `aria-labelledby`: Names the control by the elements it lists instead of by `label`, which is then only the placeholder.
+- `aria-labelledby`: Names the control by the elements it lists instead of by `label`.
 - Any valid attributes of a `<select>` element (although when `autocomplete` is set to `on`, the props will be passed to a similarly styled `<input>` element), such as `id`, `aria-describedby`, `aria-invalid` and `aria-required`.
 
 ### Functions
@@ -24,7 +25,7 @@ If there's only one option available, the selected value will be set automatical
 - `focus()`: Move focus to the control, which opens the list of the combobox.
 
 
-### Accessiblity
+### Accessibility
 
 In the `autocomplete` mode, the input can be controlled using the keyboard:
 
@@ -49,14 +50,16 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
 
 <script lang="ts">
   import { tick, untrack } from 'svelte';
+  import { Icon } from '#lib/components/icon/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { concatClass, getUUID } from '#lib/utils/components.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { Id } from '@openvaa/core';
   import type { SelectProps } from './Select.type';
 
   let {
     options,
     label,
+    placeholder,
     name,
     onShadedBg,
     selected = $bindable(''),
@@ -77,8 +80,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
   // Intialization
   ////////////////////////////////////////////////////////////////////
 
-  const id = getUUID();
-  const selectedPrefix = '✔︎ ';
+  const id = $props.id();
   let autocompleteInput: HTMLInputElement | undefined = $state();
   let nativeSelect: HTMLSelectElement | undefined = $state();
 
@@ -88,6 +90,10 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
 
   // Provide a default label
   let effectiveLabel = $derived(label || t('components.select.placeholder'));
+  /** The `aria-label` of the control: none when `aria-labelledby` names it. */
+  let ariaLabel = $derived(restProps['aria-labelledby'] ? undefined : effectiveLabel);
+  /** The prompt shown while nothing is chosen. */
+  let effectivePlaceholder = $derived(placeholder ?? effectiveLabel);
 
   let inputValue = $state('');
   let isOptionListOpen = $state(false);
@@ -128,7 +134,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
     if (isOptionListOpen) return;
     untrack(() => {
       const match = selected ? canonicalOptions.find((o) => o.id === selected) : null;
-      const next = match ? `${selectedPrefix}${match.label}` : '';
+      const next = match?.label ?? '';
       if (inputValue !== next) inputValue = next;
     });
   });
@@ -303,9 +309,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
    * @param focus - What becomes of the focus. Default: `'blur'`
    */
   async function closeOptionList(focus: ListCloseFocus = 'blur'): Promise<void> {
-    if (selected && !inputValue.startsWith(selectedPrefix))
-      inputValue = `${selectedPrefix}${canonicalOptions.find((o) => o.id === selected)?.label}`;
-    else if (!selected) inputValue = '';
+    inputValue = (selected && canonicalOptions.find((o) => o.id === selected)?.label) || '';
     isOptionListOpen = false;
     if (focus === 'blur') autocompleteInput?.blur();
     if (focus !== 'select') return;
@@ -328,22 +332,22 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
 {/if}
 
 {#if isSingleShownAsText}
-  <div
-    aria-label={effectiveLabel}
+  <p
     {...concatClass(
       restProps,
-      'flex items-center h-[3rem] rounded-lg px-[1rem] w-full max-w-md place-self-center text-secondary'
+      'flex items-center gap-sm h-48 rounded-lg px-16 w-full max-w-md place-self-center text-secondary'
     )}>
-    {selectedPrefix}
+    <span class="sr-only">{effectiveLabel}</span>
+    <Icon name="check" size="sm" />
     {canonicalOptions[0].label}
-  </div>
+  </p>
 {:else if autocomplete === 'on'}
   <div class="w-full max-w-md place-self-center" onfocusout={handleFocusOut}>
     <!-- bind: keep — autocompleteInput is $state single ref; bind:value={inputValue} is two-way DOM input ($state). -->
     <input
       {...concatClass(restProps, `select ${inputClass}`)}
       class:text-secondary={selected === ''}
-      placeholder={effectiveLabel}
+      placeholder={effectivePlaceholder}
       {disabled}
       bind:this={autocompleteInput}
       bind:value={inputValue}
@@ -351,7 +355,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
       onclick={openOptionList}
       onkeydown={handleKeydown}
       role="combobox"
-      aria-label={restProps['aria-labelledby'] ? undefined : effectiveLabel}
+      aria-label={ariaLabel}
       aria-autocomplete="list"
       aria-controls="menu-{id}"
       aria-expanded={isOptionListOpen}
@@ -365,9 +369,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
             ? 'bg-base-100'
             : 'bg-base-300'}">
           {#each filteredOptions as option, optionIndex}
-            <!-- Keyboard interaction lives on the parent <input> via
-                 onkeydown={handleKeydown} (Enter selects the option at focusIndex; aria-activedescendant points the screen reader at the matching <li>). The click handler here
-                 is just the pointer-only path. -->
+            <!-- svelte-warning: accepted — the click is the pointer path only; the keyboard selects through the parent input's keydown handler, whose aria-activedescendant points at this option. -->
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <!-- tabindex is necessary for the parents onfocusout to be able to detect focus held by the li element, and -1 keeps the options out of the tab order -->
             <li
@@ -381,6 +383,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
                 class={optionIndex === focusIndex
                   ? 'bg-neutral/10 !outline-neutral !outline !outline-2 !outline-offset-0'
                   : ''}>
+                {#if option.id === selected}<Icon name="check" size="sm" />{/if}
                 {option.label}
               </span>
             </li>
@@ -396,7 +399,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
 {:else}
   <!-- bind: keep — two-way DOM select bind:value={selected}; selected is $bindable(''). -->
   <select
-    aria-label={restProps['aria-labelledby'] ? undefined : effectiveLabel}
+    aria-label={ariaLabel}
     {...concatClass(restProps, `select ${inputClass}`)}
     class:text-secondary={selected === ''}
     {disabled}
@@ -405,13 +408,10 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
     onclick={handleClick}
     onchange={handleChange}>
     <option disabled selected value="">
-      {effectiveLabel}
+      {effectivePlaceholder}
     </option>
     {#each canonicalOptions as { id, label }}
-      <option value={id}>
-        {#if selected === id}{selectedPrefix}{/if}
-        {label}
-      </option>
+      <option value={id}>{label}</option>
     {/each}
   </select>
 {/if}

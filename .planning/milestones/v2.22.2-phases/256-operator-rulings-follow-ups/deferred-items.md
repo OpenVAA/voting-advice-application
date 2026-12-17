@@ -1,0 +1,7 @@
+# Phase 256 — deferred items
+
+Out-of-scope discoveries logged by the plans; none is fixed in this phase.
+
+## From 256-01
+
+- **An instance message that overrides a frontend key makes the Paraglide compile take minutes.** Measured in a scratch copy of `apps/frontend` (all 50 `pathPattern` files, 7 locales) with `instance/messages/en.json` = `{"common":{"back":"Instance override"}}`: the generated `.instance/project.inlang` compiled in **245 s** (one CPU at 100 %), against **1.5 s** for the base project. It completes with the full catalogue (1206 exports) and the override applied. It is not caused by the vendored plugins: the same layout with the old jsDelivr URL modules (cache present, online) was still running at a 60 s timeout. It is caused by the override itself: the same project with an empty `instance/messages/en.json` (`{}`) compiles in 1 s, and with only `common.json` plus the instance file in 5 s, so the cost grows with the catalogue size whenever an instance file holds a key a frontend file also holds (the inlang SDK's import of a duplicate key). A deployment with instance message overrides pays this in every `paraglide:compile`, `vite build` and dev-server start. Candidate fixes for a later phase: merge the instance overrides into the frontend files before the SDK sees them (a generated message directory instead of an appended `pathPattern`), or report it upstream to inlang. Scratch evidence: `/tmp/claude-0/s/265529498115/scratchpad/256-01/inst.log`, `v1.log`, `v1e.log`, `v2.log`, `inst-url.log`.

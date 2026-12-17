@@ -42,7 +42,7 @@
 
   // The session is the one the password was saved on, and the loads of the page it leads to are run again over it.
   function afterSave(): Promise<void> {
-    return goto(homeHref, { invalidateAll: true });
+    return goto(homeHref, { refreshAll: true });
   }
 </script>
 

@@ -15,7 +15,7 @@
  *   - `contestantEntityPages` — the pages of one entity, from `contestantEntityPages.fixture.ts`.
  *   - `nativeDialogs` — records every native dialog the page raises and answers it.
  *   - `adminClient` — the E2E admin client.
- *   - `selectionEntities` — the rows the spec's users edit, looked up by `external_id`, and readers for their saved answers.
+ *   - `selectionEntities` — the rows the spec's users edit and the questions the spec answers, looked up by `external_id`, with a reader and a writer for a candidate's stored answer.
  *
  * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
  */
@@ -41,10 +41,9 @@ import {
 } from '../../utils/testCredentials';
 import { createHeaderLogout } from '../shared/headerLogout.fixture';
 import { createNavMenu } from '../shared/navMenu.fixture';
-import type { ServedEntityType } from '@openvaa/app-shared';
 import type { HeaderLogoutFixture } from '../shared/headerLogout.fixture';
 import type { NavMenuFixture } from '../shared/navMenu.fixture';
-import type { ContestantEntityPagesFixture } from './contestantEntityPages.fixture';
+import type { ContestantEntityPagesFixture, ContestantEntityWithId } from './contestantEntityPages.fixture';
 import type { ContestantEntitySelectionPageFixture } from './contestantEntitySelectionPage.fixture';
 import type { ContestantHomePageFixture } from './contestantHomePage.fixture';
 import type { ContestantLoginPageFixture } from './contestantLoginPage.fixture';
@@ -56,11 +55,7 @@ import type { ContestantQuestionsOverviewPageFixture } from './contestantQuestio
 import type { ContestantSettingsPageFixture } from './contestantSettingsPage.fixture';
 
 /** An entity a contestant edits, as the spec addresses it. */
-export interface SelectionEntity {
-  /** The entity's type, as the entity segment of its URL spells it. */
-  entityType: ServedEntityType;
-  /** The row's id. */
-  id: string;
+export interface SelectionEntity extends ContestantEntityWithId {
   /** The entity's displayed name, as the base dataset seeds it. */
   name: string;
 }
@@ -79,8 +74,18 @@ export interface SelectionEntities {
   differingQuestionId: string;
   /** A text the differing question's label holds and no other question's does. */
   differingQuestionLabel: string;
+  /** The id of the opinion question that takes exactly one of its checkboxes, which both candidates are seeded with the first of. Checking a second puts the selection outside its limits, which the page holds and never stores. */
+  exactOneQuestionId: string;
+  /** A text the label of the question that takes exactly one checkbox holds and no other question's does. */
+  exactOneQuestionLabel: string;
+  /** The id of the info question that is a personal link, which the profile drafts until Save. */
+  linkQuestionId: string;
+  /** A text the link question's label holds and no other question's does. */
+  linkQuestionLabel: RegExp;
   /** The saved answer value of a candidate to a question, read from the database, or `undefined` when it has none. */
   savedAnswerValue(entity: SelectionEntity, questionId: string): Promise<unknown>;
+  /** Store `value` as a candidate's answer to a question, as an administrator would, keeping the rest of the answer and every other answer. */
+  storeAnswerValue(entity: SelectionEntity, questionId: string, value: unknown): Promise<void>;
 }
 
 /** What `nativeDialogs` exposes. */
@@ -105,6 +110,18 @@ const DIFFERING_QUESTION_EXTERNAL_ID = 'test-e2e-base-qu-opin-base-1-likert5';
 
 /** The marker the seed puts in that question's text, by which the questions overview finds its card. */
 const DIFFERING_QUESTION_LABEL = '[qu-opin-base-1-likert5]';
+
+/** external_id of the opinion question that takes exactly one of its checkboxes in `e2e/base`. */
+const EXACT_ONE_QUESTION_EXTERNAL_ID = 'test-e2e-base-qu-opin-base-8-multichoice-exact';
+
+/** The marker the seed puts in that question's text, by which the questions overview finds its card. */
+const EXACT_ONE_QUESTION_LABEL = '[qu-opin-base-8-multichoice-exact]';
+
+/** external_id of the info question that is a personal link in `e2e/base`. */
+const LINK_QUESTION_EXTERNAL_ID = 'test-e2e-base-qu-info-text-link';
+
+/** The marker the seed puts in the link question's text, by which the profile finds its field. */
+const LINK_QUESTION_LABEL = /\[qu-info-text-link\]/;
 
 const ENTITY_SELECTION_MESSAGES = messagesOf('contestantApp.entitySelection') as Record<string, string>;
 
@@ -173,11 +190,17 @@ export const test = base.extend<ContestantEntitySelectionFixtures>({
       baseCandidate: { entityType: 'candidate', id: await candidate(TEST_CANDIDATE_EXTERNAL_ID), name: '' },
       differingQuestionId: await rowId(adminClient, 'questions', DIFFERING_QUESTION_EXTERNAL_ID),
       differingQuestionLabel: DIFFERING_QUESTION_LABEL,
+      exactOneQuestionId: await rowId(adminClient, 'questions', EXACT_ONE_QUESTION_EXTERNAL_ID),
+      exactOneQuestionLabel: EXACT_ONE_QUESTION_LABEL,
+      linkQuestionId: await rowId(adminClient, 'questions', LINK_QUESTION_EXTERNAL_ID),
+      linkQuestionLabel: LINK_QUESTION_LABEL,
       async savedAnswerValue(entity: SelectionEntity, questionId: string): Promise<unknown> {
-        const result = await adminClient.findData('candidates', { id: { $eq: entity.id } });
-        const answers = (result.type === 'success' ? result.data?.[0]?.answers : undefined) as
-          Record<string, { value?: unknown } | undefined> | undefined;
-        return answers?.[questionId]?.value;
+        return (await storedAnswers(adminClient, entity))?.[questionId]?.value;
+      },
+      async storeAnswerValue(entity: SelectionEntity, questionId: string, value: unknown): Promise<void> {
+        const answers = { ...(await storedAnswers(adminClient, entity)) };
+        answers[questionId] = { ...answers[questionId], value };
+        await adminClient.update('candidates', entity.id, { answers });
       }
     });
   },
@@ -214,8 +237,8 @@ export const test = base.extend<ContestantEntitySelectionFixtures>({
   contestantNothingToEditPage: async ({ page }, use) => {
     await use(createContestantNothingToEditPage(page));
   },
-  contestantEntityPages: async ({ page }, use) => {
-    await use(createContestantEntityPages(page));
+  contestantEntityPages: async ({ page, adminClient }, use) => {
+    await use(createContestantEntityPages(page, adminClient));
   },
   contestantHomePage: async ({ page }, use) => {
     await use(createContestantHomePage(page));
@@ -239,6 +262,18 @@ export const test = base.extend<ContestantEntitySelectionFixtures>({
     await use(createContestantNominationEditor(page, adminClient));
   }
 });
+
+/**
+ * The stored answers of a candidate, keyed by question id, or `undefined` when the row holds none.
+ */
+async function storedAnswers(
+  client: SupabaseAdminClient,
+  entity: SelectionEntity
+): Promise<Record<string, { value?: unknown } | undefined> | undefined> {
+  const result = await client.findData('candidates', { id: { $eq: entity.id } });
+  return (result.type === 'success' ? result.data?.[0]?.answers : undefined) as
+    Record<string, { value?: unknown } | undefined> | undefined;
+}
 
 /**
  * The id of the row with that `external_id` in the suite's project.

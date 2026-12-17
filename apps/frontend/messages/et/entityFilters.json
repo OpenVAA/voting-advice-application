@@ -12,7 +12,6 @@
     "reset": "Lähtesta filtrid",
     "selectAll": "Vali kõik",
     "text": {
-      "ariaLabel": "Otsisõna:",
       "placeholder": "Otsisõna"
     },
     "unselectAll": "Tühista kõik valikud"

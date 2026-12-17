@@ -11,6 +11,22 @@ files:
   - apps/frontend/src/lib/contexts/contestant/entityUserDataState.svelte.ts
   - apps/frontend/src/lib/contexts/contestant/contestantContext.svelte.ts
   - apps/frontend/src/lib/contexts/utils/persistedState.svelte.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "bug"
+  type2: "feature"
+  size: M
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "stale tab can overwrite newer saves; BroadcastChannel precedent exists"
 ---
 
 # Sync saved contestant data across open tabs

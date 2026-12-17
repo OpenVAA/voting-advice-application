@@ -39,9 +39,12 @@ See `MultipleTextPart.type.ts`.
   import { Button } from '#lib/components/button/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
+  import { idRefs } from '#lib/utils/components.ts';
+  import { focusMoveButton, itemPosition, swapAdjacent } from './reorder';
   import { createLiveAnnouncer } from '../liveAnnouncer.svelte';
   import { inputLabelClass } from '../shared';
   import type { MultipleTextPartProps } from './MultipleTextPart.type';
+  import type { MoveDirection } from './reorder';
 
   let {
     value,
@@ -164,7 +167,7 @@ See `MultipleTextPart.type.ts`.
     rows = rows.filter((_, i) => i !== index);
     emit();
     await tick();
-    if (!fieldAt(0)) root?.querySelector<HTMLElement>('[data-testid="multiple-text-add"]')?.focus();
+    if (!fieldAt(0)) root?.querySelector<HTMLElement>('[data-row-part="add"]')?.focus();
     announcer.announce(
       text
         ? t('components.multipleTextInput.namedItemRemoved', { text })
@@ -175,16 +178,15 @@ See `MultipleTextPart.type.ts`.
   /**
    * Swap a row with its neighbour in `direction` (reorder allowed even at the floor), move focus to the moved row's button of the same direction, or to its other button when that one is now disabled, and announce the row, by its text when it has one, and its new position.
    */
-  async function moveRow(index: number, direction: 'up' | 'down'): Promise<void> {
+  async function moveRow(index: number, direction: MoveDirection): Promise<void> {
+    if (isDisabled) return;
+    const next = swapAdjacent(rows, index, direction);
+    if (!next) return;
     const to = direction === 'up' ? index - 1 : index + 1;
-    if (isDisabled || to < 0 || to >= rows.length) return;
-    const next = [...rows];
-    [next[index], next[to]] = [next[to], next[index]];
     rows = next;
     emit();
     await tick();
-    const pressed = moveButtonAt(to, direction);
-    (pressed && !pressed.disabled ? pressed : moveButtonAt(to, direction === 'up' ? 'down' : 'up'))?.focus();
+    focusMoveButton((d) => moveButtonAt(to, d), direction);
     const text = rowText(rows[to]);
     const where = { position: String(to + 1), count: String(rows.length) };
     announcer.announce(
@@ -212,19 +214,17 @@ See `MultipleTextPart.type.ts`.
 
   /** The first field of the row at `index`, as rendered now. */
   function fieldAt(index: number): HTMLElement | null | undefined {
-    return root?.querySelector<HTMLElement>(`[data-testid="multiple-text-row"][data-row-index="${index}"]`);
+    return root?.querySelector<HTMLElement>(`[data-row-part="field"][data-row-index="${index}"]`);
   }
 
   /** The Move up or Move down button of the row at `index`, as rendered now. */
-  function moveButtonAt(index: number, direction: 'up' | 'down'): HTMLButtonElement | null | undefined {
-    return root?.querySelector<HTMLButtonElement>(
-      `[data-testid="multiple-text-move-${direction}"][data-row-index="${index}"]`
-    );
+  function moveButtonAt(index: number, direction: MoveDirection): HTMLButtonElement | null | undefined {
+    return root?.querySelector<HTMLButtonElement>(`[data-row-part="move-${direction}"][data-row-index="${index}"]`);
   }
 
   /** The name of a row's position, e.g. "item 2 of 3". */
   function positionOf(index: number): string {
-    return t('components.input.itemPosition', { position: String(index + 1), count: String(rows.length) });
+    return itemPosition(t, index, rows.length);
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -250,6 +250,7 @@ See `MultipleTextPart.type.ts`.
             <div class="flex flex-wrap items-center gap-2">
               {#if multilingual}
                 <!-- The language label beside the field. While the translations are hidden it takes no space but still names the field. -->
+                <!-- svelte-warning: accepted — the label names its field through the field's aria-labelledby rather than through `for`. -->
                 <!-- svelte-ignore a11y_label_has_associated_control -->
                 <label
                   id="{id}-label-{index}-{locale}"
@@ -260,15 +261,14 @@ See `MultipleTextPart.type.ts`.
               <input
                 type="text"
                 data-testid="multiple-text-row"
+                data-row-part={localeIndex === 0 ? 'field' : undefined}
                 data-row-index={localeIndex === 0 ? index : undefined}
                 id={multilingual ? `${id}-${index}-${locale}` : `${id}-${index}`}
                 lang={multilingual ? locale : undefined}
                 aria-labelledby={multilingual
                   ? `${id}-label ${id}-label-${index}-${locale} ${id}-position-${index}`
                   : `${id}-label ${id}-position-${index}`}
-                aria-describedby={[describedBy, index === 0 && localeIndex === 0 ? translationInfoId : undefined]
-                  .filter(Boolean)
-                  .join(' ') || undefined}
+                aria-describedby={idRefs(describedBy, index === 0 && localeIndex === 0 ? translationInfoId : undefined)}
                 aria-invalid={invalid ? 'true' : undefined}
                 disabled={isDisabled}
                 class={rowInputClass}
@@ -277,26 +277,31 @@ See `MultipleTextPart.type.ts`.
               {#if localeIndex === 0}
                 <div class="ms-auto flex flex-shrink-0 items-center gap-2">
                   <Button
+                    type="button"
                     variant="icon"
                     icon="moveUp"
-                    text="{t('components.multipleTextInput.moveUp')}, {position}"
+                    text={t('components.multipleTextInput.moveUp', { position })}
                     data-testid="multiple-text-move-up"
+                    data-row-part="move-up"
                     data-row-index={index}
                     disabled={isDisabled || index === 0}
                     onclick={() => moveRow(index, 'up')} />
                   <Button
+                    type="button"
                     variant="icon"
                     icon="moveDown"
-                    text="{t('components.multipleTextInput.moveDown')}, {position}"
+                    text={t('components.multipleTextInput.moveDown', { position })}
                     data-testid="multiple-text-move-down"
+                    data-row-part="move-down"
                     data-row-index={index}
                     disabled={isDisabled || index === rows.length - 1}
                     onclick={() => moveRow(index, 'down')} />
                   <Button
+                    type="button"
                     variant="icon"
                     icon="removeFromList"
                     color="warning"
-                    text="{t('components.multipleTextInput.remove')}, {position}"
+                    text={t('components.multipleTextInput.remove', { position })}
                     data-testid="multiple-text-remove"
                     disabled={isDisabled || !canRemove}
                     onclick={() => removeRow(index)} />
@@ -313,10 +318,12 @@ See `MultipleTextPart.type.ts`.
   {#if !isDisabled}
     <div class="mt-4">
       <Button
+        type="button"
         variant="normal"
         icon="addToList"
         text={t('components.multipleTextInput.add')}
         data-testid="multiple-text-add"
+        data-row-part="add"
         class="!w-auto"
         disabled={!canAdd}
         onclick={addRow} />

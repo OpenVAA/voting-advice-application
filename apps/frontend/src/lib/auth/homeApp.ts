@@ -27,9 +27,31 @@ export function isContestantOnly(grants: ReadonlyArray<GrantClaim>): boolean {
 }
 
 /**
- * Whether a verified session's grants in this project are admin-only, as {@link isAdminOnly} reads them.
+ * The grants that reach this project for a verified session whose token holds an admin grant somewhere.
  *
- * The grants that reach this project are read only when the session's token holds an admin grant somewhere: the token lists the user's grants in every project, so a token without one holds none here either. A read that fails is logged and answered `false`, so it sends nobody to the Admin App.
+ * The grants are read only when the session's token holds a shape of `ADMIN_GRANTS`: the token lists the user's grants in every project, so a token without one holds none here either. A read that fails is logged and answered `undefined`, as a token without an admin grant is.
+ *
+ * @param session - A session `safeGetSession` verified.
+ * @param readProjectGrants - The read of the grants that reach this project, the data writer's `getProjectGrants`.
+ * @param logLabel - Names the caller in the log line of a read that failed.
+ * @returns The grants that reach this project, or `undefined` for a token without an admin grant and for a read that failed.
+ */
+export async function readAdminProjectGrants(
+  session: { access_token: string },
+  readProjectGrants: () => Promise<Array<GrantClaim>>,
+  logLabel: string
+): Promise<Array<GrantClaim> | undefined> {
+  if (!hasAnyGrant(readSessionGrants(session), ADMIN_GRANTS)) return undefined;
+  return readProjectGrants().catch((e: Error | undefined) => {
+    log.error(`${logLabel}: reading the grants that reach this project failed: ${e?.message ?? '-'}`);
+    return undefined;
+  });
+}
+
+/**
+ * Whether a verified session's grants in this project are admin-only, as {@link isAdminOnly} reads them on the grants {@link readAdminProjectGrants} answers.
+ *
+ * A token without an admin grant and a read that fails are answered `false`, so they send nobody to the Admin App.
  *
  * @param session - A session `safeGetSession` verified.
  * @param readProjectGrants - The read of the grants that reach this project, the data writer's `getProjectGrants`.
@@ -41,11 +63,7 @@ export async function isAdminOnlyInProject(
   readProjectGrants: () => Promise<Array<GrantClaim>>,
   logLabel: string
 ): Promise<boolean> {
-  if (!hasAnyGrant(readSessionGrants(session), ADMIN_GRANTS)) return false;
-  const grants = await readProjectGrants().catch((e: Error | undefined) => {
-    log.error(`${logLabel}: reading the grants that reach this project failed: ${e?.message ?? '-'}`);
-    return undefined;
-  });
+  const grants = await readAdminProjectGrants(session, readProjectGrants, logLabel);
   return grants !== undefined && isAdminOnly(grants);
 }
 

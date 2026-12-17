@@ -5,18 +5,19 @@
  *
  * What this file holds:
  *
- * 1. **The form** — one form, holding the link's token, type and next path in hidden fields, and a Continue button outside it that is tied to it.
+ * 1. **The form** — one form, holding the link's token, type and next path in hidden fields, and a Continue button outside it that is tied to it and never disabled; the form carries the head guard's mark, and is marked hydrated once the page has mounted.
  * 2. **A browser with no session** — no notice and no Cancel.
  * 3. **A browser that is signed in** — the notice that continuing signs that account out, and Cancel, a link to the route the load named, beside Continue. The notice names no account.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { GUARDED_FORM_ATTRIBUTE, HYDRATED_FORM_ATTRIBUTE } from './earlySubmitGuard';
 
 vi.mock('#lib/i18n/index.ts', () => ({ t: (key: string) => key }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
 vi.mock('#lib/contexts/layout/index.ts', () => ({
@@ -104,6 +105,16 @@ describe('the form', () => {
     expect(button?.type).toBe('submit');
     expect(button?.getAttribute('form')).toBe(form.id);
     expect(root.textContent).toContain('authConfirm.intro.recovery');
+  });
+
+  it('keeps Continue enabled, and marks the guarded form hydrated once the page has mounted', () => {
+    const root = render(SIGNED_OUT);
+
+    const button = root.querySelector<HTMLButtonElement>(CONTINUE);
+    expect(button?.disabled).toBe(false);
+    const form = root.querySelector('form');
+    expect(form?.hasAttribute(GUARDED_FORM_ATTRIBUTE)).toBe(true);
+    expect(form?.hasAttribute(HYDRATED_FORM_ATTRIBUTE)).toBe(true);
   });
 
   it('holds no next field for a link that names none', () => {

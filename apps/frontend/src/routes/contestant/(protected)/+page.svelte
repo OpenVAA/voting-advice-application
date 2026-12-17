@@ -26,7 +26,6 @@ Nothing records which entity was chosen, and the view shows no notice of any kin
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { EntityList } from '#lib/dynamic-components/entityList/index.ts';
-  import { getUUID } from '#lib/utils/components.ts';
   import { ucFirst } from '#lib/utils/text/ucFirst.ts';
   import { groupEntitiesForSelection } from './entitySelection.helpers';
   import type { UserEntity } from '#lib/api/base/dataWriter.type.ts';
@@ -71,7 +70,11 @@ Nothing records which entity was chosen, and the view shows no notice of any kin
 
   type CardGroup = { type: SelectionEntityType; headingId: string; cards: Array<EntityCardProps> };
 
-  const headingIds: Record<SelectionEntityType, string> = { candidate: getUUID(), organization: getUUID() };
+  const uid = $props.id();
+  const headingIds: Record<SelectionEntityType, string> = {
+    candidate: `${uid}-candidate`,
+    organization: `${uid}-organization`
+  };
 
   /** What the list region shows. The groups are empty in every state but `resolved`. */
   type Selection = { state: 'loading' | 'error' | 'resolved'; groups: Array<CardGroup>; showHeadings: boolean };

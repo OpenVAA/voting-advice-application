@@ -1,26 +1,38 @@
-import type { ContestantAdminRefusal, ContestantAuditAction } from '@openvaa/app-shared';
+import { isKeyOf } from '#lib/admin/utils/isKeyOf.ts';
+import type { ContestantAccountState, ContestantAdminRefusal, ContestantAuditAction } from '@openvaa/app-shared';
+import type { EntityType } from '@openvaa/data';
 import type { TranslationKey } from '#types/index.ts';
 
 /**
  * The message keys of the contestant page, for the values its data carries in their hyphenated or dotted form.
  */
 
-/** Why a write on the contestant page was refused: a refusal of the Edge Function or of an admin write RPC. */
-export type ContestantPageRefusal = ContestantAdminRefusal | 'invalid' | 'duplicate';
+/** Why a write on the contestant page was refused: a refusal of the Edge Function or of an admin write RPC, or a fields save that would leave a required name empty. */
+export type ContestantPageRefusal = ContestantAdminRefusal | 'invalid' | 'duplicate' | 'name-missing';
 
 /** The message of each refusal. */
 export const REFUSAL_KEYS: Readonly<Record<ContestantPageRefusal, TranslationKey>> = {
-  taken: 'adminApp.contestants.refusals.taken',
-  placeholder: 'adminApp.contestants.refusals.placeholder',
+  'in-use': 'adminApp.contestants.refusals.inUse',
+  placeholder: 'adminApp.contestants.refusals.placeholderAddress',
   privileged: 'adminApp.contestants.refusals.privileged',
+  suspended: 'adminApp.contestants.refusals.suspended',
   throttled: 'adminApp.contestants.refusals.throttled',
   'no-address': 'adminApp.contestants.refusals.noAddress',
   'not-found': 'adminApp.contestants.refusals.notFound',
   invalid: 'adminApp.contestants.refusals.invalid',
-  duplicate: 'adminApp.contestants.refusals.duplicate'
+  duplicate: 'adminApp.contestants.refusals.duplicate',
+  'name-missing': 'adminApp.contestants.fields.nameMissing'
 };
 
-/** The label of each audit action. */
+/** The label of each account state. */
+export const ACCOUNT_STATE_KEYS: Readonly<Record<ContestantAccountState, TranslationKey>> = {
+  none: 'adminApp.contestants.states.none',
+  invited: 'adminApp.contestants.states.invited',
+  email: 'adminApp.contestants.states.email',
+  'identity-provider': 'adminApp.contestants.states.identityProvider'
+};
+
+/** The label of each audit action. A nomination merge or delete is labelled here as done on a party; `ALLIANCE_ACTION_KEYS` labels it on an alliance. */
 export const HISTORY_ACTION_KEYS: Readonly<Record<ContestantAuditAction, TranslationKey>> = {
   'entity.update': 'adminApp.contestants.history.actions.entityUpdate',
   'entity.confirm': 'adminApp.contestants.history.actions.entityConfirm',
@@ -41,20 +53,27 @@ export const HISTORY_ACTION_KEYS: Readonly<Record<ContestantAuditAction, Transla
   'nomination.unconfirm': 'adminApp.contestants.history.actions.nominationUnconfirm',
   'nomination.symbol': 'adminApp.contestants.history.actions.nominationSymbol',
   'nomination.parent': 'adminApp.contestants.history.actions.nominationParent',
-  'nomination.merge': 'adminApp.contestants.history.actions.nominationMerge',
-  'nomination.delete': 'adminApp.contestants.history.actions.nominationDelete',
+  'nomination.merge': 'adminApp.contestants.history.actions.nominationMergeParty',
+  'nomination.delete': 'adminApp.contestants.history.actions.nominationDeleteParty',
   'entity.create': 'adminApp.contestants.history.actions.entityCreate',
+  'name.approve': 'adminApp.contestants.history.actions.nameApprove',
   'name.reject': 'adminApp.contestants.history.actions.nameReject'
+};
+
+/** The labels of the actions whose wording names the entity's type, for an entry recorded on an alliance. */
+export const ALLIANCE_ACTION_KEYS: Readonly<Partial<Record<ContestantAuditAction, TranslationKey>>> = {
+  'nomination.merge': 'adminApp.contestants.history.actions.nominationMergeAlliance',
+  'nomination.delete': 'adminApp.contestants.history.actions.nominationDeleteAlliance'
 };
 
 /** The label of each entity column an audit entry can name. */
 export const FIELD_KEYS: Readonly<Record<string, TranslationKey>> = {
-  first_name: 'adminApp.contestants.fields.firstName',
-  last_name: 'adminApp.contestants.fields.lastName',
-  name: 'adminApp.contestants.fields.name',
-  short_name: 'adminApp.contestants.fields.shortName',
-  image: 'adminApp.contestants.fields.image',
-  color: 'adminApp.contestants.fields.color'
+  first_name: 'common.firstName',
+  last_name: 'common.lastName',
+  name: 'common.name',
+  short_name: 'common.shortName',
+  image: 'adminApp.contestants.history.fields.image',
+  color: 'common.color'
 };
 
 /**
@@ -71,13 +90,10 @@ export function refusalKey(reason: unknown): TranslationKey {
 /**
  * The label key of an audit action, or `undefined` for an action this list does not know.
  * @param action - The action as the history carries it.
+ * @param entityType - The type of the entity the entry was recorded on.
  * @returns The key, or `undefined`.
  */
-export function historyActionKey(action: string): TranslationKey | undefined {
-  return isKeyOf(HISTORY_ACTION_KEYS, action) ? HISTORY_ACTION_KEYS[action] : undefined;
-}
-
-/** Whether `key` is an own key of `record`, so a name every object inherits is none. */
-function isKeyOf<TRecord extends object>(record: TRecord, key: string): key is Extract<keyof TRecord, string> {
-  return Object.hasOwn(record, key);
+export function historyActionKey(action: string, entityType: EntityType): TranslationKey | undefined {
+  if (!isKeyOf(HISTORY_ACTION_KEYS, action)) return undefined;
+  return (entityType === 'alliance' ? ALLIANCE_ACTION_KEYS[action] : undefined) ?? HISTORY_ACTION_KEYS[action];
 }

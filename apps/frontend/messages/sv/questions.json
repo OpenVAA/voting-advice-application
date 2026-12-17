@@ -28,7 +28,6 @@
       ],
       "skip": "Hoppa över den här kategorin"
     },
-    "infoDescription": "Bakgrundsinformation om frågan",
     "intro": {
       "ingress": {
         "withCategorySelection": [
@@ -54,7 +53,7 @@
           }
         ]
       },
-      "selectFirst": [
+      "selectionRequired": [
         {
           "declarations": ["input minQuestions"],
           "selectors": ["minQuestions"],

@@ -11,6 +11,21 @@ files:
   - packages/supabase-types/src/database.overrides.ts
 tags: [supabase, improvement]
 keywords: [edge-functions, deno, supabase-types, type-safety]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "none"
+  type: "tech-debt"
+  size: M
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "functions/_shared + deno.json now exist; re-measure, invite-candidate fn is gone"
 ---
 
 ## Problem

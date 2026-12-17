@@ -11,7 +11,10 @@
  * pure I/O contract — no real Supabase contact.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createClient } from '@supabase/supabase-js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+// Vitest hoists vi.mock above every import, so createClient resolves to the mocked module.
+import { SupabaseAdminClient } from '../src/supabaseAdminClient';
 
 // ---------------------------------------------------------------------------
 // Mock state — mutable per-test stubs the createClient mock returns.
@@ -55,7 +58,7 @@ const mockState: MockState = {
 vi.mock('@supabase/supabase-js', () => {
   // `any` reason: the object faked here is supabase-js's PostgrestFilterBuilder, whose real type is a deep generic over the Database schema that resolves differently at every call site and is not exported in a nameable form. The fake is also a self-referential thenable — see `b` below — so it cannot be written as a typed literal in one expression. `@ts-expect-error` is not the alternative here: there is no single erroring line to annotate.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const makeBuilder = (): any => {
+  function makeBuilder(): any {
     let terminalKind: 'select' | 'update' | 'single' = 'select';
     // `any` reason: `b` is built by assigning its own methods onto it after construction, each closing over `b`. A typed empty literal cannot express that cycle without declaring the full builder shape first.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -101,7 +104,7 @@ vi.mock('@supabase/supabase-js', () => {
       resolve(result);
     };
     return b;
-  };
+  }
 
   return {
     createClient: vi.fn(() => ({
@@ -123,9 +126,6 @@ vi.mock('@supabase/supabase-js', () => {
     }))
   };
 });
-
-// Imported AFTER the vi.mock so createClient resolves to the mocked module.
-import { SupabaseAdminClient } from '../src/supabaseAdminClient';
 
 function resetMockState(): void {
   mockState.selectResult = { data: [], error: null };
@@ -172,7 +172,7 @@ describe('SupabaseAdminClient portrait surface', () => {
       expect(mockState.selectCalls[0]).toContain('external_id');
       expect(mockState.selectCalls[0]).toContain('first_name');
       expect(mockState.selectCalls[0]).toContain('last_name');
-      // Exact selected-column list. The former `toContain('id')` substring-matched `external_id`, so dropping the `id` column — which callers key the portrait storage path off — left this test green (sweep finding F20-4).
+      // Exact selected-column list. A `toContain('id')` would substring-match `external_id`, so dropping the `id` column — which callers key the portrait storage path off — would leave this test green.
       expect(mockState.selectCalls[0]).toBe('id, external_id, first_name, last_name');
       expect(mockState.eqCalls).toContainEqual(['project_id', 'proj-123']);
       expect(mockState.likeCalls).toContainEqual(['external_id', 'seed_%']);
@@ -324,7 +324,7 @@ describe('SupabaseAdminClient.importAnswers — the answer-payload spelling', ()
 });
 
 // ---------------------------------------------------------------------------
-// setProjectOpenForVoters — the one projects column dev-seed writes (162.1 D-21, D-19)
+// setProjectOpenForVoters — the one projects column dev-seed writes
 // ---------------------------------------------------------------------------
 
 describe('SupabaseAdminClient.setProjectOpenForVoters', () => {
@@ -359,5 +359,36 @@ describe('SupabaseAdminClient.setProjectOpenForVoters', () => {
     await expect(client.setProjectOpenForVoters(false)).rejects.toThrow(
       /^setProjectOpenForVoters: failed to set open_for_voters=false on proj-xyz: permission denied$/
     );
+  });
+});
+
+describe('SupabaseAdminClient URL resolution', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    ['unset', undefined],
+    ['empty', ''],
+    ['blank', '  ']
+  ])('throws naming SUPABASE_URL when no url is passed and the variable is %s', (_case, value) => {
+    vi.stubEnv('SUPABASE_URL', value);
+    vi.mocked(createClient).mockClear();
+    expect(() => new SupabaseAdminClient(undefined, 'k')).toThrow(/SUPABASE_URL/);
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it('reads SUPABASE_URL when the constructor runs, not when the module loaded', () => {
+    vi.stubEnv('SUPABASE_URL', 'http://127.0.0.1:54999');
+    vi.mocked(createClient).mockClear();
+    new SupabaseAdminClient(undefined, 'k');
+    expect(vi.mocked(createClient).mock.calls[0]?.[0]).toBe('http://127.0.0.1:54999');
+  });
+
+  it('prefers an explicit url over the environment', () => {
+    vi.stubEnv('SUPABASE_URL', 'http://127.0.0.1:54999');
+    vi.mocked(createClient).mockClear();
+    new SupabaseAdminClient('http://127.0.0.1:54321', 'k');
+    expect(vi.mocked(createClient).mock.calls[0]?.[0]).toBe('http://127.0.0.1:54321');
   });
 });

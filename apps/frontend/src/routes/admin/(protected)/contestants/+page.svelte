@@ -19,20 +19,21 @@ The project's candidates and parties, one tab each, searched, filtered and paged
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { contestantColumns } from '#lib/admin/contestants/columns.ts';
   import { ContestantTable } from '#lib/admin/contestants/components/index.ts';
+  import { ACCOUNT_STATE_KEYS } from '#lib/admin/contestants/labels.ts';
   import {
     contestantListPageCount,
     parseContestantListQuery,
     serializeContestantListQuery
   } from '#lib/admin/contestants/listQuery.ts';
+  import { listHref as hrefOf, searchParamsOf } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { tabPanelAttributes, Tabs } from '#lib/components/tabs/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import type { ContestantAccountState, ServedEntityType } from '@openvaa/app-shared';
+  import type { ServedEntityType } from '@openvaa/app-shared';
   import type { ContestantListQuery } from '#lib/admin/contestants/listQuery.ts';
-  import type { TranslationKey } from '#types/index.ts';
   import type { PageData } from './$types';
 
   let { data }: { data: PageData } = $props();
@@ -43,13 +44,6 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 
   const uid = $props.id();
   const tabsId = `${uid}-tabs`;
-
-  const STATE_LABELS: Record<ContestantAccountState, TranslationKey> = {
-    none: 'adminApp.contestants.states.none',
-    invited: 'adminApp.contestants.states.invited',
-    'signed-in': 'adminApp.contestants.states.signedIn',
-    'identity-provider': 'adminApp.contestants.states.identityProvider'
-  };
 
   type TypeTab = { id: ServedEntityType; label: string };
   const tabs = $derived<Array<TypeTab>>([
@@ -91,8 +85,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 
   /** The address of the list for `query`. */
   function listHref(query: ContestantListQuery): string {
-    const search = serializeContestantListQuery(query);
-    return search === '?' ? page.url.pathname : `${page.url.pathname}${search}`;
+    return hrefOf(page.url.pathname, serializeContestantListQuery(query));
   }
 
   /** The current query's parameters but those in `omit`, for a form's hidden inputs. The page is always left out, so a submitted form starts at the first page. */
@@ -112,10 +105,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 
   function handleSubmit(event: SubmitEvent & { currentTarget: HTMLFormElement }): void {
     event.preventDefault();
-    const params = new URLSearchParams();
-    for (const [key, value] of new FormData(event.currentTarget))
-      if (typeof value === 'string') params.append(key, value);
-    navigate({ ...parseContestantListQuery(params), page: 1 });
+    navigate({ ...parseContestantListQuery(searchParamsOf(event.currentTarget)), page: 1 });
   }
 </script>
 
@@ -138,7 +128,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
         {/each}
         <FormField
           kind="search"
-          label={t('adminApp.contestants.search.label')}
+          label={t('adminApp.common.search.label')}
           name="q"
           value={data.query.q ?? ''}
           placeholder={t('adminApp.contestants.search.placeholder')}
@@ -146,15 +136,15 @@ The project's candidates and parties, one tab each, searched, filtered and paged
           data-testid="admin-contestants-search-input" />
         <Button
           type="submit"
-          icon={null}
+          variant="prominent"
           class="w-auto"
-          text={t('adminApp.contestants.search.submit')}
+          text={t('adminApp.common.search.submit')}
           data-testid="admin-contestants-search-submit" />
       </form>
 
       <form method="GET" class="gap-sm flex flex-col" onsubmit={handleSubmit} data-testid="admin-contestants-filters">
         <fieldset class="gap-sm flex flex-wrap items-end">
-          <legend class="font-bold">{t('adminApp.contestants.filters.label')}</legend>
+          <legend class="font-bold">{t('adminApp.common.filters.label')}</legend>
           {#each keptParams(['state', 'confirmed', 'election', 'constituency']) as [name, value] (name)}
             <input type="hidden" {name} {value} />
           {/each}
@@ -166,7 +156,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
             data-testid="admin-contestants-filter-state">
             <option value="">{t('adminApp.contestants.filters.any')}</option>
             {#each CONTESTANT_ACCOUNT_STATES as state (state)}
-              <option value={state}>{t(STATE_LABELS[state])}</option>
+              <option value={state}>{t(ACCOUNT_STATE_KEYS[state])}</option>
             {/each}
           </FormField>
           <FormField
@@ -181,7 +171,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
           </FormField>
           <FormField
             kind="select"
-            label={t('adminApp.contestants.filters.election')}
+            label={t('adminApp.common.filters.election')}
             name="election"
             value={data.query.filters.election ?? ''}
             onchange={(event) => (electionChoice = event.currentTarget.value)}
@@ -204,15 +194,15 @@ The project's candidates and parties, one tab each, searched, filtered and paged
           </FormField>
           <Button
             type="submit"
-            variant="main"
+            variant="prominent"
             class="w-auto"
             text={t('adminApp.contestants.filters.apply')}
             data-testid="admin-contestants-filters-apply" />
           {#if Object.keys(data.query.filters).length > 0}
             <Button
               href={listHref({ tab: data.query.tab, q: data.query.q, page: 1, filters: {} })}
+              text={t('adminApp.common.filters.clear')}
               class="w-auto"
-              text={t('adminApp.contestants.filters.clear')}
               data-testid="admin-contestants-filters-clear" />
           {/if}
         </fieldset>

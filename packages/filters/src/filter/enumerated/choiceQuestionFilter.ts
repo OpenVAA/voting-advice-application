@@ -1,6 +1,6 @@
 import { isMultipleChoiceCategoricalQuestion } from '@openvaa/data';
 import { EnumeratedFilter } from './enumeratedFilter';
-import { MISSING_VALUE } from '../../missingValue';
+import { isMissing } from '../../missingValue';
 import { FILTER_TYPE } from '../base';
 import type { Entity, MaybeWrappedEntity } from '@openvaa/core';
 import type { AnyChoice } from '@openvaa/data';
@@ -48,14 +48,18 @@ export class ChoiceQuestionFilter<TEntity extends MaybeWrappedEntity = MaybeWrap
   }
 
   /**
-   * Compare to values for sorting. Note that missing values are always sorted to the end.
+   * Compare to values for sorting. Note that missing values are always sorted to the end, and so is an id the question does not list.
    */
   compareValues(a: AnyChoice['id'], b: AnyChoice['id']): number {
-    return this.getChoice(a)['label'].localeCompare(this.getChoice(b)['label'], this.locale);
+    const labelA = this.options.question.getChoice(a)?.label;
+    const labelB = this.options.question.getChoice(b)?.label;
+    if (labelA == null) return labelB == null ? 0 : 1;
+    if (labelB == null) return -1;
+    return labelA.localeCompare(labelB, this.locale);
   }
 
   /**
-   * Process a value and its count for display
+   * Process a value and its count for display. An id the question does not list has no `object`, like a missing value.
    */
   processValueForDisplay(
     value: MaybeMissing<AnyChoice['id']>,
@@ -68,20 +72,7 @@ export class ChoiceQuestionFilter<TEntity extends MaybeWrappedEntity = MaybeWrap
     return {
       value,
       count,
-      object: value === MISSING_VALUE ? undefined : this.getChoice(value as AnyChoice['id'])
+      object: isMissing(value) ? undefined : this.options.question.getChoice(value)
     };
-  }
-
-  /**
-   * Utility for getting a value's associated choice object.
-   */
-  getChoice(value: AnyChoice['id']): AnyChoice {
-    const question = this.options.question;
-    const choice = question.choices.find((c) => c['id'] === value);
-    if (!choice)
-      throw new Error(
-        `Could not find choice ${value} for question with id '${'id' in question ? question.id : 'n/a'}'`
-      );
-    return choice;
   }
 }

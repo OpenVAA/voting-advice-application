@@ -35,7 +35,7 @@ const USER = {
   username: 'user@example.test',
   role: 'contestant',
   // The request's own locale, so the load has no preferred locale to store.
-  settings: { language: 'en' },
+  settings: { preferredLocale: 'en' },
   termsOfUseAccepted: '2026-10-06T00:54:12.277826+00:00',
   passwordSet: true,
   address: { state: 'proved' }

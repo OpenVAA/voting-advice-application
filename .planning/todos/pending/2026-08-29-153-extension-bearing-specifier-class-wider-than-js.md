@@ -8,6 +8,21 @@ priority: low
 suggested_phase: future-build-tooling
 tags: [argument-condensation, docs, tooling, improvement]
 keywords: [import-path-policy, relative-specifier, extension, moduleResolution, bundler, deno, edge-functions, argument-condensation, allowImportingTsExtensions, REVIEW-CFG-07, criterion-wording, scan-scope, ts-extension, packages-readme]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "repo"
+  app: "none"
+  type: "tech-debt"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Policy question: 7 are mandatory"
 ---
 
 # The extension-bearing specifier class is wider than `.js`

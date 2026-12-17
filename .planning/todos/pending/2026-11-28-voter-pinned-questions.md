@@ -10,6 +10,21 @@ files:
   - apps/frontend/src/lib/dynamic-components/entityDetails/EntityOpinions.svelte
   - apps/frontend/src/lib/dynamic-components/entityCard
   - apps/frontend/src/lib/contexts/voter/voterContext.svelte.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "feature"
+  size: M
+  prod_risk: L
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:WEIGHT-06"
+  note: "Must stay distinct from v2.20 weights; design TBD"
 ---
 
 # Let voters pin questions to the top of comparisons

@@ -241,8 +241,8 @@ SELECT
         n.nspname = 'public'
         AND p.proname = 'get_entity_user_data'
     ),
-    14,
-    'get_entity_user_data declares 14 output columns'
+    15,
+    'get_entity_user_data declares 15 output columns, the entity''s confirmation among them'
   );
 
 SELECT

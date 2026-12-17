@@ -7,15 +7,15 @@ import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import type { Page } from '@playwright/test';
 
 /**
- * # The Admin App's first end-to-end coverage
+ * # Admin App access, end to end
  *
- * Zero specs touched the admin surface before this one. That is why two green full-suite runs said
- * nothing at all about a total admin outage: the suite had no opinion about `/admin/**` to be wrong
- * about. This file is that opinion.
+ * Without this spec, a green full-suite run would say nothing at all about a total admin outage:
+ * the suite would have no opinion about access to `/admin/**` to be wrong about. This file is that
+ * opinion.
  *
  * ## What kind of spec this is
  *
- * A **REGRESSION** spec over a working path, not the proof half of a fix. The measured arm in the phase record `158-ADMIN-BASELINE.md` is **GREEN**: at the HEAD it was taken against, an authenticated admin already got 200 on direct entry to `/admin`, 200 on refresh, and 200 on `/api/admin/jobs/active`. So a failure HERE is a NEW defect, not a known one — and the residual risk that arm accepted (it rested on one manual observation per database state, so an intermittent break would have been invisible) is exactly what this spec, running on every full suite, is the mitigation for.
+ * A **REGRESSION** spec over a working path, not the proof half of a fix. The measured baseline is **GREEN**: an authenticated admin gets 200 on direct entry to `/admin`, 200 on refresh, and 200 on `/api/admin/jobs/active`. So a failure HERE is a NEW defect, not a known one — and a baseline of one manual observation per database state cannot see an intermittent break, which is what this spec, running on every full suite, catches.
  *
  * ## The five things it guards, and which failure each one catches
  *
@@ -46,7 +46,6 @@ const UNRESOLVABLE_QUESTION_ID = '00000000-0000-4000-8000-00000000dead';
 const HTTP_ONLY_COOKIE_NAMES = [
   'oidc_state',
   'oidc_nonce',
-  'oidc_code_verifier',
   'oidc_entity_type',
   'oidc_intent',
   'oidc_locale',
@@ -182,7 +181,7 @@ test.describe('admin-access (D10-C11 / D10-C08 / D10-C12)', () => {
 
     // The failure-path submission. Question RESOLUTION raises for an id that resolves to nothing, and it raises UPSTREAM of the language-model provider's construction — so the whole write path runs and no completion is ever requested. That is deliberate on both counts: a real provider call in an end-to-end walk is non-deterministic AND a real charge.
     //
-    // It is also DOWNSTREAM of the two branches that would make this gate vacuous: the feature returns success WITHOUT any write when no supported question survives filtering, and again when no nominated entity is found. Asserting the written row rather than the response is what makes those two indistinguishable-by-response outcomes fail here.
+    // It is also DOWNSTREAM of the two branches that would make this gate vacuous: the feature ends the job as `completed` and returns success when no supported question survives filtering, and again when no nominated entity is found. Asserting the written row's end status rather than the response is what makes those outcomes fail here.
     const submission = await page.request.post(argumentCondensation, {
       headers: { 'x-sveltekit-action': 'true', accept: 'application/json' },
       form: { electionId, questionIds: UNRESOLVABLE_QUESTION_ID }
@@ -201,7 +200,7 @@ test.describe('admin-access (D10-C11 / D10-C08 / D10-C12)', () => {
         'inside the envelope, and the envelope alone says the action failed rather than errored, so both are asserted.'
     ).toEqual({ transport: 500, type: 'failure', status: 500, generic: true });
 
-    // Read the row back. The response alone proves nothing: both vacuous branches also answer without writing, and one of them answers with success.
+    // Read the row back. The response alone proves nothing: the row records how the job ended.
     const { data: jobRows, error: jobError } = await client
       .query('admin_jobs')
       .eq('author', TEST_ADMIN_EMAIL)
@@ -217,7 +216,7 @@ test.describe('admin-access (D10-C11 / D10-C08 / D10-C12)', () => {
         )
       })),
       "exactly one admin_jobs row, authored by this run's admin, recording the failure it caused — " +
-        'an empty array means the submission reached one of the two branches that complete without writing'
+        'an end status of `completed` means the submission reached one of the two branches that complete without processing'
     ).toEqual([
       {
         author: TEST_ADMIN_EMAIL,

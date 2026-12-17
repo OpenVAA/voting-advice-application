@@ -3,7 +3,7 @@
  *
  * Covers:
  *   - the constructor throws when `SUPABASE_URL` is missing.
- *   - the constructor throws when `SUPABASE_SECRET_KEY` is missing, also when only the retired `SUPABASE_SERVICE_ROLE_KEY` is set. Error messages are descriptive (mention the env var AND point at `supabase start` / `supabase status -o env` remediation).
+ *   - the constructor throws when `SUPABASE_SECRET_KEY` is missing, also when only the retired `SUPABASE_SERVICE_ROLE_KEY` is set. Error messages are descriptive (mention the env var AND point at `supabase start` / `yarn workspace @openvaa/supabase supabase status -o env` remediation).
  *   - `write()` calls `bulkImport` → `importAnswers` → `linkQuestionScopes`
  *     in that order (single-transaction atomicity + post-pass enrichment).
  *   - routing: `accounts`, `projects`, `feedback`, `app_settings` are STRIPPED from the `bulk_import` payload. Each is routed elsewhere or skipped.
@@ -16,22 +16,45 @@
  * contract: pure I/O. No real Supabase contact; no `createClient`, no `.rpc()`.
  */
 
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // Imported AFTER vi.mock — Writer's `import { SupabaseAdminClient } from './supabaseAdminClient'` now resolves to the mocked module.
 import { Writer } from '../src/writer';
 
-/** A portrait object name in the application's upload convention: a random v4-shaped UUID plus `.jpg` (162.1 D-15). */
+/** A portrait object name in the application's upload convention: a random v4-shaped UUID plus `.jpg`. */
 const UUID_JPG = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/;
+
+/** The portrait pool the writer reads, and the file names it takes from it. */
+const PORTRAITS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'assets', 'portraits');
+const PORTRAIT_FILE = /^portrait-\d{2}\.jpg$/;
+
+/** The bytes of the portrait at `index` of the writer's sorted pool. */
+function portraitBytes(index: number): Buffer {
+  const files = readdirSync(PORTRAITS_DIR)
+    .filter((f) => PORTRAIT_FILE.test(f))
+    .sort();
+  return readFileSync(join(PORTRAITS_DIR, files[index]));
+}
+
+/** The `candidates` rows a write sends for the given selected candidates: the writer recognises a candidate by its `external_id`. */
+function candidateRows(candidates: Array<{ external_id: string }>): Array<Record<string, unknown>> {
+  return candidates.map(({ external_id }) => ({ external_id, project_id: 'p' }));
+}
 
 // vi.mock is HOISTED — runs before the Writer import below so Writer resolves `./supabaseAdminClient` to the mocked module. The factory returns a fresh module shape on every import, but instance tracking via `__getLastInstance` lets tests inspect the specific mocked admin client the Writer constructed.
 // Default portrait-method mocks applied to every instance.
 // Tests can reassign these on the last instance (via getMockedAdminClient) to customize per-test behavior (e.g., returning candidates or throwing).
-vi.mock('../src/supabaseAdminClient', () => {
+vi.mock('../src/supabaseAdminClient', async (importOriginal) => {
+  // The real key reader, so the constructor's missing-key cases exercise the message Writer surfaces.
+  const { supabaseSecretKey } = await importOriginal<{ supabaseSecretKey: () => string }>();
   // `any` reason: this array holds the ad-hoc object literals the factory below returns, which are structurally unrelated to SupabaseAdminClient — typing it as that class would be a false claim, and the alternative (naming the literal's shape) duplicates the factory. Nothing reads these elements as a typed value; `__getLastInstance` re-types at its own boundary, where the reason is stated.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const instances: Array<any> = [];
   return {
     TEST_PROJECT_ID: '00000000-0000-0000-0000-000000000001',
+    supabaseSecretKey,
     // A `function` implementation, not an arrow: Writer calls this with `new`, and an arrow function cannot be constructed.
     SupabaseAdminClient: vi.fn().mockImplementation(function () {
       const callOrder: Array<string> = [];
@@ -152,7 +175,7 @@ describe('Writer', () => {
     }
   });
 
-  it('error message for missing SUPABASE_SECRET_KEY names the variable it replaces and points at `supabase status -o env` (NF-02)', () => {
+  it('error message for missing SUPABASE_SECRET_KEY names the variable it replaces and points at `yarn workspace @openvaa/supabase supabase status -o env` (NF-02)', () => {
     process.env.SUPABASE_URL = 'http://localhost:54321';
     try {
       new Writer();
@@ -161,7 +184,7 @@ describe('Writer', () => {
       const msg = (e as Error).message;
       expect(msg).toContain('SUPABASE_SECRET_KEY');
       expect(msg).toContain('replaces SUPABASE_SERVICE_ROLE_KEY');
-      expect(msg).toContain('supabase status -o env');
+      expect(msg).toContain('`yarn workspace @openvaa/supabase supabase status -o env`');
       expect(msg).toMatch(/\bSECRET_KEY line\b/);
     }
   });
@@ -399,7 +422,10 @@ describe('Writer', () => {
           async (id: string, _ext: string, filename: string) => `test-project/candidates/${id}/${filename}`
         );
 
-        await writer.write({ elections: [{ external_id: 'seed_e1', project_id: 'p' }] });
+        await writer.write({
+          candidates: candidateRows(candidates),
+          elections: [{ external_id: 'seed_e1', project_id: 'p' }]
+        });
 
         expect(instance.uploadPortrait).toHaveBeenCalledTimes(3);
         expect(instance.updateCandidateImage).toHaveBeenCalledTimes(3);
@@ -409,7 +435,7 @@ describe('Writer', () => {
         expect(uploadCalls[0][0]).toBe('uuid-1');
         expect(uploadCalls[1][0]).toBe('uuid-2');
         expect(uploadCalls[2][0]).toBe('uuid-3');
-        // Every upload is named `<random uuid>.jpg`, the convention the application's own uploads use (162.1 D-15): the storage cleanup whitelist accepts only UUID object names, and a fixed name would be guessable.
+        // Every upload is named `<random uuid>.jpg`, the convention the application's own uploads use: the storage cleanup whitelist accepts only UUID object names, and a fixed name would be guessable.
         const filename = uploadCalls[0][2];
         expect(filename).toMatch(UUID_JPG);
 
@@ -435,7 +461,10 @@ describe('Writer', () => {
           async (id: string, _ext: string, filename: string) => `test-project/candidates/${id}/${filename}`
         );
 
-        await writer.write({ elections: [{ external_id: 'seed_e1', project_id: 'p' }] });
+        await writer.write({
+          candidates: candidateRows(candidates),
+          elections: [{ external_id: 'seed_e1', project_id: 'p' }]
+        });
 
         const filenames = instance.uploadPortrait.mock.calls.map((call: Array<unknown>) => call[2]);
         expect(filenames).toHaveLength(2);
@@ -451,7 +480,10 @@ describe('Writer', () => {
         instance.selectCandidatesForPortraitUpload.mockResolvedValueOnce(candidates);
         instance.uploadPortrait.mockResolvedValueOnce('test-path');
 
-        await writer.write({ elections: [{ external_id: 'seed_e1', project_id: 'p' }] });
+        await writer.write({
+          candidates: candidateRows(candidates),
+          elections: [{ external_id: 'seed_e1', project_id: 'p' }]
+        });
 
         const updateCalls = instance.updateCandidateImage.mock.calls;
         expect(updateCalls[0][2].alt).toBe('seed_cand_edge');
@@ -467,7 +499,10 @@ describe('Writer', () => {
         instance.selectCandidatesForPortraitUpload.mockResolvedValueOnce(candidates);
         instance.uploadPortrait.mockResolvedValueOnce('p');
 
-        await writer.write({ elections: [{ external_id: 'seed_e1', project_id: 'p' }] });
+        await writer.write({
+          candidates: candidateRows(candidates),
+          elections: [{ external_id: 'seed_e1', project_id: 'p' }]
+        });
         const updateCalls = instance.updateCandidateImage.mock.calls;
         // Trim collapses leading/trailing whitespace; internal single space preserved.
         expect(updateCalls[0][2].alt.trim()).toBe(updateCalls[0][2].alt);
@@ -497,6 +532,7 @@ describe('Writer', () => {
 
         await expect(
           writer.write({
+            candidates: candidateRows(candidates),
             elections: [{ external_id: 'seed_e1', project_id: 'p' }],
             app_settings: [{ settings: { matching: { minimumAnswers: 1 } } }]
           })
@@ -519,6 +555,7 @@ describe('Writer', () => {
 
         await expect(
           writer.write({
+            candidates: candidateRows(candidates),
             elections: [{ external_id: 'seed_e1', project_id: 'p' }],
             app_settings: [{ settings: { matching: { minimumAnswers: 1 } } }]
           })
@@ -538,7 +575,10 @@ describe('Writer', () => {
         instance.selectCandidatesForPortraitUpload.mockResolvedValueOnce(candidates);
         instance.uploadPortrait.mockResolvedValue('test-path');
 
-        const result = await writer.write({ elections: [{ external_id: 'seed_e1', project_id: 'p' }] });
+        const result = await writer.write({
+          candidates: candidateRows(candidates),
+          elections: [{ external_id: 'seed_e1', project_id: 'p' }]
+        });
 
         expect(result).toEqual({ portraits: 2 });
       });
@@ -548,6 +588,47 @@ describe('Writer', () => {
         // Default mock returns [].
         const result = await writer.write({ elections: [{ external_id: 'seed_e1', project_id: 'p' }] });
         expect(result).toEqual({ portraits: 0 });
+      });
+
+      describe('only the candidates this write wrote', () => {
+        const written = [
+          { id: 'uuid-a', external_id: 'test-a', first_name: 'Anna', last_name: 'A' },
+          { id: 'uuid-b', external_id: 'test-b', first_name: 'Bert', last_name: 'B' }
+        ];
+        // A candidate another writer left in the project; its external_id sorts before the written ones.
+        const foreign = { id: 'uuid-foreign', external_id: 'aaa-foreign', first_name: 'Fay', last_name: 'F' };
+
+        for (const prefix of ['test-', '']) {
+          it(`gives a foreign candidate no portrait and keeps the written candidates' indexes (prefix ${JSON.stringify(prefix)})`, async () => {
+            const writer = new Writer();
+            const instance = await getMockedAdminClient();
+            instance.selectCandidatesForPortraitUpload.mockResolvedValueOnce([foreign, ...written]);
+            instance.uploadPortrait.mockResolvedValue('test-path');
+
+            const result = await writer.write({ candidates: candidateRows(written) }, prefix);
+
+            expect(result).toEqual({ portraits: 2 });
+            const uploadCalls = instance.uploadPortrait.mock.calls;
+            expect(uploadCalls.map((call: Array<unknown>) => call[1])).toEqual(['test-a', 'test-b']);
+            expect(uploadCalls[0][3]).toEqual(portraitBytes(0));
+            expect(uploadCalls[1][3]).toEqual(portraitBytes(1));
+            const updatedIds = instance.updateCandidateImage.mock.calls.map((call: Array<unknown>) => call[0]);
+            expect(updatedIds).toEqual(['uuid-a', 'uuid-b']);
+          });
+        }
+
+        it('uploads nothing when the write wrote no candidates, whatever the selection returns', async () => {
+          const writer = new Writer();
+          const instance = await getMockedAdminClient();
+          instance.selectCandidatesForPortraitUpload.mockResolvedValueOnce([foreign, ...written]);
+          instance.uploadPortrait.mockResolvedValue('test-path');
+
+          const result = await writer.write({ elections: [{ external_id: 'test-e1', project_id: 'p' }] }, 'test-');
+
+          expect(result).toEqual({ portraits: 0 });
+          expect(instance.uploadPortrait).not.toHaveBeenCalled();
+          expect(instance.updateCandidateImage).not.toHaveBeenCalled();
+        });
       });
 
       it('uploads nothing when the template turns portraits off', async () => {
@@ -560,9 +641,11 @@ describe('Writer', () => {
         instance.selectCandidatesForPortraitUpload.mockResolvedValueOnce(candidates);
         instance.uploadPortrait.mockResolvedValue('test-path');
 
-        const result = await writer.write({ elections: [{ external_id: 'seed_e1', project_id: 'p' }] }, 'seed_', {
-          portraits: false
-        });
+        const result = await writer.write(
+          { candidates: candidateRows(candidates), elections: [{ external_id: 'seed_e1', project_id: 'p' }] },
+          'seed_',
+          { portraits: false }
+        );
 
         expect(result).toEqual({ portraits: 0 });
         expect(instance.selectCandidatesForPortraitUpload).not.toHaveBeenCalled();

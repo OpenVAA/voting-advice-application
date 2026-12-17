@@ -3,12 +3,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { PAGE_SIZE } from './contract.ts';
+import { NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
 import { runContestantAdminOperation } from './operations.ts';
-import { EMPTY_MAIL_SETTINGS } from '../_shared/mailTemplates.ts';
+import { EMPTY_MAIL_SETTINGS, renderAdminRecoveryMail, renderAdminSignInMail } from '../_shared/mailTemplates.ts';
+import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type { ChangeAddressRequest, ContestantAdminRequest, LinkRequest, NotifyRequest } from './contract.ts';
-import type { ContestantAdminDeps, ContestantAdminRpc, OutgoingMail } from './operations.ts';
+import type { ContestantAdminDeps, ContestantAdminRpc } from './operations.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
 const ENTITY = '11111111-1111-1111-1111-111111111111';
@@ -43,6 +44,8 @@ interface FakeOptions {
   mintFails?: boolean;
   sendFailsTo?: Array<string>;
   settings?: MailSettings | Error;
+  signUpClosed?: boolean;
+  redirectAdmitted?: boolean;
 }
 
 function fake(options: FakeOptions = {}): Fake {
@@ -72,6 +75,14 @@ function fake(options: FakeOptions = {}): Fake {
     async accountLocale(userId) {
       calls.push(['accountLocale', userId]);
       return options.accountLocale ?? null;
+    },
+    async signUpClosed() {
+      calls.push(['signUpClosed']);
+      return options.signUpClosed ?? true;
+    },
+    async redirectAdmitted(confirmPageUrl) {
+      calls.push(['redirectAdmitted', confirmPageUrl]);
+      return options.redirectAdmitted ?? true;
     },
     async createPasswordlessUser(email) {
       calls.push(['createPasswordlessUser', email]);
@@ -121,6 +132,21 @@ function rpcArgs(calls: Array<Call>, rpcName: string): Record<string, unknown> |
 
 const MINTING = ['createPasswordlessUser', 'mintMagicLink', 'mintRecoveryToken', 'sendMail'];
 
+/** The calls a link request makes before it asks the database: the two deployment checks, and the mail settings and, for an account, its preferred locale, which the confirm page's locale comes from. */
+function linkChecks(request: LinkRequest): Array<string> {
+  return request.target.kind === 'account'
+    ? ['signUpClosed', 'mailSettings', 'accountLocale', 'redirectAdmitted']
+    : ['signUpClosed', 'mailSettings', 'redirectAdmitted'];
+}
+
+/** The names of the calls after the deployment checks of a link request. */
+function afterChecks(calls: Array<Call>, request: LinkRequest = linkRequest()): Array<string> {
+  const all = names(calls);
+  const checks = linkChecks(request);
+  expect(all.slice(0, checks.length)).toEqual(checks);
+  return all.slice(checks.length);
+}
+
 function changeAddress(overrides: Partial<ChangeAddressRequest> = {}): ChangeAddressRequest {
   return {
     operation: 'change-address',
@@ -139,8 +165,7 @@ function linkRequest(overrides: Partial<LinkRequest> = {}): LinkRequest {
     projectId: PROJECT,
     entityType: 'candidate',
     entityId: ENTITY,
-    userId: USER,
-    invitationId: null,
+    target: { kind: 'account', userId: USER },
     ...overrides
   };
 }
@@ -155,7 +180,7 @@ describe('list', () => {
         projectId: PROJECT,
         entityType: 'organization',
         query: 'virta',
-        filters: { accountState: 'invited', confirmed: false, electionId: ENTITY, constituencyId: INVITATION },
+        filters: { account_state: 'invited', confirmed: false, election_id: ENTITY, constituency_id: INVITATION },
         page: 3,
         locale: 'fi'
       },
@@ -219,8 +244,7 @@ describe('account', () => {
     operation: 'account',
     projectId: PROJECT,
     entityType: 'candidate',
-    entityId: ENTITY,
-    locale: 'sv'
+    entityId: ENTITY
   };
 
   it('returns the summary, read with the mask', async () => {
@@ -290,7 +314,7 @@ describe('reveal', () => {
 describe('change-address', () => {
   const allowed = { old_email: OLD, preferred_locale: 'sv' };
 
-  it.each(['taken', 'placeholder', 'privileged', 'not-found'] as const)(
+  it.each(['in-use', 'placeholder', 'privileged', 'not-found'] as const)(
     'passes the check refusal %s through and calls no auth API and sends nothing',
     async (refused) => {
       const { deps, calls } = fake({ rpc: { admin_address_change_check: { refused } } });
@@ -303,7 +327,7 @@ describe('change-address', () => {
     const { deps, calls, mails } = fake({ rpc: { admin_address_change_check: allowed } });
     expect(await runContestantAdminOperation(changeAddress(), ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { email: NEW, noticeFailed: false, auditFailed: false }
+      result: { email: NEW, notice_failed: false, audit_failed: false }
     });
     expect(names(calls)).toEqual([
       'rpc:admin_address_change_check',
@@ -351,7 +375,7 @@ describe('change-address', () => {
     const { deps, logs, mails } = fake({ rpc: { admin_address_change_check: allowed }, sendFailsTo: [OLD] });
     expect(await runContestantAdminOperation(changeAddress(), ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { email: NEW, noticeFailed: true, auditFailed: false }
+      result: { email: NEW, notice_failed: true, audit_failed: false }
     });
     expect(mails.map(({ to }) => to)).toEqual([NEW]);
     expect(logs.length).toBeGreaterThan(0);
@@ -370,34 +394,34 @@ describe('change-address', () => {
     });
     expect(await runContestantAdminOperation(changeAddress(), ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { email: NEW, noticeFailed: false, auditFailed: false }
+      result: { email: NEW, notice_failed: false, audit_failed: false }
     });
     expect(names(calls).filter((name) => name === 'rpc:admin_audit_record')).toHaveLength(3);
     expect(JSON.stringify(logs)).not.toContain('audit-missing');
   });
 
-  it('answers the change with auditFailed, logs audit-missing and still notifies when no record can be written', async () => {
+  it('answers the change with audit_failed, logs audit-missing and still notifies when no record can be written', async () => {
     const { deps, calls, logs, mails } = fake({
       rpc: { admin_address_change_check: allowed },
       rpcError: { admin_audit_record: Object.assign(new Error('down'), { code: '57P01' }) }
     });
     expect(await runContestantAdminOperation(changeAddress(), ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { email: NEW, noticeFailed: false, auditFailed: true }
+      result: { email: NEW, notice_failed: false, audit_failed: true }
     });
     expect(names(calls).filter((name) => name === 'rpc:admin_audit_record')).toHaveLength(3);
     expect(JSON.stringify(logs)).toContain('audit-missing: the address.change');
     expect(mails).toHaveLength(2);
   });
 
-  it('refuses taken when the auth API says the address exists, and records nothing', async () => {
+  it('refuses in-use when the auth API says the address exists, and records nothing', async () => {
     const { deps, calls } = fake({
       rpc: { admin_address_change_check: allowed },
       updateUserEmail: 'email-exists'
     });
     expect(await runContestantAdminOperation(changeAddress(), ACTOR, deps)).toStrictEqual({
       ok: false,
-      refused: 'taken'
+      refused: 'in-use'
     });
     expect(names(calls)).toEqual(['rpc:admin_address_change_check', 'updateUserEmail']);
   });
@@ -434,6 +458,7 @@ describe('send-link and copy-link', () => {
     expect(mails).toHaveLength(1);
     expect(mails[0].to).toBe(OLD);
     expect(mails[0].locale).toBe('da');
+    expect(mails[0].subject).toBe(renderAdminRecoveryMail('da', '').subject);
     const link = new URL(mails[0].text.split('\n').find((line) => line.startsWith('https://'))!);
     expect(link.pathname).toBe('/da/auth/confirm');
     expect(link.searchParams.get('type')).toBe('recovery');
@@ -447,7 +472,7 @@ describe('send-link and copy-link', () => {
       settings: { ...EMPTY_MAIL_SETTINGS, defaultLocale: 'sv' }
     });
     const answer = await runContestantAdminOperation(
-      linkRequest({ userId: null, invitationId: INVITATION }),
+      linkRequest({ target: { kind: 'invitation', invitationId: INVITATION } }),
       ACTOR,
       deps
     );
@@ -461,6 +486,7 @@ describe('send-link and copy-link', () => {
     expect(names(calls).at(-1)).toBe('rpc:admin_audit_record');
     expect(names(calls)).not.toContain('accountLocale');
     expect(mails[0].locale).toBe('sv');
+    expect(mails[0].subject).toBe(renderAdminSignInMail('sv', '').subject);
     expect(mails[0].text).toContain('type=magiclink');
   });
 
@@ -528,18 +554,21 @@ describe('send-link and copy-link', () => {
 
   it.each([
     ['an account', linkRequest()],
-    ['an invitation', linkRequest({ userId: null, invitationId: INVITATION })],
-    ['a copy for an invitation', linkRequest({ operation: 'copy-link', userId: null, invitationId: INVITATION })]
+    ['an invitation', linkRequest({ target: { kind: 'invitation', invitationId: INVITATION } })],
+    [
+      'a copy for an invitation',
+      linkRequest({ operation: 'copy-link', target: { kind: 'invitation', invitationId: INVITATION } })
+    ]
   ])('passes a privileged refusal for %s through and mints and mails nothing', async (_label, request) => {
     const { deps, calls } = fake({ rpc: { admin_link_request: { refused: 'privileged' } } });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ ok: false, refused: 'privileged' });
-    expect(names(calls)).toEqual(['rpc:admin_link_request']);
+    expect(afterChecks(calls, request)).toEqual(['rpc:admin_link_request']);
   });
 
   it.each(['throttled', 'no-address', 'not-found'] as const)('passes %s through and mints nothing', async (refused) => {
     const { deps, calls } = fake({ rpc: { admin_link_request: { refused } } });
     expect(await runContestantAdminOperation(linkRequest(), ACTOR, deps)).toStrictEqual({ ok: false, refused });
-    expect(names(calls)).toEqual(['rpc:admin_link_request']);
+    expect(afterChecks(calls)).toEqual(['rpc:admin_link_request']);
   });
 
   it('gives the slot back and answers the internal error when minting fails', async () => {
@@ -555,6 +584,61 @@ describe('send-link and copy-link', () => {
     });
     expect(await runContestantAdminOperation(linkRequest(), ACTOR, deps)).toStrictEqual({ error: 'internal' });
     expect(calls.at(-1)).toEqual(['release', { projectId: PROJECT, address: OLD }]);
+  });
+
+  it.each([
+    ['send-link', linkRequest()],
+    ['copy-link', linkRequest({ operation: 'copy-link' })]
+  ])(
+    'answers %s with the internal error and asks the database nothing while public sign-up is open',
+    async (_label, request) => {
+      const { deps, calls, logs } = fake({
+        rpc: { admin_link_request: { email: OLD, mail: 'recovery' } },
+        signUpClosed: false
+      });
+      expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ error: 'internal' });
+      expect(names(calls)).toEqual(['signUpClosed']);
+      expect(logs).toEqual([['public sign-up is not disabled on this deployment; no link issued']]);
+    }
+  );
+
+  it.each([
+    ['send-link', linkRequest()],
+    ['copy-link', linkRequest({ operation: 'copy-link' })]
+  ])(
+    'answers %s with the internal error and asks the database nothing while the redirect allowlist refuses the confirm page',
+    async (_label, request) => {
+      const { deps, calls, logs } = fake({
+        rpc: { admin_link_request: { email: OLD, mail: 'recovery' } },
+        redirectAdmitted: false
+      });
+      expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ error: 'internal' });
+      expect(names(calls)).toEqual(linkChecks(request));
+      expect(logs).toEqual([['SITE_URL is not admitted by the auth redirect allowlist; no link issued']]);
+    }
+  );
+
+  it('asks the redirect allowlist about the confirm page of the locale the link is built in, the account’s own', async () => {
+    const { deps, calls } = fake({
+      rpc: { admin_link_request: { email: OLD, mail: 'recovery' } },
+      settings: { ...EMPTY_MAIL_SETTINGS, defaultLocale: 'sv' },
+      accountLocale: 'da'
+    });
+    await runContestantAdminOperation(linkRequest(), ACTOR, deps);
+    expect(calls.filter(([name]) => name === 'redirectAdmitted')).toEqual([
+      ['redirectAdmitted', 'https://vaa.example.test/da/auth/confirm']
+    ]);
+  });
+
+  it('asks about the confirm page in English when the project’s settings cannot be read', async () => {
+    const { deps, calls } = fake({
+      rpc: { admin_link_request: { email: OLD, mail: 'recovery' } },
+      settings: new Error('down')
+    });
+    await runContestantAdminOperation(linkRequest(), ACTOR, deps);
+    expect(calls.filter(([name]) => name === 'redirectAdmitted')).toEqual([
+      ['redirectAdmitted', 'https://vaa.example.test/en/auth/confirm']
+    ]);
   });
 
   it('answers the internal error for an eligible answer of another shape, and mints nothing', async () => {
@@ -603,7 +687,7 @@ describe('a logger that throws', () => {
     };
     expect(await runContestantAdminOperation(changeAddress(), ACTOR, deps)).toMatchObject({
       ok: true,
-      result: { noticeFailed: true }
+      result: { notice_failed: true }
     });
   });
 });
@@ -635,14 +719,19 @@ describe('notify', () => {
     }
   ];
 
+  /** The claim's answer: these contestants, and this many of the batch remaining. */
+  function page(contestants: unknown, remaining = 0) {
+    return { contestants, remaining };
+  }
+
   it('claims the batch as the verified caller and mails each recipient once, in their locale, else the project default', async () => {
     const { deps, calls, mails } = fake({
-      rpc: { admin_request_notice_claim: claim },
+      rpc: { admin_request_notice_claim: page(claim) },
       settings: { ...EMPTY_MAIL_SETTINGS, defaultLocale: 'fi' }
     });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { mailed: 3, failed: 0 }
+      result: { mailed: 3, failed: 0, more: false }
     });
     expect(names(calls)).toEqual([
       'rpc:admin_request_notice_claim',
@@ -654,7 +743,8 @@ describe('notify', () => {
     expect(rpcArgs(calls, 'admin_request_notice_claim')).toStrictEqual({
       p_actor: ACTOR,
       p_project_id: PROJECT,
-      p_batch_id: BATCH
+      p_batch_id: BATCH,
+      p_limit: NOTICE_CLAIM_LIMIT
     });
     expect(mails.map(({ to, locale }) => [to, locale])).toEqual([
       [EDITOR, 'sv'],
@@ -672,20 +762,20 @@ describe('notify', () => {
     const twice = [
       { ...claim[0], recipients: [claim[0].recipients[0], { email: EDITOR.toUpperCase(), preferred_locale: 'en' }] }
     ];
-    const { deps, mails } = fake({ rpc: { admin_request_notice_claim: twice } });
+    const { deps, mails } = fake({ rpc: { admin_request_notice_claim: page(twice) } });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { mailed: 1, failed: 0 }
+      result: { mailed: 1, failed: 0, more: false }
     });
     expect(mails.map(({ to }) => to)).toEqual([EDITOR]);
   });
 
   it('counts a send that fails, logs it without an address, and still mails the others', async () => {
     const one = [claim[0]];
-    const { deps, logs, mails } = fake({ rpc: { admin_request_notice_claim: one }, sendFailsTo: [EDITOR] });
+    const { deps, logs, mails } = fake({ rpc: { admin_request_notice_claim: page(one) }, sendFailsTo: [EDITOR] });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { mailed: 1, failed: 1 }
+      result: { mailed: 1, failed: 1, more: false }
     });
     expect(mails.map(({ to }) => to)).toEqual([OTHER_EDITOR]);
     expect(logs).toHaveLength(1);
@@ -696,10 +786,10 @@ describe('notify', () => {
   it('sends nothing for a contestant with no recipient, and answers an empty claim with nothing mailed', async () => {
     const silent = [{ ...claim[1], recipients: [] }];
     for (const answer of [silent, []]) {
-      const { deps, calls } = fake({ rpc: { admin_request_notice_claim: answer } });
+      const { deps, calls } = fake({ rpc: { admin_request_notice_claim: page(answer) } });
       expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
         ok: true,
-        result: { mailed: 0, failed: 0 }
+        result: { mailed: 0, failed: 0, more: false }
       });
       expect(names(calls)).toEqual(['rpc:admin_request_notice_claim']);
     }
@@ -720,17 +810,37 @@ describe('notify', () => {
     expect(names(calls)).toEqual(['rpc:admin_request_notice_claim']);
   });
 
+  it('answers more while contestants of the batch remain unclaimed', async () => {
+    const { deps } = fake({ rpc: { admin_request_notice_claim: page([claim[1]], 3) } });
+    expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
+      ok: true,
+      result: { mailed: 1, failed: 0, more: true }
+    });
+    const silent = fake({ rpc: { admin_request_notice_claim: page([{ ...claim[1], recipients: [] }], 1) } });
+    expect(await runContestantAdminOperation(request, ACTOR, silent.deps)).toStrictEqual({
+      ok: true,
+      result: { mailed: 0, failed: 0, more: true }
+    });
+  });
+
   it.each([
-    ['a claim that is not a list', { rows: claim }],
+    ['a claim that is a bare list', claim],
+    ['a claim whose contestants are not a list', page({ rows: claim })],
     ['a claim of null', null],
-    ['an entry with no recipient list', [{ ...claim[0], recipients: undefined }]],
-    ['a recipient with no address', [{ ...claim[0], recipients: [{ email: '', preferred_locale: null }] }]],
-    ['an entry with no notice', [{ ...claim[0], notices: [] }]],
-    ['an unknown outcome', [{ ...claim[0], notices: [{ ...claim[0].notices[0], outcome: 'merged' }] }]],
-    ['an outcome of the other kind', [{ ...claim[1], notices: [{ ...claim[1].notices[0], outcome: 'linked' }] }]],
-    ['a reason that is not text', [{ ...claim[0], notices: [{ ...claim[0].notices[0], reason: 42 }] }]],
-    ['a party name that is not an object', [{ ...claim[0], notices: [{ ...claim[0].notices[0], parent_name: 'X' }] }]],
-    ['a malformed second entry', [claim[0], { ...claim[1], entity_id: 7 }]]
+    ['a claim with no remaining count', { contestants: claim }],
+    ['a remaining count that is not a whole number', page(claim, 1.5)],
+    ['a negative remaining count', page(claim, -1)],
+    ['an entry with no recipient list', page([{ ...claim[0], recipients: undefined }])],
+    ['a recipient with no address', page([{ ...claim[0], recipients: [{ email: '', preferred_locale: null }] }])],
+    ['an entry with no notice', page([{ ...claim[0], notices: [] }])],
+    ['an unknown outcome', page([{ ...claim[0], notices: [{ ...claim[0].notices[0], outcome: 'merged' }] }])],
+    ['an outcome of the other kind', page([{ ...claim[1], notices: [{ ...claim[1].notices[0], outcome: 'linked' }] }])],
+    ['a reason that is not text', page([{ ...claim[0], notices: [{ ...claim[0].notices[0], reason: 42 }] }])],
+    [
+      'a party name that is not an object',
+      page([{ ...claim[0], notices: [{ ...claim[0].notices[0], parent_name: 'X' }] }])
+    ],
+    ['a malformed second entry', page([claim[0], { ...claim[1], entity_id: 7 }])]
   ])('answers the internal error for %s and sends nothing', async (_name, answer) => {
     const { deps, calls } = fake({ rpc: { admin_request_notice_claim: answer } });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ error: 'internal' });
@@ -738,10 +848,13 @@ describe('notify', () => {
   });
 
   it('mails the shipped texts when the mail settings cannot be read', async () => {
-    const { deps, mails } = fake({ rpc: { admin_request_notice_claim: [claim[1]] }, settings: new Error('down') });
+    const { deps, mails } = fake({
+      rpc: { admin_request_notice_claim: page([claim[1]]) },
+      settings: new Error('down')
+    });
     expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({
       ok: true,
-      result: { mailed: 1, failed: 0 }
+      result: { mailed: 1, failed: 0, more: false }
     });
     expect(mails.map(({ locale }) => locale)).toEqual(['en']);
   });

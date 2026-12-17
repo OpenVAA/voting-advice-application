@@ -10,26 +10,27 @@
  *
  * ## This is also where the app's isomorphic Supabase client is built, once per pass
  *
- * A universal load runs on the server and in the browser and has no `event`, so it cannot reach the per-request cookie-bearing client on `event.locals`. `routes/+layout.server.ts` hands down the request's Supabase auth cookies — the only form that survives a server load's serialization requirement — and this file rebuilds a real client from them. Returning a live client from HERE is legal precisely because a universal load's return value is NOT serialized and may carry custom classes; the same value could not have been returned from the server load. TWO nested universal loads still take the finished client from `await parent()` — `routes/(voters)/nominations/+layout.ts` and `routes/admin/(protected)/+layout.ts` — and both already awaited `parent()` unconditionally for other data, so neither pays for the client. The other three rebuild their own from their own `+layout.server.ts`, because taking the client from `parent()` SERIALISES a nested read behind this load's four round-trips; obligation `OB-1` and the operator's `a+` ruling cover why, and the cost accepted for it is a reconstruction per server-load boundary rather than per request. This sentence said FIVE and "once rather than six times" until phase 158 plan 14; it was already stale by one when `157.2` converted the first of the three, and the count is re-measured here rather than adjusted.
+ * A universal load runs on the server and in the browser and has no `event`, so it cannot reach the per-request cookie-bearing client on `event.locals`. `routes/+layout.server.ts` hands down the request's Supabase auth cookies — the only form that survives a server load's serialization requirement — and this file rebuilds a real client from them. Returning a live client from HERE is legal precisely because a universal load's return value is NOT serialized and may carry custom classes; the same value could not have been returned from the server load. TWO nested universal loads take the finished client from `await parent()` — `routes/(voters)/nominations/+layout.ts` and `routes/admin/(protected)/+layout.ts` — and both await `parent()` unconditionally for other data, so neither pays for the client. The other three rebuild their own from their own `+layout.server.ts`, because taking the client from `parent()` SERIALISES a nested read behind this load's four round-trips; the cost accepted for that is a reconstruction per server-load boundary rather than per request.
  */
 import { createDataProvider, createSupabaseUniversalClient } from '#lib/api/dataProvider.ts';
 import { setDefaultLocale } from '#lib/i18n/index.ts';
-import { setOverrides } from '#lib/i18n/overrides.ts';
+import { clearOverrides, setOverrides } from '#lib/i18n/overrides.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { browser } from '$app/env';
 
 export async function load({ data, fetch }) {
-  // The browser's `#lib/i18n`, and every adapter built after this line, follow the project's default locale; on the server the hooks' memo has already applied it. It is not forwarded: the value lives in `#lib/i18n`.
+  // The browser's `#lib/i18n`, and every adapter built after this line, follow the project's default locale; on the server the hooks have already put it in the request's i18n scope. It is not forwarded: the value lives in `#lib/i18n`.
   if (browser) setDefaultLocale(data.defaultLocale);
   const lang = getLocale();
   const supabaseClient = createSupabaseUniversalClient({ fetch, cookies: data.supabaseCookies });
-  // `locale` is set ONCE here so every read below inherits the request's language; each method's own `options.locale` remains an override. Before it was forwarded, `this.locale` was permanently `''` on every adapter in production and `getAppSettings` — the one call that names no locale — localized its notification copy against an empty key, falling through to English or, for a column with no `en` entry, to whichever key happened to come first.
+  // `locale` is set ONCE here so every read below inherits the request's language; each method's own `options.locale` remains an override. Without it, `this.locale` would be `''` on every adapter in production and `getAppSettings` — the one call that names no locale — would localize its notification copy against an empty key, falling through to English or, for a column with no `en` entry, to whichever key happens to come first.
   const dataProvider = createDataProvider({ fetch, client: supabaseClient, locale: lang });
 
   // Load app customization first, because it may contain translation overrides
   const appCustomizationData = await dataProvider.getAppCustomization({ locale: lang }).catch((e) => e);
 
-  // Apply backend translation overrides
+  // Replace the translation overrides with this load's: in the request's i18n scope on the server, in the tab's in the browser. They are cleared first, so an override the project no longer has, or a customization that failed to load, leaves the compiled message.
+  clearOverrides();
   if (appCustomizationData && !(appCustomizationData instanceof Error)) {
     const overrides = appCustomizationData.translationOverrides;
     if (overrides) setOverrides(lang, overrides);

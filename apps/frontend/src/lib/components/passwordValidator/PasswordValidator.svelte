@@ -24,7 +24,14 @@ Accesses validation functions from `#lib/utils/password-validation/passwordValid
 - `password`: The password to validate.
 - `username`: The username used to prevent the password from being too similar. Default: `''`
 - `validPassword`: Bindable: Whether the password is valid.
+- `id`: The id of the rule list, for a password field to name in its `aria-describedby`. @default a per-instance id from `$props.id()`
 - Any valid attributes of a `<div>` element
+
+### Accessibility
+
+- Each rule is preceded by a visually hidden word saying whether it is met, and a met rule also shows a check icon, so its state is not told by colour and weight alone.
+- The ✘ before a violated rule is hidden from assistive technology.
+- The strength bar is named by its `aria-label`.
 
 ### Usage
 
@@ -39,14 +46,18 @@ When using this component, the `validPassword` property should be bound to a boo
 <script lang="ts">
   import { onDestroy } from 'svelte';
   import { cubicOut } from 'svelte/easing';
-  import { tweened } from 'svelte/motion';
+  import { Tween } from 'svelte/motion';
+  import { Icon } from '#lib/components/icon/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/assertTranslationKey.ts';
   import { minPasswordLength, validatePasswordDetails } from '#lib/utils/password-validation/passwordValidation.ts';
   import type { ValidationDetail } from '#lib/utils/password-validation/passwordValidation.ts';
   import type { PasswordValidatorProps } from './PasswordValidator.type';
 
+  const uid = $props.id();
+
   let {
+    id = uid,
     password = '',
     username = '',
     validPassword = $bindable(false),
@@ -83,7 +94,7 @@ When using this component, the `validPassword` property should be bound to a boo
   });
 
   // Add animation to the progress bar
-  const progress = tweened(0, {
+  const progress = new Tween(0, {
     duration: 300,
     easing: cubicOut
   });
@@ -112,22 +123,25 @@ When using this component, the `validPassword` property should be bound to a boo
     return completedRules === 0 ? 0 : completedRules / validationRules.length;
   });
 
-  // Pushing the target into the tweened handle stays an effect: animating the bar is a genuine side effect, and a derived produces a value rather than driving an animation.
+  // Pushing the target into the tween stays an effect: animating the bar is a genuine side effect, and a derived produces a value rather than driving an animation.
   $effect(() => {
-    progress.set(completedRuleRatio);
+    progress.target = completedRuleRatio;
   });
 </script>
 
 {#snippet ruleText(rule: ValidationDetail)}
   {#if rule.status}
+    <span class="sr-only">{t('components.passwordValidator.met')}</span>
+    <Icon name="check" size="sm" color="primary" />
     <span class="text-primary font-bold">{rule.message}</span>
   {:else}
+    <span class="sr-only">{t('components.passwordValidator.notMet')}</span>
     {rule.message}
   {/if}
 {/snippet}
 
 <div class="m-sm flex w-full flex-col">
-  <ul class="m-sm items-start">
+  <ul {id} class="m-sm items-start">
     <!-- Show each validation rule and its state, completed rules are shown in a different color -->
     {#each requiredRules as rule}
       <li>
@@ -151,20 +165,37 @@ When using this component, the `validPassword` property should be bound to a boo
 
     <!-- Show negative rules if they are violated -->
     {#each Object.values(negativeEnforcedRules) as rule}
-      <li class="text-error">✘ {rule.message}</li>
+      <li class="text-error">
+        <span class="sr-only">{t('components.passwordValidator.notMet')}</span>
+        <span aria-hidden="true">✘</span>
+        {rule.message}
+      </li>
     {/each}
 
     {#each Object.values(negativeNonEnforcedRules) as rule}
-      <li class="text-error">✘ {rule.message}</li>
+      <li class="text-error">
+        <span class="sr-only">{t('components.passwordValidator.notMet')}</span>
+        <span aria-hidden="true">✘</span>
+        {rule.message}
+      </li>
     {/each}
   </ul>
 
   <!-- Display the progress bar in a different color based on validation state -->
   {#if validPassword}
-    <progress class="progress progress-primary" value={$progress}></progress>
+    <progress
+      class="progress progress-primary"
+      value={progress.current}
+      aria-label={t('components.passwordValidator.strength')}></progress>
   {:else if negativeEnforcedRules.length > 0}
-    <progress class="progress progress-error" value={$progress}></progress>
+    <progress
+      class="progress progress-error"
+      value={progress.current}
+      aria-label={t('components.passwordValidator.strength')}></progress>
   {:else}
-    <progress class="progress progress-secondary" value={$progress}></progress>
+    <progress
+      class="progress progress-secondary"
+      value={progress.current}
+      aria-label={t('components.passwordValidator.strength')}></progress>
   {/if}
 </div>

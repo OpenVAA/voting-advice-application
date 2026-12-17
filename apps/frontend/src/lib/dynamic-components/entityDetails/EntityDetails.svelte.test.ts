@@ -5,7 +5,7 @@
  *
  * The third group pins how a ranking question reads: on the opinions tab, through the opinion question input like every other question, the Contestant App's preview shows the candidate's own ranking, and the voter app the candidate's ranking beside the voter's as a table, or the one ranking there is, headed by whose it is, under the notice naming the missing side; on the info tab a ranking is an ordered list in a vertical info item.
  *
- * The component is mounted for real, with the real card, tab bar and tab contents below it, against a fake app and voter context and a data root that holds one organization and one candidate with no answers, and two candidates who answer an info and two opinion questions. A message is its key.
+ * The component is mounted for real, with the real card, tab bar and tab contents below it, against a fake app and voter context and a data root that holds one organization and one candidate with no answers, one candidate who answers an info and two opinion questions, and one nominated candidate who answers one opinion question. An entity shown without a nomination lists only the questions it has answered, so the candidate who has not ranked is shown through its nomination. A message is its key.
  */
 
 import { DataRoot, QUESTION_TYPE } from '@openvaa/data';
@@ -39,6 +39,8 @@ dataRoot.provideQuestionData({
       name: 'Rank the priorities',
       categoryId: 'category-opinion',
       choices: RANKING_CHOICES,
+      // A partial ranking answers the question
+      minSelections: 1,
       order: 1
     },
     {
@@ -57,7 +59,8 @@ dataRoot.provideQuestionData({
       type: QUESTION_TYPE.PreferenceOrder,
       name: 'Rank the hobbies',
       categoryId: 'category-info',
-      choices: RANKING_CHOICES
+      choices: RANKING_CHOICES,
+      minSelections: 1
     }
   ]
 });
@@ -80,8 +83,21 @@ dataRoot.provideEntityData([
     id: 'candidate-unranked',
     firstName: 'Cid',
     lastName: 'Gamma',
-    // A ranking of no current choice is stored but ensures to no answer, so the question is listed and the candidate has not answered it
+    // A ranking of no current choice is stored but ensures to no answer, so the candidate has not answered it
     answers: { 'question-ranking': { value: ['gone'] }, 'question-likert': { value: 'yes' } }
+  }
+]);
+dataRoot.provideElectionData([{ id: 'election-1', name: 'Election', constituencyGroupIds: ['group-1'] }]);
+dataRoot.provideConstituencyData({
+  groups: [{ id: 'group-1', constituencyIds: ['constituency-1'] }],
+  constituencies: [{ id: 'constituency-1', name: 'Constituency' }]
+});
+dataRoot.provideNominationData([
+  {
+    entityType: 'candidate',
+    entityId: 'candidate-unranked',
+    electionId: 'election-1',
+    constituencyId: 'constituency-1'
   }
 ]);
 
@@ -102,7 +118,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
           showMissingElectionSymbol: { candidate: false, organization: false },
           showMissingAnswers: { candidate: false, organization: false }
         },
-        results: { cardContents: {}, sections: [] },
+        results: { cardContents: { candidate: [], organization: [] }, sections: [] },
         questions: { showCategoryTags: false }
       };
     },
@@ -123,7 +139,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
     locales: ['en'],
     t: (key: string) => key,
     translate: (value: unknown) => (typeof value === 'string' ? value : ''),
-    darkMode: { current: false }
+    darkMode: false
   })
 }));
 
@@ -247,7 +263,7 @@ describe('EntityDetails with excludeTabs', () => {
 });
 
 describe('EntityDetails with ranking questions', () => {
-  /** Mount a candidate's details on one tab in one app, with the voter's answers in the voter app. */
+  /** Mount a candidate's details on one tab in one app, with the voter's answers in the voter app. The candidate who has not ranked is mounted through its nomination, which lists the questions it has not answered. */
   function renderCandidate({
     id,
     tab,
@@ -265,7 +281,11 @@ describe('EntityDetails with ranking questions', () => {
     const target = document.createElement('div');
     document.body.appendChild(target);
     teardown.push(() => target.remove());
-    const component = mount(EntityDetails, { target, props: { entity: dataRoot.getEntity('candidate', id) } as never });
+    const entity =
+      id === 'candidate-unranked'
+        ? dataRoot.findNominations({ entityType: 'candidate', entityId: id })[0]
+        : dataRoot.getEntity('candidate', id);
+    const component = mount(EntityDetails, { target, props: { entity } as never });
     flushSync();
     teardown.push(() => unmount(component));
     return target;

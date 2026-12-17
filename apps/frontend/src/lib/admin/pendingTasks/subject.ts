@@ -1,8 +1,9 @@
 import { translate } from '#lib/i18n/index.ts';
-import type { EntityNames, LocalizedText, QueueRow } from '@openvaa/app-shared';
+import { t } from '#lib/i18n/wrapper.ts';
+import type { EntityNames, LocalizedString, PendingTask } from '@openvaa/app-shared';
 
 /** The names an entity holds now, as a name-change row carries them. */
-type CurrentNames = Extract<QueueRow, { kind: 'name-change' }>['current'];
+type CurrentNames = Extract<PendingTask, { kind: 'name-change' }>['current'];
 
 /**
  * A localized or plain name in a locale, or `noName` when it has none.
@@ -11,7 +12,7 @@ type CurrentNames = Extract<QueueRow, { kind: 'name-change' }>['current'];
  * @param noName - The text for a missing name.
  * @returns The text.
  */
-export function nameText(value: string | LocalizedText | null | undefined, locale: string, noName: string): string {
+export function nameText(value: string | LocalizedString | null | undefined, locale: string, noName: string): string {
   return translate(value, locale) || noName;
 }
 
@@ -26,7 +27,7 @@ export function namesText(names: EntityNames | CurrentNames, locale: string, noN
   if ('first_name' in names) return [names.first_name, names.last_name].filter(Boolean).join(' ') || noName;
   const name = nameText(names.name, locale, noName);
   const short = names.short_name ? translate(names.short_name, locale) : '';
-  return short ? `${name} (${short})` : name;
+  return short ? t('adminApp.pendingTasks.nameWithShort', { name, short }) : name;
 }
 
 /**
@@ -36,12 +37,15 @@ export function namesText(names: EntityNames | CurrentNames, locale: string, noN
  * @param noName - The text for a missing name.
  * @returns The line.
  */
-export function rowSubject(row: QueueRow, locale: string, noName: string): string {
+export function rowSubject(row: PendingTask, locale: string, noName: string): string {
   switch (row.kind) {
     case 'requested-party':
     case 'requested-alliance':
-      return `${row.requested_name} · ${nameText(row.election.name, locale, noName)}`;
-    case 'placeholder':
+      return t('adminApp.pendingTasks.subject.group', {
+        name: row.requested_name,
+        election: nameText(row.election.name, locale, noName)
+      });
+    case 'provisional':
       return nameText(row.name, locale, noName);
     case 'unconfirmed':
       return nameText(row.contestant_name, locale, noName);

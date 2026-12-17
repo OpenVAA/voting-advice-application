@@ -5,13 +5,14 @@ Render an enumerated filter for entities that displays a list of values to inclu
 ### Properties
 
 - `filter`: The filter object
+- `label`: The name of the filter, read to assistive technology as the name of the group of options
 - `targets`: An array of target entities or rankings
-- Any valid attributes of a `<div>` element
+- Any valid attributes of a `<fieldset>` element
 
 ### Usage
 
 ```tsx
-<EnumeratedEntityFilter {filter} targets={candidates}/>
+<EnumeratedEntityFilter {filter} label={filter.name} targets={candidates}/>
 ```
 
 ## Source

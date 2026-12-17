@@ -11,16 +11,17 @@
 
 import { expect, test } from '@playwright/test';
 import {
-  chooseConstituencyGroupFirst,
+  chooseConstituencyFirst,
   clearWrittenNominations,
   removeCandidateNominations,
-  restoreConstituencyGroupFirst,
+  restoreConstituencyFirst,
   setNominationShape,
   test as contestantTest
 } from '../../fixtures/contestant/perm-startfromcg';
 import {
   CANDIDATE_EDITOR,
   CHILD_CONSTITUENCY_NAME,
+  FIRST_GROUP_EXTERNAL_ID,
   FIRST_GROUP_NAME,
   MUNICIPALITIES_ELECTION_EXTERNAL_ID,
   MUNICIPALITIES_ELECTION_NAME,
@@ -113,12 +114,12 @@ contestantTest.describe('perm-startfromcg: the nomination editor of a candidate 
   let priorGroup: string | null = null;
 
   contestantTest.beforeAll(async () => {
-    priorGroup = await chooseConstituencyGroupFirst();
+    priorGroup = await chooseConstituencyFirst(FIRST_GROUP_EXTERNAL_ID);
     await removeCandidateNominations();
   });
 
   contestantTest.afterAll(async () => {
-    await restoreConstituencyGroupFirst(priorGroup);
+    await restoreConstituencyFirst(priorGroup);
     await clearWrittenNominations();
   });
 

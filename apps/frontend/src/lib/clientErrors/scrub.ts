@@ -31,17 +31,113 @@ import {
 } from './clientErrorReport';
 import type { ClientErrorKind, WireError } from './clientErrorReport';
 
-/** The longest text the redaction patterns are run over; a longer message is cut first. */
-const MAX_REDACTED_INPUT_LENGTH = 2048;
+/** A report reduced to the closed vocabulary: every field has passed its `safe*` function. */
+export type ScrubbedReport = {
+  /** What raised the report. */
+  kind: ClientErrorKind;
+  /** The page route id, or `null`. */
+  routeId: string | null;
+  /** The browser's build id, or `null` when it did not have the form of one. */
+  build: string | null;
+  /** The status of a navigation error. */
+  status?: number;
+  /** The error, with its message present only for an engine class. */
+  error: WireError;
+  /** Present only when the browser allowed the server to forward the report to the analytics provider. */
+  forward?: true;
+};
+
+/** The outcome of {@link parseWireReport}. */
+export type ParsedWireReport = { ok: true; report: ScrubbedReport } | { ok: false };
+
+/**
+ * Parse a report body and scrub every field.
+ *
+ * @param json - The parsed JSON of a request body, of any shape.
+ * @returns The scrubbed report, or `{ ok: false }` when the body is outside the vocabulary. Nothing unscrubbed is returned.
+ */
+export function parseWireReport(json: unknown): ParsedWireReport {
+  const parsed = WireReportSchema.safeParse(json);
+  if (!parsed.success) return { ok: false };
+  const { kind, routeId, build, status, error, forward } = parsed.data;
+  const type = safeErrorType(error.type);
+  const message = keptMessage(type, error.message);
+  const report: ScrubbedReport = {
+    kind,
+    routeId: safeRouteId(routeId),
+    build: safeBuild(build),
+    error: { type, ...(message === undefined ? {} : { message }), frames: safeFrames(error.frames) }
+  };
+  if (status !== undefined) report.status = status;
+  if (forward === true) report.forward = true;
+  return { ok: true, report };
+}
 
 /** The longest route id, build id or error type the wire admits before its own pattern is tested. */
 const MAX_WIRE_NAME_LENGTH = 256;
+
+/** The longest text the redaction patterns are run over; a longer message is cut first. */
+const MAX_REDACTED_INPUT_LENGTH = 2048;
 
 /** The longest frame the wire admits before its pattern is tested. */
 const MAX_WIRE_FRAME_LENGTH = 1024;
 
 /** The most frames the wire admits before they are filtered. */
 const MAX_WIRE_FRAMES = 20;
+
+/** The wire report the server admits. Every string is capped before any pattern is tested. */
+const WireReportSchema = z
+  .strictObject({
+    kind: z.enum(CLIENT_ERROR_KINDS),
+    routeId: z.string().max(MAX_WIRE_NAME_LENGTH).nullable(),
+    build: z.string().max(MAX_WIRE_NAME_LENGTH),
+    status: z.number().int().min(500).max(599).optional(),
+    error: z.strictObject({
+      type: z.string().max(MAX_WIRE_NAME_LENGTH),
+      message: z.string().max(MAX_REDACTED_INPUT_LENGTH).optional(),
+      frames: z.array(z.string().max(MAX_WIRE_FRAME_LENGTH)).max(MAX_WIRE_FRAMES)
+    }),
+    forward: z.boolean().optional()
+  })
+  .refine((report) => report.status === undefined || report.kind === 'navigation', {
+    message: 'A status belongs to a navigation report only'
+  });
+
+/**
+ * The error type a report may keep.
+ *
+ * @param type - The error's class name, of any type.
+ * @returns `type` when it is an identifier of at most 64 characters, otherwise `Error`.
+ */
+export function safeErrorType(type: unknown): string {
+  return typeof type === 'string' && ERROR_TYPE_PATTERN.test(type) ? type : 'Error';
+}
+
+/**
+ * The message a report may keep for an error of the given type.
+ *
+ * @param type - The error's class name, already passed through {@link safeErrorType}.
+ * @param message - The error's message, of any type.
+ * @returns The first line of the message, redacted, for an engine error class, otherwise `undefined`. An engine composes a message of one line; further lines can only come from text passed into it.
+ */
+export function keptMessage(type: string, message: unknown): string | undefined {
+  if (!ENGINE_ERROR_TYPES.includes(type) || typeof message !== 'string') return undefined;
+  const redacted = redactMessage(message.split('\n', 1)[0]);
+  return redacted === '' ? undefined : redacted;
+}
+
+/**
+ * Redact an error message and cut it to {@link MAX_MESSAGE_LENGTH} characters.
+ *
+ * @param message - The message; a value that is not a string is treated as empty.
+ * @returns The redacted message.
+ */
+export function redactMessage(message: string): string {
+  if (typeof message !== 'string') return '';
+  let redacted = message.slice(0, MAX_REDACTED_INPUT_LENGTH);
+  for (const [pattern, placeholder] of REDACTIONS) redacted = redacted.replace(pattern, placeholder);
+  return redacted.slice(0, MAX_MESSAGE_LENGTH);
+}
 
 const JWT_REDACTION: readonly [RegExp, string] = [/eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*/g, '[token]'];
 const UUID_REDACTION: readonly [RegExp, string] = [
@@ -61,48 +157,25 @@ const REDACTIONS: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 
 /**
- * The redaction steps run over a kept frame. An email is matched within one path segment and needs a character before its `@`, so Vite's `/@fs/` and a scoped package's `/@scope/` are kept. The generic run and digit steps are not used, since they would take build hashes and the directory names of the app's own scripts.
- */
-const FRAME_REDACTIONS: ReadonlyArray<readonly [RegExp, string]> = [
-  [/[^/\s@]+@[^/\s@]+/g, '[email]'],
-  JWT_REDACTION,
-  UUID_REDACTION
-];
-
-/**
- * Redact an error message and cut it to {@link MAX_MESSAGE_LENGTH} characters.
+ * The route id a report may keep.
  *
- * @param message - The message; a value that is not a string is treated as empty.
- * @returns The redacted message.
+ * @param routeId - A SvelteKit route id, of any type.
+ * @returns The id when it is a page route of the apps, otherwise `null`. A route id carries placeholders, never values.
  */
-export function redactMessage(message: string): string {
-  if (typeof message !== 'string') return '';
-  let redacted = message.slice(0, MAX_REDACTED_INPUT_LENGTH);
-  for (const [pattern, placeholder] of REDACTIONS) redacted = redacted.replace(pattern, placeholder);
-  return redacted.slice(0, MAX_MESSAGE_LENGTH);
+export function safeRouteId(routeId: unknown): string | null {
+  return typeof routeId === 'string' && routeId.length <= MAX_WIRE_NAME_LENGTH && isPageviewRoute(routeId)
+    ? routeId
+    : null;
 }
 
 /**
- * The message a report may keep for an error of the given type.
+ * The build id a report may keep.
  *
- * @param type - The error's class name, already passed through {@link safeErrorType}.
- * @param message - The error's message, of any type.
- * @returns The first line of the message, redacted, for an engine error class, otherwise `undefined`. An engine composes a message of one line; further lines can only come from text passed into it.
+ * @param build - The browser's build id, of any type.
+ * @returns The id when it matches {@link BUILD_PATTERN}, otherwise `null`.
  */
-export function keptMessage(type: string, message: unknown): string | undefined {
-  if (!ENGINE_ERROR_TYPES.includes(type) || typeof message !== 'string') return undefined;
-  const redacted = redactMessage(message.split('\n', 1)[0]);
-  return redacted === '' ? undefined : redacted;
-}
-
-/**
- * The error type a report may keep.
- *
- * @param type - The error's class name, of any type.
- * @returns `type` when it is an identifier of at most 64 characters, otherwise `Error`.
- */
-export function safeErrorType(type: unknown): string {
-  return typeof type === 'string' && ERROR_TYPE_PATTERN.test(type) ? type : 'Error';
+export function safeBuild(build: unknown): string | null {
+  return typeof build === 'string' && BUILD_PATTERN.test(build) ? build : null;
 }
 
 /**
@@ -135,79 +208,10 @@ function redactFramePath(frame: string): string {
 }
 
 /**
- * The route id a report may keep.
- *
- * @param routeId - A SvelteKit route id, of any type.
- * @returns The id when it is a page route of the apps, otherwise `null`. A route id carries placeholders, never values.
+ * The redaction steps run over a kept frame. An email is matched within one path segment and needs a character before its `@`, so Vite's `/@fs/` and a scoped package's `/@scope/` are kept. The generic run and digit steps are not used, since they would take build hashes and the directory names of the app's own scripts.
  */
-export function safeRouteId(routeId: unknown): string | null {
-  return typeof routeId === 'string' && routeId.length <= MAX_WIRE_NAME_LENGTH && isPageviewRoute(routeId)
-    ? routeId
-    : null;
-}
-
-/**
- * The build id a report may keep.
- *
- * @param build - The browser's build id, of any type.
- * @returns The id when it matches {@link BUILD_PATTERN}, otherwise `null`.
- */
-export function safeBuild(build: unknown): string | null {
-  return typeof build === 'string' && BUILD_PATTERN.test(build) ? build : null;
-}
-
-/** The wire report the server admits. Every string is capped before any pattern is tested. */
-const WireReportSchema = z
-  .strictObject({
-    kind: z.enum(CLIENT_ERROR_KINDS),
-    routeId: z.string().max(MAX_WIRE_NAME_LENGTH).nullable(),
-    build: z.string().max(MAX_WIRE_NAME_LENGTH),
-    status: z.number().int().min(500).max(599).optional(),
-    error: z.strictObject({
-      type: z.string().max(MAX_WIRE_NAME_LENGTH),
-      message: z.string().max(MAX_REDACTED_INPUT_LENGTH).optional(),
-      frames: z.array(z.string().max(MAX_WIRE_FRAME_LENGTH)).max(MAX_WIRE_FRAMES)
-    })
-  })
-  .refine((report) => report.status === undefined || report.kind === 'navigation', {
-    message: 'A status belongs to a navigation report only'
-  });
-
-/** A report reduced to the closed vocabulary: every field has passed its `safe*` function. */
-export type ScrubbedReport = {
-  /** What raised the report. */
-  kind: ClientErrorKind;
-  /** The page route id, or `null`. */
-  routeId: string | null;
-  /** The browser's build id, or `null` when it did not have the form of one. */
-  build: string | null;
-  /** The status of a navigation error. */
-  status?: number;
-  /** The error, with its message present only for an engine class. */
-  error: WireError;
-};
-
-/** The outcome of {@link parseWireReport}. */
-export type ParsedWireReport = { ok: true; report: ScrubbedReport } | { ok: false };
-
-/**
- * Parse a report body and scrub every field.
- *
- * @param json - The parsed JSON of a request body, of any shape.
- * @returns The scrubbed report, or `{ ok: false }` when the body is outside the vocabulary. Nothing unscrubbed is returned.
- */
-export function parseWireReport(json: unknown): ParsedWireReport {
-  const parsed = WireReportSchema.safeParse(json);
-  if (!parsed.success) return { ok: false };
-  const { kind, routeId, build, status, error } = parsed.data;
-  const type = safeErrorType(error.type);
-  const message = keptMessage(type, error.message);
-  const report: ScrubbedReport = {
-    kind,
-    routeId: safeRouteId(routeId),
-    build: safeBuild(build),
-    error: { type, ...(message === undefined ? {} : { message }), frames: safeFrames(error.frames) }
-  };
-  if (status !== undefined) report.status = status;
-  return { ok: true, report };
-}
+const FRAME_REDACTIONS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/[^/\s@]+@[^/\s@]+/g, '[email]'],
+  JWT_REDACTION,
+  UUID_REDACTION
+];

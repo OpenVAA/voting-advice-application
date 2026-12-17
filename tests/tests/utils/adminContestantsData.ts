@@ -112,7 +112,7 @@ export const IDENTITY_MATCH_VALUE = '010190-123X';
 export const IDENTITY_MATCH_VALUE_MASKED = '010190-***X';
 
 /** The provider keyword the identity-provider account carries, one `identity-callback` accepts. */
-export const IDENTITY_PROVIDER = 'signicat-ftn';
+export const IDENTITY_PROVIDER = 'idura-ftn';
 
 /** The claim the identity-provider account is matched on, as `identity-callback` records it. */
 export const IDENTITY_MATCH_PROP = 'sub';
@@ -121,7 +121,7 @@ export const IDENTITY_MATCH_PROP = 'sub';
 export const IDENTITY_PLACEHOLDER_EMAIL = `${IDENTITY_MATCH_VALUE}@bank-auth.placeholder`;
 
 /** The project `seed.sql` creates on every stack, which is not the suite's project. */
-export const OTHER_PROJECT_ID = '00000000-0000-0000-0000-000000000001';
+export { TEST_PROJECT_ID as OTHER_PROJECT_ID } from './supabaseAdminClient';
 
 /** The election names of the `e2e/base` dataset, which head the list's nomination columns and fill its election filter. */
 export const ELECTION_NAMES = Object.freeze({
@@ -231,7 +231,6 @@ export const PAGE_TEST_IDS = Object.freeze({
   sendLink: 'admin-contestant-send-link',
   copyLink: 'admin-contestant-copy-link',
   detach: 'admin-contestant-detach',
-  detachBody: 'admin-contestant-detach-body',
   invitations: 'admin-contestant-invitations',
   invitation: 'admin-contestant-invitation',
   invitationEmail: 'admin-contestant-invitation-email',
@@ -245,6 +244,17 @@ export const PAGE_TEST_IDS = Object.freeze({
   historyActor: 'admin-contestant-history-actor'
 });
 
+/** A field of the contestant page's fields form, by the column it is saved to. */
+export type ContestantPageFieldColumn = 'first_name' | 'last_name' | 'name' | 'short_name';
+
+/** The test id of each field of the fields form: on a person name's input, on the container of a localized name's inputs. */
+export const FIELD_TEST_IDS: Readonly<Record<ContestantPageFieldColumn, string>> = {
+  first_name: 'admin-contestant-profile-first-name',
+  last_name: 'admin-contestant-profile-last-name',
+  name: 'admin-contestant-profile-name',
+  short_name: 'admin-contestant-profile-short-name'
+};
+
 /** The test id of one account field on the contestant page. */
 export type AccountField =
   'email' | 'email-confirmed' | 'password' | 'method' | 'last-sign-in' | 'locale' | 'identifier';
@@ -252,11 +262,6 @@ export type AccountField =
 /** The test id of an account field's value. */
 export function accountFieldTestId(field: AccountField): string {
   return `admin-contestant-account-${field}`;
-}
-
-/** The test id of an input of the fields form: a person name, or one locale of a localized name. */
-export function fieldInputTestId(column: 'first_name' | 'last_name' | 'name' | 'short_name', locale?: string): string {
-  return locale ? `admin-contestant-field-${column}-${locale}` : `admin-contestant-field-${column}`;
 }
 
 /** An address at the placeholder domain no mail reaches, which no account may be changed to. */

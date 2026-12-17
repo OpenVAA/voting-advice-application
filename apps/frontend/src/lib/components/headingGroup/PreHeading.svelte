@@ -3,17 +3,20 @@
 
 ### Properties
 
-- `aria-roledescription`: The Aria role description of the `<p>` element representing the pre-title. Default: `t('aria.preHeading')`
+- `aria-roledescription`: The Aria role description of the `<p>` element representing the pre-title. Default: `t('components.preHeading.roleDescription')`
 - Any valid attributes of a `<p>` element.
 
-### Slots
+### Snippets
 
-- default: the contents of pre-title
+- `children`: the contents of the pre-title
 
 ### Usage
 
 ```tsx
-<PreHeading class="text-accent">{t('categories.environment')}</PreHeading>
+<HeadingGroup>
+  <PreHeading><CategoryTag {category} /></PreHeading>
+  <h1>{question.text}</h1>
+</HeadingGroup>
 ```
 -->
 

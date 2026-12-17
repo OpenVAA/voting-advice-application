@@ -22,8 +22,11 @@ export function resolveFromRepo(p) {
 /** The separator a test's describe titles and its own title are joined with. */
 export const TITLE_SEPARATOR = ' › ';
 
-/** Colour sequences, removed from error text so that a caller can search it as plain text. */
-const COLOUR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`, 'g');
+/** The marker `e2e-run.sh` writes when it ends a run as void; its `key=value` lines record the gap the heartbeat measured. */
+export const VOID_MARKER = 'VOID-host-suspend.txt';
+
+/** Colour sequences, removed from error and log text so that a caller can search it as plain text. */
+export const COLOUR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`, 'g');
 
 /** The kind of one test entry: `passed`, `failed`, `flaky`, `skipped` (declared) or `didNotRun`. */
 function kindOf(test) {
@@ -59,13 +62,14 @@ function annotationsOf(test) {
 /**
  * Every test entry of a Playwright JSON report, one record each, in report order.
  *
- * A record holds `project`, `file`, `title` (the describe titles and the test's own, joined by `TITLE_SEPARATOR`), `kind`, `durationMs` (the sum of its results' durations), `errorText` (every error message of every result, colour sequences removed) `results` (each result's `status`, `startMs` and `endMs`, the start `NaN` when missing) and `annotations` (the test's and its results' annotations, each `{ type, description }` once).
+ * A record holds `project`, `file` (where the test is declared, which is a helper's file for a test a helper declares), `specFile` (the spec file the runner loaded it from: the file of its top-level suite), `title` (the describe titles and the test's own, joined by `TITLE_SEPARATOR`), `kind`, `durationMs` (the sum of its results' durations), `errorText` (every error message of every result, colour sequences removed) `results` (each result's `status`, `startMs`, `endMs`, `workerIndex` (the worker process that ran it) and `parallelIndex` (the worker slot it ran in), each `NaN` when missing) and `annotations` (the test's and its results' annotations, each `{ type, description }` once).
  */
 export function classifyTests(report) {
   const tests = [];
-  function walk(suites, titles) {
+  function walk(suites, titles, specFile) {
     for (const suite of suites ?? []) {
       const own = suite.title && suite.title !== suite.file ? [...titles, suite.title] : titles;
+      const ownSpecFile = specFile ?? suite.file ?? '(no file)';
       for (const spec of suite.specs ?? []) {
         for (const test of spec.tests ?? []) {
           const results = test.results ?? [];
@@ -73,6 +77,7 @@ export function classifyTests(report) {
           tests.push({
             project: test.projectName || '(no project)',
             file: spec.file ?? suite.file ?? '(no file)',
+            specFile: ownSpecFile,
             title: [...own, spec.title ?? '(no title)'].join(TITLE_SEPARATOR),
             kind: kindOf(test),
             durationMs: results.reduce((sum, r) => sum + (r.duration ?? 0), 0),
@@ -83,13 +88,15 @@ export function classifyTests(report) {
             results: results.map((r) => ({
               status: r.status ?? '',
               startMs: Date.parse(r.startTime ?? ''),
-              endMs: endOf(r)
+              endMs: endOf(r),
+              workerIndex: Number.isFinite(r.workerIndex) ? r.workerIndex : Number.NaN,
+              parallelIndex: Number.isFinite(r.parallelIndex) ? r.parallelIndex : Number.NaN
             })),
             annotations: annotationsOf(test)
           });
         }
       }
-      walk(suite.suites, own);
+      walk(suite.suites, own, ownSpecFile);
     }
   }
   walk(Array.isArray(report?.suites) ? report.suites : [], []);

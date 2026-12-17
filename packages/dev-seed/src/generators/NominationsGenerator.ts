@@ -15,7 +15,7 @@
  *
  * Parent consistency (migration lines 360–373): if parent_nomination_id is set, the child's election_id / constituency_id / election_round MUST match the parent's. This generator emits top-level candidate nominations only (no parent), sidestepping this trigger path; `fixed[]` rows that include parents rely on the user supplying consistent values — "pure I/O" contract.
  *
- * enforcement (.3): BEFORE emitting any generated row, the generator validates that the refs it needs are populated in `ctx.refs`.
+ * Ref enforcement: BEFORE emitting any generated row, the generator validates that the refs it needs are populated in `ctx.refs`.
  * An empty ref throws a descriptive client-side error pointing at the missing category, which surfaces cleanly in the pipeline's exception path — far better than a PL/pgSQL `RAISE EXCEPTION` trace from bulk_import's resolve_external_ref.
  *
  * Emission strategy (deliberately minimal): for each candidate in `ctx.refs.candidates` (up to `fragment.count`), emit ONE candidate-type nomination wired to the FIRST election × FIRST constituency. This exercises the polymorphism + ref-resolution code path end-to-end without combinatorial cross-election × cross-constituency wiring. Templates override via `nominations: (fragment, ctx) => rows[]` for richer topologies.
@@ -23,7 +23,7 @@
  * Does NOT emit:
  *   - `id` (auto-generated UUID)
  *   - `entity_type` (GENERATED column; migration line 724–731 — would fail "cannot write to generated column")
- *   - Redundant `organization` ref on candidate-type rows. The legacy tests/admin-client "emit both, strip one" workaround is deliberately NOT reproduced: since dev-seed controls emission, it emits only the authoritative ref. The organization-candidate relationship is expressed by THIS row's `parent_nomination` edge — it used to be stated a second time on `candidates.organization_id`, and 162-07b removed that column precisely so there is one statement of it.
+ *   - Redundant `organization` ref on candidate-type rows. Since dev-seed controls emission, it emits only the authoritative ref: the organization-candidate relationship is expressed by THIS row's `parent_nomination` edge alone, and `candidates` has no `organization_id` column, so there is one statement of it.
  *
  * Polymorphism variants NOT produced in the generated path:
  *   organization / faction / alliance nominations. The SHAPE supports them (PolymorphicRef union + `fixed[]` pass-through); templates that want them supply them via `fixed[]` or an override.

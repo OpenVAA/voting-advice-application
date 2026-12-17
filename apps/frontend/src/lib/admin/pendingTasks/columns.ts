@@ -1,4 +1,4 @@
-import type { QueueKind } from '@openvaa/app-shared';
+import type { PendingTaskKind } from '@openvaa/app-shared';
 import type { TranslationKey } from '#types/index.ts';
 
 /**
@@ -7,7 +7,7 @@ import type { TranslationKey } from '#types/index.ts';
  * - `kind`: the task's kind, always first.
  * - `subject`: what the task is about: a requested name, a party, a contestant or a current name.
  * - `election`: the election the task belongs to.
- * - `details`: the rest a decision needs: a group's nominations, a placeholder's, a nomination's constituency, a requested name.
+ * - `details`: the rest a decision needs: a group's nominations, a provisional party's, a nomination's constituency, a requested name.
  * - `requested`: since when the task has waited.
  */
 export type QueueColumnId = 'kind' | 'subject' | 'election' | 'details' | 'requested';
@@ -17,6 +17,15 @@ export interface QueueColumn {
   id: QueueColumnId;
   /** The column header. */
   label: TranslationKey;
+}
+
+/**
+ * The columns of one view of the queue.
+ * @param kind - The kind the queue is filtered to, or `undefined` for every kind.
+ * @returns The columns, the kind column first.
+ */
+export function queueColumns(kind: PendingTaskKind | undefined): ReadonlyArray<QueueColumn> {
+  return kind ? QUEUE_COLUMNS[kind] : ALL_KINDS_COLUMNS;
 }
 
 const KIND: QueueColumn = { id: 'kind', label: 'adminApp.pendingTasks.columns.kind' };
@@ -42,10 +51,10 @@ const ALL_KINDS_COLUMNS: ReadonlyArray<QueueColumn> = [
 ];
 
 /** The columns of the queue filtered to each kind. A name change belongs to no election, so it has no election column. */
-export const QUEUE_COLUMNS: Record<QueueKind, ReadonlyArray<QueueColumn>> = {
+export const QUEUE_COLUMNS: Record<PendingTaskKind, ReadonlyArray<QueueColumn>> = {
   'requested-party': GROUP_COLUMNS,
   'requested-alliance': GROUP_COLUMNS,
-  placeholder: [
+  provisional: [
     KIND,
     { id: 'subject', label: 'adminApp.pendingTasks.columns.party' },
     ELECTION,
@@ -66,12 +75,3 @@ export const QUEUE_COLUMNS: Record<QueueKind, ReadonlyArray<QueueColumn>> = {
     REQUESTED
   ]
 };
-
-/**
- * The columns of one view of the queue.
- * @param kind - The kind the queue is filtered to, or `undefined` for every kind.
- * @returns The columns, the kind column first.
- */
-export function queueColumns(kind: QueueKind | undefined): ReadonlyArray<QueueColumn> {
-  return kind ? QUEUE_COLUMNS[kind] : ALL_KINDS_COLUMNS;
-}

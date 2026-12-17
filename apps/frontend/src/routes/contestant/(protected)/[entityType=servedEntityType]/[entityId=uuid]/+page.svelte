@@ -44,7 +44,7 @@ An entity with no nomination is known on the server, so its page waits for nothi
   import { Button } from '#lib/components/button/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { InfoBadge } from '#lib/components/infoBadge/index.ts';
-  import { homeAction, taskLabelKey } from '#lib/contestant/tasks/index.ts';
+  import { closedReasonOf, homeAction, taskLabelKey } from '#lib/contestant/tasks/index.ts';
   import { entityDescriptorOf, servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { isHiddenIfMissingAnswers } from '#lib/contestant/utils/hideIfMissingAnswers.ts';
   import { contestantLogoutWarning } from '#lib/contestant/utils/logoutWarning.ts';
@@ -102,24 +102,11 @@ An entity with no nomination is known on the server, so its page waits for nothi
   const hasQuestionsTask = $derived(taskState.tasks.some((task) => task.id === 'questions'));
 
   /**
-   * Why entries are closed, with the sentence that says so, or `undefined` when no sentence applies: nothing is closed, or the state is not known. While the entity has no nomination every entry but the nomination is closed for that; otherwise only the preview can be.
+   * Why entries are closed, with the sentence that says so, or `undefined` when no sentence applies, as `closedReasonOf` decides it for the menu too.
    */
   const closedReason = $derived.by(() => {
-    if (taskState.tasks.some((task) => task.id === 'nomination' && task.status === 'incomplete')) {
-      return {
-        reason: 'noNomination',
-        sentence: t(`contestantApp.common.closedReason.noNomination.${textType}`)
-      } as const;
-    }
-    if (taskState.known && !taskState.previewOpen) {
-      return {
-        reason: 'previewNotReady',
-        sentence: hasQuestionsTask
-          ? t('contestantApp.common.closedReason.preview')
-          : t('contestantApp.common.closedReason.previewNoQuestions')
-      } as const;
-    }
-    return undefined;
+    const closed = closedReasonOf(taskState, textType);
+    return closed ? { reason: closed.reason, sentence: t(closed.key) } : undefined;
   });
 
   ////////////////////////////////////////////////////////////////////
@@ -285,9 +272,7 @@ An entity with no nomination is known on the server, so its page waits for nothi
           data-testid={TASK_TEST_ID[task.id]}>
           {#snippet badge()}
             {#if task.status === 'incomplete'}
-              <span aria-hidden="true" data-testid="contestant-home-task-badge">
-                <InfoBadge text={task.count ?? '!'} />
-              </span>
+              <InfoBadge text={task.count ?? '!'} aria-hidden="true" data-testid="contestant-home-task-badge" />
             {/if}
             {#if sentence}
               <span class="sr-only">{sentence}</span>

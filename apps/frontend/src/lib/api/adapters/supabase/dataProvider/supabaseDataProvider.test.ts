@@ -12,9 +12,10 @@ import { SupabaseDataProvider } from './supabaseDataProvider';
 import type { DynamicSettings, LogRecord } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { ParseAnswersOptions } from '#lib/api/utils/parseAnswers.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 
-// Mock $app/env/public before any imports that depend on it
+// Mock the public environment record before any imports that depend on it
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
@@ -238,6 +239,29 @@ type QuestionTestNarrow = {
   entityType?: Array<string>;
 };
 
+/** An image answer as the Contestant App stores it. */
+const STORED_ANSWER_IMAGE = { path: 'project/candidates/c1/answer.png', alt: 'Portrait' };
+
+/** The image the stored answer image is read as. */
+const EXPECTED_ANSWER_IMAGE = {
+  url: 'http://localhost:54321/storage/v1/object/public/public-assets/project/candidates/c1/answer.png',
+  alt: 'Portrait',
+  formats: {
+    thumbnail: {
+      url: 'http://localhost:54321/storage/v1/render/image/public/public-assets/project/candidates/c1/answer.png?width=100&height=100&resize=cover'
+    }
+  }
+};
+
+/**
+ * The stored answer image resolved by the `resolveImage` option a `parseAnswers` call was given.
+ * @param options - The call's third argument.
+ * @returns The resolved image, or `undefined` when the call had no `resolveImage`.
+ */
+function resolvedImageAnswer(options: ParseAnswersOptions | undefined): unknown {
+  return options?.resolveImage?.(STORED_ANSWER_IMAGE);
+}
+
 describe('SupabaseDataProvider', () => {
   let provider: SupabaseDataProvider;
   let mockSupabase: MockClient;
@@ -304,7 +328,7 @@ describe('SupabaseDataProvider', () => {
 
     it('fetches from app_settings table and returns the validated settings JSONB', async () => {
       const mockSettings = {
-        access: { contestantApp: true, voterApp: true, adminApp: false },
+        access: { contestantApp: true, underMaintenance: false },
         header: { showFeedback: true, showHelp: true }
       };
       mockSupabase._mockResponses['app_settings'] = {
@@ -356,7 +380,7 @@ describe('SupabaseDataProvider', () => {
       expect(r.notifications?.voterApp?.content).toBe('Content FI');
     });
 
-    // WR-04. `routes/+layout.ts` called `getAppSettings()` with no argument while its two siblings in the same `Promise.all` passed `{ locale: lang }`, so the notification banners were rendered in English — or in whichever key came first, for a column with no `en` entry — for every user on every route. Two paths now reach the Finnish copy, and BOTH are asserted, because the request-level fix and the construction-level fallback are independent and either one silently going away would restore the defect.
+    // `routes/+layout.ts` passes `{ locale: lang }` to `getAppSettings()`, as its two siblings in the same `Promise.all` do; without a locale the notification banners render in English — or in whichever key comes first, for a column with no `en` entry — for every user on every route. Two paths reach the Finnish copy, and BOTH are asserted, because the request-level locale and the construction-level fallback are independent and either one silently going away would restore the defect.
     it('localizes notifications from the per-call `options.locale`, which overrides the construction locale', async () => {
       const mockSettings = {
         notifications: {
@@ -379,13 +403,13 @@ describe('SupabaseDataProvider', () => {
       expect(result.notifications?.voterApp?.content).toBe('Content FI');
     });
 
-    // REGRESSION (162.1 D-16). Zero `app_settings` rows is what anon reads on a project that is not open for voters. The provider used to map that to `{}`, the voter app then rejected the empty election data in the root layout, and every route including both login pages rendered the global error page. Zero rows now asks the project's own openness, and only that answer decides.
-    it('returns the voter app as inaccessible when zero settings rows come back and the project is not open for voters', async () => {
+    // REGRESSION. Zero `app_settings` rows is what anon reads on a project that is not open for voters. Mapped to `{}`, the empty election data would be rejected in the voter app's root layout, and every route including both login pages would render the global error page. Zero rows asks the project's own openness, and only that answer decides.
+    it('answers the project as closed when zero settings rows come back and the project is not open for voters', async () => {
       mockClosedProject(NOTHING_DECLARED);
 
-      const result = (await provider.getAppSettings()) as DynamicSettingsTestNarrow;
+      const result = await provider.getAppSettings();
 
-      expect(result.access?.voterApp).toBe(false);
+      expect(result.projectClosed).toBe(true);
       // The whole `access` object is carried over the shipped defaults, so the other gates are stated in the provider's own answer.
       expect(result.access?.contestantApp).toBe(true);
       expect(mockSupabase.rpc).toHaveBeenCalledWith('project_open_for_voters', {
@@ -416,13 +440,14 @@ describe('SupabaseDataProvider', () => {
         });
       });
 
-      it('answers the shipped access gates with the voter app closed and the shipped contestant app root when the project declares nothing', async () => {
+      it('answers the project as closed, the shipped access gates and the shipped contestant app root when the project declares nothing', async () => {
         mockClosedProject(NOTHING_DECLARED);
 
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result).toEqual({
-          access: { ...dynamicSettings.access, voterApp: false },
+          projectClosed: true,
+          access: dynamicSettings.access,
           analytics: { trackEvents: false },
           contestantApp: dynamicSettings.contestantApp
         });
@@ -440,7 +465,8 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result).toEqual({
-          access: { ...dynamicSettings.access, voterApp: false },
+          projectClosed: true,
+          access: dynamicSettings.access,
           analytics: { trackEvents: true },
           contestantApp: dynamicSettings.contestantApp
         });
@@ -453,7 +479,8 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result).toEqual({
-          access: { ...dynamicSettings.access, voterApp: false },
+          projectClosed: true,
+          access: dynamicSettings.access,
           analytics: { trackEvents: false },
           contestantApp: dynamicSettings.contestantApp
         });
@@ -470,7 +497,8 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result).toEqual({
-          access: { ...dynamicSettings.access, voterApp: false },
+          projectClosed: true,
+          access: dynamicSettings.access,
           analytics: { trackEvents: true },
           contestantApp: dynamicSettings.contestantApp
         });
@@ -483,7 +511,8 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result).toEqual({
-          access: { ...dynamicSettings.access, voterApp: false },
+          projectClosed: true,
+          access: dynamicSettings.access,
           analytics: { trackEvents: false },
           contestantApp: dynamicSettings.contestantApp
         });
@@ -507,7 +536,7 @@ describe('SupabaseDataProvider', () => {
 
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
-        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false, voterApp: false });
+        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false });
         expect(result.contestantApp?.servedEntityTypes).toEqual({
           candidate: { registrationModes: ['email', 'code'] },
           organization: { registrationModes: [] }
@@ -538,8 +567,7 @@ describe('SupabaseDataProvider', () => {
         expect(result.access).toEqual({
           ...dynamicSettings.access,
           contestantApp: false,
-          contestantEditing: 'locked',
-          voterApp: false
+          contestantEditing: 'locked'
         });
         expect(records).toHaveLength(0);
       });
@@ -551,7 +579,7 @@ describe('SupabaseDataProvider', () => {
         });
         const locked = await provider.getAppSettings();
 
-        expect(locked.access).toEqual({ ...dynamicSettings.access, contestantEditing: 'locked', voterApp: false });
+        expect(locked.access).toEqual({ ...dynamicSettings.access, contestantEditing: 'locked' });
 
         mockClosedProject({
           access: { contestantApp: null, contestantEditing: 'open' },
@@ -559,7 +587,7 @@ describe('SupabaseDataProvider', () => {
         });
         const unlocked = await provider.getAppSettings();
 
-        expect(unlocked.access).toEqual({ ...dynamicSettings.access, contestantEditing: 'open', voterApp: false });
+        expect(unlocked.access).toEqual({ ...dynamicSettings.access, contestantEditing: 'open' });
       });
 
       it('leaves a contestant editing that is null out, so that the shipped one stands', async () => {
@@ -572,7 +600,7 @@ describe('SupabaseDataProvider', () => {
 
         // The shipped value itself, so a change to the defaults cannot make the comparison pass on something else.
         expect(dynamicSettings.access.contestantEditing).toBe('open');
-        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false, voterApp: false });
+        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false });
         expect(records).toHaveLength(0);
       });
 
@@ -586,12 +614,11 @@ describe('SupabaseDataProvider', () => {
 
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
-        expect(Object.keys(result).sort()).toEqual(['access', 'analytics', 'contestantApp']);
+        expect(Object.keys(result).sort()).toEqual(['access', 'analytics', 'contestantApp', 'projectClosed']);
         expect(result.contestantApp?.questions).toEqual({ hideHero: false, hideVideo: false });
         expect(result.access).toEqual({
           ...dynamicSettings.access,
           contestantApp: false,
-          voterApp: false,
           underMaintenance: false,
           contestantEditing: 'locked'
         });
@@ -612,7 +639,7 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result.contestantApp).toEqual(dynamicSettings.contestantApp);
-        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false, voterApp: false });
+        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false });
         expect(records).toHaveLength(1);
         expect(records[0].severityText).toBe('ERROR');
         expect(records[0].attributes).toEqual({
@@ -633,7 +660,7 @@ describe('SupabaseDataProvider', () => {
         const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
         expect(result.contestantApp).toEqual(dynamicSettings.contestantApp);
-        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false, voterApp: false });
+        expect(result.access).toEqual({ ...dynamicSettings.access, contestantApp: false });
         expect(records).toHaveLength(1);
       });
 
@@ -676,11 +703,14 @@ describe('SupabaseDataProvider', () => {
     });
 
     it('asks neither RPC when the caller can read the settings row', async () => {
-      mockSupabase._mockResponses['app_settings'] = { data: { settings: { access: { voterApp: true } } }, error: null };
+      mockSupabase._mockResponses['app_settings'] = {
+        data: { settings: { access: { contestantApp: true } } },
+        error: null
+      };
 
       const result = await provider.getAppSettings();
 
-      expect(result).toEqual({ access: { voterApp: true } });
+      expect(result).toEqual({ access: { contestantApp: true } });
       expect(mockSupabase.rpc).not.toHaveBeenCalled();
     });
 
@@ -789,12 +819,12 @@ describe('SupabaseDataProvider', () => {
 
       const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
 
-      // This assertion read `toEqual({})` and the case was named for it: one unrecognised nested key discarded every dynamic setting in the column, the availability gates among them (T-157.1-14). The offending top-level ancestor is now dropped by name and the remainder re-parses, so the access member survives its malformed sibling.
+      // One unrecognised nested key must not discard every dynamic setting in the column, the availability gates among them. The offending top-level ancestor is dropped by name and the remainder re-parses, so the access member survives its malformed sibling.
       expect(result).toEqual({ access: { contestantApp: true } });
       expect(records).toHaveLength(1);
       expect(records[0].severityText).toBe('ERROR');
       expect(records[0].attributes?.issues).toEqual(['notifications.contestantApp']);
-      // The refused KEY NAME is disclosed deliberately — it is the only thing that identifies an unrecognised key, and closing the A2 hole depends on it (decision A2 NOTE, fact 3). What was STORED under and beside it is not: this exhaustive assertion is what proves nothing else rode along, and the notification copy from the offending object is absent from the serialised record (T-157-17).
+      // The refused KEY NAME is disclosed deliberately — it is the only thing that identifies an unrecognised top-level key, which zod reports at the empty path. What was STORED under and beside it is not: this exhaustive assertion is what proves nothing else rode along, and the notification copy from the offending object is absent from the serialised record.
       expect(records[0].attributes).toEqual({
         column: 'app_settings.settings',
         id: undefined,
@@ -806,7 +836,7 @@ describe('SupabaseDataProvider', () => {
     });
 
     it('preserves the access member when an unrecognised top-level key is present', async () => {
-      // The A2 hole, driven end to end through the provider rather than against the helper alone: zod reports an unrecognised TOP-LEVEL key at the EMPTY path, so a rejected-member derivation reading `issue.path[0]` names nothing and used to take the whole column down with it. Ledger row 2, cell `2-NEW-E2E`.
+      // An unrecognised top-level key, driven end to end through the provider rather than against the helper alone: zod reports an unrecognised TOP-LEVEL key at the EMPTY path, so a rejected-member derivation reading `issue.path[0]` names nothing and would take the whole column down with it.
       mockSupabase._mockResponses['app_settings'] = {
         data: { settings: { access: { contestantApp: true }, bogusTopLevelKey: 1 } },
         error: null
@@ -983,7 +1013,7 @@ describe('SupabaseDataProvider', () => {
     });
 
     it('preserves the publisher name when an unrecognised top-level key is present', async () => {
-      // The permanent home of the probe that measured ledger row 2's blind half (`2-OLD`, taken by 157.1-03 against the shipped one-off partial-preserve, where it failed with `expected undefined to be 'Publisher EN'`). Same input shape, same assertion — so the RED recorded there and the GREEN recorded here are two observations of ONE assertion rather than two unrelated ones.
+      // A partial-preserve that drops the whole column on an unrecognised top-level key fails here with `expected undefined to be 'Publisher EN'`.
       mockSupabase._mockResponses['app_settings'] = {
         data: {
           customization: {
@@ -1416,7 +1446,7 @@ describe('SupabaseDataProvider', () => {
   });
 
   describe('getEntityData', () => {
-    // D-08: a page boundary cut on `sort_order` alone is not stable across requests (spike 030 measured 768 of 36,056 rows swapped for duplicates), so `id` is the tie-breaker on every paged table read.
+    // A page boundary cut on `sort_order` alone is not stable across requests (measured: 768 of 36,056 rows swapped for duplicates), so `id` is the tie-breaker on every paged table read.
     it('orders each entity table by sort_order then id and requests the first page of 50,000 rows', async () => {
       mockSupabase._mockResponses['candidates'] = { data: [], error: null };
       mockSupabase._mockResponses['organizations'] = { data: [], error: null };
@@ -1429,7 +1459,7 @@ describe('SupabaseDataProvider', () => {
       }
     });
 
-    // REGRESSION (spike 026 F1). An unpaged read returned 1,000 of 1,510 nominations with HTTP 200 under the default row cap; a full first page must be followed by a request for the next one, built on a fresh query.
+    // REGRESSION. An unpaged read returns 1,000 of 1,510 nominations with HTTP 200 under the default row cap; a full first page must be followed by a request for the next one, built on a fresh query.
     it('reads past a full first page of 50,000 candidates with a second ranged request', async () => {
       const fullPage = Array.from({ length: 50000 }, (_, i) => ({
         id: `c${i}`,
@@ -1613,7 +1643,22 @@ describe('SupabaseDataProvider', () => {
 
       await provider.getEntityData();
 
-      expect(parseAnswers).toHaveBeenCalledWith({ q1: { value: 3, info: { en: 'Reason' } } }, 'en');
+      expect(parseAnswers).toHaveBeenCalledWith({ q1: { value: 3, info: { en: 'Reason' } } }, 'en', {
+        resolveImage: expect.any(Function)
+      });
+    });
+
+    it('reads an image answer stored as its storage path as an image with the public URL', async () => {
+      const { parseAnswers } = await import('#lib/api/utils/parseAnswers.ts');
+      mockSupabase._mockResponses['candidates'] = {
+        data: [{ id: 'c1', name: { en: 'Jane' }, sort_order: 1, image: null, answers: { q1: { value: 3 } } }],
+        error: null
+      };
+      mockSupabase._mockResponses['organizations'] = { data: [], error: null };
+
+      await provider.getEntityData({ entityType: ENTITY_TYPE.Candidate });
+
+      expect(resolvedImageAnswer(vi.mocked(parseAnswers).mock.lastCall?.[2])).toEqual(EXPECTED_ANSWER_IMAGE);
     });
 
     it('converts image field via parseStoredImage', async () => {
@@ -2022,6 +2067,45 @@ describe('SupabaseDataProvider', () => {
       expect(cd(result.questions[3]).allowOpen).toBe(false); // explicit JSONB wins over column
     });
 
+    it("resolves the locale-keyed arguments and info sections to the requested locale's lists and keeps a list stored without locales", async () => {
+      const fiArguments = [{ type: 'likertPros', arguments: [{ content: 'Puolesta' }] }];
+      const svArguments = [{ type: 'likertPros', arguments: [{ content: 'För' }] }];
+      const enSections = [{ title: 'Background', content: '<p>Body</p>' }];
+      mockSupabase._mockRpcResponses['get_questions'] = {
+        data: {
+          categories: [{ id: 'cat1', name: { en: 'C' }, category_type: 'opinion', sort_order: 1 }],
+          questions: [
+            {
+              id: 'q1',
+              name: { en: 'Q1' },
+              type: 'singleChoiceOrdinal',
+              category_id: 'cat1',
+              custom_data: {
+                arguments: { fi: fiArguments, sv: svArguments },
+                infoSections: { en: enSections },
+                terms: [{ triggers: ['x'], content: 'not keyed by locale' }]
+              },
+              allow_open: true
+            }
+          ]
+        },
+        error: null
+      };
+      const fiProvider = new SupabaseDataProvider({
+        fetch: vi.fn(),
+        client: asSupabaseMock(mockSupabase),
+        locale: 'fi',
+        defaultLocale: 'en'
+      });
+
+      const result = await fiProvider.getQuestionData();
+      const customData = (result.questions[0] as { customData: Record<string, unknown> }).customData;
+
+      expect(customData.arguments).toEqual(fiArguments);
+      expect(customData.infoSections).toEqual(enSections);
+      expect(customData.terms).toEqual([{ triggers: ['x'], content: 'not keyed by locale' }]);
+    });
+
     it('bridges custom_data.min/max into top-level min/max for number questions but not for text questions', async () => {
       mockSupabase._mockRpcResponses['get_questions'] = {
         data: {
@@ -2131,7 +2215,7 @@ describe('SupabaseDataProvider', () => {
 
       const result = await provider.getQuestionData({ electionId: 'e1' });
 
-      // The election filter is now applied by the RPC, so the adapter's job is to forward it and pass the payload through untouched.
+      // The election filter is applied by the RPC, so the adapter's job is to forward it and pass the payload through untouched.
       expect(mockSupabase.rpc).toHaveBeenCalledWith('get_questions', {
         p_project_id: '00000000-0000-0000-0000-000000000001',
         p_election_id: 'e1',
@@ -2203,7 +2287,7 @@ describe('SupabaseDataProvider', () => {
   });
 
   describe('getQuestionData via the get_questions RPC', () => {
-    /** Build the single jsonb value the `get_questions` RPC returns, so every case below mocks the shape 157-04 proved against a live database. */
+    /** Build the single jsonb value the `get_questions` RPC returns, so every case below mocks the shape the RPC returns from a live database. */
     function rpcPayload(payload: {
       categories?: Array<Record<string, unknown>>;
       questions?: Array<Record<string, unknown>>;
@@ -2287,16 +2371,6 @@ describe('SupabaseDataProvider', () => {
       // The four calls return the same rows, so the union must deduplicate them rather than return them four times.
       expect(result.categories).toHaveLength(1);
       expect(result.questions).toHaveLength(1);
-    });
-
-    it('defaults a null category_type to opinion', async () => {
-      mockSupabase._mockRpcResponses['get_questions'] = rpcPayload({
-        categories: [{ id: 'cat1', name: { en: 'C' }, sort_order: 1, category_type: null }]
-      });
-
-      const result = await provider.getQuestionData();
-
-      expect(result.categories[0].type).toBe('opinion');
     });
 
     it('drops a non-numeric custom_data min/max rather than coercing it', async () => {
@@ -2528,7 +2602,7 @@ describe('SupabaseDataProvider', () => {
     });
 
     it('drops a question whose category the RPC filtered out', async () => {
-      // The RPC filters categories and questions independently, so an unscoped question under a scoped category survives its category. `DataRoot.getQuestionCategory` throws `DataNotFoundError` for such an orphan, so the adapter must not hand one to the data model. This is the case the deleted `.in('category_id', ...)` narrowing used to make unreachable, reproduced from the e2e dataset's QG-Opin-EL-Reg / QU-Opin-EL-Reg-1 pair.
+      // The RPC filters categories and questions independently, so an unscoped question under a scoped category survives its category. `DataRoot.getQuestionCategory` throws `DataNotFoundError` for such an orphan, so the adapter must not hand one to the data model. The case is reproduced from the e2e dataset's QG-Opin-EL-Reg / QU-Opin-EL-Reg-1 pair.
       mockSupabase._mockRpcResponses['get_questions'] = {
         data: {
           categories: [{ id: 'cat1', name: { en: 'Surviving' }, sort_order: 1, category_type: 'opinion' }],
@@ -2546,7 +2620,7 @@ describe('SupabaseDataProvider', () => {
     });
 
     it('returns no questions when the filter leaves no categories', async () => {
-      // The previous `.in('category_id', categoryIds)` narrowing was guarded by `categoryIds.length > 0`, so an empty filtered category list read every question in the table. Empty in must now mean empty out.
+      // An empty filtered category list must read no question rather than every question in the table: empty in means empty out.
       mockSupabase._mockRpcResponses['get_questions'] = {
         data: {
           categories: [],
@@ -2732,7 +2806,7 @@ describe('SupabaseDataProvider', () => {
     });
 
     it('candidate entities have firstName, lastName, type=candidate and NO organizationId', async () => {
-      // The organizationId assertion that stood here is retired, not weakened. 162-07b removed `candidates.organization_id` and the `entity_organization_id` output column that projected it, because the candidate-to-organization association is stated once, on the `parent_nomination_id` edge. The negative below is deliberate: it is what would catch a reintroduction of the field under a re-derived value, which the plan's prohibitions forbid — re-sourcing the same field from the hierarchy would keep a second statement of a relationship the nomination edge already carries. The reverse-fill in the provider walks that edge, so nothing that needs the relationship lost access to it.
+      // A candidate carries no organizationId: the candidate-to-organization association is stated once, on the `parent_nomination_id` edge, and neither `candidates` nor the RPC's output has a column for it. The negative below is deliberate: it is what would catch a reintroduction of the field under a re-derived value — re-sourcing the same field from the hierarchy would keep a second statement of a relationship the nomination edge already carries. The reverse-fill in the provider walks that edge, so nothing that needs the relationship lacks access to it.
       mockSupabase._mockRpcResponses['get_nominations'] = {
         data: [baseCandidateNomRow],
         error: null
@@ -2773,7 +2847,19 @@ describe('SupabaseDataProvider', () => {
 
       await provider.getNominationData();
 
-      expect(parseAnswers).toHaveBeenCalledWith({ q1: { value: 3 } }, 'en');
+      expect(parseAnswers).toHaveBeenCalledWith({ q1: { value: 3 } }, 'en', { resolveImage: expect.any(Function) });
+    });
+
+    it('reads an image answer stored as its storage path as an image with the public URL', async () => {
+      const { parseAnswers } = await import('#lib/api/utils/parseAnswers.ts');
+      mockSupabase._mockRpcResponses['get_nominations'] = {
+        data: [baseCandidateNomRow, orgNomRow],
+        error: null
+      };
+
+      await provider.getNominationData();
+
+      expect(resolvedImageAnswer(vi.mocked(parseAnswers).mock.lastCall?.[2])).toEqual(EXPECTED_ANSWER_IMAGE);
     });
 
     it('nomination objects include entityType, entityId, electionId, constituencyId fields', async () => {
@@ -2866,7 +2952,7 @@ describe('SupabaseDataProvider', () => {
 
       await provider.getNominationData();
 
-      // The regenerated RPC types `p_election_id` / `p_constituency_id` as `string | undefined`, so the provider now coerces the null fan-out locals to `undefined`. Omitting the value applies the SQL DEFAULT NULL — semantically identical to passing null (behavior-neutral).
+      // The regenerated RPC types `p_election_id` / `p_constituency_id` as `string | undefined`, so the provider coerces the null fan-out locals to `undefined`. Omitting the value applies the SQL DEFAULT NULL — semantically identical to passing null (behavior-neutral).
       expect(mockSupabase.rpc).toHaveBeenCalledWith('get_nominations', {
         p_project_id: '00000000-0000-0000-0000-000000000001',
         p_election_id: undefined,
@@ -2890,7 +2976,7 @@ describe('SupabaseDataProvider', () => {
       await provider.getAppSettings();
 
       expect(eqCallsFor(mockSupabase, 'app_settings')).toContainEqual(['project_id', PROJECT_ID]);
-      // `app_settings.project_id` is UNIQUE, so the project filter already selects at most one row. A `limit(1)` with no `order` is what made this read pick an arbitrary row once a second project existed.
+      // `app_settings.project_id` is UNIQUE, so the project filter already selects at most one row. A `limit(1)` with no `order` would pick an arbitrary row once a second project exists.
       expect(limitCallsFor(mockSupabase, 'app_settings')).toEqual([]);
     });
 
@@ -3017,7 +3103,7 @@ describe('SupabaseDataProvider', () => {
     });
   });
 
-  // D-07 / D-08: every multi-row read is paged through `fetchAllRows` at `staticSettings.dataAdapter.pageSize` (50,000), every paged TABLE read breaks `sort_order` ties on `id`, and the single-row reads are left unpaged.
+  // Every multi-row read is paged through `fetchAllRows` at `staticSettings.dataAdapter.pageSize` (50,000), every paged TABLE read breaks `sort_order` ties on `id`, and the single-row reads are left unpaged.
   describe('paged reads', () => {
     const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
 

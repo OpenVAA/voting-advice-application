@@ -4,15 +4,15 @@ import { parseAnswersColumn, parseColorColumn, parseImageColumn } from './parseJ
 import type { LogRecord } from '@openvaa/app-shared';
 
 /**
- * Specification for the adapter's two shared JSONB parse helpers — requirement **D8**, decisions **A2**, **B1(a)**, **B5** and **C5(b)**.
+ * Specification for the adapter's two shared JSONB parse helpers: an absent and a malformed column are never the same value, and a malformed one keeps what partial preserve can save.
  *
- * Two cases in this file used to SPECIFY the retired posture, and ruling **D8** forbids deleting either. Both are inverted and renamed instead, because a name is a claim: a case whose name still described the old collapse would go on asserting the old contract in prose while its body asserted the new one. The malformed-required-member case keeps its outcome — dropping the required `path` makes the retry fail too, so there is genuinely no survivor — and now states that outcome through the outcome's own `status` rather than through a bare empty value. The nested-unrecognised-member case CHANGES outcome under **A2**: the offending top-level member is dropped, `{ path: 'a.png' }` re-parses cleanly, and the result is a usable image with the focal point discarded (research correction C-3).
+ * Two cases name the posture they pin, because a name is a claim: a case whose name described a collapse to an empty value would assert that contract in prose while its body asserted this one. In the malformed-required-member case, dropping the required `path` makes the retry fail too, so there is genuinely no survivor, and the case states that through the outcome's own `status` rather than through a bare empty value. In the nested-unrecognised-member case, the offending top-level member is dropped, `{ path: 'a.png' }` re-parses cleanly, and the result is a usable image with the focal point discarded.
  *
- * The fourth case in the first block is criterion 1 stated as an assertion at this site — a malformed image and an absent image are not equal. It is the same assertion, word for word, whose failure was recorded as ledger row 1's blind half against the pre-change tree, which is what makes the pair a round trip rather than two unrelated observations.
+ * The fourth case in the first block states the core rule as an assertion at this site — a malformed image and an absent image are not equal.
  *
- * Two assertion idioms survive both inversions unchanged, and deliberately so: the `records[0].attributes?.issues` path assertion, and the sentinel that the serialised record does not contain the offending VALUE (T-157-17). The `rejectedKeys` field this phase adds is the one attribute that reads FROM the offending object, so it gets its own sentinel — key NAMES may be disclosed, what was stored under them may not.
+ * Two assertion idioms survive both inversions unchanged, and deliberately so: the `records[0].attributes?.issues` path assertion, and the sentinel that the serialised record does not contain the offending VALUE. The `rejectedKeys` field is the one attribute that reads FROM the offending object, so it gets its own sentinel — key NAMES may be disclosed, what was stored under them may not.
  *
- * The capture threshold below is unchanged from before the level promotion. Research correction **C-4** measured that `error` sits ABOVE `'warn'`, so no capture setup needs editing for C5(b); only the severity assertions change. Per C5's NOTE there are now zero `log.warn` sites in the non-test tree, and no case here counts records by level or expects a non-empty warn tier.
+ * The capture threshold below is `'warn'`, and `error` sits ABOVE it, so every parse-failure record is captured. There are zero `log.warn` sites in the non-test tree, and no case here counts records by level or expects a non-empty warn tier.
  */
 
 const supabaseUrl = 'http://localhost:54321';
@@ -84,7 +84,7 @@ describe('parseImageColumn', () => {
   it('never carries the offending value into the record', () => {
     parseImageColumn({ path: 'a.png', secretKey: 'do-not-log-me' }, supabaseUrl, { column: 'candidates.image' });
 
-    // The refused KEY name is disclosed; what was stored under it is not (T-157-17).
+    // The refused KEY name is disclosed; what was stored under it is not.
     expect(records[0].attributes?.rejectedKeys).toEqual(['secretKey']);
     expect(JSON.stringify(records[0])).not.toContain('do-not-log-me');
   });

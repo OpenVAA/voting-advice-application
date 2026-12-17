@@ -10,6 +10,22 @@ files:
   - apps/frontend/tailwind.config.* + DaisyUI theme wiring (consumers of the colors object)
 tags: [frontend, app-shared, ui, improvement]
 keywords: [theme, colors, base-shades, oklch, color-mix]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "app-shared"
+  app: "all"
+  type: "tech-debt"
+  type2: "ux"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "v2.20:THEME-01"
+  note: "Subsumed by v2.20 palette derivation function; close when THEME-01 lands"
 ---
 
 ## Problem

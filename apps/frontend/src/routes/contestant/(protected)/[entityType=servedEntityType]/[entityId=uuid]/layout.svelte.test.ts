@@ -1,7 +1,7 @@
 /**
  * The Contestant App's entity layout, mounted for real against a fake contestant context, with the real `ReadFailure` below it.
  *
- * What this file holds: a load that answers a failed read, and data the layout cannot use, are both shown as the read-failure view in place of the page, and nothing is applied to the data root or the user data; usable data renders the page and applies both. A navigation the application makes inside the entity invalidates the entity load's key; the entry, a Back or Forward through the history and a navigation that changes or leaves the entity do not. Data that arrives identical to what is applied applies nothing again. A refresh that fails while the page shows resolved data keeps that data, logged once, unless the URL has moved on to another entity: the cases drive it through the captured `afterNavigate` callback, a fake `invalidate` that applies the new data before it settles, as SvelteKit does, and a reactive `page.params`.
+ * What this file holds: a load that answers a failed read, and data the layout cannot use, are both shown as the read-failure view in place of the page, and nothing is applied to the data root or the user data; usable data renders the page and applies both. A navigation the application makes inside the entity to another section of it invalidates the entity load's key; a navigation within a section, the entry, a Back or Forward through the history and a navigation that changes or leaves the entity do not. Data that arrives identical to what is applied applies nothing again. A refresh that fails while the page shows resolved data keeps that data, logged once, unless the URL has moved on to another entity: the cases drive it through the captured `afterNavigate` callback, a fake `invalidate` that applies the new data before it settles, as SvelteKit does, and a reactive `page.params`. The refresh the layout offers to the pages below it invalidates the same key, keeps the last good data on a failed read as well, and never rejects; one that applies fresh data stands in for the refresh of the first navigation that completes after it starts, and one that fails, or that the page forgets, does not.
  */
 
 import { log } from '@openvaa/app-shared';
@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import { buildRoute } from '#lib/routes/index.ts';
 import type { ActAsState } from '#lib/auth/index.ts';
+import type { EntityRefresh } from '#lib/contestant/utils/entityRefresh.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
 const { init, leaveEntity, setDataRoot } = vi.hoisted(() => ({
@@ -73,6 +74,14 @@ vi.mock('$app/state', async (importOriginal) => {
 });
 
 vi.mock('#lib/contexts/contestant/contestantContext.svelte.ts', () => ({ getContestantContext: () => context }));
+
+/** The refresh the layout offers to the pages below it, captured as it is provided. */
+const offered = vi.hoisted(() => ({ refresh: undefined as EntityRefresh | undefined }));
+vi.mock('#lib/contestant/utils/entityRefresh.ts', () => ({
+  setEntityRefresh: (refresh: EntityRefresh) => {
+    offered.refresh = refresh;
+  }
+}));
 vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
 // `ContactSupport` reads the app context, which in the Contestant App is the contestant context's app half.
@@ -82,7 +91,7 @@ vi.mock('#lib/contexts/app/index.ts', async () => {
   return { getAppContext: () => asContestantAppContext(getContestantContext()) };
 });
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 
 // jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the logout button's modal is imported. The stub answers "no preference".
@@ -228,7 +237,11 @@ function entityPage(routeId: string, params: Record<string, string> = {}, entity
 
 const HOME_ROUTE = '/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]';
 const NOMINATIONS_ROUTE = `${HOME_ROUTE}/nominations`;
-const QUESTION_ROUTE = `${HOME_ROUTE}/(nominated)/questions/[questionId]`;
+const QUESTIONS_ROUTE = `${HOME_ROUTE}/(nominated)/questions`;
+const QUESTION_ROUTE = `${QUESTIONS_ROUTE}/[questionId]`;
+const PROFILE_ROUTE = `${HOME_ROUTE}/(nominated)/profile`;
+const ELECTIONS_STEP_ROUTE = `${NOMINATIONS_ROUTE}/(edit)/elections`;
+const CONSTITUENCIES_STEP_ROUTE = `${NOMINATIONS_ROUTE}/(edit)/constituencies`;
 
 /** Call every captured `afterNavigate` callback with the navigation. */
 function navigate(type: string, from: NavTarget | null, to: NavTarget | null): void {
@@ -242,20 +255,15 @@ async function settle(): Promise<void> {
   await tick();
 }
 
-describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte â€” a refresh on every navigation inside the entity', () => {
+describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte â€” a refresh on a move to another section of the entity', () => {
   it.each([
     ['from the home to the nominations view', 'link', entityPage(HOME_ROUTE), entityPage(NOMINATIONS_ROUTE)],
+    ['from the profile to the questions', 'goto', entityPage(PROFILE_ROUTE), entityPage(QUESTIONS_ROUTE)],
     [
-      'from one question to the next',
-      'goto',
-      entityPage(QUESTION_ROUTE, { questionId: 'q-1' }),
-      entityPage(QUESTION_ROUTE, { questionId: 'q-2' })
-    ],
-    [
-      'to the same page with the same params',
+      'from a question to an editor step',
       'link',
       entityPage(QUESTION_ROUTE, { questionId: 'q-1' }),
-      entityPage(QUESTION_ROUTE, { questionId: 'q-1' })
+      entityPage(ELECTIONS_STEP_ROUTE)
     ]
   ] as const)('invalidates the entity key on a navigation %s', async (_, type, from, to) => {
     renderReactive(resolvedData());
@@ -275,6 +283,36 @@ describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte â
       'link',
       entityPage(HOME_ROUTE),
       { params: {}, route: { id: '/contestant/(protected)/settings' } }
+    ],
+    [
+      'a navigation from one question to the next',
+      'goto',
+      entityPage(QUESTION_ROUTE, { questionId: 'q-1' }),
+      entityPage(QUESTION_ROUTE, { questionId: 'q-2' })
+    ],
+    [
+      'a navigation from the question list to a question',
+      'link',
+      entityPage(QUESTIONS_ROUTE),
+      entityPage(QUESTION_ROUTE, { questionId: 'q-1' })
+    ],
+    [
+      'a navigation to the same page with the same params',
+      'link',
+      entityPage(QUESTION_ROUTE, { questionId: 'q-1' }),
+      entityPage(QUESTION_ROUTE, { questionId: 'q-1' })
+    ],
+    [
+      'a navigation from one editor step to the next',
+      'goto',
+      entityPage(ELECTIONS_STEP_ROUTE),
+      entityPage(CONSTITUENCIES_STEP_ROUTE)
+    ],
+    [
+      'a navigation from the nominations view to an editor step',
+      'link',
+      entityPage(NOMINATIONS_ROUTE),
+      entityPage(ELECTIONS_STEP_ROUTE)
     ]
   ] as const)('does not invalidate on %s', async (_, type, from, to) => {
     renderReactive(resolvedData());
@@ -392,6 +430,156 @@ describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte â
 
     expect(target.querySelector(READ_FAILURE)).not.toBeNull();
     expect(target.querySelector(PAGE)).toBeNull();
+  });
+});
+
+describe('routes/contestant/(protected)/[entityType]/[entityId]/+layout.svelte â€” the refresh offered to the pages', () => {
+  it('invalidates the entity key, and settles once the refreshed data is applied', async () => {
+    const target = renderReactive(resolvedData());
+    invalidate.mockImplementation(async () => {
+      props.data = resolvedData();
+    });
+
+    await offered.refresh!();
+
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(invalidate).toHaveBeenCalledWith('app:contestant-entity');
+    expect(target.querySelector(PAGE)).not.toBeNull();
+  });
+
+  it('keeps the last good data when the refreshed load answers a failed read, and does not reject', async () => {
+    const logError = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    const target = renderReactive(resolvedData());
+    invalidate.mockImplementation(async () => {
+      props.data = { user: USER, entityReadFailed: true };
+    });
+
+    await offered.refresh!();
+    flushSync();
+
+    expect(target.querySelector(PAGE)).not.toBeNull();
+    expect(target.querySelector(READ_FAILURE)).toBeNull();
+    expect(String(logError.mock.calls[0]?.[0])).toContain('the last good data is kept');
+  });
+
+  it('stands in for the refresh of the next navigation into another section, and of that one alone', async () => {
+    renderReactive(resolvedData());
+    invalidate.mockImplementation(async () => {
+      props.data = resolvedData();
+    });
+
+    await offered.refresh!();
+    navigate('goto', entityPage(QUESTION_ROUTE, { questionId: 'q-1' }), entityPage(PROFILE_ROUTE));
+    await settle();
+    expect(invalidate, 'the navigation after the offered refresh should read nothing more').toHaveBeenCalledTimes(1);
+
+    navigate('link', entityPage(PROFILE_ROUTE), entityPage(HOME_ROUTE));
+    await settle();
+    expect(invalidate, 'a later move to another section should refresh again').toHaveBeenCalledTimes(2);
+  });
+
+  it('stands in for the refresh of a navigation that completes while it is pending, such as the redirect of its load', async () => {
+    renderReactive(resolvedData());
+    let finish: (() => void) | undefined;
+    invalidate.mockImplementationOnce(() => new Promise<undefined>((resolve) => (finish = () => resolve(undefined))));
+
+    const pending = offered.refresh!();
+    navigate('goto', entityPage(QUESTION_ROUTE, { questionId: 'q-1' }), entityPage(HOME_ROUTE));
+    finish!();
+    await pending;
+    await tick();
+
+    expect(invalidate).toHaveBeenCalledTimes(1);
+  });
+
+  it('is cleared by a navigation within a section, so the next move to another section refreshes', async () => {
+    renderReactive(resolvedData());
+
+    await offered.refresh!();
+    navigate(
+      'goto',
+      entityPage(QUESTION_ROUTE, { questionId: 'q-1' }),
+      entityPage(QUESTION_ROUTE, { questionId: 'q-2' })
+    );
+    navigate('link', entityPage(QUESTION_ROUTE, { questionId: 'q-2' }), entityPage(PROFILE_ROUTE));
+    await settle();
+
+    expect(invalidate).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    [
+      'rejects',
+      () => {
+        invalidate.mockRejectedValueOnce(new Error('offline'));
+      }
+    ],
+    [
+      'keeps the last good data over a failed read',
+      () => {
+        invalidate.mockImplementationOnce(async () => {
+          props.data = { user: USER, entityReadFailed: true };
+        });
+      }
+    ]
+  ] as const)('leaves the next move to another section its own refresh when it %s', async (_, arrange) => {
+    vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    renderReactive(resolvedData());
+    arrange();
+
+    await offered.refresh!();
+    props.data = resolvedData();
+    flushSync();
+    navigate('goto', entityPage(QUESTION_ROUTE, { questionId: 'q-1' }), entityPage(PROFILE_ROUTE));
+    await settle();
+
+    expect(invalidate).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves the next move to another section its own refresh once the page forgets it', async () => {
+    renderReactive(resolvedData());
+
+    const refreshed = await offered.refresh!();
+    refreshed.forget();
+    navigate('link', entityPage(QUESTION_ROUTE, { questionId: 'q-1' }), entityPage(PROFILE_ROUTE));
+    await settle();
+
+    expect(invalidate).toHaveBeenCalledTimes(2);
+  });
+
+  it('forgets nothing once a navigation has completed since the refresh, nor the mark of a later refresh', async () => {
+    renderReactive(resolvedData());
+
+    // A navigation completes while the refresh is pending, and the page then skips its own and forgets it.
+    let finish: (() => void) | undefined;
+    invalidate.mockImplementationOnce(() => new Promise<undefined>((resolve) => (finish = () => resolve(undefined))));
+    const pending = offered.refresh!();
+    navigate('link', entityPage(QUESTION_ROUTE, { questionId: 'q-1' }), entityPage(HOME_ROUTE));
+    finish!();
+    const first = await pending;
+    await tick();
+    expect(invalidate, 'the navigation that completed while pending should read nothing more').toHaveBeenCalledTimes(1);
+
+    const second = await offered.refresh!();
+    first.forget();
+    navigate('goto', entityPage(HOME_ROUTE), entityPage(PROFILE_ROUTE));
+    await settle();
+    expect(invalidate, 'the later refresh should still stand in for the next move').toHaveBeenCalledTimes(2);
+
+    second.forget();
+    navigate('link', entityPage(PROFILE_ROUTE), entityPage(HOME_ROUTE));
+    await settle();
+    expect(invalidate, 'a forget after its navigation should change nothing').toHaveBeenCalledTimes(3);
+  });
+
+  it('logs a refresh that rejects, and does not reject', async () => {
+    const logError = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+    renderReactive(resolvedData());
+    invalidate.mockRejectedValue(new Error('offline'));
+
+    await expect(offered.refresh!()).resolves.toEqual({ forget: expect.any(Function) });
+
+    expect(logError.mock.calls.some(([message]) => String(message).includes('offline'))).toBe(true);
   });
 });
 

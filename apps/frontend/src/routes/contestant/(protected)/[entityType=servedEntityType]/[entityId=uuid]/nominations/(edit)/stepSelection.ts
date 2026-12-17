@@ -19,7 +19,6 @@ import { constituencyChoiceOf, startingSelectionOf } from '#lib/contestant/nomin
 import {
   buildRoute,
   constituenciesStepOutcome,
-  electionsHeldIn,
   electionsStepOutcome,
   NOMINATION_CONSTITUENCY_PARAM,
   NOMINATION_CONTEST_PARAM,
@@ -337,7 +336,7 @@ export function electionsStepSelection({ selection, nominations }: StepInput): N
  */
 export function constituenciesAddressForward(facts: StepInput): StepForward | undefined {
   const { selection } = facts;
-  const constituencyFirst = !!facts.appSettings.elections?.startFromConstituencyGroup;
+  const constituencyFirst = groupChosenFirst(facts);
   const { toChoose, kept } = constituencyFirst
     ? { toChoose: selection.electionIds, kept: [] }
     : choiceAmong(facts, constituenciesStepSelection(facts).electionIds);
@@ -516,7 +515,7 @@ export function contestsOf({
  */
 export function afterElections(facts: StepInput): StepForward {
   const { selection } = facts;
-  if (facts.appSettings.elections?.startFromConstituencyGroup) return { step: 'details', selection };
+  if (groupChosenFirst(facts)) return { step: 'details', selection };
   const forward = constituenciesAddressForward(facts);
   return forward?.step === 'details' ? forward : { step: 'constituencies', selection };
 }
@@ -528,12 +527,12 @@ export function afterElections(facts: StepInput): StepForward {
  */
 export function afterConstituencies(facts: SelectionFacts): StepForward | undefined {
   const { selection } = facts;
-  if (!facts.appSettings.elections?.startFromConstituencyGroup) return { step: 'details', selection };
+  if (!groupChosenFirst(facts)) return { step: 'details', selection };
   const constituencies = constituenciesStoodFor({
     elections: facts.admissible,
     constituencies: constituenciesOf(facts.dataRoot, selection.constituencyIds)
   });
-  const held = electionsHeldIn({ elections: facts.admissible, constituencies });
+  const held = facts.dataRoot.getElectionsHeldIn(constituencies, facts.admissible);
   if (!held.length) return undefined;
   const constituencyIds = [
     ...selection.constituencyIds,
@@ -649,4 +648,11 @@ function selectionInputOf({ appSettings, dataRoot, admissible, selection }: Sele
     electionIds: selection.electionIds,
     constituencyIds: selection.constituencyIds
   };
+}
+
+/**
+ * Whether a constituency group is chosen first: `elections.startFromConstituencyGroup` names a group of the data root.
+ */
+function groupChosenFirst({ appSettings, dataRoot }: Pick<SelectionFacts, 'appSettings' | 'dataRoot'>): boolean {
+  return !!usesSingleConstituencyGroup({ appSettings, constituencyGroups: dataRoot.constituencyGroups });
 }

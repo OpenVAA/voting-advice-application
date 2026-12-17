@@ -14,16 +14,16 @@ import {
   isSingleConfirmation
 } from './addressConfirmation.ts';
 import { EMPTY_MAIL_SETTINGS, parseMailSettings, renderAddressConfirmationMail } from '../_shared/mailTemplates.ts';
+import type { OutgoingMail } from '../_shared/mailer.ts';
+import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type {
-  CallerAccount,
   AddressConfirmationDeps,
+  CallerAccount,
   EmailChangeKind,
-  InvitationHold,
-  EmailChangeTokens
+  EmailChangeTokens,
+  InvitationHold
 } from './addressConfirmation.ts';
 import type { AddressConfirmationOutcome, ConfirmAddressRequest } from './contract.ts';
-import type { OutgoingMail } from './linkIssue.ts';
-import type { MailSettings } from '../_shared/mailTemplates.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
 const SITE_URL = 'http://localhost:5173';
@@ -96,10 +96,12 @@ function request(overrides: Partial<ConfirmAddressRequest> = {}): ConfirmAddress
 
 function harness(behaviour: Behaviour = {}): { deps: AddressConfirmationDeps; recorded: Recorded } {
   const recorded: Recorded = { calls: [], logs: [], mails: [] };
-  const record = (step: Step, ...args: Array<unknown>) => recorded.calls.push({ step, args });
-  const failIf = (step: Behaviour['failAt']) => {
+  function record(step: Step, ...args: Array<unknown>) {
+    return recorded.calls.push({ step, args });
+  }
+  function failIf(step: Behaviour['failAt']) {
     if (behaviour.failAt === step) throw failure(step as string);
-  };
+  }
 
   const deps: AddressConfirmationDeps = {
     siteUrl: behaviour.siteUrl ?? SITE_URL,
@@ -156,10 +158,14 @@ function harness(behaviour: Behaviour = {}): { deps: AddressConfirmationDeps; re
   return { deps, recorded };
 }
 
-const steps = (recorded: Recorded) => recorded.calls.map(({ step }) => step);
+function steps(recorded: Recorded) {
+  return recorded.calls.map(({ step }) => step);
+}
 
 /** Every string a log line received, flattened. */
-const logged = (recorded: Recorded) => JSON.stringify(recorded.logs);
+function logged(recorded: Recorded) {
+  return JSON.stringify(recorded.logs);
+}
 
 describe('confirmAddress: the whole recipe', () => {
   it('asks the effects in the order current link, new link, verify the current token, send, and answers sent', async () => {

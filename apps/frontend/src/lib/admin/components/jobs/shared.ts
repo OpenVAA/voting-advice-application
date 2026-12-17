@@ -6,4 +6,4 @@
 export const DEFAULT_MAX_MESSAGES = 1000;
 
 /** Default height class for message scroll areas */
-export const DEFAULT_MESSAGES_HEIGHT = 'max-h-64';
+export const DEFAULT_MESSAGES_HEIGHT = 'max-h-[16rem]';

@@ -1,6 +1,6 @@
 import { staticSettings } from '@openvaa/app-shared';
-import { adjustContrast } from './adjustContrast';
-import { HEX_COLOR } from './toHexColor';
+import { adjustContrast } from './adjustContrast.ts';
+import { HEX_COLOR } from './toHexColor.ts';
 import type { Colors } from '@openvaa/data';
 
 const bg = staticSettings.colors?.light?.['base-300'] ?? 'd1ebee';

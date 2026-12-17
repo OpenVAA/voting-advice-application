@@ -1,5 +1,7 @@
 import {
+  bySortOrderThenId,
   dynamicSettings,
+  fetchAllRows,
   getCustomDataBounds,
   getLocalized,
   isPlainObject,
@@ -7,20 +9,20 @@ import {
   StoredSettingsSchema
 } from '@openvaa/app-shared';
 import { ENTITY_TYPE } from '@openvaa/data';
-import { UniversalDataProvider } from '#lib/api/base/universalDataProvider.ts';
+import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { parseAnswers } from '#lib/api/utils/parseAnswers.ts';
+import { ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
-import { bySortOrderThenId } from '../utils/bySortOrderThenId';
 import { convertFilterValue } from '../utils/convertFilterValue';
-import { fetchAllRows } from '../utils/fetchAllRows';
+import { localizeCustomDataLists } from '../utils/localizeCustomDataLists';
 import { SETTINGS_PARSE_FAILURE_MESSAGE } from '../utils/parseFailureMessages';
 import { answersOf, imageOf, parseAnswersColumn, parseImageColumn } from '../utils/parseJsonbColumn';
 import { parseWithPartialPreserve } from '../utils/parseOutcome';
 import { parseStoredCustomization } from '../utils/parseStoredCustomization';
 import { parseStoredImage } from '../utils/storageUrl';
 import { toDataObject } from '../utils/toDataObject';
-import type { LocalizedChoice, StoredSettings } from '@openvaa/app-shared';
+import type { LocalizedChoice, StoredImage, StoredSettings } from '@openvaa/app-shared';
 import type {
   AnyEntityVariantData,
   AnyNominationVariantPublicData,
@@ -28,9 +30,12 @@ import type {
   Colors,
   ConstituencyData,
   ConstituencyGroupData,
+  DataObjectData,
   ElectionData,
+  Image,
   QuestionCategoryData
 } from '@openvaa/data';
+import type { DataProvider, DPReturnType } from '#lib/api/base/dataProvider.type.ts';
 import type { DPDataType } from '#lib/api/base/dataTypes.ts';
 import type {
   GetAppCustomizationOptions,
@@ -76,10 +81,21 @@ function storedPublicSettings(answer: Record<string, unknown>): Record<string, u
 }
 
 /**
+ * The `resolveImage` an entity's answers are parsed with: an image answer is stored as its storage path and read as an `Image` with the path's public URL, and one without a path as missing.
+ * @param supabaseUrl - The Supabase project URL the public URL is built on.
+ * @returns A resolver for `parseAnswers`.
+ */
+function answerImageResolver(supabaseUrl: string): (stored: StoredImage) => Image | undefined {
+  return (stored) => parseStoredImage(stored, supabaseUrl);
+}
+
+/**
  * Supabase implementation of the DataProvider.
  * Implements read methods that query Supabase PostgREST and transform the raw database rows into the domain types expected by DataRoot.
+ *
+ * Each public `getFoo` method calls its protected `_getFoo` reader and hands on the colours of elections, entities and question categories only after `ensureColors` has parsed them and adjusted them for contrast.
  */
-export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalDataProvider) {
+export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter) implements DataProvider {
   /**
    * @param config - This request's own client, its `fetch` and the locales it extracts JSONB in.
    *
@@ -89,9 +105,60 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalDataProv
     super(config);
   }
 
+  /////////////////////////////////////////////////////////////////////
+  // PUBLIC DATA GETTERS
+  /////////////////////////////////////////////////////////////////////
+
+  getAppSettings(options?: GetDataOptionsBase): DPReturnType<'appSettings'> {
+    return this._getAppSettings(options);
+  }
+
+  getAppCustomization(options?: GetAppCustomizationOptions): DPReturnType<'appCustomization'> {
+    return this._getAppCustomization(options);
+  }
+
+  getElectionData(options?: GetElectionsOptions): DPReturnType<'elections'> {
+    return this._getElectionData(options).then((data) => this.ensureColors(data));
+  }
+
+  getConstituencyData(options?: GetConstituenciesOptions): DPReturnType<'constituencies'> {
+    return this._getConstituencyData(options);
+  }
+
+  getNominationData(options?: GetNominationsOptions): DPReturnType<'nominations'> {
+    return this._getNominationData(options).then(({ entities, nominations }) => ({
+      entities: this.ensureColors(entities),
+      nominations
+    }));
+  }
+
+  getEntityData(options?: GetEntitiesOptions): DPReturnType<'entities'> {
+    return this._getEntityData(options).then((data) => this.ensureColors(data));
+  }
+
+  getQuestionData(options?: GetQuestionsOptions): DPReturnType<'questions'> {
+    return this._getQuestionData(options).then(({ categories, ...rest }) => ({
+      categories: this.ensureColors(categories),
+      ...rest
+    }));
+  }
+
+  /**
+   * Call `ensureColors` for all the objects in the array to ensure their contrast values.
+   * @param objects - The objects whose colours to check.
+   * @returns The objects, each one that has a colour copied with the checked colour.
+   */
+  ensureColors<TData extends DataObjectData>(objects: Array<TData>): Array<TData> {
+    return objects.map((o) => (o.color ? { ...o, color: ensureColors(o.color) } : o));
+  }
+
+  /////////////////////////////////////////////////////////////////////
+  // READERS
+  /////////////////////////////////////////////////////////////////////
+
   /**
    * The project's default locale, from `projects.default_locale`, or `null` when the database holds no value for the project.
-   * A method of the Supabase provider alone, not of the shared data provider: the value is one locale code read by the server's memo, not a data collection.
+   * A method of the Supabase provider alone, not of the `DataProvider` interface: the value is one locale code read by the server's memo, not a data collection.
    * @throws When the RPC fails.
    */
   async getProjectDefaultLocale(): Promise<string | null> {
@@ -103,11 +170,11 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalDataProv
   /**
    * Fetch application settings from the `app_settings` table.
    *
-   * The row is read with `maybeSingle`, so zero rows is a value rather than an error. A readable row is parsed and returned. Zero rows asks `project_open_for_voters` for this provider's project: `true` returns `{}`, and `false` returns the closed-project answer described below, whose `voterApp: false` `(voters)/+layout.svelte` renders as MaintenancePage. An RPC error or a non-boolean answer throws. The RPC decides rather than the missing row because nothing creates a settings row for a project, so an open project may have none.
+   * The row is read with `maybeSingle`, so zero rows is a value rather than an error. A readable row is parsed and returned. Zero rows asks `project_open_for_voters` for this provider's project: `true` returns `{}`, and `false` returns the closed-project answer described below, whose `projectClosed: true` `(voters)/+layout.svelte` renders as MaintenancePage. An RPC error or a non-boolean answer throws. The RPC decides rather than the missing row because nothing creates a settings row for a project, so an open project may have none.
    *
    * Preview is decided by RLS, not by a role check. `authenticated_select_app_settings` returns the row to any grant holder of the project, so a signed-in admin or candidate gets the real voter app; anon, or a signed-in user with no grant, reads zero rows and gets the maintenance page.
    *
-   * A closed project, for a caller who can read no settings row of it (anon, or a signed-in user with no grant there): the answer is the `access`, `analytics` and `contestantApp` roots, each built over the shipped defaults. Four stored values are honoured, read through `get_public_app_settings` and validated by `StoredSettingsSchema` like a readable row: `access.contestantApp`, how far contestants may edit in `access.contestantEditing`, the served entity types with their registration modes in `contestantApp.servedEntityTypes` and the tracking switch in `analytics.trackEvents`, which keeps its shipped default from `dynamicSettings.analytics` when nothing valid is stored. An invalid `servedEntityTypes` leaves the whole `contestantApp` root at the shipped defaults, is reported once with its path, and does not touch `access`. An RPC error or an answer that is not an object throws.
+   * A closed project, for a caller who can read no settings row of it (anon, or a signed-in user with no grant there): the answer is `projectClosed: true` and the `access`, `analytics` and `contestantApp` roots, each built over the shipped defaults. Four stored values are honoured, read through `get_public_app_settings` and validated by `StoredSettingsSchema` like a readable row: `access.contestantApp`, how far contestants may edit in `access.contestantEditing`, the served entity types with their registration modes in `contestantApp.servedEntityTypes` and the tracking switch in `analytics.trackEvents`, which keeps its shipped default from `dynamicSettings.analytics` when nothing valid is stored. An invalid `servedEntityTypes` leaves the whole `contestantApp` root at the shipped defaults, is reported once with its path, and does not touch `access`. An RPC error or an answer that is not an object throws.
    *
    * Limitation: nothing else that is stored is honoured for that caller. `access.underMaintenance`, `contestantApp.questions` and every other stored setting stay at their shipped defaults on the sign-in pages of a closed project.
    *
@@ -146,8 +213,9 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalDataProv
         const shipped = dynamicSettings.contestantApp;
 
         return {
-          // The whole `access` object over the shipped defaults, so that every other gate is stated in this answer itself. The voter route loaders merge it over the static settings only, with no shipped dynamic defaults beneath it. `voterApp: false` comes last, so nothing declared can open the voter app.
-          access: { ...dynamicSettings.access, ...declared.access, voterApp: false },
+          projectClosed: true,
+          // The whole `access` object over the shipped defaults, so that every gate is stated in this answer itself.
+          access: { ...dynamicSettings.access, ...declared.access },
           // The whole root over the shipped default for the same reason as `access`: the tracking switch is the only member the function answers.
           analytics: { ...dynamicSettings.analytics, ...declared.analytics },
           // The whole root for the same reason as `access`. `questions` is the shipped one: the stored one is not read for this caller. A stored `servedEntityTypes` replaces the shipped one as a whole.
@@ -344,6 +412,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalDataProv
   protected async _getNominationData(options?: GetNominationsOptions): Promise<DPDataType['nominations']> {
     const locale = options?.locale ?? this.locale;
     const supabaseUrl = constants.PUBLIC_SUPABASE_URL;
+    const resolveImage = answerImageResolver(supabaseUrl);
 
     // The `get_nominations` RPC accepts a single uuid per election and constituency.
     // When the caller passes arrays (the multi-election voter flow in `(voters)/(located)/+layout.ts` threads the URL's `electionId` and `constituencyId` arrays through), fan out into one call per (election, constituency) pair and concatenate the results. Reading only the first id would drop the other elections' nominations and break the multi-election partial-coverage dialog. The two-election topologies under `tests/tests/specs/perm/` (`perm-2e-shared`, `perm-2e-asymmetric`) cover this.
@@ -466,7 +535,8 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalDataProv
             answersOf(
               parseAnswersColumn(row.entity_answers, { column: 'get_nominations.entity_answers', id: entityId })
             ) ?? null,
-            locale
+            locale,
+            { resolveImage }
           )
         };
 
@@ -537,6 +607,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalDataProv
   protected async _getEntityData(options?: GetEntitiesOptions): Promise<DPDataType['entities']> {
     const locale = options?.locale ?? this.locale;
     const supabaseUrl = constants.PUBLIC_SUPABASE_URL;
+    const resolveImage = answerImageResolver(supabaseUrl);
 
     // Determine which entity tables to query based on entityType filter
     const types: Array<{ table: 'candidates' | 'organizations'; entityType: string }> = [];
@@ -569,7 +640,8 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalDataProv
           image: imageOf(parseImageColumn(row.image, supabaseUrl, { column: `${table}.image`, id: row.id })),
           answers: parseAnswers(
             answersOf(parseAnswersColumn(row.answers, { column: `${table}.answers`, id: row.id })) ?? null,
-            locale
+            locale,
+            { resolveImage }
           )
         } as AnyEntityVariantData);
       }
@@ -624,7 +696,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalDataProv
       return {
         ...obj,
         // QuestionCategoryData uses 'type' not 'categoryType'
-        type: row.category_type ?? 'opinion',
+        type: row.category_type,
         image: imageOf(parseImageColumn(row.image, supabaseUrl, { column: 'question_categories.image', id: row.id }))
       } as QuestionCategoryData;
     });
@@ -650,9 +722,14 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalDataProv
 
         // `allow_open` maps to a top-level `allowOpen`, but frontend consumers (the candidate question editor, EntityOpinions) read `customData.allowOpen`, so the column is bridged into customData. An explicit `custom_data.allowOpen` value takes precedence over the column.
         // The annotation keeps the passthrough keys (min, max, minSelections and others) indexable as `unknown`; the inferred spread type would be only `{ allowOpen: boolean }`.
+        // The generated arguments, info sections and terms are stored as a list for each locale; the list of the requested locale is resolved here.
         const customData: { allowOpen: boolean } & Record<string, unknown> = {
           allowOpen: (row.allow_open as boolean | null) ?? true,
-          ...((obj.customData as Record<string, unknown> | undefined) ?? {})
+          ...localizeCustomDataLists(
+            (obj.customData as Record<string, unknown> | undefined) ?? {},
+            locale,
+            this.defaultLocale
+          )
         };
 
         // The bounds have no column: a number question's value range is authored in `custom_data.{ min, max }`, and the fewest and most choices a multiple-choice answer selects or ranks in `custom_data.{ minSelections, maxSelections }`. The `NumberQuestion` getters read the range, which gates `isMatchable`, and the `MultipleChoiceQuestion` getters read the selection bounds. They are lifted to top-level fields for number and multiple-choice rows only, and only when they are numbers, so the zero-range check never fires on an absent key and a ranking question with neither bound requires a complete ranking.

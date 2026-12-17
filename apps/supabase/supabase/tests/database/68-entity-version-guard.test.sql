@@ -5,9 +5,8 @@
 -- `updated_at` is set by a trigger to the transaction's start time, which is one value for the whole file. pg_temp.backdate moves a row's version an hour back with that trigger disabled, so a version read before a write is an older one than the write stores.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, test_seed_fixture_grants, set_test_user, reset_role)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, test_seed_fixture_grants, set_test_user, reset_role, test_entity_version)
 -- - 503-entity-rpcs.sql (upsert_answers, update_entity_properties, get_entity_user_data)
--- - 507-admin-contestant-rpcs.sql (admin_update_entity)
 BEGIN;
 
 SET
@@ -44,19 +43,6 @@ BEGIN
   END IF;
   RETURN v_version;
 END;
-$fn$;
-
--- The row's version, read as the fixture owner.
-CREATE FUNCTION pg_temp.version_of (
-  p_entity_type public.entity_type,
-  p_entity_id uuid
-) RETURNS timestamptz LANGUAGE sql STABLE SECURITY DEFINER
-SET
-  search_path = '' AS $fn$
-  SELECT CASE p_entity_type
-    WHEN 'candidate' THEN (SELECT c.updated_at FROM public.candidates c WHERE c.id = p_entity_id)
-    WHEN 'organization' THEN (SELECT o.updated_at FROM public.organizations o WHERE o.id = p_entity_id)
-  END;
 $fn$;
 
 -- Sets project A's `access.contestantEditing`, keeping every other member of the row.
@@ -236,7 +222,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.upsert_answers ('candidate', %L, '{}'::jsonb, pg_temp.version_of ('candidate', %L))$$,
+      $$SELECT public.upsert_answers ('candidate', %L, '{}'::jsonb, test_entity_version ('candidate', %L))$$,
       test_id ('candidate_a'),
       test_id ('candidate_a')
     ),
@@ -260,7 +246,7 @@ SELECT
             'candidate',
             test_id ('candidate_b'),
             '{}'::jsonb,
-            pg_temp.version_of ('candidate', test_id ('candidate_b'))
+            test_entity_version ('candidate', test_id ('candidate_b'))
           )
         ) AS k
     ),
@@ -397,31 +383,31 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.update_entity_properties ('candidate', %L, '{"confirmed": true}'::jsonb, pg_temp.version_of ('candidate', %L))$$,
+      $$SELECT public.update_entity_properties ('candidate', %L, '{"answers": {}}'::jsonb, test_entity_version ('candidate', %L))$$,
       test_id ('candidate_b'),
       test_id ('candidate_b')
     ),
     '22023',
-    'update_entity_properties: confirmed is not a column this function sets',
+    'update_entity_properties: answers is not a column this function sets',
     'VERSION-GUARD: a property the type does not take is refused with 22023'
   );
 
 SELECT
   throws_ok (
     format(
-      $$SELECT public.update_entity_properties ('candidate', %L, '{"short_name": {"en": "B"}}'::jsonb, pg_temp.version_of ('candidate', %L))$$,
+      $$SELECT public.update_entity_properties ('candidate', %L, '{"first_name": " \u00a0 "}'::jsonb, test_entity_version ('candidate', %L))$$,
       test_id ('candidate_b'),
       test_id ('candidate_b')
     ),
     '22023',
-    'update_entity_properties: short_name is not a column this function sets',
-    'VERSION-GUARD: a candidate''s short name, which the application does not write, is refused with 22023'
+    'update_entity_properties: the value of first_name has the wrong shape',
+    'VERSION-GUARD: a first name of blanks alone, a no-break space among them, is refused with 22023'
   );
 
 SELECT
   throws_ok (
     format(
-      $$SELECT public.update_entity_properties ('candidate', %L, '{"first_name": 1}'::jsonb, pg_temp.version_of ('candidate', %L))$$,
+      $$SELECT public.update_entity_properties ('candidate', %L, '{"first_name": 1}'::jsonb, test_entity_version ('candidate', %L))$$,
       test_id ('candidate_b'),
       test_id ('candidate_b')
     ),
@@ -445,7 +431,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.update_entity_properties ('candidate', %L, '{"image": null}'::jsonb, pg_temp.version_of ('candidate', %L))$$,
+      $$SELECT public.update_entity_properties ('candidate', %L, '{"image": null}'::jsonb, test_entity_version ('candidate', %L))$$,
       test_id ('candidate_a'),
       test_id ('candidate_a')
     ),
@@ -465,7 +451,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.update_entity_properties ('candidate', %L, '{"image": null}'::jsonb, pg_temp.version_of ('candidate', %L))$$,
+      $$SELECT public.update_entity_properties ('candidate', %L, '{"image": null}'::jsonb, test_entity_version ('candidate', %L))$$,
       test_id ('candidate_b'),
       test_id ('candidate_b')
     ),
@@ -477,7 +463,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.upsert_answers ('candidate', %L, '{}'::jsonb, pg_temp.version_of ('candidate', %L))$$,
+      $$SELECT public.upsert_answers ('candidate', %L, '{}'::jsonb, test_entity_version ('candidate', %L))$$,
       test_id ('candidate_b'),
       test_id ('candidate_b')
     ),
@@ -490,7 +476,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.update_entity_properties ('candidate', %L, '{"first_name": "Renamed"}'::jsonb, pg_temp.version_of ('candidate', %L))$$,
+      $$SELECT public.update_entity_properties ('candidate', %L, '{"first_name": "Renamed"}'::jsonb, test_entity_version ('candidate', %L))$$,
       test_id ('candidate_a'),
       test_id ('candidate_a')
     ),
@@ -523,7 +509,7 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.admin_update_entity ('organization', %L, '{"short_name": {"en": "OA"}}'::jsonb, %L::timestamptz)$$,
+      $$SELECT public.update_entity_properties ('organization', %L, '{"short_name": {"en": "OA"}}'::jsonb, %L::timestamptz)$$,
       test_id ('org_a'),
       (
         SELECT
@@ -588,7 +574,7 @@ SELECT
       'organization',
       test_id ('org_a'),
       '{"color": {"normal": "#112233"}}'::jsonb,
-      pg_temp.version_of ('organization', test_id ('org_a'))
+      test_entity_version ('organization', test_id ('org_a'))
     ) -> 'color',
     '{"normal": "#112233"}'::jsonb,
     'VERSION-GUARD: the organization''s write with the reloaded version is admitted'
@@ -613,7 +599,7 @@ SELECT
 SELECT
   throws_ok (
     format(
-      $$SELECT public.update_entity_properties ('organization', %L, '{"color": {"normal": "#445566"}}'::jsonb, pg_temp.version_of ('organization', %L))$$,
+      $$SELECT public.update_entity_properties ('organization', %L, '{"color": {"normal": "#445566"}}'::jsonb, test_entity_version ('organization', %L))$$,
       test_id ('org_a'),
       test_id ('org_a')
     ),
@@ -690,7 +676,7 @@ SELECT
       'organization',
       test_id ('org_a'),
       '{"color": {"normal": "#445566"}}'::jsonb,
-      pg_temp.version_of ('organization', test_id ('org_a'))
+      test_entity_version ('organization', test_id ('org_a'))
     ) -> 'color',
     '{"normal": "#445566"}'::jsonb,
     'VERSION-GUARD: with editing locked, a project admin''s property write is admitted'
@@ -699,7 +685,7 @@ SELECT
 SELECT
   lives_ok (
     format(
-      $$SELECT public.upsert_answers ('organization', %L, '{}'::jsonb, pg_temp.version_of ('organization', %L))$$,
+      $$SELECT public.upsert_answers ('organization', %L, '{}'::jsonb, test_entity_version ('organization', %L))$$,
       test_id ('org_a'),
       test_id ('org_a')
     ),

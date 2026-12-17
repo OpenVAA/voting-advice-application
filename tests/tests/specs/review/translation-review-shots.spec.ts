@@ -9,9 +9,9 @@
  *
  * ## How to run it
  *
- * Opt-in: no project collects `tests/specs/review/` unless `PLAYWRIGHT_REVIEW_SHOTS` is set. Run it alone, since it writes on the two candidates `contestant-entry-scan` and `contestant-entry-phone` reserve:
+ * Opt-in: no project collects `tests/specs/review/` unless `PLAYWRIGHT_TRANSLATION_REVIEW_SHOTS` is set. Run it alone, since it writes on the two candidates `contestant-entry-scan` and `contestant-entry-phone` reserve:
  *
- *   PLAYWRIGHT_REVIEW_SHOTS=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<name> --no-db-reset --no-watch --project translation-review-shots
+ *   PLAYWRIGHT_TRANSLATION_REVIEW_SHOTS=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<name> --no-db-reset --no-watch --project translation-review-shots
  *
  * The files land under the config's `outputDir`, which the next run empties: copy them out first.
  *
@@ -42,10 +42,9 @@ import {
   ENTRY_SCAN_OPEN_CODE_CANDIDATE_EXTERNAL_ID,
   ENTRY_SCAN_USED_CODE_CANDIDATE_EXTERNAL_ID,
   freshInvitationAddress,
-  REVIEW_SHOTS_ADDRESS_PREFIX
+  TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX
 } from '../../utils/invitationConstants';
 import { COMMON_PHONE, NARROW_PHONE, phoneUse } from '../../utils/phoneViewports';
-import { captureForReview } from '../../utils/reviewShots';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import {
   PASSWORDLESS_STORAGE_STATE,
@@ -53,6 +52,7 @@ import {
   TEST_CANDIDATE_EXTERNAL_ID,
   TEST_PASSWORDLESS_EMAIL
 } from '../../utils/testCredentials';
+import { captureForTranslationReview } from '../../utils/translationReviewShots';
 import type { Page } from '@playwright/test';
 
 /** The languages the review covers. */
@@ -72,13 +72,13 @@ const GLYPH_SAMPLE = 'abcdefghijklmnopqrstuvwxyzåäö';
 
 /** The flow that holds the open code: it names the candidate that code promises. */
 const openCodeFlow = createInvitationFlow(new SupabaseAdminClient(), {
-  addressPrefix: REVIEW_SHOTS_ADDRESS_PREFIX,
+  addressPrefix: TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX,
   dedicatedRows: { candidate: ENTRY_SCAN_OPEN_CODE_CANDIDATE_EXTERNAL_ID }
 });
 
 /** The flow that holds the used code: it names the other candidate. */
 const usedCodeFlow = createInvitationFlow(new SupabaseAdminClient(), {
-  addressPrefix: REVIEW_SHOTS_ADDRESS_PREFIX,
+  addressPrefix: TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX,
   dedicatedRows: { candidate: ENTRY_SCAN_USED_CODE_CANDIDATE_EXTERNAL_ID }
 });
 
@@ -168,7 +168,7 @@ const SIGNED_OUT_SCREENS: ReadonlyArray<ReviewScreen> = [
   {
     name: 'email-sent',
     async expectReached(page, locale) {
-      const address = freshInvitationAddress(REVIEW_SHOTS_ADDRESS_PREFIX);
+      const address = freshInvitationAddress(TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX);
       const loginPage = createContestantLoginPage(page);
       await loginPage.openSignIn({ locale });
       await loginPage.signInScriptLoaded();
@@ -336,7 +336,7 @@ for (const locale of REVIEW_LOCALES) {
       for (const screen of SIGNED_OUT_SCREENS) {
         test(`review ${locale}: ${flowIndex(screen)}-${screen.name}`, async ({ page }, testInfo) => {
           await screen.expectReached(page, locale);
-          await captureForReview(page, testInfo, `${locale}/${flowIndex(screen)}-${screen.name}`);
+          await captureForTranslationReview(page, testInfo, `${locale}/${flowIndex(screen)}-${screen.name}`);
         });
       }
     });
@@ -349,7 +349,7 @@ for (const locale of REVIEW_LOCALES) {
       for (const screen of NO_PASSWORD_SCREENS) {
         test(`review ${locale}: ${flowIndex(screen)}-${screen.name}`, async ({ page }, testInfo) => {
           await screen.expectReached(page, locale);
-          await captureForReview(page, testInfo, `${locale}/${flowIndex(screen)}-${screen.name}`);
+          await captureForTranslationReview(page, testInfo, `${locale}/${flowIndex(screen)}-${screen.name}`);
         });
       }
     });
@@ -362,7 +362,7 @@ for (const locale of REVIEW_LOCALES) {
       for (const screen of SIGNED_IN_SCREENS) {
         test(`review ${locale}: ${flowIndex(screen)}-${screen.name}`, async ({ page }, testInfo) => {
           await screen.expectReached(page, locale);
-          await captureForReview(page, testInfo, `${locale}/${flowIndex(screen)}-${screen.name}`);
+          await captureForTranslationReview(page, testInfo, `${locale}/${flowIndex(screen)}-${screen.name}`);
         });
       }
     });

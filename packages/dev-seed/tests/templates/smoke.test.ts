@@ -1,7 +1,7 @@
 /**
  * `smoke` template shape tests.
  *
- * The template exists so that an anonymous read of more than 1000 rows can be observed whole on a hosted project, and it is seeded there with the service-role key. These cases hold the properties that make that safe and useful: the row counts, the external id prefix teardown filters on, and the absence of any auth or storage-configuration row.
+ * The template exists so that an anonymous read of more than 1000 rows can be observed whole on a hosted project, and it is seeded there with the project's secret key. These cases hold the properties that make that safe and useful: the row counts, the external id prefix teardown filters on, and the absence of any auth or storage-configuration row.
  *
  * contract: pure I/O. The template is run through the pipeline in memory; no Supabase client is created.
  */

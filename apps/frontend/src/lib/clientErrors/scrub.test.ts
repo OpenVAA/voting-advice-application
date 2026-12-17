@@ -187,6 +187,11 @@ describe('parseWireReport', () => {
     expect(result.ok).toBe(true);
   });
 
+  it('keeps the forward only when the browser allowed it', () => {
+    expect(parseWireReport({ ...valid, forward: true })).toEqual({ ok: true, report: { ...valid, forward: true } });
+    expect(parseWireReport({ ...valid, forward: false })).toEqual({ ok: true, report: valid });
+  });
+
   it('returns every field scrubbed', () => {
     const result = parseWireReport({
       kind: 'rejection',
@@ -214,6 +219,7 @@ describe('parseWireReport', () => {
     ['an over-long route id', { ...valid, routeId: `/${'a'.repeat(300)}` }],
     ['an over-long message', { ...valid, error: { ...valid.error, message: 'a'.repeat(3000) } }],
     ['too many frames', { ...valid, error: { ...valid.error, frames: Array(100).fill('fn /x.js:1:1') } }],
+    ['a forward that is not a boolean', { ...valid, forward: 'yes' }],
     ['a missing error', { kind: 'error', routeId: null, build: 'b' }]
   ])('refuses %s', (_name, input) => {
     expect(parseWireReport(input)).toEqual({ ok: false });

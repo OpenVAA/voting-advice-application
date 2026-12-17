@@ -1,7 +1,7 @@
 /**
  * Convert a PEM-encoded RSA key (private or public) into a JWK with the metadata OpenVAA's identity provider env vars expect.
  *
- * Supports both signing keys (Idura JAR + private_key_jwt) and encryption keys (JWE id_token decryption for Idura and Signicat).
+ * Supports both signing keys (Idura JAR + private_key_jwt) and encryption keys (Idura JWE id_token decryption).
  *
  * Usage:
  *   yarn workspace @openvaa/dev-tools pem-to-jwk \
@@ -10,7 +10,6 @@
  *     --kid <id>              Key ID to embed in the JWK (e.g. openvaa-signing-1) [--alg <name>]          Algorithm override. Defaults:
  *                               signing    -> RS256
  *                               encryption -> RSA-OAEP-256 (Idura)
- *                             Signicat encryption keys need --alg RSA-OAEP.
  *
  * Private/public detection is based on the PEM header.
  *
@@ -29,7 +28,6 @@ const USAGE = `Usage: pem-to-jwk --in <path> --type <signing|encryption> --kid <
   --type         'signing' or 'encryption'
   --kid <id>     Key ID to embed in the JWK
   --alg <name>   Algorithm override. Defaults: RS256 (signing), RSA-OAEP-256 (encryption)
-                 Signicat encryption keys: --alg RSA-OAEP
 `;
 
 const { values } = parseArgs({

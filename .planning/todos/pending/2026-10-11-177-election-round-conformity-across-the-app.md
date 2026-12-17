@@ -14,6 +14,22 @@ files:
   - packages/dev-seed/src/templates/
 tags: [voter, contestant, admin, supabase, data, dev-seed, tests, improvement]
 keywords: [election-round, current-round, nominations, coverage, dev-seed]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "e2e"
+  app: "all"
+  type: "test"
+  type2: "feature"
+  size: XL
+  prod_risk: H
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "partly akita-ship-wip (XC-53)"
+  note: "Required before any two-round election deployment"
 ---
 
 ## Problem

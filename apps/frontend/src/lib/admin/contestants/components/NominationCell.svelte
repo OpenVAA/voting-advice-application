@@ -23,7 +23,7 @@ The content of one cell of the contestant list: a contestant's nominations in on
 <script lang="ts">
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
-  import type { NominationCellProps } from './ContestantTable.type';
+  import type { NominationCellProps } from './NominationCell.type';
 
   let { nominations, parentLabel }: NominationCellProps = $props();
 

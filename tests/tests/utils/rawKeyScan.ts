@@ -1,13 +1,13 @@
 /**
- * Suite-wide raw-i18n-key scanner (sweep finding F2).
+ * Suite-wide raw-i18n-key scanner.
  *
  * ## The defect class this closes
  *
  * `apps/frontend/src/lib/i18n/wrapper.ts:40` returns the **raw dotted key path** when a catalog lookup misses (and again at line 33 when an interpolation throws). So a broken catalog does not render an empty string or a crash — it renders `questions.multiChoice.selectExact` as literal, user-visible text.
  *
- * That makes the failure mode *satisfy* a large family of the suite's own matchers: `toContainText(/Yes/i)` passes against `common.answer.yes`, `/select/i` passes against `questions.multiChoice.selectExact`. The 2026-08-11 fake-guard sweep cross-matched every regex in a text-assertion or accessible-name position against all 598 English keys and found **21 sites** where the matcher is satisfied by the exact failure it guards.
+ * That makes the failure mode *satisfy* a large family of the suite's own matchers: `toContainText(/Yes/i)` passes against `common.answer.yes`, `/select/i` passes against `questions.multiChoice.selectExact`. A cross-match of every regex in a text-assertion or accessible-name position against all 598 English keys found **21 sites** where the matcher is satisfied by the exact failure it guards.
  *
- * Patching those 21 sites closes 21 holes. This scanner closes the **class**: it derives its key set from the catalog at runtime, so it covers all 598 keys today and every key added later. It would have caught the `selectExact` defect without needing a seeded equal-min/max question.
+ * Patching those 21 sites closes 21 holes. This scanner closes the **class**: it derives its key set from the catalog at runtime, so it covers all 598 keys today and every key added later. It catches a `selectExact`-style defect without needing a seeded equal-min/max question.
  *
  * ## Why it derives the key set instead of pattern-matching
  *
@@ -15,7 +15,7 @@
  *
  * ## Where it runs
  *
- * Wired into `assertAxeScan` in `tests/tests/utils/axeScan.ts` — the shared scan core BOTH a11y specs import — so every axe-scanned surface is also raw-key-scanned. That is **18 routes and views x 2 themes = 36 surfaces**: the 7 voter routes of `specs/a11y/a11y-smoke.spec.ts` and the 11 Contestant App surfaces of `specs/a11y/contestant-a11y.spec.ts`. Each is already navigated, settled on its data-driven `contentTestId` anchor, and past `awaitAnimationsSettled`. The pages are loaded and quiescent at that point, so the marginal cost is a single DOM read.
+ * Wired into `assertAxeScan` in `tests/tests/utils/axeScan.ts` — the shared scan core BOTH a11y specs import — so every axe-scanned surface is also raw-key-scanned, in both themes: the 9 voter scan entries of `specs/a11y/a11y-smoke.spec.ts` (18 surfaces) and the Contestant App surfaces of `specs/a11y/contestant-a11y.spec.ts`. Each is already navigated, settled on its data-driven `contentTestId` anchor, and past `awaitAnimationsSettled`. The pages are loaded and quiescent at that point, so the marginal cost is a single DOM read.
  *
  * It once ran on the voter half alone (7 routes x 2 themes = 14 surfaces).
  * The candidate half was blind, and the negative control's `RK1-OLD` / `RK2-OLD` rows are the measurement of that blindness: two candidate-side matchers passed while the exact keys they guard rendered raw.

@@ -45,7 +45,6 @@ function allowedState(): DeviceState {
       'sb-my-project-auth-token',
       'oidc_state',
       'oidc_nonce',
-      'oidc_code_verifier',
       'oidc_entity_type',
       'identity_provider_arrival'
     ],

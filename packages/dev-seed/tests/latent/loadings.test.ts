@@ -15,10 +15,10 @@
  *   - `Math.log(0)` regression via `gaussian.ts` — no `NaN` / `Infinity` entries across 50 distinct seeds.
  */
 
-import type { TablesInsert } from '@openvaa/supabase-types';
 import { describe, expect, it } from 'vitest';
 import { defaultLoadings } from '../../src/emitters/latent/loadings';
 import { makeCtx } from '../utils';
+import type { TablesInsert } from '@openvaa/supabase-types';
 
 const PROJECT_UUID = '00000000-0000-0000-0000-000000000001';
 const CATEGORY_UUID = '00000000-0000-0000-0000-000000000099';

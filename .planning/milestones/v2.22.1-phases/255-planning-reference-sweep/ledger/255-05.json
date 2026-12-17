@@ -1,0 +1,1185 @@
+[
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/scripts/lint-schema.mjs",
+    "line": 13,
+    "before": [
+      " *   - 0001 Unindexed foreign keys         (WARNING)",
+      " *   - 9001 Read/write permission separation and mechanism reach (ERROR)",
+      " *"
+    ],
+    "old": [
+      " * Check 9001 is local to this project rather than Splinter-derived, which is why its number sits outside Splinter's range. It closes ROADMAP criterion 2 of phase 162 -- \"a test that fails if the two predicates ever collapse back into one\" -- as a PERMANENT gate rather than a plan-time scan, and it is built on WHAT A PREDICATE REACHES rather than on what it says. A comparison of the two predicate STRINGS has a hole one level up: it stays green when both predicates collapse onto a third shared expression, and green when a write policy is repointed at the read permission on a table whose read predicate carries a public disjunct so the strings still differ. Both of those are planted as controls and recorded in `.planning/phases/162-permissions-auth-model-refactor/162-NEGATIVE-CONTROL-LEDGER.md`."
+    ],
+    "new": [
+      " * Check 9001 is local to this project rather than Splinter-derived, which is why its number sits outside Splinter's range. It is the PERMANENT gate that fails if the read and write predicates ever collapse back into one, and it is built on WHAT A PREDICATE REACHES rather than on what it says. A comparison of the two predicate STRINGS has a hole one level up: it stays green when both predicates collapse onto a third shared expression, and green when a write policy is repointed at the read permission on a table whose read predicate carries a public disjunct so the strings still differ. This check goes red on both."
+    ],
+    "after": [
+      " *",
+      " * Usage:",
+      " *   node scripts/lint-schema.mjs [--strict]"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/scripts/lint-schema.mjs",
+    "line": 47,
+    "before": [
+      "// ---------------------------------------------------------------------------",
+      "// Check 9001 — the ratified exemption lists",
+      "//"
+    ],
+    "old": [
+      "// THESE THREE LISTS ARE A SECURITY SURFACE. The numbering follows 162-17's ratified allow-lists, whose LIST 2 (the permission members no policy enforces) is asserted in pgTAP rather than here.",
+      "// They are a security surface, not a convenience. Every entry was approved individually, with the reason written beside it, at 162-17 Task 2 (`162-CHECKPOINT-DECISIONS.md` § 1 S-5 / S-3 and § 8 C-11). An entry added later without a stated reason is the form in which a gate is quietly widened until it guards nothing — so do not add one without writing why, and do not treat a red from this check as an invitation to extend a list."
+    ],
+    "new": [
+      "// THESE THREE LISTS ARE A SECURITY SURFACE. The numbering follows the ratified allow-lists, whose LIST 2 (the permission members no policy enforces) is asserted in pgTAP rather than here.",
+      "// They are a security surface, not a convenience. Every entry is approved individually, with its reason written beside it. An entry added later without a stated reason is the form in which a gate is quietly widened until it guards nothing — so do not add one without writing why, and do not treat a red from this check as an invitation to extend a list."
+    ],
+    "after": [
+      "// ---------------------------------------------------------------------------",
+      "",
+      "// The schemas whose policies carry this project's authority model."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/scripts/lint-schema.mjs",
+    "line": 57,
+    "before": [
+      "// LIST 1 — tables whose READ permission set may legitimately intersect their WRITE permission set.",
+      "// Each entry is [schema, table, permission]; only that one member is tolerated on that one table.",
+      "const SAME_PERMISSION_ALLOW = ["
+    ],
+    "old": [
+      "  // § 3.2 enumerates no separate admin-jobs READ member. The operator ticked S-4 selecting `project.edit_questions`, and every `admin_jobs` policy takes it: the job queue's read and its write are ONE capability, held by whoever administers the project's questions. The intersection is the matrix's construction, not a collapse."
+    ],
+    "new": [
+      "  // The permission matrix enumerates no separate admin-jobs READ member: every `admin_jobs` policy takes `project.edit_questions`, so the job queue's read and its write are ONE capability, held by whoever administers the project's questions. The intersection is the matrix's construction, not a collapse."
+    ],
+    "after": [
+      "  ['public', 'admin_jobs', 'project.edit_questions'],",
+      "  // Whoever may promise a grant may read the promises; the matrix names no separate read member for grant administration. The invitation policies ask `project.manage_editors` for a project editor's promise on the read, the insert and the delete alike, so the intersection is that one capability and not a collapse. The entity arm does keep a read member (`project.read_entities`) apart from its write member (`project.edit_entities`) and needs no entry.",
+      "  ['public', 'invitations', 'project.manage_editors'],"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/scripts/lint-schema.mjs",
+    "line": 63,
+    "before": [
+      "  ['public', 'invitations', 'project.manage_editors'],",
+      "  // Whoever may promise a grant may read the promises; the matrix names no separate read member for grant administration. The same construction one level up: `account.manage_admins` is asked for a project admin's promise on all three commands.",
+      "  ['public', 'invitations', 'account.manage_admins']"
+    ],
+    "old": [
+      "  // `public.accounts` is deliberately ABSENT. C-11 cited it as known-legitimate because § 3.2 enumerated no separate account-read member; the operator's S-3 NOTE closed that gap, and 162-09 now gates the `accounts` SELECT on grant EXISTENCE via `user_has_account_grant(uuid)` while the UPDATE keeps `account.edit_settings`. Its derived read set is therefore empty and it needs no exemption. If it ever reappears here, that is a finding, not an entry."
+    ],
+    "new": [
+      "  // `public.accounts` is deliberately ABSENT. The permission matrix enumerates no separate account-read member; instead the `accounts` SELECT is gated on grant EXISTENCE via `user_has_account_grant(uuid)` while the UPDATE keeps `account.edit_settings`. Its derived read set is therefore empty and it needs no exemption. If it ever reappears here, that is a finding, not an entry."
+    ],
+    "after": [
+      "];",
+      "",
+      "// LIST 3 — the functions a policy may reach INSTEAD of naming a permission literal. Each is the single definition of one question the authority model does not ask through `user_can`."
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/scripts/lint-schema.mjs",
+    "line": 68,
+    "before": [
+      "",
+      "// LIST 3 — the functions a policy may reach INSTEAD of naming a permission literal. Each is the single definition of one question the authority model does not ask through `user_can`.",
+      "const MECHANISM_HELPERS = ["
+    ],
+    "old": [
+      "  // 162-08's project-level anon visibility helper — the single definition of that sub-rule, called directly from each entity SELECT assembly under D-36."
+    ],
+    "new": [
+      "  // The project-level anon visibility helper — the single definition of that sub-rule, called directly from each entity SELECT assembly."
+    ],
+    "after": [
+      "  'project_open_for_voters',",
+      "  // 162-08's nomination-level anon visibility helper, same arrangement.",
+      "  'entity_has_confirmed_nomination',"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/scripts/lint-schema.mjs",
+    "line": 70,
+    "before": [
+      "const MECHANISM_HELPERS = [",
+      "  // 162-08's project-level anon visibility helper — the single definition of that sub-rule, called directly from each entity SELECT assembly under D-36.",
+      "  'project_open_for_voters',"
+    ],
+    "old": [
+      "  // 162-08's nomination-level anon visibility helper, same arrangement."
+    ],
+    "new": [
+      "  // The nomination-level anon visibility helper, same arrangement."
+    ],
+    "after": [
+      "  'entity_has_confirmed_nomination',",
+      "  // 162-14's storage visibility helper, D-27's named exception: anon carries no `grants` claim, which `user_can` denies by construction, so the public-read storage policy cannot route through the authority mechanism and must route through this one.",
+      "  'storage_path_is_public',"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/scripts/lint-schema.mjs",
+    "line": 72,
+    "before": [
+      "  'project_open_for_voters',",
+      "  // 162-08's nomination-level anon visibility helper, same arrangement.",
+      "  'entity_has_confirmed_nomination',"
+    ],
+    "old": [
+      "  // 162-14's storage visibility helper, D-27's named exception: anon carries no `grants` claim, which `user_can` denies by construction, so the public-read storage policy cannot route through the authority mechanism and must route through this one."
+    ],
+    "new": [
+      "  // The storage visibility helper, the one named exception: anon carries no `grants` claim, which `user_can` denies by construction, so the public-read storage policy cannot route through the authority mechanism and must route through this one."
+    ],
+    "after": [
+      "  'storage_path_is_public',",
+      "  // 162-14's storage AUTHORITY helper — the eleven-segment path-to-permission mapping ratified at that plan's Task 2 Q2. It is the single definition of \"which permission does this storage path ask for\", so a policy reaching it reaches the authority mechanism by construction even though the permission literal lives in the helper's body rather than in the policy's own expression.",
+      "  'storage_path_can',"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/scripts/lint-schema.mjs",
+    "line": 74,
+    "before": [
+      "  'entity_has_confirmed_nomination',",
+      "  // 162-14's storage visibility helper, D-27's named exception: anon carries no `grants` claim, which `user_can` denies by construction, so the public-read storage policy cannot route through the authority mechanism and must route through this one.",
+      "  'storage_path_is_public',"
+    ],
+    "old": [
+      "  // 162-14's storage AUTHORITY helper — the eleven-segment path-to-permission mapping ratified at that plan's Task 2 Q2. It is the single definition of \"which permission does this storage path ask for\", so a policy reaching it reaches the authority mechanism by construction even though the permission literal lives in the helper's body rather than in the policy's own expression."
+    ],
+    "new": [
+      "  // The storage AUTHORITY helper — the eleven-segment path-to-permission mapping. It is the single definition of \"which permission does this storage path ask for\", so a policy reaching it reaches the authority mechanism by construction even though the permission literal lives in the helper's body rather than in the policy's own expression."
+    ],
+    "after": [
+      "  'storage_path_can',",
+      "  // D-30 / 162-09's grant-EXISTENCE predicate for the `accounts` read. It asks \"is there ANY grant on this account or on a project it owns\", which `user_can` cannot express because `user_can` takes a permission.",
+      "  'user_has_account_grant',"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/scripts/lint-schema.mjs",
+    "line": 76,
+    "before": [
+      "  'storage_path_is_public',",
+      "  // 162-14's storage AUTHORITY helper — the eleven-segment path-to-permission mapping ratified at that plan's Task 2 Q2. It is the single definition of \"which permission does this storage path ask for\", so a policy reaching it reaches the authority mechanism by construction even though the permission literal lives in the helper's body rather than in the policy's own expression.",
+      "  'storage_path_can',"
+    ],
+    "old": [
+      "  // D-30 / 162-09's grant-EXISTENCE predicate for the `accounts` read. It asks \"is there ANY grant on this account or on a project it owns\", which `user_can` cannot express because `user_can` takes a permission."
+    ],
+    "new": [
+      "  // The grant-EXISTENCE predicate for the `accounts` read. It asks \"is there ANY grant on this account or on a project it owns\", which `user_can` cannot express because `user_can` takes a permission."
+    ],
+    "after": [
+      "  'user_has_account_grant',",
+      "  // The editor-grant lookup: the ids of the entities the caller holds its own `editor` grant on, in a project. It answers \"is this the caller's own entity\", which `user_can` cannot ask without the child-nominee hop that lets a parent organization's editor reach its candidates, so the read of a contestant's own requests and notices routes through it.",
+      "  'caller_entity_ids'"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/scripts/lint-schema.mjs",
+    "line": 168,
+    "before": [
+      "/**",
+      " * 9001 - Read/write permission separation, and mechanism reach, across the authority schemas.",
+      " *"
+    ],
+    "old": [
+      " * Every vocabulary this query uses is DERIVED rather than transcribed: the permission members come from `pg_enum`, the policies from `pg_policies`, and the \"which function calls which\" relation from a recursive closure over `pg_proc.prosrc`. A hardcoded member list would be a second copy of § 3.2, and this phase exists to end second copies."
+    ],
+    "new": [
+      " * Every vocabulary this query uses is DERIVED rather than transcribed: the permission members come from `pg_enum`, the policies from `pg_policies`, and the \"which function calls which\" relation from a recursive closure over `pg_proc.prosrc`. A hardcoded member list would be a second copy of the permission matrix, and a second copy is what drifts."
+    ],
+    "after": [
+      " *",
+      " * Reports one row per finding, plus ALWAYS one `census` row. The census is not decoration: the two existing checks print nothing on a clean run, which is correct for them because their silence means \"no rows matched a defect query\", while silence here would be indistinguishable from \"the query matched no policies at all\".",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/scripts/lint-schema.mjs",
+    "line": 400,
+    "before": [
+      "    );",
+      "  }",
+      ""
+    ],
+    "old": [
+      "  // The vocabulary floor. § 3.2 fixes the permission enum at 23 members; a derived count other than that means the guard partitioned against a vocabulary the SPEC does not describe."
+    ],
+    "new": [
+      "  // The vocabulary floor. The permission matrix fixes the permission enum at 23 members; a derived count other than that means the guard partitioned against a vocabulary the matrix does not describe."
+    ],
+    "after": [
+      "  if (memberCount !== 23) {",
+      "    errorCount += 1;",
+      "    console.log("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/config.toml",
+    "line": 22,
+    "before": [
+      "# The maximum number of rows returns from a view, table, or stored procedure. Limits payload size",
+      "# for accidental or malicious requests.",
+      "#"
+    ],
+    "old": [
+      "# Raised from Supabase's default 1000: the frontend adapter reads each collection in ONE request and does",
+      "# not paginate, so a response over the cap was silently truncated (a Helsinki-sized constituency returned",
+      "# 1000 of 1510 nominations with HTTP 200; spike 026, finding F1). 50000 holds the largest Finnish election",
+      "# (municipal, ~39k nominations) in a single response.",
+      "# ⚠ This file configures the LOCAL stack only. A hosted Supabase project sets the same limit in its",
+      "# dashboard (Project Settings -> Data API -> Max rows) and keeps 1000 until someone changes it. See",
+      "# .planning/todos/pending/2026-09-18-document-supabase-api-limits-for-deployments.md."
+    ],
+    "new": [
+      "# Supabase's default is 1000, and a response over the cap is truncated silently with HTTP 200 (measured:",
+      "# an unpaged read of a Helsinki-sized constituency returned 1000 of 1510 nominations). The frontend's data",
+      "# provider reads page by page, and its page size (`staticSettings.dataAdapter.pageSize`) must equal this",
+      "# value. 50000 holds the largest Finnish election (municipal, ~39k nominations) in a single response.",
+      "# ⚠ This file configures the LOCAL stack only. A hosted project takes the same value from group `api` of",
+      "# infra/modules/supabase/hosted-settings.json, and the two must agree; see the hosted-settings page of the",
+      "# deployment guide."
+    ],
+    "after": [
+      "max_rows = 50000",
+      "",
+      "[api.tls]"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/identity-callback/verificationLogPrivacy.test.ts",
+    "line": 11,
+    "before": [
+      " *",
+      " * ## The defect this is a control for",
+      " *"
+    ],
+    "old": [
+      " * `console.error('[identity-callback] token verification failed:', e)` passed the whole error, and Deno serialises an error's own enumerable properties. jose's `JWTClaimValidationFailed` carries `payload` — the ENTIRE DECODED ID TOKEN. On a Finnish bank-auth deployment that meant a single `aud`/`iss` misconfiguration wrote the holder's `hetu` (a national identity number), full name and date of birth into the edge runtime's container log in plaintext, durably, on a path that fires for an ordinary configuration error rather than for anything exceptional. Observed 2026-09-21 while debugging exactly such a misconfiguration (`.planning/debug/idura-bank-auth-empty-client.md`)."
+    ],
+    "new": [
+      " * `console.error('[identity-callback] token verification failed:', e)` passes the whole error, and Deno serialises an error's own enumerable properties. jose's `JWTClaimValidationFailed` carries `payload` — the ENTIRE DECODED ID TOKEN. On a Finnish bank-auth deployment a single `aud`/`iss` misconfiguration then writes the holder's `hetu` (a national identity number), full name and date of birth into the edge runtime's container log in plaintext, durably, on a path that fires for an ordinary configuration error rather than for anything exceptional. This has been observed with exactly such a misconfiguration."
+    ],
+    "after": [
+      " *",
+      " * ## Why the assertion is shaped this way",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/identity-callback/verificationLogPrivacy.test.ts",
+    "line": 22,
+    "before": [
+      "",
+      "/** The verification arm: from its `catch` through the answer it returns. */",
+      "function verificationFailureArm(): string {"
+    ],
+    "old": [
+      "  // Quote-agnostic: the line is a template literal today and was a single-quoted string before the fix, so the anchor deliberately starts INSIDE the string rather than at its opening delimiter."
+    ],
+    "new": [
+      "  // Quote-agnostic: the line may be a template literal or a single-quoted string, so the anchor deliberately starts INSIDE the string rather than at its opening delimiter."
+    ],
+    "after": [
+      "  const anchor = INDEX_SOURCE.indexOf('[identity-callback] token verification failed');",
+      "  expect(",
+      "    anchor,"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/identity-callback/verificationLogPrivacy.test.ts",
+    "line": 34,
+    "before": [
+      "  expect(returnAt, 'the arm returns no answer through respond').toBeGreaterThan(-1);",
+      "  const end = INDEX_SOURCE.indexOf(';', returnAt) + 1;",
+      ""
+    ],
+    "old": [
+      "  // COMMENTS STRIPPED, and this is load-bearing rather than tidiness: the arm's own comment explains the defect by NAMING it, so it contains both the literal `console.error(..., e)` shape and the word `payload`. Asserting over the raw slice made this spec fail against the FIXED code — the prose describing the fix looked like the bug. Only executable text is examined below."
+    ],
+    "new": [
+      "  // COMMENTS STRIPPED, and this is load-bearing rather than tidiness: the arm's own comment explains the defect by NAMING it, so it contains both the literal `console.error(..., e)` shape and the word `payload`. Asserting over the raw slice would fail against the correct code — the prose describing the defect looks like the bug. Only executable text is examined below."
+    ],
+    "after": [
+      "  const arm = INDEX_SOURCE.slice(start, end);",
+      "  return arm",
+      "    .split('\\n')"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/flowConformance.test.ts",
+    "line": 2,
+    "before": [
+      "/**"
+    ],
+    "old": [
+      " * Source-level conformance gate over `send-email`'s authority decision — D-25's FIFTH module."
+    ],
+    "new": [
+      " * Source-level conformance gate over `send-email`'s authority decision: of the modules that read the caller's claims, the one whose failure is an outage."
+    ],
+    "after": [
+      " *",
+      " * THIS MODULE IS THE ONE THE BRIEF'S CENSUS MISSED. `162-IMPLEMENTATION-BRIEF.md` § 5 names four frontend claim readers; D-25 measured five, and the fifth is this one. It is NOT a display read: it gates BULK SEND, so when the claim changed under 162-06 the pre-change reader's `payload.user_roles || []` would have evaluated to the empty list and every administrator would have lost bulk send — a silent authorisation outage in a module no plan named. A flow check built on the brief's number would have omitted the only one of the five whose failure is an outage, which is why the census behind this file was re-derived from the tree rather than taken from any document.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/flowConformance.test.ts",
+    "line": 4,
+    "before": [
+      "/**",
+      " * Source-level conformance gate over `send-email`'s authority decision — D-25's FIFTH module.",
+      " *"
+    ],
+    "old": [
+      " * THIS MODULE IS THE ONE THE BRIEF'S CENSUS MISSED. `162-IMPLEMENTATION-BRIEF.md` § 5 names four frontend claim readers; D-25 measured five, and the fifth is this one. It is NOT a display read: it gates BULK SEND, so when the claim changed under 162-06 the pre-change reader's `payload.user_roles || []` would have evaluated to the empty list and every administrator would have lost bulk send — a silent authorisation outage in a module no plan named. A flow check built on the brief's number would have omitted the only one of the five whose failure is an outage, which is why the census behind this file was re-derived from the tree rather than taken from any document."
+    ],
+    "new": [
+      " * THIS MODULE IS EASY TO MISS AMONG THE CLAIM READERS, which are four frontend modules and this one. It is NOT a display read: it gates BULK SEND, so a reader left on a retired claim key (`payload.user_roles || []`) evaluates to the empty list and every administrator loses bulk send — a silent authorisation outage. That is why the set of claim readers is derived from the tree rather than taken from any document."
+    ],
+    "after": [
+      " *",
+      " * In the shape of `identity-callback/envReadSites.test.ts`: `index.ts` imports `nodemailer` through an `npm:` specifier, and its clients from `_shared/clients.ts`, which imports `@supabase/supabase-js` the same way; only Deno resolves them, so it cannot be imported by vitest, and the properties are asserted against the module's SOURCE TEXT.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/flowConformance.test.ts",
+    "line": 10,
+    "before": [
+      " *",
+      " * THE PERMISSION VOCABULARY IS DERIVED, NEVER TRANSCRIBED. It is read out of the declarative enum source at `schema/000-enums.sql`, and its size is pinned at 23.",
+      " *"
+    ],
+    "old": [
+      " * WHAT THAT PIN ACTUALLY GUARDS (162-REVIEW WR-05). This docblock used to claim \"an empty vocabulary would make every membership check pass.\" That is the OPPOSITE of what happens: with `PERMISSIONS === []`, `expect(outside).toEqual([])` fails (every named literal becomes \"outside\") and `expect(PERMISSIONS).toContain('project.edit_entities')` fails too. An empty derivation reddens loudly on its own. What the pin guards is a PARTIAL derivation — a regex that still matches but stops short, so a legitimate literal reads as a non-member and the file reports a confusing \"permission outside the enum\" rather than the parse failure that caused it. The pin turns that into one named red at the source."
+    ],
+    "new": [
+      " * WHAT THAT PIN ACTUALLY GUARDS. An empty vocabulary does NOT make every membership check pass; the OPPOSITE happens: with `PERMISSIONS === []`, `expect(outside).toEqual([])` fails (every named literal becomes \"outside\") and `expect(PERMISSIONS).toContain('project.edit_entities')` fails too. An empty derivation reddens loudly on its own. What the pin guards is a PARTIAL derivation — a regex that still matches but stops short, so a legitimate literal reads as a non-member and the file reports a confusing \"permission outside the enum\" rather than the parse failure that caused it. The pin turns that into one named red at the source."
+    ],
+    "after": [
+      " *",
+      " * AND \"BEFORE\" IS NOW TRUE. The pin used to sit in a peer `it` block, which vitest runs alongside the assertions it claims to precede rather than as a precondition of them. The `beforeAll` below throws, which aborts the whole describe, so every membership assertion in this file genuinely runs only on a vocabulary that parsed.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/flowConformance.test.ts",
+    "line": 12,
+    "before": [
+      " *",
+      " * WHAT THAT PIN ACTUALLY GUARDS (162-REVIEW WR-05). This docblock used to claim \"an empty vocabulary would make every membership check pass.\" That is the OPPOSITE of what happens: with `PERMISSIONS === []`, `expect(outside).toEqual([])` fails (every named literal becomes \"outside\") and `expect(PERMISSIONS).toContain('project.edit_entities')` fails too. An empty derivation reddens loudly on its own. What the pin guards is a PARTIAL derivation — a regex that still matches but stops short, so a legitimate literal reads as a non-member and the file reports a confusing \"permission outside the enum\" rather than the parse failure that caused it. The pin turns that into one named red at the source.",
+      " *"
+    ],
+    "old": [
+      " * AND \"BEFORE\" IS NOW TRUE. The pin used to sit in a peer `it` block, which vitest runs alongside the assertions it claims to precede rather than as a precondition of them. The `beforeAll` below throws, which aborts the whole describe, so every membership assertion in this file genuinely runs only on a vocabulary that parsed."
+    ],
+    "new": [
+      " * AND THE PIN RUNS BEFORE THEM. A peer `it` block would run alongside the assertions it claims to precede rather than as a precondition of them. The `beforeAll` below throws, which aborts the whole describe, so every membership assertion in this file runs only on a vocabulary that parsed."
+    ],
+    "after": [
+      " *",
+      " * TIGHTENED BY 162-18. Until then this file asserted that the gate was PRESENT but nothing about its answer being USED: replacing the refusal condition with a constant false left every test here green. 162-18 added three assertions — the gate is the shared module's and not a local shadow, the refusal is conditioned on the gate's answer and precedes the service-role client, and bulk send is bound to the configured project with recipients resolved only there — and recorded a planted control reddening each one in `evidence/162-18/flow-controls.txt`.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/flowConformance.test.ts",
+    "line": 14,
+    "before": [
+      " *",
+      " * AND \"BEFORE\" IS NOW TRUE. The pin used to sit in a peer `it` block, which vitest runs alongside the assertions it claims to precede rather than as a precondition of them. The `beforeAll` below throws, which aborts the whole describe, so every membership assertion in this file genuinely runs only on a vocabulary that parsed.",
+      " *"
+    ],
+    "old": [
+      " * TIGHTENED BY 162-18. Until then this file asserted that the gate was PRESENT but nothing about its answer being USED: replacing the refusal condition with a constant false left every test here green. 162-18 added three assertions — the gate is the shared module's and not a local shadow, the refusal is conditioned on the gate's answer and precedes the service-role client, and bulk send is bound to the configured project with recipients resolved only there — and recorded a planted control reddening each one in `evidence/162-18/flow-controls.txt`."
+    ],
+    "new": [
+      " * THE GATE'S ANSWER IS ASSERTED AS USED, NOT ONLY AS PRESENT. Asserting presence alone stays green with the refusal condition replaced by a constant false. Three assertions bind the use — the gate is the shared module's and not a local shadow, the refusal is conditioned on the gate's answer and precedes the service-role client, and bulk send is bound to the configured project with recipients resolved only there — and each one reddens when its property is broken."
+    ],
+    "after": [
+      " */",
+      "",
+      "import { readFileSync } from 'node:fs';"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/flowConformance.test.ts",
+    "line": 38,
+    "before": [
+      "/**",
+      " * `index.ts` with its comments removed, for the assertions that must measure CODE.",
+      " *"
+    ],
+    "old": [
+      " * 162-REVIEW WR-02: `PERMISSION_SHAPED` applied to the raw file text matches PROSE as readily as source. Of the two `project.edit_entities` occurrences in `send-email/index.ts`, the first is in the comment block above the gate and only the second is executable, so `names the permission bulk send asks for` was satisfied by that comment alone — a module that had dropped the permission from its code entirely would still have passed it."
+    ],
+    "new": [
+      " * `PERMISSION_SHAPED` applied to the raw file text matches PROSE as readily as source. Of the two `project.edit_entities` occurrences in `send-email/index.ts`, the first is in the comment block above the gate and only the second is executable, so on the raw text `names the permission bulk send asks for` would be satisfied by that comment alone — a module that had dropped the permission from its code entirely would still pass it."
+    ],
+    "after": [
+      " *",
+      " * The NEGATIVE check (`names no permission literal outside the derived enum`) keeps reading the raw text on purpose: a permission named only in prose, and not a member of the 23, is a documentation defect this file should still catch.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/flowConformance.test.ts",
+    "line": 47,
+    "before": [
+      "const RETIRED_CLAIM_KEYS = ['user_roles', 'user_role_type', 'role_scope_type'] as const;",
+      "",
+      "describe('send-email flow conformance', () => {"
+    ],
+    "old": [
+      "  // THE PRECONDITION, ENFORCED AS ONE (162-REVIEW WR-05). Throwing here aborts the describe, so no membership assertion below can run against a vocabulary that failed to parse -- which is what the docblock's \"before any membership assertion uses it\" has always claimed and what a peer `it` guard could not deliver."
+    ],
+    "new": [
+      "  // THE PRECONDITION, ENFORCED AS ONE. Throwing here aborts the describe, so no membership assertion below can run against a vocabulary that failed to parse -- which is what the title's \"before any membership assertion uses it\" claims and what a peer `it` guard could not deliver."
+    ],
+    "after": [
+      "  beforeAll(() => {",
+      "    if (PERMISSIONS.length !== 23) {",
+      "      throw new Error("
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/flowConformance.test.ts",
+    "line": 66,
+    "before": [
+      "  });",
+      "",
+      "  it('names at least one permission literal IN CODE, so the membership assertion below is not vacuous', () => {"
+    ],
+    "old": [
+      "    // Measured over `CODE_ONLY` rather than the raw text (162-REVIEW WR-02): the first of this module's two `project.edit_entities` occurrences is prose in the comment above the gate, so the raw form was satisfiable by a comment."
+    ],
+    "new": [
+      "    // Measured over `CODE_ONLY` rather than the raw text: the first of this module's two `project.edit_entities` occurrences is prose in the comment above the gate, so the raw form is satisfiable by a comment."
+    ],
+    "after": [
+      "    const named = Array.from(CODE_ONLY.matchAll(PERMISSION_SHAPED)).map((m) => m[0]);",
+      "    expect(named.length).toBeGreaterThan(0);",
+      "    expect(named).toContain('project.edit_entities');"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/flowConformance.test.ts",
+    "line": 79,
+    "before": [
+      "  });",
+      "",
+      "  it('names the permission bulk send asks for, and it is a member of the ratified 23 (D-30, operator S-3 NOTE)', () => {"
+    ],
+    "old": [
+      "    // IN CODE (162-REVIEW WR-02). The raw-text form of the first assertion was satisfied by the comment on `index.ts`'s line 114 alone."
+    ],
+    "new": [
+      "    // IN CODE. The raw-text form of the first assertion would be satisfied by the comment above the gate in `index.ts` alone."
+    ],
+    "after": [
+      "    expect(CODE_ONLY).toContain('project.edit_entities');",
+      "    expect(PERMISSIONS).toContain('project.edit_entities');",
+      "  });"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/flowConformance.test.ts",
+    "line": 85,
+    "before": [
+      "  });",
+      "",
+      "  it.each(RETIRED_CLAIM_KEYS)('reads no retired claim key: %s', (key) => {"
+    ],
+    "old": [
+      "    // THE KEY, NOT ONE ACCESS FORM OF IT (162-REVIEW WR-01). These three assertions used to be `not.toContain('payload.' + key)` and `not.toContain(\"['\" + key + \"']\")`, and the token `payload` does not occur anywhere in this module -- the gate has read no claim at all since WR-09 -- so they could only redden if a future edit reintroduced that exact variable NAME as well as that exact access form. `const claims = decodeTokenPayload(jwt); claims.user_roles` slipped through untouched. Since the module contains none of the three key names in any form, binding the bare name costs nothing and is the assertion the test's own title makes."
+    ],
+    "new": [
+      "    // THE KEY, NOT ONE ACCESS FORM OF IT. Assertions such as `not.toContain('payload.' + key)` and `not.toContain(\"['\" + key + \"']\")` could only redden if a future edit reintroduced that exact variable NAME as well as that exact access form, and the token `payload` does not occur anywhere in this module -- the gate reads no claim at all -- so `const claims = decodeTokenPayload(jwt); claims.user_roles` would slip through them untouched. Since the module contains none of the three key names in any form, binding the bare name costs nothing and is the assertion the test's own title makes."
+    ],
+    "after": [
+      "    expect(INDEX_SOURCE).not.toContain(key);",
+      "  });",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/flowConformance.test.ts",
+    "line": 92,
+    "before": [
+      "  it('asks the database for the authority decision rather than re-deriving it (SPEC section 9, 162-REVIEW WR-09)', () => {",
+      "    // The decision is one `user_can` call through the caller's own client, on the project the request names. A gate that reads `payload.grants` and matches (scope, role) pairs in TypeScript is the shape refused here: its account arm admits an account admin of ANY account, because which account owns a project is a reach rule only the database holds.",
+      "    //"
+    ],
+    "old": [
+      "    // AND THE GATE'S ANSWER IS THE SOLE INPUT TO THE REFUSAL (162-REVIEW CR-02). Asserting the call TEXT is present, and locating the assignment by its `const mayBulkSend = await callerMayOnProject(callerClient` PREFIX, constrains nothing about what else contributes to `mayBulkSend`: `const mayBulkSend = (await callerMayOnProject(...)) || body.debugBypass === true` satisfies both (`await X || Y` parses as `(await X) || Y`, so the prefix still matches), names no retired pattern, and leaves this file green while any authenticated caller posting `{\"debugBypass\": true}` bulk-sends. The WHOLE assignment statement is therefore bound, terminator included, and the number of assignments to the gate variable is pinned at one so a later re-assignment cannot widen it either."
+    ],
+    "new": [
+      "    // AND THE GATE'S ANSWER IS THE SOLE INPUT TO THE REFUSAL. Asserting the call TEXT is present, and locating the assignment by its `const mayBulkSend = await callerMayOnProject(callerClient` PREFIX, constrains nothing about what else contributes to `mayBulkSend`: `const mayBulkSend = (await callerMayOnProject(...)) || body.debugBypass === true` satisfies both (`await X || Y` parses as `(await X) || Y`, so the prefix still matches), names no retired pattern, and leaves this file green while any authenticated caller posting `{\"debugBypass\": true}` bulk-sends. The WHOLE assignment statement is therefore bound, terminator included, and the number of assignments to the gate variable is pinned at one so a later re-assignment cannot widen it either."
+    ],
+    "after": [
+      "    expect(INDEX_SOURCE).toContain(\"callerMayOnProject(callerClient, project_id, 'project.edit_entities')\");",
+      "    expect(INDEX_SOURCE).toMatch(",
+      "      /\\n\\s*const mayBulkSend = await callerMayOnProject\\(callerClient, project_id, 'project\\.edit_entities'\\);\\n/"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/flowConformance.test.ts",
+    "line": 104,
+    "before": [
+      "  });",
+      "",
+      "  it('takes its gate from the callerAuthority module and declares none of its own', () => {"
+    ],
+    "old": [
+      "    // Guards a LOCAL SHADOW of the helper (162-REVIEW WR-09): a same-named function declared in index.ts would satisfy every call-shape assertion here while answering whatever it likes."
+    ],
+    "new": [
+      "    // Guards a LOCAL SHADOW of the helper: a same-named function declared in index.ts would satisfy every call-shape assertion here while answering whatever it likes."
+    ],
+    "after": [
+      "    expect(INDEX_SOURCE).toContain(\"import { callerMayOnProject } from '../_shared/callerAuthority.ts';\");",
+      "    expect(INDEX_SOURCE).not.toMatch(/\\bfunction\\s*\\*?\\s*callerMayOnProject\\b/);",
+      "    expect(INDEX_SOURCE).not.toMatch(/\\b(?:const|let|var)\\s+callerMayOnProject\\b/);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/flowConformance.test.ts",
+    "line": 124,
+    "before": [
+      "  });",
+      "",
+      "  it('binds bulk send to the configured project after the gate, and resolves recipients only in that project', () => {"
+    ],
+    "old": [
+      "    // Guards a REQUEST-CHOSEN project (162-REVIEW WR-02): a caller who passes the gate for one project could otherwise resolve another project's recipients through the service-role client."
+    ],
+    "new": [
+      "    // Guards a REQUEST-CHOSEN project: a caller who passes the gate for one project could otherwise resolve another project's recipients through the service-role client."
+    ],
+    "after": [
+      "    const gateRefusalAt = INDEX_SOURCE.indexOf('Forbidden: caller may not send bulk email for this project');",
+      "    const configuredAt = INDEX_SOURCE.indexOf(\"requireEnv('PUBLIC_PROJECT_ID'\", gateRefusalAt);",
+      "    const mismatchAt = INDEX_SOURCE.indexOf(\"jsonAnswer({ error: 'Invalid project_id' }, 400)\", configuredAt);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/flowConformance.test.ts",
+    "line": 162,
+    "before": [
+      "    expect(INDEX_SOURCE).toContain('renderTemplateHtml(template.body, vars)');",
+      "    expect(INDEX_SOURCE).toContain('const senderAddress = configuredSender(smtp);');",
+      "    expect(INDEX_SOURCE).toContain(\"jsonAnswer({ error: 'Invalid from' }, 400)\");"
+    ],
+    "old": [
+      "    // THE SENDER ACTUALLY USED, POSITIVELY (162-REVIEW WR-06). The negative half of this test used to be `not.toMatch(/from\\s*\\|\\|\\s*requireEnv/)` alone -- ONE historical spelling of the defect WR-02 fixed. `from ?? senderAddress`, `from || senderAddress` and `from: body.from` at the `transport.sendMail` call all passed it, and nothing asserted the property that actually holds: the envelope sender is the configured one at the one line that decides it."
+    ],
+    "new": [
+      "    // THE SENDER ACTUALLY USED, POSITIVELY. A negative check alone, such as `not.toMatch(/from\\s*\\|\\|\\s*requireEnv/)`, catches ONE spelling of a caller-chosen sender: `from ?? senderAddress`, `from || senderAddress` and `from: body.from` at the `transport.sendMail` call all pass it. The positive assertion binds the property that holds: the envelope sender is the configured one at the one line that decides it."
+    ],
+    "after": [
+      "    expect(CODE_ONLY).toMatch(/await transport\\.sendMail\\(\\{\\s*from: senderAddress,/);",
+      "    // Exactly one `from:` in executable code, so a second send site -- or a caller-chosen sender added beside this one -- reddens rather than hiding behind the assertion above.",
+      "    expect(CODE_ONLY.split(/\\bfrom:\\s/).length - 1).toBe(1);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/index.ts",
+    "line": 96,
+    "before": [
+      "      return jsonAnswer({ error: 'Invalid or expired authentication token' }, 401);",
+      "    }",
+      ""
+    ],
+    "old": [
+      "    // THE PERMISSION BULK SEND ASKS FOR IS `project.edit_entities`, ON THE PROJECT NAMED IN THE REQUEST. That is the operator's ruling of 2026-09-16, and it is an existing member of the permission vocabulary, so nothing is widened to accommodate this gate. No entity grant holds it, which is what keeps a candidate or an organization editor from mailing every recipient in the project."
+    ],
+    "new": [
+      "    // THE PERMISSION BULK SEND ASKS FOR IS `project.edit_entities`, ON THE PROJECT NAMED IN THE REQUEST. It is an existing member of the permission vocabulary, so nothing is widened to accommodate this gate. No entity grant holds it, which is what keeps a candidate or an organization editor from mailing every recipient in the project."
+    ],
+    "after": [
+      "    //",
+      "    // THE DECISION IS THE DATABASE'S, asked through the caller's own token. A TypeScript copy of the matrix over the raw `grants` claim cannot make it: resolving which account owns the project is a reach rule only `user_can` holds, so a copy's account arm admits an account admin of ANY account.",
+      "    //"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/index.ts",
+    "line": 121,
+    "before": [
+      "      return jsonAnswer({ error: 'Invalid project_id' }, 400);",
+      "    }",
+      ""
+    ],
+    "old": [
+      "    // A caller-supplied sender is refused unless it IS the configured sender (162-REVIEW WR-02): the deployment's SMTP identity is not the caller's to spoof. Checked after the authority gate so an unauthenticated caller cannot probe the configured address, and answered with a fixed string that echoes neither value."
+    ],
+    "new": [
+      "    // A caller-supplied sender is refused unless it IS the configured sender: the deployment's SMTP identity is not the caller's to spoof. Checked after the authority gate so an unauthenticated caller cannot probe the configured address, and answered with a fixed string that echoes neither value."
+    ],
+    "after": [
+      "    if (from !== undefined && from !== null) {",
+      "      const sender = configuredSender(smtpEnv());",
+      "      if (typeof from !== 'string' || from.trim().toLowerCase() !== sender.trim().toLowerCase()) {"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/index.ts",
+    "line": 169,
+    "before": [
+      "      const template = templates[locale];",
+      "      const vars: Record<string, string> = recipient.variables || {};",
+      ""
+    ],
+    "old": [
+      "      // Render this recipient's subject and body, substituting `{{ key }}` placeholders with the variables the RPC resolved above; surrounding spaces are tolerated (REVIEW-EDGE-03). The key-lookup contract, including why a dotted key is a flat key rather than a path, lives with the pattern in `templateVars.ts`."
+    ],
+    "new": [
+      "      // Render this recipient's subject and body, substituting `{{ key }}` placeholders with the variables the RPC resolved above; surrounding spaces are tolerated. The key-lookup contract, including why a dotted key is a flat key rather than a path, lives with the pattern in `templateVars.ts`."
+    ],
+    "after": [
+      "      renderedEmails.push({",
+      "        user_id: recipient.user_id,",
+      "        email: recipient.email,"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/index.ts",
+    "line": 175,
+    "before": [
+      "        email: recipient.email,",
+      "        subject: renderTemplate(template.subject, vars),",
+      "        body: renderTemplate(template.body, vars),"
+    ],
+    "old": [
+      "        // The HTML part escapes every substituted value; the template markup itself is the operator's and is left as written (162-REVIEW WR-02)."
+    ],
+    "new": [
+      "        // The HTML part escapes every substituted value; the template markup itself is the operator's and is left as written."
+    ],
+    "after": [
+      "        html: renderTemplateHtml(template.body, vars)",
+      "      });",
+      "    }"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/index.ts",
+    "line": 268,
+    "before": [
+      "      200",
+      "    );",
+      "  } catch (err) {"
+    ],
+    "old": [
+      "    // The real error goes to the log and a FIXED LITERAL goes to the caller, with nothing interpolated. This arm now receives the three `requireEnv` throws above, whose messages name environment variables; echoing `err.message` here -- which is what this arm did until Phase 155 -- would have turned an unconfigured deployment into a configuration-disclosure primitive for anyone who can reach this endpoint. The property that matters is the absence of a template, so the same guarantee holds for throws added later."
+    ],
+    "new": [
+      "    // The real error goes to the log and a FIXED LITERAL goes to the caller, with nothing interpolated. This arm receives the three `requireEnv` throws above, whose messages name environment variables; echoing `err.message` here would turn an unconfigured deployment into a configuration-disclosure primitive for anyone who can reach this endpoint. The property that matters is the absence of a template, so the same guarantee holds for throws added later."
+    ],
+    "after": [
+      "    console.error('send-email error:', err);",
+      "    return jsonAnswer({ error: 'Internal server error' }, 500);",
+      "  }"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/templateVars.test.ts",
+    "line": 2,
+    "before": [
+      "/**"
+    ],
+    "old": [
+      " * Template placeholder substitution tests (REVIEW-EDGE-03)."
+    ],
+    "new": [
+      " * Template placeholder substitution tests."
+    ],
+    "after": [
+      " *",
+      " * The criterion is one sentence wide -- a placeholder written `{{ varname }}` with surrounding spaces must render -- but the risk in satisfying it is wider than the criterion: the pattern also has to keep resolving every placeholder the product already uses, and those are produced by SQL rather than written by hand.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/templateVars.test.ts",
+    "line": 4,
+    "before": [
+      "/**",
+      " * Template placeholder substitution tests (REVIEW-EDGE-03).",
+      " *"
+    ],
+    "old": [
+      " * The criterion is one sentence wide -- a placeholder written `{{ varname }}` with surrounding spaces must render -- but the risk in satisfying it is wider than the criterion: the pattern also has to keep resolving every placeholder the product already uses, and those are produced by SQL rather than written by hand."
+    ],
+    "new": [
+      " * The behaviour is one sentence wide -- a placeholder written `{{ varname }}` with surrounding spaces renders -- but the risk is wider: the pattern also has to keep resolving every placeholder the product already uses, and those are produced by SQL rather than written by hand."
+    ],
+    "after": [
+      " *",
+      " * SO THE FIXTURE IS ENUMERATED FROM THE TREE, NOT FROM THE EXAMPLES. `REAL_VARS` below is the complete set of keys `public.resolve_email_variables` can emit, read off `apps/supabase/supabase/schema/502-email-helpers.sql` rather than paraphrased: two candidate keys, one organization key and two nomination keys. Two of the five are THREE segments deep (`nomination.constituency.name`, `nomination.election.name`), which no example in the plan or the research covers -- a pattern written against two-segment examples alone would reject a live production key and no gate in this phase would catch it.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/templateVars.test.ts",
+    "line": 6,
+    "before": [
+      " *",
+      " * The criterion is one sentence wide -- a placeholder written `{{ varname }}` with surrounding spaces must render -- but the risk in satisfying it is wider than the criterion: the pattern also has to keep resolving every placeholder the product already uses, and those are produced by SQL rather than written by hand.",
+      " *"
+    ],
+    "old": [
+      " * SO THE FIXTURE IS ENUMERATED FROM THE TREE, NOT FROM THE EXAMPLES. `REAL_VARS` below is the complete set of keys `public.resolve_email_variables` can emit, read off `apps/supabase/supabase/schema/502-email-helpers.sql` rather than paraphrased: two candidate keys, one organization key and two nomination keys. Two of the five are THREE segments deep (`nomination.constituency.name`, `nomination.election.name`), which no example in the plan or the research covers -- a pattern written against two-segment examples alone would reject a live production key and no gate in this phase would catch it."
+    ],
+    "new": [
+      " * SO THE FIXTURE IS ENUMERATED FROM THE TREE, NOT FROM THE EXAMPLES. `REAL_VARS` below is the complete set of keys `public.resolve_email_variables` can emit, read off `apps/supabase/supabase/schema/502-email-helpers.sql` rather than paraphrased: two candidate keys, one organization key and two nomination keys. Two of the five are THREE segments deep (`nomination.constituency.name`, `nomination.election.name`), and a pattern written against two-segment examples alone would reject a live production key that nothing else would catch."
+    ],
+    "after": [
+      " *",
+      " * No mocks and no network: `renderTemplate` is a pure string function.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/templateVars.test.ts",
+    "line": 17,
+    "before": [
+      "/**",
+      " * Every key `resolve_email_variables` can put in the `variables` JSONB, verbatim from the SQL that builds it.",
+      " *"
+    ],
+    "old": [
+      " * Source lines, so a future reader can re-derive rather than trust: `502-email-helpers.sql` builds `'candidate.first_name'` and `'candidate.last_name'` together, `'organization.name'` at two separate sites (the CANDIDATE branch, which since 162-07b reaches it through the parent nomination on the same `nominations` join that supplies the two keys below rather than off a column on the candidate, and the organization role's own branch), `'nomination.constituency.name'` and `'nomination.election.name'` from that nomination join. The five keys are unchanged: only the provenance of one of them moved."
+    ],
+    "new": [
+      " * Source lines, so a future reader can re-derive rather than trust: `502-email-helpers.sql` builds `'candidate.first_name'` and `'candidate.last_name'` together, `'organization.name'` at two separate sites (the CANDIDATE branch, which reaches it through the parent nomination on the same `nominations` join that supplies the two keys below rather than off a column on the candidate, and the organization role's own branch), `'nomination.constituency.name'` and `'nomination.election.name'` from that nomination join."
+    ],
+    "after": [
+      " */",
+      "const REAL_VARS: Record<string, string> = {",
+      "  'candidate.first_name': 'Ada',"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/templateVars.test.ts",
+    "line": 27,
+    "before": [
+      "  'nomination.election.name': 'Parliamentary Election 2027'",
+      "};",
+      ""
+    ],
+    "old": [
+      "/** The plan's own worked example, kept alongside the real keys so both the undotted and the dotted shape are exercised by every whitespace case. */"
+    ],
+    "new": [
+      "/** A worked example, kept alongside the real keys so both the undotted and the dotted shape are exercised by every whitespace case. */"
+    ],
+    "after": [
+      "const VARS: Record<string, string> = { name: 'Ada', 'candidate.first_name': 'Ada' };",
+      "",
+      "describe('renderTemplate (REVIEW-EDGE-03)', () => {"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/templateVars.test.ts",
+    "line": 32,
+    "before": [
+      "",
+      "describe('renderTemplate (REVIEW-EDGE-03)', () => {",
+      "  it('substitutes a placeholder written with no inner spaces', () => {"
+    ],
+    "old": [
+      "    // Today's behaviour, pinned first: whatever the whitespace tolerance adds, the existing shape must keep working."
+    ],
+    "new": [
+      "    // The no-space form, pinned first: whatever the whitespace tolerance adds, that shape must keep working."
+    ],
+    "after": [
+      "    expect(renderTemplate('Hei {{name}}!', VARS)).toBe('Hei Ada!');",
+      "  });",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/templateVars.test.ts",
+    "line": 37,
+    "before": [
+      "  });",
+      "",
+      "  it('substitutes a placeholder written with one space on each side, identically to the no-space form', () => {"
+    ],
+    "old": [
+      "    // The criterion itself. Asserting equality with the no-space rendering rather than against a literal is what makes this a statement about the TWO forms agreeing, which is what the reviewer asked for."
+    ],
+    "new": [
+      "    // The behaviour itself. Asserting equality with the no-space rendering rather than against a literal is what makes this a statement about the TWO forms agreeing."
+    ],
+    "after": [
+      "    expect(renderTemplate('Hei {{ name }}!', VARS)).toBe(renderTemplate('Hei {{name}}!', VARS));",
+      "    expect(renderTemplate('Hei {{ name }}!', VARS)).toBe('Hei Ada!');",
+      "  });"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/templateVars.test.ts",
+    "line": 48,
+    "before": [
+      "  });",
+      "",
+      "  it('substitutes a placeholder padded with tab characters', () => {"
+    ],
+    "old": [
+      "    // A template pasted out of an editor carries tabs as readily as spaces, and `\\s` covers both -- stated as a test because \"whitespace\" in a criterion is otherwise read as \"space\"."
+    ],
+    "new": [
+      "    // A template pasted out of an editor carries tabs as readily as spaces, and `\\s` covers both -- stated as a test because \"whitespace\" is otherwise read as \"space\"."
+    ],
+    "after": [
+      "    expect(renderTemplate('Hei {{\\tname\\t}}!', VARS)).toBe('Hei Ada!');",
+      "  });",
+      ""
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/templateVars.test.ts",
+    "line": 53,
+    "before": [
+      "  });",
+      "",
+      "  it('resolves a dotted key through the flat lookup, with and without surrounding spaces', () => {"
+    ],
+    "old": [
+      "    // The D-D4 contract as behaviour: `candidate.first_name` is ONE key whose text contains a dot, so the value comes from `vars['candidate.first_name']` and never from a walk into `vars.candidate`."
+    ],
+    "new": [
+      "    // The flat-lookup contract as behaviour: `candidate.first_name` is ONE key whose text contains a dot, so the value comes from `vars['candidate.first_name']` and never from a walk into `vars.candidate`."
+    ],
+    "after": [
+      "    expect(renderTemplate('Hei {{candidate.first_name}}!', VARS)).toBe('Hei Ada!');",
+      "    expect(renderTemplate('Hei {{ candidate.first_name }}!', VARS)).toBe('Hei Ada!');",
+      "  });"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/templateVars.test.ts",
+    "line": 59,
+    "before": [
+      "  });",
+      "",
+      "  it('resolves every key resolve_email_variables can actually emit, including the three-segment ones', () => {"
+    ],
+    "old": [
+      "    // The regression this file exists to prevent: a pattern written against the two-segment examples would silently stop rendering the nomination keys, which are the only three-segment keys in the product. Both whitespace forms are checked for each real key, because the change under test is exactly the whitespace tolerance."
+    ],
+    "new": [
+      "    // The regression this file exists to prevent: a pattern written against the two-segment examples would silently stop rendering the nomination keys, which are the only three-segment keys in the product. Both whitespace forms are checked for each real key, because the whitespace tolerance is what is under test."
+    ],
+    "after": [
+      "    for (const key of Object.keys(REAL_VARS)) {",
+      "      expect(renderTemplate(`x {{${key}}} y`, REAL_VARS), `tight form of ${key}`).toBe(`x ${REAL_VARS[key]} y`);",
+      "      expect(renderTemplate(`x {{ ${key} }} y`, REAL_VARS), `spaced form of ${key}`).toBe(`x ${REAL_VARS[key]} y`);"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/templateVars.test.ts",
+    "line": 67,
+    "before": [
+      "  });",
+      "",
+      "  it('proves the flat lookup is flat, by resolving a dotted key from a map with no nested object at all', () => {"
+    ],
+    "old": [
+      "    // The negative control for D-D4. `REAL_VARS` has no `nomination` property, so if the dotted group were resolved as a path this would render the pass-through instead of the value. It cannot pass under a traversal implementation."
+    ],
+    "new": [
+      "    // The negative control for the flat lookup. `REAL_VARS` has no `nomination` property, so if the dotted group were resolved as a path this would render the pass-through instead of the value. It cannot pass under a traversal implementation."
+    ],
+    "after": [
+      "    expect('nomination' in REAL_VARS, 'the map must be flat for this control to mean anything').toBe(false);",
+      "    expect(renderTemplate('{{nomination.election.name}}', REAL_VARS)).toBe('Parliamentary Election 2027');",
+      "  });"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/templateVars.test.ts",
+    "line": 73,
+    "before": [
+      "  });",
+      "",
+      "  it('leaves an unknown key in the output exactly as written, braces and all', () => {"
+    ],
+    "old": [
+      "    // Today's pass-through behaviour, preserved deliberately: `resolve_email_variables` returns an EMPTY variables object for a user with neither a candidate nor a party role, so this is a live path and not a curiosity."
+    ],
+    "new": [
+      "    // The pass-through behaviour, kept deliberately: `resolve_email_variables` returns an EMPTY variables object for a user with neither a candidate nor a party role, so this is a live path and not a curiosity."
+    ],
+    "after": [
+      "    expect(renderTemplate('Hei {{unknown_key}}!', VARS)).toBe('Hei {{unknown_key}}!');",
+      "    expect(renderTemplate('Hei {{ unknown_key }}!', VARS)).toBe('Hei {{ unknown_key }}!');",
+      "    expect(renderTemplate('Hei {{candidate.first_name}}!', {})).toBe('Hei {{candidate.first_name}}!');"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/templateVars.test.ts",
+    "line": 80,
+    "before": [
+      "  });",
+      "",
+      "  it('does not match an empty placeholder, with or without inner spaces', () => {"
+    ],
+    "old": [
+      "    // `\\w+` requires at least one character, so `{{}}` is not a placeholder at all and must survive untouched rather than becoming the empty string. Stated as a test because the whitespace tolerance is exactly the change that could have made `{{ }}` match."
+    ],
+    "new": [
+      "    // `\\w+` requires at least one character, so `{{}}` is not a placeholder at all and must survive untouched rather than becoming the empty string. Stated as a test because the whitespace tolerance is exactly what could make `{{ }}` match."
+    ],
+    "after": [
+      "    expect(renderTemplate('a {{}} b', VARS)).toBe('a {{}} b');",
+      "    expect(renderTemplate('a {{ }} b', VARS)).toBe('a {{ }} b');",
+      "    expect(renderTemplate('a {{\\t}} b', VARS)).toBe('a {{\\t}} b');"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/templateVars.test.ts",
+    "line": 100,
+    "before": [
+      "  });",
+      "",
+      "  it('substitutes a key that is present with an empty value, rather than passing it through', () => {"
+    ],
+    "old": [
+      "    // CHARACTERISATION, NOT A RULING. The plan's flagged assumption records that no source artefact decided the present-but-empty case. This asserts what the code has ALWAYS done -- `??` falls back only on null and undefined, so an empty string is a value and is substituted -- so that the behaviour is documented and any future change to it is deliberate. It does not settle whether that behaviour is the desired one."
+    ],
+    "new": [
+      "    // CHARACTERISATION, NOT A RULING. Nothing decides the present-but-empty case. This asserts what the code does -- `??` falls back only on null and undefined, so an empty string is a value and is substituted -- so that the behaviour is documented and any change to it is deliberate. It does not settle whether that behaviour is the desired one."
+    ],
+    "after": [
+      "    expect(renderTemplate('Hei {{name}}!', { name: '' })).toBe('Hei !');",
+      "    expect(renderTemplate('Hei {{ name }}!', { name: '' })).toBe('Hei !');",
+      "  });"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/templateVars.ts",
+    "line": 14,
+    "before": [
+      "/**",
+      " * The placeholder pattern.",
+      " *"
+    ],
+    "old": [
+      " * THE CAPTURED KEY IS LOOKED UP FLAT, so a key containing a dot is one key whose text contains a dot -- not a path into a nested object. `public.resolve_email_variables` in `apps/supabase/supabase/schema/502-email-helpers.sql` is the producer, and it emits its keys already dotted (`candidate.first_name`, `organization.name`, `nomination.constituency.name`), built with `jsonb_build_object` into a single flat JSONB object with no nesting anywhere in it. Resolving the `(?:\\.\\w+)*` group as a traversal would therefore find nothing and break every placeholder in the product, which is why decision D-D4 rejected that option and kept the lookup flat."
+    ],
+    "new": [
+      " * THE CAPTURED KEY IS LOOKED UP FLAT, so a key containing a dot is one key whose text contains a dot -- not a path into a nested object. `public.resolve_email_variables` in `apps/supabase/supabase/schema/502-email-helpers.sql` is the producer, and it emits its keys already dotted (`candidate.first_name`, `organization.name`, `nomination.constituency.name`), built with `jsonb_build_object` into a single flat JSONB object with no nesting anywhere in it. Resolving the `(?:\\.\\w+)*` group as a traversal would therefore find nothing and break every placeholder in the product, which is why the lookup stays flat."
+    ],
+    "after": [
+      " *",
+      " * The only change from the expression this replaced is the `\\s*` on each side of the capture, which is what lets a template write `{{ name }}` as well as `{{name}}` (REVIEW-EDGE-03). The capture itself is byte-identical to the previous one, so no existing template changes meaning. The `\\s*` sits OUTSIDE the capture on purpose: `{{ candidate . first_name }}` is still not a placeholder, because the key must be contiguous.",
+      " *"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/templateVars.ts",
+    "line": 16,
+    "before": [
+      " *",
+      " * THE CAPTURED KEY IS LOOKED UP FLAT, so a key containing a dot is one key whose text contains a dot -- not a path into a nested object. `public.resolve_email_variables` in `apps/supabase/supabase/schema/502-email-helpers.sql` is the producer, and it emits its keys already dotted (`candidate.first_name`, `organization.name`, `nomination.constituency.name`), built with `jsonb_build_object` into a single flat JSONB object with no nesting anywhere in it. Resolving the `(?:\\.\\w+)*` group as a traversal would therefore find nothing and break every placeholder in the product, which is why decision D-D4 rejected that option and kept the lookup flat.",
+      " *"
+    ],
+    "old": [
+      " * The only change from the expression this replaced is the `\\s*` on each side of the capture, which is what lets a template write `{{ name }}` as well as `{{name}}` (REVIEW-EDGE-03). The capture itself is byte-identical to the previous one, so no existing template changes meaning. The `\\s*` sits OUTSIDE the capture on purpose: `{{ candidate . first_name }}` is still not a placeholder, because the key must be contiguous."
+    ],
+    "new": [
+      " * The `\\s*` on each side of the capture lets a template write `{{ name }}` as well as `{{name}}` without widening what the capture accepts, so a template written without spaces keeps its meaning. The `\\s*` sits OUTSIDE the capture on purpose: `{{ candidate . first_name }}` is still not a placeholder, because the key must be contiguous."
+    ],
+    "after": [
+      " *",
+      " * `\\w+` requires at least one character, so `{{}}` and `{{ }}` are not placeholders and pass through untouched.",
+      " */"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  },
+  {
+    "plan": "255-05",
+    "path": "apps/supabase/supabase/functions/send-email/templateVars.ts",
+    "line": 40,
+    "before": [
+      "/**",
+      " * Render `text` for the HTML part of a message: identical to {@link renderTemplate}, except every substituted VALUE is HTML-escaped first.",
+      " *"
+    ],
+    "old": [
+      " * The template is the operator's own markup and is left as written; the values are not the operator's. Entity names reach `resolve_email_variables` from rows an entity editor writes, so an unescaped name such as `<a href=...>` would be injected into every message sent under the deployment's SMTP identity (162-REVIEW WR-02). The plain-text part keeps {@link renderTemplate}, where escaping would only corrupt the text."
+    ],
+    "new": [
+      " * The template is the operator's own markup and is left as written; the values are not the operator's. Entity names reach `resolve_email_variables` from rows an entity editor writes, so an unescaped name such as `<a href=...>` would be injected into every message sent under the deployment's SMTP identity. The plain-text part keeps {@link renderTemplate}, where escaping would only corrupt the text."
+    ],
+    "after": [
+      " *",
+      " * @param text - The template text for the HTML part",
+      " * @param vars - The flat variable map, normally one recipient's `variables` object"
+    ],
+    "eol": "lf",
+    "finalNewline": true
+  }
+]

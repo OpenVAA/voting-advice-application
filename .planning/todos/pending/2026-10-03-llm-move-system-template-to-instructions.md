@@ -9,6 +9,21 @@ re_check_trigger: "a prompt restructure in packages/llm, argument-condensation o
 supersedes: 2026-10-03-ai-sdk-7-allow-system-in-messages-opt-in.md
 tags: [llm, argument-condensation, question-info, improvement]
 keywords: [ai-sdk-7, llm, allowSystemInMessages, instructions, prompt-injection, argument-condensation, question-info, generateObject-deprecated, allowsysteminmessages, ai-sdk, generateobject, system-message, allow-system-in-messages, prompts]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "llm"
+  app: "admin"
+  type: "security"
+  size: M
+  prod_risk: M
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Untrusted candidate text runs with system-role authority (prompt injection)"
 ---
 
 # Untrusted candidate text currently runs with system-role authority

@@ -21,10 +21,10 @@
   },
   "scripts": {
     "build": "tsup && tsc --emitDeclarationOnly --outDir dist",
-    "lint": "eslint src/",
+    "lint": "eslint .",
     "test:unit": "vitest run",
-    "typecheck": "tsc --noEmit --composite false",
-    "generate:test-data-json": "tsx tools/generateTestDataJson.ts"
+    "typecheck": "tsc --noEmit --composite false && tsc -p tsconfig.test.json",
+    "export:test-data": "tsx tools/exportTestData.ts"
   },
   "type": "module",
   "module": "./dist/index.js",

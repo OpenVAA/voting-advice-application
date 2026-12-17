@@ -1,4 +1,5 @@
-import type { LocalizedText } from '@openvaa/app-shared';
+import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
+import type { LocalizedString } from '@openvaa/app-shared';
 
 /**
  * Merge the per-locale texts an admin form submitted into a stored localized value, so that saving one locale never loses another.
@@ -15,16 +16,14 @@ import type { LocalizedText } from '@openvaa/app-shared';
  * @returns The merged value, or `null` when no locale has text.
  */
 export function mergeLocalizedField(
-  stored: LocalizedText | null,
+  stored: LocalizedString | null,
   submitted: Readonly<Record<string, string>>,
   locales: ReadonlyArray<string>
-): LocalizedText | null {
-  const merged = new Map<string, string>(stored ? Object.entries(stored) : []);
-  for (const locale of locales) {
-    if (!Object.hasOwn(submitted, locale)) continue;
-    const text = submitted[locale].trim();
-    if (text === '') merged.delete(locale);
-    else merged.set(locale, text);
-  }
-  return merged.size === 0 ? null : Object.fromEntries(merged);
+): LocalizedString | null {
+  return normalizeLocalizedName({
+    ...stored,
+    ...Object.fromEntries(
+      locales.filter((locale) => Object.hasOwn(submitted, locale)).map((locale) => [locale, submitted[locale]])
+    )
+  });
 }

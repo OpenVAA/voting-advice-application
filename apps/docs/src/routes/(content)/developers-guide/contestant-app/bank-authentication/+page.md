@@ -2,14 +2,15 @@
 
 Candidates and parties can register by identifying themselves with a bank identity. The Contestant App talks to an OpenID Connect (OIDC) identity provider, and the `identity-callback` Edge Function turns the verified identity into an account and the entity it registers: a candidate or a party. The account then gives the email address it will sign in with, and the address becomes the account's when the link mailed to it is opened. An account the identity provider made can also sign in with the identity provider again, from the login screen (see [Signing in](#signing-in)).
 
-Two providers are implemented, both for the Finnish Trust Network:
+One provider is implemented, for the Finnish Trust Network:
 
-| Provider type  | Provider | Authorization request                                    | Token exchange                     | Callback proof                           |
-| -------------- | -------- | -------------------------------------------------------- | ---------------------------------- | ---------------------------------------- |
-| `idura-ftn`    | Idura    | a signed request object (JAR), built on the server       | `private_key_jwt` client assertion | `state`, kept in a cookie                |
-| `signicat-ftn` | Signicat | PKCE, with the verifier and challenge made on the server | client secret                      | the PKCE code verifier, kept in a cookie |
+| Provider type | Provider | Authorization request                              | Token exchange                     | Callback proof            |
+| ------------- | -------- | -------------------------------------------------- | ---------------------------------- | ------------------------- |
+| `idura-ftn`   | Idura    | a signed request object (JAR), built on the server | `private_key_jwt` client assertion | `state`, kept in a cookie |
 
-The frontend picks the provider from `PUBLIC_IDENTITY_PROVIDER_TYPE`, and the Edge Function from `IDENTITY_PROVIDER_TYPE`. The two must name the same provider. The provider modules live in [`lib/api/utils/auth/providers`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/api/utils/auth/providers).
+The frontend picks the provider from `PUBLIC_IDENTITY_PROVIDER_TYPE`, and the Edge Function from `IDENTITY_PROVIDER_TYPE`. The two must name the same provider; any other value is refused with an "Unknown identity provider type" error. The provider modules live in [`lib/api/utils/auth/providers`](https://github.com/OpenVAA/voting-advice-application/tree/main/apps/frontend/src/lib/api/utils/auth/providers).
+
+Signicat is another option, but it must be configured separately: it needs a provider module of its own in that directory, registered in `IDENTITY_PROVIDERS`, its claim mapping in the Edge Function's `PROVIDER_CONFIGS`, and its settings. An earlier Signicat implementation was removed because it was tested against a version of Signicat's API that has since changed.
 
 ## When it is offered
 
@@ -38,13 +39,12 @@ Every step that handles a token runs on the server: in a SvelteKit server route 
 
 1. **Start.** The route `/api/oidc/authorize` reads the app settings and refuses (`403`, `mode_not_allowed`) a type the registration matrix does not allow for the identity provider; an absent type is taken only when exactly one served type allows it, and a failed settings read is a `503`. The registration screen sends a refusal of the type to the error screen with `mode_not_allowed`, and any other failure with `registration_failed`. The route then builds the callback URL from its own origin, whatever the browser sends, and asks the active provider for an authorization URL:
    - Idura: the server signs the request object with the signing key, and stores the request's `state` and `nonce` in `httpOnly` cookies for ten minutes. The signing key never reaches the browser.
-   - Signicat: the server makes the PKCE code verifier and challenge, gives the challenge to the provider, and stores the verifier in the `httpOnly` `oidc_code_verifier` cookie for the callback.
 
    The chosen type is stored in the `httpOnly` `oidc_entity_type` cookie with the same attributes. It only selects which type is registered: every reader checks the matrix again, and the callback deletes it on every path. Beside it, the request's locale is stored in the `httpOnly` `oidc_locale` cookie with the same attributes. The browser then goes to the provider.
 
 2. **Callback.** The provider redirects to the server route `/api/oidc/callback` with an authorization code, or with an error. The route first reads the `oidc_locale` cookie once and deletes it, on every path; every address it sends the browser to, the error screen's and the Contestant App's root, is in that locale when it is a supported one, and otherwise in the request's own. The route then:
    1. maps an error the provider reports to a code first: its cancel to `cancelled`, every other value to `provider_error`. A callback with neither a code nor an error is `missing_code`;
-   2. checks the browser-bound proof the provider declares: the returned `state` must equal the `oidc_state` cookie (Idura), or the `oidc_code_verifier` cookie must be present (Signicat). Without it, the code is not redeemed (`invalid_state`);
+   2. checks the browser-bound proof: the returned `state` must equal the `oidc_state` cookie. Without it, the code is not redeemed (`invalid_state`);
    3. exchanges the code for an ID token at the provider (`token_exchange_failed` when that fails);
    4. decrypts and verifies the ID token (below; `invalid_token` when it is rejected);
    5. reads and deletes the `oidc_entity_type` and `oidc_intent` cookies and, for a registration, checks the type against the registration matrix again, over the app settings read as the authorize route reads them and with the same function, `identityProviderEntityType`, so every type is refused while answers are locked: a refused type is `mode_not_allowed`, and a failed settings read `registration_failed`;
@@ -59,7 +59,7 @@ Every step that handles a token runs on the server: in a SvelteKit server route 
 
 ### Verifying the ID token in the frontend
 
-[`decryptAndVerifyIdToken.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/api/utils/auth/decryptAndVerifyIdToken.ts) is the one decrypt and verify path in the frontend; both providers' `getIdTokenClaims` call it.
+[`decryptAndVerifyIdToken.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/api/utils/auth/decryptAndVerifyIdToken.ts) is the one decrypt and verify path in the frontend; the provider's `getIdTokenClaims` calls it.
 
 1. It decrypts the token (a JWE) with the private key from `IDENTITY_PROVIDER_DECRYPTION_JWKS` whose `kid` matches the token's header.
 2. It verifies the inner token's signature against the provider's public keys at `IDENTITY_PROVIDER_JWKS_URI`.
@@ -148,20 +148,17 @@ Set the variable names below; the values come from the identity provider and fro
 
 The frontend reads these from the repo-root `.env` (see [Environment variables](/developers-guide/configuration/environmental-variables)):
 
-| Variable                                          | Used for                                                                      |
-| ------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `PUBLIC_IDENTITY_PROVIDER_TYPE`                   | the provider: `idura-ftn` or `signicat-ftn`                                   |
-| `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID`              | the client id, and the audience of the ID token                               |
-| `IDENTITY_PROVIDER_DECRYPTION_JWKS`               | the private keys that decrypt the ID token                                    |
-| `IDENTITY_PROVIDER_JWKS_URI`                      | the provider's public signing keys                                            |
-| `IDENTITY_PROVIDER_ISSUER`                        | the expected issuer of the ID token                                           |
-| `IDENTITY_CALLBACK_SERVER_SECRET`                 | the secret the callback sends to `identity-callback`                          |
-| `PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT` | Signicat: the authorization endpoint                                          |
-| `IDENTITY_PROVIDER_TOKEN_ENDPOINT`                | Signicat: the token endpoint                                                  |
-| `IDENTITY_PROVIDER_CLIENT_SECRET`                 | Signicat: the client secret                                                   |
-| `IDURA_DOMAIN`                                    | Idura: the tenant domain                                                      |
-| `IDURA_SIGNING_JWKS`                              | Idura: the private key that signs the request object and the client assertion |
-| `IDURA_SIGNING_KEY_KID`                           | Idura: which key in `IDURA_SIGNING_JWKS` to use                               |
+| Variable                             | Used for                                                                      |
+| ------------------------------------ | ----------------------------------------------------------------------------- |
+| `PUBLIC_IDENTITY_PROVIDER_TYPE`      | the provider: `idura-ftn`                                                     |
+| `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID` | the client id, and the audience of the ID token                               |
+| `IDENTITY_PROVIDER_DECRYPTION_JWKS`  | the private keys that decrypt the ID token                                    |
+| `IDENTITY_PROVIDER_JWKS_URI`         | the provider's public signing keys                                            |
+| `IDENTITY_PROVIDER_ISSUER`           | the expected issuer of the ID token                                           |
+| `IDENTITY_CALLBACK_SERVER_SECRET`    | the secret the callback sends to `identity-callback`                          |
+| `IDURA_DOMAIN`                       | Idura: the tenant domain                                                      |
+| `IDURA_SIGNING_JWKS`                 | Idura: the private key that signs the request object and the client assertion |
+| `IDURA_SIGNING_KEY_KID`              | Idura: which key in `IDURA_SIGNING_JWKS` to use                               |
 
 Only the `PUBLIC_` variables reach the browser; the others are read by the server routes only.
 

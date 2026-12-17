@@ -11,6 +11,22 @@ files:
   - apps/frontend/src/lib/api/utils/auth/providers/signicat.ts
 tags: [frontend, supabase, improvement]
 keywords: [edge-function, id-token, oidc, duplication, drift-guard]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "contestant"
+  type: "tech-debt"
+  type2: "security"
+  size: M
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Could reuse functions/_shared; security-sensitive duplication"
 ---
 
 ## Problem

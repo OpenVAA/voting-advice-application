@@ -28,7 +28,6 @@
       ],
       "skip": "Passer cette catégorie"
     },
-    "infoDescription": "Informations de contexte sur la question",
     "intro": {
       "ingress": {
         "withCategorySelection": [
@@ -54,7 +53,7 @@
           }
         ]
       },
-      "selectFirst": [
+      "selectionRequired": [
         {
           "declarations": ["input minQuestions"],
           "selectors": ["minQuestions"],

@@ -28,7 +28,6 @@ Signs in a user who entered a registration code that somebody has claimed, with 
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
-  import { getUUID } from '#lib/utils/components.ts';
   import { applyAction, enhance } from '$app/forms';
   import { goto } from '$app/navigation';
   import type { SubmitFunction } from '$app/forms';
@@ -58,7 +57,7 @@ Signs in a user who entered a registration code that somebody has claimed, with 
   });
 
   $effect(() => {
-    if (!usedCode) void goto(getRoute.current('ContestantAppRegister'), { replaceState: true });
+    if (!usedCode) void goto(getRoute.current('ContestantAppRegister'), { replace: true });
   });
 
   ////////////////////////////////////////////////////////////////////
@@ -68,7 +67,7 @@ Signs in a user who entered a registration code that somebody has claimed, with 
   /** What became of a sign-in: none made, one in flight, or one refused with a status. */
   type SignInOutcome = { state: 'idle' } | { state: 'submitting' } | { state: 'failed'; status: number };
 
-  const formId = getUUID();
+  const formId = $props.id();
 
   let passwordSignIn: PasswordSignIn | undefined = $state();
   let passwordError = $state<string>();

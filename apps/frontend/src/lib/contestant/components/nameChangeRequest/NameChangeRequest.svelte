@@ -1,7 +1,5 @@
 <!--@component
 
-# Name change request
-
 What the profile shows of an entity's name change requests: the button that asks for one, the dialog it opens, the request waiting for the administrators and their decisions.
 
 - A request is offered only while the names are locked because the entity is confirmed (`locked-confirmed`), and not while contestant editing is locked, under which the backend refuses it. An unconfirmed entity edits its names directly.
@@ -9,7 +7,7 @@ What the profile shows of an entity's name change requests: the button that asks
 - The dialog's fields are a form that Send submits, also on Enter in a field.
 - A pending request is shown as waiting for the administrators. A new request replaces it, which the dialog says.
 - Each decided request is shown, approved or not accepted, a rejection with the administrator's reason as text, until the user dismisses it.
-- While an administrator acts as the entity, the pending request and the decisions are shown and nothing is offered: no request and no dismissal.
+- While an administrator acts as the entity (`locked-act-as`), the pending request and the decisions are shown and nothing is offered: no request and no dismissal.
 - A request or a dismissal writes no entity row, so the profile's own save is untouched.
 
 ### Properties
@@ -18,11 +16,14 @@ What the profile shows of an entity's name change requests: the button that asks
 - `currentNames`: the names the entity holds.
 - `nameState`: the state of the entity's name fields.
 - `editingLocked`: whether contestant editing is locked.
-- `actAs`: whether an administrator acts as the entity.
 - `notices`: the entity's notices, from `createEntityNotices`.
 - `requestNameChange`: sends a request for the names.
 - `onStale`: called when the backend refuses a request because the page's state is out of date. @default undefined
 - Any valid attributes of a `<div>` element.
+
+### Tracking events
+
+- `nameChange_requested`: Sent once a request lands, with no attributes. Nothing is sent for a refused request; the tracking service sends nothing while an administrator acts as the entity.
 
 The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-reason`, `-cancel`, `-problem`, `-pending`, `-notice`, `-reason`, `-dismiss`, `-dismiss-failed` and `-load-failed`; the dialog's fields carry the prefix `name-request-`.
 
@@ -34,27 +35,28 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
   currentNames={nameValues}
   nameState={currentNameState}
   editingLocked={contestantCtx.answersLocked}
-  actAs={!!contestantCtx.actAs}
   {notices}
-  requestNameChange={(names) => writer.requestNameChange({ type, id, names })} />
+  requestNameChange={contestantCtx.requestNameChange} />
 ```
 -->
 
 <script lang="ts">
   import { isLocalizedString } from '@openvaa/app-shared';
   import { Button } from '#lib/components/button/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Modal } from '#lib/components/modal/index.ts';
-  import { EntityProfileFields } from '#lib/contestant/components/entityProfileFields/index.ts';
+  import { DecidedNotice } from '#lib/contestant/components/decidedNotice/index.ts';
   import { entityDescriptorOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { isRequiredNameMissing } from '#lib/contestant/utils/nameRule.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { EntityProfileFields } from '#lib/dynamic-components/entityProfileFields/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { normalizeLocalizedName, sameLocalizedName } from '#lib/utils/localizedText.ts';
   import type { EntityNames, EntityNotice } from '@openvaa/app-shared';
   import type { RequestNameChangeResult } from '#lib/api/base/dataWriter.type.ts';
-  import type { EntityProfileFieldValues } from '#lib/contestant/components/entityProfileFields/index.ts';
   import type { IdentityFieldDescriptor } from '#lib/contestant/utils/entityDescriptor.ts';
+  import type { EntityProfileFieldValues } from '#lib/dynamic-components/entityProfileFields/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { NameChangeRequestProps } from './NameChangeRequest.type';
 
@@ -63,16 +65,15 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
     currentNames,
     nameState,
     editingLocked,
-    actAs,
     notices,
     requestNameChange,
     onStale,
     ...restProps
   }: NameChangeRequestProps = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t` and `track` are stable references; `locale` and `dataRoot` are reactive accessors and are read as `ctx.locale` and `ctx.dataRoot`.
   const ctx = getAppContext();
-  const { t } = ctx;
+  const { t, track } = ctx;
 
   const TEST_ID = 'profile-name-request';
   const introId = $props.id();
@@ -80,9 +81,9 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
   const sendReasonId = `${introId}-send-reason`;
 
   /** The sentence a refused request shows, by the backend's answer. */
-  const REFUSAL_KEYS: Record<Exclude<RequestNameChangeResult['type'], 'ok'>, TranslationKey> = {
+  const REFUSAL_KEYS: Record<Exclude<RequestNameChangeResult['type'], 'success'>, TranslationKey> = {
     locked: 'contestantApp.basicInfo.nameRequest.refused.locked',
-    'not-confirmed': 'contestantApp.basicInfo.nameRequest.refused.notConfirmed',
+    notConfirmed: 'contestantApp.basicInfo.nameRequest.refused.notConfirmed',
     forbidden: 'contestantApp.basicInfo.nameRequest.refused.failure',
     failure: 'contestantApp.basicInfo.nameRequest.refused.failure'
   };
@@ -95,7 +96,7 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
   let sending = $state(false);
   let problem = $state<TranslationKey | undefined>();
 
-  const offered = $derived(nameState === 'locked-confirmed' && !editingLocked && !actAs);
+  const offered = $derived(nameState === 'locked-confirmed' && !editingLocked);
   const pending = $derived(notices.current?.pending ?? undefined);
   const nameNotices = $derived(
     (notices.current?.notices ?? []).filter(
@@ -152,12 +153,13 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
     };
   }
 
-  /** Names as one line of text: a candidate's first and last name, an organization's name in the UI locale with its short name. */
+  /** Names as one line of text: a candidate's name as the data root formats it, an organization's name in the UI locale with its short name. */
   function namesText(names: EntityNames): string {
-    if ('first_name' in names) return `${names.first_name} ${names.last_name}`.trim();
+    if ('first_name' in names)
+      return ctx.dataRoot.formatCandidateName({ object: { firstName: names.first_name, lastName: names.last_name } });
     const name = translate(names.name, ctx.locale);
     const shortName = names.short_name ? translate(names.short_name, ctx.locale) : '';
-    return shortName ? `${name} (${shortName})` : name;
+    return shortName ? t('contestantApp.basicInfo.nameRequest.nameWithShortName', { name, shortName }) : name;
   }
 
   function open(): void {
@@ -210,13 +212,14 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
     problem = undefined;
     try {
       const result = await requestNameChange(namesOf(values)).catch(() => ({ type: 'failure' }) as const);
-      if (result.type === 'ok') {
+      if (result.type === 'success') {
+        track('nameChange_requested');
         close();
         await notices.load();
         return;
       }
       problem = REFUSAL_KEYS[result.type];
-      if (result.type === 'locked' || result.type === 'not-confirmed') onStale?.();
+      if (result.type === 'locked' || result.type === 'notConfirmed') onStale?.();
     } finally {
       sending = false;
     }
@@ -231,48 +234,37 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
       </p>
     {/if}
 
-    {#if pending}
-      <p role="status" data-testid="{TEST_ID}-pending">
-        {t('contestantApp.basicInfo.nameRequest.pending', { names: namesText(pending.requested) })}
-      </p>
-    {/if}
-
-    {#each nameNotices as notice (notice.id)}
-      <div class="bg-base-100 p-md gap-sm flex w-full flex-col rounded-md" data-testid="{TEST_ID}-notice">
-        <p>
-          {t(
-            notice.status === 'approved'
-              ? 'contestantApp.basicInfo.nameRequest.approved'
-              : 'contestantApp.basicInfo.nameRequest.rejected',
-            { names: namesText(notice.details) }
-          )}
-        </p>
-        {#if notice.reason}
-          <dl>
-            <dt class="font-bold">{t('contestantApp.basicInfo.nameRequest.reasonLabel')}</dt>
-            <dd class="whitespace-pre-line" data-testid="{TEST_ID}-reason">{notice.reason}</dd>
-          </dl>
-        {/if}
-        {#if !actAs}
-          <Button
-            type="button"
-            text={t('contestantApp.basicInfo.nameRequest.dismiss')}
-            disabled={!!notices.dismissing}
-            loading={notices.dismissing === notice.id}
-            onclick={() => notices.dismiss(notice.id)}
-            class="self-end"
-            data-testid="{TEST_ID}-dismiss" />
-        {/if}
-      </div>
-    {/each}
-    <!-- Always rendered, so that a failure put into it is announced; while empty it takes back the column's gap. -->
-    <div aria-live="assertive" aria-atomic="true" class={notices.failed === 'dismiss' ? undefined : '-mt-sm'}>
-      {#if notices.failed === 'dismiss'}
-        <p class="text-error" data-testid="{TEST_ID}-dismiss-failed">
-          {t('contestantApp.basicInfo.nameRequest.dismissFailed')}
+    <div role="status" class={pending ? undefined : '-mt-sm'}>
+      {#if pending}
+        <p data-testid="{TEST_ID}-pending">
+          {t('contestantApp.basicInfo.nameRequest.pending', { names: namesText(pending.requested) })}
         </p>
       {/if}
     </div>
+
+    {#each nameNotices as notice (notice.id)}
+      <DecidedNotice
+        message={t(
+          notice.status === 'approved'
+            ? 'contestantApp.basicInfo.nameRequest.approved'
+            : 'contestantApp.basicInfo.nameRequest.rejected',
+          { names: namesText(notice.details) }
+        )}
+        reason={notice.reason}
+        reasonLabel={t('contestantApp.basicInfo.nameRequest.reasonLabel')}
+        dismissText={t('common.dismiss')}
+        canDismiss={nameState !== 'locked-act-as'}
+        dismissing={!!notices.dismissing}
+        loading={notices.dismissing === notice.id}
+        onDismiss={() => notices.dismiss(notice.id)}
+        testIdPrefix={TEST_ID}
+        class="bg-base-100"
+        data-testid="{TEST_ID}-notice" />
+    {/each}
+    <LiveErrorMessage
+      message={notices.failed === 'dismiss' ? t('contestantApp.basicInfo.nameRequest.dismissFailed') : undefined}
+      collapseGap="sm"
+      data-testid="{TEST_ID}-dismiss-failed" />
 
     {#if offered}
       <Button
@@ -316,7 +308,7 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
               nameNoteId={introId}
               onNameChange={handleNameChange}
               testIdPrefix="name-request-" />
-            <p role="alert" class="text-error" data-testid="{TEST_ID}-problem">{problem ? t(problem) : ''}</p>
+            <LiveErrorMessage message={problem ? t(problem) : undefined} data-testid="{TEST_ID}-problem" />
           </form>
         {/if}
         {#snippet actions()}
@@ -338,7 +330,7 @@ The test ids are `profile-name-request-open`, `-dialog`, `-submit`, `-submit-rea
               data-testid="{TEST_ID}-submit" />
             <Button
               type="button"
-              text={t('contestantApp.basicInfo.nameRequest.cancel')}
+              text={t('common.cancel')}
               disabled={sending}
               onclick={close}
               data-testid="{TEST_ID}-cancel" />

@@ -28,7 +28,6 @@
       ],
       "skip": "Ohita tämä teema"
     },
-    "infoDescription": "Taustatietoja tästä kysymyksestä",
     "intro": {
       "ingress": {
         "withCategorySelection": [
@@ -54,7 +53,7 @@
           }
         ]
       },
-      "selectFirst": [
+      "selectionRequired": [
         {
           "declarations": ["input minQuestions"],
           "selectors": ["minQuestions"],

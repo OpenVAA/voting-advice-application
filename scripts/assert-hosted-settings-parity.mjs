@@ -78,7 +78,7 @@
  *                           braces, holds a `lifecycle` block with `prevent_destroy = true` and an `ignore_changes` list
  *                           naming `database_password`.
  *   one writer              The CLI's command that pushes the local configuration to a hosted project appears in no
- *                           tracked file under `.github/workflows/`, `infra/`, `scripts/`, `apps/supabase/` or
+ *                           tracked file under `.github/`, `infra/`, `scripts/`, `apps/supabase/` or
  *                           `tests/scripts/`, and in no tracked `package.json`. It is matched however it is spelled:
  *                           with a version pin such as `@latest` on the CLI's name, with flags before or after its
  *                           middle word, split across a line continuation, or as the words of an array. This guard's
@@ -594,7 +594,7 @@ const PUSH_COMMAND = new RegExp(
 );
 
 /** The tracked files scanned for a second writer, and the paths of this guard excluded from the scan. */
-const WRITER_DIRS = ['.github/workflows/', 'infra/', 'scripts/', 'apps/supabase/', 'tests/scripts/'];
+const WRITER_DIRS = ['.github/', 'infra/', 'scripts/', 'apps/supabase/', 'tests/scripts/'];
 const WRITER_SELF_PATHS = [SELF, 'scripts/fixtures/hosted-settings-parity/'];
 const writerInScope = (file) =>
   (WRITER_DIRS.some((d) => file.startsWith(d)) || file === 'package.json' || file.endsWith('/package.json')) &&

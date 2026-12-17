@@ -11,6 +11,22 @@ files:
   - packages/data/src/objects/questions/base/questionTypes.ts
   - packages/dev-seed/src
   - apps/frontend/src/lib/components/input/QuestionInput.svelte
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "data"
+  app: "admin+contestant"
+  type: "feature"
+  type2: "i18n"
+  size: M
+  prod_risk: L
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.21:EDIT-01"
+  note: "fits v2.21 question editor/import; choose helper vs new type"
 ---
 
 # Provide a language-selection choice preset for questions

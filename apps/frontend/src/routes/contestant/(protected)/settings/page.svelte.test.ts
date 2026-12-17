@@ -19,8 +19,8 @@ import { RESEND_WAIT_SECONDS } from '#lib/auth/entryFlow/index.ts';
 import { fakeContestantContext } from '#lib/contexts/contestant/contestantContext.testUtils.svelte.ts';
 import type { BasicUserData, DataWriter } from '#lib/api/base/dataWriter.type.ts';
 
-const { invalidateAll, register } = vi.hoisted(() => ({
-  invalidateAll: vi.fn(),
+const { refreshAll, register } = vi.hoisted(() => ({
+  refreshAll: vi.fn(),
   register: vi.fn<DataWriter['registerIdentityProviderAccount']>()
 }));
 
@@ -64,7 +64,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 // The other members stay the resolvable stubs: components the page reaches import them too.
 vi.mock('$app/navigation', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  invalidateAll
+  refreshAll
 }));
 
 // jsdom has no `window.matchMedia`, and `svelte/motion` reads it when the `#layouts/main` barrel loads the header. The stub answers "no preference".
@@ -98,6 +98,7 @@ const SEL = {
   change: '[data-testid="settings-email-pending-change"]',
   save: '[data-testid="settings-email-save"]',
   error: '[data-testid="settings-email-error"]',
+  mailLanguage: '[data-testid="settings-mail-language"]',
   entryEmail: '[data-testid="email-entry-email"]',
   entryConfirmation: '[data-testid="email-entry-confirmation"]',
   entryEmailError: '[data-testid="email-entry-email-error"]',
@@ -108,6 +109,7 @@ const SEL = {
 const KEY = {
   emailDescription: 'contestantApp.settings.emailDescription',
   emailPendingInfo: 'contestantApp.settings.emailPendingInfo',
+  mailLanguage: 'contestantApp.settings.mailLanguage',
   saveEmail: 'contestantApp.settings.saveEmail',
   changeAddress: 'common.account.emailSent.changeAddress',
   resend: 'common.account.emailSent.resend',
@@ -140,7 +142,7 @@ const PROVED_USER = userWith({ address: { state: 'proved' }, email: PROVED, user
 let teardown: Array<() => void> = [];
 
 beforeEach(() => {
-  invalidateAll.mockResolvedValue(undefined);
+  refreshAll.mockResolvedValue(undefined);
   register.mockResolvedValue('saved');
 });
 
@@ -181,6 +183,11 @@ function addressSection(target: HTMLElement): HTMLElement {
   return addressControl(target).closest('section')!;
 }
 
+/** The assertive live regions under `root` that hold no message yet: an error announced into one of them was put into a region that existed before it. */
+function emptyAssertiveRegions(root: HTMLElement): Array<Element> {
+  return [...root.querySelectorAll('[aria-live="assertive"]')].filter((region) => region.childElementCount === 0);
+}
+
 /** Let the awaited calls of a handler settle, then apply the state they wrote. */
 async function settle(): Promise<void> {
   for (let i = 0; i < 10; i += 1) await Promise.resolve();
@@ -216,6 +223,12 @@ describe('the settings page — a proved address', () => {
     expect(target.textContent).not.toContain(KEY.emailPendingInfo);
     for (const selector of [SEL.resend, SEL.status, SEL.change, SEL.save, SEL.entryEmail])
       expect(target.querySelector(selector), selector).toBeNull();
+  });
+
+  it('says which language mail to the user is sent in, under the address', () => {
+    const target = render(PROVED_USER);
+
+    expect(addressSection(target).querySelector(SEL.mailLanguage)?.textContent?.trim()).toBe(KEY.mailLanguage);
   });
 
   it('gives the change-password form the account’s address as its user name', () => {
@@ -305,7 +318,7 @@ describe('the settings page — another address', () => {
     await press(target, SEL.save);
 
     expect(register).not.toHaveBeenCalled();
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
   });
 
   it('saves a valid address, reruns the loads and shows the address the loads read as pending', async () => {
@@ -317,7 +330,7 @@ describe('the settings page — another address', () => {
     await press(target, SEL.save);
 
     expect(requests()).toEqual([{ intent: 'save', email: TYPED }]);
-    expect(invalidateAll).toHaveBeenCalledTimes(1);
+    expect(refreshAll).toHaveBeenCalledTimes(1);
 
     box.set({ user: userWith({ address: { state: 'pending', email: TYPED } }) });
     flushSync();
@@ -371,7 +384,7 @@ describe('the settings page — another address', () => {
     expect(error.getAttribute('data-reason')).toBe('in-use');
     expect(error.textContent).toContain(KEY.emailInUse);
     expect(document.activeElement).toBe(one(target, SEL.entryEmail));
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
     expect(target.querySelector(SEL.error)).toBeNull();
   });
 
@@ -389,7 +402,7 @@ describe('the settings page — another address', () => {
     expect(error.textContent).toContain(KEY.emailInvited);
     expect(error.getAttribute('data-reason')).toBe('invited');
     expect(document.activeElement).toBe(one(target, SEL.entryEmail));
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
     expect(target.querySelector(SEL.error)).toBeNull();
   });
 
@@ -400,13 +413,14 @@ describe('the settings page — another address', () => {
 
     type(one<HTMLInputElement>(target, SEL.entryEmail), TYPED);
     type(one<HTMLInputElement>(target, SEL.entryConfirmation), TYPED);
+    const regions = emptyAssertiveRegions(addressSection(target));
     await press(target, SEL.save);
 
     const error = one(target, SEL.error);
-    expect(error.parentElement?.getAttribute('aria-live')).toBe('assertive');
+    expect(regions).toContain(error.parentElement);
     expect(error.textContent).toContain(KEY.saveFailed);
     expect(one<HTMLInputElement>(target, SEL.entryEmail).value).toBe(TYPED);
-    expect(invalidateAll).not.toHaveBeenCalled();
+    expect(refreshAll).not.toHaveBeenCalled();
   });
 });
 
@@ -444,7 +458,7 @@ describe('the settings page — a password change', () => {
     error: '[data-testid="settings-password-error"]',
     updated: '[data-testid="settings-password-updated"]'
   };
-  const CHANGE_FAILED = 'contestantApp.settings.error.changePassword';
+  const CHANGE_FAILED = 'common.account.setPassword.error';
   const UPDATED = 'contestantApp.settings.password.updated';
 
   /** Type a valid new password into both fields and let the rule list judge it. */

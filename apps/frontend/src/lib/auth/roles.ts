@@ -1,4 +1,5 @@
 import { SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
+import { decodeJwtPayload } from '#lib/utils/jwtPayload.ts';
 import type { EntityType } from '@openvaa/data';
 
 /**
@@ -32,7 +33,7 @@ export function hasAnyGrant(claims: ReadonlyArray<GrantClaim>, allowed: Readonly
  * @returns The well-formed grant claims, or an empty list.
  */
 export function readGrants(accessToken: string): Array<GrantClaim> {
-  return parseGrantClaims(decodeTokenPayload(accessToken)?.grants);
+  return parseGrantClaims(decodeJwtPayload(accessToken)?.grants);
 }
 
 /**
@@ -119,26 +120,6 @@ export const GRANT_ROLES = ['admin', 'editor'] as const;
  * A grant role level.
  */
 export type GrantRole = (typeof GRANT_ROLES)[number];
-
-/**
- * Decode a JWT's payload segment without verifying anything about it.
- *
- * JWT segments use the base64url alphabet and carry no padding, and `atob` accepts neither, so both are normalised before decoding.
- * @param token - The raw token.
- * @returns The payload object, or `undefined` for anything that does not yield a JSON object.
- */
-function decodeTokenPayload(token: string): Record<string, unknown> | undefined {
-  if (typeof token !== 'string') return undefined;
-  const segment = token.split('.')[1];
-  if (!segment) return undefined;
-  try {
-    const base64 = segment.replace(/-/g, '+').replace(/_/g, '/');
-    const parsed: unknown = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')));
-    return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 /**
  * Whether one entry of a decoded `grants` claim has the shape this module reads.

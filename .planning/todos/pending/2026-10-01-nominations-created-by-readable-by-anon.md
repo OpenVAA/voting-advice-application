@@ -5,6 +5,22 @@ created: 2026-10-01
 context: Residue of Phase 166 (decision D-02). Phase 166 made the editor grant the only link from an auth user to an entity and removed every auth user id column from the entity tables, but narrowed its "anon can read no auth user id" criterion to the entity tables. nominations.created_by is the one auth user id column anon can still read.
 tags: [supabase, improvement]
 keywords: [rls, anon, created-by, nominations, privacy]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "none"
+  type: "privacy"
+  type2: "security"
+  size: S
+  prod_risk: M
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Leaks auth uids publicly; fix via column privileges or view; decide approach"
 ---
 
 # nominations.created_by is readable by anon

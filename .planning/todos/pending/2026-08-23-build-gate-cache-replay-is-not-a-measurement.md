@@ -7,6 +7,21 @@ files:
 filed_by: Phase 144 (144-07), as residue RES-16 — found by that plan's own gate 4
 tags: [ci, tooling, improvement]
 keywords: [turbo, cache, build-gate, turbo-force, measurement]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "repo"
+  app: "none"
+  type: "ci-tooling"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Decide whether gate protocol forces build"
 ---
 
 ## Measurement (taken at HEAD `47ee50054`, 2026-08-23)

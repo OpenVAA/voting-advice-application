@@ -43,7 +43,7 @@ function setup(method: Method) {
     algorithm: { match } as unknown as MatchingAlgorithm,
     minAnswers: () => 1,
     calcSubmatches: () => [],
-    parentMatchingMethod: () => method
+    organizationMatchingMethod: () => method
   });
   return { state, match };
 }
@@ -153,7 +153,7 @@ describe('matchState with ranking questions', () => {
       }),
       minAnswers: () => 1,
       calcSubmatches: () => [],
-      parentMatchingMethod: () => 'impute'
+      organizationMatchingMethod: () => 'impute'
     });
     const matches = state.value.e1![entityType] as unknown as Array<Match<HasAnswers & { id: Id }>>;
     expect(

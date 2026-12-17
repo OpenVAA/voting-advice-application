@@ -1,6 +1,6 @@
 -- 71-contestant-requests.test.sql: name-change requests, outcome notices, their dismissal, the admin nomination panel and the requested-name key
 --
--- An entity's own editor records a name-change request for its confirmed candidate or organization through `request_entity_name_change`; a second request replaces the first, so one is pending per entity, and it dismisses the entity's undismissed decided name notice. Under `locked` the request is refused OV002, for an unconfirmed entity OV009; `nominationsLocked` admits it; an admin, a project editor and another entity's editor are refused 42501. The entity's editor (`get_entity_notices`) and every holder of `project.edit_entities` (`admin_get_entity_notices`) read the pending request and the undismissed decided notices with their reasons; everyone else reads NULL, anon by privilege, and a direct SELECT of public.contestant_requests returns another entity's editor, a parent organization's editor included, no row. `dismiss_contestant_notice` ends a decided notice without bumping any entity or nomination version. A decided parent notice ends when its nomination's parent or requested parent changes, a decided name notice when the entity's names change. `admin_get_nomination_panel` answers a holder of `project.edit_nominations` each nomination with its parent status, a parent an unprivileged account created reading `placeholder` and one an admin created `linked`. The audit CHECK admits the review actions. Every assertion's description begins with `REQUESTS: `.
+-- An entity's own editor records a name-change request for its confirmed candidate or organization through `request_entity_name_change`; a second request replaces the first, so one is pending per entity, and it dismisses the entity's undismissed decided name notice. Under `locked` the request is refused OV002, for an unconfirmed entity OV009; `nominationsLocked` admits it; an admin, a project editor and another entity's editor are refused 42501. The entity's editor and every holder of `project.edit_entities` read the pending request and the undismissed decided notices with their reasons through `get_entity_notices`; everyone else reads the empty answer, anon is refused by privilege, and a direct SELECT of public.contestant_requests returns another entity's editor, a parent organization's editor included, no row. `dismiss_contestant_notice` ends a decided notice without bumping any entity or nomination version. A decided parent notice ends when its nomination's parent or requested parent changes, a decided name notice when the entity's names change, and a pending name request is deleted when the names change to others than it asks for. `admin_get_nomination_panel` answers a holder of `project.edit_nominations` each nomination with its parent status, a parent an unprivileged account created reading `provisional` and one an admin created `linked`. The audit CHECK admits the review actions. Every assertion's description begins with `REQUESTS: `.
 --
 -- `updated_at` is set by a trigger to the transaction's start time, so the versions an unchanged-version assertion compares are first moved into the past with that trigger disabled.
 --
@@ -11,7 +11,7 @@
 -- - 110-admin-audit-log.sql (the audit CHECK)
 -- - 111-contestant-requests.sql (public.contestant_requests, its triggers, private.requested_name_key)
 -- - 302-rls.sql (the two SELECT policies of public.contestant_requests)
--- - 509-admin-nomination-review-rpcs.sql (the request, notice and panel functions, private.nomination_is_placeholder)
+-- - 509-admin-nomination-review-rpcs.sql (the request, notice and panel functions, private.nomination_is_provisional)
 BEGIN;
 
 SET
@@ -21,7 +21,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (75);
+  plan (77);
 
 SELECT
   create_test_data ();
@@ -225,12 +225,20 @@ CREATE FUNCTION pg_temp.decided (
     p_status,
     CASE p_kind
       WHEN 'name' THEN '{"first_name": "Old", "last_name": "Request"}'::jsonb
-      ELSE '{"requested": "Uusi Puolue", "outcome": "rejected"}'::jsonb
+      ELSE '{"requested": "Uusi Puolue"}'::jsonb
     END,
     p_reason,
     now()
   )
   RETURNING id;
+$fn$;
+
+-- candidate_a's pending name requests, counted as the fixture owner.
+CREATE FUNCTION pg_temp.pending_name_requests () RETURNS integer LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $fn$
+  SELECT count(*)::integer FROM public.contestant_requests r
+  WHERE r.candidate_id = public.test_id('candidate_a') AND r.kind = 'name' AND r.status = 'pending';
 $fn$;
 
 -- Whether a row has been dismissed, read as the fixture owner.
@@ -619,7 +627,7 @@ SELECT
 
 SELECT
   is (
-    public.admin_get_entity_notices (
+    public.get_entity_notices (
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a')
@@ -632,7 +640,7 @@ SELECT
       WHERE
         name = 'notices'
     ),
-    'REQUESTS: admin_get_entity_notices answers a project admin what the entity''s editor reads'
+    'REQUESTS: get_entity_notices answers a project admin what the entity''s editor reads'
   );
 
 SELECT
@@ -640,7 +648,7 @@ SELECT
 
 SELECT
   is (
-    public.admin_get_entity_notices (
+    public.get_entity_notices (
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a')
@@ -653,7 +661,7 @@ SELECT
       WHERE
         name = 'notices'
     ),
-    'REQUESTS: admin_get_entity_notices answers an account admin'
+    'REQUESTS: get_entity_notices answers an account admin'
   );
 
 SELECT
@@ -661,7 +669,7 @@ SELECT
 
 SELECT
   is (
-    public.admin_get_entity_notices (
+    public.get_entity_notices (
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a')
@@ -674,7 +682,7 @@ SELECT
       WHERE
         name = 'notices'
     ),
-    'REQUESTS: admin_get_entity_notices answers a global admin'
+    'REQUESTS: get_entity_notices answers a global admin'
   );
 
 SELECT
@@ -682,7 +690,7 @@ SELECT
 
 SELECT
   is (
-    public.admin_get_entity_notices (
+    public.get_entity_notices (
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a')
@@ -695,7 +703,7 @@ SELECT
       WHERE
         name = 'notices'
     ),
-    'REQUESTS: admin_get_entity_notices answers a project editor'
+    'REQUESTS: get_entity_notices answers a project editor'
   );
 
 SELECT
@@ -717,12 +725,12 @@ SELECT
 
 SELECT
   ok (
-    public.admin_get_entity_notices (
+    public.get_entity_notices (
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a')
-    ) IS NULL,
-    'REQUESTS: admin_get_entity_notices answers another project''s admin NULL'
+    ) = '{"pending": null, "notices": []}'::jsonb,
+    'REQUESTS: get_entity_notices answers another project''s admin the empty answer'
   );
 
 SELECT
@@ -742,12 +750,8 @@ SELECT
 
 SELECT
   ok (
-    public.admin_get_entity_notices (
-      test_id ('project_a'),
-      'candidate',
-      test_id ('candidate_a')
-    ) IS NULL,
-    'REQUESTS: admin_get_entity_notices answers an entity editor NULL'
+    public.get_entity_notices (NULL, 'candidate', test_id ('candidate_b')) = '{"pending": null, "notices": []}'::jsonb,
+    'REQUESTS: get_entity_notices answers a NULL parameter the empty answer'
   );
 
 SELECT
@@ -756,8 +760,8 @@ SELECT
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a')
-    ) IS NULL,
-    'REQUESTS: get_entity_notices answers another entity''s editor NULL'
+    ) = '{"pending": null, "notices": []}'::jsonb,
+    'REQUESTS: get_entity_notices answers another entity''s editor the empty answer'
   );
 
 SELECT
@@ -781,8 +785,8 @@ SELECT
       test_id ('project_a'),
       'candidate',
       test_id ('candidate_a')
-    ) IS NULL,
-    'REQUESTS: get_entity_notices answers the editor of the candidate''s parent organization NULL'
+    ) = '{"pending": null, "notices": []}'::jsonb,
+    'REQUESTS: get_entity_notices answers the editor of the candidate''s parent organization the empty answer'
   );
 
 SELECT
@@ -842,15 +846,10 @@ SELECT
     )
     AND NOT has_function_privilege(
       'anon',
-      'public.admin_get_entity_notices(uuid, public.entity_type, uuid)',
-      'EXECUTE'
-    )
-    AND NOT has_function_privilege(
-      'anon',
       'public.admin_get_nomination_panel(uuid, public.entity_type, uuid)',
       'EXECUTE'
     ),
-    'REQUESTS: anon cannot execute the five request, notice and panel functions'
+    'REQUESTS: anon cannot execute the four request, notice and panel functions'
   );
 
 -- =====================================================================
@@ -1202,8 +1201,8 @@ SELECT
       WHERE
         name = 'panel'
     ),
-    'placeholder',
-    'REQUESTS: a nomination under an unconfirmed parent an unprivileged account created reads `placeholder`'
+    'provisional',
+    'REQUESTS: a nomination under an unconfirmed parent an unprivileged account created reads `provisional`'
   );
 
 SELECT
@@ -1285,7 +1284,7 @@ SELECT
 
 SELECT
   ok (
-    private.nomination_is_placeholder (
+    private.nomination_is_provisional (
       (
         SELECT
           n
@@ -1295,12 +1294,12 @@ SELECT
           n.id = 'eeeeeeee-eeee-eeee-eeee-000000000011'
       )
     ),
-    'REQUESTS: nomination_is_placeholder holds for an unconfirmed parent an unprivileged account created'
+    'REQUESTS: nomination_is_provisional holds for an unconfirmed parent an unprivileged account created'
   );
 
 SELECT
   ok (
-    NOT private.nomination_is_placeholder (
+    NOT private.nomination_is_provisional (
       (
         SELECT
           n
@@ -1310,7 +1309,7 @@ SELECT
           n.id = 'eeeeeeee-eeee-eeee-eeee-000000000012'
       )
     ),
-    'REQUESTS: nomination_is_placeholder does not hold for an unconfirmed parent an admin created'
+    'REQUESTS: nomination_is_provisional does not hold for an unconfirmed parent an admin created'
   );
 
 -- =====================================================================
@@ -1476,6 +1475,37 @@ SELECT
       )
     ),
     'REQUESTS: a change of the first name dismisses the name notice'
+  );
+
+SELECT
+  is (
+    pg_temp.pending_name_requests (),
+    0,
+    'REQUESTS: a change of the names to others than the pending request asks for deletes the request'
+  );
+
+-- A request whose names the entity then takes is left for the administrator to decide.
+SELECT
+  pg_temp.as_user ('candidate_a');
+
+SELECT
+  pg_temp.request_names ('Bea', 'Banner');
+
+SELECT
+  reset_role ();
+
+UPDATE public.candidates
+SET
+  first_name = 'Bea',
+  last_name = 'Banner'
+WHERE
+  id = test_id ('candidate_a');
+
+SELECT
+  is (
+    pg_temp.pending_name_requests (),
+    1,
+    'REQUESTS: a change of the names to the ones the pending request asks for leaves the request'
   );
 
 SELECT

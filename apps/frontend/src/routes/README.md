@@ -9,10 +9,10 @@ Locale handling is managed by Paraglide JS via the reroute hook in `src/hooks.ts
 - Voters app routes are in `(voters)/`, with those requiring a selected election and constituency under `(voters)/(located)/`
 - Contestant app routes are in `contestant/`, and the ones requiring a signed-in user under `contestant/(protected)/`, where the pages of one entity are under `contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/`
 - Admin app routes are in `admin/`, and the ones open only to a user with an admin grant that reaches the project (`ADMIN_GRANTS`) under `admin/(protected)/`
-- Server endpoints are in `api/` — `api/admin/jobs/**` (job control, each open only to a verified user with an admin grant that reaches the project), `api/auth/**`, `api/oidc/**` (the identity provider's authorize endpoint and its callback, which registers or finds the account), `api/contestant/identity-provider` (the save, resend and acknowledge of the identity provider's gate), plus `api/data/[collection]`, `api/feedback`, `api/health`, `api/diagnostics` and `api/usage`
+- Server endpoints are in `api/` — `api/admin/jobs/**` (job control, each open only to a verified user with an admin grant that reaches the project), `api/auth/**`, `api/oidc/**` (the identity provider's authorize endpoint and its callback, which registers or finds the account), `api/contestant/identity-provider` (the save, resend and acknowledge of the identity provider's gate), plus `api/health`, `api/diagnostics` and `api/usage`
 
-The only non-route file left directly in this directory is `+error.svelte`. The app
-shell components that used to sit here now live outside the router's namespace, at
+The only non-route file directly in this directory is `+error.svelte`. The app
+shell components live outside the router's namespace, at
 `#lib/layouts/main/`, behind the `#layouts` alias and a two-level barrel: `Layout.svelte`
 (skip link, `<main>` landmark, drawer and menu), `Header.svelte`, `MainContent.svelte` /
 `SingleCardContent.svelte` (the `<h1>` and the `[data-focus-on-nav]` post-navigation focus

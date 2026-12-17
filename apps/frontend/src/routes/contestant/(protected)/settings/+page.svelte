@@ -9,6 +9,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
 - For an account whose address is proved, the address is shown in a locked field with the sentence that says what it is used for, and the change-password form is given it as its user name.
 - For an account an identity provider made, whose typed address awaits the link mailed to it, the locked field holds that pending address with the sentence that it has not been confirmed yet and that until the link is opened the user signs in with Bank ID. Under it "Send again" mails the link once more, and "Use another email address" shows the address and its confirmation in place, with a button that saves them. A saved address replaces the pending one and is mailed a link of its own; the loads then rerun and the field shows it. An address another account holds, and one an open invitation is addressed to, which is told to sign in by email with that invitation instead, is told at the address field; any other failure is told under the fields, and what was typed is kept. The change-password form is given no user name, so a password manager is not handed the pending address.
 - For an account with no address, the locked field is empty.
+- Under the address a sentence says that mail to the user is sent in the language they last used the app in, which the protected load stores as the account's preferred locale.
 
 ### Accessibility
 
@@ -24,15 +25,14 @@ The signed-in user's own settings page: the account's address, which cannot be e
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { EmailEntry } from '#lib/components/emailEntry/index.ts';
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { ErrorMessage, LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { PasswordSetter } from '#lib/components/passwordSetter/index.ts';
   import SuccessMessage from '#lib/components/successMessage/SuccessMessage.svelte';
   import { PendingAddressPanel } from '#lib/contestant/components/pendingAddressPanel/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
-  import { getUUID } from '#lib/utils/components.ts';
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -88,8 +88,9 @@ The signed-in user's own settings page: the account's address, which cannot be e
   );
   const addressPending = $derived(pendingEmail !== undefined);
 
-  const emailFormId = getUUID();
-  const emailEntryId = getUUID();
+  const uid = $props.id();
+  const emailFormId = `${uid}-email-form`;
+  const emailEntryId = `${uid}-email-entry`;
   /** Whether the user chose to give another address in place of the pending one. */
   let changingEmail = $state(false);
   let emailEntry: EmailEntry | undefined = $state();
@@ -112,7 +113,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
     const result = await registerIdentityProviderAccount({ intent: 'save', email: newEmail });
     if (result === 'saved') {
       try {
-        await invalidateAll();
+        await refreshAll();
       } catch (error) {
         log.error('Failed to rerun the loads after the address was saved', { err: error });
       }
@@ -166,6 +167,10 @@ The signed-in user's own settings page: the account's address, which cannot be e
       locked
       data-testid="settings-email" />
 
+    <p class="mx-md mt-sm text-secondary text-sm" data-testid="settings-mail-language">
+      {t('contestantApp.settings.mailLanguage')}
+    </p>
+
     {#snippet emailForm()}
       <form
         id={emailFormId}
@@ -183,16 +188,10 @@ The signed-in user's own settings page: the account's address, which cannot be e
           loadingText={t('common.saving')}
           data-testid="settings-email-save" />
       </form>
-      <!-- Always rendered, so that a failure put into it is announced. -->
-      <div aria-live="assertive" aria-atomic="true">
-        {#if emailStatus === 'failed'}
-          <ErrorMessage
-            inline
-            class="my-md"
-            message={t('contestantApp.identityProvider.saveFailed')}
-            data-testid="settings-email-error" />
-        {/if}
-      </div>
+      <LiveErrorMessage
+        class="my-md"
+        message={emailStatus === 'failed' ? t('contestantApp.identityProvider.saveFailed') : undefined}
+        data-testid="settings-email-error" />
     {/snippet}
 
     {#if addressPending}
@@ -230,7 +229,7 @@ The signed-in user's own settings page: the account's address, which cannot be e
         <!-- The result of a password change. Both regions are always rendered, so that a message put into one is announced. -->
         <div role="alert" data-testid="settings-password-error">
           {#if status === 'error'}
-            <ErrorMessage inline message={t('contestantApp.settings.error.changePassword')} class="mb-lg mt-md" />
+            <ErrorMessage inline message={t('common.account.setPassword.error')} class="mb-lg mt-md" />
           {/if}
         </div>
         <div role="status" data-testid="settings-password-updated">

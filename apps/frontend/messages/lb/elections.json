@@ -1,6 +1,6 @@
 {
   "elections": {
-    "selectFirst": "Wielt op mannst eng Wahl aus fir weiderzefueren.",
+    "selectionRequired": "Wielt op mannst eng Wahl aus fir weiderzefueren.",
     "title": "Eng Wahl auswielen"
   }
 }

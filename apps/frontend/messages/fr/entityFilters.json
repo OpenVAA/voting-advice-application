@@ -12,7 +12,6 @@
     "reset": "Réinitialiser les filtres",
     "selectAll": "Tout sélectionner",
     "text": {
-      "ariaLabel": "Texte :",
       "placeholder": "Texte à rechercher"
     },
     "unselectAll": "Tout désélectionner"

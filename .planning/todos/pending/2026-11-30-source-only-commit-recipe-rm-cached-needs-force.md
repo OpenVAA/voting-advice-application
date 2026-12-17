@@ -5,6 +5,22 @@ created: 2026-11-30
 context: Reported by the "Deploy-nuva setup" peer session on 2026-11-30, after downstream's first green pipeline deploy (nuortenvaalikone run 46415325881, deploy commit a14862d77).
 tags: [deployment, infra, docs]
 keywords: [source-only-commit, GIT_INDEX_FILE, rm-cached, planning, deploy-evidence, build-push-image]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "infra"
+  app: "none"
+  type: "docs"
+  type2: "ci-tooling"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Quick win; README still lacks -f; later check catches it anyway"
 ---
 
 # Source-only commit recipe silently keeps `.planning`

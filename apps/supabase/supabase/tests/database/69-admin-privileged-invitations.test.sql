@@ -23,6 +23,13 @@ SELECT
 SELECT
   test_seed_fixture_grants ();
 
+-- Project A allows candidates to register with email, so its candidate invitations are honoured and a link for one is refused only as privileged.
+UPDATE app_settings
+SET
+  settings = settings || '{"contestantApp": {"servedEntityTypes": {"candidate": {"registrationModes": ["email", "code"]}}}}'::jsonb
+WHERE
+  project_id = test_id ('project_a');
+
 CREATE TEMP TABLE ids (k text PRIMARY KEY, v uuid NOT NULL);
 
 INSERT INTO

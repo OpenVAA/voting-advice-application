@@ -6,6 +6,22 @@ files:
   - apps/frontend/src/app.css
 tags: [frontend, theme, dark-mode, css, a11y]
 keywords: [data-theme, prefers-color-scheme, line-color, progress-color, daisyui-prefersdark]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "all"
+  type: "bug"
+  type2: "a11y"
+  size: XS
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "v2.20:THEME-04"
+  note: "referenced by v2.20; still unfixed ([data-theme=dark] block present)"
 ---
 
 ## Problem

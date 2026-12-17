@@ -95,16 +95,16 @@ export const ADMIN_ENTRY_SCAN_ADDRESS_PREFIX = 'admin-entry-scan-';
 export const CANDIDATE_MAIL_ADDRESS_PREFIX = 'candidate-mail-';
 
 /** The local-part prefix of every address the Admin App's contestant-management spec invents: its admins and the editors of its reserved contestants. */
-export const ADMIN_CONTESTANTS_ADDRESS_PREFIX = 'e2e-admin-contestants-';
+export const ADMIN_CONTESTANTS_ADDRESS_PREFIX = 'admin-contestants-';
 
 /** The local-part prefix of every address the Admin App's nomination-review spec invents: its admins, its project editor and the editors of its reserved candidates. */
-export const ADMIN_NOMINATION_REVIEW_ADDRESS_PREFIX = 'e2e-admin-nomination-review-';
+export const ADMIN_NOMINATION_REVIEW_ADDRESS_PREFIX = 'admin-nomination-review-';
 
 /** The local-part prefix of the address of the admin the Admin App's accessibility scans sign in as. */
 export const ADMIN_A11Y_SCAN_ADDRESS_PREFIX = 'e2e-admin-a11y-scan-';
 
 /** The local-part prefix of every address the opt-in screenshots of the translation review invent: the user its used code registers. */
-export const REVIEW_SHOTS_ADDRESS_PREFIX = 'review-shots-';
+export const TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX = 'translation-review-shots-';
 
 /**
  * Every address prefix of this module, one per spec or setup.
@@ -126,7 +126,7 @@ export const INVITATION_ADDRESS_PREFIXES: ReadonlyArray<string> = Object.freeze(
   ADMIN_CONTESTANTS_ADDRESS_PREFIX,
   ADMIN_NOMINATION_REVIEW_ADDRESS_PREFIX,
   ADMIN_A11Y_SCAN_ADDRESS_PREFIX,
-  REVIEW_SHOTS_ADDRESS_PREFIX
+  TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX
 ]);
 
 /**
@@ -139,4 +139,9 @@ export const INVITATION_ADDRESS_PREFIXES: ReadonlyArray<string> = Object.freeze(
  */
 export function freshInvitationAddress(prefix: string = INVITATION_TEST_ADDRESS_PREFIX): string {
   return `${prefix}${crypto.randomUUID()}@test.openvaa.local`;
+}
+
+/** A password the auth service's policy accepts, unique per call. */
+export function freshPassword(): string {
+  return `${crypto.randomUUID()}-Aa1!`;
 }

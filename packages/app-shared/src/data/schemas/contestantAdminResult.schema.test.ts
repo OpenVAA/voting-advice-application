@@ -42,7 +42,7 @@ const LIST_PAGE = {
       confirmed: true,
       external_id: null,
       updated_at: '2026-12-01T10:00:00.123456+00:00',
-      account_state: 'signed-in',
+      account_state: 'email',
       account_count: 2,
       accounts: [
         { user_id: 'u1', email: 'anna@example.test', masked_identifier: null },
@@ -78,7 +78,15 @@ const ACCOUNT_SUMMARY = {
     }
   ],
   invitations: [
-    { id: 'i1', kind: 'code', email: null, state: 'open', created_at: '2026-12-01T10:00:00Z', expires_at: null }
+    { id: 'i1', kind: 'code', email: null, state: 'open', created_at: '2026-12-01T10:00:00Z', expires_at: null },
+    {
+      id: 'i2',
+      kind: 'email',
+      email: 'invited@example.test',
+      state: 'suspended',
+      created_at: '2026-12-01T09:00:00Z',
+      expires_at: null
+    }
   ],
   history: [{ action: 'entity.update', fields: ['first_name'], created_at: '2026-12-01T10:00:00Z', actor_email: null }]
 };
@@ -97,7 +105,7 @@ describe('contestantAdminAnswerSchema', () => {
     expect(
       contestantAdminAnswerSchema('change-address').safeParse({
         ok: true,
-        result: { email: 'new@example.test', noticeFailed: true, auditFailed: false }
+        result: { email: 'new@example.test', notice_failed: true, audit_failed: false }
       }).success
     ).toBe(true);
     expect(contestantAdminAnswerSchema('send-link').safeParse({ ok: true, result: { mail: 'recovery' } }).success).toBe(
@@ -152,12 +160,18 @@ describe('contestantAdminAnswerSchema', () => {
 });
 
 describe('the admin RPC replies and entity rows', () => {
-  it('reads the update reply and refuses one without a version', () => {
+  it('reads the update reply with the columns set, and refuses one without a version or with another key', () => {
+    const version = '2026-12-01T10:00:00.1+00:00';
     expect(
-      AdminEntityUpdateReplySchema.safeParse({ updated_at: '2026-12-01T10:00:00.1+00:00', changed: ['image'] }).success
+      AdminEntityUpdateReplySchema.safeParse({ updated_at: version, image: { path: 'p/a.png' }, confirmed: true })
+        .success
     ).toBe(true);
-    expect(AdminEntityUpdateReplySchema.safeParse({ updated_at: '', changed: [] }).success).toBe(false);
-    expect(AdminEntityUpdateReplySchema.safeParse({ changed: [] }).success).toBe(false);
+    expect(
+      AdminEntityUpdateReplySchema.safeParse({ updated_at: version, name: { en: 'Party' }, short_name: null }).success
+    ).toBe(true);
+    expect(AdminEntityUpdateReplySchema.safeParse({ updated_at: '' }).success).toBe(false);
+    expect(AdminEntityUpdateReplySchema.safeParse({ confirmed: true }).success).toBe(false);
+    expect(AdminEntityUpdateReplySchema.safeParse({ updated_at: version, changed: ['image'] }).success).toBe(false);
   });
 
   it('reads an invitation reply with and without a code', () => {

@@ -8,6 +8,30 @@ OpenVAA is an open-source framework for building Voting Advice Applications (VAA
 
 A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
 
+## Last Shipped (workstream `test-speed-debt`): v2.22.2 Operator Rulings Follow-ups
+
+**Status:** ✅ SHIPPED 2026-12-15. 1 phase (256), 5 plans. **6/6 success criteria satisfied** (no REQUIREMENTS.md). Milestone-close gate: full E2E `tests/e2e-runs/256-final` **1034/1034** at `cf5ea00d1`, test identities equal to `255-final`'s; audit `passed`. Archives: `.planning/milestones/v2.22.2-ROADMAP.md`, `v2.22.2-MILESTONE-AUDIT.md`, `v2.22.2-phases/`.
+
+**Delivered:** The operator's rulings of 2026-12-15. The inlang plugins are vendored as two hash-pinned bundles with a provenance record and a guard, so the build no longer needs jsDelivr. `getLinkText` uses a two-part-suffix heuristic without `tldts`, and `InfoAnswer`'s link list is server-rendered again, with the client bundle 111 kB gzip smaller. The demo election's names take the year of `SEED_ELECTION_DATE`. An embedding spike measured the Voter App in a cross-site iframe in Chromium and recommends an iframe on voter routes with a `frame-ancestors` allowlist.
+
+**Owed:** The embedding decision and the Firefox and Safari measurements are the operator's. Phase 251's CI-only proofs are carried from v2.22.
+
+## Previous (workstream `test-speed-debt`): v2.22.1 Milestone Code Debt and Planning-Reference Sweep
+
+**Status:** ✅ SHIPPED 2026-12-15. 2 phases (254-255), 23 plans. **8/8 success criteria satisfied** (no REQUIREMENTS.md; phase 255's SC1 by its completeness standard). Milestone-close gate: full E2E `tests/e2e-runs/255-final` **1034/1034** at `e7033ba1a`, test identities equal to `254-final`'s; audit `passed`. Archives: `.planning/milestones/v2.22.1-ROADMAP.md`, `v2.22.1-MILESTONE-AUDIT.md`, `v2.22.1-phases/`.
+
+**Delivered:** The full run's slowdown ruled the host's with A-B-A evidence; 11 + 2 todos closed; WR-02 (the handle awaits the session, so a late refresh lands on the response); a Paraglide empty-catalogue guard on the compile and the build; dev-seed dates from `SEED_REF_DATE` and declared external-id prefixes; `getLinkText` via `tldts` with Unicode IDNs; a pre-commit ESLint wrapper that follows the workspaces' lint scopes; 122 files' comments swept of planning references, with a rewrite ledger and a restack recipe for the parallel branches; rule 3 as the report-only `yarn report:planning-refs`.
+
+**Owed:** Phase 251's CI-only proofs, carried from v2.22. Rule 3 becomes enforcing once v2.20, v2.21 and multi-tenant have restacked onto the sweep.
+
+## Previous (workstream `test-speed-debt`): v2.22 Faster Tests, CI Tooling and Low-Attention Debt
+
+**Status:** ✅ SHIPPED 2026-12-14. 4 phases (250-253), 26 plans. **21/21 success criteria satisfied** (no REQUIREMENTS.md; Phase 251's SC6 by override). Milestone-close gate: full E2E `tests/e2e-runs/253-final` **1034/1034** at `bf51269ff`; audit `passed`. Archives: `.planning/milestones/v2.22-ROADMAP.md`, `v2.22-MILESTONE-AUDIT.md`, `v2.22-phases/`.
+
+**Delivered:** A measured, faster E2E schedule (53.5 → 50.9 min on the same base) and a frontend unit suite split into node and jsdom projects (−12.6 %); CI on one shared install with fewer Supabase-hosting jobs, plus dedupe, link-check, lint-reach and spec-typecheck gates; ten low-attention bugs fixed, among them the cold `/results` server crash and the confirm page's early press; small tech debt and test hardening; 39 todos closed in all.
+
+**Owed:** Phase 251's CI-only proofs (Yarn cache hits, the consolidated `sql-lint`, `e2e-visual` inside 15 min, the new lint-job steps on a pull request). The two closing runs took about 61 min against 49.0 for `252-final-2`, attributed to the host and not diagnosed.
+
 ## Last Shipped (workstream `preference-order`): v2.19 Preference-Order Question Type
 
 **Status:** ✅ SHIPPED 2026-12-11. 6 phases (211-216), 17 plans. **24/25 requirements satisfied; INPUT-05 partial by operator ruling (2026-12-11).** Milestone-close gate: full E2E `tests/e2e-runs/v2.19-debt-full` **1027/1027** at `36e24477b`; audit `tech_debt` with every item resolved but the deferred walk; Nyquist validation compliant for all six phases. Archives: `.planning/milestones/v2.19-ROADMAP.md`, `v2.19-REQUIREMENTS.md`, `v2.19-MILESTONE-AUDIT.md`, `v2.19-phases/`.
@@ -719,3 +743,9 @@ _Last updated: 2026-12-11 after Phase 216 (Ranking questions end to end; workstr
 _Last updated: 2026-12-11 after the v2.19 milestone (Preference-Order Question Type; workstream `preference-order`) — milestone completed and archived: a Last Shipped section added, DATA-01..03, MATCH-01..05, DB-01..03, INPUT-01..04, CAND-01..02, VOTER-01..04 and DEV-01..03 moved to Validated, INPUT-05's deferred walk carried in Active, the Future Requirements and five v2.19 Key Decisions added, a Context line on question types. Other workstreams' sections untouched._
 
 _Last updated: 2026-12-12 at the start of milestone v2.21 (Admin App — Component Harmonisation & Question Editing; workstream `admin-content`) — a Current Milestone section and an Active entry added. Other workstreams' sections untouched._
+
+_Last updated: 2026-12-14 after the v2.22 milestone (Faster Tests, CI Tooling and Low-Attention Debt; workstream `test-speed-debt`) — milestone completed and archived: a Last Shipped section added. Other workstreams' sections untouched._
+
+_Last updated: 2026-12-15 after the v2.22.1 milestone (Milestone Code Debt and Planning-Reference Sweep; workstream `test-speed-debt`) — milestone completed and archived: a Last Shipped section added and the v2.22 section relabelled Previous. Other workstreams' sections untouched._
+
+_Last updated: 2026-12-15 after the v2.22.2 milestone (Operator Rulings Follow-ups; workstream `test-speed-debt`) — milestone completed and archived: a Last Shipped section added and the v2.22.1 section relabelled Previous. Other workstreams' sections untouched._

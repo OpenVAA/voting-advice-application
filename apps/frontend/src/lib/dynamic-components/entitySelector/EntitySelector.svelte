@@ -54,12 +54,12 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
 -->
 
 <script lang="ts">
-  import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
+  import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { handleRadioGroupKeydown, Radio } from '#lib/components/input/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { EntityCard } from '#lib/dynamic-components/entityCard/index.ts';
-  import { concatClass, getUUID } from '#lib/utils/components.ts';
+  import { concatClass, idRefs } from '#lib/utils/components.ts';
   import type { EntitySelectorProps } from './EntitySelector.type';
 
   let {
@@ -77,14 +77,14 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
 
   const { t } = getComponentContext();
 
-  const id = getUUID();
+  const id = $props.id();
   const legendId = `${id}-legend`;
   const errorId = `${id}-error`;
 
   const selectedOption = $derived(options.find((option) => option.value === selected));
   const hasEntityOption = $derived(options.some((option) => option.kind === 'entity'));
   /** The ids the group is described by: the caller's, then the error line while it is shown. */
-  const describedByIds = $derived([describedBy, error ? errorId : undefined].filter(Boolean).join(' ') || undefined);
+  const describedByIds = $derived(idRefs(describedBy, error ? errorId : undefined));
 
   /**
    * Move between and choose the options with the keyboard.
@@ -100,7 +100,7 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
   }
 </script>
 
-<!-- The keys are those of the radios inside, which bubble to the fieldset. -->
+<!-- svelte-warning: accepted — the keydown handler serves the arrow keys of the radios inside, whose events bubble to the fieldset; the radios stay the interactive elements. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <fieldset
   onkeydown={handleKeydown}
@@ -162,12 +162,7 @@ This is a dynamic component, because it renders the dynamic `EntityCard` compone
       {/if}
     {/each}
   </div>
-  <!-- Always rendered, so that an error put into it is announced. -->
-  <div aria-live="assertive" aria-atomic="true">
-    {#if error}
-      <ErrorMessage inline message={error} id={errorId} class="mt-sm" data-testid="entity-selector-error" />
-    {/if}
-  </div>
+  <LiveErrorMessage message={error} id={errorId} class="mt-sm" data-testid="entity-selector-error" />
 </fieldset>
 
 <style>

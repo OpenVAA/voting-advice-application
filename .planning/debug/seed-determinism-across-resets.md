@@ -3,6 +3,10 @@ status: diagnosed
 trigger: "Does a full `db:reset` + seed cycle, repeated at a FIXED HEAD, produce byte-identical visual captures? Bounded falsification test of D-146-DEF-1."
 created: 2026-08-26T00:00:00Z
 updated: 2026-08-26T00:00:00Z
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+  status: diagnosed
 ---
 
 ## Current Focus

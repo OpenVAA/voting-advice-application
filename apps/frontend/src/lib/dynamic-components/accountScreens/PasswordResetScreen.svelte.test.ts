@@ -12,7 +12,7 @@ const fakes = vi.hoisted(() => ({ t: (key: string): string => key, goto: vi.fn()
 vi.mock('$app/navigation', async (importOriginal) => ({ ...(await importOriginal<object>()), goto: fakes.goto }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: fakes.t, darkMode: { current: false } })
+  getComponentContext: () => ({ t: fakes.t, darkMode: false })
 }));
 
 // The app context is the Admin App's, so the support link leads to an email.
@@ -112,7 +112,7 @@ describe('PasswordResetScreen', () => {
 
     expect(setPassword).toHaveBeenCalledTimes(1);
     expect(setPassword).toHaveBeenCalledWith({ password: PASSWORD });
-    expect(fakes.goto).toHaveBeenCalledWith('/admin', { invalidateAll: true });
+    expect(fakes.goto).toHaveBeenCalledWith('/admin', { refreshAll: true });
   });
 
   it('says a save failed and leads nowhere', async () => {

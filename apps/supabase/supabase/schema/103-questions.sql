@@ -23,8 +23,8 @@ CREATE TABLE public.question_categories (
   custom_data jsonb,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  -- `opinion` for questions used in matching, `info` for background questions, `default` when unspecified.
-  category_type public.category_type DEFAULT 'opinion',
+  -- `opinion` for questions used in matching, `info` for background questions.
+  category_type public.category_type NOT NULL DEFAULT 'opinion',
   -- JSON array of the election ids (strings) the category applies to; null or empty means all.
   election_ids jsonb,
   -- JSON array of the election round numbers the category applies to; null or empty means all.
@@ -186,13 +186,13 @@ EXECUTE FUNCTION public.validate_entity_type_list ();
 --   - the choice ids must be unique, compared as JSON values the way an answer is matched to a choice (is_valid_choice_id), so the numbers 1 and 1.0 are one id; checked on insert and when the choices change, and for preferenceOrder on every write, so an edit that leaves the choices of another type untouched is not refused for them
 --
 -- For preferenceOrder also:
---   - each choice id must be a non-blank string
+--   - each choice id must be a string that private.blank_trimmed does not trim to empty, so an id that is empty or holds only blanks of any kind is refused
 --   - custom_data "minSelections" and "maxSelections" must each be absent, null or a whole number from 1 to the number of choices, and minSelections must not exceed maxSelections
 --
 -- For multipleChoiceCategorical also:
 --   - custom_data "minSelections" must be absent, null or a whole number of at least 0, "maxSelections" absent, null or a whole number of at least 1, with no ceiling at the number of choices, and minSelections must not exceed maxSelections; checked on insert, when the type changes and when either bound changes, so a question stored with invalid bounds stays editable until its bounds are edited
 --
--- Uses is_valid_choice_id helper from 011-validation-functions.sql.
+-- Uses the is_valid_choice_id and private.blank_trimmed helpers from 011-validation-functions.sql.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.validate_question_choices () RETURNS TRIGGER
 SET
@@ -242,7 +242,7 @@ BEGIN
   IF NEW.type = 'preferenceOrder' THEN
     FOR p_choice IN SELECT * FROM jsonb_array_elements(NEW.choices)
     LOOP
-      IF jsonb_typeof(p_choice -> 'id') != 'string' OR (p_choice ->> 'id') ~ '^\s*$' THEN
+      IF jsonb_typeof(p_choice -> 'id') != 'string' OR private.blank_trimmed(p_choice ->> 'id') = '' THEN
         RAISE EXCEPTION 'Ranking question choice ids must be non-blank strings';
       END IF;
     END LOOP;

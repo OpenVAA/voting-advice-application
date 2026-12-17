@@ -11,7 +11,6 @@
       }
     },
     "confirmAbortAll": "Kas oled kindel, et soovid KÕIK käimasolevad protsessid katkestada?",
-    "authRequired": "Autentimine on vajalik",
     "abortAllFailed": "Protsesside katkestamine ebaõnnestus. Kontrolli logisid lisateabe saamiseks.",
     "systemHealth": "Süsteemi olek",
     "activeJobs": "Aktiivsed protsessid",
@@ -23,7 +22,6 @@
     "pastJobs": "Varasemad protsessid",
     "hidePastJobs": "Peida varasemad protsessid",
     "showPastJobs": "Näita varasemaid protsesse",
-    "pastJobsDescription": "Varasemad protsessid",
     "noActiveJobs": "Aktiivseid protsesse pole",
     "noPastJobs": "Salvestatud protsesse pole",
     "started": "Alustatud",
@@ -51,6 +49,61 @@
       "completed": "Lõpetatud",
       "failed": "Ebaõnnestus",
       "aborted": "Katkestatud"
+    },
+    "log": {
+      "detail": "{detail}",
+      "loadingData": "Valimiste ja küsimuste andmete laadimine…",
+      "dataLoaded": "Andmed laaditud",
+      "questionsResolved": [
+        {
+          "declarations": ["input count", "input names"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ühtegi küsimust pole valitud",
+            "count=1": "Valitud 1 küsimus: {names}",
+            "count=*": "Valitud {count} küsimust: {names}"
+          }
+        }
+      ],
+      "supportedQuestions": [
+        {
+          "declarations": ["input count", "input names"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Ükski neist pole toetatud tüüpi",
+            "count=1": "Neist 1 on toetatud tüüpi: {names}",
+            "count=*": "Neist {count} on toetatud tüüpi: {names}"
+          }
+        }
+      ],
+      "noSupportedQuestions": "Valimistel {electionId} pole töödeldavaid toetatud tüüpi küsimusi",
+      "noQuestions": "Valimistel {electionId} pole töödeldavaid küsimusi",
+      "noNominatedEntities": "Valimistel {electionId} pole töödeldavaid üles seatud kandidaate ega erakondi",
+      "processingQuestion": "Küsimuse „{name}” töötlemine ({index}/{total})",
+      "processingQuestions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Töödeldavaid küsimusi pole",
+            "count=1": "1 küsimuse töötlemine",
+            "count=*": "{count} küsimuse paralleelne töötlemine"
+          }
+        }
+      ],
+      "noArguments": "Küsimuse „{name}” kohta argumente ei leitud",
+      "savingArguments": "Küsimuse „{name}” argumentide salvestamine",
+      "argumentsSaved": "Küsimuse „{name}” argumendid on salvestatud",
+      "argumentsSaveFailed": "Küsimuse „{name}” argumente ei õnnestunud salvestada: {detail}",
+      "noQuestionInfo": "Küsimuse „{name}” kohta lisateavet ei loodud",
+      "savingQuestionInfo": "Küsimuse „{name}” lisateabe salvestamine",
+      "questionInfoSaved": "Küsimuse „{name}” lisateave on salvestatud",
+      "questionInfoSaveFailed": "Küsimuse „{name}” lisateavet ei õnnestunud salvestada: {detail}",
+      "argumentCondensationFailed": "Argumentide kokkuvõtmine ebaõnnestus: {detail}",
+      "questionInfoGenerationFailed": "Küsimuste lisateabe loomine ebaõnnestus: {detail}",
+      "abortRequested": "Katkestamine taotletud",
+      "endedElsewhere": "Töö lõpetati mujal",
+      "aborted": "Töö katkestati"
     }
   }
 }

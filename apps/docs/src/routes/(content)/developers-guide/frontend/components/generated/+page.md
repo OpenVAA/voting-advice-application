@@ -36,6 +36,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { CategoryTag } from '#lib/components/categoryTag/index.ts';`
 
+- [ColorTag](/developers-guide/frontend/components/generated/components/colorTag/ColorTag)
+
+  `import { ColorTag } from '#lib/components/colorTag/index.ts';`
+
 - [ConfirmationModal](/developers-guide/frontend/components/generated/components/modal/confirmation/ConfirmationModal)
 
   `import { ConfirmationModal } from '#lib/components/modal/confirmation/index.ts';`
@@ -114,7 +118,7 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 - [ImagePart](/developers-guide/frontend/components/generated/components/input/parts/ImagePart)
 
-  `import { ImagePart } from '#lib/components/input/parts/index.ts';`
+  Internal: not exported from a barrel.
 
 - [InfoAnswer](/developers-guide/frontend/components/generated/components/infoAnswer/InfoAnswer)
 
@@ -135,6 +139,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [InputGroup](/developers-guide/frontend/components/generated/components/input/InputGroup)
 
   `import { InputGroup } from '#lib/components/input/index.ts';`
+
+- [LiveErrorMessage](/developers-guide/frontend/components/generated/components/errorMessage/LiveErrorMessage)
+
+  `import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';`
 
 - [Loading](/developers-guide/frontend/components/generated/components/loading/Loading)
 
@@ -158,11 +166,11 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 - [MultilingualTextPart](/developers-guide/frontend/components/generated/components/input/parts/MultilingualTextPart)
 
-  `import { MultilingualTextPart } from '#lib/components/input/parts/index.ts';`
+  Internal: not exported from a barrel.
 
 - [MultipleTextPart](/developers-guide/frontend/components/generated/components/input/parts/MultipleTextPart)
 
-  `import { MultipleTextPart } from '#lib/components/input/parts/index.ts';`
+  Internal: not exported from a barrel.
 
 - [Notification](/developers-guide/frontend/components/generated/components/notification/Notification)
 
@@ -199,14 +207,6 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [PreventNavigation](/developers-guide/frontend/components/generated/components/preventNavigation/PreventNavigation)
 
   `import { PreventNavigation } from '#lib/components/preventNavigation/index.ts';`
-
-- [PreviewAllIcons](/developers-guide/frontend/components/generated/components/icon/PreviewAllIcons)
-
-  `import { PreviewAllIcons } from '#lib/components/icon/index.ts';`
-
-- [PreviewAllInputs](/developers-guide/frontend/components/generated/components/input/PreviewAllInputs)
-
-  `import { PreviewAllInputs } from '#lib/components/input/index.ts';`
 
 - [ProgressBar](/developers-guide/frontend/components/generated/components/controller/ProgressBar)
 
@@ -278,11 +278,15 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 - [SelectMultiplePart](/developers-guide/frontend/components/generated/components/input/parts/SelectMultiplePart)
 
-  `import { SelectMultiplePart } from '#lib/components/input/parts/index.ts';`
+  Internal: not exported from a barrel.
 
 - [SingleGroupConstituencySelector](/developers-guide/frontend/components/generated/components/constituencySelector/SingleGroupConstituencySelector)
 
   `import { SingleGroupConstituencySelector } from '#lib/components/constituencySelector/index.ts';`
+
+- [StatusMessage](/developers-guide/frontend/components/generated/components/statusMessage/StatusMessage)
+
+  `import { StatusMessage } from '#lib/components/statusMessage/index.ts';`
 
 - [SubMatches](/developers-guide/frontend/components/generated/components/subMatches/SubMatches)
 
@@ -311,10 +315,6 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [TimedModal](/developers-guide/frontend/components/generated/components/modal/timed/TimedModal)
 
   `import { TimedModal } from '#lib/components/modal/timed/index.ts';`
-
-- [Toggle](/developers-guide/frontend/components/generated/components/toggle/Toggle)
-
-  `import { Toggle } from '#lib/components/toggle/index.ts';`
 
 - [Video](/developers-guide/frontend/components/generated/components/video/Video)
 
@@ -401,6 +401,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [EntityOpinions](/developers-guide/frontend/components/generated/dynamic-components/entityDetails/EntityOpinions)
 
   `import { EntityOpinions } from '#lib/dynamic-components/entityDetails/index.ts';`
+
+- [EntityProfileFields](/developers-guide/frontend/components/generated/dynamic-components/entityProfileFields/EntityProfileFields)
+
+  `import { EntityProfileFields } from '#lib/dynamic-components/entityProfileFields/index.ts';`
 
 - [EntitySelector](/developers-guide/frontend/components/generated/dynamic-components/entitySelector/EntitySelector)
 
@@ -490,68 +494,68 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 - [ActAsBanner](/developers-guide/frontend/components/generated/contestant/components/actAsBanner/ActAsBanner)
 
-  `import { ActAsBanner } from '$contestant/components/actAsBanner/index.ts';`
+  `import { ActAsBanner } from '#contestant/components/actAsBanner/index.ts';`
 
 - [AutosaveStatus](/developers-guide/frontend/components/generated/contestant/components/autosaveStatus/AutosaveStatus)
 
-  `import { AutosaveStatus } from '$contestant/components/autosaveStatus/index.ts';`
+  `import { AutosaveStatus } from '#contestant/components/autosaveStatus/index.ts';`
 
-- [EntityProfileFields](/developers-guide/frontend/components/generated/contestant/components/entityProfileFields/EntityProfileFields)
+- [DecidedNotice](/developers-guide/frontend/components/generated/contestant/components/decidedNotice/DecidedNotice)
 
-  `import { EntityProfileFields } from '$contestant/components/entityProfileFields/index.ts';`
+  `import { DecidedNotice } from '#contestant/components/decidedNotice/index.ts';`
 
 - [NameChangeRequest](/developers-guide/frontend/components/generated/contestant/components/nameChangeRequest/NameChangeRequest)
 
-  `import { NameChangeRequest } from '$contestant/components/nameChangeRequest/index.ts';`
+  `import { NameChangeRequest } from '#contestant/components/nameChangeRequest/index.ts';`
 
 - [NominationCard](/developers-guide/frontend/components/generated/contestant/components/nominationCard/NominationCard)
 
-  `import { NominationCard } from '$contestant/components/nominationCard/index.ts';`
+  `import { NominationCard } from '#contestant/components/nominationCard/index.ts';`
 
 - [NotEditableNote](/developers-guide/frontend/components/generated/contestant/components/notEditableNote/NotEditableNote)
 
-  `import { NotEditableNote } from '$contestant/components/notEditableNote/index.ts';`
+  `import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';`
 
 - [NothingToEdit](/developers-guide/frontend/components/generated/contestant/components/nothingToEdit/NothingToEdit)
 
-  `import { NothingToEdit } from '$contestant/components/nothingToEdit/index.ts';`
+  `import { NothingToEdit } from '#contestant/components/nothingToEdit/index.ts';`
 
 - [OpenAnswerField](/developers-guide/frontend/components/generated/contestant/components/openAnswerField/OpenAnswerField)
 
-  `import { OpenAnswerField } from '$contestant/components/openAnswerField/index.ts';`
+  `import { OpenAnswerField } from '#contestant/components/openAnswerField/index.ts';`
 
 - [PasswordSignIn](/developers-guide/frontend/components/generated/contestant/components/passwordSignIn/PasswordSignIn)
 
-  `import { PasswordSignIn } from '$contestant/components/passwordSignIn/index.ts';`
+  `import { PasswordSignIn } from '#contestant/components/passwordSignIn/index.ts';`
 
 - [PendingAddressPanel](/developers-guide/frontend/components/generated/contestant/components/pendingAddressPanel/PendingAddressPanel)
 
-  `import { PendingAddressPanel } from '$contestant/components/pendingAddressPanel/index.ts';`
+  `import { PendingAddressPanel } from '#contestant/components/pendingAddressPanel/index.ts';`
 
 - [ReadFailure](/developers-guide/frontend/components/generated/contestant/components/readFailure/ReadFailure)
 
-  `import { ReadFailure } from '$contestant/components/readFailure/index.ts';`
+  `import { ReadFailure } from '#contestant/components/readFailure/index.ts';`
 
 - [RegistrationCodeField](/developers-guide/frontend/components/generated/contestant/components/registrationCodeField/RegistrationCodeField)
 
-  `import { RegistrationCodeField } from '$contestant/components/registrationCodeField/index.ts';`
+  `import { RegistrationCodeField } from '#contestant/components/registrationCodeField/index.ts';`
 
 - [RegistrationModeSelector](/developers-guide/frontend/components/generated/contestant/components/registrationModeSelector/RegistrationModeSelector)
 
-  `import { RegistrationModeSelector } from '$contestant/components/registrationModeSelector/index.ts';`
+  `import { RegistrationModeSelector } from '#contestant/components/registrationModeSelector/index.ts';`
 
 - [TermsOfUse](/developers-guide/frontend/components/generated/contestant/components/termsOfUse/TermsOfUse)
 
-  `import { TermsOfUse } from '$contestant/components/termsOfUse/index.ts';`
+  `import { TermsOfUse } from '#contestant/components/termsOfUse/index.ts';`
 
 - [TermsOfUseForm](/developers-guide/frontend/components/generated/contestant/components/termsOfUse/TermsOfUseForm)
 
-  `import { TermsOfUseForm } from '$contestant/components/termsOfUse/index.ts';`
+  `import { TermsOfUseForm } from '#contestant/components/termsOfUse/index.ts';`
 
 - [TrackingOptOut](/developers-guide/frontend/components/generated/contestant/components/termsOfUse/TrackingOptOut)
 
-  `import { TrackingOptOut } from '$contestant/components/termsOfUse/index.ts';`
+  `import { TrackingOptOut } from '#contestant/components/termsOfUse/index.ts';`
 
 ---
 
-Total: 135 components
+Total: 136 components

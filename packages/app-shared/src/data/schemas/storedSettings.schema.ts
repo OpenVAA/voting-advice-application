@@ -1,21 +1,22 @@
 import { z } from 'zod';
+import { LocalizedStringSchema } from './localizedString.schema';
 import {
   canonicalMembersOf,
   CONTESTANT_EDITING_VALUES,
   REGISTRATION_MODES
 } from '../../settings/contestantAppSettings';
-
-/**
- * A localised string as it is stored: an object keyed by locale. Mirrors `LocalizedString` in `../localized.type`.
- */
-const LocalizedStringSchema = z.record(z.string(), z.string());
+import {
+  ORGANIZATION_MATCHING_METHODS,
+  RESULTS_SECTIONS,
+  SURVEY_PLACEMENTS
+} from '../../settings/dynamicSettings.type';
 
 /**
  * The stored form of `NotificationData`.
  *
  * `title` and `content` are LOCALE OBJECTS here. The declared `NotificationData` in `../../settings/dynamicSettings.type` types them as `LocalizedString` too, so the schema and the type agree on the STORED side; the divergence is on the OUTPUT side, where `SupabaseDataProvider._getAppSettings` replaces both with a plain string resolved for the active locale before returning. A reader who mistakes the provider's return value for `Partial<DynamicSettings>` will get these two fields wrong in the other direction.
  *
- * `title` and `content` are OPTIONAL here while `NotificationData` declares them required, and that is the schema's third deliberate divergence from the application type rather than an oversight. A notification that is switched OFF is stored as `{ "show": false }` and carries no copy at all — the shape 23 of the `@openvaa/dev-seed` perm templates write through `MINIMAL_BASE_APP_SETTINGS`, and the shape any operator produces by disabling a notification without also authoring text for it. Requiring the two fields made that ordinary value fail the parse, and because `SupabaseDataProvider._getAppSettings` degrades a failed parse to `{}` rather than throwing, ONE absent notification title silently discarded EVERY OTHER SETTING in the column — `questions.questionsIntro.show`, `matching.minimumAnswers` and the rest — leaving the app running on shipped defaults with no user-visible signal. Measured, not reasoned: it is what took `perm-1e1cg1co` to the category-selection page instead of the first question, and the accompanying degradation record names the four paths. That record was emitted at the `warn` level when this comment was written; decision **C5(b)** moved it to `error` in `157.1-03`, because a JSONB column that does not match its schema is a data defect a production operator has to act on. The `warn` tier is now empty tree-wide, and deliberately so — see `157.1-OVER-DISCLOSURE-AUDIT.md` § "The empty `warn` tier is the intended end state". `getLocalized` already accepts `null | undefined` and returns `null`, so the provider's localisation pass needs no guard beyond the one it has.
+ * `title` and `content` are OPTIONAL here while `NotificationData` declares them required, and that is the schema's third deliberate divergence from the application type rather than an oversight. A notification that is switched OFF is stored as `{ "show": false }` and carries no copy at all — the shape 23 of the `@openvaa/dev-seed` perm templates write through `MINIMAL_BASE_APP_SETTINGS`, and the shape any operator produces by disabling a notification without also authoring text for it. Requiring the two fields would make that ordinary value fail the parse, and because `SupabaseDataProvider._getAppSettings` degrades a failed parse to `{}` rather than throwing, ONE absent notification title would silently discard EVERY OTHER SETTING in the column — `questions.questionsIntro.show`, `matching.minimumAnswers` and the rest — leaving the app running on shipped defaults with no user-visible signal. Measured, not reasoned: with the fields required, `perm-1e1cg1co` lands on the category-selection page instead of the first question, and the degradation record names the four paths. That record is logged at the `error` level, because a JSONB column that does not match its schema is a data defect a production operator has to act on; the `warn` tier is deliberately empty tree-wide. `getLocalized` already accepts `null | undefined` and returns `null`, so the provider's localisation pass needs no guard beyond the one it has.
  */
 const StoredNotificationSchema = z.strictObject({
   show: z.boolean().optional(),
@@ -64,7 +65,7 @@ const ServedEntityTypesSchema = z
  *
  * 1. **Every field is optional here.** The column is `NOT NULL DEFAULT '{}'::jsonb` (`apps/supabase/supabase/schema/106-app-settings.sql`), and `SupabaseDataProvider._getAppSettings` reads the row with `maybeSingle`, so `{}` MUST parse. The provider merges the parsed value over the shipped `dynamicSettings` defaults, which is where the required members come from.
  *
- *    The claim is load-bearing rather than decorative, so it is stated as a rule the schema is checked against: a required INNER member that is missing fails its whole top-level member, because the provider parses with `parseWithPartialPreserve`, which drops the top-level member a failed parse at any depth lies under and keeps the other members. One rejected value inside `contestantApp.servedEntityTypes`, for example, drops the whole stored `contestantApp` root, and the shipped default applies to all of it. `contestantApp.questions` is the exception: an invalid one parses as absent, so it never resets the served entity types beside it. `survey.{linkTemplate,showIn}` are optional for this reason, and `storedSettings.schema.test.ts` pins a partial payload, asserting on a SIBLING setting. The one member that stays required is `CardContentSchema`'s `question`, which is not a settings field but the identifier of that union arm — optional there would make the arm match `{}`.
+ *    The claim is load-bearing rather than decorative, so it is stated as a rule the schema is checked against: a required INNER member that is missing fails its whole top-level member, because the provider parses with `parseWithPartialPreserve`, which drops the top-level member a failed parse at any depth lies under and keeps the other members. One rejected value inside `contestantApp.servedEntityTypes`, for example, drops the whole stored `contestantApp` root, and the shipped default applies to all of it. `contestantApp.questions` is the exception: an invalid one parses as absent, so it never resets the served entity types beside it. Two members stay required. `survey.linkTemplate` is required because a survey without a link has nowhere to send the voter: a stored `survey` without one fails at `survey`, and partial preserve drops only that member. `CardContentSchema`'s `question` is not a settings field but the identifier of that union arm — optional there would make the arm match `{}`.
  *
  *    A member being optional does NOT mean an unknown member is tolerated; see the strictness note below. Optionality is about members this schema KNOWS and a writer may omit.
  * 2. **`notifications.*.title` and `.content` stay locale objects.** See {@link StoredNotificationSchema}.
@@ -76,8 +77,8 @@ const ServedEntityTypesSchema = z
 export const StoredSettingsSchema = z.strictObject({
   survey: z
     .strictObject({
-      linkTemplate: z.string().optional(),
-      showIn: z.array(z.string()).optional()
+      linkTemplate: z.string().min(1),
+      showIn: z.array(z.enum(SURVEY_PLACEMENTS)).optional()
     })
     .optional(),
   entityDetails: z
@@ -118,7 +119,7 @@ export const StoredSettingsSchema = z.strictObject({
   matching: z
     .strictObject({
       minimumAnswers: z.number().optional(),
-      organizationMatching: z.string().optional()
+      organizationMatching: z.enum(ORGANIZATION_MATCHING_METHODS).optional()
     })
     .optional(),
   questions: z
@@ -141,7 +142,7 @@ export const StoredSettingsSchema = z.strictObject({
           alliance: z.array(CardContentSchema).optional()
         })
         .optional(),
-      sections: z.array(z.string()).optional(),
+      sections: z.array(z.enum(RESULTS_SECTIONS)).min(1).optional(),
       showFeedbackPopup: z.number().optional(),
       showSurveyPopup: z.number().optional()
     })
@@ -156,8 +157,6 @@ export const StoredSettingsSchema = z.strictObject({
   access: z
     .strictObject({
       contestantApp: z.boolean().optional(),
-      voterApp: z.boolean().optional(),
-      adminApp: z.boolean().optional(),
       underMaintenance: z.boolean().optional(),
       contestantEditing: z.enum(CONTESTANT_EDITING_VALUES).optional()
     })

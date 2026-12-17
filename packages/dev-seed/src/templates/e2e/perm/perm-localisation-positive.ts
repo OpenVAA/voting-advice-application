@@ -13,7 +13,7 @@
  *
  * Prefix discipline: `externalIdPrefix: 'e2e-perm-l10n-pos-'` (distinct from every other perm template).
  *
- * Settings: APP_SETTINGS spreads MINIMAL_BASE_APP_SETTINGS verbatim (helper default) — no i18n override. The runtime `locales` export from `$lib/i18n` resolves to the staticSettings list (en/fi/sv), the LanguageSelection NavGroup (the `locales.current.length > 1` gate in LanguageSelection.svelte) renders with three locales, and the translation-options toggle stays visible on every multilingual Input (the `multilingual && locales.length > 1` gate in Input.svelte) for q1 (text) and q3-comment (open-answer textarea).
+ * Settings: APP_SETTINGS spreads MINIMAL_BASE_APP_SETTINGS verbatim (helper default) — no i18n override. The runtime `locales` export from `#lib/i18n/index.ts` resolves to the staticSettings list (en/fi/sv), the LanguageSelection NavGroup (the `locales.current.length > 1` gate in LanguageSelection.svelte) renders with three locales, and the translation-options toggle stays visible on every multilingual Input (the `multilingual && locales.length > 1` gate in Input.svelte) for q1 (text) and q3-comment (open-answer textarea).
  *
  * q2 + q4 carry `customData.disableMultilingual = true` as a per-question opt-out: even with locales.length > 1, the multilingual toggle is suppressed on those two questions (QuestionInput.svelte).
  *

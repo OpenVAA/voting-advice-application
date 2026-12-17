@@ -71,7 +71,6 @@ export const ALLOWED_DEVICE_STATE: Readonly<Record<DeviceStore, StoreAllowlist>>
       'PARAGLIDE_LOCALE',
       'oidc_state',
       'oidc_nonce',
-      'oidc_code_verifier',
       'oidc_entity_type',
       'oidc_intent',
       'identity_provider_arrival',

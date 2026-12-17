@@ -1,18 +1,22 @@
 import { z } from 'zod';
+import { LocalizedStringSchema } from './localizedString.schema';
 import { NotifyReplySchema } from './nominationReview.schema';
 import { StoredImageSchema } from './storedImage.schema';
 
 /**
  * The answers an administrator's contestant management reads: the seven answers of the `contestant-admin` Edge Function (`apps/supabase/supabase/functions/contestant-admin/contract.ts`), the replies of the admin write RPCs and the entity row the admin page edits.
  *
+ * The shapes of the `list` and `account` answers are stated here alone: the function passes the JSON of their SQL functions through as it is.
+ *
  * Every object is strict at its own level, because strictness does not descend: a key the producer adds without this file following is a refused answer rather than a silently dropped field.
  */
 
 /** The reasons a `contestant-admin` operation refuses, as the function's contract names them. */
 export const CONTESTANT_ADMIN_REFUSALS = [
-  'taken',
+  'in-use',
   'placeholder',
   'privileged',
+  'suspended',
   'throttled',
   'no-address',
   'not-found'
@@ -22,7 +26,7 @@ export const CONTESTANT_ADMIN_REFUSALS = [
 export type ContestantAdminRefusal = (typeof CONTESTANT_ADMIN_REFUSALS)[number];
 
 /** The account states a contestant is listed and filtered by: no account and no open invitation, an open invitation, an account that signs in by email, an account an identity provider made. */
-export const CONTESTANT_ACCOUNT_STATES = ['none', 'invited', 'signed-in', 'identity-provider'] as const;
+export const CONTESTANT_ACCOUNT_STATES = ['none', 'invited', 'email', 'identity-provider'] as const;
 
 /** A contestant's account state. */
 export type ContestantAccountState = (typeof CONTESTANT_ACCOUNT_STATES)[number];
@@ -51,14 +55,12 @@ export const CONTESTANT_AUDIT_ACTIONS = [
   'nomination.merge',
   'nomination.delete',
   'entity.create',
-  'name.reject'
+  'name.reject',
+  'name.approve'
 ] as const;
 
 /** An action of the administrator audit log. */
 export type ContestantAuditAction = (typeof CONTESTANT_AUDIT_ACTIONS)[number];
-
-/** Text by locale, as the database stores a localized name. */
-const LocalizedTextSchema = z.record(z.string(), z.string());
 
 /** One account of a list row. `email` is null for a placeholder address, `masked_identifier` when the account has no identifier. */
 const ContestantListAccountSchema = z.strictObject({
@@ -71,8 +73,8 @@ const ContestantListAccountSchema = z.strictObject({
 const ContestantListNominationSchema = z.strictObject({
   election_id: z.string(),
   election_symbol: z.string().nullable(),
-  parent_name: LocalizedTextSchema.nullable(),
-  constituency_name: LocalizedTextSchema.nullable(),
+  parent_name: LocalizedStringSchema.nullable(),
+  constituency_name: LocalizedStringSchema.nullable(),
   confirmed: z.boolean()
 });
 
@@ -81,8 +83,8 @@ const ContestantListRowSchema = z.strictObject({
   id: z.string(),
   first_name: z.string().nullable(),
   last_name: z.string().nullable(),
-  name: LocalizedTextSchema.nullable(),
-  short_name: LocalizedTextSchema.nullable(),
+  name: LocalizedStringSchema.nullable(),
+  short_name: LocalizedStringSchema.nullable(),
   confirmed: z.boolean(),
   external_id: z.string().nullable(),
   updated_at: z.string(),
@@ -97,10 +99,10 @@ export const ContestantListPageSchema = z.strictObject({
   total: z.number().int().nonnegative(),
   rows: z.array(ContestantListRowSchema),
   elections: z.array(
-    z.strictObject({ id: z.string(), name: LocalizedTextSchema.nullable(), sort_order: z.number().nullable() })
+    z.strictObject({ id: z.string(), name: LocalizedStringSchema.nullable(), sort_order: z.number().nullable() })
   ),
   constituencies: z.array(
-    z.strictObject({ id: z.string(), name: LocalizedTextSchema.nullable(), election_ids: z.array(z.string()) })
+    z.strictObject({ id: z.string(), name: LocalizedStringSchema.nullable(), election_ids: z.array(z.string()) })
   )
 });
 
@@ -117,12 +119,15 @@ const ContestantAccountDetailSchema = z.strictObject({
   privileged: z.boolean()
 });
 
+/** The states of an invitation in the support summary. A `suspended` invitation is open but not honoured, because the project does not allow its way of registering or the Contestant App is closed. */
+export const CONTESTANT_INVITATION_STATES = ['open', 'suspended', 'claimed', 'expired'] as const;
+
 /** One invitation in the support summary. */
 const ContestantInvitationDetailSchema = z.strictObject({
   id: z.string(),
   kind: z.enum(['email', 'code']),
   email: z.string().nullable(),
-  state: z.enum(['open', 'claimed', 'expired']),
+  state: z.enum(CONTESTANT_INVITATION_STATES),
   created_at: z.string(),
   expires_at: z.string().nullable()
 });
@@ -148,8 +153,8 @@ export const ContestantIdentifierRevealSchema = z.strictObject({ value: z.string
 /** The answer of `change-address`: the address now set, whether a notice could not be mailed and whether the change could not be recorded in the audit log. The change stands either way. */
 export const ContestantAddressChangeSchema = z.strictObject({
   email: z.string(),
-  noticeFailed: z.boolean(),
-  auditFailed: z.boolean()
+  notice_failed: z.boolean(),
+  audit_failed: z.boolean()
 });
 
 /** The mail a link is: a recovery link for an account, a sign-in link for an invitation. */
@@ -185,10 +190,16 @@ export const ContestantAdminEnvelopeSchema = z.discriminatedUnion('ok', [
   z.strictObject({ ok: z.literal(false), refused: z.enum(CONTESTANT_ADMIN_REFUSALS) })
 ]);
 
-/** The reply of `admin_update_entity`: the row's version after the call and the columns whose value changed. */
+/** The reply of `update_entity_properties`, the one writer of an entity's properties: the row's version after the call and the columns the call set, as stored. */
 export const AdminEntityUpdateReplySchema = z.strictObject({
   updated_at: z.string().min(1),
-  changed: z.array(z.string())
+  first_name: z.string().optional(),
+  last_name: z.string().optional(),
+  name: LocalizedStringSchema.nullable().optional(),
+  short_name: LocalizedStringSchema.nullable().optional(),
+  image: z.json().optional(),
+  color: z.json().optional(),
+  confirmed: z.boolean().optional()
 });
 
 /** The reply of `admin_replace_invitation` and `admin_create_invitation`: the new invitation, and its code once when it is a code invitation. */
@@ -200,7 +211,7 @@ export const AdminInvitationReplySchema = z.strictObject({
 /** The columns the admin page reads of every entity it edits. `updated_at` is the version every write of the row carries. */
 const AdminEntityRowBase = {
   id: z.string(),
-  short_name: LocalizedTextSchema.nullable(),
+  short_name: LocalizedStringSchema.nullable(),
   image: StoredImageSchema.nullable(),
   confirmed: z.boolean(),
   external_id: z.string().nullable(),
@@ -217,11 +228,9 @@ export const AdminCandidateRowSchema = z.strictObject({
 /** An organization row as the admin page reads it. */
 export const AdminOrganizationRowSchema = z.strictObject({
   ...AdminEntityRowBase,
-  name: LocalizedTextSchema.nullable()
+  name: LocalizedStringSchema.nullable()
 });
 
-/** Text by locale. */
-export type LocalizedText = z.infer<typeof LocalizedTextSchema>;
 /** The answer of `list`. */
 export type ContestantListPage = z.infer<typeof ContestantListPageSchema>;
 /** One row of the contestant list. */

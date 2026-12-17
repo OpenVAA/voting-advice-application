@@ -10,6 +10,22 @@ files:
   - apps/frontend/src/lib/server/contestant/previewGate.ts
 tags: [contestant, supabase, infra, tests, improvement]
 keywords: [read-your-writes, preview-gate, hosted-supabase, consistency, staging]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "contestant"
+  type: "bug"
+  type2: "test"
+  size: S
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Verify on hosted Supabase (replicas/pooler); local can't prove it"
 ---
 
 ## What is so

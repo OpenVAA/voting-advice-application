@@ -26,6 +26,21 @@ files:
 tags: [contestant, admin, frontend, supabase, translations, improvement]
 keywords: [native-speaker-review, i18n, contestant-app-name, locales, translations, entity-selection, nothing-to-edit, sign-in-mail, recovery-mail, entry-flow, organization-editing, home, tasks, nominations, nomination-editor, identity-provider, copy, auth-confirm, admin-login]
 resolves_phase: 206
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "i18n"
+  size: S
+  prod_risk: M
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Needs external translators; machine-constructed strings in production UI"
 ---
 
 ## Problem

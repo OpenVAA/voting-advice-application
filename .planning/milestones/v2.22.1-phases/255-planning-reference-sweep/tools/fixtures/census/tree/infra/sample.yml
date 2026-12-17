@@ -1,0 +1,3 @@
+# Workflow fixture, task OPS-07.
+name: "Build OPS-08"
+run: echo $# # LINT-09

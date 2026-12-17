@@ -1,7 +1,7 @@
 /**
  * Locality guard for every service-role client dev-seed builds.
  *
- * The service-role key bypasses row-level security, and the seed and teardown paths write and delete rows in bulk. This module decides whether a Supabase URL points at a local stack, and refuses anything else unless the operator opts out for one invocation.
+ * The secret key acts as the `service_role` role and bypasses row-level security, and the seed and teardown paths write and delete rows in bulk. This module decides whether a Supabase URL points at a local stack, and refuses anything else unless the operator opts out for one invocation.
  */
 
 /**
@@ -73,8 +73,8 @@ export function assertLocalSupabaseUrl(url: string, options: LocalityGuardOption
   const parsed = parseUrl(url);
   const host = parsed ? `'${parsed.host}'` : '(an unparseable URL)';
   throw new Error(
-    `Refusing to use the service-role key against non-local Supabase host ${host}. ` +
-      'The service-role key bypasses row-level security, so dev-seed only talks to a local stack: ' +
+    `Refusing to use the secret key against non-local Supabase host ${host}. ` +
+      'The secret key acts as the service_role role and bypasses row-level security, so dev-seed only talks to a local stack: ' +
       `${ALLOWED_HOSTS_DESCRIPTION}. ` +
       `If this target is intended, opt out for this one invocation with --allow-remote or ${ALLOW_REMOTE_SUPABASE_ENV}=1.`
   );

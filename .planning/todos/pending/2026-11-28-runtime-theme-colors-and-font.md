@@ -13,6 +13,21 @@ files:
   - apps/frontend/src/lib/utils/color/ensureColors.ts
   - apps/frontend/src/routes/+layout.svelte
   - apps/frontend/src/app.css
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "app-shared"
+  app: "all"
+  type: "feature"
+  size: L
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "v2.20:BRAND-01"
+  note: "Claimed by v2.20 THEME/BRAND requirements; close when v2.20 lands"
 ---
 
 # Make theme colors and font runtime-configurable

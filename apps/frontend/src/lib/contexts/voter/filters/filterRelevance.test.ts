@@ -119,15 +119,20 @@ describe('countDistinctAnswers: multi-value filters', () => {
     expect(retainRelevantFilters({ filters: [filter], targets })).toEqual([filter]);
   });
 
-  test('Value order and duplicates inside an answer set do not create distinct values', () => {
+  test('Value order inside an answer set does not create distinct values', () => {
     const filter = multiChoiceFilter();
     const targets = asTargets(
       population([
         ['a', 'b'],
-        ['b', 'a'],
-        ['a', 'b', 'a']
+        ['b', 'a']
       ])
     );
+    expect(countDistinctAnswers({ filter, targets })).toBe(1);
+  });
+
+  test('An answer set the question rejects, such as one with a duplicate or an unlisted id, counts as no answer', () => {
+    const filter = multiChoiceFilter();
+    const targets = asTargets(population([['a', 'b', 'a'], ['a', 'stale'], undefined]));
     expect(countDistinctAnswers({ filter, targets })).toBe(1);
   });
 

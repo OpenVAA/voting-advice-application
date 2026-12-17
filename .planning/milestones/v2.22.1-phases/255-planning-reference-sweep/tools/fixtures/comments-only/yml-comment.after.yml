@@ -1,0 +1,3 @@
+# The build workflow.
+name: build
+run: echo $# # count

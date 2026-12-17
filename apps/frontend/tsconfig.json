@@ -2,6 +2,7 @@
   "extends": ["@openvaa/shared-config/ts", "$app/tsconfig"],
   "compilerOptions": {
     "sourceMap": true,
+    "tsBuildInfoFile": "./.svelte-kit/tsconfig.tsbuildinfo",
     "preserveSymlinks": true,
     "types": ["$app/types", "vitest/globals"]
   },
@@ -11,8 +12,10 @@
     "vite.projectIdEnv.test.ts",
     "vite.restartOnRootEnv.ts",
     "vite.restartOnRootEnv.test.ts",
-    "vite.instanceTheme.ts",
-    "vite.instanceTheme.test.ts",
+    "vite.ignoreUnchangedGenerated.ts",
+    "vite.ignoreUnchangedGenerated.test.ts",
+    "vite.settingsTheme.ts",
+    "vite.settingsTheme.test.ts",
     "kit.config.js",
     "kit.config.test.ts",
     "instanceAssets.js",
@@ -20,6 +23,14 @@
     "paraglide.options.ts",
     "scripts/compile-paraglide.ts",
     "../supabase/supabase/functions/_shared/mailTemplates.ts",
+    "../supabase/supabase/functions/_shared/guards.ts",
+    "scripts/i18n/instanceMessages.ts",
+    "scripts/i18n/instanceMessages.test.ts",
+    "scripts/i18n/messageCatalog.ts",
+    "scripts/i18n/messageCatalog.test.ts",
+    "scripts/i18n/assertCompiledMessages.ts",
+    "scripts/i18n/assertCompiledMessages.test.ts",
+    "scripts/i18n/inlangModules.test.ts",
     "../../scripts/lib/docTokens.mjs"
   ],
   "references": [

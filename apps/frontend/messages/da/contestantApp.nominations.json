@@ -10,7 +10,7 @@
         "candidate": "Der afholdes intet valg i denne valgkreds, som du kan opstilles til.",
         "organization": "Der afholdes intet valg i denne valgkreds, som dit parti kan opstilles til."
       },
-      "selectFirst": "Vælg en valgkreds for hvert valg for at fortsætte.",
+      "selectionRequired": "Vælg en valgkreds for hvert valg for at fortsætte.",
       "severalKept": "Du har flere opstillinger i dette valg. De bevares, som de er; du kan ændre deres oplysninger i næste trin.",
       "title": {
         "candidate": "Hvad er din valgkreds?",
@@ -115,7 +115,6 @@
         "candidate": "Partiet, som du anmodede om, blev tilføjet som {party}.",
         "organization": "Alliancen, som du anmodede om, blev tilføjet som {party}."
       },
-      "dismiss": "Skjul",
       "dismissFailed": "Meddelelsen kunne ikke skjules. Prøv igen.",
       "linked": {
         "candidate": "Partiet, som du anmodede om, blev knyttet til {party}.",

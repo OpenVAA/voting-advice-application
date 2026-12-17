@@ -12,13 +12,13 @@ export type NameState = 'editable' | 'locked-act-as' | 'locked-confirmed' | 'loc
  * Whether the name fields of an entity can be edited: only for an entity known to be unconfirmed, while answers are not locked. This decides what a page offers; the database refuses a changed name of a confirmed entity whatever the page showed.
  * @param entity - The listed entity, or `undefined` when it is not known.
  * @param answersLocked - Whether answers are locked.
- * @param actAs - Whether an administrator acts as the entity, who edits its names in the Admin App. Default: `false`
+ * @param actAs - Whether an administrator acts as the entity, who edits its names in the Admin App.
  * @returns `true` when the name fields are editable.
  */
 export function isNameEditable(
   entity: Pick<UserEntity, 'confirmed'> | undefined,
   answersLocked: boolean,
-  actAs = false
+  actAs: boolean
 ): boolean {
   return nameState(entity, answersLocked, actAs) === 'editable';
 }
@@ -27,13 +27,13 @@ export function isNameEditable(
  * The state of every name field of an entity: its first name, last name, name and short name alike. An administrator acting as the entity wins over everything, since the names and the confirmation are edited in the Admin App; then confirmation wins over the answers lock, so a confirmed entity is `locked-confirmed` whether answers are locked or not.
  * @param entity - The listed entity, or `undefined` when it is not known.
  * @param answersLocked - Whether answers are locked.
- * @param actAs - Whether an administrator acts as the entity. Default: `false`
+ * @param actAs - Whether an administrator acts as the entity.
  * @returns The name state.
  */
 export function nameState(
   entity: Pick<UserEntity, 'confirmed'> | undefined,
   answersLocked: boolean,
-  actAs = false
+  actAs: boolean
 ): NameState {
   if (actAs) return 'locked-act-as';
   if (entity?.confirmed) return 'locked-confirmed';

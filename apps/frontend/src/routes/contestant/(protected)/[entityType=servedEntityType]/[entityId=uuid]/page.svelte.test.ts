@@ -110,7 +110,7 @@ vi.mock('#lib/contexts/app/index.ts', async () => {
   return { getAppContext: () => asContestantAppContext(getContestantContext()) };
 });
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({ video: { hasContent: false }, setRouteTitle: () => undefined })
@@ -1251,7 +1251,7 @@ describe('the contestant home page — an administrator acting as the entity', (
 
   /** What the page knows while an administrator acts as the candidate. */
   const ACT_AS: Pick<Box, 'actAs'> = {
-    actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: null }
+    actAs: { entityType: 'candidate', entityId: ENTITY_ID, contestantLock: 'open' }
   };
 
   it("lists the tasks but no email task, whose address is the administrator's own", () => {

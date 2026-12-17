@@ -11,6 +11,22 @@ files:
   - apps/frontend/src/lib/contexts/app/appCustomization.type.ts
   - apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.ts
   - apps/frontend/src/lib/dynamic-components/appLogo/AppLogo.svelte
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "app-shared"
+  app: "all"
+  type: "feature"
+  type2: "i18n"
+  size: S
+  prod_risk: L
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:BRAND-03"
+  note: "do inside v2.20 branding logo work"
 ---
 
 # Support localized publisher logos

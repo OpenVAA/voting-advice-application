@@ -7,7 +7,7 @@
 
 ### What the menu shows
 
-- Signed in: the home item, and the group of the user's own settings, Help and Privacy, on every page. The items of the entity being edited are shown only on a page whose URL names an entity the user edits, because their links are built from the entity in the URL. They are, in this order: nominations, profile, questions and preview. The settings page is the user's, not an entity's, so its item is outside the entity's group and is reached alike by a user with no entity, with one and with several.
+- Signed in: the home item, and the group of the user's own settings, Help and Privacy, on every page but those of an administrator acting as an entity, where that group is left out: its pages name no entity, so they would lead out of act-as, and the banner's Exit is the way out. The items of the entity being edited are shown only on a page whose URL names an entity the user edits, because their links are built from the entity in the URL. They are, in this order: nominations, profile, questions and preview. The settings page is the user's, not an entity's, so its item is outside the entity's group and is reached alike by a user with no entity, with one and with several.
 - The menu keeps one shape: an item whose page the entity cannot open is disabled, not removed, and no icon changes with the entity's state. What is closed is read from the context's task state. The profile and the questions items are closed while the entity has no nomination, and the preview item is closed until the state says the preview is open. The nominations and the settings items are never closed.
 - A closed item has no link target and is dimmed. While the reason it is closed is known, it is a button announced as unavailable, which shows the reason under it when it is clicked and hides it when it is clicked again, through `NavItem`'s `disabledReason`. The reason is one sentence, the same as on the entity's home. The menu shows no reason by itself, and no item is described by one.
 - Until the entity's question data is loaded the profile and the questions items are open and the preview item is closed with no reason: it is then not a tab stop and is announced as an unavailable link.
@@ -31,6 +31,7 @@
 
 <script lang="ts">
   import { InfoBadge } from '#lib/components/infoBadge/index.ts';
+  import { closedReasonOf } from '#lib/contestant/tasks/index.ts';
   import { servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { listedRegistrationModes } from '#lib/contestant/utils/registrationOffer.ts';
   import { userEntityDisplayName } from '#lib/contestant/utils/userEntityDisplayName.ts';
@@ -51,30 +52,15 @@
   /**
    * What the items of the entity the URL names show of its tasks, read from the context's task state inside this scope: which items are closed, whether the questions item is offered, the figure of its badge, and the reason a closed item shows.
    *
-   * The reason is the one the entity's home gives: the entity has no nomination, or the preview is not open yet. While the state is not known no reason is given.
+   * The reason is the one the entity's home gives, decided by `closedReasonOf`: the entity has no nomination, or the preview is not open yet. While the state is not known no reason is given.
    */
   const entityItems = $derived.by(() => {
     const taskState = contestantCtx.taskState;
-    const nomination = taskState.tasks.find((task) => task.id === 'nomination');
     const profile = taskState.tasks.find((task) => task.id === 'profile');
     const questions = taskState.tasks.find((task) => task.id === 'questions');
     const previewClosed = !taskState.previewOpen;
-    let reason: { reason: 'noNomination' | 'previewNotReady'; sentence: string } | undefined;
-    if (nomination?.status === 'incomplete') {
-      reason = {
-        reason: 'noNomination',
-        sentence: t(
-          `contestantApp.common.closedReason.noNomination.${servedEntityTypeOf(contestantCtx.selectedEntity?.type)}`
-        )
-      };
-    } else if (taskState.known && previewClosed) {
-      reason = {
-        reason: 'previewNotReady',
-        sentence: questions
-          ? t('contestantApp.common.closedReason.preview')
-          : t('contestantApp.common.closedReason.previewNoQuestions')
-      };
-    }
+    const closed = closedReasonOf(taskState, servedEntityTypeOf(contestantCtx.selectedEntity?.type));
+    const reason = closed ? { reason: closed.reason, sentence: t(closed.key) } : undefined;
     return {
       profileClosed: profile?.status === 'blocked',
       questionsClosed: questions?.status === 'blocked',
@@ -145,7 +131,7 @@
             disabledReasonProps={reasonProps}
             data-testid="contestant-nav-questions">
             {#if entityItems.unansweredQuestions > 0}
-              <InfoBadge text={String(entityItems.unansweredQuestions)} classes="-left-8 -top-4" />
+              <InfoBadge text={String(entityItems.unansweredQuestions)} class="-top-4 -left-8" />
             {/if}
           </NavItem>
         {/if}
@@ -167,18 +153,21 @@
         {/if}
       {/if}
     </NavGroup>
-    <NavGroup>
-      <NavItem
-        href={getRoute.current('ContestantAppSettings')}
-        icon="settings"
-        text={t('contestantApp.settings.title')}
-        data-testid="contestant-nav-settings" />
-      <NavItem href={getRoute.current('ContestantAppHelp')} icon="help" text={t('contestantApp.help.title')} />
-      <NavItem
-        href={getRoute.current('ContestantAppPrivacy')}
-        icon="privacy"
-        text={t('contestantApp.privacy.shortTitle')} />
-    </NavGroup>
+    <!-- In act-as the entity's group and the banner's Exit are the only ways on: these pages name no entity, so they lead out of act-as. -->
+    {#if !contestantCtx.actAs}
+      <NavGroup>
+        <NavItem
+          href={getRoute.current('ContestantAppSettings')}
+          icon="settings"
+          text={t('contestantApp.settings.title')}
+          data-testid="contestant-nav-settings" />
+        <NavItem href={getRoute.current('ContestantAppHelp')} icon="help" text={t('contestantApp.help.title')} />
+        <NavItem
+          href={getRoute.current('ContestantAppPrivacy')}
+          icon="privacy"
+          text={t('contestantApp.privacy.shortTitle')} />
+      </NavGroup>
+    {/if}
   {:else}
     <NavGroup>
       <NavItem href={getRoute.current('ContestantAppLogin')} icon="login" text={t('common.login')} />

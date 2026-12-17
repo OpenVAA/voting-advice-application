@@ -1,3 +1,5 @@
+import { rovingIndex } from '#lib/utils/aria/rovingIndex.ts';
+
 /**
  * The keys of a group of native radios, handled by the group itself so that they work the same in every browser, whatever content is shown between the radios: the arrow keys move to the next or previous radio and choose it, wrapping at either end, Home and End move to the first and last, and Enter chooses the focused radio when the radios belong to no form. In a form, Enter is left to submit it. Space is left to the browser, which chooses the focused radio.
  *
@@ -19,29 +21,9 @@ export function handleRadioGroupKeydown(
   ].filter((other) => !other.disabled);
   const current = radios.indexOf(radio);
   if (current < 0) return;
-  let next: number;
-  switch (event.key) {
-    case 'ArrowDown':
-    case 'ArrowRight':
-      next = (current + 1) % radios.length;
-      break;
-    case 'ArrowUp':
-    case 'ArrowLeft':
-      next = (current - 1 + radios.length) % radios.length;
-      break;
-    case 'Home':
-      next = 0;
-      break;
-    case 'End':
-      next = radios.length - 1;
-      break;
-    case 'Enter':
-      if (radio.form) return;
-      next = current;
-      break;
-    default:
-      return;
-  }
+  const next =
+    event.key === 'Enter' ? (radio.form ? undefined : current) : rovingIndex(event, current, radios.length, 'both');
+  if (next === undefined) return;
   event.preventDefault();
   const target = radios[next];
   target.focus();

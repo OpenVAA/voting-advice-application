@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from '$app/state';
 import { CLIENT_ERROR_PATH, MAX_CLIENT_ERROR_REPORT_BYTES } from './clientErrorReport';
-import { createClientErrorReporter } from './reporter';
+import { createClientErrorReporter, setClientErrorForwardPolicy } from './reporter';
 import type { ClientErrorReporter } from './reporter';
 
 /**
@@ -71,6 +71,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  setClientErrorForwardPolicy(() => false);
   reporter.uninstall();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -94,9 +95,10 @@ describe('an uncaught error', () => {
       kind: 'error',
       routeId: VOTER_ROUTE,
       build: 'test',
-      error: { type: 'TypeError', message: 'x is not a function' }
+      error: { type: 'TypeError', message: 'x is not a function' },
+      forward: false
     });
-    expect(Object.keys(body).sort()).toEqual(['build', 'error', 'kind', 'routeId']);
+    expect(Object.keys(body).sort()).toEqual(['build', 'error', 'forward', 'kind', 'routeId']);
     expect(Array.isArray(body.error.frames)).toBe(true);
   });
 
@@ -225,6 +227,25 @@ describe('reporting never raises an error of its own', () => {
     expect(() => raiseError(new TypeError('b'))).not.toThrow();
     await settle();
     expect(fetchStub).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the forward policy', () => {
+  it('marks each report with the registered policy, read when the report is built', () => {
+    let allowed = true;
+    setClientErrorForwardPolicy(() => allowed);
+    raiseError(new TypeError('first'));
+    allowed = false;
+    raiseError(new TypeError('second'));
+    expect(sentBodies().map((body) => body.forward)).toEqual([true, false]);
+  });
+
+  it('still sends the report, not to be forwarded, when the policy throws', () => {
+    setClientErrorForwardPolicy(() => {
+      throw new Error('policy unavailable');
+    });
+    expect(() => raiseError(new TypeError('c'))).not.toThrow();
+    expect(sentBodies().map((body) => body.forward)).toEqual([false]);
   });
 });
 

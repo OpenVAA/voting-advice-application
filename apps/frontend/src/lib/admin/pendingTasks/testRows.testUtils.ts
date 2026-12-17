@@ -1,4 +1,4 @@
-import type { QueueRow } from '@openvaa/app-shared';
+import type { PendingTask } from '@openvaa/app-shared';
 
 const ELECTION = { id: 'e1', name: { en: 'Election' } };
 const CONSTITUENCY = { id: 'c1', name: { en: 'Helsinki' } };
@@ -8,10 +8,10 @@ export const V1 = '2026-12-04T10:00:00.123456+00:00';
 /** A second version string. */
 export const V2 = '2026-12-04T11:00:00.654321+00:00';
 
-type GroupRow = Extract<QueueRow, { kind: 'requested-party' }>;
-type PlaceholderRow = Extract<QueueRow, { kind: 'placeholder' }>;
-type UnconfirmedRow = Extract<QueueRow, { kind: 'unconfirmed' }>;
-type NameChangeRow = Extract<QueueRow, { kind: 'name-change' }>;
+type GroupRow = Extract<PendingTask, { kind: 'requested-party' }>;
+type ProvisionalRow = Extract<PendingTask, { kind: 'provisional' }>;
+type UnconfirmedRow = Extract<PendingTask, { kind: 'unconfirmed' }>;
+type NameChangeRow = Extract<PendingTask, { kind: 'name-change' }>;
 
 /** A requested-party group of two candidates, which accept would create. */
 export function groupRow(id: string, overrides: Partial<GroupRow> = {}): GroupRow {
@@ -46,19 +46,20 @@ export function groupRow(id: string, overrides: Partial<GroupRow> = {}): GroupRo
   };
 }
 
-/** An unconfirmed party with two nominations under it. */
-export function placeholderRow(id: string, parentRequired = false): PlaceholderRow {
+/** An unconfirmed party with two nominations under it, itself not confirmed unless `entityConfirmed` says so. */
+export function provisionalRow(id: string, parentRequired = false, entityConfirmed = false): ProvisionalRow {
   return {
-    kind: 'placeholder',
+    kind: 'provisional',
     id,
     sort_at: V1,
     nomination_id: id,
     version: V1,
     entity_type: 'organization',
     entity_id: 'o-1',
+    entity_confirmed: entityConfirmed,
     election: ELECTION,
     constituency: CONSTITUENCY,
-    name: { en: 'Placeholder Party' },
+    name: { en: 'Provisional Party' },
     children_count: 2,
     parent_required: parentRequired,
     created_at: V1

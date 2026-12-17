@@ -13,6 +13,21 @@ files:
   - .yarnrc.yml
 tags: [supabase, tests, tooling, improvement]
 keywords: [supabase-cli, native-runtime, worktree, ports, e2e, spike]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "none"
+  type: "ci-tooling"
+  size: M
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "near-duplicate of docker-free local Supabase todo; alpha feature, macOS-only"
 ---
 
 ## Why

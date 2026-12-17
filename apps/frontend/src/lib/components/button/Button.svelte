@@ -67,7 +67,7 @@ text="Add to list">
 <script lang="ts">
   import { Icon } from '#lib/components/icon/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { cn, concatClass } from '#lib/utils/components.ts';
+  import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import { Loading } from '../loading';
   import type { ButtonProps } from './Button.type';
 
@@ -106,7 +106,7 @@ text="Add to list">
   // Disabled state
   ////////////////////////////////////////////////////////////////////
 
-  // `disabled` is non-standard on `<a>`. The `<a>` branch uses `aria-disabled` and drops `href` when disabled (WCAG 2.1 AA + `toBeDisabled()`-compatible); the `<button>` branch keeps native `disabled`. `loading` also disables.
+  // `disabled` is non-standard on `<a>`. The `<a>` branch uses `aria-disabled` and drops `href` when disabled (WCAG 2.1 AA + `toBeDisabled()`-compatible); the `<button>` branch keeps native `disabled`, except when disabled with a `disabledReasonId`, which renders `aria-disabled` and stays focusable. `loading` also disables.
   const isDisabled = $derived(disabled || loading);
 
   /** Whether the button is disabled with a reason it is described by, and so stays operable and in the Tab order. */
@@ -185,10 +185,9 @@ text="Add to list">
     return c;
   });
 
-  /** The ids the button is described by: the caller's, then the reason while it is disabled with one. */
+  /** The ids the button is described by: the reason while it is disabled with one, then the caller's. */
   const describedBy = $derived(
-    [disabledWithReason ? disabledReasonId : undefined, restProps['aria-describedby']].filter(Boolean).join(' ') ||
-      undefined
+    idRefs(disabledWithReason ? disabledReasonId : undefined, restProps['aria-describedby'])
   );
 
   /**
@@ -233,9 +232,9 @@ text="Add to list">
 </script>
 
 <!--
-  a11y note: the element is `<button>` or `<a>` — both interactive — but `<svelte:element>` resolves `this` at runtime, so the compiler cannot see that and reports the tag as static. A `<button>` carries the `button` role and an `<a href>` none, so it is announced as the link it is. A disabled `<a>` has its `href` dropped, which leaves it with no implicit role, so it names `link` itself and stays a disabled link with `aria-disabled`. A caller's own `role` wins.
-  `NavItem.svelte` uses the same construct for the same reason.
+  A `<button>` carries the `button` role and an `<a href>` none, so it is announced as the link it is. A disabled `<a>` has its `href` dropped, which leaves it with no implicit role, so it names `link` itself and stays a disabled link with `aria-disabled`. A caller's own `role` wins.
 -->
+<!-- svelte-warning: accepted — the element is a `<button>` or an `<a>`, both interactive, but `<svelte:element>` resolves `this` at runtime, so the compiler reports the tag as static. -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <svelte:element
   this={isButtonElement ? 'button' : 'a'}

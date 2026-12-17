@@ -10,6 +10,22 @@ files:
   - apps/supabase/supabase/migrations/00006_account_lookup_indexes.sql
   - apps/supabase/README.md
   - .claude/skills/database/schema-reference.md
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "none"
+  type: "docs"
+  type2: "security"
+  size: S
+  prod_risk: M
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Trigger failure would break auth writes; doc in README + maybe exception guard"
 ---
 
 # Document, and consider guarding, the project trigger on auth.users

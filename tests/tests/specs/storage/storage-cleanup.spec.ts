@@ -5,9 +5,9 @@ import { supabaseUrl } from '../../utils/supabaseUrl';
 /**
  * # Storage cleanup, observed in committed state
  *
- * The database triggers that delete a replaced photo have been measured in pgTAP (`apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql`), but pgTAP rolls back, so it can only prove what a trigger ASKS Storage to do. This spec proves that Storage then does it: an object the row no longer references stops being served, and the object the row now references keeps being served (162.1 D-14).
+ * The database triggers that delete a replaced photo have been measured in pgTAP (`apps/supabase/supabase/tests/database/31-storage-cleanup.test.sql`), but pgTAP rolls back, so it can only prove what a trigger ASKS Storage to do. This spec proves that Storage then does it: an object the row no longer references stops being served, and the object the row now references keeps being served.
  *
- * Its absence is how the broken cleanup went unnoticed. From `11f877913` (2026-08-17) the delete POSTed to a DELETE-only route, pg_net logged a 404 nobody read, and every replaced or deleted photo stayed stored and public (spike 029 F4). This spec was observed red on that tree before the fix landed.
+ * Without it, a cleanup request Storage rejects goes unnoticed: pg_net logs the error response where nobody reads it, and every replaced or deleted photo stays stored and public. This spec reds on such a tree.
  *
  * ## Why it polls
  *

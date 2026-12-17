@@ -1,8 +1,8 @@
 import { staticSettings } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { calcContrast } from './adjustContrast';
-import { ensureColors } from './ensureColors';
-import { parseColorString } from './parseColorString';
+import { calcContrast } from './adjustContrast.ts';
+import { ensureColors } from './ensureColors.ts';
+import { parseColorString } from './parseColorString.ts';
 import type { Colors } from '@openvaa/data';
 
 /** What a returned member is when it holds a colour. */

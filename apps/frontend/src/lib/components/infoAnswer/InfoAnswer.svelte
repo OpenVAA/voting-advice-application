@@ -22,7 +22,8 @@
   import { RankingDisplay } from '#lib/components/ranking/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
-  import { checkUrl, getLinkText } from '#lib/utils/links.ts';
+  import { checkUrl } from '#lib/utils/links.ts';
+  import { getLinkText } from '#lib/utils/linkText.ts';
   import { sanitizeHtml } from '#lib/utils/sanitize.ts';
   import { escapeHtml } from '#lib/utils/text/escapeHtml.ts';
   import type { InfoAnswerProps } from './InfoAnswer.type';
@@ -38,7 +39,8 @@
   ////////////////////////////////////////////////////////////////////
 
   /**
-   * Format one item of a link list as a link; an item that is not a valid http(s) URL renders nothing. The result is sanitised by the caller.
+   * Format one item of a link list as a link; an item that is not a valid http(s) URL or has no link text renders nothing. The result is sanitised by the caller.
+   * @param item - The item of the link list.
    */
   function formatLinkListItem(item: string): string {
     const link = checkUrl(item);

@@ -1,10 +1,12 @@
-import { staticSettings } from '@openvaa/app-shared';
+import { defaultLocaleCode, staticSettings } from '@openvaa/app-shared';
 import { setPromptVars } from '../utils';
 
 const englishLocalizationPrompt = `### CRUCIAL: Provide your entire response in {{language}}.
 Even though the examples or input data may be in a different language, the output is expected to be in {{language}}.
 
 ### REMEMBER: The OUTPUT NEEDS TO BE in {{language}}. Your OUTPUT MUST BE WRITTEN IN {{language}}.`;
+
+const defaultLocale = defaultLocaleCode(staticSettings.supportedLocales);
 
 /**
  * Localization instructions for LLM prompts
@@ -21,7 +23,7 @@ Even though the examples or input data may be in a different language, the outpu
 export const LOCALIZATION_INSTRUCTIONS: Record<string, string> = Object.fromEntries(
   staticSettings.supportedLocales.map((locale) => [
     locale.code,
-    locale.isDefault
+    locale.code === defaultLocale
       ? ''
       : setPromptVars({
           promptText: englishLocalizationPrompt,

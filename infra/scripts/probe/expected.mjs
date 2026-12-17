@@ -16,7 +16,7 @@
  *   publicProjectId:    `public_project_id` of the root's `terraform.tfvars`, a lower-case canonical uuid, or null when the root sets none: the project whose rows the public read asks for
  *   projectUrl:         `https://<ref>.supabase.co`, the project's own API
  *   buckets:            `[{ id, public }]`, sorted by id: one entry per `[storage.buckets.<id>]` table of config.toml
- *   storagePolicies:    `[{ name, bucket }]`, sorted by name: the `storage.objects` policies the migrations leave, each with the bucket its `bucket_id = '<id>'` names
+ *   storagePolicies:    the names of the `storage.objects` policies the `apps/supabase/supabase/schema/*.sql` files create, sorted
  *   anonTimeout:        the `statement_timeout` of the last `ALTER ROLE anon SET statement_timeout` among `apps/supabase/supabase/migrations/*.sql`, in filename order
  *   postgresMajor:      `major_version` of the `[db]` table of config.toml
  *   hookFunctions:      the signatures `<schema>.<name>(jsonb)` of the functions the JSON's two hook URIs name, the access-token hook first
@@ -39,6 +39,7 @@ export const EXPECTED_PATHS = {
   config: 'apps/supabase/supabase/config.toml',
   functions: 'apps/supabase/supabase/functions',
   migrations: 'apps/supabase/supabase/migrations',
+  schema: 'apps/supabase/supabase/schema',
   settings: 'infra/modules/supabase/hosted-settings.json',
   staticSettings: 'packages/app-shared/src/settings/staticSettings.ts'
 };
@@ -368,12 +369,13 @@ export function readBuckets(file, text) {
 }
 
 /**
- * The text of each migration, in filename order.
+ * The text of each `.sql` file of a tracked directory, in filename order.
  *
- * @throws ProbeInputError when the directory or a migration cannot be read.
+ * @param directory - The directory, relative to the repository root.
+ * @throws ProbeInputError when the directory or a file of it cannot be read.
  */
-function readMigrations(repoRoot) {
-  const dir = path.join(repoRoot, EXPECTED_PATHS.migrations);
+function readSqlFiles(repoRoot, directory) {
+  const dir = path.join(repoRoot, directory);
   let files;
   try {
     files = readdirSync(dir)
@@ -396,7 +398,7 @@ const ANON_TIMEOUT = /ALTER ROLE anon SET statement_timeout (?:=|TO) '([^']*)'/g
  * @throws ProbeInputError when the directory cannot be read or no migration sets it.
  */
 export function readAnonTimeout(repoRoot) {
-  const migrations = readMigrations(repoRoot);
+  const migrations = readSqlFiles(repoRoot, EXPECTED_PATHS.migrations);
   let value = null;
   for (const text of migrations.texts) for (const match of collapse(text).matchAll(ANON_TIMEOUT)) value = match[1];
   if (value === null)
@@ -405,61 +407,29 @@ export function readAnonTimeout(repoRoot) {
 }
 
 const POLICY_NAME = String.raw`(?:"([^"]+)"|([A-Za-z_][A-Za-z0-9_]*))`;
-const ON_STORAGE_OBJECTS = String.raw`ON "?storage"?\."?objects"?`;
-const POLICY_STATEMENT = new RegExp(
-  [
-    String.raw`\bCREATE POLICY ${POLICY_NAME} ${ON_STORAGE_OBJECTS}\b([^;]*)`,
-    String.raw`\bDROP POLICY (?:IF EXISTS )?${POLICY_NAME} ${ON_STORAGE_OBJECTS}\b`,
-    String.raw`\bALTER POLICY ${POLICY_NAME} ${ON_STORAGE_OBJECTS} RENAME TO ${POLICY_NAME}`
-  ].join('|'),
+const CREATE_STORAGE_POLICY = new RegExp(
+  String.raw`\bCREATE POLICY ${POLICY_NAME} ON "?storage"?\."?objects"?\b`,
   'gi'
 );
+
 function collapse(text) {
   return text.replace(/\s+/g, ' ');
 }
 
-function policyName(quoted, plain) {
-  return quoted ?? plain.toLowerCase();
-}
-
-const POLICY_BUCKET = /\bbucket_id\s*=\s*'([^']*)'/;
-
 /**
- * The policies on `storage.objects` the migrations leave: read in filename order, with `--` comments removed and whitespace collapsed, each `CREATE POLICY "<name>" ON storage.objects` adds one, each `DROP POLICY [IF EXISTS] "<name>" ON storage.objects` removes it, and each `ALTER POLICY "<name>" ON storage.objects RENAME TO "<new>"` renames it. A policy's bucket is the one the first `bucket_id = '<id>'` of its statement names. An unquoted name is folded to lower case, as Postgres folds it.
+ * The policies on `storage.objects` the declarative schema creates: each `CREATE POLICY "<name>" ON storage.objects` of the `apps/supabase/supabase/schema/*.sql` files, read in filename order with `--` comments removed and whitespace collapsed. An unquoted name is folded to lower case, as Postgres folds it.
  *
- * @returns `[{ name, bucket }]`, sorted by name.
- * @throws ProbeInputError when the directory cannot be read, no migration creates a policy on `storage.objects`, or a
- *   created policy names no bucket.
+ * @returns The policy names, sorted.
+ * @throws ProbeInputError when the directory cannot be read or no schema file creates a policy on `storage.objects`.
  */
 export function readStoragePolicies(repoRoot) {
-  const migrations = readMigrations(repoRoot);
-  const policies = new Map();
-  for (const text of migrations.texts) {
-    for (const match of collapse(text.replace(/--[^\n]*/g, '')).matchAll(POLICY_STATEMENT)) {
-      const [, createQuoted, createPlain, body, dropQuoted, dropPlain, fromQuoted, fromPlain, toQuoted, toPlain] =
-        match;
-      if (body !== undefined) {
-        const name = policyName(createQuoted, createPlain);
-        const bucket = POLICY_BUCKET.exec(body);
-        if (bucket === null)
-          throw new ProbeInputError(migrations.file, `the storage.objects policy ${name} names no bucket_id`);
-        policies.set(name, bucket[1]);
-      } else if (dropQuoted !== undefined || dropPlain !== undefined)
-        policies.delete(policyName(dropQuoted, dropPlain));
-      else {
-        const from = policyName(fromQuoted, fromPlain);
-        if (policies.has(from)) {
-          policies.set(policyName(toQuoted, toPlain), policies.get(from));
-          policies.delete(from);
-        }
-      }
-    }
-  }
-  if (policies.size === 0)
-    throw new ProbeInputError(migrations.file, 'no migration creates a policy on storage.objects');
-  return [...policies]
-    .map(([name, bucket]) => ({ name, bucket }))
-    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const schema = readSqlFiles(repoRoot, EXPECTED_PATHS.schema);
+  const names = new Set();
+  for (const text of schema.texts)
+    for (const [, quoted, plain] of collapse(text.replace(/--[^\n]*/g, '')).matchAll(CREATE_STORAGE_POLICY))
+      names.add(quoted ?? plain.toLowerCase());
+  if (names.size === 0) throw new ProbeInputError(schema.file, 'no schema file creates a policy on storage.objects');
+  return [...names].sort();
 }
 
 /**

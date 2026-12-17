@@ -5,7 +5,7 @@
  *
  * `#lib/api/dataProvider` is replaced, so no Supabase client is built: `createDataProvider` answers a provider whose `getAppSettings` each case controls. The matrix functions are the real ones, and the function the registration screen reads its types from is wrapped in a spy that calls through, so a case can show the endpoint asks that same function.
  *
- * For Idura: verifies the JAR (JWT Authorization Request) is correctly signed with RS256, contains the required payload fields, and is verifiable with the signing public key. For Signicat: verifies the server generates the PKCE pair and keeps the verifier in an httpOnly cookie.
+ * For Idura: verifies the JAR (JWT Authorization Request) is correctly signed with RS256, contains the required payload fields, and is verifiable with the signing public key.
  *
  * @vitest-environment node
  */
@@ -29,15 +29,11 @@ const { mockServerConstants, mockPublicConstants, createDataProvider, createSupa
       IDENTITY_PROVIDER_DECRYPTION_JWKS: '[]',
       IDENTITY_PROVIDER_JWKS_URI: 'https://test.idura.broker/.well-known/jwks',
       IDENTITY_PROVIDER_ISSUER: 'https://test.idura.broker',
-      IDENTITY_PROVIDER_TOKEN_ENDPOINT: 'https://test.idura.broker/oauth2/token',
-      IDENTITY_PROVIDER_CLIENT_SECRET: '',
-      LOCAL_DATA_DIR: '',
       LLM_OPENAI_API_KEY: ''
     },
     mockPublicConstants: {
       PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: 'test-client-id',
       PUBLIC_IDENTITY_PROVIDER_TYPE: 'idura-ftn',
-      PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT: '',
       PUBLIC_DEBUG: false,
       PUBLIC_SUPABASE_URL: 'http://localhost:54321',
       PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
@@ -157,7 +153,7 @@ describe('POST /api/oidc/authorize', () => {
 
   beforeEach(() => {
     mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = 'idura-ftn';
-    mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT = '';
+    mockServerConstants.IDURA_DOMAIN = 'test.idura.broker';
     createSupabaseAnonClient.mockReturnValue({ marker: 'anonymous client' });
     createDataProvider.mockReturnValue({ getAppSettings });
     getAppSettings.mockResolvedValue(CANDIDATES_ONLY);
@@ -238,12 +234,6 @@ describe('POST /api/oidc/authorize', () => {
 
       expect(event.cookies.set).toHaveBeenCalledWith(COOKIE.oidcState, expect.any(String), FLOW_COOKIE_OPTIONS);
       expect(event.cookies.set).toHaveBeenCalledWith(COOKIE.oidcNonce, expect.any(String), FLOW_COOKIE_OPTIONS);
-    });
-
-    it('sets no PKCE verifier cookie', async () => {
-      const event = createMockRequestEvent({ entityType: 'candidate' });
-      await POST(event);
-      expect(cookieSet(event, COOKIE.oidcCodeVerifier)).toBeUndefined();
     });
 
     it('gives the provider its own origin and the callback path, whatever redirect the body names', async () => {
@@ -424,74 +414,8 @@ describe('POST /api/oidc/authorize', () => {
     );
   });
 
-  describe('Signicat', () => {
-    beforeEach(() => {
-      mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = 'signicat-ftn';
-      mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT = 'https://test.signicat.example/authorize';
-    });
-
-    it('generates the PKCE pair, keeps the verifier in an httpOnly cookie and gives the provider its challenge', async () => {
-      const event = createMockRequestEvent({ entityType: 'candidate' });
-      const response = await POST(event);
-      expect(response.status).toBe(200);
-
-      expect(event.cookies.set).toHaveBeenCalledWith(COOKIE.oidcCodeVerifier, expect.any(String), FLOW_COOKIE_OPTIONS);
-      const verifier = cookieSet(event, COOKIE.oidcCodeVerifier)!;
-      const expected = Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)))
-        .toString('base64url')
-        .replace(/=+$/, '');
-
-      const { authorizeUrl } = await response.json();
-      const url = new URL(authorizeUrl);
-      expect(url.searchParams.get('code_challenge')).toBe(expected);
-      expect(url.searchParams.get('code_challenge_method')).toBe('S256');
-    });
-
-    it('ignores a challenge and a redirect the body sends', async () => {
-      const event = createMockRequestEvent({
-        entityType: 'candidate',
-        codeChallenge: 'client-chosen-challenge',
-        redirectUri: 'https://attacker.example/steal'
-      });
-      const { authorizeUrl } = await (await POST(event)).json();
-      const url = new URL(authorizeUrl);
-      expect(url.searchParams.get('code_challenge')).not.toBe('client-chosen-challenge');
-      expect(url.searchParams.get('redirect_uri')).toBe(CALLBACK);
-    });
-
-    it('sets the type cookie and no state or nonce cookie', async () => {
-      const event = createMockRequestEvent({ entityType: 'candidate' });
-      await POST(event);
-      expect(cookieSet(event, COOKIE.oidcEntityType)).toBe('candidate');
-      expect(cookieSet(event, COOKIE.oidcState)).toBeUndefined();
-      expect(cookieSet(event, COOKIE.oidcNonce)).toBeUndefined();
-    });
-
-    it('generates a new verifier for every start', async () => {
-      const first = createMockRequestEvent({ entityType: 'candidate' });
-      const second = createMockRequestEvent({ entityType: 'candidate' });
-      await POST(first);
-      await POST(second);
-      expect(cookieSet(first, COOKIE.oidcCodeVerifier)).not.toBe(cookieSet(second, COOKIE.oidcCodeVerifier));
-    });
-
-    it('asks the provider for the locale the request was resolved to, as the ui_locales query parameter', async () => {
-      const response = await POST(createMockRequestEvent({ entityType: 'candidate' }, 'sv'));
-      const { authorizeUrl } = await response.json();
-      expect(new URL(authorizeUrl).searchParams.getAll('ui_locales')).toEqual(['sv']);
-    });
-
-    it('refuses a forbidden type before generating anything', async () => {
-      const event = createMockRequestEvent({ entityType: 'organization' });
-      const response = await POST(event);
-      expect(response.status).toBe(403);
-      expect(event.cookies.set).not.toHaveBeenCalled();
-    });
-  });
-
   it('answers 500 and sets no cookie when the provider cannot build the URL', async () => {
-    mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = 'signicat-ftn';
-    mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT = '';
+    mockServerConstants.IDURA_DOMAIN = '';
     const event = createMockRequestEvent({ entityType: 'candidate' });
     await expect(POST(event)).rejects.toMatchObject({ status: 500 });
     expect(event.cookies.set).not.toHaveBeenCalled();

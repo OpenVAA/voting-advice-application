@@ -57,8 +57,8 @@ A deployment overrides messages without editing these catalogues, in `instance/m
 at the repository root: one file per locale, holding only the keys it changes, nested as here
 (`{ "common": { "closeDialog": "…" } }` is the key `common.closeDialog`). The build validates every
 file before compiling and fails naming the file and the key when the locale is not one of
-`project.inlang` `locales`, a key is not in the base catalogue, or a message's `{placeholder}` set or
-HTML tag set differs from the base message's. Runtime `translationOverrides` from the backend still
+`project.inlang` `locales`, a key is not in the frontend catalogue, or a message's `{placeholder}`
+set or HTML tag set differs from the frontend message's. Runtime `translationOverrides` from the backend still
 win over both. See [`instance/README.md`](../../../instance/README.md).
 
 The same generated project carries an instance's default locale as its `baseLocale` when that
@@ -67,7 +67,18 @@ default is not `en`, so the default is served at `/`. The overrides are still va
 
 ## Messages that name the identity provider
 
-These keys name the identity provider ("Bank ID" in `en`) inside whole sentences; a deployment with another provider overrides them in every locale: `contestantApp.identityProvider.alreadyRegistered.pending`, `contestantApp.identityProvider.emailIntro`, `contestantApp.login.emailTaken`, `contestantApp.login.signInWithIdentityProvider`, `contestantApp.nothingToEdit.nextStepsNoAddress`, `contestantApp.register.identityProvider.intro.candidate`, `contestantApp.register.identityProvider.intro.candidateAndOrganization`, `contestantApp.register.identityProvider.intro.organization`, `contestantApp.register.identityProvider.redirectInfo`, `contestantApp.register.modes.identityProvider` and `contestantApp.settings.emailPendingInfo`.
+These keys name the identity provider ("Bank ID" in `en`), most of them inside whole sentences; a deployment with another provider overrides them in every locale: `adminApp.contestants.account.methods.identityProvider`, `adminApp.contestants.states.identityProvider`, `contestantApp.identityProvider.alreadyRegistered.pending`, `contestantApp.identityProvider.emailIntro`, `contestantApp.login.emailTaken`, `contestantApp.login.signInWithIdentityProvider`, `contestantApp.nothingToEdit.nextStepsNoAddress`, `contestantApp.register.identityProvider.intro.candidate`, `contestantApp.register.identityProvider.intro.candidateAndOrganization`, `contestantApp.register.identityProvider.intro.organization`, `contestantApp.register.identityProvider.redirectInfo`, `contestantApp.register.modes.identityProvider` and `contestantApp.settings.emailPendingInfo`.
+
+## Native review sheets
+
+The export writes, for each review locale (`fi` and `sv`), a CSV for the reviewers and its JSON twin, holding every string in the review's scope as set in `scripts/translation-review/reviewScope.ts`, with its English source, where it is shown and its notes:
+
+```bash
+yarn workspace @openvaa/frontend translation-review:export --locale fi --out <dir> [--since <rev>] [--shortened <file.md>] [--widths <file.json>]
+yarn workspace @openvaa/frontend translation-review:apply --sheet <fi.csv> [--twin <fi.json>] [--same-as-en <id,…>]
+```
+
+Apply writes each returned correction over the catalogue string it was exported from and refuses the whole sheet when a row's id is unknown, its `current` text no longer matches the tree or the twin, its placeholders or HTML tags differ from the English source's, or it equals English unconfirmed; it does not write corrected mail sentences but lists them to edit by hand in `apps/supabase/supabase/functions/_shared/mailTemplates.ts`. See [`exportReviewSheets.ts`](../scripts/translation-review/exportReviewSheets.ts) and [`applyReviewSheets.ts`](../scripts/translation-review/applyReviewSheets.ts) for the details.
 
 ## Checking your work
 

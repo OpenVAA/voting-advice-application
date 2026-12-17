@@ -11,6 +11,21 @@ files:
 related_phase: 159
 tags: [voter, frontend, app-shared, ui, improvement]
 keywords: [header-style, settings, header, refactor, dark-mode]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "all"
+  type: "tech-debt"
+  size: M
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "v2.20:BAR-02"
+  note: "Claimed by v2.20 phase 218"
 ---
 
 # Header style settings: refactor the derivation

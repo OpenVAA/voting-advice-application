@@ -585,25 +585,25 @@ async function settleAndAdvance({ page, text }: { page: Page; text: RegExp | str
 /**
  * Expect the election accordion to be visible, then click the option with the given text and expect the results list to be visible.
  *
- * The AccordionSelect component (apps/frontend/src/lib/components/accordionSelect/AccordionSelect.svelte) exposes its picks as ARIA `option` roles, not `button`s. After a selection is made it auto-collapses (after DELAY.lg), so subsequent calls observe only the currently-selected option in the DOM. To switch to a different option we first re-expand the accordion by clicking the visible (active) option — clicking the active option toggles `expanded` back on (AccordionSelect's option click handler).
+ * The AccordionSelect component (apps/frontend/src/lib/components/accordionSelect/AccordionSelect.svelte) is a `group` of toggle buttons, one per election. After a selection is made it auto-collapses (after DELAY.lg), so subsequent calls observe only the currently-selected button in the DOM. To switch to a different election we first re-expand the accordion by clicking the visible (active) button — clicking the active button toggles `expanded` back on (AccordionSelect's click handler).
  */
 async function expectElectionOptionAndSelect({ page, text }: { page: Page; text: RegExp | string }): Promise<void> {
   const electionAccordion = page.getByTestId(testIds.voter.results.electionAccordion);
   await expect(electionAccordion).toBeVisible({ timeout: TIMEOUTS.element });
-  // lock for `components.accordionSelect.listboxAriaLabel`, a WCAG 2.1 AA requirement: without it the listbox announces the raw dotted key path where a control name belongs.
-  // AccordionSelect spreads restProps (incl. data-testid) onto the `role=listbox` element itself, so intersect the testid locator with the role rather than searching for a descendant listbox; scoping to the accordion also keeps other routes' listboxes from satisfying the assertion.
-  const electionListbox = electionAccordion.and(page.getByRole('listbox'));
-  await expect(electionListbox).toHaveAccessibleName('Select an option');
-  // If only one option is in the DOM, the accordion is collapsed — click the visible (active) option to toggle it expanded. When fully expanded, all options are present and the target click below selects the desired one.
-  const visibleOptions = electionAccordion.getByRole('option');
+  // lock for `components.accordionSelect.listboxAriaLabel`, a WCAG 2.1 AA requirement: without it the group announces the raw dotted key path where a control name belongs.
+  // AccordionSelect spreads restProps (incl. data-testid) onto the `role=group` element itself, so intersect the testid locator with the role rather than searching for a descendant group; scoping to the accordion also keeps other groups on the page from satisfying the assertion.
+  const electionGroup = electionAccordion.and(page.getByRole('group'));
+  await expect(electionGroup).toHaveAccessibleName('Select an option');
+  // If only one button is in the DOM, the accordion is collapsed — click the visible (active) button to toggle it expanded. When fully expanded, all buttons are present and the target click below selects the desired one.
+  const visibleOptions = electionAccordion.getByRole('button');
   const visibleCount = await visibleOptions.count();
   if (visibleCount === 1) {
     await visibleOptions.first().click({ timeout: TIMEOUTS.click });
   }
-  const target = electionAccordion.getByRole('option', { name: text }).first();
+  const target = electionAccordion.getByRole('button', { name: text }).first();
   await expect(target).toBeVisible({ timeout: TIMEOUTS.element });
   await target.click({ timeout: TIMEOUTS.click });
-  // We need to wait for the accordion to collapse again to ensure the state has changed. The collapse lands only once the results subtree has re-rendered for the newly selected election, so it is a route-transition wait, not an element wait: on the slower CI runner it was observed still open with the previous election's list 2 s after the click (169-02 CI run 37111729145, both attempts).
+  // We need to wait for the accordion to collapse again to ensure the state has changed. The collapse lands only once the results subtree has re-rendered for the newly selected election, so it is a route-transition wait, not an element wait: on the slower CI runner it was observed still open with the previous election's list 2 s after the click (CI run 37111729145, both attempts).
   await expect(visibleOptions).toHaveCount(1, { timeout: TIMEOUTS.page });
   const resultsList = page.getByTestId(testIds.voter.results.list);
   await expect(resultsList).toBeVisible({ timeout: TIMEOUTS.page });
@@ -1640,7 +1640,7 @@ test.describe('voter journey', () => {
 
       // The voter nav drawer must be opened explicitly. The openMenu button lives in Header.svelte. The open-menu toggle carries a locale-independent `nav-menu-toggle` testid (testIds.shared.navigation.menuToggle), used instead of the EN-only `/open menu/i` accessible-name regex.
       //
-      // feedbackNavItem is scoped to the open menuDrawer (page-rooted lookup raced against the cycle-close vs. cycle-open transition). A drawer open-state waitFor is inserted before each menu-item click. menuDrawer is anchored on the `<nav data-testid="nav-menu">` element rendered by Navigation.svelte (the daisyUI drawer reveals it via CSS when the drawer-toggle checkbox flips to checked).
+      // feedbackNavItem is scoped to the open menuDrawer (page-rooted lookup raced against the cycle-close vs. cycle-open transition). A drawer open-state waitFor is inserted before each menu-item click. menuDrawer is anchored on the `<nav data-testid="nav-menu">` element rendered by Navigation.svelte, which the layout shows inside the menu's modal dialog.
       const menuToggle = page.getByTestId(testIds.shared.navigation.menuToggle);
       const menuDrawer = page.getByTestId(testIds.shared.navigation.menu);
       const feedbackNavItem = menuDrawer

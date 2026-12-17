@@ -203,10 +203,13 @@ const SKIP_PATH_RE =
 /**
  * VENDORED THIRD-PARTY TEXT, EXCLUDED BY NAME. Operator ruling D7b, 2026-08-29.
  *
- * Two files under the scan roots are not this project's prose. Their rule-2 junctions sit
- * inside licence and attribution text that arrived verbatim from upstream, and rewrapping such
- * text to satisfy a line-break rule edits someone else's licence notice — a trade this project
- * does not make. They are excluded here rather than swept.
+ * Four files under the scan roots are not this project's prose. In two of them the rule-2
+ * junctions sit inside licence and attribution text that arrived verbatim from upstream, and
+ * rewrapping such text to satisfy a line-break rule edits someone else's licence notice — a
+ * trade this project does not make. The other two are the inlang plugin bundles the frontend
+ * vendors byte for byte under `apps/frontend/i18n-plugins/` (operator ruling, see phase 256):
+ * their comments are upstream's, and a pinned SHA-256 forbids editing them. All four are
+ * excluded here rather than swept.
  *
  * A NAMED CONSTANT, exactly like the five ruled structural exclusions below, and for the same
  * reason: there is no flag, no ignore file, no per-path roster and no warn-only tier. Excusing
@@ -221,7 +224,15 @@ const VENDORED_EXCLUSIONS = new Map([
     'apps/frontend/static/fonts/inter.css',
     'a verbatim OFL-licensed @fontsource/inter@5.3.0 distribution header (3 rule-2 junctions)'
   ],
-  ['apps/docs/src/lib/layouts/prism-vs.css', 'an upstream author credit for the VS Prism theme (2 rule-2 junctions)']
+  ['apps/docs/src/lib/layouts/prism-vs.css', 'an upstream author credit for the VS Prism theme (2 rule-2 junctions)'],
+  [
+    'apps/frontend/i18n-plugins/plugin-message-format.js',
+    'a verbatim vendored build of @inlang/plugin-message-format (version and SHA-256 in apps/frontend/i18n-plugins/PROVENANCE.json)'
+  ],
+  [
+    'apps/frontend/i18n-plugins/plugin-m-function-matcher.js',
+    'a verbatim vendored build of @inlang/plugin-m-function-matcher (version and SHA-256 in apps/frontend/i18n-plugins/PROVENANCE.json)'
+  ]
 ]);
 
 /**

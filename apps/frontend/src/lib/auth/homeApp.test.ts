@@ -1,12 +1,12 @@
 /**
  * The two statements of a grant set at home in one app alone: an admin-only set holds a grant that opens the Admin App and none that opens the Contestant App, and a contestant-only set the other way round.
  *
- * `isContestantOnlyInProject` reads the project's grants only for a token that holds a contestant grant, answers on those grants, and answers `false`, logged, for a read that fails.
+ * `readAdminProjectGrants` reads the project's grants only for a token that holds an admin grant, answers them as read, and answers `undefined`, logged, for a read that fails. `isContestantOnlyInProject` reads the project's grants only for a token that holds a contestant grant, answers on those grants, and answers `false`, logged, for a read that fails.
  */
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isAdminOnly, isContestantOnly, isContestantOnlyInProject } from './homeApp';
+import { isAdminOnly, isContestantOnly, isContestantOnlyInProject, readAdminProjectGrants } from './homeApp';
 import type { GrantClaim } from './roles';
 
 const PROJECT_ADMIN: GrantClaim = { scope: 'project', target_type: null, target_id: 'project-1', role: 'admin' };
@@ -123,6 +123,39 @@ describe('isContestantOnlyInProject', () => {
     await expect(
       isContestantOnlyInProject(sessionWith([ORGANIZATION_EDITOR]), () => Promise.reject(new Error('down')), 'caller')
     ).resolves.toBe(false);
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(String(logged.mock.calls[0][0])).toContain('caller');
+  });
+});
+
+describe('readAdminProjectGrants', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('is undefined for a token with no admin grant, and reads nothing', async () => {
+    const read = vi.fn(async () => [PROJECT_ADMIN]);
+
+    await expect(readAdminProjectGrants(sessionWith([CANDIDATE_EDITOR]), read, 'test')).resolves.toBeUndefined();
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('answers the grants that reach this project for a token with an admin grant', async () => {
+    const read = vi.fn(async () => [PROJECT_ADMIN, CANDIDATE_EDITOR]);
+
+    await expect(readAdminProjectGrants(sessionWith([GLOBAL_ADMIN]), read, 'test')).resolves.toEqual([
+      PROJECT_ADMIN,
+      CANDIDATE_EDITOR
+    ]);
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('is undefined, and logs the caller, when the read fails', async () => {
+    const logged = vi.spyOn(log, 'error').mockImplementation(() => undefined);
+
+    await expect(
+      readAdminProjectGrants(sessionWith([PROJECT_ADMIN]), () => Promise.reject(new Error('down')), 'caller')
+    ).resolves.toBeUndefined();
     expect(logged).toHaveBeenCalledTimes(1);
     expect(String(logged.mock.calls[0][0])).toContain('caller');
   });

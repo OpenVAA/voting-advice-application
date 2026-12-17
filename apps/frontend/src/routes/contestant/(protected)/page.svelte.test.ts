@@ -90,7 +90,7 @@ vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () =
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/voter/index.ts', () => ({ getVoterContext: () => undefined }));
 vi.mock('#lib/contexts/component/index.ts', () => ({
-  getComponentContext: () => ({ t: (key: string) => key, darkMode: { current: false } })
+  getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
 }));
 vi.mock('#lib/contexts/layout/index.ts', () => ({
   getLayoutContext: () => ({

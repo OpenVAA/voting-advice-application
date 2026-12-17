@@ -8,7 +8,6 @@
  * TODO: Validate that the constituencies provided are applicable to the elections
  */
 
-import { staticSettings } from '@openvaa/app-shared';
 import { error, redirect } from '@sveltejs/kit';
 import { createDataProvider, createSupabaseUniversalClient } from '#lib/api/dataProvider.ts';
 import { t } from '#lib/i18n/index.ts';
@@ -21,7 +20,6 @@ import {
   parseParams,
   selectionDataOf
 } from '#lib/routes/index.ts';
-import { mergeAppSettings } from '#lib/utils/settings.ts';
 import type { Id } from '@openvaa/core';
 
 /**
@@ -62,8 +60,7 @@ export async function load({ data, fetch, parent, untrack, url }) {
     const selectionData = selectionDataOf({
       appSettingsData: await appSettingsData,
       electionData: await electionData,
-      constituencyData: await constituencyData,
-      mergeSettings: (data) => mergeAppSettings(staticSettings, data)
+      constituencyData: await constituencyData
     });
     if (!selectionData) error(500, t('error.default'));
     const { appSettings, dataRoot } = selectionData;

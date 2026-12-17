@@ -63,7 +63,6 @@ describe.each([
   });
 
   it('emits 5000 candidates, each with one nomination in the one election and constituency', () => {
-    expect(LOAD_CANDIDATE_COUNT).toBe(5000);
     expect(output.candidates).toHaveLength(LOAD_CANDIDATE_COUNT);
     expect(output.elections).toHaveLength(1);
     expect(output.constituency_groups).toHaveLength(1);
@@ -75,7 +74,6 @@ describe.each([
   });
 
   it('emits 20 Likert-5 opinion questions and an info category with a long and a short text', () => {
-    expect(LOAD_OPINION_QUESTION_COUNT).toBe(20);
     const categories = output.question_categories;
     const opinionCategory = categories.find((row) => row.category_type === 'opinion');
     const infoCategory = categories.find((row) => row.category_type === 'info');

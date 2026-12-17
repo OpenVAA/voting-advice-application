@@ -39,7 +39,7 @@ export type LoadingMatrix = Record<string, Array<number>>;
 /**
  * Memoized one-shot state built by the emitter on first invocation.
  *
- * Lives in the emitter closure per — not on `ctx`. Carries every artifact downstream per-candidate draws need: space dimensionality, centroid anchors, loading matrix, spread / noise scalars, and the organization list that indexes into `centroids`.
+ * Lives in the emitter closure, not on `ctx`. Carries every artifact downstream per-candidate draws need: space dimensionality, centroid anchors, loading matrix, spread / noise scalars, and the organization list that indexes into `centroids`.
  */
 export interface SpaceBundle {
   dims: number;

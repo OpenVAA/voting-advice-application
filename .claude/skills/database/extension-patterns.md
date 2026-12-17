@@ -48,6 +48,7 @@ Follow these steps in order. Each step names the file to create or modify.
    - Add table to dependency order in bulk_import and bulk_delete functions
    - Import order (parents before children): elections, constituency_groups, constituencies, organizations, alliances, factions, candidates, question_categories, questions, nominations, app_settings
    - Delete order (reverse): app_settings, nominations, questions, question_categories, candidates, factions, alliances, organizations, constituencies, constituency_groups, elections
+   - Mirror the import order in `BULK_IMPORT_ORDER` (`packages/dev-seed/src/bulkCalls.ts`), which splits an election-scale seed into several calls, and keep `ALLOWED_TEARDOWN_TABLES` (`packages/dev-seed/src/cli/teardown.ts`) in the delete order, which a split teardown follows; `packages/dev-seed/tests/bulkCalls.test.ts` holds the import order to the SQL
    - Position your table based on its FK dependencies
 
 8. **Update COLUMN_MAP** `packages/supabase-types/src/column-map.ts` (repo root relative)
@@ -195,4 +196,4 @@ After completing any extension, verify:
 5. Check that new indexes follow the naming convention: `idx_{table}_{column}`
 6. If bulk operations updated: test bulk_import with the new table's data structure
 7. Re-check this skill's own files -- `.claude/skills/database/extension-patterns.md`, `.claude/skills/database/rls-policy-map.md`, `.claude/skills/database/schema-reference.md` and `.claude/skills/database/SKILL.md` -- and update whatever the extension invalidated, in the same commit. They carry listings: enumerations of source files, type names, directory paths and counts, none of which any build step keeps true.
-   - The cost is measured, not asserted. Re-derived 2026-09-13: `.claude/skills/database/schema-reference.md` opens by calling itself a complete column listing for 17 tables drawn from 18 SQL files, while `apps/supabase/supabase/schema/` declares 20 tables across 25 files -- three tables (feedback, feedback_rate_limits, admin_jobs) absent from a listing that announces itself complete. Nothing caught it, because nothing re-checked the skill after the schema grew.
+   - The cost is measured, not asserted. Re-derived 2026-09-13: `.claude/skills/database/schema-reference.md` opens by calling itself a complete column listing for 17 tables drawn from 18 SQL files, while `apps/supabase/supabase/schema/` declares 20 tables across 25 files -- three tables (feedback, admin_jobs and the private table the feedback rate limit then kept) absent from a listing that announces itself complete. Nothing caught it, because nothing re-checked the skill after the schema grew.

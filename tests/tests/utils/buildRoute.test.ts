@@ -59,10 +59,10 @@ describe('buildRoute', () => {
   });
 
   it('never returns a bracketed segment for any route on the tree', () => {
-    expect(buildRoute({ route: 'ResultCandidate', locale: 'en' })).toBe('/results');
+    expect(buildRoute({ route: 'ResultEntity', locale: 'en' })).toBe('/results');
     expect(
       buildRoute({
-        route: 'ResultCandidate',
+        route: 'ResultEntity',
         locale: 'en',
         params: { electionTab: 'e-1', entityTab: 'candidates', entity: 'candidate', id: 'c-1' }
       })

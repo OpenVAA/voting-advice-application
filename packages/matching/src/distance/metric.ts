@@ -11,7 +11,7 @@ import type { MatchingSpace, Position } from '../space';
 /**
  * Available distance measurement metrics. The  values contain both a function for measuring the distance using the metric as well as one for finding the maximum available distance for the metric.
  */
-export const DISTANCE_METRIC: Record<string, MetricFunction> = {
+export const DISTANCE_METRIC = {
   /**
    * Sum of the distances in each dimension. The most commonly used metric in VAAs.
    */
@@ -28,7 +28,7 @@ export const DISTANCE_METRIC: Record<string, MetricFunction> = {
    */
   Euclidean: euclideanDistance
   // MendezHybrid, // This should be easy to implement, just take a 50/50 average of Manhattan and Directional Mahalonobis
-};
+} as const satisfies Record<string, MetricFunction>;
 
 /**
  * Any available distance metric function.

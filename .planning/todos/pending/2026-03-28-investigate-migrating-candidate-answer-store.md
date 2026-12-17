@@ -7,6 +7,22 @@ files:
   - apps/frontend/src/lib/contexts/candidate/candidateUserDataStore.svelte.ts
 tags: [contestant, frontend, contexts, improvement]
 keywords: [answer-store, drafts, persistence, conflict-resolution, entity-user-data]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "tech-debt"
+  type2: "bug"
+  size: L
+  prod_risk: M
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "Open research; store since reshaped into entityUserDataState/contestantDrafts - re-scope before work"
 ---
 
 ## Problem

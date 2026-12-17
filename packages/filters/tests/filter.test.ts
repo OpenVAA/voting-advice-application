@@ -12,7 +12,7 @@ import {
   ChoiceQuestionFilter,
   FilterGroup,
   LOGIC_OP,
-  MISSING_VALUE,
+  MISSING_FILTER_VALUE,
   NumberQuestionFilter,
   ObjectFilter,
   TextPropertyFilter,
@@ -339,10 +339,10 @@ test('ChoiceQuestionFilter: empty-include semantics', () => {
   expect(filter.active, 'empty include → ACTIVE').toBe(true);
   expect(filter.apply(people), 'empty include → 0 matches').toEqual([]);
 
-  // (b) include = [MISSING_VALUE] → only entities with no answer match
-  filter.include = [MISSING_VALUE];
-  expect(filter.active, 'include=[MISSING_VALUE] → active').toBe(true);
-  expect(filter.apply(people), 'include=[MISSING_VALUE] → only missing-answer entities').toEqual([people[4]]);
+  // (b) include = [MISSING_FILTER_VALUE] → only entities with no answer match
+  filter.include = [MISSING_FILTER_VALUE];
+  expect(filter.active, 'include=[MISSING_FILTER_VALUE] → active').toBe(true);
+  expect(filter.apply(people), 'include=[MISSING_FILTER_VALUE] → only missing-answer entities').toEqual([people[4]]);
 
   // Toggle back to undefined → inactive again
   filter.include = undefined;
@@ -370,22 +370,84 @@ test('ChoiceQuestionFilter: missing values', () => {
   expect(filter.apply(people), 'Include all by default').toEqual(people);
   filter.include = ['0'];
   expect(filter.apply(people), 'Do not include missing').toEqual([people[0]]);
-  filter.include = ['1', MISSING_VALUE];
+  filter.include = ['1', MISSING_FILTER_VALUE];
   expect(filter.apply(people), 'Explicitly include missing').toEqual([people[1], people[2], people[4]]);
   filter.reset();
   filter.exclude = ['0', '1'];
   expect(filter.apply(people), 'Exclude does not exluce missing by default').toEqual([people[3], people[4]]);
   filter.reset();
-  filter.exclude = ['0', '1', MISSING_VALUE];
+  filter.exclude = ['0', '1', MISSING_FILTER_VALUE];
   expect(filter.apply(people), 'Explicitly exclude missing').toEqual([people[3]]);
   expect(
     filter.parseValues(people).map((v) => v.value),
     'Value sorting with missing value'
-  ).toEqual(['1', '0', '2', MISSING_VALUE]);
+  ).toEqual(['1', '0', '2', MISSING_FILTER_VALUE]);
   expect(
     filter.parseValues(people).map((v) => v.object),
     'Choice objects in values'
   ).toEqual([choices[1], choices[0], choices[2], undefined]);
+});
+
+test('ChoiceQuestionFilter: answers the question rejects', () => {
+  const choices: Array<Choice> = [
+    { id: '0', label: 'M' },
+    { id: '1', label: 'A' }
+  ];
+  const question = choiceQuestion('rightId', choices);
+  // A numeric id names the same choice as its string form; an id the question does not list and a value of the wrong type are no answer.
+  const answers: Array<Answer['value']> = ['0', 1, 'stale', { id: '0' }, undefined];
+  const people: Array<AnsweringEntity> = answers.map(
+    (a) =>
+      new AnsweringEntity({
+        rightId: a
+      })
+  );
+  const filter = new ChoiceQuestionFilter({ question }, 'fi');
+  expect(
+    people.map((p) => filter.getValue(p)),
+    'Numeric id as string, rejected answers as missing'
+  ).toEqual(['0', '1', MISSING_FILTER_VALUE, MISSING_FILTER_VALUE, MISSING_FILTER_VALUE]);
+  expect(() => filter.parseValues(people), 'Parsing does not throw on a stale id').not.toThrow();
+  expect(
+    filter.parseValues(people).map(({ value, count, object }) => ({ value, count, object })),
+    'Values, counts and choices'
+  ).toEqual([
+    { value: '1', count: 1, object: choices[1] },
+    { value: '0', count: 1, object: choices[0] },
+    { value: MISSING_FILTER_VALUE, count: 3, object: undefined }
+  ]);
+  filter.include = ['1'];
+  expect(filter.apply(people), 'A numeric id matches its string form').toEqual([people[1]]);
+  filter.include = [MISSING_FILTER_VALUE];
+  expect(filter.apply(people), 'A stale id counts as missing').toEqual([people[2], people[3], people[4]]);
+});
+
+test('ChoiceQuestionFilter: multiple choice answers the question rejects', () => {
+  const choices: Array<Choice> = [
+    { id: '0', label: 'M' },
+    { id: '1', label: 'A' }
+  ];
+  const question = choiceQuestion('rightId', choices, true);
+  const answers: Array<Answer['value']> = [['0', 1], ['0', 'stale'], 'notAnArray'];
+  const people: Array<AnsweringEntity> = answers.map(
+    (a) =>
+      new AnsweringEntity({
+        rightId: a
+      })
+  );
+  const filter = new ChoiceQuestionFilter({ question }, 'fi');
+  expect(people.map((p) => filter.getValue(p))).toEqual([['0', '1'], [MISSING_FILTER_VALUE], [MISSING_FILTER_VALUE]]);
+  expect(() => filter.parseValues(people)).not.toThrow();
+});
+
+test('ChoiceQuestionFilter: an id the question does not list sorts and displays like a missing value', () => {
+  const choices: Array<Choice> = [
+    { id: '0', label: 'M' },
+    { id: '1', label: 'A' }
+  ];
+  const filter = new ChoiceQuestionFilter({ question: choiceQuestion('rightId', choices) }, 'fi');
+  expect(filter.sortValues(['stale', '0', '1'])).toEqual(['1', '0', 'stale']);
+  expect(filter.processValueForDisplay('stale', 1).object).toBeUndefined();
 });
 
 test('ChoiceQuestionFilter: multipleVAlues', () => {
@@ -424,7 +486,10 @@ test('ChoiceQuestionFilter: multipleVAlues', () => {
   expect(filter.active, 'Not active if reset').toBe(false);
   const singleQuestion = choiceQuestion('rightId', choices, false);
   const singleFilter = new ChoiceQuestionFilter({ question: singleQuestion }, 'fi');
-  expect(() => singleFilter.apply(people), 'Disallow casting of arrays to single value types').toThrow();
+  expect(
+    people.map((p) => singleFilter.getValue(p)),
+    'An array answer to a single choice question is missing'
+  ).toEqual(people.map(() => MISSING_FILTER_VALUE));
 });
 
 test('ObjectFilter', () => {

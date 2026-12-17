@@ -10,7 +10,7 @@
         "candidate": "No election you can be nominated in is held in this constituency.",
         "organization": "No election your party can be nominated in is held in this constituency."
       },
-      "selectFirst": "Select a constituency for each election to continue.",
+      "selectionRequired": "Select a constituency for each election to continue.",
       "severalKept": "You have several nominations in this election. They are kept as they are; you can change their details in the next step.",
       "title": {
         "candidate": "What is your constituency?",
@@ -115,7 +115,6 @@
         "candidate": "Your requested party was added as {party}.",
         "organization": "Your requested alliance was added as {party}."
       },
-      "dismiss": "Dismiss",
       "dismissFailed": "The notice could not be dismissed. Please try again.",
       "linked": {
         "candidate": "Your requested party was linked to {party}.",

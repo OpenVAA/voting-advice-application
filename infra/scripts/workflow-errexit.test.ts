@@ -1,7 +1,7 @@
 /**
- * Status-reading steps of the pipeline workflows, run the way a GitHub-hosted runner runs a `run:` step that names no `shell:`: as `bash -e <script file>`, against stub commands.
+ * Status-reading steps of the pipeline workflows and of the local actions they use, run the way a GitHub-hosted runner runs each step, against stub commands: a `run:` step that names no `shell:` as `bash -e <script file>`, and a step that names `shell: bash`, as every `run` step of a composite action must, as `bash --noprofile --norc -eo pipefail <script file>`.
  *
- * Under `bash -e` a command that fails ends the step unless it stands in an `||` list, so a step that reads a status with `$?` on the line after its command would end before it prints its own diagnosis. These cases take each step's script from the parsed workflow and run it in a temporary root whose `PATH` holds only stub commands and links to local file utilities, with an environment built from nothing, so no host credential and no network command reaches the script.
+ * Under either shell errexit is on, and a command that fails ends the step unless it stands in an `||` list, so a step that reads a status with `$?` on the line after its command would end before it prints its own diagnosis. These cases take each step's script from the parsed workflow and run it in a temporary root whose `PATH` holds only stub commands and links to local file utilities, with an environment built from nothing, so no host credential and no network command reaches the script.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -22,7 +22,7 @@ import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
-import { jobSteps, loadWorkflow, workflowJobs } from './workflowGuards';
+import { actionSteps, jobSteps, loadWorkflow, workflowJobs } from './workflowGuards';
 import type { WorkflowStep } from './workflowGuards';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -113,11 +113,12 @@ function resolveUtility(name: string): Array<string> {
 /** A file put into the case's working directory; an executable one is a stub, run by the absolute `bash`. */
 type WorkspaceFile = { content: string; executable?: boolean };
 
-/** What one run of a step's script gets: stub commands by name, files of its working directory, its variables. */
+/** What one run of a step's script gets: stub commands by name, files of its working directory, its variables, and the `shell:` its step names, absent when it names none. */
 type RunnerShellOptions = {
   stubs?: Record<string, string>;
   files?: Record<string, WorkspaceFile>;
   env?: Record<string, string>;
+  shell?: string;
 };
 
 /** The outcome of one run, plus what the step wrote to the runner's files. */
@@ -245,20 +246,57 @@ const STAND_IN_TFVARS = `${RESOLVED_STAND_INS.aws_root}/terraform.tfvars`;
 /** The three pipeline workflows. */
 const PIPELINE_WORKFLOWS = ['deploy.yml', 'destroy.yml', 'infra-plan.yml'] as const;
 
-/** One step of one of the three pipeline workflows, with where it stands. */
+/**
+ * One step of one of the three pipeline workflows or of a local action they use, with where it stands. A step of a local action has the action's repository-relative `action.yml` path as its `file` and `runs` as its `jobId`.
+ */
 type PipelineStep = { file: string; jobId: string; name: string; step: WorkflowStep; script: string };
 
-/** The steps of the pipeline workflows whose `run` reads `$?`, found in the parsed workflows. */
+/** The job id a step of a local action is listed under: the key of the action's metadata that holds its steps. */
+const ACTION_JOB_ID = 'runs';
+
+/**
+ * The repository-relative `action.yml` path of every local action a job step of the pipeline workflows runs with `uses: ./<path>`, each once, in the order the workflows first name them.
+ */
+function localActionFiles(): Array<string> {
+  const files = new Set<string>();
+  for (const file of PIPELINE_WORKFLOWS) {
+    for (const [, job] of workflowJobs(loadWorkflow(join(WORKFLOWS, file)).doc)) {
+      for (const step of jobSteps(job)) {
+        if (typeof step.uses === 'string' && step.uses.startsWith('./'))
+          files.add(`${step.uses.slice(2).replace(/\/+$/, '')}/action.yml`);
+      }
+    }
+  }
+  return [...files];
+}
+
+/** The steps of the local action whose metadata is at the repository-relative path `file`. */
+function localActionSteps(file: string): Array<WorkflowStep> {
+  return actionSteps(loadWorkflow(join(REPO_ROOT, file)).doc);
+}
+
+/** The steps of the pipeline workflows, and of the local actions they use, whose `run` reads `$?`. */
 function statusReadingSteps(): Array<PipelineStep> {
-  return PIPELINE_WORKFLOWS.flatMap((file) =>
-    workflowJobs(loadWorkflow(join(WORKFLOWS, file)).doc).flatMap(([jobId, job]) =>
-      jobSteps(job).flatMap((step) =>
-        typeof step.run === 'string' && step.run.includes('$?')
-          ? [{ file, jobId, name: String(step.name), step, script: step.run }]
-          : []
+  function reading(file: string, jobId: string, steps: Array<WorkflowStep>): Array<PipelineStep> {
+    return steps.flatMap((step) =>
+      typeof step.run === 'string' && step.run.includes('$?')
+        ? [{ file, jobId, name: String(step.name), step, script: step.run }]
+        : []
+    );
+  }
+  return [
+    ...PIPELINE_WORKFLOWS.flatMap((file) =>
+      workflowJobs(loadWorkflow(join(WORKFLOWS, file)).doc).flatMap(([jobId, job]) =>
+        reading(file, jobId, jobSteps(job))
       )
-    )
-  );
+    ),
+    ...localActionFiles().flatMap((file) => reading(file, ACTION_JOB_ID, localActionSteps(file)))
+  ];
+}
+
+/** The `shell:` a step names, or undefined when it names none. */
+function shellOf(step: WorkflowStep): string | undefined {
+  return typeof step.shell === 'string' ? step.shell : undefined;
 }
 
 /** The commands a sweep case replaces with a stub that fails: each reaches the network, a package or privileges. */
@@ -316,6 +354,14 @@ function pipelineStep(file: string, jobId: string, name: string): PipelineStep {
   return { file, jobId, name, step: findStep(file, jobId, name), script: stepScript(file, jobId, name) };
 }
 
+/** The step named `name` of the local action whose metadata is at the repository-relative path `file`; throws naming both when it or its script is absent. */
+function localActionStep(file: string, name: string): PipelineStep {
+  const step = localActionSteps(file).find((candidate) => candidate.name === name);
+  if (!step || typeof step.run !== 'string')
+    throw new Error(`${file} has no step named ${JSON.stringify(name)} with a run script`);
+  return { file, jobId: ACTION_JOB_ID, name, step, script: step.run };
+}
+
 /** The parsed step; throws naming the file, the job and the step when it is absent. */
 function findStep(file: string, jobId: string, name: string): WorkflowStep {
   const job = workflowJobs(loadWorkflow(join(WORKFLOWS, file)).doc).find(([id]) => id === jobId)?.[1];
@@ -344,15 +390,30 @@ function sourcedLibraries(script: string): Record<string, WorkspaceFile> {
 }
 
 /**
- * Run a step's script as a GitHub-hosted runner runs a `run:` step with no `shell:`, as `bash -e <file>`.
+ * The arguments with which a GitHub-hosted runner starts `bash` on a step's script file: `-e <file>` for a step that names no `shell:`, and `--noprofile --norc -eo pipefail <file>` for one that names `shell: bash`.
+ *
+ * @param shell - The `shell:` the step names, or undefined when it names none.
+ * @param file - The script file.
+ * @returns The arguments.
+ * @throws Naming the shell, for any other shell, which the harness does not model.
+ */
+function runnerShellArguments(shell: string | undefined, file: string): Array<string> {
+  if (shell === undefined) return ['-e', file];
+  if (shell === 'bash') return ['--noprofile', '--norc', '-eo', 'pipefail', file];
+  throw new Error(`the harness runs no step under shell: ${shell}`);
+}
+
+/**
+ * Run a step's script as a GitHub-hosted runner runs it: as `bash -e <file>` when its step names no `shell:`, and as `bash --noprofile --norc -eo pipefail <file>` when it names `shell: bash`.
  *
  * The run gets a temporary root holding `ws/` (its working directory and `GITHUB_WORKSPACE`), `runner-temp/` (`RUNNER_TEMP`, which also holds `GITHUB_OUTPUT`, `GITHUB_ENV` and `GITHUB_STEP_SUMMARY`), `stubs/` and the `utils` directories. `ws/` holds the case's files and a copy of each shell library the script sources; `utils/` links the first executable of each local utility's name, and `utils-2/` onwards the later ones of its chain. Its `PATH` names `stubs/` and those directories only, in that order, and its environment holds nothing else of the host's. The root is removed when the run ends.
  *
  * @param script - The step's script.
- * @param options - The stubs, the working directory's files and the case's own variables.
+ * @param options - The stubs, the working directory's files, the case's own variables and the step's `shell:`.
  * @returns The exit status, both output streams, and the contents of `GITHUB_OUTPUT` and `GITHUB_STEP_SUMMARY`.
  */
 function runUnderRunnerShell(script: string, options: RunnerShellOptions = {}): RunnerShellResult {
+  runnerShellArguments(options.shell, 'step.sh');
   const root = mkdtempSync(join(tmpdir(), 'workflow-errexit-'));
   try {
     const ws = join(root, 'ws');
@@ -382,7 +443,7 @@ function runUnderRunnerShell(script: string, options: RunnerShellOptions = {}): 
     const scriptFile = join(root, 'step.sh');
     writeFileSync(scriptFile, script);
 
-    const result = spawnSync(BASH, ['-e', scriptFile], {
+    const result = spawnSync(BASH, runnerShellArguments(options.shell, scriptFile), {
       cwd: ws,
       encoding: 'utf8',
       timeout: CASE_TIMEOUT_MS,
@@ -481,11 +542,18 @@ describe('the wrong-subject step of infra-plan.yml under bash -e', () => {
   });
 });
 
-describe('every status-reading step of the pipeline workflows under bash -e', () => {
+describe("every status-reading step of the pipeline workflows and their local actions under the runner's shell", () => {
   const population = statusReadingSteps();
 
   it('finds status-reading steps in the three workflows', () => {
-    expect(population.length).toBeGreaterThan(0);
+    expect(population.filter(({ jobId }) => jobId !== ACTION_JOB_ID).length).toBeGreaterThan(0);
+  });
+
+  it('finds status-reading steps in the local actions the pipeline workflows use', () => {
+    expect(localActionFiles().length).toBeGreaterThan(0);
+    for (const file of localActionFiles()) {
+      expect(population.filter((entry) => entry.file === file).length, file).toBeGreaterThan(0);
+    }
   });
 
   for (const { file, jobId, name, step, script } of population) {
@@ -494,7 +562,8 @@ describe('every status-reading step of the pipeline workflows under bash -e', ()
       const run = runUnderRunnerShell(script, {
         stubs: SWEEP_STUB_BODIES,
         files: sweepFiles(script, env),
-        env
+        env,
+        shell: shellOf(step)
       });
       expect(lines(run.stdout).filter((line) => line.startsWith('::error::'))).not.toEqual([]);
       expect(run.status).not.toBe(0);
@@ -542,8 +611,8 @@ describe('the build step of deploy.yml under bash -e', () => {
   });
 });
 
-describe('the install step of deploy.yml under bash -e', () => {
-  const { step, script } = pipelineStep('deploy.yml', 'deploy', 'Install the dependencies');
+describe('the install step of .github/actions/yarn-install/action.yml under its shell: bash', () => {
+  const { step, script } = localActionStep('.github/actions/yarn-install/action.yml', 'Install the dependencies');
 
   /** A run in which the n-th `yarn` call exits with the n-th of `statuses`, and every later one with the last. */
   function runWithStatuses(statuses: Array<number>): RunnerShellResult {
@@ -562,7 +631,8 @@ describe('the install step of deploy.yml under bash -e', () => {
         ].join('\n'),
         sleep: 'echo "stub sleep $*" >&2'
       },
-      env: standInEnv(step, script)
+      env: standInEnv(step, script),
+      shell: 'bash'
     });
   }
 

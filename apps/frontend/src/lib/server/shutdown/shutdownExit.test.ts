@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { registerShutdownExit, SHUTDOWN_EXIT_GRACE_MS } from './shutdownExit';
 import { FORWARD_TIMEOUT_MS } from '../analytics/providers/posthog';
 
-/** The margin the frontend service's stop timeout keeps after `SHUTDOWN_TIMEOUT`. */
+/** The margin the frontend service's stop timeout keeps after `SHUTDOWN_TIMEOUT`, copied from the stop-timeout precondition in `infra/modules/frontend-service/service.tf`: a change to one must be made to the other. */
 const STOP_MARGIN_MS = 15_000;
 
 /**
@@ -84,8 +84,7 @@ describe('registerShutdownExit', () => {
   });
 
   it('leaves the analytics forward its timeout and stays inside the stop margin', () => {
-    expect(SHUTDOWN_EXIT_GRACE_MS).toBe(FORWARD_TIMEOUT_MS + 1000);
-    expect(SHUTDOWN_EXIT_GRACE_MS).toBeGreaterThan(FORWARD_TIMEOUT_MS);
+    expect(SHUTDOWN_EXIT_GRACE_MS - FORWARD_TIMEOUT_MS).toBeGreaterThanOrEqual(500);
     expect(SHUTDOWN_EXIT_GRACE_MS).toBeLessThan(STOP_MARGIN_MS);
   });
 

@@ -1,5 +1,5 @@
 /**
- * The move controls of an ordered `select-multiple` `Input`: which chosen rows get a Move up and a Move down button, what a move hands `onChange`, where focus goes after a move and what the live region says.
+ * The move controls of an ordered `select-multiple` `Input`: which selected rows get a Move up and a Move down button, what a move hands `onChange`, where focus goes after a move and what the live region says.
  *
  * The mocked `t` answers a key followed by its parameters as JSON, so the buttons' names and the announcement can be read back.
  */
@@ -29,7 +29,7 @@ const OPTIONS = [
 ];
 const UP = '[data-testid="input-option-move-up"]';
 const DOWN = '[data-testid="input-option-move-down"]';
-const STATUS = '[data-testid="input-option-move-status"]';
+const STATUS = '[data-testid="input-option-status"]';
 
 let target: HTMLElement;
 let component: ReturnType<typeof mount> | undefined;
@@ -51,14 +51,14 @@ function render(props: Partial<InputProps> & { onChange?: (value: unknown) => vo
   return target;
 }
 
-/** The labels of the chosen rows, in order. */
-function chosenLabels(): Array<string | undefined> {
+/** The labels of the selected rows, in order. */
+function selectedLabels(): Array<string | undefined> {
   return [...target.querySelectorAll(UP)].map((button) =>
     button.closest('.join-item')?.querySelector('span')?.textContent?.trim()
   );
 }
 
-/** The move button of one chosen option. */
+/** The move button of one selected option. */
 function moveButton(direction: 'up' | 'down', option: string): HTMLButtonElement {
   const button = [...target.querySelectorAll<HTMLButtonElement>(direction === 'up' ? UP : DOWN)].find(
     (b) => b.getAttribute('aria-label') === nameOf(direction, option)
@@ -70,12 +70,12 @@ function moveButton(direction: 'up' | 'down', option: string): HTMLButtonElement
 /** The name of a move button: the action on the option, its position of the count and the input's label. */
 function nameOf(direction: 'up' | 'down', option: string): string {
   const key = direction === 'up' ? 'components.input.moveOptionUp' : 'components.input.moveOptionDown';
-  return `${key}:${JSON.stringify({ option })}, ${positionName(option)}, ${LABEL}`;
+  return `${key}:${JSON.stringify({ option, position: positionName(option), field: LABEL })}`;
 }
 
-/** The name of an option's position, read from the chosen rows as rendered now. */
+/** The name of an option's position, read from the selected rows as rendered now. */
 function positionName(option: string): string {
-  const labels = [...target.querySelectorAll('[data-testid="input-option-chosen"]')].map((span) =>
+  const labels = [...target.querySelectorAll('[data-testid="input-option-selected"]')].map((span) =>
     span.textContent?.trim()
   );
   return `components.input.itemPosition:${JSON.stringify({
@@ -84,9 +84,9 @@ function positionName(option: string): string {
   })}`;
 }
 
-/** The chosen rows' elements, in document order. A browser drops the focus of an element whose row is moved in the document, and a screen reader then announces the page. */
-function chosenRows(): Array<Element | null> {
-  return [...target.querySelectorAll('[data-testid="input-option-chosen"]')].map((span) => span.parentElement);
+/** The selected rows' elements, in document order. A browser drops the focus of an element whose row is moved in the document, and a screen reader then announces the page. */
+function selectedRows(): Array<Element | null> {
+  return [...target.querySelectorAll('[data-testid="input-option-selected"]')].map((span) => span.parentElement);
 }
 
 /** Let the part's awaited focus move run. */
@@ -98,7 +98,7 @@ async function settle(): Promise<void> {
 }
 
 describe('Input select-multiple — the move controls of an ordered choice', () => {
-  it('gives each chosen value a Move up and a Move down button named after it, its position and the label, disabled at the ends', () => {
+  it('gives each selected value a Move up and a Move down button named after it, its position and the label, disabled at the ends', () => {
     render({ value: ['a', 'b', 'c'] });
     expect(target.querySelectorAll(UP)).toHaveLength(3);
     expect(target.querySelectorAll(DOWN)).toHaveLength(3);
@@ -115,13 +115,13 @@ describe('Input select-multiple — the move controls of an ordered choice', () 
     expect(status?.getAttribute('aria-live')).toBe('assertive');
     const button = moveButton('up', 'C');
     button.focus();
-    const rows = chosenRows();
+    const rows = selectedRows();
     button.click();
     await settle();
     expect(onChange).toHaveBeenLastCalledWith(['a', 'c', 'b']);
-    expect(chosenLabels()).toEqual(['A', 'C', 'B']);
+    expect(selectedLabels()).toEqual(['A', 'C', 'B']);
     expect(document.activeElement).toBe(moveButton('up', 'C'));
-    expect(chosenRows()).toEqual(rows);
+    expect(selectedRows()).toEqual(rows);
     // The region rendered from the start is written once focus has moved.
     expect(target.querySelector(STATUS)).toBe(status);
     expect(status?.textContent).toBe('');
@@ -144,12 +144,11 @@ describe('Input select-multiple — the move controls of an ordered choice', () 
     expect(document.activeElement).toBe(moveButton('down', 'B'));
   });
 
-  it('moves a value down from the keyboard, the focused button pressed', async () => {
+  it('moves a value down on a click and keeps focus on its Move down button', async () => {
     const onChange = vi.fn();
     render({ value: ['a', 'b', 'c'], onChange });
     const button = moveButton('down', 'A');
     button.focus();
-    // A browser turns Enter on a focused button into a click.
     button.click();
     await settle();
     expect(onChange).toHaveBeenLastCalledWith(['b', 'a', 'c']);
@@ -159,7 +158,7 @@ describe('Input select-multiple — the move controls of an ordered choice', () 
   it.each([
     ['an unordered choice', { ordered: false, value: ['a', 'b'] }],
     ['a locked input', { locked: true, value: ['a', 'b'] }],
-    ['a single chosen value', { value: ['a'] }]
+    ['a single selected value', { value: ['a'] }]
   ])('shows no move button for %s', (_, props) => {
     render(props as Partial<InputProps>);
     expect(target.querySelector(UP)).toBeNull();

@@ -26,12 +26,13 @@
         "invalidUrl": "D’URL ass net valabel.",
         "oversizeFile": "D’Datei ass ze grouss. Déi maximal Gréisst ass {maxFilesize} MB."
       },
+      "errorWithLabel": "{label}: {error}",
       "hideTranslations": "Verstoppen",
       "hideTranslationsLabel": "Iwwersetzunge verstoppen",
       "imageInfo": "Déi maximal Bildgréisst ass {maxFilesize} MB. Wärt wgl. e bëssen – d’Bild kann e Moment daueren fir ze lueden.",
       "itemPosition": "Element {position} vun {count}",
-      "moveOptionDown": "{option} erofréckelen",
-      "moveOptionUp": "{option} eropréckelen",
+      "moveOptionDown": "{option} erofréckelen, {position}, {field}",
+      "moveOptionUp": "{option} eropréckelen, {position}, {field}",
       "multilingualInfo": "Dir kënnt Är Äntwert a sämtleche Sprooche vun der Applikatioun aginn, wann Dir wëllt.",
       "noColor": "Keng Faarf",
       "noImage": "Keen Bild",
@@ -39,6 +40,7 @@
       "optionAdded": "{option} derbäigesat. {selection}",
       "optionMoved": "{option} op d'Plaz {position} vun {count} geréckelt",
       "optionRemoved": "{option} ewechgeholl. {selection}",
+      "removeOptionInField": "{option} auswielen ophiewen, {position}, {field}",
       "requiredLocaleInfo": "Obligatoresch Sprooch: {language}. Déi aner Sprooche sinn optional.",
       "selectAnother": "Aner auswielen",
       "selectFirst": "Als éischt auswielen",
@@ -54,16 +56,19 @@
       "add": "Element derbäisetzen",
       "itemMoved": "Element op d'Plaz {position} vun {count} geréckelt",
       "itemRemoved": "Element {position} ewechgeholl",
-      "moveDown": "No ënnen réckelen",
-      "moveUp": "No uewen réckelen",
+      "moveDown": "No ënnen réckelen, {position}",
+      "moveUp": "No uewen réckelen, {position}",
       "namedItemMoved": "„{text}“ op d'Plaz {position} vun {count} geréckelt",
       "namedItemRemoved": "„{text}“ ewechgeholl",
-      "remove": "Element ewechhuelen"
+      "remove": "Element ewechhuelen, {position}"
     },
     "passwordInput": {
-      "password": "Passwuert",
-      "placeholder": "Passwuert",
       "showPassword": "Passwuert weisen"
+    },
+    "passwordValidator": {
+      "met": "Erfëllt:",
+      "notMet": "Net erfëllt:",
+      "strength": "Stäerkt vum Passwuert"
     },
     "preHeading": {
       "roleDescription": "Vir-Iwwerschrëft"
@@ -74,8 +79,10 @@
     "ranking": {
       "poolLabel": "Nach net klasséiert",
       "emptyHint": "Wielt d'Optiounen hei drënner an der Reiefolleg vun Ärer Preferenz.",
-      "rankOption": "{option} op d'Plaz {rank} setzen",
+      "rankOption": "{option} op d'Plaz {rank} setzen, {question}",
       "rowControl": "{action}, Plaz {position} vun {count}, {question}",
+      "moveOptionUp": "{option} eropréckelen",
+      "moveOptionDown": "{option} erofréckelen",
       "sharedCell": "{both}:",
       "removeOption": "{option} aus der Reiefolleg ewechhuelen",
       "startOver": "Nei ufänken",
@@ -143,6 +150,18 @@
       "noMatchingOptions": "Keng entspriechend Optiounen fonnt",
       "placeholder": "Wielt hei ënnen eng Optioun aus"
     },
+    "timedModal": {
+      "timeLeft": [
+        {
+          "declarations": ["input seconds"],
+          "selectors": ["seconds"],
+          "match": {
+            "seconds=1": "1 Sekonn iwwreg",
+            "seconds=*": "{seconds} Sekonnen iwwreg"
+          }
+        }
+      ]
+    },
     "video": {
       "captions": "Ënnertitelen",
       "error": "Entschëllegt, et gëtt e Problem mat der Video. Dir kënnt probéieren d’Säit nei ze lueden oder mam Knäppchen hei drënner op d’Textversioun wiesselen.",
@@ -152,7 +171,8 @@
       "mute": "Stomm schalten",
       "pause": "Pauséieren",
       "play": "Ofspillen",
-      "progessbarLabel": "Zäit iwwereg",
+      "progressLabel": "Fortschrëtt vum Video",
+      "progressValue": "{elapsed} vun {total}",
       "replay": "Nach eng Kéier spillen",
       "showCaptions": "Ënnertitelen weisen",
       "showTranscript": "Video als Text weisen",

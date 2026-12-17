@@ -11,7 +11,7 @@ Provides the data used by the nominations route.
 
 <script lang="ts">
   import { tick } from 'svelte';
-  import { isValidResult } from '#lib/api/utils/isValidResult.js';
+  import { isValidResult } from '#lib/api/utils/isValidResult.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';

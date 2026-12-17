@@ -7,11 +7,10 @@
  *   2. `--help` short-circuit => print TEARDOWN_USAGE => exit 0.
  *   3. Prefix length guard — `--prefix ''` or a single char would `LIKE %` against effectively every external_id; refuse.
  *   3b. {@link resolveTeardownTarget}: a `--project-id` that is not a UUID is refused, and so is a non-local Supabase URL without one, both before any client is built.
- *   4. Construct the client with {@link createTeardownClient} for the named project, or the default project without `--project-id`, which reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` when it is called, after the repo-root `.env` load and the `PUBLIC_SUPABASE_URL` fallback above. An unset variable falls through to the local defaults in supabaseAdminClient.ts; Writer's env enforcement is not replayed here since bulk_delete works against the local demo key too. The client refuses a non-local host unless `--allow-remote` or `DEV_SEED_ALLOW_REMOTE=1` opts out.
- *   5. `bulkDelete({ nominations, candidates, ... 10 tables }, { prefix })`.
- *      RPC enforces reverse-dependency order server-side.
+ *   4. Construct the client with {@link createTeardownClient} for the named project, or the default project without `--project-id`, which reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` when it is called, after the repo-root `.env` load and the `PUBLIC_SUPABASE_URL` fallback above. An unset `SUPABASE_URL` or `SUPABASE_SECRET_KEY` throws, naming the variable. The client refuses a non-local host unless `--allow-remote` or `DEV_SEED_ALLOW_REMOTE=1` opts out.
+ *   5. Read the prefix's rows of the 10 tables, candidates with their `image`, then `bulkDelete` them: at most `BULK_CALL_MAX_ROWS` rows in all go in one call naming each table by the prefix, and the RPC enforces reverse-dependency order server-side; more go in calls of ids planned by `planTeardownDeletes` (`../bulkCalls`), each its own transaction.
  *   6. Storage Path 2 cleanup: list + remove portraits (authoritative — the pg_net trigger, Path 1, is async-racy).
- *   6b. Without `--project-id`, reopen the default project to voters (`open_for_voters = true`, 162.1 D-19), which undoes `perm-closed-project`. The CLI asks for this through `runTeardown(prefix, client, { reopenProject: true })`; with `--project-id` it never reopens a project, so clearing a load project's rows cannot open a project to voters; `runTeardown` never reopens on its own, so the E2E teardowns (`runTeardownAsserted`) cannot reopen the E2E project mid-run.
+ *   6b. Without `--project-id`, reopen the default project to voters (`open_for_voters = true`), which undoes `perm-closed-project`. The CLI asks for this through `runTeardown(prefix, client, { reopenProject: true })`; with `--project-id` it never reopens a project, so clearing a load project's rows cannot open a project to voters; `runTeardown` never reopens on its own, so the E2E teardowns (`runTeardownAsserted`) cannot reopen the E2E project mid-run.
  *   7. Print summary to stdout (rows deleted + storage objects removed +
  *      echo the prefix used), exit 0.
  *   8. On any error: rephrase `fetch failed`/`ECONNREFUSED`/`ENOTFOUND` to actionable form, stderr + exit 1.
@@ -24,34 +23,27 @@
  */
 
 import { parseArgs } from 'node:util';
+import { describeCliError, loadRepoEnv, parseProjectIdFlag } from './cliEnv';
 import { TEARDOWN_USAGE } from './teardown-help';
-import { isLocalSupabaseUrl } from '../localSupabaseUrl';
+import { planTeardownDeletes } from '../bulkCalls';
 import { SupabaseAdminClient } from '../supabaseAdminClient';
-import { UUID_SHAPE } from '../template/schema';
+import type { BulkDeleteCollections, TeardownRow } from '../bulkCalls';
 import type { LocalityGuardOptions } from '../localSupabaseUrl';
 
-// Load repo-root .env if present (Node 22+ built-in). Silent no-op if missing.
-try {
-  process.loadEnvFile(new URL('../../../../.env', import.meta.url).pathname);
-} catch {
-  // no .env at repo root — env must be exported manually
-}
-// Fall back to PUBLIC_SUPABASE_URL when SUPABASE_URL is absent (URL is not sensitive; only the secret key is). Dev ergonomics: root .env shared with the frontend works for teardown too.
-if (!process.env.SUPABASE_URL && process.env.PUBLIC_SUPABASE_URL) {
-  process.env.SUPABASE_URL = process.env.PUBLIC_SUPABASE_URL;
-}
+loadRepoEnv();
 
 /**
  * Build the teardown CLI's service-role client from the environment as it is when this is called.
  *
- * ESM evaluates `supabaseAdminClient.ts` before this module's body, so that module's own `SUPABASE_URL` and `SUPABASE_SECRET_KEY` fallbacks are captured before the repo-root `.env` above is loaded. Passing the values explicitly here is what lets a URL or key that only the `.env` sets reach the client. An unset variable passes `undefined`, which falls through to those local defaults.
+ * The URL is passed explicitly, read after the repo-root `.env` above is loaded; the secret key is read when the client is constructed. An unset or blank `SUPABASE_URL` or `SUPABASE_SECRET_KEY` throws, naming the variable.
  *
  * @param options - locality guard options, passed to the {@link SupabaseAdminClient} constructor.
  * @param projectId - the project every scoped query targets; `undefined` targets the default project.
+ * @throws Error when `SUPABASE_URL` or `SUPABASE_SECRET_KEY` is unset or blank.
  * @throws Error when the resolved URL is not local and neither opt-out is set.
  */
 export function createTeardownClient(options: LocalityGuardOptions = {}, projectId?: string): SupabaseAdminClient {
-  return new SupabaseAdminClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, projectId, options);
+  return new SupabaseAdminClient(process.env.SUPABASE_URL, undefined, projectId, options);
 }
 
 /**
@@ -67,7 +59,7 @@ export interface TeardownTarget {
 /**
  * Decide the teardown CLI's target before any client is built.
  *
- * Without a project id the CLI clears the default project and reopens it, as it always has. With one it clears that project only and never reopens it, so tearing down a project that was never open, such as a load-test project, cannot open it to voters. A non-local Supabase URL requires a project id, as the seed CLI does, so a hosted run never falls back to the default project.
+ * Without a project id the CLI clears the default project and reopens it. With one it clears that project only and never reopens it, so tearing down a project that was never open, such as a load-test project, cannot open it to voters. The project id is checked by {@link parseProjectIdFlag}, so a hosted run never falls back to the default project.
  *
  * @param args.projectId - the `--project-id` value, if given.
  * @param args.supabaseUrl - the Supabase URL the client will use, if set.
@@ -81,13 +73,8 @@ export function resolveTeardownTarget({
   projectId?: string;
   supabaseUrl?: string;
 }): TeardownTarget {
-  if (projectId !== undefined && !UUID_SHAPE.test(projectId)) {
-    throw new Error(`--project-id must be a UUID (got '${projectId}').`);
-  }
-  if (supabaseUrl && !isLocalSupabaseUrl(supabaseUrl) && projectId === undefined) {
-    throw new Error('a non-local Supabase host requires --project-id <uuid>: name the project to clear.');
-  }
-  return { projectId, reopenProject: projectId === undefined };
+  const target = parseProjectIdFlag(projectId, supabaseUrl);
+  return { projectId: target, reopenProject: target === undefined };
 }
 
 /**
@@ -95,31 +82,32 @@ export function resolveTeardownTarget({
  *
  * NOT `accounts` / `projects` / `feedback` — not in schema's `allowed_collections`. NOT `app_settings` — writer merges it, doesn't insert; `db:reset` handles that path.
  *
- * Order listed here doesn't matter — the RPC re-orders server-side per schema line 2845-2849.
+ * Listed in the order a split teardown deletes them; the RPC orders a single call server-side. `bulk_delete` deletes questions before candidates and organizations, and deleting a question rewrites the `answers` of every entity that answered it: at election scale that is one update per question per candidate, which alone outlasts a hosted `statement_timeout`. A split teardown therefore deletes the answering entities first. The order respects every foreign key between the tables: nominations before the entities and the election structure they name, factions before their organizations, questions before their categories.
  *
  * Exported so the row-count probe in `tests/` iterates the SAME ten tables `bulk_delete` clears. A second hand-maintained copy under `tests/` would be a duplicated fact free to drift from this one.
  */
 export const ALLOWED_TEARDOWN_TABLES = [
   'nominations',
-  'questions',
-  'question_categories',
   'candidates',
   'factions',
   'alliances',
   'organizations',
+  'questions',
+  'question_categories',
   'constituencies',
   'constituency_groups',
   'elections'
 ] as const;
 
+/** A table `runTeardown` clears. */
+export type TeardownTable = (typeof ALLOWED_TEARDOWN_TABLES)[number];
+
 /**
  * Minimal interface of the admin client `runTeardown` relies on — lets tests substitute a lightweight fake without constructing a full `SupabaseAdminClient` (which would try to `createClient`).
  */
 interface TeardownClient {
-  bulkDelete(
-    collections: Record<string, { prefix?: string; ids?: Array<string>; external_ids?: Array<string> }>
-  ): Promise<Record<string, unknown>>;
-  listCandidateIdsByPrefix(prefix: string): Promise<Array<string>>;
+  bulkDelete(collections: BulkDeleteCollections): Promise<Record<string, unknown>>;
+  listTeardownRows(table: TeardownTable, prefix: string): Promise<Array<TeardownRow>>;
   listCandidatePortraitPaths(candidateIds?: Array<string>): Promise<Array<string>>;
   removePortraitStorageObjects(paths: Array<string>): Promise<number>;
   setProjectOpenForVoters(open: boolean, projectId?: string): Promise<void>;
@@ -130,7 +118,7 @@ interface TeardownClient {
  */
 export interface TeardownOptions {
   /**
-   * Reopen the client's project to voters (`open_for_voters = true`) after the rows and portraits are gone (162.1 D-19). Only the CLI passes it; E2E teardowns must not, or a teardown running mid-suite would reopen a project another node closed.
+   * Reopen the client's project to voters (`open_for_voters = true`) after the rows and portraits are gone. Only the CLI passes it; E2E teardowns must not, or a teardown running mid-suite would reopen a project another node closed.
    */
   reopenProject?: boolean;
 }
@@ -162,7 +150,9 @@ export function assertTeardownPrefix(prefix: string, callerLabel: string): void 
  * Pure orchestration — no process.exit, no env reads, no stdout writes.
  * The CLI wrapper below composes this with parseArgs + exit codes.
  *
- * Throws on: prefix length guard violation, bulkDelete failure, storage list/remove failure, and (with `reopenProject`) a failed openness write. Caller rephrases + prints.
+ * The prefix's rows are read first. At most `BULK_CALL_MAX_ROWS` of them, which covers every E2E dataset, are deleted by one `bulkDelete` call, one transaction. More are deleted by successive calls of at most that many ids, each its own transaction, so that no call outlasts a hosted `statement_timeout`: a failed call leaves the calls before it committed, and running the teardown again deletes the rest.
+ *
+ * Throws on: prefix length guard violation, a failed read of the rows, bulkDelete failure, storage list/remove failure, and (with `reopenProject`) a failed openness write. Caller rephrases + prints.
  */
 export async function runTeardown(
   prefix: string,
@@ -171,23 +161,25 @@ export async function runTeardown(
 ): Promise<TeardownResult> {
   assertTeardownPrefix(prefix, 'runTeardown');
 
-  // Step 1: collect the candidate UUIDs matching the prefix BEFORE we delete the DB rows. After bulkDelete runs, `candidates.external_id LIKE $prefix%` returns nothing, so we'd have no way to scope the storage cleanup — and enumerating all portraits under `${projectId}/candidates/` would wipe every seeded prefix's portraits, not just this one's. Running with a non-default prefix against a DB that already has rows of another prefix would silently destroy the other prefix's portraits.
-  const candidateIds = await client.listCandidateIdsByPrefix(prefix);
-
-  // Step 2: bulkDelete rows with the configured prefix (guardrail above).
-  const collections: Record<string, { prefix: string }> = {};
+  // Step 1: read the prefix's rows BEFORE deleting them. After bulkDelete runs, `external_id LIKE $prefix%` returns nothing, so the candidates read here are what scopes the storage cleanup — enumerating all portraits under `${projectId}/candidates/` would wipe every seeded prefix's portraits, not just this one's.
+  const rowsByTable: Partial<Record<TeardownTable, Array<TeardownRow>>> = {};
   for (const table of ALLOWED_TEARDOWN_TABLES) {
-    collections[table] = { prefix };
+    rowsByTable[table] = await client.listTeardownRows(table, prefix);
   }
-  const deleteResult = await client.bulkDelete(collections);
-  const rowsDeleted = countDeletedRows(deleteResult);
+  const candidateIds = (rowsByTable.candidates ?? []).filter((row) => row.image != null).map((row) => row.id);
+
+  // Step 2: bulkDelete rows with the configured prefix (guardrail above), in one call or, at election scale, in several.
+  let rowsDeleted = 0;
+  for (const collections of planTeardownDeletes(ALLOWED_TEARDOWN_TABLES, rowsByTable, prefix)) {
+    rowsDeleted += countDeletedRows(await client.bulkDelete(collections));
+  }
 
   // Step 3: Storage Path 2 — explicit list + remove; this is the primary path.
-  // Path 1 (AFTER-DELETE trigger + pg_net) fires asynchronously; we do NOT rely on it for deterministic teardown. The UUID list from step 1 scopes the cleanup to exactly the candidates this prefix owned.
+  // Path 1 (AFTER-DELETE trigger + pg_net) fires asynchronously; we do NOT rely on it for deterministic teardown. The candidates from step 1 that have an image scope the cleanup to exactly the portraits this prefix owned.
   const portraitPaths = await client.listCandidatePortraitPaths(candidateIds);
   const storageRemoved = await client.removePortraitStorageObjects(portraitPaths);
 
-  // Step 4: reopen the project to voters (162.1 D-19) — only when the caller asks, so E2E teardowns never reopen the project mid-run.
+  // Step 4: reopen the project to voters — only when the caller asks, so E2E teardowns never reopen the project mid-run.
   if (options.reopenProject) {
     await client.setProjectOpenForVoters(true);
   }
@@ -276,11 +268,7 @@ if (isDirectInvocation) {
     );
     process.exit(0);
   } catch (err) {
-    const message = (err as Error)?.message ?? String(err);
-    const rephrased = /fetch failed|ECONNREFUSED|ENOTFOUND/.test(message)
-      ? `Cannot reach Supabase at ${process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321'}. Is 'supabase start' running?`
-      : message;
-    process.stderr.write(`Error: ${rephrased}\n`);
+    process.stderr.write(`Error: ${describeCliError(err, process.env.SUPABASE_URL)}\n`);
     process.exit(1);
   }
 }

@@ -400,7 +400,9 @@ export const testIds = {
     login: {
       // The login page's two links to the forgot-password page, each carrying the typed address when there is one.
       forgotPassword: 'admin-login-forgot-password',
-      noPasswordYet: 'admin-login-no-password-yet'
+      noPasswordYet: 'admin-login-no-password-yet',
+      // The message the login page shows above its submit button: a sign-out the user did not make on the page, a link that could not be used or a refused sign-in. Rendered inside an always-present assertive live region.
+      notice: 'admin-login-notice'
     },
     forgotPassword: {
       // The forgot-password page's root.
@@ -436,7 +438,7 @@ export const testIds = {
     consentPrompt: 'voter-consent-prompt',
     home: {
       startButton: 'voter-home-start',
-      // stable page-content load anchor on the home `MainContent` root <div> (apps/frontend/src/routes/(voters)/+page.svelte). Unlike `startButton` (an action that is HIDDEN under access.voterApp=false maintenance mode), this anchor confirms "the home page content loaded" so `voterHomePage.expectPageVisible()` checks page-load, not action presence.
+      // stable page-content load anchor on the home `MainContent` root <div> (apps/frontend/src/routes/(voters)/+page.svelte). Unlike `startButton` (an action that is HIDDEN on the maintenance page of a closed project), this anchor confirms "the home page content loaded" so `voterHomePage.expectPageVisible()` checks page-load, not action presence.
       page: 'voter-home'
     },
     elections: {
@@ -444,7 +446,8 @@ export const testIds = {
       selector: 'election-selector',
       label: 'election-selector-option-label',
       option: 'election-selector-option',
-      continue: 'voter-elections-continue'
+      continue: 'voter-elections-continue',
+      continueReason: 'voter-elections-continue-reason'
     },
     constituencies: {
       list: 'voter-constituencies-list',
@@ -698,11 +701,11 @@ export const testIds = {
     multilingualToggle: 'multilingual-toggle',
     // testid on the inline ErrorMessage in Input.svelte. Shared across every input type, so selecting it page-wide is only safe when exactly one Input can be in error at that moment; otherwise chain it inside the owning Input's containerProps testid. Consumed unscoped by the contestant-journey invalidUrl step (single Input in error there) and chained inside `contestant.profile.imageUpload` by the contestantProfilePage fixture's portrait-upload assertion, where sibling Inputs can also carry errors.
     inputError: 'input-error',
-    // The select-multiple input's chosen rows: the label of each chosen option, the Move up and Move down buttons of an ordered choice, and the polite live region that announces a move.
-    inputOptionChosen: 'input-option-chosen',
+    // The select-multiple input's selected rows: the label of each selected option, the Move up and Move down buttons of an ordered choice, and the assertive live region that announces an addition, a removal or a move.
+    inputOptionSelected: 'input-option-selected',
     inputOptionMoveUp: 'input-option-move-up',
     inputOptionMoveDown: 'input-option-move-down',
-    inputOptionMoveStatus: 'input-option-move-status',
+    inputOptionStatus: 'input-option-status',
     // testid on the button of Input's image kind that opens the file dialog. Shared across every image Input, so chain it inside the owning Input's containerProps testid.
     inputImageUpload: 'input-image-upload',
     // testid on the root <span> of ElectionTag.svelte. Consumed by perm-hide-election-tags spec to assert absence when elections.showElectionTags=false.

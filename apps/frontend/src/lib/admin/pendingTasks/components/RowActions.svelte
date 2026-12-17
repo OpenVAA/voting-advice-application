@@ -2,7 +2,7 @@
 
 # Row actions
 
-The actions of one pending-tasks row that resolve it on its own, for a user who may resolve the tasks. Nothing is rendered for anyone else.
+The actions of one pending-tasks row that resolve it on its own, for a user who may resolve a row of its kind. Nothing is rendered for anyone else.
 
 - A requested-parent group: Resolve, which opens the dialog that links, creates or rejects.
 - An unconfirmed party: Confirm; Merge, which moves its nominations under a party chosen from the others and removes it; and Remove, with an optional reason shown to the contestants. Remove is not offered when the election requires a party, since a nomination under it would be left without one.
@@ -13,8 +13,8 @@ The actions of one pending-tasks row that resolve it on its own, for a user who 
 ### Properties
 
 - `row`: the queue row.
-- `parents`: the project's parties and alliances, or null when they could not be read.
-- `mayResolve`: whether the user may resolve the tasks.
+- `parents`: the project's parties and alliances, or null when they could not be read or the user may not resolve nominations.
+- `mayResolve`: whether the user may resolve this row.
 - `onSubmit`: sends one action.
 - `onResolve`: opens the dialog that resolves a group.
 - `pending`: whether an action is being applied. @default false
@@ -25,7 +25,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
 ### Usage
 
 ```tsx
-<RowActions {row} parents={data.parents} mayResolve={data.mayResolve} onSubmit={submitOne} onResolve={openResolve} />
+<RowActions {row} parents={data.parents} mayResolve={mayResolveRow(row, data.mayResolve)} onSubmit={submitOne} onResolve={openResolve} />
 ```
 -->
 
@@ -36,8 +36,11 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { rowActions } from '../bulkPlan';
+  import { isAllianceRow } from '../labels';
   import { namesText, nameText } from '../subject';
-  import type { NominationAction, QueueRow } from '@openvaa/app-shared';
+  import type { PendingTask } from '@openvaa/app-shared';
+  import type { BulkIntent } from '../bulkPlan';
   import type { RowActionsProps } from './RowActions.type';
 
   let { row, parents, mayResolve, onSubmit, onResolve, pending = false, ...restProps }: RowActionsProps = $props();
@@ -52,7 +55,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
 
   const uid = $props.id();
 
-  type PlaceholderRow = Extract<QueueRow, { kind: 'placeholder' }>;
+  type ProvisionalRow = Extract<PendingTask, { kind: 'provisional' }>;
 
   let mergeRef = $state<AdminDialog | undefined>();
   let mergeChoice = $state('');
@@ -61,21 +64,18 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
 
   const noName = $derived(t('adminApp.pendingTasks.noName'));
 
-  /** The parties a placeholder can merge into: those of its type, but itself. */
+  /** The parties a provisional party can merge into: those of its type, but itself. */
   const mergeChoices = $derived.by(() => {
-    if (row.kind !== 'placeholder' || !parents) return null;
+    if (row.kind !== 'provisional' || !parents) return null;
     const list = row.entity_type === 'alliance' ? parents.alliance : parents.organization;
     return list.filter(({ id }) => id !== row.entity_id);
   });
 
-  /** A reason field, trimmed, or nothing when it is blank. */
-  function reasonOf(text: string): { reason?: string } {
-    const trimmed = text.trim();
-    return trimmed ? { reason: trimmed } : {};
-  }
-
-  async function send(action: NominationAction): Promise<void> {
-    await onSubmit(action);
+  /** Accept or reject the row, with the bulk actions' own action for it. */
+  async function resolveRow(intent: BulkIntent, reason?: string): Promise<void> {
+    const actions = rowActions(row, intent, reason);
+    if (!Array.isArray(actions)) return;
+    for (const action of actions) await onSubmit(action);
   }
 
   function openMerge(): void {
@@ -83,13 +83,13 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
     mergeRef?.openModal();
   }
 
-  function merge(placeholder: PlaceholderRow): void {
+  function merge(provisional: ProvisionalRow): void {
     if (!mergeChoice) return;
     mergeRef?.closeModal();
-    send({
+    onSubmit({
       action: 'merge',
-      id: placeholder.nomination_id,
-      version: placeholder.version,
+      id: provisional.nomination_id,
+      version: provisional.version,
       parent_entity_id: mergeChoice
     });
   }
@@ -115,17 +115,18 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
         disabled={pending}
         onclick={() => onResolve(row)}
         data-testid="{TEST_ID}-resolve" />
-    {:else if row.kind === 'placeholder'}
-      {@const placeholder = row}
+    {:else if row.kind === 'provisional'}
+      {@const provisional = row}
+      {@const parentType = isAllianceRow(provisional) ? 'alliance' : 'party'}
       <ButtonWithConfirmation
         confirmationType="inline"
         text={t('adminApp.pendingTasks.row.confirm')}
-        modalTitle={t('adminApp.pendingTasks.row.confirmPartyPrompt')}
+        modalTitle={t(`adminApp.pendingTasks.row.confirmPartyPrompt.${parentType}`)}
         confirmLabel={t('adminApp.pendingTasks.row.confirm')}
         disabled={pending}
-        onConfirm={() => send({ action: 'confirm', id: placeholder.nomination_id, version: placeholder.version })}
+        onConfirm={() => resolveRow('accept')}
         data-testid="{TEST_ID}-confirm">
-        <p>{t('adminApp.pendingTasks.row.confirmPartyBody')}</p>
+        <p>{t(`adminApp.pendingTasks.row.confirmPartyBody.${parentType}`)}</p>
       </ButtonWithConfirmation>
       <Button
         type="button"
@@ -133,24 +134,18 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
         disabled={pending}
         onclick={openMerge}
         data-testid="{TEST_ID}-merge" />
-      {#if !placeholder.parent_required}
+      {#if !provisional.parent_required}
         <ButtonWithConfirmation
           confirmationType="inline"
           color="warning"
           text={t('adminApp.pendingTasks.row.delete')}
-          modalTitle={t('adminApp.pendingTasks.row.deletePrompt')}
+          modalTitle={t(`adminApp.pendingTasks.row.deletePrompt.${parentType}`)}
           confirmLabel={t('adminApp.pendingTasks.row.delete')}
           disabled={pending}
           onCancel={() => (deleteReason = '')}
-          onConfirm={() =>
-            send({
-              action: 'delete',
-              id: placeholder.nomination_id,
-              version: placeholder.version,
-              ...reasonOf(deleteReason)
-            })}
+          onConfirm={() => resolveRow('reject', deleteReason)}
           data-testid="{TEST_ID}-delete">
-          <p>{t('adminApp.pendingTasks.row.deleteBody')}</p>
+          <p>{t(`adminApp.pendingTasks.row.deleteBody.${parentType}`)}</p>
           {@render reasonField(
             `${uid}-delete-reason`,
             `${TEST_ID}-delete-reason`,
@@ -163,15 +158,17 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
       <!-- bind: keep — mergeRef is a $state single ref; read in event handlers -->
       <AdminDialog
         bind:this={mergeRef}
-        title={t('adminApp.pendingTasks.row.mergeTitle', { name: nameText(placeholder.name, ctx.locale, noName) })}
-        error={mergeChoices ? undefined : t('adminApp.pendingTasks.resolve.parentsFailed')}
+        title={t(`adminApp.pendingTasks.row.mergeTitle.${parentType}`, {
+          name: nameText(provisional.name, ctx.locale, noName)
+        })}
+        error={mergeChoices ? undefined : t(`adminApp.pendingTasks.resolve.parentsFailed.${parentType}`)}
         data-testid="{TEST_ID}-merge-dialog">
-        <p>{t('adminApp.pendingTasks.row.mergeBody')}</p>
+        <p>{t(`adminApp.pendingTasks.row.mergeBody.${parentType}`)}</p>
         {#if mergeChoices}
           <FormField
             kind="select"
             id="{uid}-merge-parent"
-            label={t('adminApp.pendingTasks.row.mergeParent')}
+            label={t(`adminApp.pendingTasks.row.mergeParent.${parentType}`)}
             required
             bind:value={mergeChoice}
             data-testid="{TEST_ID}-merge-parent">
@@ -185,7 +182,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
           <div class="flex w-full flex-col items-center">
             {#if mergeChoices && !mergeChoice}
               <p id="{uid}-merge-reason" class="mb-md text-center" data-testid="{TEST_ID}-merge-reason">
-                {t('adminApp.pendingTasks.chooseFirst')}
+                {t(`adminApp.pendingTasks.row.mergeChooseFirst.${parentType}`)}
               </p>
             {/if}
             <Button
@@ -195,25 +192,24 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
               disabled={pending || !mergeChoice}
               disabledReasonId={mergeChoices && !mergeChoice ? `${uid}-merge-reason` : undefined}
               onDisabledPress={() => document.getElementById(`${uid}-merge-parent`)?.focus()}
-              onclick={() => merge(placeholder)}
+              onclick={() => merge(provisional)}
               data-testid="{TEST_ID}-merge-confirm" />
             <Button
               type="button"
-              text={t('adminApp.pendingTasks.bulk.cancel')}
+              text={t('common.cancel')}
               onclick={() => mergeRef?.closeModal()}
               data-testid="{TEST_ID}-merge-cancel" />
           </div>
         {/snippet}
       </AdminDialog>
     {:else if row.kind === 'unconfirmed'}
-      {@const nomination = row}
       <ButtonWithConfirmation
         confirmationType="inline"
         text={t('adminApp.pendingTasks.row.confirm')}
         modalTitle={t('adminApp.pendingTasks.row.confirmNominationPrompt')}
         confirmLabel={t('adminApp.pendingTasks.row.confirm')}
         disabled={pending}
-        onConfirm={() => send({ action: 'confirm', id: nomination.nomination_id, version: nomination.version })}
+        onConfirm={() => resolveRow('accept')}
         data-testid="{TEST_ID}-confirm">
         <p>{t('adminApp.pendingTasks.row.confirmNominationBody')}</p>
       </ButtonWithConfirmation>
@@ -225,13 +221,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
         modalTitle={t('adminApp.pendingTasks.row.approvePrompt')}
         confirmLabel={t('adminApp.pendingTasks.row.approve')}
         disabled={pending}
-        onConfirm={() =>
-          send({
-            action: 'approve-name',
-            request_id: request.request_id,
-            request_version: request.request_version,
-            entity_version: request.entity_version
-          })}
+        onConfirm={() => resolveRow('accept')}
         data-testid="{TEST_ID}-approve">
         <dl class="gap-x-sm grid grid-cols-[auto_1fr]">
           <dt class="font-bold">{t('adminApp.pendingTasks.columns.currentName')}</dt>
@@ -248,13 +238,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
         confirmLabel={t('adminApp.pendingTasks.row.rejectName')}
         disabled={pending}
         onCancel={() => (rejectReason = '')}
-        onConfirm={() =>
-          send({
-            action: 'reject-name',
-            request_id: request.request_id,
-            request_version: request.request_version,
-            ...reasonOf(rejectReason)
-          })}
+        onConfirm={() => resolveRow('reject', rejectReason)}
         data-testid="{TEST_ID}-reject-name">
         {@render reasonField(
           `${uid}-reject-reason`,

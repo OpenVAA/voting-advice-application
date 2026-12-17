@@ -25,9 +25,13 @@ export type SelectProps = HTMLAttributes<HTMLElement> & {
    */
   name?: string;
   /**
-   * The `aria-label` and placeholder text for the select input. Only the placeholder when `aria-labelledby` is given. Default `t('components.select.placeholder')`.
+   * The accessible name of the control, given as its `aria-label` unless `aria-labelledby` names it. Default `t('components.select.placeholder')`.
    */
   label?: string;
+  /**
+   * The prompt the control shows while nothing is chosen. @default `label`
+   */
+  placeholder?: string;
   /**
    * Set to `true` if using the component on a dark (`base-300`) background. @default false
    */

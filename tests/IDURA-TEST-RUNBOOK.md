@@ -29,7 +29,7 @@ candidate session.
 Every failure lands on `/contestant/register/identity-provider/error?error=<code>`
 (see Troubleshooting).
 
-**How Idura differs from Signicat:**
+**What Idura's flow needs:**
 
 - **Two key pairs** required: a **signing** key (RS256 — used for both the JAR and
   `private_key_jwt` token-endpoint auth) and an **encryption** key
@@ -92,10 +92,9 @@ IDENTITY_CALLBACK_SERVER_SECRET=<a random value of at least 32 bytes>
 > **your** tenant's live discovery document rather than from this line — and note that the local
 > mock issuer (Step E-2 below) serves the other shape, so a green E2E run does not confirm this path.
 
-> You do **not** set `PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT`,
-> `IDENTITY_PROVIDER_TOKEN_ENDPOINT`, or `IDENTITY_PROVIDER_CLIENT_SECRET` for
-> Idura — the provider derives `/oauth2/authorize` and `/oauth2/token` from
-> `IDURA_DOMAIN` and authenticates with `private_key_jwt`.
+> There are no authorize or token endpoint variables and no client secret: the
+> provider derives `/oauth2/authorize` and `/oauth2/token` from `IDURA_DOMAIN`
+> and authenticates with `private_key_jwt`.
 
 ## Step 3 — Make the Edge Function see its env (the main gotcha)
 
@@ -222,9 +221,6 @@ or `en`.
   **inside a signed request object**, rather than on the query string, is **unconfirmed**. If
   it does not, the parameter is ignored and its screens open in Idura's default language;
   nothing fails.
-- **Signicat** gets `ui_locales` as a query parameter of the authorize URL. Signicat documents
-  honouring the request's `ui_locales`, as two-letter ISO 639-1 codes
-  (developer.signicat.com/docs/eid-hub/concepts/localisation/).
 
 **Checking it against Idura's test environment.** Walk the flow of Step 6 from the Finnish
 registration screen (`http://localhost:5173/fi/contestant/register`) and note the language
@@ -250,7 +246,7 @@ cookie `mock_oidc_ui_locales` on its own origin to the request object's `ui_loca
   | `cancelled`             | `cancelled` | The user cancelled at the provider (the provider answered `access_denied`).                                                                                                                                                                    |
   | `provider_error`        | `retry`     | The provider answered any other error value.                                                                                                                                                                                                   |
   | `missing_code`          | `retry`     | The callback arrived with neither a code nor an error.                                                                                                                                                                                         |
-  | `invalid_state`         | `retry`     | The state cookie (Idura) or the PKCE verifier cookie (Signicat) was missing or did not match: don't switch host mid-flow; the flow cookies live 10 minutes.                                                                                    |
+  | `invalid_state`         | `retry`     | The state cookie was missing or did not match: don't switch host mid-flow; the flow cookies live 10 minutes.                                                                                                                                   |
   | `token_exchange_failed` | `retry`     | The code could not be exchanged: the `private_key_jwt` assertion was rejected (wrong `IDURA_SIGNING_JWKS` / `IDURA_SIGNING_KEY_KID`, the **signing** public key not registered in Idura, or `IDURA_DOMAIN` off), or the token endpoint failed. |
   | `registration_failed`   | `retry`     | `identity-callback` was unavailable or gave no usable answer.                                                                                                                                                                                  |
   | `invalid_token`         | `noRetry`   | The id_token was rejected: issuer, audience or JWKS mismatch (`IDENTITY_PROVIDER_ISSUER`, `client_id`, `IDENTITY_PROVIDER_JWKS_URI`), or decryption failed.                                                                                    |
@@ -357,8 +353,9 @@ skipping.
 ## Full-browser journey (mock OIDC issuer, no live IdP)
 
 This is the **automated, deterministic** full-browser counterpart to the manual full-flow
-run at the top of this runbook. It drives the `contestant-identity-provider` Playwright project
-(`tests/tests/specs/contestant/contestant-identity-provider.spec.ts`), walking the REAL
+run at the top of this runbook. It drives the `contestant-identity-provider` Playwright project and,
+after it, `contestant-identity-provider-matrix`, which runs the spec's two describes that write the
+settings row (`tests/tests/specs/contestant/contestant-identity-provider.spec.ts`), walking the REAL
 `/contestant/register → /api/oidc/authorize → (mock IdP) 302 → /api/oidc/callback
 (server-side exchange + decrypt, then identity-callback with the server's secret) → session →
 the identity provider's view → terms of use → the entity's home` chain. The **only** thing faked
@@ -415,7 +412,7 @@ the host all the `https://${IDURA_DOMAIN}/...` URLs resolve to:
 
 | Env var                              | Journey value                                                  | Read by                                               | Note                                                                                            |
 | ------------------------------------ | -------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `PUBLIC_IDENTITY_PROVIDER_TYPE`      | `idura-ftn`                                                    | `+page.svelte`                                        | selects the Idura server-JAR branch (NOT the Signicat client-PKCE path)                         |
+| `PUBLIC_IDENTITY_PROVIDER_TYPE`      | `idura-ftn`                                                    | `+page.svelte`                                        | selects the Idura provider, whose JAR the server builds                                         |
 | `IDURA_DOMAIN`                       | `127.0.0.1:9443`                                               | `idura.ts`                                            | the server builds `https://127.0.0.1:9443/oauth2/authorize` and `/oauth2/token`                 |
 | `IDURA_SIGNING_JWKS`                 | `<JSON array containing sigPrivJwk from testKeys.ts>`          | `idura.ts` `getSigningKey()`                          | the mock does NOT validate it, but `getSigningKey()` THROWS if the kid is absent/mismatched     |
 | `IDURA_SIGNING_KEY_KID`              | `test-sig-1`                                                   | `idura.ts` `getSigningKey()`                          | must equal the `kid` in `IDURA_SIGNING_JWKS`                                                    |
@@ -424,7 +421,7 @@ the host all the `https://${IDURA_DOMAIN}/...` URLs resolve to:
 | `IDENTITY_PROVIDER_ISSUER`           | `https://127.0.0.1:9443`                                       | `decryptAndVerifyIdToken.ts` `jwtVerify`              | `MOCK_ISSUER`: the `iss` every token the mock mints carries                                     |
 | `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID` | `test-client-id`                                               | `idura.ts` + `decryptAndVerifyIdToken.ts` `jwtVerify` | `MOCK_AUDIENCE`: the `aud` every token the mock mints carries                                   |
 | `NODE_EXTRA_CA_CERTS`                | `tests/tests/support/mock-oidc-cert.pem`                       | Node, at process start                                | trusts the mock's certificate for the token and JWKS fetches                                    |
-| `IDENTITY_CALLBACK_SERVER_SECRET`    | `<generated for the run>`                                      | `$lib/server/constants` → `/api/oidc/callback`        | sent to `identity-callback` in `x-identity-callback-secret`; the Edge file holds the same value |
+| `IDENTITY_CALLBACK_SERVER_SECRET`    | `<generated for the run>`                                      | `#lib/server/constants.ts` → `/api/oidc/callback`     | sent to `identity-callback` in `x-identity-callback-secret`; the Edge file holds the same value |
 
 > **iss/aud alignment:** the mock issuer stamps its own constants `MOCK_ISSUER` and
 > `MOCK_AUDIENCE` onto every id_token it mints; it reads no environment for them. The wrapper
@@ -439,8 +436,13 @@ the host all the `https://${IDURA_DOMAIN}/...` URLs resolve to:
 ### Run
 
 ```bash
-tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<name> --no-db-reset --project contestant-identity-provider
+tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<name> --no-db-reset --project contestant-identity-provider-matrix
 ```
+
+The spec runs in two projects: `contestant-identity-provider-matrix` runs the two describes tagged
+`@identity-provider-matrix`, which write the project's settings row, and depends on
+`contestant-identity-provider`, which runs the rest. Naming the matrix project therefore runs
+both; naming `contestant-identity-provider` alone skips the matrix describes.
 
 The wrapper starts the mock OIDC issuer (`tsx mockOidcIssuerEntry.ts`), waits for
 `https://127.0.0.1:9443/.well-known/openid-configuration/jwks` to answer 200, serves
@@ -450,7 +452,7 @@ stack.
 
 > **This project is not fast on its own.** `data-setup-identity-provider`
 > depends on `voter-prefs-tracking`, the tail of the perm serial chain, so
-> `--project=contestant-identity-provider` pulls the ENTIRE chain transitively — expect full-suite
+> `--project=contestant-identity-provider-matrix` pulls the ENTIRE chain transitively — expect full-suite
 > wall-clock, not seconds. This is deliberate:
 > the setup does an authoritative `app_settings` REPLACE, the singleton needs mutual
 > exclusion rather than mere ordering, and being in the serial chain is how this config

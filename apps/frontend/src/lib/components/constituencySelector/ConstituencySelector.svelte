@@ -6,7 +6,7 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
 ### Properties
 
 - `elections`: The `Election`s for which to show the `Constituency`s.
-- `disableSorting`: If `true`, the `Constituency`s are not ordered alphabetically. Default: `false`
+- `disableSorting`: If `true`, the `Constituency`s are shown in the order given. By default they are ordered by their `order` and then by name. Default: `false`
 - `onShadedBg`: Set to `true` if using the component on a dark (`base-300`) background. Default: `false`
 - `selected`: Bindable value for the `Id`s of the selected `Constituency`s organized by `Election`.
 - `useSingleGroup`: If specified, only this group is offered for selection. With several `Election`s the `Constituency` of each is implied from the one picked; with a single `Election` the picked `Constituency` is passed on as it is, whether or not that election is held in it. Only meaningful when there are multiple `Election`s whose `ConstituencyGroup` hierarchies overlap only partially. To be used when the `elections.startFromConstituencyGroup` setting is set.
@@ -29,6 +29,7 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
   import { isObjectType, OBJECT_TYPE } from '@openvaa/data';
   import { error } from '@sveltejs/kit';
   import { untrack } from 'svelte';
+  import { TextDivider } from '#lib/components/textDivider/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { SingleGroupConstituencySelector } from '.';
@@ -47,7 +48,7 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
     ...restProps
   }: ConstituencySelectorProps = $props();
 
-  // Hard error guard — must run synchronously at mount.
+  // svelte-warning: accepted — the missing-elections guard must run synchronously once at mount, not reactively.
   // svelte-ignore state_referenced_locally
   if (!elections.length) error(500, 'No elections provided');
 
@@ -217,7 +218,7 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
       <div class="mt-md gap-md grid">
         <!-- Show an number in front of heading if multiple selections need be made -->
         {#if sections.length > 1}
-          <h3 class="relative pl-[2rem]">
+          <h3 class="relative pl-32">
             <span class="circled" class:circled-on-shaded={onShadedBg}>{sectionIndex + 1}</span>
             {applicableElections
               .toReversed()
@@ -240,7 +241,7 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
                 {#if group.info}
                   <p class="m-0">{group.info}</p>
                 {/if}
-                <!-- bind: keep — Pattern 1 ($state target for bind:selected; sections is $state([])) -->
+                <!-- bind: keep — $state target for bind:selected; sections is $state([]) -->
                 <SingleGroupConstituencySelector
                   {group}
                   {disableSorting}
@@ -249,7 +250,7 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
                   onChange={() => handleChange(sectionIndex)} />
               </div>
               {#if groupIndex < groups.length - 1}
-                <div class="divider">{t('common.or')}</div>
+                <TextDivider text={t('common.or')} class="my-16" />
               {/if}
             {/each}
           </div>
@@ -257,7 +258,7 @@ If any of the `ConstituencyGroup`s for the `Election`s are shared, only a single
           {@const group = groups[0]}
           <!-- Use a simple ayout if there is only one constituency group -->
 
-          <!-- bind: keep — Pattern 1 ($state target for bind:selected; sections is $state([])) -->
+          <!-- bind: keep — $state target for bind:selected; sections is $state([]) -->
           <SingleGroupConstituencySelector
             {group}
             {disableSorting}

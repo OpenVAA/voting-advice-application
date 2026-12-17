@@ -17,13 +17,13 @@
  *   - contestantTermsOfUsePage
  *   - contestantHomePage
  *   - contestantQuestionsOverviewPage
- *   - emailBucket  (for the Inbucket registration flow — see Pitfall 3)
+ *   - emailBucket  (for the Mailpit registration flow)
  *
  * Plus 2 extra fixtures:
  *   - langSelector             — function-fixture for LanguageSelection NavGroup
  *   - multilingualTextField    — function-fixture for Input.svelte multilingual surface (scoped by Locator)
  *
- * Plus the `recipientEmail` option fixture. Specs override per-perm via `test.use({ recipientEmail: 'candidate-l10n-neg-aa@test.openvaa.local' })` to prevent cross-perm Inbucket pollution.
+ * Plus the `recipientEmail` option fixture. Specs override per-perm via `test.use({ recipientEmail: 'candidate-l10n-neg-aa@test.openvaa.local' })` to prevent cross-perm Mailpit pollution.
  *
  * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
  */

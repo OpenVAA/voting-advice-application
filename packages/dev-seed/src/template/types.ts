@@ -34,7 +34,7 @@
  *
  * - `externalIdPrefix: string` — prefix prepended to every emitted `external_id`,
  *   **including hand-authored `fixed[]` rows** — every generator emits ``external_id: `${externalIdPrefix}${fx.external_id}` `` (e.g.
- *   `ElectionsGenerator.ts:43-45`). Default `'seed_'`. Teardown (`seed:teardown`) filters on this prefix. Author `fixed[]` ids WITHOUT the prefix; `templates/e2e/base.ts:15` takes the other route and sets the prefix to `''` with the ids pre-written.
+ *   `ElectionsGenerator.ts:43-45`). Default `'seed_'`. Teardown (`seed:teardown`) filters on this prefix. Author `fixed[]` ids WITHOUT the prefix.
  *
  * - `projectId: string` — UUID of the project under which rows are created.
  *   Default: the seed.sql bootstrap project (`00000000-0000-0000-0000-000000000001`). Most templates should not override — the bootstrap project is what the frontend reads in local dev.
@@ -43,7 +43,7 @@
  *   JSONB fields are expanded across every locale in `staticSettings.supportedLocales` (`en`, `fi`, `sv`, `da`). Default false / undefined. Set `true` in the default template; set `false` in the e2e template.
  *
  * - `openForVoters: boolean` — when present, the writer sets the target project's `open_for_voters` to this value after every other pass. Default undefined, which leaves the project's openness untouched.
- *   `false` makes the project's public data unreadable to anon; `perm-closed-project` uses it to reach the closed-project state (162.1 D-21). `yarn db:seed:teardown` reopens the project (D-19). dev-seed never creates a project row.
+ *   `false` makes the project's public data unreadable to anon; `perm-closed-project` uses it to reach the closed-project state. `yarn db:seed:teardown` reopens the project. dev-seed never creates a project row.
  *
  * - `portraits: boolean` — when false, the writer uploads no candidate portrait. Absent means true. A template seeding thousands of candidates turns it off so seeding uploads nothing to Storage.
  *

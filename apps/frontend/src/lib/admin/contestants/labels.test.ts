@@ -5,9 +5,9 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CONTESTANT_AUDIT_ACTIONS } from '@openvaa/app-shared';
+import { CONTESTANT_ADMIN_REFUSALS, CONTESTANT_AUDIT_ACTIONS } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { FIELD_KEYS, HISTORY_ACTION_KEYS, historyActionKey } from './labels';
+import { ALLIANCE_ACTION_KEYS, FIELD_KEYS, HISTORY_ACTION_KEYS, historyActionKey, refusalKey } from './labels';
 
 /** The schema file whose check constraint lists the actions the audit log records. */
 const AUDIT_LOG_SCHEMA = fileURLToPath(
@@ -26,14 +26,6 @@ function checkedAuditActions(): Array<string> {
 }
 
 describe('HISTORY_ACTION_KEYS', () => {
-  it('labels every action the audit log records, and no other', () => {
-    expect(Object.keys(HISTORY_ACTION_KEYS).sort()).toEqual([...CONTESTANT_AUDIT_ACTIONS].sort());
-  });
-
-  it.each(CONTESTANT_AUDIT_ACTIONS)('gives %s a key of the history actions', (action) => {
-    expect(historyActionKey(action)).toMatch(/^adminApp\.contestants\.history\.actions\./);
-  });
-
   it('lists exactly the actions the database check constraint admits', () => {
     const checked = checkedAuditActions();
     expect(checked.length).toBeGreaterThan(0);
@@ -41,18 +33,27 @@ describe('HISTORY_ACTION_KEYS', () => {
     expect(checked).toHaveLength(CONTESTANT_AUDIT_ACTIONS.length);
   });
 
-  it('labels a name-change rejection and a party creation', () => {
-    expect(historyActionKey('name.reject')).toBe('adminApp.contestants.history.actions.nameReject');
-    expect(historyActionKey('entity.create')).toBe('adminApp.contestants.history.actions.entityCreate');
-  });
-
-  it('labels a profile write', () => {
-    expect(historyActionKey('profile.write')).toBe('adminApp.contestants.history.actions.profileWrite');
+  it("gives an alliance's merge or delete its own label and falls back to the common one otherwise", () => {
+    expect(historyActionKey('nomination.delete', 'alliance')).toBe(ALLIANCE_ACTION_KEYS['nomination.delete']);
+    expect(historyActionKey('nomination.delete', 'organization')).toBe(HISTORY_ACTION_KEYS['nomination.delete']);
+    expect(historyActionKey('entity.update', 'alliance')).toBe(HISTORY_ACTION_KEYS['entity.update']);
   });
 
   it('knows no action outside the list, nor a name every object inherits', () => {
-    expect(historyActionKey('entity.delete')).toBeUndefined();
-    expect(historyActionKey('toString')).toBeUndefined();
+    expect(historyActionKey('entity.delete', 'organization')).toBeUndefined();
+    expect(historyActionKey('toString', 'alliance')).toBeUndefined();
+  });
+});
+
+describe('refusalKey', () => {
+  it.each(CONTESTANT_ADMIN_REFUSALS)('gives the refusal %s a key of its own', (reason) => {
+    expect(refusalKey(reason)).toMatch(/^adminApp\.contestants\.refusals\./);
+    expect(refusalKey(reason)).not.toBe('adminApp.contestants.refusals.failure');
+  });
+
+  it('falls back to the generic failure for a reason it does not know', () => {
+    expect(refusalKey('taken')).toBe('adminApp.contestants.refusals.failure');
+    expect(refusalKey(undefined)).toBe('adminApp.contestants.refusals.failure');
   });
 });
 
@@ -60,7 +61,7 @@ describe('FIELD_KEYS', () => {
   it.each(['first_name', 'last_name', 'name', 'short_name', 'image', 'color'])(
     'labels the column %s a profile write can name',
     (column) => {
-      expect(FIELD_KEYS[column]).toMatch(/^adminApp\.contestants\.fields\./);
+      expect(FIELD_KEYS[column]).toMatch(/^(common\.|adminApp\.contestants\.history\.fields\.)/);
     }
   );
 });

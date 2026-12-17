@@ -1,32 +1,39 @@
 /**
- * The sign-in mail, the recovery mail and the address-confirmation mail: five sentences per locale for each, one locale per message directory of the frontend, the project's app name in every subject, and a project's overrides of the app name and of each sentence. The address-change notice and the request-outcome notice: their sentences in every locale, their app name, and the user-supplied values the outcome notice carries, as text in the text part and escaped in the html part.
+ * The five link mails, the sign-in mail, the recovery mail, the address-confirmation mail and the sign-in and recovery mails the election administrators send: five sentences per locale for each, one locale per message directory of the frontend, the project's app name in every subject, and a project's overrides of the app name and of each sentence. The address-change notice and the request-outcome notice: their sentences in every locale, their app name, a project's overrides of each sentence, and the user-supplied values the outcome notice carries, as text in the text part and escaped in the html part.
  *
- * Every completeness case runs over all three mails. The locale set, the supported locales of the static settings, the label of the forgot-password control and the app name of each locale are read from their sources rather than restated, so a locale added to the application without a mail, a control renamed without its mail and an app name changed in a catalogue only fail here.
+ * Every completeness case runs over all five link mails. The locale set, the supported locales of the static settings, the label of the forgot-password control and the app name of each locale are read from their sources rather than restated, so a locale added to the application without a mail, a control renamed without its mail and an app name changed in a catalogue only fail here.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES,
+  ADDRESS_CHANGE_NOTICE_PARTS,
   ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
+  ADMIN_RECOVERY_MAIL_TEMPLATES,
+  ADMIN_SIGN_IN_MAIL_TEMPLATES,
   DEFAULT_APP_NAMES,
   DEFAULT_MAIL_LOCALE,
   EMPTY_MAIL_SETTINGS,
+  escapeHtml,
+  MAIL_LOCALES,
   MAIL_OVERRIDE_PARTS,
   parseMailSettings,
   RECOVERY_MAIL_TEMPLATES,
   renderAddressChangeNotice,
   renderAddressConfirmationMail,
+  renderAdminRecoveryMail,
+  renderAdminSignInMail,
   renderRecoveryMail,
   renderRequestOutcomeNotice,
   renderSignInMail,
   REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES,
+  REQUEST_OUTCOME_NOTICE_PARTS,
   resolveMailLocale,
-  SIGN_IN_MAIL_LOCALES,
   SIGN_IN_MAIL_TEMPLATES
 } from './mailTemplates.ts';
 import { staticSettings } from '../../../../../packages/app-shared/src/settings/staticSettings.ts';
-import type { MailSettings, RequestOutcomeNotice, SignInMailLocale } from './mailTemplates.ts';
+import type { MailLocale, MailSettings, RequestOutcomeNotice } from './mailTemplates.ts';
 
 /** The subjects the auth service uses for its own mails. A mail of this function must be told apart from each. */
 const AUTH_SERVICE_SUBJECTS = [
@@ -48,7 +55,7 @@ const MESSAGE_DIRECTORIES = readdirSync(MESSAGES, { withFileTypes: true })
 const LINK = 'http://localhost:5173/fi/auth/confirm?token_hash=abc123&type=magiclink';
 const ESCAPED_LINK = 'http://localhost:5173/fi/auth/confirm?token_hash=abc123&amp;type=magiclink';
 
-/** The three mails of the function, each with its override name, its sentences and its renderer. */
+/** The five link mails, each with its override name, its sentences and its renderer. */
 const MAILS = [
   ['the sign-in mail', 'signIn', SIGN_IN_MAIL_TEMPLATES, renderSignInMail],
   ['the recovery mail', 'recovery', RECOVERY_MAIL_TEMPLATES, renderRecoveryMail],
@@ -57,12 +64,20 @@ const MAILS = [
     'addressConfirmation',
     ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
     renderAddressConfirmationMail
-  ]
+  ],
+  ['the administrators’ sign-in mail', 'adminSignIn', ADMIN_SIGN_IN_MAIL_TEMPLATES, renderAdminSignInMail],
+  ['the administrators’ recovery mail', 'adminRecovery', ADMIN_RECOVERY_MAIL_TEMPLATES, renderAdminRecoveryMail]
+] as const;
+
+/** The self-service link mails and the mail the election administrators send in their place. */
+const ADMIN_MAILS = [
+  ['sign-in', SIGN_IN_MAIL_TEMPLATES, ADMIN_SIGN_IN_MAIL_TEMPLATES],
+  ['recovery', RECOVERY_MAIL_TEMPLATES, ADMIN_RECOVERY_MAIL_TEMPLATES]
 ] as const;
 
 /** Every mail rendered in every locale with no settings, named by its mail and its locale. */
 const RENDERED = MAILS.flatMap(([mail, , sentences, render]) =>
-  SIGN_IN_MAIL_LOCALES.map((locale) => [mail, locale, render(locale, LINK), sentences[locale]] as const)
+  MAIL_LOCALES.map((locale) => [mail, locale, render(locale, LINK), sentences[locale]] as const)
 );
 
 /** How many times a string holds another. */
@@ -80,6 +95,16 @@ function unescaped(html: string): string {
     .replace(/&amp;/g, '&');
 }
 
+/** Whether a subject starts with a name and the colon of a locale: `: `, or ` : ` in French. */
+function startsWithName(subject: string, name: string): boolean {
+  return subject.startsWith(`${name}: `) || subject.startsWith(`${name} : `);
+}
+
+/** A shipped subject without its leading `{appName}` and colon. */
+function withoutAppName(subject: string): string {
+  return subject.replace(/^\{appName\} ?: /, '');
+}
+
 /** Settings carrying only the given overrides. */
 function settingsWith(overrides: Record<string, unknown>, defaultLocale: unknown = 'en'): MailSettings {
   return parseMailSettings({ defaultLocale, overrides });
@@ -92,7 +117,7 @@ function settingsWith(overrides: Record<string, unknown>, defaultLocale: unknown
  * @param file - The catalogue file of that directory
  * @param path - The keys leading to the value
  */
-function catalogueValue(locale: SignInMailLocale, file: string, path: ReadonlyArray<string>): string {
+function catalogueValue(locale: MailLocale, file: string, path: ReadonlyArray<string>): string {
   let value: unknown = JSON.parse(readFileSync(new URL(`${locale}/${file}`, MESSAGES), 'utf8'));
   for (const key of path) value = (value as Record<string, unknown>)[key];
   return value as string;
@@ -101,29 +126,29 @@ function catalogueValue(locale: SignInMailLocale, file: string, path: ReadonlyAr
 describe('the locale set', () => {
   it('equals the message directories of the frontend', () => {
     expect(MESSAGE_DIRECTORIES.length).toBeGreaterThan(0);
-    expect([...SIGN_IN_MAIL_LOCALES].sort()).toEqual(MESSAGE_DIRECTORIES);
+    expect([...MAIL_LOCALES].sort()).toEqual(MESSAGE_DIRECTORIES);
   });
 
   it.each(MAILS)('%s has sentences for every locale and no other', (_mail, _name, sentences) => {
-    expect(Object.keys(sentences).sort()).toEqual([...SIGN_IN_MAIL_LOCALES].sort());
+    expect(Object.keys(sentences).sort()).toEqual([...MAIL_LOCALES].sort());
   });
 
   it('holds every locale the static settings support, and defaults to their default', () => {
     const supported = staticSettings.supportedLocales.map(({ code }) => code);
     expect(supported.length).toBeGreaterThan(0);
-    for (const code of supported) expect(SIGN_IN_MAIL_LOCALES).toContain(code);
+    for (const code of supported) expect(MAIL_LOCALES).toContain(code);
     const defaults = staticSettings.supportedLocales.filter(({ isDefault }) => isDefault).map(({ code }) => code);
     expect(defaults).toEqual([DEFAULT_MAIL_LOCALE]);
   });
 
   it('defaults to a locale of the set', () => {
-    expect(SIGN_IN_MAIL_LOCALES).toContain(DEFAULT_MAIL_LOCALE);
+    expect(MAIL_LOCALES).toContain(DEFAULT_MAIL_LOCALE);
     expect(DEFAULT_MAIL_LOCALE).toBe('en');
   });
 });
 
 describe('the default app names', () => {
-  it.each(SIGN_IN_MAIL_LOCALES.map((locale) => [locale]))(
+  it.each(MAIL_LOCALES.map((locale) => [locale]))(
     'equal in %s the name the catalogue gives dynamic.appName in dynamic.json',
     (locale) => {
       const name = catalogueValue(locale, 'dynamic.json', ['dynamic', 'appName']);
@@ -145,8 +170,8 @@ describe.each(RENDERED)('%s in %s, with no settings', (_mail, locale, mail, sent
   });
 
   it('starts its subject with the app name of its locale', () => {
-    expect(mail.subject.startsWith(`${DEFAULT_APP_NAMES[locale]}: `)).toBe(true);
-    expect(sentences.subject.startsWith('{appName}: ')).toBe(true);
+    expect(startsWithName(mail.subject, DEFAULT_APP_NAMES[locale])).toBe(true);
+    expect(startsWithName(sentences.subject, '{appName}')).toBe(true);
   });
 
   it('has a subject of its own that is none of the auth service’s', () => {
@@ -177,25 +202,13 @@ describe.each(RENDERED)('%s in %s, with no settings', (_mail, locale, mail, sent
 });
 
 describe('the default subjects', () => {
-  it.each([
-    [renderSignInMail, 'en', 'Election Compass: Sign-in link'],
-    [renderSignInMail, 'fi', 'Vaalikone: Kirjautumislinkki'],
-    [renderRecoveryMail, 'en', 'Election Compass: Reset your password'],
-    [renderRecoveryMail, 'fi', 'Vaalikone: Salasanan palautus'],
-    [renderAddressConfirmationMail, 'en', 'Election Compass: Confirm your email address']
-  ] as const)('are as shipped (%#)', (render, locale, subject) => {
-    expect(render(locale, LINK).subject).toBe(subject);
-  });
-
   it.each(MAILS)('%s has a subject no other locale shares', (_mail, _name, _sentences, render) => {
-    const subjects = SIGN_IN_MAIL_LOCALES.map((locale) => render(locale, LINK).subject);
+    const subjects = MAIL_LOCALES.map((locale) => render(locale, LINK).subject);
     expect(new Set(subjects).size).toBe(subjects.length);
   });
 
-  it('tell the three mails apart in every locale', () => {
-    const subjects = MAILS.flatMap(([, , , render]) =>
-      SIGN_IN_MAIL_LOCALES.map((locale) => render(locale, LINK).subject)
-    );
+  it('tell the five link mails apart in every locale', () => {
+    const subjects = MAILS.flatMap(([, , , render]) => MAIL_LOCALES.map((locale) => render(locale, LINK).subject));
     expect(new Set(subjects).size).toBe(subjects.length);
   });
 });
@@ -214,11 +227,11 @@ describe('the English mails', () => {
 
 describe('the address-confirmation mail in every locale', () => {
   /** The first sentence of the sign-in mail's paragraph after the link: the link works once, and only the newest one works. */
-  function onceSentence(locale: SignInMailLocale): string {
+  function onceSentence(locale: MailLocale): string {
     return SIGN_IN_MAIL_TEMPLATES[locale].once.split(/(?<=\.)\s/)[0];
   }
 
-  it.each(SIGN_IN_MAIL_LOCALES.map((locale) => [locale]))(
+  it.each(MAIL_LOCALES.map((locale) => [locale]))(
     'says in %s, in the sign-in mail’s own words, that the link works once and only the newest one works',
     (locale) => {
       const sentence = onceSentence(locale);
@@ -230,7 +243,7 @@ describe('the address-confirmation mail in every locale', () => {
     }
   );
 
-  it.each(SIGN_IN_MAIL_LOCALES.map((locale) => [locale]))(
+  it.each(MAIL_LOCALES.map((locale) => [locale]))(
     'differs in %s from the sign-in and the recovery mail in every part but that sentence',
     (locale) => {
       const mine = ADDRESS_CONFIRMATION_MAIL_TEMPLATES[locale];
@@ -244,21 +257,47 @@ describe('the address-confirmation mail in every locale', () => {
   );
 });
 
-describe('the forgot-password control', () => {
-  it.each(SIGN_IN_MAIL_LOCALES.map((locale) => [locale]))(
-    'is named in the recovery mail for %s by the label the catalogue gives it',
-    (locale) => {
-      const label = catalogueValue(locale, 'common.json', ['common', 'account', 'forgotPassword']);
-      const mail = renderRecoveryMail(locale, LINK);
-      expect(label.trim()).not.toBe('');
-      expect(count(mail.text, label)).toBe(1);
-      expect(count(unescaped(mail.html), label)).toBe(1);
+describe('the mails the election administrators send', () => {
+  it.each(
+    ADMIN_MAILS.flatMap(([kind, self, admin]) => MAIL_LOCALES.map((locale) => [kind, locale, self, admin] as const))
+  )(
+    'the %s mail differs in %s from the self-service one in every part but the link label',
+    (_kind, locale, self, admin) => {
+      for (const part of ['subject', 'intro', 'once', 'ignore'] as const) {
+        expect(admin[locale][part]).not.toBe(self[locale][part]);
+      }
+      expect(admin[locale].linkLabel).toBe(self[locale].linkLabel);
+    }
+  );
+
+  it.each(ADMIN_MAILS)(
+    'the English %s mail says the administrators sent it and that nobody asked',
+    (_kind, _self, admin) => {
+      const { intro, once, ignore } = admin.en;
+      expect(intro).toContain('election administrators sent you this link');
+      expect(ignore).toContain('contact the election administrators');
+      for (const part of [intro, once, ignore]) expect(part).not.toMatch(/you asked|did not ask/);
     }
   );
 });
 
+describe('the forgot-password control', () => {
+  it.each(
+    MAIL_LOCALES.flatMap((locale) => [
+      [locale, 'the recovery mail', renderRecoveryMail] as const,
+      [locale, 'the administrators’ recovery mail', renderAdminRecoveryMail] as const
+    ])
+  )('is named for %s in %s by the label the catalogue gives it', (locale, _mail, render) => {
+    const label = catalogueValue(locale, 'common.json', ['common', 'account', 'forgotPassword']);
+    const mail = render(locale, LINK);
+    expect(label.trim()).not.toBe('');
+    expect(count(mail.text, label)).toBe(1);
+    expect(count(unescaped(mail.html), label)).toBe(1);
+  });
+});
+
 describe('resolveMailLocale', () => {
-  it.each(SIGN_IN_MAIL_LOCALES.map((locale) => [locale]))('returns %s for itself', (locale) => {
+  it.each(MAIL_LOCALES.map((locale) => [locale]))('returns %s for itself', (locale) => {
     expect(resolveMailLocale(locale)).toBe(locale);
     expect(resolveMailLocale(locale, 'fi')).toBe(locale);
   });
@@ -317,6 +356,40 @@ describe('parseMailSettings', () => {
       }
     });
     expect(parsed).toEqual({ defaultLocale: 'fi', appNames: { fi: 'Nimi' }, sentences: {} });
+  });
+
+  it('keeps the sentences of the admin mails and the two notices, and drops a part a mail does not have', () => {
+    const parsed = parseMailSettings({
+      defaultLocale: 'fi',
+      overrides: {
+        'accountAccess.adminSignIn.intro': { fi: 'Järjestäjät lähettivät linkin' },
+        'accountAccess.addressChangeNotice.body': { fi: 'Osoite vaihdettiin' },
+        'accountAccess.requestOutcomeNotice.closing': { fi: 'Kiitos' },
+        'accountAccess.addressChangeNotice.intro': { fi: 'Ei osa' },
+        'accountAccess.requestOutcomeNotice.body': { fi: 'Ei osa' },
+        'accountAccess.signIn.closing': { fi: 'Ei osa' }
+      }
+    });
+    expect(parsed.sentences).toEqual({
+      'accountAccess.adminSignIn.intro': { fi: 'Järjestäjät lähettivät linkin' },
+      'accountAccess.addressChangeNotice.body': { fi: 'Osoite vaihdettiin' },
+      'accountAccess.requestOutcomeNotice.closing': { fi: 'Kiitos' }
+    });
+  });
+
+  it('holds the notices to the subject rule: one line of at most 200 characters', () => {
+    for (const notice of ['addressChangeNotice', 'requestOutcomeNotice']) {
+      const parsed = parseMailSettings({
+        overrides: {
+          [`accountAccess.${notice}.subject`]: { en: 'Line one\nBcc: x', fi: 's'.repeat(201), sv: 'Ämne' },
+          [`accountAccess.${notice}.${notice === 'addressChangeNotice' ? 'body' : 'closing'}`]: {
+            en: 'b'.repeat(1001),
+            fi: 'Line one\nline two'
+          }
+        }
+      });
+      expect(Object.values(parsed.sentences)).toEqual([{ sv: 'Ämne' }, { fi: 'Line one\nline two' }]);
+    }
   });
 
   it('round-trips a well-formed answer', () => {
@@ -420,7 +493,7 @@ describe('the overrides', () => {
 });
 
 describe.each(MAILS)('rendering %s', (_mail, _name, _sentences, render) => {
-  it.each(SIGN_IN_MAIL_LOCALES.map((locale) => [locale]))(
+  it.each(MAIL_LOCALES.map((locale) => [locale]))(
     'states %s as the language of its html part and as the locale it was rendered in',
     (locale) => {
       const mail = render(locale, LINK);
@@ -432,7 +505,7 @@ describe.each(MAILS)('rendering %s', (_mail, _name, _sentences, render) => {
   );
 
   it('states the default locale as the language of a mail rendered for a value outside the set', () => {
-    const mail = render('de' as SignInMailLocale, LINK);
+    const mail = render('de' as MailLocale, LINK);
     expect(mail.locale).toBe(DEFAULT_MAIL_LOCALE);
     expect(mail.html.startsWith(`<div lang="${DEFAULT_MAIL_LOCALE}">`)).toBe(true);
   });
@@ -452,22 +525,22 @@ describe.each(MAILS)('rendering %s', (_mail, _name, _sentences, render) => {
 
   it('renders the default locale for a value outside the set', () => {
     for (const hostile of ['__proto__', 'constructor', 'de']) {
-      expect(render(hostile as SignInMailLocale, LINK).subject).toBe(render(DEFAULT_MAIL_LOCALE, LINK).subject);
+      expect(render(hostile as MailLocale, LINK).subject).toBe(render(DEFAULT_MAIL_LOCALE, LINK).subject);
     }
   });
 });
 
 describe('the address-change notice', () => {
   it('exists in every locale of the set, with a subject, a body and a line for an unexpected change', () => {
-    expect(Object.keys(ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES).sort()).toEqual([...SIGN_IN_MAIL_LOCALES].sort());
-    for (const locale of SIGN_IN_MAIL_LOCALES) {
+    expect(Object.keys(ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES).sort()).toEqual([...MAIL_LOCALES].sort());
+    for (const locale of MAIL_LOCALES) {
       const notice = ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES[locale];
       for (const part of [notice.subject, notice.body, notice.unexpected]) expect(part.trim()).not.toBe('');
-      expect(notice.subject.startsWith('{appName}: ')).toBe(true);
+      expect(startsWithName(notice.subject, '{appName}')).toBe(true);
     }
   });
 
-  it.each(SIGN_IN_MAIL_LOCALES)('in %s carries no link, no address and its app name', (locale) => {
+  it.each(MAIL_LOCALES)('in %s carries no link, no address and its app name', (locale) => {
     const notice = renderAddressChangeNotice({ locale, settings: EMPTY_MAIL_SETTINGS });
     expect(notice.locale).toBe(locale);
     for (const part of [notice.subject, notice.text, notice.html]) {
@@ -475,17 +548,17 @@ describe('the address-change notice', () => {
       expect(part).not.toContain('{appName}');
     }
     expect(notice.html).not.toContain('<a');
-    expect(notice.subject.startsWith(`${DEFAULT_APP_NAMES[locale]}: `)).toBe(true);
+    expect(startsWithName(notice.subject, DEFAULT_APP_NAMES[locale])).toBe(true);
     expect(notice.html.startsWith(`<div lang="${locale}">`)).toBe(true);
   });
 
   it("has a subject of its own that is none of the other mails' and none of the auth service's", () => {
-    for (const locale of SIGN_IN_MAIL_LOCALES) {
+    for (const locale of MAIL_LOCALES) {
       const subject = ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES[locale].subject;
-      for (const other of [SIGN_IN_MAIL_TEMPLATES, RECOVERY_MAIL_TEMPLATES, ADDRESS_CONFIRMATION_MAIL_TEMPLATES]) {
+      for (const [, , other] of MAILS) {
         expect(subject).not.toBe(other[locale].subject);
       }
-      expect(AUTH_SERVICE_SUBJECTS).not.toContain(subject.replace('{appName}: ', ''));
+      expect(AUTH_SERVICE_SUBJECTS).not.toContain(withoutAppName(subject));
     }
   });
 
@@ -500,8 +573,31 @@ describe('the address-change notice', () => {
   });
 
   it('renders the default locale for a value outside the set', () => {
-    const notice = renderAddressChangeNotice({ locale: 'de' as SignInMailLocale, settings: EMPTY_MAIL_SETTINGS });
+    const notice = renderAddressChangeNotice({ locale: 'de' as MailLocale, settings: EMPTY_MAIL_SETTINGS });
     expect(notice.locale).toBe(DEFAULT_MAIL_LOCALE);
+  });
+
+  it('uses a sentence override in its own locale only, with the app name, escaped in the html part', () => {
+    const settings = settingsWith({
+      'dynamic.appName': { sv: 'Unga valkompassen' },
+      'accountAccess.addressChangeNotice.subject': { sv: '{appName} – ny adress' },
+      'accountAccess.addressChangeNotice.body': { sv: 'Kommunen bytte din adress i {appName} <b>!</b>' },
+      'accountAccess.addressChangeNotice.unexpected': { sv: 'Ring kommunen.' }
+    });
+    const notice = renderAddressChangeNotice({ locale: 'sv', settings });
+    expect(notice.subject).toBe('Unga valkompassen – ny adress');
+    expect(notice.text).toBe('Kommunen bytte din adress i Unga valkompassen <b>!</b>\n\nRing kommunen.\n');
+    expect(notice.html).toContain('Kommunen bytte din adress i Unga valkompassen &lt;b&gt;!&lt;/b&gt;');
+    expect(notice.html).not.toContain('<b>');
+    expect(renderAddressChangeNotice({ locale: 'fi', settings })).toEqual(
+      renderAddressChangeNotice({ locale: 'fi', settings: EMPTY_MAIL_SETTINGS })
+    );
+  });
+
+  it('has an override key for each of its sentences', () => {
+    expect([...ADDRESS_CHANGE_NOTICE_PARTS].sort()).toEqual(
+      Object.keys(ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES.en).sort()
+    );
   });
 });
 
@@ -512,33 +608,23 @@ describe('the request-outcome notice', () => {
 
   /** Every outcome a notice can carry, each with values that appear nowhere in the shipped sentences. */
   const OUTCOMES: ReadonlyArray<RequestOutcomeNotice> = [
-    { kind: 'parent', outcome: 'linked', requested: 'Asked Party', parent_name: { en: 'Linked Party' }, reason: null },
-    { kind: 'parent', outcome: 'created', requested: 'Asked Party', parent_name: { en: 'New Party' }, reason: null },
-    { kind: 'parent', outcome: 'rejected', requested: 'Asked Party', parent_name: null, reason: 'Not registered' },
-    { kind: 'parent', outcome: 'removed', requested: null, parent_name: { en: 'Gone Party' }, reason: 'Duplicate' },
-    { kind: 'name', outcome: 'approved', requested: null, parent_name: null, reason: null },
-    { kind: 'name', outcome: 'rejected', requested: null, parent_name: null, reason: 'Misspelt' }
+    { kind: 'parent', outcome: 'linked', requested: 'Asked Party', parentName: { en: 'Linked Party' }, reason: null },
+    { kind: 'parent', outcome: 'created', requested: 'Asked Party', parentName: { en: 'New Party' }, reason: null },
+    { kind: 'parent', outcome: 'rejected', requested: 'Asked Party', parentName: null, reason: 'Not registered' },
+    { kind: 'parent', outcome: 'removed', requested: null, parentName: { en: 'Gone Party' }, reason: 'Duplicate' },
+    { kind: 'name', outcome: 'approved', requested: null, parentName: null, reason: null },
+    { kind: 'name', outcome: 'rejected', requested: null, parentName: null, reason: 'Misspelt' }
   ];
 
-  const SENTENCE_KEYS = [
-    'subject',
-    'parentLinked',
-    'parentCreated',
-    'parentRejected',
-    'parentRemoved',
-    'nameApproved',
-    'nameRejected',
-    'reason',
-    'closing'
-  ] as const;
+  const SENTENCE_KEYS = REQUEST_OUTCOME_NOTICE_PARTS;
 
   it('exists in every locale of the set, every sentence written and its placeholders in place', () => {
-    expect(Object.keys(REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES).sort()).toEqual([...SIGN_IN_MAIL_LOCALES].sort());
-    for (const locale of SIGN_IN_MAIL_LOCALES) {
+    expect(Object.keys(REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES).sort()).toEqual([...MAIL_LOCALES].sort());
+    for (const locale of MAIL_LOCALES) {
       const sentences = REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES[locale];
       expect(Object.keys(sentences).sort()).toEqual([...SENTENCE_KEYS].sort());
       for (const key of SENTENCE_KEYS) expect(sentences[key].trim()).not.toBe('');
-      expect(sentences.subject.startsWith('{appName}: ')).toBe(true);
+      expect(startsWithName(sentences.subject, '{appName}')).toBe(true);
       expect(sentences.subject.replace('{appName}', '')).not.toMatch(/\{/);
       expect(sentences.parentLinked).toContain('{requested}');
       expect(sentences.parentLinked).toContain('{party}');
@@ -554,25 +640,20 @@ describe('the request-outcome notice', () => {
   });
 
   it("has a subject of its own that is none of the other mails' and none of the auth service's", () => {
-    for (const locale of SIGN_IN_MAIL_LOCALES) {
+    for (const locale of MAIL_LOCALES) {
       const subject = REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES[locale].subject;
-      for (const other of [
-        SIGN_IN_MAIL_TEMPLATES,
-        RECOVERY_MAIL_TEMPLATES,
-        ADDRESS_CONFIRMATION_MAIL_TEMPLATES,
-        ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES
-      ]) {
+      for (const other of [...MAILS.map(([, , templates]) => templates), ADDRESS_CHANGE_NOTICE_MAIL_TEMPLATES]) {
         expect(subject).not.toBe(other[locale].subject);
       }
-      expect(AUTH_SERVICE_SUBJECTS).not.toContain(subject.replace('{appName}: ', ''));
+      expect(AUTH_SERVICE_SUBJECTS).not.toContain(withoutAppName(subject));
     }
   });
 
-  describe.each(SIGN_IN_MAIL_LOCALES)('in %s', (locale) => {
+  describe.each(MAIL_LOCALES)('in %s', (locale) => {
     it.each(OUTCOMES.map((notice) => [`${notice.kind} ${notice.outcome}`, notice] as const))(
       'renders %s with its app name in the subject, no link and no placeholder',
       (_name, notice) => {
-        const mail = renderRequestOutcomeNotice({ locale, defaultLocale: 'en', notices: [notice] });
+        const mail = renderRequestOutcomeNotice({ locale, notices: [notice], settings: settingsWith({}, 'en') });
         expect(mail.locale).toBe(locale);
         expect(mail.subject).toBe(
           REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES[locale].subject.replace('{appName}', DEFAULT_APP_NAMES[locale])
@@ -601,7 +682,7 @@ describe('the request-outcome notice', () => {
 
   it('names the requested and the linked party, and gives the reason of a rejection and a removal only', () => {
     const [linked, created, rejected, removed, approved, nameRejected] = OUTCOMES.map((notice) =>
-      renderRequestOutcomeNotice({ locale: 'en', defaultLocale: 'en', notices: [notice] })
+      renderRequestOutcomeNotice({ locale: 'en', notices: [notice], settings: settingsWith({}, 'en') })
     );
     expect(linked.text).toContain('Asked Party');
     expect(linked.text).toContain('Linked Party');
@@ -615,7 +696,7 @@ describe('the request-outcome notice', () => {
 
     const withReason = renderRequestOutcomeNotice({
       locale: 'en',
-      defaultLocale: 'en',
+      settings: settingsWith({}, 'en'),
       notices: [
         { ...OUTCOMES[0], reason: 'Ignored on a link' },
         { ...OUTCOMES[4], reason: 'Ignored on an approval' }
@@ -625,7 +706,7 @@ describe('the request-outcome notice', () => {
     expect(withReason.html).not.toContain('Ignored');
     const blank = renderRequestOutcomeNotice({
       locale: 'en',
-      defaultLocale: 'en',
+      settings: settingsWith({}, 'en'),
       notices: [{ ...OUTCOMES[2], reason: '   ' }]
     });
     expect(blank.text).not.toContain(REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES.en.reason.replace('{reason}', ''));
@@ -633,10 +714,10 @@ describe('the request-outcome notice', () => {
 
   it('inserts <script> and every other markup character as written in the text part and escaped in the html part', () => {
     const notices: Array<RequestOutcomeNotice> = [
-      { kind: 'parent', outcome: 'linked', requested: HOSTILE, parent_name: { en: HOSTILE }, reason: null },
-      { kind: 'parent', outcome: 'rejected', requested: 'Plain', parent_name: null, reason: HOSTILE }
+      { kind: 'parent', outcome: 'linked', requested: HOSTILE, parentName: { en: HOSTILE }, reason: null },
+      { kind: 'parent', outcome: 'rejected', requested: 'Plain', parentName: null, reason: HOSTILE }
     ];
-    const mail = renderRequestOutcomeNotice({ locale: 'en', defaultLocale: 'en', notices });
+    const mail = renderRequestOutcomeNotice({ locale: 'en', notices, settings: settingsWith({}, 'en') });
     expect(count(mail.text, HOSTILE)).toBe(3);
     expect(mail.html).not.toContain('<script>');
     expect(count(mail.html, ESCAPED_HOSTILE)).toBe(3);
@@ -648,8 +729,8 @@ describe('the request-outcome notice', () => {
     const reason = 'Use $& and $1 and {appName} and {party}';
     const mail = renderRequestOutcomeNotice({
       locale: 'en',
-      defaultLocale: 'en',
-      notices: [{ kind: 'name', outcome: 'rejected', requested: null, parent_name: null, reason }]
+      settings: settingsWith({}, 'en'),
+      notices: [{ kind: 'name', outcome: 'rejected', requested: null, parentName: null, reason }]
     });
     expect(mail.text).toContain(reason);
     expect(unescaped(mail.html)).toContain(reason);
@@ -658,11 +739,11 @@ describe('the request-outcome notice', () => {
 
   it("reads the party's name in the recipient's locale, then the project default, then any locale", () => {
     const parentName = { sv: 'Svenska partiet', fi: 'Suomen puolue', de: 'Deutsche Partei' };
-    function render(locale: SignInMailLocale, defaultLocale: string | null, name: Record<string, string>): string {
+    function render(locale: MailLocale, defaultLocale: string | null, name: Record<string, string>): string {
       return renderRequestOutcomeNotice({
         locale,
-        defaultLocale,
-        notices: [{ kind: 'parent', outcome: 'linked', requested: 'X', parent_name: name, reason: null }]
+        settings: settingsWith({}, defaultLocale),
+        notices: [{ kind: 'parent', outcome: 'linked', requested: 'X', parentName: name, reason: null }]
       }).text;
     }
     expect(render('sv', 'fi', parentName)).toContain('Svenska partiet');
@@ -673,11 +754,11 @@ describe('the request-outcome notice', () => {
 
   it('renders one sentence per notice, in the order given, before the closing', () => {
     const notices: Array<RequestOutcomeNotice> = [
-      { kind: 'name', outcome: 'approved', requested: null, parent_name: null, reason: null },
-      { kind: 'parent', outcome: 'rejected', requested: 'First', parent_name: null, reason: null },
-      { kind: 'parent', outcome: 'linked', requested: 'Second', parent_name: { en: 'Third' }, reason: null }
+      { kind: 'name', outcome: 'approved', requested: null, parentName: null, reason: null },
+      { kind: 'parent', outcome: 'rejected', requested: 'First', parentName: null, reason: null },
+      { kind: 'parent', outcome: 'linked', requested: 'Second', parentName: { en: 'Third' }, reason: null }
     ];
-    const mail = renderRequestOutcomeNotice({ locale: 'en', defaultLocale: 'en', notices });
+    const mail = renderRequestOutcomeNotice({ locale: 'en', notices, settings: settingsWith({}, 'en') });
     const sentences = REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES.en;
     const approved = mail.text.indexOf(sentences.nameApproved);
     const first = mail.text.indexOf('First');
@@ -688,20 +769,55 @@ describe('the request-outcome notice', () => {
     expect(count(mail.html, '<p>')).toBe(4);
   });
 
+  it('uses a sentence override in its own locale only, filling its placeholders with the values as text', () => {
+    const settings = settingsWith({
+      'accountAccess.requestOutcomeNotice.parentRejected': { en: 'The municipality refused “{requested}” <i>.' },
+      'accountAccess.requestOutcomeNotice.reason': { en: 'Because: {reason}' },
+      'accountAccess.requestOutcomeNotice.closing': { en: 'Questions? Ask {appName}.' }
+    });
+    const notices: Array<RequestOutcomeNotice> = [OUTCOMES[2]];
+    const mail = renderRequestOutcomeNotice({ locale: 'en', notices, settings });
+    expect(mail.text).toBe(
+      `The municipality refused “Asked Party” <i>.\n\nBecause: Not registered\n\nQuestions? Ask ${DEFAULT_APP_NAMES.en}.\n`
+    );
+    expect(mail.html).toContain('The municipality refused “Asked Party” &lt;i&gt;.');
+    expect(mail.html).not.toContain('<i>');
+    expect(renderRequestOutcomeNotice({ locale: 'fi', notices, settings })).toEqual(
+      renderRequestOutcomeNotice({ locale: 'fi', notices, settings: EMPTY_MAIL_SETTINGS })
+    );
+  });
+
+  it('fills only the app name in a subject override, so no requested name, party name or reason reaches the header', () => {
+    const settings = settingsWith({
+      'accountAccess.requestOutcomeNotice.subject': { en: '{appName}: {requested} {party} {reason}' }
+    });
+    const mail = renderRequestOutcomeNotice({ locale: 'en', notices: [OUTCOMES[2], OUTCOMES[3]], settings });
+    expect(mail.subject).toBe(`${DEFAULT_APP_NAMES.en}: {requested} {party} {reason}`);
+    for (const value of ['Asked Party', 'Gone Party', 'Not registered', 'Duplicate']) {
+      expect(mail.subject).not.toContain(value);
+    }
+  });
+
   it('renders the default locale for a value outside the set, and uses an app-name override in its own locale only', () => {
     const notices: Array<RequestOutcomeNotice> = [OUTCOMES[4]];
-    expect(renderRequestOutcomeNotice({ locale: 'de' as SignInMailLocale, defaultLocale: null, notices }).locale).toBe(
-      DEFAULT_MAIL_LOCALE
-    );
+    expect(
+      renderRequestOutcomeNotice({ locale: 'de' as MailLocale, notices, settings: settingsWith({}, null) }).locale
+    ).toBe(DEFAULT_MAIL_LOCALE);
     const hostile = 'Vaalit <b>&</b>';
     const settings: MailSettings = { ...EMPTY_MAIL_SETTINGS, appNames: { fi: hostile } };
-    const fi = renderRequestOutcomeNotice({ locale: 'fi', defaultLocale: 'fi', notices, settings });
+    const fi = renderRequestOutcomeNotice({ locale: 'fi', notices, settings: { ...settings, defaultLocale: 'fi' } });
     expect(fi.subject.startsWith(`${hostile}: `)).toBe(true);
     expect(fi.text).toContain(hostile);
     expect(fi.html).not.toContain('<b>');
     expect(fi.html).toContain('Vaalit &lt;b&gt;&amp;&lt;/b&gt;');
-    expect(renderRequestOutcomeNotice({ locale: 'sv', defaultLocale: 'fi', notices, settings }).subject).toContain(
-      DEFAULT_APP_NAMES.sv
-    );
+    expect(
+      renderRequestOutcomeNotice({ locale: 'sv', notices, settings: { ...settings, defaultLocale: 'fi' } }).subject
+    ).toContain(DEFAULT_APP_NAMES.sv);
+  });
+});
+
+describe('escapeHtml', () => {
+  it('escapes the ampersand first, so an existing reference is not double-decoded', () => {
+    expect(escapeHtml('&lt;')).toBe('&amp;lt;');
   });
 });

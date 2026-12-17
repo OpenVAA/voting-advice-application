@@ -1,5 +1,5 @@
 /**
- * The bounded event queue: its cap, its flush in slices, its timer, which skips a tick while its flush is in flight, and its one flush at shutdown, driven with recording and hanging stand-in providers.
+ * The bounded event queue: its cap, its flush in slices, its timer, which skips a tick while its flush is in flight, and its one unsliced flush of the whole queue at shutdown, driven with recording and hanging stand-in providers.
  *
  * @vitest-environment node
  */
@@ -200,6 +200,54 @@ describe('createQueue', () => {
     queue.stop();
   });
 
+  it('flushes more than one batch on the timer as one capture call per slice', async () => {
+    vi.useFakeTimers();
+    const { provider, batches } = recordingProvider();
+    const queue = createQueue({ provider, flushIntervalMs: 2_000 });
+    queue.enqueue(events(250));
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(batches.map((batch) => batch.length)).toEqual([100, 100, 50]);
+    expect(queue.size()).toBe(0);
+    queue.stop();
+  });
+
+  it('flushAll sends every queued event in one capture call, whatever the batch size, and reports drops', async () => {
+    const { provider, batches } = recordingProvider();
+    const queue = createQueue({ provider, maxSize: 300, batchSize: 100, flushIntervalMs: 2_000 });
+    queue.enqueue(events(301));
+    await queue.flushAll();
+    expect(batches).toHaveLength(1);
+    expect(indices(batches)[0]).toEqual(Array.from({ length: 300 }, (_, i) => i));
+    expect(queue.size()).toBe(0);
+    expect(warn).toHaveBeenCalledWith(expect.any(String), { dropped: 1 });
+
+    await queue.flushAll();
+    expect(provider.capture).toHaveBeenCalledTimes(1);
+    queue.stop();
+  });
+
+  it('leaves the slices a hanging timer flush has not yet sent in the queue, for a flushAll to take', async () => {
+    vi.useFakeTimers();
+    const { provider, batches, release } = hangingProvider();
+    const queue = createQueue({ provider, batchSize: 2, flushIntervalMs: 2_000 });
+    queue.enqueue(events(5));
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(indices(batches)).toEqual([[0, 1]]);
+    expect(queue.size()).toBe(3);
+
+    void queue.flushAll();
+    expect(indices(batches)).toEqual([
+      [0, 1],
+      [2, 3, 4]
+    ]);
+    release();
+    release();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(provider.capture).toHaveBeenCalledTimes(2);
+    expect(queue.size()).toBe(0);
+    queue.stop();
+  });
+
   it('stops flushing on its own once stopped', async () => {
     vi.useFakeTimers();
     const { provider } = recordingProvider();
@@ -222,7 +270,7 @@ describe('createQueue', () => {
 });
 
 describe('registerShutdownFlush', () => {
-  it('flushes once when the shutdown event is emitted, and does nothing on a second emission', async () => {
+  it('flushes the whole queue once when the shutdown event is emitted, and does nothing on a second emission', async () => {
     const { provider, batches } = recordingProvider();
     const queue = createQueue({ provider, flushIntervalMs: 2_000 });
     const emitter = new EventEmitter();
@@ -240,7 +288,20 @@ describe('registerShutdownFlush', () => {
     expect(provider.capture).toHaveBeenCalledTimes(1);
   });
 
-  it('still flushes at shutdown while a timer flush hangs', async () => {
+  it('forwards more than one batch queued at shutdown in one capture call', async () => {
+    const { provider, batches } = recordingProvider();
+    const queue = createQueue({ provider, flushIntervalMs: 2_000 });
+    const emitter = new EventEmitter();
+    registerShutdownFlush(queue, emitter);
+    queue.enqueue(events(300));
+
+    emitter.emit('sveltekit:shutdown');
+    await vi.waitFor(() => expect(provider.capture).toHaveBeenCalledTimes(1));
+    expect(batches[0]).toHaveLength(300);
+    expect(queue.size()).toBe(0);
+  });
+
+  it('still flushes the whole queue at shutdown while a timer flush hangs', async () => {
     vi.useFakeTimers();
     const { provider, batches } = hangingProvider();
     const queue = createQueue({ provider, flushIntervalMs: 2_000 });

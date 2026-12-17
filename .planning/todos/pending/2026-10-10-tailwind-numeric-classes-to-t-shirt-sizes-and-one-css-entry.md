@@ -10,6 +10,22 @@ files:
 tags: [frontend, ui, improvement]
 keywords: [tailwind, spacing-scale, t-shirt-sizes, css-structure, refactor, spacing, content-padding, safe-area, edgetoedge]
 github_issues: [348]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "all"
+  type: "tech-debt"
+  type2: "ux"
+  size: L
+  prod_risk: L
+  user_visible: no
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:THEME-04"
+  note: "Needs scale steps between md and lg decided; coordinate with v2.20 theme CSS work"
 ---
 
 ## Problem

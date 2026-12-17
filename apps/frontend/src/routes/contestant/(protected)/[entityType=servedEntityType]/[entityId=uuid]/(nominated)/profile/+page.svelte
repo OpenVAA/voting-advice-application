@@ -24,7 +24,6 @@ Which fields a profile has, and every text that differs between the two entity t
   import { isPreferenceOrderQuestion } from '@openvaa/data';
   import { tick } from 'svelte';
   import { AutosaveStatus } from '#contestant/components/autosaveStatus/index.ts';
-  import { EntityProfileFields } from '#contestant/components/entityProfileFields/index.ts';
   import { NameChangeRequest } from '#contestant/components/nameChangeRequest/index.ts';
   import { NotEditableNote } from '#contestant/components/notEditableNote/index.ts';
   import { MainContent } from '#layouts/main/index.ts';
@@ -34,25 +33,23 @@ Which fields a profile has, and every text that differs between the two entity t
   import { iconBadgeClass, QuestionInput } from '#lib/components/input/index.ts';
   import PreventNavigation from '#lib/components/preventNavigation/PreventNavigation.svelte';
   import { SuccessMessage } from '#lib/components/successMessage/index.ts';
-  import { hasNomination, profileSaveTarget, taskStateOf, unansweredQuestionsOf } from '#lib/contestant/tasks/index.ts';
+  import { profileSaveTarget, unansweredQuestionsOf } from '#lib/contestant/tasks/index.ts';
   import { createAnswerAutosave } from '#lib/contestant/utils/answerAutosave.svelte.ts';
   import { entityDescriptorOf, servedEntityTypeOf } from '#lib/contestant/utils/entityDescriptor.ts';
   import { createEntityNotices } from '#lib/contestant/utils/entityNotices.svelte.ts';
   import { isHiddenIfMissingAnswers } from '#lib/contestant/utils/hideIfMissingAnswers.ts';
-  import { infoQuestionGroups } from '#lib/contestant/utils/infoQuestionGroups.ts';
   import { isNameEditable, isRequiredNameMissing, nameState } from '#lib/contestant/utils/nameRule.ts';
   import { opinionQuestionsStateOf } from '#lib/contestant/utils/opinionQuestionsState.ts';
   import { lockedAfterRefusedSave, rereadPageData } from '#lib/contestant/utils/rereadPageData.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
-  import { prepareDataWriter } from '#lib/contexts/utils/prepareDataWriter.ts';
   import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
+  import { EntityProfileFields } from '#lib/dynamic-components/entityProfileFields/index.ts';
   import { goto } from '$app/navigation';
-  import type { EntityNames, LocalizedAnswer } from '@openvaa/app-shared';
+  import type { LocalizedAnswer } from '@openvaa/app-shared';
   import type { Id } from '@openvaa/core';
   import type { AnyQuestionVariant } from '@openvaa/data';
   import type { Snippet } from 'svelte';
-  import type { RequestNameChangeResult } from '#lib/api/base/dataWriter.type.ts';
   import type { IdentityFieldDescriptor } from '#lib/contestant/utils/entityDescriptor.ts';
   import type { NameState } from '#lib/contestant/utils/nameRule.ts';
   import type { TranslationKey } from '#types/index.ts';
@@ -71,9 +68,7 @@ Which fields a profile has, and every text that differs between the two entity t
   /** The autosave of the long-text info answers, which are stored as they are typed. */
   const autosave = createAnswerAutosave({ userData });
   /** Whether anything is unsaved that the autosave does not cover: a staged property, or a drafted answer other than what the autosave is storing. */
-  const hasUnsavedNotAutosaved = $derived(
-    userData.unsavedProperties.length > 0 || userData.unsavedQuestionIds.some((id) => !autosave.handles(id))
-  );
+  const hasUnsavedNotAutosaved = $derived(autosave.hasOtherUnsaved);
 
   ////////////////////////////////////////////////////////////////////
   // State variables
@@ -139,7 +134,12 @@ Which fields a profile has, and every text that differs between the two entity t
   /** The editable info questions under their categories, or none while the context offers fewer than two categories: the headings are shown only for two or more. */
   const editableInfoGroups = $derived(
     contestantCtx.infoQuestionCategories.length > 1
-      ? infoQuestionGroups({ categories: contestantCtx.infoQuestionCategories, questions: editableInfoQuestions })
+      ? contestantCtx.infoQuestionCategories
+          .map((category) => ({
+            category,
+            questions: editableInfoQuestions.filter((q) => q.category.id === category.id)
+          }))
+          .filter((g) => g.questions.length > 0)
       : []
   );
 
@@ -205,24 +205,12 @@ Which fields a profile has, and every text that differs between the two entity t
   ////////////////////////////////////////////////////////////////////
 
   /** The entity's pending name request and decided notices, read as its editor or, in act-as, as an administrator. */
-  const notices = createEntityNotices(() => {
-    const entity = contestantCtx.selectedEntity;
-    return entity && { type: entity.type, id: entity.id, asAdmin: !!contestantCtx.actAs };
-  });
+  const notices = createEntityNotices(contestantCtx);
 
-  // Read again whenever the selected entity or the act-as state changes.
+  // Read again whenever the selected entity changes, which it does when act-as starts or ends.
   $effect(() => {
     notices.load();
   });
-
-  /**
-   * Ask the administrators to change the selected entity's names. Never through the page's save: the request writes no entity row.
-   */
-  async function requestNameChange(names: EntityNames): Promise<RequestNameChangeResult> {
-    const entity = contestantCtx.selectedEntity;
-    if (!entity) return { type: 'failure' };
-    return prepareDataWriter().requestNameChange({ type: entity.type, id: entity.id, names });
-  }
 
   ////////////////////////////////////////////////////////////////////
   // Handle saving answers and define submit label and notes
@@ -230,7 +218,8 @@ Which fields a profile has, and every text that differs between the two entity t
 
   /** How many required info questions have no answer in what the page shows: the saved data with the draft. */
   const shownUnansweredRequiredInfoCount = $derived(
-    unansweredQuestionsOf(contestantCtx.requiredInfoQuestions, userData.current?.entity.answers).length
+    unansweredQuestionsOf(contestantCtx.requiredInfoQuestions, userData.current?.entity.answers, contestantCtx.locale)
+      .length
   );
 
   let allRequiredFilled = $derived(shownUnansweredRequiredInfoCount === 0 && !requiredNameMissing);
@@ -281,19 +270,10 @@ Which fields a profile has, and every text that differs between the two entity t
   const prospectiveTarget = $derived.by(() => {
     const saved = contestantCtx.taskState;
     if (!saved.known) return profileSaveTarget(saved);
-    const unansweredOpinionQuestions = contestantCtx.unansweredOpinionQuestions;
     return profileSaveTarget(
-      taskStateOf({
-        // A known state is one whose entity is known and, where the entity has a nomination, whose question lists are loaded.
-        entityKnown: true,
-        hasNomination: hasNomination(contestantCtx.nominations),
-        nominationEntryOffered: contestantCtx.nominationEntryOffered,
-        questionsReady: true,
+      contestantCtx.taskStateWith({
         unansweredRequiredInfoCount: shownUnansweredRequiredInfoCount,
-        requiredNameMissing,
-        opinionCount: contestantCtx.opinionQuestions.length,
-        unansweredOpinionCount: unansweredOpinionQuestions.length,
-        firstUnansweredOpinionId: unansweredOpinionQuestions[0]?.id
+        requiredNameMissing
       })
     );
   });
@@ -429,7 +409,7 @@ Which fields a profile has, and every text that differs between the two entity t
    */
   function handleCancel(): void {
     bypassPreventNavigation = true;
-    userData.resetUnsaved({ keep: autosave.keptIds });
+    userData.resetUnsaved({ keep: autosave.coveredIds });
     goto(getRoute.current('ContestantAppEntityHome')).then(() => (bypassPreventNavigation = false));
   }
 
@@ -437,7 +417,7 @@ Which fields a profile has, and every text that differs between the two entity t
    * Reset saved answers when leaving the page.
    */
   function handleNavigationConfirm(): void {
-    userData.resetUnsaved({ keep: autosave.keptIds });
+    userData.resetUnsaved({ keep: autosave.coveredIds });
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -456,27 +436,21 @@ Which fields a profile has, and every text that differs between the two entity t
 <!-- One editable info question -->
 {#snippet infoQuestionItem(question: AnyQuestionVariant)}
   {@const answer = userData.current?.entity.answers?.[question.id]}
+  {@const longText = getCustomData(question).longText}
   <div data-testid="contestant-profile-info-item">
-    {#if getCustomData(question).longText}
-      <QuestionInput
-        {question}
-        {answer}
-        commitOn="input"
-        onChange={({ value }) => autosave.stage(question.id, { value } as LocalizedAnswer)}
-        bind:error={infoErrors[question.id]}
-        bind:this={questionInputs[question.id]}
-        locked={contestantCtx.answersLocked}
-        onShadedBg />
+    <QuestionInput
+      {question}
+      {answer}
+      bind:error={infoErrors[question.id]}
+      bind:this={questionInputs[question.id]}
+      locked={contestantCtx.answersLocked}
+      onShadedBg
+      commitOn={longText ? 'input' : undefined}
+      onChange={longText
+        ? ({ value }) => autosave.stage(question.id, { value } as LocalizedAnswer)
+        : handleQuestionInputChange} />
+    {#if longText}
       <AutosaveStatus status={autosave.status(question.id)} onSaveAgain={() => autosave.saveAgain(question.id)} />
-    {:else}
-      <QuestionInput
-        {question}
-        {answer}
-        onChange={handleQuestionInputChange}
-        bind:error={infoErrors[question.id]}
-        bind:this={questionInputs[question.id]}
-        locked={contestantCtx.answersLocked}
-        onShadedBg />
     {/if}
   </div>
 {/snippet}
@@ -509,9 +483,8 @@ Which fields a profile has, and every text that differs between the two entity t
       currentNames={nameValues}
       nameState={currentNameState}
       editingLocked={contestantCtx.answersLocked}
-      actAs={!!contestantCtx.actAs}
       {notices}
-      {requestNameChange}
+      requestNameChange={contestantCtx.requestNameChange}
       onStale={() => rereadPageData(LOG_LABEL)}
       class="mt-md" />
   </section>

@@ -23,27 +23,23 @@ export interface ProviderClaimConfig {
   lastNameProp: string;
 }
 
-/** The `IDENTITY_PROVIDER_TYPE` keywords this function accepts. */
-export type ProviderKeyword = 'signicat-ftn' | 'idura-ftn';
+/**
+ * The `IDENTITY_PROVIDER_TYPE` keywords this function accepts.
+ *
+ * Signicat, or another OIDC provider, is supported by adding its keyword here and its entry to `PROVIDER_CONFIGS`, together with the frontend's provider module, and configuring it separately.
+ */
+export type ProviderKeyword = 'idura-ftn';
 
 /**
- * Per-provider claim configurations, keyed by the `IDENTITY_PROVIDER_TYPE` keyword. Both are Finnish Trust Network mappings, hence the `-ftn` suffix.
+ * Per-provider claim configurations, keyed by the `IDENTITY_PROVIDER_TYPE` keyword. `'idura-ftn'` is a Finnish Trust Network mapping, hence the `-ftn` suffix.
  *
- * - `'signicat-ftn'`: Uses `sub` (stable OIDC subject) for identity matching.
  * - `'idura-ftn'`: Uses `sub` (persistent pseudonym) for identity matching.
  *
  * `identityMatchProp` MUST name a claim that is unique per person. It is not merely a lookup hint: its value becomes `app_metadata.identity_match_value` (the key `public.identity_account_find` matches on) AND the local part of the placeholder email the auth user is created with, so two people whose claim values collide resolve to ONE Supabase account -- the second to authenticate is silently logged in as the first.
  * `birthdate` is the worked counter-example: keying on it makes that collision a certainty for any realistic candidate population rather than a corner case. Never key on a claim that is not an identifier.
  *
- * Confirmed against the provider's documentation (retrieved 2026-08-29): Signicat's `sub` is the HASHED, PERSISTENT subject: the provider's Subject page lists Finnish Trust Network as returning a *transient* raw subject, and then states that for such an eID it substitutes a unique-and-consistent attribute -- the national identity number -- and hashes that instead, so the `sub` we receive is stable per person for a given Signicat organisation. Two consequences a change here must respect: the organisation identifier is an input to that hash, so moving to a different Signicat organisation re-keys every stored user, and the substitution is the provider's choice rather than an intrinsic property.
- * DO NOT substitute `ftn_sub` for `sub`. It looks like the more specific identifier and is not one: the provider's own note says "Do not use this attribute as a permanent identifier for the end-user, as it may be transient and is not guaranteed to be globally unique" -- switching to it would expose the identity-key collision described above.
  */
 export const PROVIDER_CONFIGS = {
-  'signicat-ftn': {
-    identityMatchProp: 'sub',
-    firstNameProp: 'given_name',
-    lastNameProp: 'family_name'
-  },
   'idura-ftn': {
     identityMatchProp: 'sub',
     firstNameProp: 'given_name',

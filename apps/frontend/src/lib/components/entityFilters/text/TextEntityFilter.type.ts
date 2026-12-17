@@ -7,7 +7,11 @@ export type TextEntityFilterProps = SvelteHTMLElements['div'] & {
    */
   filter: TextFilter<MaybeWrappedEntityVariant>;
   /**
-   * The placeholder text. @default t('components.entityFilters.text.placeholder')
+   * The name of the filter, read to assistive technology as the name of the text field.
+   */
+  label: string;
+  /**
+   * The placeholder text. @default t('entityFilters.text.placeholder')
    */
   placeholder?: string;
   /**

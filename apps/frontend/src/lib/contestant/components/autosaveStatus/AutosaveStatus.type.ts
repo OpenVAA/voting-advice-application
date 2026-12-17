@@ -7,7 +7,7 @@ export type AutosaveStatusProps = HTMLAttributes<HTMLParagraphElement> & {
    */
   status: AutosaveState;
   /**
-   * Store the field's text again. While `status` is `'changed'` a button that calls it follows the line.
+   * Store the field's text again. While `status` is `'failed'` or `'changed'` a button that calls it follows the line.
    */
   onSaveAgain?: () => void;
   /**

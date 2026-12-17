@@ -48,13 +48,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import {
-  DENO_EXTENSIONS,
-  DENO_ROOT,
-  commentMapOf,
-  enumerateFiles,
-  parseEnvAssignments
-} from './assert-env-pair-registry.mjs';
+import { DENO_EXTENSIONS, DENO_ROOT, enumerateFiles, parseEnvAssignments } from './assert-env-pair-registry.mjs';
+import { commentMapOf } from './lib/comment-spans.mjs';
 
 const SELF = 'scripts/assert-edge-function-env.mjs';
 

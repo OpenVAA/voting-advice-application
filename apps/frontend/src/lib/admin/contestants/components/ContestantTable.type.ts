@@ -1,8 +1,7 @@
-import type { ContestantListNomination, ContestantListRow, ServedEntityType } from '@openvaa/app-shared';
+import type { ContestantListRow, ServedEntityType } from '@openvaa/app-shared';
 import type { Snippet } from 'svelte';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { PaginationProps } from '#lib/admin/components/table/index.ts';
-import type { TranslationKey } from '#types/index.ts';
 import type { ContestantColumn } from '../columns';
 
 export type ContestantTableProps = SvelteHTMLElements['div'] & {
@@ -30,15 +29,4 @@ export type ContestantTableProps = SvelteHTMLElements['div'] & {
    * Rendered in place of the table when there are no rows.
    */
   empty?: Snippet;
-};
-
-export type NominationCellProps = {
-  /**
-   * The row's nominations in the column's election.
-   */
-  nominations: ReadonlyArray<ContestantListNomination>;
-  /**
-   * What the nomination's parent is: a candidate's party or a party's alliance.
-   */
-  parentLabel: TranslationKey;
 };

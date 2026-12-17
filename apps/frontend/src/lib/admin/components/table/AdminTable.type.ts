@@ -91,6 +91,10 @@ export type AdminTableSelection<TRow> = {
    * Called with the new set of selected ids when a checkbox is toggled.
    */
   onChange: (selected: Set<string>) => void;
+  /**
+   * Whether a row may be selected. A row it refuses has no checkbox, and the header's checkbox leaves it out. @default every row may be selected
+   */
+  isSelectable?: (row: TRow) => boolean;
 };
 
 export type AdminTableProps<TRow> = SvelteHTMLElements['div'] & {

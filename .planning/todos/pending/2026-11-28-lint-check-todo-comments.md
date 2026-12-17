@@ -9,6 +9,21 @@ github_issues: [563]
 files:
   - packages/shared-config/eslint.config.mjs
   - .github/workflows
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "repo"
+  app: "none"
+  type: "ci-tooling"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "quick win; ~40 existing TODOs need triage first"
 ---
 
 # Flag TODO comments in lint or CI

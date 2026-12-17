@@ -3,7 +3,7 @@
  *
  * The cases use this repo's own class vocabulary. `apps/frontend/src/app.css` replaces Tailwind's theme (`--spacing-*: initial`, `--border-width-*: initial` and more at the top of its `@theme` block) with scales that mix numeric and word names, which a default-configured `twMerge` misgroups: it drops some classes that should survive and leaves some genuine conflicts unmerged.
  *
- * The case that matters most is `cn('border-md', 'border-neutral')`: `border-md` is a 1px border width, not a number, so a default configuration lets it fall through to the border-colour group, where `border-neutral` evicts it. That is `Toggle.svelte` losing its border with no caller involved.
+ * The case that matters most is `cn('border-md', 'border-neutral')`: `border-md` is a 1px border width, not a number, so a default configuration lets it fall through to the border-colour group, where `border-neutral` evicts it. That is a component's own border silently disappearing, with no caller involved.
  *
  * Assertions are on token sets, never on the raw output string: `twMerge` promises nothing about whitespace or order beyond last-wins.
  */
@@ -11,7 +11,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BORDER_WIDTH_WORD_NAMES, cn, concatClass, SPACING_WORD_NAMES } from './components';
+import { BORDER_WIDTH_WORD_NAMES, cn, concatClass, idRefs, SPACING_WORD_NAMES } from './components';
 
 /** The distinct tokens of a class string, order-insensitive. */
 function tokens(value: string): Set<string> {
@@ -48,7 +48,7 @@ describe('cn — conflicts that MUST be resolved, later wins', () => {
 });
 
 describe('cn — non-conflicts that MUST both survive, because they target different CSS properties', () => {
-  it('keeps a custom border WIDTH alongside a border COLOUR — the Toggle.svelte case', () => {
+  it('keeps a custom border WIDTH alongside a border COLOUR', () => {
     // The single most important assertion in this file. It fails on a default-configured twMerge.
     expectTokens(cn('border-md', 'border-neutral'), ['border-md', 'border-neutral']);
   });
@@ -97,6 +97,17 @@ describe('cn — the clsx half: composition', () => {
 
   it('returns the empty string for no arguments', () => {
     expect(cn()).toBe('');
+  });
+});
+
+describe('idRefs', () => {
+  it('joins the present ids in their order, skipping the absent ones', () => {
+    expect(idRefs('caller', undefined, false, null, '', 'error')).toBe('caller error');
+  });
+
+  it('is undefined when no id is present', () => {
+    expect(idRefs()).toBeUndefined();
+    expect(idRefs(undefined, false, null, '')).toBeUndefined();
   });
 });
 

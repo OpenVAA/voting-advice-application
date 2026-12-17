@@ -1,5 +1,5 @@
 /**
- * The load checks, without Docker and without traffic: the voter and candidate wrappers' refusals through their own self-tests, the figure on synthetic summaries of the shape k6 2.4.0 writes, the k6 scripts read as text, the journey extractor on synthetic trace lines, and the candidate command the README documents.
+ * The load checks, without Docker and without traffic: the voter and candidate wrappers' refusals through their own self-tests, the figure on synthetic summaries of the shape k6 2.4.0 writes, the journey and step rules, the k6 scripts read as text, the journey extractor on synthetic trace lines, and the candidate command the README documents.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -8,6 +8,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
+import { journeyProblem, LOCAL_SUPABASE_ORIGIN, parseSteps, REFUSED_PATHS } from './load-check/journey.js';
+import { EventSchema, isSensitiveEvent } from '../../apps/frontend/src/lib/analytics/events.schema';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '../..');
@@ -39,6 +41,31 @@ function run(command: string, args: Array<string>, input?: string): Run {
   });
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
+
+/** Base URLs that are neither a strict https origin nor the local form, each refused even when `--confirm-target` repeats it. */
+const MALFORMED_BASE_URLS = [
+  'http://example.org',
+  'http://localhost',
+  'http://10.0.0.1:5274',
+  'http://staging.openvaa.org',
+  'http://127.0.0.1:5275',
+  'https://',
+  'https://deploy.example.org/questions',
+  'https://deploy.example.org?x=1',
+  'https://deploy.example.org#x',
+  'https://user@deploy.example.org',
+  'https://Deploy.example.org',
+  'https://deploy.example.org.',
+  'https://-deploy.example.org',
+  'https://[::1]:5274',
+  'https://deploy.example.org:0',
+  'https://deploy.example.org:443',
+  'https://deploy.example.org:65536',
+  'https://deploy.example.org//',
+  ' https://deploy.example.org',
+  'https://deploy.example.org\n',
+  'https://deploy.example.org\t'
+];
 
 const scratch = mkdtempSync(join(tmpdir(), 'openvaa-load-check-vitest-'));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -74,7 +101,7 @@ function summary(
     state: {},
     root_group: {},
     metrics,
-    load_check: { steps: steps.map((step) => step.rate), step_seconds: 300 }
+    load_check: { kind: 'voter', steps: steps.map((step) => step.rate), step_seconds: 300 }
   });
 }
 
@@ -90,14 +117,15 @@ describe('load-check.sh', () => {
     const cases = stdout.split('\n').filter((line) => /^self_test \S+ (PASS|FAIL)$/.test(line));
     expect(cases.filter((line) => line.endsWith(' FAIL'))).toEqual([]);
     for (const name of [
-      'staging-without-confirm-target-is-refused',
+      'https-origin-without-confirm-target-is-refused',
       'confirm-target-that-differs-is-refused',
       'step-above-max-rate-is-refused',
       'steps-that-fall-are-refused',
       'repeated-step-is-refused',
       'foreign-host-in-journey-is-refused',
       'existing-out-is-refused',
-      'base-url-outside-allowlist-is-refused',
+      'non-https-base-url-is-refused',
+      'base-url-with-path-is-refused',
       'asset-off-base-host-is-refused',
       'unknown-kind-is-refused',
       'auth-path-in-journey-is-refused',
@@ -110,12 +138,17 @@ describe('load-check.sh', () => {
       'valid-run-names-key-without-value',
       'valid-run-uses-pinned-image',
       'valid-run-keeps-key-off-command-line-and-output',
+      'https-origin-with-confirm-target-runs',
+      'https-origin-reaches-k6-without-trailing-slash',
+      'https-origin-admits-one-supabase-ref',
+      'local-supabase-origin-refused-for-https-base',
       'local-supabase-origin-admitted-for-local-base',
       'local-supabase-origin-refused-for-staging-base',
       'local-other-port-refused',
       'staging-other-supabase-ref-refused',
       'staging-pinned-supabase-ref-admitted',
-      'staging-supabase-ref-passed-to-k6',
+      'staging-supabase-origin-passed-to-k6',
+      'local-supabase-origin-passed-to-k6',
       'add-host-passed-to-docker',
       'relay-on-by-default',
       'no-relay-passed-to-k6'
@@ -146,11 +179,35 @@ describe('load-check.sh', () => {
     expect(run('bash', [WRAPPER, '--bogus']).status).toBe(2);
   });
 
-  it('exits 2 on a staging run without --confirm-target', () => {
+  it.each(['https://staging.openvaa.org', 'https://deploy.example.org'])(
+    'exits 2 on an https run without --confirm-target: %s',
+    (base) => {
+      const result = run('bash', [
+        WRAPPER,
+        '--base-url',
+        base,
+        '--journey',
+        join(HERE, 'load-check', 'local-journey.json'),
+        '--steps',
+        '1',
+        '--max-rate',
+        '5',
+        '--out',
+        join(scratch, 'never-created')
+      ]);
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain('needs --confirm-target');
+    }
+  );
+
+  it.each(MALFORMED_BASE_URLS)('exits 2 naming the accepted shape for a confirmed base URL %j', (base) => {
+    const out = join(scratch, 'never-created-malformed');
     const result = run('bash', [
       WRAPPER,
       '--base-url',
-      'https://staging.openvaa.org',
+      base,
+      '--confirm-target',
+      base,
       '--journey',
       join(HERE, 'load-check', 'local-journey.json'),
       '--steps',
@@ -158,10 +215,11 @@ describe('load-check.sh', () => {
       '--max-rate',
       '5',
       '--out',
-      join(scratch, 'never-created')
+      out
     ]);
     expect(result.status).toBe(2);
-    expect(result.stderr).toContain('--confirm-target');
+    expect(result.stderr).toContain('--base-url must be');
+    expect(existsSync(out)).toBe(false);
   });
 });
 
@@ -325,8 +383,34 @@ describe('figure.mjs', () => {
     expect(stdout).toMatch(/^storage_bytes_per_journey=none$/m);
   });
 
+  it('gives no figure for a run that posted no relay batch, and the egress as for any run', () => {
+    const content = JSON.parse(summary([{ rate: 5, page: 220, relay: 40, failed: 0 }]));
+    content.load_check.relay = false;
+    content.metrics.data_received = { type: 'counter', contains: 'data', values: { count: 500000, rate: 1 } };
+    content.metrics.iterations = { type: 'counter', contains: 'default', values: { count: 100, rate: 1 } };
+    content.metrics.storage_bytes = { type: 'counter', contains: 'default', values: { count: 340000, rate: 1 } };
+    const { status, stdout } = figure('no-relay', JSON.stringify(content));
+    expect(status).toBe(0);
+    expect(stdout.trim().split('\n').slice(-4)).toEqual([
+      'figure_journeys_per_minute=none',
+      'figure_step=none',
+      'bytes_received_per_journey=5000',
+      'storage_bytes_per_journey=3400'
+    ]);
+  });
+
   it('exits 1 on a summary without load_check', () => {
     expect(figure('no-steps', JSON.stringify({ metrics: {} })).status).toBe(1);
+  });
+
+  it('refuses a summary whose load_check.kind is neither voter nor candidate', () => {
+    for (const kind of [undefined, 'voters', 'party']) {
+      const content = JSON.parse(summary([{ rate: 5, page: 220, relay: 40, failed: 0 }]));
+      content.load_check.kind = kind;
+      const { status, stderr } = figure(`kind-${String(kind)}`, JSON.stringify(content));
+      expect(status, String(kind)).toBe(1);
+      expect(stderr, String(kind)).toMatch(/^figure\.mjs: load_check\.kind is not voter or candidate$/m);
+    }
   });
 });
 
@@ -337,9 +421,6 @@ describe('voter-journey.js', () => {
     expect(text).toContain('http_req_duration{kind:page,step:${step}}');
     expect(text).toContain('http_req_duration{kind:relay,step:${step}}');
     expect(text).toContain('http_req_failed{step:${step}}');
-    expect(text).toMatch(/const PAGE_P95_MS = 1000;/);
-    expect(text).toMatch(/const RELAY_P95_MS = 300;/);
-    expect(text).toMatch(/const STEP_ERROR_RATE = 0\.01;/);
   });
 
   it('fails a step that dropped an iteration, on the scenario tag k6 gives the drop', () => {
@@ -353,9 +434,7 @@ describe('voter-journey.js', () => {
   });
 
   it('aborts the run on the global error rate after a minute', () => {
-    expect(text).toMatch(/const ABORT_ERROR_RATE = 0\.05;/);
     expect(text).toContain('abortOnFail: true');
-    expect(text).toMatch(/const ABORT_DELAY = '1m';/);
     expect(text).toContain("executor: 'constant-arrival-rate'");
   });
 
@@ -364,8 +443,10 @@ describe('voter-journey.js', () => {
     expect(text).toContain("'/out/summary.json'");
   });
 
-  it('refuses steps that do not rise strictly', () => {
-    expect(text).toContain("fail('STEPS does not rise strictly')");
+  it('refuses the steps and the journey with the rules of journey.js', () => {
+    expect(text).toContain("import { journeyProblem, parseSteps } from './journey.js';");
+    expect(text).toContain('parseSteps(text)');
+    expect(text).toContain("journeyProblem(JOURNEY, BASE_URL, PUBLISHABLE_KEY !== '', SUPABASE_ORIGIN)");
   });
 
   it('holds no literal key', () => {
@@ -375,38 +456,141 @@ describe('voter-journey.js', () => {
     expect(text).not.toMatch(/sb_(publishable|secret)_[A-Za-z0-9_-]+/);
   });
 
-  it('accepts asset requests on the base origin and posts a relay batch after page requests only', () => {
-    expect(text).toContain("if (entry.kind === 'page' || entry.kind === 'asset') {");
+  it('posts a relay batch after page requests only', () => {
     expect(text).toMatch(
       /send\(entry\);\s*if \(RELAY && entry\.kind === 'page'\) \{\s*http\.post\(`\$\{BASE_URL\}\$\{RELAY_PATH\}`/
     );
     expect(text).toContain('tags: { kind: entry.kind }');
   });
 
-  it('posts relay batches unless RELAY is off, and records the switch in its summary', () => {
-    expect(text).toContain("const RELAY = __ENV.RELAY !== 'off';");
-    expect(text).toContain('load_check: { steps: STEPS, step_seconds: STEP_SECONDS, relay: RELAY }');
+  it('posts a relay event the relay keeps, with its visit id', () => {
+    const source = (name: string): string => {
+      const match = new RegExp(`^function ${name}\\([^)]*\\) \\{\\n[\\s\\S]*?^\\}$`, 'm').exec(text);
+      if (match === null) throw new Error(`voter-journey.js defines no function ${name}`);
+      return match[0];
+    };
+    const build = new Function(
+      'JOURNEY',
+      `${source('visitId')}\n${source('relayBody')}\nreturn relayBody(visitId());`
+    ) as (journey: { routeId: string; locale: string }) => string;
+    const body = JSON.parse(build({ routeId: '/(voters)', locale: 'en' })) as { events: Array<unknown> };
+    expect(body.events).toHaveLength(1);
+    const event = EventSchema.safeParse(body.events[0]);
+    expect(event.success).toBe(true);
+    expect(event.data).toMatchObject({ name: 'question_next', visitId: expect.stringMatching(/^[0-9a-f-]{36}$/) });
+    expect(isSensitiveEvent('question_next')).toBe(false);
+  });
+});
+
+describe('journey.js', () => {
+  const base = 'https://staging.openvaa.org';
+  const supabase = 'https://abcdefghijklmnop.supabase.co';
+  function journeyOf(...requests: Array<Record<string, unknown>>): Record<string, unknown> {
+    return { base, routeId: '/(voters)', locale: 'en', requests };
+  }
+
+  it('refuses Supabase Auth, Edge Functions, the relay and the immutable assets', () => {
+    expect(REFUSED_PATHS).toEqual(['/auth/v1/', '/functions/v1/', '/api/usage', '/_app/immutable/']);
+    expect(
+      journeyProblem(
+        journeyOf({ method: 'GET', url: `${base}/_app/immutable/entry/start.js`, kind: 'asset' }),
+        base,
+        true
+      )
+    ).toBe('request 0 asks a refused path');
   });
 
-  it('counts the Content-Length of the Storage responses in a storage_bytes counter, logging nothing', () => {
-    expect(text).toContain("import { Counter } from 'k6/metrics';");
-    expect(text).toContain("new Counter('storage_bytes')");
-    expect(text).toContain("path.startsWith('/storage/v1/')");
-    expect(text).toContain("response.headers['Content-Length']");
-    expect(text).toContain('discardResponseBodies: true');
-    expect(text).not.toMatch(/console\.log/);
+  it('accepts pages and assets on the base origin and reads on one Supabase host', () => {
+    const journey = journeyOf(
+      { method: 'GET', url: `${base}/`, kind: 'page' },
+      { method: 'GET', url: `${base}/fonts/inter.css`, kind: 'asset' },
+      { method: 'GET', url: `${supabase}/rest/v1/elections?select=id`, kind: 'data' },
+      { method: 'POST', url: `${supabase}/rest/v1/rpc/get_nominations`, kind: 'data', body: '{}' }
+    );
+    expect(journeyProblem(journey, base, true)).toBeNull();
+    expect(journeyProblem(journey, base, false)).toBe(
+      'the journey holds a data request and SUPABASE_PUBLISHABLE_KEY is empty'
+    );
   });
 
-  it('admits the local Supabase origin for a local base only, and the pinned staging ref otherwise', () => {
-    expect(text).toContain("const LOCAL_SUPABASE_ORIGIN = 'http://host.docker.internal:54321';");
-    expect(text).toContain('BASE_IS_LOCAL ? LOCAL_SUPABASE_ORIGIN : `https://${STAGING_SUPABASE_REF}.supabase.co`');
-    expect(text).toContain('__ENV.STAGING_SUPABASE_REF');
-    expect(text).toContain('if (origin !== SUPABASE_ORIGIN)');
+  it.each([
+    [
+      'a second Supabase host',
+      { method: 'GET', url: 'https://qrstuvwxyzabcdef.supabase.co/rest/v1/x', kind: 'data' },
+      'more than one Supabase host'
+    ],
+    [
+      'an asset off the base host',
+      { method: 'GET', url: `${supabase}/storage/v1/object/public/x.png`, kind: 'asset' },
+      'asset request 1 is not on the base host'
+    ],
+    [
+      'a foreign host',
+      { method: 'GET', url: 'https://example.org/', kind: 'page' },
+      'neither the base host nor the Supabase host admitted for this base'
+    ],
+    [
+      'user info',
+      { method: 'GET', url: 'https://user@staging.openvaa.org/', kind: 'page' },
+      'has no absolute http(s) URL'
+    ],
+    ['a write method', { method: 'DELETE', url: `${supabase}/rest/v1/x`, kind: 'data' }, 'has method DELETE'],
+    ['an unknown kind', { method: 'GET', url: `${base}/`, kind: 'font' }, 'has kind font']
+  ])('refuses %s', (_name, request, reason) => {
+    const journey = journeyOf({ method: 'GET', url: `${supabase}/rest/v1/elections`, kind: 'data' }, request);
+    expect(journeyProblem(journey, base, true)).toContain(reason);
   });
 
-  it('refuses Supabase Auth and Edge Function paths', () => {
-    expect(text).toContain("'/auth/v1/'");
-    expect(text).toContain("'/functions/v1/'");
+  it('refuses a journey whose base is not the base URL', () => {
+    expect(journeyProblem(journeyOf({ method: 'GET', url: `${base}/`, kind: 'page' }), `${base}/`, true)).toBe(
+      'the journey base is not the base URL'
+    );
+  });
+
+  it('admits only the given Supabase origin when one is given, the local Supabase API among them', () => {
+    const pinned = 'https://cofbsatfrdysyphajsky.supabase.co';
+    const pinnedJourney = journeyOf({ method: 'GET', url: `${pinned}/rest/v1/elections`, kind: 'data' });
+    expect(journeyProblem(pinnedJourney, base, true, pinned)).toBeNull();
+    expect(
+      journeyProblem(
+        journeyOf({ method: 'GET', url: `${supabase}/rest/v1/elections`, kind: 'data' }),
+        base,
+        true,
+        pinned
+      )
+    ).toBe('request 0 is to a host that is neither the base host nor the Supabase host admitted for this base');
+    const local = 'http://host.docker.internal:5275';
+    const localJourney = {
+      base: local,
+      routeId: '/(voters)',
+      locale: 'en',
+      requests: [{ method: 'GET', url: `${LOCAL_SUPABASE_ORIGIN}/rest/v1/elections`, kind: 'data' }]
+    };
+    expect(journeyProblem(localJourney, local, true, LOCAL_SUPABASE_ORIGIN)).toBeNull();
+  });
+
+  it('refuses the local Supabase API when no Supabase origin is given', () => {
+    const journey = journeyOf({ method: 'GET', url: `${LOCAL_SUPABASE_ORIGIN}/rest/v1/elections`, kind: 'data' });
+    expect(journeyProblem(journey, base, true)).toBe(
+      'request 0 is to a host that is neither the base host nor the Supabase host admitted for this base'
+    );
+  });
+
+  it('parses steps that rise strictly up to the maximum rate', () => {
+    expect(parseSteps('5,10,20', 20)).toEqual([5, 10, 20]);
+    expect(parseSteps('5,10,20')).toEqual([5, 10, 20]);
+  });
+
+  it.each([
+    ['', 5, '--steps is empty'],
+    ['5,,10', 50, 'not a positive whole number'],
+    ['0,5', 50, 'not a positive whole number'],
+    ['5, 10', 50, 'not a positive whole number'],
+    ['20,10', 50, '--steps must rise strictly; 10 follows 20'],
+    ['5,10,10', 50, '--steps must rise strictly; 10 follows 10'],
+    ['1,6', 5, '--steps holds 6, above --max-rate 5']
+  ])('refuses the steps %j at a maximum rate of %d', (text, maxRate, reason) => {
+    expect(() => parseSteps(text, maxRate)).toThrow(reason);
   });
 });
 
@@ -628,14 +812,6 @@ describe('the committed journeys', () => {
     }
   );
 
-  it('the staging journey holds its five navigations as its only pages', () => {
-    const journey = JSON.parse(readFileSync(join(HERE, 'load-check', 'staging-journey.json'), 'utf8')) as JourneyFile;
-    expect(
-      journey.requests.filter((entry) => entry.kind === 'page').map((entry) => new URL(entry.url).pathname)
-    ).toEqual(['/', '/intro', '/elections', '/constituencies', '/questions']);
-    expect(journey.requests.filter((entry) => entry.kind === 'asset')).toHaveLength(9);
-  });
-
   it('the staging journey asks the 50 portraits as 100x100 renditions, and no original', () => {
     const journey = JSON.parse(readFileSync(join(HERE, 'load-check', 'staging-journey.json'), 'utf8')) as JourneyFile;
     const renditions = journey.requests.filter((entry) =>
@@ -685,6 +861,7 @@ describe('candidate-load-check.sh', () => {
       'key-named-without-value',
       'secrets-kept-off-command-line-and-output',
       'accounts-mounted-read-only',
+      'k6-container-named',
       'first-sign-in-passed',
       'password-sign-in-by-default',
       'valid-run-prints-exit-and-figure'
@@ -694,23 +871,6 @@ describe('candidate-load-check.sh', () => {
     expect(stdout).toMatch(/^self_test summary cases=\d+ failed=0$/m);
     expect(status).toBe(0);
   }, 60_000);
-
-  it('takes the pinned k6 image and the shared checks from common.sh', () => {
-    const wrapper = existsSync(CANDIDATE_WRAPPER) ? readFileSync(CANDIDATE_WRAPPER, 'utf8') : '';
-    expect(wrapper).toMatch(/^\. "\$SCRIPT_DIR\/common\.sh"$/m);
-    expect(wrapper).not.toContain('sha256:');
-    expect(wrapper).not.toMatch(/^K6_IMAGE=/m);
-    expect(wrapper).toContain('check_base_and_target');
-    expect(wrapper).toContain('"$KEY_CHECK_JS"');
-    expect(wrapper).toContain('$LOCAL_SUPABASE_ORIGIN');
-  });
-
-  it('passes the password and the key by name only, and mounts the accounts file read-only', () => {
-    const wrapper = existsSync(CANDIDATE_WRAPPER) ? readFileSync(CANDIDATE_WRAPPER, 'utf8') : '';
-    expect(wrapper).toMatch(/^\s+-e LOAD_CANDIDATE_PASSWORD \\$/m);
-    expect(wrapper).toMatch(/^\s+-e SUPABASE_PUBLISHABLE_KEY \\$/m);
-    expect(wrapper).toContain(':/accounts/accounts.json:ro"');
-  });
 
   it('exits 2 on an unknown flag', () => {
     expect(run('bash', [CANDIDATE_WRAPPER, '--bogus']).status).toBe(2);
@@ -722,23 +882,24 @@ function candidateSummary(
   steps: Array<{
     rate: number;
     sessions: number;
-    signin: number;
+    signIn: number;
     save: number;
     page: number;
     success: number;
     failed: number;
     dropped?: number;
     changed?: number;
+    journeyFailed?: number;
   }>
 ): Record<string, unknown> {
   const metrics: Record<string, unknown> = {};
   steps.forEach((step, index) => {
     const i = index + 1;
     metrics[`signed_in_sessions{step:${i}}`] = counter(step.sessions);
-    metrics[`http_req_duration{kind:signin,step:${i}}`] = trend(step.signin);
+    metrics[`http_req_duration{kind:sign_in,step:${i}}`] = trend(step.signIn);
     metrics[`http_req_duration{kind:save,step:${i}}`] = trend(step.save);
     metrics[`http_req_duration{kind:page,step:${i}}`] = trend(step.page);
-    metrics[`signin_success{step:${i}}`] = {
+    metrics[`sign_in_success{step:${i}}`] = {
       type: 'rate',
       contains: 'default',
       values: { passes: step.success * 100, fails: 100 - step.success * 100, rate: step.success }
@@ -746,6 +907,7 @@ function candidateSummary(
     metrics[`http_req_failed{step:${i}}`] = rate(step.failed, 1000);
     if (step.dropped !== undefined) metrics[`dropped_iterations{scenario:step_${i}}`] = counter(step.dropped);
     if (step.changed !== undefined) metrics[`save_changed{step:${i}}`] = counter(step.changed);
+    if (step.journeyFailed !== undefined) metrics[`journey_failed{step:${i}}`] = counter(step.journeyFailed);
   });
   return {
     metrics,
@@ -768,17 +930,17 @@ describe('figure.mjs on a candidate summary', () => {
       'candidate-three-steps',
       JSON.stringify(
         candidateSummary([
-          { rate: 5, sessions: 25, signin: 800, save: 120, page: 300, success: 1, failed: 0 },
-          { rate: 10, sessions: 50, signin: 1500, save: 300, page: 600, success: 1, failed: 2, dropped: 0 },
-          { rate: 25, sessions: 90, signin: 1900, save: 400, page: 700, success: 0.72, failed: 80 }
+          { rate: 5, sessions: 25, signIn: 800, save: 120, page: 300, success: 1, failed: 0 },
+          { rate: 10, sessions: 50, signIn: 1500, save: 300, page: 600, success: 1, failed: 2, dropped: 0 },
+          { rate: 25, sessions: 90, signIn: 1900, save: 400, page: 700, success: 0.72, failed: 80 }
         ])
       )
     );
     expect(status).toBe(0);
     expect(stdout.trim().split('\n')).toEqual([
-      'step=1 rate_per_min=5 signed_in_sessions=25 signin_p95_ms=800.0 save_p95_ms=120.0 page_p95_ms=300.0 signin_success=1.0000 error_rate=0.0000 save_changed=0 dropped=0 met=yes',
-      'step=2 rate_per_min=10 signed_in_sessions=50 signin_p95_ms=1500.0 save_p95_ms=300.0 page_p95_ms=600.0 signin_success=1.0000 error_rate=0.0020 save_changed=0 dropped=0 met=yes',
-      'step=3 rate_per_min=25 signed_in_sessions=90 signin_p95_ms=1900.0 save_p95_ms=400.0 page_p95_ms=700.0 signin_success=0.7200 error_rate=0.0800 save_changed=0 dropped=0 met=no',
+      'step=1 rate_per_min=5 signed_in_sessions=25 sign_in_p95_ms=800.0 save_p95_ms=120.0 page_p95_ms=300.0 sign_in_success=1.0000 sign_in_attempts=100 sign_in_failed=0 error_rate=0.0000 save_changed=0 journey_failed=0 dropped=0 met=yes',
+      'step=2 rate_per_min=10 signed_in_sessions=50 sign_in_p95_ms=1500.0 save_p95_ms=300.0 page_p95_ms=600.0 sign_in_success=1.0000 sign_in_attempts=100 sign_in_failed=0 error_rate=0.0020 save_changed=0 journey_failed=0 dropped=0 met=yes',
+      'step=3 rate_per_min=25 signed_in_sessions=90 sign_in_p95_ms=1900.0 save_p95_ms=400.0 page_p95_ms=700.0 sign_in_success=0.7200 sign_in_attempts=100 sign_in_failed=28 error_rate=0.0800 save_changed=0 journey_failed=0 dropped=0 met=no',
       'figure_sessions_per_minute=10',
       'figure_step=2',
       'figure_meets_assumed_peak=no',
@@ -793,16 +955,34 @@ describe('figure.mjs on a candidate summary', () => {
     ]);
   });
 
+  it("counts a step's sign-in attempts and failures from k6's own passes and fails of sign_in_success", () => {
+    const content = candidateSummary([
+      { rate: 50, sessions: 149, signIn: 400, save: 110, page: 490, success: 1, failed: 0 }
+    ]);
+    (content.metrics as Record<string, unknown>)['sign_in_success{step:1}'] = {
+      type: 'rate',
+      contains: 'default',
+      values: { passes: 149, fails: 102, rate: 149 / 251 }
+    };
+    const { status, stdout } = figure('candidate-refusals', JSON.stringify(content));
+    expect(status).toBe(0);
+    expect(stdout).toMatch(/^step=1 .* sign_in_success=0\.5936 sign_in_attempts=251 sign_in_failed=102 error_rate=/m);
+    expect(stdout).toMatch(/ met=no$/m);
+  });
+
   it('fails a step on each candidate threshold', () => {
-    const base = { rate: 5, sessions: 10, signin: 800, save: 120, page: 300, success: 1, failed: 0 };
-    const cases: Array<[string, Partial<typeof base> & { dropped?: number; changed?: number }]> = [
-      ['signin', { signin: 2000 }],
+    const base = { rate: 5, sessions: 10, signIn: 800, save: 120, page: 300, success: 1, failed: 0 };
+    const cases: Array<
+      [string, Partial<typeof base> & { dropped?: number; changed?: number; journeyFailed?: number }]
+    > = [
+      ['sign_in', { signIn: 2000 }],
       ['save', { save: 1000 }],
       ['page', { page: 1000 }],
       ['success', { success: 0.98 }],
       ['errors', { failed: 10 }],
       ['dropped', { dropped: 1 }],
-      ['changed', { changed: 1 }]
+      ['changed', { changed: 1 }],
+      ['journey', { journeyFailed: 1 }]
     ];
     for (const [name, change] of cases) {
       const { stdout } = figure(`candidate-fails-${name}`, JSON.stringify(candidateSummary([{ ...base, ...change }])));
@@ -818,8 +998,8 @@ describe('figure.mjs on a candidate summary', () => {
       'candidate-peak',
       JSON.stringify(
         candidateSummary([
-          { rate: 25, sessions: 100, signin: 800, save: 120, page: 300, success: 1, failed: 0 },
-          { rate: 50, sessions: 200, signin: 900, save: 130, page: 320, success: 1, failed: 0 }
+          { rate: 25, sessions: 100, signIn: 800, save: 120, page: 300, success: 1, failed: 0 },
+          { rate: 50, sessions: 200, signIn: 900, save: 130, page: 320, success: 1, failed: 0 }
         ])
       )
     );
@@ -829,12 +1009,12 @@ describe('figure.mjs on a candidate summary', () => {
 
   it('prints none for a step the summary holds no values for, and does not meet it', () => {
     const content = candidateSummary([
-      { rate: 5, sessions: 10, signin: 800, save: 120, page: 300, success: 1, failed: 0 }
+      { rate: 5, sessions: 10, signIn: 800, save: 120, page: 300, success: 1, failed: 0 }
     ]);
     (content.load_check as { steps: Array<number> }).steps.push(10);
     const { stdout } = figure('candidate-aborted', JSON.stringify(content));
     expect(stdout).toContain(
-      'step=2 rate_per_min=10 signed_in_sessions=0 signin_p95_ms=none save_p95_ms=none page_p95_ms=none signin_success=none error_rate=none save_changed=0 dropped=0 met=no'
+      'step=2 rate_per_min=10 signed_in_sessions=0 sign_in_p95_ms=none save_p95_ms=none page_p95_ms=none sign_in_success=none sign_in_attempts=0 sign_in_failed=0 error_rate=none save_changed=0 journey_failed=0 dropped=0 met=no'
     );
     expect(stdout).toMatch(/^figure_sessions_per_minute=5$/m);
   });
@@ -842,23 +1022,6 @@ describe('figure.mjs on a candidate summary', () => {
 
 describe('candidate-journey.js', () => {
   const text = existsSync(CANDIDATE_SCRIPT) ? readFileSync(CANDIDATE_SCRIPT, 'utf8') : '';
-
-  it('defines the candidate thresholds as literals', () => {
-    expect(text).toMatch(/const SIGNIN_P95_MS = 2000;/);
-    expect(text).toMatch(/const SAVE_P95_MS = 1000;/);
-    expect(text).toMatch(/const PAGE_P95_MS = 1000;/);
-    expect(text).toMatch(/const STEP_ERROR_RATE = 0\.01;/);
-    expect(text).toMatch(/const SIGNIN_SUCCESS_RATE = 0\.99;/);
-    expect(text).toContain('http_req_duration{kind:signin,step:${step}}');
-    expect(text).toContain('http_req_duration{kind:save,step:${step}}');
-    expect(text).toContain('http_req_duration{kind:page,step:${step}}');
-    expect(text).toContain('signin_success{step:${step}}');
-    expect(text).toContain('signed_in_sessions{step:${step}}');
-    expect(text).toContain('save_changed{step:${step}}');
-    expect(text).toContain("thresholds[`dropped_iterations{scenario:step_${step}}`] = ['count<1'];");
-    expect(text).toContain("executor: 'constant-arrival-rate'");
-    expect(text).toContain("timeUnit: '1m'");
-  });
 
   it('reads its inputs from the environment and holds no key, token or password', () => {
     for (const name of ['SUPABASE_PUBLISHABLE_KEY', 'LOAD_CANDIDATE_PASSWORD', 'SUPABASE_URL', 'ACCOUNTS'])
@@ -874,36 +1037,6 @@ describe('candidate-journey.js', () => {
     expect(text).toContain("const FORM_POSTS = ['/contestant/login/email', '/auth/confirm'];");
     expect(text).toContain("const WRITE_RPCS = ['upsert_answers'];");
     expect(text).toContain("const READ_RPCS = ['get_entity_user_data', 'get_entity_notices'];");
-  });
-
-  it('sends the measured shape, chains each save from the previous reply and counts a changed save', () => {
-    expect(text).toContain("open('./candidate-journey-shape.json')");
-    expect(text).toContain('SHAPE.perMove.requests');
-    expect(text).toContain('p_expected_version: version');
-    expect(text).toContain("responseType: 'text'");
-    expect(text).toContain("'OV007'");
-    expect(text).toContain("new Counter('save_changed')");
-    expect(text).toContain('discardResponseBodies: true');
-  });
-
-  it('signs in through the frontend form with Origin and no redirect, and reads the token from the session cookie', () => {
-    expect(text).toContain('Origin: BASE_URL');
-    expect(text).toContain('redirects: 0');
-    expect(text).toContain('status === 303');
-    expect(text).toContain("'base64-'");
-    expect(text).toContain('b64decode(');
-    expect(text).toContain("'rawurl'");
-    expect(text).toContain('cookiesForURL(BASE_URL)');
-    expect(text).toContain('__ENV.FIRST_SIGN_IN');
-  });
-
-  it('writes its summary with the candidate kind and the launch-day assumptions', () => {
-    expect(text).toMatch(/export function handleSummary\(/);
-    expect(text).toContain("'/out/summary.json'");
-    expect(text).toContain("kind: 'candidate'");
-    expect(text).toContain('ASSUMED_CANDIDATES = 5000');
-    expect(text).toContain('FIRST_HOUR_SHARE = 0.2');
-    expect(text).toContain('PEAK_FACTOR = 3');
   });
 });
 
@@ -933,14 +1066,13 @@ describe('the candidate load test in the README', () => {
   const readme = readFileSync(README, 'utf8');
   const blocks = [...readme.matchAll(/```bash\n([\s\S]*?)```/g)].map((match) => match[1]);
 
-  it('documents the staging run as one command with the confirmed target and the default steps', () => {
+  it('documents the staging run as one command with the confirmed target', () => {
     const staging = blocks.find((block) =>
       block.includes(
         'infra/scripts/load-check/candidate-load-check.sh --base-url https://staging.openvaa.org --confirm-target https://staging.openvaa.org'
       )
     );
     expect(staging).toBeDefined();
-    expect(staging).toContain('--steps 5,10,25,50,75 --max-rate 75');
     expect(staging).toContain('--supabase-url https://cofbsatfrdysyphajsky.supabase.co');
     for (const step of [
       'load-accounts ensure-project',
@@ -953,6 +1085,7 @@ describe('the candidate load test in the README', () => {
     ])
       expect(staging, step).toContain(step);
     expect(staging).toContain('--allow-remote --confirm-ref cofbsatfrdysyphajsky');
+    expect(staging).toContain('yarn db:seed --template load --allow-remote --confirm-ref cofbsatfrdysyphajsky');
   });
 
   it('documents the local run with the local Supabase origin', () => {

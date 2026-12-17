@@ -1,13 +1,11 @@
 /**
- * Fail-closed guards on the provider keyword (`getActiveProvider`) and on both providers' `getAuthorizeUrl`.
+ * Fail-closed guards on the provider keyword (`getActiveProvider`) and on the provider's `getAuthorizeUrl`.
  *
- * The defect the `getAuthorizeUrl` cases pin: with a configuration variable unset, `#lib/utils/constants.ts` hands the builder an empty string (it flattens everything with `?? ''` and deliberately never throws). Concatenated, that makes `signicatProvider` return `?client_id=&response_type=code&…`, a well-formed RELATIVE url: the authorize endpoint would answer it, and the registration page, which sends the browser to whatever address that endpoint answers, would resolve it against the current document and navigate back to the same page, carrying the authorization request as a query string — endpoint 200, nothing thrown, no console error.
+ * The defect the `getAuthorizeUrl` cases pin: with a configuration variable unset, `#lib/utils/constants.ts` hands the builder an empty string (it flattens everything with `?? ''` and deliberately never throws). Concatenated, that makes an authorize url such as `https:///oauth2/authorize?…`, or with an endpoint read from configuration a well-formed RELATIVE url `?client_id=&…` that the registration page would resolve against the current document and navigate back to the same page — endpoint 200, nothing thrown, no console error.
  *
  * So the property under test is NOT "rejects for some reason". It is that the url is never BUILT from a blank input, and that the error names the offending variable — that name is the entire difference between a five-second fix and a debugging session. Assertions therefore check the variable name appears in the message, and that no url is returned.
  *
- * Both providers are exercised in one file because they share `requireConfigured` and must not drift apart: a guard on only one of them leaves the other silently fail-open.
- *
- * Separate from `signicat.test.ts` / `idura.test.ts` on purpose: those mock `$app/env/public` statically and let the real `constants.ts` read it once at import, which cannot express "this variable is blank for this one case". The mutable `#lib/utils/constants` seam used here is the same one `decryptAndVerifyIdToken.test.ts` uses for its fail-closed `aud`/`iss` cases.
+ * Separate from `idura.test.ts` on purpose: those mock `#lib/utils/publicEnv.ts` statically and let the real `constants.ts` read it once at import, which cannot express "this variable is blank for this one case". The mutable `#lib/utils/constants` seam used here is the same one `decryptAndVerifyIdToken.test.ts` uses for its fail-closed `aud`/`iss` cases.
  *
  * @vitest-environment node
  */
@@ -15,27 +13,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { iduraProvider } from './idura';
 import { getActiveProvider } from './index';
-import { signicatProvider } from './signicat';
 
 // Mutable mocks. `constants.ts` and `server/constants.ts` are eager object literals evaluated once at import, so mutating an `$env` mock after import is invisible — the CONSTANTS modules are the only seam that can vary per test.
 const { mockConstants, mockPublicConstants } = vi.hoisted(() => ({
   // Full shape rather than the subset this file reads: a partial object typechecks under vitest (which does not typecheck) and then drifts silently from the real module.
   mockConstants: {
-    IDENTITY_PROVIDER_CLIENT_SECRET: '',
     IDENTITY_PROVIDER_DECRYPTION_JWKS: '[]',
     IDENTITY_PROVIDER_JWKS_URI: '',
     IDENTITY_PROVIDER_ISSUER: '',
-    IDENTITY_PROVIDER_TOKEN_ENDPOINT: '',
     IDURA_SIGNING_JWKS: '[]',
     IDURA_SIGNING_KEY_KID: '',
     IDURA_DOMAIN: 'test.idura.broker',
-    LOCAL_DATA_DIR: '',
     LLM_OPENAI_API_KEY: ''
   },
   mockPublicConstants: {
     PUBLIC_IDENTITY_PROVIDER_CLIENT_ID: 'test-client',
-    PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT: 'https://signicat.example/authorize',
-    PUBLIC_IDENTITY_PROVIDER_TYPE: 'signicat-ftn',
+    PUBLIC_IDENTITY_PROVIDER_TYPE: 'idura-ftn',
     PUBLIC_DEBUG: false,
     PUBLIC_LOG_LEVEL: '',
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
@@ -71,10 +64,7 @@ beforeEach(() => {
 });
 
 describe('getActiveProvider — fail-closed on the provider keyword', () => {
-  const PROVIDERS = [
-    ['signicat-ftn', signicatProvider],
-    ['idura-ftn', iduraProvider]
-  ] as const;
+  const PROVIDERS = [['idura-ftn', iduraProvider]] as const;
 
   it.each(PROVIDERS)('selects the provider for %s', (keyword, provider) => {
     mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = keyword;
@@ -92,77 +82,19 @@ describe('getActiveProvider — fail-closed on the provider keyword', () => {
     }
   );
 
-  it.each(['', 'unknown', 'SIGNICAT-FTN'])('throws for %j', (keyword) => {
+  it.each(['', 'unknown', 'IDURA-FTN'])('throws for %j', (keyword) => {
     mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = keyword;
 
     expect(() => getActiveProvider()).toThrow(/Unknown identity provider type/);
   });
-});
 
-describe('signicatProvider.getAuthorizeUrl — fail-closed on blank configuration', () => {
-  it('builds an ABSOLUTE url when everything is configured (the control)', async () => {
-    const { authorizeUrl } = await signicatProvider.getAuthorizeUrl({
-      redirectUri: REDIRECT_URI,
-      codeChallenge: 'test-challenge'
-    });
+  // A deployment still configured for the Signicat provider, which has no module, must fail naming its value and the keywords there are.
+  it('throws for signicat-ftn, naming the value and the supported keywords', () => {
+    mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_TYPE = 'signicat-ftn';
 
-    // The control matters as much as the negatives: it proves the guards are not simply rejecting everything.
-    expect(authorizeUrl).toMatch(/^https:\/\/signicat\.example\/authorize\?/);
-    expect(authorizeUrl).toContain('client_id=test-client');
-  });
-
-  describe.each(BLANKS)('with a blank authorization endpoint (%s)', (_label, value) => {
-    it('throws naming PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT instead of returning a relative url', async () => {
-      // `as string` because the production type is `string` (constants.ts flattens with `?? ''`); feeding `undefined` covers the case where a future refactor stops flattening.
-      mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT = value as string;
-
-      await expect(
-        signicatProvider.getAuthorizeUrl({ redirectUri: REDIRECT_URI, codeChallenge: 'test-challenge' })
-      ).rejects.toThrow(/PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT/);
-    });
-  });
-
-  describe.each(BLANKS)('with a blank client id (%s)', (_label, value) => {
-    it('throws naming PUBLIC_IDENTITY_PROVIDER_CLIENT_ID', async () => {
-      mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_CLIENT_ID = value as string;
-
-      await expect(
-        signicatProvider.getAuthorizeUrl({ redirectUri: REDIRECT_URI, codeChallenge: 'test-challenge' })
-      ).rejects.toThrow(/PUBLIC_IDENTITY_PROVIDER_CLIENT_ID/);
-    });
-  });
-
-  it('names BOTH variables when both are blank, rather than only the first', async () => {
-    // The realistic shape: no env file was read at all, so everything is blank at once. Reporting one name at a time turns one fix into several round trips.
-    mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT = '';
-    mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_CLIENT_ID = '';
-
-    await expect(
-      signicatProvider.getAuthorizeUrl({ redirectUri: REDIRECT_URI, codeChallenge: 'test-challenge' })
-    ).rejects.toThrow(/PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT.*PUBLIC_IDENTITY_PROVIDER_CLIENT_ID/s);
-  });
-
-  describe.each(BLANKS)('with a blank PKCE code challenge (%s)', (_label, value) => {
-    it('throws rather than emitting code_challenge= with nothing after it', async () => {
-      await expect(
-        signicatProvider.getAuthorizeUrl({ redirectUri: REDIRECT_URI, codeChallenge: value })
-      ).rejects.toThrow(/codeChallenge/);
-    });
-  });
-
-  it('never returns a relative url — the precise regression', async () => {
-    // Stated as the defect itself rather than as a message assertion, so this keeps biting even if the wording changes. Without the guard this call resolves with '?client_id=&response_type=code&…'.
-    mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT = '';
-
-    let resolved: string | undefined;
-    try {
-      resolved = (await signicatProvider.getAuthorizeUrl({ redirectUri: REDIRECT_URI, codeChallenge: 'c' }))
-        .authorizeUrl;
-    } catch {
-      // Throwing is the pass condition.
-    }
-
-    expect(resolved).toBeUndefined();
+    expect(() => getActiveProvider()).toThrow(
+      'Unknown identity provider type: signicat-ftn. Expected one of: idura-ftn.'
+    );
   });
 });
 
@@ -211,15 +143,15 @@ describe('requireConfigured — the error message contract', () => {
   it('reports variable NAMES and never a value', async () => {
     // The message is logged server-side and surfaced in a 500, so it must stay safe to print. A guard that helpfully echoed the resolved value would leak a client secret the first time it was reused elsewhere.
     mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_CLIENT_ID = '';
-    mockPublicConstants.PUBLIC_IDENTITY_PROVIDER_AUTHORIZATION_ENDPOINT = 'https://signicat.example/authorize';
 
-    const error = await signicatProvider
-      .getAuthorizeUrl({ redirectUri: REDIRECT_URI, codeChallenge: 'c' })
+    const error = await iduraProvider
+      .getAuthorizeUrl({ redirectUri: REDIRECT_URI })
       .then(() => null)
       .catch((e: Error) => e);
 
     expect(error).toBeInstanceOf(Error);
     expect((error as Error).message).toContain('PUBLIC_IDENTITY_PROVIDER_CLIENT_ID');
+    expect((error as Error).message).not.toContain('test.idura.broker');
     // Points at the canonical env file, which is the actual remedy.
     expect((error as Error).message).toContain('.env');
   });

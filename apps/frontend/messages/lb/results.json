@@ -66,7 +66,6 @@
     },
     "inConstituency": "am Walbezierk",
     "ingress": {
-      "answerMinQuestions": "Wann Dir déi Parteien fannen wëllt, déi am meeschte mat Iech averstanen sinn, {questionsLink} fir d’éischt.",
       "questionsLinkText": [
         {
           "declarations": ["input numQuestions"],

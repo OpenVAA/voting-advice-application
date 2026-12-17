@@ -6,6 +6,22 @@ resolves_phase: null
 timing: end of milestone v2.15
 tags: [voter, frontend, ui, improvement]
 keywords: [spike, streaming, root-load, ssr, focus-reset, a11y]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "perf"
+  type2: "a11y"
+  size: L
+  prod_risk: M
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Spike; cold-entry latency and focus-reset a11y on question routes"
 ---
 
 ## Why this exists

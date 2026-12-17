@@ -3,11 +3,28 @@ created: 2026-12-08
 title: A dialog's delayed autofocus takes focus from a field already in use
 area: frontend
 severity: minor
-tags: [frontend, accessibility, keyboard, modal, bug]
+tags: [queued-v2.19, frontend, accessibility, keyboard, modal, bug]
 keywords: [modal-container, autofocus, handle-open, delay-sm, focus, dialog]
 source: "Phase 206 (206-06 deferred-items.md)"
 files:
   - apps/frontend/src/lib/components/modal/ModalContainer.svelte
+milestone: v2.19
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "all"
+  type: "a11y"
+  type2: "bug"
+  size: XS
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.21:KIT-02"
+  note: "Text lands in wrong field; guard on activeElement inside dialog; v2.21 kit dialog uses it"
 ---
 
 # A dialog's delayed autofocus takes focus from a field already in use
@@ -29,3 +46,7 @@ Skip the delayed focus when `document.activeElement` is already a descendant of 
 itself. Other specs that fill a second field of a dialog right after opening it may carry the same race.
 
 The change touches every dialog, so it needs its own plan and a covering run (`--project perm-closed-project`).
+
+## Queued for v2.19 (operator, 2026-12-12)
+
+Queued for milestone v2.19, the first production release of Akita, from the v2.18 close (`v2.18-MILESTONE-AUDIT.md`).

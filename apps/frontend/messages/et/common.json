@@ -76,6 +76,7 @@
     "confirmed": "Kinnitatud",
     "constituency": "Valimisringkond",
     "continue": "Jätka",
+    "dismiss": "Peida",
     "election": "Valimised",
     "electionList": "Valimiste nimekiri",
     "electionSymbol": {
@@ -86,12 +87,10 @@
     },
     "email": "E-post",
     "emailConfirmation": "Kinnita e-post",
-    "emailPlaceholder": "E-post",
     "entityImage": {
       "candidate": "Portree",
       "organization": "Logo"
     },
-    "expandOrCollapse": "Laienda või ahenda see jaotis",
     "faction": {
       "plural": "rühmitused",
       "singular": "rühmitus"
@@ -119,6 +118,7 @@
     "nomination": "Kandideerimine",
     "openCloseMenu": "Ava või sulge menüü",
     "openMenu": "Ava menüü",
+    "menu": "Menüü",
     "openVAA": "OpenVAA",
     "or": "Või",
     "organization": {
@@ -147,10 +147,10 @@
     "saving": "Salvestamine…",
     "shortName": "Lühend",
     "showFullImage": "Näita täissuuruses pilti",
+    "showLess": "Näita vähem",
+    "showMore": "Näita rohkem",
     "skipToMain": "Liigu põhisisu juurde",
     "success": "Toiming õnnestus!",
-    "thanksNo": "Ei, tänan",
-    "unaffiliated": "Sõltumatu",
-    "website": "Veebileht"
+    "thanksNo": "Ei, tänan"
   }
 }

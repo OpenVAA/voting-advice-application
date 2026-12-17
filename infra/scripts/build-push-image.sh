@@ -7,7 +7,7 @@
 # What it checks, in this order. Each refusal prints one `refused=<reason>` line on standard output and exits 1, and every refusal but the last comes before any AWS call:
 #   dirty-tree        `git status --porcelain`, untracked files included, is not empty.
 #   not-a-commit-id   `git rev-parse HEAD` is not 40 lower-case hexadecimal characters, compared as a whole string.
-#   planning-in-tree  HEAD's tree or the working tree holds `.planning/`. The commit is public once pushed, and the planning record is not published with it.
+#   planning-in-tree  HEAD's tree or the working tree holds the planning directory (`.planning`). The commit is public once pushed, and the planning record is not published with it.
 #   head-not-pushed   No line of `git ls-remote origin` carries HEAD's id. `failed=ls-remote` when origin cannot be read, with ORIGIN_READ_TOKEN or without it.
 #   account           `aws sts get-caller-identity` fails or names another account than OPENVAA_ACCOUNT_ID. The line names the expected account only.
 #

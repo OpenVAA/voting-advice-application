@@ -8,6 +8,7 @@ import { ADMIN_STORAGE_STATE } from './tests/utils/adminCredentials';
 import { MULTI_ENTITY_STORAGE_STATE, TERMS_PENDING_STORAGE_STATE } from './tests/utils/testCredentials';
 // The runner loads this configuration before it starts a worker, so the run tag this import writes to the environment is the one every worker inherits.
 import './tests/utils/runAddressTag';
+import { runOriginFromEnv } from './tests/utils/runOrigin';
 import { TESTS_DIR } from './tests/utils/testsDir';
 
 dotenv.config();
@@ -270,7 +271,7 @@ function fileMatch(fileName: string) {
  *
  * `contestant-entry-scan` is in the anchor too. Its scans need the two candidates the base dataset reserves for them, a settings row that serves candidates, lists the email and the code mode for them and leaves answers unlocked, and the Contestant App on: every perm setup REPLACEs the settings row, and the head's `test-` pre-clear deletes the candidates. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
  *
- * `admin-account-flows` is in the anchor too. Its walk reads `access.adminApp` and the rest of the settings row `data-setup-base` stores, and every perm setup REPLACEs that row. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
+ * `admin-account-flows` is in the anchor too. Its walk reads the settings row `data-setup-base` stores, and every perm setup REPLACEs that row. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
  *
  * `admin-contestants` is in the anchor too. It writes on the rows the base dataset reserves for it, which the head's `test-` pre-clear deletes, and its pages read the settings row `data-setup-base` stores, which every perm setup REPLACEs. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
  *
@@ -375,6 +376,9 @@ const PERM_CHAIN_PROJECTS = PERM_CHAIN.flatMap((entry, i) =>
 /** The spec project of the chain's last entry. */
 const PERM_CHAIN_TAIL = PERM_CHAIN[PERM_CHAIN.length - 1].name;
 
+/** The tag of the two describes of `contestant-identity-provider.spec.ts` that write the project's one settings row: `contestant-identity-provider-matrix` runs them, and `contestant-identity-provider` runs the rest. `tests/tests/utils/identityProviderMatrixTag.test.ts` holds the tagged describes to the settings-row writers. */
+const IDENTITY_PROVIDER_MATRIX_TAG = /(?:^|\s)@identity-provider-matrix(?:\s|$)/;
+
 /**
  * Every project of the gate suite EXCEPT the terminal closed-project trio, which is appended in `defineConfig` below.
  *
@@ -384,7 +388,7 @@ const BASE_PROJECTS: Array<Project> = [
   // === Shared base auth setup (DEFAULT-ON) ===
   //
   // The specialized projects below depend on `data-setup-base` for their seed.
-  // performance / a11y-smoke / contestant-a11y-scan run by default (opt-OUT via PLAYWRIGHT_NO_*); visual-regression (PLAYWRIGHT_VISUAL) and translation-review-shots (PLAYWRIGHT_REVIEW_SHOTS) are opt-IN and are excluded from the default run -- see the OPT-IN list in the docblock above and the gate expressions on each project below. The identity-provider projects (`bank-auth`, and `contestant-identity-provider` with its setup and teardown) are declared unconditionally and run by default; `tests/scripts/e2e-run.sh` prepares their environment. `auth-setup` (candidate storageState) also depends on `data-setup-base`, and is declared UNCONDITIONALLY, so the default `yarn test:e2e` DOES run the candidate-login storageState step.
+  // performance / a11y-smoke / contestant-a11y-scan run by default (opt-OUT via PLAYWRIGHT_NO_*); visual-regression (PLAYWRIGHT_VISUAL) and translation-review-shots (PLAYWRIGHT_TRANSLATION_REVIEW_SHOTS) are opt-IN and are excluded from the default run -- see the OPT-IN list in the docblock above and the gate expressions on each project below. The identity-provider projects (`bank-auth`, and `contestant-identity-provider` with its setup and teardown) are declared unconditionally and run by default; `tests/scripts/e2e-run.sh` prepares their environment. `auth-setup` (candidate storageState) also depends on `data-setup-base`, and is declared UNCONDITIONALLY, so the default `yarn test:e2e` DOES run the candidate-login storageState step.
   //
   // SOURCE OF TRUTH: the `...(process.env.X ? [...] : [])` gate expression on each project below decides whether it runs, not any prose in this file.
   // If a comment and a gate disagree, the gate is right and the comment is a bug.
@@ -397,7 +401,7 @@ const BASE_PROJECTS: Array<Project> = [
   // THREE projects consume the candidate storageState: `visual-regression` (opt-in), and `contestant-a11y-scan` and `contestant-entry-phone` (default-on). The default-on readers are why `auth-setup` is not gated behind PLAYWRIGHT_VISUAL. `performance`, `a11y-smoke` and `bank-auth` still depend on `data-setup-base` directly, not on auth-setup.
   //
   // WHY THIS WIRING AND NOT THE TWO THIS FILE ALREADY WARNS ABOUT. Reaching the candidate `(protected)` routes forces a dependency-graph change, and the comment at the `data-setup-identity-provider` project below shows how easily this graph is reasoned about wrongly. The scan runs in the third scheduling phase, alongside `contestant-journey` alone; the two rejected shapes fail as follows:
-  //   · adding `auth-setup` to `a11y-smoke.dependencies` would make the 16 voter a11y tests depend on a candidate login and cost `a11y-smoke` its 1-setup isolation; · appending the scan to the tail of the perm serial chain would enter as the 55th scheduling phase, after 25 `test-` pre-clears, with the last `app_settings` REPLACE being a perm setup rather than `data-setup-base`.
+  //   · adding `auth-setup` to `a11y-smoke.dependencies` would make the 18 voter a11y scans depend on a candidate login and cost `a11y-smoke` its 1-setup isolation; · appending the scan to the tail of the perm serial chain would enter as the 55th scheduling phase, after 25 `test-` pre-clears, with the last `app_settings` REPLACE being a perm setup rather than `data-setup-base`.
   //
   // Auth setup - registers two users on the base dataset, logs each in and saves one storageState file per user (depends on the merged base dataset being seeded): the base candidate's user at `STORAGE_STATE`, and a user who has not accepted the terms of use at `TERMS_PENDING_STORAGE_STATE` (declared in `tests/utils/testCredentials.ts`). Declared UNCONDITIONALLY: the default-on `contestant-a11y-scan` project below consumes both stored sessions, `contestant-entry-phone`, which no variable gates, reads the base candidate's session for the password-reset page, and `contestant-terms-gate-phone`, which no variable gates either, is a second reader of the session of the user who has not accepted.
   {
@@ -423,8 +427,8 @@ const BASE_PROJECTS: Array<Project> = [
       ]
     : []),
 
-  // Translation review screenshots (OPT-IN, PLAYWRIGHT_REVIEW_SHOTS): phone-width PNGs of the Contestant App's entry flow in Finnish and Swedish, and the label widths the review sheet's width limits are computed from. They are artefacts for the native reviewers, not baselines, and the spec asserts only that each screen was reached. No default project's `testDir` reaches `tests/specs/review/`. It writes on the two candidates `contestant-entry-scan` and `contestant-entry-phone` reserve, so it is run alone: `PLAYWRIGHT_REVIEW_SHOTS=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<name> --no-db-reset --no-watch --project translation-review-shots`. The same variable makes the `locales:` tests of `perm-contestant-nominations` capture the nomination editor's steps. Its tests run in order in one worker, so that the hooks seed once, hence `fullyParallel: false`.
-  ...(process.env.PLAYWRIGHT_REVIEW_SHOTS
+  // Translation review screenshots (OPT-IN, PLAYWRIGHT_TRANSLATION_REVIEW_SHOTS): phone-width PNGs of the Contestant App's entry flow in Finnish and Swedish, and the label widths the review sheet's width limits are computed from. They are artefacts for the native reviewers, not baselines, and the spec asserts only that each screen was reached. No default project's `testDir` reaches `tests/specs/review/`. It writes on the two candidates `contestant-entry-scan` and `contestant-entry-phone` reserve, so it is run alone: `PLAYWRIGHT_TRANSLATION_REVIEW_SHOTS=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<name> --no-db-reset --no-watch --project translation-review-shots`. The same variable makes the `locales:` tests of `perm-contestant-nominations` capture the nomination editor's steps. Its tests run in order in one worker, so that the hooks seed once, hence `fullyParallel: false`.
+  ...(process.env.PLAYWRIGHT_TRANSLATION_REVIEW_SHOTS
     ? [
         {
           name: 'translation-review-shots',
@@ -433,6 +437,28 @@ const BASE_PROJECTS: Array<Project> = [
           fullyParallel: false,
           use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
           dependencies: ['data-setup-base', 'auth-setup', 'data-setup-passwordless-session']
+        }
+      ]
+    : []),
+
+  // VoiceOver (OPT-IN, PLAYWRIGHT_VOICEOVER): the ranking question walked with the real VoiceOver screen reader in a headed WebKit, asserting what it speaks and where focus lands. macOS only, and VoiceOver must be set up once per machine with `yarn test:e2e:voiceover:setup`, from a process with Full Disk Access. VoiceOver is a single instance that takes over the keyboard and the screen, so the project runs one test at a time and the Mac must be left alone while it runs: `yarn test:e2e:voiceover` through the wrapper. It only reads the base dataset and saves nothing.
+  ...(process.env.PLAYWRIGHT_VOICEOVER
+    ? [
+        {
+          name: 'voiceover-warmup',
+          testDir: './tests/setup/voiceover',
+          testMatch: /voiceover-warmup\.setup\.ts$/,
+          dependencies: ['data-setup-base', 'auth-setup']
+        },
+        {
+          name: 'voiceover',
+          testDir: './tests/specs/voiceover',
+          testMatch: /\.voiceover\.spec\.ts$/,
+          fullyParallel: false,
+          workers: 1,
+          timeout: 5 * 60 * 1000,
+          use: { ...devices['Desktop Safari'], headless: false, video: 'retain-on-failure' as const },
+          dependencies: ['voiceover-warmup']
         }
       ]
     : []),
@@ -523,16 +549,33 @@ const BASE_PROJECTS: Array<Project> = [
     // reason: as for every `dataTriad` teardown.
     retries: 0
   },
+  // The spec's describes other than the two that write the settings row. Each mints its own identities and addresses and reads mail, accounts and entities by them alone, so the describes run side by side; the spec keeps each describe's tests in order in one worker.
   {
     name: 'contestant-identity-provider',
     testDir: './tests/specs/contestant',
     testMatch: /contestant-identity-provider\.spec\.ts/,
+    grepInvert: IDENTITY_PROVIDER_MATRIX_TAG,
     use: {
       ...devices['Desktop Chrome'],
       storageState: { cookies: [], origins: [] },
       ignoreHTTPSErrors: true
     },
     dependencies: ['data-setup-identity-provider']
+  },
+  // The spec's two describes that write the project's one settings row: which entity types register with the provider, and the provider's mode switched off. They run after every other test of the spec, in one worker, so no other test sees the matrix they write. `grep` and the other project's `grepInvert` are complementary over the describes' tag, so every test of the file belongs to exactly one project.
+  {
+    name: 'contestant-identity-provider-matrix',
+    testDir: './tests/specs/contestant',
+    testMatch: /contestant-identity-provider\.spec\.ts/,
+    grep: IDENTITY_PROVIDER_MATRIX_TAG,
+    workers: 1,
+    fullyParallel: false,
+    use: {
+      ...devices['Desktop Chrome'],
+      storageState: { cookies: [], origins: [] },
+      ignoreHTTPSErrors: true
+    },
+    dependencies: ['contestant-identity-provider']
   },
 
   // === base / voter-journey chain ===
@@ -687,7 +730,7 @@ const BASE_PROJECTS: Array<Project> = [
 
   // === _probes (fixtures-first isolation probes) — LEAF, no data-setup ===
   //
-  // Probe specs live under ./tests/specs/_probes. The one there, `defaultTemplateResults`, measures the `default` template, which no gate project seeds. A probe is DELIBERATELY OUTSIDE the gate suite: it runs ONE-AT-A-TIME, seeded OUT-OF-BAND per its header, as a single-file run (`npx playwright test <probe> --project=_probes`). There is intentionally NO data-setup dependency: the isolation contract lives in the RUN discipline, not in a setup project.
+  // Probe specs live under ./tests/specs/_probes. There are two: `defaultTemplateResults` measures the `default` template, which no gate project seeds, and `coldStartBurst` measures the first-load latency of the entry routes on a freshly cleaned dev server under concurrent requests. A probe is DELIBERATELY OUTSIDE the gate suite: it runs ONE-AT-A-TIME, seeded as its header says (out of band, or by the probe itself), as a single-file run (`npx playwright test <probe> --project=_probes`). There is intentionally NO data-setup dependency: the isolation contract lives in the RUN discipline, not in a setup project.
   //
   // Because they need out-of-band per-probe seeding, these probes are EXCLUDED from the default green-suite / CI gate: the root `test:e2e` script runs `--grep-invert @probe`. Run them via `yarn test:e2e:probes <probe-file>` (one at a time, after the seed each probe's header names). Every probe test is tagged `@probe` for this filter.
   //
@@ -997,6 +1040,47 @@ const BASE_PROJECTS: Array<Project> = [
 ];
 
 /**
+ * The projects queued ahead of every other project, longest first.
+ *
+ * Playwright runs each scheduling phase's test groups in the order of the config's projects, and a worker takes the first queued group it can run. A project that runs each spec file in one worker therefore finishes its phase last when it is queued last. The names here are such projects, ordered by measured run time. Projects of different phases can share one list, because the reorder changes only the relative order of projects within a phase; dependencies and phase membership are untouched.
+ */
+const LONG_SERIAL_FIRST: ReadonlyArray<string> = [
+  'admin-contestants',
+  'admin-nomination-review',
+  'admin-account-flows',
+  'contestant-entry-scan',
+  'voter-journey',
+  'contestant-email-registration',
+  'contestant-password-recovery',
+  'contestant-entity-selection',
+  'contestant-entry-phone',
+  'contestant-journey',
+  'admin-access'
+];
+
+const unknownLongSerialFirst = LONG_SERIAL_FIRST.filter(
+  (name, index) => !BASE_PROJECTS.some((p) => p.name === name) || LONG_SERIAL_FIRST.indexOf(name) !== index
+);
+if (unknownLongSerialFirst.length > 0) {
+  throw new Error(
+    `LONG_SERIAL_FIRST names ${unknownLongSerialFirst.join(', ')}, which is not a declared project or is listed twice. ` +
+      'Correct the name or drop the duplicate.'
+  );
+}
+
+/** `BASE_PROJECTS` with the `LONG_SERIAL_FIRST` projects moved to the front; every other project keeps its relative order. */
+const QUEUED_PROJECTS: Array<Project> = [
+  ...LONG_SERIAL_FIRST.flatMap((name) => BASE_PROJECTS.filter((p) => p.name === name)),
+  ...BASE_PROJECTS.filter((p) => !LONG_SERIAL_FIRST.includes(p.name ?? ''))
+];
+if (QUEUED_PROJECTS.length !== BASE_PROJECTS.length) {
+  throw new Error(
+    `QUEUED_PROJECTS holds ${QUEUED_PROJECTS.length} projects and BASE_PROJECTS ${BASE_PROJECTS.length}; ` +
+      'the queue order must reorder the projects, never add or drop one.'
+  );
+}
+
+/**
  * Leaves of `BASE_PROJECTS` that the terminal closed-project node deliberately does NOT wait for, each with its written reason.
  *
  * `_probes` is excluded from every gate run (`test:e2e` and the no-`--project` wrapper run pass `--grep-invert @probe`) and needs out-of-band per-probe seeding. A `--project perm-closed-project` run applies no grep, so depending on it would pull every probe into that run's dependency closure unseeded, where each would fail. It also never runs concurrently with a gate run, so there is nothing to order.
@@ -1008,7 +1092,7 @@ const CLOSED_PROJECT_EXCLUDED_LEAVES: Record<string, string> = {
 /**
  * The terminal closed-project node's dependency list: every leaf of `BASE_PROJECTS`, DERIVED here rather than typed by hand.
  *
- * A leaf is a project that no other project names in `dependencies` and that is not some project's `teardown`. Conditional projects (`PLAYWRIGHT_NO_PERF`, `PLAYWRIGHT_NO_A11Y`, `PLAYWRIGHT_VISUAL`, `PLAYWRIGHT_REVIEW_SHOTS`) are in `BASE_PROJECTS` only when their env gate declared them, so the derived list never names an undeclared project, which Playwright rejects at config load.
+ * A leaf is a project that no other project names in `dependencies` and that is not some project's `teardown`. Conditional projects (`PLAYWRIGHT_NO_PERF`, `PLAYWRIGHT_NO_A11Y`, `PLAYWRIGHT_VISUAL`, `PLAYWRIGHT_TRANSLATION_REVIEW_SHOTS`) are in `BASE_PROJECTS` only when their env gate declared them, so the derived list never names an undeclared project, which Playwright rejects at config load.
  */
 const closedProjectTeardownNames = new Set(BASE_PROJECTS.map((p) => p.teardown).filter((n): n is string => !!n));
 const closedProjectDependedOnNames = new Set(BASE_PROJECTS.flatMap((p) => p.dependencies ?? []));
@@ -1132,7 +1216,7 @@ const ANALYTICS_STANDALONE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_ANA
  *   - perm-* family: a single sequential chain that runs strictly AFTER the journey leaves — its first setup (data-setup-perm-1e1cg1co) depends on [voter-journey, contestant-journey, contestant-entity-selection] among others, and every later perm setup chains off the previous perm spec. Each perm setup clobbers the app_settings JSONB singleton, so the family runs serially AND must not interleave with the base/journey chains on the shared single DB. The perm→journey dependency direction keeps opt-in --project runs pulling only base, never the perm family. Two links also register three users each and store a session for each user, which no other project reads. perm-organization-editing (after perm-org-matching) edits a confirmed organization, an unconfirmed organization and an unconfirmed candidate under its sessions. perm-unnominated-entities (after perm-organization-editing) edits a candidate and an organization with no nomination and a candidate with one under its own. A third link registers four users: perm-contestant-nominations (after perm-unnominated-entities, before the analytics setup) defines, changes and removes the nominations of a candidate and of a party under its sessions.
  *   - specialized projects that run BY DEFAULT and are opt-OUT via env: performance (disable with PLAYWRIGHT_NO_PERF) and the two-project a11y scan family, a11y-smoke + contestant-a11y-scan (both disabled together with PLAYWRIGHT_NO_A11Y). performance and a11y-smoke depend on `data-setup-base` (e2e/base dataset); contestant-a11y-scan additionally depends on `auth-setup`, because it scans candidate `(protected)` routes, and on `data-setup-entity-selection`, because three of its entries read the two sessions that setup stores.
  *   - OPT-IN projects (excluded from the default run): · visual-regression (PLAYWRIGHT_VISUAL) — opt-in because its PNG baselines are Linux/x86_64 captures that only reproduce on the CI runner image, not because it is broken: it is a BLOCKING job in .github/workflows/main.yaml.
- *       · translation-review-shots (PLAYWRIGHT_REVIEW_SHOTS) — phone-width screenshots of the entry flow in Finnish and Swedish and the measured label widths, for the native speakers' translation review; artefacts, not baselines. Run alone with `--project translation-review-shots`; the same variable makes the `locales:` tests of `perm-contestant-nominations` capture the nomination editor's steps.
+ *       · translation-review-shots (PLAYWRIGHT_TRANSLATION_REVIEW_SHOTS) — phone-width screenshots of the entry flow in Finnish and Swedish and the measured label widths, for the native speakers' translation review; artefacts, not baselines. Run alone with `--project translation-review-shots`; the same variable makes the `locales:` tests of `perm-contestant-nominations` capture the nomination editor's steps.
  *       · data-setup-analytics-standalone, data-teardown-analytics-standalone, analytics-default-standalone (PLAYWRIGHT_ANALYTICS_STANDALONE) — a short stand-alone form of the tail of the perm chain, for runs that must be repeated quickly and for runs in another consent mode; the config refuses them in a run that does not name its projects.
  *       · analytics-consent-free (PLAYWRIGHT_ANALYTICS_STANDALONE) — the consent-free spec, run alone with the dev server in consent-free mode, which the wrapper starts from the same environment: `PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --project analytics-consent-free`. The wrapper resets the database first, as it does by default.
  *   - the identity-provider projects, in the default run: bank-auth (depending on `data-setup-base`) calls `identity-callback` directly; data-setup-identity-provider -> contestant-identity-provider (with data-teardown-identity-provider) walks the browser through the mock OIDC issuer, at the tail of the perm chain. `tests/scripts/e2e-run.sh` starts that issuer, serves `identity-callback` with the identity provider's test environment, gives the dev server the same environment and restores the shared stack afterwards; a server started without that environment fails these specs.
@@ -1180,7 +1264,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI || process.env.GITHUB_ACTIONS === 'true',
   /* Retry tests on CI */
   retries: process.env.CI ? 3 : 0,
-  /* Opt out of parallel tests on CI. Under GitHub Actions without CI (the wrapper unsets it), 4 workers match the 4-vCPU runner: on it 6 workers finish no sooner (1415 s against 1382 s at 4) and double the cold-start setup times, past the 10 s readiness budgets. A declared slow host (E2E_SLOW_HOST=1) runs 3: on a 4-CPU cloud container 6 workers pushed the load average past 27 and timed out the 10 s readiness waits, while 3 ran the full suite green. */
+  /* Opt out of parallel tests on CI. Under GitHub Actions without CI (the wrapper unsets it), 4 workers match the 4-vCPU runner: on it 6 workers finish no sooner (1415 s against 1382 s at 4) and double the cold-start setup times, past the 10 s readiness budgets. A declared slow host (E2E_SLOW_HOST=1) runs 3: on a 4-CPU cloud container 6 workers pushed the load average past 27 and timed out the 10 s readiness waits, while 3 ran the full suite green. `tests/scripts/e2e-run.sh` mirrors this expression in `config_workers` for the run's env-posture.txt, and `e2eRunPosture.test.ts` keeps the two in step. */
   workers: process.env.CI ? 1 : process.env.GITHUB_ACTIONS === 'true' ? 4 : ON_SLOW_HOST ? 3 : 6,
 
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
@@ -1215,8 +1299,8 @@ export default defineConfig({
      * CI is detected through GITHUB_ACTIONS as well, because `tests/scripts/e2e-run.sh` unsets `CI` and the CI E2E jobs run through it. Under the wrapper there are no retries, so a CI run records no trace at all; a failure there is read from its error-context snapshot and the `forensicCapture` transcripts. On the 4-vCPU runner the recorder costs about a third of a full run (2111 s traced against 1415 s untraced at 6 workers), load that pushes cold-load readiness waits past their budgets. */
     trace: process.env.CI || process.env.GITHUB_ACTIONS === 'true' ? 'on-first-retry' : 'retain-on-failure',
 
-    baseURL: process.env.FRONTEND_PORT ? `http://localhost:${process.env.FRONTEND_PORT}` : 'http://localhost:5173'
+    baseURL: runOriginFromEnv()
   },
 
-  projects: [...BASE_PROJECTS, ...CLOSED_PROJECT_TRIO, ...ANALYTICS_STANDALONE_PROJECTS]
+  projects: [...QUEUED_PROJECTS, ...CLOSED_PROJECT_TRIO, ...ANALYTICS_STANDALONE_PROJECTS]
 });

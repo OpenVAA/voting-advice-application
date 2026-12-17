@@ -12,6 +12,22 @@ files:
   - apps/frontend/src/lib/i18n/utils/parseAcceptedLanguages.ts
   - apps/frontend/paraglide.options.ts
   - apps/frontend/src/lib/dynamic-components/navigation/languages/LanguageSelection.svelte
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter+contestant"
+  type: "i18n"
+  type2: "ux"
+  size: S
+  prod_risk: L
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "parseAcceptedLanguages exists unused; preferredLocale declared never written; quick-ish win"
 ---
 
 # Prompt to switch to the browser's preferred language

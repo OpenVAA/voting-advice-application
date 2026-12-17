@@ -25,30 +25,35 @@ Subcommands:
                    the project, election, constituency and question ids and one
                    { email, entityId } per account, never a password. Prints
                    accounts_created=<n> and out=<path>.
-  teardown         Page through every Auth user and delete those whose address
-                   starts with --prefix, with their grants and terms rows.
-                   Prints accounts_removed=<n>.
-  drop-project     Delete the project's settings row and its project row; the
-                   project's content rows go with it. Refuses the default and
-                   the E2E project always. Prints settings_dropped=<n> and
-                   project_dropped=<n>.
-  verify-clean     Read back the users under --prefix, the project's load_
-                   candidates and its project row. Prints clean_users=,
+  teardown         Delete the project's load accounts: every Auth user whose
+                   address is <prefix><NNNN>@<domain> (--prefix, digits only,
+                   then --email-domain, which teardown requires) and who edits
+                   one of the project's load_ candidates, with their grants
+                   and terms rows. A user under the prefix at another domain,
+                   or editing a candidate of another project, is kept. Run it
+                   before the load_ candidates are torn down. Prints
+                   accounts_removed=<n>.
+  drop-project     Delete the project row; its settings row and content rows
+                   go with it. Refuses the default and the E2E project always.
+                   Prints project_dropped=<n>.
+  verify-clean     Read back the users <prefix><NNNN>@<domain> of every
+                   project (--email-domain required, as for teardown), the
+                   project's load_ candidates and its project row. Prints clean_users=,
                    clean_candidates= and clean_project=, and exits 1 unless all
                    are 0. With --served-project the project row is not read
                    (clean_project=skipped).
 
 Options:
-      --project-id <uuid>     The load project. Required by every subcommand
-                              but teardown, and by every subcommand on a
-                              non-local host.
+      --project-id <uuid>     The load project. Required by every
+                              subcommand.
       --count <n>             create: how many accounts.
       --offset <n>            create: the first candidate and address index.
                               [default: 0]
       --prefix <str>          Address prefix, at least 8 characters.
                               [default: load-207-]
-      --email-domain <str>    create: address domain; never openvaa.test.
-                              [default: example.org]
+      --email-domain <str>    Address domain; never openvaa.test. create
+                              defaults to example.org; teardown and
+                              verify-clean require it.
       --out <path>            create: the accounts file. Must not exist and
                               must lie outside the repository.
       --link-tokens           create: also mint one sign-in link token per
@@ -57,7 +62,6 @@ Options:
       --served-project        The project is one a deployment serves: create
                               and teardown accept the default or E2E project,
                               and verify-clean does not read the project row.
-      --concurrency <n>       Account writes at once, 1 to 8. [default: 4]
       --allow-remote          Required for a non-local host, with
                               --confirm-ref.
       --confirm-ref <ref>     Required for a non-local host: the URL must be

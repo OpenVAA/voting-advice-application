@@ -62,18 +62,22 @@ function jobBlock(jobName: string): string {
 }
 
 /** Comment lines removed, so an assertion about the job's BEHAVIOUR is never satisfied or broken by the prose explaining it. */
-const withoutComments = (block: string): string =>
-  block
+function withoutComments(block: string): string {
+  return block
     .split('\n')
     .filter((line) => !/^\s*#/.test(line))
     .join('\n');
+}
 
 /** The one `run:` line that invokes `docker build`, or the empty string when there is none. */
-const dockerBuildLine = (block: string): string =>
-  block
-    .split('\n')
-    .map((line) => line.trim())
-    .find((line) => /^(-\s+)?run:\s+docker build\b/.test(line)) ?? '';
+function dockerBuildLine(block: string): string {
+  return (
+    block
+      .split('\n')
+      .map((line) => line.trim())
+      .find((line) => /^(-\s+)?run:\s+docker build\b/.test(line)) ?? ''
+  );
+}
 
 describe('the docker-image-build job builds the production image and publishes nothing', () => {
   it(`declares the ${JOB} job exactly once`, () => {

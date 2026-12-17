@@ -13,6 +13,22 @@ files:
   - apps/frontend/src/lib/utils/localizedText.ts
 tags: [supabase, improvement]
 keywords: [validation, jsonb, localized-text, entity-name, trigger]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "none"
+  type: "tech-debt"
+  type2: "security"
+  size: S
+  prod_risk: M
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Editors can write malformed names via API; mirror validate_entity_color"
 ---
 
 ## Finding

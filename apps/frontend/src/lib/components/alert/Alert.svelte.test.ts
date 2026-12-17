@@ -1,7 +1,7 @@
 /**
  * `Alert` with and without actions of its own, mounted for real against a fake component context whose `t` returns its key.
  *
- * Which buttons assistive technology meets is read from the DOM: a button inside an `aria-hidden` subtree is out of the accessibility tree, and a button is named by its text with its `aria-hidden` parts removed.
+ * Which buttons assistive technology meets is read from the DOM: a button inside an `aria-hidden` subtree is out of the accessibility tree, and a button is named by its `aria-label` or else by its text with its `aria-hidden` parts removed.
  */
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
@@ -46,11 +46,14 @@ function exposedButtons(root: HTMLElement): Array<HTMLButtonElement> {
   return [...root.querySelectorAll('button')].filter((button) => !button.closest('[aria-hidden="true"]'));
 }
 
-/** The round ✕ button in the corner, the one whose visible text is the ✕ alone. */
+/** The accessible name of `button`: its `aria-label`, else its spoken text. */
+function accessibleName(button: HTMLButtonElement): string {
+  return button.getAttribute('aria-label') ?? spokenText(button);
+}
+
+/** The round ✕ icon button in the corner, the one named by its `aria-label` rather than by visible text. */
 function cornerButton(root: HTMLElement): HTMLButtonElement | undefined {
-  return [...root.querySelectorAll('button')].find((button) =>
-    [...button.querySelectorAll('[aria-hidden="true"]')].some((part) => part.textContent?.trim() === '✕')
-  );
+  return [...root.querySelectorAll('button')].find((button) => button.hasAttribute('aria-label'));
 }
 
 const children = createRawSnippet(() => ({ render: () => '<p>We could not confirm the sign-out.</p>' }));
@@ -60,7 +63,7 @@ describe('Alert — with no actions of its own', () => {
     const alert = render({ title: 'Something went wrong', children });
 
     const buttons = exposedButtons(alert);
-    expect(buttons.map(spokenText)).toEqual(['common.close']);
+    expect(buttons.map(accessibleName)).toEqual(['common.close']);
   });
 
   it('keeps the ✕ for pointer users, hidden from assistive technology and out of the tab order', () => {
@@ -83,6 +86,6 @@ describe('Alert — with actions of its own', () => {
     expect(corner).toBeDefined();
     expect(corner?.hasAttribute('aria-hidden')).toBe(false);
     expect(corner?.hasAttribute('tabindex')).toBe(false);
-    expect(exposedButtons(alert).map(spokenText)).toEqual(['Yes', 'common.close']);
+    expect(exposedButtons(alert).map(accessibleName)).toEqual(['Yes', 'common.close']);
   });
 });

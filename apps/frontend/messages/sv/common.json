@@ -76,6 +76,7 @@
     "confirmed": "Bekräftat",
     "constituency": "Valkrets",
     "continue": "Fortsätt",
+    "dismiss": "Dölj",
     "election": "Val",
     "electionList": "Lista",
     "electionSymbol": {
@@ -86,12 +87,10 @@
     },
     "email": "E-post",
     "emailConfirmation": "Bekräfta e-post",
-    "emailPlaceholder": "E-post",
     "entityImage": {
       "candidate": "Porträtt",
       "organization": "Logotyp"
     },
-    "expandOrCollapse": "Expandera eller kollapsa detta avsnitt",
     "faction": {
       "plural": "fraktioner",
       "singular": "fraktion"
@@ -119,6 +118,7 @@
     "nomination": "Utnämning",
     "openCloseMenu": "Växla meny",
     "openMenu": "Öppna menyn",
+    "menu": "Meny",
     "openVAA": "OpenVAA",
     "or": "Eller",
     "organization": {
@@ -147,10 +147,10 @@
     "saving": "Sparar",
     "shortName": "Förkortning",
     "showFullImage": "Visa hela bilden",
+    "showLess": "Visa mindre",
+    "showMore": "Visa mer",
     "skipToMain": "Hoppa till huvudinnehåll",
     "success": "Åtgärden lyckades!",
-    "thanksNo": "Nej tack",
-    "unaffiliated": "Oberoende",
-    "website": "Webbsida"
+    "thanksNo": "Nej tack"
   }
 }

@@ -8,7 +8,8 @@ If there's only one option available, the selected value will be set automatical
 
 ### Properties
 
-- `label`: The `aria-label` and `placeholder` text for the select input.
+- `label`: The accessible name of the control, given as its `aria-label` unless `aria-labelledby` names it. @default `t('components.select.placeholder')`
+- `placeholder`: The prompt the control shows while nothing is chosen. @default `label`
 - `options`: The list of selectable options. You can provide an array of objects with `id` and `label` properties, or an array of strings in which case the ids will be the same as the labels.
 - `selected`: A bindable value for the id of the selected option. @default the only option if there's only one, `undefined` otherwise.
 - `onChange`: A callback function triggered when the selection changes.
@@ -16,14 +17,14 @@ If there's only one option available, the selected value will be set automatical
 - `autocomplete`: Controls autocomplete behavior; supported values: `on` or `off`. @default `off`
 - `autoSelectSingle`: Whether a single option is chosen automatically and shown as text instead of a control. With `false`, a single option is offered like any number of options. @default `true`
 - `disabled`: Whether the control is disabled. A disabled combobox cannot be focused and opens no list. @default `false`
-- `aria-labelledby`: Names the control by the elements it lists instead of by `label`, which is then only the placeholder.
+- `aria-labelledby`: Names the control by the elements it lists instead of by `label`.
 - Any valid attributes of a `<select>` element (although when `autocomplete` is set to `on`, the props will be passed to a similarly styled `<input>` element), such as `id`, `aria-describedby`, `aria-invalid` and `aria-required`.
 
 ### Functions
 
 - `focus()`: Move focus to the control, which opens the list of the combobox.
 
-### Accessiblity
+### Accessibility
 
 In the `autocomplete` mode, the input can be controlled using the keyboard:
 

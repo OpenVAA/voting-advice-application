@@ -36,7 +36,7 @@ function handleSubmit(event: SubmitEvent): void {
 <script lang="ts">
   import { EmailField } from '#lib/components/emailField/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { concatClass, getUUID } from '#lib/utils/components.ts';
+  import { concatClass } from '#lib/utils/components.ts';
   import type { EmailEntryErrorReason, EmailEntryProps } from './EmailEntry.type';
 
   let { email = $bindable(''), id: idProp = undefined, ...restProps }: EmailEntryProps = $props();
@@ -74,7 +74,7 @@ function handleSubmit(event: SubmitEvent): void {
   const { t } = getComponentContext();
 
   // Generated once, so that the two ids are the same on every read.
-  const fallbackId = getUUID();
+  const fallbackId = $props.id();
   const id = $derived(idProp ?? fallbackId);
 
   let confirmation = $state('');

@@ -11,6 +11,21 @@ files:
   - apps/frontend/src/lib/layouts/main/MainContent.svelte
   - apps/frontend/static/
   - apps/frontend/src/routes/(voters)/
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "voter"
+  type: "feature"
+  size: M
+  prod_risk: M
+  user_visible: yes
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:BAR-05"
+  note: "BAR-05 adds per-project OG tags; do description/canonical/hreflang/sitemap alongside"
 ---
 
 # Make voter pages discoverable by search engines

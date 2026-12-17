@@ -1,3 +1,6 @@
 # A changed line ending changes the bytes of a file, and so the sha256 a migration manifest records for it.
 apps/supabase/supabase/migrations/*.sql text eol=lf
 scripts/fixtures/schema-migration-freeze/** text eol=lf
+# The vendored inlang plugin bundles are pinned by the sha256 of their bytes in i18n-plugins/PROVENANCE.json,
+# so git never converts their line endings; they are upstream builds, out of language statistics and collapsed in diffs.
+apps/frontend/i18n-plugins/*.js -text linguist-vendored linguist-generated

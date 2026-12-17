@@ -10,6 +10,22 @@ files:
   - apps/supabase/supabase/schema/503-entity-rpcs.sql
   - apps/frontend/src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.ts
   - packages/data/src/objects/election/nominationShape.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "supabase"
+  app: "voter"
+  type: "bug"
+  type2: "ux"
+  size: M
+  prod_risk: M
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "must not hide in org-only elections; resolve with rethink-election-types todo"
 ---
 
 # Hide parent nominations without child nominations

@@ -1,7 +1,7 @@
 /**
  * The admin jobs page's system-health tiles.
  *
- * REGRESSION (157 review, Lot C CR-03). The page nested-destructured `jobs: { activeJobsByFeature, pastJobs }` out of the admin context. Both are read-only PROTOTYPE GETTERS over `$derived`/`$derived.by` (`jobStates.svelte.ts`), which return a NEW collection on every recompute, so the destructure bound the initial empty `Map`/array at component init and every tile was frozen: `activeJobsCount` always `0`, and all three past-job tiles filtering a permanently empty array. The page renders perfectly while showing nothing, which is why nothing caught it.
+ * REGRESSION GUARD. The page must not nested-destructure `jobs: { activeJobsByFeature, pastJobs }` out of the admin context. Both are read-only PROTOTYPE GETTERS over `$derived`/`$derived.by` (`jobStates.svelte.ts`), which return a NEW collection on every recompute, so a destructure would bind the initial empty `Map`/array at component init and freeze every tile: `activeJobsCount` always `0`, and all three past-job tiles filtering a permanently empty array. The page would render perfectly while showing nothing, which is why only a test that updates the registry catches it.
  *
  * The test mounts the real page against a fake context with the same reactive shape and updates the registry AFTER mount.
  */

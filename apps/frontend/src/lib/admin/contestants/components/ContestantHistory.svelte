@@ -7,6 +7,7 @@ The administrator actions recorded on a contestant, newest first: what was done,
 ### Properties
 
 - `history`: the audit entries, newest first.
+- `entityType`: the type of the entity the entries were recorded on, which some action labels name. Default: `'organization'`.
 - Any valid attributes of a `<div>` element.
 
 ### Usage
@@ -20,16 +21,16 @@ The administrator actions recorded on a contestant, newest first: what was done,
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { FIELD_KEYS, historyActionKey } from '../labels';
-  import type { ContestantHistoryProps } from './ContestantPage.type';
+  import type { ContestantHistoryProps } from './ContestantHistory.type';
 
-  let { history, ...restProps }: ContestantHistoryProps = $props();
+  let { history, entityType = 'organization', ...restProps }: ContestantHistoryProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
   const { t } = ctx;
 
   function actionLabel(action: string): string {
-    const key = historyActionKey(action);
+    const key = historyActionKey(action, entityType);
     return key ? t(key) : action;
   }
 
@@ -47,7 +48,7 @@ The administrator actions recorded on a contestant, newest first: what was done,
         <li data-testid="admin-contestant-history-entry" data-action={entry.action}>
           <span class="font-bold" data-testid="admin-contestant-history-action">{actionLabel(entry.action)}</span>
           {#if entry.fields.length > 0}
-            · <span>{t('adminApp.contestants.history.fields', { fields: fieldLabels(entry.fields) })}</span>
+            · <span>{t('adminApp.contestants.history.changedFields', { fields: fieldLabels(entry.fields) })}</span>
           {/if}
           · <time datetime={entry.created_at}>{new Date(entry.created_at).toLocaleString(ctx.locale)}</time>
           ·

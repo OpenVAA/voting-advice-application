@@ -46,7 +46,7 @@ describe('mergeAppSettings', () => {
 
     const result = mergeAppSettings(
       base,
-      stored({ access: { voterApp: false }, results: { sections: ['candidate'] } })
+      stored({ access: { underMaintenance: true }, results: { sections: ['candidate'] } })
     );
 
     expect(JSON.parse(JSON.stringify(base))).toEqual(snapshot);
@@ -57,7 +57,7 @@ describe('mergeAppSettings', () => {
   it('shares a subtree the source does not touch, by reference', () => {
     const base = mergeAppSettings(staticSettings, dynamicSettings);
 
-    const result = mergeAppSettings(base, stored({ access: { voterApp: false } }));
+    const result = mergeAppSettings(base, stored({ access: { underMaintenance: true } }));
 
     expect(result.entityDetails).toBe(base.entityDetails);
     expect(result.contestantApp).toBe(base.contestantApp);
@@ -197,11 +197,14 @@ describe('mergeAppSettings', () => {
     const result = mergeInitialAppSettings(
       staticSettings,
       dynamicSettings,
-      stored({ contestantApp: { questions: undefined, servedEntityTypes: undefined }, access: { voterApp: undefined } })
+      stored({
+        contestantApp: { questions: undefined, servedEntityTypes: undefined },
+        access: { underMaintenance: undefined }
+      })
     );
 
     expect(result.contestantApp).toEqual(dynamicSettings.contestantApp);
-    expect(result.access.voterApp).toBe(dynamicSettings.access.voterApp);
+    expect(result.access.underMaintenance).toBe(dynamicSettings.access.underMaintenance);
   });
 
   it('lets a nested null replace the value beneath it', () => {
@@ -236,26 +239,26 @@ describe('mergeAppSettings', () => {
   it.each(['__proto__', 'constructor', 'prototype'])('skips a source key named %s at the root', (key) => {
     const base = mergeAppSettings(staticSettings, dynamicSettings);
     // Parsed from JSON so that `__proto__` is an own key of the source, as it is in a stored value.
-    const additional = JSON.parse(`{ "${key}": { "polluted": true }, "access": { "voterApp": false } }`);
+    const additional = JSON.parse(`{ "${key}": { "polluted": true }, "access": { "underMaintenance": true } }`);
 
     const result = mergeAppSettings(base, stored(additional));
 
     expect(Object.hasOwn(result, key)).toBe(false);
     expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
-    expect(result.access.voterApp).toBe(false);
+    expect(result.access.underMaintenance).toBe(true);
   });
 
   it.each(['__proto__', 'constructor', 'prototype'])('skips a source key named %s inside a merged root', (key) => {
     const base = mergeAppSettings(staticSettings, dynamicSettings);
-    const additional = JSON.parse(`{ "access": { "${key}": { "polluted": true }, "voterApp": false } }`);
+    const additional = JSON.parse(`{ "access": { "${key}": { "polluted": true }, "underMaintenance": true } }`);
 
     const result = mergeAppSettings(base, stored(additional));
 
     expect(Object.hasOwn(result.access, key)).toBe(false);
     expect(Object.getPrototypeOf(result.access)).toBe(Object.prototype);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
-    expect(result.access.voterApp).toBe(false);
+    expect(result.access.underMaintenance).toBe(true);
     expect(result.access.contestantApp).toBe(dynamicSettings.access.contestantApp);
   });
 });
@@ -312,11 +315,11 @@ describe('mergeInitialAppSettings (SSR-init DB-override merge)', () => {
 });
 
 /**
- * The `access.underMaintenance` fail-safe (criterion 3, decision **B2** as corrected by research **C-2**).
+ * The `access.underMaintenance` fail-safe.
  *
- * `+layout.svelte` used to derive `underMaintenance` from the RAW loader payload — the DB column alone — with the shipped default duplicated inline as `?? false`. Under decision **B1(a)** a malformed settings column never becomes an `Error`; partial-preserve degrades it to `{}`, `isValidResult(…, { allowEmpty: true })` accepts that, and the inline default then resolved the gate to OFF. So a malformed column could silently UN-maintenance a deployment whose build-time `dynamicSettings` had declared `underMaintenance: true`. Nothing was observably broken, because the duplicate coincides with the shipped default — which is exactly why only a fail-safe-direction assertion catches it.
+ * `+layout.svelte` must not derive `underMaintenance` from the RAW loader payload — the DB column alone — with the shipped default duplicated inline as `?? false`. A malformed settings column never becomes an `Error`; partial-preserve degrades it to `{}`, `isValidResult(…, { allowEmpty: true })` accepts that, and an inline default would then resolve the gate to OFF. So a malformed column could silently UN-maintenance a deployment whose build-time `dynamicSettings` had declared `underMaintenance: true`. Nothing would be observably broken, because the duplicate coincides with the shipped default — which is exactly why only a fail-safe-direction assertion catches it.
  *
- * These cases assert the merge behaviour the layout now reads. They are paired with the source-level case below, which is what binds them to the layout: the merge has always resolved fail-safe, so a merge-only assertion would have been green before the fix and would prove nothing.
+ * These cases assert the merge behaviour the layout reads. They are paired with the source-level case below, which is what binds them to the layout: the merge resolves fail-safe on its own, so a merge-only assertion would stay green against a layout that bypassed it and would prove nothing.
  */
 describe('access.underMaintenance fail-safe (the value the maintenance gate reads)', () => {
   const staticPart = { colors: { primary: 'red' } } as unknown as StaticSettings;
@@ -324,14 +327,14 @@ describe('access.underMaintenance fail-safe (the value the maintenance gate read
   const maintenanceOff = { access: { contestantApp: true, underMaintenance: false } } as unknown as DynamicSettings;
 
   it('resolves ON when the build-time settings declare maintenance and the stored column is malformed', () => {
-    // A malformed `access` member is dropped whole by partial-preserve (decision A2), so the column reaches the layout as `{}`.
+    // A malformed `access` member is dropped whole by partial-preserve, so the column reaches the layout as `{}`.
     const malformedColumn = {} as unknown as DynamicSettings;
 
     const merged = mergeInitialAppSettings(staticPart, maintenanceOn, malformedColumn);
 
     // The fail-safe direction: the build-time value survives a column that carries nothing usable.
     expect(merged.access?.underMaintenance).toBe(true);
-    // And the mechanism of the defect, pinned: reading the RAW payload with an inline default yields the UN-safe answer from the very same inputs. A revert to `validity.appSettingsData.access?.underMaintenance ?? false` reinstates exactly this value.
+    // And the mechanism of the defect, pinned: reading the RAW payload with an inline default yields the UN-safe answer from the very same inputs. A derivation written as `validity.appSettingsData.access?.underMaintenance ?? false` yields exactly this value.
     const asTheRawPayloadReadWouldResolveIt =
       (malformedColumn as { access?: { underMaintenance?: boolean } }).access?.underMaintenance ?? false;
     expect(asTheRawPayloadReadWouldResolveIt).toBe(false);
@@ -359,9 +362,9 @@ describe('access.underMaintenance fail-safe (the value the maintenance gate read
 /**
  * The source-level half of the same assertion: that the root layout actually READS the merged value.
  *
- * Stable anchor, deliberately NOT a line citation: the derivation is the `const underMaintenance = $derived(...)` declaration in `apps/frontend/src/routes/+layout.svelte`. Line ranges move on every edit (CONTEXT's own citation for this block was already off by one at both ends); the identifier does not.
+ * Stable anchor, deliberately NOT a line citation: the derivation is the `const underMaintenance = $derived(...)` declaration in `apps/frontend/src/routes/+layout.svelte`. Line ranges move on every edit; the identifier does not.
  *
- * It lives in this file rather than beside the component because the merge is the thing under test — `+layout.svelte` is a route component with no unit harness, and the merge-behaviour cases above are green both before and after the fix. This case is what makes them mean something: it is the assertion that flips when the derivation's SOURCE changes.
+ * It lives in this file rather than beside the component because the merge is the thing under test — `+layout.svelte` is a route component with no unit harness, and the merge-behaviour cases above are green whatever the layout reads. This case is what makes them mean something: it is the assertion that flips when the derivation's SOURCE changes.
  */
 describe('the root layout reads the merged settings for the maintenance gate', () => {
   it('derives underMaintenance from the merged appSettings alias, not from the raw loader payload', async () => {
@@ -384,7 +387,7 @@ describe('the root layout reads the merged settings for the maintenance gate', (
     expect(derivation).toContain('appSettings.access');
     // …and NOT the DB column alone, which is what a malformed column degrades to `{}`.
     expect(derivation).not.toContain('validity.appSettingsData');
-    // …with no inline duplicate of the shipped default, which is the mechanism by which the gate reset itself.
+    // …with no inline duplicate of the shipped default, which is the mechanism by which the gate would reset itself.
     expect(derivation).not.toContain('?? false');
   });
 });

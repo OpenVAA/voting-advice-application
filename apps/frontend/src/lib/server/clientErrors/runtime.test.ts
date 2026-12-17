@@ -25,8 +25,9 @@ const ORIGIN = 'https://vaa.example.org';
  * A same-origin JSON report.
  *
  * @param routeId - The route id it carries.
+ * @param forward - Whether the browser allows the forward.
  */
-function report(routeId: string | null = '/(voters)/elections'): Request {
+function report(routeId: string | null = '/(voters)/elections', forward = true): Request {
   return new Request(`${ORIGIN}${CLIENT_ERROR_PATH}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' },
@@ -34,7 +35,8 @@ function report(routeId: string | null = '/(voters)/elections'): Request {
       kind: 'rejection',
       routeId,
       build: 'client-build-1',
-      error: { type: 'TypeError', message: 'x is not a function', frames: [] }
+      error: { type: 'TypeError', message: 'x is not a function', frames: [] },
+      forward
     })
   });
 }
@@ -83,6 +85,13 @@ describe('handleClientErrorRequest', () => {
     expect(enqueueClientErrorEvents).toHaveBeenCalledOnce();
     const [events] = enqueueClientErrorEvents.mock.calls[0];
     expect(events.map((event) => event.name)).toEqual(['$exception']);
+  });
+
+  it('queues nothing for a report the browser did not allow to be forwarded, and still writes its line', async () => {
+    const { handleClientErrorRequest } = await import('./runtime');
+    expect(await handleClientErrorRequest(report(undefined, false), ORIGIN)).toBe(204);
+    expect(written).toHaveLength(1);
+    expect(enqueueClientErrorEvents).not.toHaveBeenCalled();
   });
 
   it('queues nothing for a report on a route that is not a page of the apps', async () => {

@@ -19,6 +19,7 @@ export {
   clickAndRaceSettle,
   expectClientNavigation,
   expectLandedOn,
+  followLinkInsideTheApp,
   readNavigationLandmarkText,
   settleAfterClientNavigation,
   waitForNavigationFocusReset

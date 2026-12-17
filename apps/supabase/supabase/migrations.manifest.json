@@ -106,19 +106,43 @@
       "sha256": "165f7dc1286ba30e74d93d9b897b28c5fd25bed6484fdb5566a8ef29301b49f7"
     },
     {
-      "file": "00026_preference_order_questions.sql",
+      "file": "00026_feedback_limit_on_access_throttle.sql",
+      "sha256": "7b4863676756869c9cc40513a08a7ab8731c1ce7d9c4aa0384117af39a328ceb"
+    },
+    {
+      "file": "00027_contestant_production_review.sql",
+      "sha256": "da724362ac854392695b0deadb03297f0c0db531464fa7bebec4391fb4fbb21a"
+    },
+    {
+      "file": "00028_preference_order_questions.sql",
       "sha256": "b8dea9061d8459f10ecb95204536300855d178214fda025e827f1b5aad8f7b0e"
     },
     {
-      "file": "00027_question_drafts.sql",
+      "file": "00029_ranking_choice_id_blank_trimmed.sql",
+      "sha256": "33b91693bb8cdec03cd3c1c79187926afd0ad942314504cb3228ba85519b2c45"
+    },
+    {
+      "file": "00030_category_type_info_or_opinion.sql",
+      "sha256": "22b07883f9e0f0e27cacb0f1078bdcceb3bb6ec050111d41c424913d0c06429e"
+    },
+    {
+      "file": "00031_admin_jobs_job_store.sql",
+      "sha256": "9a04b6cda51c50fbd24cced861847384d7384303c7ea5208603243ac6bbe3d74"
+    },
+    {
+      "file": "00032_merge_question_custom_data_locale.sql",
+      "sha256": "84201adbca3cec9084ca5d0b29dcd62996199e531d8059261bcf57315708a366"
+    },
+    {
+      "file": "00033_question_drafts.sql",
       "sha256": "24ef5aa5a0f711d1bdc5a575049127277b4bc301e8ccc40e169e192ad2f80fce"
     },
     {
-      "file": "00028_question_integrity_guards.sql",
+      "file": "00034_question_integrity_guards.sql",
       "sha256": "3bff7d1608a872176736821c57b4183e3d312a1b4e0fb30c47e2d0c6e9e6631d"
     },
     {
-      "file": "00029_bulk_import_question_scope_links.sql",
+      "file": "00035_bulk_import_question_scope_links.sql",
       "sha256": "f1e840c2ea0113b2b397cf68910b5b1a3f7b02984627253d1df9b6340114e246"
     }
   ]

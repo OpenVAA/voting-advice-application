@@ -30,7 +30,7 @@
  */
 
 import { expect } from '@playwright/test';
-import { TIMEOUTS } from '../../helpers';
+import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { contestantHomeUrlRe, contestantUrlOutsideRe, contestantUrlRe } from '../../utils/contestantEntityUrl';
 import { messageOf } from '../../utils/messages';
 import { selectSmallestValidMultiChoice } from '../../utils/multiChoice';
@@ -50,9 +50,6 @@ const SAVE_LABEL_TEXT: Readonly<Record<QuestionSaveLabel, RegExp>> = Object.free
   continue: /Continue/,
   return: /Return/
 });
-
-/** How long one attempt of `answerCurrentQuestion` waits for the number slider to show its max after End before pressing again. The native slider moves on the key press itself, so an attempt that sees no move within this time is not going to see one. */
-const SLIDER_SETTLE_ATTEMPT_MS = 500;
 
 /** The native input type of an answer choice: checkboxes for a multi-choice question, radios for every other choice question. */
 export type ChoiceInputType = 'checkbox' | 'radio';
@@ -169,7 +166,7 @@ export function createContestantQuestionPage(page: Page) {
         if (isCheckbox) {
           // Select the SMALLEST VALID count instead of a hard-coded 2.
           // The base seed carries TWO multi-choice opinion questions with DIFFERENT windows (base-7 → 2..3, base-8 → exactly
-          // 1), so 2 clicks is over-max on base-8 and leaves Save permanently disabled — `walkRemainingOpinionQuestions`'s `expectContinueEnabled` would fail there. The Save button IS the validity signal (the question's `isAnswered` against its effectiveMinSelections/effectiveMaxSelections).
+          // 1), so 2 clicks is over-max on base-8 and leaves Save permanently disabled — `walkRemainingOpinionQuestions`'s `expectContinueEnabled` would fail there. The Save button IS the validity signal (isMultiChoiceCountValid, multiChoiceValidity.ts).
           const selected = await selectSmallestValidMultiChoice({
             choices: scopedChoices,
             validWhenEnabled: page.getByTestId(testIds.contestant.questions.saveButton)
@@ -187,12 +184,11 @@ export function createContestantQuestionPage(page: Page) {
       await expect(slider).toBeVisible();
       const max = await slider.getAttribute('max');
       if (max === null) throw new Error('the number slider carries no max attribute');
-      // An End pressed while the navigation onto this question is still settling can leave the slider where it was, so the press is repeated until the slider shows its max. Each inner step is a hard assertion; a slider that never reaches its max still fails at the outer timeout.
-      await expect(async () => {
-        await slider.focus();
-        await page.keyboard.press('End');
-        await expect(slider).toHaveValue(max, { timeout: SLIDER_SETTLE_ATTEMPT_MS });
-      }).toPass({ intervals: [100, 250, 500], timeout: TIMEOUTS.page });
+      // The root layout's post-navigation focus reset moves focus to the question's heading once the navigation onto it has ended; a slider focused before then loses focus to it and the End lands on the heading. Wait for the reset, then focus the slider.
+      await waitForNavigationFocusReset(page, { timeout: TIMEOUTS.page });
+      await slider.focus();
+      await page.keyboard.press('End');
+      await expect(slider).toHaveValue(max);
       answeredSliderLabel = await slider.getAttribute('aria-labelledby');
     },
 

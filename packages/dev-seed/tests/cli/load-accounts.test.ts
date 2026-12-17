@@ -1,5 +1,5 @@
 /**
- * The `load-accounts` CLI's refusals: the staging-target gate for a hosted run, the project rules, the accounts file and the password.
+ * The `load-accounts` CLI's refusals: the staging-target gate for a hosted run, the project rules and the accounts file. The value guards the `run*` functions make are tested in `../loadAccounts.test.ts`.
  *
  * The invocation is resolved in-process for most cases, so a case that names the staging URL never builds a client. The subprocess cases run the real CLI under the `fixtures/simulateRootEnv.mjs` preload, which keeps the real repo-root `.env` out and makes every `fetch` reject, so no case can reach any Supabase, hosted or local.
  */
@@ -12,6 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { resolveLoadAccountsInvocation } from '../../src/cli/load-accounts';
 import { LOAD_ACCOUNTS_USAGE } from '../../src/cli/load-accounts-help';
+import { parseStagingProjectRef, STAGING_TFVARS_PATH } from '../../src/stagingTarget';
 import type { InvocationDeps } from '../../src/cli/load-accounts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -20,7 +21,9 @@ const REPO_ROOT = resolve(PACKAGE_ROOT, '../..');
 const LOAD_ACCOUNTS_CLI = resolve(PACKAGE_ROOT, 'src/cli/load-accounts.ts');
 const SIMULATE_ROOT_ENV = pathToFileURL(resolve(HERE, 'fixtures/simulateRootEnv.mjs')).href;
 
-const STAGING_REF = 'cofbsatfrdysyphajsky';
+/** The staging tfvars as committed, so the gate is tested against the value the CLI reads. */
+const STAGING_TFVARS = readFileSync(resolve(REPO_ROOT, STAGING_TFVARS_PATH), 'utf8');
+const STAGING_REF = parseStagingProjectRef(STAGING_TFVARS);
 const STAGING_URL = `https://${STAGING_REF}.supabase.co`;
 const OTHER_REF = 'abcdefghijklmnopqrst';
 const OTHER_URL = `https://${OTHER_REF}.supabase.co`;
@@ -32,9 +35,6 @@ const DUMMY_KEY = 'not-a-real-key';
 const PASSWORD = 'not-a-real-password-123';
 const OUT = join(tmpdir(), 'load-accounts-test-never-written.json');
 const NETWORK_DISABLED = 'network disabled by simulateRootEnv';
-
-/** The staging tfvars as committed, so the gate is tested against the value the CLI reads. */
-const STAGING_TFVARS = readFileSync(resolve(REPO_ROOT, 'infra/envs/staging/supabase/terraform.tfvars'), 'utf8');
 
 function deps(overrides: Partial<InvocationDeps> = {}): InvocationDeps {
   return {
@@ -83,7 +83,16 @@ describe('the staging-target gate', () => {
 
   it('admits the staging URL with --allow-remote and --confirm-ref equal to the staging ref, without building a client', () => {
     const invocation = resolveWith(
-      ['verify-clean', '--project-id', LOAD_PROJECT, '--allow-remote', '--confirm-ref', STAGING_REF],
+      [
+        'verify-clean',
+        '--project-id',
+        LOAD_PROJECT,
+        '--allow-remote',
+        '--confirm-ref',
+        STAGING_REF,
+        '--email-domain',
+        'example.org'
+      ],
       env(STAGING_URL)
     );
     expect(invocation).toMatchObject({ kind: 'run', subcommand: 'verify-clean', allowRemote: true, url: STAGING_URL });
@@ -106,9 +115,21 @@ describe('the staging-target gate', () => {
     );
   });
 
+  it.each(['ensure-project', 'create', 'teardown', 'drop-project', 'verify-clean'])(
+    'refuses %s without --project-id on a local URL too',
+    (command) => {
+      expect(() =>
+        resolveWith([command, '--count', '1', '--out', OUT, '--email-domain', 'example.org'], env(LOCAL_URL))
+      ).toThrow(`${command} requires --project-id`);
+    }
+  );
+
   it('needs neither flag for a local URL', () => {
-    const invocation = resolveWith(['verify-clean', '--project-id', LOAD_PROJECT], env(LOCAL_URL));
-    expect(invocation).toMatchObject({ kind: 'run', allowRemote: false, prefix: 'load-207-' });
+    const invocation = resolveWith(
+      ['verify-clean', '--project-id', LOAD_PROJECT, '--email-domain', 'example.org'],
+      env(LOCAL_URL)
+    );
+    expect(invocation).toMatchObject({ kind: 'run', allowRemote: false, prefix: 'load-207-', domain: 'example.org' });
   });
 });
 
@@ -118,17 +139,12 @@ describe('the project, file and password rules', () => {
     expect(() => resolveWith(createArgs, env(LOCAL_URL))).toThrow(/--served-project/);
     expect(() => resolveWith(['teardown', '--project-id', projectId], env(LOCAL_URL))).toThrow(/--served-project/);
     expect(resolveWith([...createArgs, '--served-project'], env(LOCAL_URL))).toMatchObject({ kind: 'run' });
-    expect(resolveWith(['teardown', '--project-id', projectId, '--served-project'], env(LOCAL_URL))).toMatchObject({
-      kind: 'run'
-    });
-  });
-
-  it.each([DEFAULT_PROJECT, E2E_PROJECT])('refuses %s for ensure-project and drop-project always', (projectId) => {
-    for (const subcommand of ['ensure-project', 'drop-project']) {
-      expect(() => resolveWith([subcommand, '--project-id', projectId, '--served-project'], env(LOCAL_URL))).toThrow(
-        /refuses/
-      );
-    }
+    expect(
+      resolveWith(
+        ['teardown', '--project-id', projectId, '--served-project', '--email-domain', 'example.org'],
+        env(LOCAL_URL)
+      )
+    ).toMatchObject({ kind: 'run' });
   });
 
   it('refuses an --out inside the repository', () => {
@@ -148,33 +164,26 @@ describe('the project, file and password rules', () => {
     ).toThrow(/already exists/);
   });
 
-  it('refuses create without a password in LOAD_CANDIDATE_PASSWORD', () => {
-    expect(() =>
-      resolveWith(
-        ['create', '--project-id', LOAD_PROJECT, '--count', '1', '--out', OUT],
-        env(LOCAL_URL, { LOAD_CANDIDATE_PASSWORD: '' })
-      )
-    ).toThrow(/LOAD_CANDIDATE_PASSWORD/);
+  it.each(['teardown', 'verify-clean'])(
+    'refuses %s without --email-domain, and passes the domain it names',
+    (command) => {
+      expect(() => resolveWith([command, '--project-id', LOAD_PROJECT], env(LOCAL_URL))).toThrow(
+        /requires --email-domain/
+      );
+      expect(
+        resolveWith([command, '--project-id', LOAD_PROJECT, '--email-domain', 'load.example'], env(LOCAL_URL))
+      ).toMatchObject({ kind: 'run', subcommand: command, domain: 'load.example' });
+    }
+  );
+
+  it('defaults the domain of create to example.org', () => {
+    expect(
+      resolveWith(['create', '--project-id', LOAD_PROJECT, '--count', '1', '--out', OUT], env(LOCAL_URL))
+    ).toMatchObject({ kind: 'run', domain: 'example.org' });
   });
 
-  it('refuses an address prefix shorter than 8 characters', () => {
-    expect(() => resolveWith(['teardown', '--project-id', LOAD_PROJECT, '--prefix', 'load-'], env(LOCAL_URL))).toThrow(
-      /at least 8 characters/
-    );
-  });
-
-  it('refuses a --project-id that is not a UUID, and an unknown subcommand', () => {
-    expect(() => resolveWith(['verify-clean', '--project-id', 'staging'], env(LOCAL_URL))).toThrow(/UUID/);
+  it('refuses an unknown subcommand', () => {
     expect(() => resolveWith(['frobnicate', '--project-id', LOAD_PROJECT], env(LOCAL_URL))).toThrow(/subcommand/);
-  });
-
-  it('refuses a --concurrency above 8', () => {
-    expect(() =>
-      resolveWith(
-        ['create', '--project-id', LOAD_PROJECT, '--count', '1', '--out', OUT, '--concurrency', '9'],
-        env(LOCAL_URL)
-      )
-    ).toThrow(/between 1 and 8/);
   });
 });
 
@@ -225,7 +234,7 @@ describe('the CLI process', { timeout: 60000 }, () => {
   });
 
   it('gets past the gates on a local URL and only then makes a request', () => {
-    const run = runCli(['verify-clean', '--project-id', LOAD_PROJECT], {
+    const run = runCli(['verify-clean', '--project-id', LOAD_PROJECT, '--email-domain', 'example.org'], {
       SUPABASE_URL: 'http://127.0.0.1:9',
       SUPABASE_SECRET_KEY: DUMMY_KEY
     });
@@ -252,11 +261,18 @@ describe('LOAD_ACCOUNTS_USAGE', () => {
       '--allow-remote',
       '--served-project',
       '--link-tokens',
+      '--email-domain',
+      '<prefix><NNNN>@<domain>',
       'LOAD_CANDIDATE_PASSWORD',
       'terraform.tfvars'
     ]) {
       expect(LOAD_ACCOUNTS_USAGE).toContain(word);
     }
+  });
+
+  it("says that teardown removes only the named project's load accounts", () => {
+    expect(LOAD_ACCOUNTS_USAGE).toMatch(/who edits\s+one of the project's load_ candidates/);
+    expect(LOAD_ACCOUNTS_USAGE).toMatch(/Required by every\s+subcommand\./);
   });
 
   it('says that exported shell variables win over the repo-root .env, and that DEV_SEED_ALLOW_REMOTE is not honoured', () => {

@@ -12,6 +12,21 @@ files:
 related_phase: 158
 tags: [contestant, admin, frontend, supabase, improvement]
 keywords: [adapter-boundary, login, supabase-auth, eslint-allowlist, backend-independence, auth, supabase, safe-get-session]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "admin"
+  type: "tech-debt"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: maybe
+  worked_on_elsewhere: "none"
+  note: "Login now delegates to shared passwordLoginAction; verify that action is adapter-backed then close"
 ---
 
 # Admin login: make the sign-in backend-independent

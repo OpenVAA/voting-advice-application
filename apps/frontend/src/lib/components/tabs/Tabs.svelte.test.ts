@@ -5,7 +5,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tabKey } from './tabKey';
-import { tabPanelAttributes } from './tabPanel';
+import { activeTabIndex, tabId, tabPanelAttributes, tabPanelId } from './tabPanel';
 import Tabs from './Tabs.svelte';
 import type { Tab } from './Tabs.type';
 
@@ -143,6 +143,33 @@ describe('Tabs', () => {
     expect(activeLabels(tabs)).toEqual(['Basic info']);
     expect(event.defaultPrevented).toBe(false);
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('leaves Alt+ArrowRight to the browser', () => {
+    const onChange = vi.fn();
+    const tabs = render({ onChange });
+    tabs[0].focus();
+    const event = new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true, cancelable: true });
+    tabs[0].dispatchEvent(event);
+    flushSync();
+    expect(event.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(tabs[0]);
+    expect(activeLabels(tabs)).toEqual(['Basic info']);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('tab ids and the active index', () => {
+  it('finds the active tab by its key and falls back to the first', () => {
+    expect(activeTabIndex(TABS, 'opinions')).toBe(1);
+    expect(activeTabIndex(TABS, 'Unkeyed')).toBe(2);
+    expect(activeTabIndex(TABS, 'missing')).toBe(0);
+    expect(activeTabIndex(TABS)).toBe(0);
+  });
+
+  it('builds the tab and panel ids from the base id', () => {
+    expect(tabId('x', 2)).toBe('x-tab-2');
+    expect(tabPanelId('x')).toBe('x-panel');
   });
 });
 

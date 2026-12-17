@@ -1249,9 +1249,14 @@ export const ENTITY_NOMINATIONS: Record<EntityType, Record<Id, number>> = {
 } as const;
 
 /**
+ * Nomination counts per election and constituency, by entity type.
+ */
+export type NominationCountTable = Record<Id, Record<Id, Record<EntityType, number>>>;
+
+/**
  * Nomination counts for round 1 in the test data.
  */
-export const NOMINATION_COUNTS = {
+export const NOMINATION_COUNTS: NominationCountTable = {
   'election-1': {
     'constituency-1-1': {
       alliance: 1,
@@ -1345,7 +1350,7 @@ export const NOMINATION_COUNTS = {
 /**
  * Nomination counts for round 2 in the test data.
  */
-export const NOMINATION_COUNTS_ROUND_2 = {
+export const NOMINATION_COUNTS_ROUND_2: NominationCountTable = {
   'election-1': {
     'constituency-1-2': {
       alliance: 0,

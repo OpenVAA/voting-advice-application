@@ -51,4 +51,4 @@ Once a candidate or party is confirmed, they can no longer edit their names them
 
 ### Who can decide
 
-Only administrators can decide requests and confirm nominations: an administrator of the project, of the organisation's account or of the whole installation. A project editor sees Pending tasks and the Nominations panel but cannot change anything there.
+Only administrators can decide requests and confirm nominations: an administrator of this VAA's project, of the account the project belongs to, or of the whole installation. A project editor sees Pending tasks and the Nominations panel but cannot change anything there.

@@ -3,6 +3,10 @@ status: diagnosed
 trigger: "Test 5 in UAT (179.1): 'Make password input a subtype of Input.'"
 created: 2026-10-31T17:10:00Z
 updated: 2026-10-31T19:09:00Z
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+  status: diagnosed
 ---
 
 ## Current Focus

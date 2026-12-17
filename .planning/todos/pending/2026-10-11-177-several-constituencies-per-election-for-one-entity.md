@@ -14,6 +14,22 @@ files:
   - apps/docs/src/routes/(content)/publishers-guide/preparing/candidates-and-parties-data-be/+page.md
 tags: [contestant, frontend, supabase, feat]
 keywords: [nominations, constituencies, multiple-constituencies, nomination-editor, setting]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "feature"
+  type2: "ux"
+  size: M
+  prod_risk: M
+  user_visible: yes
+  needs_decision: yes
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "pairs with constituency-selector search/select-all todo; parties in many constituencies need admin seeding"
 ---
 
 ## What is built

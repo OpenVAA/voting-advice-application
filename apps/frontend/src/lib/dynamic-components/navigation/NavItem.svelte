@@ -118,6 +118,7 @@ Accesses `LayoutContext`.
     <!--
       `disabled` is non-standard on `<a>`. On the `<a>` branch we set `aria-disabled="true"` and drop `href` so the link is observably disabled (WCAG 2.1 AA + Playwright `toBeDisabled()`-compatible), and keep the link role, which an `<a>` without `href` loses, so that the unavailable state is announced on it. On the `<button>` branch we keep native `disabled`.
     -->
+    <!-- svelte-warning: accepted — the element is a `<button>` or an `<a>`, both interactive, but `<svelte:element>` resolves `this` at runtime, so the compiler reports the tag as static. -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <svelte:element
       this={href == null ? 'button' : 'a'}

@@ -11,6 +11,21 @@ files:
   - apps/frontend/src/lib/components/icon/Icon.svelte
   - apps/frontend/src/lib/components/entityTag/EntityTag.svelte
   - apps/frontend/src/lib/components/electionTag/ElectionTag.svelte
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "all"
+  type: "tech-debt"
+  size: S
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "adj v2.20:THEME-04"
+  note: "fold into v2.20 theming work"
 ---
 
 # Add reusable dark-aware custom colour utilities

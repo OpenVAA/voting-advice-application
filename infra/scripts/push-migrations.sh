@@ -48,7 +48,7 @@
 #   2. The work directory is not apps/supabase, and it holds supabase/migrations.
 #   3. The work directory is linked: supabase/.temp/project-ref exists and holds the ref given by `--ref`. This, the shared-stack refusal of prerequisite 2 and the PG* host, user, port and variable rules of prerequisite 4 are the project-identity rule of scripts/lib/hosted-target.sh, which the drift check applies too; the owner role, the port's form and PGDATABASE are this script's own.
 #   4. PGPASSWORD is set and not empty, and PGHOSTADDR and PGSERVICE are unset. PGHOST names the project: either the direct host db.<ref>.supabase.co with PGUSER `postgres`, or one session pooler host <name>.pooler.supabase.com with PGUSER `postgres.<ref>`. PGPORT (default 5432) is not 6543, the transaction pooler, and PGDATABASE (default `postgres`) is a plain name. The TLS mode is not asserted: PGSSLMODE and PGSSLROOTCERT apply to the CLI and psql alike, and the deploy workflow sets `verify-full` with the committed Supabase root.
-#   5. `yarn install` has run: the CLI is node_modules/.bin/supabase of the repository root.
+#   5. `yarn install` has run: the CLI is node_modules/.bin/supabase of the repository root, and `node` is on PATH.
 #   6. The drift check's own prerequisites: Docker is running, and the PG* variables of prerequisite 4 name the linked project, which it asserts again itself, after the push.
 #
 # Exit codes -- the caller must be able to branch on the status alone:
@@ -255,7 +255,7 @@ if ! [[ "$PGDATABASE" =~ ^[A-Za-z0-9_]+$ ]]; then
 fi
 export PGPORT PGDATABASE
 # The CLI is given this address and never --linked: on --linked it connects to the direct host whenever that host accepts a TCP connection, and that connection verifies no certificate whatever PGSSLMODE says. Given an address with no sslmode, sslrootcert or password in it, the CLI reads PGSSLMODE, PGSSLROOTCERT and PGPASSWORD as psql does, so the push and the drift check meet the same verification.
-DB_URL="postgresql://$PGUSER@$PGHOST:$PGPORT/$PGDATABASE"
+DB_URL="$(node "$REPO_ROOT/scripts/lib/pg-address.mjs")" || fatal "the address of the PG* variables could not be built; nothing was pushed" 2
 if [ -n "$MANIFEST" ]; then
   MANIFEST="$(resolve_path "$MANIFEST")"
   if [ ! -f "$MANIFEST" ] || [ ! -r "$MANIFEST" ]; then

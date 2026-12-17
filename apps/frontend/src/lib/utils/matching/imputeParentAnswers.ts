@@ -18,29 +18,24 @@ import type {
 /**
  * Impute the answers for the provided `Nomination`s from their child `Nomination`s.
  *
- * # Cascading-proxy pattern
+ * A parent's own answer always wins: only the matchable questions the parent's entity leaves unanswered are imputed. The children are an alliance nomination's organization nominations, an organization nomination's faction nominations when it has factions, and otherwise its (or a faction nomination's) candidate nominations. The imputed value depends on the question type: the median choice for ordinal questions, the mode for categorical ones, the median for numbers and a Borda count for preference orders.
  *
- * Two-pass cascade:
- *   - **Pass 1 (existing):** candidate-noms (children) → organization/faction-noms
- *     (parents). Output: `MatchingProxy<OrganizationNomination | FactionNomination>` per parent.
- *   - **Pass 2:** organization-noms (children) → alliance-noms (parents).
- *     Reads child answers from the Pass-1 proxy map (`childProxies` arg) instead of `child.entity.getAnswer(...)` because alliance children (organization-noms) typically don't own answers — only their candidates do.
+ * # Two passes
  *
- * # Why proxies, not entity writes
+ *   - **Organizations and factions:** candidate nominations (children) → organization and faction nominations (parents).
+ *   - **Alliances:** organization nominations (children) → alliance nominations (parents). An organization usually holds no answers of its own, so this pass reads each child's answers from the proxy the first pass made for it, passed in `childProxies`.
  *
- * The original implementation could have written imputed values back to the parent entity via `entity.setAnswer()`. That approach (a) leaks imputed values into other read paths (filters, drawers, info questions) and (b) is non-reversible. The proxy pattern keeps imputation scoped to the matching pipeline only — `algorithm.match()` accepts proxies directly, and after matching is complete the proxies are discarded.
+ * # Why proxies
  *
- * # Why optional childProxies
+ * The imputed answers are written to a `MatchingProxy` that wraps the nomination, never to the entity with `entity.setAnswer()`. Writing to the entity would leak imputed values into every other read path (filters, entity details, info questions) and could not be undone. `algorithm.match()` accepts the proxies directly, and they are discarded once matching is done.
  *
- * Backward-compat: when `childProxies` is undefined, the function reads child answers from `child.entity.getAnswer(...)` — output is byte-identical for organization + faction parents. Callers only pass `childProxies` when they want to compose passes (e.g. matchStore Pass 2 for alliances).
+ * # `childProxies`
  *
- * # Org-first invariant
+ * Without `childProxies`, each child's answer is read from `child.entity.getAnswer(question)`, which is what the organization and faction pass uses. With it, a child that has a proxy in the map is read from `proxy.answers[question.id]`, which composes the alliance pass on top of the organization pass.
  *
- * `matchStore.svelte.ts` MUST run the Organization branch before the Alliance branch within each election iteration so the org proxies are available when alliance-pass runs. The sequential for...of loop in matchStore documents this invariant.
+ * # Organizations before alliances
  *
- * # Future refactor
- *
- * The broader imputation-paradigm refactor (per-entity-type matching method, separation of imputation strategy from the matching loop) is captured in the pending todo `2026-05-09-rewrite-parent-answer-imputation.md`.
+ * The caller, `contexts/voter/matchState.svelte.ts`, must run the organization pass before the alliance pass within each election, so the organization proxies exist when the alliance pass reads them.
  *
  * @param nominations - The parent-entity nominations to impute answers for.
  * @param questions - The question pool to consider; only matchable opinion questions are imputed.

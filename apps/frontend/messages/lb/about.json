@@ -7,18 +7,17 @@
     "organizationMatching": {
       "content": [
         {
-          "declarations": ["input partyMatchingMethod"],
-          "selectors": ["partyMatchingMethod"],
+          "declarations": ["input organizationMatching"],
+          "selectors": ["organizationMatching"],
           "match": {
-            "partyMatchingMethod=answersOnly": "<p>D’Parteiresultater goufe berechent op Basis vun de Reaktioune vun de Parteien.</p> ",
-            "partyMatchingMethod=impute": "<p>D’Parteiresultater goufe berechent op Basis vun hiren Äntwerten oder, wann eng Partei d’Froe net beäntwert huet, aus dem Modus oder der Median vun den Äntwerte vun hire Kandidat*inne am Walbezierk.</p> <p>Gitt weg, datt d’Kandidat*inne vun enger Partei bei bestëmmte Froen net mat hirer Partei averstanen sinn; dës berechent Positioun spigelt dofir eventuell net komplett déi offiziell Haltung vun der Partei erëm.</p>",
-            "partyMatchingMethod=*": "<p>D’Parteiresultater goufe berechent op Basis vun hiren Äntwerten oder, wann eng Partei d’Froe net beäntwert huet, op Basis vun den Äntwerte vu senge Kandidat*inne am Walbezierk.</p>"
+            "organizationMatching=answersOnly": "<p>D’Parteiresultater goufe berechent op Basis vun de Reaktioune vun de Parteien.</p> ",
+            "organizationMatching=impute": "<p>D’Parteiresultater goufe berechent op Basis vun hiren Äntwerten oder, wann eng Partei d’Froe net beäntwert huet, aus dem Modus oder der Median vun den Äntwerte vun hire Kandidat*inne am Walbezierk.</p> <p>Gitt weg, datt d’Kandidat*inne vun enger Partei bei bestëmmte Froen net mat hirer Partei averstanen sinn; dës berechent Positioun spigelt dofir eventuell net komplett déi offiziell Haltung vun der Partei erëm.</p>",
+            "organizationMatching=*": "<p>D’Parteiresultater goufe berechent op Basis vun hiren Äntwerten oder, wann eng Partei d’Froe net beäntwert huet, op Basis vun den Äntwerte vu senge Kandidat*inne am Walbezierk.</p>"
           }
         }
       ],
       "title": "Iwwereneestëmmung mat de Parteien"
     },
-    "returnButton": "Zréck op d’Startsäit",
     "source": {
       "content": "De Quellcode vun der Applikatioun ass verfügbar op",
       "sitename": "GitHub",

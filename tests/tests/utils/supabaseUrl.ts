@@ -1,10 +1,16 @@
 /**
- * The URL of the Supabase stack the suite runs against, taken from the process environment the suite runs with.
+ * The URL of the Supabase stack the suite runs against, read from `SUPABASE_URL` in the process environment the suite runs with. There is no fallback, as there is none in `@openvaa/dev-seed`'s admin client: a request sent to a guessed stack would disagree with the client's.
  *
- * It never throws, so it may be read at module load as well as inside a test body or a fixture.
+ * Call it inside a test body, a fixture or a function, never at module load: it throws when the variable is unset, and a throw at module load fails `playwright test --list`.
  *
- * @returns `SUPABASE_URL` when it is set, else the local stack's default, the fallback the tests' admin client uses.
+ * @returns `SUPABASE_URL`, trimmed.
+ * @throws Error naming `SUPABASE_URL` when it is unset or blank.
  */
 export function supabaseUrl(): string {
-  return process.env.SUPABASE_URL?.trim() || 'http://localhost:54321';
+  const url = process.env.SUPABASE_URL?.trim();
+  if (!url)
+    throw new Error(
+      'SUPABASE_URL is not set: export it or set it in the repository root .env (the local stack is http://127.0.0.1:54321).'
+    );
+  return url;
 }

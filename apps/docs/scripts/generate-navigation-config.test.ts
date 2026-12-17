@@ -160,9 +160,12 @@ describe('a nested section with a page of its own', () => {
     ];
     const discovered = buildNavigationStructure(routes('/guide', '/guide/topic', '/guide/topic/deep'));
 
-    const [topic] = compareNavigations(current, discovered)[0].children ?? [];
+    const [guide] = compareNavigations(current, discovered);
+    if (!('children' in guide)) throw new Error('Expected the Guide entry to be a section');
+    const [topic] = guide.children;
+    if (!('children' in topic)) throw new Error('Expected the Topic entry to be a section');
 
-    expect(topic.children?.map(({ item, status }) => [item.route, status])).toEqual([
+    expect(topic.children.map(({ item, status }) => [item.route, status])).toEqual([
       ['/guide/topic', 'new'],
       ['/guide/topic/deep', 'existing']
     ]);

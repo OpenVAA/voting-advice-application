@@ -24,7 +24,7 @@ See `packages/data/README.md` for class diagrams and detailed documentation.
 1. **internal.ts barrel**: ALL intra-package imports use `../internal` (or deeper relative paths
    to `internal`). NEVER import from `index.ts` or directly between source files. Add new exports
    to `packages/data/src/internal.ts` following the ordering:
-   - core -> root -> utils -> i18n
+   - core -> root -> utils
    - questions base -> questions category -> questions variants
    - elections -> constituencies
    - entities base -> entities variants
@@ -81,10 +81,10 @@ See `packages/data/README.md` for class diagrams and detailed documentation.
    directory. Tests import from `../internal` (same as source files) plus `../../testUtils`. Test
    data comes from `getTestData()` and `getTestDataRoot()` in `packages/data/src/testUtils/`.
 
-10. **Localization via translate()**: Use `translate({ value, locale })` with
-    `isLocalizedValue()` check. The function provides 3-tier fallback: requested locale -> first
-    available key -> undefined. `LocalizedValue<T>` wraps any string-valued property.
-    `TRANSLATIONS_KEY` marks translation objects in `packages/data/src/i18n/localized.ts`.
+10. **No localization in the model**: the data objects hold single-locale strings. The package
+    has no localized-string type or `translate`; a locale map (`LocalizedString` of
+    `@openvaa/app-shared`) is resolved before the data reaches the model: the Supabase adapter's
+    `localizeRow` does it with app-shared's `getLocalized`.
 
 11. **Never fall back to the ambient machine locale**: `packages/data/src/utils/formatAnswer.ts`
     exports `DEFAULT_LOCALE = 'en-US'`, and every `Intl`-backed formatter (`formatDateAnswer`,
@@ -137,7 +137,6 @@ Use this checklist when reviewing or making changes to `packages/data/`:
 - Nomination variants: `packages/data/src/objects/nominations/variants/`
 - The nomination-shape matrix: `packages/data/src/objects/election/nominationShape.ts` (`NOMINATION_SHAPE`, `isNominableInShape`, `allowedParentTypes`), read from an election as `Election.nominationShape`; see object-model.md § _The nomination shape of an election_
 - Question factory: `packages/data/src/objects/questions/variants/variants.ts`
-- Localization: `packages/data/src/i18n/translate.ts`
 - Answer formatters + `DEFAULT_LOCALE`: `packages/data/src/utils/formatAnswer.ts`
 - Test utilities: `packages/data/src/testUtils/`
 

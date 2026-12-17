@@ -35,9 +35,8 @@
  *   node apps/frontend/scripts/flatten-current-codemod.mjs --files 'apps/frontend/src/**\/*.ts'
  */
 
-import { readFileSync, writeFileSync } from 'node:fs';
-import { resolve, relative } from 'node:path';
-import { globSync } from 'node:fs';
+import { globSync, readFileSync, writeFileSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
 
 // ── Configuration ───────────────────────────────────────────────────────
 
@@ -164,27 +163,32 @@ for (const filepath of files) {
 
 // ── Output ──────────────────────────────────────────────────────────────
 
-console.log(`flatten .current codemod ${APPLY ? '(APPLIED)' : '(DRY-RUN)'}\n`);
+/** Writes one line of the report to stdout. */
+function println(line) {
+  process.stdout.write(`${line}\n`);
+}
+
+println(`flatten .current codemod ${APPLY ? '(APPLIED)' : '(DRY-RUN)'}\n`);
 
 for (const { filepath, hits, warnings } of fileResults) {
   const rel = relative(REPO_ROOT, filepath);
-  console.log(`▸ ${rel}`);
+  println(`▸ ${rel}`);
   for (const h of hits) {
-    console.log(`    L${h.line}  ${h.match}  →  ${h.replacement}`);
+    println(`    L${h.line}  ${h.match}  →  ${h.replacement}`);
   }
   for (const w of warnings) {
-    console.log(`    L${w.line}  ⚠ DESTRUCTURE TRAP (${w.contextCall}) — names: ${w.trappedNames.join(', ')}`);
+    println(`    L${w.line}  ⚠ DESTRUCTURE TRAP (${w.contextCall}) — names: ${w.trappedNames.join(', ')}`);
   }
 }
 
-console.log('\n── Summary ──');
-console.log(`  Files scanned:   ${summary.filesScanned}`);
-console.log(`  Files to change: ${summary.filesChanged}`);
-console.log(`  Total rewrites:  ${summary.totalHits}`);
-console.log(`    by handle:`);
+println('\n── Summary ──');
+println(`  Files scanned:   ${summary.filesScanned}`);
+println(`  Files to change: ${summary.filesChanged}`);
+println(`  Total rewrites:  ${summary.totalHits}`);
+println('    by handle:');
 for (const [h, c] of Object.entries(summary.byHandle)) {
-  if (c > 0) console.log(`      ${h}.current: ${c}`);
+  if (c > 0) println(`      ${h}.current: ${c}`);
 }
-console.log(`  Files with destructure traps: ${summary.filesWithTraps}`);
-console.log(`  Total traps flagged:          ${summary.totalTraps}`);
-console.log(`\n${APPLY ? '✓ Changes written.' : 'Dry-run only. Re-run with --apply to write.'}`);
+println(`  Files with destructure traps: ${summary.filesWithTraps}`);
+println(`  Total traps flagged:          ${summary.totalTraps}`);
+println(`\n${APPLY ? '✓ Changes written.' : 'Dry-run only. Re-run with --apply to write.'}`);

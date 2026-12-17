@@ -5,11 +5,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { ORGANIZATION_WEIGHTS } from '../../src/templates/defaults/candidates-override';
 import { SEED_REF_DATE } from '../../src/ctx';
+import { ORGANIZATION_WEIGHTS } from '../../src/templates/defaults/candidates-override';
 import {
-  ORGANIZATION_CONSTITUENCY_MATRIX,
-  nominationsOverride
+  nominationsOverride,
+  ORGANIZATION_CONSTITUENCY_MATRIX
 } from '../../src/templates/defaults/nominations-override';
 import type { Ctx } from '../../src/types';
 

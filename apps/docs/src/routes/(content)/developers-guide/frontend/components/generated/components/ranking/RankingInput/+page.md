@@ -20,7 +20,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
 ### Accessibility
 
 - The input is a group named by `label` unless `aria-labelledby` is given. It contains no heading: the page that hosts it owns the outline.
-- Each pool row is a native button named after the choice and the rank it would take, so Enter and Space add it as a click does.
+- Each pool row is a native button named after the choice, the rank it would take and `label`, so Enter and Space add it as a click does. VoiceOver names only the pool's list when Tab enters the input, so the name carries the question.
 - The ranked rows are rendered by their position, so a move changes the rows' text rather than moving a row, and the focused button keeps focus.
 - Each row's buttons are named after the action, the choice, its rank of the ranks asked for and `label`. Each move button is disabled at its end of the ranking.
 - After an add focus goes to the pool row that took the added one's place, else to the previous one; once the pool is gone, to the added row's Move up.

@@ -1,11 +1,11 @@
 /**
- * @file theme reader fixture (CORRECTED mechanism).
+ * @file theme reader fixture.
  *
  * Shared, cross-app function-fixture for asserting the app's dark/light theme.
  *
- * ## Mechanism correction (RESEARCH Pitfall 1 — VERIFIED)
+ * ## Mechanism
  *
- * The CONTEXT.md / CLAUDE.md premise that dark mode is "a UI toggle persisted via runeLocalStorage" is WRONG for the current app. `darkMode.svelte.ts` derives the theme SOLELY from `window.matchMedia('(prefers-color-scheme: dark)')` (constructor read + a `change` listener) — there is NO toggle button and NO client-side persistence write (no web-storage). Therefore:
+ * Dark mode is NOT "a UI toggle persisted via runeLocalStorage". `darkMode.svelte.ts` derives the theme SOLELY from `window.matchMedia('(prefers-color-scheme: dark)')` (constructor read + a `change` listener) — there is NO toggle button and NO client-side persistence write (no web-storage). Therefore:
  *   - control the theme with Playwright's `page.emulateMedia({ colorScheme })` (NOT a toggle click);
  *   - "persisted across reload" is AUTOMATIC — the emulated media preference survives reloads, so no client-storage assertion is needed (or possible).
  *

@@ -33,7 +33,7 @@ Shown after a link was asked for by email, whichever screen asked: the sign-in s
   });
 
   $effect(() => {
-    if (!contestantCtx.entryFlow?.request) void goto(getRoute.current('ContestantAppLogin'), { replaceState: true });
+    if (!contestantCtx.entryFlow?.request) void goto(getRoute.current('ContestantAppLogin'), { replace: true });
   });
 
   pageStyles.use({ drawer: { background: 'bg-base-300' } });

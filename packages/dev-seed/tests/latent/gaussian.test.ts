@@ -11,8 +11,8 @@
  * contract: pure I/O. No Supabase imports, no `createClient`, no `.rpc `.
  */
 
-import { describe, expect, it } from 'vitest';
 import { en, Faker } from '@faker-js/faker';
+import { describe, expect, it } from 'vitest';
 import { boxMuller } from '../../src/emitters/latent/gaussian';
 
 function seededFaker(seed = 42): Faker {

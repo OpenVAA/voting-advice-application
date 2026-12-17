@@ -114,6 +114,44 @@ export async function setNominationShape(
 }
 
 /**
+ * Name a constituency group of a dataset in `elections.startFromConstituencyGroup`, as an administrator would, so that a constituency is chosen before an election. No other setting is written.
+ *
+ * The setting is the project's and every later test reads it: the caller hands what this step returns to `restoreConstituencyFirst` when its tests have run. The step after it is a full page load.
+ *
+ * @param groupExternalId - The `external_id` of a constituency group of the dataset.
+ * @returns The id the setting held before, or `null` when it named no group.
+ * @throws If the group is not found, or if a read or the write fails.
+ */
+export async function chooseConstituencyFirst(groupExternalId: string): Promise<string | null> {
+  const step = 'chooseConstituencyFirst';
+  const admin = new SupabaseAdminClient();
+  const groups = await readRows(admin, step, 'constituency_groups', { external_id: { $eq: groupExternalId } });
+  const groupId = groups[0]?.id;
+  if (groups.length !== 1 || typeof groupId !== 'string') {
+    throw new Error(`${step}: the constituency group ${groupExternalId} was not found`);
+  }
+  const settings = await attempt(step, 'reading the settings', () => admin.getAppSettings());
+  const prior = (settings?.elections as { startFromConstituencyGroup?: unknown } | undefined)
+    ?.startFromConstituencyGroup;
+  await attempt(step, 'writing the setting', () =>
+    admin.updateAppSettings({ elections: { startFromConstituencyGroup: groupId } })
+  );
+  return typeof prior === 'string' ? prior : null;
+}
+
+/**
+ * Put `elections.startFromConstituencyGroup` back to what it held, as an administrator would. No other setting is written.
+ *
+ * @param prior - What `chooseConstituencyFirst` returned.
+ * @throws If the write fails.
+ */
+export async function restoreConstituencyFirst(prior: string | null): Promise<void> {
+  await attempt('restoreConstituencyFirst', 'writing the setting', () =>
+    new SupabaseAdminClient().updateAppSettings({ elections: { startFromConstituencyGroup: prior } })
+  );
+}
+
+/**
  * Delete nominations by id, with every nomination that stands under one of them, however deep. A nomination is deleted only once nothing stands under it any more.
  * @param admin - A service-role client of the suite's project.
  * @param step - The name of the state step that deletes, for the message of what it throws.

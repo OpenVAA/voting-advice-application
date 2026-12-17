@@ -31,10 +31,15 @@ const mockRoot = new MockDataRoot({ data: getTestData() });
 
 test('Should have array and id-based getters for all child collections', () => {
   for (const collection of Object.keys(mockRoot.childrenObject)) {
-    expect(Array.isArray(mockRoot[collection]), `To have a collection array getter for ${collection}`).toBe(true);
+    expect(
+      Array.isArray(Reflect.get(mockRoot, collection)),
+      `To have a collection array getter for ${collection}`
+    ).toBe(true);
     const singular = collection.endsWith('ies') ? `${collection.slice(0, -3)}y` : `${collection.slice(0, -1)}`;
     const byIdGetter = `get${singular.charAt(0).toUpperCase()}${singular.slice(1)}`;
-    expect(typeof mockRoot[byIdGetter], `To have id based object getter for ${collection}`).toBe('function');
+    expect(typeof Reflect.get(mockRoot, byIdGetter), `To have id based object getter for ${collection}`).toBe(
+      'function'
+    );
   }
 });
 
@@ -49,8 +54,8 @@ test('GetNomination should work', () => {
 });
 
 test('GetNominationsForEntity should return the correct number of nominations', () => {
-  for (const type in ENTITY_NOMINATIONS) {
-    for (const [id, numNominations] of Object.entries(ENTITY_NOMINATIONS[type])) {
+  for (const [type, counts] of Object.entries(ENTITY_NOMINATIONS)) {
+    for (const [id, numNominations] of Object.entries(counts)) {
       const count = root.getNominationsForEntity({ type: type as EntityType, id })?.length;
       expect(count, `Nomination count for ${type} ${id}`).toBe(numNominations);
     }
@@ -98,7 +103,8 @@ describe('FindQuestions', () => {
       type: QUESTION_CATEGORY_TYPE.Opinion,
       entityType: ENTITY_TYPE.Candidate // No opinion question has an entityType filter
     });
-    const ids = [8, 9, 10, 11, 12, 13].map((i) => `question-${i}`);
+    // Categories and questions with equal orders come in ascending id order
+    const ids = [10, 8, 9, 11, 12, 13].map((i) => `question-${i}`);
     expect(questions?.map((q) => q.id)).toEqual(ids);
   });
   test('Should apply filters to categories', () => {
@@ -319,34 +325,34 @@ describe('getCombinedElections', () => {
   });
 });
 
-describe('getApplicableElections', () => {
-  const grandParentElection = root.getElection('election-1');
-  const parentElection = root.getElection('election-2');
-  const childElection = root.getElection('election-3');
-  test('Should return same election', () => {
-    const constituency = grandParentElection.constituencyGroups[0].constituencies[0];
-    expect(constituency).toBeDefined();
-    expect(root.getApplicableElections(constituency)).toEqual([grandParentElection]);
+describe('getElectionsHeldIn', () => {
+  const election1 = root.getElection('election-1');
+  const election2 = root.getElection('election-2');
+  const election3 = root.getElection('election-3');
+  test('Should return the elections held in a constituency', () => {
+    const constituency = election1.constituencyGroups[1].constituencies[0];
+    expect(root.getElectionsHeldIn([constituency])).toEqual([election1]);
   });
-  test('Should return self and parent election', () => {
-    const constituency = parentElection.constituencyGroups[0].constituencies[0];
-    expect(constituency).toBeDefined();
-    const elections = root.getApplicableElections(constituency);
-    expect(elections).toEqual(expect.arrayContaining([grandParentElection, parentElection]));
-    expect(elections).toHaveLength(2);
+  test('Should return the elections held in any of the constituencies, in the order of the elections', () => {
+    const constituencies = [
+      election3.constituencyGroups[0].constituencies[0],
+      election1.constituencyGroups[0].constituencies[0]
+    ];
+    const elections = root.getElectionsHeldIn(constituencies);
+    expect(elections).toEqual(root.elections.filter((e) => e.isHeldIn(constituencies)));
+    expect(elections).toEqual(expect.arrayContaining([election1, election3]));
   });
-  test('Should return self, parent and gransparent election', () => {
-    const constituency = childElection.constituencyGroups[0].constituencies[0];
-    expect(constituency).toBeDefined();
-    const elections = root.getApplicableElections(constituency);
-    expect(elections).toEqual(expect.arrayContaining([grandParentElection, parentElection, childElection]));
-    expect(elections).toHaveLength(3);
+  test('Should choose only from the elections given', () => {
+    const constituencies = [
+      election3.constituencyGroups[0].constituencies[0],
+      election1.constituencyGroups[0].constituencies[0]
+    ];
+    expect(root.getElectionsHeldIn(constituencies, [election2, election3])).toEqual(
+      [election2, election3].filter((e) => e.isHeldIn(constituencies))
+    );
+    expect(root.getElectionsHeldIn(constituencies, [election1])).toEqual([election1]);
   });
-  test('Should not return unrelated elections', () => {
-    // parentElection.constituencyGroups[1] is not part of any other hierarchy
-    const constituency = grandParentElection.constituencyGroups[1].constituencies[0];
-    expect(constituency).toBeDefined();
-    const elections = root.getApplicableElections(constituency);
-    expect(elections).toEqual([grandParentElection]);
+  test('Should return an empty array when no election is held in the constituencies', () => {
+    expect(root.getElectionsHeldIn([])).toEqual([]);
   });
 });

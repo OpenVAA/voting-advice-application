@@ -7,6 +7,21 @@ keywords: [tsdoc, fixtures, entity-pages, orphaned-doc]
 source: "Phases 197-200 code review, IN-01"
 files:
   - tests/tests/fixtures/contestant/contestantEntityPages.fixture.ts
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "e2e"
+  app: "none"
+  type: "docs"
+  size: XS
+  prod_risk: L
+  user_visible: no
+  needs_decision: no
+  possibly_stale: yes
+  worked_on_elsewhere: "none"
+  note: "expectUrlOfEntity no longer in the fixture; questionIdOf has its own doc; close"
 ---
 
 # Move questionIdOf above expectUrlOfEntity's TSDoc in the entity pages fixture

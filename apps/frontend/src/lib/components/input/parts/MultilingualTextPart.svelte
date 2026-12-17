@@ -21,7 +21,7 @@ See `MultilingualTextPart.type.ts`.
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
-  import { concatClass } from '#lib/utils/components.ts';
+  import { concatClass, idRefs } from '#lib/utils/components.ts';
   import {
     inputAndIconContainerClass,
     inputClass,
@@ -94,7 +94,7 @@ See `MultilingualTextPart.type.ts`.
 
   /** The description of the field at `index`: the displayed locale's, first in order, also names the translation info. */
   function describedByAt(index: number): string | undefined {
-    return [describedBy, index === 0 ? translationInfoId : undefined].filter(Boolean).join(' ') || undefined;
+    return idRefs(describedBy, index === 0 ? translationInfoId : undefined);
   }
 
   /** The rendered fields, in field order. `$state`, because `bind:this` writes its members. */
@@ -113,6 +113,7 @@ See `MultilingualTextPart.type.ts`.
     {#if type === 'textarea-multilingual'}
       <div class="relative flex flex-col items-stretch">
         <!-- The language label inside the field, stacked above it: a focused field is a stacking context of its own, which would otherwise be painted over the label -->
+        <!-- svelte-warning: accepted — the label names its field through the field's aria-labelledby rather than through `for`. -->
         <!-- svelte-ignore a11y_label_has_associated_control -->
         <label
           id="{id}-label-{locale}"
@@ -143,6 +144,7 @@ See `MultilingualTextPart.type.ts`.
     {:else if type === 'text-multilingual'}
       <div class="{inputContainerClass} join-item">
         <!-- The language label inside the field -->
+        <!-- svelte-warning: accepted — the label names its field through the field's aria-labelledby rather than through `for`. -->
         <!-- svelte-ignore a11y_label_has_associated_control -->
         <label
           id="{id}-label-{locale}"

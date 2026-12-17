@@ -16,7 +16,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
 
 ### Accessibility
 - The input is a group named by `label` unless `aria-labelledby` is given. It contains no heading: the page that hosts it owns the outline.
-- Each pool row is a native button named after the choice and the rank it would take, so Enter and Space add it as a click does.
+- Each pool row is a native button named after the choice, the rank it would take and `label`, so Enter and Space add it as a click does. VoiceOver names only the pool's list when Tab enters the input, so the name carries the question.
 - The ranked rows are rendered by their position, so a move changes the rows' text rather than moving a row, and the focused button keeps focus.
 - Each row's buttons are named after the action, the choice, its rank of the ranks asked for and `label`. Each move button is disabled at its end of the ranking.
 - After an add focus goes to the pool row that took the added one's place, else to the previous one; once the pool is gone, to the added row's Move up.
@@ -233,6 +233,15 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   function rowName(action: string, index: number): string {
     return t('components.ranking.rowControl', { action, position: index + 1, count: rankCount, question: label });
   }
+
+  /** A pool row's name: the rank its choice would take, then `label`, because VoiceOver does not read the group's name when Tab enters the pool. */
+  function poolRowName(choice: AnyChoice): string {
+    return t('components.ranking.rankOption', {
+      option: choice.label,
+      rank: selection.selected.length + 1,
+      question: label
+    });
+  }
 </script>
 
 {#snippet dropCue(position: string)}
@@ -280,23 +289,26 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
                   {@attach dragHandle}><Icon name="dragHandle" /></span>
                 <span class="grow wrap-anywhere" data-testid="ranked-label">{choice.label}</span>
                 <Button
+                  type="button"
                   variant="icon"
                   icon="moveUp"
-                  text={rowName(t('components.input.moveOptionUp', { option: choice.label }), index)}
+                  text={rowName(t('components.ranking.moveOptionUp', { option: choice.label }), index)}
                   disabled={disabled || index === 0}
                   data-move="up"
                   data-index={index}
                   onclick={() => handleMove(choice, 'up')} />
                 <Button
+                  type="button"
                   variant="icon"
                   icon="moveDown"
-                  text={rowName(t('components.input.moveOptionDown', { option: choice.label }), index)}
+                  text={rowName(t('components.ranking.moveOptionDown', { option: choice.label }), index)}
                   disabled={disabled || index === selection.selected.length - 1}
                   data-move="down"
                   data-index={index}
                   onclick={() => handleMove(choice, 'down')} />
                 {#if !completeRequired}
                   <Button
+                    type="button"
                     variant="icon"
                     icon="close"
                     text={rowName(t('components.ranking.removeOption', { option: choice.label }), index)}
@@ -321,6 +333,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
 
     {#if showStartOver}
       <Button
+        type="button"
         class="mt-md"
         text={t('components.ranking.startOver')}
         {disabled}
@@ -341,10 +354,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
                   RANK_CARD_CLASS,
                   'gap-sm focus-visible:outline-primary flex min-h-32 grow cursor-pointer items-center text-start focus-visible:outline-2 focus-visible:outline-offset-2'
                 )}
-                aria-label={t('components.ranking.rankOption', {
-                  option: choice.label,
-                  rank: selection.selected.length + 1
-                })}
+                aria-label={poolRowName(choice)}
                 aria-describedby={poolDescription}
                 {disabled}
                 data-pool-item

@@ -13,6 +13,22 @@ files:
   - apps/frontend/src/lib/api/utils/auth/providers/types.ts (the `nonce` docstring)
 tags: [contestant, frontend, bug]
 keywords: [oidc, nonce, security, bank-auth, idura, replay]
+audit_acknowledged:
+  milestone: v2.18
+  at: 2026-12-12
+triage:
+  date: 2026-12-13
+  package: "frontend"
+  app: "contestant"
+  type: "security"
+  type2: "bug"
+  size: S
+  prod_risk: H
+  user_visible: no
+  needs_decision: no
+  possibly_stale: no
+  worked_on_elsewhere: "none"
+  note: "Still unchecked (callback only clears cookie); OIDC Core MUST; fix before bank-auth prod"
 ---
 
 ## Security relevance

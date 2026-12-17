@@ -23,6 +23,7 @@ import {
   LIKERT_5_EN,
   MINIMAL_BASE_APP_SETTINGS
 } from './shared';
+import { SEED_ELECTION_DATE } from '../../../ctx';
 import type { VideoContent } from '@openvaa/app-shared';
 import type { Template } from '../../../template/types';
 
@@ -63,7 +64,7 @@ export const permQuestionVideoTemplate: Template = {
         name: { en: '[EL1] Question-video election' },
         short_name: { en: 'EL1' },
         nomination_shape: 'organization_list_and_independents',
-        election_date: '2026-06-15',
+        election_date: SEED_ELECTION_DATE,
         sort_order: 0,
         multiple_rounds: false,
         current_round: 1,

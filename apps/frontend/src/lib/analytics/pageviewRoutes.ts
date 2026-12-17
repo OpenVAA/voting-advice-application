@@ -54,7 +54,6 @@ export const PAGEVIEW_ROUTES: Readonly<Record<string, Readonly<Record<string, Pa
     entityTab: isEntityTypePlural,
     entity: isEntityTypeSingular
   }),
-  [ROUTE.Statistics]: NO_PARAMS,
 
   // Contestant App
   [CONTESTANT_PROT]: NO_PARAMS,
