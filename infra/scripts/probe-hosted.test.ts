@@ -381,7 +381,7 @@ function finding(responses: Responses, name: string, expected: Expected = fixtur
 /** The tracked files `readExpected` reads besides the root and the function directories. */
 const REPO_FILES = [
   'infra/modules/supabase/hosted-settings.json',
-  'packages/app-shared/src/settings/staticSettings.ts',
+  'apps/frontend/src/lib/api/adapters/supabase/pageSize.ts',
   'apps/supabase/supabase/config.toml',
   'apps/supabase/supabase/migrations/00001_initial_schema.sql',
   'apps/supabase/supabase/schema/400-storage.sql'
@@ -634,6 +634,34 @@ describe('readExpected', () => {
     });
   });
 
+  it('reads the page size from the frontend constant, ignoring a commented-out line', () => {
+    withRepo(
+      {
+        ...SEND_EMAIL_INDEX,
+        'apps/frontend/src/lib/api/adapters/supabase/pageSize.ts':
+          '// export const SUPABASE_PAGE_SIZE = 7;\nexport const SUPABASE_PAGE_SIZE = 1234;\n'
+      },
+      (repo) => {
+        expect((readExpected({ repoRoot: repo, root: fixtureRoot }) as Expected).maxRows.pageSize).toBe(1234);
+      }
+    );
+  });
+
+  it('names pageSize.ts when SUPABASE_PAGE_SIZE is missing, written twice or unreadable', () => {
+    const cases: Array<[string, RegExp]> = [
+      ['export const OTHER = 1;\n', /pageSize\.ts: no SUPABASE_PAGE_SIZE line/],
+      [
+        'export const SUPABASE_PAGE_SIZE = 50000;\nexport const SUPABASE_PAGE_SIZE = 50000;\n',
+        /pageSize\.ts: .*written 2 times/
+      ],
+      ['export const SUPABASE_PAGE_SIZE = 50_000;\n', /pageSize\.ts: unreadable line/]
+    ];
+    for (const [text, message] of cases)
+      withRepo({ ...SEND_EMAIL_INDEX, 'apps/frontend/src/lib/api/adapters/supabase/pageSize.ts': text }, (repo) => {
+        expect(() => readExpected({ repoRoot: repo, root: fixtureRoot }), String(message)).toThrow(message);
+      });
+  });
+
   it('names config.toml when [db] sets no integer major_version', () => {
     const config = REAL_CONFIG.replace(/^major_version = 17$/m, 'major_version = "seventeen"');
     withRepo({ ...SEND_EMAIL_INDEX, 'apps/supabase/supabase/config.toml': config }, (repo) => {
@@ -732,6 +760,7 @@ describe('api.max-rows', () => {
     expect(result?.pass).toBe(false);
     expect(result?.finding).toContain('50000');
     expect(result?.finding).toContain('1000');
+    expect(result?.finding).toContain('SUPABASE_PAGE_SIZE');
   });
 });
 

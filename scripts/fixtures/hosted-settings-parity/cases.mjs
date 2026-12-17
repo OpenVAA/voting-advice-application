@@ -168,14 +168,12 @@ const CORRECT_SETTINGS = {
   redirect_callback_paths: ['/auth/confirm', '/*/auth/confirm']
 };
 
-const CORRECT_STATIC = `export const staticSettings = {
-  appVersion: { version: 1 },
-  dataAdapter: {
-    // Must equal max_rows.
-    pageSize: 50000
-  },
-  colors: { light: { primary: '#2546a8' } }
-};
+const PAGE_SIZE_FILE = 'apps/frontend/src/lib/api/adapters/supabase/pageSize.ts';
+
+const CORRECT_PAGE_SIZE = `/**
+ * Rows requested per page. Must equal max_rows.
+ */
+export const SUPABASE_PAGE_SIZE = 50000;
 `;
 
 const CORRECT_VARIABLES = `variable "public_origin" {
@@ -384,7 +382,7 @@ export function correctInputs() {
   return {
     config: { file: 'config.toml', text: CORRECT_CONFIG },
     settings: { file: 'hosted-settings.json', text: JSON.stringify(CORRECT_SETTINGS, null, 2) },
-    staticSettings: { file: 'staticSettings.ts', text: CORRECT_STATIC },
+    pageSize: { file: PAGE_SIZE_FILE, text: CORRECT_PAGE_SIZE },
     variables: { file: 'variables.tf', text: CORRECT_VARIABLES },
     module: {
       dir: 'module',
@@ -524,8 +522,33 @@ export const CASES = [
   },
   {
     name: 'pageSize changed',
-    edit: (i) => (i.staticSettings.text = i.staticSettings.text.replace('pageSize: 50000', 'pageSize: 1000')),
-    expected: ['api/max_rows']
+    edit: (i) =>
+      (i.pageSize.text = i.pageSize.text.replace(
+        'SUPABASE_PAGE_SIZE = 50000;',
+        'SUPABASE_PAGE_SIZE = 1000;'
+      )),
+    expected: ['api/max_rows'],
+    files: [PAGE_SIZE_FILE],
+    says: ['SUPABASE_PAGE_SIZE 1000']
+  },
+  {
+    name: 'pageSize module without the SUPABASE_PAGE_SIZE line',
+    edit: (i) => (i.pageSize.text = 'export const OTHER = 50000;\n'),
+    expected: ['api/max_rows'],
+    files: [PAGE_SIZE_FILE],
+    says: ['no SUPABASE_PAGE_SIZE line']
+  },
+  {
+    name: 'pageSize module declaring SUPABASE_PAGE_SIZE twice',
+    edit: (i) => (i.pageSize.text = `${i.pageSize.text}export const SUPABASE_PAGE_SIZE = 50000;\n`),
+    expected: ['api/max_rows'],
+    files: [PAGE_SIZE_FILE],
+    says: ['written 2 times']
+  },
+  {
+    name: 'pageSize module with a commented-out SUPABASE_PAGE_SIZE line (passes)',
+    edit: (i) => (i.pageSize.text = `// export const SUPABASE_PAGE_SIZE = 1000;\n${i.pageSize.text}`),
+    expected: []
   },
   {
     name: 'hosted jwt_exp longer than local (weaker)',

@@ -10,7 +10,7 @@
 
 /** @type {Array<{ name: string, source: string, run: (expected: object, responses: object) => { pass: true } | { pass: false, finding: string } }>} */
 export const CHECKS = [
-  /** The served `max_rows` is a number equal to `api.max_rows` of the JSON and to `pageSize`. */
+  /** The served `max_rows` is a number equal to `api.max_rows` of the JSON and to the frontend's `SUPABASE_PAGE_SIZE`. */
   {
     name: 'api.max-rows',
     source: 'management',
@@ -19,18 +19,18 @@ export const CHECKS = [
       if (json !== pageSize)
         return {
           pass: false,
-          finding: `hosted-settings.json sets max_rows ${json} but staticSettings.ts sets pageSize ${pageSize}, so no served value can agree with both`
+          finding: `hosted-settings.json sets max_rows ${json} but SUPABASE_PAGE_SIZE is ${pageSize}, so no served value can agree with both`
         };
       const served = responses.management.postgrest.max_rows;
       if (typeof served !== 'number')
         return {
           pass: false,
-          finding: `the served max_rows is ${jsonType(served)}, not the number ${json} that hosted-settings.json and pageSize give`
+          finding: `the served max_rows is ${jsonType(served)}, not the number ${json} that hosted-settings.json and SUPABASE_PAGE_SIZE give`
         };
       if (served !== json)
         return {
           pass: false,
-          finding: `the served max_rows is ${served}, not the ${json} that hosted-settings.json and pageSize give`
+          finding: `the served max_rows is ${served}, not the ${json} that hosted-settings.json and SUPABASE_PAGE_SIZE give`
         };
       return { pass: true };
     }

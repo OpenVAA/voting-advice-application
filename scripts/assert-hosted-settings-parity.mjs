@@ -8,14 +8,14 @@
  * side is `apps/supabase/supabase/config.toml`. The hosted side is `infra/modules/supabase/hosted-settings.json`, which
  * the module encodes, plus the origin, the tenant zone and the two hook switches that each Supabase root passes to the
  * module, read from its `.tf` files and its tracked `terraform.tfvars`. A Supabase root is a directory `infra/envs/<env>/<root>` that is
- * named `supabase` or whose `.tf` files call the module. The frontend's page size, `dataAdapter.pageSize` in
- * `packages/app-shared/src/settings/staticSettings.ts`, is a third channel for one key.
+ * named `supabase` or whose `.tf` files call the module. The frontend's page size, `SUPABASE_PAGE_SIZE` in
+ * `apps/frontend/src/lib/api/adapters/supabase/pageSize.ts`, is a third channel for one key.
  *
  * Every live key of the tables `[api]`, `[api.tls]`, `[auth]`, every `[auth.*]` and every `[functions.*]` is in exactly
  * one of four classes:
  *
  *   must agree              The hosted value equals the local one (some keys are inverted, or a list against a
- *                           comma-separated string). `max_rows` must also equal `pageSize`: three ways.
+ *                           comma-separated string). `max_rows` must also equal `SUPABASE_PAGE_SIZE`: three ways.
  *   hosted may be stricter  The hosted value may be stricter than the local one, never weaker.
  *   differs by design       The hosted value is different on purpose and is held to a rule instead: the site address is
  *                           each root's `public_origin`, an https origin with no path that is not a loopback host; the
@@ -104,8 +104,8 @@
  * quotes around a quoted bare key removed; a header that still cannot be read is a finding wherever it stands, and the
  * keys under it count as unclassified. A value is read only when its form can be read exactly: a bare boolean, an
  * integer, a double-quoted string without `#` or `\`, or a one-line array that `JSON.parse` accepts. Any other form,
- * and a key written twice in one table, is a finding. The hosted settings are parsed as JSON. `pageSize` is a line
- * read inside the `dataAdapter` block, through `scripts/lib/static-settings.mjs`, each `terraform.tfvars` is a line read through
+ * and a key written twice in one table, is a finding. The hosted settings are parsed as JSON. `SUPABASE_PAGE_SIZE` is
+ * a line read of its declaration, through `scripts/lib/page-size.mjs`, each `terraform.tfvars` is a line read through
  * `scripts/lib/tfvars.mjs`, and every variable default is a line read. The `.tf`
  * files of the module and of each root are read as text through `scripts/lib/hcl-text.mjs`: comments are removed
  * outside double-quoted strings, blocks are found by counting braces outside strings, and a module call's arguments are
@@ -116,7 +116,7 @@
  * Usage:
  *   node scripts/assert-hosted-settings-parity.mjs                      # gate over the repository's files
  *   node scripts/assert-hosted-settings-parity.mjs [--config <file>] [--settings <file>]
- *                                                  [--static-settings <file>] [--envs-dir <dir>]
+ *                                                  [--page-size <file>] [--envs-dir <dir>]
  *                                                  [--module-dir <dir>]
  *     each flag replaces one input of the gate; a path is resolved against the working directory. `--module-dir`
  *     replaces the module directory for every check that reads its `.tf` files, `variables.tf` included
@@ -134,7 +134,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { plainHeaders, readConfig, UNREADABLE_TABLE } from './lib/config-toml.mjs';
 import { asWord, blocks, blocksAt, callArguments, hclCode, lineAt, topLevelArguments } from './lib/hcl-text.mjs';
-import { readPageSize } from './lib/static-settings.mjs';
+import { readPageSize } from './lib/page-size.mjs';
 import { trackedFiles } from './lib/text-guard.mjs';
 import { readTfvarsBool, readTfvarsString } from './lib/tfvars.mjs';
 
@@ -143,7 +143,7 @@ const SELF = 'scripts/assert-hosted-settings-parity.mjs';
 const DEFAULT_PATHS = {
   config: 'apps/supabase/supabase/config.toml',
   settings: 'infra/modules/supabase/hosted-settings.json',
-  staticSettings: 'packages/app-shared/src/settings/staticSettings.ts',
+  pageSize: 'apps/frontend/src/lib/api/adapters/supabase/pageSize.ts',
   envsDir: 'infra/envs',
   moduleDir: 'infra/modules/supabase'
 };
@@ -200,7 +200,7 @@ const ROWS = [
     'api',
     'max_rows',
     'maxRows',
-    'the frontend reads each collection in one request and does not paginate, so a smaller cap truncates a response without an error'
+    "a cap below the page size of the frontend's paged reads can end a read at its first short page, which truncates a response without an error"
   ),
   agree(
     'auth',
@@ -624,7 +624,7 @@ function gate(paths) {
   const inputs = {
     config: readChannel(paths.config),
     settings: readChannel(paths.settings),
-    staticSettings: readChannel(paths.staticSettings),
+    pageSize: readChannel(paths.pageSize),
     variables: readChannel(path.join(paths.moduleDir, 'variables.tf')),
     module: readModule(paths.moduleDir),
     writers,
@@ -766,7 +766,7 @@ function display(absolute) {
 /**
  * The findings for one set of inputs.
  *
- * @param inputs - `config`, `settings`, `staticSettings` and `variables` as `{ file, text }`, `envsDir` as a display
+ * @param inputs - `config`, `settings`, `pageSize` and `variables` as `{ file, text }`, `envsDir` as a display
  *   name, `roots` as `[{ name, dir, tfvars: { file, text }, tf: [{ file, text }] }]`, one per Supabase root with its
  *   variable file and its `.tf` files, `module` as
  *   `{ dir, files: [{ file, text }], error }`, the module's `.tf` files, and `writers` as `[{ file, text }]`, the files
@@ -775,7 +775,7 @@ function display(absolute) {
  */
 export function check(inputs) {
   const channelErrors = [];
-  for (const channel of ['config', 'settings', 'staticSettings', 'variables'])
+  for (const channel of ['config', 'settings', 'pageSize', 'variables'])
     if (typeof inputs[channel].text !== 'string')
       channelErrors.push({ file: inputs[channel].file, what: inputs[channel].error ?? 'could not be read' });
   for (const root of inputs.roots)
@@ -854,8 +854,8 @@ export function check(inputs) {
         );
   }
 
-  const pageSize = readPageSize(inputs.staticSettings.text);
-  if (!pageSize.ok) report(inputs.staticSettings.file, 'api/max_rows', pageSize.what);
+  const pageSize = readPageSize(inputs.pageSize.text);
+  if (!pageSize.ok) report(inputs.pageSize.file, 'api/max_rows', pageSize.what);
 
   // The roots: the origin and the hook switches of each call of the module, each read the way Terraform resolves it.
   const origins = [];
@@ -950,7 +950,7 @@ export function check(inputs) {
     if (row.compare === 'maxRows') {
       const hosted = groupValue[key];
       if (hosted === pageSize.value && local !== hosted) file = CONFIG;
-      else if (local === hosted) file = inputs.staticSettings.file;
+      else if (local === hosted) file = inputs.pageSize.file;
     }
     report(file, id, `${problem} — ${row.why}`);
   }
@@ -1364,7 +1364,7 @@ function compareRow(row, local, hosted, pageSize) {
     case 'maxRows':
       return local === hosted && hosted === pageSize
         ? null
-        : `config.toml ${show(local)}, hosted ${name} ${show(hosted)}, dataAdapter.pageSize ${show(pageSize)}; all three must be equal`;
+        : `config.toml ${show(local)}, hosted ${name} ${show(hosted)}, SUPABASE_PAGE_SIZE ${show(pageSize)}; all three must be equal`;
     case 'atMost':
     case 'atLeast': {
       if (!Number.isInteger(local) || !Number.isInteger(hosted))
@@ -1624,7 +1624,7 @@ function censusLine(census) {
 function usage(message) {
   console.error(`${SELF}: ${message}`);
   console.error(
-    `usage: node ${SELF} [--config <file>] [--settings <file>] [--static-settings <file>] [--envs-dir <dir>] [--module-dir <dir>]`
+    `usage: node ${SELF} [--config <file>] [--settings <file>] [--page-size <file>] [--envs-dir <dir>] [--module-dir <dir>]`
   );
   process.exitCode = 2;
 }
@@ -1632,7 +1632,7 @@ function usage(message) {
 const FLAGS = {
   '--config': 'config',
   '--settings': 'settings',
-  '--static-settings': 'staticSettings',
+  '--page-size': 'pageSize',
   '--envs-dir': 'envsDir',
   '--module-dir': 'moduleDir'
 };
