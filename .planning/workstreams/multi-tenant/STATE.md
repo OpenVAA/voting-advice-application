@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Phase 269 round 1 complete (269-05: 269-full 1127/1127, delta 0); next: verify round 1, then Phase 270; STATIC-04/05 held on v2.20"
-last_updated: "2026-12-17T17:15:00.000Z"
+stopped_at: "Phase 270 planned (10 plans at the ★ of 270-OPERATOR-ROUND.md); next: execute 270-01; Phase 269 round 1 complete, STATIC-04/05 held on v2.20"
+last_updated: "2026-12-17T19:00:00.000Z"
 last_activity: 2026-12-17
 progress:
   total_phases: 16
   completed_phases: 9
-  total_plans: 61
+  total_plans: 71
   completed_plans: 61
   percent: 56
 ---
@@ -21,10 +21,15 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.22 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 269 round 1 complete (STATIC-02/03/06); next: phase verification of round 1, then Phase 270; STATIC-04/05 wait for v2.20 BRAND-01/02
+**Current focus:** Phase 270 (Edge Functions per Project) planned, 10 plans; next: execute 270-01. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
 
 ## Current Position
 
+Phase: 270 (Edge Functions per Project) — PLANNED, not started
+Plan: 0 of 10 (`phases/270-edge-functions-per-project/270-01` … `270-10-PLAN.md`; research, patterns, validation map and plan check beside them). Written at the ★ of `270-OPERATOR-ROUND.md` Q1–Q11 (operator away at planning; stop items Q4 option 3, Q8 option 2, Q9 apply, Q10 whole-suite host mode). One migration `00044_project_primary_host.sql` and pgTAP `96`, renumbered by the v2.21 rebase. Closing runs: `270-full` (1127, delta 0 against `269-full`), `270-full-consent-free` (7), `270-full-edge-host` (the new standalone `edge-host-mode` project).
+Status: Phase 270 planned; next: execute 270-01.
+
+Previous phase:
 Phase: 269 (StaticSettings Pruned) — ROUND 1 COMPLETE (phase open: STATIC-04/05 held on v2.20 BRAND-01/02)
 Plan: 5 of 5 complete in round 1 (269-01 page-size constant `SUPABASE_PAGE_SIZE`, parity test, guard and probe repointed, every `dataAdapter` reader switched (the key itself leaves in 269-02); `d1167ced3`, `009850ade`; targeted runs `269-01-voter-journey` 3, `269-01-cold-entry-dataroot` 5, `269-01-cold-entry-dataroot-contestant` 1, `269-01-admin-questions` 66, all exit 0, not void, delta 0, titles equal to `268-full`; 269-02 `dataAdapter` and `publisherLogo` removed (named overlay refusals), `AppLogo` shows the project logo or the OpenVAA logo, five-key and `appVersion` pins; `562eeb999`, `a5f05d889`; targeted runs `269-02-a11y-smoke` 26, `269-02-voter-dark-mode` 1, `269-02-admin-a11y-scan` 18, `269-02-contestant-entry-phone` 67, all exit 0, not void, delta 0, titles equal to `268-full`; STATIC-03 complete; 269-03 `createProject` refuses pool-external locales through `isValidLocaleSubset` before the request, pool-agreement case in `projectLocales.test.ts` (pool from `staticSettings.supportedLocales`); `0e3122f08`; targeted run `269-03-admin-a11y-scan` 18, exit 0, not void, delta 0, titles equal to `268-full`; 269-04 docs only: the overlay docs' five-key table (`admin.email` default; `appVersion`, `colors`, `font`, `supportedLocales` deployment-wide), removed-key "fails the build" sentences, `SUPABASE_PAGE_SIZE` and its checks, the two-tier logo, the pool refusal of `createProject`/`setProjectLocales`, `CLAUDE.md`; `900e74aae`, `f2c20de07`; docs build, link validation, format, lint, unit green; no E2E run (no served change), delta 0; STATIC-02 and STATIC-06 complete; 269-05 orchestrator: gates green on `2074bfa86`, the nine targeted runs on record, `269-full` 1127/1127 (exit 0, not void, 74 min, every project equal to `E2E-EXPECTED.json`, titles equal to `268-full`, delta 0) and `269-full-consent-free` 7/7). No migration. Operator round `phases/269-staticsettings-pruned/269-OPERATOR-ROUND.md` Q1–Q7, plans written at ★, unanswered (operator away at planning), so read as all ★ by 269-01. STATIC-04/05 held: v2.20 BRAND-01/02 are complete on `origin/feat/voter-production-readiness` but not in this branch's history (merge base `990f5f4ee`); their plans (269-06 onward) follow a rebase that brings them, and the phase stays open until then.
 Status: Phase 269 round 1 complete (269-05). Last full run `tests/e2e-runs/269-full`, 1127/1127 at `2074bfa86`; `269-full-consent-free` 7/7. STATIC-02, STATIC-03, STATIC-06 complete; STATIC-04/05 Pending, held on v2.20 BRAND-01/02 (`4551e4e61` still not an ancestor of HEAD), so the phase stays open. Next: phase verification of round 1, then Phase 270 (or the next wave-C phase); plans 269-06 onward are written after a rebase brings BRAND-01/02. The consolidated list of decisions pending operator review for Phase 269 (269-01 to 269-05, plus the still-open 268/261/260 items) is in `269-05-SUMMARY.md` § Pending operator review.
@@ -39,6 +44,7 @@ Progress: [██████████] 100%
 
 ## Accumulated Context
 
+- 2026-12-17: Phase 270 planned: 10 plans at the ★ of `270-OPERATOR-ROUND.md` (Q1 origin = `SITE_URL` scheme/port + stored primary host; Q2 `project_primary_host`, service_role; Q4 `MAIL_REPLY_TO` fallback; Q8 central-host Admin App mail out of phase, a recorded gap; Q9 module change without apply; Q10 standalone `edge-host-mode` project, default suite stays single). Plan check PASS (`270-PLAN-CHECK.md`).
 - 2026-12-17: Phase 269 round 1 verified (`269-VERIFICATION.md`): human_needed, 13/13 round-1 must-haves verified, no gaps; one item for the operator (confirm operator-round Q1, the application-tier pool refusal); STATIC-04/05 deferred.
 - 2026-12-17: Phase 269 round 1 complete (269-05, orchestrator). Tip `2074bfa86`: build, unit, lint, format, both typechecks and migrations-frozen green, no migration since `caae60930`. Last full run is now `tests/e2e-runs/269-full`, 1127/1127, exit 0, not void, 74 min, every project equal to `restack/E2E-EXPECTED.json` (total 1127) and titles equal to `268-full` (delta 0); `269-full-consent-free` 7/7. Hand-over to the STATIC-04/05 round: the compiled per-instance theme to replace is `apps/frontend/vite.settingsTheme.ts` (not `vite.instanceTheme.ts`), the `+layout.svelte` font link and the two `theme-color` metas.
 - 2026-12-17: 269-03 done. Both application writers of a project's locales (`createProject`, `setProjectLocales`) refuse a pool-external default or entry before the request through `isValidLocaleSubset`; a direct RPC call can still store one, and `effectiveProjectLocales` drops it (T-269-06 accepted). STATIC-06 stays Pending until 269-04's overlay docs. Last full run is still `268-full`.
@@ -129,6 +135,8 @@ Progress: [██████████] 100%
 - Operator touchpoints: 260 (confirm CFG-01 priorities), 261 (review IDP-01), 264 (Terraform/AWS and hosted Supabase applies), 272 (provider registration of the central callback), 274 (CLOSE-03 upgrade proof on scratch or hosted staging).
 
 ## Session Continuity
+
+Last session: 2026-12-17T19:00:00.000Z — Phase 270 planned (10 plans); next: execute 270-01
 
 Last session: 2026-12-17T15:23:48.252Z
 Stopped at: Completed 269-03 (createProject pool check); next: execute 269-04
