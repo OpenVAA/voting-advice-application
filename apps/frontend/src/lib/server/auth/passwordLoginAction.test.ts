@@ -15,23 +15,35 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_GRANTS, CONTESTANT_GRANTS } from '#lib/auth/index.ts';
 import { setDefaultLocale, setProjectLocales } from '#lib/i18n/init.ts';
 import { buildRoute } from '#lib/routes/index.ts';
+import { safeRedirectTarget as validateRedirectTarget } from '#lib/routes/loginRedirectTarget.ts';
 import { runInI18nScope } from '#lib/server/i18n/requestScope.ts';
 import { passwordLoginAction } from './passwordLoginAction';
 
-const { claimInvitations, createDataWriter, getProjectGrants, passwordLogin, withdrawLogoutDeadline } = vi.hoisted(
-  () => ({
-    claimInvitations: vi.fn(),
-    createDataWriter: vi.fn(),
-    getProjectGrants: vi.fn(),
-    passwordLogin: vi.fn(),
-    withdrawLogoutDeadline: vi.fn()
-  })
-);
+const {
+  claimInvitations,
+  createDataWriter,
+  getProjectGrants,
+  passwordLogin,
+  safeRedirectTarget,
+  withdrawLogoutDeadline
+} = vi.hoisted(() => ({
+  claimInvitations: vi.fn(),
+  createDataWriter: vi.fn(),
+  getProjectGrants: vi.fn(),
+  passwordLogin: vi.fn(),
+  safeRedirectTarget: vi.fn(),
+  withdrawLogoutDeadline: vi.fn()
+}));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
 vi.mock('#lib/auth/index.ts', async (importOriginal) => ({ ...(await importOriginal<object>()), passwordLogin }));
 vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
 vi.mock('#lib/server/auth/logoutDeadline.ts', () => ({ withdrawLogoutDeadline }));
+// The validator runs as written unless a test replaces it, so that the redirect's own guard can be reached.
+vi.mock('#lib/routes/index.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  safeRedirectTarget
+}));
 
 /** What the action touches of the request. */
 type FakeEvent = {
@@ -116,6 +128,7 @@ function handedOver(): {
 }
 
 beforeEach(() => {
+  safeRedirectTarget.mockImplementation(validateRedirectTarget);
   passwordLogin.mockResolvedValue({ ok: true });
   createDataWriter.mockReturnValue({ claimInvitations, getProjectGrants });
   claimInvitations.mockResolvedValue({ claimed: [], skipped: [] });
@@ -279,6 +292,16 @@ describe.each([
     it.each(['//evil.example/contestant', 'https://evil.example', '/contestant', '../admin', 'contestant\\help'])(
       'falls back to the home for the refused redirectTo %s',
       async (redirectTo) => {
+        const redirect = await redirectOf(makeEvent({ fields: { redirectTo } }));
+        expect(redirect.status).toBe(303);
+        expect(redirect.location).toBe(buildRoute({ route: options.home, locale: 'en' }));
+      }
+    );
+
+    it.each(['/evil.example/contestant', '\\evil.example/contestant'])(
+      'falls back to the home when an admitted redirectTo %s would leave the origin',
+      async (redirectTo) => {
+        safeRedirectTarget.mockImplementation((value: string | null) => value ?? undefined);
         const redirect = await redirectOf(makeEvent({ fields: { redirectTo } }));
         expect(redirect.status).toBe(303);
         expect(redirect.location).toBe(buildRoute({ route: options.home, locale: 'en' }));
