@@ -564,3 +564,99 @@ test.describe("the Admin App's protected load", () => {
     await adminLoginPage.expectSaysWhy('loggedOutAutomatically');
   });
 });
+
+/** The pages the layout tests measure, each with what shows once it has rendered. */
+const LAYOUT_PAGES = [
+  { route: 'AdminAppHome', ready: (page: Page) => page.getByRole('link', { name: 'Jobs Monitoring' }) },
+  { route: 'AdminAppQuestions', ready: (page: Page) => page.getByTestId('admin-questions-filters') },
+  { route: 'AdminAppQuestionInfo', ready: (page: Page) => page.getByTestId('admin-question-info-form') }
+] as const;
+
+/** The window sizes the layout tests measure at: a desktop and a phone. */
+const LAYOUT_VIEWPORTS = [
+  { name: 'desktop', width: 1280, height: 800 },
+  { name: 'phone', width: 390, height: 844 }
+] as const;
+
+/**
+ * Measure the page's layout against the window.
+ *
+ * @returns The document's client and scroll widths, and the widths of the header and the `main` element.
+ */
+async function measureShell(page: Page): Promise<{
+  clientWidth: number;
+  scrollWidth: number;
+  header: number;
+  main: number;
+}> {
+  return page.evaluate(() => {
+    const root = document.documentElement;
+    const width = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().width ?? 0;
+    return {
+      clientWidth: root.clientWidth,
+      scrollWidth: root.scrollWidth,
+      header: width('header'),
+      main: width('main')
+    };
+  });
+}
+
+// The admin's stored session, as in the first describe of this file.
+test.describe("the Admin App's layout", () => {
+  test('layout: the header and the page fill the window on the home, the questions list and the question info page, on a desktop and a phone', async ({
+    page
+  }) => {
+    for (const viewport of LAYOUT_VIEWPORTS) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      for (const { route, ready } of LAYOUT_PAGES) {
+        await page.goto(buildRoute({ route, locale: 'en' }));
+        await expect(ready(page)).toBeVisible();
+        const measured = await measureShell(page);
+        const where = `${route} on a ${viewport.name}`;
+        expect(Math.abs(measured.header - measured.clientWidth), `the header's width on ${where}`).toBeLessThanOrEqual(
+          1
+        );
+        expect(
+          Math.abs(measured.main - measured.clientWidth),
+          `the main element's width on ${where}`
+        ).toBeLessThanOrEqual(1);
+        expect(measured.scrollWidth, `the document's scroll width on ${where}`).toBeLessThanOrEqual(
+          measured.clientWidth
+        );
+      }
+    }
+  });
+
+  test('layout: the content column spans the page and only the title and the ingress keep a reading width', async ({
+    page
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    for (const { route, ready } of LAYOUT_PAGES.filter(({ route }) => route !== 'AdminAppHome')) {
+      await page.goto(buildRoute({ route, locale: 'en' }));
+      await expect(ready(page)).toBeVisible();
+      const content = page.getByTestId('admin-page-content');
+      await expect(content).toBeVisible();
+      await expect(page.getByTestId('admin-page-ingress')).toBeVisible();
+      const measured = await page.evaluate(() => {
+        const width = (element: Element | null | undefined) => element?.getBoundingClientRect().width ?? 0;
+        const column = document.querySelector('[data-testid="admin-page-content"]');
+        const frame = column?.closest('main > div');
+        const style = frame ? getComputedStyle(frame) : undefined;
+        return {
+          clientWidth: document.documentElement.clientWidth,
+          padding: style ? parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) : Number.NaN,
+          rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+          content: width(column),
+          ingress: width(document.querySelector('[data-testid="admin-page-ingress"]')),
+          title: width(document.querySelector('main h1')?.parentElement)
+        };
+      });
+      expect(measured.padding, `the page's horizontal padding on ${route}`).not.toBeNaN();
+      expect(measured.content, `the content column's width on ${route}`).toBeGreaterThanOrEqual(
+        measured.clientWidth - measured.padding - 2
+      );
+      expect(measured.ingress, `the ingress's width on ${route}`).toBeLessThanOrEqual(36 * measured.rem + 1);
+      expect(measured.title, `the title block's width on ${route}`).toBeLessThanOrEqual(36 * measured.rem + 1);
+    }
+  });
+});
