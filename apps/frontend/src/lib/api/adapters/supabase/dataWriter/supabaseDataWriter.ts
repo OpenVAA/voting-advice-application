@@ -24,7 +24,7 @@ import { constants } from '#lib/utils/constants.ts';
 import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
 import { isSessionGone } from '../sessionGone';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
-import { EDGE_RUNTIME_REFUSAL_RETRY_DELAY_MS, isEdgeRuntimeRefusalResponse } from '../utils/edgeRuntimeRefusal';
+import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
 import { removeUploadedEntityImages, uploadEntityImage } from '../utils/entityImageUpload';
 import { parseEntityNominations } from '../utils/entityNominations';
 import {
@@ -112,14 +112,6 @@ import type { ParseSource } from '../utils/parseOutcome.type';
  * The user metadata key the account's preferred locale is stored under, the one `public.resolve_email_variables` reads for the account's mail.
  */
 const PREFERRED_LOCALE_KEY = 'preferred_locale';
-
-/**
- * Whether a `functions.invoke` error is the edge runtime's refusal of a request no worker ran. `functions.invoke` keeps the response as the error's `context` when an answer came.
- */
-async function refusedByEdgeRuntime(error: unknown): Promise<boolean> {
-  const context = (error as { context?: unknown }).context;
-  return context instanceof Response && isEdgeRuntimeRefusalResponse(context);
-}
 
 /**
  * How many sign-outs of the browser's client this document is making now. The client reports a sign-out before its `signOut` returns, so a sign-out reported while this is above zero is this document's own. Only a browser counts: a server render has no other tab to tell its own sign-out from.
@@ -312,15 +304,11 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     operation: 'check-code' | 'request-link' | 'code-sign-in' | 'request-recovery' | 'confirm-address',
     fields: Record<string, string>
   ): Promise<unknown> {
-    const invoke = () =>
+    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
       this.supabase.functions.invoke('account-access', {
         body: { ...fields, operation, project_id: this.projectId }
-      });
-    let { data, error } = await invoke();
-    if (error && (await refusedByEdgeRuntime(error))) {
-      await new Promise((resolve) => setTimeout(resolve, EDGE_RUNTIME_REFUSAL_RETRY_DELAY_MS));
-      ({ data, error } = await invoke());
-    }
+      })
+    );
     if (error) {
       const context = (error as { context?: unknown }).context;
       if (context instanceof Response && context.status === 429)

@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { isEdgeRuntimeRefusal, isEdgeRuntimeRefusalResponse } from './edgeRuntimeRefusal';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  invokeWithEdgeRuntimeRetry,
+  isEdgeRuntimeRefusal,
+  isEdgeRuntimeRefusalError,
+  isEdgeRuntimeRefusalResponse
+} from './edgeRuntimeRefusal';
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -40,5 +45,45 @@ describe('isEdgeRuntimeRefusalResponse', () => {
 
   it('is false for a status the runtime never refuses with', async () => {
     expect(await isEdgeRuntimeRefusalResponse(jsonResponse(429, { code: 'Internal Server Error' }))).toBe(false);
+  });
+});
+
+describe('isEdgeRuntimeRefusalError', () => {
+  const REFUSAL = { code: 'Internal Server Error', message: 'Request failed due to an internal server error' };
+
+  it('reads the response an invoke error keeps as its context', async () => {
+    expect(await isEdgeRuntimeRefusalError({ context: jsonResponse(500, REFUSAL) })).toBe(true);
+  });
+
+  it.each([
+    ['no context', { message: 'x' }],
+    ['a context that is not a response', { context: new Error('down') }],
+    ['null', null],
+    ['a string', 'failed']
+  ])('is false for an error with %s', async (_name, error) => {
+    expect(await isEdgeRuntimeRefusalError(error)).toBe(false);
+  });
+});
+
+/** The answer `functions.invoke` gives for a worker that failed to boot. */
+function refused() {
+  return {
+    data: null,
+    error: { context: jsonResponse(503, { code: 'BOOT_ERROR', message: 'Worker failed to boot (please check logs)' }) }
+  };
+}
+
+describe('invokeWithEdgeRuntimeRetry', () => {
+  it('makes a successful call once', async () => {
+    const invoke = vi.fn().mockResolvedValue({ data: 1, error: null });
+    await expect(invokeWithEdgeRuntimeRetry(invoke)).resolves.toEqual({ data: 1, error: null });
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes a refused call once more and returns the second answer, whatever it is', async () => {
+    const second = refused();
+    const invoke = vi.fn().mockResolvedValueOnce(refused()).mockResolvedValueOnce(second);
+    await expect(invokeWithEdgeRuntimeRetry(invoke)).resolves.toBe(second);
+    expect(invoke).toHaveBeenCalledTimes(2);
   });
 });

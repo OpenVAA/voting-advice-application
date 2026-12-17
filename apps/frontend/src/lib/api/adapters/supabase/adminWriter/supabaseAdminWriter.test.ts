@@ -782,7 +782,7 @@ describe('SupabaseAdminWriter', () => {
           .mockResolvedValueOnce(RUNTIME_REFUSAL)
           .mockResolvedValueOnce({ data: { ok: true, result: { mail: 'recovery' } }, error: null });
         await expect(writer.sendSignInLink('candidate', ENTITY, { userId: USER })).resolves.toEqual({
-          type: 'ok',
+          type: 'success',
           mail: 'recovery'
         });
         expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
@@ -797,7 +797,7 @@ describe('SupabaseAdminWriter', () => {
           )
           .mockResolvedValueOnce({ data: { ok: true, result: PAGE }, error: null });
         await expect(writer.listContestants({ tab: 'candidate', page: 1, filters: {} })).resolves.toEqual({
-          type: 'ok',
+          type: 'success',
           page: PAGE
         });
         expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
