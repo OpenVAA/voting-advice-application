@@ -25,7 +25,7 @@ if (logLevelProblem) {
   });
 }
 
-// The tab's locale routing and Paraglide's `custom-project` strategy must be in place before the app's first `getLocale()`, which caches its answer. The routing is read from the attributes the server wrote on `<html>`; the strategy reads `window.location`, never the page state's URL, which a load would track. Switching the language follows a localized href, so `setLocale` has nothing to do.
+// The tab's locale routing and Paraglide's `custom-project` strategy must be in place before the app's first `getLocale()`: Paraglide resolves the strategies on every call, but the first call also runs a one-time `setLocale` with its answer, and the app renders before a root layout load could provide the routing. The routing is read from the attributes the server wrote on `<html>`; the strategy reads `window.location`, never the page state's URL, which a load would track. Switching the language follows a localized href, so `setLocale` has nothing to do.
 seedBrowserLocaleRouting(document.documentElement);
 paraglideRuntime.defineCustomClientStrategy(PROJECT_STRATEGY, {
   getLocale: () => projectLocaleOfUrl(window.location.href),
