@@ -16,6 +16,7 @@
  * 8. **A project admin revokes an editor's grant and not another admin's.** `PA` revoking `PE`'s grant is `ok` and writes one `grant.revoke` row naming `PE`; revoking `PA2`'s grant is `forbidden` and an unknown grant `not-found`.
  * 9. **The combined pending-task queue reads only where the caller has authority.** `G` asking for `P` reads an empty page that lists `P`; a project editor of `P` asking for the default project reads an empty page that lists no project, without a refusal.
  * 10. **Only an account or global admin writes a project's enabled features, and only a project admin opts in to its support-ticket notifications.** An account admin `AA` of the account sets `['x']` on `P` and reads `['x']` back through a writer of `P`; resetting with `null` reads the deployment default `['llm']`; `PA` writing the list is `forbidden`. `PA` opting in and out is `ok` both times; an editor of `P` opting in is `forbidden`.
+ * 11. **A project admin writes a project's offered locales, and an editor may not.** `PA` sets `['en', 'fi']` with the default `fi`, and an anonymous `project_locale_settings` answers them; an editor of `P` writing a list is `forbidden` and changes nothing; `PA` restoring with `null` and `en` reads back no stored subset.
  *
  * Refusals an API session cannot provoke on a stock local stack, and where they are proven instead: `invalid-label` (OV101) and `reserved-label` (OV102) need a tenant zone, which only the database owner writes, so they are observed here only when the stack has one, and are proven by pgTAP file 85 and the writer's unit tests. `own-authority` (OV106) cannot arise under the permission matrix as it stands, because no grant of a project is what authorises its own holder to revoke it; it is proven by pgTAP file 90, under a matrix replaced inside the test transaction, and by the unit tests.
  *
@@ -396,6 +397,32 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
 
       const PE3 = await createActor('project-editor-3', { scope: 'project', role: 'editor', targetId: P });
       expect(await writerOf(PE3, P).setAdminContactOptIn(true)).toEqual({ type: 'forbidden' });
+    },
+    HANG_GUARD_MS
+  );
+
+  it(
+    "11. a project admin writes the project's offered locales, which anyone reads back, and an editor may not",
+    async () => {
+      const anon = createClient<Database>(SUPABASE_URL, PUBLISHABLE_KEY, {
+        auth: { persistSession: false, autoRefreshToken: false }
+      });
+      async function localeSettingsOfP(): Promise<unknown> {
+        const { data, error } = await anon.rpc('project_locale_settings', { p_project_id: P });
+        if (error) throw new Error(`project_locale_settings failed: ${error.message}`);
+        return data;
+      }
+
+      const projectAdmin = writerOf(PA, P);
+      expect(await projectAdmin.setProjectLocales(P, ['en', 'fi'], 'fi')).toEqual({ type: 'ok' });
+      expect(await localeSettingsOfP()).toEqual({ defaultLocale: 'fi', locales: ['en', 'fi'] });
+
+      const PE4 = await createActor('project-editor-4', { scope: 'project', role: 'editor', targetId: P });
+      expect(await writerOf(PE4, P).setProjectLocales(P, ['en'], 'en')).toEqual({ type: 'forbidden' });
+      expect(await localeSettingsOfP()).toEqual({ defaultLocale: 'fi', locales: ['en', 'fi'] });
+
+      expect(await projectAdmin.setProjectLocales(P, null, 'en')).toEqual({ type: 'ok' });
+      expect(await localeSettingsOfP()).toEqual({ defaultLocale: 'en', locales: null });
     },
     HANG_GUARD_MS
   );
