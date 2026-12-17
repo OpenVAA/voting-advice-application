@@ -1,0 +1,5 @@
+# A fixture for the planning-reference report.
+
+[settings]
+# The value is recorded under .planning/notes.
+name = "phase 152 and D-08 in a string"
