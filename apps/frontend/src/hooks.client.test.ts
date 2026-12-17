@@ -13,6 +13,15 @@ const reporter = vi.hoisted(() => ({
 
 vi.mock('#lib/clientErrors/reporter.ts', () => reporter);
 
+// The module seeds the tab's locale routing from `<html>` when it loads; this suite runs without a DOM.
+vi.hoisted(() => vi.stubGlobal('document', { documentElement: {} }));
+vi.mock('#lib/i18n/strategy.ts', () => ({
+  PROJECT_STRATEGY: 'custom-project',
+  projectLocaleOfUrl: vi.fn(),
+  seedBrowserLocaleRouting: vi.fn()
+}));
+vi.mock('#lib/paraglide/runtime.js', () => ({ defineCustomClientStrategy: vi.fn() }));
+
 const { handleError, init } = await import('./hooks.client');
 
 /**

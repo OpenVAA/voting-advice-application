@@ -2,6 +2,7 @@ import { log } from '@openvaa/app-shared';
 import { QUESTION_INFO_OPERATION } from '@openvaa/question-info';
 import { error, fail } from '@sveltejs/kit';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
+import { t } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { generateQuestionInfo } from '#lib/server/admin/features/generateQuestionInfo.ts';
 import { requireAdminAction } from '#lib/server/admin/requireAdminAction.ts';
@@ -16,7 +17,7 @@ import type { Actions } from '@sveltejs/kit';
 export async function load({ fetch, locals, parent }) {
   const { admitted } = await parent();
   if (!admitted) return {};
-  if ((await featureEnabled({ fetch, locals }, 'llm')) === 'disabled') error(404, 'Not found');
+  if ((await featureEnabled({ fetch, locals }, 'llm')) === 'disabled') error(404, t('error.404'));
   return {};
 }
 
