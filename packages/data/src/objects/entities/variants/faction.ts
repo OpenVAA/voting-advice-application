@@ -28,7 +28,7 @@ export class Faction extends Entity<typeof ENTITY_TYPE.Faction, FactionData> imp
    * @throws If the `Organization` cannot be found.
    */
   get organization(): Organization {
-    const org = this.root.factionNominations?.find((n) => `${n.data.entityId}` === this.id)?.parentNomination?.entity;
+    const org = this.root.factionNominations.find((n) => `${n.data.entityId}` === this.id)?.parentNomination?.entity;
     if (!org) throw new DataNotFoundError(`Organization not found for Faction ${this.id}`);
     return org;
   }

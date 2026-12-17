@@ -1,0 +1,39 @@
+/**
+ * The All nominations layout's availability check reads the settings merged as the application context merges them: the stored settings over the static and the build-time ones.
+ */
+
+import { describe, expect, it, vi } from 'vitest';
+
+const getQuestionData = vi.fn(async () => ({ questions: [] }));
+const getNominationData = vi.fn(async () => ({ nominations: [] }));
+
+vi.mock('#lib/api/dataProvider.ts', () => ({
+  createDataProvider: () => ({
+    getQuestionData: (...args: Array<unknown>) => getQuestionData(...(args as [])),
+    getNominationData: (...args: Array<unknown>) => getNominationData(...(args as []))
+  })
+}));
+
+const { load } = await import('./+layout');
+
+function runLoad(appSettingsData: unknown) {
+  return load({
+    fetch: (async () => new Response()) as typeof fetch,
+    parent: async () => ({
+      appSettingsData: Promise.resolve(appSettingsData),
+      supabaseClient: {}
+    })
+  } as unknown as Parameters<typeof load>[0]);
+}
+
+describe('(voters)/nominations/+layout.ts', () => {
+  it('serves the route when the stored settings hold no `entities` member', async () => {
+    const result = await runLoad({});
+    expect(result).toHaveProperty('nominationData');
+    expect(getNominationData).toHaveBeenCalled();
+  });
+
+  it('redirects home when the stored settings turn All nominations off', async () => {
+    await expect(runLoad({ entities: { showAllNominations: false } })).rejects.toMatchObject({ status: 307 });
+  });
+});

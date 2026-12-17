@@ -1,10 +1,10 @@
-import { DISTANCE_METRIC, MatchingAlgorithm, MISSING_VALUE_METHOD, OrdinalQuestion } from '..';
+import { DISTANCE_METRIC, MatchingAlgorithm, MISSING_VALUE_METHOD, OrdinalQuestion } from '../src';
 import type { AnswerDict, HasAnswers, MatchableQuestion } from '@openvaa/core';
-import type { MatchableQuestionGroup, MatchingOptions } from '..';
+import type { MatchableQuestionGroup, MatchingOptions } from '../src';
 
 /**
  * Simple example.
- * Run with `tsx example.ts`
+ * Run from `packages/matching` with `tsx examples/example.ts`
  */
 function main(
   numCandidates = 5,
@@ -16,7 +16,7 @@ function main(
   subGroup = 0
 ): void {
   // Create dummy questions
-  const questions = Array.from({ length: numQuestions }, (i: number) =>
+  const questions = Array.from({ length: numQuestions }, (_, i) =>
     OrdinalQuestion.fromLikert({ id: `q${i}`, scale: likertScale })
   );
 
@@ -27,7 +27,7 @@ function main(
     matchingOptions.questionGroups = [
       {
         label: `Questions 1 to ${subGroup}`,
-        matchableQuestions: questions.slice(0, subGroup)
+        questions: questions.slice(0, subGroup)
       }
     ];
   }
@@ -36,7 +36,8 @@ function main(
   const candidates = Array.from({ length: numCandidates }, (_, i) => {
     const value = randomCandAnswer ? () => Math.floor(Math.random() * likertScale) + 1 : (i % likertScale) + 1;
     const answers = createAnswers(questions, value, numMissing);
-    return new Candidate(`Candidate ${i} - Answers ${Object.values(answers).join(', ')}`, answers);
+    const shown = Object.values(answers).map((answer) => answer?.value ?? '-');
+    return new Candidate(`Candidate ${i} - Answers ${shown.join(', ')}`, answers);
   });
 
   // Create a Candidate to represent the voter
@@ -66,22 +67,24 @@ function main(
   // Generate output string
   let output = `Questions: ${numQuestions} • Likert scale ${likertScale}\n`;
   output += `The voter answers ${voterAnswer} to all\n`;
-  for (let i = 0; i < candidates.length; i++) {
-    output += `${manhattanMatches[i].entity} • Matches: Manhattan ${manhattanMatches[i]} • Directional ${directionalMatches[i]}\n`;
+  // Both lists are sorted by match, so the directional match is looked up by its target
+  for (const manhattanMatch of manhattanMatches) {
+    const directionalMatch = directionalMatches.find((match) => match.target === manhattanMatch.target);
+    output += `${manhattanMatch.target} • Matches: Manhattan ${manhattanMatch} • Directional ${directionalMatch}\n`;
     if (subGroup > 0)
-      output += `  Submatches ${manhattanMatches[i].subMatches?.[0]?.questionGroup?.label}: Manhattan ${manhattanMatches[i].subMatches?.[0]} • Directional ${directionalMatches[i].subMatches?.[0]}\n`;
+      output += `  Submatches ${manhattanMatch.subMatches?.[0]?.questionGroup?.label}: Manhattan ${manhattanMatch.subMatches?.[0]} • Directional ${directionalMatch?.subMatches?.[0]}\n`;
   }
 
   console.info(output);
 }
 
 /**
- * Create dummy answers.
+ * Create dummy answers to Likert questions made with `OrdinalQuestion.fromLikert`.
  *
  * @param questions - Question list
- * @param answerValue - The same value for all or a function to generate on
+ * @param answerValue - The same Likert value (1-based) for all or a function to generate one
  * @param missing - Number of missing answers
- * @returns Answer dict
+ * @returns Answer dict whose values are the questions' choice ids
  */
 function createAnswers(
   questions: Array<MatchableQuestion>,
@@ -91,7 +94,7 @@ function createAnswers(
   const answers = {} as AnswerDict;
   for (let i = 0; i < questions.length; i++) {
     answers[questions[i].id] = {
-      value: i < missing ? undefined : typeof answerValue === 'number' ? answerValue : answerValue(i)
+      value: i < missing ? undefined : `choice_${typeof answerValue === 'number' ? answerValue : answerValue(i)}`
     };
   }
   return answers;
