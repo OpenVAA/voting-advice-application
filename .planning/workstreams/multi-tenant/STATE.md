@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Phase 270 planned (10 plans at the ★ of 270-OPERATOR-ROUND.md); next: execute 270-01; Phase 269 round 1 complete, STATIC-04/05 held on v2.20"
-last_updated: "2026-12-17T19:00:00.000Z"
+stopped_at: "Phase 270 planned and revised after the independent plan check (10 plans; Q8 ★ (a) pending operator confirmation); next: execute 270-01; Phase 269 round 1 complete, STATIC-04/05 held on v2.20"
+last_updated: "2026-12-17T18:04:51.000Z"
 last_activity: 2026-12-17
 progress:
   total_phases: 16
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 
 Phase: 270 (Edge Functions per Project) — PLANNED, not started
 Plan: 0 of 10 (`phases/270-edge-functions-per-project/270-01` … `270-10-PLAN.md`; research, patterns, validation map and plan check beside them). Written at the ★ of `270-OPERATOR-ROUND.md` Q1–Q11 (operator away at planning; stop items Q4 option 3, Q8 option 2, Q9 apply, Q10 whole-suite host mode). One migration `00044_project_primary_host.sql` and pgTAP `96`, renumbered by the v2.21 rebase. Closing runs: `270-full` (1127, delta 0 against `269-full`), `270-full-consent-free` (7), `270-full-edge-host` (the new standalone `edge-host-mode` project).
-Status: Phase 270 planned; next: execute 270-01.
+Status: Phase 270 planned and revised after the independent plan check (2 blockers, 12 warnings, all addressed: `270-PLAN-CHECK.md` § Revision 1); next: execute 270-01. Pending operator confirmation: Q8 ★ (a) Admin App links in host mode on the central origin `ADMIN_ORIGIN` (option (b): refuse them, narrow EDGE-02).
 
 Previous phase:
 Phase: 269 (StaticSettings Pruned) — ROUND 1 COMPLETE (phase open: STATIC-04/05 held on v2.20 BRAND-01/02)
@@ -44,6 +44,7 @@ Progress: [██████████] 100%
 
 ## Accumulated Context
 
+- 2026-12-17: Phase 270 plans revised after an independent plan check (2 blockers, 12 warnings; `270-PLAN-CHECK.md` § Revision 1). Decided by the orchestrator while the operator was away, **pending operator confirmation** (decision card open): Q8 ★ is now (a): in host mode an Admin App link starts with the new required function variable `ADMIN_ORIGIN` (the central host; the Supabase module sends `https://<central_host_label>.<tenant_zone>` under `tenant_zone`, new `central_host_label` input defaulting to `admin`), Contestant App links with the project's primary host, `next` stays `/admin`; a recovery asked from the central host itself is still refused (gap for 271/272). OBS-01: a bound logger (`bindLog`) gives every line of a served request `project`. `mail_reply_to` stays module-only (hosted fallback inert until a root passes it; no downstream change). Pinned Terraform 1.17.2 from releases.hashicorp.com runs the module tests. 270-10's targeted-run count 20 → 25.
 - 2026-12-17: Phase 270 planned: 10 plans at the ★ of `270-OPERATOR-ROUND.md` (Q1 origin = `SITE_URL` scheme/port + stored primary host; Q2 `project_primary_host`, service_role; Q4 `MAIL_REPLY_TO` fallback; Q8 central-host Admin App mail out of phase, a recorded gap; Q9 module change without apply; Q10 standalone `edge-host-mode` project, default suite stays single). Plan check PASS (`270-PLAN-CHECK.md`).
 - 2026-12-17: Phase 269 round 1 verified (`269-VERIFICATION.md`): human_needed, 13/13 round-1 must-haves verified, no gaps; one item for the operator (confirm operator-round Q1, the application-tier pool refusal); STATIC-04/05 deferred.
 - 2026-12-17: Phase 269 round 1 complete (269-05, orchestrator). Tip `2074bfa86`: build, unit, lint, format, both typechecks and migrations-frozen green, no migration since `caae60930`. Last full run is now `tests/e2e-runs/269-full`, 1127/1127, exit 0, not void, 74 min, every project equal to `restack/E2E-EXPECTED.json` (total 1127) and titles equal to `268-full` (delta 0); `269-full-consent-free` 7/7. Hand-over to the STATIC-04/05 round: the compiled per-instance theme to replace is `apps/frontend/vite.settingsTheme.ts` (not `vite.instanceTheme.ts`), the `+layout.svelte` font link and the two `theme-color` metas.
@@ -136,7 +137,7 @@ Progress: [██████████] 100%
 
 ## Session Continuity
 
-Last session: 2026-12-17T19:00:00.000Z — Phase 270 planned (10 plans); next: execute 270-01
+Last session: 2026-12-17T18:04:51.000Z — Phase 270 plans revised after the independent plan check (10 plans); next: execute 270-01
 
 Last session: 2026-12-17T15:23:48.252Z
 Stopped at: Completed 269-03 (createProject pool check); next: execute 269-04

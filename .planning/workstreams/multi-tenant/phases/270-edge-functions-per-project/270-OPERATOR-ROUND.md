@@ -2,6 +2,7 @@
 
 **Phase:** 270 Edge Functions per Project (workstream `multi-tenant`, v2.22)
 **Written:** 2026-12-17, with the plans, while the operator was away (no discuss-phase; `270-CONTEXT.md` is in assumptions style)
+**Revised:** 2026-12-17 after the independent plan check (`270-PLAN-CHECK.md` § Revision 1): Q8 rewritten (★ (a), chosen by the orchestrator while the operator was away, **pending operator confirmation**; a decision card is open); notes added to Q4, Q9 and Q11.
 **How to answer:** tick one box per item. The ★ box is the recommendation, and **every plan is written at the ★**. Leave an item as it is to accept the ★. Each item names the plan and task that change if another box is ticked, so a different answer is a located edit, not a re-plan, unless it says **stop**.
 
 Plan 270-01's first task reads this file. It stops and hands back only when a non-★ box marked **stop** is ticked. For every other non-★ box, the executor of the named task applies the named change and records it in its SUMMARY.
@@ -41,6 +42,7 @@ References: `270-RESEARCH.md` (findings F1–F9, assumptions A1–A2, pitfalls P
 STATIC-01's contact is the project's explicit contact, else the static `admin.email`. The functions cannot read the static settings (they are compiled into the frontend).
 
 - [ ] ★ **A new optional function variable `MAIL_REPLY_TO`**, set to the deployment's static `admin.email`: the explicit contact wins, else `MAIL_REPLY_TO`, else no Reply-To (today's mail). The Supabase module sends it from a new optional variable `mail_reply_to`; `functions/.env.example` sets the local static default (plans 270-02 Task 1, 270-07).
+  - **Note (revision):** no Supabase root passes `mail_reply_to` in this phase, so on a hosted deployment the fallback **stays inert until a root passes it**; a project without an explicit contact sends no Reply-To there. Wiring staging's, example's and scratch's roots would keep this repository's root-copy test green, but the downstream deployment's root-copy test compares its copy with staging's as text and would fail its deploy checks until the copy followed, which this phase does not ask of it. Recorded in the docs (270-09) and 270-10's hand-overs; wiring the roots is a later, located change (each Supabase root's `variables.tf` and `main.tf`, then the downstream copy on its next sync).
 - [ ] **No Reply-To without an explicit contact**: replies go to the From address, the deployment sender. Narrows EDGE-03's "the project's admin contact" to the explicit contact.
   - Change: plans 270-02 and 270-07 drop `MAIL_REPLY_TO`; plan 270-08's project B asserts no Reply-To; plan 270-10 records the narrowing in REQUIREMENTS against EDGE-03. Not stop.
 - [ ] **A database-side default contact** (`private.deployment_settings.default_contact`, written by the bootstrap).
@@ -66,17 +68,17 @@ STATIC-01's contact is the project's explicit contact, else the static `admin.em
 - [ ] **Keep the default inspected-object output** and enrich only.
   - Change: plan 270-06 Task 1, the sink keeps `console.error(record)` / `console.info(record)`; plan 270-09's CloudWatch example is replaced by a text filter. Not stop.
 
-### Q8. The central host's Admin App mail in `host` mode
+### Q8. Admin App links in `host` mode
 
-On the central host a request has no project (265 hand-over), so an anonymous admin recovery request there has nothing to name.
+The Admin App and its endpoints are class `central`: served on a deployment host, never on a project's own host (`apps/frontend/src/lib/routes/hostRoutes.ts`; `projectResolutionHandle.ts` answers 404 for them on a project host). The plans first built every link of a host-mode request, Admin App links included, on the project's primary host, so an administrator's recovery link would have verified on `/auth/confirm` (class `any`) and then landed on `/admin` on the project host: a 404. The plan check found it (blocker B1). Separately, an Admin App recovery asked from the central host itself names no project (265 hand-over), so the functions have nothing to serve it for.
 
-- [ ] ★ **Out of this phase.** The functions refuse a request without a served project, as today; the central-host recovery path is recorded as a gap for Phase 271/272 and downstream. An admin recovers on a tenant host's Admin App (RES-06), and the link lands on that origin (plan 270-10 records the gap in STATE).
-- [ ] **Design it now** (for example the link lands on the central host with `/admin/<project>`).
-  - Change: **stop**. A new frontend flow and an `APP_NEXT` change: new scope.
+- [ ] ★ **(a) Admin App links start with the central origin, pending operator confirmation.** In host mode an Admin App link (`app: 'admin'`) starts with `ADMIN_ORIGIN`, a new function variable required in host mode, the origin of the central host the Admin App is served on; Contestant App links keep the project's verified primary host. `SITE_URL` is not that origin (the Supabase module sends `public_origin`, staging `https://staging.openvaa.org`; the frontend's central host is `<central_host_label>.<tenant_zone>`), so the Supabase module sends `ADMIN_ORIGIN=https://<central_host_label>.<tenant_zone>` beside `PROJECT_RESOLUTION=host` when `tenant_zone` is set, with a new `central_host_label` input defaulting to `admin` as the frontend-service module's does (no root changes). `next` stays `/admin`: the frontend's landing table is keyed by that exact value, and on the central host `/admin` lands a signed-in admin on their first admin project and a recovery on `/admin/password-reset`; `/admin/<projectId>` would need a frontend landing change. In single mode both origins are `SITE_URL`'s, as today. A recovery asked from the central host itself still names no project and is still refused: that stays a gap for Phase 271/272 and downstream. Plans 270-01 (`adminOrigin`, `linkOrigin`), 270-04, 270-07 (Terraform, template), 270-08 (test 1b asserts the central origin; test 1 is a Contestant App recovery), 270-09, 270-10 (hand-over to 273: open the central link end to end).
+- [ ] **(b) Refuse Admin App link requests in host mode**, narrowing EDGE-02 to Contestant App links.
+  - Change: plan 270-01 drops `adminOrigin`, `linkOrigin` and `ADMIN_ORIGIN`; plan 270-04 answers an `app: 'admin'` `request-link`/`request-recovery` in host mode with the existing bad-request answer (a unit case per mode); plan 270-07 does not send `ADMIN_ORIGIN` or add `central_host_label`; plan 270-08's test 1b asserts the refusal; plan 270-10 records the narrowing of EDGE-02 in REQUIREMENTS. Not stop.
 
 ### Q9. How a deployment's functions learn the mode
 
-- [ ] ★ **The Supabase module sends `PROJECT_RESOLUTION=host` exactly when `tenant_zone` is set**, the rule the frontend-service module already applies to the task, so the two runtimes cannot disagree; no root changes; **nothing is applied in this phase** (plan 270-07).
+- [ ] ★ **The Supabase module sends `PROJECT_RESOLUTION=host` exactly when `tenant_zone` is set**, the rule the frontend-service module already applies to the task, so the two runtimes cannot disagree; with it `ADMIN_ORIGIN` (Q8 ★ (a)); no root changes; **nothing is applied in this phase** (plan 270-07).
   - Applying it is an operator touchpoint: a deployment whose functions switch to host mode refuses its project until that project has a verified primary host. If you want it applied to staging now, tick the stop box below.
 - [ ] **A separate module variable `project_resolution`.**
   - Change: plan 270-07 Task 1 adds the variable and its validation and sends it when set; a root that sets `tenant_zone` must set both. Not stop.
@@ -95,7 +97,7 @@ The full suite runs the functions in `single` mode, where only the E2E project i
 
 ### Q11. `identity-callback` and OBS-01's "every Edge Function call"
 
-- [ ] ★ **It gains the per-call line only** (`fn`, `event: "call"`, `project` when the body names a uuid, `status`), through `makeLog`; its six existing error lines and their privacy constraints are not touched (plan 270-05 Task 3).
+- [ ] ★ **It gains the per-call line only** (`fn`, `event: "call"`, `project`, `status`), through `makeLog`; `project` is written only after the server credential check has passed and the body has parsed, and only when the named `projectId` is a uuid: the function serves the project the frontend server names, and the server is proven by the shared secret before the body is read, so this is D-13's "a uuid the function serves". The line is written once, by a wrapper around the handler body, so no answer arm changes; its six existing error lines and their privacy constraints are not touched (plan 270-05 Task 3).
 - [ ] **Leave it to Phase 272**, which rewrites the callback path.
   - Change: plan 270-05 Task 3 is not executed; plan 270-10 records OBS-01's call line as met for the three mailing functions and carried by Phase 272 for `identity-callback`. Not stop.
 
@@ -106,4 +108,5 @@ The full suite runs the functions in `single` mode, where only the E2E project i
 - The refusal keeps each function's existing answer and position (D-04); a suspended project is served, an archived one is not (D-05).
 - No new user-facing string: the mails' texts are unchanged; no locale catalogue changes.
 - The mail locale stays Phase 268's (`resolveMailLocale`); this phase only adds members beside it.
-- `deploy-nuortenvaalikone` needs no change at any ★ (single mode, no `tenant_zone`, `MAIL_REPLY_TO` optional).
+- `deploy-nuortenvaalikone` needs no change at any ★ (single mode, no `tenant_zone`, so neither `PROJECT_RESOLUTION` nor `ADMIN_ORIGIN` is sent; `MAIL_REPLY_TO` optional and passed by no root; `central_host_label` has a default; no upstream root changes, so its root copy stays equal to staging's).
+- Every line a mailing function writes during a served request carries `project` (a bound logger, D-13); OBS-01 is not narrowed.
