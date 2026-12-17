@@ -259,7 +259,7 @@ Plans:
 - [x] 270-01-PLAN.md — operator round; pure served-project gate and origin core (`_shared/servedProject.ts`); every link builder takes the origin as a value
 - [x] 270-02-PLAN.md — the project's sender identity (`senderName`, `adminContact`, `MAIL_REPLY_TO`) in `sendMail`; the functions' log line as one JSON object
 - [x] 270-03-PLAN.md — `project_primary_host(uuid)`, migration `00046`, pgTAP `97` (numbered after the 2026-12-17 rebase onto v2.21)
-- [ ] 270-04-PLAN.md — `account-access` serves the request's project through the gate, mails from its origin, as it, with call and mail lines
+- [x] 270-04-PLAN.md — `account-access` serves the request's project through the gate, mails from its origin, as it, with call and mail lines
 - [ ] 270-05-PLAN.md — `send-email` and `contestant-admin` the same; `identity-callback` gains its call line
 - [ ] 270-06-PLAN.md — frontend server log sink carries the project; client-error line's project; raw `console.error` writes converted and guarded
 - [ ] 270-07-PLAN.md — Supabase module sends `PROJECT_RESOLUTION=host` under `tenant_zone` and `MAIL_REPLY_TO` (no apply); local templates
@@ -403,7 +403,7 @@ Plans:
 | 267. Per-Project Settings and Admin Contact | v2.22 | 9/9 | Complete    | 2026-12-14 |
 | 268. Per-Project Locale Subsets | v2.22 | 13/13 | Complete    | 2026-12-17 |
 | 269. StaticSettings Pruned | v2.22 | 5/TBD | Round 1 complete (STATIC-02/03/06); STATIC-04/05 held on v2.20 BRAND-01/02 | - |
-| 270. Edge Functions per Project | v2.22 | 3/10 | In progress | - |
+| 270. Edge Functions per Project | v2.22 | 4/10 | In progress | - |
 | 271. Downstream Contract and Seams | v2.22 | 0/TBD | Not started | - |
 | 272. Central Bank-ID Callback and Multi-Host Probes | v2.22 | 0/TBD | Not started | - |
 | 273. Two-Project Isolation Proof | v2.22 | 0/TBD | Not started | - |
