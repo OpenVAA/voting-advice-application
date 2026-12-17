@@ -264,7 +264,7 @@ Plans:
 - [x] 270-06-PLAN.md — frontend server log sink carries the project; client-error line's project; raw `console.error` writes converted and guarded
 - [x] 270-07-PLAN.md — Supabase module sends `PROJECT_RESOLUTION=host` under `tenant_zone` and `MAIL_REPLY_TO` (no apply); local templates
 - [x] 270-08-PLAN.md — wrapper opt-in `PLAYWRIGHT_EDGE_HOST_MODE`; standalone `edge-host-mode` project: two projects mailed and logged in host mode, checked in Mailpit
-- [ ] 270-09-PLAN.md — docs, the operations guide's "Per-project figures", stale comments, CLAUDE.md, database skill
+- [x] 270-09-PLAN.md — docs, the operations guide's "Per-project figures", stale comments, CLAUDE.md, database skill
 - [ ] 270-10-PLAN.md — orchestrator close: gates, migration-number check, targeted-run record, `270-full`, `270-full-consent-free`, `270-full-edge-host`, records
 
 ### Phase 270.1: Support Tickets (INSERTED)
@@ -403,7 +403,7 @@ Plans:
 | 267. Per-Project Settings and Admin Contact | v2.22 | 9/9 | Complete    | 2026-12-14 |
 | 268. Per-Project Locale Subsets | v2.22 | 13/13 | Complete    | 2026-12-17 |
 | 269. StaticSettings Pruned | v2.22 | 5/TBD | Round 1 complete (STATIC-02/03/06); STATIC-04/05 held on v2.20 BRAND-01/02 | - |
-| 270. Edge Functions per Project | v2.22 | 8/10 | In progress | - |
+| 270. Edge Functions per Project | v2.22 | 9/10 | In progress | - |
 | 271. Downstream Contract and Seams | v2.22 | 0/TBD | Not started | - |
 | 272. Central Bank-ID Callback and Multi-Host Probes | v2.22 | 0/TBD | Not started | - |
 | 273. Two-Project Isolation Proof | v2.22 | 0/TBD | Not started | - |
