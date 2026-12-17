@@ -15,8 +15,7 @@ instance/
 ├── staticSettings.json      # merged over packages/app-shared/src/settings/staticSettings.ts
 ├── static/                  # laid over apps/frontend/static/
 │   ├── favicon.png
-│   ├── fonts/my-font.css
-│   └── images/logo.svg
+│   └── fonts/my-font.css
 └── messages/
     ├── en.json              # laid over apps/frontend/messages/en/*.json
     └── fi.json
@@ -33,7 +32,6 @@ Every part is optional. Add only the files and keys you change.
     "light": { "primary": "#123456", "overrides": { "primary-content": "#ffffff" } }
   },
   "font": { "name": "My Font", "url": "/fonts/my-font.css" },
-  "publisherLogo": { "url": "/images/logo.svg", "urlDark": "/images/logo-dark.svg" },
   "supportedLocales": [
     { "code": "fi", "name": "Suomi", "isDefault": true },
     { "code": "sv", "name": "Svenska" }
@@ -42,15 +40,10 @@ Every part is optional. Add only the files and keys you change.
 ```
 
 The file is deep-merged over the shipped `staticSettings.ts`: objects are merged key by key, arrays
-(such as `supportedLocales`) replace the shipped array whole. A scheme's colours are brand inputs
-(`primary`, `secondary`, `accent`, `neutral`, `base-100`, `warning` and an optional `tint`), from
-which `deriveTheme` derives the full palette written into the frontend's DaisyUI light and dark
-themes at build time; `success`, `info` and `error` follow `primary`, `accent` and `warning`. A
-derived colour, such as `base-300` or a `*-content` text colour, can only be pinned under
-`overrides`. An unset `*-content` colour is black or white, whichever contrasts more, except
-`base-content`, which is `neutral`. The palette must pass the WCAG AA contrast pairs, or the build
-fails naming the pair. `font.url` is the stylesheet the root layout links, and `publisherLogo` is
-the static fallback for the publisher logo.
+(such as `supportedLocales`) replace the shipped array whole. The colours are written into the
+frontend's DaisyUI light and dark themes at build time: `primary` also sets `success`, `accent` also
+sets `info` and `warning` also sets `error`, and each of the optional `*-content` keys sets the text
+colour drawn on its colour. `font.url` is the stylesheet the root layout links.
 
 `supportedLocales` is the pool each project's locales are drawn from. Its default, the one marked
 `isDefault` or else the first, is the static default: the messages' fallback, and the locale a
@@ -63,12 +56,27 @@ locales are read at run time and changed without a rebuild; the bootstrap writes
 `BOOTSTRAP_DEFAULT_LOCALE` and `BOOTSTRAP_PROJECT_LOCALES`. See the developer guide's Supported
 locales page.
 
+#### Which keys a project can override
+
+The static settings hold five keys. One is a default a project replaces with its own value; the
+others apply to every project the deployment serves.
+
+| Key                | Scope                      | Meaning                                                                                                                                                                                                   |
+| ------------------ | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `admin.email`      | default                    | the contact a project uses when it sets none of its own                                                                                                                                                   |
+| `appVersion`       | deployment-wide            | the build's version and the saved-data version every voter's stored answers are checked against                                                                                                           |
+| `colors`           | deployment-wide (compiled) | the theme of every project                                                                                                                                                                                |
+| `font`             | deployment-wide (compiled) | the font of every project                                                                                                                                                                                 |
+| `supportedLocales` | deployment-wide pool       | the locales any project may offer; a project's subset is drawn from it, and an entry outside it is refused by the writers (`createProject`, `setProjectLocales`) before the request and dropped when read |
+
+Per-project colours and fonts are not available in this release. A project's logo is the publisher
+logo of its app customization, stored per project; without one the OpenVAA logo is shown.
+
 ### `static/`
 
 A file at `instance/static/<path>` replaces `apps/frontend/static/<path>` and is served at
 `/<path>`; a new path is added. Every base file you do not replace is kept. The example above
-replaces the favicon and adds a font stylesheet and a logo, which `staticSettings.json` then points
-at.
+replaces the favicon and adds a font stylesheet, which `staticSettings.json` then points at.
 
 ### `messages/<locale>.json`
 
@@ -83,12 +91,12 @@ themselves.
 
 ## Precedence
 
-| What             | Wins first                                            | Then                                              | Then                   |
-| ---------------- | ----------------------------------------------------- | ------------------------------------------------- | ---------------------- |
-| A message's text | the backend's `appCustomization.translationOverrides` | `instance/messages/<locale>.json`                 | the frontend catalogue |
-| The logo         | the publisher logo of the backend's app customization | `publisherLogo` in `instance/staticSettings.json` | the OpenVAA logo       |
-| A setting        | `instance/staticSettings.json`                        | `staticSettings.ts`                               |                        |
-| A static file    | `instance/static/<path>`                              | `apps/frontend/static/<path>`                     |                        |
+| What             | Wins first                                            | Then                              | Then                   |
+| ---------------- | ----------------------------------------------------- | --------------------------------- | ---------------------- |
+| A message's text | the backend's `appCustomization.translationOverrides` | `instance/messages/<locale>.json` | the frontend catalogue |
+| The logo         | the publisher logo of the project's app customization | the OpenVAA logo                  |                        |
+| A setting        | `instance/staticSettings.json`                        | `staticSettings.ts`               |                        |
+| A static file    | `instance/static/<path>`                              | `apps/frontend/static/<path>`     |                        |
 
 The mails of the `account-access` Edge Function do not read `instance/messages`: an Edge Function is deployed on its own and sees only the database. They take the app name in their subjects, and any rewording, from the backend's stored `translationOverrides` alone, so a deployment that renames its app sets `translationOverrides['dynamic.appName']` there, and the `accountAccess.*` keys to reword a mail.
 
@@ -101,9 +109,9 @@ The build checks the overlay and fails, naming the file and the offending key, w
 - a palette, given and derived colours together, misses a WCAG 2.1 AA contrast pair; the message names
   the scheme, the pair and the ratio;
 - `font.name` is not a plain family name of letters, digits, spaces, `_` and `-`;
-- a URL (`font.url`, `publisherLogo.url`, `publisherLogo.urlDark`) is neither a same-origin path
-  starting with a single `/` (without `..`) nor an `https:` URL, or holds whitespace, quotes, angle
-  brackets, parentheses or backslashes;
+- `staticSettings.json` sets `dataAdapter` or `publisherLogo`, which are not static settings: the build fails and the message names the replacement, `SUPABASE_PAGE_SIZE` in `apps/frontend/src/lib/api/adapters/supabase/pageSize.ts` for `dataAdapter` and the publisher logo of the project's app customization for `publisherLogo`;
+- `font.url` is neither a same-origin path starting with a single `/` (without `..`) nor an `https:`
+  URL, or holds whitespace, quotes, angle brackets, parentheses or backslashes;
 - `supportedLocales` is empty or marks more than one locale `isDefault`;
 - a locale in `supportedLocales`, the default included, has no compiled message catalogue;
 - a message file is for a locale the frontend does not compile, overrides a key the frontend catalogue
@@ -116,8 +124,9 @@ user agent to that host on every page load, before any consent is asked. Prefer 
 
 ## What cannot be overlaid
 
-- **`dataAdapter`.** The build rejects it in `staticSettings.json`: the hosted-settings guards read the
-  data adapter from `staticSettings.ts` itself.
+- **The page size.** The number of rows the Supabase data provider requests per page is
+  `SUPABASE_PAGE_SIZE` in `apps/frontend/src/lib/api/adapters/supabase/pageSize.ts`, held equal to
+  PostgREST `max_rows` by a unit test and by the hosted-settings parity guard.
 - **Dynamic settings.** These are the database's `app_settings`, edited in the Admin App, not files.
 - **The texts of the mails the Edge Functions send.** They live in
   `apps/supabase/supabase/functions/_shared/mailTemplates.ts` and are deployed with the
