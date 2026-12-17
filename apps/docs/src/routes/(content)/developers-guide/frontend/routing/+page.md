@@ -4,7 +4,7 @@ The frontend uses SvelteKit's file-based routing in [`apps/frontend/src/routes`]
 
 ## No locale segment
 
-No route has a locale segment. The locale prefix in a URL, such as `/fi/elections`, is handled by Paraglide: the `reroute` hook in `src/hooks.ts` removes it with `deLocalizeUrl` before SvelteKit matches the route, and the route builder adds it back with `localizeHref`. See [Locale resolution](/developers-guide/localization/locale-resolution).
+No route has a locale segment. The locale prefix in a URL, such as `/fi/elections`, is removed by the `reroute` hook in `src/hooks.ts` with Paraglide's `deLocalizeUrl` before SvelteKit matches the route, and the route builder adds it back with the app's `localizeHref` from `#lib/i18n/routing.ts`, which leaves the project's default locale unprefixed. See [Locale resolution](/developers-guide/localization/locale-resolution).
 
 ## The route tree
 
@@ -44,7 +44,7 @@ The results route's `entityTab` and `entity` segments use the param matchers `et
 
 ## Building routes
 
-Routes are built with [`buildRoute`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/routes/buildRoute.ts). It takes a route key or an options object with the key, the parameter values and an optional `locale`, and optionally the current page. It combines the route's default parameters, the persistent search parameters of the current page and the ones you pass, puts each in the path or the query string, and adds the locale prefix with Paraglide's `localizeHref`. You never need to tell it which parameters are route parameters and which are search parameters.
+Routes are built with [`buildRoute`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/routes/buildRoute.ts). It takes a route key or an options object with the key, the parameter values and an optional `locale`, and optionally the current page. It combines the route's default parameters, the persistent search parameters of the current page and the ones you pass, puts each in the path or the query string, and adds the locale prefix with the app's `localizeHref` from `#lib/i18n/routing.ts`, by the project's routing. You never need to tell it which parameters are route parameters and which are search parameters.
 
 In components, use the `getRoute` handle of the [`AppContext`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contexts/app/appContext.type.ts) instead. Its `current` property is a route builder bound to the current page, so the parameters already in effect need not be passed again:
 
