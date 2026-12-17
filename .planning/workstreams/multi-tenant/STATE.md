@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Phase 269 planned (round 1: 269-01..05, STATIC-02/03/06; STATIC-04/05 held on v2.20 BRAND-01/02); next: execute 269-01"
-last_updated: "2026-12-17T14:00:00.000Z"
+stopped_at: "Completed 269-01 (SUPABASE_PAGE_SIZE, parity test, guard and probe repointed); next: execute 269-02"
+last_updated: "2026-12-17T14:27:59.720Z"
 last_activity: 2026-12-17
 progress:
   total_phases: 16
   completed_phases: 9
   total_plans: 61
-  completed_plans: 56
+  completed_plans: 57
   percent: 56
 ---
 
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.22 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 269 planned; next execute 269-01
+**Current focus:** Phase 269 executing; 269-01 done, next 269-02
 
 ## Current Position
 
-Phase: 269 (StaticSettings Pruned) — PLANNED (round 1)
-Plan: 0 of 5 (269-01 page-size constant `SUPABASE_PAGE_SIZE`, parity test, guard and probe repointed, `dataAdapter` removed; 269-02 `publisherLogo` removed, five-key and `appVersion` pins; 269-03 `createProject` pool check; 269-04 docs; 269-05 orchestrator full run `269-full` vs `268-full` 1127, delta 0). No migration. Operator round `phases/269-staticsettings-pruned/269-OPERATOR-ROUND.md` Q1–Q7, plans written at ★, unanswered (operator away at planning). STATIC-04/05 held: v2.20 BRAND-01/02 are complete on `origin/feat/voter-production-readiness` but not in this branch's history (merge base `990f5f4ee`); their plans (269-06 onward) follow a rebase that brings them, and the phase stays open until then.
-Status: Phase 269 planned; next: execute 269-01.
+Phase: 269 (StaticSettings Pruned) — EXECUTING (round 1)
+Plan: 1 of 5 complete (269-01 page-size constant `SUPABASE_PAGE_SIZE`, parity test, guard and probe repointed, every `dataAdapter` reader switched (the key itself leaves in 269-02); `d1167ced3`, `009850ade`; targeted runs `269-01-voter-journey` 3, `269-01-cold-entry-dataroot` 5, `269-01-cold-entry-dataroot-contestant` 1, `269-01-admin-questions` 66, all exit 0, not void, delta 0, titles equal to `268-full`; 269-02 `publisherLogo` removed, five-key and `appVersion` pins; 269-03 `createProject` pool check; 269-04 docs; 269-05 orchestrator full run `269-full` vs `268-full` 1127, delta 0). No migration. Operator round `phases/269-staticsettings-pruned/269-OPERATOR-ROUND.md` Q1–Q7, plans written at ★, unanswered (operator away at planning), so read as all ★ by 269-01. STATIC-04/05 held: v2.20 BRAND-01/02 are complete on `origin/feat/voter-production-readiness` but not in this branch's history (merge base `990f5f4ee`); their plans (269-06 onward) follow a rebase that brings them, and the phase stays open until then.
+Status: 269-01 complete; next: execute 269-02. Decisions pending operator review (269-01): `scripts/assert-project-scoped-queries.mjs` `GUARDED_SOURCES` gained `pageSize.ts` (outside the plan's files; the adapter-directory census requires it); the guard's `max_rows` row reason rewritten (it said the frontend does not paginate); the parity test reads `[api] max_rows` by its own line read rather than importing `scripts/lib/config-toml.mjs` (untyped module under svelte-check).
 
 Previous phase:
 Phase: 268 (Per-Project Locale Subsets) — COMPLETE
@@ -35,10 +35,11 @@ Plan: 13 of 13 complete (268-01: offered locales in the i18n scope, effectivePro
 Status: Phase 268 complete. 268-13 (orchestrator): comment fix `059a87b35`; on that tip pgTAP 103 files / 4850 tests, schema-equivalence EQUAL, migrations frozen (42), `db:lint:sql`, unit, lint, format, Edge unit and Deno check green; `268-full` 1127/1127 (exit 0, not void, every project equal to `E2E-EXPECTED.json`, titles equal to `268-11b`), `268-full-consent-free` 7/7. The consolidated list of decisions pending operator review is in `268-13-SUMMARY.md` § Pending operator review; the items below remain as recorded. Decisions pending operator review (268-12): `instance/README.md` describes the static default as the messages' fallback and the locale served while a project's locales are unknown, not as "a new project's default" (the plan's wording; `projects.default_locale` is `NOT NULL DEFAULT 'en'`); the launch check reads the whole HTML root (`curl -sL <site>/ | grep -o '<html[^>]*>'`); two docs pages beyond the plan's list corrected (frontend routing, generated LanguageSelection page); stale code comments deferred to `268-…/deferred-items.md` (`infra/scripts/bootstrap.sql:37`, `bootstrap-project.sql:24`, `instanceMessages.ts:19,36`, `config.toml:193`). Decisions pending operator review (268-11): the spec runs in Playwright's default mode, not `serial` (under `serial` the planted control would fail test 1 and skip the rest; the tests are independent and keep file order under `fullyParallel: false`); `data-locales` asserted in pool order (`en,fi`, Q7 ★), not the plan's literal `fi,en`; the default's prefix requested as `/fi` (SvelteKit's trailing-slash 308 answers `/fi/` first); criterion 3's mail through `send-email` sent by the spec's project admin; admin pages driven under `/en/…`; `beforeAll` pre-clears `test-`, `e2e-perm-` and `e2e-bankauth-` and asserts the template's election is the project's only one. Decisions pending operator review (268-10): the helper types the writer as `Pick<ReturnType<typeof createAdminWriter>, 'setProjectLocales'>` and imports `SetProjectLocalesOutcome` from `#lib/api/adminWriter.ts` (re-exported there), because `no-restricted-imports` bans the adapter path the plan named; the adapter-guide sentence follows the `SupabaseAdminWriter` bullet (the guide never listed `setProjectFeatures`); one targeted run `admin-a11y-scan` was made though the plan named none (the writer module gained a module-level import every admin route loads). Decision pending operator review (268-09): the five one-line `resolveMailLocale` call-site changes are in Task 1's commit `ed12494d1` (so it passes Deno check), and Task 2's commit `6888256d9` holds the site tests. Decision pending operator review (268-08): `toDataObject` takes `locales` as a fifth positional parameter after `additionalLocalizedFields` (the plan named it fourth; that slot was taken). Decision pending operator review (268-07): `EntityFieldsForm` reads the offered locales from the app context rather than a new `locales` prop (the plan left the choice to the executor). Decision pending operator review (268-05): `buildRoute` drops the leading `.`/`..` segments of SvelteKit's relative server `resolve` output before localizing (the app is served at the root); alternatives `kit.paths.relative = false` or dot-segment handling in `routing.ts`. Decision (operator, 2026-12-16): compiled locales outside the pool redirect (P5 ★) and E2E tests use only offered locales; the expected count of `perm-contestant-nominations` is 160.
 Last activity: 2026-12-17
 
-Progress: [██████████] 100% of Phase 268 (13/13 plans)
+Progress: [██░░░░░░░░] 20% of Phase 269 round 1 (1/5 plans)
 
 ## Accumulated Context
 
+- 2026-12-17: 269-01 done. `SUPABASE_PAGE_SIZE = 50000` (`apps/frontend/src/lib/api/adapters/supabase/pageSize.ts`) is the page size of every paged read; `pageSize.parity.test.ts`, `yarn assert:hosted-settings-parity` (channel `pageSize`, flag `--page-size`, reader `scripts/lib/page-size.mjs`) and the hosted probe (`EXPECTED_PATHS.pageSize`) hold it equal to both `max_rows`. `staticSettings.dataAdapter` is still defined and unread; 269-02 removes it. Last full run is still `268-full`.
 - 2026-12-17: Phase 269 planned (round 1, 5 plans, no migration, delta 0 expected). Findings: the page size has an existing three-way guard (`scripts/assert-hosted-settings-parity.mjs`) and probe check that read it as a text line of `staticSettings.ts`; both are repointed to `apps/frontend/src/lib/api/adapters/supabase/pageSize.ts`. `createProject` was the one application writer of a project's locales without the pool check. `deploy-nuortenvaalikone`'s overlay sets only `admin.email` and `supportedLocales`, so removing `dataAdapter` and `publisherLogo` asks nothing of it. Plan-check passed after one revision round (`269-PLAN-CHECK.md`).
 - 2026-12-17: Phase 268 complete (268-13, orchestrator). Tip `059a87b35`. Last full run is now `tests/e2e-runs/268-full`, 1127/1127, exit 0, not void, 73 min, every project equal to `restack/E2E-EXPECTED.json` (total 1127) and titles equal to `268-11b-perm-locale-subset`; `268-full-consent-free` 7/7. Phase delta against `restack-mt-full` (1125): −4 `perm-contestant-nominations` (268-04, operator decision) and +6 `perm-locale-subset`. E2E project restored (`locales` null, `defaultLocale` `en`). The four stale comments of `deferred-items.md` corrected. TEN-05 complete, operator round all ★.
 - Rebase hand-over (268-13): `origin/feat/admin-content-editing` (v2.21, `fbafae205`) now adds migrations `00038_question_order_keys_finite` and `00039_admin_import_questions` and pgTAP `84-admin-import-questions` (and modifies 83): at the next rebase this workstream's `00038`–`00043` become `00040`–`00045` (manifest lines too; `00043_mail_names_in_project_locales` was added by the 268 code-review fixes) and pgTAP `84`–`95` become `85`–`96`.
