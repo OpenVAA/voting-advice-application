@@ -239,7 +239,7 @@ Plans:
   4. `supportedLocales` is the pool every project's subset is drawn from (a subset entry outside it is refused), and the `instance/staticSettings.json` overlay documentation says which keys are defaults and which are deployment-wide. The phase closes on a green full E2E run.
 **Plans**: 5 plans in round 1 (STATIC-02, STATIC-03, STATIC-06); STATIC-04/05 held on v2.20 BRAND-01/02, which are not in this branch's history (checked 2026-12-17), so their plans (269-06 onward) are written after a rebase brings them. Operator round: `269-OPERATOR-ROUND.md` (Q1–Q7, plans at ★).
 Plans:
-- [ ] 269-01-PLAN.md — `SUPABASE_PAGE_SIZE` frontend constant, its parity test against `config.toml` and `hosted-settings.json` (seen red), the parity guard and hosted probe repointed, every `dataAdapter` reader switched (STATIC-03; wave 1)
+- [x] 269-01-PLAN.md — `SUPABASE_PAGE_SIZE` frontend constant, its parity test against `config.toml` and `hosted-settings.json` (seen red), the parity guard and hosted probe repointed, every `dataAdapter` reader switched (STATIC-03; wave 1)
 - [ ] 269-02-PLAN.md — `publisherLogo` and `dataAdapter` removed (AppLogo: project logo or the OpenVAA logo), the five-key pin, `appVersion` pinned deployment-wide (STATIC-06, STATIC-02, STATIC-03; wave 2)
 - [ ] 269-03-PLAN.md — `createProject` refuses locales outside `supportedLocales` before the request; one pool for writers and readers (STATIC-06; wave 3)
 - [ ] 269-04-PLAN.md — Overlay and developer docs: defaults vs deployment-wide, the page-size constant, the logo, the pool; `CLAUDE.md` (STATIC-02/03/06; wave 4)
@@ -392,7 +392,7 @@ Plans:
 | 266. Authority, Queue and Audit RPCs | v2.22 | 7/7 | Complete    | 2026-12-14 |
 | 267. Per-Project Settings and Admin Contact | v2.22 | 9/9 | Complete    | 2026-12-14 |
 | 268. Per-Project Locale Subsets | v2.22 | 13/13 | Complete    | 2026-12-17 |
-| 269. StaticSettings Pruned | v2.22 | 0/5 (round 1) | Planned; STATIC-04/05 held on v2.20 BRAND-01/02 | - |
+| 269. StaticSettings Pruned | v2.22 | 1/5 (round 1) | In progress; STATIC-04/05 held on v2.20 BRAND-01/02 | - |
 | 270. Edge Functions per Project | v2.22 | 0/TBD | Not started | - |
 | 271. Downstream Contract and Seams | v2.22 | 0/TBD | Not started | - |
 | 272. Central Bank-ID Callback and Multi-Host Probes | v2.22 | 0/TBD | Not started | - |
