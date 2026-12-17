@@ -53,8 +53,13 @@ type Step =
 
 interface Recorded {
   calls: Array<{ step: Step; args: Array<unknown> }>;
+  /** Every argument list passed to `log`, but the `mail` lines. */
   logs: Array<Array<unknown>>;
   mails: Array<OutgoingMail>;
+  /** The members of every `mail` line, in order. */
+  mailLines: Array<LogFields>;
+  /** The settings each send was handed, in order. */
+  sendSettings: Array<unknown>;
 }
 
 interface Behaviour {
@@ -99,7 +104,7 @@ function request(overrides: Partial<ConfirmAddressRequest> = {}): ConfirmAddress
 }
 
 function harness(behaviour: Behaviour = {}): { deps: AddressConfirmationDeps; recorded: Recorded } {
-  const recorded: Recorded = { calls: [], logs: [], mails: [] };
+  const recorded: Recorded = { calls: [], logs: [], mails: [], mailLines: [], sendSettings: [] };
   function record(step: Step, ...args: Array<unknown>) {
     return recorded.calls.push({ step, args });
   }
@@ -149,15 +154,17 @@ function harness(behaviour: Behaviour = {}): { deps: AddressConfirmationDeps; re
       record('restoreAddress', restoration);
       if (behaviour.restoreRejects) throw failure('restoreAddress');
     },
-    async sendMail(mail) {
+    async sendMail(mail, settings) {
       record('sendMail', mail);
+      recorded.sendSettings.push(settings);
       failIf('sendMail');
       recorded.mails.push(mail);
     },
     log:
       behaviour.log ??
       ((...args) => {
-        recorded.logs.push(args);
+        if (args[0] === 'mail') recorded.mailLines.push(args[1] ?? {});
+        else recorded.logs.push(args);
         if (behaviour.logThrows) throw new Error('the logger failed');
       })
   };
@@ -170,7 +177,7 @@ function steps(recorded: Recorded) {
 
 /** Every string a log line received, flattened. */
 function logged(recorded: Recorded) {
-  return JSON.stringify(recorded.logs);
+  return JSON.stringify([recorded.logs, recorded.mailLines]);
 }
 
 describe('confirmAddress: the whole recipe', () => {
@@ -640,6 +647,62 @@ describe('confirmAddress: every line of a served request carries its project', (
     await confirmAddress(request(), CALLER_TOKEN, deps);
     expect(lines.length).toBeGreaterThan(0);
     for (const [message, fields] of lines) expect(fields?.project, message).toBe(SERVED);
+  });
+});
+
+describe("confirmAddress: the send, the project's identity and one mail line", () => {
+  const P2 = '33333333-4444-5555-6666-777777777777';
+  const NAMED: MailSettings = { ...EMPTY_MAIL_SETTINGS, senderName: 'P1', adminContact: 'c@p1.example' };
+
+  it("hands the transport the project's display name and contact", async () => {
+    const { deps, recorded } = harness({ mailSettings: async () => NAMED });
+    await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('sent');
+    expect(recorded.sendSettings).toHaveLength(1);
+    expect(recorded.sendSettings[0]).toMatchObject({ senderName: 'P1', adminContact: 'c@p1.example' });
+  });
+
+  it('hands the transport no display name and no contact when the settings cannot be read', async () => {
+    const { deps, recorded } = harness({
+      mailSettings: async () => {
+        throw failure('mailSettings');
+      }
+    });
+    await confirmAddress(request(), CALLER_TOKEN, deps);
+    expect(recorded.sendSettings[0]).toMatchObject({ senderName: null, adminContact: null });
+  });
+
+  it('writes one mail line per send, sent or failed, naming the project, the mail and its locale and no address or token', async () => {
+    const sent = harness();
+    await confirmAddress(request(), CALLER_TOKEN, sent.deps);
+    expect(sent.recorded.mailLines).toEqual([
+      { project: PROJECT, event: 'mail', mail: 'addressConfirmation', locale: 'fi', outcome: 'sent' }
+    ]);
+    const failed = harness({ failAt: 'sendMail' });
+    await confirmAddress(request(), CALLER_TOKEN, failed.deps);
+    expect(failed.recorded.mailLines).toEqual([
+      { project: PROJECT, event: 'mail', mail: 'addressConfirmation', locale: 'fi', outcome: 'failed' }
+    ]);
+    for (const recorded of [sent.recorded, failed.recorded]) {
+      const written = JSON.stringify(recorded.mailLines);
+      expect(written).not.toContain('@');
+      for (const secret of [NEW_LINK_TOKEN, CURRENT_HASHED, 'token_hash', USER_ID])
+        expect(written).not.toContain(secret);
+    }
+  });
+
+  it('writes no mail line when nothing was handed to the transport', async () => {
+    const { deps, recorded } = harness({ failAt: 'verifyCurrent' });
+    await confirmAddress(request(), CALLER_TOKEN, deps);
+    expect(recorded.mailLines).toEqual([]);
+  });
+
+  it("writes each of two projects' mail lines with its own project", async () => {
+    const first = harness();
+    const second = harness();
+    await confirmAddress(request(), CALLER_TOKEN, first.deps);
+    await confirmAddress(request({ projectId: P2 }), CALLER_TOKEN, second.deps);
+    expect(first.recorded.mailLines.map((line) => line.project)).toEqual([PROJECT]);
+    expect(second.recorded.mailLines.map((line) => line.project)).toEqual([P2]);
   });
 });
 
