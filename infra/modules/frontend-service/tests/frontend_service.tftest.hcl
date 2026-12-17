@@ -189,7 +189,7 @@ run "environment_split" {
   }
 
   assert {
-    condition     = length(output.task_environment_names) == 17
+    condition     = length(output.task_environment_names) == 18
     error_message = "With nothing omitted, the task must receive every entry of the list."
   }
 }
@@ -225,7 +225,7 @@ run "identity_provider_idura" {
   }
 
   assert {
-    condition     = length(output.task_environment_names) == 17 + 9
+    condition     = length(output.task_environment_names) == 18 + 9
     error_message = "With Idura, the task must receive the nine entries that name it."
   }
 }
@@ -303,7 +303,7 @@ run "omit_removes_an_entry" {
   }
 
   assert {
-    condition     = !contains(output.task_environment_names, "ORIGIN") && length(output.task_environment_names) == 16
+    condition     = !contains(output.task_environment_names, "ORIGIN") && length(output.task_environment_names) == 17
     error_message = "An omitted name must be the only one missing from the task's names."
   }
 }
