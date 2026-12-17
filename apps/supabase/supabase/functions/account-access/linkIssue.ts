@@ -16,6 +16,7 @@ import {
   renderSignInMail,
   resolveMailLocale
 } from '../_shared/mailTemplates.ts';
+import { linkOrigin } from '../_shared/servedProject.ts';
 import { confirmPageUrl, mintAccountLink } from '../_shared/signInLink.ts';
 import type { LogDetail } from '../_shared/failureDetail.ts';
 import type { LinkEligibility } from '../_shared/linkEligibility.ts';
@@ -29,8 +30,10 @@ export type LinkIssueOutcome = 'sent' | 'not-sent';
 
 /** Every effect a link issue has: the minting effects of {@link LinkMinter} and the rest. */
 export interface LinkIssueDeps extends LinkMinter {
-  /** The configured site origin the mailed link points at. */
-  siteUrl: string;
+  /** The project's own origin, where a Contestant App link starts. */
+  origin: string;
+  /** The origin the Admin App is served on, where an Admin App link starts. */
+  adminOrigin: string;
   /** Whether the served auth settings say public sign-up is disabled and addresses are confirmed by mail only. */
   signUpClosed(): Promise<boolean>;
   /** The project's default locale and mail overrides. Rejects when they cannot be read. */
@@ -138,9 +141,10 @@ async function attempt(
     return EMPTY_MAIL_SETTINGS;
   });
   const locale = resolveMailLocale(request.locale, settings);
-  const confirmPage = confirmPageUrl({ siteUrl: deps.siteUrl, locale });
+  const origin = linkOrigin(deps, request.app);
+  const confirmPage = confirmPageUrl({ origin, locale });
   if ((await deps.redirectAdmitted(confirmPage)) !== true) {
-    say(deps, 'SITE_URL is not admitted by the auth redirect allowlist; no link issued');
+    say(deps, 'the project origin is not admitted by the auth redirect allowlist; no link issued');
     return 'not-sent';
   }
 
@@ -149,7 +153,7 @@ async function attempt(
   const { address, mail, code } = recipient;
 
   try {
-    const link = await mintAccountLink(deps, { siteUrl: deps.siteUrl, address, mail, locale, app: request.app });
+    const link = await mintAccountLink(deps, { origin, address, mail, locale, app: request.app });
     const rendered =
       mail === 'recovery' ? renderRecoveryMail(locale, link, settings) : renderSignInMail(locale, link, settings);
     await deps.sendMail({ to: address, ...rendered });

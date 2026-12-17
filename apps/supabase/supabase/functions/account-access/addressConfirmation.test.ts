@@ -26,7 +26,7 @@ import type {
 import type { AddressConfirmationOutcome, ConfirmAddressRequest } from './contract.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
-const SITE_URL = 'http://localhost:5173';
+const ORIGIN = 'http://localhost:5173';
 const CALLER_TOKEN = 'caller.access.token';
 const USER_ID = '11111111-2222-3333-4444-555555555555';
 const PLACEHOLDER = 'b3f1c2d4@bank-auth.placeholder';
@@ -69,7 +69,7 @@ interface Behaviour {
   verified?: 'confirmed' | 'completed';
   restoreRejects?: boolean;
   logThrows?: boolean;
-  siteUrl?: string;
+  origin?: string;
   /** What the project's mail settings read answers. Without it the project overrides nothing. */
   mailSettings?: () => Promise<MailSettings>;
 }
@@ -104,7 +104,7 @@ function harness(behaviour: Behaviour = {}): { deps: AddressConfirmationDeps; re
   }
 
   const deps: AddressConfirmationDeps = {
-    siteUrl: behaviour.siteUrl ?? SITE_URL,
+    origin: behaviour.origin ?? ORIGIN,
     async callerAccount(token) {
       record('callerAccount', token);
       if (behaviour.accountThrows) throw failure('callerAccount');
@@ -217,7 +217,7 @@ describe('confirmAddress: the whole recipe', () => {
     expect(mail.to).toBe(TRIMMED);
     expect(mail.subject).toBe(renderAddressConfirmationMail('fi', '').subject);
     const link = new URL(mail.text.split('\n')[1]);
-    expect(link.origin).toBe(SITE_URL);
+    expect(link.origin).toBe(ORIGIN);
     expect(link.pathname).toBe('/fi/auth/confirm');
     expect(link.searchParams.get('type')).toBe('email_change');
     expect(JSON.stringify(recorded.mails)).not.toContain(PLACEHOLDER);
@@ -321,8 +321,8 @@ describe('confirmAddress: who may ask', () => {
     expect(recorded.logs[0][1]).toEqual({ name: 'AuthApiError', code: 'unexpected_failure' });
   });
 
-  it('refuses before the slot when the configured site origin cannot carry a link', async () => {
-    const { deps, recorded } = harness({ siteUrl: 'https://vaa.example/app' });
+  it('refuses before the slot when the project origin cannot carry a link', async () => {
+    const { deps, recorded } = harness({ origin: 'https://vaa.example/app' });
     await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('refused');
     expect(steps(recorded)).toEqual(['callerAccount', 'mailSettings']);
   });
@@ -688,7 +688,7 @@ describe("confirmAddress: the project's mail settings", () => {
     const [mail] = recorded.mails;
     expect(mail.locale).toBe('fi');
     expect(mail.subject).toBe(renderAddressConfirmationMail('fi', '').subject);
-    expect(mail.text).toContain(`${SITE_URL}/fi/auth/confirm?`);
+    expect(mail.text).toContain(`${ORIGIN}/fi/auth/confirm?`);
   });
 
   it('that cannot be read leave the mail as shipped and write one fixed log line', async () => {

@@ -271,9 +271,11 @@ function linkIssueDeps(): LinkIssueDeps {
   configuredMailTransport();
   const assetsOrigin = configuredAssetsOrigin();
   const admin = secretClient();
+  const origin = configuredSiteUrl();
 
   return {
-    siteUrl: configuredSiteUrl(),
+    origin,
+    adminOrigin: origin,
 
     signUpClosed,
 
@@ -338,7 +340,7 @@ function addressConfirmationDeps(): AddressConfirmationDeps {
   }
 
   return {
-    siteUrl: configuredSiteUrl(),
+    origin: configuredSiteUrl(),
 
     async callerAccount(token) {
       const visitor = publishableClient();

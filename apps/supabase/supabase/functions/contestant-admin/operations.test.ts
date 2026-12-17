@@ -53,7 +53,7 @@ function fake(options: FakeOptions = {}): Fake {
   const mails = new Array<OutgoingMail>();
   const logs = new Array<Array<unknown>>();
   const deps: ContestantAdminDeps = {
-    siteUrl: 'https://vaa.example.test',
+    origin: 'https://vaa.example.test',
     mask: MASK,
     async rpc(name, args) {
       calls.push(['rpc', name, args]);
@@ -614,7 +614,7 @@ describe('send-link and copy-link', () => {
       });
       expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ error: 'internal' });
       expect(names(calls)).toEqual(linkChecks(request));
-      expect(logs).toEqual([['SITE_URL is not admitted by the auth redirect allowlist; no link issued']]);
+      expect(logs).toEqual([['the project origin is not admitted by the auth redirect allowlist; no link issued']]);
     }
   );
 

@@ -52,8 +52,8 @@ export interface EmailChangeTokens {
 
 /** Every effect an address confirmation has. */
 export interface AddressConfirmationDeps {
-  /** The configured site origin the mailed link points at. */
-  siteUrl: string;
+  /** The project's own origin, where the mailed link, a Contestant App link, starts. */
+  origin: string;
   /** The account a caller's access token names, or null when the auth service refuses the token. Rejects for any other failure. */
   callerAccount(token: string): Promise<CallerAccount | null>;
   /** The project's default locale and mail overrides. Rejects when they cannot be read. */
@@ -116,9 +116,9 @@ export async function confirmAddress(
   });
   const locale = resolveMailLocale(request.locale, settings);
   try {
-    confirmPageUrl({ siteUrl: deps.siteUrl, locale });
+    confirmPageUrl({ origin: deps.origin, locale });
   } catch (error) {
-    say(deps, 'SITE_URL cannot carry a link; nothing changed', describeFailure(error));
+    say(deps, 'the project origin cannot carry a link; nothing changed', describeFailure(error));
     return 'refused';
   }
 
@@ -150,7 +150,7 @@ export async function confirmAddress(
       return undoCompletedChange(deps, { userId: account.id, email: currentEmail }, slot);
     }
     const link = buildSignInLink({
-      siteUrl: deps.siteUrl,
+      origin: deps.origin,
       locale,
       tokenHash: tokenOf(next.actionLinkToken),
       type: 'email_change',
