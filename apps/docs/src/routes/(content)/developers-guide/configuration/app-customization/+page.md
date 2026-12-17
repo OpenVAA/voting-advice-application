@@ -37,14 +37,15 @@ The project's branding, its colours, font and images, is edited in the Admin App
 - **Reset to default.** Each group can be reset, which removes its members, so the static branding applies again, and deletes its files.
 - **Uploads.** A file's type is decided by its content, never by its name or the type the browser claims.
 
-  | Slot                                | Types                           | Largest file                     |
-  | ----------------------------------- | ------------------------------- | -------------------------------- |
-  | Logo (`publisherLogo`)              | PNG, JPEG, WebP; SVG            | 2 MiB; SVG 256 KiB               |
-  | Favicon                             | PNG, JPEG, WebP; SVG            | 512 KiB; SVG 64 KiB              |
-  | Front page and Contestant App poster | PNG, JPEG, WebP                | 5 MiB                            |
-  | Font                                | woff2, up to four faces         | 2 MiB each                       |
+  | Slot                                 | Types                   | Largest file        |
+  | ------------------------------------ | ----------------------- | ------------------- |
+  | Logo (`publisherLogo`)               | PNG, JPEG, WebP; SVG    | 2 MiB; SVG 256 KiB  |
+  | Favicon                              | PNG, JPEG, WebP; SVG    | 512 KiB; SVG 64 KiB |
+  | Front page and Contestant App poster | PNG, JPEG, WebP         | 5 MiB               |
+  | Font                                 | woff2, up to four faces | 2 MiB each          |
 
   An SVG is sanitised before it is stored: scripts and event handlers are stripped, and an SVG that refers to anything outside itself is refused.
+
 - **Replaced files.** A file that a save or a reset leaves unreferenced is deleted from Storage once the write lands.
 - **An invalid stored member.** If a member outside the group being saved fails validation, for example a theme written directly that fails contrast, the save is refused and the page names that member. Fix or reset its group first, so that a save never writes an invalid customization.
 - **Poster alt.** Each poster's alt text is entered per locale; see [Poster alt text](#poster-alt-text).
