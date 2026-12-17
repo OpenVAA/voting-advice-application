@@ -101,6 +101,7 @@ type Player = {
   toggleTranscript: (show?: boolean) => void;
   jump: (steps: number) => void;
   gotoAndPlay: (timepoint: number) => void;
+  seek: (time: number) => void;
 };
 
 /** Mount a player with the given props and return it, its root and a record of the bound `mode`. */
@@ -463,14 +464,14 @@ describe('Video — accessible names and roles', () => {
     expect(video.hasAttribute('title')).toBe(false);
   });
 
-  it('labels the progress bar as video progress, with no NaN or infinite maximum', () => {
+  it('labels the seek slider as video progress, with no NaN or infinite maximum', () => {
     const { root } = render({ ...CONTENT });
     videoOf(root).dispatchEvent(new Event('durationchange'));
     flushSync();
-    const bar = root.querySelector('[role="progressbar"]')!;
-    expect(bar.getAttribute('aria-label')).toBe('components.video.progressLabel');
-    const max = bar.getAttribute('aria-valuemax');
-    if (max != null) expect(Number.isFinite(Number(max))).toBe(true);
+    const slider = root.querySelector<HTMLInputElement>('[data-testid="video-seek"]')!;
+    expect(slider.getAttribute('aria-label')).toBe('components.video.progressLabel');
+    expect(Number.isFinite(Number(slider.max))).toBe(true);
+    expect(root.querySelector('[role="progressbar"]')).toBeNull();
   });
 
   it('names the caption toggle by the action it performs', () => {
@@ -1397,5 +1398,39 @@ describe('Video — fullscreen', () => {
     expect(debug).toHaveBeenCalledTimes(1);
     expect(reportClientError).not.toHaveBeenCalled();
     expect(fullscreenButtonOf(root)!.getAttribute('aria-label')).toBe('components.video.fullscreen');
+  });
+});
+
+describe('Video — seek', () => {
+  it('moves a paused video to the time and leaves it paused', async () => {
+    const calls = spyPlay();
+    spyPause();
+    const { player, root } = await renderLoaded(CONTENT);
+    player.togglePlay('pause');
+    await settle();
+    const time = stubCurrentTime(videoOf(root), 1);
+    const playsBefore = mainCalls(calls).length;
+    player.seek(3);
+    await settle();
+    expect(time.value).toBe(3);
+    expect(mainCalls(calls)).toHaveLength(playsBefore);
+  });
+
+  it.each([
+    [-1, 0],
+    [99, 10]
+  ])('clamps %s to %s, within the video', async (requested, expected) => {
+    const { player, root } = await renderLoaded(CONTENT);
+    const time = stubCurrentTime(videoOf(root), 5);
+    player.seek(requested);
+    expect(time.value).toBe(expected);
+  });
+
+  it('seeks from the slider of the controls', async () => {
+    const { root } = await renderLoaded(CONTENT);
+    const time = stubCurrentTime(videoOf(root), 5);
+    const slider = root.querySelector<HTMLInputElement>('[data-testid="video-seek"]')!;
+    slider.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }));
+    expect(time.value).toBe(0);
   });
 });
