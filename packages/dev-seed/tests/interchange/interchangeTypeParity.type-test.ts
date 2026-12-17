@@ -20,7 +20,7 @@ import type { Enums, Tables } from '@openvaa/supabase-types';
 type Equal<TA, TB> = [TA] extends [TB] ? ([TB] extends [TA] ? true : false) : false;
 
 /** Compiles only when given `true`. */
-type Assert<T extends true> = T;
+type Assert<TValue extends true> = TValue;
 
 export type QuestionTypesMatch = Assert<Equal<(typeof INTERCHANGE_QUESTION_TYPES)[number], Enums<'question_type'>>>;
 export type CategoryTypesMatch = Assert<Equal<(typeof INTERCHANGE_CATEGORY_TYPES)[number], Enums<'category_type'>>>;

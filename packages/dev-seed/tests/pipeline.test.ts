@@ -176,7 +176,9 @@ describe('runPipeline', () => {
         ]
       }
     });
-    const byId = (id: string) => out.question_categories.find((c) => c.external_id === id) as Record<string, unknown>;
+    function byId(id: string): Record<string, unknown> {
+      return out.question_categories.find((c) => c.external_id === id) as Record<string, unknown>;
+    }
 
     // A bare link key is bulk_import's own scope reference: the fanout must not add a second writer of election_ids.
     expect(byId('qc_scoped')._elections).toBeUndefined();
