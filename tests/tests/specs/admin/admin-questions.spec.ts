@@ -381,9 +381,13 @@ function renameImport(key: string, name: string): ImportFile {
   return jsonImport(`${key}.json`, [{ external_id: ownedExternalId(key), name: { en: name } }]);
 }
 
-/** Whether a request posts to the application itself, as a form action does. Database reads the page makes through Supabase RPCs are POSTs too, and write nothing. */
+/** Whether a request submits a form action of the page: a POST to the application carrying SvelteKit's action header. The page's Supabase RPC reads and its usage beacons are POSTs too, and write nothing to the form's rows. */
 function isFormActionPost(page: Page, request: Request): boolean {
-  return request.method() === 'POST' && new URL(request.url()).origin === new URL(page.url()).origin;
+  return (
+    request.method() === 'POST' &&
+    new URL(request.url()).origin === new URL(page.url()).origin &&
+    request.headers()['x-sveltekit-action'] === 'true'
+  );
 }
 
 /** The layout of the open import dialog: its box, its actions and its preview's rows region, in CSS pixels. */
