@@ -224,7 +224,7 @@ Plans:
 - [x] 268-09-PLAN.md — Edge mail: `MailSettings.locales` and subset-aware `resolveMailLocale` at five call sites
 - [x] 268-10-PLAN.md — `SupabaseAdminWriter.setProjectLocales` and the memo-refreshing server helper
 - [x] 268-11-PLAN.md — `perm-locale-subset` E2E project (self-seeding, red under a planted control, then green) and the wrapper's `--no-deps`
-- [ ] 268-12-PLAN.md — Developer docs, READMEs, CLAUDE.md routing and the two skills
+- [x] 268-12-PLAN.md — Developer docs, READMEs, CLAUDE.md routing and the two skills
 - [ ] 268-13-PLAN.md — Orchestrator-owned gates, targeted-run record and the phase-closing `268-full` run
 **UI hint**: yes
 
@@ -385,7 +385,7 @@ Plans:
 | 265. Request-Scoped Project Resolution | v2.22 | 11/11 | Complete | 2026-12-16 |
 | 266. Authority, Queue and Audit RPCs | v2.22 | 7/7 | Complete    | 2026-12-14 |
 | 267. Per-Project Settings and Admin Contact | v2.22 | 9/9 | Complete    | 2026-12-14 |
-| 268. Per-Project Locale Subsets | v2.22 | 11/13 | In Progress|  |
+| 268. Per-Project Locale Subsets | v2.22 | 12/13 | In Progress|  |
 | 269. StaticSettings Pruned | v2.22 | 0/TBD | Not started | - |
 | 270. Edge Functions per Project | v2.22 | 0/TBD | Not started | - |
 | 271. Downstream Contract and Seams | v2.22 | 0/TBD | Not started | - |
