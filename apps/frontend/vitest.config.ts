@@ -44,6 +44,7 @@ const NODE_TEST_GLOBS = [
   'src/lib/server/clientErrors/**/!(*.svelte).test.ts',
   'src/lib/server/http/**/!(*.svelte).test.ts',
   'src/lib/server/i18n/**/!(*.svelte).test.ts',
+  'src/lib/server/logging/**/!(*.svelte).test.ts',
   'src/lib/server/shutdown/**/!(*.svelte).test.ts',
   'src/lib/server/startup/**/!(*.svelte).test.ts',
   'src/lib/supabase/**/!(*.svelte).test.ts',
@@ -103,6 +104,10 @@ export default defineConfig({
       {
         find: '$app/forms',
         replacement: path.resolve(here, 'src/lib/testing/__mocks__/app-forms.ts')
+      },
+      {
+        find: '$app/server',
+        replacement: path.resolve(here, 'src/lib/testing/__mocks__/app-server.ts')
       },
       {
         find: '$app/state',
