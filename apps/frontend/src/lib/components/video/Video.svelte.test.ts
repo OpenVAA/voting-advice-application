@@ -1109,6 +1109,22 @@ function closeOf(root: HTMLElement): HTMLButtonElement {
   return [...errorPanelOf(root)!.querySelectorAll('button')].find((b) => accessibleNameOf(b) === 'common.close')!;
 }
 
+describe('Video — the loading spinner', () => {
+  it('reaches assistive technology only while the video is buffering', async () => {
+    const { root } = await renderLoaded(CONTENT);
+    const spinner = root.querySelector<HTMLElement>('[data-testid="loading-indicator"]')!;
+    expect(spinner.getAttribute('aria-hidden')).toBe('true');
+
+    videoOf(root).dispatchEvent(new Event('waiting'));
+    flushSync();
+    expect(spinner.getAttribute('aria-hidden')).not.toBe('true');
+
+    videoOf(root).dispatchEvent(new Event('playing'));
+    flushSync();
+    expect(spinner.getAttribute('aria-hidden')).toBe('true');
+  });
+});
+
 describe('Video — the load-error panel', () => {
   it('is a status without a redundant aria-live', async () => {
     const { root } = await renderStalled();

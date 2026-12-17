@@ -449,6 +449,11 @@ Pressing the play button starts the main video from the beginning with sound and
   let playButtonAction = $derived<PlayButtonAction>(playing ? 'pause' : atEnd ? 'replay' : 'play');
 
   /**
+   * Whether the loading spinner is visible.
+   */
+  let showsSpinner = $derived(watchdog.status === 'buffering' || watchdog.status === 'error-pending');
+
+  /**
    * Used to highlight the jump buttons when the corresponding invisible screen area is pressed
    */
   let jumpBackPressed = $state(false);
@@ -1082,12 +1087,13 @@ Pressing the play button starts the main video from the beginning with sound and
         onTryUnmute={tryUnmute} />
     {/if}
 
-    <!-- Loading spinner -->
+    <!-- Loading spinner. It stays mounted for its fade, so it is hidden from assistive technology while transparent. -->
     <Loading
       inline
       size="md"
+      aria-hidden={!showsSpinner}
       class="duration-sm absolute top-[3.1rem] right-[0.8rem] !text-white transition-all
-        {watchdog.status === 'buffering' || watchdog.status === 'error-pending' ? '' : 'opacity-0'}" />
+        {showsSpinner ? '' : 'opacity-0'}" />
 
     <!-- Error message -->
     {#if watchdog.status === 'error' && !watchdog.errorDismissed}
