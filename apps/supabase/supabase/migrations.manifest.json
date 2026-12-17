@@ -184,6 +184,10 @@
     {
       "file": "00045_mail_names_in_project_locales.sql",
       "sha256": "7b94ffb5521e122a544208a83b13bd0e48a0a0cf7d24c79ca67dea625741e250"
+    },
+    {
+      "file": "00046_project_primary_host.sql",
+      "sha256": "ebec230bd0346a47f1d644cc4817750c9fc77068ca123d95ce115de33ca7a2bf"
     }
   ]
 }
