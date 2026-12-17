@@ -19,7 +19,7 @@ import {
   resolveMailLocale
 } from '../_shared/mailTemplates.ts';
 import { confirmPageUrl, mintAccountLink } from '../_shared/signInLink.ts';
-import type { LogDetail } from '../_shared/failureDetail.ts';
+import type { Log } from '../_shared/failureDetail.ts';
 import type { IdentityMaskSpec } from '../_shared/identityMask.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings, RequestOutcomeNotice } from '../_shared/mailTemplates.ts';
@@ -64,13 +64,13 @@ export interface ContestantAdminDeps extends LinkMinter {
   /** Whether the auth service admits the confirm page URL as a redirect target. */
   redirectAdmitted(confirmPageUrl: string): Promise<boolean>;
   /** Hand one mail to the transport. Resolves once the transport has accepted it. */
-  sendMail(mail: OutgoingMail): Promise<void>;
+  sendMail(mail: OutgoingMail, settings?: Pick<MailSettings, 'senderName' | 'adminContact'>): Promise<void>;
   /** Give back the link slots a link request took for the address. */
   release(slot: { projectId: string; address: string }): Promise<void>;
-  /** The project's default locale and mail overrides, with its branding only when `branded`, for a sign-in or recovery mail. Rejects when they cannot be read. */
-  mailSettings(projectId: string, options: { branded: boolean }): Promise<MailSettings>;
-  /** Write one log line. It never receives an address, a link, a token hash, an identifier or a request. */
-  log(message: string, detail?: LogDetail): void;
+  /** The project's default locale and mail overrides. Rejects when they cannot be read. */
+  mailSettings(projectId: string): Promise<MailSettings>;
+  /** Write one log line. It never receives an address, a link, a token hash, an identifier or a request; only a `mail` line names the mail's locale. */
+  log: Log;
 }
 
 /** What an operation answers: its result or a refusal with status 200, or the internal error. */
@@ -197,17 +197,23 @@ async function changeAddress(
   }));
 
   const settings = await readMailSettings(request.projectId, deps);
-  const notice = renderAddressChangeNotice({
-    locale: resolveMailLocale(check.preferred_locale, settings),
-    settings
-  });
+  const noticeLocale = resolveMailLocale(check.preferred_locale, settings);
+  const notice = renderAddressChangeNotice({ locale: noticeLocale, settings });
+  const line = {
+    project: request.projectId,
+    event: 'mail',
+    mail: 'addressChangeNotice',
+    locale: noticeLocale
+  } as const;
   const recipients =
     oldEmail === null || oldEmail.toLowerCase() === request.email ? [request.email] : [oldEmail, request.email];
   let noticeFailed = false;
   for (const to of recipients) {
     try {
-      await deps.sendMail({ to, ...notice });
+      await deps.sendMail({ to, ...notice }, settings);
+      say(deps, 'mail', { ...line, outcome: 'sent' });
     } catch (error) {
+      say(deps, 'mail', { ...line, outcome: 'failed' });
       noticeFailed = true;
       say(deps, 'an address-change notice could not be mailed; the change stands', describeFailure(error));
     }
@@ -261,7 +267,19 @@ async function link(request: LinkRequest, actorId: string, deps: ContestantAdmin
         mail === 'recovery'
           ? renderAdminRecoveryMail(locale, url, settings)
           : renderAdminSignInMail(locale, url, settings);
-      await deps.sendMail({ to: address, ...rendered });
+      const line = {
+        project: request.projectId,
+        event: 'mail',
+        mail: mail === 'recovery' ? 'adminSentRecovery' : 'adminSentSignIn',
+        locale
+      } as const;
+      try {
+        await deps.sendMail({ to: address, ...rendered }, settings);
+      } catch (error) {
+        say(deps, 'mail', { ...line, outcome: 'failed' });
+        throw error;
+      }
+      say(deps, 'mail', { ...line, outcome: 'sent' });
     }
   } catch (error) {
     say(deps, 'a link could not be issued or mailed; its slot is given back', describeFailure(error));
@@ -311,15 +329,15 @@ async function notify(
       const address = email.toLowerCase();
       if (sent.has(address)) continue;
       sent.add(address);
-      const notice = renderRequestOutcomeNotice({
-        locale: resolveMailLocale(preferredLocale, settings),
-        notices,
-        settings
-      });
+      const locale = resolveMailLocale(preferredLocale, settings);
+      const notice = renderRequestOutcomeNotice({ locale, notices, settings });
+      const line = { project: request.projectId, event: 'mail', mail: 'requestOutcomeNotice', locale } as const;
       try {
-        await deps.sendMail({ to: email, ...notice });
+        await deps.sendMail({ to: email, ...notice }, settings);
+        say(deps, 'mail', { ...line, outcome: 'sent' });
         mailed += 1;
       } catch (error) {
+        say(deps, 'mail', { ...line, outcome: 'failed' });
         failed += 1;
         say(deps, 'a request-outcome notice could not be mailed; the resolution stands', describeFailure(error));
       }
