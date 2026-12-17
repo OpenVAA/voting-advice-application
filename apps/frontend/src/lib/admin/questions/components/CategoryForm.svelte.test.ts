@@ -10,6 +10,11 @@ import type * as AppShared from '@openvaa/app-shared';
 import type { AdminQuestionCategoryRow } from '@openvaa/app-shared';
 import type { CategoryFormProps } from './CategoryForm.type';
 
+/** A language's name in the fake context's UI locale, as `Intl.DisplayNames` gives it. */
+function lang(code: string): string {
+  return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code;
+}
+
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
@@ -259,7 +264,7 @@ describe('CategoryForm', () => {
     expect(document.activeElement).toBe(summary);
     const links = [...summary.querySelectorAll('a')];
     expect(links.map((link) => link.textContent?.trim())).toEqual([
-      `${Q}.category.errors.nameMissing{"language":"Lang-en"}`,
+      `${Q}.category.errors.nameMissing{"language":"${lang('en')}"}`,
       `${Q}.category.errors.tooLong{"max":5000}`,
       `${Q}.category.errors.unknownScope`
     ]);

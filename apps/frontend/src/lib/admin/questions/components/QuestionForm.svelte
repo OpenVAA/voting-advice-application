@@ -104,8 +104,8 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   const uid = $props.id();
 
   const LOCALE_CODES = projectLocales();
-  const LOCALE_NAMES = projectLocaleNames();
-  const LOCALES = LOCALE_CODES.map((code) => ({ code, name: LOCALE_NAMES[code] ?? code }));
+  const localeNames = $derived(projectLocaleNames(ctx.locale));
+  const locales = $derived(LOCALE_CODES.map((code) => ({ code, name: localeNames[code] ?? code })));
   const DEFAULT_LOCALE = LOCALE_CODES[0];
 
   const QUESTION_TYPES = Object.keys(QUESTION_TYPE_KEYS) as Array<QuestionType>;
@@ -252,7 +252,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     const missing = missingIn(texts);
     if (missing.length === 0) return undefined;
     return t('adminApp.questions.editor.translations.missing', {
-      languages: joined(missing.map((code) => LOCALE_NAMES[code] || code))
+      languages: joined(missing.map((code) => localeNames[code] || code))
     });
   }
 
@@ -284,7 +284,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     return readinessMessage(reasons, {
       t,
       locale: ctx.locale,
-      localeNames: LOCALE_NAMES,
+      localeNames,
       questionName: (questionId) => questionId
     });
   });
@@ -381,7 +381,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   );
 
   function messageOf(error: QuestionFormError): string {
-    return questionFormErrorMessage(error, t, LOCALE_NAMES);
+    return questionFormErrorMessage(error, t, localeNames);
   }
 
   function errorOn(field: QuestionFormField): string | undefined {
@@ -719,7 +719,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
         id={IDS.name}
         label={t('adminApp.questions.editor.fields.name')}
         name="name"
-        locales={LOCALES}
+        {locales}
         values={initial.name}
         multiline
         required
@@ -731,7 +731,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
         id={IDS.shortName}
         label={t('adminApp.questions.fields.shortName')}
         name="short_name"
-        locales={LOCALES}
+        {locales}
         values={initial.short_name}
         hint={t('adminApp.questions.editor.fields.shortNameHint')}
         error={errorOn('short_name')}
@@ -741,7 +741,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
         id={IDS.info}
         label={t('adminApp.questions.fields.info')}
         name="info"
-        locales={LOCALES}
+        {locales}
         values={initial.info}
         multiline
         hint={t('adminApp.questions.editor.fields.infoHint')}
@@ -780,7 +780,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
           type={model.type as 'singleChoiceOrdinal'}
           choices={choiceSnapshot}
           locales={LOCALE_CODES}
-          localeNames={LOCALE_NAMES}
+          {localeNames}
           defaultLocale={DEFAULT_LOCALE}
           {errors}
           missingLines={choiceMissing}

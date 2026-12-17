@@ -68,7 +68,7 @@ The body of the question import's preview: what the file would change, row by ro
   const ctx = getAppContext();
   const { t } = ctx;
 
-  const LOCALE_NAMES = projectLocaleNames();
+  const localeNames = $derived(projectLocaleNames(ctx.locale));
 
   /** The sections shown as lists, in their order; Unchanged follows as a closed disclosure. */
   type ListedSection = 'errors' | 'acknowledge' | 'create' | 'update';
@@ -78,7 +78,7 @@ The body of the question import's preview: what the file would change, row by ro
     acknowledge: 'adminApp.import.sections.acknowledgeIntro'
   };
 
-  const messageContext: ImportMessageContext = $derived({ t, locale: ctx.locale, localeNames: LOCALE_NAMES });
+  const messageContext: ImportMessageContext = $derived({ t, locale: ctx.locale, localeNames });
 
   const sections = $derived.by(() => {
     const grouped: Record<ListedSection | 'unchanged', Array<ImportPlanRow>> = {

@@ -145,7 +145,7 @@ The dialog that exports every category and question of the project as one file, 
             kind === 'category' ? 'adminApp.import.row.collectionCategories' : 'adminApp.import.row.collectionQuestions'
           )}`
       );
-    const messageContext = { t, locale: ctx.locale, localeNames: projectLocaleNames() };
+    const messageContext = { t, locale: ctx.locale, localeNames: projectLocaleNames(ctx.locale) };
     const reasons = [...new Set(items.map(({ code }) => code))].map((code) =>
       code === 'missing_external_id'
         ? t('adminApp.import.issues.empty_external_id')
@@ -208,7 +208,10 @@ The dialog that exports every category and question of the project as one file, 
       mode="static"
       tone="info"
       message={t('adminApp.import.export.unservedLocales', {
-        languages: languageList(exported.unservedLocales, { locale: ctx.locale, localeNames: projectLocaleNames() })
+        languages: languageList(exported.unservedLocales, {
+          locale: ctx.locale,
+          localeNames: projectLocaleNames(ctx.locale)
+        })
       })}
       data-testid="admin-export-unserved-locales" />
   {/if}

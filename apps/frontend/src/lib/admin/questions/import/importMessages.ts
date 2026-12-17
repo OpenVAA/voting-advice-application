@@ -1,5 +1,6 @@
 import { QUESTION_INTERCHANGE_CLEAR_TOKEN } from '@openvaa/app-shared';
 import { inSentence, readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
+import { localeName } from '#lib/admin/utils/localeNames.ts';
 import type { InterchangeErrorCode } from '@openvaa/app-shared';
 import type { FieldChange } from '#lib/admin/questions/import/fieldChanges.ts';
 import type {
@@ -22,7 +23,7 @@ export type ImportMessageContext = {
   t: (key: TranslationKey, params?: Record<string, unknown>) => string;
   /** The UI locale, whose conjunction joins lists. */
   locale: string;
-  /** The name of each project locale by its code; a locale with no name is named by its code. */
+  /** The name of each project locale by its code; a locale with no name here is named in the UI locale. */
   localeNames: Readonly<Record<string, string>>;
   /** The word for a kind of item inside a sentence; by default the row kind label as it reads inside a sentence. */
   kindLabel?: (kind: ItemKind) => string;
@@ -326,14 +327,9 @@ function itemName(path: ReadonlyArray<string | number>, ctx: ImportMessageContex
   });
 }
 
-/** A language's name: the project's name for it, else its name in the UI locale, else its code. */
+/** A language's name: the caller's name for it, else its name in the UI locale as `localeName` gives it. */
 function languageName(code: string, ctx: Pick<ImportMessageContext, 'locale' | 'localeNames'>): string {
-  if (ctx.localeNames[code]) return ctx.localeNames[code];
-  try {
-    return new Intl.DisplayNames([ctx.locale], { type: 'language' }).of(code) || code;
-  } catch {
-    return code;
-  }
+  return ctx.localeNames[code] || localeName(code, ctx.locale);
 }
 
 /**

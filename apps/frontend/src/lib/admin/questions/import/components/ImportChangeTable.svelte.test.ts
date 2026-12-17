@@ -9,6 +9,11 @@ import type * as AppShared from '@openvaa/app-shared';
 import type { FieldChange } from '../fieldChanges';
 import type { ImportChangeTableProps } from './ImportChangeTable.type';
 
+/** A language's name in the fake context's UI locale, as `Intl.DisplayNames` gives it. */
+function lang(code: string): string {
+  return new Intl.DisplayNames(['fi'], { type: 'language' }).of(code) ?? code;
+}
+
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
@@ -102,17 +107,17 @@ describe('ImportChangeTable', () => {
     for (const th of rowHeaders) expect(th.getAttribute('scope')).toBe('row');
     expect(cells(target)).toEqual([
       [
-        `${C}.fieldLocale${JSON.stringify({ field: `${Q}.editor.fields.name`, language: 'English' })}`,
+        `${C}.fieldLocale${JSON.stringify({ field: `${Q}.editor.fields.name`, language: lang('en') })}`,
         'Old name',
         'New name'
       ],
       [
-        `${C}.fieldLocale${JSON.stringify({ field: `${Q}.fields.info`, language: 'Suomi' })}`,
+        `${C}.fieldLocale${JSON.stringify({ field: `${Q}.fields.info`, language: lang('fi') })}`,
         `${C}.empty`,
         'First line\nSecond line'
       ],
       [
-        `${C}.fieldLocale${JSON.stringify({ field: `${Q}.fields.shortName`, language: 'English' })}`,
+        `${C}.fieldLocale${JSON.stringify({ field: `${Q}.fields.shortName`, language: lang('en') })}`,
         'Short',
         `${C}.cleared`
       ],
@@ -173,7 +178,7 @@ describe('ImportChangeTable', () => {
       `${C}.value`
     ]);
     expect(cells(target)).toEqual([
-      [`${C}.fieldLocale${JSON.stringify({ field: `${Q}.fields.name`, language: 'English' })}`, 'Economy'],
+      [`${C}.fieldLocale${JSON.stringify({ field: `${Q}.fields.name`, language: lang('en') })}`, 'Economy'],
       [`${C}.fields.draft`, `${Q}.status.draft`],
       [`${C}.fields.sortOrder`, '3']
     ]);

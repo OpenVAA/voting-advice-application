@@ -48,7 +48,7 @@ One row of the question import's preview, as a card in a list.
   const ctx = getAppContext();
   const { t } = ctx;
 
-  const LOCALE_NAMES = projectLocaleNames();
+  const localeNames = $derived(projectLocaleNames(ctx.locale));
 
   const SEPARATOR = ' · ';
 
@@ -63,7 +63,7 @@ One row of the question import's preview, as a card in a list.
   const messageContext: ImportMessageContext = $derived({
     t,
     locale: ctx.locale,
-    localeNames: LOCALE_NAMES,
+    localeNames,
     kind: itemKind
   });
 

@@ -35,7 +35,7 @@ The status cell of one question in the Admin App's question list: whether voters
   const ctx = getAppContext();
   const { t } = ctx;
 
-  const localeNames = projectLocaleNames();
+  const localeNames = $derived(projectLocaleNames(ctx.locale));
 
   const readiness = $derived(
     status === 'draft' && reasons.length > 0

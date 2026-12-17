@@ -107,7 +107,7 @@ The project's question categories in stored order, each with its questions, thei
   );
 
   const locales = projectLocales();
-  const localeNames = projectLocaleNames();
+  const localeNames = $derived(projectLocaleNames(ctx.locale));
 
   /** The message of each outcome a publish action answers. */
   const QUESTION_NOTICE_KEYS: Readonly<Record<'published' | 'publishedHidden' | 'unpublished', TranslationKey>> = {

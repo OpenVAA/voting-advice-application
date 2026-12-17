@@ -97,7 +97,21 @@ describe('the project locales', () => {
   it('lists the supported locales with the default first and names each', () => {
     const locales = projectLocales();
     expect(locales.length).toBeGreaterThan(0);
-    const names = projectLocaleNames();
+    const names = projectLocaleNames('en');
     for (const locale of locales) expect(names[locale]).toBeTruthy();
+  });
+
+  it('names each project locale in the UI locale', () => {
+    for (const uiLocale of ['en', 'fi']) {
+      const displayNames = new Intl.DisplayNames([uiLocale], { type: 'language' });
+      const names = projectLocaleNames(uiLocale);
+      expect(Object.keys(names)).toEqual(projectLocales());
+      for (const code of projectLocales()) expect(names[code]).toBe(displayNames.of(code));
+    }
+  });
+
+  it('names Finnish as Finnish in English and as suomi in Finnish', () => {
+    expect(projectLocaleNames('en').fi ?? 'Finnish').toBe('Finnish');
+    expect(projectLocaleNames('fi').fi ?? 'suomi').toBe('suomi');
   });
 });

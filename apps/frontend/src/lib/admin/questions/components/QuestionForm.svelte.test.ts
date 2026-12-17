@@ -12,6 +12,11 @@ import type { AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/
 import type { QuestionRefusal } from '#lib/admin/questions/questionRefusals.ts';
 import type { QuestionFormProps } from './QuestionForm.type';
 
+/** A language's name in the fake context's UI locale, as `Intl.DisplayNames` gives it. */
+function lang(code: string): string {
+  return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code;
+}
+
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
@@ -359,10 +364,10 @@ describe('QuestionForm — new and edit', () => {
     expect(byTestId(target, 'admin-question-editor-summary')?.textContent).toContain(`${Q}.status.draft`);
     expect(byTestId(target, 'admin-question-editor-live-note')).toBeNull();
     expect(missingLineOf(field(target, 'admin-question-editor-name-en'))?.textContent?.trim()).toBe(
-      `${E}.translations.missing{"languages":"Lang-sv"}`
+      `${E}.translations.missing{"languages":"${lang('sv')}"}`
     );
     expect(missingLineOf(field(target, 'admin-question-editor-info-en'))?.textContent?.trim()).toBe(
-      `${E}.translations.missing{"languages":"Lang-fi and Lang-sv"}`
+      `${E}.translations.missing{"languages":"${lang('fi')} and ${lang('sv')}"}`
     );
     expect(byTestId(target, 'admin-question-editor-readiness')?.textContent).toContain(`${Q}.readiness.notReady`);
     expect(target.textContent).not.toContain(`${E}.typeAnsweredHint`);
@@ -382,12 +387,12 @@ describe('QuestionForm — live lines', () => {
     const en = field<HTMLTextAreaElement>(target, 'admin-question-editor-name-en');
     await typeInto(en, 'Taxes');
     await typeInto(field(target, 'admin-question-editor-name-fi'), 'Verot');
-    expect(missingLineOf(en)?.textContent?.trim()).toBe(`${E}.translations.missing{"languages":"Lang-sv"}`);
+    expect(missingLineOf(en)?.textContent?.trim()).toBe(`${E}.translations.missing{"languages":"${lang('sv')}"}`);
     const readiness = byTestId(target, 'admin-question-editor-readiness')?.textContent ?? '';
     expect(readiness).toContain(`${Q}.readiness.notReady`);
     expect(readiness).toContain(`${Q}.readiness.nameMissing`);
-    expect(readiness).toContain('Lang-sv');
-    expect(readiness).not.toContain('Lang-fi');
+    expect(readiness).toContain(lang('sv'));
+    expect(readiness).not.toContain(lang('fi'));
     await typeInto(field(target, 'admin-question-editor-name-sv'), 'Skatter');
     expect(missingLineOf(en)).toBeNull();
     expect(byTestId(target, 'admin-question-editor-readiness')).toBeNull();
@@ -398,7 +403,9 @@ describe('QuestionForm — live lines', () => {
     const en = field(target, 'admin-question-editor-short-name-en');
     expect(missingLineOf(en)).toBeNull();
     await typeInto(en, 'Taxes');
-    expect(missingLineOf(en)?.textContent?.trim()).toBe(`${E}.translations.missing{"languages":"Lang-fi and Lang-sv"}`);
+    expect(missingLineOf(en)?.textContent?.trim()).toBe(
+      `${E}.translations.missing{"languages":"${lang('fi')} and ${lang('sv')}"}`
+    );
     await typeInto(en, '');
     expect(missingLineOf(en)).toBeNull();
   });
@@ -408,7 +415,7 @@ describe('QuestionForm — live lines', () => {
     const card = choiceCard(target, 1);
     await typeInto(field(card, 'admin-question-editor-choice-label-sv'), '');
     expect(byTestId(card, 'admin-question-editor-missing')?.textContent?.trim()).toBe(
-      `${E}.translations.missing{"languages":"Lang-sv"}`
+      `${E}.translations.missing{"languages":"${lang('sv')}"}`
     );
   });
 });
@@ -492,7 +499,7 @@ describe('QuestionForm — validation', () => {
     expect(document.activeElement).toBe(summary);
     const links = [...summary.querySelectorAll('a')];
     expect(links.map((link) => link.textContent?.trim())).toEqual([
-      `${E}.errors.nameMissing{"language":"Lang-en"}`,
+      `${E}.errors.nameMissing{"language":"${lang('en')}"}`,
       `${E}.errors.typeMissing`,
       `${E}.errors.categoryMissing`
     ]);

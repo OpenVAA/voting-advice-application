@@ -67,8 +67,8 @@ A question category as an admin creates or edits it, posted to the page's `save`
   const uid = $props.id();
 
   const LOCALE_CODES = projectLocales();
-  const LOCALE_NAMES = projectLocaleNames();
-  const LOCALES = LOCALE_CODES.map((code) => ({ code, name: LOCALE_NAMES[code] ?? code }));
+  const localeNames = $derived(projectLocaleNames(ctx.locale));
+  const locales = $derived(LOCALE_CODES.map((code) => ({ code, name: localeNames[code] ?? code })));
   const DEFAULT_LOCALE = LOCALE_CODES[0];
 
   const ENTITY_TYPES = ['candidate', 'organization'] as const;
@@ -161,7 +161,7 @@ A question category as an admin creates or edits it, posted to the page's `save`
     switch (error.code) {
       case 'nameMissing':
         return t('adminApp.questions.category.errors.nameMissing', {
-          language: LOCALE_NAMES[DEFAULT_LOCALE] ?? DEFAULT_LOCALE
+          language: localeNames[DEFAULT_LOCALE] ?? DEFAULT_LOCALE
         });
       case 'tooLong':
         return t('adminApp.questions.category.errors.tooLong', {
@@ -295,7 +295,7 @@ A question category as an admin creates or edits it, posted to the page's `save`
       id={IDS.name}
       label={t('adminApp.questions.fields.name')}
       name="name"
-      locales={LOCALES}
+      {locales}
       values={initial.name}
       required
       hint={t('adminApp.questions.fields.nameHint')}
@@ -305,7 +305,7 @@ A question category as an admin creates or edits it, posted to the page's `save`
       id={IDS.shortName}
       label={t('adminApp.questions.fields.shortName')}
       name="short_name"
-      locales={LOCALES}
+      {locales}
       values={initial.shortName}
       hint={t('adminApp.questions.fields.shortNameHint')}
       error={errorOn('short_name')}
@@ -314,7 +314,7 @@ A question category as an admin creates or edits it, posted to the page's `save`
       id={IDS.info}
       label={t('adminApp.questions.fields.info')}
       name="info"
-      locales={LOCALES}
+      {locales}
       values={initial.info}
       multiline
       hint={t('adminApp.questions.fields.infoHint')}

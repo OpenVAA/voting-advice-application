@@ -7,6 +7,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { QuestionStatusProps } from './QuestionStatus.type';
 
+/** A language's name in a UI locale, as `Intl.DisplayNames` gives it. */
+function lang(code: string, uiLocale = 'en'): string {
+  return new Intl.DisplayNames([uiLocale], { type: 'language' }).of(code) ?? code;
+}
+
+/** The fake context's UI locale, which a test may change after mounting. */
+const ui = $state({ locale: 'en' });
+
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
@@ -15,7 +23,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t,
     get locale() {
-      return 'en';
+      return ui.locale;
     }
   })
 }));
@@ -31,6 +39,7 @@ let teardown: Array<() => void> = [];
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
+  ui.locale = 'en';
 });
 
 function render(props: Partial<QuestionStatusProps> = {}): HTMLElement {
@@ -79,10 +88,20 @@ describe('QuestionStatus', () => {
     const line = target.querySelector<HTMLElement>('#q1-readiness');
     expect(line).not.toBeNull();
     expect(line?.textContent?.trim()).toBe(
-      'adminApp.questions.readiness.notReady{"reasons":"adminApp.questions.readiness.nameMissing{\\"languages\\":\\"Suomi and Svenska\\"}"}'
+      `adminApp.questions.readiness.notReady{"reasons":"adminApp.questions.readiness.nameMissing{\\"languages\\":\\"${lang('fi')} and ${lang('sv')}\\"}"}`
     );
     expect(line?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     await expectNoAxeViolations(target);
+  });
+
+  it('names the languages again in the new UI locale when it changes', () => {
+    const target = render({ status: 'draft', reasons: [{ code: 'nameMissing', locales: ['fi', 'sv'] }] });
+    ui.locale = 'fi';
+    flushSync();
+    const text = target.querySelector<HTMLElement>('#q1-readiness')?.textContent ?? '';
+    expect(text).toContain(lang('fi', 'fi'));
+    expect(text).toContain(lang('sv', 'fi'));
+    expect(text).not.toContain(lang('fi'));
   });
 
   it('never shows a readiness line for a visible question', () => {

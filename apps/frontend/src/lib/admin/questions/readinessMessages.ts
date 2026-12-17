@@ -1,11 +1,12 @@
 import { staticSettings } from '@openvaa/app-shared';
+import { localeNames } from '#lib/admin/utils/localeNames.ts';
 import type { TranslationKey } from '#types/index.ts';
 import type { ReadinessReason } from './readiness.ts';
 
 /**
  * The readiness sentence of the Admin App's question management: what a category or question lacks before it may be published, in the UI locale.
  *
- * Each reason becomes its `readiness.*` phrase, the phrases are joined by the locale's own conjunction, and languages are named by their names in the project's locale settings.
+ * Each reason becomes its `readiness.*` phrase, the phrases are joined by the locale's own conjunction, and languages are named in the UI locale.
  */
 
 /** What the sentence is written with. */
@@ -41,11 +42,12 @@ export function projectLocales(): Array<string> {
 }
 
 /**
- * The name of each project locale, as the project's locale settings give it.
- * @returns The names by locale code.
+ * The name of each project locale in the UI locale, such as `Finnish` for `fi` in `en` and `suomi` in `fi`.
+ * @param uiLocale - The locale the names are written in.
+ * @returns The names by locale code, the default first, as `localeNames` gives them.
  */
-export function projectLocaleNames(): Record<string, string> {
-  return Object.fromEntries(staticSettings.supportedLocales.map(({ code, name }) => [code, name]));
+export function projectLocaleNames(uiLocale: string): Record<string, string> {
+  return localeNames(projectLocales(), uiLocale);
 }
 
 /**

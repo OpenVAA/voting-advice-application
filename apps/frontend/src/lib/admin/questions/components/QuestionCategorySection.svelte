@@ -65,7 +65,7 @@ One category of the Admin App's question list: a header band with the category's
   const { t } = ctx;
 
   const locales = projectLocales();
-  const localeNames = projectLocaleNames();
+  const localeNames = $derived(projectLocaleNames(ctx.locale));
 
   const category = $derived(section.category);
   const id = $derived(category.id);

@@ -38,7 +38,7 @@ The field-level changes of one row of the question import's preview.
   const ctx = getAppContext();
   const { t } = ctx;
 
-  const LOCALE_NAMES = projectLocaleNames();
+  const localeNames = $derived(projectLocaleNames(ctx.locale));
 
   const numberFormat = $derived(new Intl.NumberFormat(ctx.locale));
 
@@ -47,7 +47,7 @@ The field-level changes of one row of the question import's preview.
 
   /** A field's label. */
   function label(change: FieldChange): string {
-    return changeLabel(change, { t, locale: ctx.locale, localeNames: LOCALE_NAMES, kind });
+    return changeLabel(change, { t, locale: ctx.locale, localeNames, kind });
   }
 
   /** A value with nothing in it. */

@@ -69,7 +69,7 @@ The dialog that imports categories and questions from a file, one step at a time
   const FILE_ID = `${uid}-file`;
   const HEADING_ID = `${uid}-step`;
   const REASON_ID = `${uid}-commit-reason`;
-  const LOCALE_NAMES = projectLocaleNames();
+  const localeNames = $derived(projectLocaleNames(ctx.locale));
 
   const STEP_KEYS: Readonly<Record<ImportStep, TranslationKey>> = {
     choose: 'adminApp.import.import.steps.choose',
@@ -101,7 +101,7 @@ The dialog that imports categories and questions from a file, one step at a time
   let chosenFile: File | undefined;
   let previousStep: ImportStep = 'choose';
 
-  const messageContext: ImportMessageContext = $derived({ t, locale: ctx.locale, localeNames: LOCALE_NAMES });
+  const messageContext: ImportMessageContext = $derived({ t, locale: ctx.locale, localeNames });
 
   const fileError = $derived.by(() => {
     const error = session.fileError;
