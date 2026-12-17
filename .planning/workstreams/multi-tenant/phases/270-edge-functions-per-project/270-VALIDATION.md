@@ -51,22 +51,24 @@ updated: 2026-12-17
 
 ## Targeted E2E (each after the plan's last code commit; baseline `tests/e2e-runs/269-full` = `restack/E2E-EXPECTED.json`, delta 0, titles pinned)
 
-| Plan | Projects (expected count) | Why |
-|---|---|---|
-| 01 | `invitation-contract` (16), `admin-contestants` (47), `contestant-identity-provider` (48) | Task 2 changes served code: the link builders, the deps and the log texts of `account-access` and `contestant-admin` |
-| 02 | `invitation-contract` (16), `admin-contestants` (47) | the functions' log writer changes shape in every served function, `contestant-admin`'s included |
-| 03 | none | a new function no served code calls yet (pgTAP is its proof) |
-| 04 | `invitation-contract` (16), `invitation-landing` (11), `contestant-password-recovery` (6), `contestant-email-registration` (17), `contestant-code-registration` (6), `admin-account-flows` (25), `candidate-mail` (3), `contestant-identity-provider` (48) | every `account-access` operation: links, recovery, admin recovery, code sign-in, address confirmation, overrides |
-| 05 | `candidate-mail` (3), `admin-contestants` (47), `admin-nomination-review` (47), `bank-auth` (14), `contestant-identity-provider` (48) | `send-email`, every `contestant-admin` operation, `identity-callback` |
-| 06 | `client-error-reporting` (5), `voter-journey` (3), `admin-access` (17), `admin-a11y-scan` (18), `bank-auth` (14) | the sink, the client-error line, the converted endpoints (`/api/admin/jobs/active` is driven by `admin-access`; OIDC authorize and the JWKS fetch on the bank-ID path), the filter context and the job poller |
-| 07 | none (no file any project drives changes; the Terraform module is proved by its tftest with the pinned binary) | — |
-| 08 | `edge-host-mode` (red under the planted control, then green; its own count recorded), `invitation-contract` (16) | the new standalone project; the default run's Edge file is byte-for-byte unchanged (asserted on the extracted generator) and no shared spec or fixture changes (`emailBucket.fixture.ts` untouched), so no other project is affected; the helper's drop is checked after the single-mode run |
-| 09 | none | docs only |
-| 10 | full suite (1127) + `analytics-consent-free` (7) + `edge-host-mode` | phase close; 270-10 collects 3 + 2 + 8 + 5 + 5 + 2 = **25** targeted runs |
+**Operator ruling 2026-12-17:** per-plan targeted E2E runs are skipped in favour of the phase-end full run (270-10), unless the work is very uncertain. The rows below are kept as the record of what each plan touches; their runs are skipped. 270-01 finished two of its three runs before the ruling (see its SUMMARY).
+
+| Plan | Projects (expected count) | Why | Run |
+|---|---|---|---|
+| 01 | `invitation-contract` (16), `admin-contestants` (47), `contestant-identity-provider` (48) | Task 2 changes served code: the link builders, the deps and the log texts of `account-access` and `contestant-admin` | skipped, ruling 2026-12-17 |
+| 02 | `invitation-contract` (16), `admin-contestants` (47) | the functions' log writer changes shape in every served function, `contestant-admin`'s included | skipped, ruling 2026-12-17 |
+| 03 | none | a new function no served code calls yet (pgTAP is its proof) | none planned |
+| 04 | `invitation-contract` (16), `invitation-landing` (11), `contestant-password-recovery` (6), `contestant-email-registration` (17), `contestant-code-registration` (6), `admin-account-flows` (25), `candidate-mail` (3), `contestant-identity-provider` (48) | every `account-access` operation: links, recovery, admin recovery, code sign-in, address confirmation, overrides | skipped, ruling 2026-12-17 |
+| 05 | `candidate-mail` (3), `admin-contestants` (47), `admin-nomination-review` (47), `bank-auth` (14), `contestant-identity-provider` (48) | `send-email`, every `contestant-admin` operation, `identity-callback` | skipped, ruling 2026-12-17 |
+| 06 | `client-error-reporting` (5), `voter-journey` (3), `admin-access` (17), `admin-a11y-scan` (18), `bank-auth` (14) | the sink, the client-error line, the converted endpoints (`/api/admin/jobs/active` is driven by `admin-access`; OIDC authorize and the JWKS fetch on the bank-ID path), the filter context and the job poller | skipped, ruling 2026-12-17 |
+| 07 | none (no file any project drives changes; the Terraform module is proved by its tftest with the pinned binary) | — | none planned |
+| 08 | `edge-host-mode` (red under the planted control, then green; its own count recorded), `invitation-contract` (16) | the new standalone project; the default run's Edge file is byte-for-byte unchanged (asserted on the extracted generator) and no shared spec or fixture changes (`emailBucket.fixture.ts` untouched), so no other project is affected; the helper's drop is checked after the single-mode run | `edge-host-mode` is the plan's own new project and stays (red, then green); the `invitation-contract` run: skipped, ruling 2026-12-17 |
+| 09 | none | docs only | none planned |
+| 10 | full suite (1127) + `analytics-consent-free` (7) + `edge-host-mode` | phase close; 270-10 collects 3 + 2 + 8 + 5 + 5 + 2 = **25** targeted runs | full suite still made (phase close); no targeted runs to collect |
 
 ## Sampling
 - After every task commit: the task's own vitest files; `yarn workspace @openvaa/supabase typecheck` for any change under `functions/`.
-- After every plan: `yarn test:unit`, `yarn lint:check`, `yarn format:check`, both typechecks, then the targeted runs.
+- After every plan: `yarn test:unit`, `yarn lint:check`, `yarn format:check`, both typechecks (targeted runs skipped, ruling 2026-12-17).
 - SQL (03): `yarn db:reset` (or the migration applied), `yarn workspace @openvaa/supabase test:db`, `yarn db:types`, `yarn db:lint:sql`, `yarn check:schema-equivalence`, `yarn assert:migrations-frozen`.
 - Infra (07, 10): `yarn test:unit:infra`; `infra/scripts/terraform-checks.sh test-modules` and `terraform fmt -check -recursive infra` with the pinned 1.17.2 binary.
 - Before 270-10's full run: all of the above on the tip.

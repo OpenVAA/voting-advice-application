@@ -16,9 +16,11 @@ References: `269-RESEARCH.md` (findings F1–F7, pitfalls P1–P4), `269-CONTEXT
 
 The database checks only the shape of a stored code; the pool (`supportedLocales`) is compiled into the frontend from `staticSettings.ts` and the instance overlay.
 
-- [ ] ★ **The application tier, no migration.** Every application writer refuses a pool-external subset or default before the request: `setProjectLocales` already does (268-10); `createProject` gains the same check through the same helper (plan 269-03). The read tier keeps dropping a stored entry outside the pool (`effectiveProjectLocales`, 268-01). A direct RPC call that bypasses the adapter can store such an entry, but it is never served. Single source of truth: the compiled pool.
+- [x] ★ **The application tier, no migration.** Every application writer refuses a pool-external subset or default before the request: `setProjectLocales` already does (268-10); `createProject` gains the same check through the same helper (plan 269-03). The read tier keeps dropping a stored entry outside the pool (`effectiveProjectLocales`, 268-01). A direct RPC call that bypasses the adapter can store such an entry, but it is never served. Single source of truth: the compiled pool.
 - [ ] **A database-side pool.** `private.deployment_settings.supported_locales text[]` (NULL = unconstrained, so a deployment that sets nothing is unchanged), written by `seed.sql` and `infra/scripts/bootstrap-deployment.sql`; `set_project_locales` and `private.project_create` raise `22023` for an entry or default outside it; a guard holds `seed.sql`'s value equal to `staticSettings.supportedLocales`.
   - Change: **stop**. Adds one migration (the phase's one), pgTAP cases, `yarn db:types`, the bootstrap variable and its docs, and a parity guard: a new plan between 269-03 and 269-04. Migration numbers must be re-checked against v2.21's pending `00038`/`00039` first.
+
+**Answer (operator, 2026-12-17):** the ★, "in the app only": the pool is enforced at the application tier, with no database-side pool check.
 
 ### Q2. The static logo (`publisherLogo`)
 

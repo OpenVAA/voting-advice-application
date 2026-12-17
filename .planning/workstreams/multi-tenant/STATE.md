@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Phase 270 planned and revised after the independent plan check (10 plans; Q8 ★ (a) pending operator confirmation); next: execute 270-01; Phase 269 round 1 complete, STATIC-04/05 held on v2.20"
-last_updated: "2026-12-17T18:04:51.000Z"
+stopped_at: "Completed 270-01 (served-project and origin core); next: execute 270-02; Q8 ★ (a) and 269 Q1 confirmed by the operator 2026-12-17; Phase 269 round 1 complete, STATIC-04/05 held on v2.20"
+last_updated: "2026-12-17T20:00:00.000Z"
 last_activity: 2026-12-17
 progress:
   total_phases: 16
   completed_phases: 9
   total_plans: 71
-  completed_plans: 61
+  completed_plans: 62
   percent: 56
 ---
 
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.22 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 270 (Edge Functions per Project) planned, 10 plans; next: execute 270-01. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
+**Current focus:** Phase 270 (Edge Functions per Project), 1 of 10 plans complete; next: execute 270-02. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
 
 ## Current Position
 
-Phase: 270 (Edge Functions per Project) — PLANNED, not started
-Plan: 0 of 10 (`phases/270-edge-functions-per-project/270-01` … `270-10-PLAN.md`; research, patterns, validation map and plan check beside them). Written at the ★ of `270-OPERATOR-ROUND.md` Q1–Q11 (operator away at planning; stop items Q4 option 3, Q8 option 2, Q9 apply, Q10 whole-suite host mode). One migration `00044_project_primary_host.sql` and pgTAP `96`, renumbered by the v2.21 rebase. Closing runs: `270-full` (1127, delta 0 against `269-full`), `270-full-consent-free` (7), `270-full-edge-host` (the new standalone `edge-host-mode` project).
-Status: Phase 270 planned and revised after the independent plan check (2 blockers, 12 warnings, all addressed: `270-PLAN-CHECK.md` § Revision 1); next: execute 270-01. Pending operator confirmation: Q8 ★ (a) Admin App links in host mode on the central origin `ADMIN_ORIGIN` (option (b): refuse them, narrow EDGE-02).
+Phase: 270 (Edge Functions per Project) — IN PROGRESS
+Plan: 1 of 10 complete (270-01 served-project and origin core, `00a4a133d`, `5aafd647b`, `270-01-SUMMARY.md`; targeted runs skipped per the operator ruling of 2026-12-17). Plans: (`phases/270-edge-functions-per-project/270-01` … `270-10-PLAN.md`; research, patterns, validation map and plan check beside them). Written at the ★ of `270-OPERATOR-ROUND.md` Q1–Q11 (operator away at planning; stop items Q4 option 3, Q8 option 2, Q9 apply, Q10 whole-suite host mode). One migration `00044_project_primary_host.sql` and pgTAP `96`, renumbered by the v2.21 rebase. Closing runs: `270-full` (1127, delta 0 against `269-full`), `270-full-consent-free` (7), `270-full-edge-host` (the new standalone `edge-host-mode` project).
+Status: Phase 270 in progress: 270-01 complete; next: execute 270-02. Operator decisions of 2026-12-17: Q8 ★ (a) confirmed (in host mode Admin App links start with the central origin `ADMIN_ORIGIN`; they land on `/admin`, the administrator's first project, not the mailing project); 269 Q1 confirmed ("in the app only", no database-side pool check); per-plan targeted E2E runs skipped in favour of the phase-end full run unless the work is very uncertain.
 
 Previous phase:
 Phase: 269 (StaticSettings Pruned) — ROUND 1 COMPLETE (phase open: STATIC-04/05 held on v2.20 BRAND-01/02)
@@ -44,6 +44,10 @@ Progress: [██████████] 100%
 
 ## Accumulated Context
 
+- Decision (operator, 2026-12-17): per-plan targeted E2E runs are skipped from now on in favour of the phase-end full run, unless the work is very uncertain. Plans record "skipped, ruling 2026-12-17" in place of their targeted runs; the phase's final plan still makes the full run.
+- Decision (operator, 2026-12-17): Phase 270 Q8 ★ (a) confirmed: in host mode Admin App links use the central host's Admin App origin (`ADMIN_ORIGIN`). Such a link lands on `/admin` (the administrator's first project), not the project that sent the mail.
+- Decision (operator, 2026-12-17): Phase 269 Q1 confirmed at the ★, "in the app only": the locale pool is enforced at the application tier, with no database-side pool check (`269-VERIFICATION.md` human item resolved).
+- 2026-12-17: 270-01 complete (`270-01-SUMMARY.md`; `00a4a133d`, `5aafd647b`): the served-project gate and origin core in `_shared/servedProject.ts`; every link builder takes the origin as a value.
 - 2026-12-17: Phase 270 plans revised after an independent plan check (2 blockers, 12 warnings; `270-PLAN-CHECK.md` § Revision 1). Decided by the orchestrator while the operator was away, **pending operator confirmation** (decision card open): Q8 ★ is now (a): in host mode an Admin App link starts with the new required function variable `ADMIN_ORIGIN` (the central host; the Supabase module sends `https://<central_host_label>.<tenant_zone>` under `tenant_zone`, new `central_host_label` input defaulting to `admin`), Contestant App links with the project's primary host, `next` stays `/admin`; a recovery asked from the central host itself is still refused (gap for 271/272). OBS-01: a bound logger (`bindLog`) gives every line of a served request `project`. `mail_reply_to` stays module-only (hosted fallback inert until a root passes it; no downstream change). Pinned Terraform 1.17.2 from releases.hashicorp.com runs the module tests. 270-10's targeted-run count 20 → 25.
 - 2026-12-17: Phase 270 planned: 10 plans at the ★ of `270-OPERATOR-ROUND.md` (Q1 origin = `SITE_URL` scheme/port + stored primary host; Q2 `project_primary_host`, service_role; Q4 `MAIL_REPLY_TO` fallback; Q8 central-host Admin App mail out of phase, a recorded gap; Q9 module change without apply; Q10 standalone `edge-host-mode` project, default suite stays single). Plan check PASS (`270-PLAN-CHECK.md`).
 - 2026-12-17: Phase 269 round 1 verified (`269-VERIFICATION.md`): human_needed, 13/13 round-1 must-haves verified, no gaps; one item for the operator (confirm operator-round Q1, the application-tier pool refusal); STATIC-04/05 deferred.
@@ -136,6 +140,10 @@ Progress: [██████████] 100%
 - Operator touchpoints: 260 (confirm CFG-01 priorities), 261 (review IDP-01), 264 (Terraform/AWS and hosted Supabase applies), 272 (provider registration of the central callback), 274 (CLOSE-03 upgrade proof on scratch or hosted staging).
 
 ## Session Continuity
+
+Last session: 2026-12-17T20:00:00.000Z
+Stopped at: Completed 270-01; next: execute 270-02
+Resume file: None
 
 Last session: 2026-12-17T18:04:51.000Z — Phase 270 plans revised after the independent plan check (10 plans); next: execute 270-01
 
