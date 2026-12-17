@@ -144,6 +144,14 @@ Progress: [██████████] 100%
 |------|-------|------|-----|
 | 2026-12-12 | Branch cut | `ship/preference-order-8-planning` | `46183e4b2` |
 | 2026-12-12 | Phase 218 start | `ship/preference-order-8-planning` | `46183e4b2` (unchanged) |
+| 2026-12-17 | Restack after 222-14 | `akita-ship-wip`, from `ship/preference-order-8-planning` | `77965c408`, from `46183e4b2` |
+
+The 2026-12-17 restack replayed the branch with `git rebase --onto`; the ranking commits under it are already in the new base. What it changed for the records above:
+
+- Migrations were renumbered: `00027_public_branding.sql` is now `00033_public_branding.sql`, and `00028_account_mail_branding.sql` is now `00034_account_mail_branding.sql`. The plans and summaries of Phases 219 and 220 keep the old numbers.
+- Commit SHAs recorded before it name the old history.
+- `220-full-3` is no longer a baseline. The suite lists 1110 tests in 148 projects on the new base (`perm-question-video` 36, `voter-prefs-tracking` 26), and 222-16's full run is judged against that plus what 222-15 adds.
+- The base has its own VoiceOver walk of the ranking question as the project `voiceover`. The video walk is the project `voiceover-video`, run as `yarn test:e2e:voiceover:video` (12 tests with its setups and teardowns).
 
 ### Pending Todos
 

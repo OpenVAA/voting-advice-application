@@ -19,7 +19,7 @@ Every command runs in the `voting-advice-application` checkout on the Mac, from 
 
 ```bash
 git fetch origin && \
-  git switch claude/project-thread-22eag7 && \
+  git switch feat/voter-production-readiness && \
   git pull --ff-only && \
   git log --oneline -1
 ```
@@ -64,10 +64,10 @@ Expected: Guidepup's setup and install steps (accept any macOS permission prompt
 **A2. The walk.** Close other apps that talk, turn off notifications (Focus > Do Not Disturb), then run and leave the Mac alone (VoiceOver takes over the keyboard and the screen; a headed WebKit window opens):
 
 ```bash
-yarn test:e2e:voiceover
+yarn test:e2e:voiceover:video
 ```
 
-Expected: the wrapper's preflight lines, then ten numbered lines `[1/10] ... [10/10]`: `data-setup-base`, `voiceover-video-setup`, `voiceover-warmup`, the five `[voiceover]` tests below, `voiceover-video-teardown`, `data-teardown-base`. The end reads `10 passed (...)` and `e2e-run.sh: playwright exit 0`, and the stack is restarted (about 30 s). The run directory is `tests/e2e-runs/voiceover-<date>-<time>`. The five tests:
+Expected: the wrapper's preflight lines, then twelve numbered lines `[1/12] ... [12/12]`: `data-setup-base`, the two of `auth-setup`, `voiceover-warmup`, `voiceover-video-setup`, the five `[voiceover-video]` tests below, `voiceover-video-teardown`, `data-teardown-base`. The end reads `12 passed (...)` and `e2e-run.sh: playwright exit 0`, and the stack is restarted (about 30 s). The run directory is `tests/e2e-runs/voiceover-video-<date>-<time>`. The five tests:
 
 1. `VoiceOver speaks each video control with its name and role, and the seek slider with its value`
 2. `VoiceOver names the settings dialog and each option group, and focus returns to the settings button when it closes`
@@ -78,17 +78,17 @@ Expected: the wrapper's preflight lines, then ten numbered lines `[1/10] ... [10
 **A3. Read the result:**
 
 ```bash
-D=$(ls -d tests/e2e-runs/voiceover-* | tail -1) && \
+D=$(ls -d tests/e2e-runs/voiceover-video-* | tail -1) && \
   echo "$D" && cat "$D/wrapper-exit" && \
   tail -3 "$D/stdout.log"
 ```
 
-Expected: the run directory, `0`, and the `10 passed` line. Any other exit, or a `failed` or `did not run` count, is a result to report, not to re-run away.
+Expected: the run directory, `0`, and the `12 passed` line. Any other exit, or a `failed` or `did not run` count, is a result to report, not to re-run away.
 
 **A4. Send back** the run directory name, the head SHA from 0.2, the wrapper exit and each test's pass or fail line. For a failed test, also its spoken log: every test attaches `voiceover-spoken-log.txt`. The simplest is to zip the whole run directory and share the zip:
 
 ```bash
-D=$(ls -d tests/e2e-runs/voiceover-* | tail -1) && \
+D=$(ls -d tests/e2e-runs/voiceover-video-* | tail -1) && \
   zip -qr "$HOME/Desktop/$(basename "$D").zip" "$D" && \
   ls -lh "$HOME/Desktop/$(basename "$D").zip"
 ```
