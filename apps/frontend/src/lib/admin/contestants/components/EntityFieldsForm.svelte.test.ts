@@ -1,5 +1,5 @@
 /**
- * `EntityFieldsForm.svelte`: the names of a contestant in `EntityProfileFields`, posted in hidden inputs with one per locale for a localized name, version-guarded, the changed state, and the Save button blocked with its reason while a required name is empty. Mounted with the real `EntityProfileFields` and `Input` below it.
+ * `EntityFieldsForm.svelte`: the names of a contestant in `EntityProfileFields`, posted in hidden inputs with one per locale for a localized name, version-guarded, the changed state, the save row (`FormActions`) with its visible, dismissible status, and the Save button blocked with its reason while a required name is empty. Mounted with the real `EntityProfileFields`, `Input` and `FormActions` below it.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -82,11 +82,15 @@ afterEach(() => {
   target?.remove();
 });
 
-function render(entity: AdminContestantEntity, changed?: boolean): HTMLElement {
+function render(
+  entity: AdminContestantEntity,
+  changed?: boolean,
+  status?: { status?: string; statusTone?: 'success' | 'error'; statusKey?: unknown }
+): HTMLElement {
   target = document.body.appendChild(document.createElement('div'));
   component = mount(EntityFieldsForm, {
     target,
-    props: { entity, changed, submit: () => undefined }
+    props: { entity, changed, submit: () => undefined, ...status }
   });
   flushSync();
   return target;
@@ -185,8 +189,13 @@ describe('EntityFieldsForm', () => {
       return target.querySelector<HTMLButtonElement>('[data-testid="admin-contestant-fields-save"]')!;
     }
 
+    /** The reason sentence of the save row, found by its text among the row's paragraphs. */
     function reason(target: HTMLElement): HTMLElement | null {
-      return target.querySelector<HTMLElement>('[data-testid="admin-contestant-fields-save-reason"]');
+      return (
+        [...target.querySelectorAll<HTMLElement>('[role="group"] p')].find((element) =>
+          element.textContent?.includes('adminApp.contestants.fields.nameMissing')
+        ) ?? null
+      );
     }
 
     it('leaves Save enabled and shows no reason while every required name is filled', () => {
@@ -236,6 +245,56 @@ describe('EntityFieldsForm', () => {
       expect(save(target).getAttribute('aria-disabled')).toBeNull();
       expect(reason(target)).toBeNull();
     });
+  });
+
+  describe('the save row', () => {
+    function row(target: HTMLElement): HTMLElement {
+      return target.querySelector<HTMLElement>('form > [role="group"]')!;
+    }
+
+    it('is the last child of the form and holds Save as its only button, the primary one, and no Cancel', () => {
+      const target = render(candidate);
+      const form = target.querySelector('form')!;
+      expect(form.lastElementChild).toBe(row(target));
+      const buttons = row(target).querySelectorAll('button, a');
+      expect(buttons).toHaveLength(1);
+      expect(buttons[0].getAttribute('data-testid')).toBe('admin-contestant-fields-save');
+      expect(buttons[0].getAttribute('type')).toBe('submit');
+      expect(buttons[0].textContent).toContain('adminApp.contestants.actions.save');
+    });
+
+    it('puts the changed message in the row, above Save, static and not dismissible', () => {
+      const target = render({ ...candidate, version: NEXT_VERSION }, true);
+      const message = row(target).querySelector('[data-testid="admin-contestant-fields-changed"]');
+      expect(message).not.toBeNull();
+      expect(message!.querySelector('[data-testid$="-dismiss"]')).toBeNull();
+    });
+
+    it('shows a given status above Save as a dismissible copy that is not a live region', () => {
+      const target = render(candidate, false, { status: 'saved text', statusTone: 'success', statusKey: {} });
+      const banner = row(target).querySelector<HTMLElement>('[data-testid="admin-contestant-fields-status"]')!;
+      expect(banner.textContent).toContain('saved text');
+      expect(banner.getAttribute('role')).toBeNull();
+      expect(banner.getAttribute('aria-live')).toBeNull();
+      expect(banner.compareDocumentPosition(save(target)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('hides the status on Dismiss message and moves focus to Save', () => {
+      const target = render(candidate, false, { status: 'refused text', statusTone: 'error', statusKey: {} });
+      const submitted = vi.fn((event: Event) => event.preventDefault());
+      target.querySelector('form')!.addEventListener('submit', submitted);
+      target.querySelector<HTMLButtonElement>('[data-testid="admin-contestant-fields-status-dismiss"]')!.click();
+      flushSync();
+      expect(target.querySelector('[data-testid="admin-contestant-fields-status"]')!.textContent).not.toContain(
+        'refused text'
+      );
+      expect(document.activeElement).toBe(save(target));
+      expect(submitted).not.toHaveBeenCalled();
+    });
+
+    function save(target: HTMLElement): HTMLButtonElement {
+      return target.querySelector<HTMLButtonElement>('[data-testid="admin-contestant-fields-save"]')!;
+    }
   });
 
   it('shows no changed message without a changed result', () => {
