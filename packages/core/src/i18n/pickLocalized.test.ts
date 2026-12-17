@@ -71,6 +71,29 @@ describe('pickLocalized', () => {
     expect(pickLocalized({ fi: '', en: null }, { locale: 'fi', defaultLocale })).toBeUndefined();
   });
 
+  describe('with the offered locales', () => {
+    const locales = ['en', 'fi'];
+
+    test('never picks a key outside them in the last tier', () => {
+      expect(pickLocalized({ sv: 'S' }, { locale: 'en', defaultLocale, locales })).toBeUndefined();
+      expect(pickLocalized({ sv: 'S' }, { locale: 'en', defaultLocale })).toBe('S');
+    });
+
+    test('never picks the requested locale when it is not offered', () => {
+      expect(pickLocalized({ sv: 'S', fi: 'F' }, { locale: 'sv', defaultLocale, locales })).toBe('F');
+    });
+
+    test('never picks a soft match outside them', () => {
+      expect(pickLocalized({ 'en-GB': 'G' }, { locale: 'en', defaultLocale, locales: ['en'] })).toBeUndefined();
+      expect(pickLocalized({ 'en-GB': 'G' }, { locale: 'en', defaultLocale })).toBe('G');
+    });
+
+    test('picks nothing when no locale is offered', () => {
+      expect(pickLocalized({ en: 'Hello', fi: 'Hei' }, { locale: 'en', defaultLocale, locales: [] })).toBeUndefined();
+      expect(pickLocalized({ sv: 'Hej' }, { locale: 'sv', defaultLocale, locales: [] })).toBeUndefined();
+    });
+  });
+
   test('keeps non-string values', () => {
     expect(pickLocalized({ fi: ['a'], en: ['b'] }, { locale: 'fi', defaultLocale })).toEqual(['a']);
   });
