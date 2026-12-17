@@ -53,8 +53,8 @@ import type {
   GetNominationsOptions,
   GetQuestionsOptions
 } from '#lib/api/base/getDataOptions.type.ts';
-import type { ContrastBackgrounds } from '#lib/utils/color/ensureColors.ts';
 import type { AppCustomization } from '#lib/contexts/app/index.ts';
+import type { ContrastBackgrounds } from '#lib/utils/color/ensureColors.ts';
 import type { TranslationKey } from '#types/index.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 import type {
