@@ -20,6 +20,7 @@
  * NEVER the url, the hostname, the body text, the `location` value, the transport error's message (Node writes `getaddrinfo ENOTFOUND <host>` there), or any key material. A colocated test asserts each of those absences rather than trusting this comment. Do not add a field here without adding its absence test.
  */
 
+import { log } from '@openvaa/app-shared';
 import { OIDC_FAILURE } from './oidcFailure';
 import type * as jose from 'jose';
 
@@ -41,7 +42,7 @@ function transportCode(error: unknown): string {
  *
  * Pass it to `createRemoteJWKSet` under the `[jose.customFetch]` key. On success it returns a `Response` carrying the same JSON body, so jose's subsequent `response.json()` behaves exactly as it would have unwrapped -- the happy path is unchanged by design, and a test pins that.
  *
- * Writes one `[oidc/jwks]` line to the server console at each throw site. That is deliberate duplication with the route-level `[oidc/callback]` line, because the two lines carry different things and reach the same reader: this one has the observed HTTP facts, which exist only here and must not cross the provider result boundary; the route's has the stage and the remedy. Server console and browser URL are different audiences, and only the opaque class is allowed to reach the second.
+ * Logs one `[oidc/jwks]` error record at each throw site, with the observed facts as fields and a fixed message. That is deliberate duplication with the route-level `[oidc/callback]` line, because the two lines carry different things and reach the same reader: this one has the observed HTTP facts, which exist only here and must not cross the provider result boundary; the route's has the stage and the remedy. Server log and browser URL are different audiences, and only the opaque class is allowed to reach the second.
  *
  * @param url - The JWKS url jose is fetching. Used to make the request and NEVER put into a message or a log line.
  * @param options - jose's request options, forwarded unchanged. Carries the `accept` headers, `redirect: 'manual'` and the 5s `AbortSignal`.
@@ -61,8 +62,9 @@ export async function fetchJwksLeakSafe(
     if ((e as { name?: unknown })?.name === 'TimeoutError') throw e;
 
     const code = transportCode(e);
-    console.error(
-      `[oidc/jwks] key-set request failed before any HTTP response; transport=${code}. The url is not logged; it is the value of IDENTITY_PROVIDER_JWKS_URI.`
+    log.error(
+      '[oidc/jwks] The key-set request failed before any HTTP response. The url is not logged; it is the value of IDENTITY_PROVIDER_JWKS_URI.',
+      { transport: code }
     );
     throw Object.assign(
       new Error(
@@ -75,8 +77,11 @@ export async function fetchJwksLeakSafe(
   if (response.status !== 200) {
     // A 3xx lands here like any other non-200: jose sets `redirect: 'manual'`, so the redirect is handed back rather than followed. Reporting the `location` header's PRESENCE (never its value) is what distinguishes "the URL moved" from "the URL is wrong", which are different edits to the same variable.
     const redirected = response.headers.has('location');
-    console.error(
-      `[oidc/jwks] key-set endpoint answered status=${response.status}${redirected ? ' with a location header (a redirect, which is NOT followed: the request sets redirect=manual)' : ''}. The url is not logged; it is the value of IDENTITY_PROVIDER_JWKS_URI.`
+    log.error(
+      redirected
+        ? '[oidc/jwks] The key-set endpoint answered a redirect, which is not followed: the request sets redirect=manual. The url is not logged; it is the value of IDENTITY_PROVIDER_JWKS_URI.'
+        : '[oidc/jwks] The key-set endpoint answered a status other than 200. The url is not logged; it is the value of IDENTITY_PROVIDER_JWKS_URI.',
+      { status: response.status, redirected }
     );
     throw Object.assign(
       new Error(
@@ -94,8 +99,13 @@ export async function fetchJwksLeakSafe(
   } catch {
     // Length and a single leading-`<` boolean, and nothing else. An HTML error page is the overwhelmingly common case and `looksLikeMarkup` identifies it without quoting one byte of a body that came from a host we do not control.
     const looksLikeMarkup = body.trimStart().startsWith('<');
-    console.error(
-      `[oidc/jwks] key-set endpoint answered 200 but the body is not JSON; content-type=${contentType} bytes=${body.length} looksLikeMarkup=${looksLikeMarkup}. The body and the url are not logged.`
+    log.error(
+      '[oidc/jwks] The key-set endpoint answered 200 but the body is not JSON. The body and the url are not logged.',
+      {
+        contentType,
+        bytes: body.length,
+        looksLikeMarkup
+      }
     );
     throw Object.assign(
       new Error(

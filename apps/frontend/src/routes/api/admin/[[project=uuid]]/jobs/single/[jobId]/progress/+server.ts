@@ -2,6 +2,7 @@
  * GET /api/admin/jobs/[id]/progress Get progress and status for a specific job
  */
 
+import { log } from '@openvaa/app-shared';
 import { json } from '@sveltejs/kit';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { requireVerifiedAdmin } from '#lib/server/admin/requireVerifiedAdmin.ts';
@@ -28,7 +29,7 @@ export async function GET({ fetch, locals, params }) {
 
     return json(job as JobProgressResponse);
   } catch (error) {
-    console.error('Error getting job progress:', error);
+    log.error('Admin job request failed', { route: 'single/progress', err: error });
     return json({ error: 'Failed to get job progress' } as JobProgressResponse, { status: 500 });
   }
 }

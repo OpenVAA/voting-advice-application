@@ -75,9 +75,9 @@ export async function POST({ cookies, fetch, locals, request, url }: RequestEven
 
     return json({ authorizeUrl: result.authorizeUrl });
   } catch (e) {
-    // The endpoint's own 4xx contract must survive its own catch: `error()` THROWS, so an in-`try` `error(400, ...)` would otherwise be swallowed and re-reported as a 500. Do not simplify this back into the `console.error` below.
+    // The endpoint's own 4xx contract must survive its own catch: `error()` THROWS, so an in-`try` `error(400, ...)` would otherwise be swallowed and re-reported as a 500. Do not simplify this back into the `log.error` below.
     if (isHttpError(e)) throw e;
-    console.error('Failed to construct authorization request:', e);
+    log.error('Failed to construct authorization request', { err: e });
     return error(500, 'Failed to construct authorization request');
   }
 }

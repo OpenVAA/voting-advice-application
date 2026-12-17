@@ -1,6 +1,7 @@
 /**
  * POST /api/admin/jobs/[id]/abort Request a cooperative abort for a specific job
  */
+import { log } from '@openvaa/app-shared';
 import { json } from '@sveltejs/kit';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { requireVerifiedAdmin } from '#lib/server/admin/requireVerifiedAdmin.ts';
@@ -26,7 +27,7 @@ export async function POST({ params, fetch, locals }) {
     // Fire-and-forget: UI will observe 'aborting' → 'aborted' via polling
     return json({ message: 'Abort requested', jobId } as AbortSingleResponse, { status: 202 });
   } catch (error) {
-    console.error('Error requesting abort:', error);
+    log.error('Admin job request failed', { route: 'single/abort', err: error });
     return json({ error: 'Failed to request abort' } as AbortSingleResponse, { status: 500 });
   }
 }
