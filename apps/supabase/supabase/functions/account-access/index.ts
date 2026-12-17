@@ -80,10 +80,8 @@ import type { LinkIssueDeps } from './linkIssue.ts';
 /** The background-task hook of the edge runtime: the promise is kept alive after the response has been returned. */
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
-const LOG_PREFIX = 'account-access:';
-
 /** The one place that writes a log line. A caller passes a fixed message and, at most, the name and code of a failure. */
-const log = makeLog(LOG_PREFIX);
+const log = makeLog('account-access');
 
 // A worker serves many requests, so these two outlive a request. Each remembers positive answers only and forgets one after its lifetime: a deployment whose sign-up is reopened stops being served links within a minute.
 const signUpClosed = createSignUpCheck({ access: authServiceAccess });

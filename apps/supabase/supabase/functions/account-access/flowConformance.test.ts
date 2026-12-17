@@ -474,7 +474,7 @@ describe('account-access flow conformance', () => {
       expect(moduleConstants.length).toBeGreaterThan(0);
       for (const [name, initialiser] of moduleConstants) {
         expect(initialiser, `the module-level constant ${name}`).toMatch(
-          /^('[^']*';|\d+;|Object\.freeze\(\{|makeLog\(LOG_PREFIX\);|create(SignUp|Redirect)Check\(\{ access: authServiceAccess \}\);)/
+          /^('[^']*';|\d+;|Object\.freeze\(\{|makeLog\('account-access'\);|create(SignUp|Redirect)Check\(\{ access: authServiceAccess \}\);)/
         );
       }
     });
@@ -517,14 +517,14 @@ describe('account-access flow conformance', () => {
       'link'
     ];
 
-    it('cannot be written around its prefix: no console call but in the shared logger, made once with the function’s prefix', () => {
+    it('cannot be written around its function name: no console call but in the shared logger, made once with the function’s name', () => {
       expect(count(CODE, 'console.')).toBe(0);
-      expect(CODE).toMatch(/^const log = makeLog\(LOG_PREFIX\);$/m);
+      expect(CODE).toMatch(/^const log = makeLog\('account-access'\);$/m);
       expect(count(CODE, 'makeLog(')).toBe(1);
       const logger = functionBody('makeLog', FAILURE_DETAIL_CODE);
       expect(count(logger, 'console.')).toBe(1);
       expect(count(FAILURE_DETAIL_CODE, 'console.')).toBe(1);
-      expect(logger).toContain('${prefix} ${message}');
+      expect(logger).toContain('console.error(JSON.stringify(line))');
     });
 
     it('cannot carry a value: it is called with a fixed message and, at most, the name and code of a caught failure', () => {
