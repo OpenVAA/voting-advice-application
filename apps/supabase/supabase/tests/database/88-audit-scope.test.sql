@@ -1,4 +1,4 @@
--- 87-audit-scope.test.sql: the audit log's rows without an entity
+-- 88-audit-scope.test.sql: the audit log's rows without an entity
 --
 -- Section 1 asserts the table's shape: the project and the entity pair are nullable, the account, the subject and the details columns exist, the entity actions are admitted only on rows with an entity and the access actions only on rows without one, and no API role writes the table.
 --

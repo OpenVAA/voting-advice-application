@@ -162,27 +162,27 @@
       "sha256": "32c3a0ab8420b1bd12c9ba978642e64beb43214b1e44ac8bfc854a9c21b2f175"
     },
     {
-      "file": "00038_tenancy_data_model.sql",
-      "sha256": "d97ef7c1d9e4d8e30a8e4c3d368e75d76e088437d0d2058676f385de45998180"
+      "file": "00040_tenancy_data_model.sql",
+      "sha256": "d00b00737150e7c347911e281864a1f1cefa64cbc16a7190d134dac45952fc22"
     },
     {
-      "file": "00039_feedback_refused_when_archived.sql",
+      "file": "00041_feedback_refused_when_archived.sql",
       "sha256": "c4adb1d7b1f987ab8b19a792f33d01e743e34dbc7aef0e2faa570c5abfc7344c"
     },
     {
-      "file": "00040_authority_queue_and_audit.sql",
-      "sha256": "d4be9320c58835d6d97f499afbcd2ca5ee9f4e206e203111e23d648cd241f820"
+      "file": "00042_authority_queue_and_audit.sql",
+      "sha256": "3b09312d1a7ce8b16e035af732a16fbe9748a55ebfb5fa1d49f8501ead490847"
     },
     {
-      "file": "00041_per_project_settings.sql",
+      "file": "00043_per_project_settings.sql",
       "sha256": "368a7ccd779c9436641da04d38f31418264703ba7078eb71c6181205a983342e"
     },
     {
-      "file": "00042_per_project_locales.sql",
+      "file": "00044_per_project_locales.sql",
       "sha256": "b68955a86081cd98acf6d609445c6066f24f0a2749f75c75f4d9953a0f2ea8ab"
     },
     {
-      "file": "00043_mail_names_in_project_locales.sql",
+      "file": "00045_mail_names_in_project_locales.sql",
       "sha256": "7b94ffb5521e122a544208a83b13bd0e48a0a0cf7d24c79ca67dea625741e250"
     }
   ]

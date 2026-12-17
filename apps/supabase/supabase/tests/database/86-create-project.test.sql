@@ -1,4 +1,4 @@
--- 85-create-project.test.sql: projects.locales, the one project seeding function and the create-project RPC
+-- 86-create-project.test.sql: projects.locales, the one project seeding function and the create-project RPC
 --
 -- Section 1 asserts `projects.locales` and its check: NULL stores no subset, and a stored list has at least one entry, no NULL and no repeat, only well-formed locale codes, and the row's `default_locale` among them. It also asserts that the roles that write `public.projects` through the table still can with the check in place.
 --
