@@ -103,7 +103,7 @@ import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
 //
 // Timeout buckets are imported from the central helpers/timeouts.ts.
 //
-// reason: JOURNEY_TEST_MAX (360s) exceeds TIMEOUTS.testMax (90s locally, 180s on GitHub Actions or a declared slow host) and stays inline as a documented exception. The journey is one serial test of 30-odd steps that registers, signs in three times and answers every question. Measured on a 4-CPU host: about 85s alone, and 178-250s while the perm chain's other projects run beside it on three workers. Half of that is its 21 document loads, which take 4-8s each there: the dev server serves the app unbundled, about 425 modules a load, and three workers loading pages keep all four CPUs busy. The app's production build sends its first data request after a median of 0.7s at the same load, so the app is not what is slow. 360s leaves 44% over the slowest walk; 300s would leave 20%. APPLIED via test.setTimeout below.
+// reason: JOURNEY_TEST_MAX (360s) exceeds TIMEOUTS.testMax (90s locally, 180s on GitHub Actions or a declared slow host) and stays inline as a documented exception, as voter-journey's does. The journey is one serial test of 30-odd steps that registers, signs in three times and answers every question. Measured on a 4-CPU cloud host, whose speed varies by a quarter or more from hour to hour with the same tree: 85-112s alone, and 167-251s while `contestant-entry-phone` and `contestant-entity-selection` run beside it on the other two workers. 360s covers the slowest of those with headroom. APPLIED via test.setTimeout below.
 // ====================================================================
 
 const JOURNEY_TEST_MAX = 360_000;
