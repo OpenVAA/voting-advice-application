@@ -248,7 +248,7 @@ Plans:
   2. Every user-facing string the milestone added exists in all seven locales in the namespaced Admin message files; no Admin page shows an English literal in fi or sv.
   3. The docs site and the project skills (`database`, `components`, and wherever the draft rule and the interchange format belong) describe question management, the interchange format and the draft rule.
   4. After the last rebase, the migration numbers and the v2.20 boundary are re-checked against `feat/voter-production-readiness`, and one complete full E2E run (`tests/scripts/e2e-run.sh`, not void) is green with 0 failed and 0 did-not-run, judged against the last full run with the milestone's summed test-count deltas.
-**Plans**: 7 plans
+**Plans**: 16 plans (7 + 9 UAT gap-closure)
 - [x] 248-01-PLAN.md — perm-chain triad `perm-question-drafts` (first chain entry): drafts never reach a voter or a candidate, published siblings do, admin publish/unpublish reaches the voter (wave 1)
 - [x] 248-02-PLAN.md — `assert:admin-literals` guard in `lint:check`, the eight Admin `error()` messages translated, front-page Jobs label exception recorded (wave 2)
 - [x] 248-03-PLAN.md — fi/sv rendered English scan with three `locale:` tests, tool banners from the catalogue (wave 3)
@@ -256,6 +256,15 @@ Plans:
 - [x] 248-05-PLAN.md — docs site: Admin App Questions section, question interchange format page, draft key and `admin_import_questions` (wave 5)
 - [x] 248-06-PLAN.md — database skill (00039, pgTAP 84), components and data skills, app-shared README (wave 6)
 - [x] 248-07-PLAN.md — number and v2.20 boundary re-check, gates, full run `248-full` against `247-full` + deltas, milestone close readiness (wave 7)
+- [ ] 248-08-PLAN.md — gap closure: full-width Admin shell and the `AdminPage` frame; content full width, prose at reading width (UAT gaps 1, 2) (wave 1)
+- [ ] 248-09-PLAN.md — gap closure: kit `FormActions` (sticky Cancel + Save row, messages above Save) and dismissible `StatusBanner` (UAT gaps 5, 6 foundations) (wave 1)
+- [ ] 248-10-PLAN.md — gap closure: language names in the UI locale via `Intl.DisplayNames` (UAT gap 7) (wave 1)
+- [ ] 248-11-PLAN.md — gap closure, optional side finding: `docker-compose.dev.yml` Supabase address default and docs (wave 1)
+- [ ] 248-12-PLAN.md — gap closure: question editor on `FormActions` — idle Save, Cancel, sticky row, messages above Save (UAT gaps 3–6) (wave 2)
+- [ ] 248-15-PLAN.md — gap closure: contestant fields and generate forms on `FormActions`; app-wide message rule (UAT gaps 5, 6) (wave 2)
+- [ ] 248-13-PLAN.md — gap closure: import dialog fits its content with actions in view, no Choose another file, marked Needs confirmation (UAT gaps 8–10) (wave 3)
+- [ ] 248-14-PLAN.md — gap closure: category editor and reorder mode on `FormActions` (UAT gaps 3–6 carried) (wave 4)
+- [ ] 248-16-PLAN.md — gap closure: skills and docs, gates, full run `248-gaps-full` against `248-full` + deltas, operator re-check of UAT 3 and 4 (wave 5)
 
 ## Coverage
 
