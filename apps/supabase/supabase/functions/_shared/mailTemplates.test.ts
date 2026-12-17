@@ -397,7 +397,14 @@ describe('parseMailSettings', () => {
         'accountAccess.recovery.intro': 'not an object'
       }
     });
-    expect(parsed).toEqual({ defaultLocale: 'fi', locales: null, appNames: { fi: 'Nimi' }, sentences: {} });
+    expect(parsed).toEqual({
+      defaultLocale: 'fi',
+      locales: null,
+      appNames: { fi: 'Nimi' },
+      sentences: {},
+      senderName: null,
+      adminContact: null
+    });
   });
 
   it('keeps the sentences of the admin mails and the two notices, and drops a part a mail does not have', () => {
@@ -450,8 +457,65 @@ describe('parseMailSettings', () => {
       sentences: {
         'accountAccess.recovery.intro': { sv: 'Hej' },
         'accountAccess.signIn.subject': { fi: '{appName} – linkki' }
-      }
+      },
+      senderName: null,
+      adminContact: null
     });
+  });
+
+  it('has no display name and no contact in the empty settings', () => {
+    expect(EMPTY_MAIL_SETTINGS.senderName).toBeNull();
+    expect(EMPTY_MAIL_SETTINGS.adminContact).toBeNull();
+  });
+
+  it('keeps a display name that meets the rule', () => {
+    expect(parseMailSettings({ defaultLocale: 'fi', senderName: 'Vaalikone 2027' }).senderName).toBe('Vaalikone 2027');
+    expect(parseMailSettings({ senderName: 'n'.repeat(64) }).senderName).toBe('n'.repeat(64));
+    expect(parseMailSettings({ senderName: 'Ääni 😀' }).senderName).toBe('Ääni 😀');
+  });
+
+  it.each<[string, unknown]>([
+    ['an empty string', ''],
+    ['white space alone', '   '],
+    ['no-break spaces alone', '\u00a0\u3000'],
+    ['65 characters', 'n'.repeat(65)],
+    ['a <', 'a<b'],
+    ['a >', 'a>b'],
+    ['a double quote', 'a"b'],
+    ['a backslash', 'a\\b'],
+    ['a line feed', 'a\nb'],
+    ['a carriage return', 'a\rb'],
+    ['a tab', 'a\tb'],
+    ['a DEL', 'a\u007fb'],
+    ['a C1 control', 'a\u0085b'],
+    ['a number', 7],
+    ['null', null],
+    ['an absent member', undefined]
+  ])('drops a display name that is %s', (_label, senderName) => {
+    const raw = senderName === undefined ? { defaultLocale: 'fi' } : { defaultLocale: 'fi', senderName };
+    expect(parseMailSettings(raw).senderName).toBeNull();
+  });
+
+  it('keeps an explicit contact that is a bare address', () => {
+    expect(parseMailSettings({ adminContact: { email: 'contact@example.org' } }).adminContact).toBe(
+      'contact@example.org'
+    );
+  });
+
+  it.each<[string, unknown]>([
+    ['null', null],
+    ['an empty object', {}],
+    ['an empty address', { email: '' }],
+    ['an address with a space', { email: 'a b@c' }],
+    ['an address with a display name', { email: 'Name <a@b.c>' }],
+    ['an address with two @', { email: 'a@b@c' }],
+    ['no @', { email: 'contact.example.org' }],
+    ['a non-string address', { email: 7 }],
+    ['a string', 'contact@example.org'],
+    ['an absent member', undefined]
+  ])('drops an explicit contact that is %s', (_label, adminContact) => {
+    const raw = adminContact === undefined ? { defaultLocale: 'fi' } : { defaultLocale: 'fi', adminContact };
+    expect(parseMailSettings(raw).adminContact).toBeNull();
   });
 });
 
