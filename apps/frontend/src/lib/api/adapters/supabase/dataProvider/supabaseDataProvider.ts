@@ -8,15 +8,14 @@ import {
   getLocalized,
   isPlainObject,
   log,
-  staticSettings,
-  StoredSettingsSchema,
-  ThemeContrastError
+  StoredSettingsSchema
 } from '@openvaa/app-shared';
 import { ENTITY_TYPE } from '@openvaa/data';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { parseAnswers } from '#lib/api/utils/parseAnswers.ts';
 import { contrastBackgroundsOf, ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { constants } from '#lib/utils/constants.ts';
+import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { convertFilterValue } from '../utils/convertFilterValue';
 import { holdAnalyticsSwitch } from '../utils/holdAnalyticsSwitch';
@@ -497,7 +496,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         }
         return query.range(from, to);
       },
-      { pageSize: staticSettings.dataAdapter.pageSize, label: 'getElectionData' }
+      { pageSize: SUPABASE_PAGE_SIZE, label: 'getElectionData' }
     );
 
     const locale = options?.locale ?? this.locale;
@@ -572,7 +571,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         }
         return groupQuery.range(from, to);
       },
-      { pageSize: staticSettings.dataAdapter.pageSize, label: 'getConstituencyData (groups)' }
+      { pageSize: SUPABASE_PAGE_SIZE, label: 'getConstituencyData (groups)' }
     );
 
     const groups = groupData.map((row) => {
@@ -589,7 +588,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     // 2. Fetch all constituencies (not filtered by id -- may belong to groups via parent chains)
     const constData = await fetchAllRows(
       (from, to) => this.scopedFrom('constituencies').select('*').order('sort_order').order('id').range(from, to),
-      { pageSize: staticSettings.dataAdapter.pageSize, label: 'getConstituencyData (constituencies)' }
+      { pageSize: SUPABASE_PAGE_SIZE, label: 'getConstituencyData (constituencies)' }
     );
 
     const constituencies = constData.map((row) => {
@@ -642,7 +641,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
                 p_election_round: electionRound
               })
               .range(from, to),
-          { pageSize: staticSettings.dataAdapter.pageSize, label: 'getNominationData' }
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'getNominationData' }
         )
       )
     );
@@ -833,7 +832,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
           }
           return query.range(from, to);
         },
-        { pageSize: staticSettings.dataAdapter.pageSize, label: `getEntityData (${table})` }
+        { pageSize: SUPABASE_PAGE_SIZE, label: `getEntityData (${table})` }
       );
 
       for (const row of data) {

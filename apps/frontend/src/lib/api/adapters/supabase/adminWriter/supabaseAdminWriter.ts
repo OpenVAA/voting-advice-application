@@ -38,14 +38,14 @@ import {
   QuestionAnswerCountsSchema,
   QuestionAnswersFitSchema,
   QuestionImportResultSchema,
-  SendEmailResultSchema,
-  staticSettings
+  SendEmailResultSchema
 } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { generateCategoryExternalId, generateQuestionExternalId } from '#lib/admin/questions/externalId.ts';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { isOfferedLocale } from '#lib/i18n/index.ts';
 import { constants } from '#lib/utils/constants.ts';
+import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
 import {
@@ -1237,9 +1237,25 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     let categories: QuestionCategoriesOutcome;
     let questionRows: Array<unknown>;
     try {
-      [categories, questionRows] = await Promise.all([
-        this.listQuestionCategories(),
-        this.#readInStoredOrder('questions', ADMIN_QUESTION_COLUMNS, 'listQuestionsAndCategories')
+      [categoryRows, questionRows] = await Promise.all([
+        fetchAllRows<unknown>(
+          (from, to) =>
+            this.scopedFrom('question_categories')
+              .select(ADMIN_QUESTION_CATEGORY_COLUMNS)
+              .order('sort_order', { nullsFirst: false })
+              .order('id')
+              .range(from, to),
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'readQuestionManagement' }
+        ),
+        fetchAllRows<unknown>(
+          (from, to) =>
+            this.scopedFrom('questions')
+              .select(ADMIN_QUESTION_COLUMNS)
+              .order('sort_order', { nullsFirst: false })
+              .order('id')
+              .range(from, to),
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'readQuestionManagement' }
+        )
       ]);
     } catch {
       reportRpcFailure('questions.select', 'read');
@@ -1280,12 +1296,24 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     let questionRows: Array<unknown>;
     try {
       [categoryRows, questionRows] = await Promise.all([
-        this.#readInStoredOrder(
-          'question_categories',
-          ADMIN_QUESTION_CATEGORY_INTERCHANGE_COLUMNS,
-          'listQuestionInterchangeRows'
+        fetchAllRows<unknown>(
+          (from, to) =>
+            this.scopedFrom('question_categories')
+              .select(ADMIN_QUESTION_CATEGORY_INTERCHANGE_COLUMNS)
+              .order('sort_order', { nullsFirst: false })
+              .order('id')
+              .range(from, to),
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'readQuestionInterchangeRows' }
         ),
-        this.#readInStoredOrder('questions', ADMIN_QUESTION_INTERCHANGE_COLUMNS, 'listQuestionInterchangeRows')
+        fetchAllRows<unknown>(
+          (from, to) =>
+            this.scopedFrom('questions')
+              .select(ADMIN_QUESTION_INTERCHANGE_COLUMNS)
+              .order('sort_order', { nullsFirst: false })
+              .order('id')
+              .range(from, to),
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'readQuestionInterchangeRows' }
+        )
       ]);
     } catch {
       reportRpcFailure('question_categories.select', 'read');
@@ -1315,11 +1343,11 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       [electionRows, constituencyRows] = await Promise.all([
         fetchAllRows<unknown>(
           (from, to) => this.scopedFrom('elections').select('id, external_id').order('id').range(from, to),
-          { pageSize: staticSettings.dataAdapter.pageSize, label: 'listScopeExternalIds' }
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'readScopeExternalIds' }
         ),
         fetchAllRows<unknown>(
           (from, to) => this.scopedFrom('constituencies').select('id, external_id').order('id').range(from, to),
-          { pageSize: staticSettings.dataAdapter.pageSize, label: 'listScopeExternalIds' }
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'readScopeExternalIds' }
         )
       ]);
     } catch {
@@ -1462,7 +1490,16 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     if (category.type !== 'success') return category;
     let rows: Array<unknown>;
     try {
-      rows = await this.#readInStoredOrder('questions', ADMIN_QUESTION_COLUMNS, 'getQuestionCategory', id);
+      rows = await fetchAllRows<unknown>(
+        (from, to) =>
+          this.scopedFrom('questions')
+            .select(ADMIN_QUESTION_COLUMNS)
+            .eq('category_id', id)
+            .order('sort_order', { nullsFirst: false })
+            .order('id')
+            .range(from, to),
+        { pageSize: SUPABASE_PAGE_SIZE, label: 'getQuestionCategory' }
+      );
     } catch {
       reportRpcFailure('questions.select', 'read');
       return { type: 'failure' };
@@ -1557,10 +1594,14 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   async listQuestionCategories(): Promise<QuestionCategoriesOutcome> {
     let rows: Array<unknown>;
     try {
-      rows = await this.#readInStoredOrder(
-        'question_categories',
-        ADMIN_QUESTION_CATEGORY_COLUMNS,
-        'listQuestionCategories'
+      rows = await fetchAllRows<unknown>(
+        (from, to) =>
+          this.scopedFrom('question_categories')
+            .select(ADMIN_QUESTION_CATEGORY_COLUMNS)
+            .order('sort_order', { nullsFirst: false })
+            .order('id')
+            .range(from, to),
+        { pageSize: SUPABASE_PAGE_SIZE, label: 'listQuestionCategories' }
       );
     } catch {
       reportRpcFailure('question_categories.select', 'read');
@@ -1762,11 +1803,23 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   async #readOrderKeys(): Promise<StoredOrderKeys | undefined> {
     try {
       const [categories, questions] = await Promise.all([
-        this.#readInStoredOrder<OrderKeyedRow>('question_categories', 'id, sort_order', 'readOrderKeys'),
-        this.#readInStoredOrder<OrderKeyedRow & { category_id: string }>(
-          'questions',
-          'id, category_id, sort_order',
-          'readOrderKeys'
+        fetchAllRows<KeyedRow>(
+          (from, to) =>
+            this.scopedFrom('question_categories')
+              .select('id, sort_order')
+              .order('sort_order', { nullsFirst: false })
+              .order('id')
+              .range(from, to),
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'readOrderKeys' }
+        ),
+        fetchAllRows<KeyedRow & { category_id: string }>(
+          (from, to) =>
+            this.scopedFrom('questions')
+              .select('id, category_id, sort_order')
+              .order('sort_order', { nullsFirst: false })
+              .order('id')
+              .range(from, to),
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'readOrderKeys' }
         )
       ]);
       return { categories, questions };
