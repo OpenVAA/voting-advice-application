@@ -1050,6 +1050,25 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
   }
 
   /**
+   * Set the E2E project's offered locales and default through the service role; null locales = every supported locale.
+   *
+   * Both columns are written in one update, so the table's CHECK sees the default inside the new list. A server reads the change within its locale memo's window, so a caller that drives pages afterwards waits until a fresh page load shows the new routing.
+   *
+   * @param locales - The offered locales, or `null` to store no subset.
+   * @param defaultLocale - The project's default locale, which a non-null list must hold.
+   * @throws Error if the update fails or matches no project.
+   */
+  async setProjectLocales(locales: ReadonlyArray<string> | null, defaultLocale: string): Promise<void> {
+    const { data, error } = await this.client
+      .from('projects')
+      .update({ locales: locales === null ? null : [...locales], default_locale: defaultLocale })
+      .eq('id', this.projectId)
+      .select('id');
+    if (error) throw new Error(`setProjectLocales: update failed: ${error.message}`);
+    if (!data || data.length !== 1) throw new Error(`setProjectLocales: no project ${this.projectId}`);
+  }
+
+  /**
    * Give an existing user a grant at account scope.
    *
    * Such a user reaches every project of the account, not only this client's project, so a test that writes it removes the user, with its grants, in its own hooks.

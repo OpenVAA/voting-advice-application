@@ -6,6 +6,7 @@
 # Usage:
 #   - tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/run-01
 #   - tests/scripts/e2e-run.sh --run-dir /abs/path/run-01 --project eperm07-term-trigger
+#   - tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/run-01 --project perm-locale-subset --no-deps
 #   - FRONTEND_PORT=5273 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/run-01
 #   - tests/scripts/e2e-run.sh --self-test
 #
@@ -18,6 +19,7 @@
 #   --grep <pattern>   OPTIONAL. Passed to Playwright as --grep <pattern>, to run only the tests whose title matches. Recorded in env-posture.txt as grep.
 #   --no-restore       OPTIONAL. Skip the closing restore of the checkout's stack (`yarn db:stop`, then `yarn db:start`) that puts back the edge runtime the identity provider's function server replaced. Meant only for a run followed by stopping the stack, which discards the restore. The stack is left without its edge-runtime container, and a later wrapper run refuses such a stack with status 9 while preparing the identity provider, so before any other use of it run `yarn db:stop && yarn db:start`. restore.txt says the restore was skipped. Recorded in env-posture.txt as restore=skipped (restore=on without the flag).
 #   --workers <n>      OPTIONAL. A positive whole number, passed to Playwright as --workers=<n>, overriding the config's worker count. Recorded in env-posture.txt as workers_override.
+#   --no-deps          OPTIONAL, and only together with --project. Passed to Playwright as --no-deps, so the named project runs without the projects it depends on. For iterating on one terminal-node spec that seeds its own data; not evidence of a green suite, and never a plan's targeted run. Recorded in env-posture.txt as no_deps=1.
 #   --self-test        Instead of an E2E run, exercise the host-suspend heartbeat on its own, in a scratch directory: it must stay silent on an awake host under CPU load, and under a hold shorter than its threshold, and it must end the run as void when it is held with SIGSTOP for longer than the threshold. Then the key server's bind decision: the loopback on macOS, the address a stubbed lookup answers on Linux, and a refusal on Linux when the lookup answers no address or the unspecified one. Needs no database, no dev server and no --run-dir. HEARTBEAT_SELF_TEST_AWAKE_S (default 15) is the length of the loaded leg and HEARTBEAT_SELF_TEST_BUSY_LOOPS (default: one per CPU) the number of busy loops it runs; the leg prints the distribution of the wake-up lateness it observed, which is the measurement the threshold rests on.
 #
 # Prerequisites:
@@ -108,6 +110,7 @@ PROJECT=""
 VITE_DEBUG=false
 GREP=""
 WORKERS=""
+NO_DEPS=false
 DB_RESET=true
 WATCH=true
 RESTORE=true
@@ -759,6 +762,10 @@ while [ $# -gt 0 ]; do
       WORKERS="$2"
       shift 2
       ;;
+    --no-deps)
+      NO_DEPS=true
+      shift
+      ;;
     --self-test)
       SELF_TEST=true
       shift
@@ -776,7 +783,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ "$SELF_TEST" = true ]; then
-  if [ -n "$RUN_DIR" ] || [ -n "$PROJECT" ] || [ "$DB_RESET" != true ] || [ "$WATCH" != true ] || [ "$VITE_DEBUG" != false ] || [ -n "$GREP" ] || [ -n "$WORKERS" ]; then
+  if [ -n "$RUN_DIR" ] || [ -n "$PROJECT" ] || [ "$DB_RESET" != true ] || [ "$WATCH" != true ] || [ "$VITE_DEBUG" != false ] || [ -n "$GREP" ] || [ -n "$WORKERS" ] || [ "$NO_DEPS" != false ]; then
     echo "e2e-run.sh: --self-test takes no other argument" >&2
     exit 2
   fi
@@ -785,6 +792,13 @@ fi
 
 if [ -z "$RUN_DIR" ]; then
   echo "e2e-run.sh: --run-dir is required" >&2
+  exit 2
+fi
+
+# Without --project, --no-deps would drop the dependency edges of the whole suite, which orders the specs that share the served project; refused before anything is created or started.
+if [ "$NO_DEPS" = true ] && [ -z "$PROJECT" ]; then
+  echo "e2e-run.sh: --no-deps needs --project <name>" >&2
+  usage >&2
   exit 2
 fi
 
@@ -1334,6 +1348,7 @@ HOST_AT_START="$(host_snapshot start)"
   echo "grep=${GREP:-none}"
   echo "workers_override=${WORKERS:-none}"
   if [ "$RESTORE" = true ]; then echo "restore=on"; else echo "restore=skipped"; fi
+  echo "no_deps=$( [ "$NO_DEPS" = true ] && echo 1 || echo 0 )"
   echo "expected_retries=0"
   echo "expected_workers=$(expected_workers)"
   echo "heartbeat_interval_s=$HEARTBEAT_INTERVAL_S"
@@ -1552,6 +1567,9 @@ if [ -n "$GREP" ]; then
 fi
 if [ -n "$WORKERS" ]; then
   PW_ARGS+=(--workers="$WORKERS")
+fi
+if [ "$NO_DEPS" = true ]; then
+  PW_ARGS+=(--no-deps)
 fi
 PW_ARGS+=(--reporter=html,json)
 
