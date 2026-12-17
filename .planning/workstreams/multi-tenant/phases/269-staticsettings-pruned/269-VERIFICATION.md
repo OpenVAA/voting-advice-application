@@ -4,7 +4,7 @@ round: 1
 scope: "STATIC-02, STATIC-03, STATIC-06 (plans 269-01..269-05); STATIC-04/05 deferred"
 verified: 2026-12-17T17:20:00Z
 verified_at_commit: ce00ac517
-status: human_needed
+status: passed
 score: 13/13 round-1 must-haves verified (2 roadmap success criteria deferred with STATIC-04/05)
 overrides_applied: 0
 deferred:
@@ -14,8 +14,9 @@ deferred:
   - truth: "Overlay docs classify colors and font as 'deployment-wide (compiled)'; once STATIC-04/05 land they must be reclassified as defaults a project overrides"
     addressed_in: "Phase 269 round 2"
     evidence: "instance/README.md:68-72 and the static-settings docs page say per-project colours and fonts are not available in this release; true of the tree today, to be revised with STATIC-04/05."
-human_verification:
-  - test: "Confirm the operator round 269-OPERATOR-ROUND.md Q1 answer applied at the star: the pool (supportedLocales) is enforced at the application tier only (createProject and setProjectLocales refuse before the request; effectiveProjectLocales drops a stored entry on read), with no database-side refusal"
+human_verification_resolved:
+  - resolved: "2026-12-17, operator: \"in the app only\" (the ★; no database-side pool check)"
+    test: "Confirm the operator round 269-OPERATOR-ROUND.md Q1 answer applied at the star: the pool (supportedLocales) is enforced at the application tier only (createProject and setProjectLocales refuse before the request; effectiveProjectLocales drops a stored entry on read), with no database-side refusal"
     expected: "The operator accepts that SC4's 'a subset entry outside it is refused' is met by the application writers, and that a direct create_project / set_project_locales RPC call can store a pool-external entry that is never served (T-269-06), or orders the database-side alternative (a stop item)"
     why_human: "Q1-Q7 were unanswered at planning and applied at the star by default; whether application-tier refusal satisfies the contract is an operator decision, not something the code can settle"
 ---
@@ -25,7 +26,7 @@ human_verification:
 **Phase Goal:** The static settings hold only what is deployment-wide by nature; everything a tenant might change is either per project or a default a project overrides.
 **Round-1 scope:** STATIC-02, STATIC-03, STATIC-06 (plans 269-01..269-05). STATIC-04 and STATIC-05 are held on v2.20 BRAND-01/02 (not in this branch's history) and are reported as deferred, not gaps.
 **Verified:** 2026-12-17 at `ce00ac517` (the diff `2074bfa86..ce00ac517`, after the full E2E run, touches only `.planning/` files)
-**Status:** human_needed (all round-1 truths verified in code; one operator-round decision awaits confirmation)
+**Status:** passed for round 1 (all round-1 truths verified in code; the operator confirmed Q1 at the ★ on 2026-12-17: "in the app only")
 **Re-verification:** No — initial verification
 
 ## Goal Achievement
@@ -42,7 +43,7 @@ human_verification:
 | 6 | 269-02: an overlay setting `dataAdapter` fails the build naming `SUPABASE_PAGE_SIZE` | VERIFIED | `packages/app-shared/src/settings/resolveStaticSettings.ts:16-20,38-40` (`REMOVED_KEYS`, checked before the merge); `resolveStaticSettings.test.ts:42-43`. |
 | 7 | 269-02: an overlay setting `publisherLogo` fails the build naming the project's app-customization logo | VERIFIED | Same `REMOVED_KEYS` entry; test in `resolveStaticSettings.test.ts` passes. |
 | 8 | 269-02 / STATIC-06 (logo bullet): `AppLogo` shows the project's `publisherLogo` or the bundled OpenVAA logo; no static logo tier | VERIFIED | `apps/frontend/src/lib/dynamic-components/appLogo/AppLogo.svelte:47-54` reads only `appCustomization.current.publisherLogo`, else the bundled logo; `ctx.darkMode` read through the context (no destructure). `AppLogo.svelte.test.ts` passes (rerun). |
-| 9 | SC4 / STATIC-06: `supportedLocales` is the pool every project's subset is drawn from; an entry outside it is refused | VERIFIED (see human item) | `supabaseAdminWriter.ts:1667` (`createProject`) and `:1881` (`setProjectLocales`) call one helper `isValidLocaleSubset` (`:2011-2020`) before the RPC; `isOfferedLocale` (`apps/frontend/src/lib/i18n/init.ts:67`) tests against `locales`, built from `staticSettings.supportedLocales` (`init.ts:19-27`). Cases `supabaseAdminWriter.test.ts:2228-2237,2646-2650`. Refusal is application-tier only; a direct RPC can store an out-of-pool entry, which the read tier drops (operator-round Q1 at the star, T-269-06). |
+| 9 | SC4 / STATIC-06: `supportedLocales` is the pool every project's subset is drawn from; an entry outside it is refused | VERIFIED (Q1 confirmed by the operator 2026-12-17) | `supabaseAdminWriter.ts:1667` (`createProject`) and `:1881` (`setProjectLocales`) call one helper `isValidLocaleSubset` (`:2011-2020`) before the RPC; `isOfferedLocale` (`apps/frontend/src/lib/i18n/init.ts:67`) tests against `locales`, built from `staticSettings.supportedLocales` (`init.ts:19-27`). Cases `supabaseAdminWriter.test.ts:2228-2237,2646-2650`. Refusal is application-tier only; a direct RPC can store an out-of-pool entry, which the read tier drops (operator-round Q1 at the star, T-269-06). |
 | 10 | 269-03: writers and read tier draw from the same pool | VERIFIED | `apps/frontend/src/lib/i18n/projectLocales.test.ts:59-75` derives the pool from `staticSettings.supportedLocales`, checks it with `isOfferedLocale`, and holds that an accepted subset is served unchanged and a refused entry dropped by `effectiveProjectLocales`; passes (rerun). |
 | 11 | SC4: overlay docs say which keys are defaults and which deployment-wide | VERIFIED | `instance/README.md:61-72` five-key table (`admin.email` default; `appVersion`, `colors`/`font` deployment-wide (compiled), `supportedLocales` deployment-wide pool) and the static-settings page with a scope word per key. The plan's must-have phrase "will override" for colors/font was deliberately not used (docs describe the tree as it is; plan action table and 269-04-SUMMARY deviation agree); reclassification is deferred with STATIC-04/05. |
 | 12 | 269-04: docs name no removed key as a setting; page size documented as `SUPABASE_PAGE_SIZE`; removed keys documented as failing the build; writers documented as refusing pool-external locales | VERIFIED | `dataAdapter`/`publisherLogo` appear in docs only in the "fails the build" sentences (`instance/README.md:110`, static-settings page § Instance overlay). Page-size and pool-refusal paragraphs present on the static-settings page. |
@@ -106,7 +107,7 @@ No `scripts/*/tests/probe-*.sh` declared or implied by this phase. SKIPPED.
 |-------------|-------------|--------|----------|
 | STATIC-02 | 269-02, 269-04 | SATISFIED | truths 1, 2 |
 | STATIC-03 | 269-01, 269-02, 269-04 | SATISFIED | truths 3-6, 12 |
-| STATIC-06 | 269-02, 269-03, 269-04 | SATISFIED (pending operator confirmation of Q1) | truths 1, 7-12 |
+| STATIC-06 | 269-02, 269-03, 269-04 | SATISFIED (operator confirmed Q1, 2026-12-17) | truths 1, 7-12 |
 | STATIC-04 | — | DEFERRED | held on v2.20 BRAND-01 |
 | STATIC-05 | — | DEFERRED | held on v2.20 BRAND-02 |
 
@@ -130,9 +131,11 @@ No debt markers, no stubs.
 **Expected:** Either accept that `createProject`/`setProjectLocales` refuse before the request and `effectiveProjectLocales` drops a stored out-of-pool entry, with a direct RPC able to store one that is never served (T-269-06), or order the database-side alternative (a stop item).
 **Why human:** Q1-Q7 were unanswered and applied at the star by default (269-05-SUMMARY § Pending operator review, item 1). Whether this meets SC4's "a subset entry outside it is refused" is the operator's decision. The rest of that review list is wording and scope choices, also reversible. None of it blocks round 1.
 
+**Resolved 2026-12-17:** the operator confirmed "in the app only": application-tier refusal, no database-side pool check.
+
 ### Gaps Summary
 
-No gaps. Every round-1 must-have from plans 269-01..05 and the round-1 parts of roadmap SC1, SC2 and SC4 hold in the code, and the spot-checks rerun green. SC3 (STATIC-04/05) is deferred to round 2 because v2.20 BRAND-01/02 are not on this branch, so the phase stays open. Status is `human_needed` only because the operator round was applied at its defaults and still needs the operator's confirmation.
+No gaps. Every round-1 must-have from plans 269-01..05 and the round-1 parts of roadmap SC1, SC2 and SC4 hold in the code, and the spot-checks rerun green. SC3 (STATIC-04/05) is deferred to round 2 because v2.20 BRAND-01/02 are not on this branch, so the phase stays open. The operator confirmed the Q1 default on 2026-12-17 ("in the app only"), so round 1 has no open human item.
 
 ---
 

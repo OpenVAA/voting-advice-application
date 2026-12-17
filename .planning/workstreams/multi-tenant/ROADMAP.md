@@ -256,7 +256,7 @@ Plans:
   3. Account and bulk mail are sent from the one verified deployment sender with the project's display name and the project's resolved admin contact as reply-to, checked in Mailpit for two projects.
   4. Every mail send, Edge Function call and frontend server log line that serves a project carries the project id in a structured field; a test shows a send for each of two projects logged with its own project, and the guide names one way to read per-project figures (a Supabase log drain or the relay's stamped events). The phase closes on a green full E2E run.
 **Plans**: 10 plans (written at the ★ of `270-OPERATOR-ROUND.md`)
-- [ ] 270-01-PLAN.md — operator round; pure served-project gate and origin core (`_shared/servedProject.ts`); every link builder takes the origin as a value
+- [x] 270-01-PLAN.md — operator round; pure served-project gate and origin core (`_shared/servedProject.ts`); every link builder takes the origin as a value
 - [ ] 270-02-PLAN.md — the project's sender identity (`senderName`, `adminContact`, `MAIL_REPLY_TO`) in `sendMail`; the functions' log line as one JSON object
 - [ ] 270-03-PLAN.md — `project_primary_host(uuid)`, migration `00044`, pgTAP `96` (renumbered by the v2.21 rebase)
 - [ ] 270-04-PLAN.md — `account-access` serves the request's project through the gate, mails from its origin, as it, with call and mail lines
@@ -403,7 +403,7 @@ Plans:
 | 267. Per-Project Settings and Admin Contact | v2.22 | 9/9 | Complete    | 2026-12-14 |
 | 268. Per-Project Locale Subsets | v2.22 | 13/13 | Complete    | 2026-12-17 |
 | 269. StaticSettings Pruned | v2.22 | 5/TBD | Round 1 complete (STATIC-02/03/06); STATIC-04/05 held on v2.20 BRAND-01/02 | - |
-| 270. Edge Functions per Project | v2.22 | 0/TBD | Not started | - |
+| 270. Edge Functions per Project | v2.22 | 1/10 | In progress | - |
 | 271. Downstream Contract and Seams | v2.22 | 0/TBD | Not started | - |
 | 272. Central Bank-ID Callback and Multi-Host Probes | v2.22 | 0/TBD | Not started | - |
 | 273. Two-Project Isolation Proof | v2.22 | 0/TBD | Not started | - |
