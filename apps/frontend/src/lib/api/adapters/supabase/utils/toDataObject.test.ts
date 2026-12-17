@@ -105,4 +105,15 @@ describe('toDataObject', () => {
       order: 7
     });
   });
+
+  it('leaves a name stored only in a locale outside the offered ones empty', () => {
+    const row = { id: 'abc', name: { sv: 'S' } };
+    expect(toDataObject(row, 'en', 'en', [], ['en', 'fi'])).toEqual({
+      id: 'abc',
+      name: null,
+      shortName: null,
+      info: null
+    });
+    expect(toDataObject(row, 'en', 'en')).toEqual({ id: 'abc', name: 'S', shortName: null, info: null });
+  });
 });

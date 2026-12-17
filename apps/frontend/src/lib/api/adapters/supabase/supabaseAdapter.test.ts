@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
+import { locales } from '#lib/i18n/index.ts';
+import { runInI18nScope } from '#lib/server/i18n/requestScope.ts';
 import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import { SupabaseDataProvider } from './dataProvider/supabaseDataProvider';
 import { SupabaseDataWriter } from './dataWriter/supabaseDataWriter';
@@ -233,5 +235,19 @@ describe("a projectless page's session-only writer (projectId null)", () => {
     expect(client.auth.updateUser).toHaveBeenCalledWith({ password: 'a-new-password' });
     expectNoRequest(client);
     vi.unstubAllGlobals();
+  });
+});
+
+describe("the adapter's offered locales", () => {
+  it("are the scope's list when the adapter is built inside it", () => {
+    runInI18nScope({ overrides: {}, defaultLocale: 'en', locales: ['en', 'fi'] }, () => {
+      expect(build().adapter.locales).toEqual(['en', 'fi']);
+    });
+  });
+
+  it('are the pool when the scope names none', () => {
+    runInI18nScope({ overrides: {} }, () => {
+      expect(build().adapter.locales).toEqual(locales);
+    });
   });
 });

@@ -27,12 +27,13 @@ const VERSION = '2026-11-30 10:00:00.123456+00';
 /** The version a stored write answers. */
 const NEW_VERSION = '2026-11-30T10:05:00.654321+00:00';
 
-// Mock #lib/i18n so tests can assert locale flow into _logout's server POST. The mock replaces the whole module, so the offered-locale test is supplied too.
+// Mock #lib/i18n so tests can assert locale flow into _logout's server POST. The mock replaces the whole module, so the offered-locale test and the project's offered locales are supplied too.
 const i18nMocks = vi.hoisted(() => ({ getLocale: vi.fn(() => 'en'), getDefaultLocale: vi.fn(() => 'en') }));
 vi.mock('#lib/i18n/index.ts', () => ({
   getLocale: i18nMocks.getLocale,
   getDefaultLocale: i18nMocks.getDefaultLocale,
-  isOfferedLocale: (value: unknown) => typeof value === 'string' && ['en', 'fi', 'sv'].includes(value)
+  isOfferedLocale: (value: unknown) => typeof value === 'string' && ['en', 'fi', 'sv'].includes(value),
+  getProjectLocales: () => ['en', 'fi', 'sv']
 }));
 
 /**

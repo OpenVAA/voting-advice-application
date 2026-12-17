@@ -54,4 +54,16 @@ describe('localizeRow', () => {
     // Original nested object should be unchanged
     expect(nestedObj.fillingInfo).toEqual({ en: 'Fill', fi: 'Tayta' });
   });
+
+  it('leaves a field stored only in a locale outside the offered ones empty', () => {
+    const row = { name: { sv: 'S' }, custom_data: { fillingInfo: { sv: 'Fyll' } } };
+    expect(localizeRow(row, ['name', 'custom_data.fillingInfo'], 'en', 'en', ['en', 'fi'])).toEqual({
+      name: null,
+      custom_data: { fillingInfo: null }
+    });
+    expect(localizeRow(row, ['name', 'custom_data.fillingInfo'], 'en', 'en')).toEqual({
+      name: 'S',
+      custom_data: { fillingInfo: 'Fyll' }
+    });
+  });
 });

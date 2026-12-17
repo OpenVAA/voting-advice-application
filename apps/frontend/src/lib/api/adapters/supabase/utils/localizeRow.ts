@@ -9,12 +9,19 @@ import { getLocalized } from '@openvaa/app-shared';
  *   JSONB objects, shallow-cloning each intermediate level to avoid mutating the input row.
  *
  * Fields that are `null`, `undefined`, or point to non-object intermediates are silently skipped.
+ * @param row - The database row. It is not mutated.
+ * @param fields - The fields to localize, top-level or in dot notation.
+ * @param locale - The requested locale.
+ * @param defaultLocale - The fallback locale.
+ * @param locales - The locales a value may be picked in. Absent: every key.
+ * @returns A copy of the row with each field resolved to a string or `null`.
  */
 export function localizeRow(
   row: Record<string, unknown>,
   fields: Array<string>,
   locale: string,
-  defaultLocale: string
+  defaultLocale: string,
+  locales?: ReadonlyArray<string>
 ): Record<string, unknown> {
   const result: Record<string, unknown> = { ...row };
 
@@ -22,7 +29,12 @@ export function localizeRow(
     const dotIndex = field.indexOf('.');
     if (dotIndex === -1) {
       // Top-level field
-      result[field] = getLocalized(result[field] as Record<string, string> | null | undefined, locale, defaultLocale);
+      result[field] = getLocalized(
+        result[field] as Record<string, string> | null | undefined,
+        locale,
+        defaultLocale,
+        locales
+      );
     } else {
       // Nested dot-notation path (e.g. "custom_data.fillingInfo")
       const topKey = field.slice(0, dotIndex);
@@ -35,7 +47,13 @@ export function localizeRow(
       }
 
       // Shallow-clone the top-level object to avoid mutation
-      result[topKey] = localizeNested({ ...(topValue as Record<string, unknown>) }, restPath, locale, defaultLocale);
+      result[topKey] = localizeNested(
+        { ...(topValue as Record<string, unknown>) },
+        restPath,
+        locale,
+        defaultLocale,
+        locales
+      );
     }
   }
 
@@ -50,12 +68,13 @@ function localizeNested(
   obj: Record<string, unknown>,
   path: string,
   locale: string,
-  defaultLocale: string
+  defaultLocale: string,
+  locales?: ReadonlyArray<string>
 ): Record<string, unknown> {
   const dotIndex = path.indexOf('.');
   if (dotIndex === -1) {
     // Leaf key — localize it
-    obj[path] = getLocalized(obj[path] as Record<string, string> | null | undefined, locale, defaultLocale);
+    obj[path] = getLocalized(obj[path] as Record<string, string> | null | undefined, locale, defaultLocale, locales);
     return obj;
   }
 
@@ -68,6 +87,6 @@ function localizeNested(
     return obj;
   }
 
-  obj[key] = localizeNested({ ...(nested as Record<string, unknown>) }, rest, locale, defaultLocale);
+  obj[key] = localizeNested({ ...(nested as Record<string, unknown>) }, rest, locale, defaultLocale, locales);
   return obj;
 }
