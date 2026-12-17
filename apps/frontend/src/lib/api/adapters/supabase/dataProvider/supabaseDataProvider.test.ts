@@ -8,6 +8,7 @@ import {
 } from '@openvaa/data';
 import { Constants } from '@openvaa/supabase-types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { runInI18nScope } from '#lib/server/i18n/requestScope.ts';
 import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import { SupabaseDataProvider } from './supabaseDataProvider';
 import {
@@ -2062,6 +2063,48 @@ describe('SupabaseDataProvider', () => {
       expect(result[0].name).toBe('Election FI');
       expect(result[0].shortName).toBe('E-FI');
       expect(result[0].info).toBe('Info FI');
+    });
+
+    it('leaves a name stored only in a locale the project does not offer empty, and shows it when every locale is offered', async () => {
+      mockSupabase._mockResponses['elections'] = {
+        data: [
+          {
+            id: 'e1',
+            name: { sv: 'Val' },
+            short_name: null,
+            info: null,
+            sort_order: 1,
+            election_date: null,
+            nomination_shape: 'organization_list',
+            current_round: 1,
+            multiple_rounds: false,
+            color: null,
+            image: null,
+            custom_data: null,
+            subtype: null,
+            election_constituency_groups: []
+          }
+        ],
+        error: null
+      };
+      const config: SupabaseAdapterConfig = {
+        fetch: vi.fn(),
+        client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID,
+        locale: 'en'
+      };
+
+      const subsetProvider = runInI18nScope(
+        { overrides: {}, defaultLocale: 'en', locales: ['en', 'fi'] },
+        () => new SupabaseDataProvider(config)
+      );
+      const poolProvider = runInI18nScope(
+        { overrides: {}, defaultLocale: 'en' },
+        () => new SupabaseDataProvider(config)
+      );
+
+      expect((await subsetProvider.getElectionData())[0].name ?? '').toBe('');
+      expect((await poolProvider.getElectionData())[0].name).toBe('Val');
     });
 
     it('applies id filter when options.id is provided', async () => {
