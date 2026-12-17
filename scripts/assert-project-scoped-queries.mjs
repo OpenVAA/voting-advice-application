@@ -377,6 +377,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/feedbackWriter/supabaseFeedbackWriter.ts`,
   `${ADAPTER_DIR}/sessionGone.ts`,
   `${ADAPTER_DIR}/utils/convertFilterValue.ts`,
+  `${ADAPTER_DIR}/utils/edgeRuntimeRefusal.ts`,
   `${ADAPTER_DIR}/utils/entityImageUpload.ts`,
   `${ADAPTER_DIR}/utils/entityNominations.ts`,
   `${ADAPTER_DIR}/utils/invitationAccess.ts`,

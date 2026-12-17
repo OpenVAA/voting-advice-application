@@ -24,6 +24,7 @@ import { constants } from '#lib/utils/constants.ts';
 import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
 import { isSessionGone } from '../sessionGone';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
+import { EDGE_RUNTIME_REFUSAL_RETRY_DELAY_MS, isEdgeRuntimeRefusalResponse } from '../utils/edgeRuntimeRefusal';
 import { removeUploadedEntityImages, uploadEntityImage } from '../utils/entityImageUpload';
 import { parseEntityNominations } from '../utils/entityNominations';
 import {
@@ -111,6 +112,14 @@ import type { ParseSource } from '../utils/parseOutcome.type';
  * The user metadata key the account's preferred locale is stored under, the one `public.resolve_email_variables` reads for the account's mail.
  */
 const PREFERRED_LOCALE_KEY = 'preferred_locale';
+
+/**
+ * Whether a `functions.invoke` error is the edge runtime's refusal of a request no worker ran. `functions.invoke` keeps the response as the error's `context` when an answer came.
+ */
+async function refusedByEdgeRuntime(error: unknown): Promise<boolean> {
+  const context = (error as { context?: unknown }).context;
+  return context instanceof Response && isEdgeRuntimeRefusalResponse(context);
+}
 
 /**
  * How many sign-outs of the browser's client this document is making now. The client reports a sign-out before its `signOut` returns, so a sign-out reported while this is above zero is this document's own. Only a browser counts: a server render has no other tab to tell its own sign-out from.
@@ -291,6 +300,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
    * Call one operation of the `account-access` Edge Function for this adapter's project.
    *
    * The one site that invokes the function, so every operation names its project the same way. `operation` and `project_id` are written after the operation's own fields, so no field can replace either.
+   *
+   * A request the edge runtime refused before any worker ran it, as it does when the worker it chose has just retired, is sent once more after a short wait: the function did no work for it, so the second request is the only one it sees.
    * @param operation - The operation to call.
    * @param fields - The operation's own fields.
    * @returns The function's answer, not yet validated.
@@ -301,9 +312,15 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     operation: 'check-code' | 'request-link' | 'code-sign-in' | 'request-recovery' | 'confirm-address',
     fields: Record<string, string>
   ): Promise<unknown> {
-    const { data, error } = await this.supabase.functions.invoke('account-access', {
-      body: { ...fields, operation, project_id: this.projectId }
-    });
+    const invoke = () =>
+      this.supabase.functions.invoke('account-access', {
+        body: { ...fields, operation, project_id: this.projectId }
+      });
+    let { data, error } = await invoke();
+    if (error && (await refusedByEdgeRuntime(error))) {
+      await new Promise((resolve) => setTimeout(resolve, EDGE_RUNTIME_REFUSAL_RETRY_DELAY_MS));
+      ({ data, error } = await invoke());
+    }
     if (error) {
       const context = (error as { context?: unknown }).context;
       if (context instanceof Response && context.status === 429)
