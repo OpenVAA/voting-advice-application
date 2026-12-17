@@ -181,7 +181,7 @@ AUDIT § 11.
 
   Done in Phase 267 with these narrowings: the reply-to is answered to the mail functions (`account_access_mail_settings.adminContact`) but not yet set on a message, which EDGE-03 (Phase 270) does (267 Q1); the opt-in (`set_admin_contact_opt_in`, stored in `private.admin_contact_opt_ins`) is listed only by the definer-only `private.project_contact_recipients`, whose notifications Phase 270.1 delivers (267 Q2).
 - [ ] **STATIC-02**: `appVersion` stays a static, deployment-wide setting.
-- [ ] **STATIC-03**: `dataAdapter.pageSize` leaves `StaticSettings` for one frontend constant. A test holds that constant equal to `max_rows` in both `config.toml` and the hosted settings.
+- [x] **STATIC-03**: `dataAdapter.pageSize` leaves `StaticSettings` for one frontend constant. A test holds that constant equal to `max_rows` in both `config.toml` and the hosted settings.
 - [ ] **STATIC-04**: The static `colors` are only the default theme.
   - The project's stored theme inputs (v2.20 BRAND-01) override them per request.
   - No per-instance theme is compiled that a project cannot override.
@@ -393,7 +393,7 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | CFG-05 | Phase 267 | Complete |
 | STATIC-01 | Phase 267 | Complete |
 | STATIC-02 | Phase 269 | Pending |
-| STATIC-03 | Phase 269 | Pending |
+| STATIC-03 | Phase 269 | Complete |
 | STATIC-04 | Phase 269 | Pending |
 | STATIC-05 | Phase 269 | Pending |
 | STATIC-06 | Phase 269 | Pending |
