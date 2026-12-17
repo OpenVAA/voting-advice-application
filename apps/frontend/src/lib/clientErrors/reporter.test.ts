@@ -3,6 +3,7 @@ import { page } from '$app/state';
 import {
   CLIENT_ERROR_PATH,
   ERROR_TYPE_PATTERN,
+  LEAVING_WINDOW_MS,
   MAX_CLIENT_ERROR_REPORT_BYTES,
   MAX_REPORTS_PER_PAGE
 } from './clientErrorReport';
@@ -211,6 +212,28 @@ describe('what is dropped', () => {
   it('sends at most ten reports per page', () => {
     for (let i = 0; i < 11; i++) raiseError(new TypeError(`distinct ${'x'.repeat(i + 1)}`));
     expect(fetchStub).toHaveBeenCalledTimes(10);
+  });
+
+  describe('while the page is being left', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('drops what the browser raises as it cancels the page loads, between beforeunload and the next page', () => {
+      vi.useFakeTimers();
+      window.dispatchEvent(new Event('beforeunload'));
+      raiseRejection(new TypeError('Importing a module script failed.'));
+      raiseError(new TypeError('cancelled'));
+      expect(fetchStub).not.toHaveBeenCalled();
+    });
+
+    it('reports again once a navigation that did not leave the page has had time to settle', () => {
+      vi.useFakeTimers();
+      window.dispatchEvent(new Event('beforeunload'));
+      vi.advanceTimersByTime(LEAVING_WINDOW_MS);
+      raiseRejection(new TypeError('after a download link'));
+      expect(fetchStub).toHaveBeenCalledTimes(1);
+    });
   });
 });
 

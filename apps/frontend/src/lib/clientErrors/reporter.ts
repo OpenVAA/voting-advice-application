@@ -3,7 +3,7 @@
  *
  * ## What it catches
  *
- * Uncaught errors (`error` on the window) and unhandled promise rejections (`unhandledrejection`), once the client `init` hook has installed the listeners, the unexpected navigation and render errors the client `handleError` hook hands to {@link reportNavigationError}, and the errors code catches and handles but still wants seen, which it hands to {@link reportClientError}; {@link toReportableMediaError} turns a media element's `MediaError` into such an error. It drops an opaque cross-origin error (no error object), an error raised by a script of another origin or scheme, such as a browser extension, and an aborted request.
+ * Uncaught errors (`error` on the window) and unhandled promise rejections (`unhandledrejection`), once the client `init` hook has installed the listeners, the unexpected navigation and render errors the client `handleError` hook hands to {@link reportNavigationError}, and the errors code catches and handles but still wants seen, which it hands to {@link reportClientError}; {@link toReportableMediaError} turns a media element's `MediaError` into such an error. It drops an opaque cross-origin error (no error object), an error raised by a script of another origin or scheme, such as a browser extension, an aborted request, and what the window raises in the {@link LEAVING_WINDOW_MS} after `beforeunload`, while the browser cancels the page's loads.
  *
  * ## What it sends
  *
@@ -18,7 +18,12 @@
 import { postKeepalive } from '#lib/utils/postKeepalive.ts';
 import { version } from '$app/env';
 import { page } from '$app/state';
-import { CLIENT_ERROR_PATH, MAX_CLIENT_ERROR_REPORT_BYTES, MAX_REPORTS_PER_PAGE } from './clientErrorReport';
+import {
+  CLIENT_ERROR_PATH,
+  LEAVING_WINDOW_MS,
+  MAX_CLIENT_ERROR_REPORT_BYTES,
+  MAX_REPORTS_PER_PAGE
+} from './clientErrorReport';
 import { keptMessage, safeBuild, safeErrorType, safeFrames, safeRouteId } from './scrub';
 import type { ClientErrorKind, WireReport } from './clientErrorReport';
 
@@ -95,6 +100,7 @@ export function createClientErrorReporter(): ClientErrorReporter {
   const fingerprints = new Set<string>();
   let reporting = false;
   let installed = false;
+  let leavingTimer: ReturnType<typeof setTimeout> | undefined;
 
   /**
    * Build, deduplicate, cap and send one report. Never throws.
@@ -129,6 +135,7 @@ export function createClientErrorReporter(): ClientErrorReporter {
   function onError(event: ErrorEvent): void {
     if (event.error === null || event.error === undefined) return;
     if (event.filename && !isSameOrigin(event.filename, origin)) return;
+    if (leavingTimer !== undefined) return;
     report('error', event.error, page.route.id);
   }
 
@@ -138,7 +145,18 @@ export function createClientErrorReporter(): ClientErrorReporter {
    * @param event - The window's rejection event.
    */
   function onRejection(event: PromiseRejectionEvent): void {
+    if (leavingTimer !== undefined) return;
     report('rejection', event.reason, page.route.id);
+  }
+
+  /**
+   * The `beforeunload` listener: what the window raises for {@link LEAVING_WINDOW_MS} from now is dropped.
+   */
+  function onBeforeUnload(): void {
+    clearTimeout(leavingTimer);
+    leavingTimer = setTimeout(() => {
+      leavingTimer = undefined;
+    }, LEAVING_WINDOW_MS);
   }
 
   return {
@@ -147,11 +165,15 @@ export function createClientErrorReporter(): ClientErrorReporter {
       installed = true;
       window.addEventListener('error', onError);
       window.addEventListener('unhandledrejection', onRejection);
+      window.addEventListener('beforeunload', onBeforeUnload);
     },
     uninstall() {
       installed = false;
       window.removeEventListener('error', onError);
       window.removeEventListener('unhandledrejection', onRejection);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      clearTimeout(leavingTimer);
+      leavingTimer = undefined;
     },
     reportNavigationError(error, routeId, status) {
       report('navigation', error, routeId, status);
