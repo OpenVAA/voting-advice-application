@@ -1,6 +1,6 @@
 # Phase 222: Device walk of the video player (operator checklist)
 
-**Status: Not walked. Awaiting the operator (plan 222-15).**
+**Status: Part A done on 2026-12-17 (run `voiceover-video-20261217-230332`, head `4e5405535f`, 12 passed; findings in `222-WALK.md` § macOS VoiceOver). Part B awaits the operator.**
 
 Two parts, on the operator's Mac and an iPhone, in this order:
 

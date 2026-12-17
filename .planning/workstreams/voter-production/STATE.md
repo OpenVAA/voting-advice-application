@@ -4,8 +4,8 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 15
 status: executing
-stopped_at: 222-14 complete (video-content developers page with the WCAG 1.2.5 duty, publishers Videos section, regenerated component docs, device-walk seed and media scripts and 222-DEVICE-WALK.md for the Mac VoiceOver run and the iPhone pass, audit rows carried to 222 closed, question route +22.6 KB gzip over the pre-222 tree; a9a5a34a5/55222eaf6/d8b925a84; no E2E run, delta 0); next 222-15 (operator checkpoints)
-last_updated: "2026-12-17T18:00:00.000Z"
+stopped_at: 222-15 Part A (macOS VoiceOver) done and its findings fixed, full run 222-full green 1110/1110 at 4e5405535f, CI evidence run 50164087957 started; next the operator's iPhone pass (222-DEVICE-WALK.md Part B), then 222-15 and 222-16 summaries
+last_updated: "2026-12-17T21:50:00.000Z"
 last_activity: 2026-12-17
 progress:
   total_phases: 13
@@ -164,5 +164,5 @@ The 2026-12-17 restack replayed the branch with `git rebase --onto`; the ranking
 
 ## Session Continuity
 
-**Stopped At:** 222-14 complete (docs, device-walk checklist, audit closure, bundle +22.6 KB); next execute 222-15, whose two tasks are operator checkpoints
+**Stopped At:** 222-15 Task 1 done on 2026-12-17. The macOS VoiceOver walk ran on the operator's Mac three times: voiceover-video-20261217-211822 and -224130 red (4 of 5 tests), -225811 and -230332 green (12 passed). Findings V1-V4 of `222-WALK.md`: WebM clips re-encoded as VP9 Profile 0 (9a74938f5a; Profile 1 loads but never plays in macOS WebKit), the browser brought to the front after Guidepup's item chooser and the caption test replaying the ended clip (4107411760), the idle spinner hidden from assistive technology (1d8d1d3513, red-first unit test). Part B of 222-DEVICE-WALK.md rewritten for stack slot 1 (API 54421, dev server 5183 by `--port`, Vite started directly because the `dev` script resets `PUBLIC_SUPABASE_URL`) and its setup and cleanup steps run on the Mac (fce26883b9, 4e5405535f). 222-16 Task 2 done early: `tests/e2e-runs/222-full` green 1110/1110 (148 projects, the restack baseline; plan 15 added no E2E test), 29.7 min, no VOID, restore ok, at 4e5405535f, after build, lint:check and test:unit green. 222-16 Task 3: evidence commit 198dec50a (tree of 4e5405535f without .planning/, on origin/main 340a20070) pushed to ci-evidence/222-webkit-video-2, run 50164087957; the push of the feature head to ci-evidence/222-webkit-video started no run (300-file paths limit). Next: the iPhone pass (Task 2), its findings (Task 3), then 222-16 Task 1 re-checks; a code fix after the pass needs a new full run and evidence run.
 **Resume File:** .planning/workstreams/voter-production/phases/222-app-rendered-captions/222-15-PLAN.md

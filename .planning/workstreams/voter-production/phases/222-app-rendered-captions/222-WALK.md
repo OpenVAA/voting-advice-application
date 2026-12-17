@@ -6,7 +6,7 @@ The player of a question video (`Video`, `VideoControls`, `VideoCaptions`, `Vide
 | ------- | --------- | ---- | ----- |
 | Keyboard | Plan 222-12 | 309d3b4a4 (green run 222-12-perm-question-video-3) | Playwright Chromium, `perm-question-video (keyboard and touch walk — unauthenticated)`; CI `webkit-video` runs the same spec in WebKit |
 | Touch | Plan 222-12 | 309d3b4a4 (green run 222-12-perm-question-video-3) | Playwright Chromium with `phoneUse(COMMON_PHONE)` (390x844, `hasTouch`, `isMobile`) and a 320x640 viewport |
-| macOS VoiceOver | Plan 222-15 | | Operator's Mac |
+| macOS VoiceOver | Plan 222-15 | 4e5405535f (green run voiceover-video-20261217-230332, 12 passed, no phrase "Loading" in the five spoken logs) | `yarn test:e2e:voiceover:video`, Guidepup 0.41.0 and the real VoiceOver in Playwright's WebKit 26.6, macOS 26.5.1, Apple M3 Max |
 | iPhone | Plan 222-15 | | Operator's iPhone |
 
 ## Keyboard
