@@ -1,0 +1,255 @@
+/**
+ * @file What a branded page must show, derived from the project's stored customization, and the assertions that read it off a page.
+ *
+ * The expected colours come from `deriveTheme` over the template's own inputs and the expected addresses from the paths the writer stored, so nothing here copies a value the application computes.
+ */
+
+import { themeDeclarations, validateStoredCustomization } from '@openvaa/app-shared';
+import { expect } from '@playwright/test';
+import { testIds } from './testIds';
+import type { ResolvedPalette, ResolvedTheme, StoredCustomization } from '@openvaa/app-shared';
+import type { Locator, Page } from '@playwright/test';
+
+/** A colour scheme of the page. */
+export type BrandScheme = keyof ResolvedTheme;
+
+/** The addresses of an image with a light and a dark file. */
+export interface SchemedUrls {
+  light: string;
+  dark: string;
+}
+
+/**
+ * The public addresses of the branding assets a project's stored customization names.
+ */
+export interface BrandingUrls {
+  logo: SchemedUrls;
+  favicon: SchemedUrls;
+  poster: SchemedUrls;
+  /** The address of the regular face, the one the page preloads. */
+  preloadedFace: string;
+  /** The family the faces are declared under. */
+  fontFamily: string;
+}
+
+/**
+ * The URL the browser is given for Supabase: `PUBLIC_SUPABASE_URL`, which the dev server hands the browser and the Playwright config loads from the same environment file, else `SUPABASE_URL`.
+ *
+ * @returns The URL without a trailing slash.
+ * @throws When neither is set, since the address of a stored asset cannot be known then.
+ */
+export function browserSupabaseUrl(): string {
+  const url = (process.env.PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL)?.trim();
+  if (!url) throw new Error('branding: neither PUBLIC_SUPABASE_URL nor SUPABASE_URL is set');
+  return url.replace(/\/+$/, '');
+}
+
+/**
+ * The public address of an object of the `public-assets` bucket.
+ *
+ * @param path - The object's path in the bucket.
+ */
+export function publicAssetUrl(path: string): string {
+  return `${browserSupabaseUrl()}/storage/v1/object/public/public-assets/${path}`;
+}
+
+/**
+ * Read the branding addresses off a stored customization.
+ *
+ * @param stored - The `customization` column as stored.
+ * @returns Every asset's public address.
+ * @throws When the customization is refused by the application's validator or lacks one of the branded members.
+ */
+export function brandingUrlsOf(stored: Record<string, unknown>): BrandingUrls {
+  const customization: StoredCustomization = validateStoredCustomization(stored);
+  const { font, publisherLogo, favicon, poster } = customization;
+  if (font?.source !== 'upload') throw new Error('branding: the stored customization has no uploaded font');
+  const regular = font.faces.find((face) => face.weight === 400 && !face.italic);
+  if (!regular) throw new Error('branding: the stored font has no regular 400 face');
+  return {
+    logo: schemedUrlsOf(publisherLogo, 'publisherLogo'),
+    favicon: schemedUrlsOf(favicon, 'favicon'),
+    poster: schemedUrlsOf(poster, 'poster'),
+    preloadedFace: publicAssetUrl(regular.path),
+    fontFamily: font.family
+  };
+}
+
+/**
+ * The light and dark addresses of a stored image.
+ *
+ * @param image - The stored image.
+ * @param member - The member's name, for the error.
+ */
+function schemedUrlsOf(image: { path: string; pathDark?: string } | null | undefined, member: string): SchemedUrls {
+  if (!image?.pathDark) throw new Error(`branding: the stored ${member} has no light and dark file`);
+  return { light: publicAssetUrl(image.path), dark: publicAssetUrl(image.pathDark) };
+}
+
+/**
+ * Read custom properties as the document's root resolves them.
+ *
+ * @param page - The page to read.
+ * @param names - The custom properties, each with its leading `--`.
+ * @returns Each property's computed value, trimmed.
+ */
+export async function readRootProperties(page: Page, names: ReadonlyArray<string>): Promise<Record<string, string>> {
+  return page.evaluate((properties) => {
+    const style = getComputedStyle(document.documentElement);
+    return Object.fromEntries(properties.map((name) => [name, style.getPropertyValue(name).trim()]));
+  }, names);
+}
+
+/**
+ * The `rgb()` form Chromium computes for a `#rrggbb` colour.
+ *
+ * @param hex - The colour as `#rrggbb`.
+ */
+function rgbOf(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16));
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+/**
+ * Assert that the document's root sets every variable of a palette to its value.
+ *
+ * @param page - The page to read.
+ * @param palette - The palette the page must paint.
+ */
+export async function expectPalettePainted(page: Page, palette: ResolvedPalette): Promise<void> {
+  const expected = Object.fromEntries(themeDeclarations(palette));
+  expect(await readRootProperties(page, Object.keys(expected))).toEqual(expected);
+}
+
+/**
+ * Assert that the document's base font is the brand's family, ahead of every fallback.
+ *
+ * @param page - The page to read.
+ * @param family - The brand's font family.
+ */
+export async function expectBrandFont(page: Page, family: string): Promise<void> {
+  const { '--font-base': fontBase } = await readRootProperties(page, ['--font-base']);
+  expect(fontBase.startsWith(`'${family}'`), `--font-base is ${fontBase}`).toBe(true);
+}
+
+/**
+ * The element of the page head a selector names.
+ *
+ * @param page - The page to read.
+ * @param selector - A selector of the head's elements by tag and attributes.
+ */
+function headElement(page: Page, selector: string): Locator {
+  // reason: the head's `meta`, `link` and `style` elements have no role and carry no test id; a tag and attribute selector inside `head` is locale-stable and is how a browser itself finds them.
+  // eslint-disable-next-line playwright/no-restricted-locators
+  return page.locator(`head ${selector}`);
+}
+
+/**
+ * The image of the header's logo, inside the menu toggle that holds it.
+ *
+ * @param page - The page to read.
+ */
+function headerLogoImage(page: Page): Locator {
+  // reason: the logo is hidden from assistive technology inside the menu toggle, so it has no role; a tag sub-locator scoped to the toggle's test id is locale-stable, and the toggle holds one image.
+  // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+  return page.getByTestId(testIds.shared.navigation.menuToggle).locator('img');
+}
+
+/**
+ * The `<picture>` of a poster, found by the address of its light file.
+ *
+ * @param page - The page to read.
+ * @param lightUrl - The address of the poster's light file.
+ */
+function posterPicture(page: Page, lightUrl: string): Locator {
+  // reason: a poster without a stored alt is decorative, with an empty `alt` and so no role, and no poster carries a test id; its own `src` names it, locale-stably.
+  // eslint-disable-next-line playwright/no-restricted-locators
+  return page.locator(`picture:has(> img[src="${lightUrl}"])`);
+}
+
+/**
+ * Assert that the header's logo shows the given file.
+ *
+ * @param page - The page to read.
+ * @param url - The address the logo's current source must be.
+ */
+export async function expectHeaderLogo(page: Page, url: string): Promise<void> {
+  await expect(headerLogoImage(page)).toHaveJSProperty('currentSrc', url);
+}
+
+/**
+ * Assert that the header bar is painted in the given colour.
+ *
+ * @param page - The page to read.
+ * @param hex - The colour as `#rrggbb`.
+ */
+export async function expectHeaderBackground(page: Page, hex: string): Promise<void> {
+  const toggle = page.getByTestId(testIds.shared.navigation.menuToggle);
+  await expect
+    .poll(() =>
+      toggle.evaluate((element) =>
+        element.parentElement ? getComputedStyle(element.parentElement).backgroundColor : ''
+      )
+    )
+    .toBe(rgbOf(hex));
+}
+
+/**
+ * Assert that the page links the brand's favicon, with its dark file for the dark scheme.
+ *
+ * @param page - The page to read.
+ * @param favicon - The favicon's addresses.
+ */
+export async function expectBrandFavicon(page: Page, favicon: SchemedUrls): Promise<void> {
+  await expect(headElement(page, 'link[rel="icon"]:not([media])')).toHaveAttribute('href', favicon.light);
+  await expect(headElement(page, 'link[rel="icon"][media="(prefers-color-scheme: dark)"]')).toHaveAttribute(
+    'href',
+    favicon.dark
+  );
+}
+
+/**
+ * Assert that both `theme-color` metas carry the colour of their scheme.
+ *
+ * @param page - The page to read.
+ * @param colours - The colour of each scheme as `#rrggbb`.
+ */
+export async function expectThemeColors(page: Page, colours: Record<BrandScheme, string>): Promise<void> {
+  await expect(headElement(page, 'meta[name="theme-color"][media="(prefers-color-scheme: light)"]')).toHaveAttribute(
+    'content',
+    colours.light
+  );
+  await expect(headElement(page, 'meta[name="theme-color"][media="(prefers-color-scheme: dark)"]')).toHaveAttribute(
+    'content',
+    colours.dark
+  );
+}
+
+/**
+ * Assert how many `#project-theme` elements the page holds.
+ *
+ * @param page - The page to read.
+ * @param count - The expected count.
+ */
+export async function expectProjectThemeCount(page: Page, count: number): Promise<void> {
+  await expect(headElement(page, '#project-theme')).toHaveCount(count);
+}
+
+/**
+ * Assert that a poster offers its dark file for the dark scheme, that the browser shows the given one of its files, and that its image carries the given alt text.
+ *
+ * @param page - The page to read.
+ * @param poster - The poster's addresses.
+ * @param shown - The address the poster's current source must be.
+ * @param alt - The poster image's `alt`; the empty default is a decorative poster.
+ */
+export async function expectPoster(page: Page, poster: SchemedUrls, shown: string, alt = ''): Promise<void> {
+  const picture = posterPicture(page, poster.light);
+  // reason: a `<picture>`'s `source` has no role, its `img` has none when the poster is decorative and a localized name otherwise, and neither carries a test id; tag sub-locators scoped to the picture its own `src` names are locale-stable.
+  // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+  await expect(picture.locator('source[media="(prefers-color-scheme: dark)"]')).toHaveAttribute('srcset', poster.dark);
+  // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+  const image = picture.locator('img');
+  await expect(image).toHaveJSProperty('currentSrc', shown);
+  await expect(image).toHaveAttribute('alt', alt);
+}

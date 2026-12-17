@@ -1,0 +1,5 @@
+{
+  "adminApp.error": {
+    "unauthorized": "Vous n’êtes pas autorisé·e à accéder à cet espace"
+  }
+}

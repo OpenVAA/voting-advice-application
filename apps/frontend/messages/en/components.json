@@ -1,0 +1,213 @@
+{
+  "components": {
+    "accordionSelect": {
+      "collapsedAriaInfo": "Tap to show all options",
+      "listboxAriaLabel": "Select an option"
+    },
+    "constituencySelector": {
+      "selectPrompt": "Select {constituencyGroup}"
+    },
+    "headingGroup": {
+      "roleDescription": "Heading group"
+    },
+    "input": {
+      "addImage": "Add an image",
+      "allSelected": "All selected",
+      "changeImage": "Change the image",
+      "colorPicker": "Colour picker",
+      "deleteOption": "Deselect {option}",
+      "error": {
+        "fileLoadingError": "Failed to load the file.",
+        "invalidColor": "The colour is not valid. Enter a hex code such as #2546a8.",
+        "invalidDate": "The date is not valid.",
+        "invalidEmail": "The email address is not valid.",
+        "invalidFile": "The file is invalid.",
+        "invalidNumber": "The number is not valid.",
+        "invalidUrl": "The URL is not valid.",
+        "oversizeFile": "The file is too large. The maximum size is {maxFilesize} MB."
+      },
+      "errorWithLabel": "{label}: {error}",
+      "hideTranslations": "Hide",
+      "hideTranslationsLabel": "Hide translations",
+      "imageInfo": "The maximum size is for the image is {maxFilesize} MB. Please be patient when saving, the image may take a while to load.",
+      "itemPosition": "item {position} of {count}",
+      "moveOptionDown": "Move {option} down, {position}, {field}",
+      "moveOptionUp": "Move {option} up, {position}, {field}",
+      "multilingualInfo": "You can enter your answer in all the languages of the application if you wish.",
+      "noColor": "No colour",
+      "noImage": "No image",
+      "noneSelected": "None selected",
+      "optionAdded": "{option} added. {selection}",
+      "optionMoved": "{option} moved to position {position} of {count}",
+      "optionRemoved": "{option} removed. {selection}",
+      "removeOptionInField": "Deselect {option}, {position}, {field}",
+      "requiredLocaleInfo": "Required language: {language}. The other languages are optional.",
+      "selectAnother": "Select another",
+      "selectFirst": "Select first",
+      "selectOne": "Select",
+      "selectedOptions": "Selected: {options}",
+      "showTranslations": "Translations"
+    },
+    "matchScore": {
+      "label": "match",
+      "score": "{score}%"
+    },
+    "multipleTextInput": {
+      "add": "Add item",
+      "itemMoved": "Item moved to position {position} of {count}",
+      "itemRemoved": "Item {position} removed",
+      "moveDown": "Move down, {position}",
+      "moveUp": "Move up, {position}",
+      "namedItemMoved": "“{text}” moved to position {position} of {count}",
+      "namedItemRemoved": "“{text}” removed",
+      "remove": "Remove item, {position}"
+    },
+    "passwordInput": {
+      "showPassword": "Reveal password"
+    },
+    "passwordValidator": {
+      "met": "Met:",
+      "notMet": "Not met:",
+      "strength": "Password strength"
+    },
+    "preHeading": {
+      "roleDescription": "Pre-title"
+    },
+    "preventNavigation": {
+      "unsavedChanges": "You have unsaved changes. Are you sure you want to leave this page?"
+    },
+    "ranking": {
+      "poolLabel": "Not yet ranked",
+      "emptyHint": "Choose the options below in your order of preference.",
+      "rankOption": "Rank {option} as number {rank}, {question}",
+      "rowControl": "{action}, rank {position} of {count}, {question}",
+      "moveOptionUp": "Move {option} up",
+      "moveOptionDown": "Move {option} down",
+      "sharedCell": "{both}:",
+      "removeOption": "Remove {option} from the ranking",
+      "startOver": "Start over",
+      "added": "Added {option} at rank {rank} of {count}.",
+      "moved": "Moved {option} to rank {rank} of {count}.",
+      "removed": "Removed {option} from the ranking.",
+      "cleared": "Ranking cleared.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 left to rank.",
+            "count=*": "{count} left to rank."
+          }
+        }
+      ],
+      "complete": "Ranking complete.",
+      "capReached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "You have ranked the most allowed, 1 option. Remove it to rank another.",
+            "count=*": "You have ranked the most allowed, {count} options. Remove one to rank another."
+          }
+        }
+      ],
+      "rankAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Rank 1 option.",
+            "count=*": "Rank all {count} options."
+          }
+        }
+      ],
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Choose your top option.",
+            "count=*": "Rank your top {count} options."
+          }
+        }
+      ],
+      "rankAtLeast": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Rank at least 1 option.",
+            "count=*": "Rank at least {count} options."
+          }
+        }
+      ],
+      "rankRange": "Rank {min} to {max} options.",
+      "notRanked": "Not ranked",
+      "notRankedList": "Not ranked: {options}",
+      "rankHeader": "Rank"
+    },
+    "select": {
+      "noMatchingOptions": "No matching options found",
+      "placeholder": "Select an option below"
+    },
+    "timedModal": {
+      "timeLeft": [
+        {
+          "declarations": ["input seconds"],
+          "selectors": ["seconds"],
+          "match": {
+            "seconds=1": "1 second left",
+            "seconds=*": "{seconds} seconds left"
+          }
+        }
+      ]
+    },
+    "video": {
+      "captionBackground": "Caption background",
+      "captionBackgrounds": {
+        "none": "None, outlined text",
+        "solid": "Solid",
+        "translucent": "Semi-transparent"
+      },
+      "captionColour": "Caption colour",
+      "captionColours": {
+        "black": "Black on white",
+        "white": "White on black",
+        "yellow": "Yellow on black"
+      },
+      "captionSample": "This is how captions look.",
+      "captionSize": "Caption size",
+      "captions": "Captions",
+      "error": "Sorry, there seems to be some trouble with the video. You can try to reload the page or use the button below to switch to a text view.",
+      "exitFullscreen": "Exit full screen",
+      "fullscreen": "Full screen",
+      "hideCaptions": "Hide subtitles",
+      "jumpBack": "Jump back",
+      "jumpForward": "Jump forward",
+      "mute": "Mute",
+      "normalSpeed": "Normal",
+      "pause": "Pause",
+      "pauseLoop": "Pause background video",
+      "play": "Play",
+      "playVideo": "Play video",
+      "playbackSpeed": "Playback speed",
+      "progressLabel": "Video progress",
+      "progressValue": "{current} of {total}",
+      "replay": "Replay",
+      "resumeLoop": "Play background video",
+      "settings": "Video settings",
+      "showCaptions": "Show subtitles",
+      "showTranscript": "Show video as text",
+      "showVideo": "Show video",
+      "subtitles": "Subtitles",
+      "transcript": "Text",
+      "transcriptToggleLabel": "Switch between video and text",
+      "unmute": "Unmute",
+      "unsupportedWarning": "Unfortunately, your browser does not support this kind of video.",
+      "video": "Video"
+    },
+    "questionExtendedInfo": {
+      "title": "Learn more"
+    }
+  }
+}
