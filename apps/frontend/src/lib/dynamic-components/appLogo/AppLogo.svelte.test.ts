@@ -1,5 +1,5 @@
 /**
- * `AppLogo`, mounted against a fake app context, for which logo it shows: the backend's publisher logo, otherwise the static `staticSettings.publisherLogo`, otherwise the OpenVAA logo; for how the browser is left to pick the light or dark file by `prefers-color-scheme`; and for the `alt` text each tier gives.
+ * `AppLogo`, mounted against a fake app context, for which logo it shows: the project's app-customization `publisherLogo`, otherwise the OpenVAA logo; for which file it shows of a logo with or without a dark version; and for the `alt` text each logo gives.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -12,7 +12,7 @@ const { box, context } = vi.hoisted(() => {
   const box = {
     publisherLogo: undefined as Logo | undefined,
     publisherName: undefined as string | undefined,
-    staticLogo: undefined as Logo | undefined
+    dark: false
   };
   const context = {
     t: (key: string) => key,
@@ -26,22 +26,18 @@ const { box, context } = vi.hoisted(() => {
 });
 
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
+// The settings object carries a `publisherLogo` the component must not read.
 vi.mock('@openvaa/app-shared', async (importActual) => {
   const actual = await importActual<typeof AppShared>();
   return {
     ...actual,
-    staticSettings: {
-      ...actual.staticSettings,
-      get publisherLogo() {
-        return box.staticLogo;
-      }
-    }
+    staticSettings: { ...actual.staticSettings, publisherLogo: { url: '/static.png', urlDark: '/static-dark.png' } }
   };
 });
 
 const AppLogo = (await import('./AppLogo.svelte')).default;
 
-describe('AppLogo — the logo tier, its dark version and its alt text', () => {
+describe('AppLogo — the project logo or the OpenVAA logo, its dark version and its alt text', () => {
   let target: HTMLElement;
   let component: ReturnType<typeof mount> | undefined;
 
@@ -50,7 +46,7 @@ describe('AppLogo — the logo tier, its dark version and its alt text', () => {
     document.body.appendChild(target);
     box.publisherLogo = undefined;
     box.publisherName = undefined;
-    box.staticLogo = undefined;
+    box.dark = false;
   });
 
   afterEach(() => {
@@ -65,23 +61,28 @@ describe('AppLogo — the logo tier, its dark version and its alt text', () => {
     return target.querySelector('img');
   }
 
-  it('shows the publisher logo over the static logo', () => {
-    box.publisherLogo = { url: '/db.png' };
-    box.staticLogo = { url: '/static.png' };
+  async function openVAALogoTitle(): Promise<string | null | undefined> {
+    await vi.waitFor(() => expect(target.querySelector('svg')).not.toBeNull());
+    return target.querySelector('svg title')?.textContent;
+  }
+
+  it('shows the light file of a project logo in light mode', () => {
+    box.publisherLogo = { url: '/db.png', urlDark: '/db-dark.png' };
     expect(render()?.getAttribute('src')).toBe('/db.png');
   });
 
-  it('offers a dark file through a source the browser picks in the dark scheme', () => {
+  it('shows the dark file of a project logo in dark mode', () => {
     box.publisherLogo = { url: '/db.png', urlDark: '/db-dark.png' };
-    const img = render();
-    const source = target.querySelector('picture > source');
-    expect(source?.getAttribute('media')).toBe('(prefers-color-scheme: dark)');
-    expect(source?.getAttribute('srcset')).toBe('/db-dark.png');
-    expect(img?.parentElement?.tagName).toBe('PICTURE');
-    expect(img?.getAttribute('src')).toBe('/db.png');
+    box.dark = true;
+    expect(render()?.getAttribute('src')).toBe('/db-dark.png');
   });
 
-  it('shows a logo with no dark file in both schemes, without an invert filter', () => {
+  it('shows the dark file of an inverse project logo in light mode', () => {
+    box.publisherLogo = { url: '/db.png', urlDark: '/db-dark.png' };
+    expect(render({ inverse: true })?.getAttribute('src')).toBe('/db-dark.png');
+  });
+
+  it('shows a logo with no dark version as it is in dark mode', () => {
     box.publisherLogo = { url: '/db.png' };
     const img = render();
     expect(target.querySelector('source')).toBeNull();
@@ -89,53 +90,43 @@ describe('AppLogo — the logo tier, its dark version and its alt text', () => {
     expect(target.innerHTML).not.toContain('invert');
   });
 
-  it('gives the static logo the same dark source', () => {
-    box.staticLogo = { url: '/static.png', urlDark: '/static-dark.png' };
-    const img = render();
-    const source = target.querySelector('picture > source');
-    expect(source?.getAttribute('media')).toBe('(prefers-color-scheme: dark)');
-    expect(source?.getAttribute('srcset')).toBe('/static-dark.png');
-    expect(img?.getAttribute('src')).toBe('/static.png');
+  it('shows a logo with no dark version as it is with inverse', () => {
+    box.publisherLogo = { url: '/db.png' };
+    expect(render({ inverse: true })?.getAttribute('src')).toBe('/db.png');
+    expect(target.firstElementChild?.getAttribute('class') ?? '').not.toMatch(/invert/);
   });
 
-  it('shows a static logo with no dark file in both schemes', () => {
-    box.staticLogo = { url: '/static.png' };
-    const img = render();
-    expect(target.querySelector('source')).toBeNull();
-    expect(img?.getAttribute('src')).toBe('/static.png');
-  });
-
-  it('falls through to the static logo when the publisher logo has no url', () => {
-    box.publisherLogo = {};
-    box.staticLogo = { url: '/static.png' };
-    expect(render()?.getAttribute('src')).toBe('/static.png');
-  });
-
-  it('shows the OpenVAA logo when neither logo is set', async () => {
+  it('shows the OpenVAA logo with its own title when there is no project logo', async () => {
     expect(render()).toBeNull();
-    await vi.waitFor(() => expect(target.querySelector('svg')).not.toBeNull());
+    expect(await openVAALogoTitle()).toBe('common.openVAA');
   });
 
-  it('names a static logo with the application name when nothing else names it', () => {
-    box.staticLogo = { url: '/static.png' };
-    expect(render()?.getAttribute('alt')).toBe('dynamic.appName');
+  it('shows the OpenVAA logo even when the app-shared settings object carries an extra publisherLogo', async () => {
+    box.dark = true;
+    expect(render()).toBeNull();
+    expect(await openVAALogoTitle()).toBe('common.openVAA');
   });
 
-  it('names a static logo with the publisher name when there is one', () => {
-    box.staticLogo = { url: '/static.png' };
+  it('shows the OpenVAA logo when the project logo has no url', async () => {
+    box.publisherLogo = {};
+    expect(render()).toBeNull();
+    expect(await openVAALogoTitle()).toBe('common.openVAA');
+  });
+
+  it('names a project logo with the publisher name', () => {
+    box.publisherLogo = { url: '/db.png' };
     box.publisherName = 'Pub';
     expect(render()?.getAttribute('alt')).toBe('Pub');
   });
 
-  it('names a static logo with the alt prop when it is given', () => {
-    box.staticLogo = { url: '/static.png' };
+  it('names a project logo with the alt prop when it is given', () => {
+    box.publisherLogo = { url: '/db.png' };
     box.publisherName = 'Pub';
     expect(render({ alt: 'Given' })?.getAttribute('alt')).toBe('Given');
   });
 
-  it('keeps the empty alt of a publisher logo with no publisher name', () => {
+  it('keeps the empty alt of a project logo with no publisher name', () => {
     box.publisherLogo = { url: '/db.png' };
-    box.staticLogo = { url: '/static.png' };
     expect(render()?.getAttribute('alt')).toBe('');
   });
 

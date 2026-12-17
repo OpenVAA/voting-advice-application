@@ -33,3 +33,14 @@ describe('a project that stores none of the per-project keys', () => {
     expect('admin' in dynamicSettings).toBe(false);
   });
 });
+
+describe('appVersion is deployment-wide', () => {
+  it('is a member of neither the stored settings nor the dynamic settings type', () => {
+    expectTypeOf<'appVersion' extends keyof StoredSettings ? true : false>().toEqualTypeOf<false>();
+    expectTypeOf<'appVersion' extends keyof DynamicSettings ? true : false>().toEqualTypeOf<false>();
+  });
+
+  it('is refused as an unknown key by the strict stored settings schema', () => {
+    expect(StoredSettingsSchema.safeParse({ appVersion: { version: 2 } }).success).toBe(false);
+  });
+});
