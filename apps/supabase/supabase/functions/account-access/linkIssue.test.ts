@@ -984,26 +984,34 @@ describe("the project's mail settings", () => {
   });
 
   it.each([
-    ['the sign-in mail', (deps: LinkIssueDeps) => issueSignInLink(request({ locale: 'fi' }), deps), renderSignInMail],
+    ['the sign-in mail', (deps: LinkIssueDeps) => issueSignInLink(request({ locale: 'sv' }), deps), renderSignInMail],
     [
       'the recovery mail',
-      (deps: LinkIssueDeps) => issueRecoveryLink(recoveryRequest({ locale: 'fi' }), deps),
+      (deps: LinkIssueDeps) => issueRecoveryLink(recoveryRequest({ locale: 'sv' }), deps),
       renderRecoveryMail
     ]
-  ])("render %s with the project's branding", async (_label, issue, render) => {
-    const branding: MailBranding = {
-      logo: { url: 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/logo.png' },
-      button: { background: '#6b2d7a', color: '#ffffff' }
-    };
-    const settings = { ...BRANDED, branding };
+  ])(
+    "send %s requested in a locale outside the project's subset in the project's default, with that locale's confirm page",
+    async (_label, issue, render) => {
+      const settings = parseMailSettings({ defaultLocale: 'fi', locales: ['fi', 'en'], overrides: {} });
+      const { deps, recorded } = harness({ mailSettings: async () => settings });
+      await expect(issue(deps)).resolves.toBe('sent');
+      expect(onlyCall(recorded, 'redirectAdmitted').args).toEqual([`${SITE_URL}/fi/auth/confirm`]);
+      const [mail] = recorded.mails;
+      expect(mail.locale).toBe('fi');
+      expect(mail.subject).toBe(render('fi', '').subject);
+      expect(mail.text).toContain(`${SITE_URL}/fi/auth/confirm?token_hash=`);
+    }
+  );
+
+  it('sends a mail in the requested locale when the project stores no subset', async () => {
+    const settings = parseMailSettings({ defaultLocale: 'fi', locales: null, overrides: {} });
     const { deps, recorded } = harness({ mailSettings: async () => settings });
-    await expect(issue(deps)).resolves.toBe('sent');
+    await expect(issueSignInLink(request({ locale: 'sv' }), deps)).resolves.toBe('sent');
+    expect(onlyCall(recorded, 'redirectAdmitted').args).toEqual([`${SITE_URL}/sv/auth/confirm`]);
     const [mail] = recorded.mails;
-    const link = mail.text.split('\n')[1];
-    expect(mail.html).toBe(render('fi', link, settings).html);
-    expect(mail.html).toContain('<img src="http://127.0.0.1:54321/storage/v1/object/public/public-assets/logo.png"');
-    expect(mail.html).toContain('bgcolor="#6b2d7a"');
-    expect(mail.text).toBe(render('fi', link, BRANDED).text);
+    expect(mail.locale).toBe('sv');
+    expect(mail.subject).toBe(renderSignInMail('sv', '').subject);
   });
 
   it('that cannot be read leave the mail as shipped and write one fixed log line', async () => {

@@ -868,3 +868,58 @@ describe('notify', () => {
     expect(mails.map(({ locale }) => locale)).toEqual(['en']);
   });
 });
+
+describe("the project's offered locales", () => {
+  const SUBSET: MailSettings = { ...EMPTY_MAIL_SETTINGS, defaultLocale: 'fi', locales: ['fi', 'en'] };
+  const NO_SUBSET: MailSettings = { ...EMPTY_MAIL_SETTINGS, defaultLocale: 'fi', locales: null };
+
+  it.each([
+    ['the default fi, under a subset without sv', SUBSET, 'fi'],
+    ['sv, with no subset', NO_SUBSET, 'sv']
+  ])('write the address-change notice to an account whose locale is sv, in %s', async (_l, settings, locale) => {
+    const { deps, mails } = fake({
+      rpc: { admin_address_change_check: { old_email: OLD, preferred_locale: 'sv' } },
+      settings
+    });
+    await runContestantAdminOperation(changeAddress(), ACTOR, deps);
+    expect(mails.map((mail) => mail.locale)).toEqual([locale, locale]);
+  });
+
+  it.each([
+    ['the default fi, under a subset without sv', SUBSET, 'fi'],
+    ['sv, with no subset', NO_SUBSET, 'sv']
+  ])('write the link mail to an account whose locale is sv, in %s', async (_l, settings, locale) => {
+    const { deps, calls, mails } = fake({
+      rpc: { admin_link_request: { email: OLD, mail: 'recovery' } },
+      accountLocale: 'sv',
+      settings
+    });
+    await runContestantAdminOperation(linkRequest(), ACTOR, deps);
+    expect(mails[0].locale).toBe(locale);
+    expect(mails[0].subject).toBe(renderAdminRecoveryMail(locale as 'fi' | 'sv', '').subject);
+    expect(calls.find(([name]) => name === 'redirectAdmitted')).toEqual([
+      'redirectAdmitted',
+      `https://vaa.example.test/${locale}/auth/confirm`
+    ]);
+  });
+
+  it.each([
+    ['the default fi, under a subset without sv', SUBSET, 'fi'],
+    ['sv, with no subset', NO_SUBSET, 'sv']
+  ])('write the request-outcome notice to a recipient whose locale is sv, in %s', async (_l, settings, locale) => {
+    const contestants = [
+      {
+        entity_type: 'candidate',
+        entity_id: ENTITY,
+        recipients: [{ email: OLD, preferred_locale: 'sv' }],
+        notices: [{ kind: 'name', outcome: 'approved', requested: null, parent_name: null, reason: null }]
+      }
+    ];
+    const { deps, mails } = fake({
+      rpc: { admin_request_notice_claim: { contestants, remaining: 0 } },
+      settings
+    });
+    await runContestantAdminOperation({ operation: 'notify', projectId: PROJECT, batchId: BATCH }, ACTOR, deps);
+    expect(mails.map((mail) => mail.locale)).toEqual([locale]);
+  });
+});
