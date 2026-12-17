@@ -625,7 +625,7 @@ async function walkToFittedQuestion(page: Page, options: WalkOptions = {}): Prom
 /**
  * Wait until the layout has fully opened the player and return the size of its root.
  *
- * The layout's container grows from zero height to the player's own once the video loads; the size is read only after the container has reached the root's height, so a resize that a test later detects is the player's own.
+ * The layout opens the player by lifting its container's `max-height` from zero, a CSS transition. While it runs, the container's single flex line is clamped to that height and the player, stretched to the line, is exactly as tall as the container, so the two heights agree long before the box has its own size. The size is therefore read only once neither the container nor the root has a transition running and the root's size held over two animation frames, so a resize that a test later detects is the player's own.
  */
 async function openPlayerBox(page: Page): Promise<BoxSize> {
   const player = page.getByTestId(testIds.shared.video);
@@ -633,10 +633,22 @@ async function openPlayerBox(page: Page): Promise<BoxSize> {
   await expect
     .poll(
       () =>
-        player.evaluate((element: HTMLElement) => {
-          const own = element.getBoundingClientRect().height;
-          const container = element.parentElement!.getBoundingClientRect().height;
-          return own > 0 && Math.abs(container - own) < 0.5;
+        player.evaluate(async (element: HTMLElement) => {
+          const container = element.parentElement!;
+          const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+          const first = element.getBoundingClientRect();
+          await nextFrame();
+          await nextFrame();
+          const second = element.getBoundingClientRect();
+          const containerHeight = container.getBoundingClientRect().height;
+          return (
+            container.getAnimations().length === 0 &&
+            element.getAnimations().length === 0 &&
+            second.height > 0 &&
+            Math.abs(second.width - first.width) < 0.5 &&
+            Math.abs(second.height - first.height) < 0.5 &&
+            Math.abs(containerHeight - second.height) < 0.5
+          );
         }),
       { timeout: 15_000 }
     )
