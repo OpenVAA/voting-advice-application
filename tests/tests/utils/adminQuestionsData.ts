@@ -101,9 +101,11 @@ export const IMPORT_TEST_IDS = Object.freeze({
   recheck: 'admin-import-recheck',
   result: 'admin-import-result',
   close: 'admin-import-close',
-  cancel: 'admin-import-cancel',
-  chooseAnother: 'admin-import-choose-another'
+  cancel: 'admin-import-cancel'
 });
+
+/** The test id of an Admin dialog's body, the region that scrolls while the dialog's actions stay. */
+export const ADMIN_DIALOG_BODY_TEST_ID = 'admin-dialog-body';
 
 /** A section of the import preview, by the kind of rows it lists. */
 export type ImportSectionKind = 'errors' | 'acknowledge' | 'create' | 'update' | 'unchanged';

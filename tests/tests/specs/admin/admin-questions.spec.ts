@@ -19,6 +19,7 @@ import {
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { TIMEOUTS } from '../../helpers';
 import {
+  ADMIN_DIALOG_BODY_TEST_ID,
   CATEGORY_PAGE_TEST_IDS,
   EDITOR_LOCALES,
   EDITOR_TEST_IDS,
@@ -378,6 +379,65 @@ async function exportJson(page: Page): Promise<DownloadedFile> {
 /** An import file renaming one owned question in English, every other value left to the stored row. */
 function renameImport(key: string, name: string): ImportFile {
   return jsonImport(`${key}.json`, [{ external_id: ownedExternalId(key), name: { en: name } }]);
+}
+
+/** The layout of the open import dialog: its box, its actions and its preview's rows region, in CSS pixels. */
+interface ImportDialogLayout {
+  viewportHeight: number;
+  rem: number;
+  box: { top: number; bottom: number; scrollHeight: number; clientHeight: number; paddingBottom: number };
+  commit: { top: number; bottom: number };
+  cancel: { top: number; bottom: number };
+  region: { height: number; scrollHeight: number; clientHeight: number; rowsHeight: number; borders: number };
+}
+
+/** Measure the open import dialog's box, Import changes, Cancel and the preview's rows region. */
+async function importDialogLayout(importDialog: AdminQuestionImportDialogFixture): Promise<ImportDialogLayout> {
+  const commit = await importDialog.commitButton().boundingBox();
+  const cancel = await importDialog.dialog().getByTestId(IMPORT_TEST_IDS.cancel).boundingBox();
+  if (!commit || !cancel) throw new Error('importDialogLayout: Import changes or Cancel has no box');
+  const measured = await importDialog
+    .dialog()
+    .getByTestId(ADMIN_DIALOG_BODY_TEST_ID)
+    .evaluate((body, previewTestId) => {
+      const box = body.parentElement!;
+      const boxRect = box.getBoundingClientRect();
+      const region = body.querySelector<HTMLElement>(`[data-testid="${previewTestId}"]`)!;
+      const rows = region.querySelector<HTMLElement>(':scope > div')!;
+      return {
+        viewportHeight: window.innerHeight,
+        rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+        box: {
+          top: boxRect.top,
+          bottom: boxRect.bottom,
+          scrollHeight: box.scrollHeight,
+          clientHeight: box.clientHeight,
+          paddingBottom: parseFloat(getComputedStyle(box).paddingBottom)
+        },
+        region: {
+          height: region.getBoundingClientRect().height,
+          scrollHeight: region.scrollHeight,
+          clientHeight: region.clientHeight,
+          rowsHeight: rows.getBoundingClientRect().height,
+          borders: region.offsetHeight - region.clientHeight
+        }
+      };
+    }, IMPORT_TEST_IDS.preview);
+  return {
+    ...measured,
+    commit: { top: commit.y, bottom: commit.y + commit.height },
+    cancel: { top: cancel.y, bottom: cancel.y + cancel.height }
+  };
+}
+
+/** Assert Import changes and Cancel lie inside the window and the dialog box, the box itself does not scroll, and nothing but the box's padding is below Cancel. */
+function expectActionsInView(layout: ImportDialogLayout): void {
+  for (const button of [layout.commit, layout.cancel]) {
+    expect(button.top).toBeGreaterThanOrEqual(Math.max(0, layout.box.top) - 1);
+    expect(button.bottom).toBeLessThanOrEqual(Math.min(layout.viewportHeight, layout.box.bottom) + 1);
+  }
+  expect(layout.box.scrollHeight).toBeLessThanOrEqual(layout.box.clientHeight + 1);
+  expect(layout.box.bottom - layout.cancel.bottom).toBeLessThanOrEqual(layout.box.paddingBottom + 1);
 }
 
 test.describe("the Admin App's question list", () => {
@@ -2969,6 +3029,99 @@ test.describe("the Admin App's question list", () => {
       const after = await adminQuestions.readQuestion(id);
       expect(after.name).toEqual({ ...written.name, en: name });
       expect(after.info).toEqual(written.info);
+    });
+
+    test('import: a long preview keeps Commit and Cancel in view and the dialog no taller than its content, on a desktop and a phone', async ({
+      page,
+      adminQuestions,
+      adminQuestionImport: importDialog
+    }) => {
+      const category = ownedExternalId('long-category');
+      const questions = Array.from({ length: 40 }, (_, index) => ({
+        external_id: ownedExternalId(`long-${index}`),
+        type: 'boolean',
+        category,
+        name: editorLocalized(`Long ${index}`)
+      }));
+      const longFile = jsonImport('long.json', questions);
+      await adminQuestions.seedProjectLocaleQuestion('short');
+      await openList(page, persona);
+
+      for (const size of [
+        { width: 1280, height: 720, regionFloorRem: 10 },
+        { width: 390, height: 664, regionFloorRem: 0 }
+      ]) {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await previewImport(page, longFile);
+        await expect(importDialog.rows('create')).toHaveCount(questions.length + 1);
+        const layout = await importDialogLayout(importDialog);
+        expectActionsInView(layout);
+        expect(layout.region.scrollHeight).toBeGreaterThan(layout.region.clientHeight);
+        expect(layout.region.height).toBeGreaterThanOrEqual(size.regionFloorRem * layout.rem - 1);
+        await importDialog.cancel();
+      }
+
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await previewImport(page, renameImport('short', `Short ${randomToken()}`));
+      await expect(importDialog.rows('update')).toHaveCount(1);
+      const short = await importDialogLayout(importDialog);
+      expectActionsInView(short);
+      expect(short.region.scrollHeight).toBeLessThanOrEqual(short.region.clientHeight + 1);
+      expect(Math.abs(short.region.height - (short.region.rowsHeight + short.region.borders))).toBeLessThanOrEqual(1);
+      await importDialog.cancel();
+    });
+
+    test('import: the preview offers only Commit and Cancel, and Needs confirmation is marked with an icon and the error colour', async ({
+      page,
+      adminQuestions,
+      adminQuestionImport: importDialog
+    }) => {
+      const answered = await adminQuestions.baseAnsweredQuestionOfType('singleChoiceOrdinal');
+      await openList(page, persona);
+      const exported = JSON.parse((await exportJson(page)).bytes.toString('utf8')) as ExportedDocument;
+      const question = exported.questions.find(({ external_id }) => external_id === answered.externalId);
+      expect(question).toBeDefined();
+      const file: ImportFile = {
+        name: 'acknowledge.json',
+        mimeType: 'application/json',
+        buffer: Buffer.from(
+          JSON.stringify({
+            ...exported,
+            question_categories: [],
+            questions: [relabelFirstChoice(`Relabelled ${randomToken()}`)(question!)]
+          }),
+          'utf8'
+        )
+      };
+
+      await previewImport(page, file);
+      await expect(importDialog.rows('acknowledge')).toHaveCount(1);
+      const dialog = importDialog.dialog();
+      await expect(dialog.getByTestId(ADMIN_DIALOG_BODY_TEST_ID).getByRole('button')).toHaveCount(0);
+      const buttons = dialog.getByRole('button');
+      await expect(buttons).toHaveCount(3);
+      await expect(importDialog.commitButton()).toHaveAccessibleName(messageOf(IMPORT_MESSAGES, 'import.commit'));
+      await expect(dialog.getByTestId(IMPORT_TEST_IDS.cancel)).toHaveAccessibleName(messageOf('common', 'cancel'));
+      await expect(dialog.getByRole('button', { name: messageOf('common', 'closeDialog'), exact: true })).toHaveCount(
+        1
+      );
+
+      const heading = importDialog
+        .section('acknowledge')
+        .getByRole('heading', { name: selectedMessageOf(IMPORT_MESSAGES, 'sections.acknowledge', { count: 1 }) });
+      await expect(heading).toBeVisible();
+      // reason: the warning icon is an aria-hidden svg, which has no role, name or test id; its tag is what marks it.
+      // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+      await expect(heading.locator('svg')).toHaveCount(1);
+      const colours = await heading.evaluate((element) => {
+        const reference = document.body.appendChild(document.createElement('span'));
+        reference.className = 'text-error';
+        const expected = getComputedStyle(reference).color;
+        reference.remove();
+        return { actual: getComputedStyle(element).color, expected };
+      });
+      expect(colours.actual).toBe(colours.expected);
+      await importDialog.cancel();
     });
 
     test('import: the summary states that rows absent from the file are left unchanged', async ({
