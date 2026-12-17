@@ -441,6 +441,8 @@ run "host_mode_off_without_a_tenant_zone" {
 
 run "host_mode_from_the_tenant_zone" {
   command = apply
+  # Its own state, so the wildcard certificate name it applies does not reach the runs with tenant_zone unset.
+  state_key = "host_mode"
 
   variables {
     tenant_zone = "vaa.test.example.org"
@@ -450,6 +452,7 @@ run "host_mode_from_the_tenant_zone" {
       XFF_DEPTH                   = "2"
       KEEP_ALIVE_TIMEOUT          = "65"
       HEADERS_TIMEOUT             = "66"
+      BODY_SIZE_LIMIT             = "16M"
       SHUTDOWN_TIMEOUT            = "25"
       PUBLIC_LOG_LEVEL            = "warn"
       ANALYTICS_PROVIDER          = "none"
@@ -479,7 +482,7 @@ run "host_mode_from_the_tenant_zone" {
   }
 
   assert {
-    condition     = length(output.task_environment_names) == 17 - 2 + 3
+    condition     = length(output.task_environment_names) == 18 - 2 + 3
     error_message = "With tenant_zone set the task must receive the list less ORIGIN and PUBLIC_PROJECT_ID, plus the three host-mode entries."
   }
 }
