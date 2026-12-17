@@ -1,3 +1,4 @@
+import { staticSettings } from '@openvaa/app-shared';
 import path from 'path';
 import { assertServedApp, FAILURE_HEADLINE } from './tests/support/preflight';
 import {
@@ -6,6 +7,7 @@ import {
   SERVED_PROJECT_PLACEHOLDER
 } from './tests/support/servedProject';
 import { runOriginFromEnv } from './tests/utils/runOrigin';
+import { awaitServedLocales } from './tests/utils/servedLocales';
 import { resolveE2eProjectId, SupabaseAdminClient } from './tests/utils/supabaseAdminClient';
 import { TESTS_DIR } from './tests/utils/testsDir';
 import type { FullConfig } from '@playwright/test';
@@ -89,6 +91,10 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   const client = new SupabaseAdminClient();
   await client.ensureProject();
 
-  // Every locale offered and English the default, as the specs expect: a run that crashed inside the locale-subset spec cannot leave the next run in another language.
+  // Every locale offered and English the default, as the specs expect: a run that crashed inside the locale-subset spec cannot leave the next run in another language. A reused dev server may still hold that spec's locales in its memo, so the restore is awaited on the served root before any spec runs; a server already serving them is read once.
   await client.setProjectLocales(null, 'en');
+  await awaitServedLocales({
+    read: async () => (await fetch(baseURL, { redirect: 'follow' })).text(),
+    expected: { defaultLocale: 'en', locales: staticSettings.supportedLocales.map(({ code }) => code) }
+  });
 }
