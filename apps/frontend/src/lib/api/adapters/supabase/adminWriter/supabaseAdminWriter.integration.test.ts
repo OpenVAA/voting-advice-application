@@ -7,7 +7,7 @@
  * What it proves, with `G` a global admin, `PA` and `PA2` admins and `PE` an editor of a project `P` the file creates:
  *
  * 1. **A global admin creates a project.** `createProject` answers `ok` with the new project's id; the project's admins and editor are granted on it.
- * 2. **Project creation refuses what the database refuses.** A subdomain on a stack with no tenant zone is `no-tenant-zone`; on a stack that has one, a label with a dot is `invalid-label` and a reserved label `reserved-label`. A project admin is `forbidden`, an unknown account `not-found`, a default locale outside the locales `invalid-locales` and a blank name `invalid`.
+ * 2. **Project creation answers each refusal with its own outcome.** A subdomain on a stack with no tenant zone is `no-tenant-zone`; on a stack that has one, a label with a dot is `invalid-label` and a reserved label `reserved-label`. A project admin is `forbidden`, an unknown account `not-found`, a default locale outside the locales `invalid-locales`, refused by the writer before any request, and a blank name `invalid`.
  * 3. **Only an account or global admin sets a project's status.** Suspending and reactivating `P` are `ok` for `G`; `PA` is `forbidden`; an unknown project is `not-found` for `G`.
  * 4. **A user lists the projects their grants reach.** `PA` reads `P` with the project admin role and `project.manage_editors`; `PE` reads it without that permission.
  * 5. **A project admin invites editors and not admins.** `PA` invites an editor (`ok`), the same address again is `duplicate`, an admin is `forbidden` and a malformed address `invalid`; `G` invites an admin (`ok`).
@@ -196,7 +196,7 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
   );
 
   it(
-    '2. project creation answers each refusal the database raises with its own outcome',
+    '2. project creation answers each refusal with its own outcome',
     async () => {
       const writer = writerOf(G, DEFAULT_PROJECT_ID);
       const base = { accountId, name: `Admin writer integration refused ${RUN_ID}`, defaultLocale: 'en' };
@@ -217,6 +217,7 @@ describe.skipIf(!hasSupabase)('SupabaseAdminWriter project administration agains
 
       expect((await writerOf(PA, P).createProject(base)).type).toBe('forbidden');
       expect((await writer.createProject({ ...base, accountId: crypto.randomUUID() })).type).toBe('not-found');
+      // The writer refuses these locales before any request.
       expect((await writer.createProject({ ...base, locales: ['en'], defaultLocale: 'fi' })).type).toBe(
         'invalid-locales'
       );
