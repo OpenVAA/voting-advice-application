@@ -256,7 +256,7 @@ Plans:
 - [x] 248-05-PLAN.md — docs site: Admin App Questions section, question interchange format page, draft key and `admin_import_questions` (wave 5)
 - [x] 248-06-PLAN.md — database skill (00039, pgTAP 84), components and data skills, app-shared README (wave 6)
 - [x] 248-07-PLAN.md — number and v2.20 boundary re-check, gates, full run `248-full` against `247-full` + deltas, milestone close readiness (wave 7)
-- [ ] 248-08-PLAN.md — gap closure: full-width Admin shell and the `AdminPage` frame; content full width, prose at reading width (UAT gaps 1, 2) (wave 1)
+- [x] 248-08-PLAN.md — gap closure: full-width Admin shell and the `AdminPage` frame; content full width, prose at reading width (UAT gaps 1, 2) (wave 1)
 - [ ] 248-09-PLAN.md — gap closure: kit `FormActions`, dismissible `StatusBanner`, `localeNames` helper, message-surface inventory (UAT gaps 5, 6, 7 foundations) (wave 1)
 - [ ] 248-10-PLAN.md — gap closure, optional side finding: `docker-compose.dev.yml` Supabase address default and docs (wave 1)
 - [ ] 248-11-PLAN.md — gap closure: language names in the UI locale across question management (UAT gap 7) (wave 2)
@@ -303,4 +303,4 @@ Plans:
 | 245. Category and Question Management | v2.21 | 14/14 | Complete | 2026-12-14 |
 | 246. Question Editor | v2.21 | 18/18 | Complete   | 2026-12-15 |
 | 247. Question Import and Export | v2.21 | 17/17 | Complete   | 2026-12-16 |
-| 248. Question Management End to End — Sign-off and Docs | v2.21 | 7/7 | Complete | 2026-12-16 |
+| 248. Question Management End to End — Sign-off and Docs | v2.21 | 8/17 | In Progress |  |
