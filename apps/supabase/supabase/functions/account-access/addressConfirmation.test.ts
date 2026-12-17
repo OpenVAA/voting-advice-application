@@ -13,7 +13,9 @@ import {
   isCompletedChange,
   isSingleConfirmation
 } from './addressConfirmation.ts';
+import { bindLog } from '../_shared/failureDetail.ts';
 import { EMPTY_MAIL_SETTINGS, parseMailSettings, renderAddressConfirmationMail } from '../_shared/mailTemplates.ts';
+import type { Log, LogFields } from '../_shared/failureDetail.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type {
@@ -72,6 +74,8 @@ interface Behaviour {
   origin?: string;
   /** What the project's mail settings read answers. Without it the project overrides nothing. */
   mailSettings?: () => Promise<MailSettings>;
+  /** The logger the deps carry. Without it every line is recorded in `logs`. */
+  log?: Log;
 }
 
 const OTHER_PROJECT = '00000000-0000-0000-0000-000000000002';
@@ -150,10 +154,12 @@ function harness(behaviour: Behaviour = {}): { deps: AddressConfirmationDeps; re
       failIf('sendMail');
       recorded.mails.push(mail);
     },
-    log(...args) {
-      recorded.logs.push(args);
-      if (behaviour.logThrows) throw new Error('the logger failed');
-    }
+    log:
+      behaviour.log ??
+      ((...args) => {
+        recorded.logs.push(args);
+        if (behaviour.logThrows) throw new Error('the logger failed');
+      })
   };
   return { deps, recorded };
 }
@@ -580,6 +586,60 @@ describe('confirmAddress: a change of address the current address’s link compl
     const { deps, recorded } = harness();
     await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('sent');
     expect(steps(recorded)).not.toContain('restoreAddress');
+  });
+});
+
+describe('confirmAddress: the origin the link starts with, in each mode', () => {
+  it.each([
+    ['host mode, a project host', 'http://p1.localhost:5173'],
+    ['single mode, SITE_URL', 'http://127.0.0.1:5173']
+  ])('starts the mailed link and the redirect question with the project origin in %s', async (_mode, origin) => {
+    const { deps, recorded } = harness({ origin });
+    await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('sent');
+    const link = new URL(recorded.mails[0].text.split('\n')[1]);
+    expect(link.origin).toBe(origin);
+    expect(link.pathname).toBe('/fi/auth/confirm');
+  });
+
+  it("mails each of two projects' confirmations a link on its own origin", async () => {
+    const first = harness({ origin: 'http://p1.localhost:5173' });
+    const second = harness({ origin: 'http://p2.localhost:5173' });
+    await confirmAddress(request(), CALLER_TOKEN, first.deps);
+    await confirmAddress(request(), CALLER_TOKEN, second.deps);
+    expect(new URL(first.recorded.mails[0].text.split('\n')[1]).origin).toBe('http://p1.localhost:5173');
+    expect(new URL(second.recorded.mails[0].text.split('\n')[1]).origin).toBe('http://p2.localhost:5173');
+  });
+});
+
+describe('confirmAddress: every line of a served request carries its project', () => {
+  const SERVED = '22222222-3333-4444-5555-666666666666';
+
+  const FAILURES: Array<[string, Behaviour]> = [
+    ['a caller that cannot be read', { accountThrows: true }],
+    ['a project origin that cannot carry a link', { origin: 'https://vaa.example/app' }],
+    [
+      'mail settings that cannot be read',
+      {
+        mailSettings: async () => {
+          throw failure('mailSettings');
+        }
+      }
+    ],
+    ['a slot that cannot be taken', { slotThrows: true }],
+    ['an invitation-hold check that rejects', { holdThrows: true }],
+    ['a failed send', { failAt: 'sendMail' }],
+    ['a failed send whose slot release rejects', { failAt: 'sendMail', releaseRejects: true }],
+    ['a change the current link completed alone', { verified: 'completed' }],
+    ['a placeholder that cannot be put back', { verified: 'completed', restoreRejects: true }]
+  ];
+
+  it.each(FAILURES)('writes every line with the project after %s', async (_label, behaviour) => {
+    const lines: Array<[string, LogFields | undefined]> = [];
+    const log = bindLog((message, fields) => lines.push([message, fields]), { project: SERVED });
+    const { deps } = harness({ ...behaviour, log });
+    await confirmAddress(request(), CALLER_TOKEN, deps);
+    expect(lines.length).toBeGreaterThan(0);
+    for (const [message, fields] of lines) expect(fields?.project, message).toBe(SERVED);
   });
 });
 

@@ -6,12 +6,14 @@
 
 import { describe, expect, it } from 'vitest';
 import { isMissingFunction, issueRecoveryLink, issueSignInLink } from './linkIssue.ts';
+import { bindLog } from '../_shared/failureDetail.ts';
 import {
   EMPTY_MAIL_SETTINGS,
   parseMailSettings,
   renderRecoveryMail,
   renderSignInMail
 } from '../_shared/mailTemplates.ts';
+import type { Log, LogFields } from '../_shared/failureDetail.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type { RequestLinkRequest, RequestRecoveryRequest } from './contract.ts';
@@ -63,6 +65,8 @@ interface Behaviour {
   adminOrigin?: string;
   /** What the project's mail settings read answers. Without it the project overrides nothing. */
   mailSettings?: () => Promise<MailSettings>;
+  /** The logger the deps carry. Without it every line is recorded in `logs`. */
+  log?: Log;
 }
 
 /** A failure whose message, like a real one, quotes what it failed on. Only its name and code may reach a log line. */
@@ -132,10 +136,12 @@ function harness(behaviour: Behaviour = {}): { deps: LinkIssueDeps; recorded: Re
       record('completeWitness', id, outcome);
       if (behaviour.witnessRejects) throw failure('completeWitness');
     },
-    log(...args) {
-      recorded.logs.push(args);
-      if (behaviour.logThrows) throw new Error('the logger failed');
-    }
+    log:
+      behaviour.log ??
+      ((...args) => {
+        recorded.logs.push(args);
+        if (behaviour.logThrows) throw new Error('the logger failed');
+      })
   };
   return { deps, recorded };
 }
@@ -952,6 +958,86 @@ describe('the origin a link starts with, by its app', () => {
     expect(onlyMail(recorded).text).toContain(
       `${PROJECT_ORIGIN}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink`
     );
+  });
+});
+
+describe('the origin a link starts with, in each mode', () => {
+  const SITE_ORIGIN = 'http://127.0.0.1:5173';
+
+  it("starts every link with SITE_URL's origin in single mode, the Admin App's included", async () => {
+    const single: Behaviour = { origin: SITE_ORIGIN, adminOrigin: SITE_ORIGIN };
+    const contestant = harness(single);
+    await issueRecoveryLink(recoveryRequest(), contestant.deps);
+    expect(onlyMail(contestant.recorded).text).toContain(
+      `${SITE_ORIGIN}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery`
+    );
+    const admin = harness(single);
+    await issueRecoveryLink(recoveryRequest({ app: 'admin' }), admin.deps);
+    expect(onlyCall(admin.recorded, 'redirectAdmitted').args).toEqual([`${SITE_ORIGIN}/fi/auth/confirm`]);
+    expect(onlyMail(admin.recorded).text).toContain(
+      `${SITE_ORIGIN}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery&next=%2Fadmin`
+    );
+  });
+
+  it("mails each of two projects' requests a link on its own origin, and the Admin App's on the central one", async () => {
+    const ADMIN = 'http://admin.localhost:5173';
+    const first = harness({ origin: 'http://p1.localhost:5173', adminOrigin: ADMIN });
+    const second = harness({ origin: 'http://p2.localhost:5173', adminOrigin: ADMIN });
+    await issueSignInLink(request(), first.deps);
+    await issueSignInLink(request(), second.deps);
+    expect(onlyMail(first.recorded).text).toContain('http://p1.localhost:5173/fi/auth/confirm?');
+    expect(onlyMail(first.recorded).text).not.toContain('p2.localhost');
+    expect(onlyMail(second.recorded).text).toContain('http://p2.localhost:5173/fi/auth/confirm?');
+    expect(onlyMail(second.recorded).text).not.toContain('p1.localhost');
+    const admin = harness({ origin: 'http://p1.localhost:5173', adminOrigin: ADMIN });
+    await issueRecoveryLink(recoveryRequest({ app: 'admin' }), admin.deps);
+    expect(onlyMail(admin.recorded).text).toContain(`${ADMIN}/fi/auth/confirm?`);
+    expect(onlyMail(admin.recorded).text).toContain('next=%2Fadmin');
+    expect(onlyMail(admin.recorded).text).not.toContain('http://p1.localhost:5173/');
+  });
+});
+
+describe('every line of a served request carries its project', () => {
+  const SERVED = '22222222-3333-4444-5555-666666666666';
+
+  /** A logger bound to the served project the way the handler binds it, over one that records every line. */
+  function boundRecorder(): { log: Log; lines: Array<[string, LogFields | undefined]> } {
+    const lines: Array<[string, LogFields | undefined]> = [];
+    return { log: bindLog((message, fields) => lines.push([message, fields]), { project: SERVED }), lines };
+  }
+
+  const FAILURES: Array<[string, Behaviour]> = [
+    ['a deployment whose sign-up is not closed', { signUpClosed: async () => false }],
+    ['a confirm page URL the auth service refuses', { redirectAdmitted: async () => false }],
+    [
+      'mail settings that cannot be read',
+      {
+        mailSettings: async () => {
+          throw failure('mailSettings');
+        }
+      }
+    ],
+    ['a failed token issue', { failAt: 'mintMagicLink' }],
+    ['a failed send', { failAt: 'sendMail' }],
+    ['a failed send whose release rejects', { failAt: 'sendMail', releaseRejects: true }],
+    ['a witness that rejects', { witnessRejects: true }],
+    [
+      'an eligibility question that rejects',
+      {
+        eligibility: async () => {
+          throw failure('eligibility');
+        }
+      }
+    ]
+  ];
+
+  it.each(FAILURES)('writes every line with the project after %s', async (_label, behaviour) => {
+    const recorder = boundRecorder();
+    const { deps } = harness({ ...behaviour, log: recorder.log });
+    await issueSignInLink(request({ witness: WITNESS }), deps);
+    await issueRecoveryLink(recoveryRequest({ witness: WITNESS }), deps);
+    expect(recorder.lines.length).toBeGreaterThan(0);
+    for (const [message, fields] of recorder.lines) expect(fields?.project, message).toBe(SERVED);
   });
 });
 
