@@ -230,6 +230,26 @@ describe('confirmAddress: the whole recipe', () => {
     expect(new URL(recorded.mails[0].text.split('\n')[1]).pathname).toBe('/en/auth/confirm');
   });
 
+  it("mails a request in a locale outside the project's subset in the project's default, with that locale's confirm page", async () => {
+    const settings = parseMailSettings({ defaultLocale: 'fi', locales: ['fi', 'en'], overrides: {} });
+    const { deps, recorded } = harness({ mailSettings: async () => settings });
+    await expect(confirmAddress(request({ locale: 'sv' }), CALLER_TOKEN, deps)).resolves.toBe('sent');
+    const [mail] = recorded.mails;
+    expect(mail.locale).toBe('fi');
+    expect(mail.subject).toBe(renderAddressConfirmationMail('fi', '').subject);
+    expect(new URL(mail.text.split('\n')[1]).pathname).toBe('/fi/auth/confirm');
+  });
+
+  it('mails in the requested locale when the project stores no subset', async () => {
+    const settings = parseMailSettings({ defaultLocale: 'fi', locales: null, overrides: {} });
+    const { deps, recorded } = harness({ mailSettings: async () => settings });
+    await expect(confirmAddress(request({ locale: 'sv' }), CALLER_TOKEN, deps)).resolves.toBe('sent');
+    const [mail] = recorded.mails;
+    expect(mail.locale).toBe('sv');
+    expect(mail.subject).toBe(renderAddressConfirmationMail('sv', '').subject);
+    expect(new URL(mail.text.split('\n')[1]).pathname).toBe('/sv/auth/confirm');
+  });
+
   it('repeats the whole recipe on a second request, so the second mail carries the second new link', async () => {
     const first = harness();
     await confirmAddress(request(), CALLER_TOKEN, first.deps);

@@ -982,6 +982,37 @@ describe("the project's mail settings", () => {
     expect(mail.text).toContain(`${SITE_URL}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery`);
   });
 
+  it.each([
+    ['the sign-in mail', (deps: LinkIssueDeps) => issueSignInLink(request({ locale: 'sv' }), deps), renderSignInMail],
+    [
+      'the recovery mail',
+      (deps: LinkIssueDeps) => issueRecoveryLink(recoveryRequest({ locale: 'sv' }), deps),
+      renderRecoveryMail
+    ]
+  ])(
+    "send %s requested in a locale outside the project's subset in the project's default, with that locale's confirm page",
+    async (_label, issue, render) => {
+      const settings = parseMailSettings({ defaultLocale: 'fi', locales: ['fi', 'en'], overrides: {} });
+      const { deps, recorded } = harness({ mailSettings: async () => settings });
+      await expect(issue(deps)).resolves.toBe('sent');
+      expect(onlyCall(recorded, 'redirectAdmitted').args).toEqual([`${SITE_URL}/fi/auth/confirm`]);
+      const [mail] = recorded.mails;
+      expect(mail.locale).toBe('fi');
+      expect(mail.subject).toBe(render('fi', '').subject);
+      expect(mail.text).toContain(`${SITE_URL}/fi/auth/confirm?token_hash=`);
+    }
+  );
+
+  it('sends a mail in the requested locale when the project stores no subset', async () => {
+    const settings = parseMailSettings({ defaultLocale: 'fi', locales: null, overrides: {} });
+    const { deps, recorded } = harness({ mailSettings: async () => settings });
+    await expect(issueSignInLink(request({ locale: 'sv' }), deps)).resolves.toBe('sent');
+    expect(onlyCall(recorded, 'redirectAdmitted').args).toEqual([`${SITE_URL}/sv/auth/confirm`]);
+    const [mail] = recorded.mails;
+    expect(mail.locale).toBe('sv');
+    expect(mail.subject).toBe(renderSignInMail('sv', '').subject);
+  });
+
   it('that cannot be read leave the mail as shipped and write one fixed log line', async () => {
     const { deps, recorded } = harness({
       mailSettings: async () => {
