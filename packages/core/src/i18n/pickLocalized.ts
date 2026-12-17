@@ -8,10 +8,7 @@ export interface PickLocalizedOptions {
   locale: string;
   /** The project's default locale, used when neither the requested locale nor a soft match of it holds a value. */
   defaultLocale: string;
-  /**
-   * The locales a value may be picked in. A key that is neither one of them nor of the same language family as one of
-   * them ({@link matchLocale}, so `fi-FI` for an offered `fi`) is never picked, in any tier. Absent: every key.
-   */
+  /** The locales a value may be picked in; a key that is neither one of them nor of the same language family as one of them ({@link matchLocale}, so `fi-FI` for an offered `fi`) is never picked, in any tier. Absent: every key. */
   locales?: ReadonlyArray<string>;
 }
 
