@@ -1279,6 +1279,45 @@ describe('reordering on the questions list page', () => {
     expect(document.activeElement).toBe(byTestId(target, 'admin-questions-reorder'));
   });
 
+  it("puts reorder mode's save row after the list, below the instructions: Discard new order before Save order", async () => {
+    const target = render();
+    await enterReorder(target);
+    const save = byTestId(target, 'admin-questions-reorder-save')!;
+    const discard = byTestId(target, 'admin-questions-reorder-discard')!;
+    const saveRow = save.closest<HTMLElement>('[role="group"][aria-label="adminApp.kit.formActions.label"]')!;
+    expect(saveRow).not.toBeNull();
+    expect(saveRow.contains(discard)).toBe(true);
+    expect(discard.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const lastSection = [...target.querySelectorAll('[data-reorder-item]')].at(-1)!;
+    expect(lastSection.compareDocumentPosition(saveRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      byTestId(target, 'admin-questions-reorder-instructions')!.compareDocumentPosition(lastSection) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('shows a stale refusal with Reload questions in the save row above Save order; Dismiss message hides it and focuses Save order', async () => {
+    const target = render();
+    await enterReorder(target);
+    moveButtonOf(target, 'categories', 1, 'up').click();
+    await settle();
+    stubFetch({ type: 'failure', status: 409, data: { type: 'stale' } });
+    byTestId(target, 'admin-questions-reorder-save')!.click();
+    await settle();
+    const save = byTestId(target, 'admin-questions-reorder-save')!;
+    const saveRow = save.closest<HTMLElement>('[role="group"][aria-label="adminApp.kit.formActions.label"]')!;
+    const alert = byTestId(target, 'admin-questions-refused')!;
+    expect(saveRow.contains(alert)).toBe(true);
+    expect(saveRow.contains(byTestId(target, 'admin-questions-reorder-reload'))).toBe(true);
+    expect(alert.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(target.querySelectorAll('[data-testid="admin-questions-refused"]')).toHaveLength(1);
+    byTestId(target, 'admin-questions-refused-dismiss')!.click();
+    await settle();
+    expect(alert.textContent?.trim()).toBe('');
+    expect(document.activeElement).toBe(save);
+    expect(sectionIds(target)).toEqual(['cb', 'ca']);
+  });
+
   it('discards the new order without a dialog and focuses Reorder questions', async () => {
     const target = render();
     await enterReorder(target);

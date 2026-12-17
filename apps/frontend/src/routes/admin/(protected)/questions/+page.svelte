@@ -17,8 +17,8 @@ The project's question categories in stored order, each with its questions, thei
 - Each category header's first action is Add question, described by the category's heading, which opens the new-question page with the category chosen; an empty category offers it again in its empty state. Each question's name is a link to its editor, and is plain text in reorder mode.
 - After a question is deleted focus moves to its category heading, or to the total line when that heading is not listed; after a category is deleted, to the next category's heading, or to Add category when there is none.
 - The page banner is always mounted, so an outcome written into it is announced; a refusal is shown in an alert banner below it. When the filters are set and a write takes the item out of the list, the banner says so and focus moves to the item's category heading, or to the total line when the category is no longer listed either.
-- Reorder questions enters reorder mode, held in page state, not the URL. It is absent when the project has no category and disabled, with its reason, while a filter is set, since the order covers every question. In reorder mode the filters, the total line, Add category and every action give way to instructions, Save order and Discard new order; each category and question has a drag handle, Move up and Move down, and questions move only within their own category. Sections and rows are rendered by position, so a focused Move button keeps focus. Each move, by button or by drag, is announced in an assertive live region that is always mounted; after a button move focus stays on the moved item's button of the same direction, else its other one, and after a drop it goes to the dropped item's Move up, else its Move down.
-- Save order, disabled with its reason while nothing has moved, posts the whole order to `?/reorder` in one request; while it is pending every control is held. A saved order ends reorder mode, reloads the list, is announced in the page banner and returns focus to Reorder questions. A refusal keeps reorder mode and the arrangement, says so in the alert banner and returns focus to Save order; when the questions changed since the page was loaded, the alert offers Reload questions, which reloads the list, ends reorder mode and focuses Reorder questions. Discard new order restores the stored order and ends reorder mode without asking.
+- Reorder questions enters reorder mode, held in page state, not the URL. It is absent when the project has no category and disabled, with its reason, while a filter is set, since the order covers every question. In reorder mode the filters, the total line, Add category and every action give way to the instructions above the list and, after it, the kit's save row with Discard new order left of Save order, which stays at the bottom of the window while the list is on screen; each category and question has a drag handle, Move up and Move down, and questions move only within their own category. Sections and rows are rendered by position, so a focused Move button keeps focus. Each move, by button or by drag, is announced in an assertive live region that is always mounted; after a button move focus stays on the moved item's button of the same direction, else its other one, and after a drop it goes to the dropped item's Move up, else its Move down.
+- Save order, disabled with its reason while nothing has moved, posts the whole order to `?/reorder` in one request; while it is pending every control is held. A saved order ends reorder mode, reloads the list, is announced in the page banner and returns focus to Reorder questions. A refusal keeps reorder mode and the arrangement, says so in a dismissible alert in the save row above Save order and returns focus to Save order; when the questions changed since the page was loaded, the alert offers Reload questions, which reloads the list, ends reorder mode and focuses Reorder questions. Discard new order restores the stored order and ends reorder mode without asking.
 - While the order is changed, a navigation away is held and a danger dialog asks first: Cancel keeps the arrangement and focuses Save order, Leave without saving goes on. A full unload is held by the browser's own prompt.
 -->
 
@@ -26,6 +26,7 @@ The project's question categories in stored order, each with its questions, thei
   import { tick, untrack } from 'svelte';
   import { AdminDialog, ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
+  import { FormActions } from '#lib/admin/components/formActions/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
@@ -485,7 +486,6 @@ The project's question categories in stored order, each with its questions, thei
   const categoryById = $derived(new Map(data.categories.map((category) => [category.id, category])));
 
   const reorderReasonId = `${countsUnknownReasonId}-reorder-reason`;
-  const unchangedReasonId = `${countsUnknownReasonId}-unchanged-reason`;
   const reorderButtonId = `${countsUnknownReasonId}-reorder`;
   const saveOrderId = `${countsUnknownReasonId}-save-order`;
 
@@ -803,6 +803,28 @@ The project's question categories in stored order, each with its questions, thei
     text={t('adminApp.questions.actions.addCategory')} />
 {/snippet}
 
+{#snippet refusal(
+  refused: { text: string; error: boolean; stale?: boolean },
+  focusAfterDismiss?: () => HTMLElement | null
+)}
+  <StatusBanner
+    mode="alert"
+    tone="error"
+    message={refused.text}
+    dismissKey={refused}
+    {focusAfterDismiss}
+    data-testid="admin-questions-refused">
+    {#if refused.stale}
+      <Button
+        type="button"
+        class="w-auto"
+        text={t('adminApp.questions.reorder.reload')}
+        onclick={reloadQuestions}
+        data-testid="admin-questions-reorder-reload" />
+    {/if}
+  </StatusBanner>
+{/snippet}
+
 {#snippet clearFilters()}
   <Button href={clearHref} text={t('adminApp.common.filters.clear')} class="w-auto" />
 {/snippet}
@@ -819,22 +841,8 @@ The project's question categories in stored order, each with its questions, thei
       message={status && !status.error ? status.text : ''}
       dismissKey={status}
       data-testid="admin-questions-status" />
-    {#if status?.error}
-      <StatusBanner
-        mode="alert"
-        tone="error"
-        message={status.text}
-        dismissKey={status}
-        data-testid="admin-questions-refused">
-        {#if status.stale}
-          <Button
-            type="button"
-            class="w-auto"
-            text={t('adminApp.questions.reorder.reload')}
-            onclick={reloadQuestions}
-            data-testid="admin-questions-reorder-reload" />
-        {/if}
-      </StatusBanner>
+    {#if status?.error && !reordering}
+      {@render refusal(status)}
     {/if}
     <div aria-live="assertive" aria-atomic="true" class="sr-only" data-testid="admin-questions-reorder-announcer">
       {announcer.message}
@@ -852,30 +860,6 @@ The project's question categories in stored order, each with its questions, thei
         tone="info"
         message={t('adminApp.questions.reorder.instructions')}
         data-testid="admin-questions-reorder-instructions" />
-      <div class="gap-sm flex flex-wrap items-center">
-        <Button
-          id={saveOrderId}
-          type="button"
-          variant="main"
-          icon="check"
-          class="w-auto"
-          text={t('adminApp.questions.reorder.save')}
-          loading={saving}
-          disabled={!changed}
-          disabledReasonId={changed ? undefined : unchangedReasonId}
-          onclick={saveOrder}
-          data-testid="admin-questions-reorder-save" />
-        <Button
-          type="button"
-          class="w-auto"
-          text={t('adminApp.questions.reorder.discard')}
-          disabled={saving}
-          onclick={discardOrder}
-          data-testid="admin-questions-reorder-discard" />
-        {#if !changed}
-          <p id={unchangedReasonId} class="small-info">{t('adminApp.questions.reorder.unchanged')}</p>
-        {/if}
-      </div>
 
       <!-- bind: keep — reorderRoot is a $state single ref; the Move buttons to focus after a move are found inside it -->
       <div class="gap-xxl flex flex-col" bind:this={reorderRoot} {@attach categoryZone}>
@@ -909,6 +893,25 @@ The project's question categories in stored order, each with its questions, thei
           {/if}
         {/each}
       </div>
+      <FormActions
+        submitType="button"
+        onSubmit={saveOrder}
+        submitLabel={t('adminApp.questions.reorder.save')}
+        submitId={saveOrderId}
+        pending={saving}
+        submitDisabled={!changed}
+        submitDisabledReason={t('adminApp.questions.reorder.unchanged')}
+        onCancel={discardOrder}
+        cancelLabel={t('adminApp.questions.reorder.discard')}
+        statusLive={false}
+        submitTestId="admin-questions-reorder-save"
+        cancelTestId="admin-questions-reorder-discard">
+        {#snippet messages()}
+          {#if status?.error}
+            {@render refusal(status, () => document.getElementById(saveOrderId))}
+          {/if}
+        {/snippet}
+      </FormActions>
     {:else}
       <div class="gap-sm flex flex-wrap items-center">
         <Button
