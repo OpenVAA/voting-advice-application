@@ -65,10 +65,28 @@ export function passwordLoginAction({
     });
     if (!outcome.ok) return fail(outcome.status, { status: outcome.status });
     withdrawLogoutDeadline(event);
-    // A validated `redirectTo` is a relative path with no route name, so it is localized directly rather than built by `buildRoute`. Rooting it at `/` is what keeps the result same-origin, so the validator above must run first and its rejection must fall through to the named home route.
-    if (redirectTo) return redirect(303, localizeHref(`/${redirectTo}`, { locale: locals.currentLocale }));
+    const target = redirectTo && localizedAppPath(redirectTo, locals.currentLocale);
+    if (target) return redirect(303, target);
     return redirect(303, buildRoute({ route: home, locale: locals.currentLocale }));
   };
+}
+
+/** A path rooted at a single `/`: neither a protocol-relative `//host` nor a `/\host`, which browsers read as one. */
+const ROOTED_PATH = /^\/(?![/\\])/;
+
+/**
+ * A validated `redirectTo` as a same-origin path in a locale. It is a relative path with no route name, so it is localized directly rather than built by `buildRoute`.
+ *
+ * `localizeHref` returns an href that is not a path unchanged, so containment is checked here on both the rooted input and the localized output, whatever the validator admits.
+ * @param redirectTo - The validated value.
+ * @param locale - The locale to localize it in.
+ * @returns The path, or `undefined` when it would not stay a same-origin path.
+ */
+function localizedAppPath(redirectTo: string, locale: string): string | undefined {
+  const href = `/${redirectTo}`;
+  if (!ROOTED_PATH.test(href)) return undefined;
+  const target = localizeHref(href, { locale });
+  return ROOTED_PATH.test(target) ? target : undefined;
 }
 
 /**
