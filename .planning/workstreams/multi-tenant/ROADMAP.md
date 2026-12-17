@@ -239,8 +239,8 @@ Plans:
   4. `supportedLocales` is the pool every project's subset is drawn from (a subset entry outside it is refused), and the `instance/staticSettings.json` overlay documentation says which keys are defaults and which are deployment-wide. The phase closes on a green full E2E run.
 **Plans**: 5 plans in round 1 (STATIC-02, STATIC-03, STATIC-06); STATIC-04/05 held on v2.20 BRAND-01/02, which are not in this branch's history (checked 2026-12-17), so their plans (269-06 onward) are written after a rebase brings them. Operator round: `269-OPERATOR-ROUND.md` (Q1–Q7, plans at ★).
 Plans:
-- [ ] 269-01-PLAN.md — `SUPABASE_PAGE_SIZE` frontend constant, its parity test against `config.toml` and `hosted-settings.json` (seen red), the parity guard and hosted probe repointed, `dataAdapter` removed (STATIC-03; wave 1)
-- [ ] 269-02-PLAN.md — `publisherLogo` removed (AppLogo: project logo or the OpenVAA logo), the five-key pin, `appVersion` pinned deployment-wide (STATIC-06, STATIC-02; wave 2)
+- [ ] 269-01-PLAN.md — `SUPABASE_PAGE_SIZE` frontend constant, its parity test against `config.toml` and `hosted-settings.json` (seen red), the parity guard and hosted probe repointed, every `dataAdapter` reader switched (STATIC-03; wave 1)
+- [ ] 269-02-PLAN.md — `publisherLogo` and `dataAdapter` removed (AppLogo: project logo or the OpenVAA logo), the five-key pin, `appVersion` pinned deployment-wide (STATIC-06, STATIC-02, STATIC-03; wave 2)
 - [ ] 269-03-PLAN.md — `createProject` refuses locales outside `supportedLocales` before the request; one pool for writers and readers (STATIC-06; wave 3)
 - [ ] 269-04-PLAN.md — Overlay and developer docs: defaults vs deployment-wide, the page-size constant, the logo, the pool; `CLAUDE.md` (STATIC-02/03/06; wave 4)
 - [ ] 269-05-PLAN.md — Orchestrator: gates, targeted-run record, `269-full` judged against `268-full` (1127, delta 0), records; the phase stays open for STATIC-04/05 (wave 5)
