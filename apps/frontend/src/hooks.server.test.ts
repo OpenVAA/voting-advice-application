@@ -13,9 +13,24 @@
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handleError, renderHtmlRoot, supabaseHandle } from './hooks.server';
+import type * as AppShared from '@openvaa/app-shared';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import type { MockInstance } from 'vitest';
+
+/** Every configuration the module under test hands the logger. */
+const loggerConfigurations = vi.hoisted(() => new Array<unknown>());
+
+vi.mock('@openvaa/app-shared', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppShared>();
+  return {
+    ...actual,
+    configureLogger: (next: Parameters<typeof AppShared.configureLogger>[0]) => {
+      loggerConfigurations.push(next);
+      actual.configureLogger(next);
+    }
+  };
+});
 
 const clientOverride = vi.hoisted(() => ({ client: undefined as unknown }));
 
@@ -41,6 +56,12 @@ vi.mock('#lib/utils/constants.ts', async (importOriginal) => {
 });
 
 const event = {} as RequestEvent;
+
+describe('the logger configuration', () => {
+  it('configures the level and the JSON-line sink in one call', () => {
+    expect(loggerConfigurations).toEqual([{ level: expect.any(String), sink: expect.any(Function) }]);
+  });
+});
 
 describe('handleError', () => {
   let logError: MockInstance<typeof log.error>;

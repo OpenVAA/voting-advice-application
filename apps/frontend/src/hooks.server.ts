@@ -18,6 +18,7 @@ import { analyticsConfigProblems } from '#lib/server/analytics/env.ts';
 import { localePrefixRedirectHandle } from '#lib/server/i18n/localePrefixRedirect.ts';
 import { createProjectLocalesReader, projectLocales, projectLocalesHandle } from '#lib/server/i18n/projectLocales.ts';
 import { registerServerProjectStrategy } from '#lib/server/i18n/serverStrategy.ts';
+import { createServerLogSink, requestProject } from '#lib/server/logging/serverLogSink.ts';
 import { env as privateEnv } from '#lib/server/privateEnv.ts';
 import { namedProjectHandle } from '#lib/server/project/namedProjectHandle.ts';
 import { projectResolutionHandle } from '#lib/server/project/projectResolutionHandle.ts';
@@ -35,12 +36,19 @@ import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks'
 
 // Configure the shared logger for the SSR module graph, once at server start and before any handler runs. `hooks.client.ts` makes the same call for the browser module graph, so both run at the same level.
 // Resolve, configure, then emit, in that order: the logger drops records while its threshold is still `'silent'`, so a problem reported before `configureLogger` would be lost.
+// The sink writes each record as one JSON line naming the project of the request being served, warnings and errors to the error stream.
 const { level: logLevel, problem: logLevelProblem } = resolveLogLevel(
   constants.PUBLIC_LOG_LEVEL,
   import.meta.env.DEV,
   constants.PUBLIC_DEBUG
 );
-configureLogger({ level: logLevel });
+configureLogger({
+  level: logLevel,
+  sink: createServerLogSink({
+    write: (line, level) => (level >= 40 ? process.stderr : process.stdout).write(line),
+    projectOf: requestProject
+  })
+});
 if (logLevelProblem) {
   // An unset variable falls back to its documented default and is reported at `info`; a value outside the vocabulary is a misconfiguration and is reported at `error`.
   const emit = logLevelProblem.reason === 'invalid' ? log.error : log.info;

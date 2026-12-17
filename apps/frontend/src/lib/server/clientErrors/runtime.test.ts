@@ -247,6 +247,18 @@ describe("handleClientErrorRequest: the request's project", () => {
     expect(enqueueClientErrorEvents).not.toHaveBeenCalled();
   });
 
+  it('names the project on the line it writes', async () => {
+    const { handleClientErrorRequest } = await import('./runtime');
+    expect(await handleClientErrorRequest(report(), ORIGIN, PROJECT)).toBe(204);
+    expect(JSON.parse(written[0]).attributes.project).toBe(PROJECT);
+  });
+
+  it('names no project on the line of a request with none', async () => {
+    const { handleClientErrorRequest } = await import('./runtime');
+    expect(await handleClientErrorRequest(report(), ORIGIN, undefined)).toBe(204);
+    expect(JSON.parse(written[0]).attributes).not.toHaveProperty('project');
+  });
+
   describe("the request's own host", () => {
     const TENANT = 'https://t1.vaalit.example';
 

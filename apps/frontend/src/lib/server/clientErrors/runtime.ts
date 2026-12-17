@@ -23,7 +23,7 @@ const limiter = createTokenBucket({
 });
 
 /**
- * Judge one client error report with the handler, write it to the process's error stream, and hand its event, stamped with the request's project and host, to the analytics queue when the deployment forwards client errors, the request has a project and that project's analytics switch is on.
+ * Judge one client error report with the handler, write it to the process's error stream naming the request's project, and hand its event, stamped with the request's project and host, to the analytics queue when the deployment forwards client errors, the request has a project and that project's analytics switch is on.
  *
  * @param request - The incoming request; its body is read by the handler, never before.
  * @param origin - The server's own origin.
@@ -36,7 +36,7 @@ export async function handleClientErrorRequest(
   projectId: string | undefined
 ): Promise<ClientErrorStatus> {
   return handleClientError(
-    { request, origin },
+    { request, origin, projectId },
     {
       limiter,
       write: (line) => {
