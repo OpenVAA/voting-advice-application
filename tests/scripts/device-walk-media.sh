@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# Serve the E2E video fixtures to a real device: copy them into the frontend's static folder under the
-# names the `perm-question-video` dataset requests (`/e2e-placeholder/<name>`), or remove them again.
+# Serve the E2E video fixtures to a real device: copy them into the frontend's static folder under the names the `perm-question-video` dataset requests (`/e2e-placeholder/<name>`), or remove them again.
 #
-# The names are those of `serveVideoMedia` in tests/tests/fixtures/shared/video.fixture.ts. q1 and q3 get the
-# eight-second clip, as the VoiceOver walk serves q1, so there is time to walk a playing video by hand.
+# The names are those of `serveVideoMedia` in tests/tests/fixtures/shared/video.fixture.ts. q1 and q3 get the eight-second clip, as the VoiceOver walk serves q1, so there is time to walk a playing video by hand.
 # The target folder is gitignored.
 #
 # Usage, from the repository root:
