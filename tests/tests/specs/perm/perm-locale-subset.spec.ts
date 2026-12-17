@@ -17,7 +17,7 @@
  *
  * Restore layers: `afterAll` puts the project back to `locales = NULL, default_locale = 'en'`, removes the template's rows and the spec's users; the next run's global setup restores the same locales, so a run that crashed here cannot leave the next one in Finnish.
  *
- * `beforeAll` seeds the `perm-locale-subset` template itself (clearing the rows earlier links of the chain may still hold), force-registers its candidate and a project admin, and sets the subset, so a `--no-deps` run of this project needs nothing else.
+ * `beforeAll` seeds the `perm-locale-subset` template itself, force-registers its candidate and a project admin, and sets the subset, so a `--no-deps` run of this project needs nothing else. Every dataset seeded before it in the run is still in the project, because the teardown projects run after this one, so it first clears the base (`test-`), perm (`e2e-perm-`) and identity-provider (`e2e-bankauth-`) rows, and asserts that its election is then the project's only one: with a second election the voter pages ask which election to show.
  *
  * Rigidity contract: every assertion is HARD — no soft expectation, no try/catch wrapping expect(), no .catch fallbacks, no fixed sleeps. Testids via `testIds` and the page objects; user-facing strings are read from the message catalogue.
  */
@@ -194,6 +194,13 @@ test.describe('a project that offers a subset of the locales', () => {
     return String(data.id);
   }
 
+  /** The external ids of every election of the project. */
+  async function electionExternalIds(): Promise<Array<string>> {
+    const { data, error } = await service.from('elections').select('external_id').eq('project_id', projectId);
+    if (error) throw new Error(`electionExternalIds: ${error.message}`);
+    return (data ?? []).map((row) => String(row.external_id)).sort();
+  }
+
   /** The id of an auth user, by address. */
   async function authUserId(email: string): Promise<string> {
     const user = await client.getAuthUserByEmail(email);
@@ -210,7 +217,10 @@ test.describe('a project that offers a subset of the locales', () => {
 
   test.beforeAll(async () => {
     service = createServiceRoleClient(supabaseUrl(), supabaseSecretKey());
-    await setupFromTemplate('perm-locale-subset', { extraTeardownPrefix: ['test-', 'e2e-perm-'] });
+    await setupFromTemplate('perm-locale-subset', { extraTeardownPrefix: ['test-', 'e2e-perm-', 'e2e-bankauth-'] });
+    expect(await electionExternalIds(), 'the project holds an election besides the template’s').toEqual([
+      `${PREFIX}el-1`
+    ]);
     await client.unregisterUser(CANDIDATE_EMAIL);
     await client.forceRegister(CANDIDATE_EXTERNAL_ID, CANDIDATE_EMAIL, TEST_PASSWORD);
     await client.removeUsersByEmailPrefix(ADMIN_ADDRESS_PREFIX);
