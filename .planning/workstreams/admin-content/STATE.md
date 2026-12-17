@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.21
 milestone_name: Admin App — Component Harmonisation & Question Editing
-current_plan: 8
+current_plan: 9
 status: executing
-stopped_at: "Completed 248-08-PLAN.md (UAT gap closure, gaps 1 and 2); 248-09 next"
-last_updated: "2026-12-17T12:55:00.000Z"
+stopped_at: "Completed 248-09-PLAN.md (UAT gap closure, kit foundations for gaps 5, 6 and 7); 248-10 next"
+last_updated: "2026-12-17T14:40:00.000Z"
 last_activity: 2026-12-17
 progress:
   total_phases: 9
   completed_phases: 9
   total_plans: 90
-  completed_plans: 81
+  completed_plans: 82
   percent: 90
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `admin-content
 
 Phase: 248 (Question Management End to End — Sign-off and Docs) — COMPLETE (verified human_needed, 4/4; `248-VERIFICATION.md`)
 Plan: 7 of 7 (248-01 complete: perm-question-drafts triad, 248-01-green 507/507, deltas +1/+1/+7; 248-02 complete: admin-literals guard in lint:check, eight Admin load errors and the front-page Jobs label from the catalogue, 248-02-green 992/992 and 248-02-green-landing 10/10, no delta; perm-closed-project deferred to 248-full; 248-03 complete: fi/sv English-leak scan with three locale tests, question-info and argument-condensation banners from the catalogue, 248-03-green 995/995, deltas admin-a11y-scan +2 and admin-questions +1, full-suite expectation 1152; 248-04 complete: checkImport's unused refusals contract and its two issue codes removed, fi/sv review sheets and 248-HUMAN-UAT.md (six pending items), 248-04-green 510/510, no delta; CLOSE-02 complete; 248-05 complete: docs site Questions section, interchange format page, draft key and admin_import_questions, publishers' pointer, docs gates green, no E2E delta, full-suite expectation 1152; 248-06 complete: database skill 00039 and pgTAP 84, admin-kit question-management components, data skill draft rule, app-shared README import patch, #CLEAR, formula neutralising and XLSX, messages README --since, format:check green, no E2E delta; CLOSE-03 complete; 248-07 complete: numbers and v2.20 boundary re-checked (multi-tenant-foundations collision and the Branding event recorded, nothing renumbered or removed), every gate exit 0, 248-full 1152/1152 green equal to 247-full + 12; CLOSE-04 complete)
-Gap closure: 1 of 10 (248-08 complete: full-width Admin shell in `routes/admin/+layout.svelte` and the kit `AdminPage` frame on eleven protected pages, two `layout:` tests in admin-access red then green, 248-08-green 997/997, delta admin-access +2, no v2.20-owned file changed; UAT gaps 1 and 2 closed; 248-09..17 pending)
+Gap closure: 1 of 10 (248-08 complete: full-width Admin shell in `routes/admin/+layout.svelte` and the kit `AdminPage` frame on eleven protected pages, two `layout:` tests in admin-access red then green, 248-08-green 997/997, delta admin-access +2, no v2.20-owned file changed; UAT gaps 1 and 2 closed; 248-09 complete: dismissible success and error `StatusBanner`s (dismissKey, focus fallback, messageId), the kit `FormActions` sticky Cancel + Save row and the `localeName`/`localeNames` helper, message-surface inventory with dispositions, 248-09-green 997/997, no delta; 248-10..17 pending)
 Status: Executing UAT gap closure (248-08..17) after the human UAT of 248-HUMAN-UAT.md; the milestone closes after the gap plans, re-verification and the phase-end full run `248-gaps-full`
 Last activity: 2026-12-17
 
@@ -37,7 +37,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 9 of 9 (240–248)
-**Current Plan:** 8 (of 17; 248-08..17 are the UAT gap-closure plans)
+**Current Plan:** 9 (of 17; 248-08..17 are the UAT gap-closure plans)
 **Last full run on record:** `tests/e2e-runs/248-full`, 1152/1152 (0 failed, 0 flaky, 0 did not run, not void) at `aa305de4a` (Phase 248 / milestone close, 143 projects; `247-full` + 12; see `phases/248-question-management-end-to-end-sign-off-and-docs/evidence/248-07-full-run.md`). Previous: `tests/e2e-runs/247-full`, 1140/1140 (0 failed, 0 flaky, 0 did not run, not void) at `805200a9b` (Phase 247 close, 140 projects; see `phases/247-question-import-and-export/evidence/247-16-full-run.md`). Previous: `tests/e2e-runs/246-full`, 1114/1114 (0 failed, 0 flaky, 0 did not run, not void) at `f297d2c68` (Phase 246 close, 140 projects; see `phases/246-question-editor/evidence/246-18-full-run.md`). Previous: `tests/e2e-runs/245-full` (in the 245 worktree, `/home/user/wt-245/tests/e2e-runs/245-full`), 1088/1088 (0 failed, 0 flaky, 0 did not run, not void) at `fc16f81ce` (Phase 245 close; restack-full 1044 + admin-questions 42 + admin-a11y-scan 2; see `phases/245-category-and-question-management/evidence/245-14-full-run.md`). Previous: `tests/e2e-runs/restack-full` (in the restack worktree, `/home/user/wt-restack/tests/e2e-runs/restack-full`), 1044/1044 (0 failed, 0 flaky, 0 did not run, not void) at `5c6f6f70b` (restack on akita-ship-wip `42560169a`; akita's 1029 + this branch's 15 titles; see `restack/RESTACK.md` and `restack/E2E-EXPECTED.md`). Migrations renumbered: 00033–00035, pgTAP 80–82; our 00026 dropped (= akita's 00028). Previous: `tests/e2e-runs/241-full-r3` (in the 241 worktree, `/home/user/wt-241/tests/e2e-runs/241-full-r3`), 1042/1042 at `989130835` (Phase 241 close with gap fix 241-11; every project and title equal to `241-full-r2`). Previous: `tests/e2e-runs/241-full-r2` (in the 241 worktree, `/home/user/wt-241/tests/e2e-runs/241-full-r2`), 1042/1042 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `405d88855` (Phase 241 close; `244-full` + `admin-a11y-scan` 14; every other project and title equal). The first attempt `241-full` was cut off by a container restart and is no evidence. Previous: `tests/e2e-runs/244-full` (in the 244 worktree, `/home/user/wt-244/tests/e2e-runs/244-full`), 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `bc2547025` (Phase 244 close; contains 241-01..08; equal to `243-full` in all 138 projects and every title). Previous: `tests/e2e-runs/243-full` (in the 243 worktree, `/home/user/wt-243/tests/e2e-runs/243-full`), 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run, not void) at `ee1234fa1` (Phase 243 close; equal to `242-full` in all 138 projects and every title). Previous: `tests/e2e-runs/242-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped, 0 did not run) at `32d4a3a23` (Phase 242 close; equal to `240-full` in all 138 projects and every title). Previous: `tests/e2e-runs/240-full`, 1028/1028 (0 failed, 0 flaky, 0 skipped) at `173b8b1b5` (Phase 240 close; it contains Phase 242's commits `27ba377e6`, `9618af11d`, `12255afd2`).
 
 ## Accumulated Context
@@ -117,6 +117,8 @@ Progress: [██████████] 100%
 - [Phase 248]: 248-08: the Admin App fills the window through a full-width wrapper in its own layout; the Layout.svelte fallback was not needed and no v2.20-owned file changed
 - [Phase 248]: 248-08: every protected Admin page except the v2.20-owned front page renders through the kit `AdminPage` (content full width, prose in `ingress` at 36rem); the entry pages keep their narrow form (open operator decision)
 - [Phase 248]: 248-08: the narrow layout comes from `904babdd2` (DaisyUI `.drawer`, width:100%, replaced by a width-less flex root); v2.20's Layout still has `.drawer`, so at merge the operator decides which Layout wins and whether the voter and Contestant Apps need the same width fix
+- [Phase 248]: 248-09: success and error `StatusBanner`s (live or alert) are dismissible by default, keyed by `dismissKey` (default: the message) and reset when the banner empties; callers whose identical text recurs pass a per-event key (AdminDialog, CopyableValue, the questions list, the contestant page, the editor and category pages already do)
+- [Phase 248]: 248-09: save actions go through the kit `FormActions` (sticky Cancel + Save, capped message area above Save, `statusLive={false}` for remounted forms); languages are named in the UI locale with `localeName`/`localeNames`
 - [Phase 247]: 247-15: read-excel-file 9.3.25 and write-excel-file 4.1.9 at exact pins (operator-approved 2026-12-16), loaded only by import() in xlsx.ts and run with worker: false (no CSP worker-src change)
 - [Phase 247]: 247-15: workbook cells are read as text (numbers as their file text, untrimmed); a date cell is invalid_value with row and column; a non-workbook is unsupported_format
 - [Phase 247]: 247-15: Excel (XLSX) is the Export dialog's default and first format; exportBlob is async for every format; 247-16 expects admin-questions 92
@@ -159,5 +161,5 @@ None for this workstream beyond the requirements.
 
 ## Session Continuity
 
-**Stopped At:** Completed 248-08-PLAN.md (UAT gaps 1 and 2; 248-08-green 997/997, admin-access +2 against 248-full); next 248-09
+**Stopped At:** Completed 248-09-PLAN.md (kit: dismissible StatusBanner, FormActions, localeNames; 248-09-green 997/997, no delta against 248-full beyond 248-08's admin-access +2); next 248-10
 **Resume File:** None
