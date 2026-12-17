@@ -1111,9 +1111,13 @@ async function measureRateSegment(page: Page): Promise<RateSegment> {
       interrupted = true;
     };
     const breaks = ['waiting', 'stalled', 'pause', 'seeking', 'emptied', 'ended'];
-    const playing = new Promise((resolve) => element.addEventListener('playing', resolve, { once: true }));
-    await element.play();
-    await playing;
+    // WebKit on Linux can hold play()'s promise and its `playing` event until the media ends while playback runs, so the segment starts once currentTime moves.
+    void element.play().catch(() => undefined);
+    const startDeadline = performance.now() + 5_000;
+    while (element.currentTime <= 0.5 && performance.now() < startDeadline) {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    if (element.currentTime <= 0.5) return { mediaAdvance: 0, wallAdvance: 0, interrupted: true };
     for (const type of breaks) element.addEventListener(type, markInterrupted);
     const mediaStart = element.currentTime;
     const wallStart = performance.now();
@@ -1166,15 +1170,24 @@ async function expectCueAtCurrentTimeAfter(page: Page, threshold: number): Promi
       { timeout: 5_000 }
     )
     .toBe('match');
-  await mainVideo.evaluate((element: HTMLVideoElement) => element.play());
+  await mainVideo.evaluate(startPlayback);
+}
+
+/**
+ * Start a media element playing without waiting for `play()`'s promise, which WebKit on Linux can hold until the media ends while playback runs. Callers follow playback through `currentTime`, so a rejected `play()` fails their next poll.
+ */
+function startPlayback(element: HTMLMediaElement): void {
+  void element.play().catch(() => undefined);
 }
 
 /** Seek the main video to the start and play it muted. */
 async function restartMuted(page: Page): Promise<void> {
   await mainVideoOf(page).evaluate(async (element: HTMLVideoElement) => {
     element.muted = true;
+    const seeked = new Promise((resolve) => element.addEventListener('seeked', resolve, { once: true }));
     element.currentTime = 0;
-    await element.play();
+    await seeked;
+    void element.play().catch(() => undefined);
   });
 }
 
