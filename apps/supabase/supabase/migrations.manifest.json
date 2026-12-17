@@ -180,6 +180,10 @@
     {
       "file": "00042_per_project_locales.sql",
       "sha256": "b68955a86081cd98acf6d609445c6066f24f0a2749f75c75f4d9953a0f2ea8ab"
+    },
+    {
+      "file": "00043_mail_names_in_project_locales.sql",
+      "sha256": "7b94ffb5521e122a544208a83b13bd0e48a0a0cf7d24c79ca67dea625741e250"
     }
   ]
 }
