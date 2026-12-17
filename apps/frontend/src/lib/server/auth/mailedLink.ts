@@ -163,7 +163,7 @@ export async function verifyMailedLink({
     if (!error) {
       if (otpType === 'magiclink' || otpType === 'email_change')
         cookies.set(COOKIE.registered, REGISTERED_COOKIE_VALUE, REGISTERED_COOKIE_OPTIONS);
-      // A request with no project (the central host before a project is named) has no project to claim invitations into or read grants of; see phase 270 for the central host's mailed links.
+      // A request with no project (the central host before a project is named) claims no invitations and reads no grants.
       const dataWriter = locals.projectId === undefined ? undefined : createDataWriter({ fetch, locals });
       const claim = dataWriter
         ? await claimAndRefresh({
