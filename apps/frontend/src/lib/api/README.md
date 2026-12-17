@@ -28,28 +28,28 @@ Four methods act on the project the adapter was built for (`this.projectId`):
 
 Four take the projects or the account they act on as arguments and never read `this.projectId`:
 
-| Method                                                                    | What it asks                                                                                 | Reaches                      |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------- |
-| `listMyProjects()`                                                        | Every project the caller's grants reach, with the widest role and the permissions held there | `get_user_projects`          |
-| `listPendingTasksAcross({ projectIds?, kind?, search?, page })`           | One page of the pending tasks of many projects, oldest first                                 | `admin_pending_tasks_across` |
-| `createProject({ accountId, name, defaultLocale, locales?, subdomain? })` | A new project in an account, closed to voters                                                | `create_project`             |
-| `setProjectStatus(projectId, status)`                                     | A project's lifecycle status                                                                 | `set_project_status`         |
+| Method                                                                    | What it asks                                                                                                                                       | Reaches                      |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `listMyProjects()`                                                        | Every project the caller's grants reach, with the widest role and the permissions held there                                                       | `get_user_projects`          |
+| `listPendingTasksAcross({ projectIds?, kind?, search?, page })`           | One page of the pending tasks of many projects, oldest first                                                                                       | `admin_pending_tasks_across` |
+| `createProject({ accountId, name, defaultLocale, locales?, subdomain? })` | A new project in an account, closed to voters; a default or listed locale outside `supportedLocales` is answered `invalid-locales` before any call | `create_project`             |
+| `setProjectStatus(projectId, status)`                                     | A project's lifecycle status                                                                                                                       | `set_project_status`         |
 
 The outcomes and the codes they stand for (each method's TSDoc lists which of them it returns):
 
-| Outcome                    | Code                                                                           |
-| -------------------------- | ------------------------------------------------------------------------------ |
-| `forbidden`                | `42501`                                                                        |
-| `invalid`                  | `22023`, any other `23514`, or an address refused before any call              |
-| `not-found`                | `P0002`                                                                        |
-| `duplicate` / `host-taken` | `23505` (an unclaimed invitation of the address, expired or not; a taken host) |
-| `invalid-locales`          | `23514` naming `projects_locales_check`                                        |
-| `invalid-label`            | `OV101`                                                                        |
-| `reserved-label`           | `OV102`                                                                        |
-| `no-tenant-zone`           | `OV103`                                                                        |
-| `own-authority`            | `OV106`                                                                        |
-| `not-deleted`              | no code: the delete matched no row the caller may delete                       |
-| `failure`                  | any other code, or a reply that does not match its schema                      |
+| Outcome                    | Code                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `forbidden`                | `42501`                                                                                                 |
+| `invalid`                  | `22023`, any other `23514`, or an address refused before any call                                       |
+| `not-found`                | `P0002`                                                                                                 |
+| `duplicate` / `host-taken` | `23505` (an unclaimed invitation of the address, expired or not; a taken host)                          |
+| `invalid-locales`          | `23514` naming `projects_locales_check`, or a locale outside `supportedLocales` refused before any call |
+| `invalid-label`            | `OV101`                                                                                                 |
+| `reserved-label`           | `OV102`                                                                                                 |
+| `no-tenant-zone`           | `OV103`                                                                                                 |
+| `own-authority`            | `OV106`                                                                                                 |
+| `not-deleted`              | no code: the delete matched no row the caller may delete                                                |
+| `failure`                  | any other code, or a reply that does not match its schema                                               |
 
 ### Enabled features and the contact opt-in
 

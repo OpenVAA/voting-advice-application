@@ -196,12 +196,12 @@ When adding interdependencies:
 **Frontend Data Flow**:
 
 - Supabase adapter in `apps/frontend/src/lib/api/adapters/supabase/` provides all client-side data access
-- One data adapter -- `apps/frontend/src/lib/api/adapters/` holds only `supabase`, and `apps/frontend/src/lib/api/dataProvider.ts` reaches for it unconditionally. There is no local or static-file adapter on either side; `staticSettings.dataAdapter` holds only `pageSize`
+- One data adapter -- `apps/frontend/src/lib/api/adapters/` holds only `supabase`, and `apps/frontend/src/lib/api/dataProvider.ts` reaches for it unconditionally. There is no local or static-file adapter on either side; the page size is `SUPABASE_PAGE_SIZE` in `apps/frontend/src/lib/api/adapters/supabase/pageSize.ts`, held equal to `max_rows`
 - Universal adapter pattern in `apps/frontend/src/lib/api/base/universalAdapter.ts`
 
 **Settings Architecture**:
 
-- `StaticSettings` - hardcoded in `packages/app-shared/src/settings/staticSettings.ts` (colors, locales, fonts, admin email): the upstream defaults. A deployment overrides them without editing upstream files through `instance/staticSettings.json` at the repository root, which the `@openvaa/app-shared` build merges over them and validates with `resolveStaticSettings` (see `instance/README.md`)
+- `StaticSettings` - hardcoded in `packages/app-shared/src/settings/staticSettings.ts`, five keys: `admin.email` (a default a project's own contact replaces) and the deployment-wide `appVersion`, `colors`, `font` and `supportedLocales` (the pool every project's locales are drawn from): the upstream defaults. A deployment overrides them without editing upstream files through `instance/staticSettings.json` at the repository root, which the `@openvaa/app-shared` build merges over them and validates with `resolveStaticSettings` (see `instance/README.md`)
 - `DynamicSettings` - loaded from the backend (election data, feature flags)
 
 ## Development Environment
