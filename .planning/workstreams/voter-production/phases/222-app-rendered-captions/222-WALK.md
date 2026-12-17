@@ -31,6 +31,8 @@ The player of a question video (`Video`, `VideoControls`, `VideoCaptions`, `Vide
 
 | # | Where | Do | Expected | Found | Fix (commit) |
 | - | ----- | -- | -------- | ----- | ------------ |
+| V1 | q1, WebKit on macOS | Open the question (run voiceover-video-20261217-211822, 54fffea40) | The video plays | The player shows its error panel. The test clips `*.webm` were VP9 Profile 1 (RGB), which WebKit on macOS loads but never plays; a test-media fault, not the player's. Re-encoded clips play in headless WebKit and Chromium | 9a74938f5a |
+| V2 | q1, before the player is reached | The same run: 4 of the 5 walk tests fail | VoiceOver moves into the page | Three tests time out while Guidepup opens VoiceOver's item chooser, with only empty phrases logged, and one cannot leave the home page because its clicks have no effect. The fifth passes: VoiceOver speaks q5's description. Cause not established; another window holding the focus is a hypothesis | open |
 
 ## iPhone
 
