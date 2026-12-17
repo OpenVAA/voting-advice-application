@@ -114,7 +114,7 @@ export async function confirmAddress(
     say(deps, 'the mail settings could not be read; the shipped texts are used', describeFailure(error));
     return EMPTY_MAIL_SETTINGS;
   });
-  const locale = resolveMailLocale(request.locale, settings.defaultLocale);
+  const locale = resolveMailLocale(request.locale, settings);
   try {
     confirmPageUrl({ siteUrl: deps.siteUrl, locale });
   } catch (error) {

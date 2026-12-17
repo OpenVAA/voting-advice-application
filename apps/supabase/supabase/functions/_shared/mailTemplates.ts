@@ -87,11 +87,13 @@ export interface RenderedMail {
 }
 
 /**
- * A project's settings for the account mails, as {@link parseMailSettings} reads them: the project's default locale, and the overrides that passed their checks, each in the locales it was given in.
+ * A project's settings for the account mails, as {@link parseMailSettings} reads them: the project's default locale, the locales it offers, and the overrides that passed their checks, each in the locales it was given in.
  */
 export interface MailSettings {
   /** The project's default locale, or `null` when it was not read. Only a locale of the set is ever used. */
   defaultLocale: string | null;
+  /** The project's offered locales that are mail locales, or `null` when the project offers every locale. */
+  locales: ReadonlyArray<MailLocale> | null;
   /** The app name per locale. */
   appNames: Readonly<Partial<Record<MailLocale, string>>>;
   /** The sentence overrides per key, each per locale. */
@@ -103,6 +105,7 @@ export interface MailSettings {
 /** The settings of a project that overrides nothing, and of a read that failed. */
 export const EMPTY_MAIL_SETTINGS: MailSettings = Object.freeze({
   defaultLocale: null,
+  locales: null,
   appNames: Object.freeze({}),
   sentences: Object.freeze({}),
   branding: null
@@ -147,20 +150,25 @@ export interface RequestOutcomeValues {
 }
 
 /**
- * Resolve the locale of a mail against the closed set: the request's locale, else the fallback, else the default.
+ * Resolve the locale of a mail against the closed set and the project's offered locales: the request's locale when the project offers it, else the project's default, else the shipped default.
  *
- * @param input - Whatever the request carried as its locale
- * @param fallback - The project's default locale, when it was read
- * @returns The input when it is exactly one of the seven locales, else the fallback when it is, else the default: an unknown code, a non-string and a property name every object inherits never resolve as themselves
+ * @param input - Whatever the request carried as its locale, or the recipient's stored preferred locale
+ * @param settings - The project's default locale and offered locales, when they were read
+ * @returns The input when it is exactly one of the seven locales and the project offers it (no settings, or no subset, offers every one), else the project's default when it is one of the seven, else the shipped default: an unknown code, a non-string and a property name every object inherits never resolve as themselves
  */
-export function resolveMailLocale(input: unknown, fallback?: unknown): MailLocale {
-  if (isMailLocale(input)) return input;
-  if (isMailLocale(fallback)) return fallback;
+export function resolveMailLocale(
+  input: unknown,
+  settings?: Pick<MailSettings, 'defaultLocale' | 'locales'>
+): MailLocale {
+  if (isMailLocale(input) && (!settings?.locales || settings.locales.includes(input))) return input;
+  if (isMailLocale(settings?.defaultLocale)) return settings.defaultLocale;
   return DEFAULT_MAIL_LOCALE;
 }
 
 /**
- * Read a project's mail settings from the answer of `public.account_access_mail_settings`: `{ defaultLocale, overrides }`, where `overrides` maps a translation key to an object of locale to text.
+ * Read a project's mail settings from the answer of `public.account_access_mail_settings`: `{ defaultLocale, locales, overrides }`, where `locales` is the project's stored subset or `null` when it offers every locale, and `overrides` maps a translation key to an object of locale to text.
+ *
+ * `locales` keeps the members of a list that are mail locales, in order and once each; a list that keeps none, `null`, an absent member and any other value read as `null`.
  *
  * Only `dynamic.appName`, the keys `accountAccess.<mail>.<part>` of the five link mails and their five parts, and the keys `accountAccess.addressChangeNotice.<part>` and `accountAccess.requestOutcomeNotice.<part>` of the two notices' sentences are kept, each only in the locales of the set and only as strings. A value is trimmed and then kept only when it is not empty and within its bound: the app name and a subject on one line, at most 100 and 200 characters, any other sentence at most 1000. A value that breaks its rule is left out, so its mail uses the shipped sentence. Never throws: an answer of any other shape reads as the empty settings.
  *
@@ -170,6 +178,7 @@ export function resolveMailLocale(input: unknown, fallback?: unknown): MailLocal
 export function parseMailSettings(raw: unknown): MailSettings {
   if (!isPlainObject(raw)) return EMPTY_MAIL_SETTINGS;
   const defaultLocale = typeof raw.defaultLocale === 'string' ? raw.defaultLocale : null;
+  const locales = offeredMailLocales(raw.locales);
   const overrides = isPlainObject(raw.overrides) ? raw.overrides : {};
   const appNames = localizedOverride(overrides, APP_NAME_KEY, MAX_APP_NAME_LENGTH, true);
   const keys: ReadonlyArray<readonly [MailOverrideKey, boolean]> = [
@@ -188,7 +197,7 @@ export function parseMailSettings(raw: unknown): MailSettings {
     const value = localizedOverride(overrides, key, subject ? MAX_SUBJECT_LENGTH : MAX_SENTENCE_LENGTH, subject);
     if (Object.keys(value).length > 0) parsed[key] = value;
   }
-  return { defaultLocale, appNames, sentences: parsed, branding: null };
+  return { defaultLocale, locales, appNames, sentences: parsed };
 }
 
 /**
@@ -469,6 +478,13 @@ function localizedOverride(
 /** Whether a value is one of the seven locales. */
 function isMailLocale(value: unknown): value is MailLocale {
   return typeof value === 'string' && (MAIL_LOCALES as ReadonlyArray<string>).includes(value);
+}
+
+/** The mail locales of a stored subset, in order and once each, or `null` when the value is not a list or keeps none. */
+function offeredMailLocales(value: unknown): ReadonlyArray<MailLocale> | null {
+  if (!Array.isArray(value)) return null;
+  const locales = [...new Set(value.filter(isMailLocale))];
+  return locales.length > 0 ? locales : null;
 }
 
 /**

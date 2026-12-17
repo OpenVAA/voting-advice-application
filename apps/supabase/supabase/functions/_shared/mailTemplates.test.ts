@@ -301,7 +301,7 @@ describe('the forgot-password control', () => {
 describe('resolveMailLocale', () => {
   it.each(MAIL_LOCALES.map((locale) => [locale]))('returns %s for itself', (locale) => {
     expect(resolveMailLocale(locale)).toBe(locale);
-    expect(resolveMailLocale(locale, 'fi')).toBe(locale);
+    expect(resolveMailLocale(locale, { defaultLocale: 'fi', locales: null })).toBe(locale);
   });
 
   it.each([
@@ -318,9 +318,10 @@ describe('resolveMailLocale', () => {
     ['undefined', undefined],
     ['an array holding a known code', ['fi']],
     ['an object', { locale: 'fi' }]
-  ])('returns the default for %s with no fallback, and the fallback when it is in the set', (_label, input) => {
+  ])('returns the default for %s with no settings, and the project default when it is in the set', (_label, input) => {
     expect(resolveMailLocale(input)).toBe(DEFAULT_MAIL_LOCALE);
-    expect(resolveMailLocale(input, 'sv')).toBe('sv');
+    expect(resolveMailLocale(input, { defaultLocale: 'sv', locales: null })).toBe('sv');
+    expect(resolveMailLocale(input, { defaultLocale: 'sv', locales: ['sv', 'fi'] })).toBe('sv');
   });
 
   it.each([
@@ -329,8 +330,32 @@ describe('resolveMailLocale', () => {
     ['an inherited method name', 'toString'],
     ['a number', 7],
     ['null', null]
-  ])('returns the default for a request with no locale and a fallback that is %s', (_label, fallback) => {
-    expect(resolveMailLocale(undefined, fallback)).toBe(DEFAULT_MAIL_LOCALE);
+  ])('returns the default for a request with no locale and a project default that is %s', (_label, fallback) => {
+    expect(resolveMailLocale(undefined, { defaultLocale: fallback as string | null, locales: null })).toBe(
+      DEFAULT_MAIL_LOCALE
+    );
+  });
+
+  it('returns a requested locale outside the project subset as the project default', () => {
+    expect(resolveMailLocale('sv', { defaultLocale: 'fi', locales: ['fi', 'en'] })).toBe('fi');
+  });
+
+  it('returns a requested locale inside the project subset as itself', () => {
+    expect(resolveMailLocale('en', { defaultLocale: 'fi', locales: ['fi', 'en'] })).toBe('en');
+  });
+
+  it('returns any locale of the set as itself when the project stores no subset', () => {
+    expect(resolveMailLocale('sv', { defaultLocale: 'fi', locales: null })).toBe('sv');
+    expect(resolveMailLocale('xx', { defaultLocale: 'fi', locales: null })).toBe('fi');
+  });
+
+  it('returns the shipped default when the project default is outside the set', () => {
+    expect(resolveMailLocale('sv', { defaultLocale: 'xx', locales: ['fi'] })).toBe(DEFAULT_MAIL_LOCALE);
+  });
+
+  it('never resolves a property name every object inherits as itself, under a subset', () => {
+    expect(resolveMailLocale('constructor', { defaultLocale: 'fi', locales: ['fi', 'en'] })).toBe('fi');
+    expect(resolveMailLocale('constructor')).toBe(DEFAULT_MAIL_LOCALE);
   });
 });
 
@@ -346,6 +371,23 @@ describe('parseMailSettings', () => {
     expect(parseMailSettings(raw)).toEqual({ ...EMPTY_MAIL_SETTINGS, defaultLocale: null });
   });
 
+  it('has no subset in the empty settings', () => {
+    expect(EMPTY_MAIL_SETTINGS.locales).toBeNull();
+  });
+
+  it.each<[string, unknown, ReadonlyArray<MailLocale> | null]>([
+    ['a list of mail locales', ['fi', 'en'], ['fi', 'en']],
+    ['null', null, null],
+    ['an absent member', undefined, null],
+    ['a string', 'fi', null],
+    ['a list keeping no mail locale', ['xx'], null],
+    ['a list with an unknown code and a duplicate', ['fi', 'xx', 'fi'], ['fi']]
+  ])('reads the offered locales from %s', (_label, locales, expected) => {
+    const raw =
+      locales === undefined ? { defaultLocale: 'fi', overrides: {} } : { defaultLocale: 'fi', locales, overrides: {} };
+    expect(parseMailSettings(raw).locales).toEqual(expected);
+  });
+
   it('drops unknown keys, unknown locales and non-string members', () => {
     const parsed = parseMailSettings({
       defaultLocale: 'fi',
@@ -357,7 +399,7 @@ describe('parseMailSettings', () => {
         'accountAccess.recovery.intro': 'not an object'
       }
     });
-    expect(parsed).toEqual({ defaultLocale: 'fi', appNames: { fi: 'Nimi' }, sentences: {}, branding: null });
+    expect(parsed).toEqual({ defaultLocale: 'fi', locales: null, appNames: { fi: 'Nimi' }, sentences: {} });
   });
 
   it('keeps the sentences of the admin mails and the two notices, and drops a part a mail does not have', () => {
@@ -405,6 +447,7 @@ describe('parseMailSettings', () => {
     });
     expect(parsed).toEqual({
       defaultLocale: 'sv',
+      locales: null,
       appNames: { fi: 'Nimi', sv: 'Namn' },
       sentences: {
         'accountAccess.recovery.intro': { sv: 'Hej' },

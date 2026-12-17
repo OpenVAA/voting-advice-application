@@ -137,7 +137,7 @@ async function attempt(
     say(deps, 'the mail settings could not be read; the shipped texts are used', describeFailure(error));
     return EMPTY_MAIL_SETTINGS;
   });
-  const locale = resolveMailLocale(request.locale, settings.defaultLocale);
+  const locale = resolveMailLocale(request.locale, settings);
   const confirmPage = confirmPageUrl({ siteUrl: deps.siteUrl, locale });
   if ((await deps.redirectAdmitted(confirmPage)) !== true) {
     say(deps, 'SITE_URL is not admitted by the auth redirect allowlist; no link issued');
