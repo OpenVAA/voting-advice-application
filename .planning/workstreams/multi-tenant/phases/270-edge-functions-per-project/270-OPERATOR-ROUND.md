@@ -9,7 +9,7 @@ Plan 270-01's first task reads this file. It stops and hands back only when a no
 
 **Hard to reverse, and therefore stop items wherever they appear:** applying the Terraform change to a hosted deployment (Q9), and any change to the full suite's edge runtime mode (Q10). The ★ answers themselves are reversible: the one migration adds a function and changes no table; the log format and the mail headers are code; the module change is inert until an operator applies it.
 
-References: `270-RESEARCH.md` (findings F1–F9, assumptions A1–A2, pitfalls P1–P7), `270-CONTEXT.md` (decisions D-01–D-20). Plans: 01 served-project and origin core; 02 mail identity and structured log core; 03 `project_primary_host`, migration `00044`, pgTAP `96`; 04 `account-access`; 05 `send-email`, `contestant-admin`, `identity-callback`'s call line; 06 frontend server logs; 07 deployment wiring; 08 `edge-host-mode` E2E; 09 docs; 10 orchestrator close.
+References: `270-RESEARCH.md` (findings F1–F9, assumptions A1–A2, pitfalls P1–P7), `270-CONTEXT.md` (decisions D-01–D-20). Plans: 01 served-project and origin core; 02 mail identity and structured log core; 03 `project_primary_host`, migration `00046`, pgTAP `97`; 04 `account-access`; 05 `send-email`, `contestant-admin`, `identity-callback`'s call line; 06 frontend server logs; 07 deployment wiring; 08 `edge-host-mode` E2E; 09 docs; 10 orchestrator close.
 
 ---
 
@@ -27,7 +27,7 @@ References: `270-RESEARCH.md` (findings F1–F9, assumptions A1–A2, pitfalls P
 
 ### Q2. How a function reads a project's primary host (EDGE-01)
 
-- [ ] ★ **A new SQL function `public.project_primary_host(p_project_id uuid) RETURNS text`**: the primary host when it is verified and the project is not archived, else NULL; `service_role` only; pgTAP pins the four NULL cases and the refusal of `anon` and `authenticated`. Migration `00044` (the phase's one), pgTAP `96`; the v2.21 rebase renumbers them to `00046` and `97` (plan 270-03).
+- [ ] ★ **A new SQL function `public.project_primary_host(p_project_id uuid) RETURNS text`**: the primary host when it is verified and the project is not archived, else NULL; `service_role` only; pgTAP pins the four NULL cases and the refusal of `anon` and `authenticated`. Migration `00046` (the phase's one), pgTAP `97`, numbered after the 2026-12-17 rebase onto v2.21 (plan 270-03).
 - [ ] **A PostgREST read of `project_domains` and `projects` from the function**, with the rule written in TypeScript. No migration.
   - Change: plan 270-03 is not executed (its SUMMARY says why); plan 270-01 Task 2's lookup becomes a two-table read in the Deno wiring module and a unit test pins the filter; plan 270-10 drops the migration checks. Not stop.
 
