@@ -123,7 +123,7 @@ export PUBLIC_PROJECT_ID=<project id>
    SQL
    ```
 
-   Expected: the deployment's default locale, the base locale its build is made with. Exit 3 with `invalid input syntax for type uuid` means the id is not exported in this shell; export it as at the head of this section.
+   Expected: the locale the project is to be served in at `/`, its default locale. Exit 3 with `invalid input syntax for type uuid` means the id is not exported in this shell; export it as at the head of this section.
 
 5. **The app name's translation override:**
 
@@ -140,14 +140,13 @@ export PUBLIC_PROJECT_ID=<project id>
 
    Expected: `t`. The key holds a dot, so the path is written as an array.
 
-6. **The frontend's start-up log.** In CloudWatch Logs Insights, on the deployment's log group (`terraform output -raw log_group_name` of its AWS root, `/openvaa/<deployment>/frontend`), over the time since the running task started:
+6. **The locale served at `/`:**
 
-   ```
-   filter @message like "but this build's base locale is"
-   | stats count() as n
+   ```bash
+   curl -sL "https://<site>/" | grep -o '<html[^>]*>'
    ```
 
-   Expected: no row, or `n` 0. A line means the build's base locale and `projects.default_locale` disagree, and the line names the fix.
+   Expected: `lang` and `data-default-locale` both the default locale check 4 printed, and `data-locales` the locales the project offers, in the order of `supportedLocales`. The server reads the project's locales at run time and serves the static default until its first read of the project succeeds, so repeat the request after 10 seconds before reading another locale as a finding. A mismatch that persists means the server cannot read the project, or its `default_locale` is not a locale of `supportedLocales`; fix it before launch.
 
 7. **The launch state**, the settings command's read:
 
@@ -157,7 +156,7 @@ export PUBLIC_PROJECT_ID=<project id>
 
    Expected: exit 0, `contestant_app=false source=stored` once the closing step has run, and the other four lines as the launch is planned. The five lines are recorded as the launch state.
 
-On a deployment's production project, on 2026-12-11, the seven checks were made in read-only sessions, and nothing was written. A session through the session pooler is made read-only by its own first statement, `set default_transaction_read_only = on`, because the pooler does not pass `PGOPTIONS` on to the database.
+On a deployment's production project, on 2026-12-11, the seven checks were made in read-only sessions, and nothing was written; check 6 then had an earlier form, which read the frontend's start-up log. A session through the session pooler is made read-only by its own first statement, `set default_transaction_read_only = on`, because the pooler does not pass `PGOPTIONS` on to the database.
 
 ### Checks made off production
 

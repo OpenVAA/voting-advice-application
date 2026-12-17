@@ -48,12 +48,16 @@ sets `info` and `warning` also sets `error`, and each of the optional `*-content
 colour drawn on its colour. `font.url` is the stylesheet the root layout links, and `publisherLogo` is
 the static fallback for the publisher logo.
 
-The default locale of `supportedLocales`, the one marked `isDefault` or else the first, is served
-without a prefix, at `/`; every other locale, `en` included when it is not the default, is served
-under its prefix, such as `/en/`. With the example above, `/` serves Finnish and `/sv/` Swedish.
-A request for the default locale's own prefix, such as `/fi/` or `/fi/results`, lands on the
-unprefixed address through a 307 redirect. The project's `default_locale` in the database, set by
-`BOOTSTRAP_DEFAULT_LOCALE` at bootstrap, must be the same locale; the server logs an error when it is not.
+`supportedLocales` is the pool each project's locales are drawn from. Its default, the one marked
+`isDefault` or else the first, is the static default: the messages' fallback, and the locale a
+project is served in while the server has not read the project or when the project's stored default
+is not in the pool. It is not the locale every project serves without a prefix. Each project serves
+its own default locale, `projects.default_locale`, at `/` and every other locale it offers under its
+prefix, such as `/sv/`; a request for the default's own prefix, or for a locale the project does not
+offer, lands on the unprefixed address through a 307 redirect. A project's default and offered
+locales are read at run time and changed without a rebuild; the bootstrap writes them from
+`BOOTSTRAP_DEFAULT_LOCALE` and `BOOTSTRAP_PROJECT_LOCALES`. See the developer guide's Supported
+locales page.
 
 ### `static/`
 
