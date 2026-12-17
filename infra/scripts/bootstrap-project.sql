@@ -21,7 +21,7 @@
 --   Optional, with the value used when not set:
 --     BOOTSTRAP_PROJECT_NAME:      Default Project
 --     BOOTSTRAP_DEFAULT_LOCALE:    en
---                                  The project's default locale. It must equal the instance's default locale, the default of `supportedLocales` in instance/staticSettings.json: a frontend server whose project names another locale refuses to start. It is written only when the project is created.
+--                                  The project's default locale, the one served without a prefix: any locale of `supportedLocales` in instance/staticSettings.json that the project offers. A default the project does not offer is served as the instance's default locale instead, or the first offered locale. It is written only when the project is created; public.set_project_locales changes it later.
 --     BOOTSTRAP_OPEN_FOR_VOTERS:   false
 --     BOOTSTRAP_PROJECT_LOCALES:   No subset is stored, and the project offers every locale the application supports. When set, a comma-separated list of the locale codes the project offers, each kept once in the order given. It must hold the default locale.
 --     BOOTSTRAP_PROJECT_SUBDOMAIN: No host is written. When set, one DNS label: the project's primary host becomes that label under the deployment's tenant zone, which bootstrap-deployment.sql stores from BOOTSTRAP_TENANT_ZONE.

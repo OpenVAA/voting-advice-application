@@ -19,7 +19,7 @@ import {
  * The options of {@link instanceInlangProject}.
  */
 export interface InstanceProjectOptions extends InstanceMessagesOptions {
-  /** The locale served without a prefix, the deployment's default locale. Omitted or equal to the frontend project's `baseLocale`, that base locale is kept. */
+  /** The deployment's default locale, which becomes Paraglide's base locale: the messages' fallback and the locale outside a request. Omitted or equal to the frontend project's `baseLocale`, that base locale is kept. */
   defaultLocale?: string;
 }
 
@@ -39,7 +39,7 @@ export interface InstanceMessagesOptions {
  * - each catalogue file that holds a key an instance file overrides replaced by its merged copies under `.instance/messages/` (see {@link writeMergedCatalogFiles}), so an instance message overrides the frontend message of the same key;
  * - `baseLocale` replaced by `defaultLocale` when that differs.
  *
- * Paraglide's `url` strategy serves the base locale without a prefix, so the given locale is the one served at `/`. The frontend catalogue the instance messages are validated against stays the frontend project's `baseLocale`.
+ * The base locale is not what a request is served in: each project's own default locale is served without a prefix, decided at run time by the `custom-project` strategy. The frontend catalogue the instance messages are validated against stays the frontend project's `baseLocale`.
  * @param options - See {@link InstanceProjectOptions}.
  * @returns `'./project.inlang'` without instance messages and with the frontend project's base locale, otherwise `'./.instance/project.inlang'`; both relative to the frontend directory.
  * @throws As {@link validateInstanceMessages}, and when `defaultLocale` is not a compiled locale.
