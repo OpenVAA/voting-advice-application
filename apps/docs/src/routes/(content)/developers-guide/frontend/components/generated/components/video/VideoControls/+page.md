@@ -1,8 +1,12 @@
 # VideoControls
 
-The controls drawn over a video: three invisible tap zones, a row of icon buttons and a progress bar. Holds no playback state: the player passes its state down and handles the presses.
+The controls drawn over a video: three invisible tap zones, a row of icon buttons and a seek slider. Holds no playback state: the player passes its state down and handles the presses.
 
 The tap zones are hidden from assistive technology and left out of the Tab order, because every action they offer is also an icon button.
+
+In a player narrower than 30rem the buttons shrink from the touch size to 2.25rem, still above the 24 px minimum target size, so that the row fits down to 320 px.
+
+The seek slider is a native range input below the buttons, last in the Tab order. Dragging or tapping it seeks; ArrowLeft and ArrowRight (and ArrowDown and ArrowUp) move 5 seconds, PageDown and PageUp a tenth of the duration, Home to the start and End to the end. It speaks its value as the current time of the total, in `m:ss`, and is disabled until the duration is known.
 
 ### Properties
 
@@ -12,9 +16,11 @@ The tap zones are hidden from assistive technology and left out of the Tab order
 - `muted`: Whether the sound is off.
 - `textTracksHidden`: Whether the captions are hidden.
 - `playButtonAction`: The current action of the combined play/pause/replay button.
+- `fullscreen`: Whether the player is in fullscreen. The fullscreen button is named and drawn by the action it performs.
 - `hideControls`: The controls to hide. All are shown if the list is not defined. Default: `undefined`
 - `jumpBackPressed`, `jumpForwardPressed`, `togglePlayPressed`: Whether to highlight the matching button while a tap zone is pressed. Default: `false`
-- `onTranscript`, `onCaptions`, `onJump`, `onTogglePlay`, `onSound`: Called when the matching button is pressed.
+- `onTranscript`, `onCaptions`, `onSettings`, `onJump`, `onTogglePlay`, `onSound`, `onFullscreen`: Called when the matching button is pressed. The settings button opens the caption and playback speed settings and follows the caption button.
+- `onSeek`: Called with the time in seconds, within the video, that the seek slider is moved to.
 - `onScreenJump`: Called in the capture phase when a tap zone is pressed with `-1`, `0` or `1` for the left, middle or right zone.
 - `onTryUnmute`: Called on any press of a tap zone, and before the caption, jump and play buttons' own handlers.
 - Any valid attributes of a `<div>` element.
@@ -29,11 +35,15 @@ The tap zones are hidden from assistive technology and left out of the Tab order
   {muted}
   {textTracksHidden}
   {playButtonAction}
+  fullscreen={boxFullscreen}
   onTranscript={() => toggleTranscript(true)}
   onCaptions={() => toggleCaptions()}
+  onSettings={() => settingsDialog?.openModal()}
   onJump={jump}
   onTogglePlay={() => togglePlay()}
   onSound={() => toggleSound()}
+  onFullscreen={() => toggleFullscreen()}
+  onSeek={seek}
   onScreenJump={screenJump}
   onTryUnmute={tryUnmute} />
 ```
