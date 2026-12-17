@@ -4,7 +4,7 @@
  * Paraglide's own URL functions answer against the compile-time base locale, so every same-origin href in the app is built here. The default locale is the project's, served without a prefix, and every other offered locale is served under its own (see phase 268).
  */
 
-import { locales as compiledLocales } from '#lib/paraglide/runtime.js';
+import { toLocale } from '#lib/paraglide/runtime.js';
 import { getDefaultLocale, getLocale, getProjectLocales } from './init';
 import type { EffectiveProjectLocales } from './projectLocales';
 
@@ -15,13 +15,12 @@ export type LocaleRouting = EffectiveProjectLocales;
 const RELATIVE_BASE = 'http://origin.invalid';
 
 /**
- * The locale prefix of a path: its first segment when that is a compiled locale, the same set the router strips.
+ * The locale prefix of a path: its first segment when that is a compiled locale in any letter case, as the router strips it.
  * @param pathname - The path, without a base path.
- * @returns The locale code, or `undefined` when the first segment is no compiled locale.
+ * @returns The locale code in its canonical casing, or `undefined` when the first segment is no compiled locale.
  */
 export function localePrefixOf(pathname: string): string | undefined {
-  const first = pathname.replace(/^\/+/, '').split('/')[0];
-  return (compiledLocales as ReadonlyArray<string>).includes(first) ? first : undefined;
+  return toLocale(firstSegment(pathname));
 }
 
 /**
@@ -36,7 +35,7 @@ export function localeOfPath(pathname: string, routing: LocaleRouting): string {
 }
 
 /**
- * The address a request for a prefix the project does not serve should land on: the default locale's own prefix, which is a second address of the unprefixed page, or a compiled locale outside the project's offered locales.
+ * The address a request for a prefix the project does not serve should land on: the default locale's own prefix, which is a second address of the unprefixed page, or a compiled locale outside the project's offered locales. An offered prefix in another letter case lands on its canonical casing.
  *
  * The prefix is matched as a whole path segment, and only GET and HEAD requests are redirected, so a form posted to a prefixed address is served where it was sent.
  *
@@ -59,7 +58,11 @@ export function localePrefixRedirectTarget(
     path = path.slice(basePath.length) || '/';
   }
   const prefix = localePrefixOf(path);
-  if (!prefix || (prefix !== routing.defaultLocale && routing.locales.includes(prefix))) return undefined;
+  if (!prefix) return undefined;
+  if (prefix !== routing.defaultLocale && routing.locales.includes(prefix)) {
+    if (firstSegment(path) === prefix) return undefined;
+    return `${basePath}/${prefix}${stripPrefix(path, prefix)}${url.search}`;
+  }
   return `${basePath}${stripPrefix(path, prefix)}${url.search}`;
 }
 
@@ -91,6 +94,15 @@ export function localizeHref(href: string, options?: { locale?: string; routing?
   const pathname = locale === routing.defaultLocale ? bare : `/${locale}${bare}`;
   const local = `${pathname}${url.search}${url.hash}`;
   return isPath ? local : `${url.origin}${local}`;
+}
+
+/**
+ * The first segment of a path, ignoring any leading run of slashes.
+ * @param pathname - The path.
+ * @returns The segment, empty for the root.
+ */
+function firstSegment(pathname: string): string {
+  return pathname.replace(/^\/+/, '').split('/')[0];
 }
 
 /**

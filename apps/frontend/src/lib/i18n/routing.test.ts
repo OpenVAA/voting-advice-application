@@ -34,9 +34,33 @@ describe('localePrefixOf', () => {
     ['/fi', 'fi'],
     ['/finland', undefined],
     ['/', undefined],
-    ['//fi/x', 'fi']
+    ['//fi/x', 'fi'],
+    ['/SV/results', 'sv'],
+    ['/Fi', 'fi']
   ])('%s has the prefix %s', (path, expected) => {
     expect(localePrefixOf(path)).toBe(expected);
+  });
+});
+
+describe('a locale prefix in another letter case', () => {
+  it('is read as the locale it names', () => {
+    expect(localeOfPath('/SV/x', F)).toBe('sv');
+    expect(localeOfPath('/FI/x', EN)).toBe('fi');
+  });
+
+  it.each([
+    ['GET', '/SV/x?q=1', F, '/sv/x?q=1'],
+    ['GET', '/En', F, '/en/'],
+    ['GET', '/FI/about', F, '/about'],
+    ['GET', '/DA/about', F, '/about'],
+    ['GET', '/SV/x', B, '/x']
+  ])('%s %s lands on %s', (method, path, routing, expected) => {
+    expect(target(method, path, routing)).toBe(expected);
+  });
+
+  it('is stripped when a href is localized', () => {
+    expect(localizeHref('/SV/results', { locale: 'en', routing: F })).toBe('/en/results');
+    expect(localizeHref('/SV/results', { locale: 'fi', routing: F })).toBe('/results');
   });
 });
 
