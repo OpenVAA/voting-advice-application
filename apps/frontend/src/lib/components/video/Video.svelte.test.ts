@@ -1434,3 +1434,34 @@ describe('Video — seek', () => {
     expect(time.value).toBe(0);
   });
 });
+
+describe('Video — the play state of the controls', () => {
+  /** Make the main video report that it plays from `seconds` with its data loaded, and announce it with `play` and `timeupdate`. */
+  function startPlaying(video: HTMLVideoElement, seconds: number): void {
+    Object.defineProperty(video, 'paused', { configurable: true, get: () => false });
+    Object.defineProperty(video, 'readyState', { configurable: true, get: () => HTMLMediaElement.HAVE_ENOUGH_DATA });
+    stubCurrentTime(video, seconds);
+    video.dispatchEvent(new Event('play'));
+    video.dispatchEvent(new Event('timeupdate'));
+    flushSync();
+  }
+
+  it('names the play button Pause while the video plays, and a press pauses it', async () => {
+    const pauses = spyPause();
+    const { root } = await renderLoaded(CONTENT);
+    startPlaying(videoOf(root), 1);
+    const button = buttonNamed(root, 'components.video.pause');
+    expect(button).toBeDefined();
+    button!.click();
+    expect(pauses.filter((element) => element === videoOf(root))).toHaveLength(1);
+  });
+
+  it('jumps by cue from a side tap zone while the video plays', async () => {
+    const { root } = await renderLoaded(CONTENT);
+    const video = videoOf(root);
+    startPlaying(video, 1);
+    const zones = root.querySelectorAll<HTMLButtonElement>('button[aria-hidden="true"]');
+    zones[2].click();
+    expect(video.currentTime).toBeGreaterThan(1);
+  });
+});
