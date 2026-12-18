@@ -8,7 +8,7 @@
  * The first read of each kind from each variable and entry in a worker logs the variable and the entry the key came from, and never the key.
  */
 
-import { apiKeyReader } from './apiKeyResolution.ts';
+import { apiKeyReader, serviceRoleCandidates } from './apiKeyResolution.ts';
 import { requireEnv } from './envConfig.ts';
 
 const readKey = apiKeyReader((line) => console.info(line));
@@ -39,4 +39,14 @@ export function secretKey(): string {
     legacy: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'),
     entry: requireEnv('FUNCTIONS_SECRET_KEY_NAME', Deno.env.get('FUNCTIONS_SECRET_KEY_NAME'))
   });
+}
+
+/**
+ * Every service-role key the platform injects, for a function that admits only a caller holding one: the configured secret key and the legacy `SUPABASE_SERVICE_ROLE_KEY` when it is set and different.
+ *
+ * @returns The keys, the configured secret key first
+ * @throws {Error} As {@link secretKey} throws
+ */
+export function serviceRoleKeys(): Array<string> {
+  return serviceRoleCandidates({ secret: secretKey(), legacyServiceRole: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') });
 }

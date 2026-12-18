@@ -111,3 +111,16 @@ export function mailIdentity(input: {
   if (replyTo !== undefined) identity.replyTo = replyTo;
   return identity;
 }
+
+/**
+ * A mail's identity with its Reply-To replaced, for a mail whose replies go somewhere other than the project's contact.
+ *
+ * @param identity - The identity {@link mailIdentity} composed
+ * @param replyTo - An address to set as the Reply-To, `null` to send the mail with none, or undefined to keep the identity's
+ * @returns A new identity with the same From
+ */
+export function withReplyTo(identity: MailIdentity, replyTo: string | null | undefined): MailIdentity {
+  if (replyTo === undefined) return { ...identity };
+  const { replyTo: _replaced, ...rest } = identity;
+  return replyTo === null ? rest : { ...rest, replyTo };
+}
