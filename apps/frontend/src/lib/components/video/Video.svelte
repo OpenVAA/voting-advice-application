@@ -1087,7 +1087,7 @@ Pressing the play button starts the main video from the beginning with sound and
         onclick={() => startMain('press')} />
     {/if}
 
-    <!-- All controls. These must not overlap. -->
+    <!-- All controls. These must not overlap. They are drawn over the captions, which ignore pointer events and leave room for them while they show, so a large caption that still reaches them goes behind them. -->
     {#if !showsPlayButton(playback.phase)}
       <VideoControls
         {currentTime}
@@ -1110,7 +1110,8 @@ Pressing the play button starts the main video from the beginning with sound and
         onFullscreen={() => toggleFullscreen()}
         onSeek={seek}
         onScreenJump={screenJump}
-        onTryUnmute={tryUnmute} />
+        onTryUnmute={tryUnmute}
+        class="z-20" />
     {/if}
 
     <!-- Loading spinner. It stays mounted for its fade, so it is hidden from assistive technology while transparent. -->

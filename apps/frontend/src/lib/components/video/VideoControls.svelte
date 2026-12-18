@@ -83,7 +83,7 @@ The seek slider is a native range input below the buttons, last in the Tab order
 
   /** A dark disc inside a white ring, so each button keeps at least 3:1 against any picture: the ring against dark areas, the disc against light ones. The same treatment as the play button and the loop toggle. In a player narrower than 30rem the buttons shrink to 2.25rem, so the row of eight still fits at 320 px. */
   const OVERLAY_BUTTON_CLASS =
-    '@max-[30rem]:min-h-[2.25rem] @max-[30rem]:min-w-[2.25rem] @max-[30rem]:px-0 rounded-full bg-black/60 ring-2 ring-white shadow-md hover:bg-black/75 active:bg-white active:!text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black focus-visible:ring-offset-2 focus-visible:ring-offset-black';
+    '@max-[30rem]:min-h-[2.25rem] @max-[30rem]:min-w-[2.25rem] @max-[30rem]:px-0 justify-center rounded-full bg-black/60 ring-2 ring-white shadow-md hover:bg-black/75 active:bg-white active:!text-black focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black focus-visible:ring-offset-2 focus-visible:ring-offset-black';
 
   /** The look of a button while its tap zone is pressed, the same as the button's own `active` look. */
   const PRESSED_CLASS = '!bg-white !text-black';
