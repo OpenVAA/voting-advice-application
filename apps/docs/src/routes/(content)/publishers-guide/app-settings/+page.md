@@ -16,11 +16,12 @@ Below, the dynamic App Settings are explained in detail. For more information ab
 
 ## Branding
 
-Open **Branding** in the Admin App's navigation. Project admins and editors can change it. The page has three parts, each saved on its own:
+Open **Branding** in the Admin App's navigation. Project admins and editors can change it. The page has four parts, each saved on its own:
 
 - **Colours**: the colours of the light and the dark mode. The page shows as you type whether every text stays readable on its background, and a colour theme that would make text hard to read cannot be saved.
 - **Font**: upload the font's files (woff2) or name a font stylesheet. Uploading is the better choice: a font loaded from an outside font service lets that service see every visitor's IP address.
-- **Images**: the logo, the favicon, the voter app's front page image and the Contestant App's front page image, each with an optional version for dark mode. Give a front page image a description in each language when it shows something a reader needs, such as text.
+- **Images**: the logo, the favicon, the voter app's front page image, the Contestant App's front page image, the Admin App's sign-in page image and the link preview image, each with an optional version for dark mode. Give an image a description in each language when it shows something a reader needs, such as text. The link preview image is what messaging apps and social media show when a link to the voter app is shared; upload it as PNG or JPEG, 1200 × 630 pixels, because link previews do not show WebP. Without it, a preview shows the voter app's front page image, unless that is a WebP file, or else the app's default image.
+- **Partner logos**: up to 12 logos of the project's partners, shown at the bottom of the voter app's front page in the order you set. Each has a logo, an optional version for dark mode, an optional different logo for any language, a description in each language and an optional link, which opens in a new tab.
 
 A saved change shows in the apps the next time a page is loaded. **Reset to default** returns a part to the app's built-in look and deletes its files.
 
@@ -67,7 +68,15 @@ Settings related to the actions in the app header.
 
 - `showFeedback`: Whether to show the feedback icon by default in the header. Default: `true`.
 - `showHelp`: Whether to show the help icon by default in the header. Default: `true`.
+- `showShare`: Whether to show the share icon in the Voter App's header. Pressing it opens the device's share menu with the address of the front page, or, where the browser has none, copies the address and says so. Default: `true`.
 - `background`: The base shade of the theme painted behind the header: `base-100`, `base-200` or `base-300`. It follows the light and dark colour schemes by itself. Default: `base-300`.
+
+### `frontPage`
+
+Settings related to the Voter App's front page.
+
+- `showSteps`: Whether to list the steps the voter will take, the same list as on the intro page, below the front page's text. Default: `false`.
+- `skipIntro`: Whether the front page's start button skips the intro page and leads straight to where the intro page's button leads. The intro page can still be opened by its address. Default: `false`.
 
 ### `video`
 

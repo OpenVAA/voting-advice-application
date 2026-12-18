@@ -337,11 +337,13 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
     answers no type.
   - `contestantApp.servedEntityTypes` is the registration-mode matrix (`registration_mode_allowed_in`).
   The row is written under `project.edit_app_settings`, which project editors hold. Every other key is
-  read by the frontend alone; `get_public_app_settings` answers four settings values and the five
-  branding members of `customization` (`theme`, `font`, `favicon`, `publisherLogo`, `publisherName`) as
-  stored, for the frontend's own reading. A branding member is answered as stored when it is an object
-  (the two images also when it is a JSON null) and as `"invalid"` otherwise, and no other member of
-  either column is reachable; `38-get-public-app-settings.test.sql` pins the key set.
+  read by the frontend alone; `get_public_app_settings` answers four settings values and the nine
+  branding members of `customization` (`theme`, `font`, `favicon`, `publisherLogo`, `publisherName`, and
+  the four poster images `poster`, `contestantPoster`, `adminPoster`, `shareImage`) as stored, for the
+  frontend's own reading. A branding member is answered as stored when it is an object (the six images
+  also when it is a JSON null) and as `"invalid"` otherwise, and no other member of either column is
+  reachable (translation overrides, the FAQ and `partnerLogos` stay private);
+  `38-get-public-app-settings.test.sql` pins the key set.
 
 ### Infrastructure
 
