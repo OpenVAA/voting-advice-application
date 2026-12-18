@@ -1,17 +1,34 @@
 /**
  * The Admin App login page's message, mounted for real: it is the kit's status banner, an alert mounted before any message, which the heading names by its sentence alone, that can be dismissed and that comes back on the next refusal even with the same sentence.
+ *
+ * The page's support button opens the support form. On the central host the page has no project, so the real dialog, mounted beside the page as the root layout mounts it, offers only the email to the static address.
  */
 
+import { staticSettings } from '@openvaa/app-shared';
 import { flushSync, mount, tick, unmount } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import type { Component } from 'svelte';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
+/** The opener of the support dialog, a writable handle as the app context holds it. */
+const openSupport = {
+  value: undefined as ((input?: unknown) => void) | undefined,
+  get current() {
+    return this.value;
+  },
+  set(value: ((input?: unknown) => void) | undefined) {
+    this.value = value;
+  }
+};
+
 const context = {
   t,
+  appType: { current: 'admin' },
+  openSupport,
   getRoute: { current: () => '/admin/login' },
   appSettings: { projectClosed: false },
   darkMode: false,
@@ -50,7 +67,15 @@ vi.mock('#layouts/main/index.ts', () => ({
 }));
 vi.mock('#lib/dynamic-components/footer/index.ts', () => ({ Footer: () => undefined }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
-vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/admin/login') } }));
+// The central host: the page's data names no project.
+vi.mock('$app/state', () => ({
+  page: {
+    url: new URL('http://localhost/admin/login'),
+    route: { id: '/admin/login' },
+    params: {},
+    data: { projectId: null }
+  }
+}));
 vi.mock('$app/forms', () => ({
   applyAction: vi.fn(),
   enhance: (_form: HTMLFormElement, submit: (input: unknown) => unknown) => {
@@ -60,6 +85,9 @@ vi.mock('$app/forms', () => ({
 }));
 
 const Page = (await import('./+page.svelte')).default;
+const { SupportModal } = await import('#lib/dynamic-components/support/index.ts');
+
+beforeAll(() => polyfillDialogs());
 
 let teardown: Array<() => void> = [];
 
@@ -67,7 +95,22 @@ afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   mocks.submit = undefined;
+  openSupport.value = undefined;
+  delete document.body.dataset.projectId;
+  sessionStorage.clear();
 });
+
+/** Mount a component into a new element of the body. */
+function mountInto(component: Component<never>, props: Record<string, unknown>): HTMLElement {
+  const target = document.body.appendChild(document.createElement('div'));
+  const mounted = mount(component, { target, props: props as never });
+  flushSync();
+  teardown.push(() => {
+    unmount(mounted);
+    target.remove();
+  });
+  return target;
+}
 
 function render(signedOutReason?: string): HTMLElement {
   const target = document.body.appendChild(document.createElement('div'));
@@ -125,5 +168,37 @@ describe('the admin login page message', () => {
     expect(notice(target).textContent).not.toContain('error.wrongEmailOrPassword');
     await refuse(400);
     expect(notice(target).textContent).toContain('error.wrongEmailOrPassword');
+  });
+});
+
+describe('the admin login page’s support', () => {
+  it('offers a button below the form that opens the support form with the sign-in failure', () => {
+    const open = vi.fn();
+    openSupport.value = open;
+    const target = render();
+
+    const support = target.querySelector<HTMLElement>('[data-testid="contestant-contact-support"]')!;
+    expect(support.tagName).toBe('BUTTON');
+    expect(support.getAttribute('type')).toBe('button');
+    expect(support.closest('form')).toBeNull();
+    expect(target.querySelector('[href^="mailto:"]')).toBeNull();
+    support.click();
+    expect(open).toHaveBeenCalledOnce();
+    expect(open).toHaveBeenCalledWith({ failure: 'sign-in' });
+  });
+
+  it('on the central host, with no project, opens a form that says it cannot file and offers only the email to the static address', () => {
+    const dialog = mountInto(SupportModal as Component<never>, {});
+    const target = render();
+
+    target.querySelector<HTMLElement>('[data-testid="contestant-contact-support"]')!.click();
+    flushSync();
+
+    const form = dialog.querySelector<HTMLElement>('[data-testid="support-form"]');
+    expect(form).not.toBeNull();
+    expect(form!.querySelector('[data-testid="support-error"]')?.textContent).toContain('support.error.noProject');
+    const mailtos = [...dialog.querySelectorAll<HTMLAnchorElement>('[href^="mailto:"]')];
+    expect(mailtos).toHaveLength(1);
+    expect(mailtos[0].getAttribute('href')!.startsWith(`mailto:${staticSettings.admin.email}?`)).toBe(true);
   });
 });

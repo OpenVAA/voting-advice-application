@@ -7,18 +7,25 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // The fake `t` returns the key, followed by its parameters when there are any. Hoisted, since the mock factories are.
 const fakes = vi.hoisted(() => ({
-  t: (key: string, params?: Record<string, unknown>): string => (params ? `${key} ${JSON.stringify(params)}` : key)
+  t: (key: string, params?: Record<string, unknown>): string => (params ? `${key} ${JSON.stringify(params)}` : key),
+  openSupport: vi.fn(),
+  appType: 'admin' as 'admin' | 'contestant'
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: fakes.t, darkMode: false })
 }));
 
-// The app context is the Admin App's, so a support link the screen renders leads to an email.
+// The app context is the Admin App's unless a case sets the Contestant App's.
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t: fakes.t,
-    appType: { current: 'admin' },
+    appType: {
+      get current() {
+        return fakes.appType;
+      }
+    },
+    openSupport: { current: fakes.openSupport },
     appSettings: { admin: { email: 'support@example.test' } },
     getRoute: { current: (route: string) => `/route/${route}` }
   })
@@ -63,6 +70,8 @@ afterEach(() => {
   for (const fn of teardown) fn();
   teardown = [];
   goto.mockReset();
+  fakes.openSupport.mockReset();
+  fakes.appType = 'admin';
   document.body.innerHTML = '';
 });
 
@@ -155,4 +164,24 @@ describe('ForgotPasswordScreen', () => {
       'common.account.emailRequired'
     );
   });
+
+  it.each(['admin', 'contestant'] as const)(
+    'offers a support button below the form that opens the support form with the password-reset failure (%s)',
+    (appType) => {
+      fakes.appType = appType;
+      const { target } = mountScreen();
+
+      const support = target.querySelectorAll<HTMLElement>('[data-testid="contestant-contact-support"]');
+      expect(support).toHaveLength(1);
+      expect(support[0].tagName).toBe('BUTTON');
+      expect(support[0].getAttribute('type')).toBe('button');
+      expect(target.querySelector('[href^="mailto:"]')).toBeNull();
+      const field = target.querySelector('[data-testid="forgot-password-email"]')!;
+      expect(field.compareDocumentPosition(support[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      support[0].click();
+      expect(fakes.openSupport).toHaveBeenCalledOnce();
+      expect(fakes.openSupport).toHaveBeenCalledWith({ failure: 'password-reset' });
+      expect(goto).not.toHaveBeenCalled();
+    }
+  );
 });

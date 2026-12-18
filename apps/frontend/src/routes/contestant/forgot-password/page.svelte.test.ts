@@ -34,6 +34,12 @@ const { context } = fakeContestantContext(
 
 vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
+// The screen's support block reads the app context, which in the Contestant App is the contestant context's app half.
+vi.mock('#lib/contexts/app/index.ts', async () => {
+  const { asContestantAppContext } = await import('#lib/contexts/app/contestantAppContext.testUtils.ts');
+  return { getAppContext: () => asContestantAppContext(context) };
+});
+
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: context.t, darkMode: false })
 }));
