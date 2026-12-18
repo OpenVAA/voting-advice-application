@@ -335,14 +335,14 @@ const IMAGE_VARIANTS = ['light', 'dark'] as const;
 type ImageVariant = (typeof IMAGE_VARIANTS)[number];
 
 /** A file to upload: its fresh path, its bytes and the content type it is served with. */
-type PendingObject = { path: string; bytes: Uint8Array; contentType: string };
+export type PendingObject = { path: string; bytes: Uint8Array; contentType: string };
 
 /**
  * Validate the next row with the paths its new files will take, upload them, and commit.
  *
  * Nothing is uploaded when the row is refused. When an upload fails, the files uploaded before it are removed.
  */
-async function uploadAndCommit({
+export async function uploadAndCommit({
   objects,
   ...options
 }: Omit<Parameters<typeof commit>[0], 'uploads'> & {
@@ -365,7 +365,7 @@ async function uploadAndCommit({
 /**
  * The stored row as a save reads it, with the version the form posted.
  */
-type CurrentBranding = {
+export type CurrentBranding = {
   ok: true;
   customization: Readonly<Record<string, unknown>>;
   version: string | null;
@@ -375,7 +375,7 @@ type CurrentBranding = {
  * Read the row for a save, and refuse the save when the row's version is not the one the form was loaded with.
  * @returns The row, or `changed` (409) or `error` (500).
  */
-async function readForSave(
+export async function readForSave(
   writer: BrandingWriter,
   form: FormData
 ): Promise<CurrentBranding | Extract<BrandingActionResult, { ok: false }>> {
@@ -396,7 +396,7 @@ async function readForSave(
  * @param options.notice - The notice a landed write answers.
  * @param options.uploads - The paths uploaded for this save.
  */
-async function commit({
+export async function commit({
   writer,
   projectId,
   current,
@@ -538,8 +538,12 @@ function storedImageOf(slot: ImageSlot, stored: unknown): StoredImage | StoredPo
   return parsed.success ? parsed.data : undefined;
 }
 
-/** A poster's posted alt text by supported locale, the empty ones left out, or undefined when every one is empty. */
-function altOf(form: FormData): Record<string, string> | undefined {
+/**
+ * The posted alt text by supported locale, read from the `alt.<locale>` fields.
+ * @param form - The posted form.
+ * @returns The texts, the empty ones left out, or undefined when every one is empty.
+ */
+export function altOf(form: FormData): Record<string, string> | undefined {
   const alt: Record<string, string> = {};
   for (const { code } of staticSettings.supportedLocales) {
     const text = textOf(form, `alt.${code}`);
@@ -548,15 +552,25 @@ function altOf(form: FormData): Record<string, string> | undefined {
   return Object.keys(alt).length > 0 ? alt : undefined;
 }
 
-/** A posted file that is not empty, with its bytes. */
-async function uploadedFileOf(form: FormData, name: string): Promise<UploadedFile | undefined> {
+/**
+ * A posted file that is not empty, with its bytes.
+ * @param form - The posted form.
+ * @param name - The file input's name.
+ * @returns The file, or undefined when absent, empty or not a file.
+ */
+export async function uploadedFileOf(form: FormData, name: string): Promise<UploadedFile | undefined> {
   const value = form.get(name);
   if (!(value instanceof File) || value.size === 0) return undefined;
   return { name: value.name, bytes: new Uint8Array(await value.arrayBuffer()) };
 }
 
-/** A posted text field, trimmed, or `''` when absent or a file. */
-function textOf(form: FormData, name: string): string {
+/**
+ * A posted text field, trimmed.
+ * @param form - The posted form.
+ * @param name - The field's name.
+ * @returns The text, or `''` when absent or a file.
+ */
+export function textOf(form: FormData, name: string): string {
   const value = form.get(name);
   return typeof value === 'string' ? value.trim() : '';
 }
@@ -589,7 +603,12 @@ function versionOf(form: FormData): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value : null;
 }
 
-function refused(
+/**
+ * A refusal with the status the route fails with.
+ * @param status - The HTTP status.
+ * @param data - The failure the page receives.
+ */
+export function refused(
   status: 400 | 403 | 409 | 500,
   data: BrandingActionFailure
 ): Extract<BrandingActionResult, { ok: false }> {

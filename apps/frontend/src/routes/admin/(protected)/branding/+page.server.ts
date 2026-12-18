@@ -1,9 +1,9 @@
 /**
- * The Admin App's branding page: the project's colours, font, logos, favicon and front page images.
+ * The Admin App's branding page: the project's colours, font, logos, favicon, posters, link preview image and partner logos.
  *
  * Admission is the protected layout's. The load answers a caller it does not admit with `mayEdit` false and makes no call; for anyone else it asks `project.edit_app_settings` and reads the stored row only for a holder. It never returns any part of the session.
  *
- * Every action opens with `requireBrandingEditor`, before the form is read, and then hands the request's writer, its project and the form to the action logic in `#lib/server/branding/brandingActions.ts`. An action answers `{ type: 'saved', notice, version }`, or `fail(400 | 401 | 403 | 409 | 500, failure)` with a `BrandingActionFailure`.
+ * Every action opens with `requireBrandingEditor`, before the form is read, and then hands the request's writer, its project and the form to the action logic in `#lib/server/branding/brandingActions.ts`, or for a partner logo in `#lib/server/branding/partnerLogoActions.ts`. An action answers `{ type: 'saved', notice, version }`, or `fail(400 | 401 | 403 | 409 | 500, failure)` with a `BrandingActionFailure`.
  */
 
 import { fail } from '@sveltejs/kit';
@@ -16,6 +16,12 @@ import {
   saveFont,
   saveImage
 } from '#lib/server/branding/brandingActions.ts';
+import {
+  movePartnerLogo,
+  removePartnerLogo,
+  removePartnerLogoImage,
+  savePartnerLogo
+} from '#lib/server/branding/partnerLogoActions.ts';
 import { requireBrandingEditor } from '#lib/server/branding/requireBrandingEditor.ts';
 import { constants } from '#lib/utils/constants.ts';
 import type { BrandingActionInput, BrandingActionResult } from '#lib/server/branding/brandingActions.ts';
@@ -56,6 +62,30 @@ export const actions = {
     const denied = await requireBrandingEditor(event);
     if (denied) return denied;
     return respond(reset(await inputOf(event)));
+  },
+
+  savePartnerLogo: async (event) => {
+    const denied = await requireBrandingEditor(event);
+    if (denied) return denied;
+    return respond(savePartnerLogo(await inputOf(event)));
+  },
+
+  movePartnerLogo: async (event) => {
+    const denied = await requireBrandingEditor(event);
+    if (denied) return denied;
+    return respond(movePartnerLogo(await inputOf(event)));
+  },
+
+  removePartnerLogo: async (event) => {
+    const denied = await requireBrandingEditor(event);
+    if (denied) return denied;
+    return respond(removePartnerLogo(await inputOf(event)));
+  },
+
+  removePartnerLogoImage: async (event) => {
+    const denied = await requireBrandingEditor(event);
+    if (denied) return denied;
+    return respond(removePartnerLogoImage(await inputOf(event)));
   }
 } satisfies Actions;
 
