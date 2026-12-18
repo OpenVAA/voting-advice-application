@@ -2,7 +2,7 @@
 
 # Voter app frontpage
 
-The frontpage of the app for voters.
+The frontpage of the app for voters. Below the links to Info and About it lists the project's partner logos, when it has any.
 
 ### Settings
 
@@ -19,6 +19,7 @@ The frontpage of the app for voters.
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { Footer } from '#lib/dynamic-components/footer/index.ts';
   import { IntroSteps } from '#lib/dynamic-components/introSteps/index.ts';
+  import { PartnerLogoStrip } from '#lib/dynamic-components/partnerLogos/index.ts';
   import { SurveyBanner } from '#lib/dynamic-components/survey/banner/index.ts';
   import { introContinueRoute } from '#lib/routes/index.ts';
 
@@ -77,6 +78,10 @@ The frontpage of the app for voters.
 
   {#if voterCtx.appSettings.survey?.showIn?.includes('frontpage')}
     <SurveyBanner class="mt-lg" />
+  {/if}
+
+  {#if voterCtx.appCustomization.current.partnerLogos?.length}
+    <PartnerLogoStrip logos={voterCtx.appCustomization.current.partnerLogos} class="mt-xl" />
   {/if}
 
   <Footer />
