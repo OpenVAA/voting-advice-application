@@ -488,6 +488,27 @@ describe('contestantContext — the questions the store saves answers to', () =>
     expect([...(storeBox.options.questionIds?.() ?? [])]).toEqual(['q-kept', 'q-info']);
   });
 
+  it('are none, after a reload serves no question at all', async () => {
+    const page = $state<FakePage>({
+      data: { questionData: { categories: [], questions: [{ id: 'q-drafted' }] } },
+      params: {}
+    });
+    pageBox.page = page;
+    world.dataRoot = makeDataRoot([
+      makeCategory({ id: 'drafted', type: QUESTION_CATEGORY_TYPE.Opinion, questions: [{ id: 'q-drafted' }] })
+    ]);
+    world.userData = makeUserData({ type: 'candidate' });
+    const built = await construct();
+    cleanup = built.cleanup;
+
+    page.data = { questionData: { categories: [], questions: [] } };
+    flushSync();
+
+    expect(built.provider.opinionQuestions).toEqual([]);
+    expect(built.provider.questionBlocks.blocks).toEqual([]);
+    expect([...(storeBox.options.questionIds?.() ?? ['unfiltered'])]).toEqual([]);
+  });
+
   it('are read again by running the entity load again', async () => {
     const built = await construct();
     cleanup = built.cleanup;

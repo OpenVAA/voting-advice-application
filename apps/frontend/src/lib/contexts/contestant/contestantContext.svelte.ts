@@ -209,7 +209,8 @@ export class ContestantContextProvider implements ContestantContext {
   // The ids of the questions the entity load last served, which a reload replaces. The data root keeps every question it was once given, so it still holds one made a draft since; the store and the question lists both keep to this set. `undefined` when there is none.
   #servedQuestionIds = $derived.by<ReadonlySet<Id> | undefined>(() => {
     const served = page.data.questionData as DPDataType['questions'] | Error | undefined;
-    const questions = served && !(served instanceof Error) ? served.questions : this.#dataRoot.questions;
+    if (served && !(served instanceof Error)) return new Set(served.questions.map(({ id }) => id));
+    const questions = this.#dataRoot.questions;
     return questions.length > 0 ? new Set(questions.map(({ id }) => id)) : undefined;
   });
 
