@@ -284,6 +284,9 @@ function fileMatch(fileName: string) {
  * `admin-a11y-scan` is in the anchor too. Its pages read the settings row `data-setup-base` stores, which every perm setup REPLACEs, and the contestant page it scans is that of a base candidate, which the head's `test-` pre-clear deletes. The spec must therefore finish before the first perm setup starts. Its entry is conditional on `PLAYWRIGHT_NO_A11Y` for the same reason as that of `contestant-a11y-scan`.
  *
  * `candidate-mail` is in the anchor too. Its third test writes translation-override keys into the `app_settings` singleton and restores them by read-modify-write, and its users and candidates live in the base dataset's project: every perm setup REPLACEs the settings row, and the head's `test-` pre-clear deletes base rows. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
+ *
+ * `support-fallback` is in the anchor too. Its email link goes to the contact the settings row publishes, which every perm setup REPLACEs, and it shares the suite project's support throttle rows with the other support projects, so the support projects run one after another through their dependency chain, with `support-fallback` first. The spec must therefore finish before the first perm setup starts.
+
  */
 const PERM_CHAIN_ANCHOR = [
   'voter-journey',
@@ -305,6 +308,7 @@ const PERM_CHAIN_ANCHOR = [
   'client-error-reporting',
   'voter-locale-prefix',
   'voter-portrait-cache',
+  'support-fallback',
   ...(process.env.PLAYWRIGHT_NO_A11Y ? [] : ['contestant-a11y-scan', 'admin-a11y-scan'])
 ];
 
@@ -639,6 +643,16 @@ const BASE_PROJECTS: Array<Project> = [
     testMatch: /client-error-reporting\.spec\.ts/,
     use: { ...devices['Desktop Chrome'], storageState: STORAGE_STATE },
     dependencies: ['data-setup-base', 'auth-setup']
+  },
+
+  // support-fallback — LEAF. A typed support message is never lost: with the filing aborted, answered 500 or held past the form's timeout, the text stays in its field and can be selected, Retry files it once, Copy copies exactly the text, the email link goes to the published contact with the text first, a reload keeps the draft and a message too long for an email link is announced as shortened. It files three tickets in the suite's project, each marked, and deletes them through the admin RPC with an admin of its own, which its hooks make and remove under an address prefix of its own, asserting that nothing is left, so it has no teardown project. Every visitor starts signed out, hence the empty stored session. Its tests share that admin and the per-run budget its header states, so they run in order in one worker, hence `fullyParallel: false`. It is first in the support chain (`support-fallback` → `support-tickets` → `support-notify`), whose projects share the suite project's support throttle rows and so never run beside each other, and it is in `PERM_CHAIN_ANCHOR`; the reason is given there.
+  {
+    name: 'support-fallback',
+    testDir: './tests/specs/support',
+    testMatch: /support-fallback\.spec\.ts/,
+    fullyParallel: false,
+    use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
+    dependencies: ['data-setup-base']
   },
 
   // voter-locale-prefix — LEAF. The locale routing the hooks decide: the default locale at unprefixed addresses, every other offered locale under its prefix, and a request for the default locale's prefix landing on the unprefixed address through a 307. Reads the base dataset read-only as an anonymous visitor (no teardown of its own). Its expected locales come from the built `@openvaa/app-shared` settings, so the same spec also runs against a build whose instance overlay sets another default. `testMatch` is scoped to its one spec; sibling voter-* projects' exact testMatch excludes it.

@@ -419,6 +419,34 @@ export const testIds = {
     setPasswordGate: {
       // The Admin App's set-password view's root. Carries data-set-password-state="idle" | "saving" | "failed".
       container: 'admin-set-password-gate'
+    },
+    support: {
+      // The count of tickets that pass the filters, in a polite live region.
+      total: 'admin-support-total',
+      // The filters' and the search's controls, and the button that applies them.
+      filterStatus: 'admin-support-filter-status',
+      search: 'admin-support-search-input',
+      apply: 'admin-support-apply',
+      // The table of tickets and one row of it.
+      table: 'admin-support-table',
+      row: 'admin-support-row',
+      // A row's disclosure of the message and the details, which carries data-ticket-id, and what it shows.
+      details: 'admin-support-details',
+      message: 'admin-support-message',
+      reply: 'admin-support-reply',
+      signedIn: 'admin-support-signed-in',
+      entity: 'admin-support-entity',
+      context: 'admin-support-context',
+      // A row's cell of the column named, as `admin-support-cell-<column>`.
+      cellPrefix: 'admin-support-cell',
+      // The bar of bulk actions and its resolve button.
+      bulk: 'admin-support-bulk',
+      bulkResolve: 'admin-support-bulk-resolve',
+      // The report of the last action, in a polite live region.
+      status: 'admin-support-status',
+      // The empty state of a page past the last, and its link to the first page.
+      outOfRange: 'admin-support-out-of-range',
+      firstPage: 'admin-support-first-page'
     }
   },
   auth: {
@@ -596,6 +624,27 @@ export const testIds = {
     }
   },
   shared: {
+    support: {
+      // The support form, in its dialog, on the Help page and on the error page.
+      form: 'support-form',
+      // A category's radio, as `support-category-<category>`.
+      categoryPrefix: 'support-category',
+      message: 'support-message',
+      replyEmail: 'support-reply-email',
+      submit: 'support-submit',
+      retry: 'support-retry',
+      // The sent state's status line, which holds the reference.
+      reference: 'support-reference',
+      // The block shown when the form cannot file, around the send fallback.
+      error: 'support-error',
+      // The error page's disclosure, which mounts the form when it opens.
+      errorPage: 'error-support',
+      // The send fallback: its root, its Copy button, its email link and the sentence saying the email holds only the message's beginning.
+      fallback: 'send-fallback',
+      fallbackCopy: 'send-fallback-copy',
+      fallbackMailto: 'send-fallback-mailto',
+      fallbackTruncated: 'send-fallback-truncated'
+    },
     // The inner ids of the account screens both the Contestant App and the Admin App render. Each screen's root id is in the app's own group.
     account: {
       forgotPassword: {

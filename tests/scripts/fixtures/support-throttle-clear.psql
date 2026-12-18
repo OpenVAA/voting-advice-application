@@ -1,0 +1,14 @@
+-- support-throttle-clear.psql: clear the E2E suite project's support throttle windows
+--
+-- The support projects (`support-fallback`, `support-tickets`, `support-notify`) file tickets into the suite's project, whose id is fixed, and every ticket takes from three windows of private.access_throttle: the per-caller window `support:<project>:<client address>` (3 per 10 minutes), the per-project window `support-project:<project>` (30 per hour) and the mail ceiling `support-mail:<project>` (10 notifications per hour). A run keeps the database, so these windows outlive it, and two runs inside an hour could otherwise find a ceiling spent by the one before. Apply it as the owner before a run of those projects:
+--
+--   psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f tests/scripts/fixtures/support-throttle-clear.psql
+--
+-- or, on a host with no psql, `docker exec -i <the stack's database container> psql -U postgres -v ON_ERROR_STOP=1 < tests/scripts/fixtures/support-throttle-clear.psql`. With a stack slot, prefix the host form with `scripts/stack-slot.sh exec` and use the slot's database port. It prints the number of rows it deleted. The file is named `.psql` so that `supabase test db` never runs it as a test.
+DELETE FROM private.access_throttle
+WHERE
+  key LIKE 'support:00000000-0000-0000-0000-0000000000e2:%'
+  OR key IN (
+    'support-project:00000000-0000-0000-0000-0000000000e2',
+    'support-mail:00000000-0000-0000-0000-0000000000e2'
+  );
