@@ -165,6 +165,15 @@
       "dark": "Mörk (valfri)",
       "darkNeedsLight": "Lägg först till en ljus bild.",
       "light": "Ljus",
+      "locale": {
+        "dark": "Bild för mörkt läge på {language}",
+        "images": "Annan bild för ett språk",
+        "info": "Ett språk utan egen bild visar bilden ovan.",
+        "light": "Bild på {language}",
+        "remove": "Ta bort {image}",
+        "removeConfirm": "Ta bort {image}?",
+        "removeWithDarkConfirm": "Ta bort {image}? Dess bild för mörkt läge tas också bort."
+      },
       "remove": "Ta bort",
       "removeDark": "Ta bort den mörka bilden",
       "removeDarkConfirm": "Ta bort den mörka bilden? Den ljusa bilden används då i mörkt läge.",

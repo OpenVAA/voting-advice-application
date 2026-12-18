@@ -165,6 +165,15 @@
       "dark": "Mørkt (valgfrit)",
       "darkNeedsLight": "Tilføj først et lyst billede.",
       "light": "Lyst",
+      "locale": {
+        "dark": "Billede til mørk tilstand på {language}",
+        "images": "Andet billede for et sprog",
+        "info": "Et sprog uden eget billede viser billedet ovenfor.",
+        "light": "Billede på {language}",
+        "remove": "Fjern {image}",
+        "removeConfirm": "Vil du fjerne {image}?",
+        "removeWithDarkConfirm": "Vil du fjerne {image}? Dets billede til mørk tilstand fjernes også."
+      },
       "remove": "Fjern",
       "removeDark": "Fjern det mørke billede",
       "removeDarkConfirm": "Fjern det mørke billede? Det lyse billede bruges så i mørk tilstand.",

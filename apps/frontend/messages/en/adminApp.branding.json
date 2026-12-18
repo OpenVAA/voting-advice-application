@@ -165,6 +165,15 @@
       "dark": "Dark (optional)",
       "darkNeedsLight": "Add a light image first.",
       "light": "Light",
+      "locale": {
+        "dark": "{language} image for dark mode",
+        "images": "Different image for a language",
+        "info": "A language without its own image shows the image above.",
+        "light": "{language} image",
+        "remove": "Remove {image}",
+        "removeConfirm": "Remove {image}?",
+        "removeWithDarkConfirm": "Remove {image}? Its dark mode image is removed too."
+      },
       "remove": "Remove",
       "removeDark": "Remove dark image",
       "removeDarkConfirm": "Remove the dark image? The light image is then used in dark mode.",

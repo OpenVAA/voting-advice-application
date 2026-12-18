@@ -7,8 +7,8 @@
 import {
   CustomizationValidationError,
   evaluateTheme,
-  log,
   isPlainObject,
+  log,
   staticSettings,
   StoredBrandingImageSchema,
   StoredFontSchema,

@@ -165,6 +165,15 @@
       "dark": "Tume (valikuline)",
       "darkNeedsLight": "Lisa kõigepealt hele pilt.",
       "light": "Hele",
+      "locale": {
+        "dark": "Tumeda režiimi pilt keeles {language}",
+        "images": "Erinev pilt mõne keele jaoks",
+        "info": "Keel, millel pole oma pilti, näitab ülalolevat pilti.",
+        "light": "Pilt keeles {language}",
+        "remove": "Eemalda {image}",
+        "removeConfirm": "Kas eemaldada {image}?",
+        "removeWithDarkConfirm": "Kas eemaldada {image}? Ka selle tumeda režiimi pilt eemaldatakse."
+      },
       "remove": "Eemalda",
       "removeDark": "Eemalda tume pilt",
       "removeDarkConfirm": "Kas eemaldada tume pilt? Tumedas režiimis kasutatakse siis heledat pilti.",

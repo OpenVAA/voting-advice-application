@@ -165,6 +165,15 @@
       "dark": "Donkel (fakultativ)",
       "darkNeedsLight": "Setzt fir d’éischt e hellt Bild derbäi.",
       "light": "Hell",
+      "locale": {
+        "dark": "Bild fir den donkele Modus op {language}",
+        "images": "Anert Bild fir eng Sprooch",
+        "info": "Eng Sprooch ouni eegent Bild weist d’Bild hei driwwer.",
+        "light": "Bild op {language}",
+        "remove": "{image} ewechhuelen",
+        "removeConfirm": "{image} ewechhuelen?",
+        "removeWithDarkConfirm": "{image} ewechhuelen? Säi Bild fir den donkele Modus gëtt och geläscht."
+      },
       "remove": "Läschen",
       "removeDark": "Donkelt Bild läschen",
       "removeDarkConfirm": "Dat donkelt Bild läschen? Dat hellt Bild gëtt dann am donkele Modus benotzt.",
