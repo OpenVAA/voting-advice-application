@@ -263,6 +263,17 @@ describe('the frame', () => {
     expect(img?.getAttribute('src')).toBe('/branded.png');
     expect(img?.getAttribute('alt')).toBe('The branded poster');
   });
+
+  it("shows the project's dark contestant poster by colour scheme, and no dark variant by default", () => {
+    customization.current = { contestantPoster: { url: '/branded.png', urlDark: '/branded-dark.png' } };
+    const target = render();
+    const source = target.querySelector('picture source');
+    expect(source?.getAttribute('media')).toBe('(prefers-color-scheme: dark)');
+    expect(source?.getAttribute('srcset')).toBe('/branded-dark.png');
+    customization.current = {};
+    const plain = render();
+    expect(plain.querySelector('picture source')).toBeNull();
+  });
 });
 
 describe('the entries', () => {
