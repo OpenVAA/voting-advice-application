@@ -1940,6 +1940,9 @@ export type Database = {
         Returns: boolean;
       };
       storage_path_is_public: { Args: { p_id: string; p_project: string; p_type: string }; Returns: boolean };
+      support_ticket_claim_notification: { Args: { p_ticket_id: string }; Returns: Json };
+      support_ticket_notification_failed: { Args: { p_ticket_id: string }; Returns: undefined };
+      support_ticket_notification_sent: { Args: { p_ticket_id: string }; Returns: undefined };
       update_entity_properties: {
         Args: {
           p_entity_id: string;
