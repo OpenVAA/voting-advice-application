@@ -96,3 +96,10 @@ The tree already has a downstream overlay, `instance/`, that a deployment fills 
 - **P11** `StoredSettingsSchema` is strict at every level; `ext` is added as one member whose value is an object of arbitrary JSON, and the strictness tests gain the case that `ext`'s inner keys are not refused while a sibling unknown key still is.
 - **P12** SvelteKit refuses a page that mixes a `default` action with named ones; the registry refuses a downstream `default` action at build so the union of every page's actions never mixes.
 - **P13** A downstream page's strings and an `ext.` namespace must never collide with upstream's: the guard asserts the upstream catalogue uses no `ext.` namespace, the upstream static tree no `ext/` directory and the upstream route tree no `ext` segment except the dispatcher.
+
+## Revision 1 corrections (2026-12-18, after `271-PLAN-CHECK-INDEPENDENT.md`)
+
+- **A4 is false.** SvelteKit 3.4.0's `is_server_only_path` returns false for any module outside the Vite root, so an overlay `*.server.*` module imported from a client file would be bundled. The admin-extension plugin's own client-environment refusal is the protection (271-03).
+- **F12 is stale.** After the rebase onto v2.21 `e244c6869` the contestant entity page test passes 78/78; no plan accepts a unit failure.
+- **Phase start.** `247b5a021` is no longer an ancestor of HEAD; the phase start is `70e97aeac`.
+- **Plan count.** Twelve plans, not ten (the old 271-01 split in three).

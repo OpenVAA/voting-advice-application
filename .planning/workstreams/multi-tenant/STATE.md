@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: planned
-stopped_at: "Phase 271 planned (10 plans, every operator-round item at ★); next: execute 271-01"
+stopped_at: "Phase 271 plans revised after the independent check (12 plans, every operator-round item at ★, Q19 added); next: execute 271-01"
 last_updated: "2026-12-18T18:00:00.000Z"
 last_activity: 2026-12-18
 progress:
   total_phases: 16
   completed_phases: 11
-  total_plans: 95
+  total_plans: 97
   completed_plans: 85
   percent: 69
 ---
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.22 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 271 (Downstream Contract and Seams) planned, 10 plans, not started. Phase 270.1 (Support Tickets) complete (14/14, closed on `270.1-full-4` 1199/1199); next: its verification, then the next wave-C phase (271, 272 or 273). Phase 270 complete. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
+**Current focus:** Phase 271 (Downstream Contract and Seams) planned, 12 plans (revised after the independent check), not started. Phase 270.1 (Support Tickets) complete (14/14, closed on `270.1-full-4` 1199/1199); next: its verification, then the next wave-C phase (271, 272 or 273). Phase 270 complete. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
 
 ## Current Position
 
 Phase: 271 (Downstream Contract and Seams) — PLANNED
-Plan: 0 of 10 (`phases/271-downstream-contract-and-seams/`). No migration, pgTAP or Edge Function change (next numbers stay `00048` and `99a-`). Closing runs planned: `271-full` (judged against `270.1-full-4`, 1199, delta 0), `271-full-downstream` (new opt-in `downstream-fixture` project), `271-full-consent-free`.
-Status: Planned at every ★ of `271-OPERATOR-ROUND.md` while the operator was away; stop alternatives listed there. Next: execute 271-01.
+Plan: 0 of 12 (`phases/271-downstream-contract-and-seams/`; phase start `70e97aeac`). No migration, pgTAP or Edge Function change (next numbers stay `00048` and `99a-`). Closing runs planned: `271-full` (judged against `270.1-full-4`, 1199, delta 0), `271-full-downstream` (new opt-in `downstream-fixture` project), `271-full-consent-free`.
+Status: Planned at every ★ of `271-OPERATOR-ROUND.md` while the operator was away; stop alternatives listed there. Revision 1 (2026-12-18) fixed the independent check's 2 blockers, 14 warnings and 6 info items (`271-PLAN-CHECK-INDEPENDENT.md` § Revision 1). Next: execute 271-01.
 
 Previous phase:
 Phase: 270.1 (Support Tickets) — COMPLETE
@@ -54,6 +54,7 @@ Progress: [██████████] 100%
 
 ## Accumulated Context
 
+- 2026-12-18: Phase 271 plans revised after an independent plan check (2 blockers, 14 warnings, 6 info; `271-PLAN-CHECK-INDEPENDENT.md` § Revision 1), decided by the orchestrator while the operator was away (all reversible). The contract guard's reservations run only in upstream (skipped when `.github/upstream.conf` is tracked, which `deploy-nuortenvaalikone` does), so upstream's `lint:check` stays green in a downstream; operator-round Q19 answered at ★: pages may compose shared modules under `instance/admin/lib/**` and their own directory (stop alternative: monolithic `Page.svelte` only); the plugin refuses every server-only overlay module in the client build (SvelteKit never treats a module outside the app root as server-only); null-prototype page registries; a separate nav virtual module; `ext.` messages by flattened key; the old 271-01 split in three, so 12 plans (old 02..10 are now 04..12). No known unit failure remains; phase start `70e97aeac`.
 - 2026-12-18: Phase 271 planned (10 plans, `phases/271-downstream-contract-and-seams/`), written at the ★ of `271-OPERATOR-ROUND.md`. Seams live in the overlay directory (`instance/`, or `OPENVAA_INSTANCE_DIR` for the in-repo fixture `tests/downstream-fixture/instance/`): Admin pages under `instance/admin/pages/<page>/` served by one dispatcher route at `/admin/[[project]]/ext/<page>` (load after the layout's admission, named actions behind the admin gate), `instance/admin/nav.json`, an optional `ProjectSelection.svelte`, `ext.` message namespaces, the `ext` settings member, `/ext/` assets; imports only through `$extension` and `$extension-server`. A guard (`assert:downstream-contract`, in `lint:check`) holds the code's surfaces to the contract page's marked block and keeps upstream off the names a downstream may add. The 265 deferrals WR-03, WR-08, IN-02..05 are fixed here. The downstream repository needs no change.
 - 2026-12-18: Phase 270.1 complete (`270.1-14-SUMMARY.md`). The purge now also erases the reporter's account and the entity (00047 amended in place, manifest sha refreshed, pgTAP 99 +2), resolving 270.1-13's open item. Four test-timing defects found by the closing runs, each fixed at the root: presses on server-rendered controls before hydration (`contestant-a11y-scan`, the IdP error fixture), a second tab's cold document and a Back racing the profile's entity refresh (`contestant-entity-selection`), a cold page in the admin layout checks (`admin-access`). `openHome` itself must not wait for hydration: `perm-unnominated-entities` drives it with JavaScript off. Closing runs `270.1-full-4` 1199/1199, `270.1-full-consent-free` 7/7, `270.1-full-edge-host` 6/6.
 - Hand-over to Phase 273 (from 270.1): assert in host mode (`PLAYWRIGHT_EDGE_HOST_MODE`) that a ticket filed on each of two projects' hosts lands in its own project and notifies only that project's opted-in admins, with links on `ADMIN_ORIGIN`.

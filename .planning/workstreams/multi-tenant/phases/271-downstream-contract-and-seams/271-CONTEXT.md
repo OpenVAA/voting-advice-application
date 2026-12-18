@@ -2,7 +2,7 @@
 
 **Gathered:** 2026-12-18, in assumptions mode (no discuss-phase; planned by a subagent of the main session)
 **Status:** Ready for execution; every real choice is an item of `271-OPERATOR-ROUND.md`, and the plans are written at its ★ answers
-**Tip at planning:** `247b5a021` (`feat/multi-tenant-foundations` = origin; v2.21 base `5f2a0ebc1`)
+**Tip at planning:** `247b5a021` (`feat/multi-tenant-foundations` = origin; v2.21 base `5f2a0ebc1`). After the rebase onto v2.21 `e244c6869` the phase start is `70e97aeac` (`dc04c5a26^`); see § Revision 1 amendments
 **Source research:** `271-RESEARCH.md` (findings F1–F12, assumptions A1–A6, pitfalls P1–P13). The real consumer, `OpenVAA/deploy-nuortenvaalikone`, was read only (`/home/user/deploy-nuortenvaalikone` `386762f`); no plan touches it.
 
 <domain>
@@ -81,9 +81,9 @@ Not in this phase: any multi-project UI upstream (the boundary ruling: no projec
 ## Specific notes
 
 - **Numbers.** No migration, no pgTAP, no refusal code. Had one been needed, the next numbers are `00048` and pgTAP `99a-<name>.test.sql` (the `39a-`…`39e-` precedent; `100-` sorts before `11-`); recorded so a later phase does not have to re-derive it.
-- **Known inherited unit failure.** `apps/frontend/src/routes/contestant/(protected)/[entityType=servedEntityType]/[entityId=uuid]/page.svelte.test.ts` fails 5 tests from the v2.21 base (Button `disabledReason` trailing space); expected fixed in v2.21. Every plan treats exactly those five as known and inherited; any other red blocks.
+- **Unit suite.** `yarn test:unit` is fully green on the rebased tip (the contestant entity page test that failed 5 tests on the old base passes 78/78 since the rebase onto v2.21 `e244c6869`). No plan accepts any unit failure as known or inherited.
 - **Downstream** (`deploy-nuortenvaalikone`, read-only): nothing is asked of it. Its existing `instance/` files keep working unchanged (no rule that accepts them changes; the `ext.` exemption only adds). It can adopt any seam by adding files under `instance/`, which its allowlist admits.
-- **CLAUDE.md** is not edited by any plan; 271-09's SUMMARY carries the proposed text (the two aliases beside the four subpath imports; the downstream contract in § Settings Architecture or § Frontend).
+- **CLAUDE.md** is not edited by any plan; 271-11's SUMMARY carries the proposed text (the two aliases beside the four subpath imports; the downstream contract in § Settings Architecture or § Frontend).
 </specifics>
 
 <deferred>
@@ -95,6 +95,30 @@ Not in this phase: any multi-project UI upstream (the boundary ruling: no projec
 - A CI job that builds the fixture (no new workflow; the close plan builds it).
 - 265 WR-04, WR-05 (Phase 273); the central-host recovery gap (Phase 272 or downstream).
 </deferred>
+
+<revision_1>
+## Revision 1 amendments (2026-12-18, after `271-PLAN-CHECK-INDEPENDENT.md`)
+
+Where an amendment and a decision above differ, the amendment holds. Rulings by the orchestrator; every one is reversible.
+
+- **Plans renumbered (W-14).** The old 271-01 is split in three. Map, old → new: 01 → 01 (overlay directory, readers, Turborepo inputs, operator round) + 02 (reserved names, public modules, aliases, scanner) + 03 (Vite plugin); 02 → 04; 03 → 05; 04 → 06; 05 → 07; 06 → 08; 07 → 09; 08 → 10; 09 → 11; 10 → 12. The fixture's red and green runs are now `271-10-downstream-fixture-red` and `271-10-downstream-fixture`.
+- **D-01 (W-06, I-05).** `instanceDir` refuses a directory outside the repository root. Turborepo's frontend build also hashes `$TURBO_ROOT$/tests/downstream-fixture/instance/**`; any other non-default overlay is built directly or with `turbo --force` (stated in `instanceDir.js`'s TSDoc and the contract).
+- **D-02 (W-12).** The collision rule also names `.github/README.md` and `.github/upstream.conf` (exact). `infra/envs/<name>/**` and `.planning/workstreams/<name>/**` are per-downstream names the contract states and the guard does not check.
+- **D-03 (B-02; operator round Q19 ★).** `admin/` may hold `nav.json`, `ProjectSelection.svelte`, `pages/` and `lib/`. `admin/lib/**` holds shared components and helpers (any depth). A page directory may hold further `.svelte`/`.ts`/`.json` files of its own (any depth); only `Page.svelte` and `page.server.ts` are reserved names there. Symbolic links stay refused everywhere under `admin/`. Page names `build` and `node_modules` are reserved (`.dockerignore` drops them from the image; I-02).
+- **D-04 (W-01, W-02, W-09).** Three virtual modules: `virtual:openvaa/admin-extension-nav` (`nav`, `ProjectSelection`; the only one `AdminNav` imports), `virtual:openvaa/admin-extension` (`pages`; imported by the dispatcher page only) and `virtual:openvaa/admin-extension-server`. Page registries are frozen null-prototype objects, looked up with `Object.hasOwn` (so `/admin/ext/constructor` answers 404). In a client environment the plugin refuses the server virtual module and every overlay module whose path matches `*.server.*` or lies under a `server/` directory: assumption A4 is false (SvelteKit 3.4.0's `is_server_only_path` never treats a module outside the Vite root as server-only), so the plugin's refusal is the protection, tested by a programmatic client build.
+- **D-05 (I-04).** The `default`-action refusal runs when the server virtual module is evaluated: the build's analyse step refuses it; in `vite dev` it shows as a 500 on the first Admin request. Stated in the contract.
+- **D-08 (I-03).** `hrefFor(id)` answers `/admin/<id>` or `/admin` with no locale prefix on purpose (the target project's locales may differ, and the link reloads the document); stated in the contract as the one exception to "build hrefs with `localizeHref`".
+- **D-10 (W-07).** Overlay messages are classified by flattened key: a flattened key beginning `ext.` belongs to namespace `ext.<first segment>` whether the file nests it or dots it; a bare `ext` or `ext.<namespace>` leaf is refused with its own message.
+- **D-12 (W-13).** The documented write route of `settings.ext`: an update of `app_settings.settings` through the caller's own client under RLS (`project.edit_app_settings`, which project editors also hold), replacing only the `ext` member of the value read and guarded by the `updated_at` read. No new writer, no migration.
+- **D-14 (W-11).** `$extension` also exports `Button`, `Input`, `Select`, `Icon`, `Loading`, `AdminDialog` and `ConfirmDialog`, and every re-exported component's `*Props` type. Allowed framework imports for a downstream: `svelte`, `svelte/*`, `$app/*`, `@sveltejs/kit` (`ALLOWED_FRAMEWORK_IMPORTS`); a downstream cannot add a package.
+- **D-15 (B-02, W-08).** The one `@source` line names the whole overlay `admin/` tree. The plugin is `enforce: 'pre'` and registered immediately after `settingsTheme(...)` and before `tailwindcss()`, asserted by a test.
+- **D-16 (B-01, W-10, W-12).** The guard has two halves. The surface comparison runs in every checkout; it prints with `TypeFormatFlags.NoTruncation`, guards component props through their exported `*Props` types and, of the writer, the methods the contract names (`listMyProjects`, `listPendingTasksAcross`), and refuses with a named message when `.svelte-kit/tsconfig.json` is missing (it runs after `yarn typecheck` in `lint:check`). The reservations run only in upstream: when `.github/upstream.conf` is tracked (the downstream's own marker) the guard prints `downstream_contract: reservations skipped (downstream checkout)`. Gate-test cases cover both sides. Checked against `deploy-nuortenvaalikone` `386762f` (read only): it tracks `.github/upstream.conf`, so the reservations would be skipped there, and every file that would otherwise have tripped them (`instance/{staticSettings.json,messages/*.json}`, `.claude/rules/*.md`, `.github/README.md`, `.github/workflows/downstream-guard.yml`, `scripts/tests/downstream*.ts`) is exempt; it has no `ext.` message key, no `apps/frontend/static/ext` and no `ext` route, and its docs page and public modules would be upstream's unchanged, so the surface half compares equal.
+- **D-17.** `extensionContract.js` also defines `ADMIN_SHARED_DIR`, `ADMIN_FILE_EXTENSIONS`, `ADMIN_SERVER_ONLY_PATTERNS`, `ADMIN_RESERVED_PAGE_NAMES`, `ALLOWED_FRAMEWORK_IMPORTS` and `VIRTUAL_MODULES`.
+- **Unit suite (W-03).** No known or inherited unit failure; `yarn test:unit` must be fully green in every plan.
+- **Phase start (W-04).** `70e97aeac`; 271-12 re-derives it after any further rebase.
+- **E2E list (W-05).** The default count is `cd tests && npx playwright test --list --grep-invert @probe` → 1199 (a bare `--list` prints 1202).
+- **Unchanged.** Every other operator-round answer stays at ★; the operator's E2E ruling stands (no targeted runs; the new spec red then green in its own project run; `271-full`, `271-full-downstream` and `271-full-consent-free` at the close, I-01); no plan edits CLAUDE.md or touches the downstream repository.
+</revision_1>
 
 ---
 
