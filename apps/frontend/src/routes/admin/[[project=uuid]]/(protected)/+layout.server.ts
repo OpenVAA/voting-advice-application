@@ -83,7 +83,7 @@ export async function load({ fetch, locals, params }) {
   // The gate.
   const gate = firstNeededGate({ user }, ADMIN_GATES);
   if (!hasProjectSelection) return { admitted: true as const, gate, user };
-  return { admitted: true as const, gate, user, projectChoices: await projectChoicesFor({ fetch, locals }) };
+  return { admitted: true as const, gate, user, projectChoices: await projectChoicesFor(locals) };
 
   /**
    * Answer a user the Admin App does not admit: one at home in the Contestant App alone is sent there by the universal load, and anyone else is signed out by it.
@@ -104,14 +104,11 @@ export async function load({ fetch, locals, params }) {
 
 /**
  * The projects a downstream's project selection offers: the caller's projects whose role is an Admin App grant shape and which this deployment serves, ordered by name then id, the request's project marked `current`.
- * @param source - The request's `fetch` and `locals`.
+ * @param locals - The request's `locals`.
  * @returns The choices, or `null` when the caller's projects could not be read, which is logged.
  */
-async function projectChoicesFor(source: {
-  fetch: typeof fetch;
-  locals: App.Locals;
-}): Promise<Array<ProjectChoice> | null> {
-  const outcome = await listCallerProjects(source).catch((e) => {
+async function projectChoicesFor(locals: App.Locals): Promise<Array<ProjectChoice> | null> {
+  const outcome = await listCallerProjects({ locals }).catch((e) => {
     log.error(`${LOG_PREFIX} Reading the caller's projects threw: ${e?.message ?? 'No error message'}`, { err: e });
     return null;
   });
@@ -120,7 +117,7 @@ async function projectChoicesFor(source: {
     log.error(`${LOG_PREFIX} The caller's projects could not be read for the project selection.`);
     return null;
   }
-  const current = source.locals.projectId;
+  const current = locals.projectId;
   const servesEvery = projectResolution().mode === 'host';
   return outcome.projects
     .filter((project) => hasAnyGrant([{ ...project.role, target_type: null, target_id: null }], ADMIN_GRANTS))

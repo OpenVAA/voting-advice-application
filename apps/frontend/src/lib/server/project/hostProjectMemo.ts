@@ -3,10 +3,11 @@
  *
  * It maps hosts to project ids and holds no project data. Every piece of its state is held per host, keyed by the host normalised as the database normalises it, so one host's answer, age or pending read is never answered to another.
  *
- * A host that serves a project is kept 60 s; after that the old answer is served at once while one background read refreshes it, and a failed refresh keeps the last good answer. A host that serves no project is kept 10 s and then read again before it is answered, so a host just verified is served within 10 s. A host turned unverified, or whose project was archived, stops being served within the 60 s window. Every read is bounded at 2 s and its signal aborted when it overruns; a host whose first read fails or overruns is answered `'unavailable'` and nothing is kept for it. At most 1024 hosts are held, the oldest dropped first, and one read per host runs at a time.
+ * A host that serves a project is kept 60 s; after that the old answer is served at once while one background read refreshes it, and a failed refresh keeps the last good answer. A host that serves no project is kept 10 s and then read again before it is answered, so a host just verified is served within 10 s. A host turned unverified, or whose project was archived, stops being served within 60 s of the next successful read. Every read is bounded at 2 s and its signal aborted when it overruns; a host whose first read fails or overruns is answered `'unavailable'` and nothing is kept for it. At most 1024 hosts are held, the oldest dropped first, and one read per host runs at a time.
  */
 import { log } from '@openvaa/app-shared';
 import { createSupabaseAnonClient, readProjectForHost } from '#lib/api/dataProvider.ts';
+import { withSignal } from '#lib/server/http/withSignal.ts';
 import { normaliseHost } from './hostName';
 
 /** What the memo answers for a host: the project it serves, `null` for none, or `'unavailable'` when the host's first read failed. */
@@ -125,17 +126,6 @@ export function createHostProjectSource({
       return entry.value === undefined ? 'unavailable' : entry.value;
     }
   };
-}
-
-/**
- * A `fetch` whose every request is also abandoned when `signal` aborts.
- * @param base - The `fetch` to call.
- * @param signal - The signal to add to each request's own.
- * @returns The bound `fetch`.
- */
-function withSignal(base: typeof fetch, signal: AbortSignal): typeof fetch {
-  return (input, init) =>
-    base(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, signal]) : signal });
 }
 
 /** This server's memo of the project each host serves, read through the anonymous client. */

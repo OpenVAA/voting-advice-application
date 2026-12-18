@@ -7,6 +7,7 @@
  */
 
 import { routeHostClass } from '#lib/routes/index.ts';
+import { refuse } from '#lib/server/http/refuse.ts';
 import { normaliseHost } from './hostName';
 import { hostProjects } from './hostProjectMemo';
 import { projectResolution } from './resolution';
@@ -80,15 +81,6 @@ export function createProjectResolutionHandle({
     event.locals.hostClass = 'tenant';
     return resolve(event);
   };
-}
-
-/**
- * A bare refusal, with no body.
- * @param status - The status.
- * @returns The response.
- */
-function refuse(status: 404 | 503): Response {
-  return new Response(null, { status });
 }
 
 /** The handle over this server's configuration, host memo and route table. */

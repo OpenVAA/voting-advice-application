@@ -71,11 +71,10 @@ export function createAdminWriter(source: AdapterSource): SupabaseAdminWriter {
 
 /**
  * The projects the signed-in caller reaches, read through the request's own client with no project; `get_user_projects` is scoped by identity.
- * @param source - The request's `fetch` and `locals`.
+ * @param source - The request's `locals`, whose client is the request's own.
  * @returns `ok` with the projects, or a failure.
  */
 export function listCallerProjects(source: {
-  fetch: Fetch;
   locals: { supabase: SupabaseClient<SupabaseDatabase> };
 }): Promise<UserProjectsOutcome> {
   return readUserProjects(source.locals.supabase);

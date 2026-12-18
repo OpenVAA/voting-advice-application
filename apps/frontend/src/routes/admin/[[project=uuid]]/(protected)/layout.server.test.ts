@@ -481,6 +481,7 @@ describe("the Admin App's protected server load: the project choices", () => {
       ]
     });
     expect(listCallerProjects).toHaveBeenCalledTimes(1);
+    expect(listCallerProjects).toHaveBeenCalledWith({ locals: expect.objectContaining({ projectId: 'proj-1' }) });
   });
 
   it("answers in single mode only the request's project", async () => {

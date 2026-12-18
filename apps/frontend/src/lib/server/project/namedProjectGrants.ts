@@ -35,6 +35,6 @@ export async function readNamedProjectGrants(
 export async function listNamedProjectCallerProjects(
   event: RequestEvent
 ): Promise<ReadonlyArray<UserProject> | undefined> {
-  const outcome = await listCallerProjects({ fetch: event.fetch, locals: event.locals });
+  const outcome = await listCallerProjects({ locals: event.locals });
   return outcome.type === 'ok' ? outcome.projects : undefined;
 }
