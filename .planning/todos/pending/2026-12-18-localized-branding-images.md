@@ -77,3 +77,8 @@ Give the publisher logo and every poster the partner logos' behaviour, through o
 - **Targeted E2E projects:** `perm-branding`, `perm-front-page`, `perm-branding-editor`, `perm-branding-mail`, `perm-closed-project` and `admin-access`. Each new or rewritten test goes red first, then green.
 - **Gates:** pgTAP 38 and 78, `yarn db:lint:sql`, and unit tests for app-shared, frontend and dev-seed.
 - After the rebase onto the merged v2.20 and v2.21 base: one full suite run before review.
+
+## v2.22 overlap (from the v2.22 session, 2026-12-18)
+
+- v2.22 redefines `account_access_mail_settings` in migrations 00043–00045. Write this branch's mail-logo migration on v2.22's latest definition of that function (or do that step after v2.22 lands), not on v2.20's `schema/502-email-helpers.sql`, or the rebase conflicts there.
+- v2.22 Phase 269 changes `staticSettings` and the data provider's settings handling. Expect to rework the `publisherLogo.byLocale` static-settings schema and the `supabaseDataProvider.ts` logo resolution on rebase.
