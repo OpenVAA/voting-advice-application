@@ -11,7 +11,7 @@
 import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { USAGE } from '../../src/cli/help';
 import { createTeardownClient } from '../../src/cli/teardown';
 import { TEARDOWN_USAGE } from '../../src/cli/teardown-help';
@@ -123,11 +123,13 @@ describe('createTeardownClient', () => {
   const originalKey = process.env.SUPABASE_SECRET_KEY;
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     if (originalKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
     else process.env.SUPABASE_SECRET_KEY = originalKey;
   });
 
   it('throws the named-variable error for a blank SUPABASE_SECRET_KEY', () => {
+    vi.stubEnv('SUPABASE_URL', 'http://127.0.0.1:54321');
     process.env.SUPABASE_SECRET_KEY = '  ';
     expect(() => createTeardownClient()).toThrow(/SUPABASE_SECRET_KEY is required but not set/);
   });
