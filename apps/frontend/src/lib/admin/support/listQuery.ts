@@ -76,3 +76,22 @@ export function supportQueryParams({ status, category, q, page, ticket }: Suppor
 export function supportPageCount(total: number): number {
   return pageCount(total, SUPPORT_TICKETS_PAGE_SIZE);
 }
+
+/** The most pages linked without leaving any out. */
+const ALL_PAGES_LINKED = 7;
+
+/**
+ * The pages the Support page links below its table: every page when there are few, else the first, the last and the two on each side of the current one.
+ * @param page - The current page, which may lie past the last.
+ * @param pageCount - The number of pages.
+ * @returns The page numbers in order, none repeated; a single page for a queue that fills one.
+ */
+export function supportPageLinks(page: number, pageCount: number): Array<number> {
+  const count = Math.max(1, Math.trunc(pageCount));
+  if (count <= ALL_PAGES_LINKED) return Array.from({ length: count }, (_, index) => index + 1);
+  const current = Math.min(Math.max(1, Math.trunc(page)), count);
+  const pages = new Set([1, count]);
+  for (let candidate = current - 2; candidate <= current + 2; candidate++)
+    if (candidate >= 1 && candidate <= count) pages.add(candidate);
+  return [...pages].sort((a, b) => a - b);
+}

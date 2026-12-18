@@ -42,9 +42,16 @@
   {#if isAuthenticated}
     <NavGroup>
       <NavItem href={getRoute.current('AdminAppHome')} icon="home" text={t('adminApp.common.home')} />
-      {#each ADMIN_FEATURE_PAGES as feature (feature.route)}
-        <NavItem href={getRoute.current(feature.route)} icon={feature.icon} text={t(feature.titleKey)} />
-      {/each}
+      <NavItem href={getRoute.current('AdminAppContestants')} icon="list" text={t('adminApp.contestants.title')} />
+      <NavItem href={getRoute.current('AdminAppPendingTasks')} icon="list" text={t('adminApp.pendingTasks.title')} />
+      <NavItem href={getRoute.current('AdminAppSupport')} icon="feedback" text={t('adminApp.support.title')} />
+      <NavItem href={getRoute.current('AdminAppQuestions')} icon="list" text={t('adminApp.questions.title')} />
+      <NavItem href={getRoute.current('AdminAppJobs')} icon="list" text={t('adminApp.jobs.title')} />
+      <NavItem href={getRoute.current('AdminAppQuestionInfo')} icon="create" text={t('adminApp.questionInfo.title')} />
+      <NavItem
+        href={getRoute.current('AdminAppArgumentCondensation')}
+        icon="create"
+        text={t('adminApp.argumentCondensation.title')} />
     </NavGroup>
   {:else}
     <NavGroup>
