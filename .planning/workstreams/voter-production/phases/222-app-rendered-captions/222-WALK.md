@@ -7,7 +7,7 @@ The player of a question video (`Video`, `VideoControls`, `VideoCaptions`, `Vide
 | Keyboard | Plan 222-12 | 309d3b4a4 (green run 222-12-perm-question-video-3) | Playwright Chromium, `perm-question-video (keyboard and touch walk — unauthenticated)`; CI `webkit-video` runs the same spec in WebKit |
 | Touch | Plan 222-12 | 309d3b4a4 (green run 222-12-perm-question-video-3) | Playwright Chromium with `phoneUse(COMMON_PHONE)` (390x844, `hasTouch`, `isMobile`) and a 320x640 viewport |
 | macOS VoiceOver | Plan 222-15 | 4e5405535f (green run voiceover-video-20261217-230332, 12 passed, no phrase "Loading" in the five spoken logs) | `yarn test:e2e:voiceover:video`, Guidepup 0.41.0 and the real VoiceOver in Playwright's WebKit 26.6, macOS 26.5.1, Apple M3 Max |
-| iPhone | Plan 222-15 | | Operator's iPhone |
+| iPhone | Plan 222-15 | 85c3871da6 (operator, 2026-12-18; rows I1-I4 fixed and re-proved in 222-full-6, 222-15-wk-iphone-4 and CI run 50254231058) | Operator's iPhone, served by a dev server on the Mac's hotspot address |
 
 ## Keyboard
 
@@ -66,8 +66,11 @@ Evidence heads are single commits on `origin/main` holding the feature head's tr
 | C11 | 50198126732 (`-9`, bd08a67b58) | frontend-and-shared-module-validation | The account-access client's three unit tests fail without `SUPABASE_URL` | The test relied on the root `.env` | 1bd307f307 |
 | C12 | 50202738145 (`-10`, 1bd307f307) | frontend-and-shared-module-validation | One case of `scripts/tests/hostedSettingsParityGate.test.ts` timed out at 5 s | Its cases run the guard in a subprocess with a 15 s budget under vitest's 5 s default; the file took 16.5 s in CI, 1.2 s locally | 9cfc9be9e3 |
 | C13 | 50204461026 (`-11`, 9cfc9be9e3) | webkit-video | phone touch test: the central tap never paused the video | The tap landed just after the back jump, while the player counted the video as not playing (Linux WebKit's ready state stays 2 until time is seen to advance) and showed Play, so the tap took the Play action. The player acted as it displayed; the test raced it | daea6e89ea (the central tap waits for Pause, like the side taps) |
+| C14 | 50249050368 (`-13`, e6c9da57f4, after the iPhone fixes and the sub-match gauge grid bff7b251e8) | e2e-visual; frontend-and-shared-module-validation | voter results desktop and mobile differ; the comment-hygiene guard rejects StepSlider's lone `@component` line | The gauge grid changes the results page's layout, as intended; the doc comment's first line was empty | 85c3871da6 (re-baselined from that run's Linux actuals), c080741846 |
 
 Runs 50188649690 (`-7`), 50196224329 (`-8`), 50198126732 (`-9`) and 50202738145 (`-10`) were green in every job but validation, each failing on the next finding above, and 50204461026 (`-11`) in every job but webkit-video (C13); their e2e-tests jobs each passed 1110.
+
+**Closing evidence run after the iPhone fixes: 50254231058 (`ci-evidence/222-webkit-video-14`, evidence commit 5d07f4af0e, the tree of 85c3871da6 without `.planning/`) concluded `success` in all twelve jobs:** webkit-video 594 passed (31.6 min), e2e-tests 1111 passed (39.2 min) plus the consent-free analytics run's 7.
 
 **Closing evidence run: 50210216491 (`ci-evidence/222-webkit-video-12`, evidence commit de66f8daa1, the tree of daea6e89ea without `.planning/`) concluded `success` in all twelve jobs:** webkit-video 592 passed (31.0 min), e2e-tests 1110 passed (56.8 min; the job used 62 of its 70 minutes) plus the consent-free analytics run's 7, e2e-visual, validation, secret-scan and the rest.
 
@@ -82,5 +85,12 @@ Runs 50188649690 (`-7`), 50196224329 (`-8`), 50198126732 (`-9`) and 50202738145 
 | 222-full-3 | 16b4ab4f73 | 1110 passed, not void |
 | 222-full-4 | bd08a67b58 | 1110 passed, not void; the final head 1bd307f307 changes only a vitest unit file no Playwright project loads |
 | 222-16-wk-4 | daea6e89ea | perm-question-video-webkit (macOS WebKit) 592 passed |
-| 222-full-5 | daea6e89ea (the phase's final tree) | 1110 passed (30.4 min), not void, stack restore ok |
+| 222-full-5 | daea6e89ea | 1110 passed (30.4 min), not void, stack restore ok |
+| 222-full-6 | e6c9da57f4 (the iPhone fixes) | 1111 passed (32.3 min), not void, stack restore ok; +1 is the new icon-centring test |
+| 222-15-wk-iphone | 85c3871da6 | perm-question-video-webkit (macOS WebKit) 2 failed / 592 passed |
+| 222-15-wk-iphone-2 | 85c3871da6 | 2 failed / 592 passed, other tests |
+| 222-15-wk-iphone-3 | 85c3871da6 (phone dev server stopped) | 1 failed / 593 passed |
+| 222-15-wk-iphone-4 | 88ed88e421 (the walk waits for hydration) | perm-question-video-webkit (macOS WebKit) 594 passed, not void |
+
+W1, the macOS WebKit failures of 222-15-wk-iphone to -3: in each, the walk's first press of a question's Next button left the page where it was. The traces show the category start link loading the question as a new document about 100 ms before the press; the server-rendered Next button does nothing until the page hydrates, and the walk pressed it first. The phone's dev server and the turbo watcher's rescans were ruled out: the failure recurred with the dev server stopped, and the green run 222-15-wk-iphone-4 logged as many rescans (300) as the red ones (270-310). Fixed in the spec: `walkToQuestion` and the visibility walk wait for the post-navigation focus reset before their first Next press.
 
