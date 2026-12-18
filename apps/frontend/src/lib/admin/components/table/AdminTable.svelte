@@ -43,7 +43,6 @@ A table of the Admin App: a caption, a column header per column and a row per it
 -->
 
 <script lang="ts" generics="TRow">
-  import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import Pagination from './Pagination.svelte';
   import type { AdminColumn, AdminTableProps } from './AdminTable.type';
@@ -62,8 +61,6 @@ A table of the Admin App: a caption, a column header per column and a row per it
     empty,
     ...restProps
   }: AdminTableProps<TRow> = $props();
-
-  const { t } = getAppContext();
 
   const stickyClass = 'sticky start-0 z-10 bg-base-100';
 

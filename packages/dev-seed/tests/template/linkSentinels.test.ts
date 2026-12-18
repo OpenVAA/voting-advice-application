@@ -102,9 +102,9 @@ describe('importLinksFor — behaviour preservation', () => {
     expect(
       importLinkFor('constituency_groups', { external_id: 'cg-1', _constituencies: { externalId: ['co-1'] } })?.key
     ).toBe('constituencies');
-    expect(importLinkFor('question_categories', { external_id: 'qc-1', _elections: { externalId: ['el-1'] } })?.key).toBe(
-      'elections'
-    );
+    expect(
+      importLinkFor('question_categories', { external_id: 'qc-1', _elections: { externalId: ['el-1'] } })?.key
+    ).toBe('elections');
     expect(importLinkFor('questions', { external_id: 'qu-1', _constituencies: { externalId: ['co-1'] } })?.key).toBe(
       'constituencies'
     );

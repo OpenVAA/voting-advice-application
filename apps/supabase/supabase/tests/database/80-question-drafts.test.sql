@@ -1,6 +1,6 @@
 -- 80-question-drafts.test.sql: draft questions and question categories
 --
--- A question or a question category carries `draft`, an editorial state that defaults to false. A draft category, a draft question and every question of a draft category are absent from direct reads for anon, for entity grantees and for another project's administrator, and from `get_questions` for every caller, an administrator included, so the voter app shows a signed-in administrator what anon sees. A holder of `project.edit_questions` (a project editor, a project administrator) reads the draft rows directly. An answer to a draft question, or to a question of a draft category, is refused with OV011 for every writer, and an answer stored before its question became a draft is kept. The flag is read only as `to_jsonb (row) ->> 'draft'` and written only inside an assertion, and every assertion pairs its value with a draft fact, so before the column exists each assertion fails on its own rather than aborting the file. Every assertion's description begins with `DRAFT: `.
+-- A question or a question category carries `draft`, an editorial state that defaults to false. A draft category, a draft question and every question of a draft category are absent from direct reads for anon, for entity grantees and for another project's administrator, and from `get_questions` for every caller, an administrator included, so the voter app shows a signed-in administrator what anon sees. A holder of `project.edit_questions` (a project editor, a project administrator) reads the draft rows directly. An answer to a draft question, or to a question of a draft category, is refused with OV011 for every writer, and an answer stored before its question became a draft is kept. Every assertion's description begins with `DRAFT: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, set_test_user, reset_role)
@@ -20,7 +20,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (41);
+  plan (44);
 
 SELECT
   create_test_data ();
@@ -191,13 +191,13 @@ SELECT
   is (
     (
       SELECT
-        to_jsonb(c) ->> 'draft'
+        c.draft
       FROM
         question_categories c
       WHERE
         c.id = 'eeeeeeee-eeee-eeee-eeee-000000007807'
     ),
-    'false',
+    false,
     'DRAFT: a category inserted without the key is published'
   );
 
@@ -205,13 +205,13 @@ SELECT
   is (
     (
       SELECT
-        to_jsonb(q) ->> 'draft'
+        q.draft
       FROM
         questions q
       WHERE
         q.id = 'eeeeeeee-eeee-eeee-eeee-000000007808'
     ),
-    'false',
+    false,
     'DRAFT: a question inserted without the key is published'
   );
 
@@ -243,7 +243,7 @@ SELECT
     ROW (
       (
         SELECT
-          to_jsonb(c) ->> 'draft'
+          c.draft
         FROM
           question_categories c
         WHERE
@@ -252,7 +252,7 @@ SELECT
       ),
       (
         SELECT
-          to_jsonb(q) ->> 'draft'
+          q.draft
         FROM
           questions q
         WHERE
@@ -261,7 +261,7 @@ SELECT
       ),
       (
         SELECT
-          to_jsonb(q) ->> 'draft'
+          q.draft
         FROM
           questions q
         WHERE
@@ -269,7 +269,7 @@ SELECT
           AND q.external_id = 'draft78-qd'
       )
     )::text,
-    '(false,false,true)',
+    '(f,f,t)',
     'DRAFT: bulk_import stores the two rows without the key as published and the one with `draft: true` as a draft'
   );
 
@@ -534,13 +534,13 @@ SELECT
   is (
     (
       SELECT
-        ROW (count(*), max(to_jsonb(c) ->> 'draft'))::text
+        ROW (count(*), bool_or(c.draft))::text
       FROM
         question_categories c
       WHERE
         c.id = 'eeeeeeee-eeee-eeee-eeee-000000007802'
     ),
-    '(1,true)',
+    '(1,t)',
     'DRAFT: the project editor reads draft category QCD as a draft'
   );
 
@@ -548,13 +548,13 @@ SELECT
   is (
     (
       SELECT
-        ROW (count(*), max(to_jsonb(q) ->> 'draft'))::text
+        ROW (count(*), bool_or(q.draft))::text
       FROM
         questions q
       WHERE
         q.id = 'eeeeeeee-eeee-eeee-eeee-000000007804'
     ),
-    '(1,true)',
+    '(1,t)',
     'DRAFT: the project editor reads draft question QD as a draft'
   );
 
@@ -564,10 +564,10 @@ SELECT
       SELECT
         ROW (
           count(*),
-          max(to_jsonb(q) ->> 'draft'),
+          bool_or(q.draft),
           (
             SELECT
-              to_jsonb(c) ->> 'draft'
+              c.draft
             FROM
               question_categories c
             WHERE
@@ -579,7 +579,7 @@ SELECT
       WHERE
         q.id = 'eeeeeeee-eeee-eeee-eeee-000000007805'
     ),
-    '(1,false,true)',
+    '(1,f,t)',
     'DRAFT: the project editor reads QIC, published, in its draft category QCD'
   );
 
@@ -602,13 +602,13 @@ SELECT
   is (
     (
       SELECT
-        ROW (count(*), max(to_jsonb(c) ->> 'draft'))::text
+        ROW (count(*), bool_or(c.draft))::text
       FROM
         question_categories c
       WHERE
         c.id = 'eeeeeeee-eeee-eeee-eeee-000000007802'
     ),
-    '(1,true)',
+    '(1,t)',
     'DRAFT: admin_a reads draft category QCD as a draft'
   );
 
@@ -616,13 +616,13 @@ SELECT
   is (
     (
       SELECT
-        ROW (count(*), max(to_jsonb(q) ->> 'draft'))::text
+        ROW (count(*), bool_or(q.draft))::text
       FROM
         questions q
       WHERE
         q.id = 'eeeeeeee-eeee-eeee-eeee-000000007804'
     ),
-    '(1,true)',
+    '(1,t)',
     'DRAFT: admin_a reads draft question QD as a draft'
   );
 
@@ -632,10 +632,10 @@ SELECT
       SELECT
         ROW (
           count(*),
-          max(to_jsonb(q) ->> 'draft'),
+          bool_or(q.draft),
           (
             SELECT
-              to_jsonb(c) ->> 'draft'
+              c.draft
             FROM
               question_categories c
             WHERE
@@ -647,7 +647,7 @@ SELECT
       WHERE
         q.id = 'eeeeeeee-eeee-eeee-eeee-000000007805'
     ),
-    '(1,false,true)',
+    '(1,f,t)',
     'DRAFT: admin_a reads QIC, published, in its draft category QCD'
   );
 
@@ -825,7 +825,7 @@ SELECT
           c.answers ? 'eeeeeeee-eeee-eeee-eeee-000000007803',
           (
             SELECT
-              to_jsonb(q) ->> 'draft'
+              q.draft
             FROM
               questions q
             WHERE
@@ -837,7 +837,7 @@ SELECT
       WHERE
         c.id = test_id ('candidate_a')
     ),
-    '(t,true)',
+    '(t,t)',
     'DRAFT: candidate_a''s answer to QP is stored while QP is a draft'
   );
 
@@ -855,7 +855,7 @@ SELECT
           c.answers ? 'eeeeeeee-eeee-eeee-eeee-000000007803',
           (
             SELECT
-              to_jsonb(q) ->> 'draft'
+              q.draft
             FROM
               questions q
             WHERE
@@ -867,9 +867,117 @@ SELECT
       WHERE
         c.id = test_id ('candidate_a')
     ),
-    '(t,false)',
+    '(t,f)',
     'DRAFT: candidate_a''s answer to QP is still stored once QP is published again'
   );
+
+-- =====================================================================
+-- Storage: a draft's objects are read as its row is read
+--
+-- One object of each of QP, QD, QIC and QCD in public-assets, and of QP and QD in private-assets. Anon lists only published QP's public object; an entity grantee of project A also reads QP's private one; the project editor reads all six.
+-- =====================================================================
+SELECT
+  reset_role ();
+
+INSERT INTO
+  storage.objects (id, bucket_id, name)
+SELECT
+  gen_random_uuid(),
+  o.bucket,
+  test_id ('project_a')::text || '/' || o.segment || '/' || o.id || '/' || o.label || '.png'
+FROM
+  (
+    VALUES
+      (
+        'public-assets',
+        'questions',
+        'eeeeeeee-eeee-eeee-eeee-000000007803',
+        'pub-QP'
+      ),
+      (
+        'public-assets',
+        'questions',
+        'eeeeeeee-eeee-eeee-eeee-000000007804',
+        'pub-QD'
+      ),
+      (
+        'public-assets',
+        'questions',
+        'eeeeeeee-eeee-eeee-eeee-000000007805',
+        'pub-QIC'
+      ),
+      (
+        'public-assets',
+        'question_categories',
+        'eeeeeeee-eeee-eeee-eeee-000000007802',
+        'pub-QCD'
+      ),
+      (
+        'private-assets',
+        'questions',
+        'eeeeeeee-eeee-eeee-eeee-000000007803',
+        'priv-QP'
+      ),
+      (
+        'private-assets',
+        'questions',
+        'eeeeeeee-eeee-eeee-eeee-000000007804',
+        'priv-QD'
+      )
+  ) AS o (bucket, segment, id, label);
+
+-- The labels of this section's objects the caller can select, in name order.
+CREATE OR REPLACE FUNCTION t78_draft_objects () RETURNS text LANGUAGE sql STABLE AS $$
+  SELECT COALESCE(string_agg(regexp_replace(o.name, '^.*/([^/]+)\.png$', '\1'), ',' ORDER BY regexp_replace(o.name, '^.*/([^/]+)\.png$', '\1')), '')
+  FROM storage.objects o
+  WHERE o.name LIKE public.test_id('project_a')::text || '/question%'
+    AND o.name ~ '/(pub|priv)-[A-Z]+\.png$';
+$$;
+
+GRANT
+EXECUTE ON FUNCTION t78_draft_objects () TO anon,
+authenticated;
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  is (
+    t78_draft_objects (),
+    'pub-QP',
+    'DRAFT: anon lists no object of a draft question, of a question of a draft category or of a draft category'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    test_user_id ('candidate_a'),
+    test_user_grants ('candidate_a')
+  );
+
+SELECT
+  is (
+    t78_draft_objects (),
+    'priv-QP,pub-QP',
+    'DRAFT: an entity grantee of the project reads no object of a draft, in either bucket'
+  );
+
+SELECT
+  set_test_user (
+    'authenticated',
+    'cccccccc-cccc-cccc-cccc-0000000078e1'::uuid,
+    '[]'::jsonb
+  );
+
+SELECT
+  is (
+    t78_draft_objects (),
+    'priv-QD,priv-QP,pub-QCD,pub-QD,pub-QIC,pub-QP',
+    'DRAFT: the project editor reads every object, drafts included'
+  );
+
+SELECT
+  reset_role ();
 
 SELECT
   *

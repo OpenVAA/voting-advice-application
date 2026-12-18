@@ -1055,30 +1055,27 @@ SELECT
 -- =====================================================================
 -- Section 5: one move writes one row, as admin_a
 --
--- Every row of project A is backdated an hour before each move. Q2B goes before Q2A with the key 0.30000000000000004, lower than CA's QA2 at 1: a question's key orders it only within its category. Then C3 goes to the top with the key -1, sent beside CA's unchanged key 0.
+-- Every fixture row of project A is backdated an hour before each move. Q2B goes before Q2A with the key 0.30000000000000004, lower than CA's QA2 at 1: a question's key orders it only within its category. Then C3 goes to the top with the key -1, sent beside CA's unchanged key 0.
 -- =====================================================================
 SELECT
   test_backdate_version (
     'question_categories',
-    ARRAY(
-      SELECT
-        id
-      FROM
-        question_categories
-      WHERE
-        project_id = test_id ('project_a')
-    )
-  ),
+    ARRAY[
+      pg_temp.n ('CA'),
+      pg_temp.n ('C2'),
+      pg_temp.n ('C3')
+    ]::uuid[]
+  );
+
+SELECT
   test_backdate_version (
     'questions',
-    ARRAY(
-      SELECT
-        id
-      FROM
-        questions
-      WHERE
-        project_id = test_id ('project_a')
-    )
+    ARRAY[
+      pg_temp.n ('QA'),
+      pg_temp.n ('QA2'),
+      pg_temp.n ('Q2A'),
+      pg_temp.n ('Q2B')
+    ]::uuid[]
   );
 
 SELECT
@@ -1102,25 +1099,22 @@ SELECT
 SELECT
   test_backdate_version (
     'question_categories',
-    ARRAY(
-      SELECT
-        id
-      FROM
-        question_categories
-      WHERE
-        project_id = test_id ('project_a')
-    )
-  ),
+    ARRAY[
+      pg_temp.n ('CA'),
+      pg_temp.n ('C2'),
+      pg_temp.n ('C3')
+    ]::uuid[]
+  );
+
+SELECT
   test_backdate_version (
     'questions',
-    ARRAY(
-      SELECT
-        id
-      FROM
-        questions
-      WHERE
-        project_id = test_id ('project_a')
-    )
+    ARRAY[
+      pg_temp.n ('QA'),
+      pg_temp.n ('QA2'),
+      pg_temp.n ('Q2A'),
+      pg_temp.n ('Q2B')
+    ]::uuid[]
   );
 
 SELECT

@@ -4,8 +4,8 @@
  * Covers the shared fixture (every question type and every category type parses), each per-type preflight rule with the code and path it answers, the forbidden, unknown and null keys, the shape codes of single fields, and `issuesFromZod` for every built-in zod issue code, with no issue carrying a key outside `code`, `path`, `row`, `column` and `params`.
  */
 
-import { QUESTION_CATEGORY_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { readFileSync } from 'node:fs';
+import { QUESTION_CATEGORY_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
 import {
   INTERCHANGE_FORBIDDEN_KEYS,
@@ -123,7 +123,13 @@ describe('QuestionInterchangeSchema', () => {
       },
       {
         name: 'a numeric choice id',
-        question: { type: 'singleChoiceOrdinal', choices: [{ id: 1, label: 'A', normalizableValue: 1 }, { id: 'b', label: 'B', normalizableValue: 2 }] },
+        question: {
+          type: 'singleChoiceOrdinal',
+          choices: [
+            { id: 1, label: 'A', normalizableValue: 1 },
+            { id: 'b', label: 'B', normalizableValue: 2 }
+          ]
+        },
         code: 'invalid_type',
         path: ['questions', 0, 'choices', 0, 'id']
       },

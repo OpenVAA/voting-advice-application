@@ -180,7 +180,7 @@ describe('planQuestionImport: match, merge, validate and commit', () => {
       expect.objectContaining({ code: 'invalid_type', path: ['questions', 0, 'type'] })
     ]);
     expect(result.rows[1].outcome).toBe('error');
-    expect(result.rows[1].issues).toEqual([{ code: 'range_empty', path: ['questions', 1, 'custom_data', 'min'] }]);
+    expect(result.rows[1].issues).toEqual([{ code: 'zero_value_range', path: ['questions', 1, 'custom_data', 'max'] }]);
   });
 
   it('refuses a scope reference the project lacks', () => {

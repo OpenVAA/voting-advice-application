@@ -362,8 +362,8 @@ function unreadyQuestion(externalId: string, category: string): Record<string, u
     name: editorLocalized('Unready'),
     draft: false,
     choices: [
-      { id: 1, label: { en: 'No', fi: 'Ei' }, normalizableValue: 1 },
-      { id: 2, label: { en: 'Yes', fi: 'Kyllä', sv: 'Ja' }, normalizableValue: 2 }
+      { id: '1', label: { en: 'No', fi: 'Ei' }, normalizableValue: 1 },
+      { id: '2', label: { en: 'Yes', fi: 'Kyllä', sv: 'Ja' }, normalizableValue: 2 }
     ]
   };
 }
@@ -2914,8 +2914,8 @@ test.describe("the Admin App's question list", () => {
             name: editorLocalized('Unready'),
             draft: false,
             choices: [
-              { id: 1, label: { en: 'No', fi: 'Ei' }, normalizableValue: 1 },
-              { id: 2, label: { en: 'Yes', fi: 'Kyllä', sv: 'Ja' }, normalizableValue: 2 }
+              { id: '1', label: { en: 'No', fi: 'Ei' }, normalizableValue: 1 },
+              { id: '2', label: { en: 'Yes', fi: 'Kyllä', sv: 'Ja' }, normalizableValue: 2 }
             ]
           },
           { external_id: valid, type: 'boolean', category, name: editorLocalized('Valid') }

@@ -193,7 +193,7 @@ function expectStatedColumns(
   constituencyIds: Map<string, string>
 ): void {
   const label = item.external_id;
-  expect(row.draft, `${label} draft`).toBe(item.draft ?? false);
+  expect(row.draft, `${label} draft`).toBe(item.draft ?? true);
   if (item.custom_data !== undefined) expect(row.custom_data, `${label} custom_data`).toEqual(item.custom_data);
   expect(row.election_ids, `${label} election_ids`).toEqual(
     item.elections === undefined ? null : item.elections.map((ref) => electionIds.get(ref))

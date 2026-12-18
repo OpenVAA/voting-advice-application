@@ -90,7 +90,7 @@ describe('withStoredUnservedText', () => {
       text,
       'en'
     );
-    expect(result.questions[0].choices).toEqual([{ id: 1, label: { en: 'Yes', da: 'Ja' } }]);
+    expect(result.questions[0].choices).toEqual([{ id: '1', label: { en: 'Yes', da: 'Ja' } }]);
   });
 
   it('leaves an item without localized values, a create and a row with no unserved text unchanged, and handles categories', () => {

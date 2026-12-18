@@ -131,11 +131,9 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
       id={saveId}
       loading={pending}
       disabled={submitDisabled}
-      {...submitDisabled
-        ? submitDisabledReasonId
-          ? { disabledReasonId: submitDisabledReasonId }
-          : { disabledReason: submitDisabledReason }
-        : {}}
+      {...submitDisabledReasonId
+        ? { disabledReasonId: submitDisabledReasonId }
+        : { disabledReason: submitDisabledReason }}
       {onDisabledPress}
       onclick={submitType === 'button' ? onSubmit : undefined}
       data-testid={submitTestId} />

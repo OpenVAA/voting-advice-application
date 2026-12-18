@@ -149,11 +149,6 @@ describe('mergeQuestion: choices', () => {
     ]);
   });
 
-  it('matches a stored choice by its JSON id, so 1 and "1" differ', () => {
-    const { merged } = mergeQuestion(stored, patch({ choices: [{ id: 1 }, { id: '2' }] }), [], {}, OPTIONS);
-    expect(merged.choices?.[0]).toEqual({ id: 1, label: {} });
-  });
-
   it('merges a cell label into the stored label per locale', () => {
     const { merged, cleared } = mergeQuestion(
       stored,
@@ -172,7 +167,7 @@ describe('mergeQuestion: choices', () => {
     expect(merged.choices?.[1]).toEqual(CHOICES[1]);
   });
 
-  it('sets a dotted path on a choice the cell adds, keeping its id type', () => {
+  it('sets a dotted path on a choice the cell adds', () => {
     const { merged } = mergeQuestion(
       stored,
       patch({ choices: [{ id: '1' }, { id: '2' }, { id: '3', normalizableValue: 3 }] }),
@@ -180,7 +175,7 @@ describe('mergeQuestion: choices', () => {
       {},
       OPTIONS
     );
-    expect(merged.choices?.[2]).toEqual({ id: 3, label: { fi: 'Kolme' }, normalizableValue: 3 });
+    expect(merged.choices?.[2]).toEqual({ id: '3', label: { fi: 'Kolme' }, normalizableValue: 3 });
   });
 
   it('sets a value from a dotted path', () => {

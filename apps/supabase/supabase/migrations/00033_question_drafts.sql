@@ -37,7 +37,7 @@ $$;
 --------------------------------------------------------------------------------
 -- question_hidden_as_draft: is a question hidden as a draft?
 --
--- The draft rule, stated once: a question is hidden when it is a draft or its category is (private.question_category_is_draft). The two question SELECT policies, get_questions and private.question_is_draft ask it with the question's own `draft` and `category_id`.
+-- The draft rule, stated once: a question is hidden when it is a draft or its category is (private.question_category_is_draft). The two question SELECT policies, get_questions, private.question_is_draft and storage_path_is_public ask it with the question's own `draft` and `category_id`.
 --
 -- Reads no table itself, so it is not SECURITY DEFINER.
 --------------------------------------------------------------------------------

@@ -70,10 +70,10 @@ Follow these steps in order.
     - Verify `isMatchable` returns the expected boolean
     - Import from `../../../internal` and `../../../testUtils`
 
-11. **Add to the question interchange format** `packages/app-shared/src/data/interchange/questionInterchange.schema.ts` (path relative to the repo root)
-    - Add the type to `INTERCHANGE_QUESTION_TYPES`, and to `INTERCHANGE_CHOICE_QUESTION_TYPES` if it is a choice type
-    - Give it its per-type preflight in `choiceIssues` (and `selectionBoundIssues` for `custom_data` bounds), mirroring what the database's `validate_question_choices` trigger checks for it (choices, choice ids, `custom_data` bounds)
-    - The compile-time parity fails until this is done: `INTERCHANGE_QUESTION_TYPES` must equal `QuestionType` of this package (checked in the schema file) and the database's `question_type` enum (`packages/dev-seed/tests/interchange/interchangeTypeParity.type-test.ts`, checked by `yarn workspace @openvaa/dev-seed typecheck`), in both directions
+11. **Check the question interchange format** `packages/app-shared/src/data/interchange/questionInterchange.schema.ts` (path relative to the repo root)
+    - Its type enums are built from `QUESTION_TYPE`, `CHOICE_QUESTION_TYPE`, `QUESTION_CATEGORY_TYPE` and `ENTITY_TYPE` of this package, so a new type is accepted as soon as it is added here
+    - Give it its per-type preflight in `choiceIssues` (and `selectionBoundIssues` for `custom_data` bounds): what the database's `validate_question_choices` trigger checks for it (choices, choice ids, `custom_data` bounds) and what its constructor refuses. A constructor rule belongs in this package as a non-throwing checker beside the class (as `selectionBoundsIssues`, `numberRangeIssues` and `ordinalScaleIssues` are), which the constructor throws on and the format and the Admin App's `questionSafety.ts` call
+    - The database's `question_type` enum must equal `QuestionType` of this package in both directions (`packages/dev-seed/tests/interchange/interchangeTypeParity.type-test.ts`, checked by `yarn workspace @openvaa/dev-seed typecheck`)
     - The format carries `custom_data` whole, without inspecting it, apart from the `minSelections` / `maxSelections` bounds the preflight reads. A question's `arguments`, `terms` and `infoSections` therefore travel as stored: each a record of lists keyed by locale, `{ "fi": [{ "title": "…", "content": "…" }], "sv": [...] }`, never one object per string with a text per locale
 
 ## Adding a New Entity Type

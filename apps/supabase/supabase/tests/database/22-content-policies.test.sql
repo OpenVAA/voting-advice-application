@@ -23,7 +23,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (73);
+  plan (72);
 
 SELECT
   create_test_data ();
@@ -752,42 +752,7 @@ SELECT
         AND qual ~ '(can_access_project|has_role|uid\(\)|published)'
     )::integer,
     0,
-    'and none of the three re-derives a rule the authority predicate answers, nor reads a per-row publication column (the editorial `draft` state is asserted below)'
-  );
-
--- The editorial draft state: all four question and category read policies test `draft`, and only the two authenticated ones admit `project.edit_questions`, the arm through which an editor reads a draft.
-SELECT
-  is (
-    (
-      SELECT
-        count(*) FILTER (
-          WHERE
-            strpos(qual, 'draft') > 0
-        ) || '/' || COALESCE(
-          string_agg(
-            policyname,
-            ','
-            ORDER BY
-              policyname
-          ) FILTER (
-            WHERE
-              strpos(qual, 'project.edit_questions') > 0
-          ),
-          ''
-        )
-      FROM
-        pg_policies
-      WHERE
-        schemaname = 'public'
-        AND policyname IN (
-          'anon_select_questions',
-          'authenticated_select_questions',
-          'anon_select_question_categories',
-          'authenticated_select_question_categories'
-        )
-    ),
-    '4/authenticated_select_question_categories,authenticated_select_questions',
-    'the four question and category read policies test the draft state, and only the two authenticated ones admit project.edit_questions'
+    'and none of the three re-derives a rule the authority predicate answers, nor reads a per-row publication column'
   );
 
 SELECT

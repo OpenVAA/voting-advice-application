@@ -1,5 +1,5 @@
 /**
- * `ChoiceEditor.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the cards with their headings, ids, labels and ordinal values; the hidden `choices.order` with each id in its JSON type; moves that keep ids and values, re-set focus and are announced; Add choice with a new unique id and the next value; Remove with its focus order and the two-choice minimum; the scale warnings; field errors and missing-translation lines; the structure-change callback; and no axe violation in each state.
+ * `ChoiceEditor.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the cards with their headings, ids, labels and ordinal values; the hidden `choices.order` with each id; moves that keep ids and values, re-set focus and are announced; Add choice with a new unique id and the next value; Remove with its focus order and the two-choice minimum; the scale warnings; field errors and missing-translation lines; the structure-change callback; and no axe violation in each state.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -30,12 +30,12 @@ const C = 'adminApp.questions.editor.choices';
 const LOCALES = ['en', 'fi'];
 const LOCALE_NAMES = { en: 'English', fi: 'Suomi' };
 
-function choice(key: string, id: string | number, en: string, value = ''): FormChoice {
+function choice(key: string, id: string, en: string, value = ''): FormChoice {
   return { key, id, label: { en, fi: `${en}-fi` }, value };
 }
 
 const THREE: Array<FormChoice> = [
-  choice('c0', 1, 'One', '1'),
+  choice('c0', '1', 'One', '1'),
   choice('c1', 'b', 'Two', '2'),
   choice('c2', 'choice-abc123', 'Three', '3')
 ];
@@ -164,12 +164,12 @@ describe('ChoiceEditor', () => {
     expect(cards(target).map(valueInput)).toEqual([null, null, null]);
   });
 
-  it('posts the display order with each id in its JSON type', () => {
+  it('posts the display order with each id', () => {
     const target = render();
     const raw = order(target);
-    expect(raw).toContain('"id":1');
+    expect(raw).toContain('"id":"1"');
     expect(JSON.parse(raw)).toEqual([
-      { key: 'c0', id: 1 },
+      { key: 'c0', id: '1' },
       { key: 'c1', id: 'b' },
       { key: 'c2', id: 'choice-abc123' }
     ]);
@@ -183,10 +183,10 @@ describe('ChoiceEditor', () => {
     expect(cardIds(target)).toEqual(['b', '1', 'choice-abc123']);
     expect(JSON.parse(order(target))).toEqual([
       { key: 'c1', id: 'b' },
-      { key: 'c0', id: 1 },
+      { key: 'c0', id: '1' },
       { key: 'c2', id: 'choice-abc123' }
     ]);
-    expect(order(target)).toContain('"id":1');
+    expect(order(target)).toContain('"id":"1"');
     expect(cards(target).map((card) => valueInput(card)!.value)).toEqual(['2', '1', '3']);
     expect(cards(target).map((card) => valueInput(card)!.name)).toEqual([
       'choices.c1.value',
@@ -351,7 +351,7 @@ describe('ChoiceEditor', () => {
 
   it('has no axe violation with five ordinal choices and a scale warning', async () => {
     const target = render({
-      choices: ['1', '2', '4', '3', '5'].map((value, index) => choice(`c${index}`, index, `L${index}`, value))
+      choices: ['1', '2', '4', '3', '5'].map((value, index) => choice(`c${index}`, String(index), `L${index}`, value))
     });
     expect(byTestId(target, 'admin-question-editor-scale-warning')).not.toBeNull();
     await expectNoAxeViolations(target);

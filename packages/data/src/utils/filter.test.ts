@@ -76,7 +76,10 @@ describe('effectiveFiltersApplyToIds', () => {
   });
   test('applies to nothing when a dimension shares no value', () => {
     expect(
-      effectiveFiltersApplyToIds({ category: { entityType: ['candidate'] }, question: { entityType: ['alliance'] } }, {})
+      effectiveFiltersApplyToIds(
+        { category: { entityType: ['candidate'] }, question: { entityType: ['alliance'] } },
+        {}
+      )
     ).toBe(false);
   });
 });

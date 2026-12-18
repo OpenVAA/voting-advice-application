@@ -421,10 +421,12 @@ SELECT
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         $$UPDATE questions SET custom_data = '{"minSelections": 1, "maxSelections": 4}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007905'$$
       ),
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         $$UPDATE questions SET custom_data = '{"minSelections": 1, "maxSelections": 2}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007905'$$
       )
     ],
@@ -435,10 +437,12 @@ SELECT
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         $$UPDATE questions SET custom_data = '{"minSelections": 2, "maxSelections": 2}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007906'$$
       ),
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         $$UPDATE questions SET custom_data = '{"minSelections": 1, "maxSelections": 1}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007905'$$
       )
     ],
@@ -449,10 +453,12 @@ SELECT
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         $$UPDATE questions SET custom_data = '{"minSelections": 2, "maxSelections": 2}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007910'$$
       ),
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         $$UPDATE questions SET custom_data = '{"minSelections": 1, "maxSelections": 1}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007905'$$
       )
     ],
@@ -516,7 +522,8 @@ WHERE
 
 SELECT
   is (
-    test_sqlstate_as (NULL, 
+    test_sqlstate_as (
+      NULL,
       format(
         $$UPDATE questions SET choices = %L::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
         (
@@ -615,14 +622,16 @@ SELECT
   is (
     ARRAY[
       (
-        test_sqlstate_as (NULL, 
+        test_sqlstate_as (
+          NULL,
           format(
             $$UPDATE questions SET project_id = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
             test_id ('project_b')
           )
         ) <> '00000'
       )::text,
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         format(
           $$INSERT INTO questions (id, project_id, type, category_id, name) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007922', %L, 'number', 'eeeeeeee-eeee-eeee-eeee-000000007903', '{"en":"x"}'::jsonb)$$,
           test_id ('project_a')
@@ -636,16 +645,19 @@ SELECT
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         format(
           $$INSERT INTO questions (id, project_id, type, category_id, name) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007923', %L, 'number', 'eeeeeeee-eeee-eeee-eeee-000000007902', '{"en":"x"}'::jsonb)$$,
           test_id ('project_a')
         )
       ),
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         $$UPDATE questions SET category_id = 'eeeeeeee-eeee-eeee-eeee-000000007901' WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$
       ),
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         format(
           $$INSERT INTO questions (id, project_id, type, category_id, name) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007924', %L, 'number', 'eeeeeeee-eeee-eeee-eeee-000000007903', '{"en":"x"}'::jsonb)$$,
           test_id ('project_a')
@@ -693,13 +705,15 @@ SELECT
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         format(
           $$INSERT INTO questions (id, project_id, type, category_id, name) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007926', %L, 'number', 'eeeeeeee-eeee-eeee-eeee-000000007902', '{"en":"x"}'::jsonb)$$,
           test_id ('project_a')
         )
       ),
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         format(
           $$INSERT INTO questions (id, project_id, type, category_id, name) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007927', %L, 'number', 'eeeeeeee-eeee-eeee-eeee-000000007903', '{"en":"x"}'::jsonb)$$,
           test_id ('project_a')
@@ -721,7 +735,8 @@ SELECT
           test_id ('project_a')
         )
       ),
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         format(
           $$SELECT public.bulk_import(jsonb_build_object('questions', jsonb_build_array(jsonb_build_object(
             'project_id', %L, 'external_id', 'guard_q_ext_uuid', 'type', 'number',
@@ -742,7 +757,8 @@ INSERT INTO
 VALUES
   (
     'import_shared',
-    test_sqlstate_as (NULL, 
+    test_sqlstate_as (
+      NULL,
       format(
         $$SELECT public.bulk_import(jsonb_build_object('questions', jsonb_build_array(jsonb_build_object(
           'project_id', %L, 'external_id', 'guard_q_ext_shared', 'type', 'number',
@@ -753,7 +769,8 @@ VALUES
   ),
   (
     'import_uuid',
-    test_sqlstate_as (NULL, 
+    test_sqlstate_as (
+      NULL,
       format(
         $$SELECT public.bulk_import(jsonb_build_object('questions', jsonb_build_array(jsonb_build_object(
           'project_id', %L, 'external_id', 'guard_q_ext_uuid', 'type', 'number',
@@ -820,13 +837,15 @@ SELECT
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         format(
           $$UPDATE question_categories SET project_id = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007911'$$,
           test_id ('project_b')
         )
       ),
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         format(
           $$UPDATE question_categories SET project_id = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007902'$$,
           test_id ('project_b')
@@ -1057,7 +1076,8 @@ INSERT INTO
 VALUES
   (
     'qs_stale',
-    test_sqlstate_as (NULL, 
+    test_sqlstate_as (
+      NULL,
       format(
         $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
         (
@@ -1077,7 +1097,8 @@ INSERT INTO
 VALUES
   (
     'qs_current',
-    test_sqlstate_as (NULL, 
+    test_sqlstate_as (
+      NULL,
       format(
         $$UPDATE questions SET name = '{"en":"QS current"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
         (
@@ -1136,7 +1157,8 @@ SELECT
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         format(
           $$UPDATE question_categories SET name = '{"en":"QC_A2 stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007902'$$,
           (
@@ -1149,7 +1171,8 @@ SELECT
           )
         )
       ),
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         format(
           $$UPDATE question_categories SET name = '{"en":"QC_A2 current"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007902'$$,
           (
@@ -1171,10 +1194,12 @@ SELECT
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         $$UPDATE questions SET name = '{"en":"QS unversioned"}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$
       ),
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         format(
           $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
           (
@@ -1203,10 +1228,12 @@ SELECT
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         $$SELECT public.merge_question_custom_data('eeeeeeee-eeee-eeee-eeee-000000007908', '{"note": "merged"}'::jsonb)$$
       ),
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         format(
           $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
           (
@@ -1227,10 +1254,12 @@ SELECT
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         $$SELECT public.merge_question_custom_data_locale('eeeeeeee-eeee-eeee-eeee-000000007908', 'en', '{"terms": []}'::jsonb)$$
       ),
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         format(
           $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
           (
@@ -1260,7 +1289,8 @@ SELECT
 SELECT
   is (
     ARRAY[
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         format(
           $$SELECT public.bulk_import(jsonb_build_object('questions', jsonb_build_array(jsonb_build_object(
             'project_id', %L, 'external_id', 'guard_q_s', 'type', 'singleChoiceCategorical',
@@ -1269,7 +1299,8 @@ SELECT
           test_id ('project_a')
         )
       ),
-      test_sqlstate_as (NULL, 
+      test_sqlstate_as (
+        NULL,
         format(
           $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
           (

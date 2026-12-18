@@ -21,6 +21,9 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { ActionResult, SubmitFunction } from '$app/forms';
+  import type { PageData } from './$types';
+
+  let { data }: { data: PageData } = $props();
 
   ////////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -191,7 +194,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
         {/if}
       {/if}
 
-      <LanguageSelector name="language" />
+      <LanguageSelector name="language" languages={data.languages} />
     {/if}
 
     <FormActions

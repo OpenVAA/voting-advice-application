@@ -127,4 +127,15 @@ describe('LanguageSelector', () => {
     const bare = target.querySelector('select')!;
     expect([...select.classList].sort()).toEqual([...bare.classList].sort());
   });
+
+  it('offers only the given languages and starts on the first when the current locale is not among them', () => {
+    const select = getComboboxByName(render({ languages: ['en', 'sv'] }), LABEL);
+    expect([...select.options].map((option) => option.value)).toEqual(['en', 'sv']);
+    expect(select.value).toBe('en');
+  });
+
+  it('starts on the current locale when it is among the given languages', () => {
+    const select = getComboboxByName(render({ languages: ['sv', 'fi'] }), LABEL);
+    expect(select.value).toBe('fi');
+  });
 });

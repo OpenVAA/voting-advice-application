@@ -39,7 +39,7 @@ function storedOrdinal(): AdminQuestionEditorRow {
   return storedRow({
     type: 'singleChoiceOrdinal',
     choices: [
-      { id: 'a', label: { en: 'Disagree', sv: 'Av annan åsikt' }, normalizableValue: 1 },
+      { id: '1', label: { en: 'Disagree', sv: 'Av annan åsikt' }, normalizableValue: 1 },
       { id: 'b', label: { en: 'Neutral', sv: '' }, normalizableValue: 2 },
       { id: 'c', label: 'Agree', normalizableValue: 3 }
     ]
@@ -105,7 +105,7 @@ describe('semanticDiff', () => {
 
   it('reports a changed label in any locale with its 1-based position', () => {
     expect(diff(storedOrdinal(), (model) => (model.choices[0].label.sv = 'Oenig'))).toEqual([
-      { code: 'choiceLabel', position: 1, id: 1, label: { en: 'Disagree', sv: 'Oenig' } }
+      { code: 'choiceLabel', position: 1, id: '1', label: { en: 'Disagree', sv: 'Oenig' } }
     ]);
   });
 
@@ -144,7 +144,7 @@ describe('semanticDiff', () => {
 
   it('reports a cleared label in any locale', () => {
     expect(diff(storedOrdinal(), (model) => (model.choices[0].label.sv = ''))).toEqual([
-      { code: 'choiceLabel', position: 1, id: 1, label: { en: 'Disagree', sv: '' } }
+      { code: 'choiceLabel', position: 1, id: '1', label: { en: 'Disagree', sv: '' } }
     ]);
   });
 
@@ -185,7 +185,7 @@ describe('semanticDiff', () => {
     expect(moved.choices.map(({ id, value }) => ({ id, value }))).toEqual([
       { id: 'c', value: '3' },
       { id: 'b', value: '2' },
-      { id: 1, value: '1' }
+      { id: '1', value: '1' }
     ]);
   });
 
@@ -195,7 +195,9 @@ describe('semanticDiff', () => {
         model.choices.reverse();
         model.choices[2].label.en = 'Strongly disagree';
       })
-    ).toEqual([{ code: 'choiceLabel', position: 3, id: 1, label: { en: 'Strongly disagree', sv: 'Av annan åsikt' } }]);
+    ).toEqual([
+      { code: 'choiceLabel', position: 3, id: '1', label: { en: 'Strongly disagree', sv: 'Av annan åsikt' } }
+    ]);
   });
 
   it('finds nothing in text-only and flag-only changes', () => {
@@ -291,14 +293,6 @@ describe('semanticDiff', () => {
       'choiceAdded',
       'bounds',
       'scope'
-    ]);
-  });
-
-  it('matches a stored numeric id with the same number and not with its text', () => {
-    expect(diff(storedOrdinal(), (model) => (model.choices[0].id = 1))).toEqual([]);
-    expect(diff(storedOrdinal(), (model) => (model.choices[0].id = '1'))).toEqual([
-      { code: 'choiceRemoved', id: 1, label: { en: 'Disagree', sv: 'Av annan åsikt' } },
-      { code: 'choiceAdded', count: 1 }
     ]);
   });
 });

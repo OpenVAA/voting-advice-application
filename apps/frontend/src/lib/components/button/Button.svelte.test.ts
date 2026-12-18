@@ -348,6 +348,20 @@ describe('Button — disabled with a tooltip reason', () => {
     expect(onclick).toHaveBeenCalledOnce();
   });
 
+  it('keeps its element, and so its focus, when it is disabled and enabled again', () => {
+    const props = $state({ text: 'Save', disabled: false, disabledReason: 'No changes to save' });
+    const button = render(props);
+    button.focus();
+    props.disabled = true;
+    flushSync();
+    expect(tooltipOf(button)?.dataset.tip).toBe('No changes to save');
+    props.disabled = false;
+    flushSync();
+    expect(button.isConnected).toBe(true);
+    expect(document.activeElement).toBe(button);
+    expect(tooltipOf(button)).toBeNull();
+  });
+
   it('is described by the visible sentence, with no tooltip, given disabledReasonId', () => {
     const button = render({ text: 'Save', disabled: true, disabledReasonId: 'the-reason' });
 

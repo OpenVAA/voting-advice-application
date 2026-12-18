@@ -5,8 +5,8 @@ Main landing page for admin section showing available tools, and which language 
 -->
 
 <script lang="ts">
-  import { ADMIN_FEATURE_PAGES } from '#lib/admin/features.ts';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { ADMIN_FEATURE_PAGES } from '#lib/admin/features.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
 

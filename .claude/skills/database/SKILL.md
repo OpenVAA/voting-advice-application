@@ -72,7 +72,7 @@ matches. The two storage buckets are created by the migration; a deployment's ow
    - `color`, `image` (jsonb). On the four entity tables `color` is held to one shape by the trigger
      `validate_entity_color`: null, or an object whose only members are `normal` and `dark`, each absent,
      null or `#` and three or six hexadecimal digits. The other content tables' `color` is not validated.
-   - `sort_order` (integer)
+   - `sort_order` (integer; `double precision` order keys on `question_categories` and `questions`, see schema-reference.md § Question order)
    - `subtype` (text)
    - `custom_data` (jsonb)
    - `created_at`, `updated_at` (timestamptz, auto-managed by `set_updated_at` trigger)
@@ -102,9 +102,9 @@ matches. The two storage buckets are created by the migration; a deployment's ow
      question's `custom_data` `minSelections`/`maxSelections` that would invalidate existing answers
      (`validate_question_type_change`, SQLSTATE `OV012` for every refusal and every writer); only those
      two `custom_data` keys are compared, and only for those two types (migrations `00028` and `00034`).
-     Since `00039` the trigger asks two private helpers, `private.question_change_rechecks_answers`
-     (whether the change re-validates anything) and `private.answer_fits_question_change` (the reason
-     one stored answer does not fit, or NULL), which `admin_question_answers_fit` asks too, so the
+     Since `00037` the trigger asks two private helpers, `private.question_change_rechecks_answers`
+     (whether the change re-validates anything) and `private.answer_misfit_reason` (the reason
+     one stored answer does not fit, or NULL), over the answers `private.question_stored_answers` lists, which `admin_question_answers_fit` asks too, so the
      import preview's answer-fit check and the trigger always agree.
      Consequence for rankings: once any entity has stored an answer to a ranking question with
      neither `minSelections` nor `maxSelections`, adding a choice is refused (the stored complete ranking would no longer
@@ -116,8 +116,8 @@ matches. The two storage buckets are created by the migration; a deployment's ow
    - Multiple-choice bounds are judged against stored answers only when a question is edited: an edit
      is refused when a stored `multipleChoiceCategorical` answer fits the OLD effective bounds (or the
      question was not multiple choice before) and does not fit the NEW ones
-     (`public.multiple_choice_selection_fits(value, choices, custom_data)`, IMMUTABLE, the data model's
-     `getEffectiveSelectionBounds` with the multiple-choice defaults: least `minSelections ?? 1`, at
+     (`private.multiple_choice_selection_fits(value, choices, custom_data)`, IMMUTABLE, over
+     `public.effective_selection_bounds`, the data model's `getEffectiveSelectionBounds`, with the multiple-choice defaults: least `minSelections ?? 1`, at
      least 1, most `maxSelections ?? n`, each at most n). An answer already outside the old bounds, an
      empty or non-array selection, and every loosening are accepted. **Answers are not bound-checked at
      write time**: `validate_answer_value`'s `multipleChoiceCategorical` branch checks no selection
@@ -670,7 +670,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      - **RLS refuses an UPDATE and a DELETE silently**, so the function reads the row count of each and
        raises `42501` on a shortfall. A function that writes under invoker rights and reports success
        must do the same.
-       `admin_reorder_questions` does: before each of its two UPDATEs it counts the rows whose key changes,
+       `admin_reorder_questions` does: before each of its two UPDATEs it counts the rows whose order key changes,
        and a smaller `ROW_COUNT` refuses the whole call (`83-admin-reorder-questions.test.sql` hides
        one question with a restrictive UPDATE policy to prove it). The comparison of the set reads plain
        SELECTs, not the locked rows: `SELECT … FOR UPDATE` applies the UPDATE policies, so a set read from
@@ -1206,21 +1206,21 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      references`. The join tables' own write policies decide under a project admin's call.
      `53-bulk-import-constituency-links.test.sql` pins it; dev-seed's `SupabaseAdminClient.bulkImport`
      sends the links this way.
-   - **Two more keys are scope links, not columns.** A `question_categories` or `questions` item may carry
-     `elections` and `constituencies` (`scope_link_keys` on `scope_link_collections`), each a JSON array of
+   - **Two more keys are scope keys, not columns.** A `question_categories` or `questions` item may carry
+     `elections` and `constituencies` (`scope_keys` on `scope_collections`), each a JSON array of
      references `resolve_external_ref` reads. `bulk_import` resolves them in the item's loop, inside the
      item's project, **before** the upsert, and writes the ids as text, in the references' order, to
      `election_ids` / `constituency_ids` in place of the key. `[]` writes `[]` (all elections / all
      constituencies); an absent key leaves the stored column unchanged. Three refusals, each P0001 and
      each rolling back the call: `<key> must be a JSON array of references`; `<key> names a row that is
      not one of the item's project's <key>`; `<key> and <column> are given together`. The scope block is
-     gated by `scope_link_collections`, so on a `constituency_groups` item `constituencies` keeps its
+     gated by `scope_collections`, so on a `constituency_groups` item `constituencies` keeps its
      join meaning above. `82-bulk-import-question-scope-links.test.sql` pins it. The question interchange
      format of `@openvaa/app-shared` (`packages/app-shared/src/data/interchange/`) writes scopes through
      these keys: `toBulkImportItems` turns a file's `elections` / `constituencies` references into them,
      never into the id columns, which the format forbids.
    - `BULK_IMPORT_LINK_KEYS` in `packages/dev-seed/src/template/permittedKeys.ts` transcribes the join
-     keys (the `link_key` CASE) and the scope keys (`scope_link_keys` on `scope_link_collections`), and
+     keys (the `link_key` CASE) and the scope keys (`scope_keys` on `scope_collections`), and
      its parity test in `packages/dev-seed/tests/template/permittedKeys.test.ts` reads all three from
      `501-bulk-operations.sql` in both directions.
    - `DENIED_BY_TABLE` in `packages/dev-seed/src/template/permittedKeys.ts` mirrors the skip condition,
@@ -1862,6 +1862,32 @@ updated. Measured on this date (the new file counted on disk before it was stage
 | planned pgTAP assertions | 3110 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
 | lines of the pgTAP files | 64,882 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
 | schema files, migration files | 30, 8 | `ls apps/supabase/supabase/schema \| wc -l`; the same over `migrations/*.sql` |
+
+**Updated 2026-12-18** (PR #962 review fixes): this branch's migrations are folded into a contiguous
+`00033`–`00037`. `00033_question_drafts.sql` also carries `private.question_hidden_as_draft(boolean,
+uuid)` (a question's own draft flag or its category's), on which `question_is_draft`, the anonymous and
+authenticated question SELECT policies, `get_questions` and the storage read path decide, and the storage
+functions: a draft question's or draft category's file is public to nobody, and reading it asks
+`project.edit_questions`. `00034_question_integrity_guards.sql` adds `public.effective_selection_bounds`
+(the ranking branch of `validate_answer_value` and the multiple-choice fit both ask it) and moves the fit to
+`private.multiple_choice_selection_fits`. `00035` adds `private.resolve_project_ref` and names the scope
+arrays `scope_keys` / `scope_collections`. `00036_question_order_keys.sql` holds the `double precision`
+order keys with their finite checks, `get_questions` and `admin_reorder_questions(uuid, jsonb, jsonb)`,
+whose third parameter is `p_order_keys`. `00037_admin_import_questions.sql` holds
+`private.question_stored_answers`, `private.answer_misfit_reason` (formerly the fit helper; NULL when the
+answer fits), `validate_question_type_change`, `admin_question_answers_fit` and `admin_import_questions`,
+which writes `[]` for a JSON-null scope. `00-helpers.test.sql` gains `test_sqlstate_as` and
+`test_backdate_version`. A draft hides the question, not answers already stored on the entity rows.
+Measured on this date:
+
+| Statement | Value | Command |
+|---|---|---|
+| pgTAP files | 92 | `ls apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
+| planned pgTAP assertions | 4142 | `grep -h -E "^  plan \(" apps/supabase/supabase/tests/database/*.test.sql`, summed |
+| pgTAP run | `Files=92, Tests=4151`, PASS | `npx supabase test db` on a freshly reset database |
+| lines of the pgTAP files | 87,200 | `cat apps/supabase/supabase/tests/database/*.test.sql \| wc -l` |
+| migration files, manifest entries | 37, 37 | `ls apps/supabase/supabase/migrations/*.sql \| wc -l`; `node scripts/assert-migrations-frozen.mjs` |
+| schema files | 35 | `ls apps/supabase/supabase/schema \| wc -l` |
 
 **Updated 2026-12-16** (Phase 248, plan 248-06): question import. Migration
 `00039_admin_import_questions.sql` adds `public.admin_import_questions(uuid, jsonb, jsonb)`

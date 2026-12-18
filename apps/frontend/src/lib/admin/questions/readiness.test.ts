@@ -111,8 +111,8 @@ describe('questionReadiness', () => {
 
   it('counts a plain-string choice label as present in every locale', () => {
     const choices = [
-      { id: 1, label: 'No' },
-      { id: 2, label: 'Yes' }
+      { id: '1', label: 'No' },
+      { id: '2', label: 'Yes' }
     ];
     expect(questionReadiness(question({ type: 'multipleChoiceCategorical', choices }), LOCALES)).toEqual([]);
   });

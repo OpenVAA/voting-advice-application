@@ -22,7 +22,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (62);
+  plan (63);
 
 SELECT
   create_test_data ();
@@ -1192,15 +1192,22 @@ SELECT
     pg_temp.import_result (
       '{"questions": [{"external_id": "q-a", "elections": null, "constituencies": null}]}'::jsonb,
       pg_temp.qa_ver ()
-    ) || '|' || (
+    ),
+    '{"questions": {"created": 0, "updated": 1}, "question_categories": {"created": 0, "updated": 0}}',
+    'IMPORT: an import clearing a question''s elections and constituencies with null is written'
+  );
+
+SELECT
+  is (
+    (
       SELECT
-        q.election_ids::text || '|' || q.constituency_ids::text
+        ARRAY[q.election_ids::text, q.constituency_ids::text]
       FROM
         questions q
       WHERE
         q.id = pg_temp.n ('QA')::uuid
     ),
-    '{"questions": {"created": 0, "updated": 1}, "question_categories": {"created": 0, "updated": 0}}|[]|[]',
+    ARRAY['[]', '[]'],
     'IMPORT: an item with "elections": null and "constituencies": null stores [], meaning all'
   );
 

@@ -88,15 +88,6 @@ describe('fieldChanges', () => {
       { field: 'choices', choiceId: 'b', key: 'label', locale: 'fi', before: undefined, after: 'B' }
     ]);
   });
-
-  it('tells 1 and "1" apart in the order', () => {
-    const stored = question({ choices: [{ id: 1, label: { fi: 'A' } }] });
-    const merged = question({ choices: [{ id: '1', label: { fi: 'A' } }] });
-    expect(fieldChanges(stored, merged, OPTIONS)).toEqual([
-      { field: 'choices', key: 'order', before: ['1'], after: ['1'] },
-      { field: 'choices', choiceId: '1', key: 'label', locale: 'fi', before: undefined, after: 'A' }
-    ]);
-  });
 });
 
 describe('fieldChanges: canonical no-op', () => {

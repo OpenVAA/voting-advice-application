@@ -1356,14 +1356,14 @@ describe('SupabaseAdminWriter', () => {
       }
 
       /**
-       * The `p_keys` argument of one call of `admin_reorder_questions`.
+       * The `p_order_keys` argument of one call of `admin_reorder_questions`.
        * @param call - The call's index.
        * @returns The keys sent.
        */
       function keysSent(call: number): unknown {
-        const [name, args] = mockSupabase.rpc.mock.calls[call] as [string, { p_keys: unknown }];
+        const [name, args] = mockSupabase.rpc.mock.calls[call] as [string, { p_order_keys: unknown }];
         expect(name).toBe('admin_reorder_questions');
-        return args.p_keys;
+        return args.p_order_keys;
       }
 
       it("sends the whole order and the moved rows' keys for the adapter's project and answers saved", async () => {
@@ -1374,7 +1374,7 @@ describe('SupabaseAdminWriter', () => {
         expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_reorder_questions', {
           p_project_id: PROJECT_ID,
           p_order: ORDER,
-          p_keys: { categories: [], questions: [] }
+          p_order_keys: { categories: [], questions: [] }
         });
         for (const [table, columns] of [
           ['question_categories', 'id, sort_order'],
@@ -1834,7 +1834,7 @@ describe('SupabaseAdminWriter', () => {
             { category_id: KEYED, question_ids: [] },
             { category_id: UNKEYED, question_ids: [] }
           ],
-          p_keys: { categories: [{ id: UNKEYED, sort_order: 3 }], questions: [] }
+          p_order_keys: { categories: [{ id: UNKEYED, sort_order: 3 }], questions: [] }
         });
         expect(insertPayloadsFor(mockSupabase, 'question_categories')[0].sort_order).toBe(4);
       });
@@ -1982,7 +1982,7 @@ describe('SupabaseAdminWriter', () => {
               { category_id: CATEGORY_ID, question_ids: [Q1, Q2, Q3] },
               { category_id: OTHER_CATEGORY, question_ids: [Q4] }
             ],
-            p_keys: { categories: [], questions: [{ id: Q3, sort_order: 3 }] }
+            p_order_keys: { categories: [], questions: [{ id: Q3, sort_order: 3 }] }
           });
         });
 

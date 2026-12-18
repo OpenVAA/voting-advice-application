@@ -147,9 +147,6 @@ describe('SupabaseAdminClient.bulkImport sends the question scopes to bulk_impor
       ]
     });
 
-    expect(sentItems('questions')).toEqual([
-      { external_id: 'qu-empty' },
-      { external_id: 'qu-all', elections: [] }
-    ]);
+    expect(sentItems('questions')).toEqual([{ external_id: 'qu-empty' }, { external_id: 'qu-all', elections: [] }]);
   });
 });

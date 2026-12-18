@@ -339,7 +339,7 @@ describe('D-07: a semantic change to an answered question needs acknowledgement'
     expect(row.outcome).toBe('update');
     expect(row.acknowledge).toEqual({
       changes: [
-        { code: 'choiceLabel', position: 1, id: 1, label: { en: 'Strongly disagree', fi: 'Täysin eri mieltä' } }
+        { code: 'choiceLabel', position: 1, id: '1', label: { en: 'Strongly disagree', fi: 'Täysin eri mieltä' } }
       ],
       counts: { candidates: 3, parties: 1 }
     });

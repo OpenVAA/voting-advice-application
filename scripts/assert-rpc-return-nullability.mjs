@@ -180,6 +180,8 @@ function collectSqlFiles(relRoot) {
 // ── Harvest ───────────────────────────────────────────────────────────────
 
 const FUNCTION_DECL_RE = /^CREATE OR REPLACE FUNCTION\s+public\.([a-z0-9_]+)\s*\(/i;
+// A function of another schema, such as `private`, is no RPC: its output columns are not harvested.
+const NON_PUBLIC_FUNCTION_DECL_RE = /^CREATE OR REPLACE FUNCTION\s+(?!public\.)[a-z0-9_]+\.[a-z0-9_]+\s*\(/i;
 // The leading `)?` is phase 163 (CIGATE-02). Before prettier-plugin-sql, the parameter list's closing paren sat alone on its own line and `RETURNS TABLE (` opened the next one; the formatter fuses them into `) RETURNS TABLE (`. Without the optional paren this harvest silently drops to zero, which check 3 then correctly refuses to report as a clean tree.
 const RETURNS_TABLE_RE = /^\)?\s*RETURNS TABLE\s*\(\s*$/i;
 // A function with a short parameter list is fused onto one line by the formatter: `CREATE OR REPLACE FUNCTION public.<name> (<params>) RETURNS TABLE (`.
@@ -193,10 +195,16 @@ const ANY_RETURNS_TABLE_RE = /^(CREATE OR REPLACE FUNCTION\b|\)).*\bRETURNS TABL
 /**
  * Harvest every `RETURNS TABLE` declaration in `relFile`.
  *
- * For each `RETURNS TABLE (` line: scan backwards from that line to the nearest
- * `CREATE OR REPLACE FUNCTION public.<name>(` to capture the function name and its declaration
- * line, then scan forwards to the matching `)` at column 0, splitting each intervening line on
- * its first whitespace run into `[column, sqlType]`.
+ * Two shapes are read:
+ *
+ * 1. A `RETURNS TABLE (` line, alone or fused onto the declaration, followed by one column per
+ *    line up to a `)` at column 0. The function name and declaration line come from the nearest
+ *    `CREATE OR REPLACE FUNCTION public.<name>(` at or above it, and each column line is split on
+ *    its first whitespace run into `[column, sqlType]`.
+ * 2. An inline `RETURNS TABLE (<column> <type>, …)` on the declaration line, split on commas.
+ *
+ * Any other declaration line naming `RETURNS TABLE` returns an error rather than being skipped. A
+ * `RETURNS TABLE` of a function outside `public` is no RPC and is passed over.
  */
 function harvestFile(relFile, source) {
   const lines = source.split('\n');
@@ -218,6 +226,7 @@ function harvestFile(relFile, source) {
 
     let rpc = null;
     let defLine = null;
+    let nonPublic = false;
     for (let back = i; back >= 0; back--) {
       const declMatch = lines[back].match(FUNCTION_DECL_RE);
       if (declMatch) {
@@ -225,7 +234,12 @@ function harvestFile(relFile, source) {
         defLine = back + 1;
         break;
       }
+      if (NON_PUBLIC_FUNCTION_DECL_RE.test(lines[back])) {
+        nonPublic = true;
+        break;
+      }
     }
+    if (nonPublic) continue;
     if (rpc === null) {
       return {
         error:

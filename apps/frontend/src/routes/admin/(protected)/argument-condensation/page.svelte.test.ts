@@ -68,7 +68,7 @@ afterEach(() => {
 
 function render(): HTMLElement {
   const target = document.body.appendChild(document.createElement('div'));
-  const mounted = mount(Page as Component<never>, { target, props: {} as never });
+  const mounted = mount(Page as Component<never>, { target, props: { data: { languages: ['en', 'fi'] } } as never });
   flushSync();
   teardown.push(() => {
     unmount(mounted);

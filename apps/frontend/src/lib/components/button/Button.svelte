@@ -292,9 +292,11 @@ text="Add to list">
   </svelte:element>
 {/snippet}
 
-{#if disabledWithReason && tooltipReasonId}
-  <span class="tooltip" data-tip={disabledReason}>{@render element()}</span><span id={tooltipReasonId} hidden
-    >{disabledReason}</span>
+<!-- A button given a `disabledReason` always sits in the tooltip wrapper, layout-neutral while it is enabled, so that it keeps its element, and its focus, when it is disabled or enabled. -->
+{#if disabledReason}
+  <span class={disabledWithReason ? 'tooltip' : 'contents'} data-tip={disabledWithReason ? disabledReason : undefined}
+    >{@render element()}</span
+  >{#if disabledWithReason}<span id={tooltipReasonId} hidden>{disabledReason}</span>{/if}
 {:else}
   {@render element()}
 {/if}

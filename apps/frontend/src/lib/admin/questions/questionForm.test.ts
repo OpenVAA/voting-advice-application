@@ -134,7 +134,12 @@ function storedOrdinal(overrides: Partial<AdminQuestionEditorRow> = {}): AdminQu
   return storedRow({
     type: 'singleChoiceOrdinal',
     choices: [
-      { id: '1', label: { en: 'Disagree', fi: 'Eri mieltä', sv: 'Av annan åsikt' }, normalizableValue: 1, color: 'red' },
+      {
+        id: '1',
+        label: { en: 'Disagree', fi: 'Eri mieltä', sv: 'Av annan åsikt' },
+        normalizableValue: 1,
+        color: 'red'
+      },
       { id: '2', label: 'Neutral', normalizableValue: 2 },
       { id: 'a.b', label: { en: 'Agree', fi: 'Samaa mieltä' }, normalizableValue: 3, color: 'green' }
     ],

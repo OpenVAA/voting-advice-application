@@ -15,7 +15,7 @@
 -- - private.entity_has_confirmed_nomination(entity_type, uuid, uuid) - the entity-level term of public visibility
 -- - private.nomination_entities_confirmed(uuid) - whether the entity a nomination links is anon-readable
 -- - private.question_category_is_draft(uuid) - whether a question category is a draft; hidden from readers who may not edit the project's questions
--- - private.question_hidden_as_draft(boolean, uuid) - the draft rule: whether a question is hidden as a draft, itself or through its category; called by the two question SELECT policies, get_questions and private.question_is_draft
+-- - private.question_hidden_as_draft(boolean, uuid) - the draft rule: whether a question is hidden as a draft, itself or through its category; called by the two question SELECT policies, get_questions, private.question_is_draft and storage_path_is_public
 -- - private.question_is_draft(uuid, uuid) - whether a question of a project is a draft or in a draft category; called by validate_answers_jsonb
 -- - private.grant_reaches_project(grant_scope_type, entity_type, uuid, uuid) - whether one grant reaches a project; executable by no API role
 -- - user_can(grant_scope_type, uuid, grant_permission, entity_type) - may the caller do this verb to this object; the one predicate the RLS policies delegate their authority decision to
@@ -510,7 +510,7 @@ $$;
 --------------------------------------------------------------------------------
 -- question_hidden_as_draft: is a question hidden as a draft?
 --
--- The draft rule, stated once: a question is hidden when it is a draft or its category is (private.question_category_is_draft). The two question SELECT policies, get_questions and private.question_is_draft ask it with the question's own `draft` and `category_id`.
+-- The draft rule, stated once: a question is hidden when it is a draft or its category is (private.question_category_is_draft). The two question SELECT policies, get_questions, private.question_is_draft and storage_path_is_public ask it with the question's own `draft` and `category_id`.
 --
 -- Reads no table itself, so it is not SECURITY DEFINER.
 --------------------------------------------------------------------------------

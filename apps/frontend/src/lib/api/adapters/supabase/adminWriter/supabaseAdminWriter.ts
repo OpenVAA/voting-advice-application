@@ -1571,7 +1571,8 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
         ({ error } = await this.supabase.rpc('admin_reorder_questions', {
           p_project_id: this.projectId,
           p_order: storedArrangement(stored),
-          p_keys: categoryId === null ? { categories: moves, questions: [] } : { categories: [], questions: moves }
+          p_order_keys:
+            categoryId === null ? { categories: moves, questions: [] } : { categories: [], questions: moves }
         }));
       } catch {
         reportRpcFailure('admin_reorder_questions', 'threw');
@@ -1695,7 +1696,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
         ({ error } = await this.supabase.rpc('admin_reorder_questions', {
           p_project_id: this.projectId,
           p_order: order,
-          p_keys: orderKeyMoves(order, stored)
+          p_order_keys: orderKeyMoves(order, stored)
         }));
       } catch {
         reportRpcFailure('admin_reorder_questions', 'threw');
@@ -1861,7 +1862,7 @@ type StoredOrderKeys = {
  * The new keys of the rows an order moves, one sibling list at a time: the categories, and each category's questions. A list whose ids are not exactly the stored ones, or a category the order names twice, contributes no key, so the function refuses the order as stale.
  * @param order - The arranged categories, each with its questions.
  * @param stored - The stored keys.
- * @returns The `p_keys` argument of `admin_reorder_questions`.
+ * @returns The `p_order_keys` argument of `admin_reorder_questions`.
  */
 function orderKeyMoves(
   order: QuestionReorderPayload,
