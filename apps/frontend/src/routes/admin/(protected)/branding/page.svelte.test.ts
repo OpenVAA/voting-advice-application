@@ -134,11 +134,22 @@ function enhancedOf(selector: string): Enhanced {
   return found;
 }
 
+/** The enhance callback of a form. */
+function enhancedFor(form: HTMLFormElement): Enhanced {
+  const found = mocks.enhanced.find((each) => each.form === form);
+  if (!found) throw new Error('The form is not enhanced');
+  return found;
+}
+
 /** Run a form's enhance callback through to its result, as SvelteKit does on a submit. */
-async function deliver(selector: string, result: Record<string, unknown>): Promise<void> {
-  const { form, submit } = enhancedOf(selector);
+async function deliver(
+  selector: string | HTMLFormElement,
+  result: Record<string, unknown>,
+  posted?: FormData
+): Promise<void> {
+  const { form, submit } = typeof selector === 'string' ? enhancedOf(selector) : enhancedFor(selector);
   const action = new URL(`http://localhost/admin/branding${form.getAttribute('action')}`);
-  const formData = new FormData(form);
+  const formData = posted ?? new FormData(form);
   const after = (await submit({
     action,
     formData,
@@ -167,13 +178,14 @@ describe('the page states', () => {
     expect(target.querySelector('h2')).toBeNull();
   });
 
-  it('shows the three groups, each headed by a focusable h2, with their forms', () => {
+  it('shows the four groups, each headed by a focusable h2, with their forms', () => {
     const { target } = render(editorData());
     const headings = [...target.querySelectorAll('h2')];
     expect(headings.map((heading) => textOf(heading))).toEqual([
       `${KEY}.colours.title`,
       `${KEY}.font.title`,
-      `${KEY}.images.title`
+      `${KEY}.images.title`,
+      `${KEY}.partnerLogos.title`
     ]);
     for (const heading of headings) expect(heading.getAttribute('tabindex')).toBe('-1');
     expect(target.querySelectorAll('form[action="?/saveColours"]').length).toBe(1);
@@ -334,5 +346,215 @@ describe('the action results', () => {
     expect(byTestId(target, 'branding-reset-colours')).toBeNull();
     expect(textOf(byTestId(target, 'branding-status'))).toBe(`${KEY}.notices.resetColours`);
     expect(document.activeElement).toBe(target.querySelector('h2'));
+  });
+});
+
+const BASE = 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding';
+
+function partner(id: string) {
+  return { id, url: `${BASE}/${id}.png`, urlDark: null, byLocale: {}, alt: { en: `Partner ${id}` }, href: null };
+}
+
+const PARTNERS = [partner('a'), partner('b'), partner('c')];
+
+function withPartners(entries: Array<ReturnType<typeof partner>>, overrides: Record<string, unknown> = {}) {
+  return editorData({
+    partnerLogos: entries,
+    customized: { colours: false, font: false, images: false, partnerLogos: entries.length > 0 },
+    ...overrides
+  });
+}
+
+function partnerItem(target: HTMLElement, id: string): HTMLElement {
+  const item = target.querySelector<HTMLElement>(`[data-partner-id="${id}"]`);
+  if (!item) throw new Error(`No partner logo ${id}`);
+  return item;
+}
+
+function moveForm(target: HTMLElement, id: string, direction: 'up' | 'down'): HTMLFormElement {
+  return partnerItem(target, id)
+    .querySelector<HTMLElement>(`[data-testid="branding-partner-logo-${direction}"]`)!
+    .closest('form')!;
+}
+
+function openAddForm(target: HTMLElement): HTMLFormElement {
+  byTestId(target, 'branding-partner-logo-add')!.click();
+  flushSync();
+  return byTestId(target, 'branding-partner-logo-form') as HTMLFormElement;
+}
+
+describe('the partner logos group', () => {
+  it('follows the images, says there are none and offers no Reset', () => {
+    const { target } = render(editorData());
+    const sections = [...target.querySelectorAll('section')].map((section) => section.dataset.testid);
+    expect(sections).toEqual(['branding-colours', 'branding-font', 'branding-images', 'branding-partner-logos']);
+    expect(textOf(byTestId(target, 'branding-partnerLogos-state'))).toBe(`${KEY}.partnerLogos.current.default`);
+    expect(byTestId(target, 'branding-reset-partnerLogos')).toBeNull();
+    expect(byTestId(target, 'branding-partner-logos-empty')).not.toBeNull();
+  });
+
+  it('lists three entries, counts them and offers a Reset', async () => {
+    const { target } = render(withPartners(PARTNERS));
+    expect(
+      [...target.querySelectorAll<HTMLElement>('[data-testid="branding-partner-logo"]')].map(
+        (li) => li.dataset.partnerId
+      )
+    ).toEqual(['a', 'b', 'c']);
+    expect(textOf(byTestId(target, 'branding-partnerLogos-state'))).toBe(
+      `${KEY}.partnerLogos.current.custom{"count":3}`
+    );
+    expect(byTestId(target, 'branding-reset-partnerLogos')).not.toBeNull();
+    await expectNoAxeViolations(target);
+  });
+
+  it.each([
+    ['savePartnerLogo', 'partnerLogoSaved'],
+    ['movePartnerLogo', 'partnerLogoMoved'],
+    ['removePartnerLogo', 'partnerLogoRemoved'],
+    ['reset', 'resetPartnerLogos']
+  ] as const)('announces a landed %s with its notice', async (action, notice) => {
+    const { target } = render(withPartners(PARTNERS));
+    let form: HTMLFormElement;
+    if (action === 'savePartnerLogo') form = openAddForm(target);
+    else if (action === 'movePartnerLogo') form = moveForm(target, 'b', 'up');
+    else if (action === 'removePartnerLogo')
+      form = partnerItem(target, 'b').querySelector<HTMLFormElement>('form[action="?/removePartnerLogo"]')!;
+    else
+      form = [...target.querySelectorAll<HTMLFormElement>('form[action="?/reset"]')].find(
+        (each) => new FormData(each).get('group') === 'partnerLogos'
+      )!;
+    await deliver(form, { type: 'success', status: 200, data: { type: 'saved', notice, version: 'v2' } });
+    expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+    expect(textOf(byTestId(target, 'branding-status'))).toBe(`${KEY}.notices.${notice}`);
+  });
+
+  it('closes the open form once a save lands', async () => {
+    const { target } = render(withPartners(PARTNERS));
+    const form = openAddForm(target);
+    await deliver(form, {
+      type: 'success',
+      status: 200,
+      data: { type: 'saved', notice: 'partnerLogoSaved', version: 'v2' }
+    });
+    expect(byTestId(target, 'branding-partner-logo-form')).toBeNull();
+  });
+
+  it('marks only the moving entry busy while its move is in progress', async () => {
+    const { target } = render(withPartners(PARTNERS));
+    const form = moveForm(target, 'b', 'up');
+    const action = new URL(`http://localhost/admin/branding${form.getAttribute('action')}`);
+    await enhancedFor(form).submit({
+      action,
+      formData: new FormData(form),
+      formElement: form,
+      controller: new AbortController(),
+      submitter: null,
+      cancel: () => undefined
+    });
+    flushSync();
+    expect(moveForm(target, 'b', 'down').getAttribute('aria-busy')).toBe('true');
+    expect(moveForm(target, 'a', 'down').getAttribute('aria-busy')).toBeNull();
+  });
+
+  it('names a refused partner file by its label and states the partner limit', async () => {
+    const { target } = render(withPartners(PARTNERS));
+    const form = openAddForm(target);
+    await deliver(form, {
+      type: 'failure',
+      status: 400,
+      data: { type: 'file', reason: 'fileSize', file: 'locale.fi.light' }
+    });
+    const status = textOf(byTestId(target, 'branding-status'));
+    expect(status).toContain(`${KEY}.refusals.fileSize`);
+    expect(status).toContain(`${KEY}.partnerLogos.localeLight{\\"language\\":\\"lang.fi\\"}`);
+    expect(status).toContain('512 kB');
+  });
+
+  it('states the SVG limit for a refused SVG and the partner types for a refused type', async () => {
+    const { target } = render(withPartners(PARTNERS));
+    const form = openAddForm(target);
+    const posted = new FormData(form);
+    posted.set('light', new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' }));
+    await deliver(
+      form,
+      { type: 'failure', status: 400, data: { type: 'file', reason: 'fileSize', file: 'light' } },
+      posted
+    );
+    expect(textOf(byTestId(target, 'branding-status'))).toContain('logo.svg');
+    expect(textOf(byTestId(target, 'branding-status'))).toContain('128 kB');
+    await deliver(form, {
+      type: 'failure',
+      status: 400,
+      data: { type: 'file', reason: 'fileType', file: 'dark', entry: 'a' }
+    });
+    expect(textOf(byTestId(target, 'branding-status'))).toContain('PNG, JPEG, WebP, or SVG');
+  });
+
+  it('keeps focus on the moved entry’s same button, or on its other move button at an end', async () => {
+    const { target, setData } = render(withPartners(PARTNERS));
+    mocks.invalidateAll.mockImplementation(async () => {
+      setData(withPartners([partner('b'), partner('a'), partner('c')]));
+      return undefined;
+    });
+    const down = partnerItem(target, 'a').querySelector<HTMLElement>('[data-testid="branding-partner-logo-down"]')!;
+    down.focus();
+    await deliver(moveForm(target, 'a', 'down'), {
+      type: 'success',
+      status: 200,
+      data: { type: 'saved', notice: 'partnerLogoMoved', version: 'v2' }
+    });
+    expect(document.activeElement).toBe(
+      partnerItem(target, 'a').querySelector('[data-testid="branding-partner-logo-down"]')
+    );
+
+    mocks.invalidateAll.mockImplementation(async () => {
+      setData(withPartners([partner('a'), partner('b'), partner('c')]));
+      return undefined;
+    });
+    await deliver(moveForm(target, 'a', 'up'), {
+      type: 'success',
+      status: 200,
+      data: { type: 'saved', notice: 'partnerLogoMoved', version: 'v3' }
+    });
+    expect(partnerItem(target, 'a').querySelector('[data-testid="branding-partner-logo-up"]')).toBeNull();
+    expect(document.activeElement).toBe(
+      partnerItem(target, 'a').querySelector('[data-testid="branding-partner-logo-down"]')
+    );
+  });
+
+  it('moves focus to the group heading when a removal removes the focused entry', async () => {
+    const { target, setData } = render(withPartners(PARTNERS));
+    mocks.invalidateAll.mockImplementation(async () => {
+      setData(withPartners([partner('a'), partner('c')]));
+      return undefined;
+    });
+    partnerItem(target, 'b').querySelector<HTMLElement>('[data-testid="branding-partner-logo-remove"]')!.focus();
+    await deliver(partnerItem(target, 'b').querySelector<HTMLFormElement>('form[action="?/removePartnerLogo"]')!, {
+      type: 'success',
+      status: 200,
+      data: { type: 'saved', notice: 'partnerLogoRemoved', version: 'v2' }
+    });
+    expect(document.activeElement).toBe(byTestId(target, 'branding-partner-logos')!.querySelector('h2'));
+  });
+
+  it('blocks the partner logo controls while an invalid member lies outside them', () => {
+    const { target } = render(
+      withPartners(PARTNERS, { invalidMembers: [{ path: 'favicon', message: 'Expected an object' }] })
+    );
+    const alert = byTestId(target, 'branding-invalid-stored')!;
+    const up = partnerItem(target, 'b').querySelector('[data-testid="branding-partner-logo-up"]')!;
+    expect(up.getAttribute('aria-disabled')).toBe('true');
+    expect(up.getAttribute('aria-describedby')).toContain(alert.id);
+    const save = openAddForm(target).querySelector('[data-testid="branding-partner-logo-save"]')!;
+    expect(save.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('blocks the other groups, not its own, while a partner logo is invalid', () => {
+    const { target } = render(
+      withPartners(PARTNERS, { invalidMembers: [{ path: 'partnerLogos.0.href', message: 'Invalid URL' }] })
+    );
+    expect(saveOf(target, '?/saveColours').getAttribute('aria-disabled')).toBe('true');
+    const up = partnerItem(target, 'b').querySelector('[data-testid="branding-partner-logo-up"]')!;
+    expect(up.getAttribute('aria-disabled')).toBeNull();
   });
 });
