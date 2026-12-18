@@ -6,7 +6,7 @@ Shown when identification through the identity provider fails. It says which of 
 
 - The class comes from the page's server load, which maps the address's `error` parameter through a closed table. The page never sees the parameter, and renders nothing derived from it but the class.
 - Each class has its own title, so the route announcement names it, and its own sentence. A cancel is told calmly and without apology.
-- In `cancelled` and `retry` the main action is Try again, followed by the class's sentence about support, whose own words are the link to support. In `noRetry` the main action is the support button, with no icon, and Try again is a text link. In `noAccount` the main action is Register, which leads where Try again does.
+- In `cancelled` and `retry` the main action is Try again, followed by the class's sentence about support, whose own words open the support form with the identity-provider code. In `noRetry` the main action is the support button, which opens it too, with no icon, and Try again is a text link. In `noAccount` the main action is Register, which leads where Try again does.
 - Try again is a link to the registration page with the provider's option open. It is rendered only while the provider's mode is listed; Return to the login screen always is.
 - The page is public and is not refused when registration is not offered; a signed-in visitor is sent to the app root by the entry routes' gate.
 
@@ -90,7 +90,7 @@ Shown when identification through the identity provider fails. It says which of 
 
   {#snippet primaryActions()}
     {#if data.errorClass === 'noRetry'}
-      <ContactSupport variant="main" icon={null} />
+      <ContactSupport action="email" failure="identity-provider" variant="main" icon={null} />
       {#if data.providerOffered}
         <Button
           href={tryAgainHref}
@@ -112,6 +112,8 @@ Shown when identification through the identity provider fails. It says which of 
       {#if words.support}
         <ContactSupport
           sentence={words.support}
+          action="email"
+          failure="identity-provider"
           class="mt-lg"
           data-testid="contestant-identity-provider-error-support" />
       {/if}
