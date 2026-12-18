@@ -44,14 +44,14 @@
 
 - [x] **BAR-01**: The banner is a static component. Each app (Voter, Contestant, Admin) supplies its own top-bar actions through the layout (todo `banner-static-component-arbitrary-header-content`, #765).
 - [x] **BAR-02**: Header style settings come from one derivation, rendered on the server through CSS variables with no flash in dark mode (todo `header-style-settings-refactor`).
-- [ ] **BAR-05**: A voter can share the app from the top bar, using the Web Share API with a copy-link fallback. Shared links show a per-project Open Graph title, description and image.
+- [x] **BAR-05**: A voter can share the app from the top bar, using the Web Share API with a copy-link fallback. Shared links show a per-project Open Graph title, description and image.
 
 ### Front pages (FRONT)
 
-- [ ] **FRONT-01**: The Voter App front page is rebuilt on the branding store: hero, poster pair, title and intro text per project. It keeps the existing `data-testid` contract.
-- [ ] **FRONT-02**: The front page can show a list of steps, and Start can skip `/intro` by setting (L10).
-- [ ] **FRONT-03**: A project can show a strip of partner logos on the front page, per locale, with alt texts (F9).
-- [ ] **FRONT-04**: The Contestant App and Admin App front and login pages use the same branding: logo, poster pair and an admin poster of the Admin App's own.
+- [x] **FRONT-01**: The Voter App front page is rebuilt on the branding store: hero, poster pair, title and intro text per project. It keeps the existing `data-testid` contract.
+- [x] **FRONT-02**: The front page can show a list of steps, and Start can skip `/intro` by setting (L10).
+- [x] **FRONT-03**: A project can show a strip of partner logos on the front page, per locale, with alt texts (F9).
+- [x] **FRONT-04**: The Contestant App and Admin App front and login pages use the same branding: logo, poster pair and an admin poster of the Admin App's own.
 
 ### Content pages (PAGES)
 
@@ -148,11 +148,11 @@
 | BRAND-07 | Phase 219 | Complete |
 | BAR-01 | Phase 218 | Complete |
 | BAR-02 | Phase 218 | Complete |
-| BAR-05 | Phase 223 | Pending |
-| FRONT-01 | Phase 223 | Pending |
-| FRONT-02 | Phase 223 | Pending |
-| FRONT-03 | Phase 223 | Pending |
-| FRONT-04 | Phase 223 | Pending |
+| BAR-05 | Phase 223 | Complete |
+| FRONT-01 | Phase 223 | Complete |
+| FRONT-02 | Phase 223 | Complete |
+| FRONT-03 | Phase 223 | Complete |
+| FRONT-04 | Phase 223 | Complete |
 | PAGES-01 | Phase 224 | Pending |
 | PAGES-02 | Phase 224 | Pending |
 | PAGES-03 | Phase 224 | Pending |

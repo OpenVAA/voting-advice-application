@@ -20,7 +20,7 @@ This file is the roadmap of the `voter-production` workstream (branch `feat/vote
 - [x] **Phase 220: Admin Branding Editor and Branded Account Mail** - An administrator edits the project's branding in the Admin App, and account-access mails carry it
 - [x] **Phase 221: Video Audit and Player Rework** - The player is audited, split, sized from the video or its container, and can show a waiting loop with a usable play control
 - [x] **Phase 222: App-Rendered Captions** - Captions from VTT or SRT per locale, drawn by the app with a remembered user style, walked with keyboard, VoiceOver and touch
-- [ ] **Phase 223: Front Pages and Sharing** - The Voter, Contestant and Admin front pages are rebuilt on the branding store, and a voter can share the app with per-project Open Graph
+- [x] **Phase 223: Front Pages and Sharing** - The Voter, Contestant and Admin front pages are rebuilt on the branding store, and a voter can share the app with per-project Open Graph
 - [ ] **Phase 224: Content Pages** - After a model spike, a project sets the About, Info, Privacy and results-page content per locale, including video blocks
 - [ ] **Phase 225: Question Weights** - Voters weight opinion questions 0.5/1/2, and the weights move overall and category match scores
 - [ ] **Phase 226: Live Top Results** - The question flow can show the voter's live top matches, without breaking the results-navigation invariants
@@ -317,7 +317,7 @@ Plans:
 - [x] 223-14-PLAN.md — docs: customization members, link previews, settings, component pages
 
 **Wave 9**
-- [ ] 223-15-PLAN.md — quality passes, local gates, full E2E run against `222-full-6` (expected 1127), CI evidence (operator go-ahead)
+- [x] 223-15-PLAN.md — quality passes, local gates, full E2E run against `222-full-6` (expected 1127), CI evidence (operator go-ahead)
 **UI hint**: yes
 
 ### Phase 224: Content Pages
@@ -399,12 +399,12 @@ Plans:
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 217. Theme Derivation Foundation | v2.20 | 6/6 | Complete    | 2026-12-12 |
-| 218. Static Banner and Settings-Driven Top Bar | v2.20 | 0/TBD | Not started | - |
+| 218. Static Banner and Settings-Driven Top Bar | v2.20 | 3/3 | Complete | 2026-12-13 |
 | 219. Runtime Per-Project Branding | v2.20 | 10/10 | Complete | 2026-12-14 |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 13/13 | Complete | 2026-12-16 |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
 | 222. App-Rendered Captions | v2.20 | 16/16 | Complete | 2026-12-18 |
-| 223. Front Pages and Sharing | v2.20 | 14/15 | In progress | - |
+| 223. Front Pages and Sharing | v2.20 | 15/15 | Complete | 2026-12-18 |
 | 224. Content Pages | v2.20 | 0/TBD | Not started | - |
 | 225. Question Weights | v2.20 | 0/TBD | Not started | - |
 | 226. Live Top Results | v2.20 | 0/TBD | Not started | - |
