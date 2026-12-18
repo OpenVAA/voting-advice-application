@@ -3,7 +3,7 @@ status: partial
 phase: 248-question-management-end-to-end-sign-off-and-docs
 source: [241-VERIFICATION.md, 246-VERIFICATION.md, 247-VERIFICATION.md, 248-CONTEXT.md D-08]
 started: 2026-12-16T21:00:00Z
-updated: 2026-12-17T00:00:00Z
+updated: 2026-12-18T13:10:00Z
 ---
 
 ## Current Test
@@ -30,6 +30,8 @@ expected: The confirmation dialog reads clearly, names the candidate and party c
 result: issue
 reported: "Confirmation, conflict and leave flows pass. Issues: layout width, Save enabled with no changes, no Cancel, save row not sticky, messages not above Save / not dismissable, locale names not in the UI locale."
 severity: major
+recheck: "2026-12-18, after plans 248-08..248-17, local stack on the default demo project (admin@openvaa.test), at 5f2a0ebc1a: pass, with one change: \"No changes to save\" need not be shown except as a tooltip, wired as a generic Button prop disabledReason. Fixed in f34ff54053 (Button disabledReason: tooltip plus a hidden description, the button stays focusable; FormActions uses it; the contestant fields form keeps its name-missing reason on the page)."
+recheck_result: pass
 
 ### 4. Long import preview layout (from 247)
 On `/admin/questions`, open Import with a large file (a few hundred rows with errors, notices and one acknowledgement), in light and dark scheme, at desktop and mobile width.
@@ -37,6 +39,8 @@ expected: The summary, then the grouped sections (Errors, Needs acknowledgement,
 result: issue
 reported: "Sections, in-dialog scroll and disabled reason pass. Dialog too tall with buttons pushed out of view; remove Choose another file; Needs confirmation block should carry an alert icon and a text-destructive title."
 severity: major
+recheck: "2026-12-18, at 5f2a0ebc1a, with a 335-row file (the demo's 34 rows, 300 new questions, 12 invalid types, 7 unknown categories, one relabelled choice of an answered question): pass"
+recheck_result: pass
 
 ### 5. Request body above 512 KB on a production build (from 247)
 Build and start the production container with `docker-compose.dev.yml`, sign in as an admin and import a file above 512 KB (up to the 5 MB / 5,000-row cap) through check and commit. Finish with `docker builder prune -af`.
@@ -61,7 +65,14 @@ pending: 0
 skipped: 2
 blocked: 1
 
+## Re-check decisions (2026-12-18)
+
+The operator passed the re-check of tests 3 and 4 and accepted the recorded deviations (a)-(i) of `evidence/248-gaps-full-run.md` § Human re-check, with the one change to test 3 above (the idle Save reason as a tooltip, f34ff54053).
+
 ## Gaps
+
+All ten gaps below were closed by plans 248-08..248-17 and passed the operator's re-check on 2026-12-18.
+
 
 - truth: "The Admin App's header and content column (with its background) fill the screen horizontally on the front page and every subpage"
   status: failed
