@@ -188,6 +188,10 @@
     {
       "file": "00046_project_primary_host.sql",
       "sha256": "ebec230bd0346a47f1d644cc4817750c9fc77068ca123d95ce115de33ca7a2bf"
+    },
+    {
+      "file": "00047_support_tickets.sql",
+      "sha256": "a399bf8726c493c9e3c603a5a6c5e297915c21d7b15ee9c506367b6977c23577"
     }
   ]
 }

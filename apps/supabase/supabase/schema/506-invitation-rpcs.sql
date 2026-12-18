@@ -614,9 +614,9 @@ EXECUTE ON FUNCTION public.create_invitations (uuid, jsonb, boolean) TO authenti
 service_role;
 
 --------------------------------------------------------------------------------
--- access_throttle: the windowed counters of the invitation, recovery and address-confirmation helpers, the account-access caller limit and the feedback rate limit
+-- access_throttle: the windowed counters of the invitation, recovery and address-confirmation helpers, the account-access caller limit, the feedback rate limit and the support ticket limits
 --
--- One row per key, in one of eight forms:
+-- One row per key, in one of eleven forms:
 -- - `link:<project id>:<sha256 hex of the address>` counts the sign-in and recovery mails to one address in one project, one a minute.
 -- - `link-address:<sha256 hex of the address>` counts the sign-in and recovery mails to one address in every project together, twenty a day.
 -- - `code-bind:<invitation id>` counts the addresses one open code row is bound to, five a day.
@@ -625,10 +625,13 @@ service_role;
 -- - `confirm-address:<sha256 hex of the address>` counts the address-confirmation mails to one address, whatever project their requests name.
 -- - `caller:<project id>:<address, or the /64 of an IPv6 address>` counts the anonymous account-access operations from one caller in one project, `private.deployment_settings.access_caller_max` per ten minutes, taken by `access_caller_take` from the address the Edge Function passes.
 -- - `feedback:<address>` counts the feedback inserts from one client address, five per five minutes, taken by `check_feedback_rate_limit` (107-feedback.sql) from the address private.feedback_client_ip derives from the request headers, or `unknown`.
+-- - `support:<project id>:<address>` counts the support tickets filed from one client address in one project, three per ten minutes, taken by `file_support_ticket` (513-support-ticket-rpcs.sql) from the address private.feedback_client_ip derives from the request headers, or `unknown`.
+-- - `support-project:<project id>` counts the support tickets filed in one project, thirty per hour, taken by `file_support_ticket`.
+-- - `support-mail:<project id>` counts the notifications of new support tickets sent for one project, ten per hour, taken by the notification claim in 513-support-ticket-rpcs.sql.
 --
--- Only a `caller:` or a `feedback:` key holds an address in clear, and each only until the next take of its form after its window has ended: each take of `access_caller_take` deletes the `caller:` rows whose window has ended, and each feedback insert the `feedback:` rows whose window has ended. Every other address is hashed by private.email_hash. A `link:` or `link-address:` key is taken only for an address a mail would go to, a `code-bind:` key only for an open code row, which also bounds how many addresses a code holder can make a mail go to, a `code:` key only for a code that names a claimed row, and a `confirm:` key only for an account the service role read from a signed-in caller's own token that registered in the project the request names, whose count also bounds the `confirm-address:` keys that account's requests can take; so a caller cannot fill the table with keys of its own making. A `caller:` key and a `feedback:` key are the two keys derived from a request header. A `caller:` key is taken only from an address Cloudflare names, which a caller cannot choose, and only for a project that exists. A `feedback:` key is taken from that address behind Cloudflare and otherwise from the `x-forwarded-for` hop the gateway appends, which a caller cannot choose either.
+-- Only a `caller:`, a `feedback:` or a `support:` key holds an address in clear, and each only until the next take of its form after its window has ended: each take of `access_caller_take` deletes the `caller:` rows whose window has ended, each feedback insert the `feedback:` rows and each ticket filing the `support:` rows whose window has ended. Every other address is hashed by private.email_hash. A `link:` or `link-address:` key is taken only for an address a mail would go to, a `code-bind:` key only for an open code row, which also bounds how many addresses a code holder can make a mail go to, a `code:` key only for a code that names a claimed row, and a `confirm:` key only for an account the service role read from a signed-in caller's own token that registered in the project the request names, whose count also bounds the `confirm-address:` keys that account's requests can take; so a caller cannot fill the table with keys of its own making. A `caller:`, a `feedback:` and a `support:` key are the three keys derived from a request header. A `caller:` key is taken only from an address Cloudflare names, which a caller cannot choose, and only for a project that exists. A `feedback:` or a `support:` key is taken from that address behind Cloudflare and otherwise from the `x-forwarded-for` hop the gateway appends, which a caller cannot choose either; a `support:` key only for a project that exists and is not archived.
 --
--- Only the SECURITY DEFINER functions of this file and check_feedback_rate_limit read or write it: row-level security is enabled with no policy and every API role's privileges are revoked.
+-- Only the SECURITY DEFINER functions of this file, check_feedback_rate_limit and those of 513-support-ticket-rpcs.sql read or write it: row-level security is enabled with no policy and every API role's privileges are revoked.
 --------------------------------------------------------------------------------
 CREATE TABLE private.access_throttle (
   key text PRIMARY KEY,
@@ -652,7 +655,7 @@ FROM
 --
 -- Returns true when the key, counting this take, is within p_max takes in its current window of p_window. A first take creates the key; a take after the window has ended starts a new window at 1. A refused take is counted and does not move the window. The advisory lock serialises concurrent takes of one key until the transaction ends.
 --
--- The SECURITY DEFINER functions of this file and check_feedback_rate_limit (107-feedback.sql) call it, as their owner, so no API role holds EXECUTE.
+-- The SECURITY DEFINER functions of this file, check_feedback_rate_limit (107-feedback.sql) and file_support_ticket (513-support-ticket-rpcs.sql) call it, as their owner, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.access_throttle_take (p_key text, p_max integer, p_window interval) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -686,7 +689,7 @@ FROM
 --
 -- Deletes the rows whose key begins with p_prefix and whose window of p_window has ended, except p_keep, the caller's own key. The caller has just taken p_keep and holds its advisory lock until the transaction ends, so the sweep must wait for nothing: it leaves out that key and skips a row another transaction has locked (`FOR UPDATE SKIP LOCKED`) rather than wait for it. A row skipped is deleted by a later sweep. p_prefix is matched with LIKE, so it holds no `%` or `_`.
 --
--- access_caller_take sweeps the `caller:` keys and check_feedback_rate_limit (107-feedback.sql) the `feedback:` keys, each as its owner, so no API role holds EXECUTE.
+-- access_caller_take sweeps the `caller:` keys, check_feedback_rate_limit (107-feedback.sql) the `feedback:` keys and file_support_ticket (513-support-ticket-rpcs.sql) the `support:` and `support-project:` keys, each as its owner, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.access_throttle_sweep (p_prefix text, p_keep text, p_window interval) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET

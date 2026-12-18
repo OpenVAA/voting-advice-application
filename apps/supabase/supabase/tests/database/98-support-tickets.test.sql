@@ -1,0 +1,912 @@
+-- 98-support-tickets.test.sql: the support ticket table and its one writer
+--
+-- Section 1 asserts the table: row-level security on with no policy, anon and authenticated refused both insert and select, the service role holding SELECT and no write.
+--
+-- Section 2 asserts the row version: an update of the notification bookkeeping alone leaves `updated_at` as it was, and an update of an admin-facing column moves it.
+--
+-- Sections 3 to 12 assert public.file_support_ticket: its rights; an anonymous and a signed-in filing, with the reporter, the entity kept only when the caller edits it and `reply_verified` decided by the server; the closed context vocabulary and its byte cap measured in its text form; the message, category and entity shape; one OV105 for a NULL, unknown or archived project while a suspended one takes tickets; the trap field and the fill time answered as a success with nothing written or taken; a repeated client token answered with the first reference; the per-caller limit and the per-project ceiling, each OV107.
+--
+-- Every assertion's description begins with `SUPPORT-TICKETS: `. `now()` is frozen inside the transaction, so no throttle window ends during the file; the throttle rows of the support keys are deleted as the owner where a section needs a clean window. Client addresses use 198.51.100.0/24 (TEST-NET-2). The final ROLLBACK undoes every write.
+--
+-- Depends on:
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
+-- - 113-support-tickets.sql (public.support_tickets)
+-- - 513-support-ticket-rpcs.sql (public.file_support_ticket)
+-- - 506-invitation-rpcs.sql (private.access_throttle)
+BEGIN;
+
+SET
+  search_path = public,
+  extensions;
+
+DROP TABLE IF EXISTS __tcache__;
+
+SELECT
+  plan (55);
+
+SELECT
+  create_test_data ();
+
+SELECT
+  test_seed_fixture_grants ();
+
+-- A suspended and an archived project beside the fixture's two.
+INSERT INTO
+  public.projects (id, account_id, name, status)
+VALUES
+  (
+    'aaaaaaaa-0000-0000-0000-000000000981',
+    test_id ('account_a'),
+    'Project S',
+    'suspended'
+  ),
+  (
+    'aaaaaaaa-0000-0000-0000-000000000982',
+    test_id ('account_a'),
+    'Project X',
+    'archived'
+  );
+
+UPDATE private.deployment_settings
+SET
+  behind_cloudflare = false;
+
+DELETE FROM private.access_throttle
+WHERE
+  key LIKE 'support%';
+
+-- The request's headers as PostgREST sets them, with one gateway-appended client address.
+CREATE FUNCTION pg_temp.client (p_address text) RETURNS void LANGUAGE sql AS $fn$
+  SELECT set_config('request.headers', json_build_object('x-forwarded-for', p_address)::text, true);
+$fn$;
+
+-- One filing with every argument but the varying ones fixed; it runs as the current role.
+CREATE FUNCTION pg_temp.file (
+  p_project_id uuid,
+  p_token uuid,
+  p_message text DEFAULT 'I cannot sign in',
+  p_context jsonb DEFAULT '{}'::jsonb,
+  p_entity_type public.entity_type DEFAULT NULL,
+  p_entity_id uuid DEFAULT NULL,
+  p_reply text DEFAULT NULL,
+  p_trap text DEFAULT NULL,
+  p_fill_ms integer DEFAULT 5000,
+  p_category text DEFAULT 'sign-in'
+) RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT public.file_support_ticket (p_project_id, p_token, p_category, p_message, p_reply, p_entity_type, p_entity_id, 'Mozilla/5.0 (test)', p_context, p_trap, p_fill_ms);
+$fn$;
+
+-- What the table holds for a client token, read as the owner whatever the current role.
+CREATE FUNCTION pg_temp.ticket (p_token uuid) RETURNS jsonb LANGUAGE sql SECURITY DEFINER AS $fn$
+  SELECT jsonb_build_object(
+    'project_id', t.project_id,
+    'status', t.status,
+    'reporter_user_id', t.reporter_user_id,
+    'entity_type', t.entity_type,
+    'entity_id', t.entity_id,
+    'reply_verified', t.reply_verified
+  )
+  FROM public.support_tickets t
+  WHERE t.client_token = p_token;
+$fn$;
+
+CREATE FUNCTION pg_temp.tickets_where (p_message text) RETURNS bigint LANGUAGE sql SECURITY DEFINER AS $fn$
+  SELECT count(*) FROM public.support_tickets t WHERE t.message = p_message;
+$fn$;
+
+CREATE FUNCTION pg_temp.tickets_of (p_tokens uuid[]) RETURNS bigint LANGUAGE sql SECURITY DEFINER AS $fn$
+  SELECT count(*) FROM public.support_tickets t WHERE t.client_token = ANY (p_tokens);
+$fn$;
+
+CREATE FUNCTION pg_temp.throttle (p_like text) RETURNS bigint LANGUAGE sql SECURITY DEFINER AS $fn$
+  SELECT COALESCE(sum(t.count), 0)::bigint FROM private.access_throttle t WHERE t.key LIKE p_like;
+$fn$;
+
+-- A context whose text form is exactly p_bytes bytes long: one client error report padded to the length.
+CREATE FUNCTION pg_temp.context_of (p_bytes integer) RETURNS jsonb LANGUAGE sql IMMUTABLE AS $fn$
+  SELECT jsonb_build_object(
+    'client_errors',
+    jsonb_build_array(jsonb_build_object('message', repeat('a', p_bytes - octet_length('{"client_errors": [{"message": ""}]}'))))
+  );
+$fn$;
+
+-- Every key of the closed list, each with a value the database accepts.
+CREATE FUNCTION pg_temp.full_context () RETURNS jsonb LANGUAGE sql IMMUTABLE AS $fn$
+  SELECT jsonb_build_object(
+    'app', 'contestant',
+    'route_id', '/contestant/(protected)/profile',
+    'locale', 'en',
+    'build', 'abc123',
+    'app_version', '2.0.0',
+    'viewport', '390x844',
+    'client_time', '2026-12-18T10:00:00Z',
+    'election_ids', jsonb_build_array('dddddddd-dddd-dddd-dddd-000000000001'),
+    'constituency_ids', jsonb_build_array('dddddddd-dddd-dddd-dddd-000000000009'),
+    'error_status', 500,
+    'failure', 'read-failure',
+    'client_errors', jsonb_build_array(jsonb_build_object('kind', 'error', 'route_id', '/')),
+    'signed_in', true,
+    'has_password', true
+  );
+$fn$;
+
+-- =====================================================================
+-- Section 1: the table
+-- =====================================================================
+SELECT
+  has_table (
+    'public',
+    'support_tickets',
+    'SUPPORT-TICKETS: public.support_tickets exists'
+  );
+
+SELECT
+  ok (
+    (
+      SELECT
+        c.relrowsecurity
+      FROM
+        pg_class c
+      WHERE
+        c.oid = 'public.support_tickets'::regclass
+    ),
+    'SUPPORT-TICKETS: row-level security is enabled on public.support_tickets'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)
+      FROM
+        pg_policies
+      WHERE
+        schemaname = 'public'
+        AND tablename = 'support_tickets'
+    ),
+    0::bigint,
+    'SUPPORT-TICKETS: public.support_tickets has no policy'
+  );
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  throws_ok (
+    format(
+      $$INSERT INTO public.support_tickets (project_id, reference, client_token, category, message) VALUES (%L, 'ABCDEFGH', gen_random_uuid(), 'other', 'x')$$,
+      test_id ('project_a')
+    ),
+    '42501',
+    NULL,
+    'SUPPORT-TICKETS: anon cannot insert into public.support_tickets'
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT count(*) FROM public.support_tickets$$,
+    '42501',
+    NULL,
+    'SUPPORT-TICKETS: anon cannot select from public.support_tickets'
+  );
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('candidate_a'));
+
+SELECT
+  throws_ok (
+    format(
+      $$INSERT INTO public.support_tickets (project_id, reference, client_token, category, message) VALUES (%L, 'ABCDEFGH', gen_random_uuid(), 'other', 'x')$$,
+      test_id ('project_a')
+    ),
+    '42501',
+    NULL,
+    'SUPPORT-TICKETS: authenticated cannot insert into public.support_tickets'
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT count(*) FROM public.support_tickets$$,
+    '42501',
+    NULL,
+    'SUPPORT-TICKETS: authenticated cannot select from public.support_tickets'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  ok (
+    has_table_privilege(
+      'service_role',
+      'public.support_tickets',
+      'SELECT'
+    ),
+    'SUPPORT-TICKETS: the service role can select from public.support_tickets'
+  );
+
+SELECT
+  is (
+    has_table_privilege('service_role', 'public.support_tickets', p.priv),
+    false,
+    format(
+      'SUPPORT-TICKETS: the service role holds no %s on public.support_tickets',
+      p.priv
+    )
+  )
+FROM
+  (
+    VALUES
+      (1, 'INSERT'),
+      (2, 'UPDATE'),
+      (3, 'DELETE'),
+      (4, 'TRUNCATE')
+  ) AS p (n, priv)
+ORDER BY
+  p.n;
+
+-- =====================================================================
+-- Section 2: the row version
+-- =====================================================================
+INSERT INTO
+  public.support_tickets (
+    id,
+    project_id,
+    reference,
+    client_token,
+    category,
+    message
+  )
+VALUES
+  (
+    'eeeeeeee-0000-0000-0000-000000000001',
+    test_id ('project_a'),
+    'VERS10N0',
+    gen_random_uuid(),
+    'other',
+    'Version probe'
+  );
+
+UPDATE public.support_tickets
+SET
+  updated_at = now() - interval '1 minute'
+WHERE
+  id = 'eeeeeeee-0000-0000-0000-000000000001';
+
+UPDATE public.support_tickets
+SET
+  notified_at = now(),
+  notify_state = 'sent'
+WHERE
+  id = 'eeeeeeee-0000-0000-0000-000000000001';
+
+SELECT
+  is (
+    (
+      SELECT
+        updated_at
+      FROM
+        public.support_tickets
+      WHERE
+        id = 'eeeeeeee-0000-0000-0000-000000000001'
+    ),
+    now() - interval '1 minute',
+    'SUPPORT-TICKETS: an update of notified_at and notify_state alone leaves the row version as it was'
+  );
+
+UPDATE public.support_tickets
+SET
+  status = 'resolved'
+WHERE
+  id = 'eeeeeeee-0000-0000-0000-000000000001';
+
+SELECT
+  is (
+    (
+      SELECT
+        updated_at
+      FROM
+        public.support_tickets
+      WHERE
+        id = 'eeeeeeee-0000-0000-0000-000000000001'
+    ),
+    now(),
+    'SUPPORT-TICKETS: an update of the status moves the row version'
+  );
+
+DELETE FROM public.support_tickets
+WHERE
+  id = 'eeeeeeee-0000-0000-0000-000000000001';
+
+-- =====================================================================
+-- Section 3: the writer's rights
+-- =====================================================================
+SELECT
+  ok (
+    has_function_privilege(
+      'anon',
+      'public.file_support_ticket(uuid, uuid, text, text, text, public.entity_type, uuid, text, jsonb, text, integer)',
+      'EXECUTE'
+    ),
+    'SUPPORT-TICKETS: anon can execute file_support_ticket'
+  );
+
+SELECT
+  ok (
+    has_function_privilege(
+      'authenticated',
+      'public.file_support_ticket(uuid, uuid, text, text, text, public.entity_type, uuid, text, jsonb, text, integer)',
+      'EXECUTE'
+    ),
+    'SUPPORT-TICKETS: authenticated can execute file_support_ticket'
+  );
+
+SELECT
+  ok (
+    NOT has_function_privilege(
+      'service_role',
+      'public.file_support_ticket(uuid, uuid, text, text, text, public.entity_type, uuid, text, jsonb, text, integer)',
+      'EXECUTE'
+    ),
+    'SUPPORT-TICKETS: the service role cannot execute file_support_ticket'
+  );
+
+SELECT
+  ok (
+    (
+      SELECT
+        p.prosecdef
+        AND p.proconfig @> ARRAY['search_path=""']
+      FROM
+        pg_proc p
+      WHERE
+        p.oid = 'public.file_support_ticket(uuid, uuid, text, text, text, public.entity_type, uuid, text, jsonb, text, integer)'::regprocedure
+    ),
+    'SUPPORT-TICKETS: file_support_ticket is SECURITY DEFINER with an empty search_path'
+  );
+
+-- =====================================================================
+-- Section 4: an anonymous filing
+-- =====================================================================
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  pg_temp.client ('198.51.100.1');
+
+SELECT
+  matches (
+    pg_temp.file (
+      test_id ('project_a'),
+      'eeeeeeee-0000-0000-0001-000000000001',
+      'I cannot sign in',
+      pg_temp.full_context (),
+      'candidate',
+      test_id ('candidate_a')
+    ) ->> 'reference',
+    '^[0-9A-HJKMNP-TV-Z]{8}$',
+    'SUPPORT-TICKETS: an anonymous filing answers an eight-character Crockford base32 reference'
+  );
+
+SELECT
+  is (
+    pg_temp.ticket ('eeeeeeee-0000-0000-0001-000000000001'),
+    jsonb_build_object(
+      'project_id',
+      test_id ('project_a'),
+      'status',
+      'open',
+      'reporter_user_id',
+      NULL,
+      'entity_type',
+      NULL,
+      'entity_id',
+      NULL,
+      'reply_verified',
+      false
+    ),
+    'SUPPORT-TICKETS: an anonymous ticket is open in its project with no reporter, and the entity it named is dropped'
+  );
+
+-- =====================================================================
+-- Section 5: a signed-in filing
+-- =====================================================================
+SELECT
+  set_test_user ('authenticated', test_user_id ('candidate_a'));
+
+SELECT
+  pg_temp.client ('198.51.100.2');
+
+SELECT
+  pg_temp.file (
+    test_id ('project_a'),
+    'eeeeeeee-0000-0000-0002-000000000001',
+    'My profile will not save',
+    '{}'::jsonb,
+    'candidate',
+    test_id ('candidate_a'),
+    'CANDIDATE_A@test.com'
+  );
+
+SELECT
+  is (
+    pg_temp.ticket ('eeeeeeee-0000-0000-0002-000000000001'),
+    jsonb_build_object(
+      'project_id',
+      test_id ('project_a'),
+      'status',
+      'open',
+      'reporter_user_id',
+      test_user_id ('candidate_a'),
+      'entity_type',
+      'candidate',
+      'entity_id',
+      test_id ('candidate_a'),
+      'reply_verified',
+      true
+    ),
+    'SUPPORT-TICKETS: a contestant''s ticket names them, keeps the entity they edit, and their own confirmed address in another case is verified'
+  );
+
+SELECT
+  pg_temp.file (
+    test_id ('project_a'),
+    'eeeeeeee-0000-0000-0002-000000000002',
+    'Not my candidate',
+    '{}'::jsonb,
+    'candidate',
+    test_id ('candidate_a2'),
+    'someone@example.org'
+  );
+
+SELECT
+  is (
+    pg_temp.ticket ('eeeeeeee-0000-0000-0002-000000000002'),
+    jsonb_build_object(
+      'project_id',
+      test_id ('project_a'),
+      'status',
+      'open',
+      'reporter_user_id',
+      test_user_id ('candidate_a'),
+      'entity_type',
+      NULL,
+      'entity_id',
+      NULL,
+      'reply_verified',
+      false
+    ),
+    'SUPPORT-TICKETS: an entity the caller does not edit is stored as NULL without a refusal, and another address is not verified'
+  );
+
+-- =====================================================================
+-- Section 6: the context
+-- =====================================================================
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  pg_temp.client ('198.51.100.3');
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT pg_temp.file (%L, 'eeeeeeee-0000-0000-0003-000000000001', 'Help', '{"user_id": "cccccccc-cccc-cccc-cccc-000000000003"}'::jsonb)$$,
+      test_id ('project_a')
+    ),
+    '22023',
+    NULL,
+    'SUPPORT-TICKETS: a context key outside the closed list, a user id, is refused'
+  );
+
+SELECT
+  is (
+    pg_temp.tickets_of (
+      ARRAY['eeeeeeee-0000-0000-0003-000000000001'::uuid]
+    ),
+    0::bigint,
+    'SUPPORT-TICKETS: the refused filing wrote no row'
+  );
+
+SELECT
+  is (
+    octet_length(pg_temp.context_of (4096)::text),
+    4096,
+    'SUPPORT-TICKETS: the boundary context is exactly 4,096 bytes in its text form'
+  );
+
+SELECT
+  matches (
+    pg_temp.file (
+      test_id ('project_a'),
+      'eeeeeeee-0000-0000-0003-000000000002',
+      'Help',
+      pg_temp.context_of (4096)
+    ) ->> 'reference',
+    '^[0-9A-HJKMNP-TV-Z]{8}$',
+    'SUPPORT-TICKETS: a context of exactly 4,096 bytes is filed'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT pg_temp.file (%L, 'eeeeeeee-0000-0000-0003-000000000003', 'Help', pg_temp.context_of (4097))$$,
+      test_id ('project_a')
+    ),
+    '22023',
+    NULL,
+    'SUPPORT-TICKETS: a context of 4,097 bytes is refused'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT pg_temp.file (%L, 'eeeeeeee-0000-0000-0003-000000000004', 'Help', pg_temp.context_of (5000))$$,
+      test_id ('project_a')
+    ),
+    '22023',
+    NULL,
+    'SUPPORT-TICKETS: a context of 5,000 bytes is refused'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT pg_temp.file (%L, 'eeeeeeee-0000-0000-0003-000000000005', 'Help', '{"app": "robot"}'::jsonb)$$,
+      test_id ('project_a')
+    ),
+    '22023',
+    NULL,
+    'SUPPORT-TICKETS: an app outside voter, contestant and admin is refused'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT pg_temp.file (%L, 'eeeeeeee-0000-0000-0003-000000000006', 'Help', jsonb_build_object('election_ids', (SELECT jsonb_agg(gen_random_uuid()) FROM generate_series(1, 6))))$$,
+      test_id ('project_a')
+    ),
+    '22023',
+    NULL,
+    'SUPPORT-TICKETS: six election ids are refused'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT pg_temp.file (%L, 'eeeeeeee-0000-0000-0003-000000000007', 'Help', '{"error_status": 302}'::jsonb)$$,
+      test_id ('project_a')
+    ),
+    '22023',
+    NULL,
+    'SUPPORT-TICKETS: an error status outside 400 to 599 is refused'
+  );
+
+-- =====================================================================
+-- Section 7: the message, the category and the entity pair
+-- =====================================================================
+SELECT
+  throws_ok (
+    format(
+      $$SELECT pg_temp.file (%L, 'eeeeeeee-0000-0000-0004-000000000001', repeat('m', 4001))$$,
+      test_id ('project_a')
+    ),
+    '22023',
+    NULL,
+    'SUPPORT-TICKETS: a message of 4,001 characters is refused'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT pg_temp.file (%L, 'eeeeeeee-0000-0000-0004-000000000002', E' \n\t ')$$,
+      test_id ('project_a')
+    ),
+    '22023',
+    NULL,
+    'SUPPORT-TICKETS: a message of white space only is refused'
+  );
+
+SELECT
+  pg_temp.file (
+    test_id ('project_a'),
+    'eeeeeeee-0000-0000-0004-000000000003',
+    E'Line one\x07\nline two'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        message
+      FROM
+        public.support_tickets
+      WHERE
+        client_token = 'eeeeeeee-0000-0000-0004-000000000003'
+    ),
+    E'Line one\nline two',
+    'SUPPORT-TICKETS: control characters other than newline and tab are removed from the message'
+  );
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT pg_temp.file (%L, 'eeeeeeee-0000-0000-0004-000000000004', 'Help', p_category => 'billing')$$,
+      test_id ('project_a')
+    ),
+    '22023',
+    NULL,
+    'SUPPORT-TICKETS: a category outside the closed list is refused'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT pg_temp.file (%L, 'eeeeeeee-0000-0000-0004-000000000005', 'Help', p_entity_type => 'candidate')$$,
+      test_id ('project_a')
+    ),
+    '22023',
+    NULL,
+    'SUPPORT-TICKETS: an entity type without an id is refused'
+  );
+
+-- =====================================================================
+-- Section 8: the project
+-- =====================================================================
+SELECT
+  throws_ok (
+    $$SELECT pg_temp.file (NULL, 'eeeeeeee-0000-0000-0005-000000000001')$$,
+    'OV105',
+    NULL,
+    'SUPPORT-TICKETS: a NULL project is refused with OV105'
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT pg_temp.file ('aaaaaaaa-0000-0000-0000-00000000dead', 'eeeeeeee-0000-0000-0005-000000000002')$$,
+    'OV105',
+    NULL,
+    'SUPPORT-TICKETS: an unknown project is refused with OV105'
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT pg_temp.file ('aaaaaaaa-0000-0000-0000-000000000982', 'eeeeeeee-0000-0000-0005-000000000003')$$,
+    'OV105',
+    NULL,
+    'SUPPORT-TICKETS: an archived project is refused with OV105'
+  );
+
+SELECT
+  is (
+    pg_temp.tickets_of (
+      ARRAY[
+        'eeeeeeee-0000-0000-0005-000000000001'::uuid,
+        'eeeeeeee-0000-0000-0005-000000000002'::uuid,
+        'eeeeeeee-0000-0000-0005-000000000003'::uuid
+      ]
+    ),
+    0::bigint,
+    'SUPPORT-TICKETS: the refused filings wrote no row'
+  );
+
+SELECT
+  pg_temp.file (
+    'aaaaaaaa-0000-0000-0000-000000000981',
+    'eeeeeeee-0000-0000-0005-000000000004'
+  );
+
+SELECT
+  is (
+    pg_temp.ticket ('eeeeeeee-0000-0000-0005-000000000004') ->> 'project_id',
+    'aaaaaaaa-0000-0000-0000-000000000981',
+    'SUPPORT-TICKETS: a suspended project takes tickets'
+  );
+
+-- =====================================================================
+-- Section 9: bots
+-- =====================================================================
+SELECT
+  pg_temp.client ('198.51.100.30');
+
+SELECT
+  matches (
+    pg_temp.file (
+      test_id ('project_a'),
+      'eeeeeeee-0000-0000-0006-000000000001',
+      p_trap => 'x'
+    ) ->> 'reference',
+    '^[0-9A-HJKMNP-TV-Z]{8}$',
+    'SUPPORT-TICKETS: a filled trap field answers a reference as a success does'
+  );
+
+SELECT
+  is (
+    pg_temp.tickets_of (
+      ARRAY['eeeeeeee-0000-0000-0006-000000000001'::uuid]
+    ) + pg_temp.throttle ('support%198.51.100.30'),
+    0::bigint,
+    'SUPPORT-TICKETS: a filled trap field writes no ticket and takes nothing'
+  );
+
+SELECT
+  matches (
+    pg_temp.file (
+      test_id ('project_a'),
+      'eeeeeeee-0000-0000-0006-000000000002',
+      p_fill_ms => 1000
+    ) ->> 'reference',
+    '^[0-9A-HJKMNP-TV-Z]{8}$',
+    'SUPPORT-TICKETS: a fill time under three seconds answers a reference as a success does'
+  );
+
+SELECT
+  is (
+    pg_temp.tickets_of (
+      ARRAY['eeeeeeee-0000-0000-0006-000000000002'::uuid]
+    ) + pg_temp.throttle ('support%198.51.100.30'),
+    0::bigint,
+    'SUPPORT-TICKETS: a fill time under three seconds writes no ticket and takes nothing'
+  );
+
+-- =====================================================================
+-- Section 10: a retried filing of one draft
+-- =====================================================================
+SELECT
+  pg_temp.client ('198.51.100.40');
+
+SELECT
+  is (
+    pg_temp.file (
+      test_id ('project_a'),
+      'eeeeeeee-0000-0000-0007-000000000001'
+    ) ->> 'reference',
+    pg_temp.file (
+      test_id ('project_a'),
+      'eeeeeeee-0000-0000-0007-000000000001'
+    ) ->> 'reference',
+    'SUPPORT-TICKETS: a repeated client token answers the first ticket''s reference'
+  );
+
+SELECT
+  is (
+    pg_temp.tickets_of (
+      ARRAY['eeeeeeee-0000-0000-0007-000000000001'::uuid]
+    ),
+    1::bigint,
+    'SUPPORT-TICKETS: a repeated client token writes no second ticket'
+  );
+
+SELECT
+  is (
+    pg_temp.throttle (
+      'support:' || test_id ('project_a')::text || ':198.51.100.40'
+    ),
+    1::bigint,
+    'SUPPORT-TICKETS: a repeated client token takes no second slot'
+  );
+
+-- =====================================================================
+-- Section 11: the per-caller limit
+-- =====================================================================
+SELECT
+  pg_temp.client ('198.51.100.50');
+
+SELECT
+  is (
+    (
+      SELECT
+        count(
+          pg_temp.file (
+            test_id ('project_a'),
+            gen_random_uuid(),
+            'Limit probe'
+          )
+        )
+      FROM
+        generate_series(1, 3)
+    ),
+    3::bigint,
+    'SUPPORT-TICKETS: three filings from one address in ten minutes are taken'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT pg_temp.file (%L, gen_random_uuid(), 'Limit probe')$$,
+      test_id ('project_a')
+    ),
+    'OV107',
+    NULL,
+    'SUPPORT-TICKETS: the fourth filing from one address in ten minutes is refused with OV107'
+  );
+
+SELECT
+  is (
+    pg_temp.tickets_where ('Limit probe'),
+    3::bigint,
+    'SUPPORT-TICKETS: the refused fourth filing wrote no row'
+  );
+
+SELECT
+  pg_temp.client ('198.51.100.51');
+
+SELECT
+  matches (
+    pg_temp.file (
+      test_id ('project_a'),
+      gen_random_uuid(),
+      'Limit probe'
+    ) ->> 'reference',
+    '^[0-9A-HJKMNP-TV-Z]{8}$',
+    'SUPPORT-TICKETS: another address is still taken'
+  );
+
+-- =====================================================================
+-- Section 12: the per-project ceiling
+-- =====================================================================
+SELECT
+  reset_role ();
+
+DELETE FROM private.access_throttle
+WHERE
+  key LIKE 'support%';
+
+-- Thirty filings, each from its own address, as the current role.
+CREATE FUNCTION pg_temp.file_from_many (p_count integer) RETURNS bigint LANGUAGE plpgsql AS $fn$
+DECLARE
+  v_filed bigint := 0;
+BEGIN
+  FOR i IN 1..p_count LOOP
+    PERFORM pg_temp.client('198.51.100.' || (100 + i)::text);
+    IF pg_temp.file('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', gen_random_uuid(), 'Ceiling probe') ? 'reference' THEN
+      v_filed := v_filed + 1;
+    END IF;
+  END LOOP;
+  RETURN v_filed;
+END;
+$fn$;
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  is (
+    pg_temp.file_from_many (30),
+    30::bigint,
+    'SUPPORT-TICKETS: thirty filings in a project in an hour are taken'
+  );
+
+SELECT
+  pg_temp.client ('198.51.100.200');
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT pg_temp.file (%L, gen_random_uuid(), 'Ceiling probe')$$,
+      test_id ('project_a')
+    ),
+    'OV107',
+    NULL,
+    'SUPPORT-TICKETS: the thirty-first filing in a project in an hour is refused with OV107'
+  );
+
+SELECT
+  is (
+    pg_temp.tickets_where ('Ceiling probe'),
+    30::bigint,
+    'SUPPORT-TICKETS: the refused thirty-first filing wrote no row'
+  );
+
+SELECT
+  *
+FROM
+  finish ();
+
+ROLLBACK;
