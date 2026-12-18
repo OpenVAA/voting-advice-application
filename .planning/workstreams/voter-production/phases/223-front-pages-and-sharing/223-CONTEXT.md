@@ -45,6 +45,22 @@ Add an `adminPoster` member (falls back to `/images/hero-admin.png`) shown on th
 ### D-08 Branding editor scope
 The editor gains image slots for `adminPoster` and `shareImage` and a partner-logo list editor (shared image `Input` and `text-multilingual` alt, add/remove/reorder). Settings (steps, skip, share toggle) and texts are set by import, dev-seed or translation overrides in this phase.
 
+### Decisions after research (assumptions made at planning, 2026-12-18; operator to confirm or overrule)
+Planning ran without the operator. Each item below is the planner's recommendation, built into the plans; overruling one changes only the plan named.
+
+- **A1 Logo on the login pages (D-07, plan 07):** the header `AppLogo` already shows the project's logo on every page of all three apps, both login pages included, and `perm-closed-project` asserts it. No second logo is added to the page body. Recommendation: keep one logo; add a body logo only if Kalle wants it.
+- **A2 `shareImage` public too (D-05/D-07, plan 02):** `get_public_app_settings` answers `shareImage` beside the three posters, so a link to a project still closed for voters previews with its share image (the OG tags render on the closed screen too). It is promotional by nature. Translation overrides stay private, so a closed project previews with the compiled share texts.
+- **A3 Poster shape for `adminPoster` and `shareImage` (plan 01):** both use `StoredPosterSchema` (light, optional dark, alt per locale); the share image's alt becomes `og:image:alt`.
+- **A4 `og:url` (plan 09):** the front page in the current locale, the same URL the share action shares.
+- **A5 Setting names (D-03/D-06, plan 01):** `header.showShare` (default true), `frontPage.showSteps` and `frontPage.skipIntro` (default false), the two front-page booleans under one new top-level `frontPage` member.
+- **A6 Partner logo shape and limits (D-04, plans 01/08/11):** at most 12 entries; each has an `id` (UUID, for stable editing), light `path`, optional `pathDark`, optional `byLocale` replacements (light and optional dark per locale), alt per locale and one optional `http(s)` link opened in a new tab with `rel="noopener noreferrer"`. Raster files up to 512 KiB, SVG up to 128 KiB (sanitised), so one entry's form (16 files) stays under the existing 11 MB body limit. Reordering is by Move up / Move down buttons (keyboard and screen-reader operable), not drag.
+- **A7 Share image files (D-05, plan 08):** PNG or JPEG up to 2 MiB; in the OG fallback a WebP voter poster is skipped in favour of the static image, because crawlers ignore WebP.
+- **A8 No analytics event for sharing (plan 10):** a share event would need the event schema's privacy review (Phase 228).
+- **A9 Closed screen unchanged (D-07):** the maintenance screen of a closed project keeps its emoji hero; showing the voter poster there waits for the customisable closed screen.
+- **A10 Visual baselines (plan 15):** the share icon changes the header in the voter-results screenshots, so those two CI baselines are re-captured from CI's Linux actuals (as in 222-16).
+- **A11 Steps wording (D-02, plan 05):** the front-page steps reuse the `dynamic.intro.list.*` keys, so one override changes both pages.
+- **A12 Static share image (D-05, plan 09):** `apps/frontend/static/images/share-default.png`, 1200x630, under 300 KB, generated once with ImageMagick from the shipped hero art (a tool on the box, not a dependency).
+
 ### Claude's Discretion
 Setting names, component boundaries, the static fallback share image, how the logo strip lays out responsively, and test-fixture shape, within the repo's conventions.
 

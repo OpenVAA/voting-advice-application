@@ -282,7 +282,42 @@ Plans:
   3. A project can show a strip of partner logos on the front page, per locale, each with its alt text (F9)
   4. The Contestant App and Admin App front and login pages show the project's logo and poster pair, and the Admin App its own admin poster
   5. A voter shares the app from the top bar through the Web Share API, or copies the link where it is unavailable, and the shared link previews with the project's Open Graph title, description and image
-**Plans**: TBD
+**Plans**: 15 plans
+
+Plans:
+
+**Wave 1**
+- [ ] 223-01-PLAN.md — app-shared: `partnerLogos` (≤ 12, ids, per-locale replacement, http(s) link), `adminPoster`/`shareImage` poster members, `header.showShare` (on) and `frontPage.showSteps`/`skipIntro` (off)
+- [ ] 223-02-PLAN.md — [db] migration 00035: `get_public_app_settings` returns the four poster images (D-07), pgTAP, manifest
+
+**Wave 2**
+- [ ] 223-03-PLAN.md — frontend seam: `AppCustomization` admin poster, share image and parsed partner logos; public keys for closed projects
+- [ ] 223-04-PLAN.md — dev-seed: new branding assets, posters in `perm-branding`, the `perm-front-page` template
+- [ ] 223-08-PLAN.md — editor server: admin poster and share image slots (PNG/JPEG 2 MiB), partner-logo actions (save/move/remove), storage cleanup
+
+**Wave 3**
+- [ ] 223-05-PLAN.md — shared `IntroSteps`, steps on the front page, Start skips `/intro` by setting
+- [ ] 223-07-PLAN.md — Admin App login uses the admin poster pair; login mount tests
+
+**Wave 4**
+- [ ] 223-06-PLAN.md — `PartnerLogoStrip` on the front page (locale replacement, alt, safe links)
+
+**Wave 5**
+- [ ] 223-09-PLAN.md — server-rendered Open Graph and Twitter tags on every voter page; share image fallback chain
+
+**Wave 6**
+- [ ] 223-10-PLAN.md — top-bar share action (`navigator.share`, copy-link fallback with live status)
+
+**Wave 7**
+- [ ] 223-11-PLAN.md — editor UI: Partner logos group (list, form, reorder, remove), 7 catalogues
+- [ ] 223-12-PLAN.md — E2E `perm-front-page` triad (12 tests); +14 E2E
+
+**Wave 8**
+- [ ] 223-13-PLAN.md — E2E editor (admin poster, share image, partner logos) and closed-project login posters; +2 E2E
+- [ ] 223-14-PLAN.md — docs: customization members, link previews, settings, component pages
+
+**Wave 9**
+- [ ] 223-15-PLAN.md — quality passes, local gates, full E2E run against `222-full-6` (expected 1127), CI evidence (operator go-ahead)
 **UI hint**: yes
 
 ### Phase 224: Content Pages
@@ -369,7 +404,7 @@ Plans:
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 13/13 | Complete | 2026-12-16 |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
 | 222. App-Rendered Captions | v2.20 | 16/16 | Complete | 2026-12-18 |
-| 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
+| 223. Front Pages and Sharing | v2.20 | 0/15 | Planned | - |
 | 224. Content Pages | v2.20 | 0/TBD | Not started | - |
 | 225. Question Weights | v2.20 | 0/TBD | Not started | - |
 | 226. Live Top Results | v2.20 | 0/TBD | Not started | - |
