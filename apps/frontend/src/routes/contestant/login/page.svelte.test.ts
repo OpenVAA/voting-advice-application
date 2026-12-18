@@ -12,6 +12,7 @@
  * 4. **The notice** — a sentence for each reason a visitor is sent here with, from the address bar or from the page's load, and nothing for any other text in the address bar; the heading names it as its description while it is shown.
  * 5. **A deep link's target** — carried on by the first entry as it is, and by nothing else.
  * 6. **The links under the entries** — the help page, and the voter app where it is accessible.
+ * 7. **Contact support** — a button under the links that opens the support form with the sign-in failure.
  */
 
 import { log } from '@openvaa/app-shared';
@@ -23,7 +24,11 @@ import { page } from '$app/state';
 import type { AppCustomization } from '#lib/contexts/app/appCustomization.type.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
-const { goto, leaveByFullLoad } = vi.hoisted(() => ({ goto: vi.fn(), leaveByFullLoad: vi.fn() }));
+const { goto, leaveByFullLoad, openSupport } = vi.hoisted(() => ({
+  goto: vi.fn(),
+  leaveByFullLoad: vi.fn(),
+  openSupport: vi.fn()
+}));
 
 // The other members stay the resolvable stubs: components the page reaches import them too.
 vi.mock('$app/navigation', async (importOriginal) => ({ ...(await importOriginal<object>()), goto }));
@@ -68,8 +73,15 @@ const { context, box } = fakeContestantContext(DEFAULT_SETTINGS, (held) => ({
 
 vi.mock('#lib/contexts/contestant/index.ts', () => ({ getContestantContext: () => context }));
 
+// The app half the support block reads: the Contestant App, with the opener of the support dialog.
 vi.mock('#lib/contexts/app/index.ts', () => ({
-  getAppContext: () => ({ t: (key: string) => key, appCustomization: { current: {} } })
+  getAppContext: () => ({
+    t: (key: string) => key,
+    appCustomization: { current: {} },
+    appType: { current: 'contestant' },
+    getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) },
+    openSupport: { current: openSupport }
+  })
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -650,5 +662,22 @@ describe('the links under the entries', () => {
     flushSync();
     one(target, VOTER_APP).click();
     expect(goto).toHaveBeenCalledWith(buildRoute({ route: 'Home' }, { params: {} }), { refreshAll: true });
+  });
+});
+
+describe('contact support', () => {
+  it('offers a button under the help link that opens the support form with the sign-in failure', () => {
+    const target = render();
+    const support = one(target, '[data-testid="contestant-contact-support"]');
+    expect(support.tagName).toBe('BUTTON');
+    expect(support.getAttribute('type')).toBe('button');
+    expect(support.hasAttribute('href')).toBe(false);
+    expect(target.querySelector('[href^="mailto:"]')).toBeNull();
+    expect(one(target, HELP).compareDocumentPosition(support) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    support.click();
+    expect(openSupport).toHaveBeenCalledOnce();
+    expect(openSupport).toHaveBeenCalledWith({ failure: 'sign-in' });
+    expect(goto).not.toHaveBeenCalled();
   });
 });
