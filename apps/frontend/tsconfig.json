@@ -20,6 +20,8 @@
     "kit.config.test.ts",
     "instanceAssets.js",
     "instanceAssets.test.ts",
+    "instanceDir.js",
+    "instanceDir.test.ts",
     "paraglide.options.ts",
     "scripts/compile-paraglide.ts",
     "../supabase/supabase/functions/_shared/mailTemplates.ts",
