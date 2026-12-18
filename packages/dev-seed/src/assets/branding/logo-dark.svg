@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" width="240" height="64" role="img" data-brand-variant="dark">
+  <title>E2E Brand</title>
+  <rect x="4" y="8" width="48" height="48" rx="10" fill="#e8ecff"/>
+  <path d="M16 20h24v6H23v4h14v6H23v4h17v6H16z" fill="#1f2a6b"/>
+  <text x="64" y="43" font-family="sans-serif" font-size="28" font-weight="700" fill="#e8ecff">E2E Brand</text>
+</svg>

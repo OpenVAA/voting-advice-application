@@ -1,0 +1,19 @@
+{
+  "adminApp.argumentCondensation": {
+    "title": "Argumentkondensering",
+    "description": "Kondenser og håndtér argumenter til valgets spørgsmål.",
+    "generate": {
+      "allQuestions": "Generér argumenter til alle holdningsspørgsmål",
+      "button": "Generér argumenter",
+      "buttonLoading": "Genererer...",
+      "noQuestionsForElection": "Ingen holdningsspørgsmål fundet for det valgte valg.",
+      "selectElection": "Vælg valg",
+      "selectElectionPlaceholder": "Vælg et valg...",
+      "selectedQuestions": "Generér kun argumenter til valgte spørgsmål",
+      "questionType": "Spørgsmålsvalg",
+      "selectAll": "Vælg alle",
+      "unselectAll": "Fravælg alle",
+      "errorLoadingQuestions": "Fejl ved indlæsning af spørgsmål: {error}"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "extends": "@openvaa/shared-config/ts",
+  "compilerOptions": {
+    "noEmit": true,
+    "composite": false,
+    "declarationMap": false,
+    "lib": ["ES2022"],
+    "rootDir": "..",
+    "types": ["node"]
+  },
+  "include": ["./**/*.ts", "../src/lib/navigation.type.ts", "./utils/**/*.ts", "../mdsvex.config.js"],
+  "exclude": ["node_modules", "dist"]
+}

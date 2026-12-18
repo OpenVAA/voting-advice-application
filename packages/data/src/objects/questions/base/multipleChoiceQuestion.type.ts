@@ -1,7 +1,9 @@
 import type { ChoiceQuestionData, MultipleChoiceQuestionType } from '../../../internal';
 
-export interface MultipleChoiceQuestionData<TType extends MultipleChoiceQuestionType, TValue = number>
-  extends ChoiceQuestionData<TType, TValue> {
+export interface MultipleChoiceQuestionData<
+  TType extends MultipleChoiceQuestionType,
+  TValue = number
+> extends ChoiceQuestionData<TType, TValue> {
   // From HasId
   // - id: Id;
   //
@@ -32,12 +34,19 @@ export interface MultipleChoiceQuestionData<TType extends MultipleChoiceQuestion
   // - choices: Array<Choice<TValue>>;
 
   /**
-   * Whether or not the same choice can be selected multiple times. @defaultValue false
-   * NB. `allowDuplicates` is assumed `false` if `ordered` is `true`.
+   * Whether or not the same choice can be selected multiple times. @defaultValue false NB. `allowDuplicates` is assumed `false` if `ordered` is `true`.
    */
   allowDuplicates?: boolean | null;
   /**
    * Whether or not the answer options can be ordered. @defaultValue false
    */
   ordered?: boolean | null;
+  /**
+   * The least number of choices a valid answer selects. Its default when neither `minSelections` nor `maxSelections` is set depends on the question type.
+   */
+  minSelections?: number | null;
+  /**
+   * The most number of choices a valid answer selects. Its default when neither `minSelections` nor `maxSelections` is set depends on the question type.
+   */
+  maxSelections?: number | null;
 }
