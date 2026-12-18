@@ -150,6 +150,12 @@
       "noMatchingOptions": "Aucune option correspondante trouvée",
       "placeholder": "Sélectionnez une option ci-dessous"
     },
+    "sendFallback": {
+      "copied": "Copié dans le presse-papiers.",
+      "copy": "Copier le texte",
+      "messageLabel": "Votre message",
+      "truncated": "Votre message était trop long pour un lien e-mail : l’e-mail n’en contient que le début. Copiez le texte ci-dessus et collez-le dans l’e-mail."
+    },
     "timedModal": {
       "timeLeft": [
         {
