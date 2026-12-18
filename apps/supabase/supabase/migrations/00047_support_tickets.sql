@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- Support tickets
 --
--- WHAT IT ADDS. public.support_tickets, one row per request for help filed in a project: a random eight-character reference and the form's client token, each unique in the project; the status (`open`, `resolved`, `spam`) and a category from a closed list; the message (1 to 4,000 characters, NULL only once purged), an optional reply address (at most 254 characters) and whether it is the signed-in reporter's own confirmed address; the reporter, NULL for an anonymous one, and an entity pair; the user agent (at most 512 characters) and a context object of at most 4,096 bytes in its text form; the notification bookkeeping (`notified_at`, `notify_state`); the resolution (`resolved_at`, `resolved_by`, a note of at most 2,000 characters) and `purged_at`. Every cap is a CHECK. Its tickets go with their project. Row-level security is on with no policy, every privilege of PUBLIC, anon, authenticated and the service role is revoked and SELECT is granted back to the service role. The row version `updated_at` moves only when an admin-facing column changes, through a trigger with a WHEN clause over those columns. public.file_support_ticket, SECURITY DEFINER, executable by anon and authenticated and not by the service role, is the table's only writer an API role can reach: it refuses a malformed argument or context with 22023, a NULL, unknown or archived project with OV105, and a caller past three tickets per ten minutes or a project past thirty per hour with OV107 (`support:` and `support-project:` keys of private.access_throttle); it answers a trap field or a fill time under three seconds with a reference and writes nothing, and a repeated client token with the first ticket's reference. public.admin_support_tickets and public.admin_support_tickets_across, SECURITY DEFINER, executable by authenticated alone, answer one page of a project's tickets, or of every project in the caller's working set, oldest first, to a holder of `feedback.read`, refusing an unknown status or category with 22023 and, per project, any other caller with 42501; both build their rows with private.support_ticket_row, which no API role executes. public.admin_resolve_support_tickets resolves, reopens or marks as spam 1 to 50 tickets of a project, each item's version compared (`changed` for a stale one, `missing` for another project's ticket), and public.admin_delete_support_tickets deletes 1 to 50 of them, both for a holder of `feedback.manage` and executable by authenticated alone, each changed or deleted ticket audited with one `support.resolve` or `support.delete` row that holds no address and no note. private.purge_support_tickets, SECURITY DEFINER and executable by no API role, erases the message, reply address, user agent and context of every ticket resolved or marked as spam more than 180 days ago and sets `purged_at`; public.purge_support_tickets runs it for the service role alone, and public.file_support_ticket, re-issued below with its signature and grants unchanged, runs it before each insert.
+-- WHAT IT ADDS. public.support_tickets, one row per request for help filed in a project: a random eight-character reference and the form's client token, each unique in the project; the status (`open`, `resolved`, `spam`) and a category from a closed list; the message (1 to 4,000 characters, NULL only once purged), an optional reply address (at most 254 characters) and whether it is the signed-in reporter's own confirmed address; the reporter, NULL for an anonymous one, and an entity pair; the user agent (at most 512 characters) and a context object of at most 4,096 bytes in its text form; the notification bookkeeping (`notified_at`, `notify_state`); the resolution (`resolved_at`, `resolved_by`, a note of at most 2,000 characters) and `purged_at`. Every cap is a CHECK. Its tickets go with their project. Row-level security is on with no policy, every privilege of PUBLIC, anon, authenticated and the service role is revoked and SELECT is granted back to the service role. The row version `updated_at` moves only when an admin-facing column changes, through a trigger with a WHEN clause over those columns. public.file_support_ticket, SECURITY DEFINER, executable by anon and authenticated and not by the service role, is the table's only writer an API role can reach: it refuses a malformed argument or context with 22023, a NULL, unknown or archived project with OV105, and a caller past three tickets per ten minutes or a project past thirty per hour with OV107 (`support:` and `support-project:` keys of private.access_throttle); it answers a trap field or a fill time under three seconds with a reference and writes nothing, and a repeated client token with the first ticket's reference. public.admin_support_tickets and public.admin_support_tickets_across, SECURITY DEFINER, executable by authenticated alone, answer one page of a project's tickets, or of every project in the caller's working set, oldest first, to a holder of `feedback.read`, refusing an unknown status or category with 22023 and, per project, any other caller with 42501; both build their rows with private.support_ticket_row, which no API role executes. public.admin_resolve_support_tickets resolves, reopens or marks as spam 1 to 50 tickets of a project, each item's version compared (`changed` for a stale one, `missing` for another project's ticket), and public.admin_delete_support_tickets deletes 1 to 50 of them, both for a holder of `feedback.manage` and executable by authenticated alone, each changed or deleted ticket audited with one `support.resolve` or `support.delete` row that holds no address and no note. private.purge_support_tickets, SECURITY DEFINER and executable by no API role, erases the message, reply address, user agent and context of every ticket resolved or marked as spam more than 180 days ago and sets `purged_at`; public.purge_support_tickets runs it for the service role alone, and public.file_support_ticket, re-issued below with its signature and grants unchanged, runs it before each insert. The AFTER INSERT trigger support_ticket_notify on public.support_tickets calls private.support_notify_enqueue, SECURITY DEFINER and executable by no API role, which queues one pg_net POST to `<storage_config.supabase_url>/functions/v1/support-notify` whose body is the ticket id alone, with the secret key as delete_storage_object sends it and a 60-second timeout, and degrades to a WARNING when the configuration is missing or pg_net fails; the support-notify Edge Function it calls is deployed separately, with the other functions. public.support_ticket_claim_notification, SECURITY DEFINER and executable by the service role alone, claims a ticket's notification under a row lock and answers the recipients (the opted-in project admins through private.project_contact_recipients, then the explicit contact, de-duplicated ignoring case) with the ticket, or `done`, `no-recipient` or `deferred` (past ten notifications per project per hour, `support-mail:` keys of private.access_throttle), every answer for a known ticket naming its project; it marks a claimed ticket `sending`, and a `sending` ticket claimed more than ten minutes ago may be claimed again. public.support_ticket_notification_sent and public.support_ticket_notification_failed, for the service role alone, mark a `sending` ticket `sent` or release it as `failed`. None of the three writes a column the row version follows.
 --
 -- WHAT IT CHANGES. admin_audit_log_scope_action_check admits `support.resolve` and `support.delete` on a row without an entity, its other seventeen actions kept. public.feedback gains the BEFORE INSERT trigger enforce_feedback_shape: a new row's rating outside 1 to 5 is refused with 23514, a description over 4,000 characters, a url over 256 and a user agent over 512 with 22023, and a client `date` more than a day from the time of the insert is stored as that time. No stored row is rewritten and no CHECK is added to the table.
 --
@@ -1161,3 +1161,251 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION public.purge_support_tickets () TO service_role;
+
+--------------------------------------------------------------------------------
+-- private.support_notify_enqueue: ask support-notify to notify the project of one ticket
+--
+-- Queues one pg_net request, `POST <storage_config.supabase_url>/functions/v1/support-notify` with the body `{"ticket_id": <id>}` and nothing else, so no personal data travels in the request or sits in pg_net's queue. The key header is delete_storage_object's: `storage_config.secret_key` as `apikey` for a value beginning `sb_`, as `Authorization: Bearer` otherwise. The timeout is 60 seconds, room for a few recipients at the mailer's 10-second SMTP timeout each; a request cut off past it leaves the ticket `sending`, which a later claim takes again after ten minutes.
+--
+-- pg_net queues the request in the filing's transaction, so a filing rolled back sends nothing. A missing `supabase_url` or `secret_key` row, or any pg_net error, raises a WARNING and queues nothing, and the ticket is filed all the same: it waits in the queue unnotified.
+--
+-- The request carries the service role's key, so no API role may execute this: only the support_ticket_notify trigger calls it, as the owner.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.support_notify_enqueue (p_ticket_id uuid) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  base_url text;
+  secret_key text;
+BEGIN
+  SELECT value INTO base_url FROM public.storage_config WHERE key = 'supabase_url';
+  SELECT value INTO secret_key FROM public.storage_config WHERE key = 'secret_key';
+
+  IF base_url IS NULL OR secret_key IS NULL THEN
+    RAISE WARNING 'Support notification skipped: missing supabase_url or secret_key in storage_config';
+    RETURN;
+  END IF;
+
+  PERFORM net.http_post(
+    url := base_url || '/functions/v1/support-notify',
+    body := jsonb_build_object('ticket_id', p_ticket_id),
+    headers := jsonb_build_object('Content-Type', 'application/json') || CASE
+      WHEN left(secret_key, 3) = 'sb_' THEN jsonb_build_object('apikey', secret_key)
+      ELSE jsonb_build_object('Authorization', 'Bearer ' || secret_key)
+    END,
+    timeout_milliseconds := 60000
+  );
+EXCEPTION
+  WHEN OTHERS THEN
+    RAISE WARNING 'Support notification request failed for ticket %: %', p_ticket_id, SQLERRM;
+END;
+$$;
+
+-- PostgreSQL gives PUBLIC EXECUTE on every new function, and the blanket grant on the `private` schema in 301-auth-functions.sql does not reach a function defined after it, so the REVOKE names every role.
+REVOKE
+EXECUTE ON FUNCTION private.support_notify_enqueue (uuid)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
+-- support_ticket_notify: queue the notification request of each new ticket
+--
+-- AFTER INSERT on public.support_tickets, once per row: calls private.support_notify_enqueue with the new ticket's id. The only writer is the owner's code, so it runs as the owner. The support-notify Edge Function it calls is deployed with the other functions, separately from the schema.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.support_ticket_notify () RETURNS trigger LANGUAGE plpgsql
+SET
+  search_path = '' AS $$
+BEGIN
+  PERFORM private.support_notify_enqueue(NEW.id);
+  RETURN NULL;
+END;
+$$;
+
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.support_ticket_notify ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+CREATE TRIGGER support_ticket_notify
+AFTER INSERT ON public.support_tickets FOR EACH ROW
+EXECUTE FUNCTION public.support_ticket_notify ();
+
+--------------------------------------------------------------------------------
+-- support_ticket_claim_notification: claim one ticket's notification and hand its recipients to the sender
+--
+-- The only function that hands a recipient address to anything, and only to the service role: the support-notify Edge Function calls it with the id the trigger's request carried. Under a row lock on the ticket it answers one of:
+-- - `{ "state": "done" }` for an unknown ticket, with no project;
+-- - `{ "state": "done", "project_id" }` for a ticket that is not open, or whose notification was sent (`notified_at` set and `notify_state` `sent`) or claimed less than ten minutes ago;
+-- - `{ "state": "no-recipient", "project_id" }` when the project has no recipient: `notify_state` becomes `no-recipient`, `notified_at` stays NULL and the ticket waits in the queue;
+-- - `{ "state": "deferred", "project_id" }` when the project's notification ceiling is spent: `notify_state` becomes `deferred` and `notified_at` stays NULL;
+-- - `{ "state": "send", "project_id", "recipients", "waiting", "ticket" }` otherwise: `notified_at` becomes the claim time and `notify_state` `sending`.
+--
+-- The recipients are private.project_contact_recipients (the opted-in project admins) followed by the explicit contact of public.project_admin_contact, de-duplicated ignoring case, the first spelling kept, in that order. `waiting` counts the project's other open tickets created earlier with `notified_at` NULL. `ticket` is `{ "id", "reference", "category", "message", "reply_email", "reply_verified", "app", "route_id", "locale", "build", "entity_type", "entity_id", "created_at" }`, its `app`, `route_id`, `locale` and `build` read from the context.
+--
+-- The ceiling is the take `support-mail:<project>` of private.access_throttle, ten per hour, made only on the send path and followed by the sweep of its key form.
+--
+-- A `sending` ticket whose claim is more than ten minutes old is claimed again: the sender was cut off before it reported, so the state is never a dead end. The sender reports with support_ticket_notification_sent or support_ticket_notification_failed.
+--
+-- It writes only `notified_at` and `notify_state`, so the row version does not move and no admin's listed version becomes stale.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.support_ticket_claim_notification (p_ticket_id uuid) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_ticket public.support_tickets;
+  v_recipients text[];
+  v_key text;
+  v_admitted boolean;
+  v_waiting integer;
+BEGIN
+  SELECT * INTO v_ticket
+  FROM public.support_tickets t
+  WHERE t.id = p_ticket_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('state', 'done');
+  END IF;
+
+  IF v_ticket.status <> 'open'
+    OR (
+      v_ticket.notified_at IS NOT NULL
+      AND NOT (v_ticket.notify_state = 'sending' AND v_ticket.notified_at <= now() - interval '10 minutes')
+    )
+  THEN
+    RETURN jsonb_build_object('state', 'done', 'project_id', v_ticket.project_id);
+  END IF;
+
+  SELECT COALESCE(array_agg(d.address ORDER BY d.position), '{}'::text[])
+  INTO v_recipients
+  FROM (
+    SELECT DISTINCT ON (lower(a.address)) a.address, a.position
+    FROM unnest(
+      private.project_contact_recipients(v_ticket.project_id)
+        || ARRAY[public.project_admin_contact(v_ticket.project_id) ->> 'email']
+    ) WITH ORDINALITY AS a (address, position)
+    WHERE btrim(COALESCE(a.address, '')) <> ''
+    ORDER BY lower(a.address), a.position
+  ) d;
+
+  IF cardinality(v_recipients) = 0 THEN
+    UPDATE public.support_tickets t
+    SET notified_at = NULL,
+        notify_state = 'no-recipient'
+    WHERE t.id = p_ticket_id;
+    RETURN jsonb_build_object('state', 'no-recipient', 'project_id', v_ticket.project_id);
+  END IF;
+
+  v_key := 'support-mail:' || v_ticket.project_id::text;
+  v_admitted := private.access_throttle_take(v_key, 10, interval '1 hour');
+  PERFORM private.access_throttle_sweep('support-mail:', v_key, interval '1 hour');
+  IF NOT v_admitted THEN
+    UPDATE public.support_tickets t
+    SET notified_at = NULL,
+        notify_state = 'deferred'
+    WHERE t.id = p_ticket_id;
+    RETURN jsonb_build_object('state', 'deferred', 'project_id', v_ticket.project_id);
+  END IF;
+
+  SELECT count(*)::integer
+  INTO v_waiting
+  FROM public.support_tickets t
+  WHERE t.project_id = v_ticket.project_id
+    AND t.id <> v_ticket.id
+    AND t.status = 'open'
+    AND t.notified_at IS NULL
+    AND t.created_at < v_ticket.created_at;
+
+  UPDATE public.support_tickets t
+  SET notified_at = now(),
+      notify_state = 'sending'
+  WHERE t.id = p_ticket_id;
+
+  RETURN jsonb_build_object(
+    'state', 'send',
+    'project_id', v_ticket.project_id,
+    'recipients', to_jsonb(v_recipients),
+    'waiting', v_waiting,
+    'ticket', jsonb_build_object(
+      'id', v_ticket.id,
+      'reference', v_ticket.reference,
+      'category', v_ticket.category,
+      'message', v_ticket.message,
+      'reply_email', v_ticket.reply_email,
+      'reply_verified', v_ticket.reply_verified,
+      'app', v_ticket.context -> 'app',
+      'route_id', v_ticket.context -> 'route_id',
+      'locale', v_ticket.context -> 'locale',
+      'build', v_ticket.context -> 'build',
+      'entity_type', v_ticket.entity_type,
+      'entity_id', v_ticket.entity_id,
+      'created_at', v_ticket.created_at));
+END;
+$$;
+
+-- The addresses go to the sending function and to no client, so the service role alone holds EXECUTE. Supabase's default privileges grant EXECUTE on a new public function to every API role, so the REVOKE names anon and authenticated as well as PUBLIC.
+REVOKE
+EXECUTE ON FUNCTION public.support_ticket_claim_notification (uuid)
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+GRANT
+EXECUTE ON FUNCTION public.support_ticket_claim_notification (uuid) TO service_role;
+
+--------------------------------------------------------------------------------
+-- support_ticket_notification_sent: record that a claimed ticket's notification went out
+--
+-- Sets `notify_state` to `sent` on a ticket that is `sending`, and does nothing otherwise. support-notify calls it once at least one recipient's mail was accepted. `notified_at` keeps the claim time; the row version does not move. For the service role alone.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.support_ticket_notification_sent (p_ticket_id uuid) RETURNS void LANGUAGE sql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  UPDATE public.support_tickets t
+  SET notify_state = 'sent'
+  WHERE t.id = p_ticket_id
+    AND t.notify_state = 'sending';
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.support_ticket_notification_sent (uuid)
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+GRANT
+EXECUTE ON FUNCTION public.support_ticket_notification_sent (uuid) TO service_role;
+
+--------------------------------------------------------------------------------
+-- support_ticket_notification_failed: release a claimed ticket whose notification did not go out
+--
+-- Sets `notified_at` to NULL and `notify_state` to `failed` on a ticket that is `sending`, and does nothing otherwise, so a later claim may take it again. support-notify calls it when no recipient's mail was accepted, or when it does not serve the ticket's project. The row version does not move. For the service role alone.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.support_ticket_notification_failed (p_ticket_id uuid) RETURNS void LANGUAGE sql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  UPDATE public.support_tickets t
+  SET notified_at = NULL,
+      notify_state = 'failed'
+  WHERE t.id = p_ticket_id
+    AND t.notify_state = 'sending';
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.support_ticket_notification_failed (uuid)
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+GRANT
+EXECUTE ON FUNCTION public.support_ticket_notification_failed (uuid) TO service_role;

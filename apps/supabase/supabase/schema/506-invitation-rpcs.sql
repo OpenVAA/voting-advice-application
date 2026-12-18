@@ -655,7 +655,7 @@ FROM
 --
 -- Returns true when the key, counting this take, is within p_max takes in its current window of p_window. A first take creates the key; a take after the window has ended starts a new window at 1. A refused take is counted and does not move the window. The advisory lock serialises concurrent takes of one key until the transaction ends.
 --
--- The SECURITY DEFINER functions of this file, check_feedback_rate_limit (107-feedback.sql) and file_support_ticket (513-support-ticket-rpcs.sql) call it, as their owner, so no API role holds EXECUTE.
+-- The SECURITY DEFINER functions of this file, check_feedback_rate_limit (107-feedback.sql), and file_support_ticket and support_ticket_claim_notification (513-support-ticket-rpcs.sql) call it, as their owner, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.access_throttle_take (p_key text, p_max integer, p_window interval) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -689,7 +689,7 @@ FROM
 --
 -- Deletes the rows whose key begins with p_prefix and whose window of p_window has ended, except p_keep, the caller's own key. The caller has just taken p_keep and holds its advisory lock until the transaction ends, so the sweep must wait for nothing: it leaves out that key and skips a row another transaction has locked (`FOR UPDATE SKIP LOCKED`) rather than wait for it. A row skipped is deleted by a later sweep. p_prefix is matched with LIKE, so it holds no `%` or `_`.
 --
--- access_caller_take sweeps the `caller:` keys, check_feedback_rate_limit (107-feedback.sql) the `feedback:` keys and file_support_ticket (513-support-ticket-rpcs.sql) the `support:` and `support-project:` keys, each as its owner, so no API role holds EXECUTE.
+-- access_caller_take sweeps the `caller:` keys, check_feedback_rate_limit (107-feedback.sql) the `feedback:` keys and file_support_ticket (513-support-ticket-rpcs.sql) the `support:` and `support-project:` keys and support_ticket_claim_notification the `support-mail:` keys, each as its owner, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.access_throttle_sweep (p_prefix text, p_keep text, p_window interval) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET

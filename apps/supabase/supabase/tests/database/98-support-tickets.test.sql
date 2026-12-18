@@ -8,12 +8,15 @@
 --
 -- Section 13 asserts the feedback caps on insert: a rating outside 1 to 5 refused with 23514, a description over 4,000, a url over 256 and a user agent over 512 characters refused with 22023, a client date more than a day off stored as the time of the insert; the trigger fires on INSERT only, so a stored row is never rewritten.
 --
--- Every assertion's description begins with `SUPPORT-TICKETS: `, or `FEEDBACK-SHAPE: ` in section 13. `now()` is frozen inside the transaction, so no throttle window ends during the file; the throttle rows of the support keys are deleted as the owner where a section needs a clean window. Client addresses use 198.51.100.0/24 (TEST-NET-2). The final ROLLBACK undoes every write.
+-- Section 14 asserts the notification request a filing queues: exactly one pg_net POST to `<supabase_url>/functions/v1/support-notify` whose body is the ticket id alone, with a 60-second timeout and the secret key as a Bearer token (a legacy JWT) or as `apikey` (an `sb_` key); none for a filing answered as a bot, and none, with the ticket still filed, when `storage_config` lacks its URL.
+--
+-- Every assertion's description begins with `SUPPORT-TICKETS: `, `FEEDBACK-SHAPE: ` in section 13 or `SUPPORT-NOTIFY-QUEUE: ` in section 14. `now()` is frozen inside the transaction, so no throttle window ends during the file; the throttle rows of the support keys are deleted as the owner where a section needs a clean window. Client addresses use 198.51.100.0/24 (TEST-NET-2). The final ROLLBACK undoes every write.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
 -- - 113-support-tickets.sql (public.support_tickets)
--- - 513-support-ticket-rpcs.sql (public.file_support_ticket)
+-- - 513-support-ticket-rpcs.sql (public.file_support_ticket, the support_ticket_notify trigger)
+-- - 400-storage.sql (pg_net, public.storage_config)
 -- - 506-invitation-rpcs.sql (private.access_throttle)
 -- - 107-feedback.sql (public.feedback, enforce_feedback_shape)
 BEGIN;
@@ -25,7 +28,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (70);
+  plan (78);
 
 SELECT
   create_test_data ();
@@ -1149,6 +1152,223 @@ SELECT
     ),
     1::bigint,
     'FEEDBACK-SHAPE: the rating-only row is stored'
+  );
+
+-- =====================================================================
+-- Section 14: a filed ticket asks support-notify once
+-- =====================================================================
+SELECT
+  reset_role ();
+
+DELETE FROM private.access_throttle
+WHERE
+  key LIKE 'support%';
+
+-- The queue's last request id before this section, so earlier filings' requests are not counted.
+CREATE TEMP TABLE notify_mark ON
+COMMIT
+DROP AS
+SELECT
+  COALESCE(max(q.id), 0) AS id
+FROM
+  net.http_request_queue q;
+
+-- The support-notify requests queued since the mark, read as the owner whatever the current role.
+CREATE FUNCTION pg_temp.notify_requests () RETURNS SETOF net.http_request_queue LANGUAGE sql SECURITY DEFINER AS $fn$
+  SELECT q.*
+  FROM net.http_request_queue q
+  WHERE q.id > (SELECT m.id FROM notify_mark m)
+    AND q.url LIKE '%/functions/v1/support-notify'
+  ORDER BY q.id;
+$fn$;
+
+CREATE FUNCTION pg_temp.ticket_id (p_token uuid) RETURNS uuid LANGUAGE sql SECURITY DEFINER AS $fn$
+  SELECT t.id FROM public.support_tickets t WHERE t.client_token = p_token;
+$fn$;
+
+SELECT
+  pg_temp.client ('198.51.100.90');
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  pg_temp.file (
+    test_id ('project_a'),
+    'eeeeeeee-0000-0000-0014-000000000001'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)
+      FROM
+        pg_temp.notify_requests ()
+    ),
+    1::bigint,
+    'SUPPORT-NOTIFY-QUEUE: an anonymous filing queues exactly one request to /functions/v1/support-notify'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        convert_from(r.body, 'UTF8')::jsonb
+      FROM
+        pg_temp.notify_requests () r
+    ),
+    jsonb_build_object(
+      'ticket_id',
+      pg_temp.ticket_id ('eeeeeeee-0000-0000-0014-000000000001')
+    ),
+    'SUPPORT-NOTIFY-QUEUE: the request''s body is the new ticket''s id and nothing else'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        r.method::text || ' ' || r.url || ' ' || r.timeout_milliseconds::text
+      FROM
+        pg_temp.notify_requests () r
+    ),
+    'POST ' || (
+      SELECT
+        value
+      FROM
+        public.storage_config
+      WHERE
+        key = 'supabase_url'
+    ) || '/functions/v1/support-notify 60000',
+    'SUPPORT-NOTIFY-QUEUE: the request is a POST to the configured Supabase URL with a timeout of 60000 milliseconds'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        r.headers
+      FROM
+        pg_temp.notify_requests () r
+    ),
+    jsonb_build_object(
+      'Content-Type',
+      'application/json',
+      'Authorization',
+      'Bearer ' || (
+        SELECT
+          value
+        FROM
+          public.storage_config
+        WHERE
+          key = 'secret_key'
+      )
+    ),
+    'SUPPORT-NOTIFY-QUEUE: the seed''s legacy service-role key is sent as a Bearer token'
+  );
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  pg_temp.file (
+    test_id ('project_a'),
+    'eeeeeeee-0000-0000-0014-000000000002',
+    p_trap => 'x'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)
+      FROM
+        pg_temp.notify_requests ()
+    ),
+    1::bigint,
+    'SUPPORT-NOTIFY-QUEUE: a filing answered as a bot queues no request'
+  );
+
+-- A secret key of the new kind goes in the apikey header.
+UPDATE public.storage_config
+SET
+  value = 'sb_secret_support_notify_probe'
+WHERE
+  key = 'secret_key';
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  pg_temp.file (
+    test_id ('project_a'),
+    'eeeeeeee-0000-0000-0014-000000000003'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        r.headers
+      FROM
+        pg_temp.notify_requests () r
+      ORDER BY
+        r.id DESC
+      LIMIT
+        1
+    ),
+    jsonb_build_object(
+      'Content-Type',
+      'application/json',
+      'apikey',
+      'sb_secret_support_notify_probe'
+    ),
+    'SUPPORT-NOTIFY-QUEUE: a secret key beginning sb_ is sent as apikey, with no Authorization header'
+  );
+
+-- Without the URL row the filing still succeeds and nothing is queued.
+DELETE FROM public.storage_config
+WHERE
+  key = 'supabase_url';
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  matches (
+    pg_temp.file (
+      test_id ('project_a'),
+      'eeeeeeee-0000-0000-0014-000000000004'
+    ) ->> 'reference',
+    '^[0-9A-HJKMNP-TV-Z]{8}$',
+    'SUPPORT-NOTIFY-QUEUE: with no supabase_url in storage_config a filing still answers its reference'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)
+      FROM
+        pg_temp.notify_requests ()
+    ) || ' ' || (
+      pg_temp.ticket_id ('eeeeeeee-0000-0000-0014-000000000004') IS NOT NULL
+    )::text,
+    '2 true',
+    'SUPPORT-NOTIFY-QUEUE: with no supabase_url the ticket is stored and no request is queued'
   );
 
 SELECT

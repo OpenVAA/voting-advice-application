@@ -14,14 +14,18 @@
 --
 -- Section 7 asserts the retention purge: public.purge_support_tickets, for the service role alone, erases the personal fields of the tickets resolved or marked as spam more than 180 days ago and keeps an open ticket and a younger resolution; the queue shows a purged ticket as purged.
 --
--- Every assertion's description begins with `SUPPORT-QUEUE: `.
+-- Section 8 asserts the notification claim, public.support_ticket_claim_notification, with its sent mark and its release: for a project with two opted-in admins, one admin not opted in, one whose grant was revoked and an explicit contact equal to an opted-in address in another case, the claim answers `send` with exactly the two opted-in addresses and marks the ticket `sending`; a second claim answers `done`; the sent mark makes it `sent`; the release returns it to unnotified with `failed`; a ticket left `sending` for more than ten minutes is claimed again; none of these moves the version an admin listed; a project with a contact alone lists the contact, one with no recipient answers `no-recipient` and the ticket waits; every answer for a known ticket names its project and an unknown ticket answers `done` alone; the eleventh claim of an hour is `deferred`, and the next window's notice counts it as waiting; the three functions are the service role's alone; and nothing anon or a signed-in reporter can ask about the project holds an opted-in admin's address.
+--
+-- Every assertion's description begins with `SUPPORT-QUEUE: `, or `SUPPORT-NOTIFY: ` in section 8.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
 -- - 112-admin-contact-opt-ins.sql (private.admin_contact_opt_ins)
 -- - 113-support-tickets.sql (public.support_tickets)
 -- - 110-admin-audit-log.sql (public.admin_audit_log)
--- - 513-support-ticket-rpcs.sql (the queue, resolve, delete and purge functions)
+-- - 513-support-ticket-rpcs.sql (the queue, resolve, delete and purge functions; the notification claim, sent mark and release)
+-- - 512-project-settings-rpcs.sql (private.project_contact_recipients, public.project_admin_contact, the end_admin_contact_opt_in trigger)
+-- - 506-invitation-rpcs.sql (private.access_throttle)
 BEGIN;
 
 SET
@@ -31,7 +35,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (58);
+  plan (90);
 
 SELECT
   create_test_data ();
@@ -1191,6 +1195,695 @@ SELECT
     '42501',
     NULL,
     'SUPPORT-QUEUE: anon cannot run the purge'
+  );
+
+-- =====================================================================
+-- Section 8: the notification claim
+-- =====================================================================
+SELECT
+  reset_role ();
+
+-- Project A of this section has two opted-in admins (O1, O2), an admin who did not opt in (M), an admin who opted in and lost the grant (R) and an editor (E); its explicit contact is O2's address in another case. Project B has no opt-in and no contact, project C a contact alone.
+INSERT INTO
+  public.projects (id, account_id, name, open_for_voters)
+VALUES
+  (
+    'aaaaaaaa-0000-0000-0000-000000000991',
+    test_id ('account_a'),
+    'Notify A',
+    true
+  ),
+  (
+    'aaaaaaaa-0000-0000-0000-000000000992',
+    test_id ('account_a'),
+    'Notify B',
+    true
+  ),
+  (
+    'aaaaaaaa-0000-0000-0000-000000000993',
+    test_id ('account_a'),
+    'Notify C',
+    true
+  );
+
+CREATE FUNCTION pg_temp.nuid (p_name text) RETURNS uuid LANGUAGE sql IMMUTABLE AS $fn$
+  SELECT CASE p_name
+    WHEN 'o1' THEN 'cccccccc-cccc-cccc-cccc-000000000981'::uuid
+    WHEN 'o2' THEN 'cccccccc-cccc-cccc-cccc-000000000982'::uuid
+    WHEN 'm' THEN 'cccccccc-cccc-cccc-cccc-000000000983'::uuid
+    WHEN 'r' THEN 'cccccccc-cccc-cccc-cccc-000000000984'::uuid
+    WHEN 'e' THEN 'cccccccc-cccc-cccc-cccc-000000000985'::uuid
+    WHEN 'reporter' THEN 'cccccccc-cccc-cccc-cccc-000000000986'::uuid
+  END;
+$fn$;
+
+INSERT INTO
+  auth.users (
+    id,
+    instance_id,
+    email,
+    encrypted_password,
+    aud,
+    role,
+    email_confirmed_at,
+    raw_user_meta_data,
+    raw_app_meta_data,
+    created_at,
+    updated_at
+  )
+SELECT
+  pg_temp.nuid (n),
+  '00000000-0000-0000-0000-000000000000',
+  'notify_' || n || '@test.com',
+  '',
+  'authenticated',
+  'authenticated',
+  now(),
+  '{}'::jsonb,
+  '{}'::jsonb,
+  now(),
+  now()
+FROM
+  unnest(ARRAY['o1', 'o2', 'm', 'r', 'e', 'reporter']) AS n;
+
+INSERT INTO
+  public.grants (user_id, scope, target_type, target_id, role)
+SELECT
+  pg_temp.nuid (n),
+  'project',
+  NULL,
+  'aaaaaaaa-0000-0000-0000-000000000991'::uuid,
+  (
+    CASE
+      WHEN n = 'e' THEN 'editor'
+      ELSE 'admin'
+    END
+  )::public.grant_role_type
+FROM
+  unnest(ARRAY['o1', 'o2', 'm', 'r', 'e']) AS n;
+
+INSERT INTO
+  private.admin_contact_opt_ins (project_id, user_id)
+SELECT
+  'aaaaaaaa-0000-0000-0000-000000000991'::uuid,
+  pg_temp.nuid (n)
+FROM
+  unnest(ARRAY['o1', 'o2', 'r']) AS n;
+
+-- R loses the grant, and the revocation trigger ends the opt-in.
+DELETE FROM public.grants
+WHERE
+  user_id = pg_temp.nuid ('r');
+
+INSERT INTO
+  public.app_settings (project_id, settings)
+VALUES
+  (
+    'aaaaaaaa-0000-0000-0000-000000000991',
+    '{"admin": {"email": "Notify_O2@Test.com"}}'
+  ),
+  (
+    'aaaaaaaa-0000-0000-0000-000000000993',
+    '{"admin": {"email": "contact_c@example.org"}}'
+  );
+
+-- A fresh open ticket, written as the owner; p_n numbers it.
+CREATE FUNCTION pg_temp.nt (p_project_id uuid, p_n integer) RETURNS uuid LANGUAGE sql AS $fn$
+  INSERT INTO public.support_tickets (id, project_id, reference, client_token, category, message, reply_email, context)
+  VALUES (
+    ('eeeeeeee-0000-0000-0199-' || lpad(p_n::text, 12, '0'))::uuid,
+    p_project_id,
+    'N' || lpad(p_n::text, 7, '0'),
+    gen_random_uuid(),
+    'sign-in',
+    'Notify probe ' || p_n,
+    'reporter_n@test.com',
+    '{"app": "voter", "route_id": "/results", "locale": "en", "build": "b1"}'
+  )
+  RETURNING id;
+$fn$;
+
+CREATE FUNCTION pg_temp.ntid (p_n integer) RETURNS uuid LANGUAGE sql IMMUTABLE AS $fn$
+  SELECT ('eeeeeeee-0000-0000-0199-' || lpad(p_n::text, 12, '0'))::uuid;
+$fn$;
+
+-- The notification bookkeeping of a ticket, read as the owner whatever the current role.
+CREATE FUNCTION pg_temp.nstate (p_id uuid) RETURNS text LANGUAGE sql SECURITY DEFINER AS $fn$
+  SELECT concat_ws(' ', t.status, COALESCE(t.notify_state, 'pending'), CASE WHEN t.notified_at IS NULL THEN 'unnotified' ELSE 'notified' END)
+  FROM public.support_tickets t
+  WHERE t.id = p_id;
+$fn$;
+
+CREATE FUNCTION pg_temp.as_service () RETURNS void LANGUAGE plpgsql AS $fn$
+BEGIN
+  PERFORM set_config('request.jwt.claims', '', true);
+  PERFORM set_config('request.jwt.claim.sub', '', true);
+  PERFORM set_config('role', 'service_role', true);
+END;
+$fn$;
+
+-- The claims' answers, kept so one claim can be asserted more than once.
+CREATE TEMP TABLE claim_answers (name text PRIMARY KEY, answer jsonb) ON
+COMMIT
+DROP;
+
+GRANT ALL ON claim_answers TO anon,
+authenticated,
+service_role;
+
+CREATE FUNCTION pg_temp.claim (p_name text, p_id uuid) RETURNS jsonb LANGUAGE sql AS $fn$
+  INSERT INTO claim_answers (name, answer) VALUES (p_name, public.support_ticket_claim_notification (p_id)) RETURNING answer;
+$fn$;
+
+CREATE FUNCTION pg_temp.answer (p_name text) RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT c.answer FROM claim_answers c WHERE c.name = p_name;
+$fn$;
+
+SELECT
+  pg_temp.nt ('aaaaaaaa-0000-0000-0000-000000000991', 1);
+
+-- O1 lists A's open tickets before the claim and keeps the listed version.
+SELECT
+  set_test_user ('authenticated', pg_temp.nuid ('o1'));
+
+CREATE TEMP TABLE kept_version ON
+COMMIT
+DROP AS
+SELECT
+  r -> 'version' AS version
+FROM
+  jsonb_array_elements(
+    pg_temp.q (
+      'open',
+      NULL,
+      NULL,
+      0,
+      50,
+      'aaaaaaaa-0000-0000-0000-000000000991'
+    ) -> 'rows'
+  ) AS r
+WHERE
+  r ->> 'id' = pg_temp.ntid (1)::text;
+
+SELECT
+  pg_temp.as_service ();
+
+SELECT
+  pg_temp.claim ('first', pg_temp.ntid (1));
+
+SELECT
+  is (
+    pg_temp.answer ('first') - 'ticket',
+    jsonb_build_object(
+      'state',
+      'send',
+      'project_id',
+      'aaaaaaaa-0000-0000-0000-000000000991',
+      'recipients',
+      jsonb_build_array('notify_o1@test.com', 'notify_o2@test.com'),
+      'waiting',
+      0
+    ),
+    'SUPPORT-NOTIFY: the claim answers send with the project, exactly the two opted-in admins (O2 once, though also the contact) and nothing waiting'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        array_agg(
+          k
+          ORDER BY
+            k
+        )
+      FROM
+        jsonb_object_keys(pg_temp.answer ('first') -> 'ticket') AS k
+    )::text || ' ' || (
+      pg_temp.answer ('first') -> 'ticket' ->> 'reference'
+    ) || ' ' || (
+      pg_temp.answer ('first') -> 'ticket' ->> 'route_id'
+    ),
+    '{app,build,category,created_at,entity_id,entity_type,id,locale,message,reference,reply_email,reply_verified,route_id} N0000001 /results',
+    'SUPPORT-NOTIFY: the claimed ticket carries exactly the listed members, the context''s app, route id, locale and build among them'
+  );
+
+SELECT
+  is (
+    pg_temp.nstate (pg_temp.ntid (1)),
+    'open sending notified',
+    'SUPPORT-NOTIFY: the claim marks the ticket sending with the claim time'
+  );
+
+SELECT
+  is (
+    pg_temp.claim ('second', pg_temp.ntid (1)),
+    jsonb_build_object(
+      'state',
+      'done',
+      'project_id',
+      'aaaaaaaa-0000-0000-0000-000000000991'
+    ),
+    'SUPPORT-NOTIFY: a second claim of a ticket being sent answers done with its project'
+  );
+
+SELECT
+  public.support_ticket_notification_sent (pg_temp.ntid (1));
+
+SELECT
+  is (
+    pg_temp.nstate (pg_temp.ntid (1)),
+    'open sent notified',
+    'SUPPORT-NOTIFY: the sent mark turns sending into sent'
+  );
+
+SELECT
+  is (
+    pg_temp.claim ('after sent', pg_temp.ntid (1)),
+    jsonb_build_object(
+      'state',
+      'done',
+      'project_id',
+      'aaaaaaaa-0000-0000-0000-000000000991'
+    ),
+    'SUPPORT-NOTIFY: a claim of a sent ticket answers done'
+  );
+
+-- The claim and the sent mark left the version O1 listed.
+SELECT
+  set_test_user ('authenticated', pg_temp.nuid ('o1'));
+
+SELECT
+  is (
+    public.admin_resolve_support_tickets (
+      'aaaaaaaa-0000-0000-0000-000000000991',
+      jsonb_build_array(
+        jsonb_build_object(
+          'id',
+          pg_temp.ntid (1),
+          'version',
+          (
+            SELECT
+              version
+            FROM
+              kept_version
+          )
+        )
+      ),
+      'resolved',
+      NULL
+    ),
+    jsonb_build_array(
+      jsonb_build_object('id', pg_temp.ntid (1), 'outcome', 'done')
+    ),
+    'SUPPORT-NOTIFY: the version listed before the claim still resolves the ticket, done and not changed'
+  );
+
+-- A release: failed returns the ticket to unnotified, and it is claimed again.
+SELECT
+  reset_role ();
+
+SELECT
+  pg_temp.nt ('aaaaaaaa-0000-0000-0000-000000000991', 2);
+
+SELECT
+  pg_temp.as_service ();
+
+SELECT
+  pg_temp.claim ('release', pg_temp.ntid (2));
+
+SELECT
+  public.support_ticket_notification_failed (pg_temp.ntid (2));
+
+SELECT
+  is (
+    pg_temp.nstate (pg_temp.ntid (2)),
+    'open failed unnotified',
+    'SUPPORT-NOTIFY: the failed mark returns a claimed ticket to unnotified with notify_state failed'
+  );
+
+SELECT
+  is (
+    pg_temp.claim ('after failed', pg_temp.ntid (2)) ->> 'state',
+    'send',
+    'SUPPORT-NOTIFY: a released ticket is claimed again'
+  );
+
+SELECT
+  public.support_ticket_notification_sent (pg_temp.ntid (2));
+
+-- A claim cut off: a ticket left sending for more than ten minutes is claimed again.
+SELECT
+  reset_role ();
+
+SELECT
+  pg_temp.nt ('aaaaaaaa-0000-0000-0000-000000000991', 3);
+
+SELECT
+  pg_temp.as_service ();
+
+SELECT
+  pg_temp.claim ('cut off', pg_temp.ntid (3));
+
+SELECT
+  reset_role ();
+
+UPDATE public.support_tickets
+SET
+  notified_at = now() - interval '11 minutes'
+WHERE
+  id = pg_temp.ntid (3);
+
+SELECT
+  pg_temp.as_service ();
+
+SELECT
+  is (
+    pg_temp.claim ('retaken', pg_temp.ntid (3)) ->> 'state',
+    'send',
+    'SUPPORT-NOTIFY: a ticket left sending for more than ten minutes is claimed again'
+  );
+
+SELECT
+  public.support_ticket_notification_sent (pg_temp.ntid (3));
+
+-- Project C: the contact alone. Project B: no recipient.
+SELECT
+  reset_role ();
+
+SELECT
+  pg_temp.nt ('aaaaaaaa-0000-0000-0000-000000000993', 4);
+
+SELECT
+  pg_temp.nt ('aaaaaaaa-0000-0000-0000-000000000992', 5);
+
+SELECT
+  pg_temp.as_service ();
+
+SELECT
+  is (
+    pg_temp.claim ('contact only', pg_temp.ntid (4)) -> 'recipients',
+    jsonb_build_array('contact_c@example.org'),
+    'SUPPORT-NOTIFY: a project with a contact and no opt-in lists the contact alone'
+  );
+
+SELECT
+  is (
+    pg_temp.claim ('no recipient', pg_temp.ntid (5)),
+    jsonb_build_object(
+      'state',
+      'no-recipient',
+      'project_id',
+      'aaaaaaaa-0000-0000-0000-000000000992'
+    ),
+    'SUPPORT-NOTIFY: a project with no recipient answers no-recipient with its project'
+  );
+
+SELECT
+  is (
+    pg_temp.nstate (pg_temp.ntid (5)),
+    'open no-recipient unnotified',
+    'SUPPORT-NOTIFY: a ticket with no recipient stays open and unnotified'
+  );
+
+SELECT
+  is (
+    public.support_ticket_claim_notification ('eeeeeeee-0000-0000-0199-00000000dead'),
+    jsonb_build_object('state', 'done'),
+    'SUPPORT-NOTIFY: an unknown ticket answers done and no project'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  pg_temp.nt ('aaaaaaaa-0000-0000-0000-000000000991', 6);
+
+UPDATE public.support_tickets
+SET
+  status = 'resolved',
+  resolved_at = now()
+WHERE
+  id = pg_temp.ntid (6);
+
+SELECT
+  pg_temp.as_service ();
+
+SELECT
+  is (
+    pg_temp.claim ('resolved', pg_temp.ntid (6)),
+    jsonb_build_object(
+      'state',
+      'done',
+      'project_id',
+      'aaaaaaaa-0000-0000-0000-000000000991'
+    ),
+    'SUPPORT-NOTIFY: a resolved ticket answers done with its project'
+  );
+
+-- The ceiling: ten notifications per project per hour.
+SELECT
+  reset_role ();
+
+DELETE FROM private.access_throttle
+WHERE
+  key LIKE 'support-mail:%';
+
+SELECT
+  pg_temp.nt ('aaaaaaaa-0000-0000-0000-000000000991', n)
+FROM
+  generate_series(21, 31) AS n;
+
+SELECT
+  pg_temp.as_service ();
+
+SELECT
+  pg_temp.claim ('ceiling ' || n, pg_temp.ntid (n))
+FROM
+  generate_series(21, 30) AS n;
+
+SELECT
+  is (
+    (
+      SELECT
+        count(*)
+      FROM
+        claim_answers
+      WHERE
+        name LIKE 'ceiling %'
+        AND answer ->> 'state' = 'send'
+    ),
+    10::bigint,
+    'SUPPORT-NOTIFY: ten claims of ten fresh tickets in an hour each answer send'
+  );
+
+SELECT
+  is (
+    pg_temp.claim ('eleventh', pg_temp.ntid (31)),
+    jsonb_build_object(
+      'state',
+      'deferred',
+      'project_id',
+      'aaaaaaaa-0000-0000-0000-000000000991'
+    ),
+    'SUPPORT-NOTIFY: the eleventh claim in the hour answers deferred with its project'
+  );
+
+SELECT
+  is (
+    pg_temp.nstate (pg_temp.ntid (31)),
+    'open deferred unnotified',
+    'SUPPORT-NOTIFY: a deferred ticket is marked deferred and stays unnotified'
+  );
+
+-- The next window: a later ticket's notice counts the deferred one as waiting.
+SELECT
+  reset_role ();
+
+UPDATE private.access_throttle
+SET
+  window_start = now() - interval '61 minutes'
+WHERE
+  key = 'support-mail:aaaaaaaa-0000-0000-0000-000000000991';
+
+SELECT
+  pg_temp.nt ('aaaaaaaa-0000-0000-0000-000000000991', 32);
+
+UPDATE public.support_tickets
+SET
+  created_at = now() + interval '1 minute'
+WHERE
+  id = pg_temp.ntid (32);
+
+SELECT
+  pg_temp.as_service ();
+
+SELECT
+  is (
+    pg_temp.claim ('next window', pg_temp.ntid (32)) - 'ticket' - 'recipients',
+    jsonb_build_object(
+      'state',
+      'send',
+      'project_id',
+      'aaaaaaaa-0000-0000-0000-000000000991',
+      'waiting',
+      1
+    ),
+    'SUPPORT-NOTIFY: in the next window a claim answers send and counts the deferred ticket as waiting'
+  );
+
+-- Rights: the service role alone.
+SELECT
+  ok (
+    (
+      SELECT
+        bool_and(
+          has_function_privilege('service_role', p.oid, 'EXECUTE')
+          AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')
+          AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')
+        )
+        AND count(*) = 3
+      FROM
+        pg_proc p
+      WHERE
+        p.oid IN (
+          'public.support_ticket_claim_notification(uuid)'::regprocedure,
+          'public.support_ticket_notification_sent(uuid)'::regprocedure,
+          'public.support_ticket_notification_failed(uuid)'::regprocedure
+        )
+    ),
+    'SUPPORT-NOTIFY: the claim, the sent mark and the release are executable by the service role and by neither anon nor authenticated'
+  );
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.support_ticket_claim_notification (%L)$$,
+      pg_temp.ntid (2)
+    ),
+    '42501',
+    NULL,
+    'SUPPORT-NOTIFY: anon is refused the claim'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.support_ticket_notification_sent (%L)$$,
+      pg_temp.ntid (2)
+    ),
+    '42501',
+    NULL,
+    'SUPPORT-NOTIFY: anon is refused the sent mark'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.support_ticket_notification_failed (%L)$$,
+      pg_temp.ntid (2)
+    ),
+    '42501',
+    NULL,
+    'SUPPORT-NOTIFY: anon is refused the release'
+  );
+
+SELECT
+  set_test_user ('authenticated', pg_temp.nuid ('o1'));
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.support_ticket_claim_notification (%L)$$,
+      pg_temp.ntid (2)
+    ),
+    '42501',
+    NULL,
+    'SUPPORT-NOTIFY: a project admin is refused the claim'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.support_ticket_notification_sent (%L)$$,
+      pg_temp.ntid (2)
+    ),
+    '42501',
+    NULL,
+    'SUPPORT-NOTIFY: a project admin is refused the sent mark'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.support_ticket_notification_failed (%L)$$,
+      pg_temp.ntid (2)
+    ),
+    '42501',
+    NULL,
+    'SUPPORT-NOTIFY: a project admin is refused the release'
+  );
+
+-- The leak query: what anon and a signed-in reporter can ask about project A holds neither O1's address nor its local part.
+SELECT
+  reset_role ();
+
+UPDATE private.deployment_settings
+SET
+  behind_cloudflare = false;
+
+DELETE FROM private.access_throttle
+WHERE
+  key LIKE 'support%';
+
+CREATE FUNCTION pg_temp.leak_checks (p_user_id uuid, p_who text, p_client text) RETURNS SETOF text LANGUAGE plpgsql AS $fn$
+DECLARE
+  v_project constant uuid := 'aaaaaaaa-0000-0000-0000-000000000991';
+  v_needles constant text[] := ARRAY['notify_o1@test.com', 'notify_o1'];
+  v_answer text;
+BEGIN
+  PERFORM set_config('request.headers', json_build_object('x-forwarded-for', p_client)::text, true);
+  IF p_user_id IS NULL THEN
+    PERFORM set_test_user ('anon');
+  ELSE
+    PERFORM set_test_user ('authenticated', p_user_id);
+  END IF;
+
+  v_answer := COALESCE(
+    public.file_support_ticket (v_project, gen_random_uuid(), 'other', 'Who reads this?', NULL, NULL, NULL, 'UA', '{}'::jsonb, NULL, 5000)::text,
+    ''
+  );
+  RETURN NEXT ok (
+    v_answer <> '' AND strpos(lower(v_answer), v_needles[1]) = 0 AND strpos(lower(v_answer), v_needles[2]) = 0,
+    format('SUPPORT-NOTIFY: file_support_ticket answers %s without O1''s address or its local part', p_who)
+  );
+
+  v_answer := COALESCE(public.project_admin_contact (v_project)::text, '');
+  RETURN NEXT ok (
+    v_answer <> '' AND strpos(lower(v_answer), v_needles[1]) = 0 AND strpos(lower(v_answer), v_needles[2]) = 0,
+    format('SUPPORT-NOTIFY: project_admin_contact answers %s without O1''s address or its local part', p_who)
+  );
+
+  v_answer := COALESCE(public.get_public_app_settings (v_project)::text, '');
+  RETURN NEXT ok (
+    strpos(lower(v_answer), v_needles[1]) = 0 AND strpos(lower(v_answer), v_needles[2]) = 0,
+    format('SUPPORT-NOTIFY: get_public_app_settings answers %s without O1''s address or its local part', p_who)
+  );
+
+  PERFORM reset_role ();
+END;
+$fn$;
+
+SELECT
+  pg_temp.leak_checks (NULL, 'anon', '198.51.100.91');
+
+SELECT
+  pg_temp.leak_checks (
+    pg_temp.nuid ('reporter'),
+    'a signed-in reporter',
+    '198.51.100.92'
   );
 
 SELECT

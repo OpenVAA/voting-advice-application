@@ -31,7 +31,7 @@ WITH
 --------------------------------------------------------------------------------
 -- storage_config: configuration table for storage cleanup triggers
 --
--- One row per setting: `key` names it, `supabase_url` or `secret_key`, and `value` holds it. The pg_net cleanup triggers read both to call the Storage API. `secret_key` holds a key with the service role's access: a secret key (`sb_secret_...`) or a legacy service-role JWT. seed.sql writes the local stack's two rows, with the local legacy service-role JWT. A deployment's are written by the bootstrap script `infra/scripts/bootstrap.sql`, with the project's own Supabase URL and secret key.
+-- One row per setting: `key` names it, `supabase_url` or `secret_key`, and `value` holds it. The pg_net cleanup triggers read both to call the Storage API, and private.support_notify_enqueue (513-support-ticket-rpcs.sql) to call the support-notify Edge Function. `secret_key` holds a key with the service role's access: a secret key (`sb_secret_...`) or a legacy service-role JWT. seed.sql writes the local stack's two rows, with the local legacy service-role JWT. A deployment's are written by the bootstrap script `infra/scripts/bootstrap.sql`, with the project's own Supabase URL and secret key.
 --------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.storage_config (key text PRIMARY KEY, value text NOT NULL);
 
