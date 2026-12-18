@@ -4,6 +4,9 @@
 
 export type * from './types';
 
+/** Translates an upstream key or a key of the downstream's own `ext.` namespace. */
+export { t } from './translate';
+
 /** The Admin App page frame: a `<main>` with the page's heading and content. */
 export { AdminPage, type AdminPageProps } from '#lib/admin/components/page/index.ts';
 /** The Admin App table and its column definition. */

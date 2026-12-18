@@ -8,6 +8,7 @@ import {
   renderServerModule,
   scanAdminExtension
 } from './scripts/extension/adminExtension.ts';
+import { extensionMessageKeys } from './scripts/i18n/instanceMessages.ts';
 import { ICONS } from './src/lib/components/icon/icons.ts';
 import type { Plugin, Rollup } from 'vite';
 import type { AdminExtensionScan } from './scripts/extension/adminExtension.ts';
@@ -21,6 +22,10 @@ export const ADMIN_EXTENSION_PLUGIN_NAME = 'openvaa:admin-extension';
 export interface AdminExtensionOptions {
   /** The absolute repository root, against which the overlay directory resolves. */
   repoRoot: string;
+  /** The absolute path of `apps/frontend`, whose `project.inlang` the overlay's messages are read against. */
+  frontendDir: string;
+  /** The deployment's default locale, whose overlay messages every navigation label must be in; the frontend project's base locale when omitted. */
+  defaultLocale?: string;
   /** The absolute path of `app.css`, to which the overlay's `admin/` is added as a Tailwind source. */
   appCssPath: string;
   /** The environment the overlay directory variable is read from; the process's by default. */
@@ -30,7 +35,7 @@ export interface AdminExtensionOptions {
 /**
  * A Vite plugin that registers a downstream's Admin App extensions, the overlay directory's `admin/`, with the app.
  *
- * When the configuration loads it scans `admin/` with `scanAdminExtension`, so a malformed overlay fails there, naming the path. It then serves three virtual modules (`VIRTUAL_MODULES` of `extensionContract.js`): the navigation entries and project selection, the page components, and the pages' server modules. With no `admin/` all three are empty and nothing else changes.
+ * When the configuration loads it scans `admin/` with `scanAdminExtension`, checking each navigation label against the overlay's downstream message keys (`extensionMessageKeys`), so a malformed overlay fails there, naming the path. It then serves three virtual modules (`VIRTUAL_MODULES` of `extensionContract.js`): the navigation entries and project selection, the page components, and the pages' server modules. With no `admin/` all three are empty and nothing else changes.
  *
  * When `admin/` exists it is added to `server.fs.allow`, without which the dev server refuses the browser's requests for the overlay's modules, and named by one `@source` line appended to `app.css`, so Tailwind compiles the classes its components use.
  *
@@ -40,12 +45,22 @@ export interface AdminExtensionOptions {
  * @param options - See {@link AdminExtensionOptions}.
  * @returns The Vite plugin.
  */
-export function adminExtension({ repoRoot, appCssPath, env = process.env }: AdminExtensionOptions): Plugin {
+export function adminExtension({
+  repoRoot,
+  frontendDir,
+  defaultLocale,
+  appCssPath,
+  env = process.env
+}: AdminExtensionOptions): Plugin {
   const appCss = path.resolve(appCssPath);
   const iconNames = Object.keys(ICONS);
   let scan: AdminExtensionScan | undefined;
   function currentScan(): AdminExtensionScan {
-    scan ??= scanAdminExtension({ overlayDir: instanceDir({ repoRoot, env }), iconNames });
+    scan ??= scanAdminExtension({
+      overlayDir: instanceDir({ repoRoot, env }),
+      iconNames,
+      messageKeys: extensionMessageKeys({ frontendDir, repoRoot, env, defaultLocale })
+    });
     return scan;
   }
 

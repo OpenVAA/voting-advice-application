@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
-import { staticSettings } from '@openvaa/app-shared';
+import { defaultLocaleCode, staticSettings } from '@openvaa/app-shared';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv } from 'vite';
@@ -35,7 +35,12 @@ export default defineConfig(({ mode }) => {
       // Must precede Tailwind so the DaisyUI themes compile from the settings' colours and font.
       settingsTheme({ appCssPath, settings: staticSettings }),
       // A downstream's Admin App pages, navigation and project selection from the overlay's `admin/`; before Tailwind, which must see the `@source` line it adds to `app.css`.
-      adminExtension({ repoRoot, appCssPath }),
+      adminExtension({
+        repoRoot,
+        frontendDir: fileURLToPath(new URL('./', import.meta.url)),
+        defaultLocale: defaultLocaleCode(staticSettings.supportedLocales),
+        appCssPath
+      }),
       tailwindcss(),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       paraglideVitePlugin(PARAGLIDE_OPTIONS) as any,
