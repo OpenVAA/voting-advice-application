@@ -214,6 +214,52 @@
       "resetImages": "Standardbilderna återställdes.",
       "resetPartnerLogos": "Alla partnerlogotyper togs bort."
     },
+    "partnerLogos": {
+      "add": "Lägg till en partnerlogotyp",
+      "alt": "Alternativ text",
+      "altInfo": "Beskriv logotypen, till exempel med partnerns namn. Lämna tomt endast om logotypen är rent dekorativ.",
+      "cancel": "Avbryt",
+      "current": {
+        "custom": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 partnerlogotyp.",
+              "count=*": "{count} partnerlogotyper."
+            }
+          }
+        ],
+        "default": "Inga partnerlogotyper."
+      },
+      "dark": "Logotyp för mörkt läge",
+      "edit": "Redigera partnerlogotyp {position}",
+      "empty": "Inga partnerlogotyper ännu.",
+      "entry": "Partnerlogotyp {position}",
+      "fileInfo": "PNG, JPEG, WebP eller SVG. Högst 512 kB, SVG högst 128 kB.",
+      "href": "Länk (valfri)",
+      "hrefInfo": "Öppnas i en ny flik. Måste börja med https:// eller http://.",
+      "info": "Logotyperna för projektets partner, som visas längst ner på väljarappens startsida i denna ordning.",
+      "light": "Logotyp",
+      "limitReached": "Högst {max} partnerlogotyper.",
+      "localeDark": "Logotyp för mörkt läge på {language}",
+      "localeImages": "Annan logotyp för ett språk",
+      "localeLight": "Logotyp på {language}",
+      "moveDown": "Flytta partnerlogotyp {position} nedåt",
+      "moveUp": "Flytta partnerlogotyp {position} uppåt",
+      "new": "Ny partnerlogotyp",
+      "noAlt": "Ingen alternativ text",
+      "remove": "Ta bort partnerlogotyp {position}",
+      "removeConfirm": "Ta bort partnerlogotyp {position}? Dess bilder raderas.",
+      "removeConfirmLabel": "Ta bort",
+      "removeImage": "Ta bort {image}",
+      "removeImageConfirm": "Ta bort {image}?",
+      "reset": "Ta bort alla partnerlogotyper",
+      "resetConfirm": "Ta bort alla partnerlogotyper? Deras bilder raderas.",
+      "resetConfirmLabel": "Ta bort alla",
+      "save": "Spara partnerlogotypen",
+      "title": "Partnerlogotyper"
+    },
     "refusals": {
       "contrast": "Färgerna har inte tillräcklig kontrast, så de sparades inte. Se kontrastkontrollen.",
       "failure": "Något gick fel och ingenting sparades. Försök igen; om det händer igen, kontakta er tekniska support.",

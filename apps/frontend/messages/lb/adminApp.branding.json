@@ -214,6 +214,52 @@
       "resetImages": "D’Standardbiller goufen zréckgesat.",
       "resetPartnerLogos": "All d'Partnerlogoe goufe geläscht."
     },
+    "partnerLogos": {
+      "add": "E Partnerlogo derbäisetzen",
+      "alt": "Alternativen Text",
+      "altInfo": "Beschreift de Logo, zum Beispill mam Numm vum Partner. Loosst et just eidel fir e reng dekorative Logo.",
+      "cancel": "Ofbriechen",
+      "current": {
+        "custom": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 Partnerlogo.",
+              "count=*": "{count} Partnerlogoen."
+            }
+          }
+        ],
+        "default": "Keng Partnerlogoen."
+      },
+      "dark": "Logo fir den donkele Modus",
+      "edit": "Partnerlogo {position} änneren",
+      "empty": "Nach keng Partnerlogoen.",
+      "entry": "Partnerlogo {position}",
+      "fileInfo": "PNG, JPEG, WebP oder SVG. Bis zu 512 KB, SVG bis zu 128 KB.",
+      "href": "Link (fakultativ)",
+      "hrefInfo": "Gëtt an engem neien Tab opgemaach. Muss mat https:// oder http:// ufänken.",
+      "info": "D'Logoe vun de Partner vum Projet, déi ënnen op der Startsäit vun der Wieler-App an dëser Reiefolleg gewise ginn.",
+      "light": "Logo fir den hellen Modus",
+      "limitReached": "Héchstens {max} Partnerlogoen.",
+      "localeDark": "Logo fir den donkele Modus op {language}",
+      "localeImages": "Anere Logo fir eng Sprooch",
+      "localeLight": "Logo op {language}",
+      "moveDown": "Partnerlogo {position} no ënne réckelen",
+      "moveUp": "Partnerlogo {position} no uewen réckelen",
+      "new": "Neie Partnerlogo",
+      "noAlt": "Keen alternativen Text",
+      "remove": "Partnerlogo {position} ewechhuelen",
+      "removeConfirm": "Partnerlogo {position} ewechhuelen? Seng Biller ginn geläscht.",
+      "removeConfirmLabel": "Ewechhuelen",
+      "removeImage": "{image} ewechhuelen",
+      "removeImageConfirm": "{image} ewechhuelen?",
+      "reset": "All Partnerlogoen ewechhuelen",
+      "resetConfirm": "All Partnerlogoen ewechhuelen? Hir Biller ginn geläscht.",
+      "resetConfirmLabel": "All ewechhuelen",
+      "save": "Partnerlogo späicheren",
+      "title": "Partnerlogoen"
+    },
     "refusals": {
       "contrast": "D’Faarwen hunn net genuch Kontrast, dofir goufen se net gespäichert. Kuckt de Kontrasttest.",
       "failure": "Eppes ass schifgaang an näischt gouf gespäichert. Probéiert et nach eng Kéier; wann et erëm geschitt, kontaktéiert Ären techneschen Support.",

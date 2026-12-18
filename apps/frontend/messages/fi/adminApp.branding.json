@@ -214,6 +214,52 @@
       "resetImages": "Oletuskuvat palautettiin.",
       "resetPartnerLogos": "Kaikki kumppanilogot poistettiin."
     },
+    "partnerLogos": {
+      "add": "Lisää kumppanin logo",
+      "alt": "Vaihtoehtoinen teksti",
+      "altInfo": "Kuvaile logo, esimerkiksi kumppanin nimellä. Jätä tyhjäksi vain, jos logo on pelkkä koriste.",
+      "cancel": "Peruuta",
+      "current": {
+        "custom": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 kumppanin logo.",
+              "count=*": "{count} kumppanin logoa."
+            }
+          }
+        ],
+        "default": "Ei kumppanien logoja."
+      },
+      "dark": "Logokuva tummaan tilaan",
+      "edit": "Muokkaa kumppanin logoa {position}",
+      "empty": "Kumppanien logoja ei ole vielä lisätty.",
+      "entry": "Kumppanin logo {position}",
+      "fileInfo": "PNG, JPEG, WebP tai SVG. Enintään 512 kt, SVG enintään 128 kt.",
+      "href": "Linkki (valinnainen)",
+      "hrefInfo": "Avautuu uuteen välilehteen. Alettava https:// tai http://.",
+      "info": "Hankkeen kumppanien logot, jotka näytetään Äänestäjän sovelluksen etusivun alaosassa tässä järjestyksessä.",
+      "light": "Logokuva",
+      "limitReached": "Enintään {max} kumppanin logoa.",
+      "localeDark": "Tumman tilan logo kielelle {language}",
+      "localeImages": "Eri logo jollekin kielelle",
+      "localeLight": "Logo kielelle {language}",
+      "moveDown": "Siirrä kumppanin logoa {position} alaspäin",
+      "moveUp": "Siirrä kumppanin logoa {position} ylöspäin",
+      "new": "Uusi kumppanin logo",
+      "noAlt": "Ei vaihtoehtoista tekstiä",
+      "remove": "Poista kumppanin logo {position}",
+      "removeConfirm": "Poistetaanko kumppanin logo {position}? Sen kuvat poistetaan.",
+      "removeConfirmLabel": "Poista",
+      "removeImage": "Poista {image}",
+      "removeImageConfirm": "Poistetaanko {image}?",
+      "reset": "Poista kaikki kumppanien logot",
+      "resetConfirm": "Poistetaanko kaikki kumppanien logot? Niiden kuvat poistetaan.",
+      "resetConfirmLabel": "Poista kaikki",
+      "save": "Tallenna kumppanin logo",
+      "title": "Kumppanien logot"
+    },
     "refusals": {
       "contrast": "Värien kontrasti ei riitä, joten niitä ei tallennettu. Katso kontrastitarkistus.",
       "failure": "Jokin meni vikaan, eikä mitään tallennettu. Yritä uudelleen; jos sama toistuu, ota yhteyttä tekniseen tukeen.",

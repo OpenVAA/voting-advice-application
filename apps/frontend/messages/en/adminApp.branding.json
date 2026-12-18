@@ -214,6 +214,52 @@
       "resetImages": "The images were reset to the default.",
       "resetPartnerLogos": "All partner logos removed."
     },
+    "partnerLogos": {
+      "add": "Add a partner logo",
+      "alt": "Alternative text",
+      "altInfo": "Describe the logo, for example with the partner's name. Leave it empty only for a purely decorative logo.",
+      "cancel": "Cancel",
+      "current": {
+        "custom": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 partner logo.",
+              "count=*": "{count} partner logos."
+            }
+          }
+        ],
+        "default": "No partner logos."
+      },
+      "dark": "Logo for dark mode",
+      "edit": "Edit partner logo {position}",
+      "empty": "No partner logos yet.",
+      "entry": "Partner logo {position}",
+      "fileInfo": "PNG, JPEG, WebP or SVG. Up to 512 KB, SVG up to 128 KB.",
+      "href": "Link (optional)",
+      "hrefInfo": "Opens in a new tab. Must begin with https:// or http://.",
+      "info": "The logos of the project's partners, shown at the bottom of the Voter App's front page in this order.",
+      "light": "Logo",
+      "limitReached": "At most {max} partner logos.",
+      "localeDark": "{language} logo for dark mode",
+      "localeImages": "Different logo for a language",
+      "localeLight": "{language} logo",
+      "moveDown": "Move partner logo {position} down",
+      "moveUp": "Move partner logo {position} up",
+      "new": "New partner logo",
+      "noAlt": "No alternative text",
+      "remove": "Remove partner logo {position}",
+      "removeConfirm": "Remove partner logo {position}? Its images are deleted.",
+      "removeConfirmLabel": "Remove",
+      "removeImage": "Remove {image}",
+      "removeImageConfirm": "Remove {image}?",
+      "reset": "Remove all partner logos",
+      "resetConfirm": "Remove all partner logos? Their images are deleted.",
+      "resetConfirmLabel": "Remove all",
+      "save": "Save partner logo",
+      "title": "Partner logos"
+    },
     "refusals": {
       "contrast": "The colours do not have enough contrast, so they were not saved. See the contrast check.",
       "failure": "Something went wrong and nothing was saved. Try again; if it happens again, contact your technical support.",

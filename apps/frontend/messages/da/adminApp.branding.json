@@ -214,6 +214,52 @@
       "resetImages": "Standardbillederne blev gendannet.",
       "resetPartnerLogos": "Alle partnerlogoer blev fjernet."
     },
+    "partnerLogos": {
+      "add": "Tilføj et partnerlogo",
+      "alt": "Alternativ tekst",
+      "altInfo": "Beskriv logoet, for eksempel med partnerens navn. Lad kun feltet stå tomt, hvis logoet er rent dekorativt.",
+      "cancel": "Annuller",
+      "current": {
+        "custom": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 partnerlogo.",
+              "count=*": "{count} partnerlogoer."
+            }
+          }
+        ],
+        "default": "Ingen partnerlogoer."
+      },
+      "dark": "Logo til mørk tilstand",
+      "edit": "Rediger partnerlogo {position}",
+      "empty": "Ingen partnerlogoer endnu.",
+      "entry": "Partnerlogo {position}",
+      "fileInfo": "PNG, JPEG, WebP eller SVG. Højst 512 kB, SVG højst 128 kB.",
+      "href": "Link (valgfrit)",
+      "hrefInfo": "Åbnes i en ny fane. Skal begynde med https:// eller http://.",
+      "info": "Logoerne for projektets partnere, som vises nederst på vælgerappens forside i denne rækkefølge.",
+      "light": "Logo til lys tilstand",
+      "limitReached": "Højst {max} partnerlogoer.",
+      "localeDark": "Logo til mørk tilstand på {language}",
+      "localeImages": "Andet logo for et sprog",
+      "localeLight": "Logo på {language}",
+      "moveDown": "Flyt partnerlogo {position} ned",
+      "moveUp": "Flyt partnerlogo {position} op",
+      "new": "Nyt partnerlogo",
+      "noAlt": "Ingen alternativ tekst",
+      "remove": "Fjern partnerlogo {position}",
+      "removeConfirm": "Vil du fjerne partnerlogo {position}? Dets billeder slettes.",
+      "removeConfirmLabel": "Fjern",
+      "removeImage": "Fjern {image}",
+      "removeImageConfirm": "Vil du fjerne {image}?",
+      "reset": "Fjern alle partnerlogoer",
+      "resetConfirm": "Vil du fjerne alle partnerlogoer? Deres billeder slettes.",
+      "resetConfirmLabel": "Fjern alle",
+      "save": "Gem partnerlogoet",
+      "title": "Partnerlogoer"
+    },
     "refusals": {
       "contrast": "Farverne har ikke tilstrækkelig kontrast, så de blev ikke gemt. Se kontrasttjekket.",
       "failure": "Noget gik galt, og intet blev gemt. Prøv igen; hvis det sker igen, så kontakt jeres tekniske support.",

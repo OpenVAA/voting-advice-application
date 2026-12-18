@@ -130,12 +130,21 @@ describe('PartnerLogoForm — a new partner logo', () => {
     expect(textOf(target.querySelector('legend'))).toBe(`${KEY}.new`);
     const light = fileInput('light');
     expect(light.form).toBe(form);
-    expect(light.getAttribute('aria-required')).toBe('true');
+    expect(textOf(target.querySelector('[data-testid="branding-partner-logo-file-light"]'))).toContain(
+      'common.required'
+    );
+    expect(textOf(target.querySelector('[data-testid="branding-partner-logo-file-dark"]'))).not.toContain(
+      'common.required'
+    );
   });
 
   it('takes the partner types for every file, and states them with the limits', () => {
     render();
-    for (const name of ['light', 'dark', ...LOCALES.flatMap((code) => [`locale.${code}.light`, `locale.${code}.dark`])]) {
+    for (const name of [
+      'light',
+      'dark',
+      ...LOCALES.flatMap((code) => [`locale.${code}.light`, `locale.${code}.dark`])
+    ]) {
       const input = fileInput(name);
       expect(input.getAttribute('accept')).toBe('image/png,image/jpeg,image/webp,image/svg+xml');
       expect(input.form).toBe(saveForm());
@@ -166,7 +175,9 @@ describe('PartnerLogoForm — a new partner logo', () => {
     render();
     const alt = target.querySelector('[data-testid="branding-partner-logo-alt"]');
     expect(alt).not.toBeNull();
-    const href = target.querySelector<HTMLInputElement>('[data-testid="branding-partner-logo-href"] input[type="url"]')!;
+    const href = target.querySelector<HTMLInputElement>(
+      '[data-testid="branding-partner-logo-href"] input[type="url"]'
+    )!;
     href.value = 'https://partner.example/';
     href.dispatchEvent(new Event('input', { bubbles: true }));
     href.dispatchEvent(new Event('change', { bubbles: true }));
@@ -199,7 +210,9 @@ describe('PartnerLogoForm — a stored partner logo', () => {
     expect(values['alt.fi']).toBe('Kumppani A');
     expect(values.href).toBe('https://partner-a.example/');
     expect(textOf(target.querySelector('legend'))).toBe(`${KEY}.entry{"position":2}`);
-    expect(fileInput('light').getAttribute('aria-required')).toBeNull();
+    expect(textOf(target.querySelector('[data-testid="branding-partner-logo-file-light"]'))).not.toContain(
+      'common.required'
+    );
     expect(fileInput('dark').disabled).toBe(false);
     expect(target.querySelector(`img[src="${ENTRY.url}"]`)).not.toBeNull();
     expect(target.querySelector(`img[src="${ENTRY.urlDark}"]`)?.closest('[data-theme="dark"]')).not.toBeNull();

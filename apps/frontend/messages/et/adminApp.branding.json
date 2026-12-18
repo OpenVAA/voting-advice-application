@@ -214,6 +214,52 @@
       "resetImages": "Vaikepildid taastati.",
       "resetPartnerLogos": "Kõik partnerite logod eemaldati."
     },
+    "partnerLogos": {
+      "add": "Lisa partneri logo",
+      "alt": "Alternatiivtekst",
+      "altInfo": "Kirjelda logo, näiteks partneri nimega. Jäta tühjaks ainult siis, kui logo on puhtalt dekoratiivne.",
+      "cancel": "Tühista",
+      "current": {
+        "custom": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 partneri logo.",
+              "count=*": "{count} partneri logo."
+            }
+          }
+        ],
+        "default": "Partnerite logosid pole."
+      },
+      "dark": "Logo tumeda režiimi jaoks",
+      "edit": "Muuda partneri logo {position}",
+      "empty": "Partnerite logosid pole veel lisatud.",
+      "entry": "Partneri logo {position}",
+      "fileInfo": "PNG, JPEG, WebP või SVG. Kuni 512 kB, SVG kuni 128 kB.",
+      "href": "Link (valikuline)",
+      "hrefInfo": "Avaneb uuel vahelehel. Peab algama https:// või http://.",
+      "info": "Projekti partnerite logod, mida näidatakse valijarakenduse avalehe allosas selles järjekorras.",
+      "light": "Logo heleda režiimi jaoks",
+      "limitReached": "Kõige rohkem {max} partneri logo.",
+      "localeDark": "Tumeda režiimi logo keeles {language}",
+      "localeImages": "Erinev logo mõne keele jaoks",
+      "localeLight": "Logo keeles {language}",
+      "moveDown": "Liiguta partneri logo {position} alla",
+      "moveUp": "Liiguta partneri logo {position} üles",
+      "new": "Uus partneri logo",
+      "noAlt": "Alternatiivtekst puudub",
+      "remove": "Eemalda partneri logo {position}",
+      "removeConfirm": "Kas eemaldada partneri logo {position}? Selle pildid kustutatakse.",
+      "removeConfirmLabel": "Eemalda",
+      "removeImage": "Eemalda {image}",
+      "removeImageConfirm": "Kas eemaldada {image}?",
+      "reset": "Eemalda kõik partnerite logod",
+      "resetConfirm": "Kas eemaldada kõik partnerite logod? Nende pildid kustutatakse.",
+      "resetConfirmLabel": "Eemalda kõik",
+      "save": "Salvesta partneri logo",
+      "title": "Partnerite logod"
+    },
     "refusals": {
       "contrast": "Värvide kontrastsus ei ole piisav, seega neid ei salvestatud. Vaata kontrastsuse kontrolli.",
       "failure": "Midagi läks valesti ja midagi ei salvestatud. Proovi uuesti; kui see kordub, võta ühendust tehnilise toega.",

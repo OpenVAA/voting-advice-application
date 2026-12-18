@@ -3,8 +3,19 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { IMAGE_SLOT_RULES } from '#lib/server/branding/brandingUpload.ts';
-import { formatSize, IMAGE_SLOT_LIMITS, imageTypes, imageTypesText, SLOT_LABELS } from './imageSlotInfo';
+import { IMAGE_SLOT_RULES, PARTNER_LOGO_RULES } from '#lib/server/branding/brandingUpload.ts';
+import {
+  formatSize,
+  IMAGE_SLOT_LIMITS,
+  imageTypes,
+  imageTypesText,
+  PARTNER_LOGO_LIMITS,
+  PARTNER_LOGO_MAX_BYTES,
+  partnerLogoMaxSizeText,
+  partnerLogoTypes,
+  partnerLogoTypesText,
+  SLOT_LABELS
+} from './imageSlotInfo';
 import en from '../../../../../messages/en/adminApp.branding.json';
 import { IMAGE_SLOTS } from '../brandingGroups';
 
@@ -48,5 +59,24 @@ describe('the image slot limits', () => {
   it('joins the type names and formats sizes in the locale', () => {
     expect(imageTypesText('poster', 'en')).toBe('PNG, JPEG, or WebP');
     expect(formatSize({ amount: 5, unit: 'megabyte' }, 'en')).toBe('5 MB');
+  });
+});
+
+describe('the partner logo limits', () => {
+  it('accept the types and sizes the server accepts', () => {
+    expect(partnerLogoTypes().accept.split(',').sort()).toEqual(
+      Object.keys(PARTNER_LOGO_RULES)
+        .map((type) => MIME_OF[type as keyof typeof MIME_OF])
+        .sort()
+    );
+    expect(PARTNER_LOGO_LIMITS.raster.amount * BYTES[PARTNER_LOGO_LIMITS.raster.unit]).toBe(PARTNER_LOGO_RULES.png);
+    expect(PARTNER_LOGO_LIMITS.svgLimit.amount * BYTES[PARTNER_LOGO_LIMITS.svgLimit.unit]).toBe(PARTNER_LOGO_RULES.svg);
+    expect(PARTNER_LOGO_MAX_BYTES).toBe(PARTNER_LOGO_RULES.png);
+  });
+
+  it('are stated in the locale', () => {
+    expect(partnerLogoTypesText('en')).toBe('PNG, JPEG, WebP, or SVG');
+    expect(partnerLogoMaxSizeText('en', false)).toBe('512 kB');
+    expect(partnerLogoMaxSizeText('en', true)).toBe('128 kB');
   });
 });

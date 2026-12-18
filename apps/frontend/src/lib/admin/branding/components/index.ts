@@ -7,3 +7,7 @@ export * from './FontForm.type';
 export { default as ImageSlot } from './ImageSlot.svelte';
 export * from './ImageSlot.type';
 export * from './imageSlotInfo';
+export { default as PartnerLogoForm } from './PartnerLogoForm.svelte';
+export * from './PartnerLogoForm.type';
+export { default as PartnerLogoList } from './PartnerLogoList.svelte';
+export * from './PartnerLogoList.type';

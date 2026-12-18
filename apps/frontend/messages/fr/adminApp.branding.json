@@ -214,6 +214,52 @@
       "resetImages": "Les images par défaut ont été rétablies.",
       "resetPartnerLogos": "Tous les logos partenaires ont été supprimés."
     },
+    "partnerLogos": {
+      "add": "Ajouter un logo de partenaire",
+      "alt": "Texte alternatif",
+      "altInfo": "Décrivez le logo, par exemple avec le nom du partenaire. Ne laissez ce champ vide que pour un logo purement décoratif.",
+      "cancel": "Annuler",
+      "current": {
+        "custom": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "1 logo de partenaire.",
+              "count=*": "{count} logos de partenaires."
+            }
+          }
+        ],
+        "default": "Aucun logo de partenaire."
+      },
+      "dark": "Logo pour le mode sombre",
+      "edit": "Modifier le logo de partenaire {position}",
+      "empty": "Aucun logo de partenaire pour l’instant.",
+      "entry": "Logo de partenaire {position}",
+      "fileInfo": "PNG, JPEG, WebP ou SVG. Jusqu’à 512 Ko, SVG jusqu’à 128 Ko.",
+      "href": "Lien (facultatif)",
+      "hrefInfo": "S’ouvre dans un nouvel onglet. Doit commencer par https:// ou http://.",
+      "info": "Les logos des partenaires du projet, affichés en bas de la page d’accueil de l’application pour les électeurs dans cet ordre.",
+      "light": "Logo pour le mode clair",
+      "limitReached": "Au plus {max} logos de partenaires.",
+      "localeDark": "Logo pour le mode sombre en {language}",
+      "localeImages": "Logo différent pour une langue",
+      "localeLight": "Logo en {language}",
+      "moveDown": "Descendre le logo de partenaire {position}",
+      "moveUp": "Monter le logo de partenaire {position}",
+      "new": "Nouveau logo de partenaire",
+      "noAlt": "Aucun texte alternatif",
+      "remove": "Supprimer le logo de partenaire {position}",
+      "removeConfirm": "Supprimer le logo de partenaire {position} ? Ses images sont effacées.",
+      "removeConfirmLabel": "Supprimer",
+      "removeImage": "Supprimer {image}",
+      "removeImageConfirm": "Supprimer {image} ?",
+      "reset": "Supprimer tous les logos des partenaires",
+      "resetConfirm": "Supprimer tous les logos des partenaires ? Leurs images sont effacées.",
+      "resetConfirmLabel": "Tout supprimer",
+      "save": "Enregistrer le logo de partenaire",
+      "title": "Logos des partenaires"
+    },
     "refusals": {
       "contrast": "Les couleurs n’ont pas un contraste suffisant, elles n’ont donc pas été enregistrées. Consultez le contrôle du contraste.",
       "failure": "Un problème est survenu et rien n’a été enregistré. Réessayez ; si cela se reproduit, contactez votre support technique.",

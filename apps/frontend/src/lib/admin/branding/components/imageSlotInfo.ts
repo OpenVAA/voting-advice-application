@@ -130,3 +130,43 @@ export function imageMaxBytes(slot: ImageSlot): number {
   const { amount, unit } = IMAGE_SLOT_LIMITS[slot].raster;
   return amount * (unit === 'megabyte' ? 1024 * 1024 : 1024);
 }
+
+/**
+ * The file types and size limits of every partner logo file, as the editor states them; they mirror the server's rule.
+ */
+export const PARTNER_LOGO_LIMITS: Readonly<{ svg: true; raster: SizeLimit; svgLimit: SizeLimit }> = {
+  svg: true,
+  raster: { amount: 512, unit: 'kilobyte' },
+  svgLimit: { amount: 128, unit: 'kilobyte' }
+};
+
+/**
+ * The file types a partner logo file may be.
+ * @returns The `accept` attribute of its file inputs and the types' names.
+ */
+export function partnerLogoTypes(): { accept: string; names: Array<string> } {
+  const types = [...RASTER_TYPES, SVG_TYPE];
+  return { accept: types.map(({ mime }) => mime).join(','), names: types.map(({ name }) => name) };
+}
+
+/**
+ * The names of the file types a partner logo file may be as one phrase of the locale, e.g. "PNG, JPEG, WebP or SVG".
+ * @param locale - The locale to join the names in.
+ */
+export function partnerLogoTypesText(locale: string): string {
+  return new Intl.ListFormat(locale, { type: 'disjunction' }).format(partnerLogoTypes().names);
+}
+
+/**
+ * The largest partner logo file of its kind, formatted in the locale, as a refusal of a too large file names it.
+ * @param locale - The locale the size is formatted in.
+ * @param svg - Whether the refused file is an SVG, whose limit is lower.
+ */
+export function partnerLogoMaxSizeText(locale: string, svg: boolean): string {
+  return formatSize(svg ? PARTNER_LOGO_LIMITS.svgLimit : PARTNER_LOGO_LIMITS.raster, locale);
+}
+
+/**
+ * The largest partner logo file, in bytes: the raster limit, which is above the SVG limit.
+ */
+export const PARTNER_LOGO_MAX_BYTES = PARTNER_LOGO_LIMITS.raster.amount * 1024;
