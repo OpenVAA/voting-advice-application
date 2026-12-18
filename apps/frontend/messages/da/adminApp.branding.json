@@ -202,9 +202,13 @@
       "fontSaved": "Skrifttypen blev gemt. Vælgerne ser den, næste gang de åbner appen.",
       "imageRemoved": "Billedet blev fjernet.",
       "imageSaved": "Gemt: {slot}.",
+      "partnerLogoMoved": "Partnerlogoet blev flyttet.",
+      "partnerLogoRemoved": "Partnerlogoet blev fjernet.",
+      "partnerLogoSaved": "Partnerlogoet blev gemt.",
       "resetColours": "Standardfarverne blev gendannet.",
       "resetFont": "Standardskrifttypen blev gendannet.",
-      "resetImages": "Standardbillederne blev gendannet."
+      "resetImages": "Standardbillederne blev gendannet.",
+      "resetPartnerLogos": "Alle partnerlogoer blev fjernet."
     },
     "refusals": {
       "contrast": "Farverne har ikke tilstrækkelig kontrast, så de blev ikke gemt. Se kontrasttjekket.",

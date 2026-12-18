@@ -202,9 +202,13 @@
       "fontSaved": "The font was saved. Voters see it the next time they open the app.",
       "imageRemoved": "The image was removed.",
       "imageSaved": "The {slot} was saved.",
+      "partnerLogoMoved": "Partner logo moved.",
+      "partnerLogoRemoved": "Partner logo removed.",
+      "partnerLogoSaved": "Partner logo saved.",
       "resetColours": "The colours were reset to the default.",
       "resetFont": "The font was reset to the default.",
-      "resetImages": "The images were reset to the default."
+      "resetImages": "The images were reset to the default.",
+      "resetPartnerLogos": "All partner logos removed."
     },
     "refusals": {
       "contrast": "The colours do not have enough contrast, so they were not saved. See the contrast check.",

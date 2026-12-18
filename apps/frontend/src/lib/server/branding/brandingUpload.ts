@@ -48,16 +48,31 @@ const EXTENSIONS: Readonly<Record<Exclude<BrandingFileType, 'unknown'>, Branding
 };
 
 /**
- * The image types each image slot accepts and the largest file of each, in bytes. SVG is accepted for the logo and the favicon only.
+ * The image types an image rule accepts and the largest file of each, in bytes.
  */
-export const IMAGE_SLOT_RULES: Readonly<
-  Record<ImageSlot, Readonly<Partial<Record<Exclude<BrandingFileType, 'woff2' | 'unknown'>, number>>>>
-> = {
+export type ImageRule = Readonly<Partial<Record<Exclude<BrandingFileType, 'woff2' | 'unknown'>, number>>>;
+
+/**
+ * The image types each image slot accepts and the largest file of each, in bytes. SVG is accepted for the logo and the favicon only, and the share image takes PNG and JPEG only, the formats link previews show.
+ */
+export const IMAGE_SLOT_RULES: Readonly<Record<ImageSlot, ImageRule>> = {
   publisherLogo: { png: 2 * MIB, jpeg: 2 * MIB, webp: 2 * MIB, svg: 256 * KIB },
   favicon: { png: 512 * KIB, jpeg: 512 * KIB, webp: 512 * KIB, svg: 64 * KIB },
   poster: { png: POSTER_MAX_BYTES, jpeg: POSTER_MAX_BYTES, webp: POSTER_MAX_BYTES },
-  contestantPoster: { png: POSTER_MAX_BYTES, jpeg: POSTER_MAX_BYTES, webp: POSTER_MAX_BYTES }
+  contestantPoster: { png: POSTER_MAX_BYTES, jpeg: POSTER_MAX_BYTES, webp: POSTER_MAX_BYTES },
+  adminPoster: { png: POSTER_MAX_BYTES, jpeg: POSTER_MAX_BYTES, webp: POSTER_MAX_BYTES },
+  shareImage: { png: 2 * MIB, jpeg: 2 * MIB }
 };
+
+/**
+ * The image types a partner logo file accepts and the largest file of each, in bytes. Every file of an entry, its light, dark and per-locale images, takes the same rule.
+ */
+export const PARTNER_LOGO_RULES: ImageRule = { png: 512 * KIB, jpeg: 512 * KIB, webp: 512 * KIB, svg: 128 * KIB };
+
+/**
+ * The largest request body a partner logo form posts, in bytes: sixteen files at the raster limit (a light and a dark image, and both for each of seven locales), plus 256 KiB for the other fields and the multipart framing. It stays within {@link BRANDING_FORM_MAX_BYTES}, so the production server's `BODY_SIZE_LIMIT` admits it.
+ */
+export const PARTNER_LOGO_FORM_MAX_BYTES = 16 * 512 * KIB + 256 * KIB;
 
 /**
  * The largest request body a branding form posts, in bytes: the larger of the font form with four faces and an image slot with a light and a dark poster, plus 256 KiB for the other fields and the multipart framing. The production server's `BODY_SIZE_LIMIT` must be at least this.
@@ -100,13 +115,13 @@ export function detectFileType(bytes: Uint8Array): BrandingFileType {
 }
 
 /**
- * Check an image uploaded for a slot: its type by its bytes, then that type's size limit for the slot. An SVG is sanitised, and the sanitised SVG is what is returned to store.
- * @param slot - The image slot.
+ * Check an image uploaded for a slot or a partner logo: its type by its bytes, then that type's size limit. An SVG is sanitised, and the sanitised SVG is what is returned to store.
+ * @param slot - The image slot, or `partnerLogo` for any file of a partner logo.
  * @param file - The uploaded file.
  * @returns The bytes to store with their extension and content type, or why the file is refused.
  */
-export function checkImageUpload(slot: ImageSlot, file: UploadedFile): ImageUploadResult {
-  const rules = IMAGE_SLOT_RULES[slot];
+export function checkImageUpload(slot: ImageSlot | 'partnerLogo', file: UploadedFile): ImageUploadResult {
+  const rules = slot === 'partnerLogo' ? PARTNER_LOGO_RULES : IMAGE_SLOT_RULES[slot];
   if (file.bytes.length > Math.max(...Object.values(rules))) return { type: 'refused', reason: 'fileSize' };
   const fileType = detectFileType(file.bytes);
   if (fileType === 'unknown' || fileType === 'woff2') return { type: 'refused', reason: 'fileType' };
@@ -210,7 +225,7 @@ export function brandingObjectPath(projectId: string, ext: BrandingExtension): s
 }
 
 /**
- * Every branding file a customization references under the project's branding prefix: the light and dark paths of the four images and the paths of an uploaded font's faces. A path outside the prefix is not the project's branding file and is left out.
+ * Every branding file a customization references under the project's branding prefix: the light and dark paths of the image slots, of each partner logo and of each of its locale replacements, and the paths of an uploaded font's faces. A path outside the prefix is not the project's branding file and is left out.
  *
  * The customization may be the stored row as read, unvalidated: a member out of shape contributes the string paths it holds where a valid one would hold them, and nothing else.
  * @param customization - The customization, validated or as read.
@@ -227,6 +242,15 @@ export function referencedBrandingPaths(
     const image: unknown = customization[member];
     if (isPlainObject(image)) paths.push(image.path, image.pathDark);
   }
+  const partnerLogos: unknown = customization.partnerLogos;
+  if (Array.isArray(partnerLogos))
+    for (const logo of partnerLogos as Array<unknown>) {
+      if (!isPlainObject(logo)) continue;
+      paths.push(logo.path, logo.pathDark);
+      if (isPlainObject(logo.byLocale))
+        for (const image of Object.values(logo.byLocale))
+          if (isPlainObject(image)) paths.push(image.path, image.pathDark);
+    }
   const font: unknown = customization.font;
   if (isPlainObject(font) && font.source === 'upload' && Array.isArray(font.faces))
     for (const face of font.faces as Array<unknown>) if (isPlainObject(face)) paths.push(face.path);

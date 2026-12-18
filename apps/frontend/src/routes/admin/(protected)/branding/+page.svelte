@@ -42,10 +42,13 @@ The project's colours, font and images, in three groups that save and reset inde
   const uid = $props.id();
   const invalidStoredId = `${uid}-invalid-stored`;
 
-  const GROUPS: ReadonlyArray<BrandingGroup> = ['colours', 'font', 'images'];
+  const GROUPS = ['colours', 'font', 'images'] as const satisfies ReadonlyArray<BrandingGroup>;
+
+  /** A group the page shows a section for. */
+  type ShownGroup = (typeof GROUPS)[number];
 
   const GROUP_KEYS: Record<
-    BrandingGroup,
+    ShownGroup,
     { title: TranslationKey; reset: TranslationKey; resetConfirm: TranslationKey; resetConfirmLabel: TranslationKey }
   > = {
     colours: {
@@ -75,7 +78,11 @@ The project's colours, font and images, in three groups that save and reset inde
     imageRemoved: 'adminApp.branding.notices.imageRemoved',
     resetColours: 'adminApp.branding.notices.resetColours',
     resetFont: 'adminApp.branding.notices.resetFont',
-    resetImages: 'adminApp.branding.notices.resetImages'
+    resetImages: 'adminApp.branding.notices.resetImages',
+    partnerLogoSaved: 'adminApp.branding.notices.partnerLogoSaved',
+    partnerLogoMoved: 'adminApp.branding.notices.partnerLogoMoved',
+    partnerLogoRemoved: 'adminApp.branding.notices.partnerLogoRemoved',
+    resetPartnerLogos: 'adminApp.branding.notices.resetPartnerLogos'
   };
 
   const FONT_FILE_LABELS: Record<string, TranslationKey> = {
@@ -103,7 +110,7 @@ The project's colours, font and images, in three groups that save and reset inde
   /** The form being submitted: its action, and an image save's slot. */
   let submitting = $state<string | null>(null);
   /** Counted up to draw a group's forms afresh from the reloaded data. */
-  let generations = $state<Record<BrandingGroup, number>>({ colours: 0, font: 0, images: 0 });
+  let generations = $state<Record<BrandingGroup, number>>({ colours: 0, font: 0, images: 0, partnerLogos: 0 });
 
   let changedAlert = $state<HTMLElement | undefined>();
   let resetForms = $state<Partial<Record<BrandingGroup, HTMLFormElement>>>({});
@@ -272,7 +279,7 @@ The project's colours, font and images, in three groups that save and reset inde
   }
 </script>
 
-{#snippet groupHead(group: BrandingGroup, state: string, customized: boolean)}
+{#snippet groupHead(group: ShownGroup, state: string, customized: boolean)}
   <h2 id={headingId(group)} tabindex="-1">{t(GROUP_KEYS[group].title)}</h2>
   <div class="gap-sm flex flex-wrap items-center justify-between">
     <p class="text-secondary text-sm" data-testid="branding-{group}-state">{state}</p>

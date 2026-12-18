@@ -1,5 +1,5 @@
 /**
- * The groups of the Admin App's branding editor and the stored customization members each one saves.
+ * The groups of the Admin App's branding editor and the stored customization members each one saves: the colours, the font, the six image slots and the partner logo list.
  */
 
 import type { CustomizationValidationIssue, StoredCustomization } from '@openvaa/app-shared';
@@ -10,7 +10,8 @@ import type { CustomizationValidationIssue, StoredCustomization } from '@openvaa
 export const BRANDING_GROUPS = {
   colours: ['theme'],
   font: ['font'],
-  images: ['publisherLogo', 'favicon', 'poster', 'contestantPoster']
+  images: ['publisherLogo', 'favicon', 'poster', 'contestantPoster', 'adminPoster', 'shareImage'],
+  partnerLogos: ['partnerLogos']
 } as const satisfies Record<string, ReadonlyArray<keyof StoredCustomization>>;
 
 /**

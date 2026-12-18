@@ -171,7 +171,7 @@ describe('checkImageUpload', () => {
     expect(checkImageUpload('shareImage', { name: 's.png', bytes: asset('share.png') }).type).toBe('ok');
   });
 
-  test('an admin poster takes the posters\' types and limit', () => {
+  test("an admin poster takes the posters' types and limit", () => {
     expect(IMAGE_SLOT_RULES.adminPoster).toEqual(IMAGE_SLOT_RULES.poster);
     expect(checkImageUpload('adminPoster', { name: 'p.svg', bytes: LOGO_SVG })).toEqual({
       type: 'refused',
@@ -336,7 +336,7 @@ describe('referencedBrandingPaths', () => {
     expect(referencedBrandingPaths({}, PROJECT_ID).size).toBe(0);
   });
 
-  test('lists every partner logo path: light, dark and each locale\'s light and dark', () => {
+  test("lists every partner logo path: light, dark and each locale's light and dark", () => {
     const withPartners = {
       partnerLogos: [
         {

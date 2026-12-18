@@ -81,9 +81,12 @@ function editorData(overrides: Record<string, unknown> = {}) {
       publisherLogo: EMPTY_IMAGE,
       favicon: EMPTY_IMAGE,
       poster: EMPTY_IMAGE,
-      contestantPoster: EMPTY_IMAGE
+      contestantPoster: EMPTY_IMAGE,
+      adminPoster: EMPTY_IMAGE,
+      shareImage: EMPTY_IMAGE
     },
-    customized: { colours: false, font: false, images: false },
+    partnerLogos: [],
+    customized: { colours: false, font: false, images: false, partnerLogos: false },
     invalidMembers: [],
     ...overrides
   };
@@ -186,7 +189,7 @@ describe('the page states', () => {
   it('has no axe violations with every group customized and an invalid member', async () => {
     const { target } = render(
       editorData({
-        customized: { colours: true, font: true, images: true },
+        customized: { colours: true, font: true, images: true, partnerLogos: false },
         invalidMembers: [{ path: 'favicon', message: 'Expected an object' }]
       })
     );
@@ -196,7 +199,7 @@ describe('the page states', () => {
   it('offers a Reset for each customized group and says what the font is', () => {
     const { target } = render(
       editorData({
-        customized: { colours: true, font: true, images: false },
+        customized: { colours: true, font: true, images: false, partnerLogos: false },
         font: { source: 'stylesheet', family: 'Inter', style: 'sans', stylesheetUrl: 'https://fonts.example/a.css' }
       })
     );
@@ -304,7 +307,7 @@ describe('the action results', () => {
   });
 
   it('moves focus to the group heading when a Reset hides its button', async () => {
-    const customized = editorData({ customized: { colours: true, font: false, images: false } });
+    const customized = editorData({ customized: { colours: true, font: false, images: false, partnerLogos: false } });
     const { target, setData } = render(customized);
     mocks.invalidateAll.mockImplementation(async () => {
       setData(editorData());

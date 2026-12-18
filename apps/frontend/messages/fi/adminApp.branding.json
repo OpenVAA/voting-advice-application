@@ -202,9 +202,13 @@
       "fontSaved": "Fontti tallennettiin. Äänestäjät näkevät sen, kun he seuraavan kerran avaavat sovelluksen.",
       "imageRemoved": "Kuva poistettiin.",
       "imageSaved": "Tallennettiin: {slot}.",
+      "partnerLogoMoved": "Kumppanilogo siirrettiin.",
+      "partnerLogoRemoved": "Kumppanilogo poistettiin.",
+      "partnerLogoSaved": "Kumppanilogo tallennettiin.",
       "resetColours": "Oletusvärit palautettiin.",
       "resetFont": "Oletusfontti palautettiin.",
-      "resetImages": "Oletuskuvat palautettiin."
+      "resetImages": "Oletuskuvat palautettiin.",
+      "resetPartnerLogos": "Kaikki kumppanilogot poistettiin."
     },
     "refusals": {
       "contrast": "Värien kontrasti ei riitä, joten niitä ei tallennettu. Katso kontrastitarkistus.",

@@ -45,7 +45,7 @@ describe('IMAGE_SLOTS', () => {
     expect([...IMAGE_SLOTS]).toEqual([...BRANDING_GROUPS.images]);
   });
 
-  test('are the six image members in the editor\'s order', () => {
+  test("are the six image members in the editor's order", () => {
     expect([...IMAGE_SLOTS]).toEqual([
       'publisherLogo',
       'favicon',

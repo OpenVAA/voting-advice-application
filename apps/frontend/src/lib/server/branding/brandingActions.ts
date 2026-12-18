@@ -11,6 +11,7 @@ import {
   staticSettings,
   StoredFontSchema,
   StoredImageSchema,
+  StoredPartnerLogosSchema,
   StoredPosterSchema,
   ThemeInputSchema,
   validateStoredCustomization
@@ -32,7 +33,8 @@ import type {
   BrandingActionSuccess,
   BrandingFontSummary,
   BrandingImageSummary,
-  BrandingNotice
+  BrandingNotice,
+  BrandingPartnerLogoSummary
 } from '#lib/admin/branding/brandingAction.type.ts';
 import type { BrandingGroup, ImageSlot } from '#lib/admin/branding/brandingGroups.ts';
 import type { ThemeFormValues } from '#lib/admin/branding/themeForm.ts';
@@ -42,7 +44,7 @@ import type { FontSlot, UploadedFile } from './brandingUpload';
 /** The prefix of every record this module logs. */
 const LOG_PREFIX = '[Admin App branding]';
 
-export type { BrandingFontSummary, BrandingImageSummary };
+export type { BrandingFontSummary, BrandingImageSummary, BrandingPartnerLogoSummary };
 
 /**
  * The admin writer methods the branding page uses.
@@ -72,7 +74,7 @@ export type BrandingActionResult =
  *
  * - `mayEdit` false: the caller may not edit the project's settings, and nothing was read
  * - `loadFailed`: the row could not be read
- * - otherwise the row's version, the colour form's values, the font and images as stored, whether each group holds anything, and every issue of the stored row; a member that does not validate is shown as absent
+ * - otherwise the row's version, the colour form's values, the font, images and partner logos as stored, whether each group holds anything, and every issue of the stored row; a member that does not validate is shown as absent
  */
 export type BrandingPageData =
   | { mayEdit: false; loadFailed: false }
@@ -84,6 +86,7 @@ export type BrandingPageData =
       colours: ThemeFormValues;
       font: BrandingFontSummary | null;
       images: Record<ImageSlot, BrandingImageSummary>;
+      partnerLogos: Array<BrandingPartnerLogoSummary>;
       customized: Record<BrandingGroup, boolean>;
       invalidMembers: Array<CustomizationValidationIssue>;
     };
@@ -92,11 +95,12 @@ export type BrandingPageData =
 const RESET_NOTICES: Readonly<Record<BrandingGroup, BrandingNotice>> = {
   colours: 'resetColours',
   font: 'resetFont',
-  images: 'resetImages'
+  images: 'resetImages',
+  partnerLogos: 'resetPartnerLogos'
 };
 
-/** The posters, whose alt text is stored by locale. */
-const POSTER_SLOTS: ReadonlySet<ImageSlot> = new Set(['poster', 'contestantPoster']);
+/** The poster-shaped slots, whose alt text is stored by locale. */
+const POSTER_SLOTS: ReadonlySet<ImageSlot> = new Set(['poster', 'contestantPoster', 'adminPoster', 'shareImage']);
 
 /**
  * Load the branding page: ask whether the caller may edit the project's settings, and only then read the row.
@@ -135,6 +139,7 @@ export async function loadBranding({
     colours: themeFormValues(theme.success ? theme.data : undefined),
     font: fontSummary(customization.font),
     images,
+    partnerLogos: partnerLogoSummaries(customization.partnerLogos, supabaseUrl),
     customized,
     invalidMembers: issuesOf(customization)
   };
@@ -503,6 +508,28 @@ function imageSummary(slot: ImageSlot, stored: unknown, supabaseUrl: string): Br
     urlDark: image.data.pathDark ? toPublicAssetUrl(image.data.pathDark, supabaseUrl) : null,
     alt: null
   };
+}
+
+/** The stored partner logos, summarised in their order; a list out of shape is shown as empty. */
+function partnerLogoSummaries(stored: unknown, supabaseUrl: string): Array<BrandingPartnerLogoSummary> {
+  const parsed = StoredPartnerLogosSchema.safeParse(stored ?? []);
+  if (!parsed.success) return [];
+  return parsed.data.map(({ id, path, pathDark, byLocale, alt, href }) => ({
+    id,
+    url: toPublicAssetUrl(path, supabaseUrl),
+    urlDark: pathDark ? toPublicAssetUrl(pathDark, supabaseUrl) : null,
+    byLocale: Object.fromEntries(
+      Object.entries(byLocale ?? {}).map(([locale, image]) => [
+        locale,
+        {
+          url: toPublicAssetUrl(image.path, supabaseUrl),
+          urlDark: image.pathDark ? toPublicAssetUrl(image.pathDark, supabaseUrl) : null
+        }
+      ])
+    ),
+    alt: alt ?? null,
+    href: href ?? null
+  }));
 }
 
 /** A stored image slot parsed with the slot's schema, or undefined when absent or out of shape. */

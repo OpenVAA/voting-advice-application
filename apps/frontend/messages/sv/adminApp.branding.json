@@ -202,9 +202,13 @@
       "fontSaved": "Typsnittet sparades. Väljarna ser det nästa gång de öppnar appen.",
       "imageRemoved": "Bilden togs bort.",
       "imageSaved": "Sparat: {slot}.",
+      "partnerLogoMoved": "Partnerlogotypen flyttades.",
+      "partnerLogoRemoved": "Partnerlogotypen togs bort.",
+      "partnerLogoSaved": "Partnerlogotypen sparades.",
       "resetColours": "Standardfärgerna återställdes.",
       "resetFont": "Standardtypsnittet återställdes.",
-      "resetImages": "Standardbilderna återställdes."
+      "resetImages": "Standardbilderna återställdes.",
+      "resetPartnerLogos": "Alla partnerlogotyper togs bort."
     },
     "refusals": {
       "contrast": "Färgerna har inte tillräcklig kontrast, så de sparades inte. Se kontrastkontrollen.",

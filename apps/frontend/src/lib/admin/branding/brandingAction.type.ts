@@ -22,10 +22,32 @@ export type BrandingImageSummary = {
 };
 
 /**
+ * One stored partner logo for the page: its id, the public URLs of its light and dark images and of each locale's replacements, its alt text by locale and its link.
+ */
+export type BrandingPartnerLogoSummary = {
+  id: string;
+  url: string;
+  urlDark: string | null;
+  byLocale: Record<string, { url: string; urlDark: string | null }>;
+  alt: Record<string, string> | null;
+  href: string | null;
+};
+
+/**
  * The notice a saved action shows in the page's status line.
  */
 export type BrandingNotice =
-  'coloursSaved' | 'fontSaved' | 'imageSaved' | 'imageRemoved' | 'resetColours' | 'resetFont' | 'resetImages';
+  | 'coloursSaved'
+  | 'fontSaved'
+  | 'imageSaved'
+  | 'imageRemoved'
+  | 'partnerLogoSaved'
+  | 'partnerLogoMoved'
+  | 'partnerLogoRemoved'
+  | 'resetColours'
+  | 'resetFont'
+  | 'resetImages'
+  | 'resetPartnerLogos';
 
 /**
  * A saved action: the notice to show and the row's new version, which the page's forms carry from then on.
@@ -46,7 +68,7 @@ export type BrandingFileRefusal = 'fileType' | 'fileSize' | 'svgUnsafe' | 'fontF
  * - `invalid`: the form, or the customization it makes, does not validate; `fields` names colour fields, `issues` the customization's paths (400)
  * - `contrast`: the palette fails contrast; `failures` are the failing pairs, as the page's contrast check lists them (400)
  * - `invalidStored`: the stored row holds an invalid member outside the group being saved, so the save would write it back; `issues` names each (400)
- * - `file`: a file or the font source is refused; `file` names the font slot or the image variant, `slot` the image slot (400)
+ * - `file`: a file or the font source is refused; `file` names the font slot or the image variant, `slot` the image slot, `entry` the partner logo's id (400)
  */
 export type BrandingActionFailure =
   | { type: 'forbidden' }
@@ -55,4 +77,4 @@ export type BrandingActionFailure =
   | { type: 'invalid'; fields?: Record<string, ThemeFieldError>; issues?: Array<CustomizationValidationIssue> }
   | { type: 'contrast'; failures: Array<ContrastFailure> }
   | { type: 'invalidStored'; issues: Array<CustomizationValidationIssue> }
-  | { type: 'file'; reason: BrandingFileRefusal; file?: string; slot?: string };
+  | { type: 'file'; reason: BrandingFileRefusal; file?: string; slot?: string; entry?: string };

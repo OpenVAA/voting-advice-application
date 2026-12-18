@@ -202,9 +202,13 @@
       "fontSaved": "La police a été enregistrée. Les électeurs la voient la prochaine fois qu’ils ouvrent l’application.",
       "imageRemoved": "L’image a été supprimée.",
       "imageSaved": "Enregistré : {slot}.",
+      "partnerLogoMoved": "Le logo partenaire a été déplacé.",
+      "partnerLogoRemoved": "Le logo partenaire a été supprimé.",
+      "partnerLogoSaved": "Le logo partenaire a été enregistré.",
       "resetColours": "Les couleurs par défaut ont été rétablies.",
       "resetFont": "La police par défaut a été rétablie.",
-      "resetImages": "Les images par défaut ont été rétablies."
+      "resetImages": "Les images par défaut ont été rétablies.",
+      "resetPartnerLogos": "Tous les logos partenaires ont été supprimés."
     },
     "refusals": {
       "contrast": "Les couleurs n’ont pas un contraste suffisant, elles n’ont donc pas été enregistrées. Consultez le contrôle du contraste.",

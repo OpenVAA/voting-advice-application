@@ -202,9 +202,13 @@
       "fontSaved": "Font salvestati. Valijad näevad seda järgmisel korral, kui nad rakenduse avavad.",
       "imageRemoved": "Pilt eemaldati.",
       "imageSaved": "Salvestatud: {slot}.",
+      "partnerLogoMoved": "Partneri logo teisaldati.",
+      "partnerLogoRemoved": "Partneri logo eemaldati.",
+      "partnerLogoSaved": "Partneri logo salvestati.",
       "resetColours": "Vaikevärvid taastati.",
       "resetFont": "Vaikefont taastati.",
-      "resetImages": "Vaikepildid taastati."
+      "resetImages": "Vaikepildid taastati.",
+      "resetPartnerLogos": "Kõik partnerite logod eemaldati."
     },
     "refusals": {
       "contrast": "Värvide kontrastsus ei ole piisav, seega neid ei salvestatud. Vaata kontrastsuse kontrolli.",

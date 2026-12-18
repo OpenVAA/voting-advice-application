@@ -202,9 +202,13 @@
       "fontSaved": "D’Schrëft gouf gespäichert. D’Wieler gesinn se, wann se d’App déi nächst Kéier opmaachen.",
       "imageRemoved": "D’Bild gouf geläscht.",
       "imageSaved": "Gespäichert: {slot}.",
+      "partnerLogoMoved": "De Partnerlogo gouf verréckelt.",
+      "partnerLogoRemoved": "De Partnerlogo gouf geläscht.",
+      "partnerLogoSaved": "De Partnerlogo gouf gespäichert.",
       "resetColours": "D’Standardfaarwe goufen zréckgesat.",
       "resetFont": "D’Standardschrëft gouf zréckgesat.",
-      "resetImages": "D’Standardbiller goufen zréckgesat."
+      "resetImages": "D’Standardbiller goufen zréckgesat.",
+      "resetPartnerLogos": "All d'Partnerlogoe goufe geläscht."
     },
     "refusals": {
       "contrast": "D’Faarwen hunn net genuch Kontrast, dofir goufen se net gespäichert. Kuckt de Kontrasttest.",
