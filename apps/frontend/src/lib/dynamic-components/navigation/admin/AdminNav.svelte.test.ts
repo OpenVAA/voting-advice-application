@@ -1,0 +1,231 @@
+/**
+ * `AdminNav`, mounted for real against fake contexts, a fake `page` and a stand-in navigation registry.
+ *
+ * What this file holds: with no registry the item list is the upstream one, unchanged. A downstream's navigation entries are drawn after upstream's last item and before the language selection, in the signed-in group only, with their label and icon and an href to the dispatcher that keeps the current project and drops the current page's rest of path. A registered project selection is drawn at the top of the signed-in group with the protected load's `projectChoices`, the request's project and `hrefFor`, which answers the project's Admin home (`/admin/<id>` on the central host, `/admin` with a pinned project); it is not drawn when the choices are `null` or no component is registered. The component imports the navigation module and never the pages module.
+ */
+
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { flushSync, mount, unmount } from 'svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildRoute } from '#lib/routes/index.ts';
+import type { Component } from 'svelte';
+import type { AdminNavEntry, ProjectChoice, ProjectSelectionProps } from '#lib/extension/types.ts';
+
+const PROJECT = '00000000-0000-4000-8000-00000000000a';
+
+const fake = vi.hoisted(() => ({
+  isAuthenticated: true,
+  params: {} as Record<string, string | undefined>,
+  routeId: '/admin/[[project=uuid]]/(protected)' as string | null,
+  data: {} as Record<string, unknown>,
+  nav: [] as Array<unknown>,
+  ProjectSelection: null as unknown
+}));
+
+vi.mock('$app/state', () => ({
+  page: {
+    get data() {
+      return fake.data;
+    },
+    get params() {
+      return fake.params;
+    },
+    get route() {
+      return { id: fake.routeId };
+    },
+    url: new URL('http://localhost/admin')
+  }
+}));
+
+vi.mock('#lib/contexts/admin/index.ts', () => ({
+  getAdminContext: () => ({
+    t: (key: string) => key,
+    getRoute: {
+      current: (options: Parameters<typeof buildRoute>[0]) =>
+        buildRoute(options, { params: fake.params as Record<string, string>, route: { id: fake.routeId } })
+    },
+    get isAuthenticated() {
+      return fake.isAuthenticated;
+    }
+  })
+}));
+
+vi.mock('#lib/contexts/layout/index.ts', () => ({
+  getLayoutContext: () => ({ navigation: { close: () => undefined } })
+}));
+
+vi.mock('../languages', async () => ({
+  LanguageSelection: (await import('./__tests__/LanguageSelectionStub.svelte')).default
+}));
+
+vi.mock('virtual:openvaa/admin-extension-nav', () => ({
+  get nav() {
+    return fake.nav;
+  },
+  get ProjectSelection() {
+    return fake.ProjectSelection;
+  }
+}));
+
+const { default: AdminNav } = await import('./AdminNav.svelte');
+const { default: ProjectSelectionProbe } = await import('./__tests__/ProjectSelectionProbe.svelte');
+
+/** The upstream items of the signed-in group, as `[href, text]`, in their order. */
+const UPSTREAM_ITEMS = [
+  ['/admin', 'adminApp.common.home'],
+  ['/admin/contestants', 'adminApp.contestants.title'],
+  ['/admin/pending-tasks', 'adminApp.pendingTasks.title'],
+  ['/admin/support', 'adminApp.support.title'],
+  ['/admin/questions', 'adminApp.questions.title'],
+  ['/admin/jobs', 'adminApp.jobs.title'],
+  ['/admin/question-info', 'adminApp.questionInfo.title'],
+  ['/admin/argument-condensation', 'adminApp.argumentCondensation.title']
+];
+
+const ENTRIES: Array<AdminNavEntry> = [
+  { page: 'overview', label: 'ext.fixture.overview', icon: 'list' },
+  { page: 'people', label: 'ext.fixture.people', icon: 'candidates' }
+];
+
+const CHOICES: Array<ProjectChoice> = [
+  { id: PROJECT, name: 'Alpha', status: 'active', current: true },
+  { id: 'other', name: 'Beta', status: 'archived', current: false }
+];
+
+let component: ReturnType<typeof mount> | undefined;
+
+beforeEach(() => {
+  fake.isAuthenticated = true;
+  fake.params = {};
+  fake.routeId = '/admin/[[project=uuid]]/(protected)';
+  fake.data = {};
+  fake.nav = [];
+  fake.ProjectSelection = null;
+});
+
+afterEach(() => {
+  if (component) unmount(component);
+  component = undefined;
+  document.body.innerHTML = '';
+});
+
+function render(): void {
+  component = mount(AdminNav, { target: document.body, props: {} });
+  flushSync();
+}
+
+/** Every link item of the menu as `[href, text]`, the close button left out. */
+function items(): Array<[string | null, string]> {
+  return [...document.querySelectorAll('a[data-testid="nav-menu-item"]')].map((a) => [
+    a.getAttribute('href'),
+    a.textContent?.trim() ?? ''
+  ]);
+}
+
+function selection(): {
+  projects: Array<ProjectChoice>;
+  currentProjectId: string;
+  hrefs: Record<string, string>;
+} | null {
+  const probe = document.querySelector('[data-testid="selection-probe"]');
+  return probe ? JSON.parse(probe.textContent ?? '') : null;
+}
+
+/** Whether `a` comes before `b` in the document. */
+function precedes(a: Element | null, b: Element | null): boolean {
+  if (!a || !b) return false;
+  return (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+}
+
+describe('AdminNav: with no downstream registry', () => {
+  it("draws upstream's items alone, unchanged", () => {
+    render();
+    expect(items()).toEqual(UPSTREAM_ITEMS);
+    expect(selection()).toBeNull();
+  });
+});
+
+describe("AdminNav: a downstream's navigation entries", () => {
+  it("are drawn after upstream's last item and before the language selection, with their label", () => {
+    fake.nav = ENTRIES;
+    render();
+    expect(items()).toEqual([
+      ...UPSTREAM_ITEMS,
+      ['/admin/ext/overview', 'ext.fixture.overview'],
+      ['/admin/ext/people', 'ext.fixture.people']
+    ]);
+    const links = document.querySelectorAll('a[data-testid="nav-menu-item"]');
+    expect(precedes(links[links.length - 1], document.querySelector('[data-testid="language-selection-stub"]'))).toBe(
+      true
+    );
+  });
+
+  it('keep the project the URL names, and drop the rest of the current page', () => {
+    fake.nav = ENTRIES;
+    fake.params = { project: PROJECT, extPage: 'people', extRest: 'a/b' };
+    fake.routeId = '/admin/[[project=uuid]]/(protected)/ext/[extPage=extPage]/[...extRest]';
+    render();
+    expect(items().slice(-2)).toEqual([
+      [`/admin/${PROJECT}/ext/overview`, 'ext.fixture.overview'],
+      [`/admin/${PROJECT}/ext/people`, 'ext.fixture.people']
+    ]);
+  });
+
+  it('are not drawn for a signed-out user', () => {
+    fake.nav = ENTRIES;
+    fake.isAuthenticated = false;
+    fake.ProjectSelection = ProjectSelectionProbe;
+    fake.data = { projectChoices: CHOICES, projectId: PROJECT };
+    render();
+    expect(items().map(([href]) => href)).toEqual(['/admin/login']);
+    expect(selection()).toBeNull();
+  });
+});
+
+describe("AdminNav: a downstream's project selection", () => {
+  beforeEach(() => {
+    fake.ProjectSelection = ProjectSelectionProbe as unknown as Component<ProjectSelectionProps>;
+    fake.data = { projectChoices: CHOICES, projectId: PROJECT };
+  });
+
+  it('is drawn at the top of the signed-in group with the choices, the current project and hrefFor (central host)', () => {
+    fake.params = { project: PROJECT };
+    render();
+    expect(selection()).toEqual({
+      projects: CHOICES,
+      currentProjectId: PROJECT,
+      hrefs: { x: '/admin/x', current: `/admin/${PROJECT}` }
+    });
+    const probe = document.querySelector('[data-testid="selection-probe"]');
+    expect(precedes(document.querySelector('#drawerCloseButton'), probe)).toBe(true);
+    expect(precedes(probe, document.querySelector('a[data-testid="nav-menu-item"]'))).toBe(true);
+  });
+
+  it('gets hrefFor answering the Admin home with a pinned project', () => {
+    render();
+    expect(selection()?.hrefs).toEqual({ x: '/admin', current: '/admin' });
+  });
+
+  it('is not drawn when the choices are null', () => {
+    fake.data = { projectChoices: null, projectId: PROJECT };
+    render();
+    expect(selection()).toBeNull();
+    expect(items()).toEqual(UPSTREAM_ITEMS);
+  });
+
+  it('is not drawn when no component is registered', () => {
+    fake.ProjectSelection = null;
+    render();
+    expect(selection()).toBeNull();
+  });
+});
+
+describe('AdminNav: what it imports', () => {
+  it('imports the navigation module and never the pages module', () => {
+    const source = readFileSync(path.join(import.meta.dirname, 'AdminNav.svelte'), 'utf8');
+    expect(source).toMatch(/from\s+'virtual:openvaa\/admin-extension-nav'/);
+    expect(source).not.toMatch(/'virtual:openvaa\/admin-extension'/);
+    expect(source).not.toMatch(/'virtual:openvaa\/admin-extension-server'/);
+  });
+});
