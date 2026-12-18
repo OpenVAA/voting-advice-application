@@ -1,0 +1,234 @@
+/**
+ * `Feedback`, mounted for real against a fake app context whose `sendFeedback` each case controls: a send happens once, a failure is shown at once and holds, the form never navigates, and the text stays copyable when sending failed.
+ */
+
+import { flushSync, mount, tick, unmount } from 'svelte';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
+
+const SUPPORT_EMAIL = 'support@example.org';
+
+const { app } = vi.hoisted(() => ({
+  app: {
+    sendFeedback: (() => Promise.resolve({ type: 'success' })) as (
+      ...args: Array<unknown>
+    ) => Promise<DataApiActionResult>
+  }
+}));
+
+/** Translate a key to itself, with its parameters appended, so a case can see what was passed. */
+function translate(key: string, params?: Record<string, unknown>): string {
+  return params ? `${key}(${Object.values(params).join(',')})` : key;
+}
+
+vi.mock('#lib/contexts/app/index.ts', () => ({
+  getAppContext: () => ({
+    t: translate,
+    track: () => undefined,
+    setFeedbackStatus: () => undefined,
+    sendFeedback: (...args: Array<unknown>) => app.sendFeedback(...args),
+    appSettings: { admin: { email: SUPPORT_EMAIL } }
+  })
+}));
+
+vi.mock('#lib/contexts/component/index.ts', () => ({
+  getComponentContext: () => ({ t: translate, darkMode: false })
+}));
+
+const { Feedback } = await import('.');
+
+let teardown: Array<() => void> = [];
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  for (const fn of teardown.reverse()) fn();
+  teardown = [];
+  vi.useRealTimers();
+});
+
+/** Mount the form and return its target and the callbacks it was given. */
+function render(props: Record<string, unknown> = {}) {
+  const onCancel = vi.fn();
+  const onError = vi.fn();
+  const onSent = vi.fn();
+  const target = document.createElement('div');
+  document.body.appendChild(target);
+  const component = mount(Feedback, { target, props: { onCancel, onError, onSent, ...props } as never });
+  flushSync();
+  teardown.push(() => {
+    unmount(component);
+    target.remove();
+  });
+  return { target, onCancel, onError, onSent };
+}
+
+/** Let the pending promise callbacks run and the DOM update. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  await tick();
+  flushSync();
+}
+
+/** Type a message into the description field. */
+function typeMessage(target: HTMLElement, text: string): void {
+  const textarea = target.querySelector<HTMLTextAreaElement>('[data-testid="feedback-description"]')!;
+  textarea.value = text;
+  textarea.dispatchEvent(new Event('input', { bubbles: true }));
+  flushSync();
+}
+
+/** Press the main button. */
+function pressSubmit(target: HTMLElement): void {
+  target.querySelector<HTMLButtonElement>('[data-testid="feedback-submit"]')!.click();
+  flushSync();
+}
+
+/** The textarea a `<label>` names with the given text. */
+function textareaLabelled(target: HTMLElement, label: string): HTMLTextAreaElement | null {
+  const element = [...target.querySelectorAll('label')].find((l) => l.textContent?.trim() === label);
+  const id = element?.getAttribute('for');
+  return id ? target.querySelector<HTMLTextAreaElement>(`textarea[id="${id}"]`) : null;
+}
+
+/** Bring the form into the error state with a writer that rejects. */
+async function failSending(target: HTMLElement, text = 'My comment'): Promise<void> {
+  app.sendFeedback = () => Promise.reject(new Error('Network down'));
+  typeMessage(target, text);
+  pressSubmit(target);
+  await settle();
+}
+
+describe('Feedback', () => {
+  it('after a successful send, the main button closes the form and does not send again', async () => {
+    const send = vi.fn(() => Promise.resolve({ type: 'success' } as DataApiActionResult));
+    app.sendFeedback = send;
+    const { target, onCancel } = render();
+
+    typeMessage(target, 'Nice app');
+    pressSubmit(target);
+    await settle();
+    expect(target.querySelector('[data-testid="feedback-submit"]')!.getAttribute('data-status')).toBe('sent');
+
+    pressSubmit(target);
+    await settle();
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('after an error, the main button closes the form and does not send again', async () => {
+    const send = vi.fn(() => Promise.resolve({ type: 'failure' } as DataApiActionResult));
+    app.sendFeedback = send;
+    const { target, onCancel } = render();
+
+    typeMessage(target, 'Nice app');
+    pressSubmit(target);
+    await settle();
+    expect(target.querySelector('[data-testid="feedback-submit"]')!.getAttribute('data-status')).toBe('error');
+
+    pressSubmit(target);
+    await settle();
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a rejected send at once in a focused alert and reports it once', async () => {
+    const { target, onError } = render();
+
+    await failSending(target);
+
+    const alert = target.querySelector<HTMLElement>('[role="alert"]');
+    expect(alert).not.toBeNull();
+    expect(alert!.textContent).toContain('feedback.error.message');
+    expect(document.activeElement).toBe(alert);
+    expect(onError).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(10_000);
+    await settle();
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the error state when the send succeeds after the timeout', async () => {
+    let resolveSend: ((value: DataApiActionResult) => void) | undefined;
+    app.sendFeedback = () => new Promise<DataApiActionResult>((resolve) => (resolveSend = resolve));
+    const { target, onSent } = render();
+
+    typeMessage(target, 'Slow network');
+    pressSubmit(target);
+    await settle();
+    vi.advanceTimersByTime(5_000);
+    await settle();
+    resolveSend!({ type: 'success' });
+    await settle();
+
+    expect(target.querySelector('[data-testid="feedback-submit"]')!.getAttribute('data-status')).toBe('error');
+    expect(onSent).not.toHaveBeenCalled();
+  });
+
+  it('prevents the default of a submission, and Cancel is not a submit button', () => {
+    const { target } = render();
+
+    const form = target.querySelector<HTMLFormElement>('[data-testid="feedback-form"]')!;
+    const event = new Event('submit', { bubbles: true, cancelable: true });
+    form.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(target.querySelector('[data-testid="feedback-cancel"]')!.getAttribute('type')).toBe('button');
+  });
+
+  it('keeps the text readonly and selectable when sending failed, with the rating first in the email', async () => {
+    const { target } = render();
+    target.querySelector<HTMLInputElement>('[data-testid="feedback-rating-4"]')!.click();
+    flushSync();
+
+    await failSending(target, 'Line one\n  indented');
+
+    const textarea = target.querySelector<HTMLTextAreaElement>('[data-testid="send-fallback-text"]')!;
+    expect(textarea.hasAttribute('readonly')).toBe(true);
+    expect(textarea.hasAttribute('disabled')).toBe(false);
+    expect(textarea.value).toBe('Line one\n  indented');
+
+    const link = target.querySelector<HTMLAnchorElement>('[data-testid="send-fallback-mailto"]')!;
+    expect(link.hasAttribute('target')).toBe(false);
+    const href = link.getAttribute('href')!;
+    expect(href.startsWith(`mailto:${SUPPORT_EMAIL}?`)).toBe(true);
+    const body = decodeURIComponent(href.slice(href.indexOf('&body=') + '&body='.length));
+    expect(body.startsWith('feedback.rating.valueLabel(4,5)\n\nLine one\n  indented')).toBe(true);
+  });
+
+  it('labels the description visibly, caps it at 4,000 characters and counts what is left', () => {
+    const { target } = render();
+
+    const textarea = textareaLabelled(target, 'feedback.description.label');
+    expect(textarea).not.toBeNull();
+    expect(textarea!.getAttribute('maxlength')).toBe('4000');
+
+    typeMessage(target, 'abc');
+    const describedBy = textarea!.getAttribute('aria-describedby') ?? '';
+    const counter = describedBy
+      .split(' ')
+      .map((id) => target.querySelector(`[id="${id}"]`))
+      .find((element) => element?.textContent?.includes('feedback.description.counter'));
+    expect(counter?.textContent).toContain('feedback.description.counter(3997)');
+  });
+
+  it('announces sending and sent in a polite status region', async () => {
+    let resolveSend: ((value: DataApiActionResult) => void) | undefined;
+    app.sendFeedback = () => new Promise<DataApiActionResult>((resolve) => (resolveSend = resolve));
+    const { target } = render();
+
+    const status = target.querySelector<HTMLElement>('[data-testid="feedback-status"]')!;
+    expect(status.getAttribute('role')).toBe('status');
+    typeMessage(target, 'Hello');
+    pressSubmit(target);
+    await settle();
+    expect(status.textContent).toContain('feedback.sending');
+    resolveSend!({ type: 'success' });
+    await settle();
+    expect(status.textContent).toContain('feedback.thanks');
+  });
+});

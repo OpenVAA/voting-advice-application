@@ -150,10 +150,11 @@
       "noMatchingOptions": "Sinu otsingule vastavaid valikuid ei leitud",
       "placeholder": "Vali allpool olev valik"
     },
-    "share": {
-      "button": "Jaga",
-      "copyFailed": "Linki ei õnnestunud kopeerida",
-      "linkCopied": "Link kopeeritud"
+    "sendFallback": {
+      "copied": "Kopeeritud lõikelauale.",
+      "copy": "Kopeeri tekst",
+      "messageLabel": "Sinu sõnum",
+      "truncated": "Sinu sõnum oli e-kirja lingi jaoks liiga pikk, seega sisaldab e-kiri ainult selle algust. Kopeeri ülal olev tekst ja kleebi see e-kirja."
     },
     "timedModal": {
       "timeLeft": [

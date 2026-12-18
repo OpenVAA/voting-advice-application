@@ -150,10 +150,11 @@
       "noMatchingOptions": "Keng entspriechend Optiounen fonnt",
       "placeholder": "Wielt hei ënnen eng Optioun aus"
     },
-    "share": {
-      "button": "Deelen",
-      "copyFailed": "De Link konnt net kopéiert ginn",
-      "linkCopied": "Link kopéiert"
+    "sendFallback": {
+      "copied": "An d’Zwëschoflag kopéiert.",
+      "copy": "Text kopéieren",
+      "messageLabel": "Äre Message",
+      "truncated": "Äre Message war ze laang fir en E-Mail-Link, dofir enthält d’E-Mail nëmmen den Ufank. Kopéiert den Text hei uewen a fügt en an d’E-Mail an."
     },
     "timedModal": {
       "timeLeft": [

@@ -150,10 +150,11 @@
       "noMatchingOptions": "Ingen matchende muligheder fundet",
       "placeholder": "Vælg en mulighed nedenfor"
     },
-    "share": {
-      "button": "Del",
-      "copyFailed": "Linket kunne ikke kopieres",
-      "linkCopied": "Linket er kopieret"
+    "sendFallback": {
+      "copied": "Kopieret til udklipsholderen.",
+      "copy": "Kopiér tekst",
+      "messageLabel": "Din besked",
+      "truncated": "Din besked var for lang til et e-mail-link, så e-mailen indeholder kun begyndelsen. Kopiér teksten ovenfor, og indsæt den i e-mailen."
     },
     "timedModal": {
       "timeLeft": [
