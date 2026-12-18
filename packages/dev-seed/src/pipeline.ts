@@ -234,7 +234,8 @@ function attachSentinels(output: Record<string, Array<Record<string, unknown>>>)
     question_categories: sentinelKeysFor('question_categories', '_elections')
   };
   // `elections` on a question-category row is `bulk_import`'s own scope key, which the `_elections` sentinel is sent as. Its PRESENCE is declared scope, `[]` included: `[]` stores "every election, later ones too", and a fanout beside it would freeze that into today's list.
-  const categoryScopeKeys: ReadonlyArray<string> = [...fanoutKeys.question_categories, 'elections'];
+  const categoryPresenceKeys: ReadonlyArray<string> = ['elections'];
+  const categoryScopeKeys: ReadonlyArray<string> = [...fanoutKeys.question_categories, ...categoryPresenceKeys];
 
   if (allGroupExtIds.length > 0) {
     for (const el of output.elections ?? []) {
@@ -250,7 +251,7 @@ function attachSentinels(output: Record<string, Array<Record<string, unknown>>>)
   }
   if (allElectionExtIds.length > 0) {
     for (const qc of output.question_categories ?? []) {
-      if (hasDeclaredScope(qc, categoryScopeKeys)) continue;
+      if (hasDeclaredScope(qc, categoryScopeKeys, categoryPresenceKeys)) continue;
       qc._elections = { externalId: allElectionExtIds };
     }
   }
@@ -261,17 +262,23 @@ function attachSentinels(output: Record<string, Array<Record<string, unknown>>>)
  *
  * `keys` is derived from a `LINK_SENTINELS` rule's own key list (see `attachSentinels`), so it cannot drift from the resolver's.
  *
- * A bare key, whose value is an array of references, declares scope by its presence, `[]` included. A `_`-prefixed sentinel declares scope only when it names at least one external id.
+ * A key in `presenceKeys` declares scope by its presence, `[]` included. Any other key declares scope only when it names at least one reference, so an empty join list, bare or sentinel, still gets the fanout.
  *
  * @param row - The generated row.
  * @param keys - The rule's key forms.
+ * @param presenceKeys - The keys whose presence alone is declared scope.
  * @returns `true` when one key declares scope.
  */
-function hasDeclaredScope(row: Record<string, unknown>, keys: ReadonlyArray<string>): boolean {
+function hasDeclaredScope(
+  row: Record<string, unknown>,
+  keys: ReadonlyArray<string>,
+  presenceKeys: ReadonlyArray<string> = []
+): boolean {
   return keys.some((k) => {
     const v = row[k];
     if (v == null) return false;
-    if (Array.isArray(v)) return true;
+    if (presenceKeys.includes(k)) return true;
+    if (Array.isArray(v)) return v.length > 0;
     if (typeof v === 'object') {
       const anyV = v as { externalId?: Array<string>; external_id?: Array<string> };
       return (anyV.externalId?.length ?? 0) > 0 || (anyV.external_id?.length ?? 0) > 0;

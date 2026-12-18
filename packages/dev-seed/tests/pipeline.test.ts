@@ -140,6 +140,28 @@ describe('runPipeline', () => {
     expect(sentinel.externalId).toEqual(['cg_a', 'cg_b']);
   });
 
+  it('post-topo: an empty constituency_groups join list on an election still gets the full fanout, like the empty sentinel', () => {
+    const out = runPipeline({
+      externalIdPrefix: '',
+      elections: {
+        count: 0,
+        fixed: [
+          { external_id: 'el_bare', constituency_groups: [] },
+          { external_id: 'el_sentinel', _constituencyGroups: { externalId: [] } }
+        ]
+      },
+      constituency_groups: {
+        count: 0,
+        fixed: [{ external_id: 'cg_a' }, { external_id: 'cg_b' }]
+      }
+    });
+
+    for (const id of ['el_bare', 'el_sentinel']) {
+      const el = out.elections.find((e) => e.external_id === id) as Record<string, unknown>;
+      expect((el._constituencyGroups as { externalId: Array<string> }).externalId).toEqual(['cg_a', 'cg_b']);
+    }
+  });
+
   it('post-topo: per-row constituencies declaration on a fixed[] constituency_group overrides full-fanout', () => {
     const out = runPipeline({
       externalIdPrefix: '',

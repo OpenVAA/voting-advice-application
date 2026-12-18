@@ -928,16 +928,10 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   onConfirm={confirmSave}
   onClose={focusSave}
   confirmTestId="admin-question-editor-confirm">
-  <p>
-    {confirmCounts === null
-      ? t('adminApp.questions.editor.confirm.countsUnknown')
-      : t('adminApp.questions.editor.confirm.counts', {
-          candidates: confirmCounts.candidates,
-          parties: confirmCounts.organizations
-        })}
-  </p>
-  <p>{t('adminApp.questions.editor.confirm.listIntro')}</p>
-  <SemanticChanges changes={confirmChanges} />
+  <SemanticChanges
+    changes={confirmChanges}
+    counts={confirmCounts}
+    intro={t('adminApp.questions.editor.confirm.listIntro')} />
   <p>{t('adminApp.questions.editor.confirm.consequence')}</p>
 </ConfirmDialog>
 

@@ -75,7 +75,7 @@ function newQuestion(externalId: string, fields: Partial<QuestionPatch> = {}): Q
   return { external_id: externalId, type: 'text', category: 'fx-cat-background', name: NAME, ...fields };
 }
 
-describe('D-01: an updated row keeps its stored status', () => {
+describe('an updated row keeps its stored status', () => {
   it('ignores a draft cell that differs, with a notice, and never commits draft for an update', () => {
     const result = plan([entry({ external_id: 'fx-q-image', draft: false, name: { en: 'Image' } })]);
     expect(rowOf(result, 'fx-q-image').notices).toEqual([
@@ -92,7 +92,7 @@ describe('D-01: an updated row keeps its stored status', () => {
   });
 });
 
-describe('D-02: a new question is a draft unless its cell says false and it is ready', () => {
+describe('a new question is a draft unless its cell says false and it is ready', () => {
   it('makes a question without a draft cell a draft, with a notice', () => {
     const result = plan([entry(newQuestion('new-q', { sort_order: 7 }))]);
     expect(result.commit?.items.questions[0]).toMatchObject({ external_id: 'new-q', draft: true });
@@ -139,7 +139,7 @@ describe('D-02: a new question is a draft unless its cell says false and it is r
   });
 });
 
-describe('D-03: a new category follows the same rule', () => {
+describe('a new category follows the same rule', () => {
   it('publishes a ready category and counts the questions it makes public', () => {
     const result = plan(
       [
@@ -180,7 +180,7 @@ describe('D-03: a new category follows the same rule', () => {
   });
 });
 
-describe('IO-05 / D-11: a missing category is created as a draft', () => {
+describe('a missing category is created as a draft', () => {
   it('creates one draft category after the last one, noting the closest existing id', () => {
     const result = plan([
       entry(newQuestion('q1', { category: 'fx-cat-econmy', sort_order: 1 })),
@@ -209,7 +209,7 @@ describe('IO-05 / D-11: a missing category is created as a draft', () => {
   });
 });
 
-describe('D-04: order keys', () => {
+describe('order keys', () => {
   it('appends new questions without a key in file order, and new categories after the last one', () => {
     const result = plan(
       [entry(newQuestion('q1', { draft: true })), entry(newQuestion('q2', { draft: true }), { position: 1 })],
@@ -247,7 +247,7 @@ describe('D-04: order keys', () => {
   });
 });
 
-describe('D-06: notices for every detectable pitfall', () => {
+describe('notices for every detectable pitfall', () => {
   it('notes empty cells over non-empty stored values the token could clear', () => {
     const result = plan(
       [
@@ -317,7 +317,7 @@ describe('D-06: notices for every detectable pitfall', () => {
   });
 });
 
-describe('D-05: a clear may not leave a published row not ready', () => {
+describe('a clear may not leave a published row not ready', () => {
   it('refuses a locale clear that leaves a published question not ready', () => {
     const result = plan([
       entry(
@@ -336,7 +336,7 @@ describe('D-05: a clear may not leave a published row not ready', () => {
   });
 });
 
-describe('D-07: a semantic change to an answered question needs confirmation', () => {
+describe('a semantic change to an answered question needs confirmation', () => {
   function relabel() {
     return entry({ external_id: 'fx-q-ordinal' }, {}, [labelPath('1', 'en', 'Strongly disagree')]);
   }
@@ -387,7 +387,7 @@ describe('D-07: a semantic change to an answered question needs confirmation', (
   });
 });
 
-describe('D-19 / D-08: the server verdicts', () => {
+describe('the server verdicts', () => {
   it('refuses a question whose answers would not fit, even when its change is semantic', () => {
     const result = plan([entry({ external_id: 'fx-q-ordinal' }, {}, [labelPath('1', 'en', 'X')])], [], {
       counts: { 'fx-q-ordinal': { candidates: 3, organizations: 1 } },

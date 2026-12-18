@@ -393,15 +393,15 @@ describe('checkImport', () => {
 });
 
 describe('commitImport', () => {
-  const TEXT_EVIDENCE = { kind: 'question', external_id: 'q-text', updated_at: TEXT_VERSION };
+  const TEXT_ROW_VERSION = { kind: 'question', external_id: 'q-text', updated_at: TEXT_VERSION };
   const RENAMED = { en: 'About you', fi: 'Sinusta', sv: 'Om dig' };
 
   async function renamePayload(overrides: Record<string, unknown> = {}): Promise<Record<string, string>> {
     const patch = await editedPatch('q-text', { name: RENAMED });
-    return { payload: JSON.stringify({ patch, versions: [TEXT_EVIDENCE], confirmed: [], ...overrides }) };
+    return { payload: JSON.stringify({ patch, versions: [TEXT_ROW_VERSION], confirmed: [], ...overrides }) };
   }
 
-  it("sends the server plan's own items and evidence to the import RPC and answers the counts", async () => {
+  it("sends the server plan's own items and row versions to the import RPC and answers the counts", async () => {
     const fields = await renamePayload();
     mocks.writer.importQuestions.mockResolvedValue({ type: 'imported', created: 0, updated: 1 });
     expect(await post('commitImport', fields)).toEqual({
@@ -414,7 +414,7 @@ describe('commitImport', () => {
     expect(mocks.writer.importQuestions).toHaveBeenCalledTimes(1);
     expect(mocks.writer.importQuestions).toHaveBeenCalledWith(
       { question_categories: [], questions: [{ external_id: 'q-text', name: RENAMED }] },
-      [TEXT_EVIDENCE]
+      [TEXT_ROW_VERSION]
     );
     expect(mocks.writer.questionAnswersFit).not.toHaveBeenCalled();
   });
@@ -452,9 +452,9 @@ describe('commitImport', () => {
       }))
     };
     for (const payload of [
-      { patch: tampered, versions: [TEXT_EVIDENCE], confirmed: [] },
-      { patch, versions: [TEXT_EVIDENCE], confirmed: [], items: { questions: [{ external_id: 'q-x' }] } },
-      { patch, versions: [{ ...TEXT_EVIDENCE, project_id: 'other' }], confirmed: [] }
+      { patch: tampered, versions: [TEXT_ROW_VERSION], confirmed: [] },
+      { patch, versions: [TEXT_ROW_VERSION], confirmed: [], items: { questions: [{ external_id: 'q-x' }] } },
+      { patch, versions: [{ ...TEXT_ROW_VERSION, project_id: 'other' }], confirmed: [] }
     ])
       expect(await post('commitImport', { payload: JSON.stringify(payload) })).toMatchObject({
         status: 400,
@@ -489,9 +489,17 @@ describe('commitImport', () => {
   });
 
   it.each<[string, Array<Record<string, unknown>>, number]>([
-    ['a version differing from the stored one', [{ ...TEXT_EVIDENCE, updated_at: '2026-12-15T10:00:00.3+00:00' }], 1],
+    [
+      'a version differing from the stored one',
+      [{ ...TEXT_ROW_VERSION, updated_at: '2026-12-15T10:00:00.3+00:00' }],
+      1
+    ],
     ['a missing version', [], 1],
-    ['an extra version', [TEXT_EVIDENCE, { kind: 'question', external_id: 'q-likert', updated_at: LIKERT_VERSION }], 1]
+    [
+      'an extra version',
+      [TEXT_ROW_VERSION, { kind: 'question', external_id: 'q-likert', updated_at: LIKERT_VERSION }],
+      1
+    ]
   ])('answers 409 stale for %s and makes no RPC call', async (_label, versions, count) => {
     const fields = await renamePayload({ versions });
     expect(await post('commitImport', fields)).toMatchObject({ status: 409, data: { type: 'stale', count } });

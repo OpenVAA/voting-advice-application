@@ -1,7 +1,7 @@
 /**
  * The questions list page, mounted for real against fake contexts: Add category as the one main action and in the empty state, Add question then Edit category per header, Add question in an empty category's empty state, each question's name a link to its editor, the created banner; the categories in stored order with the total line, the filters shown by what the project holds and the constituency options narrowed by the chosen election, the filtered total and Clear filters, a submit navigating to the serialized filters, and the empty, no-result, load-failure and counts-failure states, each without an axe violation.
  *
- * Deleting: one Delete per row and one Delete category per header, each always enabled and described by its name; the delete-question dialog naming the answer counts, asking for the external id and offering Unpublish instead; with unknown counts a dialog that can only unpublish or close; a category that still holds questions explained in a dialog with one Close; an empty category deleted through its dialog; focus placed on the category or next heading, or the total line after a question delete and Add category after the last category's; a `notEmpty` refusal in the alert banner; axe clean with each dialog open.
+ * Deleting: one Delete per row and one Delete category per header, each always enabled and described by its name; the delete-question dialog naming the answer counts, asking for the external id and offering Unpublish instead; with unknown counts a dialog that can only unpublish or close, while a question with no count entry has no answers; a category that still holds questions explained in a dialog with one Close; an empty category deleted through its dialog; focus placed on the category or next heading, or the total line after a question delete and Add category after the last category's; a `notEmpty` refusal in the alert banner; axe clean with each dialog open.
  *
  * Reordering: Reorder questions, absent with no category and disabled with its reason while a filter is set; reorder mode without the filters, the total line, Add category, any action or a name link, with the instructions, Save order disabled while nothing has moved, focus on the first category's Move down and axe clean; a move by button or by drop shown at once, announced and followed by focus; Save order posting the whole order once, holding every control while pending, then ending reorder mode; a failed or unreadable answer and a stale refusal keeping the arrangement in an alert, the stale one with Reload questions; Discard new order without a dialog; the leave guard's dialog and the browser's own unload prompt only while the order is changed.
  *
@@ -909,6 +909,16 @@ describe('deleting on the questions list page', () => {
     expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
       `${Q}.unpublish.questionDone{"question":"Question q3"}`
     );
+  });
+
+  it('reads a question with no count entry as having no answers and opens the delete dialog', async () => {
+    const target = render({ counts: { q1: ALL_COUNTS.q1, q2: ALL_COUNTS.q2 } });
+    rowDelete(target, 'q3').click();
+    await settle();
+    const dialog = openDialog();
+    expect(dialog?.getAttribute('data-testid')).not.toBe('admin-questions-delete-counts-unknown');
+    expect(dialog?.textContent).toContain(`${Q}.delete.questionAnswers{"total":0,"candidates":0,"parties":0}`);
+    expect(byTestId(dialog!, 'admin-questions-delete-confirm')).not.toBeNull();
   });
 
   it('with unknown counts, opens a dialog that says why and offers only Unpublish instead and Close for a published question', async () => {

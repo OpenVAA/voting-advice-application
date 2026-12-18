@@ -6,7 +6,10 @@ type Item = { external_id: string } & Record<string, unknown>;
 
 const text: StoredUnservedText = {
   categories: new Map([['cat-a', { name: { da: 'A da' } }]]),
-  questions: new Map([['q-1', { name: { da: 'Et' }, info: { da: 'Info da' }, choiceLabels: { '1': { da: 'Ja' } } }]])
+  questions: new Map([
+    ['q-1', { name: { da: 'Et' }, info: { da: 'Info da' }, choiceLabels: { '1': { da: 'Ja' } } }],
+    ['q-2', { customData: { infoSections: { da: [{ title: 'D' }] }, terms: { da: [] } } }]
+  ])
 };
 
 /** Items with the given categories and questions. */
@@ -64,6 +67,24 @@ describe('withStoredUnservedText', () => {
       'en'
     );
     expect(result.questions[0].choices).toEqual([{ id: '1', label: { en: 'Yes', da: 'Ja' } }]);
+  });
+
+  it('writes the stored unserved keys back into each localized record of a custom_data sent or cleared whole', () => {
+    const result = withStoredUnservedText(
+      items(
+        [],
+        [
+          { external_id: 'q-2', custom_data: { min: 2, infoSections: { en: [{ title: 'E' }] } } },
+          { external_id: 'q-2', custom_data: null }
+        ]
+      ),
+      text,
+      'en'
+    );
+    expect(result.questions.map(({ custom_data }) => custom_data)).toEqual([
+      { min: 2, infoSections: { en: [{ title: 'E' }], da: [{ title: 'D' }] }, terms: { da: [] } },
+      { infoSections: { da: [{ title: 'D' }] }, terms: { da: [] } }
+    ]);
   });
 
   it('leaves an item without localized values, a create and a row with no unserved text unchanged, and handles categories', () => {

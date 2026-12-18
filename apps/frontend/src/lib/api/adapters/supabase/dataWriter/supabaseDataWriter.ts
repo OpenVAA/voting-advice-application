@@ -684,8 +684,9 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     if (error) {
       // The lock's refusal is an error of its own, which a page shows as the lock. Its raised text names the function and is not passed on.
       if (isRefusal(error, 'answersLocked')) throw new AnswersLockedError();
-      // A write over a newer row, or over a question made a draft since it was read, stored nothing; the caller keeps what it sent and reads the entity and the questions again.
-      if (isRefusal(error, 'rowChanged') || isRefusal(error, 'questionDraft')) return { type: 'changed' };
+      // A write over a newer row, or with an answer to a question made a draft since it was read, stored nothing; the caller keeps what it sent and reads the entity, or the questions, again.
+      if (isRefusal(error, 'rowChanged')) return { type: 'changed' };
+      if (isRefusal(error, 'questionDraft')) return { type: 'questionsChanged' };
       throw new Error(`setAnswers: ${error.message}`);
     }
     // The reply is `{ answers, updated_at }`. A reply without a version leaves the write as unverified as a malformed one.

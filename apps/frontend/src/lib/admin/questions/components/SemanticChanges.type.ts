@@ -11,4 +11,8 @@ export type SemanticChangesProps = SvelteHTMLElements['ul'] & {
    * The question's answer counts, stated in a paragraph before the list; `null` when they could not be read. Without it no paragraph is shown.
    */
   counts?: AnswerTotal | null;
+  /**
+   * The sentence that introduces the list, shown after the counts paragraph. Without it no paragraph is shown.
+   */
+  intro?: string;
 };

@@ -607,6 +607,14 @@ describe('QuestionForm — semantic-change confirmation', () => {
     expect(dialog.textContent).toContain(`${E}.confirm.listIntro`);
     expect(dialog.textContent).toContain(`${E}.changes.choiceLabel`);
     expect(dialog.textContent).toContain(`${E}.confirm.consequence`);
+    const text = dialog.textContent!;
+    const order = [
+      `${E}.confirm.counts`,
+      `${E}.confirm.listIntro`,
+      `${E}.changes.choiceLabel`,
+      `${E}.confirm.consequence`
+    ].map((key) => text.indexOf(key));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
     const confirm = byTestId(dialog, 'admin-question-editor-confirm')!;
     expect(confirm.textContent?.trim()).toBe(`${E}.confirm.confirm`);
     await expectNoAxeViolations(document.body);

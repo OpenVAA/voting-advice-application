@@ -5,7 +5,7 @@
  * ADMIN-KIT-MARKUP GUARD.
  *
  * What it forbids, in the Admin App outside the admin kit's own directories: the markup the kit and the shared components replace, and colours that are not the theme's semantic ones. One rule name per finding:
- *   btn-class           — a `btn` or `btn-*` token in the static text of a `class` attribute (one finding per attribute), or a `class:btn…` directive. A button is the shared `Button`, whose look is its props.
+ *   btn-class           — a `btn` or `btn-*` token in a `class` attribute's static text and the string literals of its `{…}` values (one finding per attribute), or a `class:btn…` directive. A button is the shared `Button`, whose look is its props.
  *   raw-button          — a `<button` element.
  *   raw-select          — a `<select` element.
  *   raw-textarea        — a `<textarea` element.
@@ -13,7 +13,7 @@
  *   raw-dialog          — a `<dialog` element.
  *   raw-modal           — a `<Modal` or `<ModalContainer` instance. A dialog is the kit's dialog.
  *   alert-call          — an `alert(` or `window.alert(` call, in a `.ts` file or in a `.svelte` file's scripts and markup. An outcome is the kit's status banner.
- *   non-semantic-colour — in the static text of a `class` or `style` attribute: a Tailwind palette colour (`bg-red-500`), a white or black literal (`text-white`, `bg-black`), an arbitrary colour (`text-[#…]`, `-[rgb(…)]`, `-[var(…)]`), or a hex literal. One finding per attribute.
+ *   non-semantic-colour — in a `class` or `style` attribute's static text and the string literals of its `{…}` values: a Tailwind palette colour (`bg-red-500`), a white or black literal (`text-white`, `bg-black`), an arbitrary colour (`text-[#…]`, `-[rgb(…)]`, `-[var(…)]`), or a hex literal. One finding per attribute.
  * Tag names are case-sensitive: `<Button`, `<Input` and `<Select` are components and pass.
  *
  * A hidden input passes: a tag holding `type="hidden"` or the boolean attribute `hidden` with no value. `class="hidden"`, `aria-hidden`, `data-hidden` and `hidden={…}` do not hide an input.
@@ -159,22 +159,34 @@ function walkMarkup(node, visit) {
 }
 
 /**
- * One parsed attribute as `{ name, value, offset }`: `value` is the attribute's static text joined, `''` for an expression
- * value, or null for a bare boolean. A `class:` directive is named `class:<name>` with a null value. Other directives and
- * spreads are null.
+ * One parsed attribute as `{ name, value, offset }`: `value` is the attribute's static text joined, with the string
+ * literals of its `{…}` values in their place for `class` and `style` and `''` in their place otherwise, or null for a
+ * bare boolean. A `class:` directive is named `class:<name>` with a null value. Other directives and spreads are null.
  */
 function toAttribute(attribute) {
   if (attribute.type === 'ClassDirective')
     return { name: `class:${attribute.name}`, value: null, offset: attribute.start };
   if (attribute.type !== 'Attribute') return null;
-  const value =
-    attribute.value === true
-      ? null
-      : (Array.isArray(attribute.value) ? attribute.value : [])
-          .filter((part) => part.type === 'Text')
-          .map((part) => part.data)
-          .join('');
+  if (attribute.value === true) return { name: attribute.name, value: null, offset: attribute.start };
+  const literals = attribute.name === 'class' || attribute.name === 'style';
+  const value = [attribute.value]
+    .flat()
+    .map((part) =>
+      part.type === 'Text' ? part.data : literals ? ` ${stringLiterals(part.expression).join(' ')} ` : ''
+    )
+    .join('');
   return { name: attribute.name, value, offset: attribute.start };
+}
+
+/** The string literals and template-literal text inside an expression tree. */
+function stringLiterals(node) {
+  if (Array.isArray(node)) return node.flatMap(stringLiterals);
+  if (!node || typeof node !== 'object') return [];
+  if (node.type === 'Literal') return typeof node.value === 'string' ? [node.value] : [];
+  if (node.type === 'TemplateElement') return [node.value.cooked ?? node.value.raw];
+  return Object.entries(node)
+    .filter(([key]) => key !== 'metadata' && key !== 'loc')
+    .flatMap(([, value]) => stringLiterals(value));
 }
 
 /** The findings of one element or component. */

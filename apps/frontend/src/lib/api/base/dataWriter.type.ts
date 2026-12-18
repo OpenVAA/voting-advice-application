@@ -228,7 +228,7 @@ export interface DataWriter {
    * @param target.id - The id of the entity.
    * @param answers - A `LocalizedAnswers` object containing the answers to update.
    * @param expectedVersion - The version of the entity row the answers were edited on, as `getEntityUserData` or the previous write gave it.
-   * @returns A `Promise` resolving to a {@link SetAnswersResult}: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; or `changed` when the row has been written since `expectedVersion`, in which case nothing was stored.
+   * @returns A `Promise` resolving to a {@link SetAnswersResult}: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; `changed` when the row has been written since `expectedVersion`; or `questionsChanged` when an answer is to a question made a draft since the questions were read. Nothing was stored unless the write was saved.
    * @throws An `AnswersLockedError` when the backend refuses the write because the project's answers are locked, and an error when the write fails for any other reason.
    */
   updateAnswers: (opts: SetAnswersOptions) => DWReturnType<SetAnswersResult>;
@@ -238,7 +238,7 @@ export interface DataWriter {
    * @param target.id - The id of the entity.
    * @param answers - A `LocalizedAnswers` object containing the new `answers`.
    * @param expectedVersion - The version of the entity row the answers were edited on, as `getEntityUserData` or the previous write gave it.
-   * @returns A `Promise` resolving to a {@link SetAnswersResult}: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; or `changed` when the row has been written since `expectedVersion`, in which case nothing was stored.
+   * @returns A `Promise` resolving to a {@link SetAnswersResult}: `saved` with the updated `LocalizedAnswers` for the entity and the row's new version; `unverified` when the write succeeded but its read-back could not be validated, with the new version when the reply held one; `changed` when the row has been written since `expectedVersion`; or `questionsChanged` when an answer is to a question made a draft since the questions were read. Nothing was stored unless the write was saved.
    * @throws An `AnswersLockedError` when the backend refuses the write because the project's answers are locked, and an error when the write fails for any other reason.
    */
   overwriteAnswers: (opts: SetAnswersOptions) => DWReturnType<SetAnswersResult>;
@@ -404,11 +404,13 @@ export type LocalizedAnswers = {
  * - `saved`: the write was stored. `answers` is the entity's answers as stored and validated, and `version` is the entity row's new version, which the next write of the entity carries.
  * - `unverified`: the write was stored, but the answers it read back could not be validated, so what is now stored is unknown. `version` is the entity row's new version, or `undefined` when the reply did not hold one.
  * - `changed`: the entity row has been written since the version the write carried, by its editor elsewhere or by an administrator. Nothing was stored.
+ * - `questionsChanged`: an answer sent is to a question made a draft, or put in a draft category, since the questions were read. Nothing was stored, and no write that carries that answer can be until the questions are read again.
  */
 export type SetAnswersResult =
   | { type: 'saved'; answers: LocalizedAnswers; version: string }
   | { type: 'unverified'; version: string | undefined }
-  | { type: 'changed' };
+  | { type: 'changed' }
+  | { type: 'questionsChanged' };
 
 /**
  * `CandidateData` with localized `answers`. Used for editing.

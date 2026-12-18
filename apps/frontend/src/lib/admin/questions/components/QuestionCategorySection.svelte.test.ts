@@ -1,5 +1,5 @@
 /**
- * `QuestionCategorySection.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the header band with its focusable heading and meta line, the question table with its caption, region, positions, names, external ids, types, answer counts and statuses, the counts' unavailable state, an empty category with and without its empty action, a draft category that is not ready, the Actions column only with row actions, the name's fallbacks, and no axe violation.
+ * `QuestionCategorySection.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the header band with its focusable heading and meta line, the question table with its caption, region, positions, names, external ids, types, answer counts and statuses, the counts' unavailable state and a missing entry read as zero, an empty category with and without its empty action, a draft category that is not ready, the Actions column only with row actions, the name's fallbacks, and no axe violation.
  *
  * In reorder mode: the category's Move up and Move down before its heading, no Actions column, header actions or empty action, the questions in the given order with each # cell holding the question's controls, Move up disabled first and Move down last, the moves reported to the callbacks, every control disabled while saving, each row marked as a drag item, and no axe violation.
  */
@@ -157,15 +157,19 @@ describe('QuestionCategorySection', () => {
     expect(rows(target)[0].querySelector('th')?.textContent).toContain(`${Q}.question.noExternalId`);
   });
 
-  it('shows the counts as not available when they could not be read or a question has none', () => {
-    for (const counts of [null, {}]) {
-      const target = render({ counts, questions: [question('q1')] });
-      const countCells = [...rows(target)[0].querySelectorAll('td')].slice(2, 4);
-      for (const cell of countCells) {
-        expect(cell.querySelector('[aria-hidden="true"]')?.textContent).toBe('—');
-        expect(cell.querySelector('.sr-only')?.textContent).toBe(`${Q}.answers.unavailable`);
-      }
+  it('shows the counts as not available when they could not be read', () => {
+    const target = render({ counts: null, questions: [question('q1')] });
+    const countCells = [...rows(target)[0].querySelectorAll('td')].slice(2, 4);
+    for (const cell of countCells) {
+      expect(cell.querySelector('[aria-hidden="true"]')?.textContent).toBe('—');
+      expect(cell.querySelector('.sr-only')?.textContent).toBe(`${Q}.answers.unavailable`);
     }
+  });
+
+  it('shows zero answers for a question with no count entry', () => {
+    const target = render({ counts: {}, questions: [question('q1')] });
+    const countCells = [...rows(target)[0].querySelectorAll('td')].slice(2, 4);
+    for (const cell of countCells) expect(cell.textContent?.trim()).toBe('0');
   });
 
   it('falls back to the default locale and then to the untitled text for a name', () => {

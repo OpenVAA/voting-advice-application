@@ -36,6 +36,9 @@
 <p class="text-[#ff0000]">Arbitrary</p>
 <p style="color: #a82525">Hex</p>
 <p class="text-white">White</p>
+<a class={'btn'} href="/admin">Expression btn</a>
+<p class={x ? 'text-red-500' : ''}>Expression palette</p>
+<p style={`color: #f00`}>Template hex</p>
 
 <!-- NEGATIVE: nothing below is reported -->
 <input
@@ -51,6 +54,7 @@
 <a href="#add">Add</a>
 <div class="bg-base-200 text-error border-primary bg-neutral" role="alert">Semantic</div>
 <p class="alert alert-error">Alert classes are not an alert call</p>
+<p class={x ? 'text-error' : 'bg-base-200'} title={'btn bg-red-500'}>Semantic expression; title is not a class</p>
 
 <!-- @as apps/frontend/src/routes/admin/login/+page.svelte -->
 <input hidden name="redirectTo" value={redirectTo} />

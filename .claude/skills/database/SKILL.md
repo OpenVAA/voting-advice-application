@@ -1,6 +1,6 @@
 ---
 name: database
-description: 'Domain expert for the OpenVAA Supabase backend: 21-table PostgreSQL schema with JSONB localization, 108 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 4 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 92 files planning 4139 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
+description: 'Domain expert for the OpenVAA Supabase backend: 21-table PostgreSQL schema with JSONB localization, 108 RLS policies over a single grant model (four scopes, two role levels, a 23-member permission enum and one user_can predicate), JWT claims via Access Token Hook, invitations that promise a grant ahead of time, nominations held to their election's nomination shape, written by an entity's editor through one function or stated by an admin's invitation, 4 Edge Functions, bulk import/delete RPCs with external_id-based idempotent upsert, a pgTAP estate of 92 files planning 4142 assertions, storage bucket configuration, and a frozen baseline migration, after which a schema change is an appended numbered migration listed in a manifest. Activate when working in apps/supabase/ or packages/supabase-types/, writing migrations, RLS policies, database functions, pgTAP tests, or understanding the Supabase auth and service layer.'
 targets:
   - apps/supabase/
   - packages/supabase-types/
@@ -34,8 +34,8 @@ each. A count is a snapshot: re-run its command before relying on it.
   its project allows for that type (RLS and Auth Patterns § 10)
 - 4 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `send-email`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
-- 92 pgTAP files: 91 declare plans summing to 4139, and `00-helpers.test.sql` runs its smoke tests
-  under `no_plan()` (87,068 lines in all; measured 2026-12-16, Phase 248 plan 248-06)
+- 92 pgTAP files: 91 declare plans summing to 4142, and `00-helpers.test.sql` runs its smoke tests
+  under `no_plan()` (87,200 lines in all; measured 2026-12-18, PR #962 review fixes)
 - Schema files: `apps/supabase/supabase/schema/` (35 SQL files, `000-enums.sql` through
   `900-test-helpers.sql`, numbered by **concern**: `0xx` types and functions, `1xx` content tables,
   `200` indexes, `3xx` auth and RLS, `400` storage, `5xx` RPCs, `900` test helpers)
@@ -1890,7 +1890,7 @@ Measured on this date:
 | schema files | 35 | `ls apps/supabase/supabase/schema \| wc -l` |
 
 **Updated 2026-12-16** (Phase 248, plan 248-06): question import. Migration
-`00039_admin_import_questions.sql` adds `public.admin_import_questions(uuid, jsonb, jsonb)`
+`00039_admin_import_questions.sql` (folded into `00037`) adds `public.admin_import_questions(uuid, jsonb, jsonb)`
 (`p_project_id, p_data, p_versions` -> `jsonb`; plpgsql, VOLATILE, SECURITY INVOKER, empty
 search_path; EXECUTE revoked from PUBLIC and anon, granted to authenticated). It asks
 `project.edit_questions` first (42501), refuses a malformed `p_data` (not an object of
@@ -1918,7 +1918,7 @@ that is not an array of objects with a text `external_id` and a known type with 
 preview asks it instead of a rolled-back update. Both decide through two new helpers in
 `105-answers.sql`, `private.question_change_rechecks_answers(question_type, jsonb, jsonb,
 question_type, jsonb, jsonb)` (SQL, IMMUTABLE) and `private.answer_fits_question_change(jsonb,
-question_type, jsonb, jsonb, question_type, jsonb, jsonb)` (plpgsql, STABLE, NULL when the answer
+question_type, jsonb, jsonb, question_type, jsonb, jsonb)` (now `private.answer_misfit_reason`; plpgsql, STABLE, NULL when the answer
 fits, else the reason; neither is SECURITY DEFINER, EXECUTE granted to anon, authenticated and
 service_role), on which `validate_question_type_change` is re-created, refusing exactly what it
 refused before with the same `OV012` and message. `84-admin-import-questions.test.sql` (61
@@ -1942,14 +1942,14 @@ The pgTAP run was not re-run by this update (Phase 247's close recorded `Files=9
 PASS). No other count was re-measured.
 
 **Updated 2026-12-14** (Phase 246, plan 246-04): question order keys. Migration
-`00037_question_order_keys.sql` makes `sort_order` of `question_categories` and `questions`
+`00037_question_order_keys.sql` (now `00036`) makes `sort_order` of `question_categories` and `questions`
 `double precision` (every stored value carries over; every other table keeps `integer`), drops
 `admin_reorder_questions(uuid, jsonb)` and adds `admin_reorder_questions(uuid, jsonb, jsonb)`: the
 whole arrangement plus the new keys of the rows that move, refused with 22023 for a malformed key
 list and with `OV013` when the order the keys give is not the arrangement, writing only the rows
 whose key changes. `get_questions` orders the questions by their category first. The admin writer
-diffs each sibling list with `@openvaa/app-shared`'s `diffToMoves` and places a new category with
-`keyBetween`. `83-admin-reorder-questions.test.sql` is rewritten for keys (44 assertions).
+diffs each sibling list with `@openvaa/app-shared`'s `diffToMoves` (now `orderKeyMoves`) and places a new category with
+`keyBetween` (now `orderKeyBetween`). `83-admin-reorder-questions.test.sql` is rewritten for keys (44 assertions).
 `schema-reference.md` (the two columns, "Question order" and the function row), `rls-policy-map.md`
 and this file's refusal-code and row-count notes are updated. Measured on this date:
 
@@ -2018,7 +2018,7 @@ updated. Measured on this date:
 No other count was re-measured.
 
 **Updated 2026-12-13** (Phase 243, plan 243-02): question integrity guards. Migration
-`00034_question_integrity_guards.sql` (numbered `00028` until the restack) adds `public.multiple_choice_selection_fits(jsonb, jsonb, jsonb)`
+`00034_question_integrity_guards.sql` (numbered `00028` until the restack) adds `public.multiple_choice_selection_fits(jsonb, jsonb, jsonb)` (now `private.`)
 (IMMUTABLE), `public.validate_question_category_project()` (SECURITY DEFINER, EXECUTE revoked) with its
 triggers on `questions` and `question_categories` (23514), `public.enforce_row_version()` with its two
 `enforce_row_version` triggers (OV007 on a stale `updated_at`, 22023 on NULL) and

@@ -50,7 +50,7 @@ export function jsonFile(doc: unknown, name = 'questions.json'): File {
   return new File([JSON.stringify(doc)], name, { type: 'application/json' });
 }
 
-/** The question whose choice label a test changes, which then needs acknowledgement when it has answers. */
+/** The question whose choice label a test changes, which then needs confirmation when it has answers. */
 export const ANSWERED_QUESTION = 'fx-q-ordinal';
 
 /** Change the first choice label of the answered question in English. */

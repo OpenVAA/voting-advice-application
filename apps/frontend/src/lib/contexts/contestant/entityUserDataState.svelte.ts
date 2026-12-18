@@ -80,6 +80,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   #dataWriter: () => UniversalDataWriter;
   #locale: () => string;
   #questionIds: () => ReadonlySet<Id> | undefined;
+  #reloadQuestions: (() => Promise<void>) | undefined;
 
   ////////////////////////////////////////////////////////////////////
   // Internals
@@ -141,11 +142,18 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     ) as EntityUserData<true>;
   });
 
-  constructor({ answersLocked, dataWriter, locale, questionIds = () => undefined }: EntityUserDataStateOptions) {
+  constructor({
+    answersLocked,
+    dataWriter,
+    locale,
+    questionIds = () => undefined,
+    reloadQuestions
+  }: EntityUserDataStateOptions) {
     this.#answersLocked = answersLocked;
     this.#dataWriter = dataWriter;
     this.#locale = locale;
     this.#questionIds = questionIds;
+    this.#reloadQuestions = reloadQuestions;
 
     // While answers are locked nothing unsaved is kept: the drafted answers of the loaded entity are emptied and its staged properties discarded. Each is written only when it holds something, because a write of an empty value over an empty one would still replace `current` with an equal copy.
     $effect(() => {
@@ -202,6 +210,17 @@ class EntityUserDataStateImpl implements EntityUserDataState {
       await this.reloadEntityData();
     } catch (e) {
       log.warn(`Reload after a changed entity failed: ${e instanceof Error ? e.message : 'unknown error'}`);
+    }
+  }
+
+  /**
+   * Read the questions again after a write was refused for an answer to a question made a draft since they were read, so that the next write leaves that answer out. A failed read keeps the questions held, and the next write that carries the answer is refused again.
+   */
+  async #reloadQuestionsAfterChange(): Promise<void> {
+    try {
+      await this.#reloadQuestions?.();
+    } catch (e) {
+      log.warn(`Reload after a changed question failed: ${e instanceof Error ? e.message : 'unknown error'}`);
     }
   }
 
@@ -499,7 +518,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   /**
    * Write answers of an entity over the version given and take in what the write answered.
    *
-   * A write refused because the row changed since it was read reads the entity again. A write whose read-back could not be validated holds the version it answered and stores nothing else: the caller keeps its draft, since clearing it on the strength of an unverified read-back would discard the editor's typing. A stored write holds its version and, while the entity is the loaded one, applies its reply with `#applyWrite`, which lays the updated answers over the entity's, removes those it deleted, and records them as written.
+   * A write refused because the row changed since it was read reads the entity again, and one refused for an answer to a question made a draft since the questions were read reads the questions again. A write whose read-back could not be validated holds the version it answered and stores nothing else: the caller keeps its draft, since clearing it on the strength of an unverified read-back would discard the editor's typing. A stored write holds its version and, while the entity is the loaded one, applies its reply with `#applyWrite`, which lays the updated answers over the entity's, removes those it deleted, and records them as written.
    * @param key - The key the entity's draft is stored under.
    * @param target - The entity written.
    * @param sent - The answers sent, a copy the caller compares its draft with once they are stored.
@@ -515,6 +534,10 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     const result = await this.#dataWriter().updateAnswers({ target, answers: sent, expectedVersion });
     if (result?.type === 'changed') {
       await this.#reloadAfterChange(key);
+      return { type: 'changed' };
+    }
+    if (result?.type === 'questionsChanged') {
+      await this.#reloadQuestionsAfterChange();
       return { type: 'changed' };
     }
     if (!result || result.type === 'unverified') {

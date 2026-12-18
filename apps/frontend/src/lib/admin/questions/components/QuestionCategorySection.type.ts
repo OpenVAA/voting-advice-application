@@ -4,7 +4,7 @@ import type { Attachment } from 'svelte/attachments';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { QuestionListSection } from '../listModel.ts';
 
-/** The answer counts of questions keyed by question id; a question with no entry has no count available. */
+/** The answer counts of questions keyed by question id; a question with no entry has no answers. */
 export type QuestionSectionCounts = Readonly<Record<string, { candidates: number; organizations: number }>>;
 
 /** A direction of a reorder move. */

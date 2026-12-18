@@ -319,6 +319,40 @@ describe('entityUserDataState.save()', () => {
     expect(store.hasUnsaved).toBe(false);
   });
 
+  it('after a write refused for a question made a draft, reloads the questions and saves the other answers without it', async () => {
+    const fake = makeFakeWriter();
+    let questionIds: ReadonlySet<string> = new Set(['q1', 'q-drafted']);
+    const reloadQuestions = vi.fn(async () => {
+      questionIds = new Set(['q1']);
+    });
+    let store!: EntityUserDataState;
+    cleanup = $effect.root(() => {
+      store = entityUserDataState({
+        answersLocked: () => false,
+        dataWriter: () => fake.writer,
+        locale: () => 'en',
+        questionIds: () => questionIds,
+        reloadQuestions
+      });
+    });
+    store.init(makeUserData(), USER_A);
+    flushSync();
+    fake.updateAnswers.mockResolvedValueOnce({ type: 'questionsChanged' });
+    store.setAnswer('q1', { value: 3 });
+    store.setAnswer('q-drafted', { value: 2 });
+    flushSync();
+
+    expect(await store.save()).toEqual({ type: 'changed' });
+    expect(reloadQuestions).toHaveBeenCalledTimes(1);
+    expect(fake.updateAnswers.mock.calls[0][0].answers).toEqual({ q1: { value: 3 }, 'q-drafted': { value: 2 } });
+
+    expect(await store.save()).toMatchObject({ type: 'success' });
+    flushSync();
+    expect(fake.updateAnswers).toHaveBeenCalledTimes(2);
+    expect(fake.updateAnswers.mock.calls[1][0].answers).toEqual({ q1: { value: 3 } });
+    expect(store.hasUnsaved).toBe(false);
+  });
+
   /**
    * The unverified-save path.
    *

@@ -59,6 +59,7 @@ The project's question categories in stored order, each with its questions, thei
   import type { ImportResult } from '#lib/admin/questions/import/importSession.svelte.ts';
   import type { QuestionListQuery } from '#lib/admin/questions/listQuery.ts';
   import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
+  import type { AnswerTotal } from '#lib/api/adminWriter.ts';
   import type { HeldLeave } from '#lib/components/preventNavigation/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
@@ -125,7 +126,7 @@ The project's question categories in stored order, each with its questions, thei
     id: string;
     name: string;
     phrase: string;
-    counts: { candidates: number; organizations: number } | null;
+    counts: AnswerTotal | null;
     isDraft: boolean;
     categoryId: string;
   } | null>(null);
@@ -328,7 +329,7 @@ The project's question categories in stored order, each with its questions, thei
   async function openDelete(id: string): Promise<void> {
     const question = questionById.get(id);
     if (!question) return;
-    const counts = data.counts?.[id] ?? null;
+    const counts = data.counts === null ? null : (data.counts[id] ?? { candidates: 0, organizations: 0 });
     pendingDelete = {
       id,
       name: questionTitle(question, ctx.locale, t),

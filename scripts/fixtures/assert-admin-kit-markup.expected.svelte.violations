@@ -21,4 +21,7 @@ scripts/fixtures/assert-admin-kit-markup.input.svelte:35: non-semantic-colour
 scripts/fixtures/assert-admin-kit-markup.input.svelte:36: non-semantic-colour
 scripts/fixtures/assert-admin-kit-markup.input.svelte:37: non-semantic-colour
 scripts/fixtures/assert-admin-kit-markup.input.svelte:38: non-semantic-colour
-scripts/fixtures/assert-admin-kit-markup.input.svelte:68: alert-call
+scripts/fixtures/assert-admin-kit-markup.input.svelte:39: btn-class
+scripts/fixtures/assert-admin-kit-markup.input.svelte:40: non-semantic-colour
+scripts/fixtures/assert-admin-kit-markup.input.svelte:41: non-semantic-colour
+scripts/fixtures/assert-admin-kit-markup.input.svelte:72: alert-call

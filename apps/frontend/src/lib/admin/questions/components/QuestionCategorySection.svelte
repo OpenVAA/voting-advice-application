@@ -99,7 +99,7 @@ One category of the Admin App's question list: a header band with the category's
   });
 
   function countOf(question: AdminQuestionRow, kind: 'candidates' | 'organizations'): number | undefined {
-    return counts?.[question.id]?.[kind];
+    return counts === null ? undefined : (counts[question.id]?.[kind] ?? 0);
   }
 
   const countClass = 'tabular-nums text-end';

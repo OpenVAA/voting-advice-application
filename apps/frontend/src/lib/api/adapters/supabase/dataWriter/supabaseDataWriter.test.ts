@@ -937,7 +937,7 @@ describe('SupabaseDataWriter', () => {
       }
     );
 
-    it('resolves to the changed result when an answered question has been made a draft since it was read', async () => {
+    it('resolves to the questions-changed result when an answered question has been made a draft since it was read', async () => {
       mockSupabase.rpc.mockResolvedValue({
         data: null,
         error: { code: 'OV011', message: 'Question q1 is a draft and takes no answers' }
@@ -945,7 +945,7 @@ describe('SupabaseDataWriter', () => {
 
       const result = await writer.updateAnswers({ expectedVersion: VERSION, target, answers });
 
-      expect(result).toEqual({ type: 'changed' });
+      expect(result).toEqual({ type: 'questionsChanged' });
     });
 
     it('still throws on an RPC error — a failed write is not an unverified one', async () => {

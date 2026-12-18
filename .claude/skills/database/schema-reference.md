@@ -173,7 +173,7 @@ their category's order first. Both order keys are `double precision` (00036), an
 `sort_order` stays `integer`. A new key is the midpoint of its neighbours' keys, `first − 1` before the
 first row, `last + 1` after the last, and `0` in an empty list; when a gap is exhausted, that one list
 is re-keyed `0 … n − 1`. The writers compute keys with `@openvaa/app-shared`'s `orderKeys`
-(`keyBetween`, `diffToMoves`, `evenKeys`); the database does no key arithmetic.
+(`orderKeyBetween`, `orderKeyMoves`, `evenOrderKeys`); the database does no key arithmetic.
 `admin_reorder_questions(p_project_id, p_order, p_order_keys)` takes the whole arrangement and the new order keys
 of the rows that move, and writes only those rows; it never names `updated_at`, so the version guard
 does not apply and a moved row gets a new version, while an edit page open on an unmoved question keeps

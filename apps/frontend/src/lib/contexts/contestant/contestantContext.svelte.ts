@@ -11,9 +11,11 @@ import {
   taskStateOf,
   unansweredQuestionsOf
 } from '#lib/contestant/tasks/index.ts';
+import { CONTESTANT_ENTITY_DEPENDENCY } from '#lib/contestant/utils/entityDependency.ts';
 import { entityDescriptorOf } from '#lib/contestant/utils/entityDescriptor.ts';
 import { isNameEditable, isRequiredNameMissing } from '#lib/contestant/utils/nameRule.ts';
 import { contestantHomeRoute } from '#lib/routes/index.ts';
+import { invalidate } from '$app/navigation';
 import { page } from '$app/state';
 import { entityUserDataState } from './entityUserDataState.svelte';
 import { getAppContext } from '../app';
@@ -27,6 +29,7 @@ import type { EntityNames, EntityNotices } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, NominationShape, QuestionCategory } from '@openvaa/data';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
+import type { DPDataType } from '#lib/api/base/dataTypes.ts';
 import type {
   DataWriter,
   DesiredNomination,
@@ -208,10 +211,13 @@ export class ContestantContextProvider implements ContestantContext {
     answersLocked: () => this.#answersLocked,
     dataWriter: prepareDataWriter,
     locale: () => this.#locale,
+    // The questions the entity load last served, which a reload replaces. The data root keeps every question it was once given, so it still holds one made a draft since.
     questionIds: () => {
-      const { questions } = this.#dataRoot;
+      const served = page.data.questionData as DPDataType['questions'] | Error | undefined;
+      const questions = served && !(served instanceof Error) ? served.questions : this.#dataRoot.questions;
       return questions.length > 0 ? new Set(questions.map(({ id }) => id)) : undefined;
-    }
+    },
+    reloadQuestions: () => invalidate(CONTESTANT_ENTITY_DEPENDENCY)
   });
 
   // The type of the entity the store holds, which is the scope of the questions that entity is asked. `undefined` while the store holds none.

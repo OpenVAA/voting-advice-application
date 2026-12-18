@@ -8,6 +8,7 @@ import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RESEND_WAIT_SECONDS } from '#lib/auth/entryFlow/index.ts';
 import { isLeavingUnasked, registerNavigationGuard } from '#lib/components/preventNavigation/navigationGuards.ts';
+import { CONTESTANT_ENTITY_DEPENDENCY } from '#lib/contestant/utils/entityDependency.ts';
 import { requiredNameLocale } from '#lib/contestant/utils/nameRule.ts';
 import type { LocalizedString } from '@openvaa/app-shared';
 import type { AnyQuestionVariant, EntityType, QuestionCategory } from '@openvaa/data';
@@ -16,6 +17,7 @@ import type { BasicUserData, EntityNomination, SignOutOrigin, UserEntity } from 
 import type { ActAsState } from '#lib/auth/index.ts';
 import type { QuestionRollupTargets } from '../utils/questionRollup';
 import type { ContestantContextProvider } from './contestantContext.svelte';
+import type { EntityUserDataStateOptions } from './entityUserDataState.type';
 
 /** A question as far as the context reads one. `entityType`, when set, is the one type the question is addressed to. */
 type FakeQuestion = {
@@ -43,6 +45,7 @@ type FakeDataRoot = {
   constituencies: Array<{ id: string }>;
   getElection: (id: string) => { id: string };
   getConstituency: (id: string) => { id: string };
+  questions?: Array<{ id: string }>;
 };
 
 /** What the stubbed user data store holds: the saved entity, its names by locale and its nominations. */
@@ -92,9 +95,11 @@ const PAGE_ADDRESS = 'http://localhost/route/ContestantAppEntityHome';
 
 // What the provider calls beside the page: the navigation, and the reset of the store it holds. A case that reads the order fills these with spies of its own; the default `goto` moves the page, as a navigation that went ahead does.
 const { navigationBox, storeBox } = vi.hoisted(() => ({
-  navigationBox: { goto: vi.fn() },
+  navigationBox: { goto: vi.fn(), invalidate: vi.fn() },
   storeBox: {
-    reset: (() => undefined) as () => void
+    reset: (() => undefined) as () => void,
+    // The options the provider built the store with.
+    options: undefined as unknown as EntityUserDataStateOptions
   }
 }));
 
@@ -108,6 +113,7 @@ function resetWorld(): void {
   pageBox.page = { data: {}, params: {}, url: new URL(PAGE_ADDRESS) };
   storeBox.reset = () => undefined;
   navigationBox.goto.mockReset();
+  navigationBox.invalidate.mockReset();
   navigationBox.goto.mockImplementation(async (address: string) => {
     pageBox.page.url = new URL(address, PAGE_ADDRESS);
   });
@@ -179,7 +185,8 @@ vi.mock('../utils/inheritContextMembers', () => ({
 
 // The user data store is constructed in a field initializer. The stub answers its three reads from the box, so construction reaches neither the data writer nor the persisted state.
 vi.mock('./entityUserDataState.svelte', () => ({
-  entityUserDataState: () => {
+  entityUserDataState: (options: EntityUserDataStateOptions) => {
+    storeBox.options = options;
     return {
       get current() {
         return world.userData;
@@ -197,7 +204,8 @@ vi.mock('./entityUserDataState.svelte', () => ({
 
 vi.mock('$app/navigation', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  goto: (...args: Array<unknown>) => navigationBox.goto(...args)
+  goto: (...args: Array<unknown>) => navigationBox.goto(...args),
+  invalidate: (...args: Array<unknown>) => navigationBox.invalidate(...args)
 }));
 
 // The full load is the case's: a real one never settles, so a case holds its promise and resolves it at its end, which brings the guards back up.
@@ -422,6 +430,42 @@ describe('contestantContext — the nominations lock', () => {
     settings = { access: { contestantEditing: 'open' } };
     flushSync();
     expect(seen).toEqual([false, true, false]);
+  });
+});
+
+describe('contestantContext — the questions the store saves answers to', () => {
+  let cleanup: (() => void) | undefined;
+
+  afterEach(() => {
+    cleanup?.();
+    cleanup = undefined;
+    resetWorld();
+  });
+
+  it('are the questions the entity load served, not every question the data root was once given', async () => {
+    world.dataRoot = { ...EMPTY_DATA_ROOT, questions: [{ id: 'q1' }, { id: 'q-drafted' }] };
+    pageBox.page.data = { questionData: { categories: [], questions: [{ id: 'q1' }] } };
+    const built = await construct();
+    cleanup = built.cleanup;
+
+    expect([...(storeBox.options.questionIds?.() ?? [])]).toEqual(['q1']);
+  });
+
+  it("are the data root's while the page data holds no question data", async () => {
+    world.dataRoot = { ...EMPTY_DATA_ROOT, questions: [{ id: 'q1' }] };
+    const built = await construct();
+    cleanup = built.cleanup;
+
+    expect([...(storeBox.options.questionIds?.() ?? [])]).toEqual(['q1']);
+  });
+
+  it('are read again by running the entity load again', async () => {
+    const built = await construct();
+    cleanup = built.cleanup;
+
+    await storeBox.options.reloadQuestions?.();
+
+    expect(navigationBox.invalidate).toHaveBeenCalledExactlyOnceWith(CONTESTANT_ENTITY_DEPENDENCY);
   });
 });
 

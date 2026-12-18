@@ -3,7 +3,7 @@
 /**
  * The package's build, in two blocks.
  *
- * `instanceStaticSettings` drives the esbuild plugin of `tsup.config.ts` through tsup's programmatic build of `src/index.ts`. `the package build` builds with the package's own config and checks the emitted modules: that a bundler given a voter-like and an admin-like entry keeps the admin-only `orderKeys` code out of the voter entry's chunks, that the output loads under Node, that the overlay still applies and that the logger is a single module.
+ * `instanceStaticSettings` drives the esbuild plugin of `tsup.config.ts` through tsup's programmatic build of `src/index.ts`. `the package build` builds with the package's own config and checks the emitted modules: that a bundler given a voter-like and an admin-like entry keeps the admin-only `orderKeys` code out of the voter entry's chunks, and the question admin schema and interchange code, which the package output holds, out of them too, that the output loads under Node, that the overlay still applies and that the logger is a single module.
  *
  * Each case writes its overlay and output into its own throwaway directory and hands those paths to the build, so nothing here reads or writes the checkout's own `instance/` or `dist/` directory.
  */
@@ -216,10 +216,13 @@ describe('the package build', { timeout: 60_000 }, () => {
     const chunks = outputs
       .flatMap((output) => output.output)
       .filter((item): item is Rolldown.OutputChunk => item.type === 'chunk');
+    const packageCode = [...emittedFiles(outDir).values()].join('\n');
     expect(closureCode(chunks, 'admin')).toContain(ORDER_KEYS_MARKER);
     const voterCode = closureCode(chunks, 'voter');
-    for (const marker of [ORDER_KEYS_MARKER, QUESTION_ADMIN_MARKER, QUESTION_INTERCHANGE_MARKER])
+    for (const marker of [ORDER_KEYS_MARKER, QUESTION_ADMIN_MARKER, QUESTION_INTERCHANGE_MARKER]) {
+      expect(packageCode).toContain(marker);
       expect(voterCode).not.toContain(marker);
+    }
   });
 
   it('emits only Node-resolvable ESM', async () => {

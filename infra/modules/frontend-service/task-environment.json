@@ -52,7 +52,7 @@
       "name": "BODY_SIZE_LIMIT",
       "source": "value",
       "required": false,
-      "description": "The largest request body the server accepts, as bytes or with a K, M or G suffix; the Admin App's question import posts files of up to 5 MB as JSON, so 16M is the value to use. The server's default, 512K, refuses large imports. It is a ceiling: a hook holds every request other than the import's actions to 512K."
+      "description": "The largest request body the server accepts, as bytes or with a K, M or G suffix; the Admin App's question import posts files of up to 5 MB as JSON, so 16M is the value to use. The server's default, 512K, refuses large imports. It is a ceiling for the Admin App's question import and export actions and its two image uploads; a hook holds every other POST, PUT or PATCH to 512K, and refuses one sent without a Content-Length, with 413."
     },
     {
       "name": "SHUTDOWN_TIMEOUT",

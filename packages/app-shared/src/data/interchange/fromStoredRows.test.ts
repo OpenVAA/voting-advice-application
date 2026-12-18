@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { questionInterchangeFromStoredRows } from './fromStoredRows';
 import { parseQuestionInterchange } from './parseQuestionInterchange';
+import { withStoredUnservedText } from './unservedText';
 import type { StoredQuestionCategoryRow, StoredQuestionRow } from './fromStoredRows';
 import type { InterchangeCategory, InterchangeQuestion, QuestionInterchange } from './questionInterchange.schema';
 
@@ -308,6 +309,29 @@ describe('questionInterchangeFromStoredRows with unservedLocales: drop', () => {
     expect(result.unservedLocales).toEqual(['da']);
     const text = result.data.questions.find(({ external_id }) => external_id === 'fx-q-text');
     expect(text?.custom_data).toEqual({ infoSections: { en: [{ title: 'T' }] }, arguments: { fi: [] } });
+    expect(result.unservedText.questions.get('fx-q-text')).toEqual({
+      customData: { infoSections: { da: [] }, terms: { da: [] } }
+    });
+  });
+
+  it('writes the left-out custom_data text back into an update that changes another custom_data key', () => {
+    const input = storedFixture();
+    const questionIndex = input.questions.findIndex(({ external_id }) => external_id === 'fx-q-text');
+    const question = input.questions[questionIndex];
+    input.questions[questionIndex] = {
+      ...question,
+      custom_data: { min: 1, infoSections: { en: [{ title: 'T' }], sv: [{ title: 'S' }] }, terms: { sv: [] } }
+    };
+    const result = questionInterchangeFromStoredRows({ ...input, locales: ['en', 'fi'], unservedLocales: 'drop' });
+    if (!result.success) throw new Error(JSON.stringify(result.issues));
+    const stored = result.data.questions.find(({ external_id }) => external_id === 'fx-q-text');
+    const update = { external_id: 'fx-q-text', custom_data: { ...(stored?.custom_data as object), min: 2 } };
+    const written = withStoredUnservedText({ question_categories: [], questions: [update] }, result.unservedText, 'en');
+    expect(written.questions[0].custom_data).toEqual({
+      min: 2,
+      infoSections: { en: [{ title: 'T' }], sv: [{ title: 'S' }] },
+      terms: { sv: [] }
+    });
   });
 
   it('keeps a plain-string choice label and leaves a label with no served key as an empty object', () => {
