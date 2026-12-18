@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
-current_plan: 0
-status: ready_to_execute
-stopped_at: Phase 223 planned (15 plans, 9 waves; assumptions A1-A12 recorded in 223-CONTEXT.md for the operator); next execute 223-01
-last_updated: "2026-12-18T12:00:00.000Z"
+current_plan: 1
+status: executing
+stopped_at: 223-01 complete; next 223-02
+last_updated: "2026-12-18T18:00:00.000Z"
 last_activity: 2026-12-18
 progress:
   total_phases: 13
   completed_phases: 6
   total_plans: 78
-  completed_plans: 63
-  percent: 81
+  completed_plans: 64
+  percent: 82
 ---
 
 # Project State
@@ -22,12 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 223 planned; next execute 223-01
+**Current focus:** Phase 223 executing; 223-01 complete; next 223-02
 
 ## Current Position
 
-Phase: 223 (Front Pages and Sharing) — PLANNED (15 plans in 9 waves; requirements FRONT-01..04, BAR-05; decisions D-01..D-08 plus planning assumptions A1-A12 in 223-CONTEXT.md § Decisions after research, for the operator to confirm or overrule)
-Plan: 0 of 15 done. W1 223-01 app-shared shapes/settings, 223-02 [db] migration 00035 (`get_public_app_settings` posters); W2 223-03 frontend seam, 223-04 dev-seed, 223-08 editor server; W3 223-05 steps/skip, 223-07 admin login poster; W4 223-06 partner strip; W5 223-09 OG tags; W6 223-10 share action; W7 223-11 editor partner UI, 223-12 E2E perm-front-page (+14); W8 223-13 editor/closed-project E2E (+2), 223-14 docs; W9 223-15 gates, full run 223-full judged against 222-full-6 (1111 + 16 = 1127, 151 projects), CI evidence (operator go-ahead for `ci-evidence/223-*`). No targeted E2E runs inside plans (operator ruling 2026-12-17).
+Phase: 223 (Front Pages and Sharing) — EXECUTING (15 plans in 9 waves; requirements FRONT-01..04, BAR-05; decisions D-01..D-08 plus planning assumptions A1-A12 in 223-CONTEXT.md)
+Plan: 1 of 15 done. 223-01 app-shared: `isWebUrl` (http/https only), `StoredPartnerLogoSchema`/`StoredPartnerLogosSchema` (strict at both levels, UUID id, per-locale `byLocale` images, locale alt, web `href`, at most `PARTNER_LOGOS_MAX` 12, duplicate id refused at the later entry), `adminPoster`/`shareImage` poster-shaped customization members, `header.showShare` (default true) and strict `frontPage.showSteps`/`skipIntro` (default false), 151f28dbb/3810ff46b/dac235776/78c45dc67, no E2E run (no served change), delta 0 against 222-full-6. Remaining: W1 223-02 [db] migration 00035; W2 223-03, 223-04, 223-08; W3 223-05, 223-07; W4 223-06; W5 223-09; W6 223-10; W7 223-11, 223-12 (+14); W8 223-13 (+2), 223-14; W9 223-15 full run against 222-full-6 (1111 + 16 = 1127).
 Last activity: 2026-12-18
 
 Phase: 222 (App-Rendered Captions) — COMPLETE (222-VERIFICATION human_needed 5/6: VIDEO-06/07/08 verified; open: operator iPhone re-walk of the I1-I4 and V5 fixes, or accept the automated runs)
@@ -51,7 +51,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** none (next Phase 223); Phases 219, 220, 221 and 222 complete
+**Current Plan:** 223-02 next (Phase 223, 1 of 15 done)
 
 ## Performance Metrics
 
@@ -172,4 +172,5 @@ The 2026-12-17 restack replayed the branch with `git rebase --onto`; the ranking
 **Stopped At:** 222-15 Task 1 done on 2026-12-17. The macOS VoiceOver walk ran on the operator's Mac three times: voiceover-video-20261217-211822 and -224130 red (4 of 5 tests), -225811 and -230332 green (12 passed). Findings V1-V4 of `222-WALK.md`: WebM clips re-encoded as VP9 Profile 0 (9a74938f5a; Profile 1 loads but never plays in macOS WebKit), the browser brought to the front after Guidepup's item chooser and the caption test replaying the ended clip (4107411760), the idle spinner hidden from assistive technology (1d8d1d3513, red-first unit test). Part B of 222-DEVICE-WALK.md rewritten for stack slot 1 (API 54421, dev server 5183 by `--port`, Vite started directly because the `dev` script resets `PUBLIC_SUPABASE_URL`) and its setup and cleanup steps run on the Mac (fce26883b9, 4e5405535f). 222-16 Task 2 done early: `tests/e2e-runs/222-full` green 1110/1110 (148 projects, the restack baseline; plan 15 added no E2E test), 29.7 min, no VOID, restore ok, at 4e5405535f, after build, lint:check and test:unit green. 222-16 Task 3: evidence commit 198dec50a (tree of 4e5405535f without .planning/, on origin/main 340a20070) pushed to ci-evidence/222-webkit-video-2, run 50164087957; the push of the feature head to ci-evidence/222-webkit-video started no run (300-file paths limit). Next: the iPhone pass (Task 2), its findings (Task 3), then 222-16 Task 1 re-checks; a code fix after the pass needs a new full run and evidence run.
 
 **2026-12-18 (222-16, overnight, operator away):** CI evidence run 50164087957 failed in five jobs; each finding was reproduced or measured, fixed at its cause and recorded as C1-C13 in `222-WALK.md` (fix commits 10c0e603c8..daea6e89ea; CI evidence run 50210216491 green in every job; visual baselines re-taken from CI's Linux actuals for the base's wrapped ScoreGauge labels). Local full runs 222-full-2, -3 and -4 green (1110), macOS WebKit project 222-16-wk-3 green (592). The iPhone pass is still the operator's.
-**Resume File:** .planning/workstreams/voter-production/phases/222-app-rendered-captions/222-15-PLAN.md
+**2026-12-18 (223-01):** 223-01 done: stored customization members adminPoster/shareImage/partnerLogos and settings header.showShare/frontPage, app-shared 672 tests, frontend check and 13550 unit tests green; no E2E run, delta 0.
+**Resume File:** .planning/workstreams/voter-production/phases/223-front-pages-and-sharing/223-02-PLAN.md
