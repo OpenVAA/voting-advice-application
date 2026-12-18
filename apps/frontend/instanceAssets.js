@@ -6,6 +6,8 @@
  * Each merged copy lives in its own directory, `static-<fingerprint>`, named after the inputs it was built from. A finished directory is never changed, replaced or renamed, so a path handed to one loader stays readable while another loader builds a copy from newer inputs. Copies built from other inputs, and leftover temporary directories, are removed once they are more than a day old. A running dev server keeps the copy it serves from ageing past that by refreshing its modification time every hour (`keepAssetsDirFresh`).
  *
  * The layer is present only when `instance/static/` holds at least one regular file; the tracked `instance/README.md` alone does not make it present.
+ *
+ * `instance/` here is the overlay directory `instanceDir` resolves: the repository's `instance/` unless `OPENVAA_INSTANCE_DIR` names another.
  */
 import { createHash } from 'node:crypto';
 import {
@@ -21,6 +23,7 @@ import {
   utimesSync
 } from 'node:fs';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
+import { instanceDir } from './instanceDir.js';
 
 /**
  * @typedef {object} FileEntry
@@ -39,12 +42,14 @@ import { basename, dirname, join, relative, resolve, sep } from 'node:path';
  *
  * A dir that already exists for the fingerprint is reused untouched apart from its own modification time, which is refreshed so that pruning counts it as recently handed out. Otherwise the merged copy is built in a fresh temporary sibling and renamed to the fingerprint path; when a loader running at the same time (`svelte-kit sync`, vite, svelte-check) placed the dir first, that one is kept and the temporary build removed. Either way no loader ever sees a partly copied dir, and no dir a loader received is replaced. Finally, the other merged dirs and temporary leftovers in `.instance/` are removed when they are more than a day old.
  *
- * @param {{ repoRoot: string, frontendDir: string }} options The repository root holding `instance/`, and the frontend workspace holding `static/`.
+ * @param {{ repoRoot: string, frontendDir: string, env?: Record<string, string | undefined> }} options The repository root, the frontend workspace holding `static/`, and the environment `instanceDir` reads the overlay directory from (the process's by default).
  * @returns {string} `'static'`, or the absolute path of the merged dir.
  */
-export function instanceAssetsDir({ repoRoot, frontendDir }) {
-  const instanceStatic = join(repoRoot, 'instance', 'static');
-  const instanceFiles = existsSync(instanceStatic) ? walk(instanceStatic, 'instance/static') : [];
+export function instanceAssetsDir({ repoRoot, frontendDir, env }) {
+  const instanceStatic = join(instanceDir({ repoRoot, env }), 'static');
+  const instanceFiles = existsSync(instanceStatic)
+    ? walk(instanceStatic, relative(repoRoot, instanceStatic).split(sep).join('/'))
+    : [];
   if (instanceFiles.length === 0) return 'static';
 
   const baseStatic = join(frontendDir, 'static');
