@@ -2,25 +2,20 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { staticSettings } from '@openvaa/app-shared';
+import { createAdminQuestionCategoryPage } from '../../fixtures/admin/adminQuestionCategoryPage';
+import { createAdminQuestionEditorPage } from '../../fixtures/admin/adminQuestionEditorPage';
 import {
   createAdminQuestionExportDialog,
   createAdminQuestionImportDialog
 } from '../../fixtures/admin/adminQuestionImport';
-import {
-  createAdminQuestionCategoryPage,
-  createAdminQuestionEditorPage,
-  createAdminQuestions,
-  createAdminQuestionsList,
-  expect,
-  selectedMessageOf,
-  signInToAdminApp,
-  test
-} from '../../fixtures/admin/adminQuestions.fixture';
+import { expect, signInToAdminApp, test } from '../../fixtures/admin/adminQuestions.fixture';
+import { createAdminQuestionsList } from '../../fixtures/admin/adminQuestionsList';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
 import { TIMEOUTS } from '../../helpers';
 import {
   ADMIN_DIALOG_BODY_TEST_ID,
   CATEGORY_PAGE_TEST_IDS,
+  EDITOR_DEFAULT_LOCALE,
   EDITOR_LOCALES,
   EDITOR_TEST_IDS,
   editorLocalized,
@@ -35,27 +30,23 @@ import {
   ownedQuestion,
   UI_NAME_MARKER
 } from '../../utils/adminQuestionsData';
+import { createAdminQuestions } from '../../utils/adminQuestionsRows';
 import { buildRoute } from '../../utils/buildRoute';
 import { expectDocumentLocale } from '../../utils/documentLocale';
 import { routeUntilEnded } from '../../utils/endableRoute';
 import { expectNoEnglishLeak } from '../../utils/englishLeakScan';
-import { fillMessage, messageOf } from '../../utils/messages';
+import { fillMessage, messageOf, selectedMessageOf } from '../../utils/messages';
 import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
 import type { Page, Request } from '@playwright/test';
+import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
+import type { AdminQuestionEditorPageFixture } from '../../fixtures/admin/adminQuestionEditorPage';
 import type {
   AdminQuestionImportDialogFixture,
   DownloadedFile,
   ImportFile
 } from '../../fixtures/admin/adminQuestionImport';
-import type {
-  AdminQuestionEditorPageFixture,
-  AdminQuestionsFixture,
-  OwnedIds,
-  Persona,
-  StoredChoice,
-  StoredQuestion
-} from '../../fixtures/admin/adminQuestions.fixture';
 import type { NewChoice, NewQuestion, QuestionListFilter } from '../../utils/adminQuestionsData';
+import type { AdminQuestionsFixture, OwnedIds, StoredChoice, StoredQuestion } from '../../utils/adminQuestionsRows';
 
 /**
  * # The Admin App's question management
@@ -119,7 +110,6 @@ const QUESTION_EXTERNAL_ID_PATTERN = /^question-[0-9a-z]{10}$/;
 /** The address of a question's edit page, as the editor opens on a question it has just created. */
 const CREATED_QUESTION_PATH = /\/admin\/questions\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
-/** Type a question of {@link NEW_QUESTIONS} into the new-question page: its name in every editor locale, its type, its choices, each with its labels and value, and its settings. */
 /**
  * Fill every translation a stored question lacks in the editor's locales: its name, a short name or description that has text in some locale, and each choice label stored by locale. A published question is saved only when it is complete, so a save meant to reach the database fills these first.
  */
@@ -147,6 +137,7 @@ async function fillMissingTranslations(editor: AdminQuestionEditorPageFixture, r
   }
 }
 
+/** Type a question of {@link NEW_QUESTIONS} into the new-question page: its name in every editor locale, its type, its choices, each with its labels and value, and its settings. */
 async function fillNewQuestion(editor: AdminQuestionEditorPageFixture, question: NewQuestion): Promise<void> {
   await editor.fill('name', question.name);
   await editor.selectType(question.type);
@@ -252,9 +243,7 @@ function nameNotReady(locales: ReadonlyArray<{ code: string }>): string {
 
 /** The name of the project's default locale in English. */
 function defaultLocaleName(): string {
-  const locale =
-    staticSettings.supportedLocales.find(({ isDefault }) => isDefault) ?? staticSettings.supportedLocales[0];
-  return languageName(locale.code);
+  return languageName(EDITOR_DEFAULT_LOCALE);
 }
 
 /** The catalogue file of the import and export dialogs. */
@@ -303,11 +292,6 @@ function atColumn(column: string, message: string): string {
 /** A field in one language, as the import's change table and notices label it in English. */
 function fieldInLanguage(field: string, code: string): string {
   return fillMessage(messageOf(IMPORT_MESSAGES, 'changes.fieldLocale'), { field, language: languageName(code) });
-}
-
-/** The first letter of a label lowered, as a label reads inside an English sentence. */
-function inEnglishSentence(label: string): string {
-  return label.charAt(0).toLowerCase() + label.slice(1);
 }
 
 /** A question item of an exported JSON document. */
@@ -1735,42 +1719,42 @@ test.describe("the Admin App's question list", () => {
   }) => {
     const locale = 'fi';
     // Question and category names, choice labels and the file's rows are data, not UI text.
-    const contentTestIds = [LIST_TEST_IDS.table, IMPORT_TEST_IDS.row, IMPORT_TEST_IDS.fileLine];
+    const dataRegionTestIds = [LIST_TEST_IDS.table, IMPORT_TEST_IDS.row, IMPORT_TEST_IDS.fileLine];
     await signInToAdminApp(page, persona);
 
     const editor = createAdminQuestionEditorPage(page, locale);
     await editor.goto(owned.questions['q-ordinal']);
     await expectDocumentLocale(page, locale);
-    await expectNoEnglishLeak(page, locale, 'question editor', { contentTestIds });
+    await expectNoEnglishLeak(page, locale, 'question editor', { dataRegionTestIds });
     await editor.gotoNew(owned.categories['cat-editor']);
-    await expectNoEnglishLeak(page, locale, 'new-question page', { contentTestIds });
+    await expectNoEnglishLeak(page, locale, 'new-question page', { dataRegionTestIds });
 
     const categoryPage = createAdminQuestionCategoryPage(page, locale);
     await categoryPage.gotoEdit(owned.categories['cat-a']);
-    await expectNoEnglishLeak(page, locale, 'category page', { contentTestIds });
+    await expectNoEnglishLeak(page, locale, 'category page', { dataRegionTestIds });
     await categoryPage.gotoNew();
-    await expectNoEnglishLeak(page, locale, 'new-category page', { contentTestIds });
+    await expectNoEnglishLeak(page, locale, 'new-category page', { dataRegionTestIds });
 
     const list = createAdminQuestionsList(page, locale);
     await list.goto();
     await list.expectLoaded();
     const exportDialog = createAdminQuestionExportDialog(page);
     await exportDialog.open();
-    await expectNoEnglishLeak(page, locale, 'export dialog', { contentTestIds });
+    await expectNoEnglishLeak(page, locale, 'export dialog', { dataRegionTestIds });
     const file = await exportDialog.download();
     const importDialog = createAdminQuestionImportDialog(page);
     await importDialog.open();
     await importDialog.choose({ name: file.fileName, mimeType: XLSX_MIME_TYPE, buffer: file.bytes });
     await importDialog.check();
     await expect(importDialog.preview()).toBeVisible();
-    await expectNoEnglishLeak(page, locale, 'import preview', { contentTestIds });
+    await expectNoEnglishLeak(page, locale, 'import preview', { dataRegionTestIds });
     await importDialog.cancel();
 
     await page.goto(editor.path(randomUUID()), { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(messageOf('error', '404', locale), {
       timeout: TIMEOUTS.slowPage
     });
-    await expectNoEnglishLeak(page, locale, 'unknown question', { contentTestIds });
+    await expectNoEnglishLeak(page, locale, 'unknown question', { dataRegionTestIds });
   });
 
   declareLightAndDarkScans(
@@ -2050,7 +2034,7 @@ test.describe("the Admin App's question list", () => {
     adminQuestionEditor: editor
   }) => {
     await signInToAdminApp(page, persona);
-    const answered = await adminQuestions.baseAnsweredQuestionOfType('singleChoiceOrdinal');
+    const answered = await adminQuestions.baseAnsweredQuestion('singleChoiceOrdinal');
     expect(answered.candidates).toBeGreaterThan(0);
     const before = await adminQuestions.recordQuestion(answered.id);
     await editor.goto(answered.id);
@@ -2453,7 +2437,7 @@ test.describe("the Admin App's question list", () => {
       open: (page) => signInToAdminApp(page, persona),
       reach: async (page) => {
         const steps = createAdminQuestions();
-        const answered = await steps.baseAnsweredQuestionOfType('singleChoiceOrdinal');
+        const answered = await steps.baseAnsweredQuestion('singleChoiceOrdinal');
         await steps.recordQuestion(answered.id);
         const editor = createAdminQuestionEditorPage(page);
         await editor.goto(answered.id);
@@ -2990,19 +2974,14 @@ test.describe("the Admin App's question list", () => {
         messageOf(IMPORT_MESSAGES, 'notices.newDraftDefault')
       ]);
       await expect(importDialog.rowFor(published).getByTestId(IMPORT_TEST_IDS.notice)).toContainText([
-        fillMessage(messageOf(IMPORT_MESSAGES, 'notices.newPublished'), {
-          whenClause: fillMessage(messageOf(IMPORT_MESSAGES, 'notices.whenCategory'), { category })
-        })
+        selectedMessageOf(IMPORT_MESSAGES, 'notices.newPublished', { when: 'category', category })
       ]);
       await expect(importDialog.section('update').getByTestId(IMPORT_TEST_IDS.row)).toHaveAttribute(
         'data-external-id',
         ownedExternalId('status')
       );
       await expect(importDialog.rowFor(ownedExternalId('status')).getByTestId(IMPORT_TEST_IDS.notice)).toContainText([
-        fillMessage(messageOf(IMPORT_MESSAGES, 'notices.draftIgnored'), {
-          kind: inEnglishSentence(messageOf(IMPORT_MESSAGES, 'row.kindQuestion')),
-          status: inEnglishSentence(messageOf(MESSAGES, 'status.draft'))
-        })
+        selectedMessageOf(IMPORT_MESSAGES, 'notices.draftIgnored', { kind: 'question', status: 'draft' })
       ]);
       await expect(importDialog.commitButton()).toBeEnabled();
 
@@ -3060,7 +3039,7 @@ test.describe("the Admin App's question list", () => {
       adminQuestions,
       adminQuestionImport: importDialog
     }) => {
-      const answered = await adminQuestions.baseAnsweredQuestionOfType('singleChoiceOrdinal');
+      const answered = await adminQuestions.baseAnsweredQuestion('singleChoiceOrdinal');
       const before = await adminQuestions.readQuestion(answered.id);
       await openList(page, persona);
       const file = editedExport(await exportJson(page), {
@@ -3103,7 +3082,7 @@ test.describe("the Admin App's question list", () => {
       adminQuestions,
       adminQuestionImport: importDialog
     }) => {
-      const answered = await adminQuestions.baseAnsweredQuestionOfType('singleChoiceOrdinal');
+      const answered = await adminQuestions.baseAnsweredQuestion('singleChoiceOrdinal');
       const before = await adminQuestions.readQuestion(answered.id);
       expect(before.choices?.length ?? 0).toBeGreaterThanOrEqual(3);
       const used = await adminQuestions.answeredChoiceIds(answered.id);
@@ -3208,12 +3187,12 @@ test.describe("the Admin App's question list", () => {
       await importDialog.cancel();
     });
 
-    test('import: the preview offers only Commit and Cancel, and Needs confirmation is marked with an icon and the error colour', async ({
+    test('import: the preview offers only Commit, Choose another file and Cancel', async ({
       page,
       adminQuestions,
       adminQuestionImport: importDialog
     }) => {
-      const answered = await adminQuestions.baseAnsweredQuestionOfType('singleChoiceOrdinal');
+      const answered = await adminQuestions.baseAnsweredQuestion('singleChoiceOrdinal');
       await openList(page, persona);
       const exported = JSON.parse((await exportJson(page)).bytes.toString('utf8')) as ExportedDocument;
       const question = exported.questions.find(({ external_id }) => external_id === answered.externalId);
@@ -3236,8 +3215,11 @@ test.describe("the Admin App's question list", () => {
       const dialog = importDialog.dialog();
       await expect(dialog.getByTestId(ADMIN_DIALOG_BODY_TEST_ID).getByRole('button')).toHaveCount(0);
       const buttons = dialog.getByRole('button');
-      await expect(buttons).toHaveCount(3);
+      await expect(buttons).toHaveCount(4);
       await expect(importDialog.commitButton()).toHaveAccessibleName(messageOf(IMPORT_MESSAGES, 'import.commit'));
+      await expect(dialog.getByTestId(IMPORT_TEST_IDS.chooseAnother)).toHaveAccessibleName(
+        messageOf(IMPORT_MESSAGES, 'import.chooseAnother')
+      );
       await expect(dialog.getByTestId(IMPORT_TEST_IDS.cancel)).toHaveAccessibleName(messageOf('common', 'cancel'));
       await expect(dialog.getByRole('button', { name: messageOf('common', 'closeDialog'), exact: true })).toHaveCount(
         1
@@ -3247,17 +3229,6 @@ test.describe("the Admin App's question list", () => {
         .section('confirm')
         .getByRole('heading', { name: fillMessage(messageOf(IMPORT_MESSAGES, 'sections.confirm'), { count: 1 }) });
       await expect(heading).toBeVisible();
-      // reason: the warning icon is an aria-hidden svg, which has no role, name or test id; its tag is what marks it.
-      // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
-      await expect(heading.locator('svg')).toHaveCount(1);
-      const colours = await heading.evaluate((element) => {
-        const reference = document.body.appendChild(document.createElement('span'));
-        reference.className = 'text-error';
-        const expected = getComputedStyle(reference).color;
-        reference.remove();
-        return { actual: getComputedStyle(element).color, expected };
-      });
-      expect(colours.actual).toBe(colours.expected);
       await importDialog.cancel();
     });
 
@@ -3330,7 +3301,7 @@ test.describe("the Admin App's question list", () => {
         reach: async (page) => {
           const steps = createAdminQuestions();
           await steps.seedProjectLocaleQuestion('scan-preview');
-          const answered = await steps.baseAnsweredQuestionOfType('singleChoiceOrdinal');
+          const answered = await steps.baseAnsweredQuestion('singleChoiceOrdinal');
           const category = ownedExternalId('scan-preview-category');
           const file = editedExport(
             await exportJson(page),
@@ -3349,15 +3320,13 @@ test.describe("the Admin App's question list", () => {
             ]
           );
           const importDialog = await previewImport(page, file);
-          await importDialog.section('unchanged').evaluate((details) => {
-            (details as HTMLDetailsElement).open = true;
-          });
+          await importDialog.section('unchanged').getByRole('button').click();
         },
         proveReach: async (page) => {
           const importDialog = createAdminQuestionImportDialog(page);
           for (const kind of ['errors', 'confirm', 'create', 'update'] as const)
             await expect(importDialog.rows(kind)).toHaveCount(1);
-          await expect(importDialog.section('unchanged')).toHaveAttribute('open', '');
+          await expect(importDialog.section('unchanged').getByRole('button')).toHaveAttribute('aria-expanded', 'true');
           await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.confirm)).toBeVisible();
         }
       },

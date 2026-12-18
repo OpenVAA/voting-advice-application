@@ -13,14 +13,16 @@
 import { expect } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
+import { messagesOf } from './messages';
 import { TESTS_DIR } from './testsDir';
+import { MESSAGES_RELATIVE_PATH } from '../support/preflight';
 import type { Page } from '@playwright/test';
 
 /** The message catalogue directory, one folder per locale. */
-const MESSAGES_DIR = path.join(TESTS_DIR, '..', '..', 'apps', 'frontend', 'messages');
+const MESSAGES_DIR = path.join(TESTS_DIR, '../..', MESSAGES_RELATIVE_PATH);
 
 /** The locale whose values are compared against. */
-const ENGLISH = 'en';
+export const ENGLISH_LOCALE = 'en';
 
 /** The catalogue namespaces the Admin App renders, scanned by default. */
 export const DEFAULT_SCANNED_NAMESPACES: ReadonlyArray<string> = ['adminApp.', 'common.', 'error.', 'components.'];
@@ -44,6 +46,12 @@ export interface LeakCatalogue {
   readonly locale: Readonly<Record<string, string>>;
 }
 
+/** One English string found on a page, with the catalogue key it is the English value of; a fixed fallback has no key. */
+export interface EnglishLeak {
+  readonly text: string;
+  readonly key?: string;
+}
+
 /** Options of {@link findEnglishLeaks}. */
 export interface FindEnglishLeaksOptions {
   /** The key prefixes scanned. @default DEFAULT_SCANNED_NAMESPACES */
@@ -54,51 +62,66 @@ export interface FindEnglishLeaksOptions {
   readonly allowlist?: ReadonlyArray<string>;
 }
 
-/** One English string found on a page, with the catalogue key it is the English value of; a fixed fallback has no key. */
-export interface EnglishLeak {
-  readonly text: string;
-  readonly key?: string;
+/** Options of {@link expectNoEnglishLeak}. */
+export interface ExpectNoEnglishLeakOptions extends FindEnglishLeaksOptions {
+  /** The test ids of the page's data regions; nothing inside an element carrying one is scanned. */
+  readonly dataRegionTestIds?: ReadonlyArray<string>;
 }
 
-/** Collapse runs of whitespace into one space and trim. */
-function normalise(text: string): string {
-  return text.replace(/\s+/g, ' ').trim();
-}
+/**
+ * Fail if the page shows an English catalogue string its locale translates differently, or a fixed English fallback, as visible text or as an `aria-label`, `title`, `placeholder` or `alt` value.
+ *
+ * @param page - The page, rendered and settled in `locale`.
+ * @param locale - The locale the page was opened in.
+ * @param label - Names the page in the failure message.
+ * @param options - The page's data regions by test id, and the options of {@link findEnglishLeaks}.
+ */
+export async function expectNoEnglishLeak(
+  page: Page,
+  locale: string,
+  label: string,
+  options: ExpectNoEnglishLeakOptions = {}
+): Promise<void> {
+  const strings = await page.evaluate((dataRegionTestIds) => {
+    const found: Array<string> = [];
+    const skipTags = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
+    const attributes = ['aria-label', 'title', 'placeholder', 'alt'];
+    const excluded = new Set(dataRegionTestIds);
 
-/** Add every string message of a catalogue object to `into`, by dotted key; variant messages (arrays and objects with `match`, `selectors` or `declarations`) are not plain strings and are left out. */
-function flattenMessages(node: unknown, prefix: string, into: Record<string, string>): void {
-  if (typeof node === 'string') {
-    if (prefix) into[prefix] = node;
-    return;
-  }
-  if (node === null || typeof node !== 'object' || Array.isArray(node)) return;
-  if ('declarations' in node || 'selectors' in node || 'match' in node) return;
-  for (const [segment, value] of Object.entries(node as Record<string, unknown>)) {
-    flattenMessages(value, prefix ? `${prefix}.${segment}` : segment, into);
-  }
-}
+    function scanned(element: Element): boolean {
+      if (skipTags.has(element.tagName)) return false;
+      if (typeof element.checkVisibility === 'function' && !element.checkVisibility()) return false;
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        const testId = node.getAttribute('data-testid');
+        if (testId && excluded.has(testId)) return false;
+      }
+      return true;
+    }
 
-const readCatalogues = new Map<string, Readonly<Record<string, string>>>();
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement;
+      if (parent && scanned(parent) && node.nodeValue) found.push(node.nodeValue);
+    }
+    for (const element of Array.from(document.body.querySelectorAll('*'))) {
+      if (!scanned(element)) continue;
+      for (const attribute of attributes) {
+        const value = element.getAttribute(attribute);
+        if (value) found.push(value);
+      }
+    }
+    return found;
+  }, options.dataRegionTestIds ?? []);
 
-/** Every string message of a locale's catalogue files, by dotted key. Each file's top-level key is its namespace. */
-function readCatalogue(locale: string): Readonly<Record<string, string>> {
-  const cached = readCatalogues.get(locale);
-  if (cached) return cached;
-  const dir = path.join(MESSAGES_DIR, locale);
-  const messages: Record<string, string> = {};
-  for (const file of fs.readdirSync(dir)) {
-    if (!file.endsWith('.json')) continue;
-    flattenMessages(JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')) as unknown, '', messages);
-  }
-  if (Object.keys(messages).length < 400)
-    throw new Error(`englishLeakScan: ${dir} holds only ${Object.keys(messages).length} messages`);
-  readCatalogues.set(locale, messages);
-  return messages;
-}
-
-/** Whether a string has at least two letters. */
-function hasTwoLetters(text: string): boolean {
-  return (text.match(/\p{L}/gu) ?? []).length >= 2;
+  expect(strings.length, `the English-leak scan of "${label}" read no text`).toBeGreaterThan(0);
+  const leaks = findEnglishLeaks(strings, locale, options);
+  const report = leaks.map(
+    ({ text, key }) => `  - "${text}"${key ? ` (the English value of ${key})` : ' (a fixed English fallback)'}`
+  );
+  expect(
+    leaks,
+    `"${label}" in ${locale} shows English text the ${locale} catalogue translates differently:\n${report.join('\n')}`
+  ).toEqual([]);
 }
 
 /**
@@ -114,10 +137,10 @@ export function findEnglishLeaks(
   locale: string,
   options: FindEnglishLeaksOptions = {}
 ): Array<EnglishLeak> {
-  if (locale === ENGLISH) return [];
+  if (locale === ENGLISH_LOCALE) return [];
   const namespaces = options.namespaces ?? DEFAULT_SCANNED_NAMESPACES;
   const allowlist = new Set((options.allowlist ?? SEED_TEXT_ALLOWLIST).map(normalise));
-  const en = options.catalogue?.en ?? readCatalogue(ENGLISH);
+  const en = options.catalogue?.en ?? readCatalogue(ENGLISH_LOCALE);
   const translated = options.catalogue?.locale ?? readCatalogue(locale);
 
   const localeValues = new Set(Object.values(translated).map(normalise));
@@ -147,64 +170,44 @@ export function findEnglishLeaks(
   return leaks;
 }
 
-/** Options of {@link expectNoEnglishLeak}. */
-export interface ExpectNoEnglishLeakOptions extends FindEnglishLeaksOptions {
-  /** The test ids of the page's data regions; nothing inside an element carrying one is scanned. */
-  readonly contentTestIds?: ReadonlyArray<string>;
+/** Collapse runs of whitespace into one space and trim. */
+function normalise(text: string): string {
+  return text.replace(/\s+/g, ' ').trim();
 }
 
-/**
- * Fail if the page shows an English catalogue string its locale translates differently, or a fixed English fallback, as visible text or as an `aria-label`, `title`, `placeholder` or `alt` value.
- *
- * @param page - The page, rendered and settled in `locale`.
- * @param locale - The locale the page was opened in.
- * @param label - Names the page in the failure message.
- * @param options - The page's data regions by test id, and the options of {@link findEnglishLeaks}.
- */
-export async function expectNoEnglishLeak(
-  page: Page,
-  locale: string,
-  label: string,
-  options: ExpectNoEnglishLeakOptions = {}
-): Promise<void> {
-  const strings = await page.evaluate((contentTestIds) => {
-    const found: Array<string> = [];
-    const skipTags = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
-    const attributes = ['aria-label', 'title', 'placeholder', 'alt'];
-    const excluded = new Set(contentTestIds);
+/** Whether a string has at least two letters. */
+function hasTwoLetters(text: string): boolean {
+  return (text.match(/\p{L}/gu) ?? []).length >= 2;
+}
 
-    function scanned(element: Element): boolean {
-      if (skipTags.has(element.tagName)) return false;
-      if (typeof element.checkVisibility === 'function' && !element.checkVisibility()) return false;
-      for (let node: Element | null = element; node; node = node.parentElement) {
-        const testId = node.getAttribute('data-testid');
-        if (testId && excluded.has(testId)) return false;
-      }
-      return true;
-    }
+const readCatalogues = new Map<string, Readonly<Record<string, string>>>();
 
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const parent = node.parentElement;
-      if (parent && scanned(parent) && node.nodeValue) found.push(node.nodeValue);
-    }
-    for (const element of Array.from(document.body.querySelectorAll('*'))) {
-      if (!scanned(element)) continue;
-      for (const attribute of attributes) {
-        const value = element.getAttribute(attribute);
-        if (value) found.push(value);
-      }
-    }
-    return found;
-  }, options.contentTestIds ?? []);
+/** Every string message of a locale's catalogue files, by dotted key. Each file's namespace is its name. */
+function readCatalogue(locale: string): Readonly<Record<string, string>> {
+  const cached = readCatalogues.get(locale);
+  if (cached) return cached;
+  const dir = path.join(MESSAGES_DIR, locale);
+  const messages: Record<string, string> = {};
+  for (const name of fs.readdirSync(dir)) {
+    if (!name.endsWith('.json')) continue;
+    const file = name.slice(0, -'.json'.length);
+    flattenMessages(messagesOf(file, locale), file, messages);
+  }
+  if (Object.keys(messages).length < 400)
+    throw new Error(`englishLeakScan: ${dir} holds only ${Object.keys(messages).length} messages`);
+  readCatalogues.set(locale, messages);
+  return messages;
+}
 
-  expect(strings.length, `the English-leak scan of "${label}" read no text`).toBeGreaterThan(0);
-  const leaks = findEnglishLeaks(strings, locale, options);
-  const report = leaks.map(
-    ({ text, key }) => `  - "${text}"${key ? ` (the English value of ${key})` : ' (a fixed English fallback)'}`
-  );
-  expect(
-    leaks,
-    `"${label}" in ${locale} shows English text the ${locale} catalogue translates differently:\n${report.join('\n')}`
-  ).toEqual([]);
+/** Add every string message of a catalogue object to `into`, by dotted key; variant messages (arrays and objects with `match`, `selectors` or `declarations`) are not plain strings and are left out. */
+function flattenMessages(node: unknown, prefix: string, into: Record<string, string>): void {
+  if (typeof node === 'string') {
+    if (prefix) into[prefix] = node;
+    return;
+  }
+  if (node === null || typeof node !== 'object' || Array.isArray(node)) return;
+  if ('declarations' in node || 'selectors' in node || 'match' in node) return;
+  for (const [segment, value] of Object.entries(node as Record<string, unknown>)) {
+    flattenMessages(value, prefix ? `${prefix}.${segment}` : segment, into);
+  }
 }

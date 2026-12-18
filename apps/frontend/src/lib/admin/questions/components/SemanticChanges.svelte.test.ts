@@ -1,5 +1,5 @@
 /**
- * `SemanticChanges.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: one list item per change in the given order, each worded by its catalogue key with type and category-type labels, choice labels in the UI locale with the default-locale fallback and a position or id when both are empty, value numbers, the added count, the limit and scope parts joined in the UI locale, the rest props on the list, and no axe violation.
+ * `SemanticChanges.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: one list item per change in the given order, each worded by its catalogue key with type and category-type labels, choice labels in the UI locale with the default-locale fallback and a position or id when both are empty, value numbers, the added count, the limit and scope parts joined in the UI locale, the rest props on the list, the answer counts' paragraph before the list only when counts are given, and no axe violation.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -119,5 +119,18 @@ describe('SemanticChanges', () => {
     expect(list?.getAttribute('aria-label')).toBe('x');
     for (const name of ['list-disc', 'ps-lg', 'gap-xs', 'flex', 'flex-col']) expect(list?.classList).toContain(name);
     await expectNoAxeViolations(target);
+  });
+
+  it('states the answer counts before the list only when they are given', () => {
+    const changes: Array<SemanticChange> = [{ code: 'choiceAdded', count: 1 }];
+    expect(render({ changes }).querySelector('p')).toBeNull();
+    const counted = render({ changes, counts: { candidates: 4, organizations: 1 } });
+    expect(counted.firstElementChild?.tagName).toBe('P');
+    expect(counted.querySelector('p')?.textContent?.trim()).toBe(
+      `${Q}.editor.confirm.counts${JSON.stringify({ candidates: 4, parties: 1 })}`
+    );
+    expect(render({ changes, counts: null }).querySelector('p')?.textContent?.trim()).toBe(
+      `${Q}.editor.confirm.countsUnknown`
+    );
   });
 });

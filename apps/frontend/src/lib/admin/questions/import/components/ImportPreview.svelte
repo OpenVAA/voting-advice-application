@@ -6,18 +6,16 @@ The body of the question import's preview: what the file would change, row by ro
 
 - The file line names the file, its format and its size; the file's own notices follow it once.
 - The summary band counts what the import would do.
-- The rows are in a region of their own that scrolls and takes focus. In a dialog it gives up height first, down to 10rem, so the summary, the confirmation and the dialog's actions stay in view; it is never taller than its rows. Its sections come in a fixed order — Errors, Needs confirmation, Create, Update, Unchanged — each shown only when it has rows, the Needs confirmation heading in the error colour with a warning icon; a row is in exactly one of them, in file order. Unchanged is closed by default and its rows are one line each unless they carry notices.
+- The rows are in a region of their own that scrolls and takes focus. In a dialog it gives up height first, down to 10rem, so the summary, the confirmation and the dialog's actions stay in view; it is never taller than its rows. Its sections come in a fixed order — Errors, Needs confirmation, Create, Update, Unchanged — each shown only when it has rows, the Needs confirmation heading in the error colour with a warning icon; a row is in exactly one of them, in file order. Unchanged is an expander, closed by default, and its rows are one line each unless they carry notices.
 - The confirmation checkbox shows only when an answered question's change alters what its answers mean; one tick covers every listed row.
 
 ### Properties
 
 - `plan`: the plan to show.
 - `read`: the parsed file's name, format and size.
-- `defaultLocale`: the project's default locale.
 - `confirmed`: whether the confirmation is ticked. @default false
 - `serverCheckPending`: whether the server check waits for the errors to be fixed. @default false
 - `categoryNames`: the display name of each category by its external id.
-- `idPrefix`: the prefix of the ids inside. @default a generated id
 - Any valid attributes of a `<div>` element.
 
 ### Callbacks
@@ -30,7 +28,6 @@ The body of the question import's preview: what the file would change, row by ro
 <ImportPreview
   plan={session.plan}
   read={session.read}
-  defaultLocale={getDefaultLocale()}
   confirmed={session.confirmed}
   onConfirm={(checked) => session.setConfirmed(checked)} />
 ```
@@ -39,6 +36,7 @@ The body of the question import's preview: what the file would change, row by ro
 <script lang="ts">
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { projectLocaleNames } from '#lib/admin/utils/localeNames.ts';
+  import { Expander } from '#lib/components/expander/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
@@ -50,19 +48,17 @@ The body of the question import's preview: what the file would change, row by ro
   import type { ImportPlanRow } from '../importPlan.type';
   import type { ImportPreviewProps } from './ImportPreview.type';
 
-  const uid = $props.id();
-
   let {
     plan,
     read,
-    defaultLocale,
     confirmed = false,
     onConfirm,
     serverCheckPending = false,
     categoryNames = {},
-    idPrefix = uid,
     ...restProps
   }: ImportPreviewProps = $props();
+
+  const uid = $props.id();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -134,54 +130,53 @@ The body of the question import's preview: what the file would change, row by ro
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div
     role="region"
-    aria-labelledby="{idPrefix}-preview-heading"
+    aria-label={t('adminApp.import.import.previewRegion')}
     tabindex="0"
     class="border-base-300 focus-visible:outline-primary relative min-h-[min(10rem,var(--import-rows-height))] shrink overflow-y-auto border-y focus-visible:outline-2"
     style:--import-rows-height="{fullHeight}px"
     bind:offsetHeight={regionOuterHeight}
     bind:clientHeight={regionInnerHeight}
     data-testid="admin-import-preview">
-    <h3 id="{idPrefix}-preview-heading" class="sr-only">{t('adminApp.import.import.previewRegion')}</h3>
     <div class="gap-lg py-md flex flex-col" bind:clientHeight={rowsHeight}>
       {#each LISTED as key (key)}
         {@const rows = sections[key]}
         {#if rows.length}
           <section
             class="gap-sm flex flex-col"
-            aria-labelledby="{idPrefix}-section-{key}"
+            aria-labelledby="{uid}-section-{key}"
             data-testid="admin-import-section-{key}">
             {#if key === 'confirm'}
-              <h3 id="{idPrefix}-section-{key}" class="text-md text-error gap-xs flex items-center">
+              <h4 id="{uid}-section-{key}" class="text-md text-error gap-xs flex items-center">
                 <Icon name="warning" aria-hidden="true" />
                 {t(`adminApp.import.sections.${key}`, { count: rows.length })}
-              </h3>
+              </h4>
             {:else}
-              <h3 id="{idPrefix}-section-{key}" class="text-md">
+              <h4 id="{uid}-section-{key}" class="text-md">
                 {t(`adminApp.import.sections.${key}`, { count: rows.length })}
-              </h3>
+              </h4>
             {/if}
             {#if INTROS[key]}
               <p class="small-info">{t(INTROS[key])}</p>
             {/if}
             <ul class="gap-md flex flex-col">
               {#each rows as row (row)}
-                <ImportRow {row} {defaultLocale} categoryName={categoryNameOf(row)} />
+                <ImportRow {row} categoryName={categoryNameOf(row)} />
               {/each}
             </ul>
           </section>
         {/if}
       {/each}
       {#if sections.unchanged.length}
-        <details data-testid="admin-import-section-unchanged">
-          <summary class="min-h-touch flex cursor-pointer items-center font-bold">
-            {t('adminApp.import.sections.unchanged', { count: sections.unchanged.length })}
-          </summary>
-          <ul class="gap-md mt-sm flex flex-col">
+        <Expander
+          title={t('adminApp.import.sections.unchanged', { count: sections.unchanged.length })}
+          titleClass="min-h-touch font-bold"
+          data-testid="admin-import-section-unchanged">
+          <ul class="gap-md flex flex-col">
             {#each sections.unchanged as row (row)}
-              <ImportRow {row} {defaultLocale} compact={row.notices.length === 0} categoryName={categoryNameOf(row)} />
+              <ImportRow {row} compact={row.notices.length === 0} categoryName={categoryNameOf(row)} />
             {/each}
           </ul>
-        </details>
+        </Expander>
       {/if}
     </div>
   </div>
@@ -189,7 +184,7 @@ The body of the question import's preview: what the file would change, row by ro
   {#if plan.confirmSet.length}
     <FormField
       type="checkbox"
-      id="{idPrefix}-confirm"
+      id="{uid}-confirm"
       label={t('adminApp.import.confirm.label', { count: plan.confirmSet.length })}
       hint={t('adminApp.import.confirm.hint')}
       checked={confirmed}

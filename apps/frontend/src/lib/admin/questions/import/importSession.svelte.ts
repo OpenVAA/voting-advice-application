@@ -2,22 +2,23 @@ import { planQuestionImport } from '#lib/admin/questions/import/planQuestionImpo
 import { readImportFile } from '#lib/admin/questions/import/readImportFile.ts';
 import type { InterchangeIssue } from '@openvaa/app-shared';
 import type { ImportCommitRefusal } from '#lib/admin/questions/import/importMessages.ts';
-import type { ImportPlan, ImportPlanRow, ImportStoredSnapshot } from '#lib/admin/questions/import/importPlan.type.ts';
+import type {
+  CheckedReply,
+  ImportedReply,
+  ImportPlan,
+  ImportPlanRow,
+  ImportStoredSnapshot,
+  RefusedRow
+} from '#lib/admin/questions/import/importPlan.type.ts';
 import type { ImportFileRead } from '#lib/admin/questions/import/readImportFile.ts';
-import type { AnswerTotal } from '#lib/api/adminWriter.ts';
+import type { ActionResult } from '$app/forms';
 
 /**
  * The import dialog's steps as state, apart from the DOM: the file is read and parsed in the browser, a clean parse is checked by the server and planned over its snapshot, the preview's commit is enabled or disabled with a reason, and the commit is one request whose reply becomes the result, a stale banner or a refusal banner. The module posts through the `postAction` it is given and imports no `$app` module.
  */
 
-/** A form action's reply, as SvelteKit's `deserialize` gives it. */
-export type ImportActionReply =
-  | { type: 'success' | 'failure'; status: number; data?: Record<string, unknown> }
-  | { type: 'redirect'; status: number; location: string }
-  | { type: 'error'; status?: number; error: unknown };
-
 /** Post a form action of the questions page, answering `null` when the request itself failed. */
-export type ImportPostAction = (action: string, fields: Record<string, string>) => Promise<ImportActionReply | null>;
+export type ImportPostAction = (action: string, fields: Record<string, string>) => Promise<ActionResult | null>;
 
 /** The step the dialog shows. */
 export type ImportStep = 'choose' | 'checking' | 'preview' | 'result';
@@ -32,7 +33,11 @@ export type ImportParsedFile = Extract<ImportFileRead, { type: 'parsed' }>;
 export type ImportBanner = { kind: 'stale'; count: number } | { kind: Exclude<ImportCommitRefusal, 'stale'> };
 
 /** The counts of a saved import. */
-export type ImportResult = { created: number; updated: number; autoCategories: number; drafts: number };
+export type ImportResult = Omit<ImportedReply, 'type'>;
+
+/** Why the server check did not answer a snapshot: the request failed, the admin may not import, or stored rows the format cannot carry. */
+export type ImportCheckRefusal =
+  { kind: 'failed' } | { kind: 'forbidden' } | { kind: 'refusedRows'; items: Array<Pick<RefusedRow, 'kind' | 'code'>> };
 
 /** Why the commit is disabled, the first that applies: errors in the file, the server check running, nothing to import, or the confirmation not ticked. */
 export type ImportCommitReason =
@@ -67,8 +72,8 @@ export class ImportSession {
   plan = $state.raw<ImportPlan | null>(null);
   /** Whether the server check waits for the file's parse errors to be fixed. */
   serverCheckPending = $state(false);
-  /** Whether the last server check failed to run. */
-  checkFailed = $state(false);
+  /** Why the last server check answered no snapshot, or `null`. */
+  checkRefusal = $state.raw<ImportCheckRefusal | null>(null);
   /** Whether the admin ticked the confirmation of the answered questions' changes. */
   confirmed = $state(false);
   /** The banner of a refused commit. */
@@ -120,12 +125,6 @@ export class ImportSession {
     await this.#check(run);
   }
 
-  /** Run the failed server check again on the same parsed file. */
-  async checkAgain(): Promise<void> {
-    if (!this.read || this.step !== 'checking' || this.pending) return;
-    await this.#check(this.#start({ keepFile: true }));
-  }
-
   /**
    * Tick or untick the confirmation of the answered questions' changes.
    * @param value - Whether it is ticked.
@@ -175,16 +174,14 @@ export class ImportSession {
   }
 
   /** Start a run: forget the previous one's results and return its number. */
-  #start({ keepFile = false }: { keepFile?: boolean } = {}): number {
+  #start(): number {
     this.#run += 1;
-    if (!keepFile) {
-      this.read = null;
-      this.fileError = null;
-    }
+    this.read = null;
+    this.fileError = null;
     this.stored = null;
     this.plan = null;
     this.serverCheckPending = false;
-    this.checkFailed = false;
+    this.checkRefusal = null;
     this.confirmed = false;
     this.banner = null;
     this.result = null;
@@ -203,7 +200,7 @@ export class ImportSession {
     const read = this.read;
     if (!read) return;
     this.step = 'checking';
-    this.checkFailed = false;
+    this.checkRefusal = null;
     this.pending = true;
     const reply = await this.#options.postAction('checkImport', {
       payload: JSON.stringify({ patch: read.result.patch })
@@ -212,7 +209,7 @@ export class ImportSession {
     this.pending = false;
     const checked = checkedOf(reply);
     if (!checked) {
-      this.checkFailed = true;
+      this.checkRefusal = checkRefusalOf(reply);
       return;
     }
     this.stored = checked.stored;
@@ -238,37 +235,33 @@ export function createImportSession(options: ImportSessionOptions): ImportSessio
   return new ImportSession(options);
 }
 
-/** The data of a `checkImport` reply. */
-type CheckedData = {
-  stored: ImportStoredSnapshot;
-  counts: Record<string, AnswerTotal | null>;
-  answersFit: Record<string, boolean>;
-};
-
-/** The data of a successful check, or `null` for any other reply. */
-function checkedOf(reply: ImportActionReply | null): CheckedData | null {
+/** The reply of a successful check, or `null` for any other reply. */
+function checkedOf(reply: ActionResult | null): CheckedReply | null {
   if (reply?.type !== 'success' || reply.data?.type !== 'checked') return null;
-  const { stored, counts, answersFit } = reply.data as Partial<CheckedData>;
-  if (!stored) return null;
-  return { stored, counts: counts ?? {}, answersFit: answersFit ?? {} };
+  const { stored, counts, answersFit } = reply.data;
+  return { type: 'checked', stored, counts, answersFit };
+}
+
+/** Why a check answered no snapshot, chosen by the reply's type and status alone. */
+function checkRefusalOf(reply: ActionResult | null): ImportCheckRefusal {
+  if (reply?.type !== 'failure') return { kind: 'failed' };
+  if (reply.status === 403) return { kind: 'forbidden' };
+  if (reply.data?.type === 'refusedRows' && Array.isArray(reply.data.items))
+    return { kind: 'refusedRows', items: reply.data.items };
+  return { kind: 'failed' };
 }
 
 /** The counts of a saved commit, or `null` for any other reply. */
-function importedOf(reply: ImportActionReply | null): ImportResult | null {
+function importedOf(reply: ActionResult | null): ImportResult | null {
   if (reply?.type !== 'success' || reply.data?.type !== 'imported') return null;
-  const data = reply.data;
-  return {
-    created: Number(data.created) || 0,
-    updated: Number(data.updated) || 0,
-    autoCategories: Number(data.autoCategories) || 0,
-    drafts: Number(data.drafts) || 0
-  };
+  const { created, updated, autoCategories, drafts } = reply.data;
+  return { created, updated, autoCategories, drafts };
 }
 
 /**
  * The banner of a refused commit, chosen by the reply's type and status alone. A plan the server finds errors in or nothing to commit for means the stored rows moved, worded as the database's refusal and as stale.
  */
-function bannerOf(reply: ImportActionReply | null): ImportBanner {
+function bannerOf(reply: ActionResult | null): ImportBanner {
   if (reply?.type !== 'failure') return { kind: 'failed' };
   if (reply.status === 403) return { kind: 'forbidden' };
   switch (reply.data?.type) {

@@ -94,14 +94,13 @@ describe('ImportRow', () => {
           { code: 'invalid_boolean', path: ['questions', 1, 'required'], row: 2, column: 'required' },
           { code: 'empty_external_id', path: ['questions', 1], row: 2 }
         ]
-      }),
-      defaultLocale: 'en'
+      })
     });
     const card = target.querySelector('li[data-testid="admin-import-row"]');
     expect(card?.getAttribute('data-external-id')).toBe('q-taxes');
     expect(card?.getAttribute('data-kind')).toBe('question');
     for (const name of ['rounded-box', 'border', 'border-base-300', 'p-md']) expect(card?.classList).toContain(name);
-    expect(card?.querySelector('h4')?.textContent?.trim()).toBe('Verot');
+    expect(card?.querySelector('h5')?.textContent?.trim()).toBe('Verot');
     expect(card?.querySelector('p.small-info')?.textContent?.trim()).toBe(
       meta(`${R}.kindQuestion`, 'q-taxes', TABLE_LOCATION)
     );
@@ -127,19 +126,17 @@ describe('ImportRow', () => {
         names: {},
         outcome: 'error',
         issues: [{ code: 'invalid_value', path: ['questions', 1, 'type'], row: 2, column: 'type' }]
-      }),
-      defaultLocale: 'en'
+      })
     });
     const card = target.querySelector('li[data-testid="admin-import-row"]');
-    expect(card?.querySelector('h4')?.textContent?.trim()).toBe(TABLE_LOCATION);
+    expect(card?.querySelector('h5')?.textContent?.trim()).toBe(TABLE_LOCATION);
     expect(card?.querySelector('p.small-info')?.textContent?.trim()).toBe(`${R}.kindQuestion · ${TABLE_LOCATION}`);
     await expectNoAxeViolations(target);
   });
 
   it('locates a JSON row by its 1-based item and collection', async () => {
     const target = render({
-      row: row({ kind: 'category', externalId: 'c-economy', source: { position: 0, columns: {}, empty: [] } }),
-      defaultLocale: 'en'
+      row: row({ kind: 'category', externalId: 'c-economy', source: { position: 0, columns: {}, empty: [] } })
     });
     expect(target.querySelector('p.small-info')?.textContent?.trim()).toBe(
       meta(
@@ -157,14 +154,13 @@ describe('ImportRow', () => {
       row({ names: { file: { sv: 'Skatter' }, stored: { en: 'Stored taxes' } } }),
       row({ names: { stored: { en: 'Stored taxes' } } }),
       row({ names: {} })
-    ].map((value) => render({ row: value, defaultLocale: 'en' }).querySelector('h4')?.textContent?.trim());
+    ].map((value) => render({ row: value }).querySelector('h5')?.textContent?.trim());
     expect(titles).toEqual(['Taxes', 'Skatter', 'Stored taxes', 'q-taxes']);
   });
 
   it('renders notices with their info icon and hidden prefix', async () => {
     const target = render({
-      row: row({ outcome: 'create', notices: [{ code: 'newDraftDefault', params: {} }] }),
-      defaultLocale: 'en'
+      row: row({ outcome: 'create', notices: [{ code: 'newDraftDefault', params: {} }] })
     });
     const notice = target.querySelector('[data-testid="admin-import-notice"]');
     expect(notice?.classList).toContain('small-info');
@@ -183,7 +179,6 @@ describe('ImportRow', () => {
         categoryExternalId: 'c-economy',
         changes: [{ ref: { at: 'locale', field: 'name', locale: 'fi' }, before: 'Verot', after: 'Verotus' }]
       }),
-      defaultLocale: 'en',
       categoryName: 'Talous'
     });
     expect(target.querySelector('p.small-info')?.textContent?.trim()).toBe(
@@ -202,8 +197,7 @@ describe('ImportRow', () => {
       row: row({
         outcome: 'create',
         changes: [{ ref: { at: 'locale', field: 'name', locale: 'en' }, before: undefined, after: 'Taxes' }]
-      }),
-      defaultLocale: 'en'
+      })
     });
     expect(target.querySelector('p.small-info')?.textContent?.trim()).toBe(
       meta(`${R}.kindQuestion`, 'q-taxes', TABLE_LOCATION)
@@ -221,11 +215,10 @@ describe('ImportRow', () => {
         outcome: 'create',
         names: {},
         changes: [{ ref: { at: 'field', field: 'draft' }, before: undefined, after: true }]
-      }),
-      defaultLocale: 'en'
+      })
     });
     expect(target.querySelector('li')?.getAttribute('data-kind')).toBe('autoCategory');
-    expect(target.querySelector('h4')?.textContent?.trim()).toBe('c-new');
+    expect(target.querySelector('h5')?.textContent?.trim()).toBe('c-new');
     expect(target.querySelector('p.small-info')?.textContent?.trim()).toBe(`${R}.kindAutoCategory · c-new`);
     expect(target.querySelectorAll('[data-testid="admin-import-changes"] thead th')).toHaveLength(2);
     await expectNoAxeViolations(target);
@@ -240,8 +233,7 @@ describe('ImportRow', () => {
           changes: [{ code: 'choiceLabel', position: 1, id: 1, label: { en: 'Agree' } }],
           counts: { candidates: 3, organizations: 1 }
         }
-      }),
-      defaultLocale: 'en'
+      })
     });
     const card = target.querySelector('li[data-testid="admin-import-row"]');
     const semantic = card?.querySelector('[data-testid="admin-import-semantic"]');
@@ -261,18 +253,17 @@ describe('ImportRow', () => {
       row: row({
         outcome: 'update',
         confirm: { changes: [{ code: 'choiceAdded', count: 1 }], counts: null }
-      }),
-      defaultLocale: 'en'
+      })
     });
     expect(target.textContent).toContain('adminApp.questions.editor.confirm.countsUnknown');
     await expectNoAxeViolations(target);
   });
 
   it('renders a compact unchanged row as its title and meta only', async () => {
-    const target = render({ row: row({}), defaultLocale: 'en', compact: true });
+    const target = render({ row: row({}), compact: true });
     const line = target.querySelector('li[data-testid="admin-import-row"]');
     expect(line?.classList).not.toContain('border');
-    expect(line?.querySelector('h4')?.textContent?.trim()).toBe('Verot');
+    expect(line?.querySelector('h5')?.textContent?.trim()).toBe('Verot');
     expect(line?.querySelector('p.small-info')?.textContent?.trim()).toBe(
       meta(`${R}.kindQuestion`, 'q-taxes', TABLE_LOCATION)
     );

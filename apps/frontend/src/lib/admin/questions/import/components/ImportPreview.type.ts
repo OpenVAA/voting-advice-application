@@ -15,10 +15,6 @@ export type ImportPreviewProps = SvelteHTMLElements['div'] & {
    */
   read: ImportPreviewFile;
   /**
-   * The project's default locale, a row title's first fallback after the UI locale.
-   */
-  defaultLocale: string;
-  /**
    * Whether the confirmation of the answered questions' changes is ticked. @default false
    */
   confirmed?: boolean;
@@ -34,8 +30,4 @@ export type ImportPreviewProps = SvelteHTMLElements['div'] & {
    * The display name of each category by its external id, for an updated question's meta line.
    */
   categoryNames?: Readonly<Record<string, string>>;
-  /**
-   * The prefix of the ids of the region's heading, the sections' headings and the confirmation. @default a generated id
-   */
-  idPrefix?: string;
 };

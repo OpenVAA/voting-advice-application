@@ -13,13 +13,13 @@
  */
 
 import { expect, test } from '@playwright/test';
-import { FIRST_QUESTION_ID } from '../../../../apps/frontend/src/lib/routes/route';
-import { createAdminQuestionsList, selectedMessageOf } from '../../fixtures/admin/adminQuestions.fixture';
+import { createAdminQuestionsList } from '../../fixtures/admin/adminQuestionsList';
 import { createContestantProfilePage } from '../../fixtures/contestant/contestantProfilePage.fixture';
 import { createContestantQuestionsOverviewPage } from '../../fixtures/contestant/contestantQuestionsOverviewPage.fixture';
+import { answerAndAdvanceToResults } from '../../fixtures/voter/voter-journey.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { LIST_TEST_IDS } from '../../utils/adminQuestionsData';
-import { fillMessage, messageOf } from '../../utils/messages';
+import { fillMessage, messageOf, selectedMessageOf } from '../../utils/messages';
 import {
   CANDIDATE_EDITOR,
   CANDIDATE_FIRST_NAME,
@@ -66,35 +66,7 @@ const PUBLISHED_WALK = [PUB_1, PUB_2];
  */
 async function walkQuestions(page: Page): Promise<Array<string>> {
   await navigateToFirstQuestion(page);
-  const heading = page.getByTestId(testIds.voter.questions.heading);
-  const shown = new Array<string>();
-  for (let step = 0; step < 10 && !/\/results/.test(new URL(page.url()).pathname); step++) {
-    const previous = shown.at(-1);
-    // A question page is reused across questions, so the heading is read once it names a question other than the one answered before.
-    await expect
-      .poll(async () => MARKER.exec(await heading.innerText())?.[1] ?? null, {
-        message: `the question after ${previous ?? 'the start'} is shown`,
-        timeout: STAGE_BUDGET
-      })
-      .not.toBe(previous ?? null);
-    const marker = MARKER.exec(await heading.innerText())?.[1];
-    if (!marker) throw new Error('perm-question-drafts: the question heading carries no marker');
-    shown.push(marker);
-
-    let questionId = new URL(page.url()).pathname.replace(/\/+$/, '').split('/').pop() ?? '';
-    if (questionId === FIRST_QUESTION_ID) {
-      const name = await page.getByTestId(testIds.voter.questions.answerOption).first().getAttribute('name');
-      questionId = name?.replace(/^questionChoices-/, '') ?? '';
-    }
-    // reason: the choices of the outgoing and the incoming question can be mounted at once; their `name` holds the question id, which no test id or role carries.
-    // eslint-disable-next-line playwright/no-restricted-locators
-    const choices = page.locator(`[data-testid="question-choice"][name="questionChoices-${questionId}"]`);
-    await expect(choices.last()).toBeVisible({ timeout: STAGE_BUDGET });
-    const urlBefore = page.url();
-    await choices.last().click();
-    await page.waitForURL((url) => url.toString() !== urlBefore, { timeout: STAGE_BUDGET });
-  }
-  await expect(page).toHaveURL(/\/results/);
+  const shown = (await answerAndAdvanceToResults(page, 'max')).map(markerOf);
   await expect(page.getByTestId(testIds.voter.results.list)).toBeVisible({ timeout: STAGE_BUDGET });
   return shown;
 }
@@ -119,15 +91,6 @@ async function restoreSeededDrafts(): Promise<void> {
   const client = new SupabaseAdminClient();
   await setDraftState(SEEDED_DRAFT_STATE, client);
   expect(await readStoredDrafts(client)).toEqual(expectedStoredDrafts(SEEDED_DRAFT_STATE));
-}
-
-/** The id of a category of the dataset, read with the service role. */
-async function categoryId(externalId: string): Promise<string> {
-  const { data, error } = await new SupabaseAdminClient().query('question_categories').eq('external_id', externalId);
-  if (error) throw new Error(`perm-question-drafts: reading the category ${externalId} failed: ${error.message}`);
-  const rows = (data ?? []) as Array<{ id: string }>;
-  expect(rows, `one category ${externalId}`).toHaveLength(1);
-  return rows[0].id;
 }
 
 test.describe('perm-question-drafts (voter, no session)', () => {
@@ -240,7 +203,10 @@ test.describe('perm-question-drafts (admin)', () => {
     browser,
     baseURL
   }) => {
-    const id = await categoryId(DRAFTS_CATEGORIES.draft.externalId);
+    const id = await new SupabaseAdminClient().idByExternalId(
+      'question_categories',
+      DRAFTS_CATEGORIES.draft.externalId
+    );
     const categoryName = DRAFTS_CATEGORIES.draft.name;
     const list = createAdminQuestionsList(page);
     try {

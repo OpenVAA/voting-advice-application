@@ -1,5 +1,6 @@
-import { staticSettings } from '@openvaa/app-shared';
+import { defaultLocaleCode, staticSettings } from '@openvaa/app-shared';
 import { ADMIN_QUESTIONS_ADDRESS_PREFIX } from './invitationConstants';
+import { catalogueLocales } from './messages';
 
 /**
  * The rows the Admin App's question-management spec owns and the test ids of the pages it drives.
@@ -17,19 +18,19 @@ export const OWNED_PREFIX = 'test-e2e-admin-questions-';
 /** The marker in the English name of every category a test creates through the page, by which the hooks find and remove it: such a category gets a generated external id, not the owned prefix. */
 export const UI_NAME_MARKER = '[admin-questions]';
 
-/** The locales the owned rows are written in: every locale the application ships messages for. */
-export const LOCALES: ReadonlyArray<string> = Object.freeze(['da', 'en', 'et', 'fi', 'fr', 'lb', 'sv']);
+/** The catalogue locales, which the owned rows are written in: every locale the application ships messages for. */
+export const CATALOGUE_LOCALES: ReadonlyArray<string> = Object.freeze([...catalogueLocales()]);
 
 /** A localized text: a string per locale. */
 export type LocalizedText = Readonly<Record<string, string>>;
 
 /**
- * A text in every locale of {@link LOCALES}, each written as `<text> (<locale>)`, so the row is ready to publish in any project locale.
+ * A text in every locale of {@link CATALOGUE_LOCALES}, each written as `<text> (<locale>)`, so the row is ready to publish in any project locale.
  *
  * @param text - The text the locale is appended to.
  */
-export function localized(text: string): LocalizedText {
-  return Object.freeze(Object.fromEntries(LOCALES.map((locale) => [locale, `${text} (${locale})`])));
+export function catalogueLocalized(text: string): LocalizedText {
+  return Object.freeze(Object.fromEntries(CATALOGUE_LOCALES.map((locale) => [locale, `${text} (${locale})`])));
 }
 
 /** The test ids of the question list, as the page carries them. Row-level ids repeat per row: a spec scopes them by the section's `data-category-id` and by the row header's text. */
@@ -101,6 +102,7 @@ export const IMPORT_TEST_IDS = Object.freeze({
   recheck: 'admin-import-recheck',
   result: 'admin-import-result',
   close: 'admin-import-close',
+  chooseAnother: 'admin-import-choose-another',
   cancel: 'admin-import-cancel'
 });
 
@@ -254,7 +256,7 @@ function question(
     key,
     type,
     draft,
-    name: options.name ?? localized(`Owned ${key}`),
+    name: options.name ?? catalogueLocalized(`Owned ${key}`),
     scope: options.scope,
     choices: options.choices && Object.freeze(options.choices.map((choice) => Object.freeze({ ...choice }))),
     settings: options.settings && Object.freeze({ ...options.settings })
@@ -263,7 +265,11 @@ function question(
 
 /** Five ordinal choices, ids `choice-1` … `choice-5` with the values 1 … 5, labelled in every locale. */
 function ordinalChoices(): Array<OwnedChoice> {
-  return [1, 2, 3, 4, 5].map((value) => ({ id: `choice-${value}`, label: localized(`Choice ${value}`), value }));
+  return [1, 2, 3, 4, 5].map((value) => ({
+    id: `choice-${value}`,
+    label: catalogueLocalized(`Choice ${value}`),
+    value
+  }));
 }
 
 function category(
@@ -276,7 +282,7 @@ function category(
     key,
     categoryType,
     sortOrder,
-    name: localized(`Owned ${key}`),
+    name: catalogueLocalized(`Owned ${key}`),
     questions: Object.freeze(questions)
   });
 }
@@ -321,14 +327,18 @@ export function ownedQuestion(key: string): OwnedQuestion {
 }
 
 /**
- * The locales the question editor has inputs for: the project's locales, the default first, as `staticSettings.supportedLocales` gives them. A smaller set than {@link LOCALES}, which also holds catalogue locales the editor shows no input for.
+ * The locales the question editor has inputs for: the project's locales, the default first, the rest as `staticSettings.supportedLocales` gives them. A smaller set than {@link CATALOGUE_LOCALES}, which also holds catalogue locales the editor shows no input for.
  */
-export const EDITOR_LOCALES: ReadonlyArray<string> = Object.freeze(
-  [
-    ...staticSettings.supportedLocales.filter((locale) => locale.isDefault),
-    ...staticSettings.supportedLocales.filter((locale) => !locale.isDefault)
-  ].map(({ code }) => code)
-);
+export const EDITOR_LOCALES: ReadonlyArray<string> = Object.freeze(editorLocales());
+
+function editorLocales(): Array<string> {
+  const codes = staticSettings.supportedLocales.map(({ code }) => code);
+  const first = defaultLocaleCode(staticSettings.supportedLocales);
+  return [first, ...codes.filter((code) => code !== first)];
+}
+
+/** The project's default locale, whose inputs every localized field of the editor has. */
+export const EDITOR_DEFAULT_LOCALE = EDITOR_LOCALES[0];
 
 /**
  * A text in every locale of {@link EDITOR_LOCALES}, each written as `<text> (<locale>)`.

@@ -8,11 +8,13 @@ The list, inside the question editor's confirmation, of the changes a save makes
 - Types and category types are named by their labels; a choice by its label in the UI locale, resolved as `translate` resolves it, else by its position or, for a removed choice, its id.
 - Limits and scope parts are named by their labels and joined as the UI locale joins a list; a ranking question's limits use the ranking labels.
 - No item names a candidate or party.
+- With `counts`, a paragraph before the list states how many answers candidates and parties have given, or that they could not be read.
 
 ### Properties
 
 - `changes`: the changes, as `semanticDiff` returns them.
-- Any valid attributes of a `<ul>` element.
+- `counts`: the question's answer counts, `null` when they could not be read. @default none, and no paragraph
+- Any valid attributes of the `<ul>` element.
 
 ### Usage
 
@@ -31,7 +33,7 @@ The list, inside the question editor's confirmation, of the changes a save makes
   import type { TranslationKey } from '#types/index.ts';
   import type { SemanticChangesProps } from './SemanticChanges.type';
 
-  let { changes, ...restProps }: SemanticChangesProps = $props();
+  let { changes, counts, ...restProps }: SemanticChangesProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -102,6 +104,16 @@ The list, inside the question editor's confirmation, of the changes a save makes
   }
 </script>
 
+{#if counts !== undefined}
+  <p>
+    {counts === null
+      ? t('adminApp.questions.editor.confirm.countsUnknown')
+      : t('adminApp.questions.editor.confirm.counts', {
+          candidates: counts.candidates,
+          parties: counts.organizations
+        })}
+  </p>
+{/if}
 <ul {...concatClass(restProps, 'list-disc ps-lg gap-xs flex flex-col')}>
   {#each changes as change, index (index)}
     <li>{sentence(change)}</li>

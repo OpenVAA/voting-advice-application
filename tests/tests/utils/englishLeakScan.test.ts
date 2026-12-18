@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { findEnglishLeaks, SEED_TEXT_ALLOWLIST } from './englishLeakScan';
+import { findEnglishLeaks } from './englishLeakScan';
+import { messageOf } from './messages';
 import type { LeakCatalogue } from './englishLeakScan';
 
 const catalogue: LeakCatalogue = {
@@ -87,10 +88,6 @@ describe('findEnglishLeaks', () => {
     expect(findEnglishLeaks(['Cancel'], 'fi', { catalogue, allowlist: ['Cancel'] })).toEqual([]);
   });
 
-  test('the shipped allowlist is a list of strings', () => {
-    for (const entry of SEED_TEXT_ALLOWLIST) expect(typeof entry).toBe('string');
-  });
-
   test('reports the fixed English fallbacks in any non-English locale', () => {
     const fallbacks = ['Not found', 'Internal server error', 'Unknown error', 'Error: 500'];
     expect(findEnglishLeaks(fallbacks, 'sv', { catalogue })).toEqual(fallbacks.map((text) => ({ text })));
@@ -106,9 +103,9 @@ describe('findEnglishLeaks', () => {
   });
 
   test('reads the real catalogues when none is injected', () => {
-    const jobs = findEnglishLeaks(['Jobs Monitoring'], 'fi');
-    expect(jobs).toHaveLength(1);
-    expect(jobs[0].key).toMatch(/^adminApp\./);
-    expect(findEnglishLeaks(['Jobs Monitoring'], 'sv')).toHaveLength(1);
+    const jobsTitle = messageOf('adminApp.jobs', 'title');
+    const leak = { text: jobsTitle, key: 'adminApp.jobs.title' };
+    expect(findEnglishLeaks([jobsTitle], 'fi')).toEqual([leak]);
+    expect(findEnglishLeaks([jobsTitle], 'sv')).toEqual([leak]);
   });
 });

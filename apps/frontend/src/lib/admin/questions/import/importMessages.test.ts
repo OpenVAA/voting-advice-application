@@ -6,7 +6,16 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { INTERCHANGE_ERROR_CODES, QUESTION_INTERCHANGE_CLEAR_TOKEN } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { changeLabel, commitRefusalKey, fileLine, issueMessage, languageList, noticeMessage } from './importMessages';
+import {
+  changeLabel,
+  commitRefusalKey,
+  fileLine,
+  issueMessage,
+  languageList,
+  noticeMessage,
+  refusedRowsMessage,
+  sourceLocation
+} from './importMessages';
 import { IMPORT_NOTICE_CODES, IMPORT_PLAN_ISSUE_CODES } from './importPlan.type';
 import type { InterchangeIssue } from '@openvaa/app-shared';
 import type { ImportMessageContext } from './importMessages';
@@ -103,13 +112,12 @@ describe('issueMessage parameters', () => {
     );
   });
 
-  it('words the kind of cell_not_allowed_for_kind inside the sentence', () => {
+  it('passes the kind of cell_not_allowed_for_kind as its code, for the message to select on', () => {
     expect(issueMessage(issue({ code: 'cell_not_allowed_for_kind', params: { kind: 'category' } }), CTX)).toBe(
-      `${I}.cell_not_allowed_for_kind{"kind":"adminApp.import.row.kindCategory"}`
+      `${I}.cell_not_allowed_for_kind{"kind":"category"}`
     );
-    const ctx = { ...CTX, kindLabel: (kind: string) => `the ${kind}` };
-    expect(issueMessage(issue({ code: 'cell_not_allowed_for_kind', params: { kind: 'question' } }), ctx)).toBe(
-      `${I}.cell_not_allowed_for_kind{"kind":"the question"}`
+    expect(issueMessage(issue({ code: 'cell_not_allowed_for_kind', params: { kind: 'question' } }), CTX)).toBe(
+      `${I}.cell_not_allowed_for_kind{"kind":"question"}`
     );
   });
 
@@ -208,18 +216,21 @@ describe('noticeMessage parameters', () => {
     return noticeMessage(value, CTX);
   }
 
-  it('words a draftIgnored kind and status inside the sentence', () => {
+  it('passes the kind and status of draftIgnored as codes, for the message to select on', () => {
     expect(notice({ code: 'draftIgnored', params: { kind: 'question', status: 'draft' } })).toBe(
-      `${N}.draftIgnored{"kind":"adminApp.import.row.kindQuestion","status":"adminApp.questions.status.draft"}`
+      `${N}.draftIgnored{"kind":"question","status":"draft"}`
+    );
+    expect(notice({ code: 'draftIgnored', params: { kind: 'category', status: 'published' } })).toBe(
+      `${N}.draftIgnored{"kind":"category","status":"visible"}`
     );
   });
 
-  it('words the clause of newPublished', () => {
+  it('passes when a newPublished question is seen as a code, with its category', () => {
     expect(notice({ code: 'newPublished', params: { whenClause: 'now' } })).toBe(
-      `${N}.newPublished{"whenClause":"${N}.whenNow"}`
+      `${N}.newPublished{"when":"now","category":""}`
     );
     expect(notice({ code: 'newPublished', params: { whenClause: 'category', category: 'c-1' } })).toBe(
-      `${N}.newPublished{"whenClause":"${N}.whenCategory{\\"category\\":\\"c-1\\"}"}`
+      `${N}.newPublished{"when":"category","category":"c-1"}`
     );
   });
 
@@ -272,6 +283,37 @@ describe('noticeMessage parameters', () => {
       notice({ code: 'clearOnEmptyStored', params: { ref: { at: 'choiceLabel', choiceId: '2', locale: 'fi' } } })
     ).toBe(
       `${N}.clearOnEmptyStored{"field":"${C}.choiceLabel{\\"choiceId\\":\\"2\\",\\"language\\":\\"Suomi\\"}","token":"#CLEAR"}`
+    );
+  });
+});
+
+describe('sourceLocation', () => {
+  it('names a table row by its row, and a JSON item by its 1-based position in its collection', () => {
+    expect(sourceLocation({ row: 4, position: 2 }, 'question', CTX)).toBe('adminApp.import.row.locationTable{"row":4}');
+    expect(sourceLocation({ position: 2 }, 'category', CTX)).toBe(
+      'adminApp.import.row.locationJson{"position":3,"collection":"adminApp.import.row.collectionCategories"}'
+    );
+  });
+});
+
+describe('refusedRowsMessage', () => {
+  it('counts the refused categories and questions in their plural messages and gives each reason once', () => {
+    const message = refusedRowsMessage(
+      [
+        { kind: 'category', code: 'missing_external_id' },
+        { kind: 'question', code: 'missing_external_id' },
+        { kind: 'question', code: 'unresolved_reference' }
+      ],
+      CTX
+    );
+    expect(message).toBe(
+      `adminApp.import.export.refusedRows${JSON.stringify({
+        items: new Intl.ListFormat('en', { type: 'conjunction' }).format([
+          'adminApp.import.export.refusedCategories{"count":1}',
+          'adminApp.import.export.refusedQuestions{"count":2}'
+        ]),
+        reason: `${I}.empty_external_id ${I}.unknown`
+      })}`
     );
   });
 });

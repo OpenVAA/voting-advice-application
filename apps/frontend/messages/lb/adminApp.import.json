@@ -36,7 +36,23 @@
       ],
       "unservedLocales": "Text op {languages}, déi dëse Projet net benotzt, gëtt aus der Datei erausgelooss. Wann d’Datei méi spéit importéiert gëtt, bleift de gespäicherten Text.",
       "download": "Datei eroflueden",
-      "done": "{fileName} exportéiert: {categories} Kategorien a {questions} Froen.",
+      "done": [
+        {
+          "declarations": ["input fileName", "input categories", "input questions"],
+          "selectors": ["categories", "questions"],
+          "match": {
+            "categories=0, questions=0": "{fileName} exportéiert: keng Kategorien an keng Froen.",
+            "categories=0, questions=1": "{fileName} exportéiert: keng Kategorien an 1 Fro.",
+            "categories=0, questions=*": "{fileName} exportéiert: keng Kategorien an {questions} Froen.",
+            "categories=1, questions=0": "{fileName} exportéiert: 1 Kategorie an keng Froen.",
+            "categories=1, questions=1": "{fileName} exportéiert: 1 Kategorie an 1 Fro.",
+            "categories=1, questions=*": "{fileName} exportéiert: 1 Kategorie an {questions} Froen.",
+            "categories=*, questions=0": "{fileName} exportéiert: {categories} Kategorien an keng Froen.",
+            "categories=*, questions=1": "{fileName} exportéiert: {categories} Kategorien an 1 Fro.",
+            "categories=*, questions=*": "{fileName} exportéiert: {categories} Kategorien an {questions} Froen."
+          }
+        }
+      ],
       "doneImages": [
         {
           "declarations": ["input count"],
@@ -50,6 +66,26 @@
       ],
       "failed": "D’Datei konnt net erstallt ginn, an et gouf näischt erofgelueden. Probéiert nach eng Kéier.",
       "refusedRows": "D’Datei konnt net erstallt ginn: {items} kënnen net exportéiert ginn. {reason}",
+      "refusedCategories": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Kategorie",
+            "count=*": "{count} Kategorien"
+          }
+        }
+      ],
+      "refusedQuestions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 Fro",
+            "count=*": "{count} Froen"
+          }
+        }
+      ],
       "scope": [
         {
           "declarations": ["input categories", "input questions"],
@@ -84,7 +120,7 @@
       "check": "Datei kontrolléieren",
       "checking": "D’Datei gëtt mat de gespäicherte Froe verglach…",
       "checkFailed": "D’Datei konnt net mat de gespäicherte Froe verglach ginn, an et gouf näischt importéiert. Probéiert nach eng Kéier.",
-      "checkAgain": "Nach eng Kéier kontrolléieren",
+      "chooseAnother": "Eng aner Datei wielen",
       "previewRegion": "Zeilen an der Datei",
       "commit": "Ännerungen importéieren"
     },
@@ -175,11 +211,29 @@
     },
     "notices": {
       "emptyOverStored": "{field} ass an der Datei eidel, dofir bleift de gespäicherte Wäert. Fir en ewechzehuelen, schreift {token} an d’Zell.",
-      "draftIgnored": "D’Entworf-Zell gëtt ignoréiert: e bestehend Element ({kind}) behält säi Status, {status}. Publizéiert oder depubliéiert et an der Lëscht.",
+      "draftIgnored": [
+        {
+          "declarations": ["input kind", "input status"],
+          "selectors": ["kind", "status"],
+          "match": {
+            "kind=category, status=draft": "D’Entworf-Zell gëtt ignoréiert: eng bestehend Kategorie behält hire Status a bleift en Entworf. Publizéiert se an der Lëscht.",
+            "kind=category, status=visible": "D’Entworf-Zell gëtt ignoréiert: eng bestehend Kategorie behält hire Status a bleift fir d’Wieler siichtbar. Depubliéiert se an der Lëscht.",
+            "kind=question, status=draft": "D’Entworf-Zell gëtt ignoréiert: eng bestehend Fro behält hire Status a bleift en Entworf. Publizéiert se an der Lëscht.",
+            "kind=question, status=visible": "D’Entworf-Zell gëtt ignoréiert: eng bestehend Fro behält hire Status a bleift fir d’Wieler siichtbar. Depubliéiert se an der Lëscht."
+          }
+        }
+      ],
       "newDraftDefault": "Kënnt als Entworf, well seng Entworf-Zell eidel ass. Schreift false dran, fir et beim Import ze publizéieren.",
-      "newPublished": "Gëtt beim Import publizéiert: d’Wieler gesinn et {whenClause}.",
-      "whenNow": "direkt",
-      "whenCategory": "soubal seng Kategorie {category} publizéiert ass",
+      "newPublished": [
+        {
+          "declarations": ["input when", "input category"],
+          "selectors": ["when"],
+          "match": {
+            "when=now": "Gëtt beim Import publizéiert: d’Wieler gesinn et direkt.",
+            "when=category": "Gëtt beim Import publizéiert: d’Wieler gesinn et, soubal seng Kategorie {category} publizéiert ass."
+          }
+        }
+      ],
       "categoryPublishes": [
         {
           "declarations": ["input count"],
@@ -308,7 +362,16 @@
       "duplicate_column": "D’Kolonn {column} kënnt zweemol vir.",
       "ragged_row": "D’Zeil huet {count} Wäerter, mä d’Iwwerschrëft huet {expected}.",
       "unknown_kind": "Schreift category oder question an d’Kolonn kind.",
-      "cell_not_allowed_for_kind": "Eng Zeil vum Typ {kind} kann a dëser Kolonn kee Wäert hunn.",
+      "cell_not_allowed_for_kind": [
+        {
+          "declarations": ["input kind"],
+          "selectors": ["kind"],
+          "match": {
+            "kind=category": "Eng Kategoriezeil kann a dëser Kolonn kee Wäert hunn.",
+            "kind=question": "Eng Frozeil kann a dëser Kolonn kee Wäert hunn."
+          }
+        }
+      ],
       "invalid_json_cell": "D’Zell ass kee gültege JSON.",
       "invalid_boolean": "Schreift true oder false.",
       "invalid_integer": "Schreift eng ganz Zuel.",

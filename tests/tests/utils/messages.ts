@@ -85,6 +85,44 @@ export function pluralMessageOf(
   return fillMessage(variant, { ...values, count });
 }
 
+/**
+ * A catalogue message that varies with one or more of its inputs, filled for them: the first variant each of whose conditions names the input's value or `*`.
+ *
+ * @param file - The file's name under `apps/frontend/messages/<locale>`, without `.json`.
+ * @param key - The message's key inside the file's namespace; dots walk into nested groups.
+ * @param values - The value of every input and placeholder, by name.
+ * @param locale - The locale whose folder holds the file.
+ * @throws Error when the key holds no varying message or no variant matches.
+ */
+export function selectedMessageOf(
+  file: string,
+  key: string,
+  values: Record<string, string | number>,
+  locale = 'en'
+): string {
+  let value: unknown = messagesOf(file, locale);
+  for (const part of key.split('.')) value = isRecord(value) ? value[part] : undefined;
+  const match = Array.isArray(value) && isRecord(value[0]) ? value[0].match : undefined;
+  if (!isRecord(match)) throw new Error(`${locale}/${file}.json holds no varying message ${key}`);
+  for (const [conditions, variant] of Object.entries(match)) {
+    const matches = conditions.split(',').every((condition) => {
+      const [name, expected] = condition.trim().split('=');
+      return expected === '*' || String(values[name]) === expected;
+    });
+    if (matches && typeof variant === 'string') return fillMessage(variant, values);
+  }
+  throw new Error(`${locale}/${file}.json: no variant of ${key} matches ${JSON.stringify(values)}`);
+}
+
+/** The catalogue locales: the names of the locale folders of the message catalogue, sorted. */
+export function catalogueLocales(): ReadonlyArray<string> {
+  return fs
+    .readdirSync(MESSAGES_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

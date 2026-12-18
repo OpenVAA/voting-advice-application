@@ -26,9 +26,13 @@ import { jsonFieldOf } from '#lib/server/admin/formFields.ts';
 import type { InterchangeIssue, QuestionImportPatch, StoredUnservedText } from '@openvaa/app-shared';
 import type { RequestEvent } from '@sveltejs/kit';
 import type {
+  CheckedReply,
+  ExportedReply,
+  ImportedReply,
   ImportPlan,
   ImportRowVersion,
-  ImportStoredSnapshot
+  ImportStoredSnapshot,
+  RefusedRow
 } from '#lib/admin/questions/import/importPlan.type.ts';
 import type {
   AnswerTotal,
@@ -42,9 +46,6 @@ export const LOG_PREFIX = '[Admin App questions]';
 
 /** The admin writer the gate hands an action. */
 type AdminWriter = ReturnType<typeof createAdminWriter>;
-
-/** A stored row the interchange format cannot carry, named by its kind and row id. */
-export type RefusedRow = { kind: 'category' | 'question'; id: string; code: string };
 
 /** The answer counts of a check, by question external id. */
 export type ImportCheckCounts = Record<string, AnswerTotal | null>;
@@ -91,14 +92,14 @@ export async function exportQuestions(_event: RequestEvent, _form: FormData, wri
   const read = interchangeOf(categories, questions, scope, projectLocales());
   if (!read.success) return refusedRows(refusedRowsOf(read.issues, categories, questions));
   return {
-    type: 'exported' as const,
+    type: 'exported',
     document: read.data,
     imageCount: rows.imageCount,
     unservedLocales: read.unservedLocales,
     projectName,
     categories: read.data.question_categories.length,
     questions: read.data.questions.length
-  };
+  } satisfies ExportedReply;
 }
 
 /**
@@ -117,7 +118,7 @@ export async function checkImport(_event: RequestEvent, form: FormData, writer: 
   if (read.type !== 'success') return failed(LOG_PREFIX, 'checkImport.read');
   const answersFit = await answersFitOf(writer, payload.patch, read.stored, read.counts, locales);
   if (!answersFit) return failed(LOG_PREFIX, 'checkImport.answersFit');
-  return { type: 'checked' as const, stored: read.stored, counts: read.counts, answersFit };
+  return { type: 'checked', stored: read.stored, counts: read.counts, answersFit } satisfies CheckedReply;
 }
 
 /**
@@ -152,12 +153,12 @@ export async function commitImport(_event: RequestEvent, form: FormData, writer:
   switch (outcome.type) {
     case 'imported':
       return {
-        type: 'imported' as const,
+        type: 'imported',
         created: outcome.created,
         updated: outcome.updated,
         autoCategories: plan.summary.autoCategories,
         drafts: newDraftQuestions(plan)
-      };
+      } satisfies ImportedReply;
     case 'changed':
       return stale(0);
     case 'answersInvalidated':

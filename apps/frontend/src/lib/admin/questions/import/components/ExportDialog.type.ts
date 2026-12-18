@@ -1,4 +1,3 @@
-import type { QuestionInterchange } from '@openvaa/app-shared';
 import type { AdminDialogProps } from '#lib/admin/components/dialog/index.ts';
 import type { ImportPostAction } from '../importSession.svelte';
 
@@ -7,17 +6,6 @@ export type ExportFormat = 'xlsx' | 'csv' | 'json';
 
 /** What an export saved: the file's name, the counts it holds and the number of images it leaves out. */
 export type ExportOutcome = { fileName: string; categories: number; questions: number; imageCount: number };
-
-/** The data of an `exportQuestions` reply. */
-export type ExportedQuestions = {
-  document: QuestionInterchange;
-  imageCount: number;
-  /** The locales of stored text the document leaves out because the project does not serve them. */
-  unservedLocales: Array<string>;
-  projectName: string | null;
-  categories: number;
-  questions: number;
-};
 
 export type ExportDialogProps = Omit<
   AdminDialogProps,

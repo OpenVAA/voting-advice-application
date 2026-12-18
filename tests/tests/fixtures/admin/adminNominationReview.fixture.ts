@@ -422,9 +422,9 @@ export function createAdminPendingTasksQueue(page: Page) {
       return page.getByTestId(T.result);
     },
 
-    /** Press Dismiss message on the result report. */
-    async dismissResult(): Promise<void> {
-      await page.getByTestId(T.resultDismiss).click();
+    /** The Dismiss message button of the result report. */
+    resultDismiss(): Locator {
+      return page.getByTestId(T.resultDismiss);
     },
 
     /** The scrolling region that holds the task table. */

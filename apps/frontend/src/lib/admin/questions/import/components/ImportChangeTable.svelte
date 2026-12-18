@@ -6,7 +6,7 @@ The field-level changes of one row of the question import's preview.
 
 - A visually hidden caption names the row; each change is one row whose header is the field's label, a localized value one row per locale.
 - An update has the columns Field, Now and After import; a create has Field and Value and lists every value it sets.
-- Text is shown verbatim and keeps its line breaks; numbers are written in the UI locale; booleans as Yes and No, and the status as Draft or Visible to voters; lists and objects as code.
+- Text is shown verbatim and keeps its line breaks, a localized text marked with its language; numbers are written in the UI locale; booleans as Yes and No, and the status as Draft or Visible to voters; lists and objects as code.
 - An empty stored value and a cleared value are marked in words.
 
 ### Properties
@@ -42,8 +42,8 @@ The field-level changes of one row of the question import's preview.
 
   const numberFormat = $derived(new Intl.NumberFormat(ctx.locale));
 
-  /** One value as the table shows it. */
-  type Shown = { as: 'marker' | 'text' | 'code'; text: string };
+  /** One value as the table shows it; `lang` names the language of a localized text. */
+  type Shown = { as: 'marker' | 'text' | 'code'; text: string; lang?: string };
 
   /** A field's label. */
   function label(change: FieldChange): string {
@@ -64,7 +64,8 @@ The field-level changes of one row of the question import's preview.
     if (typeof value === 'boolean')
       return { as: 'text', text: t(value ? 'adminApp.import.changes.true' : 'adminApp.import.changes.false') };
     if (typeof value === 'number') return { as: 'text', text: numberFormat.format(value) };
-    if (typeof value === 'string') return { as: 'text', text: value };
+    if (typeof value === 'string')
+      return { as: 'text', text: value, lang: 'locale' in change.ref ? change.ref.locale : undefined };
     return { as: 'code', text: Array.isArray(value) ? JSON.stringify(value) : JSON.stringify(value, null, 2) };
   }
 </script>
@@ -76,12 +77,12 @@ The field-level changes of one row of the question import's preview.
     {:else if value.as === 'code'}
       <code class="wrap-anywhere whitespace-pre-wrap">{value.text}</code>
     {:else}
-      <span class="wrap-anywhere whitespace-pre-line">{value.text}</span>
+      <span lang={value.lang} class="wrap-anywhere whitespace-pre-line">{value.text}</span>
     {/if}
   </td>
 {/snippet}
 
-<table {...concatClass(restProps, 'table table-sm')} data-testid="admin-import-changes">
+<table {...concatClass(restProps, 'table')} data-testid="admin-import-changes">
   <caption class="sr-only">{t('adminApp.import.changes.caption', { name })}</caption>
   <thead class="text-base-content">
     <tr>

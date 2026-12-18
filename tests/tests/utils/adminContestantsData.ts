@@ -216,7 +216,6 @@ export const PAGE_TEST_IDS = Object.freeze({
   fieldsForm: 'admin-contestant-fields-form',
   fieldsSave: 'admin-contestant-fields-save',
   fieldsStatus: 'admin-contestant-fields-status',
-  fieldsStatusDismiss: 'admin-contestant-fields-status-dismiss',
   fieldsChanged: 'admin-contestant-fields-changed',
   imageForm: 'admin-contestant-image-form',
   image: 'admin-contestant-image',

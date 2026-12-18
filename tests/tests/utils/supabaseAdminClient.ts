@@ -569,6 +569,20 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
   }
 
   /**
+   * The id of the one row of a table in this client's project with this `external_id`.
+   *
+   * @param table - The table to look in.
+   * @param externalId - The row's `external_id`.
+   * @throws Error if the read fails or the project holds no such row or several.
+   */
+  async idByExternalId(
+    table: 'elections' | 'constituencies' | 'candidates' | 'organizations' | 'questions' | 'question_categories',
+    externalId: string
+  ): Promise<string> {
+    return this.resolveExternalId(table, externalId, 'idByExternalId');
+  }
+
+  /**
    * Generic PostgREST query builder for a collection.
    *
    * Returns the query builder for more complex queries that findData doesn't cover.

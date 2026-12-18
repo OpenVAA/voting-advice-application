@@ -23,6 +23,10 @@ The dialog that exports every category and question of the project as one file, 
 
 - `onExported`: called with the file's name, its counts and the images it leaves out once the download has started.
 
+### Events
+
+- `adminQuestions_exported`: sent with the chosen `format` once the download has started.
+
 ### Bindable functions
 
 - `openModal`: reads the export and opens the dialog.
@@ -47,19 +51,20 @@ The dialog that exports every category and question of the project as one file, 
   import { projectLocaleNames } from '#lib/admin/utils/localeNames.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { issueMessage, languageList } from '../importMessages';
+  import { languageList, refusedRowsMessage } from '../importMessages';
   import { downloadBlob, exportBlob, exportFileName } from '../writeExportFile';
-  import type { InterchangeErrorCode, QuestionTableExpansion } from '@openvaa/app-shared';
+  import type { QuestionTableExpansion } from '@openvaa/app-shared';
   import type { RadioGroupOption } from '#lib/components/input/index.ts';
   import type { TranslationKey } from '#types/index.ts';
-  import type { ImportActionReply } from '../importSession.svelte';
-  import type { ExportDialogProps, ExportedQuestions, ExportFormat } from './ExportDialog.type';
+  import type { ActionResult } from '$app/forms';
+  import type { ExportedReply, RefusedRow } from '../importPlan.type';
+  import type { ExportDialogProps, ExportFormat } from './ExportDialog.type';
 
   let { postAction, locales, counts, onExported, ...restProps }: ExportDialogProps = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
-  const { t } = ctx;
+  const { t, track } = ctx;
   const uid = $props.id();
 
   const FORMAT_ID = `${uid}-format`;
@@ -72,15 +77,12 @@ The dialog that exports every category and question of the project as one file, 
   const EXPANSIONS: ReadonlyArray<QuestionTableExpansion> = ['default', 'all', 'none'];
 
   /** An export read from the server: the exported data, the rows the format cannot carry, or a failure. */
-  type ExportRead =
-    | ({ type: 'exported' } & ExportedQuestions)
-    | { type: 'refusedRows'; items: Array<{ kind: string; code: string }> }
-    | { type: 'failed' };
+  type ExportRead = ExportedReply | { type: 'refusedRows'; items: Array<RefusedRow> } | { type: 'failed' };
 
   let dialog: AdminDialog | undefined = $state();
   let format = $state<ExportFormat>('xlsx');
   let expansion = $state<QuestionTableExpansion>('default');
-  let exported = $state.raw<ExportedQuestions | null>(null);
+  let exported = $state.raw<ExportedReply | null>(null);
   let reading: Promise<ExportRead> | null = null;
   let readCount = 0;
 
@@ -105,11 +107,13 @@ The dialog that exports every category and question of the project as one file, 
     return read;
   }
 
-  function exportReadOf(reply: ImportActionReply | null): ExportRead {
-    if (reply?.type === 'success' && reply.data?.type === 'exported')
-      return { type: 'exported', ...(reply.data as unknown as ExportedQuestions) };
+  function exportReadOf(reply: ActionResult | null): ExportRead {
+    if (reply?.type === 'success' && reply.data?.type === 'exported') {
+      const { document, imageCount, unservedLocales, projectName, categories, questions } = reply.data;
+      return { type: 'exported', document, imageCount, unservedLocales, projectName, categories, questions };
+    }
     if (reply?.type === 'failure' && reply.data?.type === 'refusedRows' && Array.isArray(reply.data.items))
-      return { type: 'refusedRows', items: reply.data.items as Array<{ kind: string; code: string }> };
+      return { type: 'refusedRows', items: reply.data.items };
     return { type: 'failed' };
   }
 
@@ -120,7 +124,8 @@ The dialog that exports every category and question of the project as one file, 
       reading = readExport();
       read = await reading;
     }
-    if (read.type === 'refusedRows') return refusedRowsMessage(read.items);
+    if (read.type === 'refusedRows')
+      return refusedRowsMessage(read.items, { t, locale: ctx.locale, localeNames: projectLocaleNames(ctx.locale) });
     if (read.type !== 'exported') return t('adminApp.import.export.failed');
     let fileName: string;
     try {
@@ -130,33 +135,8 @@ The dialog that exports every category and question of the project as one file, 
     } catch {
       return t('adminApp.import.export.failed');
     }
+    track('adminQuestions_exported', { format });
     onExported?.({ fileName, categories: read.categories, questions: read.questions, imageCount: read.imageCount });
-  }
-
-  /** The refusal of an export whose stored rows the format cannot carry: how many of each kind, and why. */
-  function refusedRowsMessage(items: Array<{ kind: string; code: string }>): string {
-    const numberFormat = new Intl.NumberFormat(ctx.locale);
-    const groups = (['category', 'question'] as const)
-      .map((kind) => ({ kind, count: items.filter((item) => item.kind === kind).length }))
-      .filter(({ count }) => count > 0)
-      .map(
-        ({ kind, count }) =>
-          `${numberFormat.format(count)} ${t(
-            kind === 'category' ? 'adminApp.import.row.collectionCategories' : 'adminApp.import.row.collectionQuestions'
-          )}`
-      );
-    const messageContext = { t, locale: ctx.locale, localeNames: projectLocaleNames(ctx.locale) };
-    const reasons = [...new Set(items.map(({ code }) => code))].map((code) =>
-      code === 'missing_external_id'
-        ? t('adminApp.import.issues.empty_external_id')
-        : code === 'unresolved_reference'
-          ? t('adminApp.import.issues.unknown')
-          : issueMessage({ code: code as InterchangeErrorCode, path: [] }, messageContext)
-    );
-    return t('adminApp.import.export.refusedRows', {
-      items: new Intl.ListFormat(ctx.locale, { type: 'conjunction' }).format(groups),
-      reason: reasons.join(' ')
-    });
   }
 </script>
 

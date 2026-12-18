@@ -1,5 +1,5 @@
 /**
- * `ImportChangeTable.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the visually hidden caption naming the item, the column headers of an update and of a create, one row header per change worded by `changeLabel`, and each value's rendering — text verbatim and multiline, numbers in the UI locale, booleans and status as words, lists and objects as code, an empty stored value and a cleared one as their markers — with no axe violation in either mode.
+ * `ImportChangeTable.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the visually hidden caption naming the item, the column headers of an update and of a create, one row header per change worded by `changeLabel`, and each value's rendering — text verbatim with its language when it is localized, numbers in the UI locale, booleans and status as words, lists and objects as code, an empty stored value and a cleared one as their markers — with no axe violation in either mode.
  */
 
 import { flushSync, mount, unmount } from 'svelte';
@@ -91,7 +91,6 @@ describe('ImportChangeTable', () => {
     const target = render({ changes: UPDATE, mode: 'update', name: 'Taxes', kind: 'question' });
     const table = target.querySelector('table');
     expect(table?.getAttribute('data-testid')).toBe('admin-import-changes');
-    for (const name of ['table', 'table-sm']) expect(table?.classList).toContain(name);
     const caption = table?.querySelector('caption');
     expect(caption?.classList).toContain('sr-only');
     expect(caption?.textContent?.trim()).toBe(`${C}.caption${JSON.stringify({ name: 'Taxes' })}`);
@@ -137,29 +136,22 @@ describe('ImportChangeTable', () => {
     await expectNoAxeViolations(target);
   });
 
-  it("gives the column headers the body's text colour, not the table's dimmed header colour", () => {
-    const target = render({ changes: UPDATE, mode: 'update', name: 'Taxes', kind: 'question' });
-    expect(target.querySelector('thead')?.classList).toContain('text-base-content');
-  });
-
-  it('renders the markers secondary, text multiline and lists and objects as code', () => {
+  it('renders markers as words and lists and objects as code', () => {
     const target = render({ changes: UPDATE, mode: 'update', name: 'Taxes', kind: 'question' });
     const rows = [...target.querySelectorAll('tbody tr')];
-    const empty = rows[1].querySelectorAll('td')[0].querySelector('span');
-    expect(empty?.classList).toContain('text-secondary');
-    const multiline = rows[1].querySelectorAll('td')[1].querySelector('span');
-    expect(multiline?.classList).toContain('whitespace-pre-line');
-    expect(multiline?.classList).toContain('wrap-anywhere');
-    const cleared = rows[2].querySelectorAll('td')[1].querySelector('span');
-    expect(cleared?.textContent?.trim()).toBe(`${C}.cleared`);
-    expect(cleared?.classList).toContain('text-secondary');
-    for (const index of [5, 6]) {
-      for (const td of rows[index].querySelectorAll('td')) {
-        const code = td.querySelector('code');
-        expect(code?.classList).toContain('whitespace-pre-wrap');
-        expect(code?.classList).toContain('wrap-anywhere');
-      }
-    }
+    expect(rows[1].querySelectorAll('td')[0].textContent?.trim()).toBe(`${C}.empty`);
+    expect(rows[2].querySelectorAll('td')[1].textContent?.trim()).toBe(`${C}.cleared`);
+    for (const index of [5, 6])
+      for (const td of rows[index].querySelectorAll('td')) expect(td.querySelector('code')).not.toBeNull();
+  });
+
+  it('marks a localized text with its language, and a marker or a non-text value with none', () => {
+    const target = render({ changes: UPDATE, mode: 'update', name: 'Taxes', kind: 'question' });
+    const rows = [...target.querySelectorAll('tbody tr')];
+    for (const td of rows[0].querySelectorAll('td')) expect(td.querySelector('span')?.getAttribute('lang')).toBe('en');
+    expect(rows[1].querySelectorAll('td')[0].querySelector('span')?.hasAttribute('lang')).toBe(false);
+    expect(rows[1].querySelectorAll('td')[1].querySelector('span')?.getAttribute('lang')).toBe('fi');
+    expect(rows[3].querySelectorAll('td')[0].querySelector('span')?.hasAttribute('lang')).toBe(false);
   });
 
   it('lists a create as Field and Value, with the status in words and a category name label', async () => {

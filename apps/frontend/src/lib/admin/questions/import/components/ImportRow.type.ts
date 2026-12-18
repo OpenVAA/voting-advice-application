@@ -7,10 +7,6 @@ export type ImportRowProps = SvelteHTMLElements['li'] & {
    */
   row: ImportPlanRow;
   /**
-   * The project's default locale, the title's first fallback after the UI locale.
-   */
-  defaultLocale: string;
-  /**
    * Whether to show only the title and the meta line, as an unchanged row without notices is shown. @default false
    */
   compact?: boolean;

@@ -19,9 +19,10 @@ import {
   unknownType
 } from './fixtures/importFiles';
 import { createImportSession } from './importSession.svelte';
-import type { ImportActionReply, ImportPostAction } from './importSession.svelte';
+import type { ActionResult } from '$app/forms';
+import type { ImportPostAction } from './importSession.svelte';
 
-type Reply = ImportActionReply | null;
+type Reply = ActionResult | null;
 
 /** A fake `postAction` answering each call with the next reply, the last one repeated. */
 function fakePost(...replies: Array<Reply>) {
@@ -117,21 +118,36 @@ describe('createImportSession: choosing a file', () => {
     expect(s.commitReason).toBeNull();
   });
 
-  it('stays on the checking step when the check fails, and checks the same patch again', async () => {
+  it('stays on the checking step when the check fails, and checks the same file again when it is chosen again', async () => {
     const fixture = importFixture();
-    const post = fakePost(null, failureReply(500, { type: 'failed' }), checkedReply(fixture));
+    const post = fakePost(null, checkedReply(fixture));
     const s = session(post);
+    const file = jsonFile(editedDocument(fixture.exported, renameFirst));
+    await s.choose(file);
+    expect(s.step).toBe('checking');
+    expect(s.checkRefusal).toEqual({ kind: 'failed' });
+    expect(s.pending).toBe(false);
+    await s.choose(file);
+    expect(s.checkRefusal).toBeNull();
+    expect(s.step).toBe('preview');
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(payloadOf(post, 1)).toEqual(payloadOf(post, 0));
+  });
+
+  it.each([
+    [failureReply(500, { type: 'failed' }), { kind: 'failed' }],
+    [failureReply(400, { type: 'invalid' }), { kind: 'failed' }],
+    [failureReply(403, { type: 'error' }), { kind: 'forbidden' }],
+    [
+      failureReply(422, { type: 'refusedRows', items: [{ kind: 'question', id: 'q', code: 'missing_external_id' }] }),
+      { kind: 'refusedRows', items: [{ kind: 'question', id: 'q', code: 'missing_external_id' }] }
+    ]
+  ] as Array<[Reply, unknown]>)('names why a check answered no snapshot (%#)', async (reply, refusal) => {
+    const fixture = importFixture();
+    const s = session(fakePost(reply));
     await s.choose(jsonFile(editedDocument(fixture.exported, renameFirst)));
     expect(s.step).toBe('checking');
-    expect(s.checkFailed).toBe(true);
-    expect(s.pending).toBe(false);
-    await s.checkAgain();
-    expect(s.checkFailed).toBe(true);
-    await s.checkAgain();
-    expect(s.checkFailed).toBe(false);
-    expect(s.step).toBe('preview');
-    expect(post).toHaveBeenCalledTimes(3);
-    expect(payloadOf(post, 2)).toEqual(payloadOf(post, 0));
+    expect(s.checkRefusal).toEqual(refusal);
   });
 });
 

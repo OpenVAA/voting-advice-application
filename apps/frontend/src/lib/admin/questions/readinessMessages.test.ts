@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { inSentence, readinessMessage, readinessReasonList } from './readinessMessages';
+import { readinessMessage, readinessReasonList } from './readinessMessages';
 import type { ReadinessReason } from './readiness';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -76,12 +76,5 @@ describe('readinessMessage', () => {
     expect(readinessMessage([{ code: 'choicesTooFew' }], options())).toBe(
       `${R}.notReady{"reasons":"${R}.choicesTooFew"}`
     );
-  });
-});
-
-describe('inSentence', () => {
-  it('lower-cases a label inside a sentence, except in a locale that capitalises nouns', () => {
-    expect(inSentence('Description', 'en')).toBe('description');
-    expect(inSentence('Beschreiwung', 'lb')).toBe('Beschreiwung');
   });
 });

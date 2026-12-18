@@ -1,12 +1,15 @@
 import { allQuestionTypesDocument, storedSnapshot } from './storedSnapshot';
 import type { QuestionInterchange } from '@openvaa/app-shared';
-import type { ImportActionReply } from '#lib/admin/questions/import/importSession.svelte.ts';
 import type { AnswerTotal } from '#lib/api/adminWriter.ts';
+import type { ActionResult } from '$app/forms';
 import type { StoredSnapshotFixture, StoredSnapshotOptions } from './storedSnapshot';
 
 /**
  * Test data for the import dialog: the fixture document stored and exported, import files written from it with edits, and the replies of the check and commit actions.
  */
+
+/** The page the fixtures' action replies answer from. */
+const ACTION_LOCATION = '/admin/questions';
 
 /** The locales of the import fixtures, default first. */
 export const IMPORT_LOCALES: ReadonlyArray<string> = ['en', 'fi', 'sv'];
@@ -92,10 +95,11 @@ export function unknownType(doc: EditableDocument): void {
 export function checkedReply(
   { snapshot }: Pick<StoredSnapshotFixture, 'snapshot'>,
   counts: Record<string, AnswerTotal | null> = {}
-): ImportActionReply {
+): ActionResult {
   return {
     type: 'success',
     status: 200,
+    location: ACTION_LOCATION,
     data: { type: 'checked', stored: snapshot, counts, answersFit: {} }
   };
 }
@@ -107,10 +111,11 @@ export function checkedReply(
  */
 export function importedReply(
   counts: Partial<{ created: number; updated: number; autoCategories: number; drafts: number }> = {}
-): ImportActionReply {
+): ActionResult {
   return {
     type: 'success',
     status: 200,
+    location: ACTION_LOCATION,
     data: { type: 'imported', created: 0, updated: 1, autoCategories: 0, drafts: 0, ...counts }
   };
 }
@@ -121,6 +126,6 @@ export function importedReply(
  * @param data - The reply's data.
  * @returns The action result.
  */
-export function failureReply(status: number, data: Record<string, unknown>): ImportActionReply {
-  return { type: 'failure', status, data };
+export function failureReply(status: number, data: Record<string, unknown>): ActionResult {
+  return { type: 'failure', status, data, location: ACTION_LOCATION };
 }

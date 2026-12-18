@@ -400,18 +400,6 @@ export function createContestantNominationEditor(page: Page, admin: SupabaseAdmi
   page.on('dialog', (dialog) => void recordDialog(dialog));
 
   /**
-   * The id of a row of the suite's project, by its external id.
-   * @throws If the table holds no such row, or more than one.
-   */
-  async function idOf(collection: 'elections' | 'constituencies', externalId: string): Promise<string> {
-    const { data, error } = await admin.query(collection).eq('external_id', externalId);
-    if (error) throw new Error(`contestantNominationEditor: reading ${collection} failed: ${error.message}`);
-    if (!data || data.length !== 1)
-      throw new Error(`contestantNominationEditor: ${collection} holds no single row with external id ${externalId}`);
-    return data[0].id as string;
-  }
-
-  /**
    * The address of a step under `entity`, in the form the default locale is served at, with `selection` in the editor's search params.
    */
   async function stepAddress(
@@ -427,10 +415,10 @@ export function createContestantNominationEditor(page: Page, admin: SupabaseAdmi
     });
     const search = new URLSearchParams();
     for (const externalId of selection.elections ?? [])
-      search.append(ELECTION_PARAM, await idOf('elections', externalId));
+      search.append(ELECTION_PARAM, await admin.idByExternalId('elections', externalId));
     for (const id of selection.electionIds ?? []) search.append(ELECTION_PARAM, id);
     for (const externalId of selection.constituencies ?? [])
-      search.append(CONSTITUENCY_PARAM, await idOf('constituencies', externalId));
+      search.append(CONSTITUENCY_PARAM, await admin.idByExternalId('constituencies', externalId));
     for (const id of selection.constituencyIds ?? []) search.append(CONSTITUENCY_PARAM, id);
     const query = search.toString();
     return `${home}${STEP_SUB_PATH[step]}${query ? `?${query}` : ''}`;

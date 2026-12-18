@@ -36,7 +36,23 @@
       ],
       "unservedLocales": "Tekst keeltes {languages}, mida see projekt ei kasuta, jäetakse failist välja. Kui faili hiljem imporditakse, salvestatud tekst säilib.",
       "download": "Laadi fail alla",
-      "done": "Eksporditud {fileName}: {categories} kategooriat ja {questions} küsimust.",
+      "done": [
+        {
+          "declarations": ["input fileName", "input categories", "input questions"],
+          "selectors": ["categories", "questions"],
+          "match": {
+            "categories=0, questions=0": "Eksporditud {fileName}: kategooriaid pole ja küsimusi pole.",
+            "categories=0, questions=1": "Eksporditud {fileName}: kategooriaid pole ja 1 küsimus.",
+            "categories=0, questions=*": "Eksporditud {fileName}: kategooriaid pole ja {questions} küsimust.",
+            "categories=1, questions=0": "Eksporditud {fileName}: 1 kategooria ja küsimusi pole.",
+            "categories=1, questions=1": "Eksporditud {fileName}: 1 kategooria ja 1 küsimus.",
+            "categories=1, questions=*": "Eksporditud {fileName}: 1 kategooria ja {questions} küsimust.",
+            "categories=*, questions=0": "Eksporditud {fileName}: {categories} kategooriat ja küsimusi pole.",
+            "categories=*, questions=1": "Eksporditud {fileName}: {categories} kategooriat ja 1 küsimus.",
+            "categories=*, questions=*": "Eksporditud {fileName}: {categories} kategooriat ja {questions} küsimust."
+          }
+        }
+      ],
       "doneImages": [
         {
           "declarations": ["input count"],
@@ -50,6 +66,26 @@
       ],
       "failed": "Faili ei õnnestunud luua ja midagi ei laaditud alla. Proovi uuesti.",
       "refusedRows": "Faili ei õnnestunud luua: {items} ei saa eksportida. {reason}",
+      "refusedCategories": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kategooria",
+            "count=*": "{count} kategooriat"
+          }
+        }
+      ],
+      "refusedQuestions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 küsimus",
+            "count=*": "{count} küsimust"
+          }
+        }
+      ],
       "scope": [
         {
           "declarations": ["input categories", "input questions"],
@@ -84,7 +120,7 @@
       "check": "Kontrolli faili",
       "checking": "Faili võrreldakse salvestatud küsimustega…",
       "checkFailed": "Faili ei õnnestunud salvestatud küsimustega võrrelda ja midagi ei imporditud. Proovi uuesti.",
-      "checkAgain": "Kontrolli uuesti",
+      "chooseAnother": "Vali teine fail",
       "previewRegion": "Faili read",
       "commit": "Impordi muudatused"
     },
@@ -175,11 +211,29 @@
     },
     "notices": {
       "emptyOverStored": "{field} on failis tühi, seega salvestatud väärtus jääb alles. Selle eemaldamiseks kirjuta lahtrisse {token}.",
-      "draftIgnored": "Mustandi lahtrit eiratakse: olemasolev {kind} säilitab oma oleku, {status}. Avalda see või peida see loendis.",
+      "draftIgnored": [
+        {
+          "declarations": ["input kind", "input status"],
+          "selectors": ["kind", "status"],
+          "match": {
+            "kind=category, status=draft": "Mustandi lahtrit eiratakse: olemasolev kategooria säilitab oma oleku ja jääb mustandiks. Avalda see loendis.",
+            "kind=category, status=visible": "Mustandi lahtrit eiratakse: olemasolev kategooria säilitab oma oleku ja jääb valijatele nähtavaks. Peida see loendis.",
+            "kind=question, status=draft": "Mustandi lahtrit eiratakse: olemasolev küsimus säilitab oma oleku ja jääb mustandiks. Avalda see loendis.",
+            "kind=question, status=visible": "Mustandi lahtrit eiratakse: olemasolev küsimus säilitab oma oleku ja jääb valijatele nähtavaks. Peida see loendis."
+          }
+        }
+      ],
       "newDraftDefault": "Lisandub mustandina, sest selle mustandi lahter on tühi. Kirjuta sinna false, et see impordil avaldada.",
-      "newPublished": "Avaldatakse impordil: valijad näevad seda {whenClause}.",
-      "whenNow": "kohe",
-      "whenCategory": "kui selle kategooria {category} on avaldatud",
+      "newPublished": [
+        {
+          "declarations": ["input when", "input category"],
+          "selectors": ["when"],
+          "match": {
+            "when=now": "Avaldatakse impordil: valijad näevad seda kohe.",
+            "when=category": "Avaldatakse impordil: valijad näevad seda, kui selle kategooria {category} on avaldatud."
+          }
+        }
+      ],
       "categoryPublishes": [
         {
           "declarations": ["input count"],
@@ -308,7 +362,16 @@
       "duplicate_column": "Veerg {column} esineb kaks korda.",
       "ragged_row": "Real on {count} väärtust, kuid päises on {expected}.",
       "unknown_kind": "Kirjuta veergu kind kas category või question.",
-      "cell_not_allowed_for_kind": "Tüübi {kind} real ei saa selles veerus väärtust olla.",
+      "cell_not_allowed_for_kind": [
+        {
+          "declarations": ["input kind"],
+          "selectors": ["kind"],
+          "match": {
+            "kind=category": "Kategooria real ei saa selles veerus väärtust olla.",
+            "kind=question": "Küsimuse real ei saa selles veerus väärtust olla."
+          }
+        }
+      ],
       "invalid_json_cell": "Lahter ei ole kehtiv JSON.",
       "invalid_boolean": "Kirjuta true või false.",
       "invalid_integer": "Kirjuta täisarv.",

@@ -92,20 +92,6 @@ const DRAFT_TARGETS: Readonly<
   category: { table: 'question_categories', externalId: DRAFTS_CATEGORIES.draft.externalId }
 });
 
-/** The id of the dataset row of `table` with `externalId`, read in the suite's project. */
-async function rowId(
-  client: SupabaseAdminClient,
-  table: 'questions' | 'question_categories',
-  externalId: string
-): Promise<string> {
-  const { data, error } = await client.query(table).eq('external_id', externalId);
-  if (error) throw new Error(`permQuestionDrafts: reading ${table} ${externalId} failed: ${error.message}`);
-  const rows = (data ?? []) as Array<{ id: string }>;
-  if (rows.length !== 1)
-    throw new Error(`permQuestionDrafts: expected one ${table} row ${externalId}, found ${rows.length}`);
-  return rows[0].id;
-}
-
 /**
  * Write `draft` with the service role on the rows `state` names, in the suite's project. A key left out is not written.
  *
@@ -120,7 +106,7 @@ export async function setDraftState(
     const draft = state[key];
     if (draft === undefined) continue;
     const { table, externalId } = DRAFT_TARGETS[key];
-    await client.update(table, await rowId(client, table, externalId), { draft });
+    await client.update(table, await client.idByExternalId(table, externalId), { draft });
   }
 }
 

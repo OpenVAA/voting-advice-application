@@ -79,17 +79,3 @@ function languages(locales: ReadonlyArray<string>, { localeNames, locale }: Read
 function join(items: ReadonlyArray<string>, locale: string): string {
   return new Intl.ListFormat(locale, { type: 'conjunction' }).format(items);
 }
-
-/**
- * A label as it reads inside a sentence: its first letter lower-cased, except in a locale that capitalises nouns.
- * @param label - The label as it stands alone.
- * @param locale - The UI locale.
- * @returns The label inside a sentence.
- */
-export function inSentence(label: string, locale: string): string {
-  if (NOUN_CAPITALISING_LOCALES.has(locale.split('-')[0])) return label;
-  return label.charAt(0).toLocaleLowerCase(locale) + label.slice(1);
-}
-
-/** Locales whose nouns keep their capital inside a sentence, so a label is not lower-cased in them. */
-const NOUN_CAPITALISING_LOCALES = new Set(['de', 'lb']);

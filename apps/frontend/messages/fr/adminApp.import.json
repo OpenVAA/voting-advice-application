@@ -36,7 +36,23 @@
       ],
       "unservedLocales": "Le texte en {languages}, que ce projet n’utilise pas, est laissé hors du fichier. Importer le fichier plus tard conserve le texte enregistré.",
       "download": "Télécharger le fichier",
-      "done": "{fileName} exporté : {categories} catégories et {questions} questions.",
+      "done": [
+        {
+          "declarations": ["input fileName", "input categories", "input questions"],
+          "selectors": ["categories", "questions"],
+          "match": {
+            "categories=0, questions=0": "{fileName} exporté : aucune catégorie et aucune question.",
+            "categories=0, questions=1": "{fileName} exporté : aucune catégorie et 1 question.",
+            "categories=0, questions=*": "{fileName} exporté : aucune catégorie et {questions} questions.",
+            "categories=1, questions=0": "{fileName} exporté : 1 catégorie et aucune question.",
+            "categories=1, questions=1": "{fileName} exporté : 1 catégorie et 1 question.",
+            "categories=1, questions=*": "{fileName} exporté : 1 catégorie et {questions} questions.",
+            "categories=*, questions=0": "{fileName} exporté : {categories} catégories et aucune question.",
+            "categories=*, questions=1": "{fileName} exporté : {categories} catégories et 1 question.",
+            "categories=*, questions=*": "{fileName} exporté : {categories} catégories et {questions} questions."
+          }
+        }
+      ],
       "doneImages": [
         {
           "declarations": ["input count"],
@@ -50,6 +66,26 @@
       ],
       "failed": "Le fichier n’a pas pu être créé et rien n’a été téléchargé. Réessayez.",
       "refusedRows": "Le fichier n’a pas pu être créé : {items} ne peuvent pas être exportés. {reason}",
+      "refusedCategories": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 catégorie",
+            "count=*": "{count} catégories"
+          }
+        }
+      ],
+      "refusedQuestions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 question",
+            "count=*": "{count} questions"
+          }
+        }
+      ],
       "scope": [
         {
           "declarations": ["input categories", "input questions"],
@@ -84,7 +120,7 @@
       "check": "Vérifier le fichier",
       "checking": "Comparaison du fichier avec les questions enregistrées…",
       "checkFailed": "Le fichier n’a pas pu être comparé aux questions enregistrées, et rien n’a été importé. Réessayez.",
-      "checkAgain": "Vérifier à nouveau",
+      "chooseAnother": "Choisir un autre fichier",
       "previewRegion": "Lignes du fichier",
       "commit": "Importer les modifications"
     },
@@ -175,11 +211,29 @@
     },
     "notices": {
       "emptyOverStored": "{field} est vide dans le fichier, donc la valeur enregistrée est conservée. Pour la supprimer, écrivez {token} dans la cellule.",
-      "draftIgnored": "La cellule brouillon est ignorée : un élément existant ({kind}) garde son statut, {status}. Publiez-le ou dépubliez-le dans la liste.",
+      "draftIgnored": [
+        {
+          "declarations": ["input kind", "input status"],
+          "selectors": ["kind", "status"],
+          "match": {
+            "kind=category, status=draft": "La cellule brouillon est ignorée : une catégorie existante garde son statut et reste un brouillon. Publiez-la dans la liste.",
+            "kind=category, status=visible": "La cellule brouillon est ignorée : une catégorie existante garde son statut et reste visible par les électeurs. Dépubliez-la dans la liste.",
+            "kind=question, status=draft": "La cellule brouillon est ignorée : une question existante garde son statut et reste un brouillon. Publiez-la dans la liste.",
+            "kind=question, status=visible": "La cellule brouillon est ignorée : une question existante garde son statut et reste visible par les électeurs. Dépubliez-la dans la liste."
+          }
+        }
+      ],
       "newDraftDefault": "Arrive en brouillon parce que sa cellule brouillon est vide. Écrivez-y false pour le publier à l’importation.",
-      "newPublished": "Publié à l’importation : les électeurs le voient {whenClause}.",
-      "whenNow": "immédiatement",
-      "whenCategory": "dès que sa catégorie {category} est publiée",
+      "newPublished": [
+        {
+          "declarations": ["input when", "input category"],
+          "selectors": ["when"],
+          "match": {
+            "when=now": "Publié à l’importation : les électeurs le voient immédiatement.",
+            "when=category": "Publié à l’importation : les électeurs le voient dès que sa catégorie {category} est publiée."
+          }
+        }
+      ],
       "categoryPublishes": [
         {
           "declarations": ["input count"],
@@ -308,7 +362,16 @@
       "duplicate_column": "La colonne {column} apparaît deux fois.",
       "ragged_row": "La ligne a {count} valeurs, mais l’en-tête en a {expected}.",
       "unknown_kind": "Écrivez category ou question dans la colonne kind.",
-      "cell_not_allowed_for_kind": "Une ligne de type {kind} ne peut pas avoir de valeur dans cette colonne.",
+      "cell_not_allowed_for_kind": [
+        {
+          "declarations": ["input kind"],
+          "selectors": ["kind"],
+          "match": {
+            "kind=category": "Une ligne de catégorie ne peut pas avoir de valeur dans cette colonne.",
+            "kind=question": "Une ligne de question ne peut pas avoir de valeur dans cette colonne."
+          }
+        }
+      ],
       "invalid_json_cell": "La cellule n’est pas du JSON valide.",
       "invalid_boolean": "Écrivez true ou false.",
       "invalid_integer": "Écrivez un nombre entier.",

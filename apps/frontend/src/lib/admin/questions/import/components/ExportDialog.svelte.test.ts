@@ -1,5 +1,5 @@
 /**
- * `ExportDialog.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters and a fake `postAction`: the export posted when the dialog opens, the scope sentence, the format radios with Excel (XLSX) first and chosen, the Columns select shown for XLSX and CSV, the dialog held open with Download loading while the file is built, the notices of the images and the languages left out, the download under its file name with the dialog closed and the outcome reported, the refusal and failure banners with nothing downloaded, and no axe violation in any state.
+ * `ExportDialog.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters and a fake `postAction`: the export posted when the dialog opens, the scope sentence, the format radios with Excel (XLSX) first and chosen, the Columns select shown for XLSX and CSV, the dialog held open with Download loading while the file is built, the notices of the images and the languages left out, the download under its file name with the dialog closed, the outcome reported and the `adminQuestions_exported` event sent, the refusal and failure banners with nothing downloaded, and no axe violation in any state.
  */
 
 import { flattenQuestionTable } from '@openvaa/app-shared';
@@ -10,7 +10,8 @@ import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import { failureReply, IMPORT_LOCALES, importFixture } from '../fixtures/importFiles';
 import { exportFileName } from '../writeExportFile';
 import { readXlsxRows, XLSX_MIME_TYPE } from '../xlsx';
-import type { ImportActionReply, ImportPostAction } from '../importSession.svelte';
+import type { ActionResult } from '$app/forms';
+import type { ImportPostAction } from '../importSession.svelte';
 import type * as WriteExportFile from '../writeExportFile';
 import type { ExportDialogProps } from './ExportDialog.type';
 
@@ -20,12 +21,14 @@ function t(key: string, params?: Record<string, unknown>): string {
 
 const mocks = vi.hoisted(() => ({
   downloadBlob: vi.fn(),
+  track: vi.fn(),
   exportBlob: { hold: null as Promise<void> | null }
 }));
 
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t,
+    track: mocks.track,
     get locale() {
       return 'en';
     }
@@ -67,6 +70,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
   mocks.downloadBlob.mockReset();
+  mocks.track.mockReset();
   mocks.exportBlob.hold = null;
 });
 
@@ -76,11 +80,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function exportedReply(imageCount = 2, unservedLocales?: Array<string>): ImportActionReply {
+function exportedReply(imageCount = 2, unservedLocales?: Array<string>): ActionResult {
   const { exported } = importFixture();
   return {
     type: 'success',
     status: 200,
+    location: '/admin/questions',
     data: {
       type: 'exported',
       document: exported,
@@ -106,7 +111,7 @@ async function settle(): Promise<void> {
 }
 
 /** Mount the dialog beside its opener and open it. */
-async function open(reply: ImportActionReply | null = exportedReply()): Promise<Rendered> {
+async function open(reply: ActionResult | null = exportedReply()): Promise<Rendered> {
   const target = document.body.appendChild(document.createElement('div'));
   const opener = target.appendChild(document.createElement('button'));
   opener.textContent = 'Export';
@@ -247,6 +252,7 @@ describe('ExportDialog', () => {
     const all = flattenQuestionTable(importFixture().exported, { locales: IMPORT_LOCALES, expansion: 'all' });
     expect(read.header).toEqual(all[0]);
     expect(onExported).toHaveBeenCalledWith({ fileName, categories: 3, questions: 10, imageCount: 2 });
+    expect(mocks.track.mock.calls).toEqual([['adminQuestions_exported', { format: 'xlsx' }]]);
     expect(dialogOf(target).open).toBe(false);
     expect(document.activeElement).toBe(opener);
   });
@@ -275,6 +281,7 @@ describe('ExportDialog', () => {
     const [blob, name] = mocks.downloadBlob.mock.calls[0] as [Blob, string];
     expect(name).toBe(fileName);
     expect(blob.type).toBe('text/csv;charset=utf-8');
+    expect(mocks.track.mock.calls).toEqual([['adminQuestions_exported', { format: 'csv' }]]);
     expect(onExported).toHaveBeenCalledWith({ fileName, categories: 3, questions: 10, imageCount: 2 });
     expect(dialogOf(target).open).toBe(false);
     expect(document.activeElement).toBe(opener);
@@ -287,6 +294,7 @@ describe('ExportDialog', () => {
     const [blob, name] = mocks.downloadBlob.mock.calls[0] as [Blob, string];
     expect(name).toBe(exportFileName(PROJECT, 'json', NOW));
     expect(blob.type).toBe('application/json');
+    expect(mocks.track.mock.calls).toEqual([['adminQuestions_exported', { format: 'json' }]]);
   });
 
   it('shows the refusal of rows the format cannot carry, downloading nothing', async () => {
@@ -298,9 +306,11 @@ describe('ExportDialog', () => {
     await download(target);
     expect(mocks.downloadBlob).not.toHaveBeenCalled();
     expect(onExported).not.toHaveBeenCalled();
+    expect(mocks.track).not.toHaveBeenCalled();
     expect(dialogOf(target).open).toBe(true);
     const banner = dialogOf(target).querySelector('[role="alert"]')!;
     expect(banner.textContent).toContain(`${X}.refusedRows`);
+    expect(banner.textContent).toContain(`${X}.refusedQuestions`);
     expect(banner.textContent).toContain('adminApp.import.issues.empty_external_id');
     await expectAccessible(target);
   });

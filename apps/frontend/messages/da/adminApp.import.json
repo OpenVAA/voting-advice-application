@@ -36,7 +36,23 @@
       ],
       "unservedLocales": "Tekst på {languages}, som dette projekt ikke bruger, udelades af filen. Hvis filen importeres senere, bevares den gemte tekst.",
       "download": "Hent fil",
-      "done": "Eksporterede {fileName}: {categories} kategorier og {questions} spørgsmål.",
+      "done": [
+        {
+          "declarations": ["input fileName", "input categories", "input questions"],
+          "selectors": ["categories", "questions"],
+          "match": {
+            "categories=0, questions=0": "Eksporterede {fileName}: ingen kategorier og ingen spørgsmål.",
+            "categories=0, questions=1": "Eksporterede {fileName}: ingen kategorier og 1 spørgsmål.",
+            "categories=0, questions=*": "Eksporterede {fileName}: ingen kategorier og {questions} spørgsmål.",
+            "categories=1, questions=0": "Eksporterede {fileName}: 1 kategori og ingen spørgsmål.",
+            "categories=1, questions=1": "Eksporterede {fileName}: 1 kategori og 1 spørgsmål.",
+            "categories=1, questions=*": "Eksporterede {fileName}: 1 kategori og {questions} spørgsmål.",
+            "categories=*, questions=0": "Eksporterede {fileName}: {categories} kategorier og ingen spørgsmål.",
+            "categories=*, questions=1": "Eksporterede {fileName}: {categories} kategorier og 1 spørgsmål.",
+            "categories=*, questions=*": "Eksporterede {fileName}: {categories} kategorier og {questions} spørgsmål."
+          }
+        }
+      ],
       "doneImages": [
         {
           "declarations": ["input count"],
@@ -50,6 +66,26 @@
       ],
       "failed": "Filen kunne ikke oprettes, og intet blev hentet. Prøv igen.",
       "refusedRows": "Filen kunne ikke oprettes: {items} kan ikke eksporteres. {reason}",
+      "refusedCategories": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kategori",
+            "count=*": "{count} kategorier"
+          }
+        }
+      ],
+      "refusedQuestions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 spørgsmål",
+            "count=*": "{count} spørgsmål"
+          }
+        }
+      ],
       "scope": [
         {
           "declarations": ["input categories", "input questions"],
@@ -84,7 +120,7 @@
       "check": "Kontrollér fil",
       "checking": "Filen sammenlignes med de gemte spørgsmål…",
       "checkFailed": "Filen kunne ikke kontrolleres mod de gemte spørgsmål, og intet blev importeret. Prøv igen.",
-      "checkAgain": "Kontrollér igen",
+      "chooseAnother": "Vælg en anden fil",
       "previewRegion": "Rækker i filen",
       "commit": "Importér ændringer"
     },
@@ -175,11 +211,29 @@
     },
     "notices": {
       "emptyOverStored": "{field} er tom i filen, så den gemte værdi bevares. Skriv {token} i cellen for at fjerne den.",
-      "draftIgnored": "Kladdecellen ignoreres: en eksisterende {kind} beholder sin status, {status}. Udgiv eller afpublicér den i listen.",
+      "draftIgnored": [
+        {
+          "declarations": ["input kind", "input status"],
+          "selectors": ["kind", "status"],
+          "match": {
+            "kind=category, status=draft": "Kladdecellen ignoreres: en eksisterende kategori beholder sin status og forbliver en kladde. Udgiv den i listen.",
+            "kind=category, status=visible": "Kladdecellen ignoreres: en eksisterende kategori beholder sin status og forbliver synlig for vælgerne. Afpublicér den i listen.",
+            "kind=question, status=draft": "Kladdecellen ignoreres: et eksisterende spørgsmål beholder sin status og forbliver en kladde. Udgiv det i listen.",
+            "kind=question, status=visible": "Kladdecellen ignoreres: et eksisterende spørgsmål beholder sin status og forbliver synligt for vælgerne. Afpublicér det i listen."
+          }
+        }
+      ],
       "newDraftDefault": "Kommer ind som kladde, fordi dens kladdecelle er tom. Skriv false i den for at udgive ved import.",
-      "newPublished": "Udgives ved import: vælgerne ser den {whenClause}.",
-      "whenNow": "med det samme",
-      "whenCategory": "når dens kategori {category} er udgivet",
+      "newPublished": [
+        {
+          "declarations": ["input when", "input category"],
+          "selectors": ["when"],
+          "match": {
+            "when=now": "Udgives ved import: vælgerne ser den med det samme.",
+            "when=category": "Udgives ved import: vælgerne ser den, når dens kategori {category} er udgivet."
+          }
+        }
+      ],
       "categoryPublishes": [
         {
           "declarations": ["input count"],
@@ -308,7 +362,16 @@
       "duplicate_column": "Kolonnen {column} optræder to gange.",
       "ragged_row": "Rækken har {count} værdier, men overskriften har {expected}.",
       "unknown_kind": "Skriv category eller question i kolonnen kind.",
-      "cell_not_allowed_for_kind": "En række af typen {kind} kan ikke have en værdi i denne kolonne.",
+      "cell_not_allowed_for_kind": [
+        {
+          "declarations": ["input kind"],
+          "selectors": ["kind"],
+          "match": {
+            "kind=category": "En kategorirække kan ikke have en værdi i denne kolonne.",
+            "kind=question": "En spørgsmålsrække kan ikke have en værdi i denne kolonne."
+          }
+        }
+      ],
       "invalid_json_cell": "Cellen er ikke gyldig JSON.",
       "invalid_boolean": "Skriv true eller false.",
       "invalid_integer": "Skriv et helt tal.",

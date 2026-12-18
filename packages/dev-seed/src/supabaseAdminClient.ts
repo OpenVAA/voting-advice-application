@@ -311,7 +311,8 @@ function readAnswersByExternalId(row: Record<string, unknown>): Record<string, u
 }
 
 /** A table {@link SupabaseAdminClient.resolveExternalId} reads a row id from. */
-type ExternalIdTable = 'elections' | 'constituencies' | 'candidates' | 'organizations';
+type ExternalIdTable =
+  'elections' | 'constituencies' | 'candidates' | 'organizations' | 'questions' | 'question_categories';
 
 /**
  * The failure message of an `external_id` lookup, prefixed by the caller when one is named.

@@ -1,5 +1,5 @@
 /**
- * `ImportDialog.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters and a fake `postAction`: the first step's file field and its errors, the checking step and a failed check, the preview with its disabled commit, the reason in the actions and only Import changes and Cancel to press, the stale and refusal banners with Check the file again, the result step, the focus each step takes, nothing posted when the dialog closes before the commit, and no axe violation in any state.
+ * `ImportDialog.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters and a fake `postAction`: the first step's file field and its errors, the checking status rendered before the check, a failed check retried by Check file and a refused one with no retry, the preview with its disabled commit, the reason in the actions, Import changes, Choose another file and Cancel to press, the stale and refusal banners with Check the file again, the result step and its `adminQuestions_imported` event, the focus each step takes, nothing posted when the dialog closes before the commit, and no axe violation in any state.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -21,8 +21,9 @@ import {
   renameFirst,
   unknownElection
 } from '../fixtures/importFiles';
+import type { ActionResult } from '$app/forms';
 import type { EditableDocument } from '../fixtures/importFiles';
-import type { ImportActionReply, ImportPostAction } from '../importSession.svelte';
+import type { ImportPostAction } from '../importSession.svelte';
 import type { ImportDialogProps } from './ImportDialog.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -31,9 +32,12 @@ function t(key: string, params?: Record<string, unknown>): string {
 
 installResizeObserver();
 
+const { track } = vi.hoisted(() => ({ track: vi.fn() }));
+
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t,
+    track,
     get locale() {
       return 'en';
     }
@@ -61,9 +65,10 @@ afterAll(() => restoreDialogs());
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
+  track.mockClear();
 });
 
-type Reply = ImportActionReply | null;
+type Reply = ActionResult | null;
 
 type Rendered = {
   target: HTMLElement;
@@ -213,14 +218,13 @@ describe('ImportDialog: the server check', () => {
     const checkButton = byTestId<HTMLButtonElement>(target, 'admin-import-check')!;
     checkButton.focus();
     checkButton.click();
+    const banner = byTestId(target, 'admin-import-checking')!;
     await vi.waitFor(() => {
       flushSync();
-      expect(byTestId(target, 'admin-import-checking')).not.toBeNull();
+      expect(banner.textContent).toContain(`${I}.import.checking`);
     });
+    expect(byTestId(target, 'admin-import-checking')).toBe(banner);
     expect(stepHeading(target).textContent).toBe(`${I}.import.steps.checking`);
-    const banner = byTestId(target, 'admin-import-checking')!;
-    expect(banner.getAttribute('aria-live')).toBe('polite');
-    expect(banner.textContent).toContain(`${I}.import.checking`);
     expect(byTestId(target, 'admin-import-check')).toBe(checkButton);
     expect(byTestId<HTMLButtonElement>(target, 'admin-import-cancel')!.disabled).toBe(true);
     pressEscape();
@@ -230,22 +234,51 @@ describe('ImportDialog: the server check', () => {
     await reachStep(target, 'preview');
   });
 
-  it('offers Check again when the check fails, which checks again', async () => {
+  it('renders the checking status, empty, before Check file is pressed', async () => {
+    const { target } = await open(null);
+    const status = byTestId(target, 'admin-import-checking')!;
+    expect(status.getAttribute('role')).toBe('status');
+    expect(status.getAttribute('aria-live')).toBe('polite');
+    expect(status.textContent?.trim()).toBe('');
+  });
+
+  it('says a failed check failed, and Check file checks again', async () => {
     const fixture = importFixture();
     const { target, post } = await open(null, checkedReply(fixture));
     pick(target, fileOf(renameFirst));
     byTestId(target, 'admin-import-check')!.click();
     await vi.waitFor(() => {
       flushSync();
-      expect(byTestId(target, 'admin-import-check-again')).not.toBeNull();
+      expect(byTestId(target, 'admin-import-check-refused')?.textContent).toContain(`${I}.import.checkFailed`);
     });
-    const alert = dialogOf(target).querySelector('[role="alert"]')!;
-    expect(alert.textContent).toContain(`${I}.import.checkFailed`);
+    expect(byTestId(target, 'admin-import-check-refused')!.getAttribute('role')).toBe('alert');
+    expect(byTestId(target, 'admin-import-checking')!.textContent?.trim()).toBe('');
+    expect(dialogOf(target).querySelectorAll('[data-testid="admin-import-check"]')).toHaveLength(1);
     await expectNoAxeViolations(target);
-    byTestId(target, 'admin-import-check-again')!.click();
+    byTestId(target, 'admin-import-check')!.click();
     await reachStep(target, 'preview');
     expect(post).toHaveBeenCalledTimes(2);
     expect(post.mock.calls[1]).toEqual(post.mock.calls[0]);
+  });
+
+  it.each([
+    [
+      'rows the format cannot carry',
+      failureReply(422, { type: 'refusedRows', items: [{ kind: 'question', id: 'q', code: 'missing_external_id' }] }),
+      `${I}.export.refusedRows`
+    ],
+    ['a missing permission', failureReply(403, { type: 'error' }), `${I}.commit.refusedForbidden`]
+  ])('explains a check refused for %s and offers no retry', async (_why, reply, text) => {
+    const { target } = await open(reply);
+    pick(target, fileOf(renameFirst));
+    byTestId(target, 'admin-import-check')!.click();
+    await vi.waitFor(() => {
+      flushSync();
+      expect(byTestId(target, 'admin-import-check-refused')?.textContent).toContain(text);
+    });
+    expect(byTestId(target, 'admin-import-check')).toBeNull();
+    await vi.waitFor(() => expect(document.activeElement).toBe(stepHeading(target)));
+    await expectNoAxeViolations(target);
   });
 });
 
@@ -320,6 +353,7 @@ describe('ImportDialog: the preview', () => {
     expect(post.mock.calls[1][0]).toBe('commitImport');
     expect(JSON.parse(post.mock.calls[1][1].payload).confirmed).toEqual([ANSWERED_QUESTION]);
     expect(onImported).toHaveBeenCalledWith({ created: 1, updated: 2, autoCategories: 0, drafts: 1 });
+    expect(track.mock.calls).toEqual([['adminQuestions_imported', { created: 1, updated: 2 }]]);
     expect(byTestId(target, 'admin-import-result')!.textContent).toContain(
       `${I}.result.drafts${JSON.stringify({ count: 1 })}`
     );
@@ -335,16 +369,41 @@ describe('ImportDialog: the preview', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('offers only Import changes and Cancel in the preview step', async () => {
+  it('offers Import changes, Choose another file and Cancel in the preview step', async () => {
     const fixture = importFixture();
     const { target } = await open(checkedReply(fixture));
     await preview(target, fileOf(renameFirst));
     const actions = dialogOf(target).querySelector('.modal-action')!;
     expect([...actions.querySelectorAll('button')].map((button) => button.dataset.testid)).toEqual([
       'admin-import-commit',
+      'admin-import-choose-another',
       'admin-import-cancel'
     ]);
-    expect(byTestId(target, 'admin-dialog-body')!.querySelector('button')).toBeNull();
+    const unchangedToggle = byTestId(target, 'admin-import-section-unchanged')!.querySelector('button');
+    expect(
+      [...byTestId(target, 'admin-dialog-body')!.querySelectorAll('button')].filter(
+        (button) => button !== unchangedToggle
+      )
+    ).toEqual([]);
+  });
+
+  it('goes back from a preview with errors to the first step on Choose another file', async () => {
+    const fixture = importFixture();
+    const { target, post } = await open(checkedReply(fixture));
+    pick(target, jsonFile({ ...importFixture().exported, questions: [{ external_id: '' }] }));
+    byTestId(target, 'admin-import-check')!.click();
+    await reachStep(target, 'preview');
+    expect(byTestId(target, 'admin-import-section-errors')).not.toBeNull();
+    expect(post).not.toHaveBeenCalled();
+    byTestId(target, 'admin-import-choose-another')!.click();
+    flushSync();
+    expect(stepHeading(target).textContent).toBe(`${I}.import.steps.choose`);
+    await vi.waitFor(() => expect(document.activeElement).toBe(byTestId(target, 'admin-import-file')));
+    byTestId(target, 'admin-import-check')!.click();
+    await vi.waitFor(() => {
+      flushSync();
+      expect(dialogOf(target).textContent).toContain(`${I}.file.missing`);
+    });
   });
 
   it('posts nothing more when the dialog is closed before the commit', async () => {

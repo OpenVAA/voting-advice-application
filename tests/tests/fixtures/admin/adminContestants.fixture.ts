@@ -44,6 +44,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 import { expect, test as base } from '@playwright/test';
+import { kitDismissButton, kitSaveRow } from './adminKit.fixture';
 import { createAdminLoginPage } from './adminLoginPage.fixture';
 import { createNominationsPanel } from './adminNominationsPanel.fixture';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
@@ -72,7 +73,6 @@ import { signInWithPassword } from '../../utils/authApi';
 import { buildRoute } from '../../utils/buildRoute';
 import { freshInvitationAddress, freshPassword } from '../../utils/invitationConstants';
 import { runOriginFromEnv } from '../../utils/mailedLink';
-import { messageOf } from '../../utils/messages';
 import { questionId, readRows } from '../../utils/permStateSteps';
 import { E2E_PROJECT_ID, SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
@@ -607,8 +607,6 @@ export function contestantListAddress(params: Record<string, string> = {}): stri
  * @param page - The page, signed in as whoever the test needs.
  */
 export function createAdminContestantPage(page: Page) {
-  /** The accessible name of a kit save row. */
-  const SAVE_ROW_NAME = messageOf('adminApp.components', 'formActions.label');
   const status = page.getByTestId(PAGE_TEST_IDS.status);
   const multilingual = createMultilingualTextField(page);
 
@@ -673,7 +671,7 @@ export function createAdminContestantPage(page: Page) {
 
     /** The fields form's save row, which holds Save and the messages above it. */
     fieldsRow(): Locator {
-      return page.getByTestId(PAGE_TEST_IDS.fieldsForm).getByRole('group', { name: SAVE_ROW_NAME, exact: true });
+      return kitSaveRow(page.getByTestId(PAGE_TEST_IDS.fieldsForm));
     },
 
     /** The fields form's Save button. */
@@ -686,9 +684,9 @@ export function createAdminContestantPage(page: Page) {
       return page.getByTestId(PAGE_TEST_IDS.fieldsStatus);
     },
 
-    /** Press Dismiss message on the latest result of a fields save. */
-    async dismissFieldsStatus(): Promise<void> {
-      await page.getByTestId(PAGE_TEST_IDS.fieldsStatusDismiss).click();
+    /** The Dismiss message button of the latest result of a fields save. */
+    fieldsStatusDismiss(): Locator {
+      return kitDismissButton(page, PAGE_TEST_IDS.fieldsStatus);
     },
 
     /** The message the fields form shows after a save over a newer row. */

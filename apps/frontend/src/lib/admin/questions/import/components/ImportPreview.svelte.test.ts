@@ -1,5 +1,5 @@
 /**
- * `ImportPreview.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters, over plans the planner builds from the app-shared fixture: the file line with the file's notices once under it, the summary band, the focusable scroll region with its hidden heading, the sections in their order with each row in exactly one of them in file order, the closed Unchanged section with compact rows, the confirmation only when a row needs it, and no axe violation in any state.
+ * `ImportPreview.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters, over plans the planner builds from the app-shared fixture: the file line with the file's notices once under it, the summary band, the focusable scroll region named by its label, the sections in their order under `h4` headings with each row in exactly one of them in file order, the Unchanged expander, closed, with compact rows, the confirmation only when a row needs it, and no axe violation in any state.
  */
 
 import { parseQuestionImportJson } from '@openvaa/app-shared';
@@ -88,7 +88,7 @@ function render(props: Partial<ImportPreviewProps> & Pick<ImportPreviewProps, 'p
   const target = document.body.appendChild(document.createElement('div'));
   const component = mount(ImportPreview, {
     target,
-    props: { read: FILE, defaultLocale: 'en', idPrefix: 'p', ...props }
+    props: { read: FILE, ...props }
   });
   flushSync();
   teardown.push(() => {
@@ -100,6 +100,19 @@ function render(props: Partial<ImportPreviewProps> & Pick<ImportPreviewProps, 'p
 
 function byTestId<TElement extends HTMLElement = HTMLElement>(target: HTMLElement, testId: string): TElement | null {
   return target.querySelector<TElement>(`[data-testid="${testId}"]`);
+}
+
+/** The heading of a listed section. */
+function sectionHeading(target: HTMLElement, key: string): HTMLElement {
+  return byTestId(target, `admin-import-section-${key}`)!.querySelector<HTMLElement>('h4')!;
+}
+
+/** Open the Unchanged expander and return its wrapper. */
+function openUnchanged(target: HTMLElement): HTMLElement {
+  const unchanged = byTestId(target, 'admin-import-section-unchanged')!;
+  unchanged.querySelector('button')!.click();
+  flushSync();
+  return unchanged;
 }
 
 function sectionIds(target: HTMLElement): Array<string> {
@@ -134,11 +147,12 @@ describe('ImportPreview', () => {
     expect([...region.classList].some((name) => name.startsWith('max-h-'))).toBe(false);
     expect(target.firstElementChild?.classList).toContain('min-h-0');
     expect(region.classList).toContain('overflow-y-auto');
-    const heading = target.querySelector('#p-preview-heading')!;
-    expect(heading.tagName).toBe('H3');
-    expect(heading.classList).toContain('sr-only');
-    expect(region.getAttribute('aria-labelledby')).toBe('p-preview-heading');
+    expect(region.getAttribute('aria-label')).toBe(`${I}.import.previewRegion`);
+    expect(region.querySelector('h3')).toBeNull();
     expect(sectionIds(target)).toEqual(['admin-import-section-errors']);
+    expect(sectionHeading(target, 'errors').textContent?.trim()).toBe(
+      `${I}.sections.errors${JSON.stringify({ count: 1 })}`
+    );
     const errors = byTestId(target, 'admin-import-section-errors')!;
     expect(errors.textContent).toContain(`${I}.sections.errors${JSON.stringify({ count: 1 })}`);
     expect(errors.textContent).toContain(`${I}.sections.errorsIntro`);
@@ -163,12 +177,12 @@ describe('ImportPreview', () => {
     expect(rowIds(byTestId(target, 'admin-import-section-confirm')!)).toEqual([ANSWERED_QUESTION]);
     expect(rowIds(byTestId(target, 'admin-import-section-create')!)).toEqual(['fx-q-new']);
     expect(rowIds(byTestId(target, 'admin-import-section-update')!)).toEqual([ids[2]]);
-    const unchanged = byTestId<HTMLDetailsElement>(target, 'admin-import-section-unchanged')!;
-    expect(unchanged.tagName).toBe('DETAILS');
-    expect(unchanged.open).toBe(false);
-    const summary = unchanged.querySelector('summary')!;
-    expect(summary.classList).toContain('min-h-touch');
-    const unchangedIds = rowIds(unchanged);
+    const toggle = byTestId(target, 'admin-import-section-unchanged')!.querySelector('button')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.textContent).toContain(`${I}.sections.unchanged`);
+    expect(rowIds(byTestId(target, 'admin-import-section-unchanged')!)).toEqual([]);
+    const unchangedIds = rowIds(openUnchanged(target));
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
     const expectedUnchanged = [
       ...fixture.exported.question_categories.map(({ external_id }) => external_id),
       ...ids.filter((id) => ![ids[0], ids[2], ANSWERED_QUESTION].includes(id))
@@ -193,14 +207,14 @@ describe('ImportPreview', () => {
 
   it('marks the Needs confirmation heading with a hidden warning icon and the error colour, and no other heading', () => {
     const target = render({ plan: planOf(everySection, ANSWERED) });
-    const heading = target.querySelector<HTMLElement>('#p-section-confirm')!;
+    const heading = sectionHeading(target, 'confirm');
     expect(heading.classList).toContain('text-error');
     const icon = heading.querySelector('svg')!;
     expect(icon).not.toBeNull();
     expect(icon.getAttribute('aria-hidden')).toBe('true');
     expect(heading.textContent?.trim()).toBe(`${I}.sections.confirm${JSON.stringify({ count: 1 })}`);
     for (const key of ['errors', 'create', 'update']) {
-      const other = target.querySelector<HTMLElement>(`#p-section-${key}`)!;
+      const other = sectionHeading(target, key);
       expect(other.classList).not.toContain('text-error');
       expect(other.querySelector('svg')).toBeNull();
     }
@@ -223,9 +237,7 @@ describe('ImportPreview', () => {
     const target = render({ plan: planOf() });
     expect(sectionIds(target)).toEqual(['admin-import-section-unchanged']);
     expect(byTestId(target, 'admin-import-no-changes')).not.toBeNull();
-    const rows = byTestId(target, 'admin-import-section-unchanged')!.querySelectorAll(
-      '[data-testid="admin-import-row"]'
-    );
+    const rows = openUnchanged(target).querySelectorAll('[data-testid="admin-import-row"]');
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) expect(row.classList).not.toContain('rounded-box');
     await expectNoAxeViolations(target);
@@ -233,8 +245,7 @@ describe('ImportPreview', () => {
 
   it('passes the accessibility check with the Unchanged section opened', async () => {
     const target = render({ plan: planOf(everySection, ANSWERED) });
-    const unchanged = byTestId<HTMLDetailsElement>(target, 'admin-import-section-unchanged')!;
-    unchanged.open = true;
+    openUnchanged(target);
     await expectNoAxeViolations(target);
   });
 

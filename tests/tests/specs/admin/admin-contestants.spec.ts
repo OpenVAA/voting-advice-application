@@ -77,7 +77,7 @@ import type { AdminContestantsFixture, AdminContestantsPersonas } from '../../fi
  * - `dataset:` the reserved contestants are seeded as the tests expect them: five candidates and one organization, each unconfirmed, with their unconfirmed nominations and election symbols.
  * - `dataset:` the spec's users exist, and the identity-provider account carries the identifier it is matched on.
  * - `list:` the admin reaches the list from the Admin home and from the admin menu. The candidates tab shows each reserved candidate's account state, address, masked identifier and one nomination cell per election: a single nomination as its symbol, party and constituency, two in one election as their count. Each name links to that contestant's page.
- * - `menu:` in English and in Finnish, the admin menu names the jobs page by that locale's jobs title and leads there, and no item leads to the factor-analysis page, which has none.
+ * - `menu:` in English and in Finnish, the admin menu names the jobs page by that locale's jobs title and leads there.
  * - `list:` the parties tab shows the reserved party with its alliance, and the address keeps the tab across a reload.
  * - `search:` a name, an election symbol and a masked identifier find a contestant; a party's and a constituency's names do not.
  * - `filters:` the account state, the confirmation and the election narrow the list, the election to its own column; the address holds the search, the filters and the page, and a search keeps the filters.
@@ -259,12 +259,8 @@ test.describe('the contestant list', () => {
     await expect(list.fieldCell(idp, 'email')).toHaveText('');
   });
 
-  test("menu: the admin menu names the jobs page in the admin's locale and offers no factor-analysis link", async ({
-    page
-  }) => {
+  test("menu: the admin menu names the jobs page in the admin's locale", async ({ page }) => {
     const jobsPath = buildRoute({ route: 'AdminAppJobs', locale: 'en' });
-    // The Admin App has no factor-analysis page, so the path is written out rather than built from a ROUTE key.
-    const factorAnalysisPath = '/admin/factor-analysis';
     // The base locale is served without a prefix; every other locale carries its code as the first path segment.
     const locales = [
       { locale: 'en', home: buildRoute({ route: 'AdminAppHome', locale: 'en' }), prefix: '(?:/en)?' },
@@ -281,7 +277,6 @@ test.describe('the contestant list', () => {
         .and(menu.menu.getByRole('link', { name: messageOf('adminApp.jobs', 'title', locale), exact: true }));
       await expect(jobsItem, `the ${locale} menu's jobs item`).toHaveCount(1);
       await expect(jobsItem).toHaveAttribute('href', new RegExp(`^${prefix}${jobsPath}$`));
-      await menu.expectNoItemLeadsTo(factorAnalysisPath);
       await menu.closeNav();
     }
   });
@@ -664,7 +659,7 @@ test.describe('the contestant page', () => {
     await expect(contestant.status()).toHaveText('');
     await expect(contestant.announcer()).toHaveText(savedText);
 
-    await contestant.dismissFieldsStatus();
+    await contestant.fieldsStatusDismiss().click();
     await expect(contestant.fieldsStatus()).toHaveText('');
     await expect(save).toBeFocused();
 

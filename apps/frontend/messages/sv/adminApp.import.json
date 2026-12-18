@@ -36,7 +36,23 @@
       ],
       "unservedLocales": "Text på {languages}, som det här projektet inte använder, utelämnas ur filen. Om filen importeras senare behålls den sparade texten.",
       "download": "Ladda ned filen",
-      "done": "Exporterade {fileName}: {categories} kategorier och {questions} frågor.",
+      "done": [
+        {
+          "declarations": ["input fileName", "input categories", "input questions"],
+          "selectors": ["categories", "questions"],
+          "match": {
+            "categories=0, questions=0": "Exporterade {fileName}: inga kategorier och inga frågor.",
+            "categories=0, questions=1": "Exporterade {fileName}: inga kategorier och 1 fråga.",
+            "categories=0, questions=*": "Exporterade {fileName}: inga kategorier och {questions} frågor.",
+            "categories=1, questions=0": "Exporterade {fileName}: 1 kategori och inga frågor.",
+            "categories=1, questions=1": "Exporterade {fileName}: 1 kategori och 1 fråga.",
+            "categories=1, questions=*": "Exporterade {fileName}: 1 kategori och {questions} frågor.",
+            "categories=*, questions=0": "Exporterade {fileName}: {categories} kategorier och inga frågor.",
+            "categories=*, questions=1": "Exporterade {fileName}: {categories} kategorier och 1 fråga.",
+            "categories=*, questions=*": "Exporterade {fileName}: {categories} kategorier och {questions} frågor."
+          }
+        }
+      ],
       "doneImages": [
         {
           "declarations": ["input count"],
@@ -50,6 +66,26 @@
       ],
       "failed": "Filen kunde inte skapas, och inget laddades ned. Försök igen.",
       "refusedRows": "Filen kunde inte skapas: {items} kan inte exporteras. {reason}",
+      "refusedCategories": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 kategori",
+            "count=*": "{count} kategorier"
+          }
+        }
+      ],
+      "refusedQuestions": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 fråga",
+            "count=*": "{count} frågor"
+          }
+        }
+      ],
       "scope": [
         {
           "declarations": ["input categories", "input questions"],
@@ -84,7 +120,7 @@
       "check": "Kontrollera filen",
       "checking": "Filen jämförs med de sparade frågorna…",
       "checkFailed": "Filen kunde inte kontrolleras mot de sparade frågorna, och inget importerades. Försök igen.",
-      "checkAgain": "Kontrollera igen",
+      "chooseAnother": "Välj en annan fil",
       "previewRegion": "Rader i filen",
       "commit": "Importera ändringarna"
     },
@@ -175,11 +211,29 @@
     },
     "notices": {
       "emptyOverStored": "{field} är tom i filen, så det sparade värdet behålls. Skriv {token} i cellen för att ta bort det.",
-      "draftIgnored": "Utkastcellen ignoreras: en befintlig {kind} behåller sin status, {status}. Publicera eller avpublicera den i listan.",
+      "draftIgnored": [
+        {
+          "declarations": ["input kind", "input status"],
+          "selectors": ["kind", "status"],
+          "match": {
+            "kind=category, status=draft": "Utkastcellen ignoreras: en befintlig kategori behåller sin status och förblir ett utkast. Publicera den i listan.",
+            "kind=category, status=visible": "Utkastcellen ignoreras: en befintlig kategori behåller sin status och förblir synlig för väljarna. Avpublicera den i listan.",
+            "kind=question, status=draft": "Utkastcellen ignoreras: en befintlig fråga behåller sin status och förblir ett utkast. Publicera den i listan.",
+            "kind=question, status=visible": "Utkastcellen ignoreras: en befintlig fråga behåller sin status och förblir synlig för väljarna. Avpublicera den i listan."
+          }
+        }
+      ],
       "newDraftDefault": "Kommer in som utkast eftersom dess utkastcell är tom. Skriv false i den för att publicera vid importen.",
-      "newPublished": "Publiceras vid importen: väljarna ser den {whenClause}.",
-      "whenNow": "genast",
-      "whenCategory": "när dess kategori {category} har publicerats",
+      "newPublished": [
+        {
+          "declarations": ["input when", "input category"],
+          "selectors": ["when"],
+          "match": {
+            "when=now": "Publiceras vid importen: väljarna ser den genast.",
+            "when=category": "Publiceras vid importen: väljarna ser den när dess kategori {category} har publicerats."
+          }
+        }
+      ],
       "categoryPublishes": [
         {
           "declarations": ["input count"],
@@ -308,7 +362,16 @@
       "duplicate_column": "Kolumnen {column} förekommer två gånger.",
       "ragged_row": "Raden har {count} värden, men rubrikraden har {expected}.",
       "unknown_kind": "Skriv category eller question i kolumnen kind.",
-      "cell_not_allowed_for_kind": "En rad av typen {kind} kan inte ha ett värde i den här kolumnen.",
+      "cell_not_allowed_for_kind": [
+        {
+          "declarations": ["input kind"],
+          "selectors": ["kind"],
+          "match": {
+            "kind=category": "En kategorirad kan inte ha ett värde i den här kolumnen.",
+            "kind=question": "En frågerad kan inte ha ett värde i den här kolumnen."
+          }
+        }
+      ],
       "invalid_json_cell": "Cellen innehåller inte giltig JSON.",
       "invalid_boolean": "Skriv true eller false.",
       "invalid_integer": "Skriv ett heltal.",

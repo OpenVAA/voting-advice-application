@@ -14,7 +14,6 @@ One row of the question import's preview, as a card in a list.
 ### Properties
 
 - `row`: the plan row.
-- `defaultLocale`: the project's default locale.
 - `compact`: whether to show the title and the meta line only. @default false
 - `categoryName`: the display name of an updated question's category; by default its external id.
 - Any valid attributes of an `<li>` element.
@@ -23,7 +22,7 @@ One row of the question import's preview, as a card in a list.
 
 ```tsx
 <ul>
-  <ImportRow row={plan.rows[0]} defaultLocale={getDefaultLocale()} categoryName="Economy" />
+  <ImportRow row={plan.rows[0]} categoryName="Economy" />
 </ul>
 ```
 -->
@@ -36,13 +35,13 @@ One row of the question import's preview, as a card in a list.
   import { translate } from '#lib/i18n/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import ImportChangeTable from './ImportChangeTable.svelte';
-  import { issueMessage, noticeMessage } from '../importMessages';
+  import { issueMessage, noticeMessage, sourceLocation } from '../importMessages';
   import type { TranslationKey } from '#types/index.ts';
   import type { ImportMessageContext } from '../importMessages';
   import type { ImportPlanRowKind } from '../importPlan.type';
   import type { ImportRowProps } from './ImportRow.type';
 
-  let { row, defaultLocale, compact = false, categoryName, ...restProps }: ImportRowProps = $props();
+  let { row, compact = false, categoryName, ...restProps }: ImportRowProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -67,17 +66,7 @@ One row of the question import's preview, as a card in a list.
     kind: itemKind
   });
 
-  const location = $derived.by(() => {
-    const source = row.source;
-    if (!source) return undefined;
-    if (source.row !== undefined) return t('adminApp.import.row.locationTable', { row: source.row });
-    return t('adminApp.import.row.locationJson', {
-      position: source.position + 1,
-      collection: t(
-        itemKind === 'category' ? 'adminApp.import.row.collectionCategories' : 'adminApp.import.row.collectionQuestions'
-      )
-    });
-  });
+  const location = $derived(row.source ? sourceLocation(row.source, itemKind, messageContext) : undefined);
 
   const title = $derived(
     translate(row.names.file ?? null, ctx.locale).trim() ||
@@ -109,7 +98,7 @@ One row of the question import's preview, as a card in a list.
     data-testid="admin-import-row"
     data-external-id={row.externalId}
     data-kind={row.kind}>
-    <h4>{title}</h4>
+    <h5 class="font-bold">{title}</h5>
     <p class="small-info">{meta}</p>
   </li>
 {:else}
@@ -118,7 +107,7 @@ One row of the question import's preview, as a card in a list.
     data-testid="admin-import-row"
     data-external-id={row.externalId}
     data-kind={row.kind}>
-    <h4>{title}</h4>
+    <h5 class="font-bold">{title}</h5>
     <p class="small-info">{meta}</p>
     {#if row.issues.length}
       <ul class="gap-xs flex flex-col">
@@ -145,15 +134,7 @@ One row of the question import's preview, as a card in a list.
       </ul>
     {/if}
     {#if row.confirm}
-      <p>
-        {row.confirm.counts === null
-          ? t('adminApp.questions.editor.confirm.countsUnknown')
-          : t('adminApp.questions.editor.confirm.counts', {
-              candidates: row.confirm.counts.candidates,
-              parties: row.confirm.counts.organizations
-            })}
-      </p>
-      <SemanticChanges changes={row.confirm.changes} data-testid="admin-import-semantic" />
+      <SemanticChanges changes={row.confirm.changes} counts={row.confirm.counts} data-testid="admin-import-semantic" />
     {/if}
     {#if changesMode && row.changes.length}
       <ImportChangeTable changes={row.changes} mode={changesMode} name={title} kind={itemKind} />

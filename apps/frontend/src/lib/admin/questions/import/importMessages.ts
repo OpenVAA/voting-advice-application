@@ -3,9 +3,9 @@ import {
   QUESTION_INTERCHANGE_CLEAR_TOKEN,
   QUESTION_TABLE_LOCALIZED_FIELDS
 } from '@openvaa/app-shared';
-import { inSentence, readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
+import { readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
 import { localeName } from '#lib/admin/utils/localeNames.ts';
-import type { InterchangeErrorCode } from '@openvaa/app-shared';
+import type { ImportSource, InterchangeErrorCode } from '@openvaa/app-shared';
 import type { FieldChange, FieldRef } from '#lib/admin/questions/import/fieldChanges.ts';
 import type {
   ImportIssue,
@@ -29,8 +29,6 @@ export type ImportMessageContext = {
   locale: string;
   /** The name of each project locale by its code; a locale with no name here is named in the UI locale. */
   localeNames: Readonly<Record<string, string>>;
-  /** The word for a kind of item inside a sentence; by default the row kind label as it reads inside a sentence. */
-  kindLabel?: (kind: ItemKind) => string;
   /** The display name of a question by its id, for a readiness reason naming questions; by default the id. */
   questionName?: (id: string) => string;
   /** The kind of item a field belongs to when the message cannot tell it from a path; by default a question. */
@@ -45,135 +43,6 @@ type IssueCode = InterchangeErrorCode | ImportPlanIssueCode;
 
 /** The message parameters of one issue or notice. */
 type ParamsOf<TValue> = (value: TValue, ctx: ImportMessageContext) => Record<string, unknown>;
-
-/** The parameters of a message that has none. */
-function NONE(): Record<string, unknown> {
-  return {};
-}
-
-/** The label of each item key, apart from `name`, whose label depends on the kind of item. */
-const FIELD_KEYS: Readonly<Record<string, TranslationKey>> = {
-  external_id: 'adminApp.questions.fields.externalId',
-  short_name: 'adminApp.questions.fields.shortName',
-  info: 'adminApp.questions.fields.info',
-  type: 'adminApp.questions.editor.fields.type',
-  category: 'adminApp.questions.editor.fields.category',
-  category_type: 'adminApp.questions.fields.categoryType',
-  elections: 'adminApp.questions.fields.elections',
-  constituencies: 'adminApp.questions.fields.constituencies',
-  entity_type: 'adminApp.questions.fields.entityTypes',
-  allow_open: 'adminApp.questions.editor.fields.allowOpen',
-  required: 'adminApp.questions.editor.fields.required',
-  choices: 'adminApp.questions.editor.choices.legend',
-  sort_order: 'adminApp.import.changes.fields.sortOrder',
-  color: 'adminApp.import.changes.fields.color',
-  subtype: 'adminApp.import.changes.fields.subtype',
-  election_rounds: 'adminApp.import.changes.fields.electionRounds',
-  custom_data: 'adminApp.import.changes.fields.customData',
-  settings: 'adminApp.import.changes.fields.settings',
-  draft: 'adminApp.import.changes.fields.draft'
-};
-
-/** The label of `name` by the kind of item. */
-const NAME_KEYS: Readonly<Record<ItemKind, TranslationKey>> = {
-  question: 'adminApp.questions.editor.fields.name',
-  category: 'adminApp.questions.fields.name'
-};
-
-/**
- * The parameters of each issue's message, from the parameters the codec and the planner give it. Every code is listed, so a new code fails to compile until it is mapped.
- */
-const ISSUE_PARAMS: Readonly<Record<IssueCode, ParamsOf<ImportIssue>>> = {
-  not_an_object: NONE,
-  unsupported_format: NONE,
-  unsupported_version: (issue) => ({ version: param(issue, 'version') }),
-  invalid_type: NONE,
-  invalid_value: NONE,
-  out_of_range: NONE,
-  invalid_format: NONE,
-  unknown_key: (issue) => ({ key: param(issue, 'key') ?? lastKey(issue.path) }),
-  forbidden_key: (issue) => ({ key: param(issue, 'key') ?? lastKey(issue.path) }),
-  null_value: NONE,
-  invalid_locale: (issue) => ({ locale: param(issue, 'locale') }),
-  empty_external_id: NONE,
-  uuid_reference: NONE,
-  duplicate_external_id: (issue) => ({ id: param(issue, 'external_id') }),
-  duplicate_reference: (issue) => ({ id: param(issue, 'external_id') }),
-  choices_required: NONE,
-  choices_not_allowed: NONE,
-  too_few_choices: NONE,
-  duplicate_choice_id: (issue) => ({ id: param(issue, 'id') }),
-  blank_choice_id: NONE,
-  invalid_selection_bounds: NONE,
-  missing_normalizable_value: NONE,
-  zero_value_range: NONE,
-  missing_external_id: (issue, ctx) => ({ item: itemName(issue.path, ctx) }),
-  unresolved_reference: (issue) => ({ id: param(issue, 'id') }),
-  image_omitted: NONE,
-  missing_column: (issue) => ({ column: param(issue, 'column') ?? issue.column }),
-  unknown_column: (issue) => ({ column: param(issue, 'column') ?? issue.column }),
-  duplicate_column: (issue) => ({ column: param(issue, 'column') ?? issue.column }),
-  ragged_row: (issue) => ({ count: param(issue, 'actual'), expected: param(issue, 'expected') }),
-  unknown_kind: NONE,
-  cell_not_allowed_for_kind: (issue, ctx) => ({ kind: kindWord(param(issue, 'kind'), ctx) }),
-  invalid_json_cell: NONE,
-  invalid_boolean: NONE,
-  invalid_integer: NONE,
-  invalid_number: NONE,
-  missing_version: NONE,
-  mixed_versions: NONE,
-  not_utf8: NONE,
-  unclosed_quote: NONE,
-  conflicting_value: (issue) => ({
-    column: param(issue, 'column') ?? issue.column,
-    cell: param(issue, 'cell'),
-    path: param(issue, 'path')
-  }),
-  unknown_choice_id: (issue) => ({ id: param(issue, 'id') }),
-  clear_required: (issue, ctx) => ({ field: issueFieldLabel(issue, ctx) }),
-  clear_not_allowed: (issue, ctx) => ({ field: issueFieldLabel(issue, ctx) }),
-  near_clear_token: () => ({ token: QUESTION_INTERCHANGE_CLEAR_TOKEN }),
-  not_ready: (issue, ctx) => ({ reasons: reasonList(param(issue, 'reasons'), ctx) }),
-  refused_answers: NONE,
-  min_above_max: NONE,
-  ranking_ids_not_text: NONE
-};
-
-/** The parameters of each notice's message. Every code is listed, so a new code fails to compile until it is mapped. */
-const NOTICE_PARAMS: Readonly<Record<ImportNoticeCode, ParamsOf<ImportNotice>>> = {
-  emptyOverStored: (notice, ctx) => ({
-    field: noticeFieldLabel(notice, ctx),
-    token: QUESTION_INTERCHANGE_CLEAR_TOKEN
-  }),
-  draftIgnored: (notice, ctx) => ({
-    kind: kindWord(notice.params.kind, ctx),
-    status: inSentence(
-      ctx.t(notice.params.status === 'draft' ? 'adminApp.questions.status.draft' : 'adminApp.questions.status.visible'),
-      ctx.locale
-    )
-  }),
-  newDraftDefault: NONE,
-  newPublished: (notice, ctx) => ({
-    whenClause:
-      notice.params.whenClause === 'category'
-        ? ctx.t('adminApp.import.notices.whenCategory', { category: notice.params.category })
-        : ctx.t('adminApp.import.notices.whenNow')
-  }),
-  categoryPublishes: (notice) => ({ count: notice.params.count }),
-  autoCategory: (notice) => ({ category: notice.params.category, closest: notice.params.closest }),
-  autoCategoryNoMatch: (notice) => ({ category: notice.params.category }),
-  unservedLocales: (notice, ctx) => ({ languages: languageList(notice.params.languages, ctx) }),
-  storedUnservedLocales: (notice, ctx) => ({ languages: languageList(notice.params.languages, ctx) }),
-  sortOrderAppended: (notice) => ({ category: notice.params.category }),
-  sortOrderAppendedCategory: NONE,
-  digitsId: (notice) => ({ id: notice.params.id, stored: notice.params.stored }),
-  decimalComma: (notice) => ({ value: notice.params.value, number: notice.params.number }),
-  scientificId: (notice) => ({ id: notice.params.external_id }),
-  clearOnEmptyStored: (notice, ctx) => ({
-    field: noticeFieldLabel(notice, ctx),
-    token: QUESTION_INTERCHANGE_CLEAR_TOKEN
-  })
-};
 
 /**
  * The sentence of an import issue, with its location: `Column {column}: …` when it has a column, `At {path}: …` for a JSON issue with a path (indices 1-based), else the message alone. A code without a message is worded `issues.unknown`.
@@ -261,6 +130,194 @@ export function fileLine(
   return t('adminApp.import.file.readCsv', { fileName: read.fileName, separator: t(separator), rows: read.rows });
 }
 
+/**
+ * Locale codes named and joined by the UI locale's conjunction. A project locale is named by `ctx.localeNames`, any other by its name in the UI locale, and a code with no name by the code.
+ * @param codes - The locale codes; a value that is not a list names nothing.
+ * @param ctx - The UI locale and the project's locale names.
+ * @returns The joined names.
+ */
+export function languageList(codes: unknown, ctx: Pick<ImportMessageContext, 'locale' | 'localeNames'>): string {
+  const list = Array.isArray(codes) ? codes.map((code) => languageName(String(code), ctx)) : [];
+  return new Intl.ListFormat(ctx.locale, { type: 'conjunction' }).format(list);
+}
+
+/**
+ * Where an item is in the file: its row in a table file, else its 1-based item number and collection in a JSON file.
+ * @param source - The item's table row, if any, and its position in its collection.
+ * @param kind - The kind of item, which names the collection.
+ * @param ctx - The translation function.
+ * @returns The location, such as "row 4" or "item 3 of questions".
+ */
+export function sourceLocation(
+  source: Pick<ImportSource, 'row' | 'position'>,
+  kind: 'category' | 'question',
+  { t }: ImportMessageContext
+): string {
+  if (source.row !== undefined) return t('adminApp.import.row.locationTable', { row: source.row });
+  return t('adminApp.import.row.locationJson', {
+    position: source.position + 1,
+    collection: t(
+      kind === 'category' ? 'adminApp.import.row.collectionCategories' : 'adminApp.import.row.collectionQuestions'
+    )
+  });
+}
+
+/**
+ * The refusal of an export or an import check whose stored rows the interchange format cannot carry: how many categories and questions, and why.
+ * @param items - The refused rows' kinds and issue codes.
+ * @param ctx - The translation function, the UI locale and the locale names.
+ * @returns The sentence.
+ */
+export function refusedRowsMessage(
+  items: ReadonlyArray<{ kind: string; code: string }>,
+  ctx: ImportMessageContext
+): string {
+  const { t } = ctx;
+  const groups = (['category', 'question'] as const)
+    .map((kind) => ({ kind, count: items.filter((item) => item.kind === kind).length }))
+    .filter(({ count }) => count > 0)
+    .map(({ kind, count }) =>
+      t(kind === 'category' ? 'adminApp.import.export.refusedCategories' : 'adminApp.import.export.refusedQuestions', {
+        count
+      })
+    );
+  const reasons = [...new Set(items.map(({ code }) => code))].map((code) =>
+    code === 'missing_external_id'
+      ? t('adminApp.import.issues.empty_external_id')
+      : code === 'unresolved_reference'
+        ? t('adminApp.import.issues.unknown')
+        : issueMessage({ code: code as InterchangeErrorCode, path: [] }, ctx)
+  );
+  return t('adminApp.import.export.refusedRows', {
+    items: new Intl.ListFormat(ctx.locale, { type: 'conjunction' }).format(groups),
+    reason: reasons.join(' ')
+  });
+}
+
+/**
+ * The parameters of each issue's message, from the parameters the codec and the planner give it. Every code is listed, so a new code fails to compile until it is mapped.
+ */
+const ISSUE_PARAMS: Readonly<Record<IssueCode, ParamsOf<ImportIssue>>> = {
+  not_an_object: NONE,
+  unsupported_format: NONE,
+  unsupported_version: (issue) => ({ version: param(issue, 'version') }),
+  invalid_type: NONE,
+  invalid_value: NONE,
+  out_of_range: NONE,
+  invalid_format: NONE,
+  unknown_key: (issue) => ({ key: param(issue, 'key') ?? lastKey(issue.path) }),
+  forbidden_key: (issue) => ({ key: param(issue, 'key') ?? lastKey(issue.path) }),
+  null_value: NONE,
+  invalid_locale: (issue) => ({ locale: param(issue, 'locale') }),
+  empty_external_id: NONE,
+  uuid_reference: NONE,
+  duplicate_external_id: (issue) => ({ id: param(issue, 'external_id') }),
+  duplicate_reference: (issue) => ({ id: param(issue, 'external_id') }),
+  choices_required: NONE,
+  choices_not_allowed: NONE,
+  too_few_choices: NONE,
+  duplicate_choice_id: (issue) => ({ id: param(issue, 'id') }),
+  blank_choice_id: NONE,
+  invalid_selection_bounds: NONE,
+  missing_normalizable_value: NONE,
+  zero_value_range: NONE,
+  missing_external_id: (issue, ctx) => ({ item: itemName(issue.path, ctx) }),
+  unresolved_reference: (issue) => ({ id: param(issue, 'id') }),
+  image_omitted: NONE,
+  missing_column: (issue) => ({ column: param(issue, 'column') ?? issue.column }),
+  unknown_column: (issue) => ({ column: param(issue, 'column') ?? issue.column }),
+  duplicate_column: (issue) => ({ column: param(issue, 'column') ?? issue.column }),
+  ragged_row: (issue) => ({ count: param(issue, 'actual'), expected: param(issue, 'expected') }),
+  unknown_kind: NONE,
+  cell_not_allowed_for_kind: (issue) => ({ kind: itemKindOf(param(issue, 'kind')) }),
+  invalid_json_cell: NONE,
+  invalid_boolean: NONE,
+  invalid_integer: NONE,
+  invalid_number: NONE,
+  missing_version: NONE,
+  mixed_versions: NONE,
+  not_utf8: NONE,
+  unclosed_quote: NONE,
+  conflicting_value: (issue) => ({
+    column: param(issue, 'column') ?? issue.column,
+    cell: param(issue, 'cell'),
+    path: param(issue, 'path')
+  }),
+  unknown_choice_id: (issue) => ({ id: param(issue, 'id') }),
+  clear_required: (issue, ctx) => ({ field: issueFieldLabel(issue, ctx) }),
+  clear_not_allowed: (issue, ctx) => ({ field: issueFieldLabel(issue, ctx) }),
+  near_clear_token: () => ({ token: QUESTION_INTERCHANGE_CLEAR_TOKEN }),
+  not_ready: (issue, ctx) => ({ reasons: reasonList(param(issue, 'reasons'), ctx) }),
+  refused_answers: NONE,
+  min_above_max: NONE,
+  ranking_ids_not_text: NONE
+};
+
+/** The parameters of each notice's message. Every code is listed, so a new code fails to compile until it is mapped. */
+const NOTICE_PARAMS: Readonly<Record<ImportNoticeCode, ParamsOf<ImportNotice>>> = {
+  emptyOverStored: (notice, ctx) => ({
+    field: noticeFieldLabel(notice, ctx),
+    token: QUESTION_INTERCHANGE_CLEAR_TOKEN
+  }),
+  draftIgnored: (notice) => ({
+    kind: itemKindOf(notice.params.kind),
+    status: notice.params.status === 'draft' ? 'draft' : 'visible'
+  }),
+  newDraftDefault: NONE,
+  newPublished: (notice) =>
+    notice.params.whenClause === 'category'
+      ? { when: 'category', category: notice.params.category }
+      : { when: 'now', category: '' },
+  categoryPublishes: (notice) => ({ count: notice.params.count }),
+  autoCategory: (notice) => ({ category: notice.params.category, closest: notice.params.closest }),
+  autoCategoryNoMatch: (notice) => ({ category: notice.params.category }),
+  unservedLocales: (notice, ctx) => ({ languages: languageList(notice.params.languages, ctx) }),
+  storedUnservedLocales: (notice, ctx) => ({ languages: languageList(notice.params.languages, ctx) }),
+  sortOrderAppended: (notice) => ({ category: notice.params.category }),
+  sortOrderAppendedCategory: NONE,
+  digitsId: (notice) => ({ id: notice.params.id, stored: notice.params.stored }),
+  decimalComma: (notice) => ({ value: notice.params.value, number: notice.params.number }),
+  scientificId: (notice) => ({ id: notice.params.external_id }),
+  clearOnEmptyStored: (notice, ctx) => ({
+    field: noticeFieldLabel(notice, ctx),
+    token: QUESTION_INTERCHANGE_CLEAR_TOKEN
+  })
+};
+
+/** The label of each item key, apart from `name`, whose label depends on the kind of item. */
+const FIELD_KEYS: Readonly<Record<string, TranslationKey>> = {
+  external_id: 'adminApp.questions.fields.externalId',
+  short_name: 'adminApp.questions.fields.shortName',
+  info: 'adminApp.questions.fields.info',
+  type: 'adminApp.questions.editor.fields.type',
+  category: 'adminApp.questions.editor.fields.category',
+  category_type: 'adminApp.questions.fields.categoryType',
+  elections: 'adminApp.questions.fields.elections',
+  constituencies: 'adminApp.questions.fields.constituencies',
+  entity_type: 'adminApp.questions.fields.entityTypes',
+  allow_open: 'adminApp.questions.editor.fields.allowOpen',
+  required: 'adminApp.questions.editor.fields.required',
+  choices: 'adminApp.questions.editor.choices.legend',
+  sort_order: 'adminApp.import.changes.fields.sortOrder',
+  color: 'adminApp.import.changes.fields.color',
+  subtype: 'adminApp.import.changes.fields.subtype',
+  election_rounds: 'adminApp.import.changes.fields.electionRounds',
+  custom_data: 'adminApp.import.changes.fields.customData',
+  settings: 'adminApp.import.changes.fields.settings',
+  draft: 'adminApp.import.changes.fields.draft'
+};
+
+/** The label of `name` by the kind of item. */
+const NAME_KEYS: Readonly<Record<ItemKind, TranslationKey>> = {
+  question: 'adminApp.questions.editor.fields.name',
+  category: 'adminApp.questions.fields.name'
+};
+
+/** The parameters of a message that has none. */
+function NONE(): Record<string, unknown> {
+  return {};
+}
+
 /** A message, with its parameters when it has any. */
 function message(ctx: ImportMessageContext, key: TranslationKey, params: Record<string, unknown>): string {
   return Object.keys(params).length ? ctx.t(key, params) : ctx.t(key);
@@ -300,44 +357,21 @@ function kindOfPath(path: ReadonlyArray<string | number>, ctx: ImportMessageCont
   return ctx.kind ?? 'question';
 }
 
-/** A kind of item as a word inside a sentence. */
-function kindWord(kind: unknown, ctx: ImportMessageContext): string {
-  const itemKind: ItemKind = kind === 'category' ? 'category' : 'question';
-  if (ctx.kindLabel) return ctx.kindLabel(itemKind);
-  return inSentence(
-    ctx.t(itemKind === 'category' ? 'adminApp.import.row.kindCategory' : 'adminApp.import.row.kindQuestion'),
-    ctx.locale
-  );
+/** The kind of item a code's parameter names: a category, else a question. */
+function itemKindOf(kind: unknown): ItemKind {
+  return kind === 'category' ? 'category' : 'question';
 }
 
-/** An item named by its place in a JSON file, such as "item 3 of questions". */
+/** An item named by its place in a JSON file, such as "item 3 of questions"; empty for a path without a position. */
 function itemName(path: ReadonlyArray<string | number>, ctx: ImportMessageContext): string {
   const [collection, position] = path;
   if (typeof position !== 'number') return '';
-  return ctx.t('adminApp.import.row.locationJson', {
-    position: position + 1,
-    collection: ctx.t(
-      collection === 'question_categories'
-        ? 'adminApp.import.row.collectionCategories'
-        : 'adminApp.import.row.collectionQuestions'
-    )
-  });
+  return sourceLocation({ position }, collection === 'question_categories' ? 'category' : 'question', ctx);
 }
 
 /** A language's name: the caller's name for it, else its name in the UI locale as `localeName` gives it. */
 function languageName(code: string, ctx: Pick<ImportMessageContext, 'locale' | 'localeNames'>): string {
   return ctx.localeNames[code] || localeName(code, ctx.locale);
-}
-
-/**
- * Locale codes named and joined by the UI locale's conjunction. A project locale is named by `ctx.localeNames`, any other by its name in the UI locale, and a code with no name by the code.
- * @param codes - The locale codes; a value that is not a list names nothing.
- * @param ctx - The UI locale and the project's locale names.
- * @returns The joined names.
- */
-export function languageList(codes: unknown, ctx: Pick<ImportMessageContext, 'locale' | 'localeNames'>): string {
-  const list = Array.isArray(codes) ? codes.map((code) => languageName(String(code), ctx)) : [];
-  return new Intl.ListFormat(ctx.locale, { type: 'conjunction' }).format(list);
 }
 
 /** The readiness reasons of `not_ready` as one list. */

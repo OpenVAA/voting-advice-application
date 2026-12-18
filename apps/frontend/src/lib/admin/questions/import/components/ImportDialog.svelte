@@ -4,9 +4,10 @@
 
 The dialog that imports categories and questions from a file, one step at a time: choose a file, the server check, the preview of the changes, and the saved result.
 
-- Each step starts with a heading that takes focus when the step is entered; the first step focuses the file field instead, and Check file keeps focus while the check runs.
+- Each step starts with a heading that takes focus when the step is entered; the first step focuses the file field instead, and Check file keeps focus while the check runs, a live status rendered from the start announcing it.
 - A file the browser refuses, or one that cannot be read item by item, is the file field's error, and focus returns to the field.
-- A clean file is checked by the server at once and previewed with its results; a file with parse errors is previewed at once, the server check waiting for them to be fixed. A failed check offers Check again.
+- A clean file is checked by the server at once and previewed with its results; a file with parse errors is previewed at once, the server check waiting for them to be fixed. A check that failed to run says so, and Check file runs it again; a check refused for want of permission, or because stored rows cannot be read in the file format, says why and offers no retry.
+- The preview offers Choose another file, which returns to the first step with no file chosen.
 - Import changes is disabled with a visible reason, shown in the actions above it, while the file has errors, would change nothing, or needs the confirmation of the answered questions' changes.
 - The dialog is as tall as its content; with a long file the preview's rows give up height first, so the actions stay in view.
 - A commit is one request. A stale plan shows a warning and a refused one an error, both with Check the file again, which rebuilds the preview from the same file; a commit refused for want of permission has no recheck.
@@ -24,6 +25,10 @@ The dialog that imports categories and questions from a file, one step at a time
 ### Callbacks
 
 - `onImported`: called with the saved import's counts as soon as the commit succeeds.
+
+### Events
+
+- `adminQuestions_imported`: sent with the numbers of rows `created` and `updated` when the commit succeeds.
 
 ### Bindable functions
 
@@ -52,7 +57,7 @@ The dialog that imports categories and questions from a file, one step at a time
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { translate } from '#lib/i18n/index.ts';
   import ImportPreview from './ImportPreview.svelte';
-  import { commitRefusalKey, issueMessage } from '../importMessages';
+  import { commitRefusalKey, issueMessage, refusedRowsMessage } from '../importMessages';
   import { createImportSession } from '../importSession.svelte';
   import { IMPORT_ACCEPT, MAX_IMPORT_BYTES, MAX_IMPORT_ROWS } from '../readImportFile';
   import type { TranslationKey } from '#types/index.ts';
@@ -62,9 +67,9 @@ The dialog that imports categories and questions from a file, one step at a time
 
   let { postAction, locales, defaultLocale, onImported, ...restProps }: ImportDialogProps = $props();
 
-  // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
+  // `t` and `track` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
-  const { t } = ctx;
+  const { t, track } = ctx;
   const uid = $props.id();
 
   const FILE_ID = `${uid}-file`;
@@ -94,7 +99,10 @@ The dialog that imports categories and questions from a file, one step at a time
     get defaultLocale() {
       return defaultLocale;
     },
-    onImported: (result) => onImported?.(result)
+    onImported: (result) => {
+      track('adminQuestions_imported', { created: result.created, updated: result.updated });
+      onImported?.(result);
+    }
   });
 
   let dialog: AdminDialog | undefined = $state();
@@ -109,6 +117,20 @@ The dialog that imports categories and questions from a file, one step at a time
     if (!error) return undefined;
     if (error.type === 'refused') return t(error.key, error.params);
     return error.issues.map((issue) => issueMessage(issue, messageContext)).join(' ');
+  });
+
+  const checkRefusalText = $derived.by(() => {
+    const refusal = session.checkRefusal;
+    switch (refusal?.kind) {
+      case 'refusedRows':
+        return refusedRowsMessage(refusal.items, messageContext);
+      case 'forbidden':
+        return t(commitRefusalKey('forbidden'));
+      case 'failed':
+        return t('adminApp.import.import.checkFailed');
+      default:
+        return '';
+    }
   });
 
   const commitReasonText = $derived.by(() => {
@@ -175,11 +197,19 @@ The dialog that imports categories and questions from a file, one step at a time
     chosenFile = (event.currentTarget as HTMLInputElement).files?.[0];
   }
 
-  /** Read the chosen file, or check it again after a failed check; a refused file sends focus back to the field. */
+  /** Read the chosen file, or check it again after a failed check; a refused file sends focus back to the field, and a refused check, which hides Check file, to the step heading. */
   async function check(): Promise<void> {
     if (session.pending) return;
     await session.choose(chosenFile);
     if (session.fileError) requestAnimationFrame(focusFile);
+    else if (session.checkRefusal && session.checkRefusal.kind !== 'failed')
+      requestAnimationFrame(() => document.getElementById(HEADING_ID)?.focus({ preventScroll: true }));
+  }
+
+  /** Back to the first step with no file chosen. */
+  function chooseAnother(): void {
+    session.reset();
+    chosenFile = undefined;
   }
 </script>
 
@@ -194,6 +224,11 @@ The dialog that imports categories and questions from a file, one step at a time
   pending={session.pending}
   onClose={handleClose}>
   <h3 id={HEADING_ID} class="text-md" tabindex="-1">{t(STEP_KEYS[session.step])}</h3>
+  <StatusBanner
+    mode="live"
+    tone="info"
+    message={session.step === 'checking' && !session.checkRefusal ? t('adminApp.import.import.checking') : ''}
+    data-testid="admin-import-checking" />
 
   {#if session.step === 'choose'}
     <p>{t('adminApp.import.import.intro')}</p>
@@ -211,20 +246,8 @@ The dialog that imports categories and questions from a file, one step at a time
       onchange={handleFile}
       data-testid="admin-import-file" />
   {:else if session.step === 'checking'}
-    {#if session.checkFailed}
-      <StatusBanner mode="alert" tone="error" message={t('adminApp.import.import.checkFailed')}>
-        <Button
-          text={t('adminApp.import.import.checkAgain')}
-          class="w-auto self-start"
-          onclick={() => session.checkAgain()}
-          data-testid="admin-import-check-again" />
-      </StatusBanner>
-    {:else}
-      <StatusBanner
-        mode="live"
-        tone="info"
-        message={t('adminApp.import.import.checking')}
-        data-testid="admin-import-checking" />
+    {#if checkRefusalText}
+      <StatusBanner mode="alert" tone="error" message={checkRefusalText} data-testid="admin-import-check-refused" />
     {/if}
   {:else if session.step === 'preview' && session.plan && session.read}
     {#if session.banner}
@@ -249,12 +272,10 @@ The dialog that imports categories and questions from a file, one step at a time
     <ImportPreview
       plan={session.plan}
       read={session.read}
-      {defaultLocale}
       confirmed={session.confirmed}
       onConfirm={(checked) => session.setConfirmed(checked)}
       serverCheckPending={session.serverCheckPending}
-      {categoryNames}
-      idPrefix="{uid}-preview" />
+      {categoryNames} />
   {:else if session.step === 'result' && session.result}
     {@const result = session.result}
     <StatusBanner
@@ -275,12 +296,14 @@ The dialog that imports categories and questions from a file, one step at a time
   {#snippet actions()}
     <div class="flex w-full flex-col items-center">
       {#if session.step === 'choose' || session.step === 'checking'}
-        <Button
-          variant="main"
-          text={t('adminApp.import.import.check')}
-          loading={session.pending}
-          onclick={check}
-          data-testid="admin-import-check" />
+        {#if session.checkRefusal?.kind !== 'forbidden' && session.checkRefusal?.kind !== 'refusedRows'}
+          <Button
+            variant="main"
+            text={t('adminApp.import.import.check')}
+            loading={session.pending}
+            onclick={check}
+            data-testid="admin-import-check" />
+        {/if}
       {:else if session.step === 'preview'}
         {#if commitReasonText}
           <p id={REASON_ID} class="small-info mb-sm text-center">{commitReasonText}</p>
@@ -293,6 +316,12 @@ The dialog that imports categories and questions from a file, one step at a time
           disabledReasonId={commitReasonText ? REASON_ID : undefined}
           onclick={() => session.commit()}
           data-testid="admin-import-commit" />
+        <Button
+          type="button"
+          text={t('adminApp.import.import.chooseAnother')}
+          disabled={session.pending}
+          onclick={chooseAnother}
+          data-testid="admin-import-choose-another" />
       {:else}
         <Button variant="main" text={t('common.close')} onclick={closeModal} data-testid="admin-import-close" />
       {/if}

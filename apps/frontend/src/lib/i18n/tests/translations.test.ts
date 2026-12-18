@@ -294,6 +294,20 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   },
   {
     locale: 'fr',
+    file: 'adminApp.import.json',
+    key: 'adminApp.import.export.refusedQuestions#0/count=1',
+    value: '1 question',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
+    file: 'adminApp.import.json',
+    key: 'adminApp.import.export.refusedQuestions#0/count=*',
+    value: '{count} questions',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
     file: 'results.json',
     key: 'results.alliance.numShown#0/numShown=1',
     value: '1 alliance',

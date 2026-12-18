@@ -478,7 +478,7 @@ test.describe("the Admin App's Pending tasks queue", () => {
     await queue.expectAllDone(1);
     expect((await nominationOf('d')).confirmed).toBe(true);
 
-    await queue.dismissResult();
+    await queue.resultDismiss().click();
     await expect(queue.result()).toHaveCount(0);
     await expect(queue.tableRegion()).toBeFocused();
   });

@@ -36,6 +36,7 @@ function t(key: string, params?: Record<string, unknown>): string {
 
 const context = {
   t,
+  track: vi.fn(),
   getRoute: {
     current: (options: string | { route: string; categoryId?: string; questionId?: string }) =>
       typeof options === 'string'

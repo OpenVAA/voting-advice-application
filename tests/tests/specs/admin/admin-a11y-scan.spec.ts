@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { staticSettings } from '@openvaa/app-shared';
 import { expect, test } from '@playwright/test';
 import {
   contestantPageAddress,
@@ -8,10 +9,10 @@ import {
 } from '../../fixtures/admin/adminContestants.fixture';
 import { TIMEOUTS } from '../../helpers';
 import { LIST_TEST_IDS, PAGE_TEST_IDS } from '../../utils/adminContestantsData';
-import { EDITOR_TEST_IDS } from '../../utils/adminQuestionsData';
+import { EDITOR_TEST_IDS, LIST_TEST_IDS as QUESTION_LIST_TEST_IDS } from '../../utils/adminQuestionsData';
 import { buildRoute } from '../../utils/buildRoute';
 import { expectDocumentLocale } from '../../utils/documentLocale';
-import { expectNoEnglishLeak } from '../../utils/englishLeakScan';
+import { ENGLISH_LOCALE, expectNoEnglishLeak } from '../../utils/englishLeakScan';
 import { ADMIN_A11Y_SCAN_ADDRESS_PREFIX, freshInvitationAddress } from '../../utils/invitationConstants';
 import { localePath } from '../../utils/localePath';
 import { messageOf } from '../../utils/messages';
@@ -24,7 +25,7 @@ import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
 /**
  * # The Admin App's accessibility scans
  *
- * The nine protected pages of the Admin App, each scanned as it loads, in the light theme and in a browser context created dark, through the shared scan core: the home, the contestant list, a contestant's page, Pending tasks, the question list, a question's editor, the jobs page, question info and argument condensation. Then the same nine pages opened in Finnish and in Swedish, each checked with the English-leak scan, which fails on any English catalogue string the locale translates differently. Twenty tests.
+ * The nine protected pages of the Admin App, each scanned as it loads, in the light theme and in a browser context created dark, through the shared scan core: the home, the contestant list, a contestant's page, Pending tasks, the question list, a question's editor, the jobs page, question info and argument condensation. Then the same nine pages opened in every supported locale but English, each checked with the English-leak scan, which fails on any English catalogue string the locale translates differently: one test per locale, two with the upstream settings, so twenty tests in all.
  *
  * The scans read and write nothing on the dataset. The contestant page scanned is that of a base-dataset candidate no other spec names, and the question editor scanned is that of a base-dataset question no other spec edits, each found by its external id. On the question-info page the scan first chooses an election and "Selected questions", so that the scrolling question list is laid out, and asserts that the list is capped at half the viewport's height.
  *
@@ -59,13 +60,8 @@ test.beforeAll(async () => {
     password: `Adm1n!A11y-${randomUUID().slice(0, 12)}`
   };
   await svc.forceRegisterAdmin(persona.email, persona.password);
-  const rows = (await svc.findData('candidates', { external_id: { $eq: SUBJECT_EXTERNAL_ID } })).data ?? [];
-  expect(rows, SUBJECT_EXTERNAL_ID).toHaveLength(1);
-  subjectId = String(rows[0].id);
-  const questions =
-    (await svc.findData('questions', { external_id: { $eq: QUESTION_SUBJECT_EXTERNAL_ID } })).data ?? [];
-  expect(questions, QUESTION_SUBJECT_EXTERNAL_ID).toHaveLength(1);
-  questionSubjectId = String(questions[0].id);
+  subjectId = await svc.idByExternalId('candidates', SUBJECT_EXTERNAL_ID);
+  questionSubjectId = await svc.idByExternalId('questions', QUESTION_SUBJECT_EXTERNAL_ID);
 });
 
 test.afterAll(async () => {
@@ -113,7 +109,7 @@ declareLightAndDarkScans({
   open: (page) => signInToAdminApp(page, persona),
   reach: (page) => expectShown(page, 'header-logout'),
   proveReach: async (page) => {
-    await expect(page.getByRole('link', { name: 'Jobs Monitoring' })).toBeVisible();
+    await expect(page.getByRole('link', { name: messageOf('adminApp.jobs', 'title') })).toBeVisible();
   }
 });
 
@@ -158,11 +154,11 @@ declareLightAndDarkScans({
 declareLightAndDarkScans({
   name: 'admin-questions-list',
   routeId: 'AdminAppQuestions',
-  contentTestId: 'admin-questions-total',
+  contentTestId: QUESTION_LIST_TEST_IDS.total,
   open: (page) => signInAndOpen(page, 'AdminAppQuestions'),
-  reach: (page) => expectShown(page, 'admin-questions-total'),
+  reach: (page) => expectShown(page, QUESTION_LIST_TEST_IDS.total),
   proveReach: async (page) => {
-    await expect(page.getByTestId('admin-questions-category').first()).toBeVisible();
+    await expect(page.getByTestId(QUESTION_LIST_TEST_IDS.category).first()).toBeVisible();
   }
 });
 
@@ -230,12 +226,12 @@ declareLightAndDarkScans({
   proveReach: (page) => expectHeading(page, messageOf('adminApp.argumentCondensation', 'title'))
 });
 
-/** A page of the Admin App the locale tests open, the test id it is settled on and the test ids of its data regions. */
+/** A page of the Admin App the locale tests open, the test id it is settled on and, as `dataRegionTestIds`, the test ids of its data regions. */
 interface LocalePage {
   readonly label: string;
   readonly path: () => string;
   readonly contentTestId: string;
-  readonly contentTestIds?: ReadonlyArray<string>;
+  readonly dataRegionTestIds?: ReadonlyArray<string>;
   readonly settle?: (page: Page, locale: string) => Promise<void>;
 }
 
@@ -249,13 +245,13 @@ const LOCALE_PAGES: ReadonlyArray<LocalePage> = [
     label: 'admin-contestants-list',
     path: () => buildRoute({ route: 'AdminAppContestants', locale: 'en' }),
     contentTestId: LIST_TEST_IDS.table,
-    contentTestIds: [LIST_TEST_IDS.row]
+    dataRegionTestIds: [LIST_TEST_IDS.row]
   },
   {
     label: 'admin-contestant-page',
     path: () => contestantPageAddress('candidate', subjectId),
     contentTestId: PAGE_TEST_IDS.fieldsForm,
-    contentTestIds: [PAGE_TEST_IDS.title]
+    dataRegionTestIds: [PAGE_TEST_IDS.title]
   },
   {
     label: 'admin-pending-tasks',
@@ -265,7 +261,7 @@ const LOCALE_PAGES: ReadonlyArray<LocalePage> = [
   {
     label: 'admin-questions-list',
     path: () => buildRoute({ route: 'AdminAppQuestions', locale: 'en' }),
-    contentTestId: 'admin-questions-total'
+    contentTestId: QUESTION_LIST_TEST_IDS.total
   },
   {
     label: 'admin-question-editor',
@@ -299,7 +295,9 @@ const LOCALE_PAGES: ReadonlyArray<LocalePage> = [
   }
 ];
 
-for (const locale of ['fi', 'sv']) {
+for (const locale of staticSettings.supportedLocales
+  .map(({ code }) => code)
+  .filter((code) => code !== ENGLISH_LOCALE)) {
   test(`locale: ${locale} — no Admin page shows an English catalogue string`, async ({ page }) => {
     await signInToAdminApp(page, persona);
     for (const entry of LOCALE_PAGES) {
@@ -307,7 +305,7 @@ for (const locale of ['fi', 'sv']) {
       await expectShown(page, entry.contentTestId);
       await expectDocumentLocale(page, locale);
       await entry.settle?.(page, locale);
-      await expectNoEnglishLeak(page, locale, entry.label, { contentTestIds: entry.contentTestIds });
+      await expectNoEnglishLeak(page, locale, entry.label, { dataRegionTestIds: entry.dataRegionTestIds });
     }
   });
 }

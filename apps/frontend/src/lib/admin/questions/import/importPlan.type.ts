@@ -7,7 +7,8 @@ import type {
   InterchangeIssue,
   InterchangeQuestion,
   LocalizedString,
-  QuestionImportPatch
+  QuestionImportPatch,
+  QuestionInterchange
 } from '@openvaa/app-shared';
 import type { FieldChange } from '#lib/admin/questions/import/fieldChanges.ts';
 import type { SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
@@ -199,4 +200,39 @@ export type ImportPlan = {
   };
   confirmSet: Array<string>;
   commit: ImportCommit | null;
+};
+
+/** A stored row the interchange format cannot carry, named by its kind, its row id and the issue's code. */
+export type RefusedRow = { kind: 'category' | 'question'; id: string; code: string };
+
+/**
+ * The reply of the `exportQuestions` action: the interchange document, how many rows carry an image it leaves out, the locales of stored text it leaves out because the project does not serve them, the project's name (null when it cannot be read) and the two row counts.
+ */
+export type ExportedReply = {
+  type: 'exported';
+  document: QuestionInterchange;
+  imageCount: number;
+  unservedLocales: Array<string>;
+  projectName: string | null;
+  categories: number;
+  questions: number;
+};
+
+/**
+ * The reply of the `checkImport` action: the stored rows the browser plans against, the answer counts by question external id (null for a question that could not be counted) and the database's verdict by external id on whether the stored answers still fit.
+ */
+export type CheckedReply = {
+  type: 'checked';
+  stored: ImportStoredSnapshot;
+  counts: Record<string, AnswerTotal | null>;
+  answersFit: Record<string, boolean>;
+};
+
+/** The reply of the `commitImport` action: the rows created and updated, the categories created because a question names them and the questions created as drafts. */
+export type ImportedReply = {
+  type: 'imported';
+  created: number;
+  updated: number;
+  autoCategories: number;
+  drafts: number;
 };
