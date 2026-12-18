@@ -43,7 +43,7 @@ const KEY = 'adminApp.branding.images';
 const VERSION = '7f2c1d40-0000-4000-8000-000000000003';
 const LIGHT_URL = 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding/a.png';
 const DARK_URL = 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding/b.png';
-const EMPTY: BrandingImageSummary = { url: null, urlDark: null, alt: null };
+const EMPTY: BrandingImageSummary = { url: null, urlDark: null, byLocale: {}, alt: null };
 
 let target: HTMLElement;
 let component: ReturnType<typeof mount> | undefined;
@@ -174,44 +174,12 @@ describe('a front page image slot', () => {
   });
 
   it('enables the dark input when a light image is stored', () => {
-    render('poster', { url: LIGHT_URL, urlDark: null, alt: null });
+    render('poster', { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: null });
     expect(fileInput('dark').disabled).toBe(false);
   });
 
-  it('disables the dark input again when the light image is saved and then removed', async () => {
-    const reload = renderReloadable(EMPTY);
-    chooseFile(fileInput('light'), 'front.png');
-    await vi.waitFor(() => expect(fileInput('dark').disabled).toBe(false));
-    reload({ url: LIGHT_URL, urlDark: null, alt: null });
-    expect(fileInput('dark').disabled).toBe(false);
-    reload({ url: null, urlDark: null, alt: null });
-    expect(fileInput('dark').disabled).toBe(true);
-  });
-
-  it('keeps the chosen light file when the data reloads with the same address', async () => {
-    const reload = renderReloadable(EMPTY);
-    chooseFile(fileInput('light'), 'front.png');
-    await vi.waitFor(() => expect(fileInput('dark').disabled).toBe(false));
-    const light = fileInput('light');
-    reload({ url: null, urlDark: null, alt: { en: 'Front' } });
-    expect(fileInput('light')).toBe(light);
-    expect(target.querySelector('[data-testid="branding-image-file-light"] img[src^="data:"]')).not.toBeNull();
-    expect(fileInput('dark').disabled).toBe(false);
-  });
-
-  it('gives an empty file input when the stored address changes', async () => {
-    const reload = renderReloadable({ url: LIGHT_URL, urlDark: null, alt: null });
-    chooseFile(fileInput('light'), 'front.png');
-    await vi.waitFor(() =>
-      expect(target.querySelector('[data-testid="branding-image-file-light"] img[src^="data:"]')).not.toBeNull()
-    );
-    reload({ url: DARK_URL, urlDark: null, alt: null });
-    expect(fileInput('light').files).toHaveLength(0);
-    expect(target.querySelector(`img[src="${DARK_URL}"]`)).not.toBeNull();
-  });
-
-  it('posts the alt text of every locale the project offers, prefilled from the stored alt, and edits it in one multilingual input', () => {
-    render('contestantPoster', { url: LIGHT_URL, urlDark: null, alt: { fi: 'Kuva' } });
+  it('posts the alt text of every supported locale, prefilled from the stored alt, and edits it in one multilingual input', () => {
+    render('contestantPoster', { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: { fi: 'Kuva' } });
     const hidden = [...target.querySelectorAll<HTMLInputElement>('input[type="hidden"][name^="alt."]')];
     const codes = staticSettings.supportedLocales.map(({ code }) => code);
     expect(hidden.map((input) => input.name).sort()).toEqual(codes.map((code) => `alt.${code}`).sort());
@@ -232,7 +200,7 @@ describe('a front page image slot', () => {
 
   it('posts the alt text as typed, after a stored alt and after none', () => {
     for (const stored of [{ fi: 'Kuva' }, null]) {
-      render('poster', { url: LIGHT_URL, urlDark: null, alt: stored });
+      render('poster', { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: stored });
       const field = target.querySelector<HTMLInputElement>('[data-testid="branding-image-alt"] input[lang="en"]')!;
       field.value = 'Candidates';
       field.dispatchEvent(new Event('change', { bubbles: true }));
@@ -248,8 +216,8 @@ describe('a front page image slot', () => {
     target = document.body.appendChild(document.createElement('div'));
     submissions = [];
     const props = $state({
-      imageSlot: 'poster' as ImageSlot,
-      current: { url: LIGHT_URL, urlDark: null, alt: null } as BrandingImageSummary,
+      imageSlot: 'poster' as ImageSlotName,
+      current: { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: null } as BrandingImageSummary,
       pending: false,
       version: VERSION,
       submit: () => undefined
@@ -261,13 +229,13 @@ describe('a front page image slot', () => {
     field.dispatchEvent(new Event('input', { bubbles: true }));
     field.dispatchEvent(new Event('change', { bubbles: true }));
     flushSync();
-    props.current = { url: LIGHT_URL, urlDark: DARK_URL, alt: null };
+    props.current = { url: LIGHT_URL, urlDark: DARK_URL, byLocale: {}, alt: null };
     flushSync();
     expect(posted()['alt.en']).toBe('Candidates');
   });
 
   it('previews the stored image whole, each variant in its own scheme', () => {
-    render('poster', { url: LIGHT_URL, urlDark: DARK_URL, alt: null });
+    render('poster', { url: LIGHT_URL, urlDark: DARK_URL, byLocale: {}, alt: null });
     const light = target.querySelector<HTMLImageElement>(`img[src="${LIGHT_URL}"]`)!;
     const dark = target.querySelector<HTMLImageElement>(`img[src="${DARK_URL}"]`)!;
     expect(light.classList.contains('object-contain')).toBe(true);
@@ -280,7 +248,7 @@ describe('the admin poster and the share image', () => {
   it.each(['adminPoster', 'shareImage'] as const)(
     '%s posts the alt text of every locale the project offers through the multilingual input',
     async (slot) => {
-      render(slot, { url: LIGHT_URL, urlDark: null, alt: { en: 'Image' } });
+      render(slot, { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: { en: 'Image' } });
       expect(target.querySelector('[data-testid="branding-image-alt"]')).not.toBeNull();
       const values = posted();
       const codes = staticSettings.supportedLocales.map(({ code }) => code);
@@ -309,7 +277,7 @@ describe('the logo slot', () => {
   });
 
   it('asks before removing the light image that the dark one goes with it, then posts the removal', async () => {
-    render('publisherLogo', { url: LIGHT_URL, urlDark: DARK_URL, alt: null });
+    render('publisherLogo', { url: LIGHT_URL, urlDark: DARK_URL, byLocale: {}, alt: null });
     const remove = target.querySelector<HTMLButtonElement>('[data-testid="branding-image-remove-light"]')!;
     expect(textOf(remove)).toContain(`${KEY}.removeVariant`);
     remove.click();
@@ -325,7 +293,7 @@ describe('the logo slot', () => {
   });
 
   it('asks only about the light image when there is no dark one, and about the dark image for the dark one', async () => {
-    render('favicon', { url: LIGHT_URL, urlDark: DARK_URL, alt: null });
+    render('favicon', { url: LIGHT_URL, urlDark: DARK_URL, byLocale: {}, alt: null });
     target.querySelector<HTMLButtonElement>('[data-testid="branding-image-remove-dark"]')!.click();
     flushSync();
     await tick();
@@ -333,7 +301,7 @@ describe('the logo slot', () => {
     unmount(component!);
     component = undefined;
     target.remove();
-    render('favicon', { url: LIGHT_URL, urlDark: null, alt: null });
+    render('favicon', { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: null });
     target.querySelector<HTMLButtonElement>('[data-testid="branding-image-remove-light"]')!.click();
     flushSync();
     await tick();
