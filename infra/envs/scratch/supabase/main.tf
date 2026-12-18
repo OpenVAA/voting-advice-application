@@ -37,6 +37,7 @@ module "supabase" {
   smtp                     = var.smtp
   smtp_user                = var.smtp_user
   smtp_password            = var.smtp_password
+  mail_reply_to            = var.mail_reply_to
   public_project_id        = var.public_project_id
 
   identity_provider                 = var.identity_provider

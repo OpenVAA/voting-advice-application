@@ -29,6 +29,11 @@ run "example_supabase_plans" {
   }
 
   assert {
+    condition     = !contains(output.managed_function_secret_names, "MAIL_REPLY_TO")
+    error_message = "With mail_reply_to unset, as in the root's terraform.tfvars, MAIL_REPLY_TO must not be sent."
+  }
+
+  assert {
     condition     = !contains(output.managed_auth_keys, "smtp_host") && !contains(output.managed_auth_keys, "rate_limit_email_sent")
     error_message = "With the send-email hook on, the auth settings must hold no SMTP key and no mail rate limit: the hook sends the mail."
   }
@@ -60,5 +65,18 @@ run "example_supabase_plans_a_tenant_zone" {
       "https://*.tenants.vaa.example.org/*/auth/confirm",
     ])
     error_message = "With tenant_zone set the redirect allow list must be the public origin's two confirm-page entries, then the same two paths on https://*.<tenant_zone>."
+  }
+}
+
+run "example_supabase_plans_a_reply_to" {
+  command = plan
+
+  variables {
+    mail_reply_to = "contact@vaa.example.org"
+  }
+
+  assert {
+    condition     = contains(output.managed_function_secret_names, "MAIL_REPLY_TO")
+    error_message = "With mail_reply_to set, the Edge Function secrets must include MAIL_REPLY_TO."
   }
 }
