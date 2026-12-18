@@ -1533,13 +1533,20 @@ async function tapAtCueHeight(page: Page, zone: -1 | 0 | 1): Promise<void> {
   await page.touchscreen.tap(x, cue!.y + cue!.height / 2);
 }
 
-/** Tap a side zone of the playing video and check that the video seeks forward (`1`) or back (`-1`) from where it was. The tap waits until the player names its button Pause: before that, as just after a restart, a side tap plays instead of jumping. */
-async function expectSideTapSeeks(page: Page, zone: -1 | 1): Promise<void> {
+/**
+ * Wait until the player counts its video as playing, which it shows by naming its play button Pause. Until then, as just after a restart or a jump, a tap zone takes the Play action: a side tap plays instead of jumping, and a central tap plays instead of pausing.
+ */
+async function expectPlayerShowsPause(page: Page): Promise<void> {
   await expect(
     page
       .getByTestId(testIds.shared.video)
       .getByRole('button', { name: messageOf('components', 'video.pause'), exact: true })
   ).toBeVisible({ timeout: 5_000 });
+}
+
+/** Tap a side zone of the playing video and check that the video seeks forward (`1`) or back (`-1`) from where it was. */
+async function expectSideTapSeeks(page: Page, zone: -1 | 1): Promise<void> {
+  await expectPlayerShowsPause(page);
   const seeksBefore = (await seekTargets(page)).length;
   const timeBefore = await mainCurrentTime(page);
   await tapAtCueHeight(page, zone);
@@ -1653,9 +1660,10 @@ test.describe('perm-question-video (keyboard and touch walk — unauthenticated)
       await expectSideTapSeeks(page, 1);
       await expectSideTapSeeks(page, -1);
 
-      const pausedBefore = await isPaused(mainVideoOf(page));
+      await expectPlayerShowsPause(page);
+      expect(await isPaused(mainVideoOf(page))).toBe(false);
       await tapAtCueHeight(page, 0);
-      await expect.poll(() => isPaused(mainVideoOf(page)), { timeout: 5_000 }).toBe(!pausedBefore);
+      await expect.poll(() => isPaused(mainVideoOf(page)), { timeout: 5_000 }).toBe(true);
     });
   });
 });
