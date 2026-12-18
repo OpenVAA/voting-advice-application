@@ -265,7 +265,7 @@ Plans:
 - [x] 248-14-PLAN.md — gap closure: contestant fields, generate forms, result report and login error (UAT gaps 5, 6 app-wide) (wave 3)
 - [x] 248-15-PLAN.md — gap closure: import dialog fits its content with actions and Commit's reason in view, no Choose another file, marked Needs confirmation (UAT gaps 8–10) (wave 4)
 - [x] 248-16-PLAN.md — gap closure: category editor and reorder mode on `FormActions` (UAT gaps 3–6 carried) (wave 5)
-- [ ] 248-17-PLAN.md — gap closure: skills and docs, gates, full run `248-gaps-full` against `248-full` + deltas, operator re-check of UAT 3 and 4 (wave 6)
+- [x] 248-17-PLAN.md — gap closure: skills and docs, gates, full run `248-gaps-full` against `248-full` + deltas, operator re-check of UAT 3 and 4 (wave 6)
 
 ## Coverage
 
@@ -303,4 +303,4 @@ Plans:
 | 245. Category and Question Management | v2.21 | 14/14 | Complete | 2026-12-14 |
 | 246. Question Editor | v2.21 | 18/18 | Complete   | 2026-12-15 |
 | 247. Question Import and Export | v2.21 | 17/17 | Complete   | 2026-12-16 |
-| 248. Question Management End to End — Sign-off and Docs | v2.21 | 16/17 | In Progress |  |
+| 248. Question Management End to End — Sign-off and Docs | v2.21 | 17/17 | Plans complete; operator re-check of UAT 3 and 4 pending | 2026-12-18 |

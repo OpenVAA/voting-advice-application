@@ -168,3 +168,7 @@ Targeted runs (through the hold):
 | `248-17-fix-admin-questions` | `425b18d05` | admin-questions | 1 | 102/103, 1 failed | the import tests green after `6ad1f6f67`; the category Cancel test now failed on `/api/usage` (fixed by `45aa933d3`). The test file was edited while this diagnostic run was in flight; it is superseded and not counted |
 | `248-17-fix-admin-questions-2` | `45aa933d3` | admin-questions | 0 | 103/103 | green; not void |
 | `248-17-fix-admin-access` | `45aa933d3` | admin-access | 130 | 278 passed, 0 failed, 727 not run | interrupted on purpose (SIGINT, stack restored): `--project admin-access` pulls 1007 tests through its dependencies, nearly the whole suite, so the complete full run was made instead. Not evidence |
+
+## The fix the second full run called for
+
+`248-gaps-full-2` (HEAD `7cb7ee490`) failed `admin-access` › `an authenticated admin: cold entry, reload, the gate, the endpoint, the payload, and a real job write` at its cold-entry visibility check (the Admin home's links appeared about 5.3 s after `goto`, past the 5 s default; root cause and trace in `248-gaps-full-run.md`). `3d47ac6e3` gives the cold-entry and reload checks `TIMEOUTS.slowPage`. It changes one spec file only; at it: `eslint -c tests/eslint.config.mjs` on the file exit 0, `prettier --check` exit 0, `yarn typecheck:tests` exit 0. Every other gate above is unaffected by a spec-only change. Its proof is `248-gaps-full-4`, 1169/1169.
