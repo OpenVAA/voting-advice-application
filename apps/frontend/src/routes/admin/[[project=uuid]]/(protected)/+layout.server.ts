@@ -8,14 +8,18 @@
  *
  * The load returns `{ admitted: false }`, `{ admitted: false, home: 'contestant' }` or `{ admitted: true, gate, user }`, where `gate` is the id of the first needed gate or `null`. Neither holds any part of the session.
  *
- * It reads no `url`, `route` or `params`, so a navigation between the Admin App's pages does not rerun it; a rerun of every load, as after a password is saved, does.
+ * When a downstream registers a project selection (the overlay's `admin/ProjectSelection.svelte`), an admitted answer also holds `projectChoices`: the caller's projects whose role is an Admin App grant shape and which this deployment serves, the request's project alone in `single` mode and every one in `host` mode, each `{ id, name, status, current }`, ordered by name then id. A read of them that fails answers `null`, and is logged. With no selection registered they are not read.
+ *
+ * It reads `params.project` first and no `url`, `route` or other param, so a client-side change of project reruns it, deciding the admission, the gate and the choices again, while a navigation between one project's pages does not; a rerun of every load, as after a password is saved, does.
  *
  * Every authenticated call runs on `event.locals.supabase`, the server client built over this request's session cookies.
  */
 
 import { log } from '@openvaa/app-shared';
 import { error, redirect } from '@sveltejs/kit';
+import { hasProjectSelection } from 'virtual:openvaa/admin-extension-server';
 import { ADMIN_GATES } from '#lib/admin/gates/adminGates.ts';
+import { listCallerProjects } from '#lib/api/adminWriter.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
 import { firstNeededGate } from '#lib/auth/gates/index.ts';
 import {
@@ -29,8 +33,16 @@ import { t } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
 import { storePreferredLocale } from '#lib/server/auth/storePreferredLocale.ts';
+import { projectResolution } from '#lib/server/project/resolution.ts';
+import type { ProjectChoice } from '#lib/extension/types.ts';
 
-export async function load({ fetch, locals }) {
+/** The prefix of every record this load logs. */
+const LOG_PREFIX = '[Admin App protected layout]';
+
+export async function load({ fetch, locals, params }) {
+  // Tracked, so that SvelteKit reruns this load when the URL names another project.
+  void params.project;
+
   const lang = getLocale();
 
   // The session.
@@ -69,7 +81,9 @@ export async function load({ fetch, locals }) {
   await storePreferredLocale(dataWriter, user, lang);
 
   // The gate.
-  return { admitted: true as const, gate: firstNeededGate({ user }, ADMIN_GATES), user };
+  const gate = firstNeededGate({ user }, ADMIN_GATES);
+  if (!hasProjectSelection) return { admitted: true as const, gate, user };
+  return { admitted: true as const, gate, user, projectChoices: await projectChoicesFor({ fetch, locals }) };
 
   /**
    * Answer a user the Admin App does not admit: one at home in the Contestant App alone is sent there by the universal load, and anyone else is signed out by it.
@@ -86,4 +100,40 @@ export async function load({ fetch, locals }) {
       redirect(307, buildRoute({ route: 'AdminAppLogin', locale: lang, errorMessage: 'loginFailed' }));
     error(503, t('error.default'));
   }
+}
+
+/**
+ * The projects a downstream's project selection offers: the caller's projects whose role is an Admin App grant shape and which this deployment serves, ordered by name then id, the request's project marked `current`.
+ * @param source - The request's `fetch` and `locals`.
+ * @returns The choices, or `null` when the caller's projects could not be read, which is logged.
+ */
+async function projectChoicesFor(source: {
+  fetch: typeof fetch;
+  locals: App.Locals;
+}): Promise<Array<ProjectChoice> | null> {
+  const outcome = await listCallerProjects(source).catch((e) => {
+    log.error(`${LOG_PREFIX} Reading the caller's projects threw: ${e?.message ?? 'No error message'}`, { err: e });
+    return null;
+  });
+  if (!outcome) return null;
+  if (outcome.type !== 'ok') {
+    log.error(`${LOG_PREFIX} The caller's projects could not be read for the project selection.`);
+    return null;
+  }
+  const current = source.locals.projectId;
+  const servesEvery = projectResolution().mode === 'host';
+  return outcome.projects
+    .filter((project) => hasAnyGrant([{ ...project.role, target_type: null, target_id: null }], ADMIN_GRANTS))
+    .filter((project) => servesEvery || project.project_id === current)
+    .sort((a, b) => compare(a.name, b.name) || compare(a.project_id, b.project_id))
+    .map((project) => ({
+      id: project.project_id,
+      name: project.name,
+      status: project.status,
+      current: project.project_id === current
+    }));
+}
+
+function compare(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
