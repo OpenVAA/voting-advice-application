@@ -86,6 +86,15 @@ export class OrganizationNomination
   }
 
   /**
+   * All `CandidateNomination`s on this list: the direct ones or, when the list is split into factions, those of every `FactionNomination` in it.
+   */
+  get allCandidateNominations(): Array<CandidateNomination> {
+    return this.hasFactions
+      ? this.factionNominations.flatMap((f) => f.candidateNominations)
+      : this.candidateNominations;
+  }
+
+  /**
    * The `FactionNomination`s in this nomination.
    */
   get factionNominations(): Array<FactionNomination> {

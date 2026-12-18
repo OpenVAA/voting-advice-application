@@ -1,0 +1,19 @@
+{
+  "adminApp.argumentCondensation": {
+    "title": "Argumenttien tiivistäminen",
+    "description": "Tiivistä ja hallinnoi vaalikysymysten argumentteja.",
+    "generate": {
+      "allQuestions": "Luo argumentteja kaikille mielipidekysymyksille",
+      "button": "Luo argumentit",
+      "buttonLoading": "Luodaan...",
+      "noQuestionsForElection": "Valitulle vaalille ei löytynyt mielipidekysymyksiä.",
+      "selectElection": "Valitse vaalit",
+      "selectElectionPlaceholder": "Valitse vaalit...",
+      "selectedQuestions": "Luo argumentteja vain valituille kysymyksille",
+      "questionType": "Kysymysten valinta",
+      "selectAll": "Valitse kaikki",
+      "unselectAll": "Poista kaikki valinnat",
+      "errorLoadingQuestions": "Virhe kysymysten lataamisessa: {error}"
+    }
+  }
+}
