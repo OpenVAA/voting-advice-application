@@ -4,7 +4,7 @@
 
 The choices of a choice question in the Admin App's question editor, as a list of cards an admin adds to, removes from and reorders with buttons only.
 
-- **Cards:** each choice has a heading with its position, its id, a label per project locale (required in the default locale) and, on an ordinal question, a required value. The inputs are named by a form-local key, never by the id: `choices.<key>.label.<locale>` and `choices.<key>.value`. The hidden `choices.order` holds `[{ key, id }]` in display order, each id in its stored JSON type.
+- **Cards:** each choice has a heading with its position, its id, a label per project locale (required in the default locale) and, on an ordinal question, a required value. The inputs are named by a form-local key, never by the id: `choices.<key>.label.<locale>` and `choices.<key>.value`. The hidden `choices.order` holds `[{ key, id }]` in display order, each id the text it is stored as.
 - **Move:** Move up and Move down swap a choice with its neighbour, changing neither its id nor its value. Focus stays on the button pressed, or moves to the other one at an edge.
 - **Add:** a new choice gets a new unique `choice-` id once, empty labels and, on an ordinal question, the highest value plus one. Focus moves to its default-locale label.
 - **Remove:** focus moves to the next choice's heading, else the previous one's, else Add choice. While two choices remain, Remove is disabled and says why.
@@ -15,9 +15,8 @@ The choices of a choice question in the Admin App's question editor, as a list o
 
 - `type`: the choice question type.
 - `choices`: the choices to start with, read once on mount.
-- `locales`: the project's locales, the default locale first.
+- `locales`: the project's locales, the default locale first, which each label is required in.
 - `localeNames`: each locale's language name, by code.
-- `defaultLocale`: the locale each label is required in.
 - `errors`: the form's errors; those on `choices` and on a choice's label or value are shown. Default: `[]`
 - `missingLines`: a missing-translation sentence per form-local key, shown after that choice's label. Default: `{}`
 - `id`: the base of the ids: a choice's label inputs are `{id}-choice-{key}-label-{locale}`, its value `{id}-choice-{key}-value`, and Add choice `{id}-choice-add`. Default: `$props.id()`
@@ -27,7 +26,7 @@ The choices of a choice question in the Admin App's question editor, as a list o
 ### Usage
 
 ```tsx
-<ChoiceEditor type="singleChoiceOrdinal" choices={model.choices} locales={LOCALE_CODES} localeNames={LOCALE_NAMES} defaultLocale={DEFAULT_LOCALE} {errors} {missingLines} onstructurechange={reread} />
+<ChoiceEditor type="singleChoiceOrdinal" choices={model.choices} locales={LOCALE_CODES} localeNames={LOCALE_NAMES} {errors} {missingLines} onstructurechange={reread} />
 ```
 -->
 
@@ -41,7 +40,7 @@ The choices of a choice question in the Admin App's question editor, as a list o
   import { Icon } from '#lib/components/icon/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { concatClass } from '#lib/utils/components.ts';
+  import { concatClass, idRefs } from '#lib/utils/components.ts';
   import type { QuestionFormField } from '#lib/admin/questions/questionForm.ts';
   import type { ChoiceEditorProps } from './ChoiceEditor.type';
 
@@ -53,7 +52,6 @@ The choices of a choice question in the Admin App's question editor, as a list o
     choices,
     locales,
     localeNames,
-    defaultLocale,
     errors = [],
     missingLines = {},
     onstructurechange,
@@ -67,7 +65,7 @@ The choices of a choice question in the Admin App's question editor, as a list o
   const announcer = createLiveAnnouncer();
 
   /** One choice as the editor holds it. The labels are only the initial texts: the inputs own what is typed. */
-  type Card = { key: string; id: string | number; label: Record<string, string>; value: string | number | null };
+  type Card = { key: string; id: string; label: Record<string, string>; value: string | number | null };
 
   let cards = $state<Array<Card>>(
     untrack(() => choices.map(({ key, id, label, value }) => ({ key, id, label: { ...label }, value })))
@@ -86,7 +84,7 @@ The choices of a choice question in the Admin App's question editor, as a list o
   const minimumId = $derived(`${id}-choices-min`);
 
   const listError = $derived(errorOn('choices'));
-  const describedBy = $derived([hintId, listError ? errorId : undefined].filter(Boolean).join(' '));
+  const scaleWarningId = $derived(`${id}-choices-scale`);
 
   /** The warning the ordinal values call for, read in display order. */
   const scaleWarning = $derived.by(() => {
@@ -98,6 +96,10 @@ The choices of a choice question in the Admin App's question editor, as a list o
     const descending = values.every((value, index) => index === 0 || value < values[index - 1]);
     return ascending || descending ? undefined : ('scaleOrder' as const);
   });
+
+  const describedBy = $derived(
+    idRefs(hintId, listError ? errorId : undefined, scaleWarning ? scaleWarningId : undefined)
+  );
 
   function headingId(key: string): string {
     return `${id}-choice-${key}`;
@@ -121,7 +123,7 @@ The choices of a choice question in the Admin App's question editor, as a list o
 
   /** The choice's label as typed in the UI locale, else the default locale, else its heading. */
   function spokenLabel(card: Card, position: number): string {
-    for (const locale of [ctx.locale, defaultLocale]) {
+    for (const locale of [ctx.locale, locales[0]]) {
       const input = document.getElementById(`${labelId(card.key)}-${locale}`);
       const text = input instanceof HTMLInputElement ? input.value.trim() : '';
       if (text) return text;
@@ -166,7 +168,7 @@ The choices of a choice question in the Admin App's question editor, as a list o
     const value = ordinal ? String(values.length > 0 ? Math.max(...values) + 1 : 1) : '';
     cards = [...cards, { key, id: newChoiceId(cards.map((card) => card.id)), label: {}, value }];
     await tick();
-    document.getElementById(`${labelId(key)}-${defaultLocale}`)?.focus();
+    document.getElementById(`${labelId(key)}-${locales[0]}`)?.focus();
     announcer.announce(t('adminApp.questions.editor.choices.added', { position: cards.length }));
     onstructurechange?.();
   }
@@ -215,7 +217,7 @@ The choices of a choice question in the Admin App's question editor, as a list o
             <h3 id={headingId(card.key)} class="text-md" tabindex="-1">
               {t('adminApp.questions.editor.choices.heading', { position })}
             </h3>
-            <span class="small-info">{t('adminApp.questions.editor.choices.id', { id: String(card.id) })}</span>
+            <span class="small-info">{t('adminApp.questions.editor.choices.id', { id: card.id })}</span>
           </div>
           <div class="gap-sm flex">
             <Button
@@ -259,6 +261,7 @@ The choices of a choice question in the Admin App's question editor, as a list o
           values={card.label}
           required
           error={errorOn(`choice:${card.key}:label`)}
+          aria-describedby={missing ? `${labelId(card.key)}-missing` : undefined}
           testIdPrefix="admin-question-editor-choice-label" />
         {#if missing}
           <p
@@ -289,7 +292,7 @@ The choices of a choice question in the Admin App's question editor, as a list o
     <p id={minimumId} class="small-info">{t('adminApp.questions.editor.choices.minimum')}</p>
   {/if}
   {#if scaleWarning}
-    <p class="small-info gap-xs flex items-start" data-testid="admin-question-editor-scale-warning">
+    <p id={scaleWarningId} class="small-info gap-xs flex items-start" data-testid="admin-question-editor-scale-warning">
       <Icon name="warning" size="sm" class="text-warning" aria-hidden="true" />{t(
         `adminApp.questions.editor.choices.${scaleWarning}`
       )}

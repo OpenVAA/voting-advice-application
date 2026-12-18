@@ -6,10 +6,11 @@ A question category as an admin creates or edits it, posted to the page's `save`
 
 - **Names:** the name, short name and description, one input per project locale, the default locale first. The name is required in the default locale. Saving keeps every stored locale the form does not show: the action merges what was submitted over what is stored.
 - **Type and scope:** the category type, Opinion or Information, Opinion for a new category; the elections it applies to, shown only when the project has more than one; the constituencies, shown only when the project has any; and who answers its questions. Nothing checked in a group means all of them. On a stored category, its external id is shown read-only.
-- **Save row:** the form ends in the kit's `FormActions`: Cancel, a link back to the questions list that saves nothing, left of Save category, and above them the messages about the save. It stays at the bottom of the window while the form is on screen. Save category is idle, with the reason No changes to save, while the form as rendered equals what it was mounted with, and enabled after any change and after a save over a newer version.
+- **Save row:** the form ends in the kit's `FormActions`: Cancel, which returns to the questions list without asking and saves nothing, left of Save category, and above them the messages about the save. It stays at the bottom of the window while the form is on screen. Save category is idle, with the reason No changes to save, while the form as rendered equals what it was mounted with, and enabled after any change and after a save over a newer version.
 - The form is checked on the server. A refused save shows an error summary in the save row, which takes focus, and each field's own error. A failed write shows a dismissible alert there, and so does a save of a published category that would leave it, or a published question in it, lacking what its publish required, naming what is missing.
 - Editing, the form carries the version the category was loaded with. A save over a newer version is refused: the form says so in an alert in the save row with Reload category, keeps what the admin wrote, carries the newer version, and its button reads Save category again.
 - The page's outcome message, `status`, is shown above Save category as a dismissible copy; the page announces it itself. Mounted after a save, the form puts focus on Save category.
+- **Leaving:** while the form differs from what it was mounted with, a navigation away is held by a danger dialog. Cancel keeps everything and focuses Save category; Leave without saving goes on. A navigation while a save is pending is not held. Closing or reloading the tab uses the browser's own prompt, and Log out asks about the unsaved changes first.
 - Editing a category whose questions have answers, or whose answers could not be counted, a save that changes its type first asks in a dialog that names the answer total. The server checks the total again: when answers arrived after the page loaded, or the form was posted without JavaScript, it asks for the confirmation itself and the dialog opens with the total it read.
 
 ### Properties
@@ -31,25 +32,32 @@ A question category as an admin creates or edits it, posted to the page's `save`
 -->
 
 <script lang="ts">
+  import { QUESTION_CATEGORY_TYPE } from '@openvaa/data';
   import { onMount, tick, untrack } from 'svelte';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { ErrorSummary } from '#lib/admin/components/errorSummary/index.ts';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
-  import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
+  import { FormField } from '#lib/admin/components/formField/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { MAX_INFO_LENGTH, MAX_NAME_LENGTH } from '#lib/admin/questions/formInputs.ts';
-  import { displayName } from '#lib/admin/questions/labels.ts';
-  import { projectLocaleNames, projectLocales, readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
+  import { categoryTitle, questionTitle } from '#lib/admin/questions/labels.ts';
+  import { readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
+  import { FORM_ENTITY_TYPES, scopeErrorGroup, scopeGroupIds } from '#lib/admin/questions/scopeFields.ts';
+  import { projectLocaleNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
+  import { holdUnsavedNavigation } from '#lib/components/preventNavigation/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
-  import { invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
+  import ScopeFields from './ScopeFields.svelte';
   import type { LocalizedString } from '@openvaa/app-shared';
+  import type { QuestionCategoryType } from '@openvaa/data';
   import type { ErrorSummaryItem } from '#lib/admin/components/errorSummary/index.ts';
   import type { CategoryFormError, CategoryFormField } from '#lib/admin/questions/categoryForm.ts';
+  import type { HeldLeave } from '#lib/components/preventNavigation/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { CategoryFormProps } from './CategoryForm.type';
@@ -76,19 +84,12 @@ A question category as an admin creates or edits it, posted to the page's `save`
   const locales = $derived(LOCALE_CODES.map((code) => ({ code, name: localeNames[code] ?? code })));
   const DEFAULT_LOCALE = LOCALE_CODES[0];
 
-  const ENTITY_TYPES = ['candidate', 'organization'] as const;
-
-  type CategoryType = 'opinion' | 'info';
-
   /** The ids every field's control and error are derived from. */
   const IDS = {
     name: `${uid}-name`,
     shortName: `${uid}-short-name`,
     info: `${uid}-info`,
     type: `${uid}-type`,
-    elections: `${uid}-elections`,
-    constituencies: `${uid}-constituencies`,
-    entityTypes: `${uid}-entity-types`,
     save: `${uid}-save`
   } as const;
 
@@ -103,12 +104,12 @@ A question category as an admin creates or edits it, posted to the page's `save`
       elections: posted?.election_ids ?? category?.election_ids ?? [],
       constituencies: posted?.constituency_ids ?? category?.constituency_ids ?? [],
       entityTypes: (posted?.entity_type ?? category?.entity_type ?? []).filter((type) =>
-        (ENTITY_TYPES as ReadonlyArray<string>).includes(type)
+        (FORM_ENTITY_TYPES as ReadonlyArray<string>).includes(type)
       )
     };
   });
 
-  let categoryType = $state<CategoryType>(initial.type as CategoryType);
+  let categoryType = $state<QuestionCategoryType>(initial.type as QuestionCategoryType);
   let selectedElections = $state<Array<string>>([...initial.elections]);
   let selectedConstituencies = $state<Array<string>>([...initial.constituencies]);
   let selectedEntityTypes = $state<Array<string>>([...initial.entityTypes]);
@@ -122,42 +123,11 @@ A question category as an admin creates or edits it, posted to the page's `save`
   const errors = $derived<Array<CategoryFormError>>(form?.type === 'invalid' ? form.errors : []);
   const writeFailed = $derived(form?.type === 'error' || form?.type === 'refused');
 
-  /** The scope group an `unknownScope` error is shown on: the first one shown. */
-  const scopeErrorGroup = $derived(
-    elections.length > 1 ? 'elections' : constituencies.length > 0 ? 'constituencies' : 'entityTypes'
-  );
-
-  const electionOptions = $derived(
-    elections.map(({ id, name }, index) => ({
-      value: id,
-      label: name,
-      id: index === 0 ? `${IDS.elections}-first` : undefined
-    }))
-  );
-  const constituencyOptions = $derived(
-    constituencies.map(({ id, name }, index) => ({
-      value: id,
-      label: name,
-      id: index === 0 ? `${IDS.constituencies}-first` : undefined
-    }))
-  );
-  const entityTypeOptions = $derived(
-    ENTITY_TYPES.map((type, index) => ({
-      value: type,
-      label: t(`adminApp.questions.entityTypes.${type}`),
-      id: index === 0 ? `${IDS.entityTypes}-first` : undefined
-    }))
-  );
-  /** The stored elections, posted unchanged while the project has too few elections to show the group. */
-  const hiddenElections = $derived(
-    elections.length > 1 ? [] : selectedElections.filter((id) => elections.some((election) => election.id === id))
-  );
-
   const typeOptions = $derived([
-    { value: 'opinion' as CategoryType, label: t('adminApp.questions.categoryTypes.opinion') },
-    { value: 'info' as CategoryType, label: t('adminApp.questions.categoryTypes.info') }
+    { value: QUESTION_CATEGORY_TYPE.Opinion, label: t('adminApp.questions.categoryTypes.opinion') },
+    { value: QUESTION_CATEGORY_TYPE.Info, label: t('adminApp.questions.categoryTypes.info') }
   ]);
-  const TYPE_HINT_KEYS: Readonly<Record<CategoryType, TranslationKey>> = {
+  const TYPE_HINT_KEYS: Readonly<Record<QuestionCategoryType, TranslationKey>> = {
     opinion: 'adminApp.questions.categoryTypes.opinionHint',
     info: 'adminApp.questions.categoryTypes.infoHint'
   };
@@ -197,7 +167,7 @@ A question category as an admin creates or edits it, posted to the page's `save`
       case 'category_type':
         return `${IDS.type}-${categoryType}`;
       case 'scope':
-        return `${IDS[scopeErrorGroup]}-first`;
+        return `${scopeGroupIds(uid)[scopeErrorGroup({ elections, constituencies })]}-first`;
     }
   }
 
@@ -247,8 +217,7 @@ A question category as an admin creates or edits it, posted to the page's `save`
       t,
       locale: ctx.locale,
       localeNames,
-      questionName: (id) =>
-        displayName(questionNames[id], ctx.locale, DEFAULT_LOCALE) || t('adminApp.questions.question.untitled')
+      questionName: (id) => questionTitle({ name: questionNames[id] }, ctx.locale, t)
     });
     return t('adminApp.questions.category.notReady', { reasons });
   });
@@ -260,8 +229,26 @@ A question category as an admin creates or edits it, posted to the page's `save`
   );
 
   const categoryName = $derived(
-    (category && displayName(category.name, ctx.locale, DEFAULT_LOCALE)) || t('adminApp.questions.category.untitled')
+    category ? categoryTitle(category, ctx.locale, t) : t('adminApp.questions.category.untitled')
   );
+
+  /** Where a navigation held by the leave guard was going. */
+  let pendingLeave = $state<HeldLeave | null>(null);
+  /** Whether the admin chose to leave without saving. */
+  let leaving = false;
+  let leaveDialog = $state<ConfirmDialog | undefined>();
+
+  const leaveGuard = holdUnsavedNavigation({
+    isActive: () => dirty && !saving,
+    ask: (leave) => {
+      pendingLeave = leave;
+      leaveDialog?.openModal();
+    },
+    keep: () => saveElement()?.focus(),
+    discard: () => {
+      leaving = true;
+    }
+  });
 
   onMount(async () => {
     await tick();
@@ -301,6 +288,23 @@ A question category as an admin creates or edits it, posted to the page's `save`
         answered += 1;
       }
     };
+  }
+
+  /** Once the leave dialog has closed: go on to where the navigation was going, or, after Cancel, focus Save category. */
+  function handleLeaveClose(): void {
+    const target = pendingLeave;
+    pendingLeave = null;
+    if (leaving && target) {
+      leaveGuard.follow(target);
+      return;
+    }
+    leaving = false;
+    saveElement()?.focus();
+  }
+
+  /** Leave for the questions list, discarding the changes, without the leave dialog. */
+  function cancel(): void {
+    leaveGuard.follow({ url: new URL(getRoute.current('AdminAppQuestions'), window.location.href) });
   }
 
   async function confirmTypeChange(): Promise<void> {
@@ -382,44 +386,18 @@ A question category as an admin creates or edits it, posted to the page's `save`
       {/snippet}
     </RadioGroup>
 
-    {#if elections.length > 1}
-      <CheckboxGroup
-        id={IDS.elections}
-        legend={t('adminApp.questions.fields.elections')}
-        name="election_ids"
-        options={electionOptions}
-        bind:selected={selectedElections}
-        hint={t('adminApp.questions.fields.scopeHint')}
-        error={scopeErrorGroup === 'elections' ? errorOn('scope') : undefined}
-        data-testid="admin-question-category-elections" />
-    {:else}
-      {#each hiddenElections as id (id)}
-        <input type="hidden" name="election_ids" value={id} />
-      {/each}
-    {/if}
-
-    {#if constituencies.length > 0}
-      <CheckboxGroup
-        id={IDS.constituencies}
-        legend={t('adminApp.questions.fields.constituencies')}
-        name="constituency_ids"
-        options={constituencyOptions}
-        bind:selected={selectedConstituencies}
-        scrollable
-        hint={t('adminApp.questions.fields.scopeHint')}
-        error={scopeErrorGroup === 'constituencies' ? errorOn('scope') : undefined}
-        data-testid="admin-question-category-constituencies" />
-    {/if}
-
-    <CheckboxGroup
-      id={IDS.entityTypes}
-      legend={t('adminApp.questions.fields.entityTypes')}
-      name="entity_type"
-      options={entityTypeOptions}
-      bind:selected={selectedEntityTypes}
+    <ScopeFields
+      id={uid}
+      {elections}
+      {constituencies}
+      bind:selectedElections
+      bind:selectedConstituencies
+      bind:selectedEntityTypes
+      initialElections={initial.elections}
       hint={t('adminApp.questions.fields.scopeHint')}
-      error={scopeErrorGroup === 'entityTypes' ? errorOn('scope') : undefined}
-      data-testid="admin-question-category-entity-types" />
+      scopeError={errorOn('scope')}
+      testIdPrefix="admin-question-category"
+      entityTypeLabel={(type) => t(`adminApp.questions.entityTypes.${type}`)} />
 
     {#if mode === 'edit' && category}
       <FormField
@@ -438,7 +416,7 @@ A question category as an admin creates or edits it, posted to the page's `save`
     pending={saving}
     submitDisabled={saveIdle}
     submitDisabledReason={t('adminApp.components.formActions.unchanged')}
-    cancelHref={getRoute.current('AdminAppQuestions')}
+    onCancel={cancel}
     {status}
     statusLive={false}
     submitTestId="admin-question-category-save"
@@ -459,7 +437,7 @@ A question category as an admin creates or edits it, posted to the page's `save`
             type="button"
             class="w-auto"
             text={t('adminApp.questions.category.reload')}
-            onclick={() => invalidateAll()}
+            onclick={() => refreshAll()}
             data-testid="admin-question-category-reload" />
         </StatusBanner>
       {/if}
@@ -498,4 +476,18 @@ A question category as an admin creates or edits it, posted to the page's `save`
       ? t('adminApp.questions.category.typeChangeBodyUnknown')
       : t('adminApp.questions.category.typeChangeBody', { total: typeChangeTotal })}
   </p>
+</ConfirmDialog>
+
+<!-- bind: keep — leaveDialog is a $state single ref; opened by the leave guard while the form has unsaved changes -->
+<ConfirmDialog
+  bind:this={leaveDialog}
+  destructive
+  title={t('adminApp.questions.category.leave.title')}
+  confirmLabel={t('adminApp.questions.category.leave.confirm')}
+  onConfirm={() => {
+    leaving = true;
+  }}
+  onClose={handleLeaveClose}
+  confirmTestId="admin-question-category-leave-confirm">
+  <p>{t('adminApp.questions.category.leave.body')}</p>
 </ConfirmDialog>

@@ -1,5 +1,4 @@
-import { CHOICE_QUESTION_TYPE } from '@openvaa/data';
-import { MIN_CHOICES } from '#lib/admin/questions/questionForm.ts';
+import { CHOICE_TYPES, MIN_CHOICES } from '#lib/admin/questions/questionForm.ts';
 import { isBlankText } from '#lib/utils/localizedText.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
 
@@ -45,7 +44,7 @@ export function questionReadiness(
   locales: ReadonlyArray<string>
 ): Array<ReadinessReason> {
   const reasons = ownReadiness(question, locales);
-  if (!isChoiceType(question.type)) return reasons;
+  if (!CHOICE_TYPES.includes(question.type)) return reasons;
   const choices = question.choices ?? [];
   if (choices.length < MIN_CHOICES) reasons.push({ code: 'choicesTooFew' });
   const missing = locales.filter((locale) =>
@@ -92,9 +91,4 @@ function ownReadiness(
     if (missing.length) reasons.push({ code: 'fieldMissing', field, locales: missing });
   }
   return reasons;
-}
-
-/** Whether a question type holds choices. */
-function isChoiceType(type: AdminQuestionRow['type']): boolean {
-  return (Object.values(CHOICE_QUESTION_TYPE) as Array<string>).includes(type);
 }

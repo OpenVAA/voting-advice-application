@@ -70,8 +70,13 @@ export function parseDottedColumn(text: string): QuestionTableDottedColumn | und
   return { root: object[1] as 'custom_data' | 'settings' | 'color', path };
 }
 
-/** Set an own, enumerable key on an object, also when the key is `__proto__`. */
-function defineKey(target: Record<string, unknown>, key: string, value: unknown): void {
+/**
+ * Set an own, enumerable key on an object, also when the key is `__proto__`, so that no key reaches the object's prototype.
+ * @param target - The object to write.
+ * @param key - The key.
+ * @param value - The value.
+ */
+export function defineKey(target: Record<string, unknown>, key: string, value: unknown): void {
   Object.defineProperty(target, key, { value, enumerable: true, writable: true, configurable: true });
 }
 

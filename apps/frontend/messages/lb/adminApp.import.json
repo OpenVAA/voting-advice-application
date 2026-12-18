@@ -104,10 +104,10 @@
     "summary": {
       "create": "Ze erstellen",
       "update": "Ze aktualiséieren",
-      "acknowledge": "Brauchen Är Confirmatioun",
+      "confirm": "Brauchen Är Confirmatioun",
       "unchanged": "Onverännert",
       "errors": "Mat Feeler",
-      "draftCategories": "Nei Entworf-Kategorien",
+      "autoCategories": "Automatesch erstallte Kategorien",
       "notices": "Hiweiser",
       "absent": [
         {
@@ -125,12 +125,12 @@
     },
     "sections": {
       "errors": "Feeler ({count})",
-      "acknowledge": "Brauche Confirmatioun ({count})",
+      "confirm": "Brauche Confirmatioun ({count})",
       "create": "Erstellen ({count})",
       "update": "Aktualiséieren ({count})",
       "unchanged": "Onverännert ({count})",
       "errorsIntro": "Et kann näischt importéiert ginn, ier dës Feeler korrigéiert sinn. Korrigéiert se an der Datei a wielt se dann nach eng Kéier.",
-      "acknowledgeIntro": "Dës Froen hunn Äntwerten, an den Import ännert, wat déi Äntwerte bedeiten. Hir Ännerunge stinn bei all Fro."
+      "confirmIntro": "Dës Froen hunn Äntwerten, an den Import ännert, wat déi Äntwerte bedeiten. Hir Ännerunge stinn bei all Fro."
     },
     "row": {
       "meta": "{kind} · {externalId} · {location}",
@@ -202,7 +202,7 @@
       "scientificId": "Déi extern ID {id} gesäit aus wéi eng Zuel, déi en Tabelleprogramm ëmgeschriwwen huet, zum Beispill 1.23E+15. Kontrolléiert, ob et déi ID ass, déi Dir gemengt hutt.",
       "clearOnEmptyStored": "{field} ass schonn eidel, dofir ännert {token} näischt."
     },
-    "acknowledge": {
+    "confirm": {
       "label": [
         {
           "declarations": ["input count"],
@@ -229,7 +229,7 @@
         }
       ],
       "reasonNothing": "Et gëtt näischt ze importéieren: d’Datei entsprécht de gespäicherte Froen.",
-      "reasonAcknowledge": "Kräizt fir d’éischt d’Confirmatioun fir déi beäntwert Froen un.",
+      "reasonConfirm": "Kräizt fir d’éischt d’Confirmatioun fir déi beäntwert Froen un.",
       "stale": [
         {
           "declarations": ["input count"],
@@ -271,14 +271,14 @@
           }
         }
       ],
-      "draftCategories": [
+      "autoCategories": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "Keng Entworf-Kategorien erstallt",
-            "count=1": "1 Entworf-Kategorie erstallt",
-            "count=*": "{count} Entworf-Kategorien erstallt"
+            "count=0": "Keng Kategorien automatesch erstallt",
+            "count=1": "1 Kategorie automatesch erstallt (als Entworf)",
+            "count=*": "{count} Kategorien automatesch erstallt (als Entwërf)"
           }
         }
       ],
@@ -344,8 +344,6 @@
       "refused_answers": "D’Ännerung géif scho ginn Äntwerten ongülteg maachen. Behaalt déi beäntwert Optiounen, setzt Limitten, an déi d’Äntwerte passen, oder behaalt den Typ.",
       "unknown": "Dëse Wäert kann net importéiert ginn.",
       "near_clear_token": "Dës Zell ass bal de Läschzeechen {token}. Schreift genee {token}, fir de gespäicherte Wäert ewechzehuelen, oder en aneren Text.",
-      "range_empty": "Den niddregsten an den héchste Wäert mussen ënnerschiddlech sinn.",
-      "scale_flat": "Gitt den Optiounen op d’mannst zwee ënnerschiddlech Wäerter.",
       "min_above_max": "Den niddregste Wäert ass iwwer dem héchsten.",
       "ranking_ids_not_text": "D’IDe vun den Optiounen vun enger Rangfolleg-Fro mussen Text sinn."
     }

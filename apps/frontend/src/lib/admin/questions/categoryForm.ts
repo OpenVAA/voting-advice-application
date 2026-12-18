@@ -15,7 +15,7 @@ import type { QuestionCategoryFields } from '#lib/api/adminWriter.ts';
  */
 
 /** The type a category gets when the form names none. */
-const DEFAULT_CATEGORY_TYPE: QuestionCategoryFields['category_type'] = 'opinion';
+const DEFAULT_CATEGORY_TYPE: QuestionCategoryFields['category_type'] = QUESTION_CATEGORY_TYPE.Opinion;
 
 /** The field an error is shown on. */
 export type CategoryFormField = LocalizedFieldKey | 'category_type' | 'scope';
@@ -39,10 +39,8 @@ export type CategoryFormValues = {
 
 /** What a form is read against. */
 export interface CategoryFormOptions {
-  /** The project's locales: a localized input in any other locale is ignored. */
+  /** The project's locales, the default first, which the name is required in: a localized input in any other locale is ignored. */
   locales: ReadonlyArray<string>;
-  /** The locale the name is required in. */
-  defaultLocale: string;
   /** The project's elections and constituencies. */
   scope: EditorScope;
 }
@@ -57,7 +55,7 @@ export type CategoryFormResult =
  *
  * The localized fields of the result hold the posted texts by locale, trimmed, with a cleared locale as an empty text and a locale the form did not carry absent, so that {@link changedCategoryFields} can tell the two apart; {@link newCategoryFields} turns them into the stored form for a create.
  * @param form - The posted form.
- * @param options - The project's locales, default locale, elections and constituencies.
+ * @param options - The project's locales, elections and constituencies.
  * @returns `ok` with the fields, or `invalid` with one error per failing field (`nameMissing` for a blank or absent default-locale name, `tooLong` for a text over its bound, `invalidType` for a type other than `opinion` or `info`, `unknownScope` for an id outside the project or an entity type the form does not offer) and the posted values. An absent type is `opinion`.
  */
 export function parseCategoryForm(form: FormData, options: CategoryFormOptions): CategoryFormResult {
@@ -72,7 +70,7 @@ export function parseCategoryForm(form: FormData, options: CategoryFormOptions):
     entity_type: listInputs(form, 'entity_type')
   };
 
-  if (!values.name[options.defaultLocale]) errors.push({ field: 'name', code: 'nameMissing' });
+  if (!values.name[options.locales[0]]) errors.push({ field: 'name', code: 'nameMissing' });
   for (const [field, max] of Object.entries(LOCALIZED_FIELD_LIMITS) as Array<[LocalizedFieldKey, number]>) {
     if (errors.some((error) => error.field === field)) continue;
     if (Object.values(values[field]).some((text) => text.length > max)) errors.push({ field, code: 'tooLong' });

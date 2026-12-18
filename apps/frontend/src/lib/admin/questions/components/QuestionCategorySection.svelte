@@ -34,15 +34,16 @@ One category of the Admin App's question list: a header band with the category's
   import { bySortOrderThenId } from '@openvaa/app-shared';
   import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
   import { AdminTable } from '#lib/admin/components/table/index.ts';
+  import { projectLocaleNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import QuestionStatus from './QuestionStatus.svelte';
   import ReorderControls from './ReorderControls.svelte';
-  import { CATEGORY_TYPE_KEYS, displayName, QUESTION_TYPE_KEYS } from '../labels.ts';
+  import { CATEGORY_TYPE_KEYS, categoryTitle, QUESTION_TYPE_KEYS, questionTitle } from '../labels.ts';
   import { effectiveStatus } from '../listModel.ts';
   import { categoryReadiness, questionReadiness } from '../readiness.ts';
-  import { projectLocaleNames, projectLocales, readinessMessage } from '../readinessMessages.ts';
+  import { readinessMessage } from '../readinessMessages.ts';
   import type { AdminQuestionRow } from '@openvaa/app-shared';
   import type { Attachment } from 'svelte/attachments';
   import type { AdminColumn } from '#lib/admin/components/table/index.ts';
@@ -72,9 +73,7 @@ One category of the Admin App's question list: a header band with the category's
   const allQuestions = $derived([...(categoryQuestions ?? section.questions)].sort(bySortOrderThenId));
   const positions = $derived(new Map(allQuestions.map((question, index) => [question.id, index + 1])));
 
-  const categoryName = $derived(
-    displayName(category.name, ctx.locale, locales[0]) || t('adminApp.questions.category.untitled')
-  );
+  const categoryName = $derived(categoryTitle(category, ctx.locale, t));
 
   const meta = $derived(
     t('adminApp.questions.category.meta', {
@@ -94,14 +93,10 @@ One category of the Admin App's question list: a header band with the category's
       localeNames,
       questionName: (questionId) => {
         const question = allQuestions.find((candidate) => candidate.id === questionId);
-        return question ? questionNameOf(question) : questionId;
+        return question ? questionTitle(question, ctx.locale, t) : questionId;
       }
     });
   });
-
-  function questionNameOf(question: AdminQuestionRow): string {
-    return displayName(question.name, ctx.locale, locales[0]) || t('adminApp.questions.question.untitled');
-  }
 
   function countOf(question: AdminQuestionRow, kind: 'candidates' | 'organizations'): number | undefined {
     return counts?.[question.id]?.[kind];
@@ -188,7 +183,7 @@ One category of the Admin App's question list: a header band with the category's
       {@render dropCue('bottom-0')}
     {/if}
     <ReorderControls
-      name={questionNameOf(question)}
+      name={questionTitle(question, ctx.locale, t)}
       kind="question"
       index={position}
       count={tableRows.length}
@@ -202,7 +197,7 @@ One category of the Admin App's question list: a header band with the category's
 
 {#snippet questionCell({ question }: QuestionTableRow)}
   <span id="{question.id}-name" class="block font-bold"
-    >{#if nameCell}{@render nameCell(question)}{:else}{questionNameOf(question)}{/if}</span>
+    >{#if nameCell}{@render nameCell(question)}{:else}{questionTitle(question, ctx.locale, t)}{/if}</span>
   <span class="small-info block font-normal"
     >{question.external_id ?? t('adminApp.questions.question.noExternalId')}</span>
 {/snippet}

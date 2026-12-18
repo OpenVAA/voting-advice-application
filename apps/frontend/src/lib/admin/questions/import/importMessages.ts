@@ -1,8 +1,12 @@
-import { QUESTION_INTERCHANGE_CLEAR_TOKEN } from '@openvaa/app-shared';
+import {
+  parseDottedColumn,
+  QUESTION_INTERCHANGE_CLEAR_TOKEN,
+  QUESTION_TABLE_LOCALIZED_FIELDS
+} from '@openvaa/app-shared';
 import { inSentence, readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
 import { localeName } from '#lib/admin/utils/localeNames.ts';
 import type { InterchangeErrorCode } from '@openvaa/app-shared';
-import type { FieldChange } from '#lib/admin/questions/import/fieldChanges.ts';
+import type { FieldChange, FieldRef } from '#lib/admin/questions/import/fieldChanges.ts';
 import type {
   ImportIssue,
   ImportNotice,
@@ -42,16 +46,10 @@ type IssueCode = InterchangeErrorCode | ImportPlanIssueCode;
 /** The message parameters of one issue or notice. */
 type ParamsOf<TValue> = (value: TValue, ctx: ImportMessageContext) => Record<string, unknown>;
 
-/** A field of an item as a message names it: a key with, where it applies, its locale, its choice and the key path inside it. */
-type FieldRef = Pick<FieldChange, 'field' | 'locale' | 'choiceId' | 'key' | 'path'>;
-
 /** The parameters of a message that has none. */
 function NONE(): Record<string, unknown> {
   return {};
 }
-
-/** The localized fields of an item. */
-const LOCALIZED_FIELDS: ReadonlyArray<string> = ['name', 'short_name', 'info'];
 
 /** The label of each item key, apart from `name`, whose label depends on the kind of item. */
 const FIELD_KEYS: Readonly<Record<string, TranslationKey>> = {
@@ -137,8 +135,6 @@ const ISSUE_PARAMS: Readonly<Record<IssueCode, ParamsOf<ImportIssue>>> = {
   near_clear_token: () => ({ token: QUESTION_INTERCHANGE_CLEAR_TOKEN }),
   not_ready: (issue, ctx) => ({ reasons: reasonList(param(issue, 'reasons'), ctx) }),
   refused_answers: NONE,
-  range_empty: NONE,
-  scale_flat: NONE,
   min_above_max: NONE,
   ranking_ids_not_text: NONE
 };
@@ -239,7 +235,7 @@ export function commitRefusalKey(type: ImportCommitRefusal): TranslationKey {
  * @returns The label.
  */
 export function changeLabel(change: FieldChange, ctx: ImportMessageContext): string {
-  return fieldLabel(change, ctx.kind ?? 'question', ctx);
+  return fieldLabel(change.ref, ctx.kind ?? 'question', ctx);
 }
 
 /**
@@ -357,53 +353,72 @@ function reasonList(reasons: unknown, ctx: ImportMessageContext): string {
 /** The label of a field reference. */
 function fieldLabel(ref: FieldRef, kind: ItemKind, ctx: ImportMessageContext): string {
   const { t } = ctx;
-  if (ref.field === 'choices' && ref.choiceId !== undefined) {
-    if (ref.key === 'label' && ref.locale !== undefined)
+  switch (ref.at) {
+    case 'choiceLabel':
       return t('adminApp.import.changes.choiceLabel', {
         choiceId: ref.choiceId,
         language: languageName(ref.locale, ctx)
       });
-    if (ref.key === 'normalizableValue') return t('adminApp.import.changes.choiceValue', { choiceId: ref.choiceId });
+    case 'choiceValue':
+      return t('adminApp.import.changes.choiceValue', { choiceId: ref.choiceId });
+    case 'choiceOrder':
+      return keyLabel('choices', kind, ctx);
+    case 'locale':
+      return t('adminApp.import.changes.fieldLocale', {
+        field: keyLabel(ref.field, kind, ctx),
+        language: languageName(ref.locale, ctx)
+      });
+    case 'path':
+      return ref.path.length
+        ? t('adminApp.import.changes.path', { field: keyLabel(ref.field, kind, ctx), path: ref.path.join('.') })
+        : keyLabel(ref.field, kind, ctx);
+    case 'field':
+      return keyLabel(ref.field, kind, ctx);
   }
-  const key = ref.field === 'name' ? NAME_KEYS[kind] : FIELD_KEYS[ref.field];
-  const label = key ? t(key) : ref.field;
-  if (ref.locale !== undefined)
-    return t('adminApp.import.changes.fieldLocale', { field: label, language: languageName(ref.locale, ctx) });
-  if (ref.path?.length) return t('adminApp.import.changes.path', { field: label, path: ref.path.join('.') });
-  return label;
 }
 
-/**
- * A field reference read from a dotted entry as the parse and the planner write it: `<field>.<locale>`, `choices.<id>.label[.<locale>]`, `choices.<id>.normalizableValue`, `<object>.<key path>`, or an item key.
- */
-function fieldRefOf(entry: string, locale?: string): FieldRef {
-  const choice = /^choices\.([^.]+)\.(label|normalizableValue)(?:\.(.+))?$/.exec(entry);
-  if (choice) {
-    const [, choiceId, key, entryLocale] = choice;
-    return { field: 'choices', choiceId, key: key as FieldRef['key'], locale: entryLocale ?? locale };
-  }
-  const [field, ...rest] = entry.split('.');
-  if (LOCALIZED_FIELDS.includes(field) && rest.length) return { field, locale: rest.join('.') };
-  if (rest.length) return { field, path: rest };
-  return locale === undefined ? { field } : { field, locale };
+/** The label of an item key: its form label, else the key. */
+function keyLabel(field: string, kind: ItemKind, { t }: ImportMessageContext): string {
+  const key = field === 'name' ? NAME_KEYS[kind] : FIELD_KEYS[field];
+  return key ? t(key) : field;
 }
 
-/** The labelled field of a clear refusal: from its `field` parameter, else its column, else its JSON path. */
+/** Whether an item key is a localized field. */
+function isLocalized(field: string): boolean {
+  return (QUESTION_TABLE_LOCALIZED_FIELDS as ReadonlyArray<string>).includes(field);
+}
+
+/** The field reference of a table column's header text: a dotted column, `<field>.<locale>` or an item key. */
+function columnRef(column: string): FieldRef {
+  const dotted = parseDottedColumn(column);
+  if (dotted?.root === 'choices')
+    return dotted.key === 'label'
+      ? { at: 'choiceLabel', choiceId: dotted.choiceId, locale: dotted.locale }
+      : { at: 'choiceValue', choiceId: dotted.choiceId };
+  if (dotted) return { at: 'path', field: dotted.root, path: dotted.path };
+  const [field, ...rest] = column.split('.');
+  return isLocalized(field) && rest.length
+    ? { at: 'locale', field, locale: rest.join('.') }
+    : { at: 'field', field: column };
+}
+
+/** The labelled field of a clear refusal: from its column, else its JSON path. */
 function issueFieldLabel(issue: ImportIssue, ctx: ImportMessageContext): string {
   const kind = kindOfPath(issue.path, ctx);
-  const given = param(issue, 'field') ?? issue.column;
-  if (typeof given === 'string') return fieldLabel(fieldRefOf(given), kind, ctx);
+  if (issue.column !== undefined) return fieldLabel(columnRef(issue.column), kind, ctx);
   const keys =
     issue.path[0] === 'question_categories' || issue.path[0] === 'questions' ? issue.path.slice(2) : issue.path;
   const [field, next] = keys;
   if (typeof field !== 'string') return '';
-  const locale = LOCALIZED_FIELDS.includes(field) && typeof next === 'string' ? next : undefined;
-  return fieldLabel(locale === undefined ? { field } : { field, locale }, kind, ctx);
+  return fieldLabel(
+    isLocalized(field) && typeof next === 'string' ? { at: 'locale', field, locale: next } : { at: 'field', field },
+    kind,
+    ctx
+  );
 }
 
-/** The labelled field of a notice from its `field` and `locale` parameters. */
+/** The labelled field of a notice from its `ref` parameter. */
 function noticeFieldLabel(notice: ImportNotice, ctx: ImportMessageContext): string {
-  const { field, locale } = notice.params;
-  if (typeof field !== 'string') return '';
-  return fieldLabel(fieldRefOf(field, typeof locale === 'string' ? locale : undefined), ctx.kind ?? 'question', ctx);
+  const ref = notice.params.ref as FieldRef | undefined;
+  return ref ? fieldLabel(ref, ctx.kind ?? 'question', ctx) : '';
 }

@@ -1,45 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { storedUnservedText, withStoredUnservedText } from './unservedText';
-import type { ImportCommit } from './importPlan.type';
+import { withStoredUnservedText } from './unservedText';
+import type { StoredUnservedText } from './unservedText';
 
-const LOCALES = ['en', 'fi', 'sv'];
+type Item = { external_id: string } & Record<string, unknown>;
 
-/** A stored row with only the columns the helpers read. */
-function row(external_id: string, columns: Record<string, unknown> = {}) {
-  return { external_id, name: null, short_name: null, info: null, ...columns };
+const text: StoredUnservedText = {
+  categories: new Map([['cat-a', { name: { da: 'A da' } }]]),
+  questions: new Map([['q-1', { name: { da: 'Et' }, info: { da: 'Info da' }, choiceLabels: { '1': { da: 'Ja' } } }]])
+};
+
+/** Items with the given categories and questions. */
+function items(question_categories: Array<Item>, questions: Array<Item>) {
+  return { question_categories, questions };
 }
-
-const categories = [row('cat-a', { name: { en: 'A', da: 'A da' } }), row('cat-b', { name: { en: 'B' } })];
-const questions = [
-  row('q-1', {
-    name: { en: 'One', fi: 'Yksi', da: 'Et' },
-    info: { en: 'Info', da: 'Info da' },
-    choices: [
-      { id: 1, label: { en: 'Yes', da: 'Ja' } },
-      { id: 'no', label: { en: 'No' } },
-      { id: 'plain', label: 'Plain' }
-    ]
-  }),
-  row('q-2', { name: { en: 'Two' }, choices: null })
-];
-const text = storedUnservedText(categories, questions, LOCALES);
-
-/** Commit items with the given categories and questions. */
-function items(
-  question_categories: ImportCommit['items']['question_categories'],
-  questionItems: ImportCommit['items']['questions']
-): ImportCommit['items'] {
-  return { question_categories, questions: questionItems };
-}
-
-describe('storedUnservedText', () => {
-  it('collects the unserved keys of each localized column and choice label by external id', () => {
-    expect([...text.categories]).toEqual([['cat-a', { name: { da: 'A da' } }]]);
-    expect([...text.questions]).toEqual([
-      ['q-1', { name: { da: 'Et' }, info: { da: 'Info da' }, choiceLabels: { '1': { da: 'Ja' } } }]
-    ]);
-  });
-});
 
 describe('withStoredUnservedText', () => {
   it('writes the stored unserved keys back into an edited name', () => {

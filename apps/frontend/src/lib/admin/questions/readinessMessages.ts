@@ -1,6 +1,3 @@
-import { staticSettings } from '@openvaa/app-shared';
-import { localeNames } from '#lib/admin/utils/localeNames.ts';
-import { getDefaultLocale } from '#lib/i18n/index.ts';
 import type { TranslationKey } from '#types/index.ts';
 import type { ReadinessReason } from './readiness.ts';
 
@@ -22,32 +19,14 @@ export interface ReadinessMessageOptions {
   questionName: (id: string) => string;
 }
 
-/** Locales whose nouns keep their capital inside a sentence, so a field label is not lower-cased in them. */
-const NOUN_CAPITALISING_LOCALES = new Set(['de', 'lb']);
-
-/** The form label of each optional localized field a reason can name. */
-const FIELD_KEYS: Readonly<Record<'short_name' | 'info', TranslationKey>> = {
-  short_name: 'adminApp.questions.fields.shortName',
-  info: 'adminApp.questions.fields.info'
-};
-
 /**
- * The project's locales, the default first, which readiness requires every name to be written in.
- * @returns The locale codes of `staticSettings.supportedLocales`, the project's default locale (`getDefaultLocale()`) first.
+ * The readiness sentence: "Not ready to publish: …" with every reason.
+ * @param reasons - The reasons, as `questionReadiness` or `categoryReadiness` give them.
+ * @param options - The translation function, the UI locale, the locale names and the question names.
+ * @returns The sentence.
  */
-export function projectLocales(): Array<string> {
-  const codes = staticSettings.supportedLocales.map(({ code }) => code);
-  const defaultCode = getDefaultLocale();
-  return codes.includes(defaultCode) ? [defaultCode, ...codes.filter((code) => code !== defaultCode)] : codes;
-}
-
-/**
- * The name of each project locale in the UI locale, such as `Finnish` for `fi` in `en` and `suomi` in `fi`.
- * @param uiLocale - The locale the names are written in.
- * @returns The names by locale code, the default first, as `localeNames` gives them.
- */
-export function projectLocaleNames(uiLocale: string): Record<string, string> {
-  return localeNames(projectLocales(), uiLocale);
+export function readinessMessage(reasons: ReadonlyArray<ReadinessReason>, options: ReadinessMessageOptions): string {
+  return options.t('adminApp.questions.readiness.notReady', { reasons: readinessReasonList(reasons, options) });
 }
 
 /**
@@ -63,16 +42,6 @@ export function readinessReasonList(reasons: ReadonlyArray<ReadinessReason>, opt
   );
 }
 
-/**
- * The readiness sentence: "Not ready to publish: …" with every reason.
- * @param reasons - The reasons, as `questionReadiness` or `categoryReadiness` give them.
- * @param options - The translation function, the UI locale, the locale names and the question names.
- * @returns The sentence.
- */
-export function readinessMessage(reasons: ReadonlyArray<ReadinessReason>, options: ReadinessMessageOptions): string {
-  return options.t('adminApp.questions.readiness.notReady', { reasons: readinessReasonList(reasons, options) });
-}
-
 /** One reason's phrase. */
 function reasonPhrase(reason: ReadinessReason, options: ReadinessMessageOptions): string {
   const { t } = options;
@@ -80,10 +49,7 @@ function reasonPhrase(reason: ReadinessReason, options: ReadinessMessageOptions)
     case 'nameMissing':
       return t('adminApp.questions.readiness.nameMissing', { languages: languages(reason.locales, options) });
     case 'fieldMissing':
-      return t('adminApp.questions.readiness.fieldMissing', {
-        field: inSentence(t(FIELD_KEYS[reason.field]), options.locale),
-        languages: languages(reason.locales, options)
-      });
+      return t(FIELD_MISSING_KEYS[reason.field], { languages: languages(reason.locales, options) });
     case 'choicesTooFew':
       return t('adminApp.questions.readiness.choicesTooFew');
     case 'choiceLabelsMissing':
@@ -95,12 +61,23 @@ function reasonPhrase(reason: ReadinessReason, options: ReadinessMessageOptions)
   }
 }
 
+/** The phrase of each optional localized field a reason can name. */
+const FIELD_MISSING_KEYS: Readonly<Record<'short_name' | 'info', TranslationKey>> = {
+  short_name: 'adminApp.questions.readiness.shortNameMissing',
+  info: 'adminApp.questions.readiness.infoMissing'
+};
+
 /** The locales named and joined. */
 function languages(locales: ReadonlyArray<string>, { localeNames, locale }: ReadinessMessageOptions): string {
   return join(
     locales.map((code) => localeNames[code] || code),
     locale
   );
+}
+
+/** Items joined by the locale's conjunction. */
+function join(items: ReadonlyArray<string>, locale: string): string {
+  return new Intl.ListFormat(locale, { type: 'conjunction' }).format(items);
 }
 
 /**
@@ -114,7 +91,5 @@ export function inSentence(label: string, locale: string): string {
   return label.charAt(0).toLocaleLowerCase(locale) + label.slice(1);
 }
 
-/** Items joined by the locale's conjunction. */
-function join(items: ReadonlyArray<string>, locale: string): string {
-  return new Intl.ListFormat(locale, { type: 'conjunction' }).format(items);
-}
+/** Locales whose nouns keep their capital inside a sentence, so a label is not lower-cased in them. */
+const NOUN_CAPITALISING_LOCALES = new Set(['de', 'lb']);

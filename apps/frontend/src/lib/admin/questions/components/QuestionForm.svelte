@@ -15,7 +15,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 - A refused write shows one dismissible alert above Save question naming why; a question deleted meanwhile, or a permission lost, also offers Back to questions. The conflict alert and the error summary cannot be dismissed.
 - The page's outcome message, `status`, is shown above Save question as a dismissible copy; the page announces it itself.
 - **Semantic changes:** editing a question with answers, or whose answers could not be counted, a save that changes what the stored answers mean first asks in a danger dialog naming the candidate and party answer counts and listing each change. Cancel sends nothing and returns focus to Save question; Save changes sends the form confirmed. After a conflict the changes are judged against the newer question and its counts. The server's own `confirm` reply opens the same dialog with its counts and changes.
-- **Leaving:** while the form differs from what it was mounted with, a navigation away is held by a danger dialog. Cancel keeps everything and focuses Save question; Leave without saving goes on. A navigation while a save is pending is not held. Closing or reloading the tab uses the browser's own prompt.
+- **Leaving:** while the form differs from what it was mounted with, a navigation away is held by a danger dialog. Cancel keeps everything and focuses Save question; Leave without saving goes on. A navigation while a save is pending is not held. Closing or reloading the tab uses the browser's own prompt, and Log out asks about the unsaved changes first.
 
 ### Properties
 
@@ -41,15 +41,16 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 -->
 
 <script lang="ts">
+  import { SINGLE_CHOICE_QUESTION_TYPE } from '@openvaa/data';
   import { onMount, tick, untrack } from 'svelte';
   import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { ErrorSummary } from '#lib/admin/components/errorSummary/index.ts';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
-  import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
+  import { FormField } from '#lib/admin/components/formField/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { newChoiceId } from '#lib/admin/questions/choiceId.ts';
-  import { CATEGORY_TYPE_KEYS, displayName, QUESTION_TYPE_KEYS } from '#lib/admin/questions/labels.ts';
+  import { CATEGORY_TYPE_KEYS, categoryTitle, QUESTION_TYPE_KEYS } from '#lib/admin/questions/labels.ts';
   import { effectiveStatus } from '#lib/admin/questions/listModel.ts';
   import {
     CHOICE_TYPES,
@@ -61,23 +62,21 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import { questionFormErrorMessage } from '#lib/admin/questions/questionFormMessages.ts';
   import { questionRefusalKey } from '#lib/admin/questions/questionRefusals.ts';
   import { questionReadiness } from '#lib/admin/questions/readiness.ts';
-  import {
-    projectLocaleNames,
-    projectLocales,
-    readinessMessage,
-    readinessReasonList
-  } from '#lib/admin/questions/readinessMessages.ts';
-  import { FORM_ENTITY_TYPES } from '#lib/admin/questions/scopeFields.ts';
+  import { readinessMessage, readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
+  import { FORM_ENTITY_TYPES, scopeErrorGroup, scopeGroupIds } from '#lib/admin/questions/scopeFields.ts';
   import { needsConfirmation, semanticDiff } from '#lib/admin/questions/semanticDiff.ts';
+  import { projectLocaleNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
+  import { holdUnsavedNavigation } from '#lib/components/preventNavigation/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { isBlankText } from '#lib/utils/localizedText.ts';
   import { enhance } from '$app/forms';
-  import { beforeNavigate, goto, invalidateAll } from '$app/navigation';
+  import { refreshAll } from '$app/navigation';
   import ChoiceEditor from './ChoiceEditor.svelte';
   import QuestionStatus from './QuestionStatus.svelte';
+  import ScopeFields from './ScopeFields.svelte';
   import SemanticChanges from './SemanticChanges.svelte';
   import TypeSettings from './TypeSettings.svelte';
   import type { AdminQuestionEditorRow } from '@openvaa/app-shared';
@@ -92,6 +91,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
   import type { CategoryType, SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
   import type { AnswerTotal } from '#lib/api/adminWriter.ts';
+  import type { HeldLeave } from '#lib/components/preventNavigation/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { QuestionFormActionResult, QuestionFormProps } from './QuestionForm.type';
@@ -122,7 +122,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   const DEFAULT_LOCALE = LOCALE_CODES[0];
 
   const QUESTION_TYPES = Object.keys(QUESTION_TYPE_KEYS) as Array<QuestionType>;
-  const SINGLE_CHOICE_TYPES: ReadonlyArray<QuestionType> = ['singleChoiceOrdinal', 'singleChoiceCategorical'];
+  const SINGLE_CHOICE_TYPES: ReadonlyArray<QuestionType> = Object.values(SINGLE_CHOICE_QUESTION_TYPE);
 
   /** The ids every field's control and error are derived from. ChoiceEditor and TypeSettings take theirs as their `id`, so the error summary links into them. */
   const IDS = {
@@ -136,9 +136,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     allowOpen: `${uid}-allow-open`,
     required: `${uid}-required`,
     category: `${uid}-category`,
-    elections: `${uid}-elections`,
-    constituencies: `${uid}-constituencies`,
-    entityTypes: `${uid}-entity-types`,
     save: `${uid}-save`
   } as const;
 
@@ -147,7 +144,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     if (form?.type === 'invalid') return form.values;
     const category_id =
       initialCategoryId && categories.some(({ id }) => id === initialCategoryId) ? initialCategoryId : undefined;
-    return rowToFormModel(question, { locales: LOCALE_CODES, defaultLocale: DEFAULT_LOCALE, category_id });
+    return rowToFormModel(question, { locales: LOCALE_CODES, category_id });
   });
 
   /** The form's contents, read from its inputs on every `input` and `change`. */
@@ -203,26 +200,21 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   });
 
   /** Where a navigation held by the leave guard was going. */
-  let pendingLeave = $state<URL | null>(null);
-  /** Whether the admin chose to leave without saving, which releases the guard. */
+  let pendingLeave = $state<HeldLeave | null>(null);
+  /** Whether the admin chose to leave without saving. */
   let leaving = false;
   let leaveDialog = $state<ConfirmDialog | undefined>();
 
-  beforeNavigate((navigation) => {
-    if (leaving || saving || !dirty || navigation.type === 'leave') return;
-    navigation.cancel();
-    if (!navigation.to) return;
-    pendingLeave = navigation.to.url;
-    leaveDialog?.openModal();
-  });
-
-  $effect(() => {
-    if (!dirty) return;
-    function holdUnload(event: BeforeUnloadEvent): void {
-      event.preventDefault();
+  const leaveGuard = holdUnsavedNavigation({
+    isActive: () => dirty && !saving,
+    ask: (leave) => {
+      pendingLeave = leave;
+      leaveDialog?.openModal();
+    },
+    keep: focusSave,
+    discard: () => {
+      leaving = true;
     }
-    window.addEventListener('beforeunload', holdUnload);
-    return () => window.removeEventListener('beforeunload', holdUnload);
   });
 
   const expectedVersion = $derived(newer?.row.updated_at ?? question?.updated_at ?? '');
@@ -360,40 +352,9 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     ].filter((value): value is string => !!value);
   });
 
-  const electionOptions = $derived(
-    elections.map(({ id, name }, index) => ({
-      value: id,
-      label: name,
-      id: index === 0 ? `${IDS.elections}-first` : undefined
-    }))
-  );
-  const constituencyOptions = $derived(
-    constituencies.map(({ id, name }, index) => ({
-      value: id,
-      label: name,
-      id: index === 0 ? `${IDS.constituencies}-first` : undefined
-    }))
-  );
-  const entityTypeOptions = $derived(
-    FORM_ENTITY_TYPES.map((type, index) => ({
-      value: type,
-      label: entityTypeLabel(type),
-      id: index === 0 ? `${IDS.entityTypes}-first` : undefined
-    }))
-  );
-  /** The stored elections, posted unchanged while the project has too few elections to show the group. */
-  const hiddenElections = $derived(
-    elections.length > 1 ? [] : initialElections.filter((id) => elections.some((election) => election.id === id))
-  );
-
-  /** The scope group an `unknownScope` error is shown on: the first one shown. */
-  const scopeErrorGroup = $derived(
-    elections.length > 1 ? 'elections' : constituencies.length > 0 ? 'constituencies' : 'entityTypes'
-  );
-
   function categoryLabel(category: (typeof categories)[number]): string {
     const params = {
-      category: displayName(category.name, ctx.locale, DEFAULT_LOCALE) || t('adminApp.questions.category.untitled'),
+      category: categoryTitle(category, ctx.locale, t),
       type: t(CATEGORY_TYPE_KEYS[category.category_type])
     };
     return category.draft
@@ -442,7 +403,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       case 'category_id':
         return IDS.category;
       case 'scope':
-        return `${IDS[scopeErrorGroup]}-first`;
+        return `${scopeGroupIds(uid)[scopeErrorGroup({ elections, constituencies })]}-first`;
       default: {
         const first = model.choices[0];
         if (!first) return `${IDS.choices}-choice-add`;
@@ -578,7 +539,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     reread();
     const found = validateQuestionModel(model, {
       locales: LOCALE_CODES,
-      defaultLocale: DEFAULT_LOCALE,
       categoryIds: categories.map(({ id }) => id),
       scope: { elections, constituencies }
     });
@@ -598,8 +558,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
         storedCategoryType,
         model,
         targetCategoryType: categoryTypeOf(model.category_id) ?? storedCategoryType,
-        locales: LOCALE_CODES,
-        defaultLocale: DEFAULT_LOCALE
+        locales: LOCALE_CODES
       });
       if (needsConfirmation(changes, totalOf(activeCounts))) {
         cancel();
@@ -636,8 +595,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     const target = pendingLeave;
     pendingLeave = null;
     if (leaving && target) {
-      if (target.origin === window.location.origin) goto(target);
-      else window.location.assign(target);
+      leaveGuard.follow(target);
       return;
     }
     leaving = false;
@@ -653,7 +611,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   }
 
   async function reload(): Promise<void> {
-    await invalidateAll();
+    await refreshAll();
     onreload?.();
   }
 
@@ -667,8 +625,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 
   /** Leave for the questions list, discarding the changes, without the leave dialog. A button, so no modified click can open the list elsewhere and leave the guard released. */
   function cancel(): void {
-    leaving = true;
-    goto(getRoute.current('AdminAppQuestions'));
+    leaveGuard.follow({ url: new URL(getRoute.current('AdminAppQuestions'), window.location.href) });
   }
 
   function changedOf(
@@ -763,6 +720,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
         required
         hint={t('adminApp.questions.editor.fields.nameHint')}
         error={errorOn('name')}
+        aria-describedby={nameMissing ? `${IDS.name}-missing` : undefined}
         testIdPrefix="admin-question-editor-name" />
       {@render missingNote(`${IDS.name}-missing`, nameMissing)}
       <LocalizedField
@@ -773,6 +731,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
         values={initial.short_name}
         hint={t('adminApp.questions.editor.fields.shortNameHint')}
         error={errorOn('short_name')}
+        aria-describedby={shortNameMissing ? `${IDS.shortName}-missing` : undefined}
         testIdPrefix="admin-question-editor-short-name" />
       {@render missingNote(`${IDS.shortName}-missing`, shortNameMissing)}
       <LocalizedField
@@ -784,6 +743,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
         multiline
         hint={t('adminApp.questions.editor.fields.infoHint')}
         error={errorOn('info')}
+        aria-describedby={infoMissing ? `${IDS.info}-missing` : undefined}
         testIdPrefix="admin-question-editor-info" />
       {@render missingNote(`${IDS.info}-missing`, infoMissing)}
     </section>
@@ -819,7 +779,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
           choices={choiceSnapshot}
           locales={LOCALE_CODES}
           {localeNames}
-          defaultLocale={DEFAULT_LOCALE}
           {errors}
           missingLines={choiceMissing}
           onstructurechange={handleStructureChange} />
@@ -877,44 +836,18 @@ A question as an admin creates or edits it, posted to the page's `save` action.
         <p class="small-info" data-testid="admin-question-editor-category-scope">{categoryScope}</p>
       {/if}
 
-      {#if elections.length > 1}
-        <CheckboxGroup
-          id={IDS.elections}
-          legend={t('adminApp.questions.fields.elections')}
-          name="election_ids"
-          options={electionOptions}
-          bind:selected={selectedElections}
-          hint={t('adminApp.questions.editor.scope.hint')}
-          error={scopeErrorGroup === 'elections' ? errorOn('scope') : undefined}
-          data-testid="admin-question-editor-elections" />
-      {:else}
-        {#each hiddenElections as id (id)}
-          <input type="hidden" name="election_ids" value={id} />
-        {/each}
-      {/if}
-
-      {#if constituencies.length > 0}
-        <CheckboxGroup
-          id={IDS.constituencies}
-          legend={t('adminApp.questions.fields.constituencies')}
-          name="constituency_ids"
-          options={constituencyOptions}
-          bind:selected={selectedConstituencies}
-          scrollable
-          hint={t('adminApp.questions.editor.scope.hint')}
-          error={scopeErrorGroup === 'constituencies' ? errorOn('scope') : undefined}
-          data-testid="admin-question-editor-constituencies" />
-      {/if}
-
-      <CheckboxGroup
-        id={IDS.entityTypes}
-        legend={t('adminApp.questions.fields.entityTypes')}
-        name="entity_type"
-        options={entityTypeOptions}
-        bind:selected={selectedEntityTypes}
+      <ScopeFields
+        id={uid}
+        {elections}
+        {constituencies}
+        bind:selectedElections
+        bind:selectedConstituencies
+        bind:selectedEntityTypes
+        {initialElections}
         hint={t('adminApp.questions.editor.scope.hint')}
-        error={scopeErrorGroup === 'entityTypes' ? errorOn('scope') : undefined}
-        data-testid="admin-question-editor-entity-types" />
+        scopeError={errorOn('scope')}
+        testIdPrefix="admin-question-editor"
+        {entityTypeLabel} />
 
       {#if outsideScope.length > 0}
         <p class="small-info gap-xs flex items-start" data-testid="admin-question-editor-scope-warning">

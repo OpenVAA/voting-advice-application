@@ -22,6 +22,20 @@ const ClearTokenSchema = /* @__PURE__ */ z.literal(QUESTION_INTERCHANGE_CLEAR_TO
 /** The most items, categories and questions together, one import may carry. */
 export const QUESTION_IMPORT_MAX_ITEMS = 5000;
 
+/** The top-level keys whose stored value the clear token removes; `custom_data`, `settings` and `choices` merge and are never cleared, and the other keys cannot be empty. */
+export const QUESTION_IMPORT_CLEARABLE_KEYS = [
+  'short_name',
+  'info',
+  'color',
+  'subtype',
+  'elections',
+  'constituencies',
+  'election_rounds',
+  'entity_type',
+  'allow_open',
+  'required'
+] as const;
+
 /** The notice codes an import parse can answer. */
 export const QUESTION_IMPORT_NOTICE_CODES = ['decimalComma', 'unservedLocales', 'scientificId'] as const;
 

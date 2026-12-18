@@ -47,15 +47,15 @@ function render(props: ImportSummaryProps): HTMLElement {
 
 const S = 'adminApp.import.summary';
 
-const KEYS = ['create', 'update', 'acknowledge', 'unchanged', 'errors', 'draftCategories', 'notices'] as const;
+const KEYS = ['create', 'update', 'confirm', 'unchanged', 'errors', 'autoCategories', 'notices'] as const;
 
 const ZEROS: ImportSummaryProps['summary'] = {
   create: 0,
   update: 0,
-  acknowledge: 0,
+  confirm: 0,
   unchanged: 0,
   errors: 0,
-  draftCategories: 0,
+  autoCategories: 0,
   notices: 0
 };
 

@@ -1,4 +1,8 @@
+import { SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
+import { QUESTION_CATEGORY_TYPE } from '@openvaa/data';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
+import type { ServedEntityType } from '@openvaa/app-shared';
+import type { QuestionCategoryType } from '@openvaa/data';
 
 /**
  * The question list's filters as the address bar carries them, so a filtered view can be bookmarked, shared and reloaded.
@@ -11,24 +15,15 @@ export interface QuestionListQuery {
   /** A constituency id, in lower case. */
   constituency: string | null;
   /** The entity type whose questions are shown. */
-  entityType: QuestionListEntityType | null;
+  entityType: ServedEntityType | null;
   /** The category type whose categories are shown. */
-  categoryType: QuestionListCategoryType | null;
+  categoryType: QuestionCategoryType | null;
   /** The status whose questions are shown. */
   status: QuestionListStatus | null;
 }
 
-/** The entity types the list filters by. */
-export const QUESTION_LIST_ENTITY_TYPES = ['candidate', 'organization'] as const;
-
-/** An entity type the list filters by. */
-export type QuestionListEntityType = (typeof QUESTION_LIST_ENTITY_TYPES)[number];
-
 /** The category types the list filters by. */
-export const QUESTION_LIST_CATEGORY_TYPES = ['opinion', 'info'] as const;
-
-/** A category type the list filters by. */
-export type QuestionListCategoryType = (typeof QUESTION_LIST_CATEGORY_TYPES)[number];
+export const QUESTION_LIST_CATEGORY_TYPES: ReadonlyArray<QuestionCategoryType> = Object.values(QUESTION_CATEGORY_TYPE);
 
 /** The statuses the list filters by. `hidden` covers a draft question and a question hidden by its draft category. */
 export const QUESTION_LIST_STATUSES = ['visible', 'hidden', 'draft'] as const;
@@ -56,7 +51,7 @@ export function parseQuestionListQuery(params: URLSearchParams): QuestionListQue
   return {
     election: uuidOf(single(params, 'election')),
     constituency: uuidOf(single(params, 'constituency')),
-    entityType: oneOf(QUESTION_LIST_ENTITY_TYPES, single(params, 'entityType')),
+    entityType: oneOf(SERVED_ENTITY_TYPES, single(params, 'entityType')),
     categoryType: oneOf(QUESTION_LIST_CATEGORY_TYPES, single(params, 'categoryType')),
     status: oneOf(QUESTION_LIST_STATUSES, single(params, 'status'))
   };

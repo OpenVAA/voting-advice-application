@@ -1,5 +1,5 @@
 /**
- * `ImportPreview.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters, over plans the planner builds from the app-shared fixture: the file line with the file's notices once under it, the summary band, the focusable scroll region with its hidden heading, the sections in their order with each row in exactly one of them in file order, the closed Unchanged section with compact rows, the acknowledgement only when a row needs it, and no axe violation in any state.
+ * `ImportPreview.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters, over plans the planner builds from the app-shared fixture: the file line with the file's notices once under it, the summary band, the focusable scroll region with its hidden heading, the sections in their order with each row in exactly one of them in file order, the closed Unchanged section with compact rows, the confirmation only when a row needs it, and no axe violation in any state.
  */
 
 import { parseQuestionImportJson } from '@openvaa/app-shared';
@@ -70,7 +70,7 @@ function planOf(
   });
 }
 
-/** Rename the third question, an update needing no acknowledgement. */
+/** Rename the third question, an update needing no confirmation. */
 function renameThird(doc: EditableDocument): void {
   doc.questions[2].name = { ...doc.questions[2].name, en: 'Renamed third' };
 }
@@ -115,7 +115,7 @@ function rowIds(section: Element): Array<string> {
 }
 
 describe('ImportPreview', () => {
-  it('shows the file line, the summary and the errors only, without the acknowledgement', async () => {
+  it('shows the file line, the summary and the errors only, without the confirmation', async () => {
     const plan = planOf((doc) => {
       unknownElection(doc);
       doc.questions = doc.questions.slice(0, 1);
@@ -142,17 +142,17 @@ describe('ImportPreview', () => {
     const errors = byTestId(target, 'admin-import-section-errors')!;
     expect(errors.textContent).toContain(`${I}.sections.errors${JSON.stringify({ count: 1 })}`);
     expect(errors.textContent).toContain(`${I}.sections.errorsIntro`);
-    expect(byTestId(target, 'admin-import-acknowledge')).toBeNull();
+    expect(byTestId(target, 'admin-import-confirm')).toBeNull();
     await expectNoAxeViolations(target);
   });
 
-  it('puts every row in exactly one section, in order and in file order, with the acknowledgement', async () => {
+  it('puts every row in exactly one section, in order and in file order, with the confirmation', async () => {
     const plan = planOf(everySection, ANSWERED);
-    const onAcknowledge = vi.fn();
-    const target = render({ plan, onAcknowledge });
+    const onConfirm = vi.fn();
+    const target = render({ plan, onConfirm });
     expect(sectionIds(target)).toEqual([
       'admin-import-section-errors',
-      'admin-import-section-acknowledge',
+      'admin-import-section-confirm',
       'admin-import-section-create',
       'admin-import-section-update',
       'admin-import-section-unchanged'
@@ -160,7 +160,7 @@ describe('ImportPreview', () => {
     const fixture = importFixture();
     const ids = fixture.exported.questions.map(({ external_id }) => external_id);
     expect(rowIds(byTestId(target, 'admin-import-section-errors')!)).toEqual([ids[0]]);
-    expect(rowIds(byTestId(target, 'admin-import-section-acknowledge')!)).toEqual([ANSWERED_QUESTION]);
+    expect(rowIds(byTestId(target, 'admin-import-section-confirm')!)).toEqual([ANSWERED_QUESTION]);
     expect(rowIds(byTestId(target, 'admin-import-section-create')!)).toEqual(['fx-q-new']);
     expect(rowIds(byTestId(target, 'admin-import-section-update')!)).toEqual([ids[2]]);
     const unchanged = byTestId<HTMLDetailsElement>(target, 'admin-import-section-unchanged')!;
@@ -180,25 +180,25 @@ describe('ImportPreview', () => {
     expect(new Set(all).size).toBe(all.length);
     expect(all).toHaveLength(plan.rows.length);
 
-    const acknowledge = byTestId<HTMLInputElement>(target, 'admin-import-acknowledge')!;
-    expect(acknowledge.type).toBe('checkbox');
-    expect(acknowledge.checked).toBe(false);
-    expect(target.textContent).toContain(`${I}.acknowledge.label${JSON.stringify({ count: 1 })}`);
-    expect(target.textContent).toContain(`${I}.acknowledge.hint`);
-    acknowledge.click();
+    const confirm = byTestId<HTMLInputElement>(target, 'admin-import-confirm')!;
+    expect(confirm.type).toBe('checkbox');
+    expect(confirm.checked).toBe(false);
+    expect(target.textContent).toContain(`${I}.confirm.label${JSON.stringify({ count: 1 })}`);
+    expect(target.textContent).toContain(`${I}.confirm.hint`);
+    confirm.click();
     flushSync();
-    expect(onAcknowledge).toHaveBeenCalledWith(true);
+    expect(onConfirm).toHaveBeenCalledWith(true);
     await expectNoAxeViolations(target);
   });
 
   it('marks the Needs confirmation heading with a hidden warning icon and the error colour, and no other heading', () => {
     const target = render({ plan: planOf(everySection, ANSWERED) });
-    const heading = target.querySelector<HTMLElement>('#p-section-acknowledge')!;
+    const heading = target.querySelector<HTMLElement>('#p-section-confirm')!;
     expect(heading.classList).toContain('text-error');
     const icon = heading.querySelector('svg')!;
     expect(icon).not.toBeNull();
     expect(icon.getAttribute('aria-hidden')).toBe('true');
-    expect(heading.textContent?.trim()).toBe(`${I}.sections.acknowledge${JSON.stringify({ count: 1 })}`);
+    expect(heading.textContent?.trim()).toBe(`${I}.sections.confirm${JSON.stringify({ count: 1 })}`);
     for (const key of ['errors', 'create', 'update']) {
       const other = target.querySelector<HTMLElement>(`#p-section-${key}`)!;
       expect(other.classList).not.toContain('text-error');
@@ -206,17 +206,17 @@ describe('ImportPreview', () => {
     }
   });
 
-  it('shows the acknowledgement as ticked from its prop', () => {
-    const target = render({ plan: planOf(relabelAnswered, ANSWERED), acknowledged: true });
-    expect(byTestId<HTMLInputElement>(target, 'admin-import-acknowledge')!.checked).toBe(true);
+  it('shows the confirmation as ticked from its prop', () => {
+    const target = render({ plan: planOf(relabelAnswered, ANSWERED), confirmed: true });
+    expect(byTestId<HTMLInputElement>(target, 'admin-import-confirm')!.checked).toBe(true);
   });
 
-  it('gives every element its own id, so the acknowledgement is named by its own label', () => {
+  it('gives every element its own id, so the confirmation is named by its own label', () => {
     const target = render({ plan: planOf(everySection, ANSWERED) });
     const ids = [...target.querySelectorAll('[id]')].map((element) => element.id);
     expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
-    const acknowledge = byTestId<HTMLInputElement>(target, 'admin-import-acknowledge')!;
-    expect(acknowledge.labels?.[0]?.textContent).toContain(`${I}.acknowledge.label${JSON.stringify({ count: 1 })}`);
+    const confirm = byTestId<HTMLInputElement>(target, 'admin-import-confirm')!;
+    expect(confirm.labels?.[0]?.textContent).toContain(`${I}.confirm.label${JSON.stringify({ count: 1 })}`);
   });
 
   it('shows only the Unchanged section for an unchanged file, its rows compact', async () => {

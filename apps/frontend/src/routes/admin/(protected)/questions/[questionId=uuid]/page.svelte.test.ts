@@ -23,7 +23,7 @@ const context = {
 };
 
 const mocks = vi.hoisted(() => ({
-  invalidateAll: vi.fn(async () => undefined),
+  refreshAll: vi.fn(async () => undefined),
   goto: vi.fn(async () => undefined),
   page: { url: new URL('http://localhost/admin/questions/q'), state: {} }
 }));
@@ -43,7 +43,7 @@ vi.mock('#layouts/main/index.ts', () => ({
 vi.mock('$app/navigation', () => ({
   beforeNavigate: () => undefined,
   goto: mocks.goto,
-  invalidateAll: mocks.invalidateAll
+  refreshAll: mocks.refreshAll
 }));
 vi.mock('$app/state', () => ({ page: mocks.page }));
 vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => undefined }) }));
@@ -127,7 +127,7 @@ afterAll(() => restoreDialogs());
 afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
-  mocks.invalidateAll.mockClear();
+  mocks.refreshAll.mockClear();
   mocks.goto.mockClear();
   mocks.page.url = new URL(PAGE_URL);
 });
@@ -297,13 +297,13 @@ describe('the question editor page', () => {
     const { target, props } = render(changed);
     const reload = byTestId(target, 'admin-question-editor-reload') as HTMLButtonElement;
     expect(reload).not.toBeNull();
-    mocks.invalidateAll.mockImplementationOnce(async () => {
+    mocks.refreshAll.mockImplementationOnce(async () => {
       props.data = dataOf({ ...QUESTION, updated_at: NEWER });
     });
     reload.click();
     await vi.waitFor(() => expect(document.activeElement).toBe(target.querySelector('h1')));
     flushSync();
-    expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+    expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
     expect(byTestId(target, 'admin-question-editor-status')?.textContent?.trim()).toBe(`${E}.reloaded`);
     expect(byTestId(target, 'admin-question-editor-conflict')).toBeNull();
     expect((target.querySelector('input[name="expectedVersion"]') as HTMLInputElement).value).toBe(NEWER);

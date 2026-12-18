@@ -32,7 +32,7 @@ The project's question categories in stored order, each with its questions, thei
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { DeleteQuestionBody, QuestionCategorySection } from '#lib/admin/questions/components/index.ts';
   import { ExportDialog, ImportDialog } from '#lib/admin/questions/import/components/index.ts';
-  import { displayName } from '#lib/admin/questions/labels.ts';
+  import { categoryTitle, questionTitle } from '#lib/admin/questions/labels.ts';
   import { buildQuestionList, groupQuestionsByCategory } from '#lib/admin/questions/listModel.ts';
   import {
     EMPTY_QUESTION_LIST_QUERY,
@@ -41,22 +41,25 @@ The project's question categories in stored order, each with its questions, thei
     serializeQuestionListQuery
   } from '#lib/admin/questions/listQuery.ts';
   import { categoryReadiness, questionReadiness } from '#lib/admin/questions/readiness.ts';
-  import { projectLocaleNames, projectLocales, readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
+  import { readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
   import { ReorderSession } from '#lib/admin/questions/reorderSession.svelte.ts';
   import { scopeChoicesOf } from '#lib/admin/questions/scopeChoices.ts';
+  import { projectLocaleNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { listHref, searchParamsOf } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
+  import { holdUnsavedNavigation } from '#lib/components/preventNavigation/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import { getDefaultLocale } from '#lib/i18n/index.ts';
+  import { getDefaultLocale, translate } from '#lib/i18n/index.ts';
   import { applyAction, deserialize, enhance } from '$app/forms';
-  import { beforeNavigate, goto, invalidateAll } from '$app/navigation';
+  import { goto, refreshAll } from '$app/navigation';
   import { page } from '$app/state';
   import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
   import type { ExportOutcome } from '#lib/admin/questions/import/components/index.ts';
   import type { ImportResult } from '#lib/admin/questions/import/importSession.svelte.ts';
   import type { QuestionListQuery } from '#lib/admin/questions/listQuery.ts';
   import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
+  import type { HeldLeave } from '#lib/components/preventNavigation/index.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
@@ -147,7 +150,7 @@ The project's question categories in stored order, each with its questions, thei
 
   /** Once an import is saved: reload the list and say what it saved. */
   async function handleImported({ created, updated }: ImportResult): Promise<void> {
-    await invalidateAll();
+    await refreshAll();
     status = { text: t('adminApp.import.result.pageBanner', { created, updated }), error: false };
   }
 
@@ -167,9 +170,10 @@ The project's question categories in stored order, each with its questions, thei
     if (id === null) return;
     const category = data.categories.find((candidate) => candidate.id === id);
     if (category) {
-      const name =
-        displayName(category.name, ctx.locale, getDefaultLocale()) || t('adminApp.questions.category.untitled');
-      status = { text: t('adminApp.questions.category.created', { category: name }), error: false };
+      status = {
+        text: t('adminApp.questions.category.created', { category: categoryTitle(category, ctx.locale, t) }),
+        error: false
+      };
     }
     url.searchParams.delete('created');
     // A task, not a microtask: on a page loaded with the parameter, the router starts only after the first mount.
@@ -177,14 +181,6 @@ The project's question categories in stored order, each with its questions, thei
   });
 
   const questionById = $derived(new Map(data.questions.map((question) => [question.id, question])));
-
-  function questionNameOf(question: AdminQuestionRow): string {
-    return displayName(question.name, ctx.locale, locales[0]) || t('adminApp.questions.question.untitled');
-  }
-
-  function categoryNameOf(category: AdminQuestionCategoryRow): string {
-    return displayName(category.name, ctx.locale, locales[0]) || t('adminApp.questions.category.untitled');
-  }
 
   function isQuestionNotReady(question: AdminQuestionRow): boolean {
     return question.draft && questionReadiness(question, locales).length > 0;
@@ -214,7 +210,7 @@ The project's question categories in stored order, each with its questions, thei
         localeNames,
         questionName: (id) => {
           const question = questionById.get(id);
-          return question ? questionNameOf(question) : id;
+          return question ? questionTitle(question, ctx.locale, t) : id;
         }
       })
     });
@@ -239,7 +235,7 @@ The project's question categories in stored order, each with its questions, thei
       sending.add(id);
       status = null;
       const question = questionById.get(id);
-      const name = question ? questionNameOf(question) : '';
+      const name = question ? questionTitle(question, ctx.locale, t) : '';
       const categoryId = question?.category_id;
       return async ({ result, update }) => {
         try {
@@ -272,7 +268,7 @@ The project's question categories in stored order, each with its questions, thei
     if (!category) return;
     const questions = questionsByCategory.get(id) ?? [];
     const count = questions.filter((question) => !question.draft).length;
-    pendingCategory = { id, name: categoryNameOf(category), count, drafts: questions.length - count };
+    pendingCategory = { id, name: categoryTitle(category, ctx.locale, t), count, drafts: questions.length - count };
     focusAfterDialog = undefined;
     status = null;
     await tick();
@@ -299,7 +295,7 @@ The project's question categories in stored order, each with its questions, thei
     }
     if (result.type !== 'success' || result.data?.type !== 'done') return refusalOf(result, pending.name);
     const count = Number(result.data.count);
-    await invalidateAll();
+    await refreshAll();
     await tick();
     const left = filtered && !isCategoryListed(pending.id);
     const text = publish
@@ -335,10 +331,10 @@ The project's question categories in stored order, each with its questions, thei
     const counts = data.counts?.[id] ?? null;
     pendingDelete = {
       id,
-      name: questionNameOf(question),
+      name: questionTitle(question, ctx.locale, t),
       phrase:
         question.external_id ||
-        displayName(question.name, locales[0], locales[0]) ||
+        translate(question.name, getDefaultLocale()) ||
         t('adminApp.questions.question.untitled'),
       counts,
       isDraft: question.draft,
@@ -358,7 +354,7 @@ The project's question categories in stored order, each with its questions, thei
     const result = await postAction('deleteQuestion', { id: pending.id });
     if (!result || result.type !== 'success' || result.data?.type !== 'done')
       return t('adminApp.questions.errors.writeFailed');
-    await invalidateAll();
+    await refreshAll();
     await tick();
     status = { text: t('adminApp.questions.delete.questionDone', { question: pending.name }), error: false };
     focusAfterDialog = headingOrTotal(pending.categoryId);
@@ -376,7 +372,7 @@ The project's question categories in stored order, each with its questions, thei
         deleteError = result ? refusalOf(result, pending.name) : t('adminApp.questions.errors.writeFailed');
         return;
       }
-      await invalidateAll();
+      await refreshAll();
       await tick();
       const left = filtered && !isQuestionListed(pending.id);
       status = {
@@ -395,7 +391,7 @@ The project's question categories in stored order, each with its questions, thei
     const category = data.categories.find((candidate) => candidate.id === id);
     if (!category) return;
     const count = (questionsByCategory.get(id) ?? []).length;
-    pendingCategoryDelete = { id, name: categoryNameOf(category), count };
+    pendingCategoryDelete = { id, name: categoryTitle(category, ctx.locale, t), count };
     focusAfterDialog = undefined;
     status = null;
     await tick();
@@ -410,7 +406,7 @@ The project's question categories in stored order, each with its questions, thei
     const nextId = ids[ids.indexOf(pending.id) + 1];
     const result = await postAction('deleteCategory', { id: pending.id });
     if (result?.type === 'failure' && result.status === 422 && result.data?.reason === 'notEmpty') {
-      await invalidateAll();
+      await refreshAll();
       await tick();
       const count = (questionsByCategory.get(pending.id) ?? []).length;
       status = { text: t('adminApp.questions.delete.categoryBlockedBody', { count }), error: true };
@@ -418,7 +414,7 @@ The project's question categories in stored order, each with its questions, thei
     }
     if (!result || result.type !== 'success' || result.data?.type !== 'done')
       return t('adminApp.questions.errors.writeFailed');
-    await invalidateAll();
+    await refreshAll();
     await tick();
     status = { text: t('adminApp.questions.delete.categoryDone', { category: pending.name }), error: false };
     focusAfterDialog =
@@ -457,8 +453,8 @@ The project's question categories in stored order, each with its questions, thei
   }
 
   /** Where a navigation held by the leave guard was going. */
-  let pendingLeave = $state<URL | null>(null);
-  /** Whether the admin chose to leave without saving, which releases the guard. */
+  let pendingLeave = $state<HeldLeave | null>(null);
+  /** Whether the admin chose to leave without saving. */
   let leaving = false;
   let leaveDialog = $state<ConfirmDialog | undefined>();
 
@@ -477,17 +473,17 @@ The project's question categories in stored order, each with its questions, thei
     nameOf: (kind, id) => {
       if (kind === 'category') {
         const category = categoryById.get(id);
-        return category ? categoryNameOf(category) : id;
+        return category ? categoryTitle(category, ctx.locale, t) : id;
       }
       const question = questionById.get(id);
-      return question ? questionNameOf(question) : id;
+      return question ? questionTitle(question, ctx.locale, t) : id;
     },
     postReorder: async (payload) => {
       const result = await postAction('reorder', { order: JSON.stringify(payload) });
       if (result?.type === 'success' && result.data?.type === 'reordered') return 'saved';
       return result?.type === 'failure' && result.status === 409 && result.data?.type === 'stale' ? 'stale' : 'failed';
     },
-    refresh: invalidateAll,
+    refresh: refreshAll,
     ids: { reorderButton: reorderButtonId, saveOrder: saveOrderId }
   });
   const categoryZone = reorder.categorySortable.zone();
@@ -502,12 +498,14 @@ The project's question categories in stored order, each with its questions, thei
     if (await reorder.save()) status = { text: t('adminApp.questions.reorder.saved'), error: false };
   }
 
-  beforeNavigate((navigation) => {
-    if (leaving || !reorder.changed || navigation.type === 'leave') return;
-    navigation.cancel();
-    if (!navigation.to) return;
-    pendingLeave = navigation.to.url;
-    leaveDialog?.openModal();
+  const leaveGuard = holdUnsavedNavigation({
+    isActive: () => reorder.changed,
+    ask: (leave) => {
+      pendingLeave = leave;
+      leaveDialog?.openModal();
+    },
+    keep: () => document.getElementById(saveOrderId)?.focus(),
+    discard: () => reorder.discard()
   });
 
   /** Once the leave dialog has closed: go on to where the navigation was going, or, after Cancel, focus Save order. */
@@ -515,22 +513,12 @@ The project's question categories in stored order, each with its questions, thei
     const target = pendingLeave;
     pendingLeave = null;
     if (leaving && target) {
-      if (target.origin === window.location.origin) goto(target);
-      else window.location.assign(target);
+      leaving = false;
+      leaveGuard.follow(target);
       return;
     }
-    leaving = false;
     document.getElementById(saveOrderId)?.focus();
   }
-
-  $effect(() => {
-    if (!reorder.changed) return;
-    function holdUnload(event: BeforeUnloadEvent): void {
-      event.preventDefault();
-    }
-    window.addEventListener('beforeunload', holdUnload);
-    return () => window.removeEventListener('beforeunload', holdUnload);
-  });
 
   /** A toggle's action address: the list's own query followed by the action, so a submission, with or without JavaScript, lands on the list as it is filtered. */
   const questionAction = $derived.by(() => {
@@ -583,7 +571,7 @@ The project's question categories in stored order, each with its questions, thei
   <a
     href={getRoute.current({ route: 'AdminAppQuestion', questionId: question.id })}
     class="link font-bold"
-    data-testid="admin-questions-row-edit">{questionNameOf(question)}</a>
+    data-testid="admin-questions-row-edit">{questionTitle(question, ctx.locale, t)}</a>
 {/snippet}
 
 {#snippet addQuestion(category: AdminQuestionCategoryRow, testId: string)}

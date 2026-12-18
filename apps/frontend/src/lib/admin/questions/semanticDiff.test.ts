@@ -6,7 +6,6 @@ import type { QuestionFormModel } from './questionForm';
 import type { CategoryType, SemanticChange, SemanticDiffInput } from './semanticDiff';
 
 const LOCALES = ['en', 'sv'] as const;
-const DEFAULT_LOCALE = 'en';
 const CATEGORY_ID = '22222222-2222-4222-8222-222222222222';
 const OTHER_CATEGORY_ID = '23232323-2323-4323-8323-232323232323';
 const CONSTITUENCY_ID = '66666666-6666-4666-8666-666666666666';
@@ -48,7 +47,7 @@ function storedOrdinal(): AdminQuestionEditorRow {
 
 /** The model of a stored row. */
 function modelOf(stored: AdminQuestionEditorRow): QuestionFormModel {
-  return rowToFormModel(stored, { locales: LOCALES, defaultLocale: DEFAULT_LOCALE });
+  return rowToFormModel(stored, { locales: LOCALES });
 }
 
 function diff(
@@ -63,8 +62,7 @@ function diff(
     storedCategoryType: categoryTypes.stored ?? 'opinion',
     model,
     targetCategoryType: categoryTypes.target ?? categoryTypes.stored ?? 'opinion',
-    locales: LOCALES,
-    defaultLocale: DEFAULT_LOCALE
+    locales: LOCALES
   };
   return semanticDiff(input);
 }

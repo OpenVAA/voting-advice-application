@@ -70,13 +70,13 @@ const C = 'adminApp.import.changes';
 const Q = 'adminApp.questions';
 
 const UPDATE: Array<FieldChange> = [
-  { field: 'name', locale: 'en', before: 'Old name', after: 'New name' },
-  { field: 'info', locale: 'fi', before: undefined, after: 'First line\nSecond line' },
-  { field: 'short_name', locale: 'en', before: 'Short', after: undefined, cleared: true },
-  { field: 'required', before: false, after: true },
-  { field: 'custom_data', path: ['weight'], before: 1, after: 2.5 },
-  { field: 'elections', before: ['e1'], after: ['e1', 'e2'] },
-  { field: 'settings', path: ['limits'], before: { min: 1 }, after: { min: 2 } }
+  { ref: { at: 'locale', field: 'name', locale: 'en' }, before: 'Old name', after: 'New name' },
+  { ref: { at: 'locale', field: 'info', locale: 'fi' }, before: undefined, after: 'First line\nSecond line' },
+  { ref: { at: 'locale', field: 'short_name', locale: 'en' }, before: 'Short', after: undefined, cleared: true },
+  { ref: { at: 'field', field: 'required' }, before: false, after: true },
+  { ref: { at: 'path', field: 'custom_data', path: ['weight'] }, before: 1, after: 2.5 },
+  { ref: { at: 'field', field: 'elections' }, before: ['e1'], after: ['e1', 'e2'] },
+  { ref: { at: 'path', field: 'settings', path: ['limits'] }, before: { min: 1 }, after: { min: 2 } }
 ];
 
 /** The cells of each body row as text. */
@@ -165,9 +165,9 @@ describe('ImportChangeTable', () => {
   it('lists a create as Field and Value, with the status in words and a category name label', async () => {
     const target = render({
       changes: [
-        { field: 'name', locale: 'en', before: undefined, after: 'Economy' },
-        { field: 'draft', before: undefined, after: true },
-        { field: 'sort_order', before: undefined, after: 3 }
+        { ref: { at: 'locale', field: 'name', locale: 'en' }, before: undefined, after: 'Economy' },
+        { ref: { at: 'field', field: 'draft' }, before: undefined, after: true },
+        { ref: { at: 'field', field: 'sort_order' }, before: undefined, after: 3 }
       ],
       mode: 'create',
       name: 'Economy',
@@ -187,7 +187,7 @@ describe('ImportChangeTable', () => {
 
   it('words a published status as visible', () => {
     const target = render({
-      changes: [{ field: 'draft', before: undefined, after: false }],
+      changes: [{ ref: { at: 'field', field: 'draft' }, before: undefined, after: false }],
       mode: 'create',
       name: 'Economy',
       kind: 'category'

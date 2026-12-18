@@ -30,8 +30,8 @@ const context = {
 };
 
 const mocks = vi.hoisted(() => ({
-  goto: vi.fn(),
-  invalidateAll: vi.fn(async () => undefined),
+  goto: vi.fn(async (_url: unknown, _options?: unknown) => undefined),
+  refreshAll: vi.fn(async () => undefined),
   /** The callbacks the form registered with `beforeNavigate`. */
   navigationGuards: [] as Array<(navigation: unknown) => void>,
   /** The enhance callback of the form, and the form. */
@@ -43,7 +43,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => 
 vi.mock('$app/navigation', () => ({
   beforeNavigate: (guard: (navigation: unknown) => void) => mocks.navigationGuards.push(guard),
   goto: mocks.goto,
-  invalidateAll: mocks.invalidateAll
+  refreshAll: mocks.refreshAll
 }));
 vi.mock('$app/forms', () => ({
   enhance: (form: HTMLFormElement, submit: (input: unknown) => unknown) => {
@@ -66,6 +66,7 @@ vi.mock('@openvaa/app-shared', async (importOriginal) => {
 });
 
 const { default: QuestionForm } = await import('./QuestionForm.svelte');
+const { QUESTION_TYPE_KEYS } = await import('#lib/admin/questions/labels.ts');
 
 const VERSION = '2026-12-14T10:00:00.123456+00:00';
 const NEWER = '2026-12-14T10:05:00.654321+00:00';
@@ -164,7 +165,7 @@ afterEach(() => {
   teardown = [];
   mocks.enhanced.length = 0;
   mocks.navigationGuards.length = 0;
-  mocks.invalidateAll.mockClear();
+  mocks.refreshAll.mockClear();
   mocks.goto.mockClear();
   requestSubmit.mockClear();
   onreload.mockClear();
@@ -306,7 +307,7 @@ describe('QuestionForm — new and edit', () => {
     const type = field<HTMLSelectElement>(target, 'admin-question-editor-type');
     expect(type.value).toBe('');
     expect(type.options[0].textContent?.trim()).toBe(`${E}.fields.typePlaceholder`);
-    expect(type.options).toHaveLength(11);
+    expect([...type.options].slice(1).map((option) => option.value)).toEqual(Object.keys(QUESTION_TYPE_KEYS));
     expect(byTestId(target, 'admin-question-editor-choices')).toBeNull();
     expect(target.textContent).not.toContain(`${E}.settings.legend`);
     const category = field<HTMLSelectElement>(target, 'admin-question-editor-category');
@@ -388,6 +389,8 @@ describe('QuestionForm — live lines', () => {
     await typeInto(en, 'Taxes');
     await typeInto(field(target, 'admin-question-editor-name-fi'), 'Verot');
     expect(missingLineOf(en)?.textContent?.trim()).toBe(`${E}.translations.missing{"languages":"${lang('sv')}"}`);
+    const nameField = en.closest('fieldset')!;
+    expect(nameField.getAttribute('aria-describedby')?.split(' ')).toContain(missingLineOf(en)!.id);
     const readiness = byTestId(target, 'admin-question-editor-readiness')?.textContent ?? '';
     expect(readiness).toContain(`${Q}.readiness.notReady`);
     expect(readiness).toContain(`${Q}.readiness.nameMissing`);
@@ -395,6 +398,7 @@ describe('QuestionForm — live lines', () => {
     expect(readiness).not.toContain(lang('fi'));
     await typeInto(field(target, 'admin-question-editor-name-sv'), 'Skatter');
     expect(missingLineOf(en)).toBeNull();
+    expect(nameField.getAttribute('aria-describedby') ?? '').not.toContain('-missing');
     expect(byTestId(target, 'admin-question-editor-readiness')).toBeNull();
   });
 
@@ -480,12 +484,6 @@ describe('QuestionForm — type and category', () => {
       `${E}.scope.categoryAll`
     );
     expect(byTestId(target, 'admin-question-editor-scope-warning')).toBeNull();
-  });
-
-  it('posts the stored elections unchanged when the project has one election', () => {
-    const target = renderEdit({ question: { ...QUESTION, election_ids: [EL_1] }, elections: [ELECTIONS[0]] });
-    const hidden = [...target.querySelectorAll<HTMLInputElement>('input[type="hidden"][name="election_ids"]')];
-    expect(hidden.map((element) => element.value)).toEqual([EL_1]);
   });
 });
 
@@ -727,7 +725,7 @@ describe('QuestionForm — conflict and refusals', () => {
     expect(reload.textContent?.trim()).toBe(`${E}.reload`);
     reload.click();
     await settle();
-    expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+    expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
     expect(onreload).toHaveBeenCalledTimes(1);
   });
 
@@ -889,7 +887,7 @@ describe('QuestionForm — save row', () => {
     cancelButton(target).click();
     await settle();
     expect(mocks.goto).toHaveBeenCalledTimes(1);
-    expect(mocks.goto.mock.calls[0][0]).toBe('/route/AdminAppQuestions');
+    expect(String(mocks.goto.mock.calls[0][0])).toBe(new URL('/route/AdminAppQuestions', window.location.href).href);
     const cancelled = vi.fn();
     guard()({
       type: 'goto',

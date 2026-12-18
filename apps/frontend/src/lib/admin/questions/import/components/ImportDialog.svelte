@@ -7,7 +7,7 @@ The dialog that imports categories and questions from a file, one step at a time
 - Each step starts with a heading that takes focus when the step is entered; the first step focuses the file field instead, and Check file keeps focus while the check runs.
 - A file the browser refuses, or one that cannot be read item by item, is the file field's error, and focus returns to the field.
 - A clean file is checked by the server at once and previewed with its results; a file with parse errors is previewed at once, the server check waiting for them to be fixed. A failed check offers Check again.
-- Import changes is disabled with a visible reason, shown in the actions above it, while the file has errors, would change nothing, or needs the acknowledgement of the answered questions' changes.
+- Import changes is disabled with a visible reason, shown in the actions above it, while the file has errors, would change nothing, or needs the confirmation of the answered questions' changes.
 - The dialog is as tall as its content; with a long file the preview's rows give up height first, so the actions stay in view.
 - A commit is one request. A stale plan shows a warning and a refused one an error, both with Check the file again, which rebuilds the preview from the same file; a commit refused for want of permission has no recheck.
 - The result step lists what was saved, with a single Close.
@@ -47,11 +47,11 @@ The dialog that imports categories and questions from a file, one step at a time
   import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { projectLocaleNames } from '#lib/admin/utils/localeNames.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { translate } from '#lib/i18n/index.ts';
   import ImportPreview from './ImportPreview.svelte';
-  import { displayName } from '../../labels';
-  import { projectLocaleNames } from '../../readinessMessages';
   import { commitRefusalKey, issueMessage } from '../importMessages';
   import { createImportSession } from '../importSession.svelte';
   import { IMPORT_ACCEPT, MAX_IMPORT_BYTES, MAX_IMPORT_ROWS } from '../readImportFile';
@@ -82,7 +82,7 @@ The dialog that imports categories and questions from a file, one step at a time
   const RESULT_LINES: ReadonlyArray<[keyof ImportResult, TranslationKey]> = [
     ['created', 'adminApp.import.result.created'],
     ['updated', 'adminApp.import.result.updated'],
-    ['draftCategories', 'adminApp.import.result.draftCategories'],
+    ['autoCategories', 'adminApp.import.result.autoCategories'],
     ['drafts', 'adminApp.import.result.drafts']
   ];
 
@@ -118,8 +118,8 @@ The dialog that imports categories and questions from a file, one step at a time
         return t('adminApp.import.commit.reasonErrors', { count: reason.count });
       case 'nothing':
         return t('adminApp.import.commit.reasonNothing');
-      case 'acknowledge':
-        return t('adminApp.import.commit.reasonAcknowledge');
+      case 'confirm':
+        return t('adminApp.import.commit.reasonConfirm');
       default:
         return '';
     }
@@ -128,10 +128,10 @@ The dialog that imports categories and questions from a file, one step at a time
   const categoryNames = $derived.by(() => {
     const names: Record<string, string> = {};
     for (const { item } of session.stored?.categories ?? [])
-      names[item.external_id] = displayName(item.name ?? null, ctx.locale, defaultLocale) || item.external_id;
+      names[item.external_id] = translate(item.name ?? null, ctx.locale).trim() || item.external_id;
     for (const row of session.plan?.rows ?? []) {
       if (row.kind === 'question') continue;
-      const name = displayName(row.names.file ?? null, ctx.locale, defaultLocale);
+      const name = translate(row.names.file ?? null, ctx.locale).trim();
       if (name) names[row.externalId] = name;
     }
     return names;
@@ -250,8 +250,8 @@ The dialog that imports categories and questions from a file, one step at a time
       plan={session.plan}
       read={session.read}
       {defaultLocale}
-      acknowledged={session.acknowledged}
-      onAcknowledge={(checked) => session.setAcknowledged(checked)}
+      confirmed={session.confirmed}
+      onConfirm={(checked) => session.setConfirmed(checked)}
       serverCheckPending={session.serverCheckPending}
       {categoryNames}
       idPrefix="{uid}-preview" />

@@ -22,11 +22,12 @@ The status cell of one question in the Admin App's question list: whether voters
 -->
 
 <script lang="ts">
+  import { projectLocaleNames } from '#lib/admin/utils/localeNames.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { STATUS_KEYS } from '../labels.ts';
-  import { projectLocaleNames, readinessMessage } from '../readinessMessages.ts';
+  import { readinessMessage } from '../readinessMessages.ts';
   import type { QuestionStatusProps } from './QuestionStatus.type';
 
   let { status, reasons, id, ...restProps }: QuestionStatusProps = $props();

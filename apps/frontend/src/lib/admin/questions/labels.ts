@@ -1,10 +1,11 @@
-import { isBlankText } from '#lib/utils/localizedText.ts';
+import { translate } from '#lib/i18n/index.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
+import type { t as TranslateMessage } from '#lib/i18n/wrapper.ts';
 import type { TranslationKey } from '#types/index.ts';
 import type { EffectiveStatus } from './listModel.ts';
 
 /**
- * The message keys of the Admin App's question management for the values its rows carry, and the display name of a row.
+ * The message keys of the Admin App's question management for the values its rows carry, and the title of a row.
  */
 
 /** The label of each question type. */
@@ -35,15 +36,30 @@ export const STATUS_KEYS: Readonly<Record<EffectiveStatus, TranslationKey>> = {
 };
 
 /**
- * A category's or question's name as the list shows it: in the UI locale, else in the default locale, else empty, for the caller to replace with its untitled text.
- * @param name - The row's localized name.
- * @param locale - The UI locale.
- * @param defaultLocale - The project's default locale.
- * @returns The name, or `''` when neither locale has one.
+ * A category's title: its name in the locale, resolved by {@link translate}, else the untitled text.
+ * @param category - The category.
+ * @param locale - The locale.
+ * @param t - The message function.
+ * @returns The title.
  */
-export function displayName(name: AdminQuestionRow['name'], locale: string, defaultLocale: string): string {
-  const own = name?.[locale];
-  if (!isBlankText(own)) return own as string;
-  const fallback = name?.[defaultLocale];
-  return isBlankText(fallback) ? '' : (fallback as string);
+export function categoryTitle(
+  category: Pick<AdminQuestionCategoryRow, 'name'>,
+  locale: string,
+  t: TranslateFn
+): string {
+  return translate(category.name, locale).trim() || t('adminApp.questions.category.untitled');
 }
+
+/**
+ * A question's title: its name in the locale, resolved by {@link translate}, else the untitled text.
+ * @param question - The question.
+ * @param locale - The locale.
+ * @param t - The message function.
+ * @returns The title.
+ */
+export function questionTitle(question: Pick<AdminQuestionRow, 'name'>, locale: string, t: TranslateFn): string {
+  return translate(question.name, locale).trim() || t('adminApp.questions.question.untitled');
+}
+
+/** The message function, the context's `t`. */
+type TranslateFn = typeof TranslateMessage;

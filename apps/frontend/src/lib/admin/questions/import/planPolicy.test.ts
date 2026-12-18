@@ -196,7 +196,7 @@ describe('IO-05 / D-11: a missing category is created as a draft', () => {
       code: 'autoCategory',
       params: { category: 'fx-cat-econmy', closest: 'fx-cat-economy' }
     });
-    expect(result.summary.draftCategories).toBe(1);
+    expect(result.summary.autoCategories).toBe(1);
     expect(result.summary.create).toBe(3);
   });
 
@@ -257,18 +257,26 @@ describe('D-06: notices for every detectable pitfall', () => {
       [entry({ external_id: 'fx-cat-economy' }, { row: 1, empty: ['color', 'subtype', 'category_type'] })]
     );
     expect(rowOf(result, 'fx-q-text').notices).toEqual([
-      { code: 'emptyOverStored', params: { field: 'info', locale: 'fi', token: '#CLEAR' }, column: 'info.fi' }
+      {
+        code: 'emptyOverStored',
+        params: { ref: { at: 'locale', field: 'info', locale: 'fi' }, token: '#CLEAR' },
+        column: 'info.fi'
+      }
     ]);
     expect(rowOf(result, 'fx-q-ordinal').notices).toEqual([
       {
         code: 'emptyOverStored',
-        params: { field: 'choices.1.label', locale: 'fi', token: '#CLEAR' },
+        params: { ref: { at: 'choiceLabel', choiceId: '1', locale: 'fi' }, token: '#CLEAR' },
         column: 'choices.1.label.fi'
       }
     ]);
     expect(rowOf(result, 'fx-cat-economy').notices).toEqual([
-      { code: 'emptyOverStored', params: { field: 'color', token: '#CLEAR' }, column: 'color' },
-      { code: 'emptyOverStored', params: { field: 'subtype', token: '#CLEAR' }, column: 'subtype' }
+      { code: 'emptyOverStored', params: { ref: { at: 'field', field: 'color' }, token: '#CLEAR' }, column: 'color' },
+      {
+        code: 'emptyOverStored',
+        params: { ref: { at: 'field', field: 'subtype' }, token: '#CLEAR' },
+        column: 'subtype'
+      }
     ]);
     expect(result.summary).toMatchObject({ unchanged: 3, notices: 4 });
   });
@@ -304,7 +312,7 @@ describe('D-06: notices for every detectable pitfall', () => {
   it('notes a clear of a value that is already empty', () => {
     const result = plan([entry({ external_id: 'fx-q-text', short_name: '#CLEAR' })]);
     expect(rowOf(result, 'fx-q-text').notices).toEqual([
-      { code: 'clearOnEmptyStored', params: { field: 'short_name' } }
+      { code: 'clearOnEmptyStored', params: { ref: { at: 'field', field: 'short_name' } } }
     ]);
   });
 });
@@ -328,33 +336,33 @@ describe('D-05: a clear may not leave a published row not ready', () => {
   });
 });
 
-describe('D-07: a semantic change to an answered question needs acknowledgement', () => {
+describe('D-07: a semantic change to an answered question needs confirmation', () => {
   function relabel() {
     return entry({ external_id: 'fx-q-ordinal' }, {}, [labelPath('1', 'en', 'Strongly disagree')]);
   }
 
-  it('lists the change with the counts and acknowledges it in the commit', () => {
+  it('lists the change with the counts and confirms it in the commit', () => {
     const result = plan([relabel()], [], { counts: { 'fx-q-ordinal': { candidates: 3, organizations: 1 } } });
     const row = rowOf(result, 'fx-q-ordinal');
     expect(row.outcome).toBe('update');
-    expect(row.acknowledge).toEqual({
+    expect(row.confirm).toEqual({
       changes: [
         { code: 'choiceLabel', position: 1, id: '1', label: { en: 'Strongly disagree', fi: 'Täysin eri mieltä' } }
       ],
       counts: { candidates: 3, organizations: 1 }
     });
-    expect(result.acknowledgeSet).toEqual(['fx-q-ordinal']);
-    expect(result.commit?.acknowledged).toEqual(['fx-q-ordinal']);
-    expect(result.summary).toMatchObject({ update: 1, acknowledge: 1 });
+    expect(result.confirmSet).toEqual(['fx-q-ordinal']);
+    expect(result.commit?.confirmed).toEqual(['fx-q-ordinal']);
+    expect(result.summary).toMatchObject({ update: 1, confirm: 1 });
   });
 
   it('asks when the answers could not be counted, and not when there are none', () => {
-    expect(rowOf(plan([relabel()], [], { counts: { 'fx-q-ordinal': null } }), 'fx-q-ordinal').acknowledge).toEqual(
+    expect(rowOf(plan([relabel()], [], { counts: { 'fx-q-ordinal': null } }), 'fx-q-ordinal').confirm).toEqual(
       expect.objectContaining({ counts: null })
     );
     expect(
       rowOf(plan([relabel()], [], { counts: { 'fx-q-ordinal': { candidates: 0, organizations: 0 } } }), 'fx-q-ordinal')
-        .acknowledge
+        .confirm
     ).toBeUndefined();
   });
 
@@ -375,7 +383,7 @@ describe('D-07: a semantic change to an answered question needs acknowledgement'
       counts: { 'fx-q-ordinal': { candidates: 3, organizations: 1 } }
     });
     expect(rowOf(result, 'fx-q-ordinal').outcome).toBe('update');
-    expect(result.acknowledgeSet).toEqual([]);
+    expect(result.confirmSet).toEqual([]);
   });
 });
 
@@ -386,7 +394,7 @@ describe('D-19 / D-08: the server verdicts', () => {
       answersFit: { 'fx-q-ordinal': false }
     });
     expect(rowOf(result, 'fx-q-ordinal').issues).toEqual([{ code: 'refused_answers', path: ['questions', 0] }]);
-    expect(result.acknowledgeSet).toEqual([]);
+    expect(result.confirmSet).toEqual([]);
     expect(result.summary).toMatchObject({ errors: 1, update: 0 });
   });
 

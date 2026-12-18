@@ -26,7 +26,6 @@ const VERSION = '2026-12-14T10:00:00.123456+00:00';
 
 const OPTIONS: QuestionFormOptions = {
   locales: LOCALES,
-  defaultLocale: 'en',
   categoryIds: [CATEGORY_ID, OTHER_CATEGORY_ID],
   scope: {
     elections: [{ id: ELECTION_ID }, { id: OTHER_ELECTION_ID }],
@@ -382,7 +381,7 @@ describe('validateQuestionModel', () => {
   });
 
   it('validates a model directly', () => {
-    const model = rowToFormModel(null, { locales: LOCALES, defaultLocale: 'en', category_id: CATEGORY_ID });
+    const model = rowToFormModel(null, { locales: LOCALES, category_id: CATEGORY_ID });
     expect(validateQuestionModel(model, OPTIONS)).toEqual([
       { field: 'name', code: 'nameMissing', params: { language: 'en' } },
       { field: 'type', code: 'typeMissing' }
@@ -392,7 +391,7 @@ describe('validateQuestionModel', () => {
 
 describe('rowToFormModel', () => {
   it('gives a new question empty texts, no type, the preselected category and both checkboxes on', () => {
-    expect(rowToFormModel(null, { locales: LOCALES, defaultLocale: 'en', category_id: CATEGORY_ID })).toEqual({
+    expect(rowToFormModel(null, { locales: LOCALES, category_id: CATEGORY_ID })).toEqual({
       name: { en: '', fi: '' },
       short_name: { en: '', fi: '' },
       info: { en: '', fi: '' },
@@ -410,11 +409,11 @@ describe('rowToFormModel', () => {
 
   it('lets a stored allowOpen override win over the column (allowOpen override)', () => {
     const row = storedRow({ custom_data: { allowOpen: false }, allow_open: true });
-    expect(rowToFormModel(row, { locales: LOCALES, defaultLocale: 'en' }).allowOpen).toBe(false);
+    expect(rowToFormModel(row, { locales: LOCALES }).allowOpen).toBe(false);
   });
 
   it('keys the stored choices c0… and keeps each id as stored', () => {
-    const model = rowToFormModel(storedOrdinal(), { locales: LOCALES, defaultLocale: 'en' });
+    const model = rowToFormModel(storedOrdinal(), { locales: LOCALES });
     expect(model.choices).toEqual([
       { key: 'c0', id: '1', label: { en: 'Disagree', fi: 'Eri mieltä' }, value: '1' },
       { key: 'c1', id: '2', label: { en: 'Neutral', fi: '' }, value: '2' },
@@ -424,7 +423,7 @@ describe('rowToFormModel', () => {
 
   it('reads the settings of its type from custom_data', () => {
     const row = storedRow({ type: 'text', custom_data: { longText: true, maxlength: 300, min: 1 } });
-    expect(rowToFormModel(row, { locales: LOCALES, defaultLocale: 'en' }).settings).toEqual({
+    expect(rowToFormModel(row, { locales: LOCALES }).settings).toEqual({
       longText: true,
       maxlength: '300'
     });

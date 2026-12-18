@@ -32,7 +32,11 @@ vi.mock('#layouts/main/index.ts', () => ({
     props.children?.(anchor);
   }
 }));
-vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn(async () => undefined) }));
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: () => undefined,
+  goto: vi.fn(async () => undefined),
+  refreshAll: vi.fn(async () => undefined)
+}));
 vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => undefined }) }));
 
 const Page = (await import('./+page.svelte')).default;

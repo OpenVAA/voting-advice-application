@@ -75,12 +75,14 @@ describe('mergeQuestion: localized fields', () => {
     const result = mergeQuestion(stored, patch({ info: { sv: '#CLEAR' } }), [], { 'info.sv': 'info.sv' }, OPTIONS);
     expect(result.merged.info).toEqual({ fi: 'Tieto' });
     expect(result.cleared).toEqual([]);
-    expect(result.noticeCandidates).toEqual([{ code: 'clearOnEmptyStored', field: 'info.sv', column: 'info.sv' }]);
+    expect(result.noticeCandidates).toEqual([
+      { code: 'clearOnEmptyStored', ref: { at: 'locale', field: 'info', locale: 'sv' }, column: 'info.sv' }
+    ]);
   });
 
   it('notes a whole-value clear over an absent stored value', () => {
     const result = mergeQuestion(storedQuestion(), patch({ color: '#CLEAR' }), [], {}, OPTIONS);
-    expect(result.noticeCandidates).toEqual([{ code: 'clearOnEmptyStored', field: 'color' }]);
+    expect(result.noticeCandidates).toEqual([{ code: 'clearOnEmptyStored', ref: { at: 'field', field: 'color' } }]);
   });
 
   it('never changes a value for an empty text or an absent key', () => {

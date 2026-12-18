@@ -20,16 +20,16 @@ describe('toEditorRow', () => {
 
   it.each(snapshot.questions.map((entry) => [entry.item.type, entry] as const))(
     '%s: is the identity on a stored question',
-    (_, { item, row }) => {
+    (_, { item, editorRow: row }) => {
       expect(rowToFormModel(toEditorRow(item, row, snapshot), OPTIONS)).toEqual(rowToFormModel(row, OPTIONS));
     }
   );
 
-  it('maps the category to its uuid, or to a marker for a category the import creates', () => {
-    const { item, row } = snapshot.questions[0];
+  it('maps the category to its uuid, or keeps the stored category id for a category the import creates', () => {
+    const { item, editorRow: row } = snapshot.questions[0];
     const economy = snapshot.categories.find(({ item }) => item.external_id === 'fx-cat-economy')!;
     expect(toEditorRow({ ...item, category: 'fx-cat-economy' }, row, snapshot).category_id).toBe(economy.id);
-    expect(toEditorRow({ ...item, category: 'new-cat' }, row, snapshot).category_id).toBe('new:new-cat');
+    expect(toEditorRow({ ...item, category: 'new-cat' }, row, snapshot).category_id).toBe(row.category_id);
   });
 
   it('answers the category type of a stored or file category, and null for an auto category', () => {
@@ -44,7 +44,7 @@ describe('toEditorRow', () => {
   });
 
   it('maps scope external ids to uuids and leaves out an id the project lacks', () => {
-    const { item, row } = snapshot.questions.find(({ item }) => item.external_id === 'fx-q-ordinal')!;
+    const { item, editorRow: row } = snapshot.questions.find(({ item }) => item.external_id === 'fx-q-ordinal')!;
     const result = toEditorRow({ ...item, elections: ['fx-el-2031', 'e9'], constituencies: [] }, row, snapshot);
     expect(result.election_ids).toEqual([snapshot.scope.elections['fx-el-2031']]);
     expect(result.constituency_ids).toEqual([]);
@@ -52,23 +52,20 @@ describe('toEditorRow', () => {
   });
 
   it('keeps settings in custom_data and takes the id and version from the stored row', () => {
-    const { item, row } = snapshot.questions.find(({ item }) => item.external_id === 'fx-q-number')!;
+    const { item, editorRow: row } = snapshot.questions.find(({ item }) => item.external_id === 'fx-q-number')!;
     const merged: InterchangeQuestion = { ...item, custom_data: { min: 1, max: 9 } };
     const updated = toEditorRow(merged, row, snapshot);
     expect(updated.custom_data).toEqual({ min: 1, max: 9 });
     expect(rowToFormModel(updated, OPTIONS).settings).toEqual({ min: '1', max: '9' });
     expect(updated.id).toBe(row.id);
     expect(updated.updated_at).toBe(row.updated_at);
-    const created = toEditorRow({ ...merged, external_id: 'new-q', draft: undefined }, undefined, snapshot);
-    expect(created.id).toBeUndefined();
-    expect(created.updated_at).toBeUndefined();
-    expect(created.draft).toBe(true);
+    expect(toEditorRow({ ...merged, draft: undefined }, row, snapshot).draft).toBe(row.draft);
   });
 
   it('does not change its inputs', () => {
     const fixture = storedSnapshot(allQuestionTypesDocument(), { locales: LOCALES });
     const frozen = deepFreeze(fixture.snapshot);
-    const { item, row } = frozen.questions[6];
+    const { item, editorRow: row } = frozen.questions[6];
     const merged = deepFreeze({ ...item, elections: ['fx-el-2031'] });
     expect(() => toEditorRow(merged, row, frozen)).not.toThrow();
     expect(toEditorRow(merged, row, frozen).choices).not.toBe(item.choices);

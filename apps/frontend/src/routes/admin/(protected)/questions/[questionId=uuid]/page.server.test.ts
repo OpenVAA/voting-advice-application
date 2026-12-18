@@ -32,7 +32,7 @@ vi.mock('@openvaa/app-shared', async (importOriginal) => {
 });
 
 const { actions, load } = await import('./+page.server');
-const { projectLocales } = await import('#lib/admin/questions/readinessMessages.ts');
+const { projectLocales } = await import('#lib/admin/utils/localeNames.ts');
 const { t } = await import('#lib/i18n/index.ts');
 
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
@@ -200,7 +200,6 @@ describe('question editor save', () => {
       id: QUESTION_ID,
       form,
       locales,
-      defaultLocale: locales[0],
       scope: CHOICES
     });
   });

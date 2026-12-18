@@ -11,20 +11,20 @@ function question(fields: Partial<InterchangeQuestion> = {}): InterchangeQuestio
 describe('fieldChanges', () => {
   it('lists an added locale', () => {
     expect(fieldChanges(question(), question({ name: { fi: 'A', sv: 'C' } }), OPTIONS)).toEqual([
-      { field: 'name', locale: 'sv', before: undefined, after: 'C' }
+      { ref: { at: 'locale', field: 'name', locale: 'sv' }, before: undefined, after: 'C' }
     ]);
   });
 
   it('lists a cleared locale', () => {
     expect(fieldChanges(question({ info: { fi: 'I', sv: 'Old' } }), question({ info: { fi: 'I' } }), OPTIONS)).toEqual([
-      { field: 'info', locale: 'sv', before: 'Old', after: undefined, cleared: true }
+      { ref: { at: 'locale', field: 'info', locale: 'sv' }, before: 'Old', after: undefined, cleared: true }
     ]);
   });
 
   it('lists locales in the project order', () => {
     expect(
       fieldChanges(question({ name: { fi: 'A' } }), question({ name: { sv: 'S', fi: 'B', en: 'E' } }), OPTIONS).map(
-        ({ locale }) => locale
+        ({ ref }) => ref.at === 'locale' && ref.locale
       )
     ).toEqual(['fi', 'en', 'sv']);
   });
@@ -43,9 +43,9 @@ describe('fieldChanges', () => {
       ]
     });
     expect(fieldChanges(stored, merged, OPTIONS)).toEqual([
-      { field: 'choices', key: 'order', before: ['1', '2'], after: ['2', '1'] },
-      { field: 'choices', choiceId: '2', key: 'normalizableValue', before: 2, after: 5 },
-      { field: 'choices', choiceId: '1', key: 'label', locale: 'sv', before: undefined, after: 'Ett' }
+      { ref: { at: 'choiceOrder' }, before: ['1', '2'], after: ['2', '1'] },
+      { ref: { at: 'choiceValue', choiceId: '2' }, before: 2, after: 5 },
+      { ref: { at: 'choiceLabel', choiceId: '1', locale: 'sv' }, before: undefined, after: 'Ett' }
     ]);
   });
 
@@ -56,7 +56,7 @@ describe('fieldChanges', () => {
         question({ custom_data: { job: 1, a: { c: 3, b: 2 } } }),
         OPTIONS
       )
-    ).toEqual([{ field: 'custom_data', path: ['a', 'b'], before: 1, after: 2 }]);
+    ).toEqual([{ ref: { at: 'path', field: 'custom_data', path: ['a', 'b'] }, before: 1, after: 2 }]);
   });
 
   it('lists a cleared scalar and a replaced scope', () => {
@@ -67,8 +67,8 @@ describe('fieldChanges', () => {
         OPTIONS
       )
     ).toEqual([
-      { field: 'color', path: ['normal'], before: '#000', after: undefined, cleared: true },
-      { field: 'elections', before: ['e1'], after: ['e1', 'e2'] }
+      { ref: { at: 'path', field: 'color', path: ['normal'] }, before: '#000', after: undefined, cleared: true },
+      { ref: { at: 'field', field: 'elections' }, before: ['e1'], after: ['e1', 'e2'] }
     ]);
   });
 
@@ -80,12 +80,12 @@ describe('fieldChanges', () => {
       ]
     });
     expect(fieldChanges(undefined, merged, OPTIONS)).toEqual([
-      { field: 'type', before: undefined, after: 'singleChoiceOrdinal' },
-      { field: 'category', before: undefined, after: 'c1' },
-      { field: 'name', locale: 'fi', before: undefined, after: 'A' },
-      { field: 'choices', key: 'order', before: undefined, after: ['a', 'b'] },
-      { field: 'choices', choiceId: 'a', key: 'label', locale: 'fi', before: undefined, after: 'A' },
-      { field: 'choices', choiceId: 'b', key: 'label', locale: 'fi', before: undefined, after: 'B' }
+      { ref: { at: 'field', field: 'type' }, before: undefined, after: 'singleChoiceOrdinal' },
+      { ref: { at: 'field', field: 'category' }, before: undefined, after: 'c1' },
+      { ref: { at: 'locale', field: 'name', locale: 'fi' }, before: undefined, after: 'A' },
+      { ref: { at: 'choiceOrder' }, before: undefined, after: ['a', 'b'] },
+      { ref: { at: 'choiceLabel', choiceId: 'a', locale: 'fi' }, before: undefined, after: 'A' },
+      { ref: { at: 'choiceLabel', choiceId: 'b', locale: 'fi' }, before: undefined, after: 'B' }
     ]);
   });
 });

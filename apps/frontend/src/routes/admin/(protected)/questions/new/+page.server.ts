@@ -14,7 +14,7 @@
 
 import { log } from '@openvaa/app-shared';
 import { error, fail, redirect } from '@sveltejs/kit';
-import { projectLocales } from '#lib/admin/questions/readinessMessages.ts';
+import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { t } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
@@ -52,7 +52,6 @@ export const actions = {
       writer,
       form,
       locales,
-      defaultLocale: locales[0],
       scope: await readScopeChoices({ fetch, locals })
     });
     if (reply.status !== 303) return fail(reply.status, reply.body);

@@ -15,17 +15,13 @@ export type ChoiceEditorProps = Omit<SvelteHTMLElements['fieldset'], 'id'> & {
    */
   choices: Array<FormChoice>;
   /**
-   * The project's locales, the default locale first, one label input each.
+   * The project's locales, the default locale first, one label input each. A label is required in the default locale.
    */
   locales: ReadonlyArray<string>;
   /**
    * Each locale's language name, by code.
    */
   localeNames: Readonly<Record<string, string>>;
-  /**
-   * The locale each label is required in.
-   */
-  defaultLocale: string;
   /**
    * The form's errors; those on `choices` and on a choice's label or value are shown here.
    */

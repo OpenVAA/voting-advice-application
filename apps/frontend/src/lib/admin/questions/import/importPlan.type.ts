@@ -14,13 +14,13 @@ import type { SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
 import type { AnswerTotal } from '#lib/api/adminWriter.ts';
 
 /**
- * The contract of the question import's planner: what it reads (a patch, a snapshot of the stored rows, answer counts and the server's verdicts) and what it answers (one outcome per row, the notices, the acknowledgement set and the commit with its row versions). The browser's preview, the server's check and commit actions and the dialog's components share these types.
+ * The contract of the question import's planner: what it reads (a patch, a snapshot of the stored rows, answer counts and the server's verdicts) and what it answers (one outcome per row, the notices, the confirmation set and the commit with its row versions). The browser's preview, the server's check and commit actions and the dialog's components share these types.
  */
 
 /**
  * The stored rows an import is planned against, read in one go.
  * - `categories`: each category in its interchange form, with its row id, its version and its status.
- * - `questions`: each question in its interchange form, with the editor's row, which the editor's semantic and readiness rules read, and its version.
+ * - `questions`: each question in its interchange form, with the editor's row, which the editor's semantic and readiness rules read and whose `updated_at` is its version.
  * - `scope`: the uuid of each election and constituency by its external id.
  * - `unservedLocales`: the locales of stored text the snapshot leaves out because the project does not serve them.
  *
@@ -28,7 +28,7 @@ import type { AnswerTotal } from '#lib/api/adminWriter.ts';
  */
 export type ImportStoredSnapshot = {
   categories: Array<{ item: InterchangeCategory; id: string; updated_at: string; draft: boolean }>;
-  questions: Array<{ item: InterchangeQuestion; row: AdminQuestionEditorRow; updated_at: string }>;
+  questions: Array<{ item: InterchangeQuestion; editorRow: AdminQuestionEditorRow }>;
   scope: { elections: Record<string, string>; constituencies: Record<string, string> };
   unservedLocales?: Array<string>;
 };
@@ -55,15 +55,13 @@ export type PlanQuestionImportInput = {
  * The issue codes the planner adds to the interchange codes.
  * - `not_ready`: a new row whose `draft` cell is `false` fails the readiness checks of publishing (`params.reasons`).
  * - `refused_answers`: the server reports that a stored answer would no longer fit the question.
- * - `range_empty`, `scale_flat`, `min_above_max`, `ranking_ids_not_text`: the voter-safety rule refuses the question.
+ * - `min_above_max`, `ranking_ids_not_text`: the voter-safety rule refuses the question.
  *
- * A choice without a value answers the interchange code `missing_normalizable_value`.
+ * A choice without a value answers the interchange code `missing_normalizable_value`, an empty number range or a flat scale `zero_value_range`.
  */
 export const IMPORT_PLAN_ISSUE_CODES = [
   'not_ready',
   'refused_answers',
-  'range_empty',
-  'scale_flat',
   'min_above_max',
   'ranking_ids_not_text'
 ] as const;
@@ -137,7 +135,7 @@ export type ImportOutcome = 'create' | 'update' | 'unchanged' | 'error';
  * - `changes`: the field-level changes; for a create, every value it sets.
  * - `issues`: why it cannot be imported, non-empty exactly when the outcome is `error`.
  * - `notices`: what the admin should know about it.
- * - `acknowledge`: for an update of an answered question whose change alters what its answers mean, the changes and the answer counts.
+ * - `confirm`: for an update of an answered question whose change alters what its answers mean, the changes and the answer counts.
  * - `names`: the name in the file and the stored name, for the row's title.
  * - `categoryExternalId`: a question's category after the import.
  */
@@ -149,7 +147,7 @@ export type ImportPlanRow = {
   changes: Array<FieldChange>;
   issues: Array<ImportIssue>;
   notices: Array<ImportNotice>;
-  acknowledge?: { changes: Array<SemanticChange>; counts: AnswerTotal | null };
+  confirm?: { changes: Array<SemanticChange>; counts: AnswerTotal | null };
   names: { file?: LocalizedString; stored?: LocalizedString };
   categoryExternalId?: string;
 };
@@ -169,12 +167,12 @@ export type ImportCommitCategoryItem = CommitItem<BulkImportQuestionCategoryItem
 export type ImportCommitQuestionItem = CommitItem<BulkImportQuestionItem>;
 
 /**
- * What a commit writes: the `bulk_import` items, categories first, with references as `{ external_id }` and never a project, a row id, an image or a version; the version of every row it touches; and the external ids of the answered questions whose semantic change the admin acknowledged.
+ * What a commit writes: the `bulk_import` items, categories first, with references as `{ external_id }` and never a project, a row id, an image or a version; the version of every row it touches; and the external ids of the answered questions whose semantic change the admin confirmed.
  */
 export type ImportCommit = {
   items: { question_categories: Array<ImportCommitCategoryItem>; questions: Array<ImportCommitQuestionItem> };
   versions: Array<ImportRowVersion>;
-  acknowledged: Array<string>;
+  confirmed: Array<string>;
 };
 
 /**
@@ -182,8 +180,8 @@ export type ImportCommit = {
  * - `rows`: auto-created categories first, then the file's categories and questions in file order.
  * - `fileNotices`: notices about the file as a whole.
  * - `absentCount`: stored categories and questions the file does not name, which the import leaves alone.
- * - `summary`: the counts of the preview's summary band; `update` includes the rows needing acknowledgement, `notices` counts every notice line, `errors` counts rows.
- * - `acknowledgeSet`: the external ids of the questions needing acknowledgement.
+ * - `summary`: the counts of the preview's summary band; `update` includes the rows needing confirmation, `autoCategories` counts the categories the import creates because a question names them, `notices` counts every notice line, `errors` counts rows.
+ * - `confirmSet`: the external ids of the questions needing confirmation.
  * - `commit`: what to write, or `null` when a row has an error or nothing would change.
  */
 export type ImportPlan = {
@@ -193,16 +191,12 @@ export type ImportPlan = {
   summary: {
     create: number;
     update: number;
-    acknowledge: number;
+    confirm: number;
     unchanged: number;
     errors: number;
-    draftCategories: number;
+    autoCategories: number;
     notices: number;
   };
-  acknowledgeSet: Array<string>;
+  confirmSet: Array<string>;
   commit: ImportCommit | null;
 };
-
-/** A question in the editor's row shape, as the import hands it to the editor's rules: a create has no row id and no version yet. */
-export type ImportEditorRow = Omit<AdminQuestionEditorRow, 'id' | 'updated_at'> &
-  Partial<Pick<AdminQuestionEditorRow, 'id' | 'updated_at'>>;

@@ -104,10 +104,10 @@
     "summary": {
       "create": "Luotavat",
       "update": "Päivitettävät",
-      "acknowledge": "Vaativat vahvistuksesi",
+      "confirm": "Vaativat vahvistuksesi",
       "unchanged": "Ennallaan",
       "errors": "Virheelliset",
-      "draftCategories": "Uudet luonnoskategoriat",
+      "autoCategories": "Automaattisesti luodut kategoriat",
       "notices": "Huomautukset",
       "absent": [
         {
@@ -125,12 +125,12 @@
     },
     "sections": {
       "errors": "Virheet ({count})",
-      "acknowledge": "Vaativat vahvistuksen ({count})",
+      "confirm": "Vaativat vahvistuksen ({count})",
       "create": "Luodaan ({count})",
       "update": "Päivitetään ({count})",
       "unchanged": "Ennallaan ({count})",
       "errorsIntro": "Mitään ei voi tuoda ennen kuin nämä on korjattu. Korjaa ne tiedostossa ja valitse se sitten uudelleen.",
-      "acknowledgeIntro": "Näihin kysymyksiin on vastattu, ja tuonti muuttaa vastausten merkitystä. Muutokset näkyvät kunkin kysymyksen kohdalla."
+      "confirmIntro": "Näihin kysymyksiin on vastattu, ja tuonti muuttaa vastausten merkitystä. Muutokset näkyvät kunkin kysymyksen kohdalla."
     },
     "row": {
       "meta": "{kind} · {externalId} · {location}",
@@ -202,7 +202,7 @@
       "scientificId": "Ulkoinen tunniste {id} näyttää luvulta, jonka taulukko-ohjelma on kirjoittanut uudelleen, esimerkiksi 1.23E+15. Tarkista, että se on tarkoittamasi tunniste.",
       "clearOnEmptyStored": "{field} on jo tyhjä, joten {token} ei muuta mitään."
     },
-    "acknowledge": {
+    "confirm": {
       "label": [
         {
           "declarations": ["input count"],
@@ -229,7 +229,7 @@
         }
       ],
       "reasonNothing": "Tuotavaa ei ole: tiedosto vastaa tallennettuja kysymyksiä.",
-      "reasonAcknowledge": "Rastita ensin vastattujen kysymysten vahvistus.",
+      "reasonConfirm": "Rastita ensin vastattujen kysymysten vahvistus.",
       "stale": [
         {
           "declarations": ["input count"],
@@ -271,14 +271,14 @@
           }
         }
       ],
-      "draftCategories": [
+      "autoCategories": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "Luonnoskategorioita ei luotu",
-            "count=1": "1 luonnoskategoria luotu",
-            "count=*": "{count} luonnoskategoriaa luotu"
+            "count=0": "Kategorioita ei luotu automaattisesti",
+            "count=1": "1 kategoria luotu automaattisesti (luonnoksena)",
+            "count=*": "{count} kategoriaa luotu automaattisesti (luonnoksina)"
           }
         }
       ],
@@ -344,8 +344,6 @@
       "refused_answers": "Muutos tekisi jo annetuista vastauksista virheellisiä. Säilytä vastatut vaihtoehdot, aseta rajat, joihin vastaukset mahtuvat, tai säilytä tyyppi.",
       "unknown": "Tätä arvoa ei voi tuoda.",
       "near_clear_token": "Tämä solu on melkein tyhjennysmerkki {token}. Kirjoita täsmälleen {token} poistaaksesi tallennetun arvon, tai kirjoita muuta tekstiä.",
-      "range_empty": "Pienimmän ja suurimman arvon on oltava eri.",
-      "scale_flat": "Anna vastausvaihtoehdoille vähintään kaksi eri arvoa.",
       "min_above_max": "Pienin arvo on suurempi kuin suurin.",
       "ranking_ids_not_text": "Järjestyskysymyksen vastausvaihtoehtojen tunnisteiden on oltava tekstiä."
     }

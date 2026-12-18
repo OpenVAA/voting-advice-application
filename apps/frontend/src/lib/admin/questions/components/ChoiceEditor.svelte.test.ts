@@ -57,7 +57,6 @@ function render(props: Partial<ChoiceEditorProps> = {}): HTMLElement {
       choices: THREE,
       locales: LOCALES,
       localeNames: LOCALE_NAMES,
-      defaultLocale: 'en',
       ...props
     } as ChoiceEditorProps
   });
@@ -341,6 +340,9 @@ describe('ChoiceEditor', () => {
     expect(lines[0].textContent?.trim()).toBe('Missing in Suomi.');
     expect(cards(target)[0].contains(lines[0])).toBe(true);
     expect(lines[0].previousElementSibling?.tagName).toBe('FIELDSET');
+    const labelField = lines[0].previousElementSibling!;
+    expect(labelField.getAttribute('aria-describedby')?.split(' ')).toContain(lines[0].id);
+    expect(cards(target)[1].querySelector('fieldset')?.getAttribute('aria-describedby') ?? '').not.toContain('missing');
   });
 
   it('has no axe violation with two choices and Remove disabled', async () => {
@@ -353,7 +355,10 @@ describe('ChoiceEditor', () => {
     const target = render({
       choices: ['1', '2', '4', '3', '5'].map((value, index) => choice(`c${index}`, String(index), `L${index}`, value))
     });
-    expect(byTestId(target, 'admin-question-editor-scale-warning')).not.toBeNull();
+    const warning = byTestId(target, 'admin-question-editor-scale-warning')!;
+    expect(warning).not.toBeNull();
+    const fieldset = byTestId(target, 'admin-question-editor-choices')!;
+    expect(fieldset.getAttribute('aria-describedby')?.split(' ')).toContain(warning.id);
     await expectNoAxeViolations(target);
   });
 });

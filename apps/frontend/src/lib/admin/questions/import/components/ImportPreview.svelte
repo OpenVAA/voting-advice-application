@@ -2,19 +2,19 @@
 
 # Import preview
 
-The body of the question import's preview: what the file would change, row by row, and the acknowledgement of the answered questions' changes.
+The body of the question import's preview: what the file would change, row by row, and the confirmation of the answered questions' changes.
 
 - The file line names the file, its format and its size; the file's own notices follow it once.
 - The summary band counts what the import would do.
-- The rows are in a region of their own that scrolls and takes focus. In a dialog it gives up height first, down to 10rem, so the summary, the acknowledgement and the dialog's actions stay in view; it is never taller than its rows. Its sections come in a fixed order — Errors, Needs confirmation, Create, Update, Unchanged — each shown only when it has rows, the Needs confirmation heading in the error colour with a warning icon; a row is in exactly one of them, in file order. Unchanged is closed by default and its rows are one line each unless they carry notices.
-- The acknowledgement checkbox shows only when an answered question's change alters what its answers mean; one tick covers every listed row.
+- The rows are in a region of their own that scrolls and takes focus. In a dialog it gives up height first, down to 10rem, so the summary, the confirmation and the dialog's actions stay in view; it is never taller than its rows. Its sections come in a fixed order — Errors, Needs confirmation, Create, Update, Unchanged — each shown only when it has rows, the Needs confirmation heading in the error colour with a warning icon; a row is in exactly one of them, in file order. Unchanged is closed by default and its rows are one line each unless they carry notices.
+- The confirmation checkbox shows only when an answered question's change alters what its answers mean; one tick covers every listed row.
 
 ### Properties
 
 - `plan`: the plan to show.
 - `read`: the parsed file's name, format and size.
 - `defaultLocale`: the project's default locale.
-- `acknowledged`: whether the acknowledgement is ticked. @default false
+- `confirmed`: whether the confirmation is ticked. @default false
 - `serverCheckPending`: whether the server check waits for the errors to be fixed. @default false
 - `categoryNames`: the display name of each category by its external id.
 - `idPrefix`: the prefix of the ids inside. @default a generated id
@@ -22,7 +22,7 @@ The body of the question import's preview: what the file would change, row by ro
 
 ### Callbacks
 
-- `onAcknowledge`: called with the acknowledgement's new state when it is ticked or unticked.
+- `onConfirm`: called with the confirmation's new state when it is ticked or unticked.
 
 ### Usage
 
@@ -31,19 +31,19 @@ The body of the question import's preview: what the file would change, row by ro
   plan={session.plan}
   read={session.read}
   defaultLocale={getDefaultLocale()}
-  acknowledged={session.acknowledged}
-  onAcknowledge={(checked) => session.setAcknowledged(checked)} />
+  confirmed={session.confirmed}
+  onConfirm={(checked) => session.setConfirmed(checked)} />
 ```
 -->
 
 <script lang="ts">
   import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { projectLocaleNames } from '#lib/admin/utils/localeNames.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import ImportRow from './ImportRow.svelte';
   import ImportSummary from './ImportSummary.svelte';
-  import { projectLocaleNames } from '../../readinessMessages';
   import { fileLine, noticeMessage } from '../importMessages';
   import type { TranslationKey } from '#types/index.ts';
   import type { ImportMessageContext } from '../importMessages';
@@ -56,8 +56,8 @@ The body of the question import's preview: what the file would change, row by ro
     plan,
     read,
     defaultLocale,
-    acknowledged = false,
-    onAcknowledge,
+    confirmed = false,
+    onConfirm,
     serverCheckPending = false,
     categoryNames = {},
     idPrefix = uid,
@@ -77,11 +77,11 @@ The body of the question import's preview: what the file would change, row by ro
   const fullHeight = $derived(rowsHeight + regionOuterHeight - regionInnerHeight);
 
   /** The sections shown as lists, in their order; Unchanged follows as a closed disclosure. */
-  type ListedSection = 'errors' | 'acknowledge' | 'create' | 'update';
-  const LISTED: ReadonlyArray<ListedSection> = ['errors', 'acknowledge', 'create', 'update'];
+  type ListedSection = 'errors' | 'confirm' | 'create' | 'update';
+  const LISTED: ReadonlyArray<ListedSection> = ['errors', 'confirm', 'create', 'update'];
   const INTROS: Partial<Record<ListedSection, TranslationKey>> = {
     errors: 'adminApp.import.sections.errorsIntro',
-    acknowledge: 'adminApp.import.sections.acknowledgeIntro'
+    confirm: 'adminApp.import.sections.confirmIntro'
   };
 
   const messageContext: ImportMessageContext = $derived({ t, locale: ctx.locale, localeNames });
@@ -89,14 +89,14 @@ The body of the question import's preview: what the file would change, row by ro
   const sections = $derived.by(() => {
     const grouped: Record<ListedSection | 'unchanged', Array<ImportPlanRow>> = {
       errors: [],
-      acknowledge: [],
+      confirm: [],
       create: [],
       update: [],
       unchanged: []
     };
     for (const row of plan.rows) {
       if (row.outcome === 'error') grouped.errors.push(row);
-      else if (row.acknowledge) grouped.acknowledge.push(row);
+      else if (row.confirm) grouped.confirm.push(row);
       else if (row.outcome === 'create') grouped.create.push(row);
       else if (row.outcome === 'update') grouped.update.push(row);
       else grouped.unchanged.push(row);
@@ -108,8 +108,8 @@ The body of the question import's preview: what the file would change, row by ro
     return row.categoryExternalId ? categoryNames[row.categoryExternalId] : undefined;
   }
 
-  function handleAcknowledge(event: Event): void {
-    onAcknowledge?.((event.currentTarget as HTMLInputElement).checked);
+  function handleConfirm(event: Event): void {
+    onConfirm?.((event.currentTarget as HTMLInputElement).checked);
   }
 </script>
 
@@ -150,7 +150,7 @@ The body of the question import's preview: what the file would change, row by ro
             class="gap-sm flex flex-col"
             aria-labelledby="{idPrefix}-section-{key}"
             data-testid="admin-import-section-{key}">
-            {#if key === 'acknowledge'}
+            {#if key === 'confirm'}
               <h3 id="{idPrefix}-section-{key}" class="text-md text-error gap-xs flex items-center">
                 <Icon name="warning" aria-hidden="true" />
                 {t(`adminApp.import.sections.${key}`, { count: rows.length })}
@@ -186,14 +186,14 @@ The body of the question import's preview: what the file would change, row by ro
     </div>
   </div>
 
-  {#if plan.acknowledgeSet.length}
+  {#if plan.confirmSet.length}
     <FormField
       type="checkbox"
-      id="{idPrefix}-acknowledge"
-      label={t('adminApp.import.acknowledge.label', { count: plan.acknowledgeSet.length })}
-      hint={t('adminApp.import.acknowledge.hint')}
-      checked={acknowledged}
-      onchange={handleAcknowledge}
-      data-testid="admin-import-acknowledge" />
+      id="{idPrefix}-confirm"
+      label={t('adminApp.import.confirm.label', { count: plan.confirmSet.length })}
+      hint={t('adminApp.import.confirm.hint')}
+      checked={confirmed}
+      onchange={handleConfirm}
+      data-testid="admin-import-confirm" />
   {/if}
 </div>

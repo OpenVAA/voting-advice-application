@@ -170,16 +170,16 @@ export function createAdminQuestionImportDialog(page: Page) {
       return preview.locator(`[data-testid="${IMPORT_TEST_IDS.row}"][data-external-id="${externalId}"]`);
     },
 
-    /** Tick the acknowledgement and wait until it is checked. */
-    async acknowledge(): Promise<void> {
-      const box = dialog.getByTestId(IMPORT_TEST_IDS.acknowledge);
+    /** Tick the confirmation and wait until it is checked. */
+    async confirm(): Promise<void> {
+      const box = dialog.getByTestId(IMPORT_TEST_IDS.confirm);
       await box.check();
       await expect(box).toBeChecked();
     },
 
-    /** Untick the acknowledgement and wait until it is unchecked. */
-    async unacknowledge(): Promise<void> {
-      const box = dialog.getByTestId(IMPORT_TEST_IDS.acknowledge);
+    /** Untick the confirmation and wait until it is unchecked. */
+    async unconfirm(): Promise<void> {
+      const box = dialog.getByTestId(IMPORT_TEST_IDS.confirm);
       await box.uncheck();
       await expect(box).not.toBeChecked();
     },

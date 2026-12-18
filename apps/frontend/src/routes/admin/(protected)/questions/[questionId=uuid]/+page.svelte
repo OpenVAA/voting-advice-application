@@ -10,11 +10,10 @@ One question's editor: its texts in every project locale, its type, choices and 
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { QuestionForm } from '#lib/admin/questions/components/index.ts';
-  import { displayName } from '#lib/admin/questions/labels.ts';
+  import { categoryTitle, questionTitle } from '#lib/admin/questions/labels.ts';
   import { scopeChoicesOf } from '#lib/admin/questions/scopeChoices.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import { getDefaultLocale } from '#lib/i18n/index.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { QuestionFormActionResult } from '#lib/admin/questions/components/index.ts';
@@ -50,8 +49,7 @@ One question's editor: its texts in every project locale, its type, choices and 
   });
 
   const questionName = $derived(
-    (data.question && displayName(data.question.name, ctx.locale, getDefaultLocale())) ||
-      t('adminApp.questions.question.untitled')
+    data.question ? questionTitle(data.question, ctx.locale, t) : t('adminApp.questions.question.untitled')
   );
 
   /**
@@ -77,8 +75,7 @@ One question's editor: its texts in every project locale, its type, choices and 
     const saved = t('adminApp.questions.editor.saved', { question: questionName });
     if (!form.movedTo) return saved;
     const target = data.categories.find(({ id }) => id === form.movedTo);
-    const category =
-      (target && displayName(target.name, ctx.locale, getDefaultLocale())) || t('adminApp.questions.category.untitled');
+    const category = target ? categoryTitle(target, ctx.locale, t) : t('adminApp.questions.category.untitled');
     return `${saved} ${t('adminApp.questions.editor.movedCategory', { category })}`;
   });
 

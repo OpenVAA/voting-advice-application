@@ -1,5 +1,6 @@
-import { isEqualJson, isPlainObject } from '@openvaa/app-shared';
+import { isEqualJson, isPlainObject, QUESTION_TABLE_LOCALIZED_FIELDS } from '@openvaa/app-shared';
 import type { InterchangeChoice } from '@openvaa/app-shared';
+import type { ImportItem } from '#lib/admin/questions/import/importValues.ts';
 
 /**
  * The field-level changes an import makes to one item: only the paths whose value changes, each with its value before and after.
@@ -8,24 +9,32 @@ import type { InterchangeChoice } from '@openvaa/app-shared';
  */
 
 /**
- * One changed value.
- * - `field`: the item key.
- * - `locale`: for a localized field or a choice label, the locale.
- * - `choiceId`: for a choice's label or value, the `String` of its id.
- * - `key`: for a choice, `label`, `normalizableValue`, or `order` for the list of ids (whose `before` and `after` are those ids as text).
- * - `path`: for `custom_data`, `settings` and `color`, the key path of the value.
- * - `cleared`: set when a value is removed.
+ * Where in an item a value is, as changes, issues and notices name it.
+ * - `field`: an item key as a whole.
+ * - `locale`: one locale of a localized field.
+ * - `path`: one key path of `custom_data`, `settings` or `color`.
+ * - `choiceLabel`, `choiceValue`: one locale of a choice's label, or its value, by the choice's id.
+ * - `choiceOrder`: the list of choice ids, whose `before` and `after` are those ids.
  */
-export type FieldChange = {
-  field: string;
-  locale?: string;
-  choiceId?: string;
-  key?: 'label' | 'normalizableValue' | 'order';
-  path?: ReadonlyArray<string>;
-  before: unknown;
-  after: unknown;
-  cleared?: boolean;
-};
+export type FieldRef =
+  | { at: 'field'; field: string }
+  | { at: 'locale'; field: string; locale: string }
+  | { at: 'path'; field: string; path: ReadonlyArray<string> }
+  | { at: 'choiceLabel'; choiceId: string; locale: string }
+  | { at: 'choiceValue'; choiceId: string }
+  | { at: 'choiceOrder' };
+
+/** One changed value: where it is, its value before and after, and `cleared` when it is removed. */
+export type FieldChange = { ref: FieldRef; before: unknown; after: unknown; cleared?: true };
+
+/**
+ * The item key a reference is in.
+ * @param ref - The reference.
+ * @returns The key; `choices` for a choice reference.
+ */
+export function fieldOfRef(ref: FieldRef): string {
+  return 'field' in ref ? ref.field : 'choices';
+}
 
 /** What a comparison reads besides the items. */
 export type FieldChangesOptions = {
@@ -34,9 +43,6 @@ export type FieldChangesOptions = {
   /** The locale a plain-text choice label is read in. */
   defaultLocale: string;
 };
-
-/** An item of either kind, read key by key. */
-type Item = Readonly<Record<string, unknown>>;
 
 /** The item keys in the order their changes are listed; any other key follows alphabetically. */
 const FIELD_ORDER: ReadonlyArray<string> = [
@@ -61,9 +67,6 @@ const FIELD_ORDER: ReadonlyArray<string> = [
   'entity_type'
 ];
 
-/** The localized fields, compared per locale. */
-const LOCALIZED_KEYS: ReadonlyArray<string> = ['name', 'short_name', 'info'];
-
 /** The objects compared per key path. */
 const OBJECT_KEYS: ReadonlyArray<string> = ['color', 'custom_data', 'settings'];
 
@@ -76,24 +79,29 @@ const OBJECT_KEYS: ReadonlyArray<string> = ['color', 'custom_data', 'settings'];
  * @param options - The project's locales and default locale.
  * @returns The changes, in field order; empty when nothing changes.
  */
-export function fieldChanges(stored: Item | undefined, merged: Item, options: FieldChangesOptions): Array<FieldChange> {
-  const before: Item = stored ?? {};
+export function fieldChanges(
+  stored: Readonly<ImportItem> | undefined,
+  merged: Readonly<ImportItem>,
+  options: FieldChangesOptions
+): Array<FieldChange> {
+  const before: Readonly<ImportItem> = stored ?? {};
   const changes: Array<FieldChange> = [];
   const keys = [...new Set([...Object.keys(before), ...Object.keys(merged)])]
     .filter((key) => key !== 'external_id')
     .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 
   for (const field of keys) {
-    if (LOCALIZED_KEYS.includes(field))
-      for (const change of localeChanges(before[field], merged[field], options)) changes.push({ field, ...change });
+    if ((QUESTION_TABLE_LOCALIZED_FIELDS as ReadonlyArray<string>).includes(field))
+      changes.push(
+        ...localeChanges(before[field], merged[field], options, (locale) => ({ at: 'locale', field, locale }))
+      );
     else if (OBJECT_KEYS.includes(field))
-      for (const change of objectChanges(canonical(before[field]), canonical(merged[field]), []))
-        changes.push({ field, ...change });
+      changes.push(...objectChanges(field, canonical(before[field]), canonical(merged[field]), []));
     else if (field === 'choices') changes.push(...choiceChanges(before.choices, merged.choices, options));
     else {
       const from = canonicalValue(before[field]);
       const to = canonicalValue(merged[field]);
-      if (!isEqualJson(from, to)) changes.push(change({ field }, from, to));
+      if (!isEqualJson(from, to)) changes.push(change({ at: 'field', field }, from, to));
     }
   }
   return changes;
@@ -106,7 +114,11 @@ export function fieldChanges(stored: Item | undefined, merged: Item, options: Fi
  * @param options - The project's locales and default locale.
  * @returns `true` when {@link fieldChanges} lists nothing.
  */
-export function isUnchanged(stored: Item | undefined, merged: Item, options: FieldChangesOptions): boolean {
+export function isUnchanged(
+  stored: Readonly<ImportItem> | undefined,
+  merged: Readonly<ImportItem>,
+  options: FieldChangesOptions
+): boolean {
   return fieldChanges(stored, merged, options).length === 0;
 }
 
@@ -117,28 +129,26 @@ function rank(field: string): number {
 }
 
 /** A change with its `cleared` flag when the value is removed. */
-function change<TChange extends Partial<Omit<FieldChange, 'before' | 'after' | 'cleared'>>>(
-  where: TChange,
-  before: unknown,
-  after: unknown
-): TChange & Pick<FieldChange, 'before' | 'after' | 'cleared'> {
-  return { ...where, before, after, ...(after === undefined && before !== undefined ? { cleared: true } : {}) };
+function change(ref: FieldRef, before: unknown, after: unknown): FieldChange {
+  return { ref, before, after, ...(after === undefined && before !== undefined ? { cleared: true as const } : {}) };
 }
 
-/** The changed locales of two localized values, in the project's locale order. */
+/** The changed locales of two localized values, in the project's locale order, each named by `refOf`. */
 function localeChanges(
   before: unknown,
   after: unknown,
-  options: FieldChangesOptions
-): Array<Pick<FieldChange, 'locale' | 'before' | 'after' | 'cleared'>> {
-  const from = translations(before);
-  const to = translations(after);
+  options: FieldChangesOptions,
+  refOf: (locale: string) => FieldRef,
+  defaultLocale?: string
+): Array<FieldChange> {
+  const from = translations(before, defaultLocale);
+  const to = translations(after, defaultLocale);
   const locales = [...new Set([...Object.keys(from), ...Object.keys(to)])].sort(
     (a, b) => localeRank(a, options) - localeRank(b, options) || a.localeCompare(b)
   );
   return locales
     .filter((locale) => from[locale] !== to[locale])
-    .map((locale) => change({ locale }, from[locale], to[locale]));
+    .map((locale) => change(refOf(locale), from[locale], to[locale]));
 }
 
 /** The position of a locale in the project's locales, past their end for any other locale. */
@@ -156,22 +166,18 @@ function translations(value: unknown, defaultLocale?: string): Record<string, st
   );
 }
 
-/** The changed leaves of two canonical JSON values, by key path; a value that is not an object on either side is a leaf. */
-function objectChanges(
-  before: unknown,
-  after: unknown,
-  path: Array<string>
-): Array<Pick<FieldChange, 'path' | 'before' | 'after' | 'cleared'>> {
+/** The changed leaves of two canonical JSON values of `field`, by key path; a value that is not an object on either side is a leaf. */
+function objectChanges(field: string, before: unknown, after: unknown, path: Array<string>): Array<FieldChange> {
   if (isEqualJson(before, after)) return [];
   if (isPlainObject(before) || isPlainObject(after)) {
     const from = isPlainObject(before) ? before : {};
     const to = isPlainObject(after) ? after : {};
     if ((before === undefined || isPlainObject(before)) && (after === undefined || isPlainObject(after))) {
       const keys = [...new Set([...Object.keys(from), ...Object.keys(to)])].sort();
-      return keys.flatMap((key) => objectChanges(from[key], to[key], [...path, key]));
+      return keys.flatMap((key) => objectChanges(field, from[key], to[key], [...path, key]));
     }
   }
-  return [change({ path }, before, after)];
+  return [change({ at: 'path', field, path }, before, after)];
 }
 
 /** The changes of two choice lists: the id order, then each merged choice's label locales and value. */
@@ -183,22 +189,24 @@ function choiceChanges(before: unknown, after: unknown, options: FieldChangesOpt
   const idsAfter = to.map(({ id }) => id);
   if (!isEqualJson(idsBefore, idsAfter))
     changes.push(
-      change(
-        { field: 'choices', key: 'order' as const },
-        from.length > 0 ? idsBefore.map(String) : undefined,
-        to.length > 0 ? idsAfter.map(String) : undefined
-      )
+      change({ at: 'choiceOrder' }, from.length > 0 ? idsBefore : undefined, to.length > 0 ? idsAfter : undefined)
     );
   for (const choice of to) {
-    const previous = from.find(({ id }) => typeof id === typeof choice.id && Object.is(id, choice.id));
-    const where = { field: 'choices', choiceId: String(choice.id) };
-    const labelsBefore = translations(previous?.label, options.defaultLocale);
-    for (const entry of localeChanges(labelsBefore, translations(choice.label, options.defaultLocale), options))
-      changes.push({ ...where, key: 'label', ...entry });
+    const choiceId = choice.id;
+    const previous = from.find(({ id }) => id === choiceId);
+    changes.push(
+      ...localeChanges(
+        previous?.label,
+        choice.label,
+        options,
+        (locale) => ({ at: 'choiceLabel', choiceId, locale }),
+        options.defaultLocale
+      )
+    );
     const valueBefore = canonical(previous?.normalizableValue);
     const valueAfter = canonical(choice.normalizableValue);
     if (!Object.is(valueBefore, valueAfter))
-      changes.push(change({ ...where, key: 'normalizableValue' as const }, valueBefore, valueAfter));
+      changes.push(change({ at: 'choiceValue', choiceId }, valueBefore, valueAfter));
   }
   return changes;
 }

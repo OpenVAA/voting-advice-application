@@ -104,8 +104,7 @@ export function storedSnapshot(doc: QuestionInterchange, options: StoredSnapshot
       })),
       questions: exported.questions.map((item, index) => ({
         item,
-        row: editorRows[index],
-        updated_at: editorRows[index].updated_at
+        editorRow: editorRows[index]
       })),
       scope: { elections: Object.fromEntries(elections), constituencies: Object.fromEntries(constituencies) }
     }

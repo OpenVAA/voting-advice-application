@@ -17,7 +17,7 @@
 
 import { log } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
-import { projectLocales } from '#lib/admin/questions/readinessMessages.ts';
+import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { t } from '#lib/i18n/index.ts';
 import { loadQuestionEditor, saveQuestionEdit } from '#lib/server/admin/questionEditor.ts';
@@ -57,7 +57,6 @@ export const actions = {
       id: params.questionId,
       form,
       locales,
-      defaultLocale: locales[0],
       scope: await readScopeChoices({ fetch, locals })
     });
     return reply.status === 200 ? reply.body : fail(reply.status, reply.body);

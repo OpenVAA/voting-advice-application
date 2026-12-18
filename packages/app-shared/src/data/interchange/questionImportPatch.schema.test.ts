@@ -5,11 +5,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   CategoryPatchSchema,
+  QUESTION_IMPORT_CLEARABLE_KEYS,
   QUESTION_IMPORT_MAX_ITEMS,
   QuestionImportPatchSchema,
   QuestionPatchSchema
 } from './questionImportPatch.schema';
-import { INTERCHANGE_FORBIDDEN_KEYS } from './questionInterchange.schema';
+import { INTERCHANGE_FORBIDDEN_KEYS, InterchangeQuestionObjectSchema } from './questionInterchange.schema';
 import { issuesFromZod } from './questionInterchangeErrors';
 import type { z } from 'zod';
 import type { InterchangeIssue } from './questionInterchangeErrors';
@@ -88,6 +89,13 @@ describe('QuestionPatchSchema', () => {
     it('in a choice label locale', () => {
       expect(questionIssues({ choices: [{ id: '1', label: { en: TOKEN } }, { id: '2' }] })).toEqual([]);
     });
+  });
+
+  it('accepts the clear token as a whole value on exactly the clearable keys', () => {
+    const accepting = Object.keys(InterchangeQuestionObjectSchema.shape).filter(
+      (key) => questionIssues({ [key]: TOKEN }).length === 0
+    );
+    expect(accepting.sort()).toEqual([...QUESTION_IMPORT_CLEARABLE_KEYS].sort());
   });
 
   describe('refuses the clear token on a value that cannot be empty with clear_required', () => {

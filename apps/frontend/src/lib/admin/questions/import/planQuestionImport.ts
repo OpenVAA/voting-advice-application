@@ -8,7 +8,7 @@ import {
   QUESTION_INTERCHANGE_VERSION,
   toBulkImportItems
 } from '@openvaa/app-shared';
-import { fieldChanges, isUnchanged } from '#lib/admin/questions/import/fieldChanges.ts';
+import { fieldChanges, fieldOfRef, isUnchanged } from '#lib/admin/questions/import/fieldChanges.ts';
 import { mergeCategory, mergeQuestion } from '#lib/admin/questions/import/mergeItem.ts';
 import {
   applyStatus,
@@ -16,7 +16,7 @@ import {
   autoCategories,
   locateIssue,
   rowNotices,
-  semanticAcknowledgement,
+  semanticConfirmation,
   serverVerdicts
 } from '#lib/admin/questions/import/planPolicy.ts';
 import { questionSafetyIssues } from '#lib/admin/questions/questionSafety.ts';
@@ -41,22 +41,20 @@ import type {
   ImportRowVersion,
   PlanQuestionImportInput
 } from '#lib/admin/questions/import/importPlan.type.ts';
+import type { ImportItem } from '#lib/admin/questions/import/importValues.ts';
 import type { ItemIssue, PlanningRow } from '#lib/admin/questions/import/planPolicy.ts';
 import type { QuestionSafetyCode } from '#lib/admin/questions/questionSafety.ts';
 
 /**
- * The question import's planner: from a patch, a snapshot of the stored rows, the answer counts and the server's verdicts, the outcome of every row, its changes, errors and notices, the questions needing acknowledgement and the commit with its row versions.
+ * The question import's planner: from a patch, a snapshot of the stored rows, the answer counts and the server's verdicts, the outcome of every row, its changes, errors and notices, the questions needing confirmation and the commit with its row versions.
  *
  * The browser runs it for the preview and the server runs it again, on rows it has just read, as the authority for the check and the commit, so the two never disagree. It answers codes and data, never text.
  */
 
-/** An item of either kind, read key by key. */
-type Item = Record<string, unknown>;
-
-/** The voter-safety codes as plan issue codes; a choice without a value is the interchange code for it. */
+/** The voter-safety codes as plan issue codes; a choice without a value, an empty range and a flat scale are the interchange codes for them. */
 const SAFETY_CODES: Record<QuestionSafetyCode, ImportIssue['code']> = {
-  rangeEmpty: 'range_empty',
-  scaleFlat: 'scale_flat',
+  rangeEmpty: 'zero_value_range',
+  scaleFlat: 'zero_value_range',
   minAboveMax: 'min_above_max',
   rankingIdsNotText: 'ranking_ids_not_text',
   choiceValueMissing: 'missing_normalizable_value'
@@ -68,7 +66,7 @@ const SCOPE_KEYS = ['elections', 'constituencies'] as const;
 /**
  * Plan an import.
  *
- * Each item of the patch is matched by kind and external id to its stored row and merged with it; the merged item is validated whole with the document schemas, then a created or updated question with the voter-safety rule, and its scope references are checked against the project. The policy steps follow in this order: the server's verdicts, the categories the import creates, the status, the order keys and the notices; the semantic acknowledgement is decided last, for the updates. A row with any issue is an error; a row with no stored match is a create; one whose merge changes nothing is unchanged; any other is an update. The commit carries whole items for creates and, for updates, the external id with only the changed values (a cleared value as `null`), and the stored version of every touched row, `null` for each created external id. The commit is `null` when any row has an error or no row would change.
+ * Each item of the patch is matched by kind and external id to its stored row and merged with it; the merged item is validated whole with the document schemas, then a created or updated question with the voter-safety rule, and its scope references are checked against the project. The policy steps follow in this order: the server's verdicts, the categories the import creates, the status, the order keys and the notices; the semantic confirmation is decided last, for the updates. A row with any issue is an error; a row with no stored match is a create; one whose merge changes nothing is unchanged; any other is an update. The commit carries whole items for creates and, for updates, the external id with only the changed values (a cleared value as `null`), and the stored version of every touched row, `null` for each created external id. The commit is `null` when any row has an error or no row would change.
  * @param input - The patch, the stored rows, the answer counts, the server's verdicts and the project's locales.
  * @returns The plan.
  */
@@ -82,12 +80,12 @@ export function planQuestionImport(input: PlanQuestionImportInput): ImportPlan {
 
   function planEntry(
     kind: 'category' | 'question',
-    entry: { item: Item; source: ImportSource; paths: Array<ImportPathValue> }
+    entry: { item: ImportItem; source: ImportSource; paths: Array<ImportPathValue> }
   ): PlanningRow {
     const { item, source, paths } = entry;
     const externalId = String(item.external_id);
     const storedEntry = kind === 'category' ? storedCategories.get(externalId) : storedQuestions.get(externalId);
-    const storedItem: Item | undefined = storedEntry?.item;
+    const storedItem: ImportItem | undefined = storedEntry?.item;
     const merge =
       kind === 'category'
         ? mergeCategory(
@@ -104,7 +102,7 @@ export function planQuestionImport(input: PlanQuestionImportInput): ImportPlan {
             source.columns,
             options
           );
-    const merged: Item = merge.merged;
+    const merged: ImportItem = merge.merged;
     if (typeof item.sort_order === 'number') merged.sort_order = item.sort_order;
 
     const storedName = storedItem?.name as LocalizedString | undefined;
@@ -114,7 +112,7 @@ export function planQuestionImport(input: PlanQuestionImportInput): ImportPlan {
       patchItem: item,
       paths,
       storedItem,
-      ...(storedEntry && 'row' in storedEntry ? { storedRow: storedEntry.row } : {}),
+      ...(storedEntry && 'editorRow' in storedEntry ? { storedEditorRow: storedEntry.editorRow } : {}),
       merged,
       cleared: merge.cleared,
       row: {
@@ -124,9 +122,9 @@ export function planQuestionImport(input: PlanQuestionImportInput): ImportPlan {
         outcome: 'unchanged',
         changes: [],
         issues: [],
-        notices: merge.noticeCandidates.map(({ code, field, column }) => ({
+        notices: merge.noticeCandidates.map(({ code, ref, column }) => ({
           code,
-          params: { field },
+          params: { ref },
           ...(column ? { column } : {})
         })),
         names: { ...(fileName ? { file: fileName } : {}), ...(storedName ? { stored: storedName } : {}) }
@@ -177,7 +175,7 @@ export function planQuestionImport(input: PlanQuestionImportInput): ImportPlan {
       row.issues.length > 0 ? 'error' : !storedItem ? 'create' : row.changes.length === 0 ? 'unchanged' : 'update';
     if (row.kind === 'question' && typeof merged.category === 'string') row.categoryExternalId = merged.category;
   }
-  semanticAcknowledgement(
+  semanticConfirmation(
     planning.filter(({ row }) => row.outcome === 'update' || row.kind !== 'question'),
     input
   );
@@ -190,7 +188,7 @@ export function planQuestionImport(input: PlanQuestionImportInput): ImportPlan {
   const absentCount =
     stored.categories.filter(({ item }) => !named.categories.has(item.external_id)).length +
     stored.questions.filter(({ item }) => !named.questions.has(item.external_id)).length;
-  const acknowledgeSet = rows.filter(({ acknowledge }) => acknowledge).map(({ externalId }) => externalId);
+  const confirmSet = rows.filter(({ confirm }) => confirm).map(({ externalId }) => externalId);
 
   return {
     rows,
@@ -199,19 +197,19 @@ export function planQuestionImport(input: PlanQuestionImportInput): ImportPlan {
     summary: {
       create: count(rows, 'create'),
       update: count(rows, 'update'),
-      acknowledge: acknowledgeSet.length,
+      confirm: confirmSet.length,
       unchanged: count(rows, 'unchanged'),
       errors: count(rows, 'error'),
-      draftCategories: rows.filter(({ kind }) => kind === 'autoCategory').length,
+      autoCategories: rows.filter(({ kind }) => kind === 'autoCategory').length,
       notices: fileNotices.length + rows.reduce((sum, { notices }) => sum + notices.length, 0)
     },
-    acknowledgeSet,
-    commit: buildCommit(planning, acknowledgeSet, stored)
+    confirmSet,
+    commit: buildCommit(planning, confirmSet, stored)
   };
 }
 
 /** A required key the merge left absent as `invalid_type`, the code a missing value answers, whatever its schema (an enum answers `invalid_value`). */
-function missingAsType(issue: InterchangeIssue, merged: Item): InterchangeIssue {
+function missingAsType(issue: InterchangeIssue, merged: ImportItem): InterchangeIssue {
   const [key] = issue.path;
   if (issue.path.length !== 1 || typeof key !== 'string' || merged[key] !== undefined || issue.code !== 'invalid_value')
     return issue;
@@ -234,7 +232,7 @@ function safetyIssues(question: InterchangeQuestion): Array<ItemIssue> {
 }
 
 /** The scope references of an item that name no election or constituency of the project. */
-function scopeIssues(merged: Item, scope: PlanQuestionImportInput['stored']['scope']): Array<ItemIssue> {
+function scopeIssues(merged: ImportItem, scope: PlanQuestionImportInput['stored']['scope']): Array<ItemIssue> {
   return SCOPE_KEYS.flatMap((key) => {
     const list = merged[key];
     if (!Array.isArray(list)) return [];
@@ -299,7 +297,7 @@ function count(rows: ReadonlyArray<ImportPlanRow>, outcome: ImportPlanRow['outco
  */
 function buildCommit(
   planning: ReadonlyArray<PlanningRow>,
-  acknowledged: Array<string>,
+  confirmed: Array<string>,
   stored: PlanQuestionImportInput['stored']
 ): ImportCommit | null {
   if (planning.some(({ row }) => row.outcome === 'error')) return null;
@@ -307,7 +305,7 @@ function buildCommit(
   if (touched.length === 0) return null;
   const storedVersions = new Map<string, string>([
     ...stored.categories.map(({ item, updated_at }) => [`category:${item.external_id}`, updated_at] as const),
-    ...stored.questions.map(({ item, updated_at }) => [`question:${item.external_id}`, updated_at] as const)
+    ...stored.questions.map(({ item, editorRow }) => [`question:${item.external_id}`, editorRow.updated_at] as const)
   ]);
 
   const question_categories: Array<ImportCommitCategoryItem> = [];
@@ -321,7 +319,7 @@ function buildCommit(
       question_categories: kind === 'category' ? [merged as InterchangeCategory] : [],
       questions: kind === 'question' ? [merged as InterchangeQuestion] : []
     });
-    const whole: Item = kind === 'category' ? bulk.question_categories[0] : bulk.questions[0];
+    const whole: ImportItem = kind === 'category' ? bulk.question_categories[0] : bulk.questions[0];
     const item = row.outcome === 'create' ? whole : changedValues(whole, row);
     if (kind === 'category') question_categories.push(item as ImportCommitCategoryItem);
     else questions.push(item as ImportCommitQuestionItem);
@@ -331,12 +329,15 @@ function buildCommit(
       updated_at: row.outcome === 'create' ? null : (storedVersions.get(`${kind}:${row.externalId}`) ?? null)
     });
   }
-  return { items: { question_categories, questions }, versions, acknowledged: [...acknowledged] };
+  return { items: { question_categories, questions }, versions, confirmed: [...confirmed] };
 }
 
 /** An update's item: the external id and each changed value whole, a removed one as `null`. */
-function changedValues(whole: Item, row: ImportPlanRow): Item {
-  const item: Item = { external_id: row.externalId };
-  for (const { field } of row.changes) item[field] = Object.hasOwn(whole, field) ? whole[field] : null;
+function changedValues(whole: ImportItem, row: ImportPlanRow): ImportItem {
+  const item: ImportItem = { external_id: row.externalId };
+  for (const { ref } of row.changes) {
+    const field = fieldOfRef(ref);
+    item[field] = Object.hasOwn(whole, field) ? whole[field] : null;
+  }
   return item;
 }

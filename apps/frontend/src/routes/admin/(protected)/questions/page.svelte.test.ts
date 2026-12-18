@@ -48,9 +48,9 @@ const context = {
 };
 
 const mocks = vi.hoisted(() => ({
-  goto: vi.fn(),
+  goto: vi.fn(async (_url: unknown, _options?: unknown) => undefined),
   url: new URL('http://localhost/admin/questions'),
-  invalidateAll: vi.fn(async () => undefined),
+  refreshAll: vi.fn(async () => undefined),
   /** The callbacks the page registered with `beforeNavigate`. */
   navigationGuards: [] as Array<(navigation: unknown) => void>,
   /** The enhance callback of each enhanced form, and the form. */
@@ -69,7 +69,7 @@ vi.mock('#layouts/main/index.ts', () => ({
 vi.mock('$app/navigation', () => ({
   beforeNavigate: (guard: (navigation: unknown) => void) => mocks.navigationGuards.push(guard),
   goto: mocks.goto,
-  invalidateAll: mocks.invalidateAll
+  refreshAll: mocks.refreshAll
 }));
 vi.mock('$app/state', () => ({
   page: {
@@ -174,7 +174,7 @@ afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   mocks.goto.mockClear();
-  mocks.invalidateAll.mockClear();
+  mocks.refreshAll.mockClear();
   mocks.downloadBlob.mockReset();
   mocks.enhanced.length = 0;
   mocks.navigationGuards.length = 0;
@@ -656,7 +656,7 @@ describe('publishing on the questions list page', () => {
     expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe('');
     await submitToggle('q2', { type: 'failure', status: 409, data: { type: 'changed' } });
     expect(byTestId(target, 'admin-questions-refused')?.textContent).toContain(`${Q}.errors.writeFailed`);
-    expect(mocks.invalidateAll).not.toHaveBeenCalled();
+    expect(mocks.refreshAll).not.toHaveBeenCalled();
   });
 
   it('asks before publishing a category, stating how many questions become visible and how many drafts stay hidden', async () => {
@@ -681,7 +681,7 @@ describe('publishing on the questions list page', () => {
     expect(url).toBe('?/setCategoryDraft');
     expect(init.body.get('id')).toBe('cb');
     expect(init.body.get('draft')).toBe('false');
-    expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+    expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
     expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
       `${Q}.publish.categoryDone{"category":"Category cb","count":1}`
     );
@@ -703,7 +703,7 @@ describe('publishing on the questions list page', () => {
     expect(dialog).toBeDefined();
     expect(dialog?.textContent).toContain(`${Q}.publish.refused`);
     expect(dialog?.textContent).toContain('Question q3');
-    expect(mocks.invalidateAll).not.toHaveBeenCalled();
+    expect(mocks.refreshAll).not.toHaveBeenCalled();
   });
 
   it('asks before unpublishing a category and posts draft true', async () => {
@@ -768,9 +768,9 @@ function typePhrase(dialog: HTMLDialogElement, phrase: string): void {
   flushSync();
 }
 
-/** Replace the page's data on the next reload, as `invalidateAll` would. */
+/** Replace the page's data on the next reload, as `refreshAll` would. */
 function reloadWith(next: PageInput): void {
-  mocks.invalidateAll.mockImplementationOnce(async () => {
+  mocks.refreshAll.mockImplementationOnce(async () => {
     props.data = dataOf(next);
   });
 }
@@ -829,7 +829,7 @@ describe('deleting on the questions list page', () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { body: FormData }];
     expect(url).toBe('?/deleteQuestion');
     expect(init.body.get('id')).toBe('q3');
-    expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+    expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
     expect(dialog?.open).toBe(false);
     expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
       `${Q}.delete.questionDone{"question":"Question q3"}`
@@ -881,7 +881,7 @@ describe('deleting on the questions list page', () => {
     await settle();
     expect(openDialog()).toBe(dialog);
     expect(dialog?.textContent).toContain(`${Q}.errors.writeFailed`);
-    expect(mocks.invalidateAll).not.toHaveBeenCalled();
+    expect(mocks.refreshAll).not.toHaveBeenCalled();
   });
 
   it('Unpublish instead posts the question as a draft, closes the dialog and announces it', async () => {
@@ -1230,7 +1230,7 @@ describe('reordering on the questions list page', () => {
       { category_id: 'cb', question_ids: ['q2', 'q3'] },
       { category_id: 'ca', question_ids: ['q1'] }
     ]);
-    expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+    expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
     expect(byTestId(target, 'admin-questions-reorder-save')).toBeNull();
     expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(`${Q}.reorder.saved`);
     expect(sectionIds(target)).toEqual(['cb', 'ca']);
@@ -1279,7 +1279,7 @@ describe('reordering on the questions list page', () => {
     expect(alert?.textContent?.trim()).toBe(`${Q}.reorder.failed`);
     expect(byTestId(target, 'admin-questions-reorder-reload')).toBeNull();
     expect(sectionIds(target)).toEqual(['cb', 'ca']);
-    expect(mocks.invalidateAll).not.toHaveBeenCalled();
+    expect(mocks.refreshAll).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(byTestId(target, 'admin-questions-reorder-save'));
   });
 
@@ -1301,7 +1301,7 @@ describe('reordering on the questions list page', () => {
     reloadWith({ questions: [...QUESTIONS, question('q4', 'ca', { sort_order: 2 })] });
     reload.click();
     await settle();
-    expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+    expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
     expect(byTestId(target, 'admin-questions-reorder-save')).toBeNull();
     expect(rowIds(target, 'ca')).toEqual(['q1', 'q4']);
     expect(sectionIds(target)).toEqual(['ca', 'cb']);
@@ -1564,11 +1564,11 @@ describe('importing and exporting on the questions list page', () => {
       expect(button?.getAttribute('aria-disabled')).toBeNull();
       return button!;
     });
-    expect(mocks.invalidateAll).not.toHaveBeenCalled();
+    expect(mocks.refreshAll).not.toHaveBeenCalled();
     commit.click();
     await vi.waitFor(() => {
       flushSync();
-      expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+      expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
       expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
         'adminApp.import.result.pageBanner{"created":2,"updated":1}'
       );
@@ -1600,7 +1600,7 @@ describe('importing and exporting on the questions list page', () => {
     expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
       `adminApp.import.export.done${JSON.stringify({ fileName, categories: 2, questions: 3 })} adminApp.import.export.doneImages{"count":2}`
     );
-    expect(mocks.invalidateAll).not.toHaveBeenCalled();
+    expect(mocks.refreshAll).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(byTestId(target, 'admin-questions-export'));
   });
 });

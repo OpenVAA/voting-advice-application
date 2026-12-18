@@ -9,11 +9,10 @@ One question category's form: its names, description, type and scope. A save sta
   import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { CategoryForm } from '#lib/admin/questions/components/index.ts';
-  import { displayName } from '#lib/admin/questions/labels.ts';
+  import { categoryTitle } from '#lib/admin/questions/labels.ts';
   import { scopeChoicesOf } from '#lib/admin/questions/scopeChoices.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import { getDefaultLocale } from '#lib/i18n/index.ts';
   import type { ActionData, PageData } from './$types';
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -26,8 +25,7 @@ One question category's form: its names, description, type and scope. A save sta
   const scopeChoices = $derived(scopeChoicesOf(data.electionData, data.constituencyData));
 
   const categoryName = $derived(
-    (data.category && displayName(data.category.name, ctx.locale, getDefaultLocale())) ||
-      t('adminApp.questions.category.untitled')
+    data.category ? categoryTitle(data.category, ctx.locale, t) : t('adminApp.questions.category.untitled')
   );
 
   const saved = $derived(

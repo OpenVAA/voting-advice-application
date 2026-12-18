@@ -39,11 +39,6 @@ describe('catalogue coverage', () => {
     expect(IMPORT.issues).toHaveProperty([code]);
   });
 
-  it('has one server refusal among the issues, the answer fit', () => {
-    expect(IMPORT_PLAN_ISSUE_CODES.filter((code) => code.startsWith('refused_'))).toEqual(['refused_answers']);
-    expect(Object.keys(IMPORT.issues).filter((code) => code.startsWith('refused_'))).toEqual(['refused_answers']);
-  });
-
   it.each([...IMPORT_NOTICE_CODES])('has a message for the notice %s', (code) => {
     expect(IMPORT.notices).toHaveProperty([code]);
   });
@@ -144,7 +139,9 @@ describe('issueMessage parameters', () => {
     expect(issueMessage(issue({ code: 'near_clear_token', params: {} }), CTX)).toBe(
       `${I}.near_clear_token{"token":"${QUESTION_INTERCHANGE_CLEAR_TOKEN}"}`
     );
-    expect(noticeMessage({ code: 'emptyOverStored', params: { field: 'info', locale: 'fi' } }, CTX)).toBe(
+    expect(
+      noticeMessage({ code: 'emptyOverStored', params: { ref: { at: 'locale', field: 'info', locale: 'fi' } } }, CTX)
+    ).toBe(
       `${N}.emptyOverStored{"field":"${C}.fieldLocale{\\"field\\":\\"adminApp.questions.fields.info\\",\\"language\\":\\"Suomi\\"}","token":"#CLEAR"}`
     );
   });
@@ -158,6 +155,12 @@ describe('issueMessage parameters', () => {
     );
     expect(issueMessage(issue({ code: 'clear_required', path: ['questions', 0, 'name'] }), CTX)).toContain(
       `${I}.clear_required{\\"field\\":\\"adminApp.questions.editor.fields.name\\"}`
+    );
+  });
+
+  it('names a choice label column whose id contains a dot', () => {
+    expect(issueMessage(issue({ code: 'clear_not_allowed', column: 'choices.a.b.label.fi', row: 2 }), CTX)).toContain(
+      `${C}.choiceLabel{\\\\\\"choiceId\\\\\\":\\\\\\"a.b\\\\\\",\\\\\\"language\\\\\\":\\\\\\"Suomi\\\\\\"}`
     );
   });
 
@@ -265,7 +268,9 @@ describe('noticeMessage parameters', () => {
   });
 
   it('names the field of clearOnEmptyStored and gives the token', () => {
-    expect(notice({ code: 'clearOnEmptyStored', params: { field: 'choices.2.label.fi' } })).toBe(
+    expect(
+      notice({ code: 'clearOnEmptyStored', params: { ref: { at: 'choiceLabel', choiceId: '2', locale: 'fi' } } })
+    ).toBe(
       `${N}.clearOnEmptyStored{"field":"${C}.choiceLabel{\\"choiceId\\":\\"2\\",\\"language\\":\\"Suomi\\"}","token":"#CLEAR"}`
     );
   });
@@ -289,35 +294,44 @@ describe('commitRefusalKey', () => {
 describe('changeLabel', () => {
   it('names a localized change by its field and language', () => {
     expect(
-      changeLabel({ field: 'short_name', locale: 'fi', before: 'a', after: 'b' }, { ...CTX, kind: 'question' })
+      changeLabel(
+        { ref: { at: 'locale', field: 'short_name', locale: 'fi' }, before: 'a', after: 'b' },
+        { ...CTX, kind: 'question' }
+      )
     ).toBe(`${C}.fieldLocale{"field":"adminApp.questions.fields.shortName","language":"Suomi"}`);
   });
 
   it('names the name field by the kind of item', () => {
-    expect(changeLabel({ field: 'name', locale: 'en', before: 'a', after: 'b' }, { ...CTX, kind: 'question' })).toBe(
-      `${C}.fieldLocale{"field":"adminApp.questions.editor.fields.name","language":"English"}`
-    );
-    expect(changeLabel({ field: 'name', locale: 'en', before: 'a', after: 'b' }, { ...CTX, kind: 'category' })).toBe(
-      `${C}.fieldLocale{"field":"adminApp.questions.fields.name","language":"English"}`
-    );
+    expect(
+      changeLabel(
+        { ref: { at: 'locale', field: 'name', locale: 'en' }, before: 'a', after: 'b' },
+        { ...CTX, kind: 'question' }
+      )
+    ).toBe(`${C}.fieldLocale{"field":"adminApp.questions.editor.fields.name","language":"English"}`);
+    expect(
+      changeLabel(
+        { ref: { at: 'locale', field: 'name', locale: 'en' }, before: 'a', after: 'b' },
+        { ...CTX, kind: 'category' }
+      )
+    ).toBe(`${C}.fieldLocale{"field":"adminApp.questions.fields.name","language":"English"}`);
   });
 
   it('names a choice label, a choice value and the choice list', () => {
-    expect(
-      changeLabel({ field: 'choices', choiceId: '2', key: 'label', locale: 'sv', before: 'a', after: 'b' }, CTX)
-    ).toBe(`${C}.choiceLabel{"choiceId":"2","language":"Svenska"}`);
-    expect(changeLabel({ field: 'choices', choiceId: '2', key: 'normalizableValue', before: 1, after: 2 }, CTX)).toBe(
+    expect(changeLabel({ ref: { at: 'choiceLabel', choiceId: '2', locale: 'sv' }, before: 'a', after: 'b' }, CTX)).toBe(
+      `${C}.choiceLabel{"choiceId":"2","language":"Svenska"}`
+    );
+    expect(changeLabel({ ref: { at: 'choiceValue', choiceId: '2' }, before: 1, after: 2 }, CTX)).toBe(
       `${C}.choiceValue{"choiceId":"2"}`
     );
-    expect(changeLabel({ field: 'choices', key: 'order', before: '1,2', after: '1,2,3' }, CTX)).toBe(
+    expect(changeLabel({ ref: { at: 'choiceOrder' }, before: ['1', '2'], after: ['1', '2', '3'] }, CTX)).toBe(
       'adminApp.questions.editor.choices.legend'
     );
   });
 
   it('names a dotted path', () => {
-    expect(changeLabel({ field: 'custom_data', path: ['vaa', 'weight'], before: 1, after: 2 }, CTX)).toBe(
-      `${C}.path{"field":"${C}.fields.customData","path":"vaa.weight"}`
-    );
+    expect(
+      changeLabel({ ref: { at: 'path', field: 'custom_data', path: ['vaa', 'weight'] }, before: 1, after: 2 }, CTX)
+    ).toBe(`${C}.path{"field":"${C}.fields.customData","path":"vaa.weight"}`);
   });
 
   it('names the plain fields', () => {
@@ -338,7 +352,7 @@ describe('changeLabel', () => {
         'custom_data',
         'settings',
         'draft'
-      ].map((field) => [field, changeLabel({ field, before: 1, after: 2 }, CTX)])
+      ].map((field) => [field, changeLabel({ ref: { at: 'field', field }, before: 1, after: 2 }, CTX)])
     );
     expect(labels).toEqual({
       type: 'adminApp.questions.editor.fields.type',
@@ -384,7 +398,7 @@ describe('keys never come from the file', () => {
     expect(issueMessage(issue({ code: hostile as never, params: { id: hostile } }), CTX)).toBe(`${I}.unknown`);
     noticeMessage({ code: 'digitsId', params: { id: hostile, stored: hostile } }, CTX);
     issueMessage(issue({ code: 'duplicate_external_id', params: { external_id: hostile }, column: hostile }), CTX);
-    changeLabel({ field: hostile, before: 1, after: 2 }, CTX);
+    changeLabel({ ref: { at: 'field', field: hostile }, before: 1, after: 2 }, CTX);
     for (const key of keys) expect(key).toMatch(/^adminApp\.[A-Za-z_.]+$/);
   });
 });

@@ -10,7 +10,7 @@
 
 import { fail, redirect } from '@sveltejs/kit';
 import { newCategoryFields, parseCategoryForm } from '#lib/admin/questions/categoryForm.ts';
-import { projectLocales } from '#lib/admin/questions/readinessMessages.ts';
+import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { buildRoute } from '#lib/routes/index.ts';
 import { forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
@@ -27,7 +27,7 @@ export const actions = {
     if (!scope) return internalError(LOG_PREFIX, 'save.scopeChoices');
 
     const locales = projectLocales();
-    const parsed = parseCategoryForm(form, { locales, defaultLocale: locales[0], scope });
+    const parsed = parseCategoryForm(form, { locales, scope });
     if (parsed.type === 'invalid')
       return fail(422, { type: 'invalid' as const, errors: parsed.errors, values: parsed.values });
 

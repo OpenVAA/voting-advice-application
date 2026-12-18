@@ -151,13 +151,14 @@ describe('ImportRow', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('falls back from the UI locale to the default locale, the stored name and the external id', () => {
+  it("names a row by the file's name in any locale, then the stored name, then the external id", () => {
     const titles = [
       row({ names: { file: { en: 'Taxes' } } }),
       row({ names: { file: { sv: 'Skatter' }, stored: { en: 'Stored taxes' } } }),
+      row({ names: { stored: { en: 'Stored taxes' } } }),
       row({ names: {} })
     ].map((value) => render({ row: value, defaultLocale: 'en' }).querySelector('h4')?.textContent?.trim());
-    expect(titles).toEqual(['Taxes', 'Stored taxes', 'q-taxes']);
+    expect(titles).toEqual(['Taxes', 'Skatter', 'Stored taxes', 'q-taxes']);
   });
 
   it('renders notices with their info icon and hidden prefix', async () => {
@@ -180,7 +181,7 @@ describe('ImportRow', () => {
       row: row({
         outcome: 'update',
         categoryExternalId: 'c-economy',
-        changes: [{ field: 'name', locale: 'fi', before: 'Verot', after: 'Verotus' }]
+        changes: [{ ref: { at: 'locale', field: 'name', locale: 'fi' }, before: 'Verot', after: 'Verotus' }]
       }),
       defaultLocale: 'en',
       categoryName: 'Talous'
@@ -198,7 +199,10 @@ describe('ImportRow', () => {
 
   it('shows a created row in create mode', async () => {
     const target = render({
-      row: row({ outcome: 'create', changes: [{ field: 'name', locale: 'en', before: undefined, after: 'Taxes' }] }),
+      row: row({
+        outcome: 'create',
+        changes: [{ ref: { at: 'locale', field: 'name', locale: 'en' }, before: undefined, after: 'Taxes' }]
+      }),
       defaultLocale: 'en'
     });
     expect(target.querySelector('p.small-info')?.textContent?.trim()).toBe(
@@ -216,7 +220,7 @@ describe('ImportRow', () => {
         source: undefined,
         outcome: 'create',
         names: {},
-        changes: [{ field: 'draft', before: undefined, after: true }]
+        changes: [{ ref: { at: 'field', field: 'draft' }, before: undefined, after: true }]
       }),
       defaultLocale: 'en'
     });
@@ -231,8 +235,8 @@ describe('ImportRow', () => {
     const target = render({
       row: row({
         outcome: 'update',
-        changes: [{ field: 'choices', choiceId: '1', key: 'label', locale: 'en', before: 'Yes', after: 'Agree' }],
-        acknowledge: {
+        changes: [{ ref: { at: 'choiceLabel', choiceId: '1', locale: 'en' }, before: 'Yes', after: 'Agree' }],
+        confirm: {
           changes: [{ code: 'choiceLabel', position: 1, id: 1, label: { en: 'Agree' } }],
           counts: { candidates: 3, organizations: 1 }
         }
@@ -256,7 +260,7 @@ describe('ImportRow', () => {
     const target = render({
       row: row({
         outcome: 'update',
-        acknowledge: { changes: [{ code: 'choiceAdded', count: 1 }], counts: null }
+        confirm: { changes: [{ code: 'choiceAdded', count: 1 }], counts: null }
       }),
       defaultLocale: 'en'
     });

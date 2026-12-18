@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sameIdList, withUnofferedTypes } from './scopeFields';
+import { sameIdList, scopeErrorGroup, withUnofferedTypes } from './scopeFields';
 
 describe('sameIdList', () => {
   it('treats null and an empty list as the same scope', () => {
@@ -22,5 +22,22 @@ describe('withUnofferedTypes', () => {
 
   it('keeps all when nothing is checked', () => {
     expect(withUnofferedTypes(null, ['alliance'])).toBeNull();
+  });
+});
+
+describe('scopeErrorGroup', () => {
+  const one = [{ id: 'e1' }];
+  const two = [{ id: 'e1' }, { id: 'e2' }];
+
+  it('is the elections while more than one is shown', () => {
+    expect(scopeErrorGroup({ elections: two, constituencies: one })).toBe('elections');
+  });
+
+  it('is the constituencies when the elections are hidden', () => {
+    expect(scopeErrorGroup({ elections: one, constituencies: one })).toBe('constituencies');
+  });
+
+  it('is the entity types when no other group is shown', () => {
+    expect(scopeErrorGroup({ elections: one, constituencies: [] })).toBe('entityTypes');
   });
 });

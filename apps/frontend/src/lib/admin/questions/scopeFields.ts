@@ -1,3 +1,5 @@
+import { SERVED_ENTITY_TYPES } from '@openvaa/app-shared';
+
 /**
  * The scope rules the Admin App's category and question forms share: when two stored scopes mean the same, and which stored entity types a save keeps although the form does not offer them.
  */
@@ -9,7 +11,28 @@ export type EditorScope = {
 };
 
 /** The entity types the admin's category and question forms offer. */
-export const FORM_ENTITY_TYPES = ['candidate', 'organization'] as const;
+export const FORM_ENTITY_TYPES = SERVED_ENTITY_TYPES;
+
+/** A scope group of the forms' `ScopeFields`. */
+export type ScopeGroup = 'elections' | 'constituencies' | 'entityTypes';
+
+/**
+ * The ids of the scope groups `ScopeFields` renders under a base id; each group's first option has the group's id with `-first`.
+ * @param id - The base id.
+ * @returns Each group's id.
+ */
+export function scopeGroupIds(id: string): Readonly<Record<ScopeGroup, string>> {
+  return { elections: `${id}-elections`, constituencies: `${id}-constituencies`, entityTypes: `${id}-entity-types` };
+}
+
+/**
+ * The scope group an `unknownScope` error is shown on: the first one shown. The elections are shown only when there is more than one, the constituencies only when there are any.
+ * @param scope - The project's elections and constituencies.
+ * @returns The group.
+ */
+export function scopeErrorGroup(scope: EditorScope): ScopeGroup {
+  return scope.elections.length > 1 ? 'elections' : scope.constituencies.length > 0 ? 'constituencies' : 'entityTypes';
+}
 
 /**
  * The checked entity types with the stored ones the form does not offer, unless the check means all.

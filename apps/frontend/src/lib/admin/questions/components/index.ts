@@ -12,6 +12,8 @@ export { default as QuestionStatus } from './QuestionStatus.svelte';
 export * from './QuestionStatus.type';
 export { default as ReorderControls } from './ReorderControls.svelte';
 export * from './ReorderControls.type';
+export { default as ScopeFields } from './ScopeFields.svelte';
+export * from './ScopeFields.type';
 export { default as SemanticChanges } from './SemanticChanges.svelte';
 export * from './SemanticChanges.type';
 export { default as TypeSettings } from './TypeSettings.svelte';

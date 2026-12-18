@@ -1,5 +1,5 @@
 /**
- * `CategoryForm.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the two sections with a localized name, short name and description per project locale, the type with Opinion first and default, the scope groups shown by what the project holds, the read-only external id and the version when editing; the error summary and field errors after a refused save; the conflict banner with Reload category, the newer version and Save category again; the type-change confirmation before a save that changes an answered category's type, and when the server asks for it, posting `confirmed` once confirmed; a published category's not-ready refusal naming what is missing; the save row with Cancel, an idle Save category on an unchanged form and the messages above it; and no axe violation in each state.
+ * `CategoryForm.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the two sections with a localized name, short name and description per project locale, the type with Opinion first and default, the scope groups, the read-only external id and the version when editing; the error summary and field errors after a refused save; the conflict banner with Reload category, the newer version and Save category again; the type-change confirmation before a save that changes an answered category's type, and when the server asks for it, posting `confirmed` once confirmed; a published category's not-ready refusal naming what is missing; the save row with Cancel, an idle Save category on an unchanged form and the messages above it; and no axe violation in each state.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -28,14 +28,21 @@ const context = {
 };
 
 const mocks = vi.hoisted(() => ({
-  invalidateAll: vi.fn(async () => undefined),
+  refreshAll: vi.fn(async () => undefined),
+  goto: vi.fn(async (_url: unknown) => undefined),
+  /** The callbacks the form registered with `beforeNavigate`. */
+  navigationGuards: [] as Array<(navigation: unknown) => void>,
   /** The enhance callback of the form, and the form. */
   enhanced: [] as Array<{ form: HTMLFormElement; submit: (input: unknown) => unknown }>
 }));
 
 vi.mock('#lib/contexts/app/index.ts', () => ({ getAppContext: () => context }));
 vi.mock('#lib/contexts/component/index.ts', () => ({ getComponentContext: () => ({ t, darkMode: false }) }));
-vi.mock('$app/navigation', () => ({ invalidateAll: mocks.invalidateAll }));
+vi.mock('$app/navigation', () => ({
+  beforeNavigate: (guard: (navigation: unknown) => void) => mocks.navigationGuards.push(guard),
+  goto: mocks.goto,
+  refreshAll: mocks.refreshAll
+}));
 vi.mock('$app/forms', () => ({
   enhance: (form: HTMLFormElement, submit: (input: unknown) => unknown) => {
     mocks.enhanced.push({ form, submit });
@@ -108,7 +115,9 @@ afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   mocks.enhanced.length = 0;
-  mocks.invalidateAll.mockClear();
+  mocks.navigationGuards.length = 0;
+  mocks.refreshAll.mockClear();
+  mocks.goto.mockClear();
   requestSubmit.mockClear();
 });
 
@@ -172,6 +181,17 @@ function openDialog(): HTMLDialogElement | undefined {
   return [...document.querySelectorAll('dialog')].find((element) => element.open);
 }
 
+function guard(): (navigation: unknown) => void {
+  expect(mocks.navigationGuards).toHaveLength(1);
+  return mocks.navigationGuards[0];
+}
+
+function unload(): boolean {
+  const event = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
 describe('CategoryForm', () => {
   it('for a new category: the names in every project locale, Opinion by default, the scope groups, no external id', async () => {
     const target = render();
@@ -210,20 +230,6 @@ describe('CategoryForm', () => {
     expect(save.getAttribute('type')).toBe('submit');
     expect(byTestId(target, 'admin-question-category-errors')).toBeNull();
     await expectNoAxeViolations(target);
-  });
-
-  it('hides the election group with one election and the constituency group with none, keeping a stored election', () => {
-    const target = render({
-      mode: 'edit',
-      category: { ...CATEGORY, election_ids: [EL_1] },
-      answerTotal: 0,
-      elections: [ELECTIONS[0]],
-      constituencies: []
-    });
-    expect(legends(target)).not.toContain(`${Q}.fields.elections`);
-    expect(legends(target)).not.toContain(`${Q}.fields.constituencies`);
-    const hidden = [...target.querySelectorAll<HTMLInputElement>('input[type="hidden"][name="election_ids"]')];
-    expect(hidden.map((element) => element.value)).toEqual([EL_1]);
   });
 
   it('for a stored category: its values, the read-only external id and the version', async () => {
@@ -310,7 +316,7 @@ describe('CategoryForm', () => {
     expect(reload.textContent?.trim()).toBe(`${Q}.category.reload`);
     await expectNoAxeViolations(target);
     reload.click();
-    expect(mocks.invalidateAll).toHaveBeenCalledTimes(1);
+    expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
   });
 
   it('shows no conflict once the page shows the version the refusal named', () => {
@@ -449,13 +455,13 @@ describe('CategoryForm — save row', () => {
     return render({ mode: 'edit', category: CATEGORY, answerTotal: 0, ...props });
   }
 
-  it('is the last child of the form, with Cancel, a link to the questions list, before Save category', () => {
+  it('is the last child of the form, with Cancel before Save category', () => {
     const target = renderEdit();
     const form = byTestId(target, 'admin-question-category-form')!;
     expect(form.lastElementChild).toBe(row(target));
     const cancel = byTestId(target, 'admin-question-category-cancel')!;
-    expect(cancel.tagName).toBe('A');
-    expect(cancel.getAttribute('href')).toBe('/route/AdminAppQuestions');
+    expect(cancel.tagName).toBe('BUTTON');
+    expect(cancel.getAttribute('href')).toBeNull();
     expect(cancel.textContent?.trim()).toBe('common.cancel');
     expect(cancel.compareDocumentPosition(save(target)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(row(target).contains(save(target))).toBe(true);
@@ -532,5 +538,100 @@ describe('CategoryForm — save row', () => {
     await settle();
     expect(refused.textContent?.trim()).toBe('');
     expect(document.activeElement).toBe(save(target));
+  });
+});
+
+describe('CategoryForm — leave guard', () => {
+  const L = `${Q}.category.leave`;
+
+  function cancelOf(dialog: HTMLDialogElement): HTMLButtonElement {
+    return [...dialog.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'common.cancel')!;
+  }
+
+  function renderEdit(): HTMLElement {
+    return render({ mode: 'edit', category: CATEGORY, answerTotal: 0 });
+  }
+
+  it('holds a navigation away from unsaved changes in a danger dialog; Cancel keeps them and focuses Save, and confirming leaves', async () => {
+    const target = renderEdit();
+    await settle();
+    const hold = guard();
+    const away = new URL('/admin/questions', window.location.href);
+    const cancelled = vi.fn();
+    hold({ type: 'link', to: { url: away }, cancel: cancelled });
+    expect(cancelled).not.toHaveBeenCalled();
+
+    const name = input(target, 'admin-question-category-name-en');
+    await typeInto(name, 'Economy and work');
+    hold({ type: 'link', to: { url: away }, cancel: cancelled });
+    await settle();
+    expect(cancelled).toHaveBeenCalledTimes(1);
+    let dialog = openDialog()!;
+    expect(dialog.textContent).toContain(`${L}.title`);
+    expect(dialog.textContent).toContain(`${L}.body`);
+    await expectNoAxeViolations(document.body);
+    cancelOf(dialog).click();
+    await settle();
+    expect(openDialog()).toBeUndefined();
+    expect(document.activeElement).toBe(byTestId(target, 'admin-question-category-save'));
+    expect(name.value).toBe('Economy and work');
+    expect(mocks.goto).not.toHaveBeenCalled();
+
+    hold({ type: 'link', to: { url: away }, cancel: cancelled });
+    await settle();
+    dialog = openDialog()!;
+    const confirm = byTestId(dialog, 'admin-question-category-leave-confirm')!;
+    expect(confirm.textContent?.trim()).toBe(`${L}.confirm`);
+    confirm.click();
+    await settle();
+    expect(mocks.goto).toHaveBeenCalledTimes(1);
+    expect(String(mocks.goto.mock.calls[0][0])).toBe(away.href);
+    const after = vi.fn();
+    hold({ type: 'link', to: { url: away }, cancel: after });
+    expect(after).not.toHaveBeenCalled();
+  });
+
+  it('does not hold a clean form nor a navigation while a save is pending', async () => {
+    const target = renderEdit();
+    await settle();
+    const hold = guard();
+    const away = new URL('/admin/questions', window.location.href);
+    const cancelled = vi.fn();
+    hold({ type: 'link', to: { url: away }, cancel: cancelled });
+    await typeInto(input(target, 'admin-question-category-name-en'), 'Economy and work');
+    const { cancelled: stopped } = await submit();
+    expect(stopped).toBe(false);
+    hold({ type: 'goto', to: { url: away }, cancel: cancelled });
+    expect(cancelled).not.toHaveBeenCalled();
+    expect(openDialog()).toBeUndefined();
+  });
+
+  it('asks the browser before an unload only while the form is dirty', async () => {
+    const target = renderEdit();
+    await settle();
+    expect(unload()).toBe(false);
+    const name = input(target, 'admin-question-category-name-en');
+    await typeInto(name, 'Economy and work');
+    expect(unload()).toBe(true);
+    await typeInto(name, 'Economy');
+    expect(unload()).toBe(false);
+  });
+
+  it('Cancel returns to the questions list without the leave dialog, even with unsaved changes', async () => {
+    const target = renderEdit();
+    await settle();
+    await typeInto(input(target, 'admin-question-category-name-en'), 'Economy and work');
+    byTestId(target, 'admin-question-category-cancel')!.click();
+    await settle();
+    expect(mocks.goto).toHaveBeenCalledTimes(1);
+    expect(String(mocks.goto.mock.calls[0][0])).toBe(new URL('/route/AdminAppQuestions', window.location.href).href);
+    const cancelled = vi.fn();
+    guard()({
+      type: 'goto',
+      to: { url: new URL('/route/AdminAppQuestions', window.location.href) },
+      cancel: cancelled
+    });
+    expect(cancelled).not.toHaveBeenCalled();
+    expect(openDialog()).toBeUndefined();
   });
 });

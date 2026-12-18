@@ -32,11 +32,11 @@ export type ImportParsedFile = Extract<ImportFileRead, { type: 'parsed' }>;
 export type ImportBanner = { kind: 'stale'; count: number } | { kind: Exclude<ImportCommitRefusal, 'stale'> };
 
 /** The counts of a saved import. */
-export type ImportResult = { created: number; updated: number; draftCategories: number; drafts: number };
+export type ImportResult = { created: number; updated: number; autoCategories: number; drafts: number };
 
-/** Why the commit is disabled, the first that applies: errors in the file, the server check running, nothing to import, or the acknowledgement not ticked. */
+/** Why the commit is disabled, the first that applies: errors in the file, the server check running, nothing to import, or the confirmation not ticked. */
 export type ImportCommitReason =
-  { kind: 'errors'; count: number } | { kind: 'checking' } | { kind: 'nothing' } | { kind: 'acknowledge' };
+  { kind: 'errors'; count: number } | { kind: 'checking' } | { kind: 'nothing' } | { kind: 'confirm' };
 
 /** What a session needs. */
 export type ImportSessionOptions = {
@@ -69,8 +69,8 @@ export class ImportSession {
   serverCheckPending = $state(false);
   /** Whether the last server check failed to run. */
   checkFailed = $state(false);
-  /** Whether the admin ticked the acknowledgement of the answered questions' changes. */
-  acknowledged = $state(false);
+  /** Whether the admin ticked the confirmation of the answered questions' changes. */
+  confirmed = $state(false);
   /** The banner of a refused commit. */
   banner = $state.raw<ImportBanner | null>(null);
   /** Whether a read, a check or a commit is running. */
@@ -83,7 +83,7 @@ export class ImportSession {
     if (this.plan && this.plan.summary.errors > 0) return { kind: 'errors', count: this.plan.summary.errors };
     if (this.step === 'checking') return { kind: 'checking' };
     if (!this.plan?.commit) return { kind: 'nothing' };
-    if (this.plan.acknowledgeSet.length > 0 && !this.acknowledged) return { kind: 'acknowledge' };
+    if (this.plan.confirmSet.length > 0 && !this.confirmed) return { kind: 'confirm' };
     return null;
   });
 
@@ -127,11 +127,11 @@ export class ImportSession {
   }
 
   /**
-   * Tick or untick the acknowledgement of the answered questions' changes.
+   * Tick or untick the confirmation of the answered questions' changes.
    * @param value - Whether it is ticked.
    */
-  setAcknowledged(value: boolean): void {
-    this.acknowledged = value;
+  setConfirmed(value: boolean): void {
+    this.confirmed = value;
   }
 
   /** Commit the previewed plan in one request, unless a reason disables it. */
@@ -146,7 +146,7 @@ export class ImportSession {
       payload: JSON.stringify({
         patch: read.result.patch,
         versions: plan.commit.versions,
-        acknowledged: plan.acknowledgeSet
+        confirmed: plan.confirmSet
       })
     });
     if (run !== this.#run) return;
@@ -185,7 +185,7 @@ export class ImportSession {
     this.plan = null;
     this.serverCheckPending = false;
     this.checkFailed = false;
-    this.acknowledged = false;
+    this.confirmed = false;
     this.banner = null;
     this.result = null;
     this.pending = false;
@@ -224,7 +224,7 @@ export class ImportSession {
       locales: this.#options.locales,
       defaultLocale: this.#options.defaultLocale
     });
-    this.acknowledged = false;
+    this.confirmed = false;
     this.step = 'preview';
   }
 }
@@ -260,7 +260,7 @@ function importedOf(reply: ImportActionReply | null): ImportResult | null {
   return {
     created: Number(data.created) || 0,
     updated: Number(data.updated) || 0,
-    draftCategories: Number(data.draftCategories) || 0,
+    autoCategories: Number(data.autoCategories) || 0,
     drafts: Number(data.drafts) || 0
   };
 }
@@ -338,13 +338,13 @@ function parseErrorPlan(read: ImportParsedFile): ImportPlan {
     summary: {
       create: 0,
       update: 0,
-      acknowledge: 0,
+      confirm: 0,
       unchanged: 0,
       errors: ordered.length,
-      draftCategories: 0,
+      autoCategories: 0,
       notices: fileNotices.length
     },
-    acknowledgeSet: [],
+    confirmSet: [],
     commit: null
   };
 }

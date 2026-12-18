@@ -83,4 +83,22 @@ describe('LocalizedField', () => {
     expect(target.querySelectorAll('[data-testid]')).toHaveLength(0);
     await expectNoAxeViolations(target);
   });
+
+  it("describes the fieldset by its hint, its error and then the caller's ids", () => {
+    const target = render({
+      id: 'f',
+      label: 'Name',
+      name: 'name',
+      locales: LOCALES,
+      hint: 'A hint',
+      error: 'An error',
+      'aria-describedby': 'f-missing'
+    });
+    expect(target.querySelector('fieldset')?.getAttribute('aria-describedby')).toBe('f-hint f-error f-missing');
+  });
+
+  it("describes the fieldset by the caller's ids alone when it has no hint or error", () => {
+    const target = render({ id: 'f', label: 'Name', name: 'name', locales: LOCALES, 'aria-describedby': 'f-missing' });
+    expect(target.querySelector('fieldset')?.getAttribute('aria-describedby')).toBe('f-missing');
+  });
 });

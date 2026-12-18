@@ -2,9 +2,6 @@
   "adminApp.questions": {
     "title": "Kysymykset",
     "intro": "Kysymykset, joihin äänestäjät vastaavat, kategorioittain. Täällä voit julkaista, järjestää ja poistaa niitä.",
-    "frontPage": {
-      "description": "Hallinnoi kysymyksiä ja niiden kategorioita."
-    },
     "list": {
       "total": [
         {
@@ -99,12 +96,18 @@
       "notReady": "Ei valmis julkaistavaksi: {reasons}.",
       "notReadyToSave": "Kysymys on julkaistu, joten sen voi tallentaa vain valmiina: {reasons}.",
       "nameMissing": "nimi puuttuu kielillä {languages}",
-      "fieldMissing": "{field} puuttuu kielillä {languages}",
+      "shortNameMissing": "lyhyt nimi puuttuu kielillä {languages}",
+      "infoMissing": "kuvaus puuttuu kielillä {languages}",
       "choicesTooFew": "alle kaksi vaihtoehtoa",
       "choiceLabelsMissing": "vaihtoehtojen nimet puuttuvat kielillä {languages}",
       "questionsNotReady": "keskeneräiset kysymykset: {questions}"
     },
     "category": {
+      "leave": {
+        "title": "Poistutaanko tallentamatta?",
+        "body": "Tähän kategoriaan tekemiäsi muutoksia ei ole tallennettu. Jos poistut, ne menetetään.",
+        "confirm": "Poistu tallentamatta"
+      },
       "untitled": "Nimetön kategoria",
       "meta": [
         {

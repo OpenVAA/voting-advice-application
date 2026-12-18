@@ -2,9 +2,6 @@
   "adminApp.questions": {
     "title": "Questionnaire",
     "intro": "Les questions auxquelles répondent les électeurs, regroupées par catégorie. Publiez-les, réordonnez-les et supprimez-les ici.",
-    "frontPage": {
-      "description": "Gérer les questions et leurs catégories."
-    },
     "list": {
       "total": [
         {
@@ -99,12 +96,18 @@
       "notReady": "Pas prête à être publiée : {reasons}.",
       "notReadyToSave": "Cette question est publiée, elle n’est donc enregistrée que complète : {reasons}.",
       "nameMissing": "nom manquant en {languages}",
-      "fieldMissing": "{field} manquant en {languages}",
+      "shortNameMissing": "nom court manquant en {languages}",
+      "infoMissing": "descriptif manquant en {languages}",
       "choicesTooFew": "moins de deux choix",
       "choiceLabelsMissing": "libellés des choix manquants en {languages}",
       "questionsNotReady": "questions pas prêtes : {questions}"
     },
     "category": {
+      "leave": {
+        "title": "Quitter sans enregistrer ?",
+        "body": "Vos modifications de cette catégorie n’ont pas été enregistrées. Si vous quittez, elles sont perdues.",
+        "confirm": "Quitter sans enregistrer"
+      },
       "untitled": "Catégorie sans titre",
       "meta": [
         {

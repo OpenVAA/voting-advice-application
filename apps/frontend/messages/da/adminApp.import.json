@@ -104,10 +104,10 @@
     "summary": {
       "create": "Oprettes",
       "update": "Opdateres",
-      "acknowledge": "Kræver din bekræftelse",
+      "confirm": "Kræver din bekræftelse",
       "unchanged": "Uændrede",
       "errors": "Med fejl",
-      "draftCategories": "Nye kladdekategorier",
+      "autoCategories": "Kategorier oprettet automatisk",
       "notices": "Bemærkninger",
       "absent": [
         {
@@ -125,12 +125,12 @@
     },
     "sections": {
       "errors": "Fejl ({count})",
-      "acknowledge": "Kræver bekræftelse ({count})",
+      "confirm": "Kræver bekræftelse ({count})",
       "create": "Opret ({count})",
       "update": "Opdatér ({count})",
       "unchanged": "Uændrede ({count})",
       "errorsIntro": "Intet kan importeres, før disse er rettet. Ret dem i filen, og vælg den så igen.",
-      "acknowledgeIntro": "Disse spørgsmål har svar, og importen ændrer, hvad svarene betyder. Ændringerne står ved hvert spørgsmål."
+      "confirmIntro": "Disse spørgsmål har svar, og importen ændrer, hvad svarene betyder. Ændringerne står ved hvert spørgsmål."
     },
     "row": {
       "meta": "{kind} · {externalId} · {location}",
@@ -202,7 +202,7 @@
       "scientificId": "Det eksterne id {id} ligner et tal, som et regneark har omskrevet, f.eks. 1.23E+15. Kontrollér, at det er det id, du mente.",
       "clearOnEmptyStored": "{field} er allerede tom, så {token} ændrer intet."
     },
-    "acknowledge": {
+    "confirm": {
       "label": [
         {
           "declarations": ["input count"],
@@ -229,7 +229,7 @@
         }
       ],
       "reasonNothing": "Der er intet at importere: filen svarer til de gemte spørgsmål.",
-      "reasonAcknowledge": "Sæt først flueben i bekræftelsen for de besvarede spørgsmål.",
+      "reasonConfirm": "Sæt først flueben i bekræftelsen for de besvarede spørgsmål.",
       "stale": [
         {
           "declarations": ["input count"],
@@ -271,14 +271,14 @@
           }
         }
       ],
-      "draftCategories": [
+      "autoCategories": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "Ingen kladdekategorier oprettet",
-            "count=1": "1 kladdekategori oprettet",
-            "count=*": "{count} kladdekategorier oprettet"
+            "count=0": "Ingen kategorier oprettet automatisk",
+            "count=1": "1 kategori oprettet automatisk (som kladde)",
+            "count=*": "{count} kategorier oprettet automatisk (som kladder)"
           }
         }
       ],
@@ -344,8 +344,6 @@
       "refused_answers": "Ændringen ville gøre allerede afgivne svar ugyldige. Behold de besvarede valgmuligheder, sæt grænser, som svarene passer inden for, eller behold typen.",
       "unknown": "Denne værdi kan ikke importeres.",
       "near_clear_token": "Denne celle er næsten rydningsmærket {token}. Skriv præcis {token} for at fjerne den gemte værdi, eller skriv anden tekst.",
-      "range_empty": "Den laveste og den højeste værdi skal være forskellige.",
-      "scale_flat": "Giv valgmulighederne mindst to forskellige værdier.",
       "min_above_max": "Den laveste værdi er over den højeste.",
       "ranking_ids_not_text": "Et rangordningsspørgsmåls valgmuligheds-id’er skal være tekst."
     }

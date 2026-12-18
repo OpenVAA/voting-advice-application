@@ -42,23 +42,11 @@ export const TYPE_SETTING_KEYS: Readonly<Record<QuestionType, ReadonlyArray<stri
   preferenceOrder: ['minSelections', 'maxSelections']
 };
 
-/** The setting posted as a checkbox and stored as a boolean; every other setting is a number. */
-const BOOLEAN_SETTING = 'longText';
-
-/** The `custom_data` key that overrides the `allow_open` column when present. */
-const ALLOW_OPEN_KEY = 'allowOpen';
-
 /** The fewest choices a choice question needs. */
 export const MIN_CHOICES = 2;
 
 /** The most choices a question may have. */
 export const MAX_CHOICES = 100;
-
-/** The shape of a form-local choice key. */
-const CHOICE_KEY_PATTERN = /^[A-Za-z0-9_-]+$/;
-
-/** A decimal number as a number input posts it. */
-const NUMBER_PATTERN = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
 
 /** One choice as the form holds it: its form-local key, its id as stored or generated, its label by locale and the raw text of its ordinal value. */
 export type FormChoice = { key: string; id: string; label: Record<string, string>; value: string };
@@ -119,10 +107,8 @@ export type QuestionFormError = {
 
 /** What a form is read against. */
 export interface QuestionFormOptions {
-  /** The project's locales: a localized input in any other locale is ignored. */
+  /** The project's locales, the default first, which the name and each choice label are required in: a localized input in any other locale is ignored. */
   locales: ReadonlyArray<string>;
-  /** The locale the name and each choice label are required in. */
-  defaultLocale: string;
   /** The ids of the project's question categories. */
   categoryIds: ReadonlyArray<string>;
   /** The project's elections and constituencies. */
@@ -171,10 +157,13 @@ export function readQuestionForm(form: FormData, locales: ReadonlyArray<string>)
   };
 }
 
+/** The setting posted as a checkbox and stored as a boolean; every other setting is a number. */
+const BOOLEAN_SETTING = 'longText';
+
 /**
  * Read and validate a posted question form.
  * @param form - The posted form.
- * @param options - The project's locales, default locale, categories, elections and constituencies.
+ * @param options - The project's locales, categories, elections and constituencies.
  * @returns `ok` with the model, `invalid` with the errors of {@link validateQuestionModel} and the model, or `malformed` when {@link readQuestionForm} returns `null`.
  */
 export function parseQuestionForm(form: FormData, options: QuestionFormOptions): QuestionFormResult {
@@ -192,7 +181,7 @@ export function parseQuestionForm(form: FormData, options: QuestionFormOptions):
  * - For a choice type: `choicesTooFew` under {@link MIN_CHOICES} choices and `choicesTooMany` (`max`) over {@link MAX_CHOICES}; `choiceLabelMissing` (`position`, `language`) for a blank default-locale label and `tooLong` (`max`) for a label over the name's bound in any locale; for an ordinal question `choiceValueMissing` (`position`) for a value that is not a number, and `scaleFlat` when every value is the same; for a ranking question `rankingIdsNotText` (`positions`) when a choice's id is a number, which the database refuses for that type and the form cannot change.
  * - For the settings: `notNumber`, `wholeNumber`, `atLeast` (`min`), `atMost` (`max`), `minAboveMax`, and for a number question `rangeEmpty` when the lowest equals the highest value. A bound pair's error is shown on its lower bound.
  * @param model - The model.
- * @param options - The project's locales, default locale, categories, elections and constituencies.
+ * @param options - The project's locales, categories, elections and constituencies.
  * @returns The errors, at most one per field; empty when the model may be saved.
  */
 export function validateQuestionModel(
@@ -200,7 +189,7 @@ export function validateQuestionModel(
   options: QuestionFormOptions
 ): Array<QuestionFormError> {
   const errors: Array<QuestionFormError> = [];
-  const { defaultLocale } = options;
+  const defaultLocale = options.locales[0];
 
   if (!model.name[defaultLocale]?.trim())
     errors.push({ field: 'name', code: 'nameMissing', params: { language: defaultLocale } });
@@ -236,14 +225,14 @@ export function validateQuestionModel(
  *
  * A new question has empty texts, no type, the preselected category, no choices, both checkboxes on and every scope all. A stored one shows its texts in every locale, its choices keyed `c0…` in stored order with each id exactly as stored, the settings of its type from `custom_data`, and the effective open-answer flag: the stored `custom_data.allowOpen` override, else the column, else on.
  * @param row - The stored question, or `null` for a new one.
- * @param options - The project's locales, the default locale a plain-text choice label is shown in, and a new question's category.
+ * @param options - The project's locales, the default first, which a plain-text choice label is shown in, and a new question's category.
  * @returns The model.
  */
 export function rowToFormModel(
   row: Omit<AdminQuestionEditorRow, 'id' | 'updated_at'> | null,
-  options: { locales: ReadonlyArray<string>; defaultLocale: string; category_id?: string }
+  options: { locales: ReadonlyArray<string>; category_id?: string }
 ): QuestionFormModel {
-  const { locales, defaultLocale } = options;
+  const { locales } = options;
   function texts(value: LocalizedString | null | undefined): Record<string, string> {
     return Object.fromEntries(locales.map((locale) => [locale, value?.[locale] ?? '']));
   }
@@ -283,7 +272,7 @@ export function rowToFormModel(
     choices: (row.choices ?? []).map((choice, index) => ({
       key: `c${index}`,
       id: choice.id,
-      label: texts(labelMap(choice.label, defaultLocale)),
+      label: texts(labelMap(choice.label, locales[0])),
       value: choice.normalizableValue === undefined ? '' : String(choice.normalizableValue)
     })),
     settings,
@@ -388,6 +377,9 @@ export function customDataPatch(stored: AdminQuestionEditorRow | null, model: Qu
     patch.set[ALLOW_OPEN_KEY] = model.allowOpen;
   return patch;
 }
+
+/** The `custom_data` key that overrides the `allow_open` column when present. */
+const ALLOW_OPEN_KEY = 'allowOpen';
 
 /**
  * Apply a patch over a stored `custom_data`, keeping every key it does not name.
@@ -572,6 +564,9 @@ function readChoices(form: FormData, locales: ReadonlyArray<string>): Array<Form
   return choices;
 }
 
+/** The shape of a form-local choice key. */
+const CHOICE_KEY_PATTERN = /^[A-Za-z0-9_-]+$/;
+
 /** Whether a stored question takes open answers: its `custom_data.allowOpen` override, else the column, else on. */
 function effectiveAllowOpen(row: Pick<AdminQuestionEditorRow, 'custom_data' | 'allow_open'>): boolean {
   const override = row.custom_data?.[ALLOW_OPEN_KEY];
@@ -601,6 +596,9 @@ function numberOf(text: string): number | undefined {
   const value = Number(trimmed);
   return Number.isFinite(value) ? value : undefined;
 }
+
+/** A decimal number as a number input posts it. */
+const NUMBER_PATTERN = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
 
 /** A plain-text label as a label by locale, shown in the default locale. */
 function labelMap(label: AdminChoice['label'], defaultLocale: string): LocalizedString {

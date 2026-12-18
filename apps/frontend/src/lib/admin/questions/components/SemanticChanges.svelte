@@ -5,7 +5,7 @@
 The list, inside the question editor's confirmation, of the changes a save makes that alter what the question's stored answers mean.
 
 - One item per change, in the given order, each one localised sentence.
-- Types and category types are named by their labels; a choice by its label in the UI locale, else the default locale, else by its position or, for a removed choice, its id.
+- Types and category types are named by their labels; a choice by its label in the UI locale, resolved as `translate` resolves it, else by its position or, for a removed choice, its id.
 - Limits and scope parts are named by their labels and joined as the UI locale joins a list; a ranking question's limits use the ranking labels.
 - No item names a candidate or party.
 
@@ -17,14 +17,14 @@ The list, inside the question editor's confirmation, of the changes a save makes
 ### Usage
 
 ```tsx
-<SemanticChanges changes={semanticDiff({ stored, storedCategoryType, model, targetCategoryType, locales, defaultLocale })} />
+<SemanticChanges changes={semanticDiff({ stored, storedCategoryType, model, targetCategoryType, locales })} />
 ```
 -->
 
 <script lang="ts">
-  import { CATEGORY_TYPE_KEYS, displayName, QUESTION_TYPE_KEYS } from '#lib/admin/questions/labels.ts';
+  import { CATEGORY_TYPE_KEYS, QUESTION_TYPE_KEYS } from '#lib/admin/questions/labels.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { getDefaultLocale } from '#lib/i18n/index.ts';
+  import { translate } from '#lib/i18n/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import type { AdminChoice } from '@openvaa/app-shared';
   import type { SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
@@ -51,10 +51,9 @@ The list, inside the question editor's confirmation, of the changes a save makes
     entityTypes: 'adminApp.questions.editor.changes.scopeEntityTypes'
   };
 
-  /** A choice label in the UI locale, else the default locale, else empty. */
+  /** A choice label in the UI locale, resolved by `translate`, else empty. */
   function labelText(label: AdminChoice['label']): string {
-    const defaultLocale = getDefaultLocale();
-    return displayName(typeof label === 'string' ? { [defaultLocale]: label } : label, ctx.locale, defaultLocale);
+    return translate(label, ctx.locale).trim();
   }
 
   /** Items joined as the UI locale joins a list. */

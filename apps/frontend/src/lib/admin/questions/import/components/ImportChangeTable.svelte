@@ -25,7 +25,7 @@ The field-level changes of one row of the question import's preview.
 -->
 
 <script lang="ts">
-  import { projectLocaleNames } from '#lib/admin/questions/readinessMessages.ts';
+  import { projectLocaleNames } from '#lib/admin/utils/localeNames.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { changeLabel } from '../importMessages';
@@ -59,7 +59,7 @@ The field-level changes of one row of the question import's preview.
   function shown(change: FieldChange, value: unknown, after: boolean): Shown {
     if (after && change.cleared) return { as: 'marker', text: t('adminApp.import.changes.cleared') };
     if (isEmpty(value)) return { as: 'marker', text: t('adminApp.import.changes.empty') };
-    if (change.field === 'draft' && typeof value === 'boolean')
+    if (change.ref.at === 'field' && change.ref.field === 'draft' && typeof value === 'boolean')
       return { as: 'text', text: t(value ? 'adminApp.questions.status.draft' : 'adminApp.questions.status.visible') };
     if (typeof value === 'boolean')
       return { as: 'text', text: t(value ? 'adminApp.import.changes.true' : 'adminApp.import.changes.false') };

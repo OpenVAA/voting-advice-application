@@ -104,10 +104,10 @@
     "summary": {
       "create": "To create",
       "update": "To update",
-      "acknowledge": "Need your confirmation",
+      "confirm": "Need your confirmation",
       "unchanged": "Unchanged",
       "errors": "With errors",
-      "draftCategories": "New draft categories",
+      "autoCategories": "Categories created automatically",
       "notices": "Notices",
       "absent": [
         {
@@ -125,12 +125,12 @@
     },
     "sections": {
       "errors": "Errors ({count})",
-      "acknowledge": "Needs confirmation ({count})",
+      "confirm": "Needs confirmation ({count})",
       "create": "Create ({count})",
       "update": "Update ({count})",
       "unchanged": "Unchanged ({count})",
       "errorsIntro": "Nothing can be imported until these are fixed. Fix them in the file, then choose it again.",
-      "acknowledgeIntro": "These questions have answers, and the import changes what those answers mean. Their changes are listed with each."
+      "confirmIntro": "These questions have answers, and the import changes what those answers mean. Their changes are listed with each."
     },
     "row": {
       "meta": "{kind} · {externalId} · {location}",
@@ -202,7 +202,7 @@
       "scientificId": "The external id {id} looks like a number a spreadsheet rewrote, such as 1.23E+15. Check that it is the id you meant.",
       "clearOnEmptyStored": "{field} is already empty, so {token} changes nothing."
     },
-    "acknowledge": {
+    "confirm": {
       "label": [
         {
           "declarations": ["input count"],
@@ -229,7 +229,7 @@
         }
       ],
       "reasonNothing": "There is nothing to import: the file matches the stored questions.",
-      "reasonAcknowledge": "Tick the confirmation for the answered questions first.",
+      "reasonConfirm": "Tick the confirmation for the answered questions first.",
       "stale": [
         {
           "declarations": ["input count"],
@@ -271,14 +271,14 @@
           }
         }
       ],
-      "draftCategories": [
+      "autoCategories": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "No draft categories created",
-            "count=1": "1 draft category created",
-            "count=*": "{count} draft categories created"
+            "count=0": "No categories created automatically",
+            "count=1": "1 category created automatically (as a draft)",
+            "count=*": "{count} categories created automatically (as drafts)"
           }
         }
       ],
@@ -344,8 +344,6 @@
       "refused_answers": "The change would make answers already given invalid. Keep the answered choices, set limits the answers fit, or keep the type.",
       "unknown": "This value cannot be imported.",
       "near_clear_token": "This cell is almost the clear token {token}. Write exactly {token} to remove the stored value, or other text.",
-      "range_empty": "The lowest and highest value must differ.",
-      "scale_flat": "Give the choices at least two different values.",
       "min_above_max": "The lowest value is above the highest.",
       "ranking_ids_not_text": "A ranking question's choice ids must be text."
     }

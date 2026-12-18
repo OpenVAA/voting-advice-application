@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { IMPORT_ACCEPT, MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, readImportFile } from './readImportFile';
+import { MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, readImportFile } from './readImportFile';
 import { writeXlsxBlob, XLSX_MIME_TYPE } from './xlsx';
 
 const FIXTURES = join(
@@ -30,19 +30,6 @@ function fixture(name: string): Uint8Array<ArrayBuffer> {
 }
 
 describe('readImportFile limits', () => {
-  it('declares the limits and the accepted types', () => {
-    expect(MAX_IMPORT_BYTES).toBe(5 * 1024 * 1024);
-    expect(MAX_IMPORT_ROWS).toBe(5000);
-    expect(IMPORT_ACCEPT).toEqual([
-      '.json',
-      '.csv',
-      '.xlsx',
-      'application/json',
-      'text/csv',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    ]);
-  });
-
   it('refuses a missing file', async () => {
     expect(await readImportFile(undefined, { locales: LOCALES })).toEqual({
       type: 'refused',

@@ -275,7 +275,7 @@ describe('ImportDialog: the preview', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('previews every section with the acknowledgement', async () => {
+  it('previews every section with the confirmation', async () => {
     const fixture = importFixture();
     const { target } = await open(checkedReply(fixture, ANSWERED));
     await preview(
@@ -286,13 +286,13 @@ describe('ImportDialog: the preview', () => {
         addQuestion(doc);
       })
     );
-    for (const key of ['errors', 'acknowledge', 'create', 'unchanged'])
+    for (const key of ['errors', 'confirm', 'create', 'unchanged'])
       expect(byTestId(target, `admin-import-section-${key}`), key).not.toBeNull();
-    expect(byTestId(target, 'admin-import-acknowledge')).not.toBeNull();
+    expect(byTestId(target, 'admin-import-confirm')).not.toBeNull();
     await expectNoAxeViolations(target);
   });
 
-  it('enables Import changes once the acknowledgement is ticked, and saves in one request', async () => {
+  it('enables Import changes once the confirmation is ticked, and saves in one request', async () => {
     const fixture = importFixture();
     const { target, post, onImported } = await open(
       checkedReply(fixture, ANSWERED),
@@ -306,11 +306,11 @@ describe('ImportDialog: the preview', () => {
       })
     );
     const reason = dialogOf(target).querySelector('[id$="-commit-reason"]')!;
-    expect(reason.textContent).toBe(`${I}.commit.reasonAcknowledge`);
-    const acknowledge = byTestId<HTMLInputElement>(target, 'admin-import-acknowledge')!;
-    expect(acknowledge.checked).toBe(false);
+    expect(reason.textContent).toBe(`${I}.commit.reasonConfirm`);
+    const confirm = byTestId<HTMLInputElement>(target, 'admin-import-confirm')!;
+    expect(confirm.checked).toBe(false);
     await expectNoAxeViolations(target);
-    acknowledge.click();
+    confirm.click();
     flushSync();
     expect(commitButton(target).getAttribute('aria-disabled')).toBeNull();
     expect(dialogOf(target).querySelector('[id$="-commit-reason"]')).toBeNull();
@@ -318,8 +318,8 @@ describe('ImportDialog: the preview', () => {
     await reachStep(target, 'done');
     expect(post).toHaveBeenCalledTimes(2);
     expect(post.mock.calls[1][0]).toBe('commitImport');
-    expect(JSON.parse(post.mock.calls[1][1].payload).acknowledged).toEqual([ANSWERED_QUESTION]);
-    expect(onImported).toHaveBeenCalledWith({ created: 1, updated: 2, draftCategories: 0, drafts: 1 });
+    expect(JSON.parse(post.mock.calls[1][1].payload).confirmed).toEqual([ANSWERED_QUESTION]);
+    expect(onImported).toHaveBeenCalledWith({ created: 1, updated: 2, autoCategories: 0, drafts: 1 });
     expect(byTestId(target, 'admin-import-result')!.textContent).toContain(
       `${I}.result.drafts${JSON.stringify({ count: 1 })}`
     );
@@ -417,7 +417,7 @@ describe('ImportDialog: the commit', () => {
     const fixture = importFixture();
     const { target, opener } = await open(
       checkedReply(fixture),
-      importedReply({ created: 0, updated: 1, draftCategories: 0, drafts: 0 })
+      importedReply({ created: 0, updated: 1, autoCategories: 0, drafts: 0 })
     );
     await preview(target, fileOf(renameFirst));
     commitButton(target).click();

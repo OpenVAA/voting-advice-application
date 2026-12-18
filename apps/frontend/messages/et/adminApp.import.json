@@ -104,10 +104,10 @@
     "summary": {
       "create": "Luuakse",
       "update": "Uuendatakse",
-      "acknowledge": "Vajavad sinu kinnitust",
+      "confirm": "Vajavad sinu kinnitust",
       "unchanged": "Muutmata",
       "errors": "Vigadega",
-      "draftCategories": "Uued mustandkategooriad",
+      "autoCategories": "Automaatselt loodud kategooriad",
       "notices": "Märkused",
       "absent": [
         {
@@ -125,12 +125,12 @@
     },
     "sections": {
       "errors": "Vead ({count})",
-      "acknowledge": "Vajavad kinnitust ({count})",
+      "confirm": "Vajavad kinnitust ({count})",
       "create": "Luuakse ({count})",
       "update": "Uuendatakse ({count})",
       "unchanged": "Muutmata ({count})",
       "errorsIntro": "Midagi ei saa importida enne, kui need on parandatud. Paranda need failis ja vali see siis uuesti.",
-      "acknowledgeIntro": "Neile küsimustele on vastatud ja import muudab vastuste tähendust. Muudatused on loetletud iga küsimuse juures."
+      "confirmIntro": "Neile küsimustele on vastatud ja import muudab vastuste tähendust. Muudatused on loetletud iga küsimuse juures."
     },
     "row": {
       "meta": "{kind} · {externalId} · {location}",
@@ -202,7 +202,7 @@
       "scientificId": "Väline tunnus {id} näeb välja nagu arv, mille arvutustabel on ümber kirjutanud, näiteks 1.23E+15. Kontrolli, et see on tunnus, mida mõtlesid.",
       "clearOnEmptyStored": "{field} on juba tühi, seega {token} ei muuda midagi."
     },
-    "acknowledge": {
+    "confirm": {
       "label": [
         {
           "declarations": ["input count"],
@@ -229,7 +229,7 @@
         }
       ],
       "reasonNothing": "Pole midagi importida: fail vastab salvestatud küsimustele.",
-      "reasonAcknowledge": "Märgi kõigepealt vastatud küsimuste kinnitus.",
+      "reasonConfirm": "Märgi kõigepealt vastatud küsimuste kinnitus.",
       "stale": [
         {
           "declarations": ["input count"],
@@ -271,14 +271,14 @@
           }
         }
       ],
-      "draftCategories": [
+      "autoCategories": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "Mustandkategooriaid ei loodud",
-            "count=1": "1 mustandkategooria loodud",
-            "count=*": "{count} mustandkategooriat loodud"
+            "count=0": "Kategooriaid ei loodud automaatselt",
+            "count=1": "1 kategooria loodud automaatselt (mustandina)",
+            "count=*": "{count} kategooriat loodud automaatselt (mustanditena)"
           }
         }
       ],
@@ -344,8 +344,6 @@
       "refused_answers": "Muudatus muudaks juba antud vastused kehtetuks. Jäta vastatud valikud alles, sea piirid, millesse vastused mahuvad, või jäta tüüp samaks.",
       "unknown": "Seda väärtust ei saa importida.",
       "near_clear_token": "See lahter on peaaegu tühjendusmärk {token}. Salvestatud väärtuse eemaldamiseks kirjuta täpselt {token}, või kirjuta muu tekst.",
-      "range_empty": "Väikseim ja suurim väärtus peavad erinema.",
-      "scale_flat": "Anna valikutele vähemalt kaks erinevat väärtust.",
       "min_above_max": "Väikseim väärtus on suurimast suurem.",
       "ranking_ids_not_text": "Järjestusküsimuse valikute tunnused peavad olema tekst."
     }

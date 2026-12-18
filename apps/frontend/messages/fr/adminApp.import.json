@@ -104,10 +104,10 @@
     "summary": {
       "create": "À créer",
       "update": "À mettre à jour",
-      "acknowledge": "À confirmer",
+      "confirm": "À confirmer",
       "unchanged": "Inchangées",
       "errors": "Avec des erreurs",
-      "draftCategories": "Nouvelles catégories en brouillon",
+      "autoCategories": "Catégories créées automatiquement",
       "notices": "Remarques",
       "absent": [
         {
@@ -125,12 +125,12 @@
     },
     "sections": {
       "errors": "Erreurs ({count})",
-      "acknowledge": "À confirmer ({count})",
+      "confirm": "À confirmer ({count})",
       "create": "Créer ({count})",
       "update": "Mettre à jour ({count})",
       "unchanged": "Inchangées ({count})",
       "errorsIntro": "Rien ne peut être importé tant que ces erreurs ne sont pas corrigées. Corrigez-les dans le fichier, puis choisissez-le à nouveau.",
-      "acknowledgeIntro": "Ces questions ont des réponses, et l’importation change ce que ces réponses signifient. Leurs modifications sont listées avec chacune."
+      "confirmIntro": "Ces questions ont des réponses, et l’importation change ce que ces réponses signifient. Leurs modifications sont listées avec chacune."
     },
     "row": {
       "meta": "{kind} · {externalId} · {location}",
@@ -202,7 +202,7 @@
       "scientificId": "L’identifiant externe {id} ressemble à un nombre réécrit par un tableur, comme 1.23E+15. Vérifiez qu’il s’agit bien de l’identifiant voulu.",
       "clearOnEmptyStored": "{field} est déjà vide, donc {token} ne change rien."
     },
-    "acknowledge": {
+    "confirm": {
       "label": [
         {
           "declarations": ["input count"],
@@ -229,7 +229,7 @@
         }
       ],
       "reasonNothing": "Il n’y a rien à importer : le fichier correspond aux questions enregistrées.",
-      "reasonAcknowledge": "Cochez d’abord la confirmation pour les questions ayant des réponses.",
+      "reasonConfirm": "Cochez d’abord la confirmation pour les questions ayant des réponses.",
       "stale": [
         {
           "declarations": ["input count"],
@@ -271,14 +271,14 @@
           }
         }
       ],
-      "draftCategories": [
+      "autoCategories": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "Aucune catégorie en brouillon créée",
-            "count=1": "1 catégorie en brouillon créée",
-            "count=*": "{count} catégories en brouillon créées"
+            "count=0": "Aucune catégorie créée automatiquement",
+            "count=1": "1 catégorie créée automatiquement (en brouillon)",
+            "count=*": "{count} catégories créées automatiquement (en brouillon)"
           }
         }
       ],
@@ -344,8 +344,6 @@
       "refused_answers": "La modification rendrait invalides des réponses déjà données. Gardez les choix déjà répondus, fixez des limites que les réponses respectent, ou gardez le type.",
       "unknown": "Cette valeur ne peut pas être importée.",
       "near_clear_token": "Cette cellule ressemble presque au marqueur d’effacement {token}. Écrivez exactement {token} pour supprimer la valeur enregistrée, ou un autre texte.",
-      "range_empty": "La valeur la plus basse et la plus haute doivent être différentes.",
-      "scale_flat": "Donnez aux choix au moins deux valeurs différentes.",
       "min_above_max": "La valeur la plus basse est au-dessus de la plus haute.",
       "ranking_ids_not_text": "Les identifiants des choix d’une question de classement doivent être du texte."
     }

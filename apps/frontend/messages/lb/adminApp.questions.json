@@ -2,9 +2,6 @@
   "adminApp.questions": {
     "title": "Froen",
     "intro": "D’Froen, op déi d’Wieler äntweren, no Kategorie gruppéiert. Hei publizéiert, sortéiert a läscht Dir se.",
-    "frontPage": {
-      "description": "D’Froen an hir Kategorien verwalten."
-    },
     "list": {
       "total": [
         {
@@ -99,12 +96,18 @@
       "notReady": "Net prett fir ze publizéieren: {reasons}.",
       "notReadyToSave": "Dës Fro ass publizéiert, dofir gëtt se nëmme komplett gespäichert: {reasons}.",
       "nameMissing": "Numm feelt op {languages}",
-      "fieldMissing": "{field} feelt op {languages}",
+      "shortNameMissing": "Kuerzen Numm feelt op {languages}",
+      "infoMissing": "Beschreiwung feelt op {languages}",
       "choicesTooFew": "manner wéi zwou Optiounen",
       "choiceLabelsMissing": "Bezeechnunge vun den Optioune feelen op {languages}",
       "questionsNotReady": "Froen, déi net prett sinn: {questions}"
     },
     "category": {
+      "leave": {
+        "title": "Ouni Späicheren erausgoen?",
+        "body": "Är Ännerungen un dëser Kategorie sinn net gespäichert. Wann Dir erausgitt, gi se verluer.",
+        "confirm": "Ouni Späicheren erausgoen"
+      },
       "untitled": "Kategorie ouni Titel",
       "meta": [
         {

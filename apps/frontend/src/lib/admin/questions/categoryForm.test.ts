@@ -13,7 +13,6 @@ const VERSION = '2026-12-14T10:00:00.123456+00:00';
 
 const OPTIONS = {
   locales: LOCALES,
-  defaultLocale: 'en',
   scope: {
     elections: [{ id: ELECTION_ID }, { id: OTHER_ELECTION_ID }],
     constituencies: [{ id: CONSTITUENCY_ID }]

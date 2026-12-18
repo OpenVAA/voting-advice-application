@@ -1,10 +1,10 @@
 /**
- * The export and import actions: each runs the admin gate before the form is read; the export answers the whole project's canonical document or names the rows that refuse it; the check re-parses the posted patch, reads the stored rows and asks the answer-fit check only for answered questions whose type, choices or bounds change; the commit plans again on a fresh read, refuses a stale or unacknowledged plan, and sends only its own plan's items to the import RPC, answering every refusal as a code.
+ * The export and import actions: each runs the admin gate before the form is read; the export answers the whole project's canonical document or names the rows that refuse it; the check re-parses the posted patch, reads the stored rows and asks the answer-fit check only for answered questions whose type, choices or bounds change; the commit plans again on a fresh read, refuses a stale or unconfirmed plan, and sends only its own plan's items to the import RPC, answering every refusal as a code.
  *
  * @vitest-environment node
  */
 import { parseQuestionImportJson } from '@openvaa/app-shared';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { QuestionImportPatch, QuestionInterchange } from '@openvaa/app-shared';
 
 const mocks = vi.hoisted(() => {
@@ -24,6 +24,7 @@ vi.mock('#lib/server/admin/requireAdminIdentity.ts', () => ({ requireAdminIdenti
 
 const { adminFormAction } = await import('#lib/server/admin/requireAdminAction.ts');
 const { checkImport, commitImport, exportQuestions } = await import('./importActions.server');
+const { getDefaultLocale, locales, setDefaultLocale } = await import('#lib/i18n/index.ts');
 
 const ACTIONS = {
   exportQuestions: adminFormAction(exportQuestions),
@@ -162,6 +163,10 @@ async function editedPatch(externalId: string, changes: Record<string, unknown>)
     questions: document.questions.map((item) => (item.external_id === externalId ? { ...item, ...changes } : item))
   });
 }
+
+afterEach(() => {
+  setDefaultLocale(null);
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -317,13 +322,13 @@ describe('checkImport', () => {
     });
     const stored = reply.stored as {
       categories: Array<{ id: string; updated_at: string; draft: boolean }>;
-      questions: Array<{ item: { external_id: string }; row: Record<string, unknown>; updated_at: string }>;
+      questions: Array<{ item: { external_id: string }; editorRow: Record<string, unknown> }>;
       scope: unknown;
     };
     expect(stored.categories).toMatchObject([{ id: CATEGORY_ID, updated_at: CATEGORY_VERSION, draft: false }]);
     const likert = stored.questions.find(({ item }) => item.external_id === 'q-likert')!;
-    expect(likert.updated_at).toBe(LIKERT_VERSION);
-    expect(Object.keys(likert.row).sort()).toEqual(
+    expect(likert.editorRow.updated_at).toBe(LIKERT_VERSION);
+    expect(Object.keys(likert.editorRow).sort()).toEqual(
       Object.keys(LIKERT)
         .filter((key) => !['color', 'subtype', 'settings', 'election_rounds'].includes(key))
         .sort()
@@ -361,26 +366,6 @@ describe('checkImport', () => {
     expect((reply as { answersFit: object }).answersFit).not.toHaveProperty('q-other');
   });
 
-  it('asks about a bounds change of an answered ranking question with its whole custom data', async () => {
-    const ranking = {
-      ...LIKERT,
-      type: 'preferenceOrder',
-      choices: [
-        { id: 'a', label: { en: 'A', fi: 'A', sv: 'A' } },
-        { id: 'b', label: { en: 'B', fi: 'B', sv: 'B' } },
-        { id: 'c', label: { en: 'C', fi: 'C', sv: 'C' } }
-      ],
-      custom_data: { maxSelections: 3, note: 'kept' }
-    };
-    mocks.writer.listQuestionInterchangeRows.mockResolvedValue(rowsRead([TEXT, ranking, DRAFT]));
-    mocks.writer.questionAnswersFit.mockResolvedValue({ type: 'success', fits: { 'q-likert': true } });
-    const patch = await editedPatch('q-likert', { custom_data: { maxSelections: 2 } });
-    await post('checkImport', { payload: JSON.stringify({ patch }) });
-    expect(mocks.writer.questionAnswersFit).toHaveBeenCalledWith([
-      { external_id: 'q-likert', custom_data: { maxSelections: 2, note: 'kept' } }
-    ]);
-  });
-
   it('answers 500 failed when the counts or the fits check fail', async () => {
     const patch = await editedPatch('q-likert', {
       choices: [...LIKERT_CHOICES, { id: 'c3', label: { en: 'Maybe', fi: 'Ehkä', sv: 'Kanske' }, normalizableValue: 3 }]
@@ -413,7 +398,7 @@ describe('commitImport', () => {
 
   async function renamePayload(overrides: Record<string, unknown> = {}): Promise<Record<string, string>> {
     const patch = await editedPatch('q-text', { name: RENAMED });
-    return { payload: JSON.stringify({ patch, versions: [TEXT_EVIDENCE], acknowledged: [], ...overrides }) };
+    return { payload: JSON.stringify({ patch, versions: [TEXT_EVIDENCE], confirmed: [], ...overrides }) };
   }
 
   it("sends the server plan's own items and evidence to the import RPC and answers the counts", async () => {
@@ -423,7 +408,7 @@ describe('commitImport', () => {
       type: 'imported',
       created: 0,
       updated: 1,
-      draftCategories: 0,
+      autoCategories: 0,
       drafts: 0
     });
     expect(mocks.writer.importQuestions).toHaveBeenCalledTimes(1);
@@ -448,11 +433,11 @@ describe('commitImport', () => {
       { kind: 'question', external_id: 'q-new', updated_at: null }
     ];
     mocks.writer.importQuestions.mockResolvedValue({ type: 'imported', created: 2, updated: 0 });
-    expect(await post('commitImport', { payload: JSON.stringify({ patch, versions, acknowledged: [] }) })).toEqual({
+    expect(await post('commitImport', { payload: JSON.stringify({ patch, versions, confirmed: [] }) })).toEqual({
       type: 'imported',
       created: 2,
       updated: 0,
-      draftCategories: 1,
+      autoCategories: 1,
       drafts: 1
     });
   });
@@ -467,9 +452,9 @@ describe('commitImport', () => {
       }))
     };
     for (const payload of [
-      { patch: tampered, versions: [TEXT_EVIDENCE], acknowledged: [] },
-      { patch, versions: [TEXT_EVIDENCE], acknowledged: [], items: { questions: [{ external_id: 'q-x' }] } },
-      { patch, versions: [{ ...TEXT_EVIDENCE, project_id: 'other' }], acknowledged: [] }
+      { patch: tampered, versions: [TEXT_EVIDENCE], confirmed: [] },
+      { patch, versions: [TEXT_EVIDENCE], confirmed: [], items: { questions: [{ external_id: 'q-x' }] } },
+      { patch, versions: [{ ...TEXT_EVIDENCE, project_id: 'other' }], confirmed: [] }
     ])
       expect(await post('commitImport', { payload: JSON.stringify(payload) })).toMatchObject({
         status: 400,
@@ -486,12 +471,12 @@ describe('commitImport', () => {
       { payload: JSON.stringify({ patch: { format_version: 1, categories: [], questions: [], notices: [] } }) }
     ],
     [
-      'an acknowledged id that is not text',
+      'a confirmed id that is not text',
       {
         payload: JSON.stringify({
           patch: { format_version: 1, categories: [], questions: [], notices: [] },
           versions: [],
-          acknowledged: [1]
+          confirmed: [1]
         })
       }
     ]
@@ -513,7 +498,7 @@ describe('commitImport', () => {
     expect(mocks.writer.importQuestions).not.toHaveBeenCalled();
   });
 
-  it('answers 409 stale when the acknowledged set differs from the semantic set, and commits when it matches', async () => {
+  it('answers 409 stale when the confirmed set differs from the semantic set, and commits when it matches', async () => {
     const patch = await editedPatch('q-likert', {
       choices: [
         { id: 'c1', label: { en: 'Never', fi: 'Ei koskaan', sv: 'Aldrig' }, normalizableValue: 1 },
@@ -522,15 +507,15 @@ describe('commitImport', () => {
     });
     const versions = [{ kind: 'question', external_id: 'q-likert', updated_at: LIKERT_VERSION }];
     mocks.writer.questionAnswersFit.mockResolvedValue({ type: 'success', fits: { 'q-likert': true } });
-    for (const acknowledged of [[], ['q-likert', 'q-text']])
-      expect(await post('commitImport', { payload: JSON.stringify({ patch, versions, acknowledged }) })).toMatchObject({
+    for (const confirmed of [[], ['q-likert', 'q-text']])
+      expect(await post('commitImport', { payload: JSON.stringify({ patch, versions, confirmed }) })).toMatchObject({
         status: 409,
         data: { type: 'stale' }
       });
     expect(mocks.writer.importQuestions).not.toHaveBeenCalled();
     mocks.writer.importQuestions.mockResolvedValue({ type: 'imported', created: 0, updated: 1 });
     expect(
-      await post('commitImport', { payload: JSON.stringify({ patch, versions, acknowledged: ['q-likert'] }) })
+      await post('commitImport', { payload: JSON.stringify({ patch, versions, confirmed: ['q-likert'] }) })
     ).toMatchObject({ type: 'imported' });
   });
 
@@ -542,7 +527,7 @@ describe('commitImport', () => {
     const payload = JSON.stringify({
       patch,
       versions: [{ kind: 'question', external_id: 'q-likert', updated_at: LIKERT_VERSION }],
-      acknowledged: ['q-likert']
+      confirmed: ['q-likert']
     });
     expect(await post('commitImport', { payload })).toMatchObject({ status: 422, data: { type: 'invalid', rows: 1 } });
     expect(mocks.writer.importQuestions).not.toHaveBeenCalled();
@@ -552,7 +537,7 @@ describe('commitImport', () => {
   it('answers 400 nothing for a file that changes nothing', async () => {
     const patch = patchOf(await exported());
     expect(
-      await post('commitImport', { payload: JSON.stringify({ patch, versions: [], acknowledged: [] }) })
+      await post('commitImport', { payload: JSON.stringify({ patch, versions: [], confirmed: [] }) })
     ).toMatchObject({ status: 400, data: { type: 'nothing' } });
     expect(mocks.writer.importQuestions).not.toHaveBeenCalled();
   });
@@ -635,7 +620,7 @@ describe('stored text in a locale the project does not serve', () => {
       info: { en: '#CLEAR' }
     });
     const versions = [{ kind: 'question', external_id: 'q-text', updated_at: TEXT_VERSION }];
-    const reply = await post('commitImport', { payload: JSON.stringify({ patch, versions, acknowledged: [] }) });
+    const reply = await post('commitImport', { payload: JSON.stringify({ patch, versions, confirmed: [] }) });
     expect(reply).toMatchObject({ type: 'imported', updated: 1 });
     expect(mocks.writer.importQuestions).toHaveBeenCalledWith(
       {
@@ -650,5 +635,25 @@ describe('stored text in a locale the project does not serve', () => {
       },
       versions
     );
+  });
+  it('writes a plain-string choice label back under the default locale of the request', async () => {
+    const fallback = getDefaultLocale();
+    const other = locales.find((locale) => locale !== fallback && ['en', 'fi', 'sv'].includes(locale));
+    expect(other).toBeDefined();
+    setDefaultLocale(other);
+    const choices = [LIKERT_CHOICES[0], { ...LIKERT_CHOICES[1], label: { ...LIKERT_CHOICES[1].label, da: 'Ja da' } }];
+    mocks.writer.listQuestionInterchangeRows.mockResolvedValue(rowsRead([TEXT, { ...LIKERT, choices }, DRAFT]));
+    mocks.writer.questionAnswersFit.mockResolvedValue({ type: 'success', fits: { 'q-likert': true } });
+    mocks.writer.importQuestions.mockResolvedValue({ type: 'imported', created: 0, updated: 1 });
+    const patch = await editedPatch('q-likert', {
+      choices: [LIKERT_CHOICES[0], { ...LIKERT_CHOICES[1], label: 'Joo' }]
+    });
+    const versions = [{ kind: 'question', external_id: 'q-likert', updated_at: LIKERT_VERSION }];
+    const reply = await post('commitImport', {
+      payload: JSON.stringify({ patch, versions, confirmed: ['q-likert'] })
+    });
+    expect(reply).toMatchObject({ type: 'imported' });
+    const [items] = mocks.writer.importQuestions.mock.calls[0];
+    expect(items.questions[0].choices[1].label).toEqual({ [other!]: 'Joo', da: 'Ja da' });
   });
 });

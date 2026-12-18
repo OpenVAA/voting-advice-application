@@ -2,9 +2,6 @@
   "adminApp.questions": {
     "title": "Küsimused",
     "intro": "Küsimused, millele valijad vastavad, rühmitatud kategooriate kaupa. Siin saad neid avaldada, ümber järjestada ja kustutada.",
-    "frontPage": {
-      "description": "Halda küsimusi ja nende kategooriaid."
-    },
     "list": {
       "total": [
         {
@@ -99,12 +96,18 @@
       "notReady": "Pole avaldamiseks valmis: {reasons}.",
       "notReadyToSave": "Küsimus on avaldatud, seega saab selle salvestada ainult täielikuna: {reasons}.",
       "nameMissing": "nimi puudub keeltes {languages}",
-      "fieldMissing": "{field} puudub keeltes {languages}",
+      "shortNameMissing": "lühinimi puudub keeltes {languages}",
+      "infoMissing": "kirjeldus puudub keeltes {languages}",
       "choicesTooFew": "vähem kui kaks valikut",
       "choiceLabelsMissing": "valikute nimetused puuduvad keeltes {languages}",
       "questionsNotReady": "valmimata küsimused: {questions}"
     },
     "category": {
+      "leave": {
+        "title": "Kas lahkuda salvestamata?",
+        "body": "Sinu muudatusi selles kategoorias ei ole salvestatud. Kui lahkud, lähevad need kaotsi.",
+        "confirm": "Lahku salvestamata"
+      },
       "untitled": "Pealkirjata kategooria",
       "meta": [
         {

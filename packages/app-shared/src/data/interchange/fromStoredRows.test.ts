@@ -236,6 +236,30 @@ describe('questionInterchangeFromStoredRows with unservedLocales: drop', () => {
     expect(result.data.question_categories).toEqual(plain.data.question_categories);
   });
 
+  it('answers the left-out text of the localized columns and choice labels by external id', () => {
+    const result = questionInterchangeFromStoredRows({ ...withUnservedText(), locales, unservedLocales: 'drop' });
+    if (!result.success) throw new Error('expected success');
+    expect([...result.unservedText.categories]).toEqual([['fx-cat-economy', { name: { da: 'Økonomi' } }]]);
+    const ordinal = storedFixture().questions.find(({ external_id }) => external_id === 'fx-q-ordinal');
+    const choiceIds = (ordinal?.choices as Array<{ id: string }>).map(({ id }) => id);
+    expect([...result.unservedText.questions]).toEqual([
+      [
+        'fx-q-ordinal',
+        {
+          name: { da: 'Dansk navn' },
+          info: { xx: 'Unknown' },
+          choiceLabels: Object.fromEntries(choiceIds.map((id) => [id, { da: `da ${id}` }]))
+        }
+      ]
+    ]);
+  });
+
+  it('answers no unserved text when the unserved keys are refused', () => {
+    const result = questionInterchangeFromStoredRows({ ...storedFixture(), locales });
+    if (!result.success) throw new Error('expected success');
+    expect(result.unservedText.categories.size + result.unservedText.questions.size).toBe(0);
+  });
+
   it('answers an empty list and the default document when every key is served', () => {
     const plain = questionInterchangeFromStoredRows({ ...storedFixture(), locales });
     const result = questionInterchangeFromStoredRows({ ...storedFixture(), locales, unservedLocales: 'drop' });

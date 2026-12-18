@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { projectLocaleNames, projectLocales, readinessMessage, readinessReasonList } from './readinessMessages';
+import { inSentence, readinessMessage, readinessReasonList } from './readinessMessages';
 import type { ReadinessReason } from './readiness';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -26,26 +26,12 @@ describe('readinessReasonList', () => {
     );
   });
 
-  it('names a field by its form label, lower-cased as the sentence continues', () => {
+  it('gives each optional field its own phrase', () => {
     expect(readinessReasonList([{ code: 'fieldMissing', field: 'short_name', locales: ['sv'] }], options())).toBe(
-      `${R}.fieldMissing{"field":"adminApp.questions.fields.shortName","languages":"Svenska"}`
+      `${R}.shortNameMissing{"languages":"Svenska"}`
     );
-    const labelled = {
-      ...options(),
-      t: (key: string, params?: Record<string, unknown>) => (params ? t(key, params) : 'Description')
-    };
-    expect(readinessReasonList([{ code: 'fieldMissing', field: 'info', locales: ['fi'] }], labelled)).toBe(
-      `${R}.fieldMissing{"field":"description","languages":"Suomi"}`
-    );
-  });
-
-  it('keeps a field label capitalised in a locale that capitalises nouns', () => {
-    const labelled = {
-      ...options('lb'),
-      t: (key: string, params?: Record<string, unknown>) => (params ? t(key, params) : 'Beschreiwung')
-    };
-    expect(readinessReasonList([{ code: 'fieldMissing', field: 'info', locales: ['fi'] }], labelled)).toBe(
-      `${R}.fieldMissing{"field":"Beschreiwung","languages":"Suomi"}`
+    expect(readinessReasonList([{ code: 'fieldMissing', field: 'info', locales: ['fi'] }], options())).toBe(
+      `${R}.infoMissing{"languages":"Suomi"}`
     );
   });
 
@@ -93,25 +79,9 @@ describe('readinessMessage', () => {
   });
 });
 
-describe('the project locales', () => {
-  it('lists the supported locales with the default first and names each', () => {
-    const locales = projectLocales();
-    expect(locales.length).toBeGreaterThan(0);
-    const names = projectLocaleNames('en');
-    for (const locale of locales) expect(names[locale]).toBeTruthy();
-  });
-
-  it('names each project locale in the UI locale', () => {
-    for (const uiLocale of ['en', 'fi']) {
-      const displayNames = new Intl.DisplayNames([uiLocale], { type: 'language' });
-      const names = projectLocaleNames(uiLocale);
-      expect(Object.keys(names)).toEqual(projectLocales());
-      for (const code of projectLocales()) expect(names[code]).toBe(displayNames.of(code));
-    }
-  });
-
-  it('names Finnish as Finnish in English and as suomi in Finnish', () => {
-    expect(projectLocaleNames('en').fi ?? 'Finnish').toBe('Finnish');
-    expect(projectLocaleNames('fi').fi ?? 'suomi').toBe('suomi');
+describe('inSentence', () => {
+  it('lower-cases a label inside a sentence, except in a locale that capitalises nouns', () => {
+    expect(inSentence('Description', 'en')).toBe('description');
+    expect(inSentence('Beschreiwung', 'lb')).toBe('Beschreiwung');
   });
 });

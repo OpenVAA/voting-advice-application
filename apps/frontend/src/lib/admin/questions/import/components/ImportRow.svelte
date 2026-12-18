@@ -30,10 +30,10 @@ One row of the question import's preview, as a card in a list.
 
 <script lang="ts">
   import { SemanticChanges } from '#lib/admin/questions/components/index.ts';
-  import { displayName } from '#lib/admin/questions/labels.ts';
-  import { projectLocaleNames } from '#lib/admin/questions/readinessMessages.ts';
+  import { projectLocaleNames } from '#lib/admin/utils/localeNames.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { translate } from '#lib/i18n/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import ImportChangeTable from './ImportChangeTable.svelte';
   import { issueMessage, noticeMessage } from '../importMessages';
@@ -80,8 +80,8 @@ One row of the question import's preview, as a card in a list.
   });
 
   const title = $derived(
-    displayName(row.names.file ?? null, ctx.locale, defaultLocale) ||
-      displayName(row.names.stored ?? null, ctx.locale, defaultLocale) ||
+    translate(row.names.file ?? null, ctx.locale).trim() ||
+      translate(row.names.stored ?? null, ctx.locale).trim() ||
       row.externalId ||
       location ||
       t(KIND_KEYS[row.kind])
@@ -144,16 +144,16 @@ One row of the question import's preview, as a card in a list.
         {/each}
       </ul>
     {/if}
-    {#if row.acknowledge}
+    {#if row.confirm}
       <p>
-        {row.acknowledge.counts === null
+        {row.confirm.counts === null
           ? t('adminApp.questions.editor.confirm.countsUnknown')
           : t('adminApp.questions.editor.confirm.counts', {
-              candidates: row.acknowledge.counts.candidates,
-              parties: row.acknowledge.counts.organizations
+              candidates: row.confirm.counts.candidates,
+              parties: row.confirm.counts.organizations
             })}
       </p>
-      <SemanticChanges changes={row.acknowledge.changes} data-testid="admin-import-semantic" />
+      <SemanticChanges changes={row.confirm.changes} data-testid="admin-import-semantic" />
     {/if}
     {#if changesMode && row.changes.length}
       <ImportChangeTable changes={row.changes} mode={changesMode} name={title} kind={itemKind} />

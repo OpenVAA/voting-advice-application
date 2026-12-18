@@ -52,10 +52,8 @@ export interface SemanticDiffInput {
   model: QuestionFormModel;
   /** The category type of the category chosen in the form. */
   targetCategoryType: CategoryType;
-  /** The project's locales. */
+  /** The project's locales, the default first, which a plain-text stored label is read in. */
   locales: ReadonlyArray<string>;
-  /** The locale a plain-text stored label is read in. */
-  defaultLocale: string;
 }
 
 /** The settings that limit answers; the other settings change only how an answer is entered. */
@@ -116,12 +114,20 @@ export function semanticDiff(input: SemanticDiffInput): Array<SemanticChange> {
  * @returns `true` when the confirmation must open.
  */
 export function needsConfirmation(changes: ReadonlyArray<SemanticChange>, answerTotal: number | null): boolean {
-  return changes.length > 0 && (answerTotal === null || answerTotal > 0);
+  return changes.length > 0 && hasOrMayHaveAnswers(answerTotal);
+}
+
+/**
+ * Whether a question has answers, or could not be counted and so may have.
+ * @param answerTotal - The candidates' and parties' answers together, or `null` when they could not be counted.
+ */
+export function hasOrMayHaveAnswers(answerTotal: number | null): boolean {
+  return answerTotal === null || answerTotal > 0;
 }
 
 /** The label, value, removal and addition changes of a choice question, labels and values in the form's order. */
 function choiceChanges(input: SemanticDiffInput, ordinal: boolean): Array<SemanticChange> {
-  const { model, locales, defaultLocale } = input;
+  const { model, locales } = input;
   const stored = input.stored.choices ?? [];
   const changes: Array<SemanticChange> = [];
   let added = 0;
@@ -132,7 +138,7 @@ function choiceChanges(input: SemanticDiffInput, ordinal: boolean): Array<Semant
       return;
     }
     const position = index + 1;
-    if (labelChanged(previous.label, choice, locales, defaultLocale))
+    if (labelChanged(previous.label, choice, locales))
       changes.push({ code: 'choiceLabel', position, id: previous.id, label: choice.label });
     if (ordinal) {
       const from = storedNumber(previous.normalizableValue);
@@ -148,13 +154,8 @@ function choiceChanges(input: SemanticDiffInput, ordinal: boolean): Array<Semant
 }
 
 /** Whether a kept choice's stored non-empty label text differs, or is cleared, in a project locale the form carries. */
-function labelChanged(
-  stored: AdminChoice['label'],
-  choice: FormChoice,
-  locales: ReadonlyArray<string>,
-  defaultLocale: string
-): boolean {
-  const before: Record<string, string> = typeof stored === 'string' ? { [defaultLocale]: stored } : stored;
+function labelChanged(stored: AdminChoice['label'], choice: FormChoice, locales: ReadonlyArray<string>): boolean {
+  const before: Record<string, string> = typeof stored === 'string' ? { [locales[0]]: stored } : stored;
   return locales.some((locale) => {
     if (!Object.hasOwn(choice.label, locale)) return false;
     const was = (before[locale] ?? '').trim();

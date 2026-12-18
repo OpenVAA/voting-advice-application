@@ -104,10 +104,10 @@
     "summary": {
       "create": "Skapas",
       "update": "Uppdateras",
-      "acknowledge": "Behöver din bekräftelse",
+      "confirm": "Behöver din bekräftelse",
       "unchanged": "Oförändrade",
       "errors": "Med fel",
-      "draftCategories": "Nya utkastkategorier",
+      "autoCategories": "Kategorier skapade automatiskt",
       "notices": "Anmärkningar",
       "absent": [
         {
@@ -125,12 +125,12 @@
     },
     "sections": {
       "errors": "Fel ({count})",
-      "acknowledge": "Behöver bekräftelse ({count})",
+      "confirm": "Behöver bekräftelse ({count})",
       "create": "Skapa ({count})",
       "update": "Uppdatera ({count})",
       "unchanged": "Oförändrade ({count})",
       "errorsIntro": "Inget kan importeras förrän de här är åtgärdade. Åtgärda dem i filen och välj den sedan igen.",
-      "acknowledgeIntro": "De här frågorna har svar, och importen ändrar vad svaren betyder. Ändringarna visas vid varje fråga."
+      "confirmIntro": "De här frågorna har svar, och importen ändrar vad svaren betyder. Ändringarna visas vid varje fråga."
     },
     "row": {
       "meta": "{kind} · {externalId} · {location}",
@@ -202,7 +202,7 @@
       "scientificId": "Det externa id:t {id} ser ut som ett tal som ett kalkylblad har skrivit om, till exempel 1.23E+15. Kontrollera att det är det id du menade.",
       "clearOnEmptyStored": "{field} är redan tom, så {token} ändrar ingenting."
     },
-    "acknowledge": {
+    "confirm": {
       "label": [
         {
           "declarations": ["input count"],
@@ -229,7 +229,7 @@
         }
       ],
       "reasonNothing": "Det finns inget att importera: filen stämmer med de sparade frågorna.",
-      "reasonAcknowledge": "Kryssa först i bekräftelsen för de besvarade frågorna.",
+      "reasonConfirm": "Kryssa först i bekräftelsen för de besvarade frågorna.",
       "stale": [
         {
           "declarations": ["input count"],
@@ -271,14 +271,14 @@
           }
         }
       ],
-      "draftCategories": [
+      "autoCategories": [
         {
           "declarations": ["input count"],
           "selectors": ["count"],
           "match": {
-            "count=0": "Inga utkastkategorier skapade",
-            "count=1": "1 utkastkategori skapad",
-            "count=*": "{count} utkastkategorier skapade"
+            "count=0": "Inga kategorier skapade automatiskt",
+            "count=1": "1 kategori skapad automatiskt (som utkast)",
+            "count=*": "{count} kategorier skapade automatiskt (som utkast)"
           }
         }
       ],
@@ -344,8 +344,6 @@
       "refused_answers": "Ändringen skulle göra redan givna svar ogiltiga. Behåll de besvarade svarsalternativen, sätt gränser som svaren ryms inom, eller behåll typen.",
       "unknown": "Det här värdet kan inte importeras.",
       "near_clear_token": "Den här cellen är nästan rensningsmarkören {token}. Skriv exakt {token} för att ta bort det sparade värdet, eller skriv annan text.",
-      "range_empty": "Det lägsta och det högsta värdet måste skilja sig åt.",
-      "scale_flat": "Ge svarsalternativen minst två olika värden.",
       "min_above_max": "Det lägsta värdet är över det högsta.",
       "ranking_ids_not_text": "Svarsalternativens id:n i en rangordningsfråga måste vara text."
     }

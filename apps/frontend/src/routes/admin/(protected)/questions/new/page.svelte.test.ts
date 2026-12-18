@@ -36,8 +36,8 @@ vi.mock('#layouts/main/index.ts', () => ({
 }));
 vi.mock('$app/navigation', () => ({
   beforeNavigate: () => undefined,
-  goto: vi.fn(),
-  invalidateAll: vi.fn(async () => undefined)
+  goto: vi.fn(async (_url: unknown, _options?: unknown) => undefined),
+  refreshAll: vi.fn(async () => undefined)
 }));
 vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => undefined }) }));
 

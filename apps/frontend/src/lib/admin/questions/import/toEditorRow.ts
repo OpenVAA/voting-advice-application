@@ -1,5 +1,5 @@
 import type { AdminQuestionCategoryRow, AdminQuestionEditorRow, InterchangeQuestion } from '@openvaa/app-shared';
-import type { ImportEditorRow, ImportStoredSnapshot } from '#lib/admin/questions/import/importPlan.type.ts';
+import type { ImportStoredSnapshot } from '#lib/admin/questions/import/importPlan.type.ts';
 
 /**
  * A merged interchange question turned back into the question editor's row shape, so the import judges a change with the editor's own semantic-diff and readiness rules instead of a second copy of them.
@@ -8,26 +8,24 @@ import type { ImportEditorRow, ImportStoredSnapshot } from '#lib/admin/questions
 /** A category type, or `null` when the category has none yet. */
 export type ImportCategoryType = AdminQuestionCategoryRow['category_type'] | null;
 
-/** The prefix of the `category_id` of a category the import creates, which has no row id yet. */
-export const NEW_CATEGORY_PREFIX = 'new:';
-
 /**
  * A merged question as an editor row.
  *
- * The category's external id becomes the stored category's uuid, or `new:<external_id>` for a category the import creates; the scope external ids become uuids through the snapshot, an id the project lacks being left out (the planner reports it as `unresolved_reference`). Settings stay in `custom_data`, where the editor row holds them. The row id and version are the stored row's, absent for a create, and an absent status is a draft. The inputs are not changed: lists and objects are copied.
+ * The category's external id becomes the stored category's uuid, else the stored row's `category_id` is kept: `semanticDiff` receives the target category through `targetCategoryType` and does not read `category_id`. The scope external ids become uuids through the snapshot, an id the project lacks being left out (the planner reports it as `unresolved_reference`). Settings stay in `custom_data`, where the editor row holds them. The row id, the version and, when the merge has none, the status are the stored row's. The inputs are not changed: lists and objects are copied.
  * @param merged - The merged question, validated by the document schema.
- * @param storedRow - The stored question's editor row, or `undefined` for a create.
+ * @param storedRow - The stored question's editor row.
  * @param snapshot - The stored rows, for the category and scope uuids.
  * @returns The editor row.
  */
 export function toEditorRow(
   merged: InterchangeQuestion,
-  storedRow: AdminQuestionEditorRow | undefined,
+  storedRow: AdminQuestionEditorRow,
   snapshot: ImportStoredSnapshot
-): ImportEditorRow {
+): AdminQuestionEditorRow {
   const category = snapshot.categories.find(({ item }) => item.external_id === merged.category);
   return {
-    ...(storedRow ? { id: storedRow.id, updated_at: storedRow.updated_at } : {}),
+    id: storedRow.id,
+    updated_at: storedRow.updated_at,
     external_id: merged.external_id,
     name: copy(merged.name) ?? null,
     short_name: copy(merged.short_name) ?? null,
@@ -36,8 +34,8 @@ export function toEditorRow(
     constituency_ids: uuids(merged.constituencies, snapshot.scope.constituencies),
     entity_type: copy(merged.entity_type) ?? null,
     sort_order: merged.sort_order ?? null,
-    draft: merged.draft ?? storedRow?.draft ?? true,
-    category_id: category ? category.id : `${NEW_CATEGORY_PREFIX}${merged.category}`,
+    draft: merged.draft ?? storedRow.draft,
+    category_id: category?.id ?? storedRow.category_id,
     type: merged.type,
     choices: copy(merged.choices) ?? null,
     custom_data: copy(merged.custom_data) ?? null,

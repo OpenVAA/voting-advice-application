@@ -2,9 +2,6 @@
   "adminApp.questions": {
     "title": "Frågor",
     "intro": "Frågorna som väljarna svarar på, grupperade efter kategori. Här publicerar, ordnar och raderar du dem.",
-    "frontPage": {
-      "description": "Hantera frågorna och deras kategorier."
-    },
     "list": {
       "total": [
         {
@@ -99,12 +96,18 @@
       "notReady": "Inte redo att publiceras: {reasons}.",
       "notReadyToSave": "Frågan är publicerad, så den kan bara sparas när den är komplett: {reasons}.",
       "nameMissing": "namn saknas på {languages}",
-      "fieldMissing": "{field} saknas på {languages}",
+      "shortNameMissing": "kortnamn saknas på {languages}",
+      "infoMissing": "beskrivning saknas på {languages}",
       "choicesTooFew": "färre än två alternativ",
       "choiceLabelsMissing": "alternativens namn saknas på {languages}",
       "questionsNotReady": "frågor som inte är redo: {questions}"
     },
     "category": {
+      "leave": {
+        "title": "Lämna utan att spara?",
+        "body": "Dina ändringar av den här kategorin har inte sparats. Om du lämnar går de förlorade.",
+        "confirm": "Lämna utan att spara"
+      },
       "untitled": "Namnlös kategori",
       "meta": [
         {

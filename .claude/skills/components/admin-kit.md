@@ -45,6 +45,7 @@ beside it with every prop, and a `.svelte.test.ts`. <!-- skill-link-allow: .type
 | `TypeSettings` | the `custom_data` settings of the chosen type, one control per key |
 | `SemanticChanges` | the list of changes that alter what stored answers mean, shown in the save confirmation |
 | `CategoryForm` | the category editor's form (`mode`, `category`, `answerTotal`, `elections`, `constituencies`, `form`) |
+| `ScopeFields` | the scope groups both forms share: elections (hidden inputs while there is one), constituencies and who answers, an `unknownScope` error on the first group shown; bindable selections, `id` base as below |
 | `DeleteQuestionBody` | the delete dialog's body: the answer counts the delete removes and Unpublish instead |
 
 `apps/frontend/src/lib/admin/questions/import/components/` (barrel `index.ts`):
@@ -53,7 +54,7 @@ beside it with every prop, and a `.svelte.test.ts`. <!-- skill-link-allow: .type
 |---|---|
 | `ImportDialog` | the import flow in an `AdminDialog`: choose a file, the check, the preview, the result; posts `checkImport` and `commitImport` |
 | `ExportDialog` | the export in an `AdminDialog`: XLSX (the default), CSV or JSON; posts `exportQuestions` when it opens |
-| `ImportPreview` | the preview region: the file line, the summary, the rows by section, the acknowledgement of answered questions' changes |
+| `ImportPreview` | the preview region: the file line, the summary, the rows by section, the confirmation of answered questions' changes |
 | `ImportSummary` | the preview's summary band, seven counts in a fixed order, zeros included |
 | `ImportRow` | one plan row: title, meta line, errors and notices, and its change table (`compact` for an unchanged row without notices) |
 | `ImportChangeTable` | the field-level changes of one row, values alone for a create, now and after for an update |
@@ -65,7 +66,14 @@ Conventions:
   `{id}-choice-{key}-label-{locale}`, `{id}-choice-{key}-value`, `{id}-choice-add` and
   `{id}-setting-{key}`. The form maps each error's `field` (`name`, `choice:<key>:label`,
   `settings:<key>`, …) to its control id, which becomes the `fieldId` of the `ErrorSummary` link, so a
-  link focuses the exact control. A new sub-editor takes the same `id` base prop.
+  link focuses the exact control. A new sub-editor takes the same `id` base prop. `ScopeFields` derives
+  its group ids with `scopeGroupIds(id)` and the group a scope error links to with `scopeErrorGroup`, both
+  in `scopeFields.ts`, which the forms call too.
+- **Unsaved work is held through `holdUnsavedNavigation`** (`#lib/components/preventNavigation`): the
+  question editor, the category form and the list's reorder mode call it at init with `isActive`, `ask`
+  (open the page's Leave without saving dialog), `keep` and `discard`, and follow an agreed navigation
+  with the returned `follow`. It registers the guard Log out reads, so none of them writes its own
+  `beforeNavigate` or `beforeunload`.
 - **The dialogs post with `postAction` and read replies with `deserialize`.** The questions page passes
   a `postAction(action, fields)` (an `ImportPostAction`) that `fetch`es `?/<action>` with the
   `x-sveltekit-action: true` header and returns `deserialize(await response.text())`, or `null` when

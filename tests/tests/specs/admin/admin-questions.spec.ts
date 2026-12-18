@@ -85,8 +85,8 @@ import type { NewChoice, NewQuestion, QuestionListFilter } from '../../utils/adm
  * - `editor:` Add a question, opened with an owned category in its address, preselects that category; a question of each of the eight answer types is created there with its name in every editor locale, its settings and, on a choice type, its choices, each choice with a generated id, its labels and, on an ordinal question, its value; each is stored as a draft placed after every other question of the category, with a generated external id and with no locale key but the editor's, and the editor opens on it saying it was added as a draft, the `created` parameter gone from the address.
  * - `editor:` on the questions list, each category's Add question, described by the category's heading, and an empty category's own Add question open the new-question page with that category chosen; a question's name is a link to its edit page; in reorder mode the names are plain text and no Add question is shown.
  * - `admin-question-editor-new`: the new-question page with a category preselected, scanned in both themes.
- * - `import:` a relabelled choice of an answered base question is listed under Needs confirmation with its answer counts, and Import changes stays disabled until the acknowledgement is ticked; removing a choice its stored answers use is an error under Errors, decided by the server's fits check; a row another writer changes after the check makes the commit stale and writes nothing, and Check the file again rebuilds the preview, whose commit lands; the summary counts the stored rows the file does not name. The base questions are only read: each such test cancels and asserts the stored row unchanged.
- * - `admin-questions-export-dialog`, `admin-questions-import-choose`, `admin-questions-import-preview`, `admin-questions-import-stale` and `admin-questions-import-result`: the export dialog with CSV chosen, the import's first step, a preview with every section, the acknowledgement and the Unchanged section opened, the stale warning, and the result step, scanned in both themes. The preview's answered base question is never committed.
+ * - `import:` a relabelled choice of an answered base question is listed under Needs confirmation with its answer counts, and Import changes stays disabled until the confirmation is ticked; removing a choice its stored answers use is an error under Errors, decided by the server's fits check; a row another writer changes after the check makes the commit stale and writes nothing, and Check the file again rebuilds the preview, whose commit lands; the summary counts the stored rows the file does not name. The base questions are only read: each such test cancels and asserts the stored row unchanged.
+ * - `admin-questions-export-dialog`, `admin-questions-import-choose`, `admin-questions-import-preview`, `admin-questions-import-stale` and `admin-questions-import-result`: the export dialog with CSV chosen, the import's first step, a preview with every section, the confirmation and the Unchanged section opened, the stale warning, and the result step, scanned in both themes. The preview's answered base question is never committed.
  *
  * ## What it writes
  *
@@ -274,7 +274,7 @@ const XLSX_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadshee
 /** Assert the import preview lists every row as unchanged and Import changes says there is nothing to import. */
 async function expectNoChanges(importDialog: AdminQuestionImportDialogFixture): Promise<void> {
   await expect(importDialog.preview()).toBeVisible();
-  for (const kind of ['errors', 'acknowledge', 'create', 'update'] as const)
+  for (const kind of ['errors', 'confirm', 'create', 'update'] as const)
     await expect(importDialog.section(kind)).toHaveCount(0);
   await expect(importDialog.section('unchanged')).toBeVisible();
   await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.noChanges)).toHaveText(
@@ -2906,7 +2906,7 @@ test.describe("the Admin App's question list", () => {
 
       await importDialog.commit();
       await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.result)).toContainText(
-        selectedMessageOf(IMPORT_MESSAGES, 'result.draftCategories', { count: 1 })
+        selectedMessageOf(IMPORT_MESSAGES, 'result.autoCategories', { count: 1 })
       );
       await importDialog.close();
       const category = await adminQuestions.categoryByExternalId(missing);
@@ -3055,7 +3055,7 @@ test.describe("the Admin App's question list", () => {
         expect(appendedRow?.sort_order).toBeGreaterThan(other.sort_order);
     });
 
-    test('import: a semantic change to an answered question needs one acknowledgement', async ({
+    test('import: a semantic change to an answered question needs one confirmation', async ({
       page,
       adminQuestions,
       adminQuestionImport: importDialog
@@ -3071,8 +3071,8 @@ test.describe("the Admin App's question list", () => {
       await importDialog.choose(file);
       await importDialog.check();
       await expect(importDialog.section('errors')).toHaveCount(0);
-      await expect(importDialog.rows('acknowledge')).toHaveCount(1);
-      await expect(importDialog.section('acknowledge').getByTestId(IMPORT_TEST_IDS.row)).toHaveAttribute(
+      await expect(importDialog.rows('confirm')).toHaveCount(1);
+      await expect(importDialog.section('confirm').getByTestId(IMPORT_TEST_IDS.row)).toHaveAttribute(
         'data-external-id',
         answered.externalId
       );
@@ -3082,15 +3082,15 @@ test.describe("the Admin App's question list", () => {
           parties: answered.organizations
         })
       );
-      await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.acknowledge)).toHaveAccessibleName(
-        selectedMessageOf(IMPORT_MESSAGES, 'acknowledge.label', { count: 1 })
+      await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.confirm)).toHaveAccessibleName(
+        selectedMessageOf(IMPORT_MESSAGES, 'confirm.label', { count: 1 })
       );
-      expect(await importDialog.commitReason()).toBe(messageOf(IMPORT_MESSAGES, 'commit.reasonAcknowledge'));
+      expect(await importDialog.commitReason()).toBe(messageOf(IMPORT_MESSAGES, 'commit.reasonConfirm'));
 
-      await importDialog.acknowledge();
+      await importDialog.confirm();
       await expect(importDialog.commitButton()).toBeEnabled();
-      await importDialog.unacknowledge();
-      expect(await importDialog.commitReason()).toBe(messageOf(IMPORT_MESSAGES, 'commit.reasonAcknowledge'));
+      await importDialog.unconfirm();
+      expect(await importDialog.commitReason()).toBe(messageOf(IMPORT_MESSAGES, 'commit.reasonConfirm'));
 
       await importDialog.cancel();
       const after = await adminQuestions.readQuestion(answered.id);
@@ -3114,7 +3114,7 @@ test.describe("the Admin App's question list", () => {
       await importDialog.open();
       await importDialog.choose(file);
       await importDialog.check();
-      await expect(importDialog.section('acknowledge')).toHaveCount(0);
+      await expect(importDialog.section('confirm')).toHaveCount(0);
       await expect(importDialog.rows('errors')).toHaveCount(1);
       await expect(importDialog.section('errors').getByTestId(IMPORT_TEST_IDS.row)).toHaveAttribute(
         'data-external-id',
@@ -3219,7 +3219,7 @@ test.describe("the Admin App's question list", () => {
       const question = exported.questions.find(({ external_id }) => external_id === answered.externalId);
       expect(question).toBeDefined();
       const file: ImportFile = {
-        name: 'acknowledge.json',
+        name: 'confirm.json',
         mimeType: 'application/json',
         buffer: Buffer.from(
           JSON.stringify({
@@ -3232,7 +3232,7 @@ test.describe("the Admin App's question list", () => {
       };
 
       await previewImport(page, file);
-      await expect(importDialog.rows('acknowledge')).toHaveCount(1);
+      await expect(importDialog.rows('confirm')).toHaveCount(1);
       const dialog = importDialog.dialog();
       await expect(dialog.getByTestId(ADMIN_DIALOG_BODY_TEST_ID).getByRole('button')).toHaveCount(0);
       const buttons = dialog.getByRole('button');
@@ -3244,8 +3244,8 @@ test.describe("the Admin App's question list", () => {
       );
 
       const heading = importDialog
-        .section('acknowledge')
-        .getByRole('heading', { name: fillMessage(messageOf(IMPORT_MESSAGES, 'sections.acknowledge'), { count: 1 }) });
+        .section('confirm')
+        .getByRole('heading', { name: fillMessage(messageOf(IMPORT_MESSAGES, 'sections.confirm'), { count: 1 }) });
       await expect(heading).toBeVisible();
       // reason: the warning icon is an aria-hidden svg, which has no role, name or test id; its tag is what marks it.
       // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
@@ -3355,10 +3355,10 @@ test.describe("the Admin App's question list", () => {
         },
         proveReach: async (page) => {
           const importDialog = createAdminQuestionImportDialog(page);
-          for (const kind of ['errors', 'acknowledge', 'create', 'update'] as const)
+          for (const kind of ['errors', 'confirm', 'create', 'update'] as const)
             await expect(importDialog.rows(kind)).toHaveCount(1);
           await expect(importDialog.section('unchanged')).toHaveAttribute('open', '');
-          await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.acknowledge)).toBeVisible();
+          await expect(importDialog.dialog().getByTestId(IMPORT_TEST_IDS.confirm)).toBeVisible();
         }
       },
       test

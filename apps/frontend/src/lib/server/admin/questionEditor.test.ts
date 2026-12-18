@@ -188,11 +188,11 @@ beforeEach(() => {
 });
 
 function save(form: FormData) {
-  return saveQuestionEdit({ writer, id: QUESTION_ID, form, locales: LOCALES, defaultLocale: 'en', scope: SCOPE });
+  return saveQuestionEdit({ writer, id: QUESTION_ID, form, locales: LOCALES, scope: SCOPE });
 }
 
 function create(form: FormData) {
-  return createQuestionFromForm({ writer, form, locales: LOCALES, defaultLocale: 'en', scope: SCOPE });
+  return createQuestionFromForm({ writer, form, locales: LOCALES, scope: SCOPE });
 }
 
 /** Every property name anywhere in a value. */
@@ -432,7 +432,6 @@ describe('saveQuestionEdit', () => {
       id: QUESTION_ID,
       form: textForm({ 'name.en': 'Tax policy' }),
       locales: LOCALES,
-      defaultLocale: 'en',
       scope: null
     });
     expect(reply).toEqual({ status: 500, body: { type: 'refused', reason: 'failure' } });
@@ -596,7 +595,6 @@ describe('createQuestionFromForm', () => {
       writer,
       form: multipleChoiceForm(),
       locales: LOCALES,
-      defaultLocale: 'en',
       scope: null
     });
     expect(reply).toEqual({ status: 500, body: { type: 'refused', reason: 'failure' } });

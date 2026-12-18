@@ -1,5 +1,5 @@
 /**
- * `createImportSession`: the import dialog's steps without the DOM — a refused file stays on the first step, a file with parse errors is previewed at once with the server check pending, a clean file is checked by the server and planned over its snapshot, a failed check can be run again, the reason the commit is disabled in its order, the acknowledgement reset on every rebuild, and the commit's one request with each reply's outcome.
+ * `createImportSession`: the import dialog's steps without the DOM — a refused file stays on the first step, a file with parse errors is previewed at once with the server check pending, a clean file is checked by the server and planned over its snapshot, a failed check can be run again, the reason the commit is disabled in its order, the confirmation reset on every rebuild, and the commit's one request with each reply's outcome.
  */
 
 import { describe, expect, it, vi } from 'vitest';
@@ -153,35 +153,35 @@ describe('createImportSession: the commit reason', () => {
     expect(s.commitReason).toEqual({ kind: 'nothing' });
   });
 
-  it('asks for the acknowledgement until it is ticked, and resets it on every rebuild', async () => {
+  it('asks for the confirmation until it is ticked, and resets it on every rebuild', async () => {
     const fixture = importFixture();
     const post = fakePost(checkedReply(fixture, ANSWERED));
     const s = session(post);
     const file = jsonFile(editedDocument(fixture.exported, relabelAnswered));
     await s.choose(file);
-    expect(s.plan?.acknowledgeSet).toEqual([ANSWERED_QUESTION]);
-    expect(s.acknowledged).toBe(false);
-    expect(s.commitReason).toEqual({ kind: 'acknowledge' });
-    s.setAcknowledged(true);
+    expect(s.plan?.confirmSet).toEqual([ANSWERED_QUESTION]);
+    expect(s.confirmed).toBe(false);
+    expect(s.commitReason).toEqual({ kind: 'confirm' });
+    s.setConfirmed(true);
     expect(s.commitReason).toBeNull();
     await s.recheck();
     expect(s.step).toBe('preview');
-    expect(s.acknowledged).toBe(false);
-    expect(s.commitReason).toEqual({ kind: 'acknowledge' });
-    s.setAcknowledged(true);
+    expect(s.confirmed).toBe(false);
+    expect(s.commitReason).toEqual({ kind: 'confirm' });
+    s.setConfirmed(true);
     await s.choose(file);
-    expect(s.acknowledged).toBe(false);
+    expect(s.confirmed).toBe(false);
   });
 });
 
 describe('createImportSession: the commit', () => {
-  it('posts the patch, the versions and the acknowledged set once, then shows the result', async () => {
+  it('posts the patch, the versions and the confirmed set once, then shows the result', async () => {
     const fixture = importFixture();
     const onImported = vi.fn();
     const post = fakePost(checkedReply(fixture, ANSWERED), importedReply({ updated: 1, drafts: 0 }));
     const s = session(post, onImported);
     await s.choose(jsonFile(editedDocument(fixture.exported, relabelAnswered)));
-    s.setAcknowledged(true);
+    s.setConfirmed(true);
     const plan = s.plan!;
     await s.commit();
     expect(post).toHaveBeenCalledTimes(2);
@@ -189,10 +189,10 @@ describe('createImportSession: the commit', () => {
     expect(payloadOf(post, 1)).toEqual({
       patch: payloadOf(post, 0).patch,
       versions: plan.commit!.versions,
-      acknowledged: [ANSWERED_QUESTION]
+      confirmed: [ANSWERED_QUESTION]
     });
     expect(s.step).toBe('result');
-    expect(s.result).toEqual({ created: 0, updated: 1, draftCategories: 0, drafts: 0 });
+    expect(s.result).toEqual({ created: 0, updated: 1, autoCategories: 0, drafts: 0 });
     expect(onImported).toHaveBeenCalledWith(s.result);
   });
 

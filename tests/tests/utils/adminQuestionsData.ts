@@ -95,7 +95,7 @@ export const IMPORT_TEST_IDS = Object.freeze({
   notice: 'admin-import-notice',
   error: 'admin-import-error',
   changes: 'admin-import-changes',
-  acknowledge: 'admin-import-acknowledge',
+  confirm: 'admin-import-confirm',
   commit: 'admin-import-commit',
   stale: 'admin-import-stale',
   recheck: 'admin-import-recheck',
@@ -108,7 +108,7 @@ export const IMPORT_TEST_IDS = Object.freeze({
 export const ADMIN_DIALOG_BODY_TEST_ID = 'admin-dialog-body';
 
 /** A section of the import preview, by the kind of rows it lists. */
-export type ImportSectionKind = 'errors' | 'acknowledge' | 'create' | 'update' | 'unchanged';
+export type ImportSectionKind = 'errors' | 'confirm' | 'create' | 'update' | 'unchanged';
 
 /** The test ids of the export dialog and of the list's Export questions, as the page carries them. */
 export const EXPORT_TEST_IDS = Object.freeze({

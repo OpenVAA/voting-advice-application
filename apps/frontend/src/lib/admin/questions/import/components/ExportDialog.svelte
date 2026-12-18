@@ -44,9 +44,9 @@ The dialog that exports every category and question of the project as one file, 
   import { AdminDialog } from '#lib/admin/components/dialog/index.ts';
   import { FormField } from '#lib/admin/components/formField/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { projectLocaleNames } from '#lib/admin/utils/localeNames.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { projectLocaleNames } from '../../readinessMessages';
   import { issueMessage, languageList } from '../importMessages';
   import { downloadBlob, exportBlob, exportFileName } from '../writeExportFile';
   import type { InterchangeErrorCode, QuestionTableExpansion } from '@openvaa/app-shared';

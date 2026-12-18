@@ -24,16 +24,17 @@
  * Three form actions export and import the project's questions, each an `adminFormAction`: `exportQuestions` answers the whole project as an interchange document, `checkImport` re-validates a posted import against the stored rows and their answers, and `commitImport` plans it again and writes it in one transaction. Their handlers and every reply they give are in `importActions.server.ts`.
  */
 
-import { log, QuestionReorderPayloadSchema } from '@openvaa/app-shared';
+import { QuestionReorderPayloadSchema } from '@openvaa/app-shared';
 import { fail } from '@sveltejs/kit';
 import { categoryReadiness, questionReadiness } from '#lib/admin/questions/readiness.ts';
-import { projectLocales } from '#lib/admin/questions/readinessMessages.ts';
+import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
-import { badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
+import { badInput, failed, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
+import { jsonFieldOf } from '#lib/server/admin/formFields.ts';
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
-import { checkImport, commitImport, exportQuestions } from './importActions.server';
-import type { AdminQuestionCategoryRow, AdminQuestionRow, QuestionReorderPayload } from '@openvaa/app-shared';
+import { checkImport, commitImport, exportQuestions, LOG_PREFIX } from './importActions.server';
+import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
 import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
 import type {
   AnswerCountsOutcome,
@@ -42,9 +43,6 @@ import type {
   DeleteOutcome,
   VersionedWriteOutcome
 } from '#lib/api/adminWriter.ts';
-
-/** The prefix of every record this page logs. */
-const LOG_PREFIX = '[Admin App questions]';
 
 /** How many times a write refused as `changed` is made in all, each after a fresh read. */
 const WRITE_ATTEMPTS = 2;
@@ -145,34 +143,20 @@ export const actions = {
    * Store a new order of the project's categories and questions, sent as the JSON of one `order` field.
    */
   reorder: adminFormAction(async (_event, form, writer) => {
-    const order = reorderPayloadOf(form.get('order'));
+    const order = jsonFieldOf(form.get('order'), QuestionReorderPayloadSchema);
     if (!order) return fail(400, { type: 'invalid' as const });
     const outcome = await writer.reorderQuestions(order);
     if (outcome.type === 'saved') return { type: 'reordered' as const };
     if (outcome.type === 'stale') return fail(409, { type: 'stale' as const });
     if (outcome.type === 'forbidden') return forbidden();
     if (outcome.type === 'invalid') return fail(400, { type: 'invalid' as const });
-    log.error(`${LOG_PREFIX} An action did not complete.`, { call: 'reorder' });
-    return fail(500, { type: 'failed' as const });
+    return failed(LOG_PREFIX, 'reorder');
   }),
 
   exportQuestions: adminFormAction(exportQuestions),
   checkImport: adminFormAction(checkImport),
   commitImport: adminFormAction(commitImport)
 };
-
-/** The reorder payload a form field holds as JSON, or null when it is missing, not JSON or not a payload. */
-function reorderPayloadOf(value: FormDataEntryValue | null): QuestionReorderPayload | null {
-  if (typeof value !== 'string') return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(value);
-  } catch {
-    return null;
-  }
-  const result = QuestionReorderPayloadSchema.safeParse(parsed);
-  return result.success ? result.data : null;
-}
 
 /** A 404 for a row the admin cannot see in the project. */
 function notFound() {

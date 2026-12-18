@@ -18,7 +18,7 @@ import { log } from '@openvaa/app-shared';
 import { error, fail } from '@sveltejs/kit';
 import { changedCategoryFields, parseCategoryForm } from '#lib/admin/questions/categoryForm.ts';
 import { categoryReadiness } from '#lib/admin/questions/readiness.ts';
-import { projectLocales } from '#lib/admin/questions/readinessMessages.ts';
+import { projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { t } from '#lib/i18n/index.ts';
 import { badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
@@ -76,7 +76,7 @@ export const actions = {
     if (!scope) return internalError(LOG_PREFIX, 'save.scopeChoices');
 
     const locales = projectLocales();
-    const parsed = parseCategoryForm(form, { locales, defaultLocale: locales[0], scope });
+    const parsed = parseCategoryForm(form, { locales, scope });
     if (parsed.type === 'invalid')
       return fail(422, { type: 'invalid' as const, errors: parsed.errors, values: parsed.values });
     if (stored.category.updated_at !== expectedVersion)

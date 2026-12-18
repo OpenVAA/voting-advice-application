@@ -5,6 +5,7 @@ import { supportedLocaleCodes } from '../../settings/supportedLocaleCodes';
 import { isPlainObject } from '../utils/isPlainObject';
 import type { QuestionInterchange } from './questionInterchange.schema';
 import type { InterchangeIssue } from './questionInterchangeErrors';
+import type { StoredUnservedText, UnservedText } from './unservedText';
 
 /**
  * Stored question categories and questions as a question interchange document, for an export: uuids are replaced by the external ids they name.
@@ -67,6 +68,8 @@ export type QuestionInterchangeFromStoredRowsResult =
       notices: Array<InterchangeIssue>;
       /** The locales of the stored keys left out under `unservedLocales: 'drop'`, unique and sorted; empty otherwise. */
       unservedLocales: Array<string>;
+      /** The text left out of `name`, `short_name`, `info` and the choice labels under `unservedLocales: 'drop'`, by external id; empty otherwise. */
+      unservedText: StoredUnservedText;
     }
   | { success: false; issues: Array<InterchangeIssue> };
 
@@ -102,7 +105,7 @@ const QUESTION_COLUMNS = [
  *
  * A stored null becomes an absent key. A question's `category_id` becomes the external id of the given category with that id, and `election_ids` and `constituency_ids` become `elections` and `constituencies` through the lookups; a stored `[]` stays `[]`. Images are not part of the format in version 1: a stored image is left out and reported as an `image_omitted` notice at its row's path. A row without an external id answers `missing_external_id`, an id with no external id to map to `unresolved_reference` with the id as `params.id`. The mapped document is then run through `parseQuestionInterchange`, so the output is canonical and a stored value the format refuses answers that parse's issues.
  *
- * With `unservedLocales: 'drop'`, every key outside the locales is first removed from each row's `name`, `short_name` and `info`, from each choice's label object and from each localized record of a question's `custom_data` (`infoSections`, `terms`, `arguments`), and the removed locales are reported in `unservedLocales`. A localized value left with no key is left out; a choice label left with no key stays an empty object, and a plain-string label is kept as it is. A row refused for any other reason still answers its issue.
+ * With `unservedLocales: 'drop'`, every key outside the locales is first removed from each row's `name`, `short_name` and `info`, from each choice's label object and from each localized record of a question's `custom_data` (`infoSections`, `terms`, `arguments`), and the removed locales are reported in `unservedLocales`. The removed text of the localized columns and the choice labels is answered in `unservedText`, so an import can write it back. A localized value left with no key is left out; a choice label left with no key stays an empty object, and a plain-string label is kept as it is. A row refused for any other reason still answers its issue.
  * @param input - The rows, the scope lookups, optionally the locales and what an unserved locale key does.
  * @returns The canonical document with its notices, or the issues that prevent it.
  */
@@ -115,24 +118,45 @@ export function questionInterchangeFromStoredRows(
   const served = new Set(input.locales ?? supportedLocaleCodes());
   const dropped = new Set<string>();
   const drop = input.unservedLocales === 'drop';
+  const unservedText: StoredUnservedText = { categories: new Map(), questions: new Map() };
 
-  /** A localized value without its unserved keys; `undefined` when none is left. */
-  function servedValue(value: Record<string, unknown>): Record<string, unknown> | undefined {
+  /** A localized value without its unserved keys, which go into `unserved` when it is given; `undefined` when none is left. */
+  function servedValue(
+    value: Record<string, unknown>,
+    unserved?: Record<string, unknown>
+  ): Record<string, unknown> | undefined {
     const kept: Record<string, unknown> = {};
     for (const [locale, text] of Object.entries(value)) {
       if (served.has(locale)) kept[locale] = text;
-      else dropped.add(locale);
+      else {
+        dropped.add(locale);
+        if (unserved) unserved[locale] = text;
+      }
     }
     return Object.keys(kept).length ? kept : undefined;
   }
 
-  /** The row without its unserved locale keys, when they are dropped. A choice label left with no key stays an empty object. */
-  function servedRow<TRow extends StoredQuestionCategoryRow | StoredQuestionRow>(row: TRow, isQuestion: boolean): TRow {
+  /** The row without its unserved locale keys, when they are dropped, recording the dropped text of its localized columns and choice labels in `text`. A choice label left with no key stays an empty object. */
+  function servedRow<TRow extends StoredQuestionCategoryRow | StoredQuestionRow>(
+    row: TRow,
+    isQuestion: boolean,
+    text: Map<string, UnservedText>
+  ): TRow {
     if (!drop) return row;
-    const copy = mapLocalizedValues(
-      row,
-      (value, path) => servedValue(value) ?? (path[0] === 'choices' ? {} : undefined)
-    );
+    const found: UnservedText = {};
+    const copy = mapLocalizedValues(row, (value, path) => {
+      const unserved: Record<string, unknown> = {};
+      const kept = servedValue(value, unserved);
+      const [key, index] = path;
+      if (Object.keys(unserved).length) {
+        if (key === 'choices') {
+          const { id } = (row as { choices?: unknown } as { choices: Array<{ id: unknown }> }).choices[Number(index)];
+          found.choiceLabels = { ...found.choiceLabels, [String(id)]: unserved };
+        } else found[key as keyof Omit<UnservedText, 'choiceLabels'>] = unserved;
+      }
+      return kept ?? (key === 'choices' ? {} : undefined);
+    });
+    if (row.external_id !== null && Object.keys(found).length) text.set(row.external_id, found);
     if (isQuestion && isPlainObject(copy.custom_data)) {
       const customData: Record<string, unknown> = { ...copy.custom_data };
       for (const key of LOCALIZED_CUSTOM_DATA_KEYS) {
@@ -196,7 +220,7 @@ export function questionInterchangeFromStoredRows(
   }
 
   const question_categories = input.categories
-    .map((row) => servedRow(row, false))
+    .map((row) => servedRow(row, false, unservedText.categories))
     .map((row, index) => {
       const path: [string, number] = ['question_categories', index];
       noteImage(row, path);
@@ -204,7 +228,7 @@ export function questionInterchangeFromStoredRows(
     });
 
   const questions = input.questions
-    .map((row) => servedRow(row, true))
+    .map((row) => servedRow(row, true, unservedText.questions))
     .map((row, index) => {
       const path: [string, number] = ['questions', index];
       noteImage(row, path);
@@ -225,7 +249,9 @@ export function questionInterchangeFromStoredRows(
     { format: QUESTION_INTERCHANGE_FORMAT, version: QUESTION_INTERCHANGE_VERSION, question_categories, questions },
     { locales: input.locales }
   );
-  return parsed.success ? { success: true, data: parsed.data, notices, unservedLocales: [...dropped].sort() } : parsed;
+  return parsed.success
+    ? { success: true, data: parsed.data, notices, unservedLocales: [...dropped].sort(), unservedText }
+    : parsed;
 }
 
 /** The given columns of a row whose stored value is not null. */

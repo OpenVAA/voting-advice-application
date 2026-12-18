@@ -106,12 +106,12 @@ export function checkedReply(
  * @returns The action result.
  */
 export function importedReply(
-  counts: Partial<{ created: number; updated: number; draftCategories: number; drafts: number }> = {}
+  counts: Partial<{ created: number; updated: number; autoCategories: number; drafts: number }> = {}
 ): ImportActionReply {
   return {
     type: 'success',
     status: 200,
-    data: { type: 'imported', created: 0, updated: 1, draftCategories: 0, drafts: 0, ...counts }
+    data: { type: 'imported', created: 0, updated: 1, autoCategories: 0, drafts: 0, ...counts }
   };
 }
 

@@ -68,10 +68,8 @@ interface PostOptions {
   writer: QuestionEditorWriter;
   /** The posted form. */
   form: FormData;
-  /** The project's locales. */
+  /** The project's locales, the default first, which the name and each choice label are required in. */
   locales: ReadonlyArray<string>;
-  /** The locale the name and each choice label are required in. */
-  defaultLocale: string;
   /** The project's elections and constituencies, or null when they could not be read, which refuses the post. */
   scope: EditorScope | null;
 }
@@ -179,8 +177,7 @@ export async function saveQuestionEdit(options: PostOptions & { id: string }): P
     storedCategoryType,
     model,
     targetCategoryType,
-    locales,
-    defaultLocale: options.defaultLocale
+    locales
   });
   const confirmed = form.get('confirmed') === 'true';
   if (!confirmed && needsConfirmation(semantic, answerTotal(totals)))
@@ -255,7 +252,6 @@ function formOptions(
 ): QuestionFormOptions {
   return {
     locales: options.locales,
-    defaultLocale: options.defaultLocale,
     categoryIds: categories.map(({ id }) => id),
     scope
   };

@@ -2,9 +2,6 @@
   "adminApp.questions": {
     "title": "Spørgsmål",
     "intro": "De spørgsmål, vælgerne besvarer, grupperet efter kategori. Her kan du udgive, ordne og slette dem.",
-    "frontPage": {
-      "description": "Administrer spørgsmålene og deres kategorier."
-    },
     "list": {
       "total": [
         {
@@ -99,12 +96,18 @@
       "notReady": "Ikke klar til udgivelse: {reasons}.",
       "notReadyToSave": "Spørgsmålet er udgivet, så det kan kun gemmes, når det er komplet: {reasons}.",
       "nameMissing": "navn mangler på {languages}",
-      "fieldMissing": "{field} mangler på {languages}",
+      "shortNameMissing": "kort navn mangler på {languages}",
+      "infoMissing": "beskrivelse mangler på {languages}",
       "choicesTooFew": "færre end to svarmuligheder",
       "choiceLabelsMissing": "svarmulighedernes tekster mangler på {languages}",
       "questionsNotReady": "spørgsmål, der ikke er klar: {questions}"
     },
     "category": {
+      "leave": {
+        "title": "Forlad uden at gemme?",
+        "body": "Dine ændringer af denne kategori er ikke gemt. Hvis du forlader siden, går de tabt.",
+        "confirm": "Forlad uden at gemme"
+      },
       "untitled": "Unavngivet kategori",
       "meta": [
         {

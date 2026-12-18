@@ -1,4 +1,5 @@
 import { staticSettings } from '@openvaa/app-shared';
+import { getDefaultLocale } from '#lib/i18n/index.ts';
 
 /**
  * The names of languages in the UI locale, as `localeName` gives them.
@@ -8,6 +9,25 @@ import { staticSettings } from '@openvaa/app-shared';
  */
 export function localeNames(codes: ReadonlyArray<string>, uiLocale: string): Record<string, string> {
   return Object.fromEntries(codes.map((code) => [code, localeName(code, uiLocale)]));
+}
+
+/**
+ * The project's locales, the default first, which readiness requires every name to be written in.
+ * @returns The locale codes of `staticSettings.supportedLocales`, the project's default locale (`getDefaultLocale()`) first.
+ */
+export function projectLocales(): Array<string> {
+  const codes = staticSettings.supportedLocales.map(({ code }) => code);
+  const defaultCode = getDefaultLocale();
+  return codes.includes(defaultCode) ? [defaultCode, ...codes.filter((code) => code !== defaultCode)] : codes;
+}
+
+/**
+ * The name of each project locale in the UI locale, such as `Finnish` for `fi` in `en` and `suomi` in `fi`.
+ * @param uiLocale - The locale the names are written in.
+ * @returns The names by locale code, the default first, as {@link localeNames} gives them.
+ */
+export function projectLocaleNames(uiLocale: string): Record<string, string> {
+  return localeNames(projectLocales(), uiLocale);
 }
 
 /**

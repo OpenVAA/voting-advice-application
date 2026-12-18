@@ -19,13 +19,13 @@ export type ImportPreviewProps = SvelteHTMLElements['div'] & {
    */
   defaultLocale: string;
   /**
-   * Whether the acknowledgement of the answered questions' changes is ticked. @default false
+   * Whether the confirmation of the answered questions' changes is ticked. @default false
    */
-  acknowledged?: boolean;
+  confirmed?: boolean;
   /**
-   * Called with the acknowledgement's new state when the admin ticks or unticks it.
+   * Called with the confirmation's new state when the admin ticks or unticks it.
    */
-  onAcknowledge?: (checked: boolean) => void;
+  onConfirm?: (checked: boolean) => void;
   /**
    * Whether the file is compared with the stored questions only once its errors are fixed. @default false
    */
@@ -35,7 +35,7 @@ export type ImportPreviewProps = SvelteHTMLElements['div'] & {
    */
   categoryNames?: Readonly<Record<string, string>>;
   /**
-   * The prefix of the ids of the region's heading, the sections' headings and the acknowledgement. @default a generated id
+   * The prefix of the ids of the region's heading, the sections' headings and the confirmation. @default a generated id
    */
   idPrefix?: string;
 };

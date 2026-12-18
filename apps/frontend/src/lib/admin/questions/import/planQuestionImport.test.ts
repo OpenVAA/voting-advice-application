@@ -106,7 +106,9 @@ describe('planQuestionImport: match, merge, validate and commit', () => {
     );
     const row = result.rows.find(({ externalId }) => externalId === 'fx-q-text')!;
     expect(row.outcome).toBe('update');
-    expect(row.changes).toEqual([{ field: 'name', locale: 'sv', before: undefined, after: 'Beskriv dig' }]);
+    expect(row.changes).toEqual([
+      { ref: { at: 'locale', field: 'name', locale: 'sv' }, before: undefined, after: 'Beskriv dig' }
+    ]);
     expect(result.commit?.items).toEqual({
       question_categories: [],
       questions: [
@@ -114,7 +116,7 @@ describe('planQuestionImport: match, merge, validate and commit', () => {
       ]
     });
     expect(result.commit?.versions).toEqual([
-      { kind: 'question', external_id: 'fx-q-text', updated_at: snapshot.questions[0].updated_at }
+      { kind: 'question', external_id: 'fx-q-text', updated_at: snapshot.questions[0].editorRow.updated_at }
     ]);
     expect(result.absentCount).toBe(12);
     expect(result.summary).toMatchObject({ create: 0, update: 1, unchanged: 0, errors: 0 });
@@ -239,7 +241,7 @@ describe('planQuestionImport: match, merge, validate and commit', () => {
     expect(result.rows.map(({ outcome }) => outcome)).toEqual(['create', 'update', 'create']);
     expect(result.commit?.versions).toEqual([
       { kind: 'category', external_id: 'new-cat', updated_at: null },
-      { kind: 'question', external_id: 'fx-q-number', updated_at: snapshot.questions[1].updated_at },
+      { kind: 'question', external_id: 'fx-q-number', updated_at: snapshot.questions[1].editorRow.updated_at },
       { kind: 'question', external_id: 'new-text', updated_at: null }
     ]);
     expect(result.commit?.items.questions[1]).toMatchObject({ category: { external_id: 'new-cat' } });

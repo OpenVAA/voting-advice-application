@@ -36,7 +36,7 @@ The summary band of the question import's preview: what the import would do, cou
   const ctx = getAppContext();
   const { t } = ctx;
 
-  const KEYS = ['create', 'update', 'acknowledge', 'unchanged', 'errors', 'draftCategories', 'notices'] as const;
+  const KEYS = ['create', 'update', 'confirm', 'unchanged', 'errors', 'autoCategories', 'notices'] as const;
 
   const numberFormat = $derived(new Intl.NumberFormat(ctx.locale));
 
