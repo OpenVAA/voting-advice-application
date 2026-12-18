@@ -341,7 +341,7 @@ automated gate** and is checked by review.
 
 ## Edge Functions
 
-Four functions under `supabase/functions/`:
+Five functions under `supabase/functions/`:
 
 - **`account-access`** — **anonymous** for four operations. The endpoint of the invitation model:
   it answers whether an invitation code can be used (`check-code`), mails a sign-in link to an
@@ -376,16 +376,42 @@ Four functions under `supabase/functions/`:
   `resolve_email_variables` RPC and sends through SMTP, after it has decided it serves the named
   project. Reads the mode variables, `SITE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` and the
   optional `MAIL_REPLY_TO`.
+- **`support-notify`** — **database-only**. Mails a project's recipients once about each new
+  support ticket. Its only caller is the database: the `AFTER INSERT` trigger
+  `support_ticket_notify` on `public.support_tickets` queues, through
+  `private.support_notify_enqueue`, one `pg_net` request carrying `{"ticket_id": <uuid>}` and
+  nothing else, sent with the `secret_key` row of `storage_config` (as `apikey` for an `sb_` key,
+  as a Bearer token otherwise). The function refuses with 401, before reading the body, any request
+  that presents neither the configured secret key nor the legacy `SUPABASE_SERVICE_ROLE_KEY`
+  (`apiKeys.ts#serviceRoleKeys`, compared in constant time). It then claims the ticket through the
+  service-role-only `support_ticket_claim_notification`, which alone hands out the recipients (the
+  opted-in project admins of `private.project_contact_recipients` and the explicit contact), checks
+  that it serves the ticket's project, and mails each recipient alone, with the reporter's address as
+  Reply-To only when it is verified; `support_ticket_notification_sent` or
+  `support_ticket_notification_failed` records the outcome. Reads the mode variables, `SITE_URL`,
+  `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`.
 
-**The functions' two modes.** `account-access`, `send-email` and `contestant-admin` read
+**`support-notify` and `verify_jwt`.** `config.toml` sets `[functions.support-notify] verify_jwt =
+false`, as for `identity-callback`: the key the trigger presents is whatever `storage_config` holds,
+an `sb_secret_` key on a deployment, which is not a JWT, so the gateway's JWT check would refuse it.
+The function makes its own check instead. `supabase functions deploy` reads the setting, so a deploy
+needs no flag. Locally `storage_config.supabase_url` is `http://kong:8000`, so the trigger's
+request goes from the database container through `pg_net` to the Kong gateway inside the Docker
+network and on to the edge runtime, and the seed's `secret_key` is the legacy service-role JWT,
+sent as a Bearer token. `net._http_response` holds each request's answer, `{"status": "sent"}` and
+the like; the notices land in Mailpit.
+
+**The functions' two modes.** `account-access`, `send-email`, `contestant-admin` and
+`support-notify` read
 `PROJECT_RESOLUTION` (the mode variables are it, `PUBLIC_PROJECT_ID` and `ADMIN_ORIGIN`). Unset,
 empty or `single`, they serve the one project `PUBLIC_PROJECT_ID` names and build every link on
 `SITE_URL`; the local stack runs this way. `host`, they serve every non-archived project with a
 verified primary host, read through `public.project_primary_host` (migration `00046`), build its
 Contestant App links on that host under `SITE_URL`'s scheme and port and its Admin App links on
-`ADMIN_ORIGIN`, and refuse every other project with their bad-request answer. Each mail is sent from
-`SMTP_FROM`'s address under the project's display name, with the project's contact, else
-`MAIL_REPLY_TO`, as Reply-To, and every log line is one JSON object carrying the served `project`.
+`ADMIN_ORIGIN`, and refuse every other project with their bad-request answer (`support-notify` releases the
+claim of another project's ticket and sends nothing). Each mail is sent from `SMTP_FROM`'s address
+under the project's display name, with the project's contact, else `MAIL_REPLY_TO`, as Reply-To
+(a support notice: the reporter's verified address, or none), and every log line is one JSON object carrying the served `project`.
 The docs site's Edge Functions page describes both modes.
 
 `send-email` and `contestant-admin` both verify the caller before creating a `service_role`

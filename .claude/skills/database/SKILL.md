@@ -32,7 +32,7 @@ each. A count is a snapshot: re-run its command before relying on it.
   whether each invited entity is confirmed and which nominations it holds, `claim_invitations`
   fulfils, and an open candidate or organization invitation is honoured only under a registration mode
   its project allows for that type (RLS and Auth Patterns § 10)
-- 4 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `send-email`
+- 5 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `send-email`, `support-notify`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
 - 93 pgTAP files: 92 declare plans summing to 4177, and `00-helpers.test.sql` runs its smoke tests
   under `no_plan()` (87,915 lines in all; measured 2026-12-24)
@@ -1253,8 +1253,8 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
 
 ## Service Patterns
 
-1. **Edge Function pattern**: 4 Edge Functions in `apps/supabase/supabase/functions/`:
-   `account-access`, `contestant-admin`, `identity-callback` and `send-email`. No function decides authority in
+1. **Edge Function pattern**: 5 Edge Functions in `apps/supabase/supabase/functions/`:
+   `account-access`, `contestant-admin`, `identity-callback`, `send-email` and `support-notify`. No function decides authority in
    TypeScript and none reads the token's `grants` claim.
    - **A function that acts for a signed-in caller asks `public.user_can` through the caller's OWN
      token**, via `apps/supabase/supabase/functions/_shared/callerAuthority.ts`
@@ -1375,6 +1375,28 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      records is the verified caller; the body names none. Answers `{ ok: true, result }` or
      `{ ok: false, refused }` with 200, or a fixed error: 400 `bad-request`, 401
      `unauthenticated`, 403 `forbidden`, 405 `method-not-allowed`, 500 `internal`.
+   - `support-notify`: called by the DATABASE ALONE. The AFTER INSERT trigger `support_ticket_notify`
+     on `public.support_tickets` calls `private.support_notify_enqueue` (owner-only), which queues one
+     `pg_net` POST of `{"ticket_id": <uuid>}` (nothing else) to
+     `<storage_config.supabase_url>/functions/v1/support-notify`, 60 s timeout, with
+     `storage_config.secret_key` as `apikey` (an `sb_` key) or `Authorization: Bearer` (otherwise),
+     as `delete_storage_object` sends it; a missing row or a pg_net error is a WARNING and the ticket
+     is filed anyway. `config.toml` `[functions.support-notify] verify_jwt = false` (the key may be an
+     `sb_secret_` key, not a JWT); the function itself answers 401 before reading the body unless a
+     presented `apikey` or Bearer value equals, in constant time, one of `serviceRoleKeys()`
+     (`apps/supabase/supabase/functions/_shared/apiKeys.ts`: the configured secret key and the legacy `SUPABASE_SERVICE_ROLE_KEY` when
+     set and different). The flow is `apps/supabase/supabase/functions/support-notify/notify.ts` (`handleNotify(readBody, deps)`, every
+     effect injected, no Deno import): claim through `support_ticket_claim_notification`
+     (service_role only; `done` / `no-recipient` / `deferred` answered 200 as they are; `send` with
+     recipients, ticket and `waiting`), log bound to the claim's `project_id`, the served gate
+     (`servedProject`; not served -> `support_ticket_notification_failed`, 200 `not-served`), one
+     mail per recipient (`renderSupportTicketNotice`, the project's default locale, `To` that
+     recipient alone, `sendMail(mail, identity, { replyTo })` with the reporter's address only when
+     `reply_verified`, else `null`, which removes the identity's Reply-To), then
+     `support_ticket_notification_sent` when one mail was accepted, else
+     `support_ticket_notification_failed`. Answers `{ status }` with one word of
+     `NOTIFY_ANSWER_STATUSES`; one `call` line (its `operation` the word) and one `mail` line per
+     recipient (`mail: "support-ticket"`), never an address, the message or the reference.
 
 2. **Bulk import RPC**: `bulk_import(data jsonb)` processes collections in dependency order:
    elections -> constituency_groups -> constituencies -> organizations -> alliances -> factions
@@ -1512,7 +1534,10 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      project it serves; a request for another is refused), `SITE_URL`, and `SMTP_HOST`,
      `SMTP_PORT` and `SMTP_FROM` to mail, plus the OPTIONAL `IDENTITY_MATCH_MASK`, read with a
      plain environment read and never through `requireEnv`: unset, empty or malformed is the
-     default mask (`apps/supabase/supabase/functions/_shared/identityMask.ts`). All four functions also require
+     default mask (`apps/supabase/supabase/functions/_shared/identityMask.ts`); `support-notify` -- the mode
+     variables (`PROJECT_RESOLUTION`, `PUBLIC_PROJECT_ID`, `ADMIN_ORIGIN`), `SITE_URL`, and `SMTP_HOST`,
+     `SMTP_PORT` and `SMTP_FROM` to mail, and `FUNCTIONS_SECRET_KEY_NAME` but no publishable key name
+     (it adds no `requireEnv` name of its own). The other four functions also require
      `FUNCTIONS_PUBLISHABLE_KEY_NAME` and `FUNCTIONS_SECRET_KEY_NAME`, read through `requireEnv` in
      `apps/supabase/supabase/functions/_shared/apiKeys.ts`: each names the entry of the platform's `SUPABASE_PUBLISHABLE_KEYS` /
      `SUPABASE_SECRET_KEYS` dictionary to use, with the legacy `SUPABASE_ANON_KEY` /
@@ -1694,7 +1719,8 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 - RLS policies: `apps/supabase/supabase/schema/302-rls.sql` (main), `303-column-grants.sql` (column restrictions), `400-storage.sql` (storage policies)
 - Auth hooks: `apps/supabase/supabase/schema/301-auth-functions.sql`
 - Validation triggers (nominations, entity immutability, entity type list, entity colour): `apps/supabase/supabase/schema/011-validation-functions.sql`
-- Edge Functions: `apps/supabase/supabase/functions/account-access/`, `apps/supabase/supabase/functions/contestant-admin/`, `identity-callback/`, `send-email/`
+- Edge Functions: `apps/supabase/supabase/functions/account-access/`, `apps/supabase/supabase/functions/contestant-admin/`, `identity-callback/`, `send-email/`, `apps/supabase/supabase/functions/support-notify/`
+- Support tickets: `apps/supabase/supabase/schema/113-support-tickets.sql` (the table), `513-support-ticket-rpcs.sql` (filing, queue, resolve, delete, purge, the notification trigger and claim); pgTAP `98-support-tickets.test.sql`, `99-support-queue.test.sql`
 - Bulk RPCs: `apps/supabase/supabase/schema/501-bulk-operations.sql`
 - pgTAP tests: `apps/supabase/supabase/tests/database/` (69 files, `00-helpers` through `63-candidate-mail-locale`)
 - Nominations: `apps/supabase/supabase/schema/104-nominations.sql` (table, triggers, the constraint trigger), `011-validation-functions.sql` (the matrix and the trigger functions), `301-auth-functions.sql` (the `private` guards), `302-rls.sql` (the policies), `503-entity-rpcs.sql` (`get_entity_nominations`, `get_nomination_parent_options`, `set_entity_nominations`, `private.nomination_writable`, and the six private write rules `nomination_list_checked`, `nomination_versions_checked`, `nomination_object_checked`, `parent_nomination_resolved`, `nomination_parent_target` and `nomination_change_raised`)

@@ -271,42 +271,50 @@ App, so neither app grows a second copy:
   picks a nomination's newest parent notice, and `parentNoticeSentence` its message key and values
   for the nominations page's card.
 
-## Voter components a project turns on
+## Support and feedback forms
 
-Four components of the Voter App, each with the setting that controls it and the rule it keeps. The
-settings are described in the developers' guide,
-`apps/docs/src/routes/(content)/developers-guide/configuration/app-settings/+page.md`.
+Three components and one context handle make up the support path; reuse them rather than writing a
+second form or a `mailto:` link:
 
-- **`Video`** (`apps/frontend/src/lib/components/video/Video.svelte`): one instance, mounted by the main
-  `Layout`, which passes it `video.waitingLoop` and `video.startMode`; a page loads its video through
-  the layout context's `video` controller, never by mounting a second player. The app draws the captions
-  itself in an `aria-hidden` layer that is never a live region: the transcript is the text path to the
-  same words, so a new video feature keeps both. Cue text is rendered as text with only `<i>`, `<b>` and
-  `<u>` built as elements, never as HTML. The main video starts through the player's `load`, never through
-  an `autoplay` attribute, and under reduced motion or data saving no waiting loop plays.
-- **`PageHero`** (`apps/frontend/src/lib/dynamic-components/pageHero`): the hero of About, Info, Privacy,
-  the intro and the results, from `appCustomization.current.pages.<page>.hero`, a customization and not an
-  app setting. A page looks it up once, `const hero = usePageHero(() => ctx.appCustomization.current.pages?.about?.hero)`
-  during initialisation, passes `hero.current` to `PageHero` and passes the snippet to `MainContent` only
-  while `hero.inFigure`, which holds for an absent, `emoji` or `image` hero. Both members are getters, so
-  never destructure `hero`. A `video` hero plays in the layout's player, into which `usePageHero` loads it;
-  give it `retainWithin` where the video must survive navigations inside a route group, as the results
-  layout does. An image without alt text is decorative, and the figure is then presentational.
-- **`QuestionWeightInput`** (`apps/frontend/src/lib/components/questions`): how much a question matters to
-  the voter, shown while `matching.questionWeights` offers options. It is a `<fieldset>` of native radios
-  whose keys go through `handleRadioGroupKeydown`, and it stores nothing: read and write through
-  `voterCtx.questionWeights` (`apps/frontend/src/lib/contexts/voter/questionWeightState.svelte.ts`), which
-  drops a stored weight the current options do not offer. `btn-ghost` belongs to the unchosen options
-  alone; together with `btn-primary` it takes the chosen one's fill away. `mode="display"` is the line on
-  an entity's page, rendered only for a weight other than the default.
-- **`ResultsPreview`** (`apps/frontend/src/lib/dynamic-components/resultsPreview`): the live top results on
-  the question pages, off unless `questions.resultsPreview.enabled`. It has no live region, so a re-rank is
-  not announced. It opens by itself only as a question appears, never under the pointer while the voter
-  answers, and the voter's own choice then wins. It reads the matches only while it is open, so that a
-  closed preview costs nothing; keep any new read behind `open`. The accessors and functions it reads are in
-  [context-reactivity.md](context-reactivity.md). Its chip opens the entity drawer without a route change,
-  so the prohibition on named View Transitions under an open modal applies to it (`CLAUDE.md` § Results
-  Navigation Invariants).
+- **`SupportForm`** (`#lib/dynamic-components/support`): the one support form. It files a ticket
+  through `createSupportWriter(...).fileTicket` (`file_support_ticket`) with the category, the
+  message (visible label, `maxlength` 4,000 and a counter), an optional reply address (prefilled from
+  the opener or the page data's signed-in user), a honeypot and the fill time, and lists under "Details sent with
+  your message" exactly the context it sends (`collectSupportContext`, `apps/frontend/src/lib/support/collectContext.ts`:
+  the closed vocabulary, never a URL). States `default` -> `sending` -> `sent` (the reference, in a
+  focused status region) | `error` (an alert that takes focus, the message kept editable, Retry with
+  the draft's client token, and `SendFallback`). The draft lives in `sessionStorage` under
+  `openvaa:support-draft:<projectId>` until filed. Its project is `page.data.projectId`, else
+  `<body data-project-id>`; with neither (the Admin App's login on the central host in host mode) it
+  says it cannot file and shows the email fallback at once without taking focus. Its contact is
+  the app settings' `admin.email`, else the static settings' `admin.email` <!-- skill-link-allow: admin.email -->, so it works on the error page and
+  when the app's data failed. `variant="inline"` (no Close, no heading of its own) is used on
+  `+error.svelte` (inside a closed disclosure, mounted when opened) and the Contestant App's Help page.
+  Props: `entity`, `replyEmail`, `failure`, `errorStatus`, `onClose`, `variant`.
+- **`SupportModal`** (same directory): the dialog the root layout mounts once, outside its error,
+  loading and maintenance branches. On mount it registers its opener on the app context and withdraws
+  it on unmount; each opening mounts a fresh form.
+- **`openSupport`** on the app context (and the voter, contestant and admin contexts that inherit it):
+  a writable rune handle, called `ctx.openSupport.current?.(input)` with a `SupportOpenInput`
+  (`apps/frontend/src/lib/support/openSupport.ts`: `failure`, `errorStatus`, `entity`, `replyEmail`). It is a stable
+  reference. `supportEntityOf(type, id)` in the same file turns route params or a query into the
+  entity shape (served type and canonical uuid, else none); in the Contestant App the entity comes
+  from the route's `entityType`/`entityId` or the Help page's query, never
+  `contestantCtx.selectedEntity`.
+- **`SendFallback`** (`#lib/dynamic-components/sendFallback`): the shared error-state block of the
+  support and feedback forms: a focused alert (`message`), Copy, and a `mailto:` built by
+  `getEmailUrl` (`apps/frontend/src/lib/utils/email.ts`, which always returns `{ href, truncated }` within a
+  1,900-character budget, the message first, never the page address) to the published contact, with
+  a notice when the text was shortened. `textField` lets a caller keep its own editable field;
+  `focusOnMount` (default `true`) is off where the block shows with the page.
+
+**No entry point builds a `mailto:` link.** `ContactSupport`'s email action, in both button and
+sentence mode, opens the support form (`openSupport`) with its `failure`; a sentence's control is a
+`<button type="button" data-support-open>` inside the sanitised sentence, caught by an attachment on
+the paragraph. The sign-in, forgot-password, password-reset, email-sent, read-failure and
+identity-provider error screens and the Voter App's menu open the form the same way. The only
+`mailto:` links left in components are `SendFallback`'s and the feedback form's contact paragraph,
+both to the published contact (the app settings' `admin.email`), never an opted-in administrator's address.
 
 ## Admin kit
 
@@ -378,6 +386,13 @@ Re-measured on this date: convention 1's 122 `$props()` files and 122 `*.type.ts
 **Reviewed 2026-12-06.** The audit reported `DRIFT 1 commits, 1 files` since `2b1729e37`: `849b8e038`
 narrows the `onNavigate` mock of `LogoutButton.svelte.test.ts` in the dynamic library to a callback with
 no argument. It is a test-only change: no component, convention or count in this skill moves.
+
+**Reviewed 2026-12-18** (support tickets). Added § Support and feedback forms for the new
+`SupportForm`, `SupportModal` and `SendFallback` and the app context's `openSupport`. The other
+components support touched (`ContactSupport`, `Feedback`, `FeedbackPopup`, `VoterNav`,
+`ForgotPasswordScreen`, `PasswordResetScreen`, `EmailSentPanel`, `ReadFailure`) changed behaviour,
+not their conventions; their entry points are listed in that section. Convention counts were not
+re-measured.
 
 **Reviewed 2026-12-17** (Admin UAT gap closure). Re-checked the Admin kit section and `admin-kit.md`
 against `apps/frontend/src/lib/admin/components/`: `AdminPage` and `FormActions` added to the kit

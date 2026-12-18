@@ -23,35 +23,37 @@ This is an automatically generated map of the route directories under `apps/fron
     │   ├── nominations/
     │   └── privacy/
     ├── admin/
-    │   ├── (protected)/
-    │   │   ├── argument-condensation/
-    │   │   ├── branding/
-    │   │   ├── contestants/
-    │   │   │   └── [entityType=servedEntityType]/
-    │   │   │       └── [entityId=uuid]/
-    │   │   ├── jobs/
-    │   │   ├── pending-tasks/
-    │   │   ├── question-info/
-    │   │   └── questions/
-    │   │       ├── categories/
-    │   │       │   ├── new/
-    │   │       │   └── [categoryId=uuid]/
-    │   │       ├── new/
-    │   │       └── [questionId=uuid]/
     │   ├── email-sent/
     │   ├── forgot-password/
     │   ├── login/
-    │   └── password-reset/
+    │   ├── password-reset/
+    │   └── [[project=uuid]]/
+    │       └── (protected)/
+    │           ├── argument-condensation/
+    │           ├── contestants/
+    │           │   └── [entityType=servedEntityType]/
+    │           │       └── [entityId=uuid]/
+    │           ├── jobs/
+    │           ├── pending-tasks/
+    │           ├── question-info/
+    │           ├── questions/
+    │           │   ├── categories/
+    │           │   │   ├── new/
+    │           │   │   └── [categoryId=uuid]/
+    │           │   ├── new/
+    │           │   └── [questionId=uuid]/
+    │           └── support/
     ├── api/
     │   ├── admin/
-    │   │   └── jobs/
-    │   │       ├── abort-all/
-    │   │       ├── active/
-    │   │       ├── past/
-    │   │       └── single/
-    │   │           └── [jobId]/
-    │   │               ├── abort/
-    │   │               └── progress/
+    │   │   └── [[project=uuid]]/
+    │   │       └── jobs/
+    │   │           ├── abort-all/
+    │   │           ├── active/
+    │   │           ├── past/
+    │   │           └── single/
+    │   │               └── [jobId]/
+    │   │                   ├── abort/
+    │   │                   └── progress/
     │   ├── auth/
     │   │   ├── callback/
     │   │   └── logout/

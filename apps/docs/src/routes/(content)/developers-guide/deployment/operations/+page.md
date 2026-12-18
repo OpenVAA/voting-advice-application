@@ -130,7 +130,7 @@ A record whose `attributes.clientBuild` differs from `attributes.build` comes fr
 
 **What:** how much each project of a deployment is used and mailed, read from the logs alone. Two sources carry the project on every line, and the analytics relay's events are a third.
 
-**The Edge Functions' lines.** `account-access`, `send-email` and `contestant-admin` write one JSON line per served call, with `event` `call`, and one per mail handed to the transport, with `event` `mail`; each carries the served project as `project`, and none carries an address or a token ([Edge Functions § Logs](/developers-guide/backend/edge-functions#logs)). Supabase keeps them in the project's function logs, which the Logs Explorer of the Supabase dashboard queries, and a log drain can forward them to a store of your own. This query counts the mails each project sent per day:
+**The Edge Functions' lines.** `account-access`, `send-email`, `contestant-admin` and `support-notify` write one JSON line per served call, with `event` `call`, and one per mail handed to the transport, with `event` `mail`; each carries the served project as `project`, and none carries an address or a token ([Edge Functions § Logs](/developers-guide/backend/edge-functions#logs)). Supabase keeps them in the project's function logs, which the Logs Explorer of the Supabase dashboard queries, and a log drain can forward them to a store of your own. This query counts the mails each project sent per day:
 
 ```sql
 select

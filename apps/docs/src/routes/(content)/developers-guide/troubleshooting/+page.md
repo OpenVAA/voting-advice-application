@@ -50,7 +50,7 @@ FUNCTIONS_SECRET_KEY_NAME=default
 FUNCTIONS_PUBLISHABLE_KEY_NAME=default
 ```
 
-Restart the stack after changing it (`yarn db:stop && yarn db:start`): a running Edge runtime keeps the environment it started with. Without the two lines, the Edge Functions answer with an error: all three without `FUNCTIONS_SECRET_KEY_NAME`, and `account-access` and `send-email` without `FUNCTIONS_PUBLISHABLE_KEY_NAME`.
+Restart the stack after changing it (`yarn db:stop && yarn db:start`): a running Edge runtime keeps the environment it started with. Without the two lines, the Edge Functions answer with an error: every one of them without `FUNCTIONS_SECRET_KEY_NAME`, and `account-access` and `send-email` without `FUNCTIONS_PUBLISHABLE_KEY_NAME`.
 
 ## `PUBLIC_SUPABASE_PUBLISHABLE_KEY is required but not set`
 
