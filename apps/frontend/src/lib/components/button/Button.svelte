@@ -292,7 +292,5 @@ text="Add to list">
       {@render badge?.()}
     </div>
   {/if}
-</svelte:element>
-{#if disabledWithReason && tooltipReasonId}
-  <span id={tooltipReasonId} hidden>{disabledReason}</span>
-{/if}
+</svelte:element>{#if disabledWithReason && tooltipReasonId}<span id={tooltipReasonId} hidden>{disabledReason}</span
+  >{/if}
