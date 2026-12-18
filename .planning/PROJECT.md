@@ -8,6 +8,14 @@ OpenVAA is an open-source framework for building Voting Advice Applications (VAA
 
 A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
 
+## Last Shipped (workstream `admin-content`): v2.21 Admin App — Component Harmonisation & Question Editing
+
+**Status:** ✅ SHIPPED 2026-12-18. 9 phases (240-248), 90 plans (10 of them UAT gap closure). **36/36 requirements satisfied.** Milestone-close gate: full E2E `tests/e2e-runs/248-gaps-full-4` **1169/1169** at `3d47ac6e3` and the operator's `248-tooltip-full-2` 1169/1169 at `9ea36761f`; operator UAT re-check of the editor and the import preview passed 2026-12-18; audit `tech_debt`, no gaps. Archives: `.planning/milestones/v2.21-ROADMAP.md`, `v2.21-REQUIREMENTS.md`, `v2.21-MILESTONE-AUDIT.md`, `v2.21-phases/`. Branch `feat/admin-content-editing` (draft PR #959), on `akita-ship-wip` `77965c408`; not merged, no tag.
+
+**Delivered:** An admin edits a project's questions and categories in the Admin App (list with filters and answer counts, create, edit every question type in every locale, reorder by keyboard and drag, publish with readiness refusals, delete with stated consequences) and moves them in and out as JSON, CSV or XLSX keyed by external ids, through a browser-built preview and one all-or-nothing commit. Questions and categories carry a `draft` flag that hides them from voters, candidates and organization editors on every read path. The Admin App's pages share one accessible kit (no external library), scanned by axe in light and dark.
+
+**Owed:** native translation review of the new Admin strings (deferred by the operator); the kit under v2.20 branding (UAT 6, after v2.20 merges); 246 review WR-06. At merge, the operator decides the order against v2.22 (PR #960), keeps v2.20's Branding NavItem in `AdminNav.svelte`, decides which `Layout.svelte` wins at the v2.20 merge, and sequences multi-tenant-foundations (migration collision 00038, 00039, pgTAP 84).
+
 ## Last Shipped (workstream `test-speed-debt`): v2.22.2 Operator Rulings Follow-ups
 
 **Status:** ✅ SHIPPED 2026-12-15. 1 phase (256), 5 plans. **6/6 success criteria satisfied** (no REQUIREMENTS.md). Milestone-close gate: full E2E `tests/e2e-runs/256-final` **1034/1034** at `cf5ea00d1`, test identities equal to `255-final`'s; audit `passed`. Archives: `.planning/milestones/v2.22.2-ROADMAP.md`, `v2.22.2-MILESTONE-AUDIT.md`, `v2.22.2-phases/`.
@@ -39,22 +47,6 @@ A reliable, well-tested VAA framework that developers can confidently extend, cu
 **Delivered:** A question can ask for a ranking of its choices (`QUESTION_TYPE.PreferenceOrder`, GitHub issue #98). Candidates answer it in the Contestant App, voters answer it in the question flow, it counts in matching when it is an opinion question (pairwise subdimensions: normalised Kendall tau for complete rankings, penalty-½ for partial ones, no change to the matching package's distance, space or weights), parties without their own ranking are matched on a Borda count of their candidates', and voters see a candidate's ranking and its comparison with their own on the entity's page. One accessible `RankingInput`, on an `OrderedSelection` class shared with the ordered multiple-choice input, serves both apps; the database validates ranking questions and answers; the demo template and the base E2E dataset carry ranking questions.
 
 **Known deferred item:** INPUT-05's VoiceOver (macOS, iOS) and touch walk is deferred to the pending todo `.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`, which automates it; its axe and seven-locale halves are met. INPUT-05 stays unchecked.
-
-## Current Milestone (workstream `admin-content`): v2.21 Admin App — Component Harmonisation & Question Editing
-
-**Goal:** An admin edits a project's questions and question categories in the Admin App, and moves them in and out in bulk as a table or JSON keyed by external ids, on Admin App components that share one consistent, accessible kit.
-
-**Branch and base:** `feat/admin-content-editing`, cut from the v2.19 tip (`feat/preference-order-question`, `146c14b1d`). It runs beside v2.20 (workstream `voter-production`, `feat/voter-production-readiness`, phases from 217) on the same base, and both expect rebases onto a moving base. Phases 240 and up are reserved for this workstream so the numbers stay clear of v2.20's.
-
-**Target features:**
-- An audit of the Admin App's components (`apps/frontend/src/routes/admin`, `apps/frontend/src/lib/admin`) and their harmonisation into one kit, with a decision, made on evidence, on whether to bring in an external component library beside Tailwind and DaisyUI under Svelte 5 runes
-- Question and question-category editing in the Admin App: list, create, edit, reorder and delete, for every question type, in every project locale
-- Export and import of questions and categories as a generic table (CSV or spreadsheet) or JSON, keyed by external id where it can be, a question naming its category by the category's external id
-- A question import may name a category external id that does not exist yet; such a category is created as a draft. Where the draft state lives (categories only, or questions too) is settled in research
-
-**Constraints:** WCAG 2.1 AA throughout; every user-facing string localised; writes go through the existing project-scoped admin authority and the bulk import RPC's validation, never around them.
-
-**Out of this milestone:** the rest of the "Admin UI, first update" todo (app-settings editor, translation overrides, contestant-user fixes) stays pending.
 
 ## Current Milestone (workstream `contestant-production`): v2.18 Contestant App — Production Readiness for Nuorten vaalikone 2027
 
@@ -452,10 +444,19 @@ Known infrastructure issue: local imgproxy Docker container crashes intermittent
 - ✓ Ranking questions in the demo and base E2E datasets (DEV-01) — v2.19 (Phase 216)
 - ✓ E2E specs for both apps' ranking flows (DEV-02) — v2.19 (Phase 216)
 - ✓ Docs, skills and matching README describe ranking questions (DEV-03) — including the compressed distance range of a small top-k — v2.19 (Phase 216)
+- ✓ Admin component audit and library decision (KIT-01) — every Admin control inventoried with its kit replacement; no external library adopted — v2.21 (Phase 240)
+- ✓ Admin kit with unit axe tests (KIT-02) — form field, localized field, error summary, native-`<dialog>` dialog and type-to-confirm dialog, status banner, empty state, sorted and paginated `AdminTable` — v2.21 (Phase 241)
+- ✓ Existing Admin pages on the kit (KIT-03), semantic colours only (KIT-04), AdminNav label localised and the factor-analysis link removed (KIT-05), Admin axe E2E in light and dark (KIT-06) — v2.21 (Phases 240, 241)
+- ✓ Draft questions and categories (MODEL-01..04) — default published, hidden on every read path, readable by question editors, answers to drafts refused and kept across a return to draft — v2.21 (Phase 242)
+- ✓ Question integrity guards (MODEL-05, MODEL-06) — no cross-project category, no bounds tightening past stored answers, answer counts, stale saves refused (OV007) — v2.21 (Phase 243)
+- ✓ Category and question management (MANAGE-01..06) — list, filters, answer counts, categories, reorder in one transaction, publish with readiness refusals, delete with stated consequences, navigation and front-page entries — v2.21 (Phase 245)
+- ✓ Question editor (EDIT-01..06) — every type, stable choice ids, every locale, read-only external id, answer-aware confirmation, localised refusals, conflict reload, leave guard — v2.21 (Phase 246)
+- ✓ Question interchange format (IO-01) and import/export (IO-02..08) — versioned zod format by external id, JSON/CSV/XLSX, preview, merge, draft categories, server re-validation, all-or-nothing commit — v2.21 (Phases 244, 247)
+- ✓ Question management end to end (CLOSE-01..04) — `perm-question-drafts`, strings in seven locales, docs and skills, green full run after the last rebase — v2.21 (Phase 248)
 
 ### Active
 
-**Active milestone (workstream `admin-content`): v2.21 Admin App — Component Harmonisation & Question Editing** (started 2026-12-12; see its Current Milestone section above). Requirements in `.planning/workstreams/admin-content/REQUIREMENTS.md`; phases start at 240. Pending todo it takes in part: `2026-10-08-admin-ui-first-update-the-most-crucial-admin-features` (its questions-and-categories item).
+**Shipped, merge pending (workstream `admin-content`): v2.21 Admin App — Component Harmonisation & Question Editing** (2026-12-18; see its Last Shipped section above). Carried: native translation review of the new Admin strings (operator-deferred); the kit under v2.20 branding (UAT 6, after v2.20 merges); 246 review WR-06 (split the admin-questions page object). The todo `2026-10-08-admin-ui-first-update-the-most-crucial-admin-features` stays pending for its app-settings, translation-override and contestant-user items.
 
 **Carried from v2.19 (workstream `preference-order`, shipped 2026-12-11):**
 - [ ] INPUT-05 remainder — the ranking input's VoiceOver (macOS, iOS) and touch walk, to be automated (`.planning/todos/pending/2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`); the axe and seven-locale halves are met
@@ -494,6 +495,7 @@ Known infrastructure issue: local imgproxy Docker container crashes intermittent
 - [ ] Generalize candidate app to support parties (organizations) as first-class registrants
 - [ ] AdminWriter rename (naming cleanup, carried from v2.4)
 - [ ] Ranking questions, from v2.19's Future Requirements: per-subdimension weights in `MatchingSpace` (weight the top of a ranking more), long-press drag from the pool on touch and auto-scroll while dragging, an "agree on X of Y pairs" summary in the comparison, a voter filter on a ranking question
+- [ ] Question editing, from v2.21's Future Requirements: an audit trail of question and category edits, a translation matrix / translator export, a rolled-back server-side import dry run, ordinal scale presets, a live voter preview of a question, a matching-impact warning on publish, draft questions available to the admin LLM jobs
 
 ### Out of Scope
 
@@ -695,6 +697,13 @@ Each major initiative is a separate milestone, executed in order:
 | v2.19: Party ranking is the partial order its Borda scores support | Operator ruling on review WR-01, 2026-12-10: the imputed ranking ends before the first tie and never breaks ties by choice order | ✓ Good (v2.19, Phase 211) |
 | v2.19: Move buttons as the accessible baseline, pointer drag as enhancement | Spikes 041-044: per-row Move up/Move down beat grab mode; pointer-events drag works on mouse and touch where native HTML5 drag and drop does not; one `OrderedSelection` shared with the ordered multiple-choice input | ✓ Good (v2.19, Phase 213) |
 | v2.19: INPUT-05's VoiceOver/touch walk deferred to automation | Operator ruling 2026-12-11: Phase 216 closed with the axe and locale halves met; the walk becomes a follow-up that automates it, INPUT-05 left partial | — Pending (todo `2026-12-11-automate-the-ranking-question-voiceover-and-touch-walk.md`) |
+| v2.21: Drafts on both questions and categories | Operator D1, 2026-12-12: a question is public only when neither it nor its category is a draft; RLS and `get_questions` enforce it through SECURITY DEFINER helpers; the checklist's "no per-row publication column" line amended | ✓ Good (v2.21, Phase 242) |
+| v2.21: No external component library for the Admin kit | Operator D4 decided by the Phase 240 audit on measured CSS and voter-bundle evidence: native HTML + DaisyUI, native `<dialog>` | ✓ Good (v2.21, Phases 240-241) |
+| v2.21: Import preview built in the browser, no server dry run | Operator D7: parse + zod in the browser, re-validated and re-planned on the server against stored rows, one all-or-nothing `admin_import_questions` commit | ✓ Good (v2.21, Phase 247) |
+| v2.21: CSV choice structure in one JSON cell, per-choice label columns by default | Operator D5 amended by D-18 (2026-12-15): dotted-path columns and a Columns setting; XLSX in the same layout, lazy-loaded, never npm `xlsx` | ✓ Good (v2.21, Phase 247) |
+| v2.21: app-shared built as separate modules | D-14: every non-test module a tsup entry with splitting and `sideEffects: false`, so admin-only code leaves the voter closure | ✓ Good (v2.21, Phase 246) |
+| v2.21: Save question again after a conflict replaces | Operator D-16 on review CR-01, 2026-12-15 | ✓ Good (v2.21, Phase 246) |
+| v2.21: Native translation review does not block the close | Operator, 2026-12-17: UAT 1 and 2 deferred | — Pending (review owed) |
 
 ## Evolution
 
@@ -749,3 +758,5 @@ _Last updated: 2026-12-14 after the v2.22 milestone (Faster Tests, CI Tooling an
 _Last updated: 2026-12-15 after the v2.22.1 milestone (Milestone Code Debt and Planning-Reference Sweep; workstream `test-speed-debt`) — milestone completed and archived: a Last Shipped section added and the v2.22 section relabelled Previous. Other workstreams' sections untouched._
 
 _Last updated: 2026-12-15 after the v2.22.2 milestone (Operator Rulings Follow-ups; workstream `test-speed-debt`) — milestone completed and archived: a Last Shipped section added and the v2.22.1 section relabelled Previous. Other workstreams' sections untouched._
+
+_Last updated: 2026-12-18 after the v2.21 milestone (Admin App — Component Harmonisation & Question Editing; workstream `admin-content`) — milestone completed and archived: the Current Milestone section replaced by a Last Shipped section, KIT, MODEL, MANAGE, EDIT, IO and CLOSE requirements moved to Validated, the Active entry and Future Requirements updated, seven v2.21 Key Decisions added. Other workstreams' sections untouched._

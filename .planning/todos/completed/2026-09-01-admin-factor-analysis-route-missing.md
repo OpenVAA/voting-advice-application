@@ -28,6 +28,7 @@ triage:
   possibly_stale: no
   worked_on_elsewhere: "v2.21:KIT-05; akita-ship-wip (RTE-1) and v2.21 (KIT-05); conflict"
   note: "Claimed by v2.21 phase 240"
+resolved: 2026-12-18 at the close of milestone v2.21 (workstream `admin-content`). Phase 240-01 removed the factor-analysis links from AdminNav and the front page (KIT-05); 1ad69b189 (RTE-1, I18N-6) removed the unbuilt factor-analysis and job ROUTE entries and messages. No FactorAnalysis reference is left under apps/frontend/src.
 ---
 
 # Two admin ROUTE entries have no route behind them

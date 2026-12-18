@@ -4,13 +4,14 @@ title: Restack feat/admin-content-editing on akita-ship-wip, then the deferred r
 area: workstream admin-content (v2.21)
 when: after Wave B closes (Phases 241 and 244 complete with 241-full and 244-full green), before Phase 245 executes
 source: operator decision relayed by the akita review-fix session (session_011oCVHYEx5HhUR4MfpVzPK2), 2026-12-13
+resolved: 2026-12-18 at the close of milestone v2.21 (workstream `admin-content`, archived in .planning/milestones/v2.21-ROADMAP.md). The restack was done on 2026-12-13 (merge 0b56b57c9, restack-full 1044/1044) and redone on akita-ship-wip 77965c408 on 2026-12-17; deferred fixes 1-7 landed on this branch in 1b197aa66 (CMP-1, DSG-2, I18N-2, XC-55, CP-1, jobInfo types) and 1ad69b189 (RTE-1, I18N-6); item 8 needed nothing. The full run on the restacked tree is 248-gaps-full-4, 1169/1169.
 ---
 
 ## Status
 
 The restack is done (2026-12-13): merge commit `0b56b57c9` of `42560169a` into `2837d4457`, renumbering and the
 semantic checks below applied, every gate green and the full E2E run `restack-full` 1044/1044 against an expected
-1044. See `.planning/workstreams/admin-content/restack/RESTACK.md`. The deferred fixes below remain open.
+1044. See `.planning/workstreams/admin-content/restack/RESTACK.md`. The deferred fixes below were applied later (see `resolved:`).
 
 ## Base
 

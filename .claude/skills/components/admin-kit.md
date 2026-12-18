@@ -1,7 +1,7 @@
 # The Admin App's component kit: scope, library decision, baseline
 
 Condensed from the Phase 240 audit
-(`.planning/workstreams/admin-content/phases/240-admin-component-audit-and-library-decision/240-AUDIT.md`),
+(`.planning/milestones/v2.21-phases/240-admin-component-audit-and-library-decision/240-AUDIT.md`),
 which lists every Admin control as `file:line` with its replacement. Read the audit for the
 inventory; read this for the decisions that outlive it.
 
@@ -158,7 +158,7 @@ included) and the shared Svelte runtime chunk (+314: the customizable-`<select>`
 `FormField`'s `select` kind compiles to); no voter file holds a kit class string. The pre-phase tree
 differs from the 240 baseline above through other phases' non-admin changes. The measurement, its
 three builds and the attribution of every CSS selector added and removed are in
-`.planning/workstreams/admin-content/phases/241-admin-kit-and-existing-pages-migrated/evidence/241-09-bundle.md`,
+`.planning/milestones/v2.21-phases/241-admin-kit-and-existing-pages-migrated/evidence/241-09-bundle.md`,
 and its two scripts beside it in `scripts/` (`measure.mjs`, `bundle-compare.mjs`).
 
 No client file contains `bits-ui`, before or after Phase 241. The script and the method are in the
