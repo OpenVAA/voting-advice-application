@@ -249,52 +249,70 @@ AUDIT § 11.
 
 ### Support tickets (SUP)
 
-- [ ] **SUP-01**: A support ticket is stored per project, written only through one RPC that the anonymous and the signed-in roles may call, and refused for an archived project:
+- [x] **SUP-01**: A support ticket is stored per project, written only through one RPC that the anonymous and the signed-in roles may call, and refused for an archived project:
   - the server sets the project, the time, the status `open` and, for a signed-in caller, the user (`auth.uid()`). It never takes them from the body;
   - an entity is recorded only when the caller holds a grant on it, and is dropped otherwise;
   - the client's context (SUP-08) is validated against a closed vocabulary and capped in size;
   - no API role can read or write the table directly.
-- [ ] **SUP-02**: An anonymous write cannot be used to flood the queue, the admins' mailboxes or third parties:
+
+  Done in Phase 270.1 (270.1-01, 03, 04, 06, 07, 11): `public.support_tickets` (row-level security on, no policy, the service role reads only), written by `public.file_support_ticket`; migration `00047`, pgTAP `98`. Criterion 1 is read stricter than written (270.1-01): a user id in the body is not ignored but refused, with 22023, as an unknown context key, and nothing is written. Executor choices pending operator review: a NULL fill time is answered as a bot; a blank reply address is stored as NULL.
+- [x] **SUP-02**: An anonymous write cannot be used to flood the queue, the admins' mailboxes or third parties:
   - a per-caller limit keyed by `private.client_address_bucket`;
   - a per-project hourly ceiling;
   - length caps;
   - a honeypot field and a minimum fill time;
   - no mail is ever sent to an address the user typed;
   - no answer says whether a typed address has an account.
-- [ ] **SUP-03**: Admins handle tickets as they handle pending tasks:
+
+  Done in Phase 270.1 (270.1-01, 03, 04, 06) at the operator round's ★ (Q9, Q10, Q11): three per caller per ten minutes (`support:` keys, the bucket from the feedback rule's `private.feedback_client_ip`), thirty per project per hour, ten notifications per project per hour (beyond it `deferred`, and the next notice counts the waiting tickets), a honeypot and a three-second fill time answered as a success with no write; no confirmation mail, no CAPTCHA.
+- [x] **SUP-03**: Admins handle tickets as they handle pending tasks:
   - `admin_support_tickets(p_project_id, …)` and `admin_support_tickets_across(p_project_ids, …)` answer one page oldest first with the pending-task envelope (`rows`, `total`, the working set, `may_resolve`), gated on `feedback.read`;
   - one resolve RPC closes, reopens or marks spam in bulk under `feedback.manage`, comparing a row version;
   - every resolve is audited without an address;
   - the admin writer has typed methods and typed refusals;
   - the Admin App has one single-project Support page built from the pending-tasks components. Any multi-project view stays downstream.
-- [ ] **SUP-04**: When a ticket is filed, every project admin who has opted in, and the project's explicit contact if set, receives one notification mail with the ticket's details and a link to it in the Admin App:
+
+  Done in Phase 270.1 (270.1-02, 04, 09, 11): the queue pair (pinned equal for one project and kept apart for two projects by pgTAP `99`), `admin_resolve_support_tickets` and `admin_delete_support_tickets` with `support.resolve`/`support.delete` audit rows, the admin writer's four methods, and the Support page with the "Email me about new tickets" switch for a direct project-admin grant (Q16 ★). Paging is proven at unit and pgTAP level; the E2E spec asserts its control only (a second page needs more tickets than the per-project ceiling allows). The queue functions refuse a caller without `feedback.read` with 42501. Project editors hold `feedback.read` and `feedback.manage` (Q5 ★, no matrix change) and so see reply addresses.
+- [x] **SUP-04**: When a ticket is filed, every project admin who has opted in, and the project's explicit contact if set, receives one notification mail with the ticket's details and a link to it in the Admin App:
   - each recipient gets their own message;
   - the mail is sent from the deployment sender with the project's display name;
   - it is sent at most once per ticket;
   - a project with no recipient sends nothing, and the ticket waits in the queue.
-- [ ] **SUP-05**: An opted-in admin's address never reaches a user:
+
+  Done in Phase 270.1 (270.1-03, 10, 12) at Q1, Q6, Q7, Q8 and Q14 ★: the AFTER INSERT trigger queues one `pg_net` call to the new `support-notify` Edge Function (`verify_jwt = false`, a platform service-role key compared in constant time); the claim is single-use (`sending`, then `sent` once a mail is accepted, `failed` on release, a `sending` claim older than ten minutes retaken); one message per recipient in the project's default locale; the Reply-To is the reporter's address only when verified, else none. A ticket of a project the deployment does not serve is released as `failed` (`not-served`). Local delivery through the trigger alone is shown by `support-notify` (A1 held); a hosted project is shown only by a deployment (handed to the operator).
+- [x] **SUP-05**: An opted-in admin's address never reaches a user:
   - not in the settings, an RPC answer, the page HTML, a `mailto:` link, a form response, or a header of any mail sent to anyone else;
   - the `mailto:` fallback goes only to the project's explicit contact or the static `admin.email`.
-- [ ] **SUP-06**: One support form replaces the `mailto:` as the primary action of every contact-support entry point. It is added to the error page, the contestant and admin sign-in, forgot-password and email-sent screens, and the Voter App's navigation:
+
+  Done in Phase 270.1 (270.1-03, 07, 08, 10, 11, 12): pgTAP leak query, the `support-tickets` leak test (seen red under a planted contact resolver) and the `support-notify` header assertions.
+- [x] **SUP-06**: One support form replaces the `mailto:` as the primary action of every contact-support entry point. It is added to the error page, the contestant and admin sign-in, forgot-password and email-sent screens, and the Voter App's navigation:
   - it works anonymously and signed in;
   - it shows the user the context it will send;
   - it answers with a ticket reference;
   - it passes the WCAG 2.1 AA axe gate in each state;
   - it ships in all seven locales.
-- [ ] **SUP-07**: The user never has to retype their message:
+
+  Done in Phase 270.1 (270.1-06, 07, 08, 11) at Q15 ★, narrowed as built: the Help page holds the form inline rather than opening the dialog, and the error page holds it inline behind a disclosure; the central host's admin sign-in, which names no project, offers only the `mailto:` fallback to the static `admin.email`, since a ticket needs a project. A failure of the root layout's own load renders `src/error.html`, where no form is claimed (A3 as corrected).
+- [x] **SUP-07**: The user never has to retype their message:
   - the draft is kept per project in session storage until a ticket is filed;
   - when filing fails or times out, the text stays editable and selectable, with a retry, a copy button, and a `mailto:` whose body starts with the message and ends with a compact context;
   - truncation is never silent;
   - the `mailto:` builder always terminates;
   - the form works on the error page and when the app's data could not be read.
-- [ ] **SUP-08**: A ticket's context is a closed vocabulary (§ 2.10):
+
+  Done in Phase 270.1 (270.1-05, 06, 07, 11) at Q13 ★: `getEmailUrl` budgets the link to 1,900 characters and always returns, the session draft per project, Retry with the same client token, Copy and `SendFallback`; the `support-fallback` project drives the aborted, refused, slow, reload and long paths.
+- [x] **SUP-08**: A ticket's context is a closed vocabulary (§ 2.10):
   - it never holds the page's full URL or query, a cookie or token, a voter's answers or matches, or an IP address;
   - client errors are attached only in the client error reporter's scrubbed form.
-- [ ] **SUP-09**: Ticket personal data has a stated lifetime:
+
+  Done in Phase 270.1 (270.1-01, 04, 06): fourteen closed keys, one vocabulary in `@openvaa/app-shared` held equal to the SQL lists by a parity test, at most 4,096 bytes in `jsonb::text`; the collector keeps the context 64 bytes under the cap and the writer retries once without `client_errors` on 22023.
+- [x] **SUP-09**: Ticket personal data has a stated lifetime:
   - the message, the reply address, the user agent and the context of a resolved ticket are erased after the retention period;
   - holders of `feedback.manage` can delete a ticket;
   - the privacy text says what a ticket holds and for how long.
-- [ ] **SUP-10**: The feedback form's defects found by the audit are fixed:
+
+  Done in Phase 270.1 (270.1-02, 08, 13, 14) at Q12 ★: 180 days after resolution (resolved or spam) the purge erases the message, the reply address, the user agent, the context, the reporter's account and the entity, keeping the reference, category, status, times and whether the reply address was verified (the account and the entity added by 270.1-14, so the privacy texts' "personal details are erased" holds); lazy on each filing and `public.purge_support_tickets` for the service role; open tickets kept; a project's deletion deletes its tickets.
+- [x] **SUP-10**: The feedback form's defects found by the audit are fixed:
   - a press after sending does not send again;
   - a failed send is reported at once, in a live region;
   - sending does not navigate;
@@ -303,6 +321,8 @@ AUDIT § 11.
   - the feedback columns are capped;
   - feedback no longer stores the full URL;
   - the dead `/api/feedback` route is gone once SRV-1 is on the base.
+
+  Done in Phase 270.1 (270.1-01, 05, 11) at Q17 ★: caps enforced for new rows by the BEFORE INSERT trigger `enforce_feedback_shape`, stored rows untouched (no scrub of the full URLs already stored); `/api/feedback` was already gone on the base and a guard pins its absence.
 
 ### Close (CLOSE)
 
@@ -414,16 +434,16 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | SEAM-02 | Phase 271 | Pending |
 | SEAM-03 | Phase 271 | Pending |
 | IDP-01 | Phase 261 | Complete |
-| SUP-01 | Phase 270.1 | Pending |
-| SUP-02 | Phase 270.1 | Pending |
-| SUP-03 | Phase 270.1 | Pending |
-| SUP-04 | Phase 270.1 | Pending |
-| SUP-05 | Phase 270.1 | Pending |
-| SUP-06 | Phase 270.1 | Pending |
-| SUP-07 | Phase 270.1 | Pending |
-| SUP-08 | Phase 270.1 | Pending |
-| SUP-09 | Phase 270.1 | Pending |
-| SUP-10 | Phase 270.1 | Pending |
+| SUP-01 | Phase 270.1 | Complete |
+| SUP-02 | Phase 270.1 | Complete |
+| SUP-03 | Phase 270.1 | Complete |
+| SUP-04 | Phase 270.1 | Complete |
+| SUP-05 | Phase 270.1 | Complete |
+| SUP-06 | Phase 270.1 | Complete |
+| SUP-07 | Phase 270.1 | Complete |
+| SUP-08 | Phase 270.1 | Complete |
+| SUP-09 | Phase 270.1 | Complete |
+| SUP-10 | Phase 270.1 | Complete |
 | CLOSE-01 | Phase 274 | Pending |
 | CLOSE-02 | Phase 274 | Pending |
 | CLOSE-03 | Phase 274 | Pending |
