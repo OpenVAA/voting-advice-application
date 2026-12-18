@@ -24,6 +24,8 @@ export type {
   ImportQuestionsOutcome,
   LastKeyOutcome,
   NominationActionsOutcome,
+  PendingTasksAcrossOutcome,
+  PendingTasksAcrossQuery,
   PendingTasksQuery,
   QuestionCategoriesOutcome,
   QuestionCategoryFields,
@@ -49,6 +51,9 @@ export {
   PENDING_TASKS_PAGE_SIZE,
   SUPPORT_TICKETS_PAGE_SIZE
 } from './adapters/supabase/adminWriter/supabaseAdminWriter';
+
+/** The admin writer {@link createAdminWriter} returns. */
+export type AdminWriter = SupabaseAdminWriter;
 
 /**
  * Obtain an `AdminWriter` for ONE request, or for ONE job.
