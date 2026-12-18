@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// KEEP-GUARD: an RPC output column that can be null at runtime typed as non-null by the generated types.
 
 /**
  * RPC RETURN-NULLABILITY GUARD (phase 164, requirements CIGATE-04 / CIGATE-05).

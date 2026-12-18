@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// KEEP-GUARD: a Playwright project dropping out of the a11y scan chain removes its scans while the suite stays green.
 
 /**
  * A11Y-SCAN WIRING GUARD (phase 147, requirements CSCAN-02 / CSCAN-03).

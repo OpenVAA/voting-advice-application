@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// KEEP-GUARD: user-facing Admin App text written in source instead of the translation catalogue, which leaves other locales untranslated.
 
 /**
  * ADMIN-LITERALS GUARD.

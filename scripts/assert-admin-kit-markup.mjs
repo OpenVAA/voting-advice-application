@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// KEEP-GUARD: Admin App markup that bypasses the admin kit and shared components (raw controls, non-theme colours) and so their accessibility and styling.
 
 /**
  * ADMIN-KIT-MARKUP GUARD.

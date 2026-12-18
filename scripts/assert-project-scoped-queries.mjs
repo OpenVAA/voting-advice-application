@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// KEEP-GUARD: a query on a project-scoped table that names no project, which succeeds and returns another project's rows.
 
 /**
  * PROJECT-SCOPED QUERY GUARD.
