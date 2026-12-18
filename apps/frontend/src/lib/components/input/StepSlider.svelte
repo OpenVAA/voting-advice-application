@@ -1,6 +1,5 @@
 <!--
-@component
-A slider over a short list of discrete steps, such as sizes or speeds: a native range input over the steps' indices, so the arrow, Page, Home and End keys and a screen reader's adjust gestures work as on any slider. The chosen step's label is shown beside the slider's label and is the slider's `aria-valuetext`; the first and last steps' labels sit under the track's ends, with a tick for each step.
+@component A slider over a short list of discrete steps, such as sizes or speeds: a native range input over the steps' indices, so the arrow, Page, Home and End keys and a screen reader's adjust gestures work as on any slider. The chosen step's label is shown beside the slider's label and is the slider's `aria-valuetext`; the first and last steps' labels sit under the track's ends, with a tick for each step.
 
 ### Properties
 
