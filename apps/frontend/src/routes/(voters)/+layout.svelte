@@ -9,6 +9,7 @@
 - Queues the possible Voter App notification
 - Queues the data consent popup if necessary
 - Shows a maintenance page while the project is closed for voters
+- Puts the link-preview tags in the page head on every Voter App page, the maintenance page included (`OpenGraphTags`)
 
 ### Settings
 
@@ -29,6 +30,7 @@
   import { initVoterContext } from '#lib/contexts/voter/index.ts';
   import { DataConsentPopup } from '#lib/dynamic-components/dataConsent/popup/index.ts';
   import { VoterNav } from '#lib/dynamic-components/navigation/voter/index.ts';
+  import { OpenGraphTags } from '#lib/dynamic-components/openGraph/index.ts';
   import { VoterTopBarActions } from '#lib/dynamic-components/topBarActions/index.ts';
   import type { Snippet } from 'svelte';
 
@@ -82,6 +84,8 @@
   let { children }: { children: Snippet } = $props();
   let isDrawerOpen = $state(false);
 </script>
+
+<OpenGraphTags />
 
 {#if !appSettings.projectClosed}
   <Layout {menuId} bind:isDrawerOpen>

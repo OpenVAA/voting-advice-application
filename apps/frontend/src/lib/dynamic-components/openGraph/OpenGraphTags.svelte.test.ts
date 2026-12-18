@@ -49,7 +49,7 @@ function decode(value: string): string {
 
 /** The decoded `content` of every `<meta>` of `head` whose `attribute` is `name`. */
 function metas(head: string, attribute: 'property' | 'name', name: string): Array<string> {
-  return [...head.matchAll(/<meta\b[^>]*>/g)]
+  return [...head.matchAll(/<meta\b(?:[^">]|"[^"]*")*>/g)]
     .map((match) => match[0])
     .filter((tag) => tag.includes(`${attribute}="${name}"`))
     .map((tag) => decode(/content="([^"]*)"/.exec(tag)?.[1] ?? ''));
