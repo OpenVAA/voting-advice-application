@@ -12,7 +12,7 @@ const nominationData = parseNestedNominations(parseNominationTree(data.nominatio
 
 test('Should have nomination objects for all Organization nominations with the correct parent and child nominations', () => {
   nominationData.forEach((objData) => {
-    const found = findNominations(root.organizationNominations ?? [], objData);
+    const found = findNominations(root.organizationNominations, objData);
     expect(found.length, 'To find one and only one matching Organization nomination').toBe(1);
     const obj = found[0];
     if (objData.parent) {
@@ -42,6 +42,21 @@ test('Should have nomination objects for all Organization nominations with the c
     }
     // We do not check for null candidates, because the nominations might be provided as a flat array instead of a nested tree
   });
+});
+
+test('Should return allCandidateNominations through the factions of a faction-structured list', () => {
+  const factionList = root.organizationNominations.find((n) => n.hasFactions);
+  if (!factionList) throw new Error('Test-setup error: No OrganizationNomination with factions found');
+  const viaFactions = factionList.factionNominations.flatMap((f) => f.candidateNominations);
+  expect(factionList.candidateNominations).toEqual([]);
+  expect(viaFactions.length).toBeGreaterThan(0);
+  expect(factionList.allCandidateNominations).toEqual(viaFactions);
+  expect(factionList.entity.nominatedCandidates.map((c) => c.id)).toEqual(
+    expect.arrayContaining(viaFactions.map((n) => n.entity.id))
+  );
+  const directList = root.organizationNominations.find((n) => n.hasCandidates);
+  if (!directList) throw new Error('Test-setup error: No OrganizationNomination with candidates found');
+  expect(directList.allCandidateNominations).toEqual(directList.candidateNominations);
 });
 
 /**

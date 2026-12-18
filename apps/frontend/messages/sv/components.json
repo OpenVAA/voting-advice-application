@@ -1,0 +1,213 @@
+{
+  "components": {
+    "accordionSelect": {
+      "collapsedAriaInfo": "Tryck för att visa alla alternativ",
+      "listboxAriaLabel": "Välj ett alternativ"
+    },
+    "constituencySelector": {
+      "selectPrompt": "Välj {constituencyGroup}"
+    },
+    "headingGroup": {
+      "roleDescription": "Rubrikgrupp"
+    },
+    "input": {
+      "addImage": "Lägga till en bild",
+      "allSelected": "Alla valda",
+      "changeImage": "Ändra bilden",
+      "colorPicker": "Färgväljare",
+      "deleteOption": "Välj bort {option}",
+      "error": {
+        "fileLoadingError": "Det gick inte att ladda filen.",
+        "invalidColor": "Färgen är ogiltig. Ange en hexkod, till exempel #2546a8.",
+        "invalidDate": "Datumet är inte giltigt.",
+        "invalidEmail": "E-postadressen är ogiltig.",
+        "invalidFile": "Filen är ogiltig.",
+        "invalidNumber": "Talet är inte giltigt.",
+        "invalidUrl": "Webbadressen är inte giltig.",
+        "oversizeFile": "Filen är för stor. Den maximala storleken är {maxFilesize} MB."
+      },
+      "errorWithLabel": "{label}: {error}",
+      "hideTranslations": "Dölja",
+      "hideTranslationsLabel": "Dölja översättningar",
+      "imageInfo": "Den maximala storleken för bilden är {maxFilesize} MB. Ha tålamod vid sparande, det kan ta en stund att ladda upp bilden.",
+      "itemPosition": "objekt {position} av {count}",
+      "moveOptionDown": "Flytta ned {option}, {position}, {field}",
+      "moveOptionUp": "Flytta upp {option}, {position}, {field}",
+      "multilingualInfo": "Du kan skriva in ditt svar på alla valkomatens språk om du vill.",
+      "noColor": "Ingen färg",
+      "noImage": "Ingen bild",
+      "noneSelected": "Inget valt",
+      "optionAdded": "{option} tillagd. {selection}",
+      "optionMoved": "{option} flyttad till plats {position} av {count}",
+      "optionRemoved": "{option} borttagen. {selection}",
+      "removeOptionInField": "Välj bort {option}, {position}, {field}",
+      "requiredLocaleInfo": "Obligatoriskt språk: {language}. Övriga språk är valfria.",
+      "selectAnother": "Välj en annan",
+      "selectFirst": "Välj först",
+      "selectOne": "Välj",
+      "selectedOptions": "Valda: {options}",
+      "showTranslations": "Översättningar"
+    },
+    "matchScore": {
+      "label": "matchning",
+      "score": "{score}%"
+    },
+    "multipleTextInput": {
+      "add": "Lägg till objekt",
+      "itemMoved": "Objektet flyttat till plats {position} av {count}",
+      "itemRemoved": "Objekt {position} borttaget",
+      "moveDown": "Flytta ner, {position}",
+      "moveUp": "Flytta upp, {position}",
+      "namedItemMoved": "”{text}” flyttat till plats {position} av {count}",
+      "namedItemRemoved": "”{text}” borttaget",
+      "remove": "Ta bort objekt, {position}"
+    },
+    "passwordInput": {
+      "showPassword": "Visa lösenord"
+    },
+    "passwordValidator": {
+      "met": "Uppfyllt:",
+      "notMet": "Inte uppfyllt:",
+      "strength": "Lösenordets styrka"
+    },
+    "preHeading": {
+      "roleDescription": "Förtexter"
+    },
+    "preventNavigation": {
+      "unsavedChanges": "Du har osparade ändringar. Är du säker på att du vill lämna denna sida?"
+    },
+    "ranking": {
+      "poolLabel": "Ännu inte rangordnade",
+      "emptyHint": "Välj alternativen nedan i den ordning du föredrar dem.",
+      "rankOption": "Placera {option} som nummer {rank}, {question}",
+      "rowControl": "{action}, plats {position} av {count}, {question}",
+      "moveOptionUp": "Flytta upp {option}",
+      "moveOptionDown": "Flytta ned {option}",
+      "sharedCell": "{both}:",
+      "removeOption": "Ta bort {option} från rangordningen",
+      "startOver": "Börja om",
+      "added": "{option} placerad på plats {rank} av {count}.",
+      "moved": "{option} flyttad till plats {rank} av {count}.",
+      "removed": "{option} borttagen från rangordningen.",
+      "cleared": "Rangordningen har tömts.",
+      "left": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "1 plats kvar att fylla.",
+            "count=*": "{count} platser kvar att fylla."
+          }
+        }
+      ],
+      "complete": "Rangordningen är klar.",
+      "capReached": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Du har rangordnat det högsta antalet, 1 alternativ. Ta bort det för att välja ett annat.",
+            "count=*": "Du har rangordnat det högsta antalet, {count} alternativ. Ta bort ett för att välja ett annat."
+          }
+        }
+      ],
+      "rankAll": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Rangordna 1 alternativ.",
+            "count=*": "Rangordna alla {count} alternativ."
+          }
+        }
+      ],
+      "rankTop": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Välj ditt främsta alternativ.",
+            "count=*": "Rangordna dina {count} främsta alternativ."
+          }
+        }
+      ],
+      "rankAtLeast": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Rangordna minst 1 alternativ.",
+            "count=*": "Rangordna minst {count} alternativ."
+          }
+        }
+      ],
+      "rankRange": "Rangordna {min}–{max} alternativ.",
+      "notRanked": "Inte rangordnade",
+      "notRankedList": "Inte rangordnade: {options}",
+      "rankHeader": "Plats"
+    },
+    "select": {
+      "noMatchingOptions": "Inga alternativ matchade din sökning",
+      "placeholder": "Välj ett alternativ nedan"
+    },
+    "timedModal": {
+      "timeLeft": [
+        {
+          "declarations": ["input seconds"],
+          "selectors": ["seconds"],
+          "match": {
+            "seconds=1": "1 sekund kvar",
+            "seconds=*": "{seconds} sekunder kvar"
+          }
+        }
+      ]
+    },
+    "video": {
+      "captionBackground": "Bakgrund för undertexter",
+      "captionBackgrounds": {
+        "none": "Ingen, text med kontur",
+        "solid": "Heltäckande",
+        "translucent": "Halvgenomskinlig"
+      },
+      "captionColour": "Färg på undertexter",
+      "captionColours": {
+        "black": "Svart på vitt",
+        "white": "Vit på svart",
+        "yellow": "Gul på svart"
+      },
+      "captionSample": "Så här ser undertexterna ut.",
+      "captionSize": "Storlek på undertexter",
+      "captions": "Bildtexter",
+      "error": "Tyvärr, det verkar vara några problem med videon. Du kan försöka ladda om sidan eller använda knappen nedan för att växla till en textvy.",
+      "exitFullscreen": "Avsluta helskärm",
+      "fullscreen": "Helskärm",
+      "hideCaptions": "Dölj undertexter",
+      "jumpBack": "Hoppa tillbaka",
+      "jumpForward": "Hoppa framåt",
+      "mute": "Ljud av",
+      "normalSpeed": "Normal",
+      "pause": "Paus",
+      "pauseLoop": "Pausa bakgrundsvideon",
+      "play": "Spela",
+      "playVideo": "Spela upp videon",
+      "playbackSpeed": "Uppspelningshastighet",
+      "progressLabel": "Videons förlopp",
+      "progressValue": "{current} av {total}",
+      "replay": "Spela igen",
+      "resumeLoop": "Spela upp bakgrundsvideon",
+      "settings": "Videoinställningar",
+      "showCaptions": "Visa undertexter",
+      "showTranscript": "Visa video som text",
+      "showVideo": "Visa video",
+      "subtitles": "Undertexter",
+      "transcript": "Text",
+      "transcriptToggleLabel": "Växla mellan video och text",
+      "unmute": "Avslöja",
+      "unsupportedWarning": "Tyvärr stöder inte din webbläsare den här typen av video.",
+      "video": "Video"
+    },
+    "questionExtendedInfo": {
+      "title": "Upptäck mer"
+    }
+  }
+}
