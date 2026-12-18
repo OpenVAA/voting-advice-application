@@ -1,0 +1,94 @@
+{
+  "adminApp.support": {
+    "bulk": {
+      "delete": "Kustuta",
+      "deleteBody": "Valitud pöördumised kustutatakse jäädavalt: {count}. Seda ei saa tagasi võtta.",
+      "deleteConfirm": "Kustuta pöördumised",
+      "deleteTitle": "Kas kustutada valitud pöördumised?",
+      "label": "Valitud pöördumiste toimingud",
+      "note": "Lahenduse märkus (valikuline)",
+      "noteHint": "Salvestatakse pöördumistega, mille lahendad või märgid rämpspostiks. Seda näevad ainult administraatorid.",
+      "reopen": "Ava uuesti",
+      "resolve": "Märgi lahendatuks",
+      "selected": "Valitud pöördumisi: {count}",
+      "spam": "Märgi rämpspostiks"
+    },
+    "columns": {
+      "category": "Kategooria",
+      "created": "Saabunud",
+      "details": "Sõnum ja üksikasjad",
+      "notification": "E-posti teavitus",
+      "reference": "Viide",
+      "state": "Olek"
+    },
+    "details": {
+      "context": "Sõnumiga saadetud andmed",
+      "entity": "Kandidaat",
+      "message": "Sõnum",
+      "noReply": "Saatja ei jätnud vastamise aadressi.",
+      "note": "Lahenduse märkus",
+      "purged": "Selle pöördumise isikuandmed on kustutatud.",
+      "replyEmail": "Vastamise aadress",
+      "show": "Näita sõnumit ja üksikasju",
+      "signedIn": "Saatis sisseloginud kasutaja.",
+      "unverified": "kinnitamata",
+      "userAgent": "Brauser",
+      "verified": "kinnitatud"
+    },
+    "empty": "Avatud tugipöördumisi ei ole.",
+    "filters": {
+      "allCategories": "Kõik kategooriad",
+      "apply": "Näita pöördumisi",
+      "category": "Kategooria",
+      "status": "Olek"
+    },
+    "intro": "Tugivormiga saadetud sõnumid, vanimad eespool. Vasta saatjale e-postiga, kui ta jättis aadressi.",
+    "loadFailed": "Tugipöördumisi ei õnnestunud laadida.",
+    "noResults": "Ükski pöördumine ei vasta sellele vaatele.",
+    "notify": {
+      "deferred": "Edasi lükatud: selles tunnis on liiga palju pöördumisi",
+      "failed": "Saatmata: e-kiri ebaõnnestus",
+      "noRecipient": "Saatmata: keegi pole teavitust soovinud",
+      "pending": "Ootab saatmist",
+      "sending": "Saadetakse",
+      "sent": "Saadetud"
+    },
+    "optIn": {
+      "hint": "Saad iga selle projekti uue pöördumise kohta ühe e-kirja.",
+      "label": "Saada mulle e-kiri uute pöördumiste kohta",
+      "off": "Sa ei saa enam e-kirju uute pöördumiste kohta.",
+      "on": "Saad nüüd e-kirja iga uue pöördumise kohta."
+    },
+    "pageOutOfRange": "Sellel lehel pole pöördumisi.",
+    "pager": {
+      "firstPage": "Mine esimesele lehele",
+      "label": "Tugipöördumiste lehed",
+      "page": "Mine lehele {page}"
+    },
+    "regionLabel": "Tugipöördumised",
+    "result": {
+      "changed": "Muutunud pärast lehe laadimist, jäeti samaks: {references}.",
+      "deleted": "Kustutatud pöördumisi: {count}.",
+      "done": "Uuendatud pöördumisi: {count}.",
+      "failed": "Toiming ei õnnestunud. Palun proovi uuesti.",
+      "forbidden": "Sul ei ole õigust tugipöördumisi muuta.",
+      "invalid": "Toimingut ei võetud vastu. Laadi leht uuesti ja proovi uuesti.",
+      "missing": "Ei ole enam selle projekti järjekorras: {references}."
+    },
+    "search": {
+      "placeholder": "Viide, sõnum või e-posti aadress"
+    },
+    "select": {
+      "all": "Vali kõik selle lehe pöördumised",
+      "row": "Vali pöördumine {reference}"
+    },
+    "status": {
+      "all": "Kõik olekud",
+      "open": "Avatud",
+      "resolved": "Lahendatud",
+      "spam": "Rämpspost"
+    },
+    "title": "Tugi",
+    "total": "Pöördumisi: {total}"
+  }
+}
