@@ -19,6 +19,8 @@
  * - `reservedLabel`: a subdomain that is a label the deployment reserves, raised by `public.create_project`.
  * - `noTenantZone`: a subdomain given where the deployment has no tenant zone to put it under, raised by `public.create_project`.
  * - `ownAuthority`: the revocation of the grant that authorises the caller to revoke it, raised by `public.admin_revoke_grant` in `511-access-rpcs.sql`.
+ * - `projectArchived`: a NULL, unknown or archived project, one code for the three, raised by `public.enforce_feedback_project` in `apps/supabase/supabase/schema/107-feedback.sql` and by `public.file_support_ticket` in `513-support-ticket-rpcs.sql`.
+ * - `supportThrottled`: a support ticket past the caller's or the project's limit, raised by `public.file_support_ticket`.
  * - `checkViolation`: a row a CHECK constraint refused; `public.create_project` raises it for the locale list of `projects` (`projects_locales_check`) and for other checks, told apart by the constraint's name.
  */
 export const REFUSAL_CODES = {
@@ -40,7 +42,9 @@ export const REFUSAL_CODES = {
   invalidLabel: 'OV101',
   reservedLabel: 'OV102',
   noTenantZone: 'OV103',
+  projectArchived: 'OV105',
   ownAuthority: 'OV106',
+  supportThrottled: 'OV107',
   checkViolation: '23514'
 } as const;
 
