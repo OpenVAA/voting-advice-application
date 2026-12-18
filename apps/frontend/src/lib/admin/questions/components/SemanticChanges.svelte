@@ -23,8 +23,8 @@ The list, inside the question editor's confirmation, of the changes a save makes
 
 <script lang="ts">
   import { CATEGORY_TYPE_KEYS, displayName, QUESTION_TYPE_KEYS } from '#lib/admin/questions/labels.ts';
-  import { projectLocales } from '#lib/admin/questions/readinessMessages.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { getDefaultLocale } from '#lib/i18n/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import type { AdminChoice } from '@openvaa/app-shared';
   import type { SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
@@ -36,8 +36,6 @@ The list, inside the question editor's confirmation, of the changes a save makes
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
   const { t } = ctx;
-
-  const DEFAULT_LOCALE = projectLocales()[0];
 
   const CHANGES = 'adminApp.questions.editor.changes';
 
@@ -55,7 +53,8 @@ The list, inside the question editor's confirmation, of the changes a save makes
 
   /** A choice label in the UI locale, else the default locale, else empty. */
   function labelText(label: AdminChoice['label']): string {
-    return displayName(typeof label === 'string' ? { [DEFAULT_LOCALE]: label } : label, ctx.locale, DEFAULT_LOCALE);
+    const defaultLocale = getDefaultLocale();
+    return displayName(typeof label === 'string' ? { [defaultLocale]: label } : label, ctx.locale, defaultLocale);
   }
 
   /** Items joined as the UI locale joins a list. */

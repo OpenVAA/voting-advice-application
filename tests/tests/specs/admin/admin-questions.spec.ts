@@ -70,7 +70,7 @@ import type { NewChoice, NewQuestion, QuestionListFilter } from '../../utils/adm
  * - `admin-questions-publish-category-dialog` and `admin-questions-unpublish-category-dialog`: the two category dialogs open, scanned in both themes.
  * - `delete:` the delete dialog of an answered base question names its candidate and party answers and their total, offers Unpublish instead and keeps its confirm disabled until the external id is typed, and Cancel changes nothing; an owned draft question is deleted after its external id is typed, focus moving to its category heading; Unpublish instead unpublishes an owned published question and closes the dialog; Delete category on a category that still holds questions explains why it cannot be deleted; an empty owned category is deleted through its dialog, focus moving to the next category heading.
  * - `admin-questions-delete-question-dialog`, `admin-questions-delete-category-dialog` and `admin-questions-category-not-deletable-dialog`: the three delete dialogs open on owned rows, scanned in both themes.
- * - `category:` Add category on the list opens the new-category page, where a category is created with its name, short name and description in every project locale and its type, as a draft placed last, and the list says it was added; Edit category opens a category's page, whose external id is read-only, and a save of one locale's name and of its scope keeps every other stored locale, and Back to questions returns to the list; a save over a version written meanwhile is refused with a conflict banner, Reload category and Save category again, which then lands; changing the type of a base category whose questions are answered asks first, naming the answer total, and Cancel writes nothing; a save without the default locale's name shows the error summary, focused, and creates nothing.
+ * - `category:` Add category on the list opens the new-category page, where a category is created with its name, short name and description in every project locale and its type, as a draft placed last, and the list says it was added and takes the `created` parameter out of the address; Edit category opens a category's page, whose external id is read-only, and a save of one locale's name and of its scope keeps every other stored locale, and Back to questions returns to the list; a save over a version written meanwhile is refused with a conflict banner, Reload category and Save category again, which then lands; changing the type of a base category whose questions are answered asks first, naming the answer total, and Cancel writes nothing; a save without the default locale's name shows the error summary, focused, and creates nothing.
  * - `admin-question-category-page-errors`: the new-category page after a save without a name, scanned in both themes.
  * - `admin-questions-list-states`: the list with the owned rows, the draft question's readiness line shown, scanned for accessibility in the light theme and in a browser context created dark.
  * - `reorder:` Reorder questions enters reorder mode with focus on the first category's Move down; Move up and Move down, pressed from the keyboard, move an owned category and an owned question one place, each move announced with its position, and Save order stores the order, which stands after a reload; a question dragged by its handle moves within its category, a question released over another category drops nothing, and the saved order is stored; a category dragged by its handle is dropped in another's place, announced, focus on its Move up, and the saved order stands after a reload; a save the server fails leaves the stored order whole and the arrangement on screen, and a second save lands; a save after another question was added is refused as stale, and Reload questions ends reorder mode and lists the added question; a navigation away with an unsaved order asks first, and Cancel keeps the arrangement with focus on Save order; with a filter set, Reorder questions is disabled and says why.
@@ -80,7 +80,7 @@ import type { NewChoice, NewQuestion, QuestionListFilter } from '../../utils/adm
  * - `locale:` in Finnish, an owned question's editor, the new-question page, an owned category's page, the new-category page, the export dialog and the import preview of the file it downloads show no English catalogue string, and the page of a question the project does not have is titled with the Finnish not-found message and shows none either. The import is only checked, never committed.
  * - `editor:` on a question's edit page, a missing translation is named under the question field and in the Before-publishing line until every project locale is filled, each state saved and the questions list's readiness line agreeing; Move up and Move down change only the order of an ordinal question's choices, each stored choice keeping its id, label and value, and the order stands after a reload; a save over a version written meanwhile is refused with a conflict banner, Reload question and Save question again, which then lands and keeps what the other writer stored; a key a background job merged into `custom_data` after the page loaded moves the version, so the first save meets the conflict banner, and Save question again keeps the job's key beside the edit and the question's own settings; a question moved to another category is stored last in it and the page says so; a save without the default locale's name shows the error summary, focused, keeps every typed value and writes nothing.
  * - `admin-question-editor-edit`, `admin-question-editor-conflict` and `admin-question-editor-errors`: the edit page with an ordinal question's choices and a missing translation, the conflict banner, and the error summary, scanned in both themes.
- * - `editor:` on an answered base question, a changed choice label opens the confirmation, which names the candidate and party answer counts and lists the change, and Cancel keeps what was typed, returns focus to Save question and writes nothing; a confirmed change of a base question's selection limit that its stored answers would not fit is refused by the database, the banner reads the catalogue's text and the page shows no id and no candidate's name, and the row is unchanged; a navigation away with unsaved changes opens the leave dialog, Cancel keeps the typed value and the address, and Leave without saving reaches the questions list.
+ * - `editor:` on an answered base question, a changed choice label opens the confirmation, which names the candidate and party answer counts and lists the change, and Cancel keeps what was typed, returns focus to Save question and writes nothing; a confirmed change of a published base question's selection limit that its stored answers would not fit, with every translation the question lacks filled so that the save is not refused as not ready, is refused by the database, the banner reads the catalogue's text and the page shows no id and no candidate's name, and the row is unchanged; a navigation away with unsaved changes opens the leave dialog, Cancel keeps the typed value and the address, and Leave without saving reaches the questions list.
  * - `admin-question-editor-confirm` and `admin-question-editor-leave`: the confirmation open on an answered base question and the leave dialog open on an owned question, scanned in both themes.
  * - `editor:` Add a question, opened with an owned category in its address, preselects that category; a question of each of the eight answer types is created there with its name in every editor locale, its settings and, on a choice type, its choices, each choice with a generated id, its labels and, on an ordinal question, its value; each is stored as a draft placed after every other question of the category, with a generated external id and with no locale key but the editor's, and the editor opens on it saying it was added as a draft, the `created` parameter gone from the address.
  * - `editor:` on the questions list, each category's Add question, described by the category's heading, and an empty category's own Add question open the new-question page with that category chosen; a question's name is a link to its edit page; in reorder mode the names are plain text and no Add question is shown.
@@ -120,6 +120,33 @@ const QUESTION_EXTERNAL_ID_PATTERN = /^question-[0-9a-z]{10}$/;
 const CREATED_QUESTION_PATH = /\/admin\/questions\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
 /** Type a question of {@link NEW_QUESTIONS} into the new-question page: its name in every editor locale, its type, its choices, each with its labels and value, and its settings. */
+/**
+ * Fill every translation a stored question lacks in the editor's locales: its name, a short name or description that has text in some locale, and each choice label stored by locale. A published question is saved only when it is complete, so a save meant to reach the database fills these first.
+ */
+async function fillMissingTranslations(editor: AdminQuestionEditorPageFixture, row: StoredQuestion): Promise<void> {
+  const missing = (text: Record<string, string> | null, fill: (code: string) => string) =>
+    Object.fromEntries(EDITOR_LOCALES.filter((code) => !text?.[code]?.trim()).map((code) => [code, fill(code)]));
+  await editor.fill(
+    'name',
+    missing(row.name, (code) => `Filled name ${code}`)
+  );
+  for (const [field, stored] of [
+    ['shortName', row.short_name],
+    ['info', row.info]
+  ] as const) {
+    if (stored && Object.values(stored).some((text) => text.trim()))
+      await editor.fill(
+        field,
+        missing(stored, (code) => `Filled ${field} ${code}`)
+      );
+  }
+  for (const [index, { label }] of (row.choices ?? []).entries()) {
+    if (typeof label === 'string') continue;
+    for (const code of EDITOR_LOCALES)
+      if (!label[code]?.trim()) await editor.fillChoice(index, code, `Filled choice ${index + 1} ${code}`);
+  }
+}
+
 async function fillNewQuestion(editor: AdminQuestionEditorPageFixture, question: NewQuestion): Promise<void> {
   await editor.fill('name', question.name);
   await editor.selectType(question.type);
@@ -1087,6 +1114,7 @@ test.describe("the Admin App's question list", () => {
     await list.expectQuery({});
     await list.expectLoaded();
     await expect(list.banner()).toContainText(fillMessage(messageOf(MESSAGES, 'category.created'), { category: name }));
+    await expect(page).toHaveURL((url) => !url.searchParams.has('created'), { timeout: TIMEOUTS.page });
     const id = await adminQuestions.categoryIdNamed(name);
     expect((await list.sectionIds()).at(-1)).toBe(id);
     await expect(list.heading(list.section(id))).toHaveText(name);
@@ -2066,8 +2094,10 @@ test.describe("the Admin App's question list", () => {
     const candidateNames = await adminQuestions.answeringCandidateNames(base.id);
     expect(candidateNames.length).toBeGreaterThan(0);
     const before = await adminQuestions.recordQuestion(base.id);
+    expect(base.row.draft).toBe(false);
     await editor.goto(base.id);
 
+    await fillMissingTranslations(editor, base.row);
     await editor.setting('maxSelections').fill('1');
     await editor.save();
 

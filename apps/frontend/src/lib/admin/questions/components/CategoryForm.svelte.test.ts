@@ -1,5 +1,5 @@
 /**
- * `CategoryForm.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the two sections with a localized name, short name and description per project locale, the type with Opinion first and default, the scope groups shown by what the project holds, the read-only external id and the version when editing; the error summary and field errors after a refused save; the conflict banner with Reload category, the newer version and Save category again; the type-change confirmation before a save that changes an answered category's type; the save row with Cancel, an idle Save category on an unchanged form and the messages above it; and no axe violation in each state.
+ * `CategoryForm.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the two sections with a localized name, short name and description per project locale, the type with Opinion first and default, the scope groups shown by what the project holds, the read-only external id and the version when editing; the error summary and field errors after a refused save; the conflict banner with Reload category, the newer version and Save category again; the type-change confirmation before a save that changes an answered category's type, and when the server asks for it, posting `confirmed` once confirmed; a published category's not-ready refusal naming what is missing; the save row with Cancel, an idle Save category on an unchanged form and the messages above it; and no axe violation in each state.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -366,9 +366,48 @@ describe('CategoryForm', () => {
     byTestId(openDialog()!, 'admin-question-category-type-change-confirm')!.click();
     await settle();
     expect(requestSubmit).toHaveBeenCalledTimes(1);
+    const form = mocks.enhanced.at(-1)!.form;
+    expect(new FormData(form).get('confirmed')).toBe('true');
     const second = await submit();
     expect(second.cancelled).toBe(false);
+    await settle();
+    expect(new FormData(form).get('confirmed')).toBeNull();
     expect((await submit()).cancelled).toBe(true);
+  });
+
+  it("opens the confirmation when the server asks for it, naming the server's total, and posts confirmed", async () => {
+    render({ mode: 'edit', category: CATEGORY, answerTotal: 0, form: { type: 'confirm', total: 7 } });
+    await settle();
+    const dialog = openDialog();
+    expect(dialog?.textContent).toContain(`${Q}.category.typeChangeBody{"total":7}`);
+    byTestId(dialog!, 'admin-question-category-type-change-confirm')!.click();
+    await settle();
+    expect(requestSubmit).toHaveBeenCalledTimes(1);
+    expect(new FormData(mocks.enhanced.at(-1)!.form).get('confirmed')).toBe('true');
+  });
+
+  it('says what a published category, and the questions in it, lack when a save would leave it not ready', async () => {
+    const target = render({
+      mode: 'edit',
+      category: { ...CATEGORY, draft: false },
+      form: {
+        type: 'notReady',
+        reasons: [
+          { code: 'nameMissing', locales: ['sv'] },
+          { code: 'questionsNotReady', questionIds: ['q1'] }
+        ],
+        questionNames: { q1: { en: 'Taxes' } }
+      }
+    });
+    const alert = byTestId(target, 'admin-question-category-not-ready');
+    expect(alert?.getAttribute('role')).toBe('alert');
+    const reasons = new Intl.ListFormat('en', { type: 'conjunction' }).format([
+      t(`${Q}.readiness.nameMissing`, { languages: lang('sv') }),
+      t(`${Q}.readiness.questionsNotReady`, { questions: 'Taxes' })
+    ]);
+    expect(alert?.textContent).toContain(t(`${Q}.category.notReady`, { reasons }));
+    expect(byTestId(target, 'admin-question-category-refused')).toBeNull();
+    await expectNoAxeViolations(target);
   });
 
   it('asks with the unknown-count sentence when the answers could not be counted', async () => {

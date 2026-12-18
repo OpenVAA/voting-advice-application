@@ -1,5 +1,5 @@
 /**
- * The questions list's load: no read for a user the protected layout does not admit; for an admitted admin the project's categories and questions as the writer read them, the answer counts as a plain object, the parsed filter query, and the elections with their constituency ids and the constituencies in the request locale. A counts failure keeps the list; a rows failure answers `error` without throwing.
+ * The questions list's load: no read for a user the protected layout does not admit; for an admitted admin the project's categories and questions as the writer read them and the answer counts as a plain object, with no read of the URL or of the elections and constituencies. A counts failure keeps the list; a rows failure answers `error` without throwing.
  *
  * The publish actions: each runs the admin gate before the form is read, refuses malformed input with 400 before any read, re-reads the row and re-checks readiness before a publish, writes with the version it just read, retries once after a `changed` and then refuses, and answers every outcome as a code.
  *
@@ -65,10 +65,6 @@ const { actions, load } = await import('./+page.server');
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
 const OTHER_QUESTION_ID = '33333333-3333-4333-8333-333333333333';
-const ELECTION_ID = '44444444-4444-4444-8444-444444444444';
-const GROUP_ID = '55555555-5555-4555-8555-555555555555';
-const CONSTITUENCY_ID = '66666666-6666-4666-8666-666666666666';
-const OTHER_CONSTITUENCY_ID = '77777777-7777-4777-8777-777777777777';
 const VERSION = '2026-12-05T10:00:00.123456+00:00';
 
 const CATEGORIES = [{ id: CATEGORY_ID, updated_at: VERSION, draft: true, name: { en: 'Economy' } }];
@@ -78,24 +74,14 @@ const QUESTIONS = [
 ];
 const COUNTS = new Map([[QUESTION_ID, { candidates: 3, organizations: 1 }]]);
 
-const ELECTIONS = [{ id: ELECTION_ID, name: 'Kuntavaalit', constituencyGroupIds: [GROUP_ID] }];
-const CONSTITUENCIES = {
-  groups: [{ id: GROUP_ID, name: 'Kunnat', constituencyIds: [CONSTITUENCY_ID, OTHER_CONSTITUENCY_ID] }],
-  constituencies: [
-    { id: CONSTITUENCY_ID, name: 'Helsinki' },
-    { id: OTHER_CONSTITUENCY_ID, name: 'Espoo' }
-  ]
-};
-
-const DEFAULT_QUERY = { election: null, constituency: null, entityType: null, categoryType: null, status: null };
-
-function runLoad(admitted = true, search = '') {
-  const event = {
-    fetch,
-    locals: {},
-    parent: async () => ({ admitted }),
-    url: new URL(`http://localhost/admin/questions${search}`)
-  };
+/** The load's event, with a `url` that fails the test when any part of it is read. */
+function runLoad(admitted = true) {
+  const url = new Proxy(new URL('http://localhost/admin/questions?status=draft'), {
+    get: (_target, property) => {
+      throw new Error(`the load read url.${String(property)}`);
+    }
+  });
+  const event = { fetch, locals: {}, parent: async () => ({ admitted }), url };
   return load(event as unknown as Parameters<typeof load>[0]);
 }
 
@@ -103,8 +89,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.listQuestionsAndCategories.mockResolvedValue({ type: 'success', categories: CATEGORIES, questions: QUESTIONS });
   mocks.getQuestionAnswerCounts.mockResolvedValue({ type: 'success', counts: COUNTS });
-  mocks.getElectionData.mockResolvedValue(ELECTIONS);
-  mocks.getConstituencyData.mockResolvedValue(CONSTITUENCIES);
   for (const mock of [
     mocks.getQuestion,
     mocks.getQuestionCategory,
@@ -121,17 +105,8 @@ beforeEach(() => {
 
 describe('questions list load', () => {
   it('not admitted → no call and no data', async () => {
-    const data = await runLoad(false, '?status=draft');
-    expect(data).toEqual({
-      query: { ...DEFAULT_QUERY, status: 'draft' },
-      categories: [],
-      questions: [],
-      counts: null,
-      elections: [],
-      constituencies: [],
-      created: null,
-      error: false
-    });
+    const data = await runLoad(false);
+    expect(data).toEqual({ categories: [], questions: [], counts: null, error: false });
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();
     expect(mocks.createDataProvider).not.toHaveBeenCalled();
     expect(mocks.listQuestionsAndCategories).not.toHaveBeenCalled();
@@ -148,6 +123,8 @@ describe('questions list load', () => {
     expect(data.error).toBe(false);
     expect(mocks.listQuestionsAndCategories).toHaveBeenCalledTimes(1);
     expect(mocks.getQuestionAnswerCounts).toHaveBeenCalledTimes(1);
+    expect(Object.keys(data).sort()).toEqual(['categories', 'counts', 'error', 'questions']);
+    expect(mocks.createDataProvider).not.toHaveBeenCalled();
   });
 
   it('counts failure keeps the list', async () => {
@@ -165,53 +142,6 @@ describe('questions list load', () => {
     expect(data.error).toBe(true);
     expect(data.categories).toEqual([]);
     expect(data.questions).toEqual([]);
-  });
-
-  it('parses the query from the URL and drops a hostile value to the default', async () => {
-    expect((await runLoad(true, '?status=x')).query).toEqual(DEFAULT_QUERY);
-    expect((await runLoad(true, `?status=hidden&election=${ELECTION_ID.toUpperCase()}`)).query).toEqual({
-      ...DEFAULT_QUERY,
-      status: 'hidden',
-      election: ELECTION_ID
-    });
-  });
-
-  it('gives each election its constituency ids and reads names in the request locale', async () => {
-    const data = await runLoad();
-    expect(data.elections).toEqual([
-      { id: ELECTION_ID, name: 'Kuntavaalit', constituencyIds: [CONSTITUENCY_ID, OTHER_CONSTITUENCY_ID] }
-    ]);
-    expect(data.constituencies).toEqual([
-      { id: CONSTITUENCY_ID, name: 'Helsinki' },
-      { id: OTHER_CONSTITUENCY_ID, name: 'Espoo' }
-    ]);
-    expect(mocks.getElectionData).toHaveBeenCalledWith({ locale: 'fi' });
-    expect(mocks.getConstituencyData).toHaveBeenCalledWith({ locale: 'fi' });
-  });
-
-  it('names a just-created category from `created`, by its default-locale name', async () => {
-    expect((await runLoad(true, `?created=${CATEGORY_ID}`)).created).toEqual({ id: CATEGORY_ID, name: 'Economy' });
-  });
-
-  it('ignores a `created` that is absent, malformed or not one of the loaded categories', async () => {
-    for (const search of [
-      '',
-      '?created=',
-      '?created=not-a-uuid',
-      `?created=${QUESTION_ID}`,
-      `?created= ${CATEGORY_ID}`
-    ])
-      expect((await runLoad(true, search)).created).toBeNull();
-    expect((await runLoad(false, `?created=${CATEGORY_ID}`)).created).toBeNull();
-  });
-
-  it('a failed election or constituency read leaves the filters empty and keeps the list', async () => {
-    mocks.getConstituencyData.mockRejectedValue(new Error('down'));
-    const data = await runLoad();
-    expect(data.elections).toEqual([]);
-    expect(data.constituencies).toEqual([]);
-    expect(data.questions).toBe(QUESTIONS);
-    expect(data.error).toBe(false);
   });
 });
 

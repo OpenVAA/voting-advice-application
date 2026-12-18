@@ -7,10 +7,10 @@ A question category as an admin creates or edits it, posted to the page's `save`
 - **Names:** the name, short name and description, one input per project locale, the default locale first. The name is required in the default locale. Saving keeps every stored locale the form does not show: the action merges what was submitted over what is stored.
 - **Type and scope:** the category type, Opinion or Information, Opinion for a new category; the elections it applies to, shown only when the project has more than one; the constituencies, shown only when the project has any; and who answers its questions. Nothing checked in a group means all of them. On a stored category, its external id is shown read-only.
 - **Save row:** the form ends in the kit's `FormActions`: Cancel, a link back to the questions list that saves nothing, left of Save category, and above them the messages about the save. It stays at the bottom of the window while the form is on screen. Save category is idle, with the reason No changes to save, while the form as rendered equals what it was mounted with, and enabled after any change and after a save over a newer version.
-- The form is checked on the server. A refused save shows an error summary in the save row, which takes focus, and each field's own error. A failed write shows a dismissible alert there.
+- The form is checked on the server. A refused save shows an error summary in the save row, which takes focus, and each field's own error. A failed write shows a dismissible alert there, and so does a save of a published category that would leave it, or a published question in it, lacking what its publish required, naming what is missing.
 - Editing, the form carries the version the category was loaded with. A save over a newer version is refused: the form says so in an alert in the save row with Reload category, keeps what the admin wrote, carries the newer version, and its button reads Save category again.
 - The page's outcome message, `status`, is shown above Save category as a dismissible copy; the page announces it itself. Mounted after a save, the form puts focus on Save category.
-- Editing a category whose questions have answers, or whose answers could not be counted, a save that changes its type first asks in a dialog that names the answer total.
+- Editing a category whose questions have answers, or whose answers could not be counted, a save that changes its type first asks in a dialog that names the answer total. The server checks the total again: when answers arrived after the page loaded, or the form was posted without JavaScript, it asks for the confirmation itself and the dialog opens with the total it read.
 
 ### Properties
 
@@ -38,9 +38,9 @@ A question category as an admin creates or edits it, posted to the page's `save`
   import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
   import { LocalizedField } from '#lib/admin/components/localizedField/index.ts';
   import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
-  import { MAX_INFO_LENGTH, MAX_NAME_LENGTH } from '#lib/admin/questions/categoryForm.ts';
+  import { MAX_INFO_LENGTH, MAX_NAME_LENGTH } from '#lib/admin/questions/formInputs.ts';
   import { displayName } from '#lib/admin/questions/labels.ts';
-  import { projectLocaleNames, projectLocales } from '#lib/admin/questions/readinessMessages.ts';
+  import { projectLocaleNames, projectLocales, readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -224,8 +224,34 @@ A question category as an admin creates or edits it, posted to the page's `save`
   let saving = $state(false);
 
   let typeChangeDialog = $state<ConfirmDialog | undefined>();
-  /** Set once the type change has been confirmed, for the one submission that follows. */
-  let typeChangeConfirmed = false;
+  /** Set once the type change has been confirmed, for the one submission that follows, which then posts `confirmed`. */
+  let typeChangeConfirmed = $state(false);
+  /** The answer total the dialog names: the server's, once it has asked, else the page's. */
+  let typeChangeTotal = $state<number | null>(untrack(() => answerTotal));
+  /** The server's last `confirm` reply the dialog was opened for, so each reply opens it once. */
+  let confirmReplyShown: typeof form = null;
+
+  $effect(() => {
+    const reply = form;
+    if (reply?.type !== 'confirm' || reply === confirmReplyShown) return;
+    confirmReplyShown = reply;
+    typeChangeTotal = reply.total;
+    untrack(() => typeChangeDialog?.openModal());
+  });
+
+  /** What a `notReady` reply says is missing. */
+  const notReadyText = $derived.by(() => {
+    if (form?.type !== 'notReady') return '';
+    const { questionNames } = form;
+    const reasons = readinessReasonList(form.reasons, {
+      t,
+      locale: ctx.locale,
+      localeNames,
+      questionName: (id) =>
+        displayName(questionNames[id], ctx.locale, DEFAULT_LOCALE) || t('adminApp.questions.question.untitled')
+    });
+    return t('adminApp.questions.category.notReady', { reasons });
+  });
   let formElement = $state<HTMLFormElement | undefined>();
 
   /** Whether a save changes the type of a category whose questions have, or may have, answers. */
@@ -277,8 +303,9 @@ A question category as an admin creates or edits it, posted to the page's `save`
     };
   }
 
-  function confirmTypeChange(): void {
+  async function confirmTypeChange(): Promise<void> {
     typeChangeConfirmed = true;
+    await tick();
     formElement?.requestSubmit();
   }
 
@@ -300,6 +327,9 @@ A question category as an admin creates or edits it, posted to the page's `save`
   data-testid="admin-question-category-form">
   {#if mode === 'edit'}
     <input type="hidden" name="expectedVersion" value={expectedVersion} />
+  {/if}
+  {#if typeChangeConfirmed}
+    <input type="hidden" name="confirmed" value="true" />
   {/if}
 
   <section class="gap-md flex flex-col" aria-labelledby="{uid}-names">
@@ -433,6 +463,15 @@ A question category as an admin creates or edits it, posted to the page's `save`
             data-testid="admin-question-category-reload" />
         </StatusBanner>
       {/if}
+      {#if notReadyText}
+        <StatusBanner
+          mode="alert"
+          tone="error"
+          message={notReadyText}
+          dismissKey={form}
+          focusAfterDismiss={saveElement}
+          data-testid="admin-question-category-not-ready" />
+      {/if}
       {#if writeFailed}
         <StatusBanner
           mode="alert"
@@ -455,8 +494,8 @@ A question category as an admin creates or edits it, posted to the page's `save`
   onConfirm={confirmTypeChange}
   confirmTestId="admin-question-category-type-change-confirm">
   <p>
-    {answerTotal === null
+    {typeChangeTotal === null
       ? t('adminApp.questions.category.typeChangeBodyUnknown')
-      : t('adminApp.questions.category.typeChangeBody', { total: answerTotal })}
+      : t('adminApp.questions.category.typeChangeBody', { total: typeChangeTotal })}
   </p>
 </ConfirmDialog>

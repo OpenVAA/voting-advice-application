@@ -198,9 +198,9 @@ declareLightAndDarkScans({
 
 declareLightAndDarkScans({
   name: 'admin-question-info',
-  routeId: 'AdminAppQuestionInfo',
+  routeId: 'AdminAppQuestionInfoGeneration',
   contentTestId: QUESTION_INFO_FORM,
-  open: (page) => signInAndOpen(page, 'AdminAppQuestionInfo'),
+  open: (page) => signInAndOpen(page, 'AdminAppQuestionInfoGeneration'),
   reach: async (page) => {
     await expectShown(page, QUESTION_INFO_FORM);
     // Choose the first election and "Selected questions", so that the question list is shown.
@@ -279,7 +279,7 @@ const LOCALE_PAGES: ReadonlyArray<LocalePage> = [
   },
   {
     label: 'admin-question-info',
-    path: () => buildRoute({ route: 'AdminAppQuestionInfo', locale: 'en' }),
+    path: () => buildRoute({ route: 'AdminAppQuestionInfoGeneration', locale: 'en' }),
     contentTestId: QUESTION_INFO_FORM,
     settle: async (page, locale) => {
       await page

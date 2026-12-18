@@ -1,12 +1,20 @@
 import { CHOICE_QUESTION_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { mergeLocalizedField } from '#lib/admin/contestants/localizedField.ts';
-import { MAX_INFO_LENGTH, MAX_NAME_LENGTH } from '#lib/admin/questions/categoryForm.ts';
 import { CHOICE_ID_PATTERN, newChoiceId } from '#lib/admin/questions/choiceId.ts';
+import {
+  listInputs,
+  LOCALIZED_FIELD_LIMITS,
+  localizedInputs,
+  MAX_NAME_LENGTH,
+  textOf
+} from '#lib/admin/questions/formInputs.ts';
 import { boundRule, questionSafetyIssues } from '#lib/admin/questions/questionSafety.ts';
 import { FORM_ENTITY_TYPES, sameIdList, withUnofferedTypes } from '#lib/admin/questions/scopeFields.ts';
 import { sameLocalizedName } from '#lib/utils/localizedText.ts';
 import type { AdminChoice, AdminQuestionEditorRow, AdminQuestionFields, LocalizedString } from '@openvaa/app-shared';
+import type { LocalizedFieldKey } from '#lib/admin/questions/formInputs.ts';
 import type { SettingRule } from '#lib/admin/questions/questionSafety.ts';
+import type { EditorScope } from '#lib/admin/questions/scopeFields.ts';
 
 /**
  * The question editor's form: the posted inputs read into a model, the model validated into field codes, a stored question mapped to the model, and the model turned into the smallest write. The browser and the server use the same functions, so they never disagree about what a form says.
@@ -39,12 +47,6 @@ const BOOLEAN_SETTING = 'longText';
 
 /** The `custom_data` key that overrides the `allow_open` column when present. */
 const ALLOW_OPEN_KEY = 'allowOpen';
-
-/** The localized fields of the form, each with the longest text it accepts in one locale. */
-const LOCALIZED_FIELDS = { name: MAX_NAME_LENGTH, short_name: MAX_NAME_LENGTH, info: MAX_INFO_LENGTH } as const;
-
-/** A localized field of the form. */
-type LocalizedFieldKey = keyof typeof LOCALIZED_FIELDS;
 
 /** The fewest choices a choice question needs. */
 export const MIN_CHOICES = 2;
@@ -123,10 +125,8 @@ export interface QuestionFormOptions {
   defaultLocale: string;
   /** The ids of the project's question categories. */
   categoryIds: ReadonlyArray<string>;
-  /** The ids of the project's elections. */
-  electionIds: ReadonlyArray<string>;
-  /** The ids of the project's constituencies. */
-  constituencyIds: ReadonlyArray<string>;
+  /** The project's elections and constituencies. */
+  scope: EditorScope;
 }
 
 /** A form that may be saved, its errors with its model, or a post no form of the editor could have sent. */
@@ -165,9 +165,9 @@ export function readQuestionForm(form: FormData, locales: ReadonlyArray<string>)
     settings,
     allowOpen: form.has('allowOpen'),
     required: form.has('required'),
-    election_ids: listInputs(form, 'election_ids'),
-    constituency_ids: listInputs(form, 'constituency_ids'),
-    entity_type: listInputs(form, 'entity_type')
+    election_ids: distinctInputs(form, 'election_ids'),
+    constituency_ids: distinctInputs(form, 'constituency_ids'),
+    entity_type: distinctInputs(form, 'entity_type')
   };
 }
 
@@ -204,7 +204,7 @@ export function validateQuestionModel(
 
   if (!model.name[defaultLocale]?.trim())
     errors.push({ field: 'name', code: 'nameMissing', params: { language: defaultLocale } });
-  for (const [field, max] of Object.entries(LOCALIZED_FIELDS) as Array<[LocalizedFieldKey, number]>) {
+  for (const [field, max] of Object.entries(LOCALIZED_FIELD_LIMITS) as Array<[LocalizedFieldKey, number]>) {
     if (errors.some((error) => error.field === field)) continue;
     if (Object.values(model[field]).some((text) => text.length > max))
       errors.push({ field, code: 'tooLong', params: { max } });
@@ -214,8 +214,14 @@ export function validateQuestionModel(
   if (!model.category_id || !options.categoryIds.includes(model.category_id))
     errors.push({ field: 'category_id', code: 'categoryMissing' });
   if (
-    !allWithin(model.election_ids, options.electionIds) ||
-    !allWithin(model.constituency_ids, options.constituencyIds) ||
+    !allWithin(
+      model.election_ids,
+      options.scope.elections.map(({ id }) => id)
+    ) ||
+    !allWithin(
+      model.constituency_ids,
+      options.scope.constituencies.map(({ id }) => id)
+    ) ||
     !allWithin(model.entity_type, FORM_ENTITY_TYPES)
   )
     errors.push({ field: 'scope', code: 'unknownScope' });
@@ -332,7 +338,7 @@ export function changedQuestionFields(
   locales: ReadonlyArray<string>
 ): AdminQuestionFields {
   const changes: AdminQuestionFields = {};
-  for (const field of Object.keys(LOCALIZED_FIELDS) as Array<LocalizedFieldKey>) {
+  for (const field of Object.keys(LOCALIZED_FIELD_LIMITS) as Array<LocalizedFieldKey>) {
     const merged = mergeLocalizedField(stored[field], model[field], locales);
     if (!sameLocalizedName(merged, stored[field])) changes[field] = merged;
   }
@@ -611,28 +617,8 @@ function questionTypeOf(value: string): QuestionType | '' {
   return (Object.values(QUESTION_TYPE) as Array<string>).includes(value) ? (value as QuestionType) : '';
 }
 
-/** The posted texts of one localized field in the project's locales, trimmed; a non-text input counts as an empty text. */
-function localizedInputs(
-  form: FormData,
-  field: LocalizedFieldKey,
-  locales: ReadonlyArray<string>
-): Record<string, string> {
-  const texts: Record<string, string> = {};
-  for (const locale of locales) {
-    const value = form.get(`${field}.${locale}`);
-    if (value === null) continue;
-    texts[locale] = typeof value === 'string' ? value.trim() : '';
-  }
-  return texts;
-}
-
-/** The distinct texts posted under one name in posted order, or `null` when none was; non-text entries are kept as empty texts so they are refused. */
-function listInputs(form: FormData, name: string): Array<string> | null {
-  const values = form.getAll(name).map((value) => (typeof value === 'string' ? value : ''));
-  return values.length === 0 ? null : [...new Set(values)];
-}
-
-/** A posted text, or null when absent or not a text. */
-function textOf(value: FormDataEntryValue | null): string | null {
-  return typeof value === 'string' ? value : null;
+/** The distinct texts posted under one name in posted order, or `null` when none was. */
+function distinctInputs(form: FormData, name: string): Array<string> | null {
+  const values = listInputs(form, name);
+  return values.length ? [...new Set(values)] : null;
 }

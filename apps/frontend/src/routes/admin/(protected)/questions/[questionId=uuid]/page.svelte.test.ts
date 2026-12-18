@@ -137,8 +137,8 @@ function dataOf(question: AdminQuestionEditorRow | null = QUESTION) {
     question,
     categories: question ? CATEGORIES : [],
     counts: question ? { candidates: 0, parties: 0 } : null,
-    elections: [],
-    constituencies: []
+    electionData: [],
+    constituencyData: { groups: [], constituencies: [] }
   };
 }
 
@@ -319,5 +319,13 @@ describe('the question editor page', () => {
   it('a user the layout did not admit gets no form', () => {
     const { target } = render(null, null);
     expect(byTestId(target, 'admin-question-editor-form')).toBeNull();
+  });
+
+  it('elections or constituencies the root layout could not read → an error alert and no form', () => {
+    const { target, props } = render();
+    props.data = { ...dataOf(), electionData: new Error('down') as never };
+    flushSync();
+    expect(byTestId(target, 'admin-question-editor-form')).toBeNull();
+    expect(byTestId(target, 'admin-questions-scope-failed')?.textContent).toContain('adminApp.questions.scopeFailed');
   });
 });

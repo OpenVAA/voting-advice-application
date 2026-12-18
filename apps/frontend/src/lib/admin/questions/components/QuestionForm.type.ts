@@ -1,29 +1,14 @@
 import type { AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
-import type { QuestionFormError, QuestionFormModel } from '#lib/admin/questions/questionForm.ts';
-import type { QuestionRefusal } from '#lib/admin/questions/questionRefusals.ts';
-import type { SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
+import type { QuestionEditorReplyBody } from '#lib/admin/questions/questionEditorReply.ts';
 import type { AnswerTotal } from '#lib/api/adminWriter.ts';
 import type { CategoryFormConstituency, CategoryFormElection } from './CategoryForm.type';
 
 /**
  * What the editor page's `save` action last answered, as the page's `form` prop holds it.
- *
- * - `saved`: the new version, and the category the question moved to, if it did.
- * - `malformed`: a post no form of the editor could have sent.
- * - `invalid`: the field errors and the posted values.
- * - `changed`: the question was written since the page read it; the row and the counts as they now are.
- * - `confirm`: the save changes what stored answers mean and was not confirmed; the changes and the counts.
- * - `refused`: the reason the write was refused.
  */
-export type QuestionFormActionResult =
-  | { type: 'saved'; version: string; movedTo: string | null }
-  | { type: 'malformed' }
-  | { type: 'invalid'; errors: Array<QuestionFormError>; values: QuestionFormModel }
-  | { type: 'changed'; current: AdminQuestionEditorRow; counts: AnswerTotal | null }
-  | { type: 'confirm'; changes: Array<SemanticChange>; counts: AnswerTotal | null }
-  | { type: 'refused'; reason: QuestionRefusal };
+export type QuestionFormActionResult = QuestionEditorReplyBody;
 
 export type QuestionFormProps = Omit<SvelteHTMLElements['form'], 'children'> & {
   /**

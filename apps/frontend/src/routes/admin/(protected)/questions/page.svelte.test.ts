@@ -20,7 +20,7 @@ import {
   jsonFile,
   renameFirst
 } from '#lib/admin/questions/import/fixtures/importFiles.ts';
-import { EMPTY_QUESTION_LIST_QUERY } from '#lib/admin/questions/listQuery.ts';
+import { EMPTY_QUESTION_LIST_QUERY, serializeQuestionListQuery } from '#lib/admin/questions/listQuery.ts';
 import { ANNOUNCEMENT_DELAY_MS } from '#lib/components/input/liveAnnouncer.svelte.ts';
 import { polyfillDialogs } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
@@ -157,7 +157,8 @@ interface PageInput {
   elections?: Array<{ id: string; name: string; constituencyIds: Array<string> }>;
   constituencies?: Array<{ id: string; name: string }>;
   error?: boolean;
-  created?: { id: string; name: string } | null;
+  /** The category id `?created=` names. */
+  created?: string;
 }
 
 let teardown: Array<() => void> = [];
@@ -181,24 +182,35 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** The page's data for an input. */
+/** The page's data for an input: its own load's, and the elections and constituencies as the root layout reads them. */
 function dataOf(input: PageInput = {}) {
+  const elections = input.elections ?? [{ id: EL_1, name: 'Election one', constituencyIds: [CO_1] }];
   return {
-    query: { ...EMPTY_QUESTION_LIST_QUERY, ...input.query },
     categories: input.categories ?? CATEGORIES,
     questions: input.questions ?? QUESTIONS,
     counts: input.counts === undefined ? { q1: { candidates: 1, organizations: 2 } } : input.counts,
-    elections: input.elections ?? [{ id: EL_1, name: 'Election one', constituencyIds: [CO_1] }],
-    constituencies: input.constituencies ?? [],
-    created: input.created ?? null,
-    error: input.error ?? false
+    error: input.error ?? false,
+    electionData: elections.map(({ id, name }) => ({ id, name, constituencyGroupIds: [`group-${id}`] })),
+    constituencyData: {
+      groups: elections.map(({ id, constituencyIds }) => ({ id: `group-${id}`, constituencyIds })),
+      constituencies: input.constituencies ?? []
+    }
   };
+}
+
+/** The address the page is opened at: the input's filters and its `?created=`. */
+function urlOf(input: PageInput): URL {
+  const params = new URLSearchParams(serializeQuestionListQuery({ ...EMPTY_QUESTION_LIST_QUERY, ...input.query }));
+  if (input.created) params.set('created', input.created);
+  const search = params.toString();
+  return new URL(`http://localhost/admin/questions${search ? `?${search}` : ''}`);
 }
 
 /** The page's props, reactive, so a test can replace the data as a reload would. */
 let props: { data: ReturnType<typeof dataOf> } = { data: dataOf() };
 
 function render(input: PageInput = {}): HTMLElement {
+  mocks.url = urlOf(input);
   const reactive = $state({ data: dataOf(input) });
   props = reactive;
   const target = document.body.appendChild(document.createElement('div'));
@@ -305,13 +317,31 @@ describe('the questions list page', () => {
     await expectNoAxeViolations(target);
   });
 
-  it('announces a category a create has just named', async () => {
-    const target = render({ created: { id: 'ca', name: 'Category ca' } });
+  it('announces a category a create has just named, then takes the parameter out of the address', async () => {
+    vi.useFakeTimers();
+    const target = render({ created: 'ca', query: { status: 'draft' } });
     await tick();
     flushSync();
     expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe(
       `${Q}.category.created{"category":"Category ca"}`
     );
+    vi.runAllTimers();
+    vi.useRealTimers();
+    expect(mocks.goto).toHaveBeenCalledTimes(1);
+    const [url, options] = mocks.goto.mock.calls[0];
+    expect(String(url)).toBe('http://localhost/admin/questions?status=draft');
+    expect(options).toMatchObject({ replace: true, shallow: true });
+  });
+
+  it('drops a `?created=` that names no loaded category without a banner', async () => {
+    vi.useFakeTimers();
+    const target = render({ created: 'gone' });
+    await tick();
+    flushSync();
+    expect(byTestId(target, 'admin-questions-status')?.textContent?.trim()).toBe('');
+    vi.runAllTimers();
+    vi.useRealTimers();
+    expect(String(mocks.goto.mock.calls[0][0])).toBe('http://localhost/admin/questions');
   });
 
   it('offers neither Add category nor the filters when the list could not be read', () => {
@@ -568,10 +598,9 @@ describe('publishing on the questions list page', () => {
   it('posts a toggle to an action address that keeps the filters, so the list it lands on is the filtered one', () => {
     const plain = render();
     expect(rowToggle(plain, 'q2').closest('form')?.getAttribute('action')).toBe('?/setQuestionDraft');
-    mocks.url = new URL('http://localhost/admin/questions?status=draft&categoryType=opinion');
     const filtered = render({ query: { status: 'draft', categoryType: 'opinion' } });
     expect(rowToggle(filtered, 'q2').closest('form')?.getAttribute('action')).toBe(
-      '?status=draft&categoryType=opinion&/setQuestionDraft'
+      '?categoryType=opinion&status=draft&/setQuestionDraft'
     );
   });
 

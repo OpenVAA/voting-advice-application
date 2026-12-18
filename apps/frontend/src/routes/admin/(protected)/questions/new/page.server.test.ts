@@ -1,10 +1,10 @@
 /**
- * The new-question page's load and `save` action, through the editor's real server logic over a fake writer: no read for a user the protected layout does not admit; the project's categories, the scope choices and the category named by `category`, preselected only when it is one of the project's; a 500 when the categories or the scope choices cannot be read; a save that runs the admin gate before the form is read, creates the question with only the form's own columns and redirects to its editor with `?created=1`, and answers every other reply as a failure with its status, the body unchanged.
+ * The new-question page's load and `save` action, through the editor's real server logic over a fake writer: no read for a user the protected layout does not admit; the project's categories and the category named by `category`, preselected only when it is one of the project's; a 500 when the categories cannot be read; a save that runs the admin gate before the form is read, requires the name in the default locale of its own request, creates the question with only the form's own columns and redirects to its editor with `?created=1`, and answers every other reply as a failure with its status, the body unchanged.
  *
  * @vitest-environment node
  */
 import { isRedirect } from '@sveltejs/kit';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as AppShared from '@openvaa/app-shared';
 
 const mocks = vi.hoisted(() => {
@@ -32,7 +32,7 @@ vi.mock('@openvaa/app-shared', async (importOriginal) => {
 
 const { actions, load } = await import('./+page.server');
 const { projectLocales } = await import('#lib/admin/questions/readinessMessages.ts');
-const { t } = await import('#lib/i18n/index.ts');
+const { getDefaultLocale, locales, setDefaultLocale, t } = await import('#lib/i18n/index.ts');
 
 const QUESTION_ID = '22222222-2222-4222-8222-222222222222';
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
@@ -64,6 +64,10 @@ const CHOICES = {
 };
 
 const LOCALES = projectLocales();
+
+afterEach(() => {
+  setDefaultLocale(null);
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -129,23 +133,17 @@ async function save(fields: Record<string, string>, order: Array<string> = []) {
 }
 
 describe('new question load', () => {
-  it('not admitted → no call and empty choices', async () => {
-    expect(await runLoad(`?category=${CATEGORY_ID}`, false)).toEqual({
-      categories: [],
-      initialCategoryId: null,
-      elections: [],
-      constituencies: []
-    });
+  it('not admitted → no call and no categories', async () => {
+    expect(await runLoad(`?category=${CATEGORY_ID}`, false)).toEqual({ categories: [], initialCategoryId: null });
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();
-    expect(mocks.readScopeChoices).not.toHaveBeenCalled();
   });
 
-  it('answers the categories and the scope choices, preselecting the category the address names', async () => {
+  it('answers the categories, preselecting the category the address names, and reads no scope choices', async () => {
     expect(await runLoad(`?category=${CATEGORY_ID}`)).toEqual({
       categories: CATEGORIES,
-      initialCategoryId: CATEGORY_ID,
-      ...CHOICES
+      initialCategoryId: CATEGORY_ID
     });
+    expect(mocks.readScopeChoices).not.toHaveBeenCalled();
   });
 
   it("preselects nothing without a category, or for one that is not among the project's", async () => {
@@ -154,15 +152,9 @@ describe('new question load', () => {
     expect((await runLoad('?category=not-a-uuid')).initialCategoryId).toBeNull();
   });
 
-  it('a failed category read → a logged 500, never a form without its choices', async () => {
+  it('a failed category read → a logged 500, never a form without its categories', async () => {
     mocks.writer.listQuestionCategories.mockResolvedValue({ type: 'failure' });
     await expect(runLoad()).rejects.toMatchObject({ status: 500, body: { message: t('error.500') } });
-    expect(mocks.logError).toHaveBeenCalled();
-  });
-
-  it('no scope choices → a logged 500', async () => {
-    mocks.readScopeChoices.mockResolvedValue(null);
-    await expect(runLoad()).rejects.toMatchObject({ status: 500 });
     expect(mocks.logError).toHaveBeenCalled();
   });
 });
@@ -204,6 +196,30 @@ describe('new question save', () => {
         { id: 'choice-bbbbbb', label: Object.fromEntries(LOCALES.map((locale) => [locale, `No ${locale}`])) }
       ]
     });
+  });
+
+  it('requires the name in the default locale of each request, not of the first one', async () => {
+    const fallback = getDefaultLocale();
+    const other = locales.find((locale) => locale !== fallback && LOCALES.includes(locale));
+    expect(other).toBeDefined();
+    function onlyIn(locale: string): Record<string, string> {
+      return validForm(
+        Object.fromEntries(LOCALES.filter((code) => code !== locale).map((code) => [`name.${code}`, '']))
+      );
+    }
+
+    setDefaultLocale(fallback);
+    expect(await save(onlyIn(other!))).toMatchObject({
+      status: 422,
+      data: { errors: [{ field: 'name', code: 'nameMissing', params: { language: fallback } }] }
+    });
+
+    setDefaultLocale(other);
+    expect(await save(onlyIn(fallback))).toMatchObject({
+      status: 422,
+      data: { errors: [{ field: 'name', code: 'nameMissing', params: { language: other } }] }
+    });
+    expect(isRedirect(await save(onlyIn(other!)))).toBe(true);
   });
 
   it('never passes an external id, draft flag or order from the form', async () => {

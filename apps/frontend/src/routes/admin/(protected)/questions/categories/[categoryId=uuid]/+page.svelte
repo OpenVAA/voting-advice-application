@@ -7,11 +7,13 @@ One question category's form: its names, description, type and scope. A save sta
 
 <script lang="ts">
   import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { CategoryForm } from '#lib/admin/questions/components/index.ts';
   import { displayName } from '#lib/admin/questions/labels.ts';
-  import { projectLocales } from '#lib/admin/questions/readinessMessages.ts';
+  import { scopeChoicesOf } from '#lib/admin/questions/scopeChoices.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { getDefaultLocale } from '#lib/i18n/index.ts';
   import type { ActionData, PageData } from './$types';
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -20,10 +22,11 @@ One question category's form: its names, description, type and scope. A save sta
   const ctx = getAdminContext();
   const { t, getRoute } = ctx;
 
-  const DEFAULT_LOCALE = projectLocales()[0];
+  /** The elections and constituencies the scope is chosen from, the root layout's; null when they could not be read. */
+  const scopeChoices = $derived(scopeChoicesOf(data.electionData, data.constituencyData));
 
   const categoryName = $derived(
-    (data.category && displayName(data.category.name, ctx.locale, DEFAULT_LOCALE)) ||
+    (data.category && displayName(data.category.name, ctx.locale, getDefaultLocale())) ||
       t('adminApp.questions.category.untitled')
   );
 
@@ -31,6 +34,14 @@ One question category's form: its names, description, type and scope. A save sta
     form?.type === 'saved' ? t('adminApp.questions.category.saved', { category: categoryName }) : ''
   );
 </script>
+
+{#snippet scopeFailed()}
+  <StatusBanner
+    mode="alert"
+    tone="error"
+    message={t('adminApp.questions.scopeFailed')}
+    data-testid="admin-questions-scope-failed" />
+{/snippet}
 
 <AdminPage title={t('adminApp.questions.category.editTitle', { category: categoryName })}>
   <div class="gap-lg flex w-full flex-col">
@@ -49,14 +60,16 @@ One question category's form: its names, description, type and scope. A save sta
       data-testid="admin-question-category-announcer">
       {saved}
     </div>
-    {#if data.category}
+    {#if !scopeChoices}
+      {@render scopeFailed()}
+    {:else if data.category}
       {#key data.category.updated_at}
         <CategoryForm
           mode="edit"
           category={data.category}
           answerTotal={data.answerTotal}
-          elections={data.elections}
-          constituencies={data.constituencies}
+          elections={scopeChoices.elections}
+          constituencies={scopeChoices.constituencies}
           {form}
           status={saved ? { message: saved, key: form } : undefined} />
       {/key}

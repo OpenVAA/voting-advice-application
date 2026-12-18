@@ -1,5 +1,5 @@
 /**
- * The question editor's server logic against a mocked writer: the load in both modes, a save that re-parses the post, refuses a stale version with the current row and counts, asks again when a semantic change meets answers, keeps every `custom_data` key it does not own, places a moved question last in its new category and answers every writer outcome as a code; and a create that passes only the form's columns.
+ * The question editor's server logic against a mocked writer: the load in both modes, a save that re-parses the post, refuses a stale version with the current row and counts, refuses a change that would leave a published question not ready, asks again when a semantic change meets answers, keeps every `custom_data` key it does not own, places a moved question last in its new category and answers every writer outcome as a code; and a create that passes only the form's columns.
  *
  * @vitest-environment node
  */
@@ -365,10 +365,10 @@ describe('saveQuestionEdit', () => {
     expect(writer.saveQuestion).toHaveBeenCalledOnce();
   });
 
-  it('changing a non-empty choice label of an answered question without the flag → 409 confirm with one choiceLabel', async () => {
+  it('changing a non-empty choice label of an answered draft question without the flag → 409 confirm with one choiceLabel', async () => {
     writer.getQuestion.mockResolvedValue({
       type: 'success',
-      question: storedOrdinalMissingFi(),
+      question: { ...storedOrdinalMissingFi(), draft: true },
       category: CATEGORIES[0]
     });
     const reply = await save(
@@ -403,6 +403,41 @@ describe('saveQuestionEdit', () => {
     const reply = await save(numberForm({ 'settings.max': '10' }));
     expect(reply.body.type).toBe('saved');
     expect(writer.saveQuestion).toHaveBeenCalledOnce();
+  });
+
+  it('a change that leaves a published question lacking a translation → 422 notReady with the reasons, no write', async () => {
+    writer.getQuestion.mockResolvedValue({ type: 'success', question: storedText(), category: CATEGORIES[0] });
+    const reply = await save(textForm({ 'name.fi': '' }));
+    expect(reply).toEqual({
+      status: 422,
+      body: { type: 'notReady', reasons: [{ code: 'nameMissing', locales: ['fi'] }] }
+    });
+    expect(writer.saveQuestion).not.toHaveBeenCalled();
+  });
+
+  it('the same change to a draft question → written', async () => {
+    writer.getQuestion.mockResolvedValue({
+      type: 'success',
+      question: { ...storedText(), draft: true },
+      category: CATEGORIES[0]
+    });
+    const reply = await save(textForm({ 'name.fi': '' }));
+    expect(reply.body.type).toBe('saved');
+    expect(writer.saveQuestion).toHaveBeenCalledWith(QUESTION_ID, { name: { en: 'Taxes' } }, VERSION);
+  });
+
+  it('no scope choices → 500 refused failure, nothing read or written', async () => {
+    const reply = await saveQuestionEdit({
+      writer,
+      id: QUESTION_ID,
+      form: textForm({ 'name.en': 'Tax policy' }),
+      locales: LOCALES,
+      defaultLocale: 'en',
+      scope: null
+    });
+    expect(reply).toEqual({ status: 500, body: { type: 'refused', reason: 'failure' } });
+    expect(writer.getQuestion).not.toHaveBeenCalled();
+    expect(writer.saveQuestion).not.toHaveBeenCalled();
   });
 
   it('a text-only change → only the changed columns, with the posted version', async () => {
@@ -553,6 +588,18 @@ describe('createQuestionFromForm', () => {
     });
     const reply = await create(multipleChoiceForm({ category_id: FOREIGN_CATEGORY_ID }));
     expect(reply.status).toBe(422);
+    expect(writer.createQuestion).not.toHaveBeenCalled();
+  });
+
+  it('no scope choices → 500 refused failure, nothing created', async () => {
+    const reply = await createQuestionFromForm({
+      writer,
+      form: multipleChoiceForm(),
+      locales: LOCALES,
+      defaultLocale: 'en',
+      scope: null
+    });
+    expect(reply).toEqual({ status: 500, body: { type: 'refused', reason: 'failure' } });
     expect(writer.createQuestion).not.toHaveBeenCalled();
   });
 

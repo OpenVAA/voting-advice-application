@@ -28,8 +28,10 @@ const OPTIONS: QuestionFormOptions = {
   locales: LOCALES,
   defaultLocale: 'en',
   categoryIds: [CATEGORY_ID, OTHER_CATEGORY_ID],
-  electionIds: [ELECTION_ID, OTHER_ELECTION_ID],
-  constituencyIds: [CONSTITUENCY_ID]
+  scope: {
+    elections: [{ id: ELECTION_ID }, { id: OTHER_ELECTION_ID }],
+    constituencies: [{ id: CONSTITUENCY_ID }]
+  }
 };
 
 type Entries = Record<string, string | Array<string>>;

@@ -22,7 +22,7 @@ export const ADMIN_FEATURE: Record<AdminFeature, { route: Route }> = {
     route: 'AdminAppArgumentCondensation'
   },
   QuestionInfoGeneration: {
-    route: 'AdminAppQuestionInfo'
+    route: 'AdminAppQuestionInfoGeneration'
   }
 } as const;
 
@@ -39,6 +39,6 @@ export const ADMIN_FEATURE_PAGES: ReadonlyArray<{ route: Route; titleKey: Transl
   { route: 'AdminAppPendingTasks', titleKey: 'adminApp.pendingTasks.title', icon: 'list' },
   { route: 'AdminAppQuestions', titleKey: 'adminApp.questions.title', icon: 'list' },
   { route: 'AdminAppJobs', titleKey: 'adminApp.jobs.title', icon: 'list' },
-  { route: 'AdminAppQuestionInfo', titleKey: 'adminApp.questionInfo.title', icon: 'create' },
+  { route: 'AdminAppQuestionInfoGeneration', titleKey: 'adminApp.questionInfo.title', icon: 'create' },
   { route: 'AdminAppArgumentCondensation', titleKey: 'adminApp.argumentCondensation.title', icon: 'create' }
 ];

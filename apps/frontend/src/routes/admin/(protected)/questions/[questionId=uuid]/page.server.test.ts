@@ -1,5 +1,5 @@
 /**
- * The question editor page's load and `save` action: no read for a user the protected layout does not admit; the question, the categories, the answer counts and the scope choices as the editor's server logic and the scope read give them, or a 404 or a logged 500; a save that runs the admin gate before the form is read, hands the question id, the project locales and the scope choices to the editor's save, and answers its reply as the body or as a failure with that status, the body unchanged.
+ * The question editor page's load and `save` action: no read for a user the protected layout does not admit; the question, the categories and the answer counts as the editor's server logic gives them, or a 404 or a logged 500; a save that runs the admin gate before the form is read, hands the question id, the project locales and the scope choices, or null when they could not be read, to the editor's save, and answers its reply as the body or as a failure with that status, the body unchanged.
  *
  * @vitest-environment node
  */
@@ -128,23 +128,17 @@ async function save(order: Array<string> = []) {
 
 describe('question editor load', () => {
   it('not admitted → nothing, and no writer and no read', async () => {
-    expect(await runLoad(false)).toEqual({
-      question: null,
-      categories: [],
-      counts: null,
-      elections: [],
-      constituencies: []
-    });
+    expect(await runLoad(false)).toEqual({ question: null, categories: [], counts: null });
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();
     expect(mocks.loadQuestionEditor).not.toHaveBeenCalled();
-    expect(mocks.readScopeChoices).not.toHaveBeenCalled();
   });
 
-  it('answers the question as read, the categories, the counts and the scope choices, and no session', async () => {
+  it('answers the question as read, the categories and the counts, no scope choices and no session', async () => {
     const data = await runLoad();
-    expect(data).toEqual({ question: QUESTION, categories: CATEGORIES, counts: COUNTS, ...CHOICES });
+    expect(data).toEqual({ question: QUESTION, categories: CATEGORIES, counts: COUNTS });
     expect(data.question?.updated_at).toBe(VERSION);
-    expect(Object.keys(data).sort()).toEqual(['categories', 'constituencies', 'counts', 'elections', 'question']);
+    expect(Object.keys(data).sort()).toEqual(['categories', 'counts', 'question']);
+    expect(mocks.readScopeChoices).not.toHaveBeenCalled();
     expect(mocks.loadQuestionEditor).toHaveBeenCalledWith({
       writer: mocks.writer,
       questionId: QUESTION_ID,
@@ -168,12 +162,10 @@ describe('question editor load', () => {
     await expect(runLoad()).rejects.toMatchObject({ status: 404, body: { message: t('error.404') } });
   });
 
-  it('a failed read or no scope choices → 500, logged without any row text', async () => {
+  it('a failed read → 500, logged without any row text', async () => {
     mocks.loadQuestionEditor.mockResolvedValueOnce({ type: 'failure' });
     await expect(runLoad()).rejects.toMatchObject({ status: 500, body: { message: t('error.500') } });
-    mocks.readScopeChoices.mockResolvedValueOnce(null);
-    await expect(runLoad()).rejects.toMatchObject({ status: 500 });
-    expect(mocks.logError).toHaveBeenCalledTimes(2);
+    expect(mocks.logError).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(mocks.logError.mock.calls)).not.toContain('Secret row text');
     expect(JSON.stringify(mocks.logError.mock.calls)).not.toContain(QUESTION_ID);
   });
@@ -226,6 +218,7 @@ describe('question editor save', () => {
     [422, { type: 'invalid', errors: [{ field: 'name', code: 'nameMissing' }], values: {} }],
     [409, { type: 'changed', current: { ...QUESTION, updated_at: NEW_VERSION }, counts: COUNTS }],
     [409, { type: 'confirm', changes: [{ code: 'type' }], counts: null }],
+    [422, { type: 'notReady', reasons: [{ code: 'nameMissing', locales: ['sv'] }] }],
     [409, { type: 'refused', reason: 'answersInvalidated' }],
     [400, { type: 'refused', reason: 'invalid' }],
     [403, { type: 'refused', reason: 'forbidden' }],
@@ -236,10 +229,9 @@ describe('question editor save', () => {
     expect((await save()).result).toEqual({ status, data: body });
   });
 
-  it('no scope choices → 500 refused, logged, and no save', async () => {
+  it('no scope choices → null handed to the editor, which refuses the save', async () => {
     mocks.readScopeChoices.mockResolvedValue(null);
-    expect((await save()).result).toEqual({ status: 500, data: { type: 'refused', reason: 'failure' } });
-    expect(mocks.saveQuestionEdit).not.toHaveBeenCalled();
-    expect(mocks.logError).toHaveBeenCalledTimes(1);
+    await save();
+    expect(mocks.saveQuestionEdit).toHaveBeenCalledWith(expect.objectContaining({ scope: null }));
   });
 });

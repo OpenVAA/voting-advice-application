@@ -97,6 +97,7 @@
     },
     "readiness": {
       "notReady": "Not ready to publish: {reasons}.",
+      "notReadyToSave": "This question is published, so it is saved only when complete: {reasons}.",
       "nameMissing": "name missing in {languages}",
       "fieldMissing": "{field} missing in {languages}",
       "choicesTooFew": "fewer than two choices",
@@ -133,6 +134,7 @@
       "created": "Category {category} added as a draft.",
       "saved": "Category {category} saved.",
       "conflict": "Someone changed this category after you opened it. Reload to see their version, or save again to replace it.",
+      "notReady": "Not saved: a published category and its published questions must stay complete: {reasons}.",
       "reload": "Reload category",
       "typeChangeTitle": "Change the type of {category}?",
       "typeChangeBody": [
@@ -460,6 +462,7 @@
         "forbidden": "You no longer have permission to edit this project's questions. Ask a project admin for access, or go back to the questions list.",
         "deleted": "This question has been deleted, so the changes cannot be saved."
       },
+      "notReady": "Not saved: a published question must stay complete: {reasons}.",
       "errors": {
         "nameMissing": "Write the question in {language}.",
         "tooLong": "Use at most {max} characters.",
@@ -479,6 +482,7 @@
         "rankingIdsNotText": "A preference order question cannot keep these choices: remove choices {positions} and add them again.",
         "scaleFlat": "Give the choices at least two different values."
       }
-    }
+    },
+    "scopeFailed": "The elections and constituencies could not be loaded. Reload the page to try again."
   }
 }

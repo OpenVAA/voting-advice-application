@@ -560,7 +560,7 @@ test.describe("the Admin App's protected load", () => {
     await adminLoginPage.expectAdminHome();
 
     await adminLoginPage.writeRunOutCount();
-    await adminLoginPage.followLinkInsideTheApp(buildRoute({ route: 'AdminAppQuestionInfo', locale: 'en' }));
+    await adminLoginPage.followLinkInsideTheApp(buildRoute({ route: 'AdminAppQuestionInfoGeneration', locale: 'en' }));
 
     await adminLoginPage.expectOnLoginPage();
     await adminLoginPage.expectSaysWhy('loggedOutAutomatically');
@@ -571,7 +571,7 @@ test.describe("the Admin App's protected load", () => {
 const LAYOUT_PAGES = [
   { route: 'AdminAppHome', ready: (page: Page) => page.getByRole('link', { name: 'Jobs Monitoring' }) },
   { route: 'AdminAppQuestions', ready: (page: Page) => page.getByTestId('admin-questions-filters') },
-  { route: 'AdminAppQuestionInfo', ready: (page: Page) => page.getByTestId('admin-question-info-form') }
+  { route: 'AdminAppQuestionInfoGeneration', ready: (page: Page) => page.getByTestId('admin-question-info-form') }
 ] as const;
 
 /** The window sizes the layout tests measure at: a desktop and a phone. */

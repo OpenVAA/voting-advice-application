@@ -97,6 +97,7 @@
     },
     "readiness": {
       "notReady": "Pas prête à être publiée : {reasons}.",
+      "notReadyToSave": "Cette question est publiée, elle n’est donc enregistrée que complète : {reasons}.",
       "nameMissing": "nom manquant en {languages}",
       "fieldMissing": "{field} manquant en {languages}",
       "choicesTooFew": "moins de deux choix",
@@ -133,6 +134,7 @@
       "created": "Catégorie {category} ajoutée comme brouillon.",
       "saved": "Catégorie {category} enregistrée.",
       "conflict": "Quelqu’un a modifié cette catégorie après que vous l’avez ouverte. Rechargez pour voir sa version, ou enregistrez à nouveau pour la remplacer.",
+      "notReady": "Non enregistrée : une catégorie publiée et ses questions publiées doivent rester complètes : {reasons}.",
       "reload": "Recharger la catégorie",
       "typeChangeTitle": "Changer le type de {category} ?",
       "typeChangeBody": [
@@ -460,6 +462,7 @@
         "forbidden": "Vous n’avez plus l’autorisation de modifier les questions de ce projet. Demandez l’accès à un administrateur du projet, ou revenez à la liste des questions.",
         "deleted": "Cette question a été supprimée, les modifications ne peuvent donc pas être enregistrées."
       },
+      "notReady": "Non enregistrée : une question publiée doit rester complète : {reasons}.",
       "errors": {
         "nameMissing": "Rédigez la question en {language}.",
         "tooLong": "Utilisez au plus {max} caractères.",
@@ -479,6 +482,7 @@
         "rankingIdsNotText": "Une question d’ordre de préférence ne peut pas garder ces choix : supprimez les choix {positions} et ajoutez-les de nouveau.",
         "scaleFlat": "Donnez aux choix au moins deux valeurs différentes."
       }
-    }
+    },
+    "scopeFailed": "Les élections et les circonscriptions n’ont pas pu être chargées. Rechargez la page pour réessayer."
   }
 }

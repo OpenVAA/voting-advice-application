@@ -8,11 +8,13 @@ One question's editor: its texts in every project locale, its type, choices and 
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { QuestionForm } from '#lib/admin/questions/components/index.ts';
   import { displayName } from '#lib/admin/questions/labels.ts';
-  import { projectLocales } from '#lib/admin/questions/readinessMessages.ts';
+  import { scopeChoicesOf } from '#lib/admin/questions/scopeChoices.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { getDefaultLocale } from '#lib/i18n/index.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { QuestionFormActionResult } from '#lib/admin/questions/components/index.ts';
@@ -24,7 +26,8 @@ One question's editor: its texts in every project locale, its type, choices and 
   const ctx = getAdminContext();
   const { t, getRoute } = ctx;
 
-  const DEFAULT_LOCALE = projectLocales()[0];
+  /** The elections and constituencies the scope is chosen from, the root layout's; null when they could not be read. */
+  const scopeChoices = $derived(scopeChoicesOf(data.electionData, data.constituencyData));
 
   /** The reply Reload question was pressed under; the reload is announced until another reply replaces it. */
   let reloadedUnder = $state.raw<{ reply: ActionData } | null>(null);
@@ -47,7 +50,7 @@ One question's editor: its texts in every project locale, its type, choices and 
   });
 
   const questionName = $derived(
-    (data.question && displayName(data.question.name, ctx.locale, DEFAULT_LOCALE)) ||
+    (data.question && displayName(data.question.name, ctx.locale, getDefaultLocale())) ||
       t('adminApp.questions.question.untitled')
   );
 
@@ -75,7 +78,7 @@ One question's editor: its texts in every project locale, its type, choices and 
     if (!form.movedTo) return saved;
     const target = data.categories.find(({ id }) => id === form.movedTo);
     const category =
-      (target && displayName(target.name, ctx.locale, DEFAULT_LOCALE)) || t('adminApp.questions.category.untitled');
+      (target && displayName(target.name, ctx.locale, getDefaultLocale())) || t('adminApp.questions.category.untitled');
     return `${saved} ${t('adminApp.questions.editor.movedCategory', { category })}`;
   });
 
@@ -85,6 +88,14 @@ One question's editor: its texts in every project locale, its type, choices and 
     document.querySelector<HTMLElement>('h1')?.focus();
   }
 </script>
+
+{#snippet scopeFailed()}
+  <StatusBanner
+    mode="alert"
+    tone="error"
+    message={t('adminApp.questions.scopeFailed')}
+    data-testid="admin-questions-scope-failed" />
+{/snippet}
 
 <AdminPage title={t('adminApp.questions.editor.editTitle', { question: questionName })}>
   <div class="gap-lg flex w-full flex-col">
@@ -105,7 +116,9 @@ One question's editor: its texts in every project locale, its type, choices and 
     </div>
     <!-- bind: keep — formHost is a $state single ref; Save question is found in it to return focus after a save -->
     <div bind:this={formHost}>
-      {#if data.question}
+      {#if !scopeChoices}
+        {@render scopeFailed()}
+      {:else if data.question}
         {#key data.question.updated_at}
           <QuestionForm
             mode="edit"
@@ -113,8 +126,8 @@ One question's editor: its texts in every project locale, its type, choices and 
             categories={data.categories}
             counts={data.counts}
             initialCategoryId={null}
-            elections={data.elections}
-            constituencies={data.constituencies}
+            elections={scopeChoices.elections}
+            constituencies={scopeChoices.constituencies}
             form={editorForm}
             onreload={announceReload}
             status={outcome ? { message: outcome, key: form ?? reloadedUnder ?? created } : undefined} />

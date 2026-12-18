@@ -97,6 +97,7 @@
     },
     "readiness": {
       "notReady": "Inte redo att publiceras: {reasons}.",
+      "notReadyToSave": "Frågan är publicerad, så den kan bara sparas när den är komplett: {reasons}.",
       "nameMissing": "namn saknas på {languages}",
       "fieldMissing": "{field} saknas på {languages}",
       "choicesTooFew": "färre än två alternativ",
@@ -133,6 +134,7 @@
       "created": "Kategorin {category} har lagts till som utkast.",
       "saved": "Kategorin {category} har sparats.",
       "conflict": "Någon har ändrat den här kategorin efter att du öppnade den. Ladda om för att se deras version, eller spara igen för att ersätta den.",
+      "notReady": "Inte sparad: en publicerad kategori och dess publicerade frågor måste förbli kompletta: {reasons}.",
       "reload": "Ladda om kategorin",
       "typeChangeTitle": "Ändra typ för {category}?",
       "typeChangeBody": [
@@ -460,6 +462,7 @@
         "forbidden": "Du har inte längre behörighet att redigera det här projektets frågor. Be en projektadministratör om åtkomst eller gå tillbaka till frågelistan.",
         "deleted": "Den här frågan har raderats, så ändringarna kan inte sparas."
       },
+      "notReady": "Inte sparad: en publicerad fråga måste förbli komplett: {reasons}.",
       "errors": {
         "nameMissing": "Skriv frågan på {language}.",
         "tooLong": "Använd högst {max} tecken.",
@@ -479,6 +482,7 @@
         "rankingIdsNotText": "En rangordningsfråga kan inte behålla dessa alternativ: ta bort alternativ {positions} och lägg till dem igen.",
         "scaleFlat": "Ge alternativen minst två olika värden."
       }
-    }
+    },
+    "scopeFailed": "Valen och valkretsarna kunde inte laddas. Ladda om sidan för att försöka igen."
   }
 }

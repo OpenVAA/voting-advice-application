@@ -72,7 +72,7 @@ afterEach(() => {
 });
 
 function dataOf(category: AdminQuestionCategoryRow = CATEGORY) {
-  return { category, answerTotal: 2, elections: [], constituencies: [] };
+  return { category, answerTotal: 2, electionData: [], constituencyData: { groups: [], constituencies: [] } };
 }
 
 function render(form: unknown = null) {

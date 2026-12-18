@@ -97,6 +97,7 @@
     },
     "readiness": {
       "notReady": "Ei valmis julkaistavaksi: {reasons}.",
+      "notReadyToSave": "Kysymys on julkaistu, joten sen voi tallentaa vain valmiina: {reasons}.",
       "nameMissing": "nimi puuttuu kielillä {languages}",
       "fieldMissing": "{field} puuttuu kielillä {languages}",
       "choicesTooFew": "alle kaksi vaihtoehtoa",
@@ -133,6 +134,7 @@
       "created": "Kategoria {category} lisättiin luonnoksena.",
       "saved": "Kategoria {category} tallennettiin.",
       "conflict": "Joku muutti tätä kategoriaa sen jälkeen, kun avasit sen. Lataa sivu uudelleen nähdäksesi hänen versionsa, tai tallenna uudelleen korvataksesi sen.",
+      "notReady": "Ei tallennettu: julkaistun kategorian ja sen julkaistujen kysymysten on pysyttävä valmiina: {reasons}.",
       "reload": "Lataa kategoria uudelleen",
       "typeChangeTitle": "Muutetaanko kategorian {category} tyyppi?",
       "typeChangeBody": [
@@ -460,6 +462,7 @@
         "forbidden": "Sinulla ei ole enää oikeutta muokata tämän projektin kysymyksiä. Pyydä käyttöoikeutta projektin ylläpitäjältä tai palaa kysymysluetteloon.",
         "deleted": "Tämä kysymys on poistettu, joten muutoksia ei voi tallentaa."
       },
+      "notReady": "Ei tallennettu: julkaistun kysymyksen on pysyttävä valmiina: {reasons}.",
       "errors": {
         "nameMissing": "Kirjoita kysymys kielellä {language}.",
         "tooLong": "Käytä enintään {max} merkkiä.",
@@ -479,6 +482,7 @@
         "rankingIdsNotText": "Tärkeysjärjestyskysymys ei voi säilyttää näitä vaihtoehtoja: poista vaihtoehdot {positions} ja lisää ne uudelleen.",
         "scaleFlat": "Anna vaihtoehdoille vähintään kaksi eri arvoa."
       }
-    }
+    },
+    "scopeFailed": "Vaaleja ja vaalipiirejä ei voitu ladata. Yritä uudelleen lataamalla sivu uudelleen."
   }
 }

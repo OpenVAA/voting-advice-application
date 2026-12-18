@@ -6,12 +6,14 @@
 
 import { log } from '@openvaa/app-shared';
 import { changedQuestionFields, newQuestionFields, parseQuestionForm } from '#lib/admin/questions/questionForm.ts';
+import { questionReadiness } from '#lib/admin/questions/readiness.ts';
 import { needsConfirmation, semanticDiff } from '#lib/admin/questions/semanticDiff.ts';
 import { versionOf } from '#lib/server/admin/formFields.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/app-shared';
-import type { QuestionFormError, QuestionFormModel, QuestionFormOptions } from '#lib/admin/questions/questionForm.ts';
+import type { QuestionEditorReplyBody } from '#lib/admin/questions/questionEditorReply.ts';
+import type { QuestionFormOptions } from '#lib/admin/questions/questionForm.ts';
 import type { QuestionRefusal } from '#lib/admin/questions/questionRefusals.ts';
-import type { SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
+import type { EditorScope } from '#lib/admin/questions/scopeFields.ts';
 import type { AnswerCountsOutcome, AnswerTotal, createAdminWriter, SaveQuestionOutcome } from '#lib/api/adminWriter.ts';
 
 /** The writer methods the editor calls. */
@@ -25,12 +27,6 @@ export type QuestionEditorWriter = Pick<
   | 'saveQuestion'
 >;
 
-/** The elections and constituencies a question's scope may name. */
-export type EditorScope = {
-  elections: ReadonlyArray<{ id: string }>;
-  constituencies: ReadonlyArray<{ id: string }>;
-};
-
 /** What the editor page is loaded with: for a new question, `question` is `null` and `initialCategoryId` the category to preselect, if any. */
 export type EditorLoad =
   | {
@@ -43,31 +39,28 @@ export type EditorLoad =
   | { type: 'not-found' }
   | { type: 'failure' };
 
+/** One reply body, by its type. */
+type Body<TType extends QuestionEditorReplyBody['type']> = Extract<QuestionEditorReplyBody, { type: TType }>;
+
 /** A refusal reply, with its HTTP status. */
-type RefusedReply = { status: 403 | 404 | 409 | 400 | 500; body: { type: 'refused'; reason: QuestionRefusal } };
+type RefusedReply = { status: 403 | 404 | 409 | 400 | 500; body: Body<'refused'> };
 
 /**
- * The answer to a save, with the HTTP status it is sent with.
- *
- * - `saved` with the new version, or the stored one when nothing changed, and the category the question moved to, if it did;
- * - `malformed` for a post no form of the editor could have sent, a missing version included;
- * - `invalid` with the field codes and the posted model;
- * - `changed` when the question was written since the page read it, with the row and the counts as they now are;
- * - `confirm` when the save changes what stored answers mean and the post was not confirmed, with the changes and the counts;
- * - `refused` with the reason: `answersInvalidated` 409, `invalid` 400, `forbidden` 403, `not-found` 404, `failure` 500.
+ * The answer to a save, a {@link QuestionEditorReplyBody} with the HTTP status it is sent with: `saved` 200; `malformed` 400; `invalid` and `notReady` 422; `changed` and `confirm` 409; `refused` by its reason, `answersInvalidated` 409, `invalid` 400, `forbidden` 403, `not-found` 404, `failure` 500.
  */
 export type EditorReply =
-  | { status: 200; body: { type: 'saved'; version: string; movedTo: string | null } }
-  | { status: 400; body: { type: 'malformed' } }
-  | { status: 422; body: { type: 'invalid'; errors: Array<QuestionFormError>; values: QuestionFormModel } }
-  | { status: 409; body: { type: 'changed'; current: AdminQuestionEditorRow; counts: AnswerTotal | null } }
-  | { status: 409; body: { type: 'confirm'; changes: Array<SemanticChange>; counts: AnswerTotal | null } }
+  | { status: 200; body: Body<'saved'> }
+  | { status: 400; body: Body<'malformed'> }
+  | { status: 422; body: Body<'invalid'> }
+  | { status: 409; body: Body<'changed'> }
+  | { status: 409; body: Body<'confirm'> }
+  | { status: 422; body: Body<'notReady'> }
   | RefusedReply;
 
 /** The answer to a create, with the HTTP status it is sent with: `created` with the new question's id, or a reply of {@link EditorReply} a create can give. */
 export type CreateReply =
   | { status: 303; body: { type: 'created'; id: string } }
-  | Exclude<EditorReply, { body: { type: 'saved' | 'changed' | 'confirm' } }>;
+  | Exclude<EditorReply, { body: { type: 'saved' | 'changed' | 'confirm' | 'notReady' } }>;
 
 /** What a save and a create are made with. */
 interface PostOptions {
@@ -79,8 +72,8 @@ interface PostOptions {
   locales: ReadonlyArray<string>;
   /** The locale the name and each choice label are required in. */
   defaultLocale: string;
-  /** The project's elections and constituencies. */
-  scope: EditorScope;
+  /** The project's elections and constituencies, or null when they could not be read, which refuses the post. */
+  scope: EditorScope | null;
 }
 
 /** The prefix of every record this module logs. */
@@ -141,14 +134,15 @@ export async function loadQuestionEditor(options: {
 /**
  * Save an edit of a question.
  *
- * The order: the version is read from the post; the question, the categories and the counts are re-read at once; the post is parsed against the project's categories and scope; a version that differs from the stored one is answered `changed` with nothing written; the changed columns are built over the re-read row; a semantic change to a question with answers, or with answers that could not be counted, is answered `confirm` unless the post carries `confirmed=true`; a question moved to another category is placed after every question there; and the changes are written with the posted version.
+ * The order: the version is read from the post; the question, the categories and the counts are re-read at once; the post is parsed against the project's categories and scope; a version that differs from the stored one is answered `changed` with nothing written; the changed columns are built over the re-read row; a published question that the changes would leave lacking what its publish required is answered `notReady`; a semantic change to a question with answers, or with answers that could not be counted, is answered `confirm` unless the post carries `confirmed=true`; a question moved to another category is placed after every question there; and the changes are written with the posted version.
  * @param options - The writer, the question id, the posted form, the locales and the scope choices.
  * @returns The reply.
  */
 export async function saveQuestionEdit(options: PostOptions & { id: string }): Promise<EditorReply> {
-  const { writer, id, form, locales } = options;
+  const { writer, id, form, locales, scope } = options;
   const expectedVersion = versionOf(form);
   if (!expectedVersion) return { status: 400, body: { type: 'malformed' } };
+  if (!scope) return refusedFailure('save.scopeChoices');
 
   const [read, categories, counts] = await Promise.all([
     writer.getQuestion(id),
@@ -160,7 +154,7 @@ export async function saveQuestionEdit(options: PostOptions & { id: string }): P
   if (categories.type !== 'success') return refusedFailure('save.categories');
   const stored = read.question;
 
-  const parsed = parseQuestionForm(form, formOptions(options, categories.categories));
+  const parsed = parseQuestionForm(form, formOptions(options, scope, categories.categories));
   if (parsed.type === 'malformed') return { status: 400, body: { type: 'malformed' } };
   if (parsed.type === 'invalid')
     return { status: 422, body: { type: 'invalid', errors: parsed.errors, values: parsed.model } };
@@ -172,6 +166,10 @@ export async function saveQuestionEdit(options: PostOptions & { id: string }): P
   const changes = changedQuestionFields(stored, model, locales);
   if (Object.keys(changes).length === 0)
     return { status: 200, body: { type: 'saved', version: stored.updated_at, movedTo: null } };
+  if (!stored.draft) {
+    const reasons = questionReadiness({ ...stored, ...changes }, locales);
+    if (reasons.length > 0) return { status: 422, body: { type: 'notReady', reasons } };
+  }
 
   const storedCategoryType = categoryTypeOf(categories.categories, stored.category_id);
   const targetCategoryType = categoryTypeOf(categories.categories, model.category_id);
@@ -205,11 +203,12 @@ export async function saveQuestionEdit(options: PostOptions & { id: string }): P
  * @returns `created` with the new question's id, or a reply of {@link EditorReply}: `malformed`, `invalid`, or `refused` with `forbidden`, `invalid` or `failure`.
  */
 export async function createQuestionFromForm(options: PostOptions): Promise<CreateReply> {
-  const { writer, form, locales } = options;
+  const { writer, form, locales, scope } = options;
+  if (!scope) return refusedFailure('create.scopeChoices');
   const categories = await writer.listQuestionCategories();
   if (categories.type !== 'success') return refusedFailure('create.categories');
 
-  const parsed = parseQuestionForm(form, formOptions(options, categories.categories));
+  const parsed = parseQuestionForm(form, formOptions(options, scope, categories.categories));
   if (parsed.type === 'malformed') return { status: 400, body: { type: 'malformed' } };
   if (parsed.type === 'invalid')
     return { status: 422, body: { type: 'invalid', errors: parsed.errors, values: parsed.model } };
@@ -249,13 +248,16 @@ async function saveReply(
 }
 
 /** The options a post is parsed with: the project's locales, categories, elections and constituencies. */
-function formOptions(options: PostOptions, categories: ReadonlyArray<AdminQuestionCategoryRow>): QuestionFormOptions {
+function formOptions(
+  options: PostOptions,
+  scope: EditorScope,
+  categories: ReadonlyArray<AdminQuestionCategoryRow>
+): QuestionFormOptions {
   return {
     locales: options.locales,
     defaultLocale: options.defaultLocale,
     categoryIds: categories.map(({ id }) => id),
-    electionIds: options.scope.elections.map(({ id }) => id),
-    constituencyIds: options.scope.constituencies.map(({ id }) => id)
+    scope
   };
 }
 

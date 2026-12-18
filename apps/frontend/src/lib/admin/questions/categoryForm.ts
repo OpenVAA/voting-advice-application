@@ -1,8 +1,11 @@
 import { QUESTION_CATEGORY_TYPE } from '@openvaa/data';
 import { mergeLocalizedField } from '#lib/admin/contestants/localizedField.ts';
+import { listInputs, LOCALIZED_FIELD_LIMITS, localizedInputs, textOf } from '#lib/admin/questions/formInputs.ts';
 import { FORM_ENTITY_TYPES, sameIdList, withUnofferedTypes } from '#lib/admin/questions/scopeFields.ts';
 import { sameLocalizedName } from '#lib/utils/localizedText.ts';
-import type { AdminQuestionCategoryRow, LocalizedString } from '@openvaa/app-shared';
+import type { AdminQuestionCategoryRow } from '@openvaa/app-shared';
+import type { LocalizedFieldKey } from '#lib/admin/questions/formInputs.ts';
+import type { EditorScope } from '#lib/admin/questions/scopeFields.ts';
 import type { QuestionCategoryFields } from '#lib/api/adminWriter.ts';
 
 /**
@@ -10,18 +13,6 @@ import type { QuestionCategoryFields } from '#lib/api/adminWriter.ts';
  *
  * Localized fields are posted as `<field>.<locale>` inputs, the type as `category_type`, and the scope as the checkbox groups `election_ids`, `constituency_ids` and `entity_type`. A scope group with nothing checked means every election, constituency or entity type and is stored as `null`. Errors are codes, never text: the page maps them to its messages.
  */
-
-/** The longest name or short name the form accepts in one locale, the same bound as the contestant page's names. */
-export const MAX_NAME_LENGTH = 200;
-
-/** The longest description the form accepts in one locale. */
-export const MAX_INFO_LENGTH = 5000;
-
-/** The localized fields of the form, each with the longest text it accepts in one locale. */
-const LOCALIZED_FIELDS = { name: MAX_NAME_LENGTH, short_name: MAX_NAME_LENGTH, info: MAX_INFO_LENGTH } as const;
-
-/** A localized field of the form. */
-type LocalizedFieldKey = keyof typeof LOCALIZED_FIELDS;
 
 /** The type a category gets when the form names none. */
 const DEFAULT_CATEGORY_TYPE: QuestionCategoryFields['category_type'] = 'opinion';
@@ -52,10 +43,8 @@ export interface CategoryFormOptions {
   locales: ReadonlyArray<string>;
   /** The locale the name is required in. */
   defaultLocale: string;
-  /** The ids of the project's elections. */
-  electionIds: ReadonlyArray<string>;
-  /** The ids of the project's constituencies. */
-  constituencyIds: ReadonlyArray<string>;
+  /** The project's elections and constituencies. */
+  scope: EditorScope;
 }
 
 /** The fields of a form that may be saved, or its errors with the posted values. */
@@ -84,7 +73,7 @@ export function parseCategoryForm(form: FormData, options: CategoryFormOptions):
   };
 
   if (!values.name[options.defaultLocale]) errors.push({ field: 'name', code: 'nameMissing' });
-  for (const [field, max] of Object.entries(LOCALIZED_FIELDS) as Array<[LocalizedFieldKey, number]>) {
+  for (const [field, max] of Object.entries(LOCALIZED_FIELD_LIMITS) as Array<[LocalizedFieldKey, number]>) {
     if (errors.some((error) => error.field === field)) continue;
     if (Object.values(values[field]).some((text) => text.length > max)) errors.push({ field, code: 'tooLong' });
   }
@@ -92,8 +81,8 @@ export function parseCategoryForm(form: FormData, options: CategoryFormOptions):
   const categoryType = values.category_type === null ? DEFAULT_CATEGORY_TYPE : categoryTypeOf(values.category_type);
   if (!categoryType) errors.push({ field: 'category_type', code: 'invalidType' });
 
-  const electionIds = idsWithin(values.election_ids, options.electionIds);
-  const constituencyIds = idsWithin(values.constituency_ids, options.constituencyIds);
+  const electionIds = idsWithin(values.election_ids, idsOf(options.scope.elections));
+  const constituencyIds = idsWithin(values.constituency_ids, idsOf(options.scope.constituencies));
   const entityTypes = idsWithin(values.entity_type, FORM_ENTITY_TYPES);
   if (electionIds === undefined || constituencyIds === undefined || entityTypes === undefined)
     errors.push({ field: 'scope', code: 'unknownScope' });
@@ -156,7 +145,7 @@ export function changedCategoryFields(
   locales: ReadonlyArray<string>
 ): Partial<QuestionCategoryFields> {
   const changes: Partial<QuestionCategoryFields> = {};
-  for (const field of Object.keys(LOCALIZED_FIELDS) as Array<LocalizedFieldKey>) {
+  for (const field of Object.keys(LOCALIZED_FIELD_LIMITS) as Array<LocalizedFieldKey>) {
     const merged = mergeLocalizedField(stored[field], parsed[field] ?? {}, locales);
     if (!sameLocalizedName(merged, stored[field])) changes[field] = merged;
   }
@@ -168,25 +157,9 @@ export function changedCategoryFields(
   return changes;
 }
 
-/** The posted texts of one localized field in the project's locales, trimmed; a non-text input counts as an empty text. */
-function localizedInputs(form: FormData, field: LocalizedFieldKey, locales: ReadonlyArray<string>): LocalizedString {
-  const texts: LocalizedString = {};
-  for (const locale of locales) {
-    const value = form.get(`${field}.${locale}`);
-    if (value === null) continue;
-    texts[locale] = typeof value === 'string' ? value.trim() : '';
-  }
-  return texts;
-}
-
-/** Every text posted under one name, in order; non-text entries are kept as empty texts so they are refused. */
-function listInputs(form: FormData, name: string): Array<string> {
-  return form.getAll(name).map((value) => (typeof value === 'string' ? value : ''));
-}
-
-/** A posted text, or null when absent or not a text. */
-function textOf(value: FormDataEntryValue | null): string | null {
-  return typeof value === 'string' ? value : null;
+/** The ids of a scope's elections or constituencies. */
+function idsOf(items: ReadonlyArray<{ id: string }>): Array<string> {
+  return items.map(({ id }) => id);
 }
 
 /** The category type a text names exactly, or undefined. */

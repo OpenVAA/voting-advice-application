@@ -23,7 +23,7 @@ The project's question categories in stored order, each with its questions, thei
 -->
 
 <script lang="ts">
-  import { tick, untrack } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { AdminDialog, ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
   import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
   import { FormActions } from '#lib/admin/components/formActions/index.ts';
@@ -43,10 +43,12 @@ The project's question categories in stored order, each with its questions, thei
   import { categoryReadiness, questionReadiness } from '#lib/admin/questions/readiness.ts';
   import { projectLocaleNames, projectLocales, readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
   import { ReorderSession } from '#lib/admin/questions/reorderSession.svelte.ts';
+  import { scopeChoicesOf } from '#lib/admin/questions/scopeChoices.ts';
   import { listHref, searchParamsOf } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { getDefaultLocale } from '#lib/i18n/index.ts';
   import { applyAction, deserialize, enhance } from '$app/forms';
   import { beforeNavigate, goto, invalidateAll } from '$app/navigation';
   import { page } from '$app/state';
@@ -65,25 +67,28 @@ The project's question categories in stored order, each with its questions, thei
   const ctx = getAdminContext();
   const { t, getRoute } = ctx;
 
-  const list = $derived(
-    buildQuestionList({ categories: data.categories, questions: data.questions, query: data.query })
-  );
-  const filtered = $derived(hasActiveFilter(data.query));
+  /** The filters, read from the address on the page so that applying them does not run the load again. */
+  const query = $derived(parseQuestionListQuery(new URLSearchParams(page.url.search)));
+  const list = $derived(buildQuestionList({ categories: data.categories, questions: data.questions, query }));
+  const filtered = $derived(hasActiveFilter(query));
+
+  /** The elections and constituencies the filters choose from, the root layout's; none when they could not be read. */
+  const scopeChoices = $derived(scopeChoicesOf(data.electionData, data.constituencyData));
+  const elections = $derived(scopeChoices?.elections ?? []);
+  const allConstituencies = $derived(scopeChoices?.constituencies ?? []);
 
   /** Every question of each category whatever the filters, for the category's readiness and the questions' positions. */
   const questionsByCategory = $derived(groupQuestionsByCategory(data.questions));
 
   // The election chosen in the filter form, before it is applied, which narrows the constituency options.
-  let electionChoice = $derived(data.query.election ?? '');
+  let electionChoice = $derived(query.election ?? '');
   const constituencies = $derived.by(() => {
-    const election = data.elections.find(({ id }) => id === electionChoice);
-    return election
-      ? data.constituencies.filter(({ id }) => election.constituencyIds.includes(id))
-      : data.constituencies;
+    const election = elections.find(({ id }) => id === electionChoice);
+    return election ? allConstituencies.filter(({ id }) => election.constituencyIds.includes(id)) : allConstituencies;
   });
   // The applied constituency while the chosen election still offers it, otherwise any.
   const constituencyChoice = $derived(
-    constituencies.some(({ id }) => id === data.query.constituency) ? (data.query.constituency ?? '') : ''
+    constituencies.some(({ id }) => id === query.constituency) ? (query.constituency ?? '') : ''
   );
 
   const locales = projectLocales();
@@ -155,15 +160,20 @@ The project's question categories in stored order, each with its questions, thei
     };
   }
 
-  /** The category a create has just named, announced once per category. */
-  let announcedCreated: string | undefined;
-  $effect(() => {
-    const created = data.created;
-    if (!created || created.id === announcedCreated) return;
-    announcedCreated = created.id;
-    untrack(() => {
-      status = { text: t('adminApp.questions.category.created', { category: created.name }), error: false };
-    });
+  /** Opened on a category just created, which `?created=<id>` names: say so, and take the parameter out of the address so a reload does not say it again. An id that is not one of the loaded categories is dropped silently. */
+  onMount(() => {
+    const url = new URL(page.url.href);
+    const id = url.searchParams.get('created');
+    if (id === null) return;
+    const category = data.categories.find((candidate) => candidate.id === id);
+    if (category) {
+      const name =
+        displayName(category.name, ctx.locale, getDefaultLocale()) || t('adminApp.questions.category.untitled');
+      status = { text: t('adminApp.questions.category.created', { category: name }), error: false };
+    }
+    url.searchParams.delete('created');
+    // A task, not a microtask: on a page loaded with the parameter, the router starts only after the first mount.
+    setTimeout(() => goto(url, { replace: true, shallow: true, state: page.state }));
   });
 
   const questionById = $derived(new Map(data.questions.map((question) => [question.id, question])));
@@ -793,21 +803,21 @@ The project's question categories in stored order, each with its questions, thei
       <form method="GET" class="gap-sm flex flex-col" onsubmit={handleSubmit} data-testid="admin-questions-filters">
         <fieldset class="gap-sm flex flex-wrap items-end">
           <legend class="font-bold">{t('adminApp.common.filters.label')}</legend>
-          {#if data.elections.length > 1}
+          {#if elections.length > 1}
             <FormField
               type="select"
               label={t('adminApp.common.filters.election')}
               name="election"
-              value={data.query.election ?? ''}
+              value={query.election ?? ''}
               onchange={(event) => (electionChoice = event.currentTarget.value)}
               data-testid="admin-questions-filter-election">
               <option value="">{t('adminApp.questions.filters.any')}</option>
-              {#each data.elections as election (election.id)}
+              {#each elections as election (election.id)}
                 <option value={election.id}>{election.name}</option>
               {/each}
             </FormField>
           {/if}
-          {#if data.constituencies.length > 0}
+          {#if allConstituencies.length > 0}
             <FormField
               type="select"
               label={t('adminApp.questions.filters.constituency')}
@@ -824,7 +834,7 @@ The project's question categories in stored order, each with its questions, thei
             type="select"
             label={t('adminApp.questions.filters.entityType')}
             name="entityType"
-            value={data.query.entityType ?? ''}
+            value={query.entityType ?? ''}
             data-testid="admin-questions-filter-entity-type">
             <option value="">{t('adminApp.questions.filters.any')}</option>
             <option value="candidate">{t('adminApp.questions.entityTypes.candidate')}</option>
@@ -834,7 +844,7 @@ The project's question categories in stored order, each with its questions, thei
             type="select"
             label={t('adminApp.questions.filters.categoryType')}
             name="categoryType"
-            value={data.query.categoryType ?? ''}
+            value={query.categoryType ?? ''}
             data-testid="admin-questions-filter-category-type">
             <option value="">{t('adminApp.questions.filters.any')}</option>
             <option value="opinion">{t('adminApp.questions.categoryTypes.opinion')}</option>
@@ -844,7 +854,7 @@ The project's question categories in stored order, each with its questions, thei
             type="select"
             label={t('adminApp.questions.filters.status')}
             name="status"
-            value={data.query.status ?? ''}
+            value={query.status ?? ''}
             data-testid="admin-questions-filter-status">
             <option value="">{t('adminApp.questions.filters.any')}</option>
             <option value="visible">{t('adminApp.questions.filters.statusVisible')}</option>

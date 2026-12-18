@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  changedCategoryFields,
-  MAX_INFO_LENGTH,
-  MAX_NAME_LENGTH,
-  newCategoryFields,
-  parseCategoryForm
-} from './categoryForm';
+import { changedCategoryFields, newCategoryFields, parseCategoryForm } from './categoryForm';
+import { MAX_INFO_LENGTH, MAX_NAME_LENGTH } from './formInputs';
 import type { AdminQuestionCategoryRow } from '@openvaa/app-shared';
 import type { QuestionCategoryFields } from '#lib/api/adminWriter.ts';
 
@@ -19,8 +14,10 @@ const VERSION = '2026-12-14T10:00:00.123456+00:00';
 const OPTIONS = {
   locales: LOCALES,
   defaultLocale: 'en',
-  electionIds: [ELECTION_ID, OTHER_ELECTION_ID],
-  constituencyIds: [CONSTITUENCY_ID]
+  scope: {
+    elections: [{ id: ELECTION_ID }, { id: OTHER_ELECTION_ID }],
+    constituencies: [{ id: CONSTITUENCY_ID }]
+  }
 };
 
 /** A form with the given entries; a list value adds one entry per item, as a checkbox group posts. */

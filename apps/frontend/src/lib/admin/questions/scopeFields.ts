@@ -2,6 +2,12 @@
  * The scope rules the Admin App's category and question forms share: when two stored scopes mean the same, and which stored entity types a save keeps although the form does not offer them.
  */
 
+/** The elections and constituencies a category's or question's scope may name. */
+export type EditorScope = {
+  elections: ReadonlyArray<{ id: string }>;
+  constituencies: ReadonlyArray<{ id: string }>;
+};
+
 /** The entity types the admin's category and question forms offer. */
 export const FORM_ENTITY_TYPES = ['candidate', 'organization'] as const;
 

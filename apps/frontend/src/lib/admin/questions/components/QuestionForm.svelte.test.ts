@@ -1,5 +1,5 @@
 /**
- * `QuestionForm.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the new and the edit form with the summary band, the live note and the answered-type note; the missing-translation lines and the Before-publishing line as the admin types; the type switch keeping typed choices and seeding two for a new choice question; the category options, the scope line and the outside-scope warning; the browser validation with the error summary; the semantic-change confirmation before a save that changes what stored answers mean, also on the server's `confirm` reply; the conflict banner with Reload question and Save question again; one banner per refusal; the leave guard and the browser's unload prompt while the form is dirty; the save row with Cancel, Save question idle until a change and the status, refusals, conflict banner and error summary above it; and no axe violation in each state.
+ * `QuestionForm.svelte`, mounted for real against a fake context whose `t` returns its key with its parameters: the new and the edit form with the summary band, the live note and the answered-type note; the missing-translation lines and the Before-publishing line as the admin types; the type switch keeping typed choices and seeding two for a new choice question; the category options, the scope line and the outside-scope warning; the browser validation with the error summary; a published question's not-ready refusal in the error summary, linked to the fields it names, and its Before-publishing line saying what a save needs; the semantic-change confirmation before a save that changes what stored answers mean, also on the server's `confirm` reply; the conflict banner with Reload question and Save question again; one banner per refusal; the leave guard and the browser's unload prompt while the form is dirty; the save row with Cancel, Save question idle until a change and the status, refusals, conflict banner and error summary above it; and no axe violation in each state.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -510,6 +510,40 @@ describe('QuestionForm — validation', () => {
     expect(target.textContent).toContain(`${E}.errors.typeMissing`);
     links[0].click();
     expect(document.activeElement).toBe(name);
+    await expectNoAxeViolations(target);
+  });
+
+  it('says what a save of a published question needs in the Before-publishing line', async () => {
+    const target = renderEdit();
+    await typeInto(field(target, 'admin-question-editor-name-sv'), '');
+    const readiness = byTestId(target, 'admin-question-editor-readiness')?.textContent ?? '';
+    expect(readiness).toContain(`${Q}.readiness.notReadyToSave`);
+    expect(readiness).not.toContain(`${Q}.readiness.notReady{`);
+    expect(readiness).toContain(lang('sv'));
+  });
+
+  it('lists a not-ready refusal of a published question in the error summary, each reason linked to the field it names', async () => {
+    const target = renderEdit({
+      form: {
+        type: 'notReady',
+        reasons: [
+          { code: 'nameMissing', locales: ['sv'] },
+          { code: 'choiceLabelsMissing', locales: ['fi'] }
+        ]
+      }
+    });
+    await settle();
+    const summary = byTestId(target, 'admin-question-editor-errors')!;
+    const links = [...summary.querySelectorAll('a')];
+    expect(links.map((link) => link.textContent?.trim())).toEqual([
+      t(`${E}.notReady`, { reasons: t(`${Q}.readiness.nameMissing`, { languages: lang('sv') }) }),
+      t(`${E}.notReady`, { reasons: t(`${Q}.readiness.choiceLabelsMissing`, { languages: lang('fi') }) })
+    ]);
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      `#${field(target, 'admin-question-editor-name-sv').id}`,
+      `#${field(choiceCard(target, 1), 'admin-question-editor-choice-label-fi').id}`
+    ]);
+    expect(byTestId(target, 'admin-question-editor-refused')).toBeNull();
     await expectNoAxeViolations(target);
   });
 

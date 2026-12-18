@@ -10,6 +10,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 - **Category and scope:** the category, each named with its type and marked when a draft; a line says where the chosen category applies; the elections, shown only when the project has more than one, the constituencies, shown only when it has any, and who answers it. A warning names what is checked outside the category's scope.
 - **Save row:** the form ends in the kit's `FormActions`: Cancel left of Save question, and above them the messages about the save. It stays at the bottom of the window while the form is on screen and rests after the form's last section once scrolled past. Save question is idle, with the reason No changes to save, while the form equals what it was mounted with, and enabled after any change and after a save over a newer version. Cancel returns to the questions list without asking and writes nothing.
 - The form is checked in the browser before it is sent, and again on the server. Field errors are shown on the fields and in an error summary above Save question, which takes focus and links to each field.
+- A published question must stay ready to publish: the Before-publishing line then says what a save needs, and a save that would leave it lacking is refused, each reason listed in the error summary with a link to the field it names.
 - Editing, the form carries the version the question was loaded with. A save over a newer version is refused: an alert offers Reload question, the form keeps what the admin wrote, carries the newer version, and its button reads Save question again.
 - A refused write shows one dismissible alert above Save question naming why; a question deleted meanwhile, or a permission lost, also offers Back to questions. The conflict alert and the error summary cannot be dismissed.
 - The page's outcome message, `status`, is shown above Save question as a dismissible copy; the page announces it itself.
@@ -60,7 +61,12 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   import { questionFormErrorMessage } from '#lib/admin/questions/questionFormMessages.ts';
   import { questionRefusalKey } from '#lib/admin/questions/questionRefusals.ts';
   import { questionReadiness } from '#lib/admin/questions/readiness.ts';
-  import { projectLocaleNames, projectLocales, readinessMessage } from '#lib/admin/questions/readinessMessages.ts';
+  import {
+    projectLocaleNames,
+    projectLocales,
+    readinessMessage,
+    readinessReasonList
+  } from '#lib/admin/questions/readinessMessages.ts';
   import { FORM_ENTITY_TYPES } from '#lib/admin/questions/scopeFields.ts';
   import { needsConfirmation, semanticDiff } from '#lib/admin/questions/semanticDiff.ts';
   import { Button } from '#lib/components/button/index.ts';
@@ -83,6 +89,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     QuestionFormModel,
     QuestionType
   } from '#lib/admin/questions/questionForm.ts';
+  import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
   import type { CategoryType, SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
   import type { AnswerTotal } from '#lib/api/adminWriter.ts';
   import type { TranslationKey } from '#types/index.ts';
@@ -278,7 +285,18 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     )
   );
 
-  /** The Before-publishing line: what the form's contents lack, by the list's readiness rule. */
+  /** Whether the stored question is published, which a save may then not leave lacking what its publish required. */
+  const published = $derived(mode === 'edit' && !!question && !question.draft);
+
+  /** What the readiness texts are written with. */
+  const readinessOptions = $derived({
+    t,
+    locale: ctx.locale,
+    localeNames,
+    questionName: (questionId: string) => questionId
+  });
+
+  /** The Before-publishing line: what the form's contents lack, by the list's readiness rule; for a published question, what a save needs. */
   const readiness = $derived.by(() => {
     const reasons = questionReadiness(
       {
@@ -291,12 +309,9 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       LOCALE_CODES
     );
     if (reasons.length === 0) return undefined;
-    return readinessMessage(reasons, {
-      t,
-      locale: ctx.locale,
-      localeNames,
-      questionName: (questionId) => questionId
-    });
+    return published
+      ? t('adminApp.questions.readiness.notReadyToSave', { reasons: readinessReasonList(reasons, readinessOptions) })
+      : readinessMessage(reasons, readinessOptions);
   });
 
   const selectedCategory = $derived(categories.find(({ id }) => id === model.category_id));
@@ -451,15 +466,47 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     return [field === 'category_id' ? 7 : 8, 0];
   }
 
-  const summaryItems = $derived<Array<ErrorSummaryItem>>(
-    [...errors]
+  /** The control a readiness reason of a `notReady` reply moves focus to: the first field it names, in the first locale it names. */
+  function readinessControlOf(reason: ReadinessReason): string {
+    switch (reason.code) {
+      case 'nameMissing':
+        return `${IDS.name}-${reason.locales[0]}`;
+      case 'fieldMissing':
+        return `${reason.field === 'short_name' ? IDS.shortName : IDS.info}-${reason.locales[0]}`;
+      case 'choiceLabelsMissing': {
+        const locale = reason.locales[0];
+        const choice = model.choices.find(({ label }) => !label[locale]?.trim()) ?? model.choices[0];
+        return choice ? `${IDS.choices}-choice-${choice.key}-label-${locale}` : `${IDS.choices}-choice-add`;
+      }
+      default: {
+        const first = model.choices[0];
+        return first ? choiceLabelControl(first.key) : `${IDS.choices}-choice-add`;
+      }
+    }
+  }
+
+  /** The reasons of a `notReady` reply, one item each, while no error found in the browser replaces them. */
+  const notReadyItems = $derived<Array<ErrorSummaryItem>>(
+    form?.type === 'notReady' && browserErrors === null
+      ? form.reasons.map((reason) => ({
+          fieldId: readinessControlOf(reason),
+          message: t('adminApp.questions.editor.notReady', {
+            reasons: readinessReasonList([reason], readinessOptions)
+          })
+        }))
+      : []
+  );
+
+  const summaryItems = $derived<Array<ErrorSummaryItem>>([
+    ...[...errors]
       .sort((a, b) => {
         const [sectionA, indexA] = placeOf(a.field);
         const [sectionB, indexB] = placeOf(b.field);
         return sectionA - sectionB || indexA - indexB;
       })
-      .map((error) => ({ fieldId: controlOf(error), message: messageOf(error) }))
-  );
+      .map((error) => ({ fieldId: controlOf(error), message: messageOf(error) })),
+    ...notReadyItems
+  ]);
 
   const refusalKey = $derived<TranslationKey | undefined>(
     form?.type === 'refused'
@@ -533,8 +580,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       locales: LOCALE_CODES,
       defaultLocale: DEFAULT_LOCALE,
       categoryIds: categories.map(({ id }) => id),
-      electionIds: elections.map(({ id }) => id),
-      constituencyIds: constituencies.map(({ id }) => id)
+      scope: { elections, constituencies }
     });
     if (found.length > 0) {
       cancel();

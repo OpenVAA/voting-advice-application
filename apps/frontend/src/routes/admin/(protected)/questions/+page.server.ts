@@ -1,13 +1,11 @@
 /**
- * Load the Admin App's question list: every category and question of the project, drafts included, with each question's answer counts and what the filters choose from.
+ * Load the Admin App's question list: every category and question of the project, drafts included, with each question's answer counts.
  *
- * The load reads `url.searchParams` on purpose: the filters are in the URL, so a filtered view can be bookmarked, shared and reloaded. Admin pages are outside the voter app's `(located)` group, so its rule against tracked URL reads does not reach them. The filtering itself happens on the page, over the whole project's rows.
+ * The load reads no part of the URL. The filters are in the URL, so a filtered view can be bookmarked, shared and reloaded, but the page reads and applies them over the whole project's rows, so a filter change does not run the load again. The elections and constituencies the filters choose from are the root layout's.
  *
  * Admission is the protected layout's. A user it does not admit is answered with empty lists and no read is made; the tables' row-level security shows drafts only to a caller with `project.edit_questions`, and the answer counts are refused in the database to anyone else.
  *
- * The rows are read from the tables, not through `get_questions`, which leaves drafts out. The rows, the answer counts, and the elections and constituencies are read in parallel. The load returns the parsed query, the rows exactly as the writer read them, the counts keyed by question id, and the elections, each with the ids of its constituencies, and the constituencies, named in the request's locale. When the counts cannot be read, `counts` is null and the list is still returned; when the elections or constituencies cannot be read, both are empty and the list is still returned; when the rows cannot be read, `error` is true. It never returns any part of the session.
- *
- * `created` names the category a create has just redirected here with `?created=<id>`, for the page's banner: the id is honoured only when it is one of the categories this load returned, and answered with the category's default-locale name; otherwise `created` is null.
+ * The rows are read from the tables, not through `get_questions`, which leaves drafts out. The rows and the answer counts are read in parallel. The load returns the rows exactly as the writer read them and the counts keyed by question id. When the counts cannot be read, `counts` is null and the list is still returned; when the rows cannot be read, `error` is true. It never returns any part of the session.
  *
  * Two form actions publish and unpublish, each an `adminFormAction`, which runs the admin gate before the form is read. Each takes `id` and `draft` (`'true'` or `'false'`), reads the row again, re-checks its readiness before a publish, and writes with the version it has just read, never one the page sent; a write refused as `changed` is retried once after a fresh read. They answer:
  *
@@ -28,7 +26,6 @@
 
 import { log, QuestionReorderPayloadSchema } from '@openvaa/app-shared';
 import { fail } from '@sveltejs/kit';
-import { parseQuestionListQuery } from '#lib/admin/questions/listQuery.ts';
 import { categoryReadiness, questionReadiness } from '#lib/admin/questions/readiness.ts';
 import { projectLocales } from '#lib/admin/questions/readinessMessages.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
@@ -36,7 +33,6 @@ import { badInput, forbidden, internalError } from '#lib/server/admin/actionFail
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import { checkImport, commitImport, exportQuestions } from './importActions.server';
-import { readScopeChoices } from './scopeChoices.server';
 import type { AdminQuestionCategoryRow, AdminQuestionRow, QuestionReorderPayload } from '@openvaa/app-shared';
 import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
 import type {
@@ -46,13 +42,9 @@ import type {
   DeleteOutcome,
   VersionedWriteOutcome
 } from '#lib/api/adminWriter.ts';
-import type { QuestionListConstituency, QuestionListElection } from './scopeChoices.server';
 
 /** The prefix of every record this page logs. */
 const LOG_PREFIX = '[Admin App questions]';
-
-/** The project's locales, the default first, which readiness requires every name to be written in. */
-const LOCALES: ReadonlyArray<string> = projectLocales();
 
 /** How many times a write refused as `changed` is made in all, each after a fresh read. */
 const WRITE_ATTEMPTS = 2;
@@ -60,37 +52,21 @@ const WRITE_ATTEMPTS = 2;
 /** The answer counts of the project's questions keyed by question id; a question with no entry has no answers. */
 export type QuestionListCounts = Record<string, AnswerTotal>;
 
-export async function load({ fetch, locals, parent, url }) {
-  const query = parseQuestionListQuery(url.searchParams);
+export async function load({ fetch, locals, parent }) {
   const empty = {
-    query,
     categories: new Array<AdminQuestionCategoryRow>(),
     questions: new Array<AdminQuestionRow>(),
     counts: null as QuestionListCounts | null,
-    elections: new Array<QuestionListElection>(),
-    constituencies: new Array<QuestionListConstituency>(),
-    created: null as { id: string; name: string } | null,
     error: false
   };
   const { admitted } = await parent();
   if (!admitted) return empty;
 
   const writer = createAdminWriter({ fetch, locals });
-  const [rows, counts, choices] = await Promise.all([
-    writer.listQuestionsAndCategories(),
-    writer.getQuestionAnswerCounts(),
-    readScopeChoices({ fetch, locals })
-  ]);
+  const [rows, counts] = await Promise.all([writer.listQuestionsAndCategories(), writer.getQuestionAnswerCounts()]);
   if (rows.type !== 'success') return { ...empty, error: true };
 
-  return {
-    ...empty,
-    categories: rows.categories,
-    questions: rows.questions,
-    counts: countsOf(counts),
-    ...choices,
-    created: createdOf(url.searchParams.get('created'), rows.categories)
-  };
+  return { categories: rows.categories, questions: rows.questions, counts: countsOf(counts), error: false };
 }
 
 export const actions = {
@@ -98,12 +74,13 @@ export const actions = {
     const id = uuidOf(form.get('id'));
     const draft = booleanOf(form.get('draft'));
     if (!id || draft === null) return badInput();
+    const locales = projectLocales();
     for (let attempt = 1; ; attempt++) {
       const stored = await writer.getQuestion(id);
       if (stored.type === 'not-found') return notFound();
       if (stored.type !== 'success') return internalError(LOG_PREFIX, 'setQuestionDraft.read');
       if (!draft) {
-        const reasons = questionReadiness(stored.question, LOCALES);
+        const reasons = questionReadiness(stored.question, locales);
         if (reasons.length > 0) return notReady(reasons);
       }
       const outcome = await writer.setQuestionDraft(id, draft, stored.question.updated_at);
@@ -122,12 +99,13 @@ export const actions = {
     const id = uuidOf(form.get('id'));
     const draft = booleanOf(form.get('draft'));
     if (!id || draft === null) return badInput();
+    const locales = projectLocales();
     for (let attempt = 1; ; attempt++) {
       const stored = await writer.getQuestionCategory(id);
       if (stored.type === 'not-found') return notFound();
       if (stored.type !== 'success') return internalError(LOG_PREFIX, 'setCategoryDraft.read');
       if (!draft) {
-        const reasons = categoryReadiness(stored.category, stored.questions, LOCALES);
+        const reasons = categoryReadiness(stored.category, stored.questions, locales);
         if (reasons.length > 0) return notReady(reasons);
       }
       const outcome = await writer.setCategoryDraft(id, draft, stored.category.updated_at);
@@ -238,14 +216,4 @@ function uuidOf(value: FormDataEntryValue | null): string | null {
 /** The counts as a plain object, which the load's serialization carries, or null when they could not be read. */
 function countsOf(outcome: AnswerCountsOutcome): QuestionListCounts | null {
   return outcome.type === 'success' ? Object.fromEntries(outcome.counts) : null;
-}
-
-/** The category `?created=` names, when it is one of the loaded categories, with its default-locale name. */
-function createdOf(
-  id: string | null,
-  categories: ReadonlyArray<AdminQuestionCategoryRow>
-): { id: string; name: string } | null {
-  if (!isCanonicalUuid(id)) return null;
-  const category = categories.find((candidate) => candidate.id === id);
-  return category ? { id: category.id, name: category.name?.[LOCALES[0]] ?? '' } : null;
 }

@@ -7,7 +7,9 @@ The form a new question is created with: its texts in every project locale, its 
 
 <script lang="ts">
   import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { QuestionForm } from '#lib/admin/questions/components/index.ts';
+  import { scopeChoicesOf } from '#lib/admin/questions/scopeChoices.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import type { QuestionFormActionResult } from '#lib/admin/questions/components/index.ts';
@@ -18,11 +20,22 @@ The form a new question is created with: its texts in every project locale, its 
   // `t` and `getRoute` are stable references.
   const { t, getRoute } = getAdminContext();
 
+  /** The elections and constituencies the scope is chosen from, the root layout's; null when they could not be read. */
+  const scopeChoices = $derived(scopeChoicesOf(data.electionData, data.constituencyData));
+
   /** The reply as the form takes it. A refusal by the admin gate reads as a lost permission. */
   const editorForm = $derived<QuestionFormActionResult | null | undefined>(
     form?.type === 'error' ? { type: 'refused', reason: 'forbidden' } : form
   );
 </script>
+
+{#snippet scopeFailed()}
+  <StatusBanner
+    mode="alert"
+    tone="error"
+    message={t('adminApp.questions.scopeFailed')}
+    data-testid="admin-questions-scope-failed" />
+{/snippet}
 
 <AdminPage title={t('adminApp.questions.editor.newTitle')}>
   <div class="gap-lg flex w-full flex-col">
@@ -33,14 +46,18 @@ The form a new question is created with: its texts in every project locale, its 
       class="w-auto self-start"
       text={t('adminApp.questions.category.back')}
       data-testid="admin-question-editor-back" />
-    <QuestionForm
-      mode="new"
-      question={null}
-      categories={data.categories}
-      counts={null}
-      initialCategoryId={data.initialCategoryId}
-      elections={data.elections}
-      constituencies={data.constituencies}
-      form={editorForm} />
+    {#if scopeChoices}
+      <QuestionForm
+        mode="new"
+        question={null}
+        categories={data.categories}
+        counts={null}
+        initialCategoryId={data.initialCategoryId}
+        elections={scopeChoices.elections}
+        constituencies={scopeChoices.constituencies}
+        form={editorForm} />
+    {:else}
+      {@render scopeFailed()}
+    {/if}
   </div>
 </AdminPage>

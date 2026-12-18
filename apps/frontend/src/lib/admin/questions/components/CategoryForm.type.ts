@@ -1,7 +1,8 @@
-import type { AdminQuestionCategoryRow } from '@openvaa/app-shared';
+import type { AdminQuestionCategoryRow, LocalizedString } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
 import type { CategoryFormError, CategoryFormValues } from '#lib/admin/questions/categoryForm.ts';
+import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
 
 /**
  * One election a category's scope is chosen from.
@@ -38,6 +39,8 @@ export type CategoryFormActionResult =
   | { type: 'invalid'; errors: Array<CategoryFormError>; values: CategoryFormValues }
   | { type: 'changed'; current: AdminQuestionCategoryRow }
   | { type: 'saved'; version: string }
+  | { type: 'confirm'; total: number | null }
+  | { type: 'notReady'; reasons: Array<ReadinessReason>; questionNames: Record<string, LocalizedString | null> }
   | { type: 'refused'; reason: string }
   | { type: 'error'; error: string }
   | null

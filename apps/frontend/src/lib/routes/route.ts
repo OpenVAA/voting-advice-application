@@ -181,7 +181,7 @@ export const ROUTE = {
   // Admin App
   AdminAppHome: ADMIN,
   AdminAppJobs: `${ADMIN_PROT}/jobs`,
-  AdminAppQuestionInfo: `${ADMIN_PROT}/question-info`,
+  AdminAppQuestionInfoGeneration: `${ADMIN_PROT}/question-info`,
   AdminAppArgumentCondensation: `${ADMIN_PROT}/argument-condensation`,
   /** The contestant list: candidates and parties, their account states and nominations, searched and filtered by the address bar's query. */
   AdminAppContestants: `${ADMIN_PROT}/contestants`,

@@ -97,7 +97,12 @@ afterEach(() => {
 });
 
 function render(form: unknown = null, initialCategoryId: string | null = CAT_B) {
-  const data = { categories: CATEGORIES, initialCategoryId, elections: [], constituencies: [] };
+  const data = {
+    categories: CATEGORIES,
+    initialCategoryId,
+    electionData: [],
+    constituencyData: { groups: [], constituencies: [] }
+  };
   const target = document.body.appendChild(document.createElement('div'));
   const mounted = mount(Page as Component<never>, { target, props: { data, form } as never });
   flushSync();

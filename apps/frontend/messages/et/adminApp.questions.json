@@ -97,6 +97,7 @@
     },
     "readiness": {
       "notReady": "Pole avaldamiseks valmis: {reasons}.",
+      "notReadyToSave": "Küsimus on avaldatud, seega saab selle salvestada ainult täielikuna: {reasons}.",
       "nameMissing": "nimi puudub keeltes {languages}",
       "fieldMissing": "{field} puudub keeltes {languages}",
       "choicesTooFew": "vähem kui kaks valikut",
@@ -133,6 +134,7 @@
       "created": "Kategooria {category} lisati mustandina.",
       "saved": "Kategooria {category} salvestati.",
       "conflict": "Keegi muutis seda kategooriat pärast seda, kui sa selle avasid. Laadi uuesti, et näha tema versiooni, või salvesta uuesti, et see asendada.",
+      "notReady": "Ei salvestatud: avaldatud kategooria ja selle avaldatud küsimused peavad jääma täielikuks: {reasons}.",
       "reload": "Laadi kategooria uuesti",
       "typeChangeTitle": "Kas muuta kategooria {category} tüüpi?",
       "typeChangeBody": [
@@ -460,6 +462,7 @@
         "forbidden": "Sul pole enam õigust selle projekti küsimusi muuta. Küsi projekti administraatorilt juurdepääsu või mine tagasi küsimuste loendisse.",
         "deleted": "See küsimus on kustutatud, seega muudatusi ei saa salvestada."
       },
+      "notReady": "Ei salvestatud: avaldatud küsimus peab jääma täielikuks: {reasons}.",
       "errors": {
         "nameMissing": "Kirjuta küsimus keeles {language}.",
         "tooLong": "Kasuta kõige rohkem {max} märki.",
@@ -479,6 +482,7 @@
         "rankingIdsNotText": "Eelistuste järjekorra küsimus ei saa neid valikuid säilitada: eemalda valikud {positions} ja lisa need uuesti.",
         "scaleFlat": "Anna valikutele vähemalt kaks erinevat väärtust."
       }
-    }
+    },
+    "scopeFailed": "Valimisi ja valimisringkondi ei õnnestunud laadida. Proovimiseks laadi leht uuesti."
   }
 }

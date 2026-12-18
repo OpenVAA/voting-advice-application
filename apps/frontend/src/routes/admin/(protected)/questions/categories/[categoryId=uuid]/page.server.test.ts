@@ -1,5 +1,5 @@
 /**
- * The category page's load and `save` action: no read for a user the protected layout does not admit; the category exactly as the writer read it, its answer total and the scope choices, or a 404; a save that runs the admin gate before the form is read, refuses a missing version and an invalid form before any write, refuses a stale version with the current row, writes only the changed columns with the version the form sent, and answers every outcome as a code.
+ * The category page's load and `save` action: no read for a user the protected layout does not admit; the category exactly as the writer read it and its answer total, or a 404; a save that runs the admin gate before the form is read, refuses a missing version and an invalid form before any write, refuses a stale version with the current row, refuses a published category the save would leave not ready, asks for a type change to be confirmed against the answer counts it reads itself, writes only the changed columns with the version the form sent, and answers every outcome as a code.
  *
  * @vitest-environment node
  */
@@ -133,19 +133,17 @@ async function save(fields: Record<string, string | Array<string>>, order: Array
 
 describe('category load', () => {
   it('not admitted → no call and no category', async () => {
-    expect(await runLoad(false)).toEqual({ category: null, answerTotal: null, elections: [], constituencies: [] });
+    expect(await runLoad(false)).toEqual({ category: null, answerTotal: null });
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();
     expect(mocks.createDataProvider).not.toHaveBeenCalled();
   });
 
-  it('answers the category as read, its microsecond version byte-identical, the answer total of its questions and the choices', async () => {
+  it('answers the category as read, its microsecond version byte-identical, and the answer total of its questions, reading no scope choices', async () => {
     const data = await runLoad();
-    expect(data.category).toEqual(storedCategory());
+    expect(data).toEqual({ category: storedCategory(), answerTotal: 6 });
     expect(data.category?.updated_at).toBe(VERSION);
-    expect(data.answerTotal).toBe(6);
-    expect(data.elections).toEqual([{ id: ELECTION_ID, name: 'Kuntavaalit', constituencyIds: [CONSTITUENCY_ID] }]);
-    expect(data.constituencies).toEqual([{ id: CONSTITUENCY_ID, name: 'Helsinki' }]);
     expect(mocks.getQuestionCategory).toHaveBeenCalledWith(CATEGORY_ID);
+    expect(mocks.createDataProvider).not.toHaveBeenCalled();
   });
 
   it('an empty category has an answer total of 0', async () => {
@@ -170,11 +168,9 @@ describe('category load', () => {
     await expect(runLoad()).rejects.toMatchObject({ status: 404, body: { message: t('error.404') } });
   });
 
-  it('a failed category or election read → 500', async () => {
+  it('a failed category read → 500', async () => {
     mocks.getQuestionCategory.mockResolvedValueOnce({ type: 'failure' });
     await expect(runLoad()).rejects.toMatchObject({ status: 500, body: { message: t('error.500') } });
-    mocks.getElectionData.mockRejectedValueOnce(new Error('down'));
-    await expect(runLoad()).rejects.toMatchObject({ status: 500 });
   });
 });
 
@@ -226,7 +222,7 @@ describe('category save', () => {
 
   it('writes only the changed columns with the version the form sent, untouched', async () => {
     const result = await save(
-      formFields({ 'name.fi': 'Talous ja työ', category_type: 'info', election_ids: [ELECTION_ID] })
+      formFields({ 'name.fi': 'Talous ja työ', category_type: 'info', election_ids: [ELECTION_ID], confirmed: 'true' })
     );
     expect(result).toEqual({ type: 'saved', version: NEW_VERSION });
     expect(mocks.updateQuestionCategory).toHaveBeenCalledTimes(1);
@@ -239,6 +235,56 @@ describe('category save', () => {
       },
       VERSION
     );
+  });
+
+  it('a type change of a category with answers, not confirmed → 409 confirm with the total read at save, and no write', async () => {
+    expect(await save(formFields({ category_type: 'info' }))).toEqual({
+      status: 409,
+      data: { type: 'confirm', total: 6 }
+    });
+    mocks.getQuestionAnswerCounts.mockResolvedValueOnce({ type: 'failure' });
+    expect(await save(formFields({ category_type: 'info' }))).toEqual({
+      status: 409,
+      data: { type: 'confirm', total: null }
+    });
+    expect(mocks.updateQuestionCategory).not.toHaveBeenCalled();
+  });
+
+  it('a type change of a category whose questions have no answers is written unasked', async () => {
+    mocks.getQuestionCategory.mockResolvedValue({ type: 'success', category: storedCategory(), questions: [] });
+    expect(await save(formFields({ category_type: 'info' }))).toEqual({ type: 'saved', version: NEW_VERSION });
+  });
+
+  it('a published category the save would leave not ready → 422 notReady and no write; a draft one is written', async () => {
+    const question = {
+      id: QUESTION_ID,
+      name: { en: 'Taxes' },
+      short_name: null,
+      info: null,
+      type: 'text',
+      choices: null,
+      draft: false
+    };
+    mocks.getQuestionCategory.mockResolvedValue({
+      type: 'success',
+      category: storedCategory({ draft: false }),
+      questions: [question]
+    });
+    expect(await save(formFields({ 'name.sv': '' }))).toEqual({
+      status: 422,
+      data: {
+        type: 'notReady',
+        reasons: [
+          { code: 'nameMissing', locales: ['sv'] },
+          { code: 'questionsNotReady', questionIds: [QUESTION_ID] }
+        ],
+        questionNames: { [QUESTION_ID]: { en: 'Taxes' } }
+      }
+    });
+    expect(mocks.updateQuestionCategory).not.toHaveBeenCalled();
+
+    mocks.getQuestionCategory.mockResolvedValue({ type: 'success', category: storedCategory(), questions: [question] });
+    expect(await save(formFields({ 'name.sv': '' }))).toEqual({ type: 'saved', version: NEW_VERSION });
   });
 
   it('no change → saved with the stored version and no write', async () => {

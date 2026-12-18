@@ -97,6 +97,7 @@
     },
     "readiness": {
       "notReady": "Ikke klar til udgivelse: {reasons}.",
+      "notReadyToSave": "Spørgsmålet er udgivet, så det kan kun gemmes, når det er komplet: {reasons}.",
       "nameMissing": "navn mangler på {languages}",
       "fieldMissing": "{field} mangler på {languages}",
       "choicesTooFew": "færre end to svarmuligheder",
@@ -133,6 +134,7 @@
       "created": "Kategorien {category} er tilføjet som kladde.",
       "saved": "Kategorien {category} er gemt.",
       "conflict": "En anden har ændret denne kategori, efter du åbnede den. Genindlæs for at se deres version, eller gem igen for at erstatte den.",
+      "notReady": "Ikke gemt: en udgivet kategori og dens udgivne spørgsmål skal forblive komplette: {reasons}.",
       "reload": "Genindlæs kategori",
       "typeChangeTitle": "Skift type for {category}?",
       "typeChangeBody": [
@@ -460,6 +462,7 @@
         "forbidden": "Du har ikke længere tilladelse til at redigere dette projekts spørgsmål. Bed en projektadministrator om adgang, eller gå tilbage til spørgsmålslisten.",
         "deleted": "Dette spørgsmål er slettet, så ændringerne kan ikke gemmes."
       },
+      "notReady": "Ikke gemt: et udgivet spørgsmål skal forblive komplet: {reasons}.",
       "errors": {
         "nameMissing": "Skriv spørgsmålet på {language}.",
         "tooLong": "Brug højst {max} tegn.",
@@ -479,6 +482,7 @@
         "rankingIdsNotText": "Et spørgsmål med prioriteret rækkefølge kan ikke beholde disse valgmuligheder: fjern valgmulighed {positions} og tilføj dem igen.",
         "scaleFlat": "Giv valgmulighederne mindst to forskellige værdier."
       }
-    }
+    },
+    "scopeFailed": "Valgene og valgkredsene kunne ikke indlæses. Genindlæs siden for at prøve igen."
   }
 }

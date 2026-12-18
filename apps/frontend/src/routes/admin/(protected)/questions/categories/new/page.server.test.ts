@@ -1,5 +1,5 @@
 /**
- * The new-category page's load and `save` action: no read for a user the protected layout does not admit; the elections and constituencies the scope is chosen from; a save that runs the admin gate before the form is read, refuses an invalid form with its field codes and writes nothing, creates a draft through the writer and redirects to the list naming the new category, and answers a refused or failed create as a code.
+ * The new-category page's `save` action: a save that runs the admin gate before the form is read, refuses an invalid form with its field codes and writes nothing, creates a draft through the writer and redirects to the list naming the new category, and answers a refused or failed create as a code.
  *
  * @vitest-environment node
  */
@@ -29,8 +29,7 @@ vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
   getLocale: () => 'en'
 }));
 
-const { actions, load } = await import('./+page.server');
-const { t } = await import('#lib/i18n/index.ts');
+const { actions } = await import('./+page.server');
 
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111';
 const ELECTION_ID = '44444444-4444-4444-8444-444444444444';
@@ -53,11 +52,6 @@ beforeEach(() => {
   mocks.getConstituencyData.mockResolvedValue(CONSTITUENCIES);
   mocks.createQuestionCategory.mockResolvedValue({ type: 'created', id: CATEGORY_ID });
 });
-
-function runLoad(admitted = true) {
-  const event = { fetch, locals: {}, parent: async () => ({ admitted }) };
-  return load(event as unknown as Parameters<typeof load>[0]);
-}
 
 /** A form with a name, short name and description in every project locale. */
 function validForm(extra: Record<string, string | Array<string>> = {}): Record<string, string | Array<string>> {
@@ -93,25 +87,6 @@ async function save(fields: Record<string, string | Array<string>>, order: Array
   };
   return actions.save(event as unknown as Parameters<typeof actions.save>[0]).catch((thrown: unknown) => thrown);
 }
-
-describe('new category load', () => {
-  it('not admitted → no call and empty choices', async () => {
-    expect(await runLoad(false)).toEqual({ elections: [], constituencies: [] });
-    expect(mocks.createDataProvider).not.toHaveBeenCalled();
-  });
-
-  it('answers the elections with their constituency ids and the constituencies', async () => {
-    expect(await runLoad()).toEqual({
-      elections: [{ id: ELECTION_ID, name: 'Kuntavaalit', constituencyIds: [CONSTITUENCY_ID] }],
-      constituencies: [{ id: CONSTITUENCY_ID, name: 'Helsinki' }]
-    });
-  });
-
-  it('a failed election read is an error, never a form without its choices', async () => {
-    mocks.getElectionData.mockRejectedValue(new Error('down'));
-    await expect(runLoad()).rejects.toMatchObject({ status: 500, body: { message: t('error.500') } });
-  });
-});
 
 describe('new category save', () => {
   it('runs the admin gate before the form is read and answers 401 without reading it or writing', async () => {
