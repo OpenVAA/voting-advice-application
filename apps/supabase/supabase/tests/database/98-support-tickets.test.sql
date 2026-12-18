@@ -4,7 +4,7 @@
 --
 -- Section 2 asserts the row version: an update of the notification bookkeeping alone leaves `updated_at` as it was, and an update of an admin-facing column moves it.
 --
--- Sections 3 to 12 assert public.file_support_ticket: its rights; an anonymous and a signed-in filing, with the reporter, the entity kept only when the caller edits it and `reply_verified` decided by the server; the closed context vocabulary and its byte cap measured in its text form; the message, category and entity shape; one OV105 for a NULL, unknown or archived project while a suspended one takes tickets; the trap field and the fill time answered as a success with nothing written or taken; a repeated client token answered with the first reference; the per-caller limit and the per-project ceiling, each OV107.
+-- Sections 3 to 12 assert public.file_support_ticket: its rights; an anonymous and a signed-in filing, with the reporter, the entity kept only when the caller edits it and `reply_verified` decided by the server; the closed context vocabulary and its byte cap measured in its text form; the message, category and entity shape; one OV105 for a NULL, unknown or archived project while a suspended one takes tickets; the trap field and the fill time answered as a success with nothing written or taken; a repeated client token answered with the first reference; the per-caller limit and the per-project ceiling, each OV107; and the retention purge each filing runs.
 --
 -- Section 13 asserts the feedback caps on insert: a rating outside 1 to 5 refused with 23514, a description over 4,000, a url over 256 and a user agent over 512 characters refused with 22023, a client date more than a day off stored as the time of the insert; the trigger fires on INSERT only, so a stored row is never rewritten.
 --
@@ -25,7 +25,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (69);
+  plan (70);
 
 SELECT
   create_test_data ();
@@ -905,6 +905,69 @@ SELECT
     pg_temp.tickets_where ('Ceiling probe'),
     30::bigint,
     'SUPPORT-TICKETS: the refused thirty-first filing wrote no row'
+  );
+
+-- =====================================================================
+-- Section 12b: the lazy retention purge
+-- =====================================================================
+SELECT
+  reset_role ();
+
+INSERT INTO
+  public.support_tickets (
+    id,
+    project_id,
+    reference,
+    client_token,
+    status,
+    category,
+    message,
+    resolved_at
+  )
+VALUES
+  (
+    'eeeeeeee-0000-0000-0000-000000000002',
+    'aaaaaaaa-0000-0000-0000-000000000981',
+    'ZZZ00001',
+    gen_random_uuid(),
+    'resolved',
+    'other',
+    'Due for the purge',
+    now() - interval '181 days'
+  );
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  pg_temp.client ('198.51.100.201');
+
+SELECT
+  pg_temp.file (
+    'aaaaaaaa-0000-0000-0000-000000000981',
+    gen_random_uuid()
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_build_object(
+          'message',
+          message,
+          'purged',
+          purged_at IS NOT NULL
+        )
+      FROM
+        public.support_tickets
+      WHERE
+        id = 'eeeeeeee-0000-0000-0000-000000000002'
+    ),
+    jsonb_build_object('message', NULL, 'purged', true),
+    'SUPPORT-TICKETS: a filing purges a ticket resolved more than 180 days ago'
   );
 
 -- =====================================================================

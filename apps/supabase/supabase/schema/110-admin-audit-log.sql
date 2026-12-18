@@ -4,7 +4,7 @@
 --
 -- An entity row records an administrator's action on a contestant. It is written only through private.audit_record, private.audit_record_as and private.audit_acting_write, in the transaction of the action it records; `fields` holds the names of the columns the action changed. The three helpers are defined in 507-admin-contestant-rpcs.sql, after 301-auth-functions.sql, whose blanket EXECUTE grant on the private schema reaches only the functions defined before it and must not reach them.
 --
--- A row without an entity records an action on a project's people, on the project, on its hosts, on its settings or on an admin's opt-in to its support notifications. It is written only through private.audit_append in 511-access-rpcs.sql, by the audit triggers on the audited tables, by the grant functions and by set_admin_contact_opt_in (512-project-settings-rpcs.sql). On a settings or customization row, `fields` holds the changed top-level keys, which are the writer's own key names. A row with no project is an account's, when it names one, or else the deployment's.
+-- A row without an entity records an action on a project's people, on the project, on its hosts, on its settings, on an admin's opt-in to its support notifications, or a support ticket's resolution or deletion. It is written only through private.audit_append in 511-access-rpcs.sql, by the audit triggers on the audited tables, by the grant functions, by set_admin_contact_opt_in (512-project-settings-rpcs.sql) and by admin_resolve_support_tickets and admin_delete_support_tickets (513-support-ticket-rpcs.sql). On a settings or customization row, `fields` holds the changed top-level keys, which are the writer's own key names. A row with no project is an account's, when it names one, or else the deployment's.
 --
 -- No automatic retention: the rows of a project go with the project, and those of an account with the account. The row-level security, which lets each row be read by whoever may manage what it records, is in 302-rls.sql, because its policy calls user_can (301-auth-functions.sql).
 CREATE TABLE public.admin_audit_log (
@@ -55,7 +55,7 @@ CREATE TABLE public.admin_audit_log (
     )
     OR entity_id IS NULL
   ),
-  -- A row without an entity takes only the access, project, host and settings actions.
+  -- A row without an entity takes only the access, project, host, settings and support ticket actions.
   CONSTRAINT admin_audit_log_scope_action_check CHECK (
     entity_id IS NOT NULL
     OR action IN (
@@ -75,7 +75,9 @@ CREATE TABLE public.admin_audit_log (
       'customization.write',
       'project.features',
       'contact.opt_in',
-      'project.locales'
+      'project.locales',
+      'support.resolve',
+      'support.delete'
     )
   ),
   -- The entity pair is both set or both unset, an entity row has a project, and details is a JSON object.
