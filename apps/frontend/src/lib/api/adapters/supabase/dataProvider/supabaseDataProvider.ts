@@ -26,6 +26,7 @@ import {
 } from '../utils/parseFailureMessages';
 import { answersOf, imageOf, parseAnswersColumn, parseImageColumn } from '../utils/parseJsonbColumn';
 import { parseWithPartialPreserve } from '../utils/parseOutcome';
+import { parseStoredPartnerLogos } from '../utils/parsePartnerLogos';
 import { parseStoredCustomization } from '../utils/parseStoredCustomization';
 import { parseStoredFont, parseStoredImage, parseStoredPoster } from '../utils/storageUrl';
 import { toDataObject } from '../utils/toDataObject';
@@ -98,16 +99,26 @@ function answerImageResolver(supabaseUrl: string): (stored: StoredImage) => Imag
 }
 
 /**
- * The customization members `get_public_app_settings` answers for a closed project: the branding a caller who can read no settings row of it still sees.
+ * The customization members `get_public_app_settings` answers for a closed project: the branding, the posters and the share image a caller who can read no settings row of it still sees.
  */
-const PUBLIC_CUSTOMIZATION_KEYS = ['theme', 'font', 'favicon', 'publisherLogo', 'publisherName'] as const;
+const PUBLIC_CUSTOMIZATION_KEYS = [
+  'theme',
+  'font',
+  'favicon',
+  'publisherLogo',
+  'publisherName',
+  'poster',
+  'contestantPoster',
+  'adminPoster',
+  'shareImage'
+] as const;
 
 /**
  * Copy the branding members of the `get_public_app_settings` answer, as a value for `StoredCustomizationSchema` to validate.
  *
- * Only `theme`, `font`, `favicon`, `publisherLogo` and `publisherName` are copied, whatever else the answer's `customization` carries. A `null` member is left out: the function answers `null` where nothing is stored, and the schema's members are optional.
+ * Only `theme`, `font`, `favicon`, `publisherLogo`, `publisherName`, `poster`, `contestantPoster`, `adminPoster` and `shareImage` are copied, whatever else the answer's `customization` carries. A `null` member is left out: the function answers `null` where nothing is stored, and the schema's members are optional.
  * @param answer - The function's answer, narrowed to an object.
- * @returns The unvalidated stored customization, holding at most those five members.
+ * @returns The unvalidated stored customization, holding at most those nine members.
  */
 function storedPublicCustomization(answer: Record<string, unknown>): Record<string, unknown> {
   const customization = isPlainObject(answer.customization) ? answer.customization : {};
@@ -325,7 +336,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   /**
    * Fetch application customization from the `app_settings.customization` JSONB column.
    *
-   * The row is read with `maybeSingle`. A readable row is resolved by {@link resolveCustomization}. Zero rows asks `project_open_for_voters`, as {@link _getAppSettings} does: `true` returns `{}`; `false` reads the branding subset `get_public_app_settings` answers (`theme`, `font`, `favicon`, `publisherLogo` and `publisherName`, nothing else) and resolves it the same way, so a caller who can read no settings row of a closed project, such as anon on its contestant and admin entry screens, still sees its branding. An RPC error, an answer that is not an object or a non-boolean openness throws. That path asks `project_open_for_voters` a second time per request, beside `_getAppSettings`; it serves only the entry screens of a closed project, so the call is not shared.
+   * The row is read with `maybeSingle`. A readable row is resolved by {@link resolveCustomization}. Zero rows asks `project_open_for_voters`, as {@link _getAppSettings} does: `true` returns `{}`; `false` reads the subset `get_public_app_settings` answers (`theme`, `font`, `favicon`, `publisherLogo`, `publisherName`, `poster`, `contestantPoster`, `adminPoster` and `shareImage`, nothing else) and resolves it the same way, so a caller who can read no settings row of a closed project, such as anon on its contestant and admin entry screens, still sees its branding and posters, and its link preview its share image. An RPC error, an answer that is not an object or a non-boolean openness throws. That path asks `project_open_for_voters` a second time per request, beside `_getAppSettings`; it serves only the entry screens of a closed project, so the call is not shared.
    */
   protected async _getAppCustomization(options?: GetAppCustomizationOptions): Promise<DPDataType['appCustomization']> {
     const { data, error } = await this.scopedFrom('app_settings').select('customization').maybeSingle();
@@ -375,10 +386,13 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       result.publisherName = getLocalized(stored.publisherName, locale, this.defaultLocale) ?? undefined;
     }
 
-    // Convert image storage paths to URLs and localize the posters' alt. The images are already validated members of the parsed value, so each parser receives its declared type with no cast.
+    // Convert image storage paths to URLs and localize the posters' and partner logos' alt. The images are already validated members of the parsed value, so each parser receives its declared type with no cast.
     result.publisherLogo = parseStoredImage(stored.publisherLogo, supabaseUrl);
     result.poster = parseStoredPoster(stored.poster, supabaseUrl, locale, this.defaultLocale);
     result.contestantPoster = parseStoredPoster(stored.contestantPoster, supabaseUrl, locale, this.defaultLocale);
+    result.adminPoster = parseStoredPoster(stored.adminPoster, supabaseUrl, locale, this.defaultLocale);
+    result.shareImage = parseStoredPoster(stored.shareImage, supabaseUrl, locale, this.defaultLocale);
+    result.partnerLogos = parseStoredPartnerLogos(stored.partnerLogos, supabaseUrl, locale, this.defaultLocale);
     result.favicon = parseStoredImage(stored.favicon, supabaseUrl);
     result.font = parseStoredFont(stored.font, supabaseUrl);
     if (stored.theme) result.theme = deriveStoredTheme(stored.theme);

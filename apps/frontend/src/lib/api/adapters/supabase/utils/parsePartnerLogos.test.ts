@@ -61,7 +61,7 @@ describe('parseStoredPartnerLogos', () => {
   });
 
   it('has no dark URL or link when none is stored', () => {
-    const [logo] = parseStoredPartnerLogos([LOGO_B], SUPABASE_URL, 'en', 'en') ?? [];
+    const logo = parseStoredPartnerLogos([LOGO_B], SUPABASE_URL, 'en', 'en')?.[0];
     expect(logo).not.toHaveProperty('urlDark');
     expect(logo).not.toHaveProperty('href');
   });
