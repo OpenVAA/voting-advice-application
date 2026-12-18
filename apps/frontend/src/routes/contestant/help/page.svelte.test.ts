@@ -195,6 +195,13 @@ describe('the Help page’s support section', () => {
     expect(byTestId<HTMLInputElement>(target, 'support-reply-email').value).toBe(USER_EMAIL);
   });
 
+  it('prefills the reply field with the address the page’s load read, where the context holds no user', () => {
+    page.data = { projectId: PROJECT, replyEmail: USER_EMAIL };
+    const target = render();
+
+    expect(byTestId<HTMLInputElement>(target, 'support-reply-email').value).toBe(USER_EMAIL);
+  });
+
   it('leaves the reply field empty for a visitor who is not signed in', () => {
     const target = render();
 
