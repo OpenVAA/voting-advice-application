@@ -2,13 +2,9 @@ import { planQuestionImport } from '#lib/admin/questions/import/planQuestionImpo
 import { readImportFile } from '#lib/admin/questions/import/readImportFile.ts';
 import type { InterchangeIssue } from '@openvaa/app-shared';
 import type { ImportCommitRefusal } from '#lib/admin/questions/import/importMessages.ts';
-import type {
-  ImportAnswerCounts,
-  ImportPlan,
-  ImportPlanRow,
-  ImportStoredSnapshot
-} from '#lib/admin/questions/import/importPlan.type.ts';
+import type { ImportPlan, ImportPlanRow, ImportStoredSnapshot } from '#lib/admin/questions/import/importPlan.type.ts';
 import type { ImportFileRead } from '#lib/admin/questions/import/readImportFile.ts';
+import type { AnswerTotal } from '#lib/api/adminWriter.ts';
 
 /**
  * The import dialog's steps as state, apart from the DOM: the file is read and parsed in the browser, a clean parse is checked by the server and planned over its snapshot, the preview's commit is enabled or disabled with a reason, and the commit is one request whose reply becomes the result, a stale banner or a refusal banner. The module posts through the `postAction` it is given and imports no `$app` module.
@@ -245,7 +241,7 @@ export function createImportSession(options: ImportSessionOptions): ImportSessio
 /** The data of a `checkImport` reply. */
 type CheckedData = {
   stored: ImportStoredSnapshot;
-  counts: Record<string, ImportAnswerCounts>;
+  counts: Record<string, AnswerTotal | null>;
   answersFit: Record<string, boolean>;
 };
 

@@ -6,12 +6,12 @@ export const ORDER_KEY_EPSILON = 1e-9;
 /**
  * A row of an ordered sibling list, in the shape `bySortOrderThenId` takes.
  */
-export type KeyedRow = { id: string; sort_order: number | null };
+export type OrderKeyedRow = { id: string; sort_order: number | null };
 
 /**
  * A new order key for one row.
  */
-export type KeyMove = { id: string; sort_order: number };
+export type OrderKeyMove = { id: string; sort_order: number };
 
 /**
  * A key strictly between two optional neighbours: their midpoint, `after − 1` before the first row, `before + 1` after the last row, or `0` in an empty list.
@@ -19,7 +19,7 @@ export type KeyMove = { id: string; sort_order: number };
  * @param after - The key of the row after, if any.
  * @returns The key, or `undefined` when the neighbours are not in order or their gap is narrower than {@link ORDER_KEY_EPSILON}.
  */
-export function keyBetween(before?: number | null, after?: number | null): number | undefined {
+export function orderKeyBetween(before?: number | null, after?: number | null): number | undefined {
   const hasBefore = before != null;
   const hasAfter = after != null;
   if (!hasBefore && !hasAfter) return 0;
@@ -42,9 +42,9 @@ export function keyBetween(before?: number | null, after?: number | null): numbe
  * @returns The moves, in desired order, of the rows whose key changes.
  * @throws RangeError when `desired` is not a permutation of the ids of `rows`.
  */
-export function evenKeys(rows: ReadonlyArray<KeyedRow>, desired: ReadonlyArray<string>): Array<KeyMove> {
+export function evenOrderKeys(rows: ReadonlyArray<OrderKeyedRow>, desired: ReadonlyArray<string>): Array<OrderKeyMove> {
   const stored = storedKeysInOrder(rows, desired);
-  const moves = new Array<KeyMove>();
+  const moves = new Array<OrderKeyMove>();
   desired.forEach((id, index) => {
     if (stored[index] !== index) moves.push({ id, sort_order: index });
   });
@@ -52,16 +52,19 @@ export function evenKeys(rows: ReadonlyArray<KeyedRow>, desired: ReadonlyArray<s
 }
 
 /**
- * The fewest key writes that put a sibling list in the desired order under `bySortOrderThenId`. The rows whose stored keys already increase along the desired order (a longest such run) keep their keys; every other row gets a key between its new neighbours. When a gap is exhausted the whole list is re-keyed with {@link evenKeys}.
+ * The fewest key writes that put a sibling list in the desired order under `bySortOrderThenId`. The rows whose stored keys already increase along the desired order (a longest such run) keep their keys; every other row gets a key between its new neighbours. When a gap is exhausted the whole list is re-keyed with {@link evenOrderKeys}.
  * @param stored - The stored rows of one sibling list.
  * @param desired - The ids of the same rows in their desired order.
  * @returns The moves, in desired order. After they are applied, every key of the list is finite and strictly increasing in desired order.
  * @throws RangeError when `desired` is not a permutation of the ids of `stored`.
  */
-export function diffToMoves(stored: ReadonlyArray<KeyedRow>, desired: ReadonlyArray<string>): Array<KeyMove> {
+export function orderKeyMoves(
+  stored: ReadonlyArray<OrderKeyedRow>,
+  desired: ReadonlyArray<string>
+): Array<OrderKeyMove> {
   const keys = storedKeysInOrder(stored, desired);
   const anchors = longestIncreasingRun(keys);
-  if (anchors.length === 0) return evenKeys(stored, desired);
+  if (anchors.length === 0) return evenOrderKeys(stored, desired);
 
   const final = new Array<number>(keys.length);
   for (const index of anchors) final[index] = keys[index]!;
@@ -76,15 +79,15 @@ export function diffToMoves(stored: ReadonlyArray<KeyedRow>, desired: ReadonlyAr
     const count = high - low - 1;
     if (count === 0) continue;
     const step = (keys[high]! - keys[low]!) / (count + 1);
-    if (!(step >= ORDER_KEY_EPSILON)) return evenKeys(stored, desired);
+    if (!(step >= ORDER_KEY_EPSILON)) return evenOrderKeys(stored, desired);
     for (let i = 1; i <= count; i++) final[low + i] = keys[low]! + step * i;
   }
 
-  const moves = new Array<KeyMove>();
+  const moves = new Array<OrderKeyMove>();
   for (let i = 0; i < final.length; i++) {
     const key = final[i];
     if (key === keys[i]) continue;
-    if (!isStrictlyBetween(key, final[i - 1], final[i + 1])) return evenKeys(stored, desired);
+    if (!isStrictlyBetween(key, final[i - 1], final[i + 1])) return evenOrderKeys(stored, desired);
     moves.push({ id: desired[i], sort_order: key });
   }
   return moves;
@@ -101,7 +104,7 @@ function isStrictlyBetween(key: number, before?: number | null, after?: number |
  * The stored keys of the rows, taken in desired order.
  * @throws RangeError when `desired` is not a permutation of the ids of `rows`.
  */
-function storedKeysInOrder(rows: ReadonlyArray<KeyedRow>, desired: ReadonlyArray<string>): Array<number | null> {
+function storedKeysInOrder(rows: ReadonlyArray<OrderKeyedRow>, desired: ReadonlyArray<string>): Array<number | null> {
   const byId = new Map<string, number | null>();
   for (const row of rows) byId.set(row.id, row.sort_order);
   if (byId.size !== rows.length) throw new RangeError('The stored rows repeat an id.');

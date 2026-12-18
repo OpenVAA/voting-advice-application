@@ -10,7 +10,6 @@ import {
   QUESTION_INTERCHANGE_CLEAR_TOKEN,
   restoreCell
 } from './questionInterchangeClear';
-import { INTERCHANGE_ERROR_CODES } from './questionInterchangeErrors';
 
 describe('isClearToken', () => {
   it('accepts exactly the token', () => {
@@ -73,13 +72,4 @@ describe('neutraliseCell and restoreCell', () => {
   it('never yields a cell that starts with a trigger character', () => {
     for (const text of TEXTS) expect(neutraliseCell(text)).not.toMatch(/^[=+\-@\t\r]/);
   });
-});
-
-describe('the import codes', () => {
-  it.each(['conflicting_value', 'unknown_choice_id', 'clear_required', 'clear_not_allowed', 'near_clear_token'])(
-    'includes %s',
-    (code) => {
-      expect(INTERCHANGE_ERROR_CODES).toContain(code);
-    }
-  );
 });

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
   InterchangeCategorySchema,
-  QuestionObjectSchema,
+  InterchangeQuestionObjectSchema,
   SUPPORTED_QUESTION_INTERCHANGE_VERSIONS
 } from './questionInterchange.schema';
 import { isClearToken, QUESTION_INTERCHANGE_CLEAR_TOKEN } from './questionInterchangeClear';
@@ -17,7 +17,7 @@ import { isPlainObject } from '../utils/isPlainObject';
  */
 
 /** The clear token as a value. */
-export const ClearTokenSchema = /* @__PURE__ */ z.literal(QUESTION_INTERCHANGE_CLEAR_TOKEN);
+const ClearTokenSchema = /* @__PURE__ */ z.literal(QUESTION_INTERCHANGE_CLEAR_TOKEN);
 
 /** The most items, categories and questions together, one import may carry. */
 export const QUESTION_IMPORT_MAX_ITEMS = 5000;
@@ -73,19 +73,19 @@ function refusingPrototypeKeys<TSchema extends z.ZodType>(schema: TSchema) {
 }
 
 /** Text by locale, each locale a text or the clear token. */
-const LocalizedSchema = /* @__PURE__ */ QuestionObjectSchema.shape.name.unwrap();
+const LocalizedSchema = /* @__PURE__ */ InterchangeQuestionObjectSchema.shape.name.unwrap();
 
 /**
  * A localized value of a patch: text by locale, where a locale holding the clear token clears that locale, or the clear token for the whole value. `name` admits the token per locale only.
  */
-export const PatchLocalizedSchema = /* @__PURE__ */ clearable(LocalizedSchema);
+const PatchLocalizedSchema = /* @__PURE__ */ clearable(LocalizedSchema);
 
 /** A JSON object that is merged and never cleared: the clear token anywhere in it answers `clear_not_allowed`. */
 const MergedObjectSchema = /* @__PURE__ */ mergedObjectSchema();
 
 /** Build {@link MergedObjectSchema}. */
 function mergedObjectSchema() {
-  const object = QuestionObjectSchema.shape.custom_data.unwrap().superRefine((value, ctx) => {
+  const object = InterchangeQuestionObjectSchema.shape.custom_data.unwrap().superRefine((value, ctx) => {
     for (const path of clearTokenPaths(value))
       ctx.addIssue({ code: 'custom', path, params: { code: 'clear_not_allowed' } });
   });
@@ -94,7 +94,7 @@ function mergedObjectSchema() {
 
 /** The keys a category and a question share, as a patch reads them. */
 function sharedPatchShape() {
-  const { shape } = QuestionObjectSchema;
+  const { shape } = InterchangeQuestionObjectSchema;
   return {
     external_id: refusingClear(shape.external_id, 'clear_required'),
     name: refusingClear(LocalizedSchema, 'clear_required').optional(),
@@ -125,7 +125,7 @@ function categoryPatchSchema() {
 
 /** Build {@link QuestionPatchSchema}. */
 function questionPatchSchema() {
-  const { shape } = QuestionObjectSchema;
+  const { shape } = InterchangeQuestionObjectSchema;
   const choiceShape = shape.choices.unwrap().element.shape;
   const choice = z.strictObject({
     id: refusingClear(choiceShape.id, 'clear_not_allowed'),
@@ -134,7 +134,7 @@ function questionPatchSchema() {
   });
   const shared = sharedPatchShape();
   return refusingPrototypeKeys(
-    QuestionObjectSchema.partial().extend({
+    InterchangeQuestionObjectSchema.partial().extend({
       ...shared,
       type: refusingClear(shape.type, 'clear_required').optional(),
       category: refusingClear(shape.category, 'clear_required').optional(),
@@ -169,7 +169,7 @@ export const ImportSourceSchema = /* @__PURE__ */ z.strictObject({
 /**
  * One value of a dotted table column, as `QuestionTablePathValue` describes it: a choice column carries its choice id, key and (for a label) locale, and a path of exactly those; an object column a non-empty key path. A path key that could reach a prototype answers `invalid_value`, and the clear token outside a choice label `clear_not_allowed`.
  */
-export const PathValueSchema = /* @__PURE__ */ z
+export const ImportPathValueSchema = /* @__PURE__ */ z
   .strictObject({
     root: /* @__PURE__ */ z.enum(['choices', 'custom_data', 'settings', 'color']),
     choiceId: /* @__PURE__ */ z.string().optional(),
@@ -191,7 +191,14 @@ export const PathValueSchema = /* @__PURE__ */ z
   });
 
 /** Whether a dotted value's parts agree with each other and its value has the type its column holds. */
-function pathValueIsConsistent({ root, choiceId, key, locale, path, value }: z.infer<typeof PathValueSchema>): boolean {
+function pathValueIsConsistent({
+  root,
+  choiceId,
+  key,
+  locale,
+  path,
+  value
+}: z.infer<typeof ImportPathValueSchema>): boolean {
   if (root !== 'choices') return choiceId === undefined && key === undefined && locale === undefined && path.length > 0;
   if (choiceId === undefined || key === undefined || path[0] !== choiceId || path[1] !== key) return false;
   if (key === 'label')
@@ -215,7 +222,7 @@ const CategoryEntrySchema = /* @__PURE__ */ z
   .strictObject({
     item: CategoryPatchSchema,
     source: ImportSourceSchema,
-    paths: /* @__PURE__ */ z.array(PathValueSchema)
+    paths: /* @__PURE__ */ z.array(ImportPathValueSchema)
   })
   .superRefine(({ paths }, ctx) => {
     paths.forEach(({ root }, index) => {
@@ -232,7 +239,7 @@ const CategoryEntrySchema = /* @__PURE__ */ z
 const QuestionEntrySchema = /* @__PURE__ */ z.strictObject({
   item: QuestionPatchSchema,
   source: ImportSourceSchema,
-  paths: /* @__PURE__ */ z.array(PathValueSchema)
+  paths: /* @__PURE__ */ z.array(ImportPathValueSchema)
 });
 
 /** The number of items of a posted patch's two collections, counting only arrays. */
@@ -243,7 +250,7 @@ function itemCount(value: unknown): number {
 }
 
 /**
- * The patch an import posts to the server: the file's version, its category and question items in file order with their sources and dotted values, and the notices of the parse. More than {@link QUESTION_IMPORT_MAX_ITEMS} items answer `out_of_range` before any item is read, and an own `__proto__` key anywhere `invalid_value`. The server parses the posted body with this schema, so it accepts exactly what the browser's parse can produce.
+ * The patch an import posts to the server: the file's format version, its category and question items in file order with their sources and dotted values, and the notices of the parse. More than {@link QUESTION_IMPORT_MAX_ITEMS} items answer `out_of_range` before any item is read, and an own `__proto__` key anywhere `invalid_value`. The server parses the posted body with this schema, so it accepts exactly what the browser's parse can produce.
  */
 export const QuestionImportPatchSchema = /* @__PURE__ */ z
   .unknown()
@@ -254,7 +261,7 @@ export const QuestionImportPatchSchema = /* @__PURE__ */ z
   .pipe(
     /* @__PURE__ */ refusingPrototypeKeys(
       /* @__PURE__ */ z.strictObject({
-        version: /* @__PURE__ */ z.literal(SUPPORTED_QUESTION_INTERCHANGE_VERSIONS),
+        format_version: /* @__PURE__ */ z.literal(SUPPORTED_QUESTION_INTERCHANGE_VERSIONS),
         categories: /* @__PURE__ */ z.array(CategoryEntrySchema),
         questions: /* @__PURE__ */ z.array(QuestionEntrySchema),
         notices: /* @__PURE__ */ z.array(QuestionImportNoticeSchema)
@@ -272,7 +279,7 @@ export type QuestionPatch = z.infer<typeof QuestionPatchSchema>;
 export type ImportSource = z.infer<typeof ImportSourceSchema>;
 
 /** One dotted value of an imported row. */
-export type ImportPathValue = z.infer<typeof PathValueSchema>;
+export type ImportPathValue = z.infer<typeof ImportPathValueSchema>;
 
 /** A notice of an import parse. */
 export type QuestionImportNotice = z.infer<typeof QuestionImportNoticeSchema>;

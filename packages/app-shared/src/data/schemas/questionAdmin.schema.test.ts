@@ -11,6 +11,8 @@ import {
   AdminQuestionEditorRowSchema,
   AdminQuestionInterchangeRowSchema,
   AdminQuestionRowSchema,
+  MAX_REORDER_CATEGORIES,
+  MAX_REORDER_QUESTIONS,
   QuestionAnswerCountsSchema,
   QuestionAnswersFitSchema,
   QuestionImportResultSchema,
@@ -223,13 +225,17 @@ describe('QuestionReorderPayloadSchema', () => {
     ).toBe(false);
   });
 
-  it('refuses arrays longer than the bounds', () => {
-    const categories = Array.from({ length: 1001 }, () => ({ category_id: CATEGORY_ID, question_ids: [] }));
-    expect(QuestionReorderPayloadSchema.safeParse(categories).success).toBe(false);
-    const questions = Array.from({ length: 5001 }, () => QUESTION_ID);
-    expect(
-      QuestionReorderPayloadSchema.safeParse([{ category_id: CATEGORY_ID, question_ids: questions }]).success
-    ).toBe(false);
+  it('accepts arrays at the bounds and refuses arrays one longer', () => {
+    function categories(length: number) {
+      return Array.from({ length }, () => ({ category_id: CATEGORY_ID, question_ids: [] }));
+    }
+    function questions(length: number) {
+      return [{ category_id: CATEGORY_ID, question_ids: Array.from({ length }, () => QUESTION_ID) }];
+    }
+    expect(QuestionReorderPayloadSchema.safeParse(categories(MAX_REORDER_CATEGORIES)).success).toBe(true);
+    expect(QuestionReorderPayloadSchema.safeParse(categories(MAX_REORDER_CATEGORIES + 1)).success).toBe(false);
+    expect(QuestionReorderPayloadSchema.safeParse(questions(MAX_REORDER_QUESTIONS)).success).toBe(true);
+    expect(QuestionReorderPayloadSchema.safeParse(questions(MAX_REORDER_QUESTIONS + 1)).success).toBe(false);
   });
 });
 

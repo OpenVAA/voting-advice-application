@@ -29,6 +29,7 @@
 import { PROPERTY_MAP } from '@openvaa/supabase-types';
 import { resolveCollectionName } from './collectionNames';
 import { LINK_SENTINELS } from './linkSentinels';
+import type { BulkImportReference } from '@openvaa/app-shared';
 import type { Enums, TablesInsert } from '@openvaa/supabase-types';
 import type { SCOPE_PARENT_COLLECTIONS, ScopeLinkKey, SentinelPayload } from './linkSentinels';
 
@@ -823,11 +824,8 @@ type RefKeysFor<TCollection extends CollectionKey> =
       : never)
   | (TCollection extends keyof typeof RPC_ADJACENT_REFS ? (typeof RPC_ADJACENT_REFS)[TCollection][number] : never);
 
-/** A reference by external id, the element of a `bulk_import` scope key's array. */
-export type ScopeLinkRef = { external_id: string };
-
 /**
- * The `bulk_import` scope keys admitted on `TCollection` — `elections` and `constituencies` on the two question collections, each an array of {@link ScopeLinkRef}. The join keys of {@link BULK_IMPORT_LINK_KEYS} are typed by source (3) instead, as the `bulkImport` stripping keys they also are.
+ * The `bulk_import` scope keys admitted on `TCollection` — `elections` and `constituencies` on the two question collections, each an array of {@link BulkImportReference}. The join keys of {@link BULK_IMPORT_LINK_KEYS} are typed by source (3) instead, as the `bulkImport` stripping keys they also are.
  */
 type ScopeLinkKeysFor<TCollection extends CollectionKey> = TCollection extends 'question_categories' | 'questions'
   ? (typeof BULK_IMPORT_LINK_KEYS)[TCollection][number]
@@ -863,7 +861,7 @@ export type FixedRow<TCollection extends CollectionKey> = ColumnsFor<TCollection
 } & Partial<Record<SentinelKeysFor<TCollection>, SentinelValue>> &
   Partial<Record<NonColumnKeysFor<TCollection>, unknown>> &
   Partial<Record<RefKeysFor<TCollection>, ExternalRef>> &
-  Partial<Record<ScopeLinkKeysFor<TCollection>, Array<ScopeLinkRef>>>;
+  Partial<Record<ScopeLinkKeysFor<TCollection>, Array<BulkImportReference>>>;
 
 /*
  * The twelve named aliases.

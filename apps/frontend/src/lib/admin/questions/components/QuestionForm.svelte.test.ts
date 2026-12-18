@@ -136,7 +136,7 @@ const QUESTION: AdminQuestionEditorRow = {
   required: true
 };
 
-const COUNTS = { candidates: 3, parties: 0 };
+const COUNTS = { candidates: 3, organizations: 0 };
 
 const Q = 'adminApp.questions';
 const E = `${Q}.editor`;
@@ -359,7 +359,7 @@ describe('QuestionForm — new and edit', () => {
   it('for a draft question with missing translations: the draft status, no live note, the missing and readiness lines', async () => {
     const target = renderEdit({
       question: { ...QUESTION, draft: true, name: { en: 'Taxes', fi: 'Verot' }, info: { en: 'Some background' } },
-      counts: { candidates: 0, parties: 0 }
+      counts: { candidates: 0, organizations: 0 }
     });
     expect(byTestId(target, 'admin-question-editor-summary')?.textContent).toContain(`${Q}.status.draft`);
     expect(byTestId(target, 'admin-question-editor-live-note')).toBeNull();
@@ -514,7 +514,7 @@ describe('QuestionForm — validation', () => {
   });
 
   it('links a choice error and a setting error to their controls', async () => {
-    const target = renderEdit({ counts: { candidates: 0, parties: 0 } });
+    const target = renderEdit({ counts: { candidates: 0, organizations: 0 } });
     const label = field(choiceCard(target, 2), 'admin-question-editor-choice-label-en');
     await typeInto(label, '');
     expect((await submit()).cancelled).toBe(true);
@@ -608,7 +608,7 @@ describe('QuestionForm — semantic-change confirmation', () => {
   });
 
   it('does not ask for a question without answers, for a choice move, nor for a text edit', async () => {
-    const unanswered = renderEdit({ counts: { candidates: 0, parties: 0 } });
+    const unanswered = renderEdit({ counts: { candidates: 0, organizations: 0 } });
     await typeInto(field(choiceCard(unanswered, 1), 'admin-question-editor-choice-label-en'), 'Strongly disagree');
     expect((await submit()).cancelled).toBe(false);
     teardown.forEach((fn) => fn());
@@ -642,7 +642,11 @@ describe('QuestionForm — semantic-change confirmation', () => {
 
   it('opens the confirmation with the server counts and changes after a confirm reply', async () => {
     renderEdit({
-      form: { type: 'confirm', changes: [{ code: 'choiceAdded', count: 1 }], counts: { candidates: 5, parties: 2 } }
+      form: {
+        type: 'confirm',
+        changes: [{ code: 'choiceAdded', count: 1 }],
+        counts: { candidates: 5, organizations: 2 }
+      }
     });
     await settle();
     const dialog = openDialog()!;
@@ -667,8 +671,8 @@ describe('QuestionForm — conflict and refusals', () => {
       ]
     };
     const target = renderEdit({
-      counts: { candidates: 0, parties: 0 },
-      form: { type: 'changed', current, counts: { candidates: 1, parties: 1 } }
+      counts: { candidates: 0, organizations: 0 },
+      form: { type: 'changed', current, counts: { candidates: 1, organizations: 1 } }
     });
     const banner = byTestId(target, 'admin-question-editor-conflict')!;
     expect(banner.getAttribute('role')).toBe('alert');
@@ -693,7 +697,7 @@ describe('QuestionForm — conflict and refusals', () => {
     expect(onreload).toHaveBeenCalledTimes(1);
   });
 
-  it.each<QuestionRefusal>(['answers', 'invalid', 'forbidden', 'not-found', 'failure'])(
+  it.each<QuestionRefusal>(['answersInvalidated', 'invalid', 'forbidden', 'not-found', 'failure'])(
     'shows the %s refusal as one alert, with Back to questions only when the question cannot be saved here',
     async (reason) => {
       const target = renderEdit({ form: { type: 'refused', reason } });
@@ -756,7 +760,7 @@ describe('QuestionForm — leave guard', () => {
   });
 
   it('does not hold a clean form, a full unload, nor a navigation while a save is pending', async () => {
-    const target = renderEdit({ counts: { candidates: 0, parties: 0 } });
+    const target = renderEdit({ counts: { candidates: 0, organizations: 0 } });
     const hold = guard();
     const away = new URL('/admin/questions', window.location.href);
     const cancelled = vi.fn();
@@ -877,7 +881,7 @@ describe('QuestionForm — save row', () => {
   });
 
   it('shows a refusal in the row above Save question, dismissible', async () => {
-    const target = renderEdit({ form: { type: 'refused', reason: 'answers' } });
+    const target = renderEdit({ form: { type: 'refused', reason: 'answersInvalidated' } });
     const refused = byTestId(target, 'admin-question-editor-refused')!;
     expect(row(target).contains(refused)).toBe(true);
     byTestId(target, 'admin-question-editor-refused-dismiss')!.click();

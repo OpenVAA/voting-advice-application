@@ -23,7 +23,7 @@ import { loadQuestionEditor, saveQuestionEdit } from '#lib/server/admin/question
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import { readScopeChoices } from '../scopeChoices.server';
 import type { AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/app-shared';
-import type { AnswerTotals } from '#lib/server/admin/questionEditor.ts';
+import type { AnswerTotal } from '#lib/api/adminWriter.ts';
 import type { QuestionListConstituency, QuestionListElection } from '../scopeChoices.server';
 import type { Actions } from './$types';
 
@@ -39,7 +39,7 @@ export async function load({ fetch, locals, params, parent }) {
     return {
       question: null as AdminQuestionEditorRow | null,
       categories: new Array<AdminQuestionCategoryRow>(),
-      counts: null as AnswerTotals,
+      counts: null as AnswerTotal | null,
       elections: new Array<QuestionListElection>(),
       constituencies: new Array<QuestionListConstituency>()
     };

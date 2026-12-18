@@ -9,10 +9,10 @@ import type { QuestionImportPatch, QuestionInterchange } from '@openvaa/app-shar
 
 const mocks = vi.hoisted(() => {
   const writer = {
-    readQuestionInterchangeRows: vi.fn(),
-    readScopeExternalIds: vi.fn(),
-    readProjectName: vi.fn(),
-    questionAnswerCounts: vi.fn(),
+    listQuestionInterchangeRows: vi.fn(),
+    listScopeExternalIds: vi.fn(),
+    getProjectName: vi.fn(),
+    getQuestionAnswerCounts: vi.fn(),
     questionAnswersFit: vi.fn(),
     importQuestions: vi.fn()
   };
@@ -168,14 +168,14 @@ beforeEach(() => {
   for (const mock of Object.values(mocks.writer)) mock.mockReset();
   mocks.requireAdminIdentity.mockReset();
   mocks.requireAdminIdentity.mockResolvedValue({ outcome: 'allowed' });
-  mocks.writer.readQuestionInterchangeRows.mockResolvedValue(rowsRead());
-  mocks.writer.readScopeExternalIds.mockResolvedValue({
+  mocks.writer.listQuestionInterchangeRows.mockResolvedValue(rowsRead());
+  mocks.writer.listScopeExternalIds.mockResolvedValue({
     type: 'success',
     elections: [{ id: ELECTION_ID, external_id: 'el-2027' }],
     constituencies: []
   });
-  mocks.writer.readProjectName.mockResolvedValue('Municipal election');
-  mocks.writer.questionAnswerCounts.mockResolvedValue({
+  mocks.writer.getProjectName.mockResolvedValue('Municipal election');
+  mocks.writer.getQuestionAnswerCounts.mockResolvedValue({
     type: 'success',
     counts: new Map([
       [LIKERT_ID, { candidates: 3, organizations: 1 }],
@@ -208,7 +208,7 @@ describe('the admin gate', () => {
 
 describe('exportQuestions', () => {
   it('answers the whole project, drafts included and grouped by category, with the image count and the project name', async () => {
-    mocks.writer.readQuestionInterchangeRows.mockResolvedValue(rowsRead(QUESTIONS, [CATEGORY], 2));
+    mocks.writer.listQuestionInterchangeRows.mockResolvedValue(rowsRead(QUESTIONS, [CATEGORY], 2));
     const reply = await post('exportQuestions');
     expect(reply).toMatchObject({
       type: 'exported',
@@ -228,18 +228,18 @@ describe('exportQuestions', () => {
   it('keeps each category together, whatever the global key order', async () => {
     const second = { ...CATEGORY, id: '11111111-1111-4111-8111-111111111112', external_id: 'cat-b', sort_order: 1 };
     const moved = { ...TEXT, category_id: second.id };
-    mocks.writer.readQuestionInterchangeRows.mockResolvedValue(rowsRead([moved, LIKERT, DRAFT], [CATEGORY, second]));
+    mocks.writer.listQuestionInterchangeRows.mockResolvedValue(rowsRead([moved, LIKERT, DRAFT], [CATEGORY, second]));
     const document = await exported();
     expect(document.questions.map(({ external_id }) => external_id)).toEqual(['q-likert', 'q-draft', 'q-text']);
   });
 
   it('answers the project name as null when it cannot be read', async () => {
-    mocks.writer.readProjectName.mockResolvedValue(null);
+    mocks.writer.getProjectName.mockResolvedValue(null);
     expect(await post('exportQuestions')).toMatchObject({ type: 'exported', projectName: null });
   });
 
   it('refuses the whole export, naming the rows, when a row has no external id or an unmapped scope id', async () => {
-    mocks.writer.readQuestionInterchangeRows.mockResolvedValue(
+    mocks.writer.listQuestionInterchangeRows.mockResolvedValue(
       rowsRead([TEXT, { ...LIKERT, external_id: null }, { ...DRAFT, constituency_ids: ['x'] }])
     );
     const reply = await post('exportQuestions');
@@ -252,8 +252,8 @@ describe('exportQuestions', () => {
   });
 
   it.each([
-    ['rows', () => mocks.writer.readQuestionInterchangeRows.mockResolvedValue({ type: 'failure' })],
-    ['scope', () => mocks.writer.readScopeExternalIds.mockResolvedValue({ type: 'failure' })]
+    ['rows', () => mocks.writer.listQuestionInterchangeRows.mockResolvedValue({ type: 'failure' })],
+    ['scope', () => mocks.writer.listScopeExternalIds.mockResolvedValue({ type: 'failure' })]
   ])('answers 500 failed for a failed %s read', async (_label, arrange) => {
     arrange();
     expect(await post('exportQuestions')).toMatchObject({ status: 500, data: { type: 'failed' } });
@@ -300,7 +300,7 @@ describe('checkImport', () => {
     const patch = patchOf(await exported());
     vi.clearAllMocks();
     expect(await post('checkImport', fields(patch))).toMatchObject({ status: 400, data: { type: 'invalid' } });
-    expect(mocks.writer.readQuestionInterchangeRows).not.toHaveBeenCalled();
+    expect(mocks.writer.listQuestionInterchangeRows).not.toHaveBeenCalled();
     expect(mocks.writer.questionAnswersFit).not.toHaveBeenCalled();
     expect(mocks.writer.importQuestions).not.toHaveBeenCalled();
   });
@@ -311,8 +311,8 @@ describe('checkImport', () => {
     expect(reply).toMatchObject({ type: 'checked', answersFit: {} });
     expect(Object.keys(reply).sort()).toEqual(['answersFit', 'counts', 'stored', 'type']);
     expect(reply.counts).toEqual({
-      'q-text': { candidates: 0, parties: 0 },
-      'q-likert': { candidates: 3, parties: 1 },
+      'q-text': { candidates: 0, organizations: 0 },
+      'q-likert': { candidates: 3, organizations: 1 },
       'q-draft': null
     });
     const stored = reply.stored as {
@@ -372,7 +372,7 @@ describe('checkImport', () => {
       ],
       custom_data: { maxSelections: 3, note: 'kept' }
     };
-    mocks.writer.readQuestionInterchangeRows.mockResolvedValue(rowsRead([TEXT, ranking, DRAFT]));
+    mocks.writer.listQuestionInterchangeRows.mockResolvedValue(rowsRead([TEXT, ranking, DRAFT]));
     mocks.writer.questionAnswersFit.mockResolvedValue({ type: 'success', fits: { 'q-likert': true } });
     const patch = await editedPatch('q-likert', { custom_data: { maxSelections: 2 } });
     await post('checkImport', { payload: JSON.stringify({ patch }) });
@@ -390,7 +390,7 @@ describe('checkImport', () => {
       status: 500,
       data: { type: 'failed' }
     });
-    mocks.writer.questionAnswerCounts.mockResolvedValue({ type: 'failure' });
+    mocks.writer.getQuestionAnswerCounts.mockResolvedValue({ type: 'failure' });
     expect(await post('checkImport', { payload: JSON.stringify({ patch }) })).toMatchObject({
       status: 500,
       data: { type: 'failed' }
@@ -399,7 +399,7 @@ describe('checkImport', () => {
 
   it('answers refusedRows when a stored row cannot be read in the format', async () => {
     const patch = patchOf(await exported());
-    mocks.writer.readQuestionInterchangeRows.mockResolvedValue(rowsRead([{ ...TEXT, external_id: null }]));
+    mocks.writer.listQuestionInterchangeRows.mockResolvedValue(rowsRead([{ ...TEXT, external_id: null }]));
     expect(await post('checkImport', { payload: JSON.stringify({ patch }) })).toMatchObject({
       status: 422,
       data: { type: 'refusedRows', items: [{ kind: 'question', id: TEXT_ID, code: 'missing_external_id' }] }
@@ -481,12 +481,15 @@ describe('commitImport', () => {
   it.each<[string, Record<string, unknown>]>([
     ['no payload', {}],
     ['not JSON', { payload: '[' }],
-    ['no versions', { payload: JSON.stringify({ patch: { version: 1, categories: [], questions: [], notices: [] } }) }],
+    [
+      'no versions',
+      { payload: JSON.stringify({ patch: { format_version: 1, categories: [], questions: [], notices: [] } }) }
+    ],
     [
       'an acknowledged id that is not text',
       {
         payload: JSON.stringify({
-          patch: { version: 1, categories: [], questions: [], notices: [] },
+          patch: { format_version: 1, categories: [], questions: [], notices: [] },
           versions: [],
           acknowledged: [1]
         })
@@ -556,7 +559,7 @@ describe('commitImport', () => {
 
   it.each<[string, number, Record<string, unknown>]>([
     ['changed', 409, { type: 'stale' }],
-    ['answers', 422, { type: 'refusedAnswers' }],
+    ['answersInvalidated', 422, { type: 'refusedAnswers' }],
     ['invalid', 422, { type: 'refusedInvalid' }],
     ['forbidden', 403, {}],
     ['failure', 500, { type: 'failed' }]
@@ -568,7 +571,7 @@ describe('commitImport', () => {
 
   it('answers 500 failed for a failed read', async () => {
     const fields = await renamePayload();
-    mocks.writer.readScopeExternalIds.mockResolvedValue({ type: 'failure' });
+    mocks.writer.listScopeExternalIds.mockResolvedValue({ type: 'failure' });
     expect(await post('commitImport', fields)).toMatchObject({ status: 500, data: { type: 'failed' } });
     expect(mocks.writer.importQuestions).not.toHaveBeenCalled();
   });
@@ -583,7 +586,7 @@ describe('stored text in a locale the project does not serve', () => {
   };
 
   beforeEach(() => {
-    mocks.writer.readQuestionInterchangeRows.mockResolvedValue(rowsRead([DANISH_TEXT, LIKERT, DRAFT]));
+    mocks.writer.listQuestionInterchangeRows.mockResolvedValue(rowsRead([DANISH_TEXT, LIKERT, DRAFT]));
   });
 
   it('exports without the unserved keys and names their locales', async () => {
@@ -599,12 +602,12 @@ describe('stored text in a locale the project does not serve', () => {
   });
 
   it('answers an empty unservedLocales list when every stored key is served', async () => {
-    mocks.writer.readQuestionInterchangeRows.mockResolvedValue(rowsRead());
+    mocks.writer.listQuestionInterchangeRows.mockResolvedValue(rowsRead());
     expect(await post('exportQuestions')).toMatchObject({ type: 'exported', unservedLocales: [] });
   });
 
   it('still refuses a row without an external id', async () => {
-    mocks.writer.readQuestionInterchangeRows.mockResolvedValue(
+    mocks.writer.listQuestionInterchangeRows.mockResolvedValue(
       rowsRead([DANISH_TEXT, { ...LIKERT, external_id: null }, DRAFT])
     );
     const reply = await post('exportQuestions');

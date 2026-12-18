@@ -207,7 +207,11 @@ export class ContestantContextProvider implements ContestantContext {
   #userData = entityUserDataState({
     answersLocked: () => this.#answersLocked,
     dataWriter: prepareDataWriter,
-    locale: () => this.#locale
+    locale: () => this.#locale,
+    questionIds: () => {
+      const { questions } = this.#dataRoot;
+      return questions.length > 0 ? new Set(questions.map(({ id }) => id)) : undefined;
+    }
   });
 
   // The type of the entity the store holds, which is the scope of the questions that entity is asked. `undefined` while the store holds none.

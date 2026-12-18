@@ -33,7 +33,7 @@ The project's question categories in stored order, each with its questions, thei
   import { DeleteQuestionBody, QuestionCategorySection } from '#lib/admin/questions/components/index.ts';
   import { ExportDialog, ImportDialog } from '#lib/admin/questions/import/components/index.ts';
   import { displayName } from '#lib/admin/questions/labels.ts';
-  import { buildQuestionList } from '#lib/admin/questions/listModel.ts';
+  import { buildQuestionList, groupQuestionsByCategory } from '#lib/admin/questions/listModel.ts';
   import {
     EMPTY_QUESTION_LIST_QUERY,
     hasActiveFilter,
@@ -42,16 +42,7 @@ The project's question categories in stored order, each with its questions, thei
   } from '#lib/admin/questions/listQuery.ts';
   import { categoryReadiness, questionReadiness } from '#lib/admin/questions/readiness.ts';
   import { projectLocaleNames, projectLocales, readinessReasonList } from '#lib/admin/questions/readinessMessages.ts';
-  import { createZoneSortable } from '#lib/admin/questions/reorderDrag.svelte.ts';
-  import {
-    arrangementOf,
-    isUnchanged,
-    moveCategory,
-    moveCategoryBy,
-    moveQuestion,
-    moveQuestionBy,
-    toReorderPayload
-  } from '#lib/admin/questions/reorderModel.ts';
+  import { ReorderSession } from '#lib/admin/questions/reorderSession.svelte.ts';
   import { listHref, searchParamsOf } from '#lib/admin/utils/urlList.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { createLiveAnnouncer } from '#lib/components/input/liveAnnouncer.svelte.ts';
@@ -60,14 +51,10 @@ The project's question categories in stored order, each with its questions, thei
   import { beforeNavigate, goto, invalidateAll } from '$app/navigation';
   import { page } from '$app/state';
   import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
-  import type { Attachment } from 'svelte/attachments';
-  import type { ReorderDirection } from '#lib/admin/questions/components/index.ts';
   import type { ExportOutcome } from '#lib/admin/questions/import/components/index.ts';
   import type { ImportResult } from '#lib/admin/questions/import/importSession.svelte.ts';
   import type { QuestionListQuery } from '#lib/admin/questions/listQuery.ts';
   import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
-  import type { ZoneSortable } from '#lib/admin/questions/reorderDrag.svelte.ts';
-  import type { Arrangement } from '#lib/admin/questions/reorderModel.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
   import type { PageData } from './$types';
@@ -84,15 +71,7 @@ The project's question categories in stored order, each with its questions, thei
   const filtered = $derived(hasActiveFilter(data.query));
 
   /** Every question of each category whatever the filters, for the category's readiness and the questions' positions. */
-  const questionsByCategory = $derived.by(() => {
-    const byCategory = new Map<string, Array<AdminQuestionRow>>();
-    for (const question of data.questions) {
-      const questions = byCategory.get(question.category_id);
-      if (questions) questions.push(question);
-      else byCategory.set(question.category_id, [question]);
-    }
-    return byCategory;
-  });
+  const questionsByCategory = $derived(groupQuestionsByCategory(data.questions));
 
   // The election chosen in the filter form, before it is applied, which narrows the constituency options.
   let electionChoice = $derived(data.query.election ?? '');
@@ -449,17 +428,17 @@ The project's question categories in stored order, each with its questions, thei
 
   /** The insertion cue drawn above or below a section, as `RankingInput` draws its drop cue. */
   const DROP_CUE_BEFORE =
-    "before:bg-primary before:pointer-events-none before:absolute before:inset-x-0 before:-top-lg before:h-1 before:rounded-full before:content-['']";
+    "before:bg-primary before:pointer-events-none before:absolute before:inset-x-0 before:-top-lg before:h-4 before:rounded-full before:content-['']";
   const DROP_CUE_AFTER =
-    "after:bg-primary after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-lg after:h-1 after:rounded-full after:content-['']";
+    "after:bg-primary after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-lg after:h-4 after:rounded-full after:content-['']";
 
   /** The classes of a section in reorder mode: dimmed while dragged, with the insertion cue where a dropped category would land. */
   function sectionDragClass(id: string, index: number): string {
-    const gap = categorySortable.gap;
-    const count = arrangement.categories.length;
+    const gap = reorder.categorySortable.gap;
+    const count = reorder.arrangement.categories.length;
     return [
       'relative',
-      categorySortable.draggingId === id ? 'opacity-40' : '',
+      reorder.categorySortable.draggingId === id ? 'opacity-40' : '',
       gap === index ? DROP_CUE_BEFORE : '',
       gap === count && index === count - 1 ? DROP_CUE_AFTER : ''
     ]
@@ -467,22 +446,12 @@ The project's question categories in stored order, each with its questions, thei
       .join(' ');
   }
 
-  /** Whether the page is in reorder mode. */
-  let reordering = $state(false);
-  /** The order on screen in reorder mode. */
-  let arrangement = $state<Arrangement>({ categories: [] });
-  /** Whether Save order has posted and not yet been answered. */
-  let saving = $state(false);
   /** Where a navigation held by the leave guard was going. */
   let pendingLeave = $state<URL | null>(null);
   /** Whether the admin chose to leave without saving, which releases the guard. */
   let leaving = false;
   let leaveDialog = $state<ConfirmDialog | undefined>();
-  /** The element holding the categories, inside which the Move buttons are found. */
-  let reorderRoot = $state<HTMLElement | undefined>();
 
-  const storedArrangement = $derived(arrangementOf(data.categories, data.questions));
-  const changed = $derived(reordering && !isUnchanged(arrangement, storedArrangement));
   const categoryById = $derived(new Map(data.categories.map((category) => [category.id, category])));
 
   const reorderReasonId = `${countsUnknownReasonId}-reorder-reason`;
@@ -491,184 +460,40 @@ The project's question categories in stored order, each with its questions, thei
 
   const announcer = createLiveAnnouncer();
 
-  /** Pointer dragging of the categories. */
-  const categorySortable = createZoneSortable({
-    ids: () => arrangement.categories.map(({ id }) => id),
-    move: (id, toIndex) => {
-      arrangement = moveCategory(arrangement, id, toIndex) ?? arrangement;
-    },
-    onDrop: (id, toIndex) => afterCategoryMove(id, toIndex, 'up'),
-    disabled: () => saving
-  });
-
-  /** The ids of the project's categories, which key the question sortables. */
-  const categoryKey = $derived(data.categories.map(({ id }) => id).join(','));
-
-  /**
-   * Each attachment is made once and handed out again, by item id. A handle attachment made anew while its item is dragged would end the drag, since a handle's removal ends the drag that started from it, and the section's `reorder` object is rebuilt each time the drag's gap moves.
-   */
-  function memoizedHandles(sortable: ZoneSortable): (id: string) => Attachment<HTMLElement> {
-    const handles = new Map<string, Attachment<HTMLElement>>();
-    return (id) => {
-      let handle = handles.get(id);
-      if (!handle) {
-        handle = sortable.handle(id);
-        handles.set(id, handle);
+  const reorder = new ReorderSession({
+    rows: () => ({ categories: data.categories, questions: data.questions }),
+    announce: (text) => announcer.announce(text),
+    t,
+    nameOf: (kind, id) => {
+      if (kind === 'category') {
+        const category = categoryById.get(id);
+        return category ? categoryNameOf(category) : id;
       }
-      return handle;
-    };
-  }
-
-  const categoryHandle = memoizedHandles(categorySortable);
-  const categoryZone = categorySortable.zone();
-
-  /** Pointer dragging of each category's questions, with its zone and handle attachments, by category id. */
-  const questionSortables = $derived.by(() => {
-    const ids = categoryKey ? categoryKey.split(',') : [];
-    return new Map(
-      ids.map((categoryId) => {
-        const sortable = createZoneSortable({
-          ids: () => arrangement.categories.find(({ id }) => id === categoryId)?.questionIds ?? [],
-          move: (questionId, toIndex) => {
-            arrangement = moveQuestion(arrangement, categoryId, questionId, toIndex) ?? arrangement;
-          },
-          onDrop: (questionId, toIndex) => afterQuestionMove(categoryId, questionId, toIndex, 'up'),
-          disabled: () => saving
-        });
-        return [categoryId, { sortable, zone: sortable.zone(), handle: memoizedHandles(sortable) }];
-      })
-    );
+      const question = questionById.get(id);
+      return question ? questionNameOf(question) : id;
+    },
+    postReorder: async (payload) => {
+      const result = await postAction('reorder', { order: JSON.stringify(payload) });
+      if (result?.type === 'success' && result.data?.type === 'reordered') return 'saved';
+      return result?.type === 'failure' && result.status === 409 && result.data?.type === 'stale' ? 'stale' : 'failed';
+    },
+    refresh: invalidateAll,
+    ids: { reorderButton: reorderButtonId, saveOrder: saveOrderId }
   });
+  const categoryZone = reorder.categorySortable.zone();
 
-  /** A Move button of reorder mode, by its zone, the item's position and the direction. */
-  function moveButton(zone: string, index: number, direction: ReorderDirection): HTMLButtonElement | null | undefined {
-    return reorderRoot?.querySelector<HTMLButtonElement>(
-      `[data-zone="${zone}"][data-index="${index}"][data-move="${direction}"]`
-    );
-  }
-
-  /** Focus the item's Move button of `direction`, or its other one when that is disabled. */
-  function focusMove(zone: string, index: number, direction: ReorderDirection): void {
-    const same = moveButton(zone, index, direction);
-    const target = same && !same.disabled ? same : moveButton(zone, index, direction === 'up' ? 'down' : 'up');
-    target?.focus();
-  }
-
-  /** Once a category has moved: place focus on its Move button and announce its new position. */
-  async function afterCategoryMove(id: string, index: number, direction: ReorderDirection): Promise<void> {
-    await tick();
-    focusMove('categories', index, direction);
-    const category = categoryById.get(id);
-    announcer.announce(
-      t('adminApp.questions.reorder.movedCategory', {
-        category: category ? categoryNameOf(category) : id,
-        position: index + 1,
-        count: arrangement.categories.length
-      })
-    );
-  }
-
-  /** Once a question has moved within its category: place focus on its Move button and announce its new position. */
-  async function afterQuestionMove(
-    categoryId: string,
-    questionId: string,
-    index: number,
-    direction: ReorderDirection
-  ): Promise<void> {
-    await tick();
-    focusMove(categoryId, index, direction);
-    const question = questionById.get(questionId);
-    const category = categoryById.get(categoryId);
-    announcer.announce(
-      t('adminApp.questions.reorder.movedQuestion', {
-        question: question ? questionNameOf(question) : questionId,
-        position: index + 1,
-        count: arrangement.categories.find(({ id }) => id === categoryId)?.questionIds.length ?? 0,
-        category: category ? categoryNameOf(category) : categoryId
-      })
-    );
-  }
-
-  function moveCategoryOneStep(id: string, direction: ReorderDirection): void {
-    if (saving) return;
-    const next = moveCategoryBy(arrangement, id, direction === 'up' ? -1 : 1);
-    if (!next) return;
-    arrangement = next;
-    afterCategoryMove(
-      id,
-      next.categories.findIndex((category) => category.id === id),
-      direction
-    );
-  }
-
-  function moveQuestionOneStep(categoryId: string, questionId: string, direction: ReorderDirection): void {
-    if (saving) return;
-    const next = moveQuestionBy(arrangement, categoryId, questionId, direction === 'up' ? -1 : 1);
-    if (!next) return;
-    arrangement = next;
-    const index = next.categories.find(({ id }) => id === categoryId)?.questionIds.indexOf(questionId) ?? -1;
-    afterQuestionMove(categoryId, questionId, index, direction);
-  }
-
-  /** Leave reorder mode and focus Reorder questions. */
-  async function endReorder(): Promise<void> {
-    reordering = false;
-    arrangement = { categories: [] };
-    await tick();
-    document.getElementById(reorderButtonId)?.focus();
-  }
-
-  async function enterReorder(): Promise<void> {
-    if (filtered || reordering) return;
-    arrangement = arrangementOf(data.categories, data.questions);
+  function enterReorder(): void {
+    if (filtered) return;
     status = null;
-    reordering = true;
-    await tick();
-    focusMove('categories', 0, 'down');
+    reorder.enter();
   }
 
-  /** Post the whole arrangement. A refusal keeps reorder mode and the arrangement so the save can be retried. */
   async function saveOrder(): Promise<void> {
-    if (saving || !changed) return;
-    saving = true;
-    status = null;
-    let result: ActionResult | null;
-    try {
-      result = await postAction('reorder', { order: JSON.stringify(toReorderPayload(arrangement)) });
-    } finally {
-      saving = false;
-    }
-    if (result?.type === 'success' && result.data?.type === 'reordered') {
-      await invalidateAll();
-      status = { text: t('adminApp.questions.reorder.saved'), error: false };
-      await endReorder();
-      return;
-    }
-    const stale = result?.type === 'failure' && result.status === 409 && result.data?.type === 'stale';
-    status = {
-      text: t(stale ? 'adminApp.questions.reorder.stale' : 'adminApp.questions.reorder.failed'),
-      error: true,
-      stale
-    };
-    await tick();
-    document.getElementById(saveOrderId)?.focus();
-  }
-
-  /** After a stale refusal: read the list again and leave reorder mode. */
-  async function reloadQuestions(): Promise<void> {
-    await invalidateAll();
-    status = null;
-    await endReorder();
-  }
-
-  async function discardOrder(): Promise<void> {
-    if (saving) return;
-    status = null;
-    await endReorder();
+    if (await reorder.save()) status = { text: t('adminApp.questions.reorder.saved'), error: false };
   }
 
   beforeNavigate((navigation) => {
-    if (leaving || !changed || navigation.type === 'leave') return;
+    if (leaving || !reorder.changed || navigation.type === 'leave') return;
     navigation.cancel();
     if (!navigation.to) return;
     pendingLeave = navigation.to.url;
@@ -689,7 +514,7 @@ The project's question categories in stored order, each with its questions, thei
   }
 
   $effect(() => {
-    if (!changed) return;
+    if (!reorder.changed) return;
     function holdUnload(event: BeforeUnloadEvent): void {
       event.preventDefault();
     }
@@ -819,7 +644,7 @@ The project's question categories in stored order, each with its questions, thei
         type="button"
         class="w-auto"
         text={t('adminApp.questions.reorder.reload')}
-        onclick={reloadQuestions}
+        onclick={() => reorder.reload()}
         data-testid="admin-questions-reorder-reload" />
     {/if}
   </StatusBanner>
@@ -841,7 +666,7 @@ The project's question categories in stored order, each with its questions, thei
       message={status && !status.error ? status.text : ''}
       dismissKey={status}
       data-testid="admin-questions-status" />
-    {#if status?.error && !reordering}
+    {#if status?.error && !reorder.reordering}
       {@render refusal(status)}
     {/if}
     <div aria-live="assertive" aria-atomic="true" class="sr-only" data-testid="admin-questions-reorder-announcer">
@@ -854,18 +679,18 @@ The project's question categories in stored order, each with its questions, thei
         tone="error"
         message={t('adminApp.questions.list.loadFailed')}
         data-testid="admin-questions-load-failed" />
-    {:else if reordering}
+    {:else if reorder.reordering}
       <StatusBanner
         mode="static"
         tone="info"
         message={t('adminApp.questions.reorder.instructions')}
         data-testid="admin-questions-reorder-instructions" />
 
-      <!-- bind: keep — reorderRoot is a $state single ref; the Move buttons to focus after a move are found inside it -->
-      <div class="gap-xxl flex flex-col" bind:this={reorderRoot} {@attach categoryZone}>
-        {#each arrangement.categories as arranged, index (index)}
+      <!-- bind: keep — the session's root is a $state single ref; the Move buttons to focus after a move are found inside it -->
+      <div class="gap-xxl flex flex-col" bind:this={reorder.root} {@attach categoryZone}>
+        {#each reorder.arrangement.categories as arranged, index (index)}
           {@const category = categoryById.get(arranged.id)}
-          {@const questionDrag = questionSortables.get(arranged.id)}
+          {@const questionDrag = reorder.questionSortables.get(arranged.id)}
           {#if category}
             <QuestionCategorySection
               section={{
@@ -877,16 +702,17 @@ The project's question categories in stored order, each with its questions, thei
               counts={data.counts}
               reorder={{
                 index,
-                count: arrangement.categories.length,
+                count: reorder.arrangement.categories.length,
                 questionOrder: arranged.questionIds,
-                onmoveCategory: (direction) => moveCategoryOneStep(category.id, direction),
-                onmoveQuestion: (questionId, direction) => moveQuestionOneStep(category.id, questionId, direction),
-                categoryHandle: categoryHandle(category.id),
+                onmoveCategory: (direction) => reorder.moveCategoryOneStep(category.id, direction),
+                onmoveQuestion: (questionId, direction) =>
+                  reorder.moveQuestionOneStep(category.id, questionId, direction),
+                categoryHandle: reorder.categoryHandle(category.id),
                 questionHandle: questionDrag?.handle,
                 questionZone: questionDrag?.zone,
                 draggingQuestionId: questionDrag?.sortable.draggingId,
                 questionGap: questionDrag?.sortable.gap,
-                disabled: saving
+                disabled: reorder.saving
               }}
               class={sectionDragClass(category.id, index)}
               data-reorder-item="" />
@@ -898,17 +724,17 @@ The project's question categories in stored order, each with its questions, thei
         onSubmit={saveOrder}
         submitLabel={t('adminApp.questions.reorder.save')}
         submitId={saveOrderId}
-        pending={saving}
-        submitDisabled={!changed}
+        pending={reorder.saving}
+        submitDisabled={!reorder.changed}
         submitDisabledReason={t('adminApp.questions.reorder.unchanged')}
-        onCancel={discardOrder}
+        onCancel={() => reorder.discard()}
         cancelLabel={t('adminApp.questions.reorder.discard')}
         statusLive={false}
         submitTestId="admin-questions-reorder-save"
         cancelTestId="admin-questions-reorder-discard">
         {#snippet messages()}
-          {#if status?.error}
-            {@render refusal(status, () => document.getElementById(saveOrderId))}
+          {#if reorder.status}
+            {@render refusal(reorder.status, () => document.getElementById(saveOrderId))}
           {/if}
         {/snippet}
       </FormActions>

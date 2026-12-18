@@ -234,7 +234,7 @@ describe('ImportRow', () => {
         changes: [{ field: 'choices', choiceId: '1', key: 'label', locale: 'en', before: 'Yes', after: 'Agree' }],
         acknowledge: {
           changes: [{ code: 'choiceLabel', position: 1, id: 1, label: { en: 'Agree' } }],
-          counts: { candidates: 3, parties: 1 }
+          counts: { candidates: 3, organizations: 1 }
         }
       }),
       defaultLocale: 'en'

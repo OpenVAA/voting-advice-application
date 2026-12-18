@@ -1,7 +1,7 @@
 import { allQuestionTypesDocument, storedSnapshot } from './storedSnapshot';
 import type { QuestionInterchange } from '@openvaa/app-shared';
-import type { ImportAnswerCounts } from '#lib/admin/questions/import/importPlan.type.ts';
 import type { ImportActionReply } from '#lib/admin/questions/import/importSession.svelte.ts';
+import type { AnswerTotal } from '#lib/api/adminWriter.ts';
 import type { StoredSnapshotFixture, StoredSnapshotOptions } from './storedSnapshot';
 
 /**
@@ -91,7 +91,7 @@ export function unknownType(doc: EditableDocument): void {
  */
 export function checkedReply(
   { snapshot }: Pick<StoredSnapshotFixture, 'snapshot'>,
-  counts: Record<string, ImportAnswerCounts> = {}
+  counts: Record<string, AnswerTotal | null> = {}
 ): ImportActionReply {
   return {
     type: 'success',

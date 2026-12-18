@@ -29,6 +29,18 @@ export const QUESTION_INTERCHANGE_VERSION = 1;
 export const SUPPORTED_QUESTION_INTERCHANGE_VERSIONS = [1] as const;
 
 /**
+ * Whether a value is a version this module reads.
+ * @param value - Any value, e.g. a document's `version`.
+ */
+export function isSupportedQuestionInterchangeVersion(
+  value: unknown
+): value is (typeof SUPPORTED_QUESTION_INTERCHANGE_VERSIONS)[number] {
+  return (
+    typeof value === 'number' && (SUPPORTED_QUESTION_INTERCHANGE_VERSIONS as ReadonlyArray<number>).includes(value)
+  );
+}
+
+/**
  * The keys a document refuses with `forbidden_key`: the columns the database owns (`id`, `project_id`, `created_at`, `updated_at`, the last of which also guards concurrent edits), the uuid-bearing columns the format replaces with external-id references (`category_id` by `category`, `election_ids` by `elections`, `constituency_ids` by `constituencies`), and `image`, whose stored paths carry project and row uuids.
  */
 export const INTERCHANGE_FORBIDDEN_KEYS = [
@@ -42,8 +54,8 @@ export const INTERCHANGE_FORBIDDEN_KEYS = [
   'image'
 ] as const;
 
-/** The canonical uuid pattern, in any letter case. */
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** A uuid-shaped string, in any letter case. */
+const GuidSchema = /* @__PURE__ */ z.guid();
 
 /** An external id: a non-empty string. */
 const ExternalIdSchema = /* @__PURE__ */ z.string().superRefine((value, ctx) => {
@@ -53,7 +65,7 @@ const ExternalIdSchema = /* @__PURE__ */ z.string().superRefine((value, ctx) => 
 /** A reference to another row by its external id; a uuid-shaped string is refused, since a uuid names a row of one project only. */
 const ReferenceSchema = /* @__PURE__ */ z.string().superRefine((value, ctx) => {
   if (value === '') ctx.addIssue({ code: 'custom', params: { code: 'empty_external_id' } });
-  else if (UUID_PATTERN.test(value)) ctx.addIssue({ code: 'custom', params: { code: 'uuid_reference' } });
+  else if (GuidSchema.safeParse(value).success) ctx.addIssue({ code: 'custom', params: { code: 'uuid_reference' } });
 });
 
 /** Text by locale. Locales are checked by the parse. */
@@ -105,7 +117,7 @@ export const InterchangeCategorySchema = /* @__PURE__ */ z.strictObject({
 });
 
 /** A question's keys before the per-type preflight; the import's patch schema is derived from it. */
-export const QuestionObjectSchema = /* @__PURE__ */ z.strictObject({
+export const InterchangeQuestionObjectSchema = /* @__PURE__ */ z.strictObject({
   external_id: ExternalIdSchema,
   type: /* @__PURE__ */ z.enum(QUESTION_TYPE),
   category: ReferenceSchema,
@@ -128,11 +140,13 @@ export const QuestionObjectSchema = /* @__PURE__ */ z.strictObject({
 });
 
 /** A question, with the per-type preflight that refuses what the database's `validate_question_choices` trigger or `@openvaa/data`'s question constructors refuse. */
-export const InterchangeQuestionSchema = /* @__PURE__ */ QuestionObjectSchema.superRefine((question, ctx) => {
-  for (const { code, path, params } of choiceIssues(question)) {
-    ctx.addIssue({ code: 'custom', path, params: { code, ...params } });
+export const InterchangeQuestionSchema = /* @__PURE__ */ InterchangeQuestionObjectSchema.superRefine(
+  (question, ctx) => {
+    for (const { code, path, params } of choiceIssues(question)) {
+      ctx.addIssue({ code: 'custom', path, params: { code, ...params } });
+    }
   }
-});
+);
 
 /**
  * A question interchange document. Both collections are required, so an export writes both even when one is empty.
@@ -169,7 +183,7 @@ type ChoiceIssue = {
 /**
  * The per-type preflight of one question. Choices are required on the choice types and refused on the others; there are at least two, their ids are unique and non-blank, and an ordinal choice has a `normalizableValue`, as `validate_question_choices` requires. The value rules of `@openvaa/data` follow: an ordinal question's values, and a number question's `min` and `max` in `custom_data`, must not form an empty range (`zero_value_range`), and the `minSelections` / `maxSelections` bounds in `custom_data` of a multiple-choice or ranking question must pass `selectionBoundsIssues`.
  */
-function choiceIssues(question: z.infer<typeof QuestionObjectSchema>): Array<ChoiceIssue> {
+function choiceIssues(question: z.infer<typeof InterchangeQuestionObjectSchema>): Array<ChoiceIssue> {
   const { type, choices } = question;
   const isChoiceType = (Object.values(CHOICE_QUESTION_TYPE) as Array<string>).includes(type);
   if (!isChoiceType) {

@@ -7,19 +7,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => {
   const getQuestionCategory = vi.fn();
-  const questionAnswerCounts = vi.fn();
+  const getQuestionAnswerCounts = vi.fn();
   const updateQuestionCategory = vi.fn();
   const getElectionData = vi.fn();
   const getConstituencyData = vi.fn();
   const requireAdminIdentity = vi.fn();
   return {
     getQuestionCategory,
-    questionAnswerCounts,
+    getQuestionAnswerCounts,
     updateQuestionCategory,
     getElectionData,
     getConstituencyData,
     requireAdminIdentity,
-    createAdminWriter: vi.fn(() => ({ getQuestionCategory, questionAnswerCounts, updateQuestionCategory })),
+    createAdminWriter: vi.fn(() => ({ getQuestionCategory, getQuestionAnswerCounts, updateQuestionCategory })),
     createDataProvider: vi.fn(() => ({ getElectionData, getConstituencyData }))
   };
 });
@@ -76,7 +76,7 @@ beforeEach(() => {
     mock.mockReset();
   mocks.requireAdminIdentity.mockResolvedValue({ outcome: 'allowed' });
   mocks.getQuestionCategory.mockResolvedValue({ type: 'success', category: storedCategory(), questions: QUESTIONS });
-  mocks.questionAnswerCounts.mockResolvedValue({
+  mocks.getQuestionAnswerCounts.mockResolvedValue({
     type: 'success',
     counts: new Map([
       [QUESTION_ID, { candidates: 3, organizations: 1 }],
@@ -153,16 +153,16 @@ describe('category load', () => {
     expect((await runLoad()).answerTotal).toBe(0);
   });
 
-  it('failed counts, or a question without a count, → answerTotal null and the page still loads', async () => {
-    mocks.questionAnswerCounts.mockResolvedValueOnce({ type: 'failure' });
+  it('failed counts → answerTotal null and the page still loads; a question without a count has no answers', async () => {
+    mocks.getQuestionAnswerCounts.mockResolvedValueOnce({ type: 'failure' });
     const failed = await runLoad();
     expect(failed.answerTotal).toBeNull();
     expect(failed.category).toEqual(storedCategory());
-    mocks.questionAnswerCounts.mockResolvedValueOnce({
+    mocks.getQuestionAnswerCounts.mockResolvedValueOnce({
       type: 'success',
       counts: new Map([[QUESTION_ID, { candidates: 3, organizations: 1 }]])
     });
-    expect((await runLoad()).answerTotal).toBeNull();
+    expect((await runLoad()).answerTotal).toBe(4);
   });
 
   it('not found → 404 with the catalogue message', async () => {

@@ -684,8 +684,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     if (error) {
       // The lock's refusal is an error of its own, which a page shows as the lock. Its raised text names the function and is not passed on.
       if (isRefusal(error, 'answersLocked')) throw new AnswersLockedError();
-      // A write over a newer row stored nothing; the caller keeps what it sent and reads the entity again.
-      if (isRefusal(error, 'entityChanged')) return { type: 'changed' };
+      // A write over a newer row, or over a question made a draft since it was read, stored nothing; the caller keeps what it sent and reads the entity and the questions again.
+      if (isRefusal(error, 'rowChanged') || isRefusal(error, 'questionDraft')) return { type: 'changed' };
       throw new Error(`setAnswers: ${error.message}`);
     }
     // The reply is `{ answers, updated_at }`. A reply without a version leaves the write as unverified as a malformed one.
@@ -760,7 +760,7 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
       // A name or version refusal is a result the caller shows in its own words, and the lock is thrown as the answer setters throw it. The raised text names the row and both values, and is not returned.
       if (isRefusal(error, 'nameImmutable')) return { type: 'nameRefused' };
       if (isRefusal(error, 'answersLocked')) throw new AnswersLockedError();
-      if (isRefusal(error, 'entityChanged')) return { type: 'changed' };
+      if (isRefusal(error, 'rowChanged')) return { type: 'changed' };
       throw new Error(`updateEntityProperties: ${error.message}`);
     }
     const data: Partial<Record<string, Json>> =

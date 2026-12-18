@@ -4,7 +4,7 @@
  * The server never trusts the browser: every post is parsed again with the shared form module, its category and scope ids checked against the project's own. A save re-reads the question, the categories and the answer counts, so a stale version is answered with the row as it now is, and a semantic change is checked again against that row and those counts: an answer that arrived after the page loaded does not bump the question's version, and without the re-check a save could change what it means unasked. The `custom_data` a save writes is the re-read object with only the form's own keys set or removed (`changedQuestionFields` builds it with `applyCustomDataPatch`), so a key a job stored is never lost. Every refusal is a code; no database text reaches a reply.
  */
 
-import { keyBetween, log } from '@openvaa/app-shared';
+import { log } from '@openvaa/app-shared';
 import { changedQuestionFields, newQuestionFields, parseQuestionForm } from '#lib/admin/questions/questionForm.ts';
 import { needsConfirmation, semanticDiff } from '#lib/admin/questions/semanticDiff.ts';
 import { versionOf } from '#lib/server/admin/formFields.ts';
@@ -12,15 +12,15 @@ import type { AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/
 import type { QuestionFormError, QuestionFormModel, QuestionFormOptions } from '#lib/admin/questions/questionForm.ts';
 import type { QuestionRefusal } from '#lib/admin/questions/questionRefusals.ts';
 import type { SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
-import type { AnswerCountsOutcome, createAdminWriter, SaveQuestionOutcome } from '#lib/api/adminWriter.ts';
+import type { AnswerCountsOutcome, AnswerTotal, createAdminWriter, SaveQuestionOutcome } from '#lib/api/adminWriter.ts';
 
 /** The writer methods the editor calls. */
 export type QuestionEditorWriter = Pick<
   ReturnType<typeof createAdminWriter>,
-  | 'getQuestionForEditor'
+  | 'getQuestion'
   | 'listQuestionCategories'
-  | 'questionAnswerCounts'
-  | 'lastQuestionSortOrder'
+  | 'getQuestionAnswerCounts'
+  | 'nextSortOrder'
   | 'createQuestion'
   | 'saveQuestion'
 >;
@@ -31,16 +31,13 @@ export type EditorScope = {
   constituencies: ReadonlyArray<{ id: string }>;
 };
 
-/** The candidates' and parties' answers to a question, or `null` when they could not be counted. */
-export type AnswerTotals = { candidates: number; parties: number } | null;
-
 /** What the editor page is loaded with: for a new question, `question` is `null` and `initialCategoryId` the category to preselect, if any. */
 export type EditorLoad =
   | {
       type: 'ok';
       question: AdminQuestionEditorRow | null;
       categories: Array<AdminQuestionCategoryRow>;
-      counts: AnswerTotals;
+      counts: AnswerTotal | null;
       initialCategoryId: string | null;
     }
   | { type: 'not-found' }
@@ -57,14 +54,14 @@ type RefusedReply = { status: 403 | 404 | 409 | 400 | 500; body: { type: 'refuse
  * - `invalid` with the field codes and the posted model;
  * - `changed` when the question was written since the page read it, with the row and the counts as they now are;
  * - `confirm` when the save changes what stored answers mean and the post was not confirmed, with the changes and the counts;
- * - `refused` with the reason: `answers` 409, `invalid` 400, `forbidden` 403, `not-found` 404, `failure` 500.
+ * - `refused` with the reason: `answersInvalidated` 409, `invalid` 400, `forbidden` 403, `not-found` 404, `failure` 500.
  */
 export type EditorReply =
   | { status: 200; body: { type: 'saved'; version: string; movedTo: string | null } }
   | { status: 400; body: { type: 'malformed' } }
   | { status: 422; body: { type: 'invalid'; errors: Array<QuestionFormError>; values: QuestionFormModel } }
-  | { status: 409; body: { type: 'changed'; current: AdminQuestionEditorRow; counts: AnswerTotals } }
-  | { status: 409; body: { type: 'confirm'; changes: Array<SemanticChange>; counts: AnswerTotals } }
+  | { status: 409; body: { type: 'changed'; current: AdminQuestionEditorRow; counts: AnswerTotal | null } }
+  | { status: 409; body: { type: 'confirm'; changes: Array<SemanticChange>; counts: AnswerTotal | null } }
   | RefusedReply;
 
 /** The answer to a create, with the HTTP status it is sent with: `created` with the new question's id, or a reply of {@link EditorReply} a create can give. */
@@ -91,7 +88,7 @@ const LOG_PREFIX = '[Admin App question editor]';
 
 /** The status each refusal is sent with. */
 const REFUSAL_STATUS: Readonly<Record<QuestionRefusal, RefusedReply['status']>> = {
-  answers: 409,
+  answersInvalidated: 409,
   invalid: 400,
   forbidden: 403,
   'not-found': 404,
@@ -125,9 +122,9 @@ export async function loadQuestionEditor(options: {
   }
 
   const [read, categories, counts] = await Promise.all([
-    writer.getQuestionForEditor(questionId),
+    writer.getQuestion(questionId),
     writer.listQuestionCategories(),
-    writer.questionAnswerCounts()
+    writer.getQuestionAnswerCounts()
   ]);
   if (read.type === 'not-found') return { type: 'not-found' };
   if (read.type !== 'success') return loadFailure('load.question');
@@ -154,9 +151,9 @@ export async function saveQuestionEdit(options: PostOptions & { id: string }): P
   if (!expectedVersion) return { status: 400, body: { type: 'malformed' } };
 
   const [read, categories, counts] = await Promise.all([
-    writer.getQuestionForEditor(id),
+    writer.getQuestion(id),
     writer.listQuestionCategories(),
-    writer.questionAnswerCounts()
+    writer.getQuestionAnswerCounts()
   ]);
   if (read.type === 'not-found') return refused('not-found');
   if (read.type !== 'success') return refusedFailure('save.read');
@@ -193,10 +190,9 @@ export async function saveQuestionEdit(options: PostOptions & { id: string }): P
 
   const moved = model.category_id !== stored.category_id;
   if (moved) {
-    const last = await writer.lastQuestionSortOrder(model.category_id);
-    const sortOrder = last.type === 'success' ? keyBetween(last.sortOrder, undefined) : undefined;
-    if (sortOrder === undefined) return refusedFailure('save.placement');
-    changes.sort_order = sortOrder;
+    const next = await writer.nextSortOrder(model.category_id);
+    if (next.type === 'failure') return refusedFailure('save.placement');
+    changes.sort_order = next.sortOrder;
   }
 
   const outcome = await writer.saveQuestion(id, changes, expectedVersion);
@@ -240,7 +236,7 @@ async function saveReply(
     case 'saved':
       return { status: 200, body: { type: 'saved', version: outcome.version, movedTo } };
     case 'changed': {
-      const [current, counts] = await Promise.all([writer.getQuestionForEditor(id), writer.questionAnswerCounts()]);
+      const [current, counts] = await Promise.all([writer.getQuestion(id), writer.getQuestionAnswerCounts()]);
       if (current.type === 'not-found') return refused('not-found');
       if (current.type !== 'success') return refusedFailure('save.reread');
       return { status: 409, body: { type: 'changed', current: current.question, counts: totalsOf(counts, id) } };
@@ -264,10 +260,9 @@ function formOptions(options: PostOptions, categories: ReadonlyArray<AdminQuesti
 }
 
 /** A question's answer totals from a count read: zero when a successful read has no entry for it, `null` when the read failed. */
-function totalsOf(counts: AnswerCountsOutcome, questionId: string): AnswerTotals {
+function totalsOf(counts: AnswerCountsOutcome, questionId: string): AnswerTotal | null {
   if (counts.type !== 'success') return null;
-  const count = counts.counts.get(questionId);
-  return { candidates: count?.candidates ?? 0, parties: count?.organizations ?? 0 };
+  return counts.counts.get(questionId) ?? { candidates: 0, organizations: 0 };
 }
 
 /** The type of one of the project's categories, or `undefined` when the id is not among them. */
@@ -278,9 +273,9 @@ function categoryTypeOf(
   return categories.find(({ id }) => id === categoryId)?.category_type;
 }
 
-/** The candidates' and parties' answers together, or `null` when they are unknown. */
-function answerTotal(totals: AnswerTotals): number | null {
-  return totals === null ? null : totals.candidates + totals.parties;
+/** The candidates' and organizations' answers together, or `null` when they are unknown. */
+function answerTotal(totals: AnswerTotal | null): number | null {
+  return totals === null ? null : totals.candidates + totals.organizations;
 }
 
 /** A refusal with its status. */

@@ -17,8 +17,9 @@ import {
   unknownElection
 } from '../fixtures/importFiles';
 import { planQuestionImport } from '../planQuestionImport';
+import type { AnswerTotal } from '#lib/api/adminWriter.ts';
 import type { EditableDocument } from '../fixtures/importFiles';
-import type { ImportAnswerCounts, ImportPlan } from '../importPlan.type';
+import type { ImportPlan } from '../importPlan.type';
 import type { ImportPreviewProps } from './ImportPreview.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -55,7 +56,7 @@ afterEach(() => {
 /** A plan of the fixture export with edits, as the server check's reply lets the browser plan it. */
 function planOf(
   edit: (doc: EditableDocument) => void = () => undefined,
-  counts: Record<string, ImportAnswerCounts> = {}
+  counts: Record<string, AnswerTotal | null> = {}
 ): ImportPlan {
   const fixture = importFixture();
   const parsed = parseQuestionImportJson(editedDocument(fixture.exported, edit), { locales: IMPORT_LOCALES });
@@ -81,7 +82,7 @@ function everySection(doc: EditableDocument): void {
   addQuestion(doc);
 }
 
-const ANSWERED = { [ANSWERED_QUESTION]: { candidates: 3, parties: 1 } };
+const ANSWERED = { [ANSWERED_QUESTION]: { candidates: 3, organizations: 1 } };
 
 function render(props: Partial<ImportPreviewProps> & Pick<ImportPreviewProps, 'plan'>): HTMLElement {
   const target = document.body.appendChild(document.createElement('div'));

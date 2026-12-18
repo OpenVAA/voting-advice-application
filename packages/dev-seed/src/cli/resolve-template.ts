@@ -32,6 +32,7 @@ import { readFileSync } from 'node:fs';
 import { isAbsolute, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
+  isPlainObject,
   parseQuestionInterchange,
   QUESTION_INTERCHANGE_FORMAT,
   readCsv,
@@ -125,12 +126,7 @@ function loadJsonTemplate(absPath: string, externalIdPrefix: string): Template {
 
 /** A JSON value carrying the question interchange format's marker, whatever else it holds. */
 function isQuestionInterchangeEnvelope(raw: unknown): boolean {
-  return (
-    typeof raw === 'object' &&
-    raw !== null &&
-    !Array.isArray(raw) &&
-    (raw as { format?: unknown }).format === QUESTION_INTERCHANGE_FORMAT
-  );
+  return isPlainObject(raw) && raw.format === QUESTION_INTERCHANGE_FORMAT;
 }
 
 /** The English wording of `readCsv`'s refusal codes. */

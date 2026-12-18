@@ -11,27 +11,28 @@ export type {
   AnswerCountsOutcome,
   AnswersFitItem,
   AnswersFitOutcome,
+  AnswerTotal,
   ContestantLinkTarget,
   CreateCategoryOutcome,
   CreateQuestionOutcome,
   DeleteCategoryOutcome,
   DeleteOutcome,
   ImportQuestionsOutcome,
-  LastKeyOutcome,
+  NextSortOrderOutcome,
   NominationActionsOutcome,
   PendingTasksQuery,
   QuestionCategoriesOutcome,
   QuestionCategoryFields,
   QuestionCategoryInterchangeRow,
   QuestionCategoryReadOutcome,
-  QuestionEditorReadOutcome,
   QuestionInterchangeRow,
   QuestionInterchangeRowsOutcome,
-  QuestionManagementOutcome,
   QuestionReadOutcome,
+  QuestionsAndCategoriesOutcome,
   SaveQuestionOutcome,
   ScopeExternalIdRow,
-  ScopeExternalIdsOutcome
+  ScopeExternalIdsOutcome,
+  VersionedWriteOutcome
 } from './adapters/supabase/adminWriter/supabaseAdminWriter';
 export { PENDING_TASKS_PAGE_SIZE } from './adapters/supabase/adminWriter/supabaseAdminWriter';
 

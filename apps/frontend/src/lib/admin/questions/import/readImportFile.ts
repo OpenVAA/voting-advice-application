@@ -146,7 +146,7 @@ function readJson(fileName: string, bytes: Uint8Array, { locales }: ReadImportFi
   if (items > MAX_IMPORT_ROWS) return tooManyRows();
   const result = parseQuestionImportJson(input, { locales });
   if (!result.success) return fileIssues(result.issues);
-  return { type: 'parsed', fileName, format: 'json', version: result.patch.version, rows: items, result };
+  return { type: 'parsed', fileName, format: 'json', version: result.patch.format_version, rows: items, result };
 }
 
 /** The number of items in a JSON file's two collections, counting only lists. */

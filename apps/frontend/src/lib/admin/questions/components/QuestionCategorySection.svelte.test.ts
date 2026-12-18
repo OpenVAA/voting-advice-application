@@ -141,7 +141,7 @@ describe('QuestionCategorySection', () => {
     expect(cells).toEqual(['1', `${Q}.types.boolean`, '12', '3', `${Q}.status.visible`]);
     const countCell = first.querySelectorAll('td')[2];
     expect(countCell.className).toContain('tabular-nums');
-    expect(countCell.className).toContain('text-right');
+    expect(countCell.className).toContain('text-end');
     expect(headers(target)).toEqual([
       `${Q}.columns.position`,
       `${Q}.columns.question`,

@@ -133,6 +133,36 @@ describe('parseQuestionInterchange', () => {
       ]);
     });
 
+    it('answers invalid_locale for a locale outside the supported locales in the localized records of custom_data', () => {
+      const result = parseQuestionInterchange(
+        doc(
+          [{ external_id: 'c' }],
+          [
+            {
+              external_id: 'q',
+              type: 'text',
+              category: 'c',
+              custom_data: {
+                infoSections: { en: [], fl: [] },
+                terms: { xx: [] },
+                arguments: { yy: [] },
+                other: { zz: 1 }
+              }
+            }
+          ]
+        )
+      );
+      expect(issuesOf(result)).toEqual([
+        {
+          code: 'invalid_locale',
+          path: ['questions', 0, 'custom_data', 'infoSections', 'fl'],
+          params: { locale: 'fl' }
+        },
+        { code: 'invalid_locale', path: ['questions', 0, 'custom_data', 'terms', 'xx'], params: { locale: 'xx' } },
+        { code: 'invalid_locale', path: ['questions', 0, 'custom_data', 'arguments', 'yy'], params: { locale: 'yy' } }
+      ]);
+    });
+
     it('accepts a locale the caller lists', () => {
       const result = parseQuestionInterchange(doc([{ external_id: 'c', name: { xx: 'X' } }]), { locales: ['xx'] });
       expect(result.success).toBe(true);

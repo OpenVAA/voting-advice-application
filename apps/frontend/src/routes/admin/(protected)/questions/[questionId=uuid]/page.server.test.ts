@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as AppShared from '@openvaa/app-shared';
 
 const mocks = vi.hoisted(() => {
-  const writer = { getQuestionForEditor: vi.fn() };
+  const writer = { getQuestion: vi.fn() };
   return {
     writer,
     createAdminWriter: vi.fn(() => writer),
@@ -79,7 +79,7 @@ const CATEGORIES = [
   }
 ];
 
-const COUNTS = { candidates: 3, parties: 1 };
+const COUNTS = { candidates: 3, organizations: 1 };
 const CHOICES = {
   elections: [{ id: ELECTION_ID, name: 'Kuntavaalit', constituencyIds: [CONSTITUENCY_ID] }],
   constituencies: [{ id: CONSTITUENCY_ID, name: 'Helsinki' }]
@@ -226,7 +226,7 @@ describe('question editor save', () => {
     [422, { type: 'invalid', errors: [{ field: 'name', code: 'nameMissing' }], values: {} }],
     [409, { type: 'changed', current: { ...QUESTION, updated_at: NEW_VERSION }, counts: COUNTS }],
     [409, { type: 'confirm', changes: [{ code: 'type' }], counts: null }],
-    [409, { type: 'refused', reason: 'answers' }],
+    [409, { type: 'refused', reason: 'answersInvalidated' }],
     [400, { type: 'refused', reason: 'invalid' }],
     [403, { type: 'refused', reason: 'forbidden' }],
     [404, { type: 'refused', reason: 'not-found' }],

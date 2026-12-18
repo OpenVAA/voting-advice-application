@@ -25,6 +25,10 @@ export type EntityUserDataStateOptions = {
    * The current locale, used for translating some data when it is fetched.
    */
   locale: () => string;
+  /**
+   * The ids of the questions the loaded data holds, or `undefined` while none are loaded. A drafted answer to a question outside them, one hidden since it was drafted, is neither saved nor counted as unsaved. Every drafted answer is when this is absent.
+   */
+  questionIds?: () => ReadonlySet<Id> | undefined;
 };
 
 /**

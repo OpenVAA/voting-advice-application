@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildQuestionList, effectiveStatus } from './listModel';
+import { buildQuestionList, effectiveStatus, groupQuestionsByCategory } from './listModel';
 import { EMPTY_QUESTION_LIST_QUERY } from './listQuery';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
 import type { QuestionListQuery } from './listQuery';
@@ -86,6 +86,20 @@ describe('effectiveStatus', () => {
 
   it('is hidden by its category when only the category is a draft', () => {
     expect(effectiveStatus({ draft: false }, { draft: true })).toBe('hiddenByCategory');
+  });
+});
+
+describe('groupQuestionsByCategory', () => {
+  it('groups questions by category, each in stored order, nulls last, then id', () => {
+    const groups = groupQuestionsByCategory([
+      question(3, 1, { sort_order: null }),
+      question(2, 2),
+      question(4, 1, { sort_order: 0 }),
+      question(1, 1, { sort_order: null })
+    ]);
+    expect([...groups.keys()].sort()).toEqual([catId(1), catId(2)]);
+    expect(groups.get(catId(1))?.map(({ id }) => id)).toEqual([qId(4), qId(1), qId(3)]);
+    expect(groups.get(catId(2))?.map(({ id }) => id)).toEqual([qId(2)]);
   });
 });
 

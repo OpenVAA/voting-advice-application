@@ -4,7 +4,7 @@
  * Nothing the browser sends is trusted: the posted patch is parsed again with `QuestionImportPatchSchema` (at most 5,000 items, references by external id only), the stored rows are read again, and the import is planned again with the same planner the browser runs. A commit writes the server's own plan, never items taken from the posted body. Every refusal reaches the page as a fixed code and is logged by its call alone.
  *
  * - `exportQuestions` reads every category and question of the project, drafts included and whatever the list's filters show, and answers `{ type: 'exported', document, imageCount, unservedLocales, projectName, categories, questions }`: the canonical interchange document, how many rows carry an image the document leaves out, the locales of stored text the document leaves out because the project does not serve them, the project's name (null when it cannot be read) and the two row counts. A stored row the format cannot carry for any other reason, such as a missing external id or an unmapped scope id, refuses the whole export with `fail(422, { type: 'refusedRows', items })`, each item `{ kind, id, code }` naming the row by its id. A failed read answers `fail(500, { type: 'failed' })`.
- * - `checkImport` takes one field, `payload`, the JSON of `{ patch }`. It answers `{ type: 'checked', stored, counts, answersFit }`: the snapshot of the stored rows the browser plans against, without stored text in locales the project does not serve, whose locales it lists in `stored.unservedLocales`, the answer counts by question external id as `{ candidates, parties }` (null for a question that could not be counted), the database's verdict on whether the stored answers still fit for each answered question whose type, choices or selection bounds the import changes. A payload that is missing, not JSON or not a patch answers `fail(400, { type: 'invalid' })` before any read.
+ * - `checkImport` takes one field, `payload`, the JSON of `{ patch }`. It answers `{ type: 'checked', stored, counts, answersFit }`: the snapshot of the stored rows the browser plans against, without stored text in locales the project does not serve, whose locales it lists in `stored.unservedLocales`, the answer counts by question external id as `{ candidates, organizations }` (null for a question that could not be counted), the database's verdict on whether the stored answers still fit for each answered question whose type, choices or selection bounds the import changes. A payload that is missing, not JSON or not a patch answers `fail(400, { type: 'invalid' })` before any read.
  * - `commitImport` takes one field, `payload`, the JSON of `{ patch, versions, acknowledged }`: the patch, the versions the preview recorded and the external ids of the questions whose semantic change the admin acknowledged. It reads the rows again, asks the fits check again and plans again. It answers `fail(422, { type: 'invalid', rows })` when the plan has error rows, `fail(400, { type: 'nothing' })` when it would change nothing, and `fail(409, { type: 'stale', count })` when the plan's versions differ from the posted ones or its acknowledgement set from the posted one, `count` being the number of rows that differ. Otherwise the plan's own commit, with the stored text in locales the project does not serve written back into every localized value it replaces, is sent to `admin_import_questions` in one call, which writes all of it or none of it, and answers `{ type: 'imported', created, updated, draftCategories, drafts }`; a row written since the plan answers `fail(409, { type: 'stale', count: 0 })`, an answer the import would invalidate `fail(422, { type: 'refusedAnswers' })`, a value the database does not take `fail(422, { type: 'refusedInvalid' })`, a forbidden write 403 and a failed write `fail(500, { type: 'failed' })`.
  *
  * `checkImport` and `commitImport` answer `fail(422, { type: 'refusedRows', items })` as the export does when a stored row cannot be read in the interchange format, because the import cannot be planned against it, and `fail(500, { type: 'failed' })` for a failed read. Either action, like the export, answers 401 or 403 from the gate.
@@ -27,14 +27,14 @@ import { forbidden } from '#lib/server/admin/actionFailures.ts';
 import type { InterchangeIssue, InterchangeQuestion, QuestionImportPatch } from '@openvaa/app-shared';
 import type { RequestEvent } from '@sveltejs/kit';
 import type {
-  ImportAnswerCounts,
-  ImportEvidence,
   ImportPlan,
+  ImportRowVersion,
   ImportStoredSnapshot
 } from '#lib/admin/questions/import/importPlan.type.ts';
 import type { StoredUnservedText } from '#lib/admin/questions/import/unservedText.ts';
 import type {
   AnswersFitItem,
+  AnswerTotal,
   createAdminWriter,
   QuestionCategoryInterchangeRow,
   QuestionInterchangeRow
@@ -59,14 +59,14 @@ type AdminWriter = ReturnType<typeof createAdminWriter>;
 export type RefusedRow = { kind: 'category' | 'question'; id: string; code: string };
 
 /** The answer counts of a check, by question external id. */
-export type ImportCheckCounts = Record<string, ImportAnswerCounts>;
+export type ImportCheckCounts = Record<string, AnswerTotal | null>;
 
 /** The version of one row a commit touches, as the browser posts it. */
-const ImportEvidenceSchema = z.strictObject({
+const ImportRowVersionSchema = z.strictObject({
   kind: z.enum(['category', 'question']),
   external_id: z.string().min(1),
   updated_at: z.string().min(1).nullable()
-}) satisfies z.ZodType<ImportEvidence>;
+}) satisfies z.ZodType<ImportRowVersion>;
 
 /** The body of a check. */
 const CheckPayloadSchema = z.strictObject({ patch: QuestionImportPatchSchema });
@@ -74,7 +74,7 @@ const CheckPayloadSchema = z.strictObject({ patch: QuestionImportPatchSchema });
 /** The body of a commit. */
 const CommitPayloadSchema = z.strictObject({
   patch: QuestionImportPatchSchema,
-  versions: z.array(ImportEvidenceSchema).max(QUESTION_IMPORT_MAX_ITEMS * 2),
+  versions: z.array(ImportRowVersionSchema).max(QUESTION_IMPORT_MAX_ITEMS * 2),
   acknowledged: z.array(z.string()).max(QUESTION_IMPORT_MAX_ITEMS)
 });
 
@@ -93,9 +93,9 @@ type SnapshotRead =
  */
 export async function exportQuestions(_event: RequestEvent, _form: FormData, writer: AdminWriter) {
   const [rows, scope, projectName] = await Promise.all([
-    writer.readQuestionInterchangeRows(),
-    writer.readScopeExternalIds(),
-    writer.readProjectName()
+    writer.listQuestionInterchangeRows(),
+    writer.listScopeExternalIds(),
+    writer.getProjectName()
   ]);
   if (rows.type !== 'success' || scope.type !== 'success') return failed('exportQuestions.read');
   const categories = rows.categories;
@@ -170,7 +170,7 @@ export async function commitImport(_event: RequestEvent, form: FormData, writer:
       };
     case 'changed':
       return stale(0);
-    case 'answers':
+    case 'answersInvalidated':
       return fail(422, { type: 'refusedAnswers' as const });
     case 'invalid':
       return fail(422, { type: 'refusedInvalid' as const });
@@ -200,9 +200,9 @@ function payloadOf<TSchema extends z.ZodType>(
 /** Read the stored rows, the scope ids and the answer counts, and build the snapshot and the counts by external id an import is planned against. */
 async function readSnapshot(writer: AdminWriter): Promise<SnapshotRead> {
   const [rows, scope, answerCounts] = await Promise.all([
-    writer.readQuestionInterchangeRows(),
-    writer.readScopeExternalIds(),
-    writer.questionAnswerCounts()
+    writer.listQuestionInterchangeRows(),
+    writer.listScopeExternalIds(),
+    writer.getQuestionAnswerCounts()
   ]);
   if (rows.type !== 'success' || scope.type !== 'success' || answerCounts.type !== 'success')
     return { type: 'failure' };
@@ -228,7 +228,7 @@ async function readSnapshot(writer: AdminWriter): Promise<SnapshotRead> {
         ...row
       } = questions[index];
       const count = answerCounts.counts.get(row.id);
-      counts[item.external_id] = count ? { candidates: count.candidates, parties: count.organizations } : null;
+      counts[item.external_id] = count ?? null;
       return { item, row, updated_at: row.updated_at };
     }),
     scope: {
@@ -347,8 +347,8 @@ async function answersFitOf(
 }
 
 /** Whether a question has stored answers, or could not be counted and so may have. */
-function isAnswered(count: ImportAnswerCounts | undefined): boolean {
-  return count == null || count.candidates + count.parties > 0;
+function isAnswered(count: AnswerTotal | null | undefined): boolean {
+  return count == null || count.candidates + count.organizations > 0;
 }
 
 /** The fits-check item of a question whose type, choices or selection bounds change: only the values that change, a removed one as null; or null when none does. */
@@ -371,9 +371,9 @@ function answerFitChange(
   };
 }
 
-/** How many rows' versions differ between the plan's evidence and the posted evidence. */
-function differingVersions(planned: ReadonlyArray<ImportEvidence>, posted: ReadonlyArray<ImportEvidence>): number {
-  function keyOf({ kind, external_id }: ImportEvidence): string {
+/** How many rows' versions differ between the plan's row versions and the posted ones. */
+function differingVersions(planned: ReadonlyArray<ImportRowVersion>, posted: ReadonlyArray<ImportRowVersion>): number {
+  function keyOf({ kind, external_id }: ImportRowVersion): string {
     return `${kind}:${external_id}`;
   }
   const plannedVersions = new Map(planned.map((entry) => [keyOf(entry), entry.updated_at]));

@@ -1,4 +1,5 @@
 import { bySortOrderThenId } from '@openvaa/app-shared';
+import { groupQuestionsByCategory } from './listModel.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionRow, QuestionReorderPayload } from '@openvaa/app-shared';
 
 /**
@@ -26,14 +27,11 @@ export function arrangementOf(
   categories: ReadonlyArray<AdminQuestionCategoryRow>,
   questions: ReadonlyArray<AdminQuestionRow>
 ): Arrangement {
-  const byCategory = new Map<string, Array<string>>();
-  for (const question of [...questions].sort(bySortOrderThenId)) {
-    const list = byCategory.get(question.category_id);
-    if (list) list.push(question.id);
-    else byCategory.set(question.category_id, [question.id]);
-  }
+  const byCategory = groupQuestionsByCategory(questions);
   return {
-    categories: [...categories].sort(bySortOrderThenId).map(({ id }) => ({ id, questionIds: byCategory.get(id) ?? [] }))
+    categories: [...categories]
+      .sort(bySortOrderThenId)
+      .map(({ id }) => ({ id, questionIds: (byCategory.get(id) ?? []).map((question) => question.id) }))
   };
 }
 

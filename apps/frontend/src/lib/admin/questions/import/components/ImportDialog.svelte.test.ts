@@ -47,7 +47,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 const { default: ImportDialog } = await import('./ImportDialog.svelte');
 
 const I = 'adminApp.import';
-const ANSWERED = { [ANSWERED_QUESTION]: { candidates: 3, parties: 1 } };
+const ANSWERED = { [ANSWERED_QUESTION]: { candidates: 3, organizations: 1 } };
 
 let restoreDialogs: () => void;
 let teardown: Array<() => void> = [];

@@ -1,19 +1,14 @@
+import { forEachLocalizedValue, mapLocalizedValues } from './localizedValues';
 import {
   INTERCHANGE_FORBIDDEN_KEYS,
+  isSupportedQuestionInterchangeVersion,
   QUESTION_INTERCHANGE_FORMAT,
-  QuestionInterchangeSchema,
-  SUPPORTED_QUESTION_INTERCHANGE_VERSIONS
+  QuestionInterchangeSchema
 } from './questionInterchange.schema';
 import { issuesFromZod } from './questionInterchangeErrors';
-import { staticSettings } from '../../settings/staticSettings';
+import { supportedLocaleCodes } from '../../settings/supportedLocaleCodes';
 import { isPlainObject } from '../utils/isPlainObject';
-import type {
-  InterchangeCategory,
-  InterchangeChoice,
-  InterchangeLocalizedString,
-  InterchangeQuestion,
-  QuestionInterchange
-} from './questionInterchange.schema';
+import type { InterchangeCategory, InterchangeQuestion, QuestionInterchange } from './questionInterchange.schema';
 import type { InterchangeIssue } from './questionInterchangeErrors';
 
 /**
@@ -30,8 +25,8 @@ export type ParseQuestionInterchangeOptions = {
   locales?: ReadonlyArray<string>;
 };
 
-/** The localized keys of a category or a question. */
-const LOCALIZED_KEYS = ['name', 'short_name', 'info'] as const;
+/** The keys of a question's `custom_data` whose values are records keyed by locale. */
+export const LOCALIZED_CUSTOM_DATA_KEYS = ['infoSections', 'terms', 'arguments'] as const;
 
 /** The reference lists of a category or a question. */
 const REFERENCE_LIST_KEYS = ['elections', 'constituencies'] as const;
@@ -52,10 +47,7 @@ export function parseQuestionInterchange(
   if (input.format !== QUESTION_INTERCHANGE_FORMAT)
     return { success: false, issues: [{ code: 'unsupported_format', path: ['format'] }] };
   const { version } = input;
-  if (
-    typeof version !== 'number' ||
-    !(SUPPORTED_QUESTION_INTERCHANGE_VERSIONS as ReadonlyArray<number>).includes(version)
-  )
+  if (!isSupportedQuestionInterchangeVersion(version))
     return {
       success: false,
       issues: [{ code: 'unsupported_version', path: ['version'], params: { version: String(version) } }]
@@ -65,7 +57,7 @@ export function parseQuestionInterchange(
   if (!parsed.success)
     return { success: false, issues: issuesFromZod(parsed.error.issues, INTERCHANGE_FORBIDDEN_KEYS) };
 
-  const locales = new Set(options.locales ?? staticSettings.supportedLocales.map(({ code }) => code));
+  const locales = new Set(options.locales ?? supportedLocaleCodes());
   const issues = [...localeIssues(parsed.data, locales), ...crossItemIssues(parsed.data)];
   if (issues.length) return { success: false, issues };
   return { success: true, data: canonicalise(parsed.data) };
@@ -80,6 +72,7 @@ export type InterchangeCheckedItem = {
   short_name?: unknown;
   info?: unknown;
   choices?: unknown;
+  custom_data?: unknown;
   elections?: unknown;
   constituencies?: unknown;
 };
@@ -91,31 +84,11 @@ export type InterchangeCheckedCollections = {
 };
 
 /**
- * Every localized value of an item that is an object, with its path relative to the item.
- * @param item - A category or a question.
- */
-export function localizedValues(
-  item: InterchangeCheckedItem
-): Array<{ path: Array<string | number>; value: Record<string, unknown> }> {
-  const values: Array<{ path: Array<string | number>; value: Record<string, unknown> }> = [];
-  for (const key of LOCALIZED_KEYS) {
-    const value = item[key];
-    if (isPlainObject(value)) values.push({ path: [key], value });
-  }
-  if (Array.isArray(item.choices))
-    item.choices.forEach((choice: unknown, index) => {
-      if (isPlainObject(choice) && isPlainObject(choice.label))
-        values.push({ path: ['choices', index, 'label'], value: choice.label });
-    });
-  return values;
-}
-
-/**
- * The `invalid_locale` issues of the collections: one per locale key, of a localized value or a choice label, outside `locales`.
+ * The `invalid_locale` issues of the collections: one per locale key, of a localized value, a choice label or a localized record of a question's `custom_data`, outside `locales`.
  * @param collections - The categories and questions, e.g. a parsed document.
  * @param locales - The locales a value may name.
  */
-export function localeIssues(
+function localeIssues(
   collections: InterchangeCheckedCollections,
   locales: ReadonlySet<string>
 ): Array<InterchangeIssue> {
@@ -123,12 +96,31 @@ export function localeIssues(
   for (const [collection, items] of collectionsOf(collections))
     items.forEach((item, index) => {
       if (!item) return;
-      for (const { path, value } of localizedValues(item))
+      for (const { path, value } of localizedValues(item, collection === 'questions'))
         for (const locale of Object.keys(value))
           if (!locales.has(locale))
             issues.push({ code: 'invalid_locale', path: [collection, index, ...path, locale], params: { locale } });
     });
   return issues;
+}
+
+/**
+ * Every localized value of an item that is an object, with its path relative to the item; of a question, also each localized record of its `custom_data`.
+ * @param item - A category or a question.
+ * @param isQuestion - Whether the item is a question.
+ */
+function localizedValues(
+  item: InterchangeCheckedItem,
+  isQuestion: boolean
+): Array<{ path: Array<string | number>; value: Record<string, unknown> }> {
+  const values: Array<{ path: Array<string | number>; value: Record<string, unknown> }> = [];
+  forEachLocalizedValue(item, (value, path) => values.push({ path, value }));
+  if (isQuestion && isPlainObject(item.custom_data))
+    for (const key of LOCALIZED_CUSTOM_DATA_KEYS) {
+      const value = item.custom_data[key];
+      if (isPlainObject(value)) values.push({ path: ['custom_data', key], value });
+    }
+  return values;
 }
 
 /**
@@ -177,37 +169,24 @@ function collectionsOf(
   ];
 }
 
-/** A localized value without its empty translations. */
-function withoutEmpty(value: InterchangeLocalizedString): InterchangeLocalizedString {
-  return Object.fromEntries(Object.entries(value).filter(([, text]) => text !== ''));
-}
-
-/** An item with its empty translations dropped, and the localized keys they leave empty. */
-function canonicalItem<TItem extends InterchangeCategory | InterchangeQuestion>(item: TItem): TItem {
-  const result: TItem = { ...item };
-  for (const key of LOCALIZED_KEYS) {
-    const value = item[key];
-    if (value === undefined) continue;
-    const kept = withoutEmpty(value);
-    if (Object.keys(kept).length) result[key] = kept;
-    else delete result[key];
-  }
-  return result;
-}
-
-/** A choice with the empty translations of its label dropped. */
-function canonicalChoice(choice: InterchangeChoice): InterchangeChoice {
-  return typeof choice.label === 'string' ? choice : { ...choice, label: withoutEmpty(choice.label) };
-}
-
 /** The canonical form of a parsed document. */
 function canonicalise(doc: QuestionInterchange): QuestionInterchange {
   return {
     ...doc,
     question_categories: doc.question_categories.map(canonicalItem),
-    questions: doc.questions.map((question) => {
-      const item = canonicalItem(question);
-      return item.choices ? { ...item, choices: item.choices.map(canonicalChoice) } : item;
-    })
+    questions: doc.questions.map(canonicalItem)
   };
+}
+
+/** An item with its empty translations dropped, and the localized keys they leave empty. A choice label left empty stays an empty object. */
+function canonicalItem<TItem extends InterchangeCategory | InterchangeQuestion>(item: TItem): TItem {
+  return mapLocalizedValues(item, (value, path) => {
+    const kept = withoutEmpty(value);
+    return path[0] === 'choices' || Object.keys(kept).length ? kept : undefined;
+  });
+}
+
+/** A localized value without its empty translations. */
+function withoutEmpty(value: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(value).filter(([, text]) => text !== ''));
 }

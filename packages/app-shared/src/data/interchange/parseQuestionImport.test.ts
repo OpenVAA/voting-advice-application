@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { parseQuestionImportJson, parseQuestionImportTable } from './parseQuestionImport';
 import { QuestionImportPatchSchema } from './questionImportPatch.schema';
 import { QUESTION_INTERCHANGE_CLEAR_TOKEN } from './questionInterchangeClear';
-import { flattenQuestionTable } from './questionInterchangeTable';
+import { flattenQuestionTable } from './table';
 import { readCsv } from '../../utils/csv';
 import type { QuestionImportParseResult } from './parseQuestionImport';
 import type { QuestionImportPatch } from './questionImportPatch.schema';
@@ -64,7 +64,7 @@ function fixtureCsv(name: string): { rows: Array<Array<string>>; delimiter: ',' 
 describe('parseQuestionImportJson', () => {
   it('reads an export document into one item per category and question, in file order', () => {
     const patch = patchOf(parseQuestionImportJson(fixture));
-    expect(patch.version).toBe(1);
+    expect(patch.format_version).toBe(1);
     expect(patch.categories.map(({ item }) => item.external_id)).toEqual(
       fixture.question_categories.map(({ external_id }) => external_id)
     );
@@ -199,6 +199,36 @@ describe('parseQuestionImportJson', () => {
       { external_id: 'q2', choices: [{ id: '1', label: { fi: 'b' } }] }
     ]);
     expect(patch.notices).toEqual([{ code: 'unservedLocales', params: { languages: ['sv'] } }]);
+  });
+
+  it('drops an unserved locale from the localized records of custom_data and lists it in the notice', () => {
+    const patch = patchOf(
+      parseQuestionImportJson(
+        json({
+          questions: [
+            {
+              external_id: 'q1',
+              custom_data: { infoSections: { en: [{ title: 'T' }], sv: [] }, terms: { sv: [] }, arguments: { en: [] } }
+            }
+          ]
+        }),
+        { locales: ['en', 'fi'] }
+      )
+    );
+    expect(patch.questions.map(({ item }) => item)).toEqual([
+      { external_id: 'q1', custom_data: { infoSections: { en: [{ title: 'T' }] }, arguments: { en: [] } } }
+    ]);
+    expect(patch.notices).toEqual([{ code: 'unservedLocales', params: { languages: ['sv'] } }]);
+  });
+
+  it('refuses an unknown locale in the localized records of custom_data with invalid_locale', () => {
+    expect(
+      rowIssuesOf(
+        parseQuestionImportJson(json({ questions: [{ external_id: 'q1', custom_data: { terms: { fl: [] } } }] }))
+      )
+    ).toEqual([
+      { code: 'invalid_locale', path: ['questions', 0, 'custom_data', 'terms', 'fl'], params: { locale: 'fl' } }
+    ]);
   });
 
   it('notes an external id in scientific notation', () => {
@@ -363,7 +393,7 @@ describe('parseQuestionImportTable', () => {
     });
   });
 
-  it('reads every Columns setting of the export fixture into a patch the posted-patch schema accepts', () => {
+  it('reads every expansion of the export fixture into a patch the posted-patch schema accepts', () => {
     for (const expansion of ['default', 'all', 'none'] as const) {
       const rows = flattenQuestionTable(fixture as never, { expansion });
       const result = parseQuestionImportTable(rows);

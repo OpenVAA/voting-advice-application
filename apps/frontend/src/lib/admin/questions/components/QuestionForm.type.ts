@@ -4,12 +4,8 @@ import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
 import type { QuestionFormError, QuestionFormModel } from '#lib/admin/questions/questionForm.ts';
 import type { QuestionRefusal } from '#lib/admin/questions/questionRefusals.ts';
 import type { SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
+import type { AnswerTotal } from '#lib/api/adminWriter.ts';
 import type { CategoryFormConstituency, CategoryFormElection } from './CategoryForm.type';
-
-/**
- * The candidates' and parties' answers to a question, or `null` when they could not be counted.
- */
-export type AnswerCounts = { candidates: number; parties: number } | null;
 
 /**
  * What the editor page's `save` action last answered, as the page's `form` prop holds it.
@@ -25,8 +21,8 @@ export type QuestionFormActionResult =
   | { type: 'saved'; version: string; movedTo: string | null }
   | { type: 'malformed' }
   | { type: 'invalid'; errors: Array<QuestionFormError>; values: QuestionFormModel }
-  | { type: 'changed'; current: AdminQuestionEditorRow; counts: AnswerCounts }
-  | { type: 'confirm'; changes: Array<SemanticChange>; counts: AnswerCounts }
+  | { type: 'changed'; current: AdminQuestionEditorRow; counts: AnswerTotal | null }
+  | { type: 'confirm'; changes: Array<SemanticChange>; counts: AnswerTotal | null }
   | { type: 'refused'; reason: QuestionRefusal };
 
 export type QuestionFormProps = Omit<SvelteHTMLElements['form'], 'children'> & {
@@ -43,9 +39,9 @@ export type QuestionFormProps = Omit<SvelteHTMLElements['form'], 'children'> & {
    */
   categories: ReadonlyArray<AdminQuestionCategoryRow>;
   /**
-   * How many answers candidates and parties have given to the question, or `null` when they could not be counted. Ignored for a new question.
+   * How many answers candidates and organizations have given to the question, or `null` when they could not be counted. Ignored for a new question.
    */
-  counts: AnswerCounts;
+  counts: AnswerTotal | null;
   /**
    * The category a new question starts in, or `null` for none.
    */

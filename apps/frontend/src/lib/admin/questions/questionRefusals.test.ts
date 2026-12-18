@@ -8,7 +8,7 @@ import catalogue from '../../../../messages/en/adminApp.questions.json';
 import type { QuestionRefusal } from './questionRefusals';
 
 const EXPECTED: Record<QuestionRefusal, string> = {
-  answers: 'adminApp.questions.editor.refused.answers',
+  answersInvalidated: 'adminApp.questions.editor.refused.answers',
   invalid: 'adminApp.questions.editor.refused.invalid',
   forbidden: 'adminApp.questions.editor.refused.forbidden',
   'not-found': 'adminApp.questions.editor.refused.deleted',

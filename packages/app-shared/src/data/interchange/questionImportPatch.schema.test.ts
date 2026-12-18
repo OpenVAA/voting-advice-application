@@ -39,7 +39,7 @@ function patch(categories: number, questions: number): Record<string, unknown> {
     return { position, columns: {}, empty: [] };
   }
   return {
-    version: 1,
+    format_version: 1,
     categories: Array.from({ length: categories }, (_, i) => ({
       item: { external_id: `c${i}` },
       source: source(i),
@@ -200,9 +200,8 @@ describe('CategoryPatchSchema', () => {
 
 describe('QuestionImportPatchSchema', () => {
   it(`accepts ${QUESTION_IMPORT_MAX_ITEMS} items and refuses one more with out_of_range`, () => {
-    expect(QUESTION_IMPORT_MAX_ITEMS).toBe(5000);
-    expect(issues(QuestionImportPatchSchema, patch(1000, 4000))).toEqual([]);
-    expect(issues(QuestionImportPatchSchema, patch(1000, 4001))).toEqual([
+    expect(issues(QuestionImportPatchSchema, patch(1, QUESTION_IMPORT_MAX_ITEMS - 1))).toEqual([]);
+    expect(issues(QuestionImportPatchSchema, patch(1, QUESTION_IMPORT_MAX_ITEMS))).toEqual([
       { code: 'out_of_range', path: [], params: { maximum: QUESTION_IMPORT_MAX_ITEMS } }
     ]);
   });

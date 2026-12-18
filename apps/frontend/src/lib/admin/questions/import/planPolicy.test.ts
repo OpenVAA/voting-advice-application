@@ -42,7 +42,7 @@ function plan(
 ): ImportPlan {
   const { stored = snapshot(), notices = [], ...rest } = extra;
   return planQuestionImport({
-    patch: { version: 1, categories, questions, notices },
+    patch: { format_version: 1, categories, questions, notices },
     stored,
     counts: {},
     locales: LOCALES,
@@ -334,14 +334,14 @@ describe('D-07: a semantic change to an answered question needs acknowledgement'
   }
 
   it('lists the change with the counts and acknowledges it in the commit', () => {
-    const result = plan([relabel()], [], { counts: { 'fx-q-ordinal': { candidates: 3, parties: 1 } } });
+    const result = plan([relabel()], [], { counts: { 'fx-q-ordinal': { candidates: 3, organizations: 1 } } });
     const row = rowOf(result, 'fx-q-ordinal');
     expect(row.outcome).toBe('update');
     expect(row.acknowledge).toEqual({
       changes: [
         { code: 'choiceLabel', position: 1, id: '1', label: { en: 'Strongly disagree', fi: 'Täysin eri mieltä' } }
       ],
-      counts: { candidates: 3, parties: 1 }
+      counts: { candidates: 3, organizations: 1 }
     });
     expect(result.acknowledgeSet).toEqual(['fx-q-ordinal']);
     expect(result.commit?.acknowledged).toEqual(['fx-q-ordinal']);
@@ -353,7 +353,7 @@ describe('D-07: a semantic change to an answered question needs acknowledgement'
       expect.objectContaining({ counts: null })
     );
     expect(
-      rowOf(plan([relabel()], [], { counts: { 'fx-q-ordinal': { candidates: 0, parties: 0 } } }), 'fx-q-ordinal')
+      rowOf(plan([relabel()], [], { counts: { 'fx-q-ordinal': { candidates: 0, organizations: 0 } } }), 'fx-q-ordinal')
         .acknowledge
     ).toBeUndefined();
   });
@@ -372,7 +372,7 @@ describe('D-07: a semantic change to an answered question needs acknowledgement'
     });
     const result = plan([entry({ external_id: 'fx-q-ordinal' }, {}, [labelPath('1', 'fi', 'Täysin eri')])], [], {
       stored,
-      counts: { 'fx-q-ordinal': { candidates: 3, parties: 1 } }
+      counts: { 'fx-q-ordinal': { candidates: 3, organizations: 1 } }
     });
     expect(rowOf(result, 'fx-q-ordinal').outcome).toBe('update');
     expect(result.acknowledgeSet).toEqual([]);
@@ -382,7 +382,7 @@ describe('D-07: a semantic change to an answered question needs acknowledgement'
 describe('D-19 / D-08: the server verdicts', () => {
   it('refuses a question whose answers would not fit, even when its change is semantic', () => {
     const result = plan([entry({ external_id: 'fx-q-ordinal' }, {}, [labelPath('1', 'en', 'X')])], [], {
-      counts: { 'fx-q-ordinal': { candidates: 3, parties: 1 } },
+      counts: { 'fx-q-ordinal': { candidates: 3, organizations: 1 } },
       answersFit: { 'fx-q-ordinal': false }
     });
     expect(rowOf(result, 'fx-q-ordinal').issues).toEqual([{ code: 'refused_answers', path: ['questions', 0] }]);
@@ -393,7 +393,7 @@ describe('D-19 / D-08: the server verdicts', () => {
   it('takes no row refusals: the server reports only the answer fit', () => {
     const result = planQuestionImport({
       patch: {
-        version: 1,
+        format_version: 1,
         categories: [],
         questions: [entry({ external_id: 'fx-q-text', name: { fi: 'X' } })],
         notices: []

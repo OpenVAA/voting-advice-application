@@ -23,7 +23,7 @@ import { versionOf } from '#lib/server/admin/formFields.ts';
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import { readScopeChoices } from '../../scopeChoices.server';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
-import type { AdminEntityUpdateOutcome, AnswerCountsOutcome } from '#lib/api/adminWriter.ts';
+import type { AnswerCountsOutcome, VersionedWriteOutcome } from '#lib/api/adminWriter.ts';
 import type { QuestionListConstituency, QuestionListElection } from '../../scopeChoices.server';
 import type { Actions } from './$types';
 
@@ -49,7 +49,7 @@ export async function load({ fetch, locals, params, parent }) {
   const writer = createAdminWriter({ fetch, locals });
   const [read, counts, choices] = await Promise.all([
     writer.getQuestionCategory(params.categoryId),
-    writer.questionAnswerCounts(),
+    writer.getQuestionAnswerCounts(),
     readScopeChoices({ fetch, locals })
   ]);
   if (read.type === 'not-found') error(404, t('error.404'));
@@ -95,7 +95,7 @@ export const actions = {
 /**
  * The answer to a category write. `changed` carries the category as it now is, read afresh.
  */
-async function writeAnswer(outcome: AdminEntityUpdateOutcome, writer: AdminWriter, id: string) {
+async function writeAnswer(outcome: VersionedWriteOutcome, writer: AdminWriter, id: string) {
   switch (outcome.type) {
     case 'saved':
       return { type: 'saved' as const, version: outcome.version };
@@ -111,7 +111,7 @@ async function writeAnswer(outcome: AdminEntityUpdateOutcome, writer: AdminWrite
   }
 }
 
-/** The number of candidate and party answers to the questions, or null when the counts could not be read or a question has none. */
+/** The number of candidate and organization answers to the questions, or null when the counts could not be read. A question with no count has no answers. */
 function answerTotalOf(
   questions: ReadonlyArray<Pick<AdminQuestionRow, 'id'>>,
   counts: AnswerCountsOutcome
@@ -120,8 +120,7 @@ function answerTotalOf(
   let total = 0;
   for (const { id } of questions) {
     const count = counts.counts.get(id);
-    if (!count) return null;
-    total += count.candidates + count.organizations;
+    total += (count?.candidates ?? 0) + (count?.organizations ?? 0);
   }
   return total;
 }

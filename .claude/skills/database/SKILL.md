@@ -646,13 +646,13 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        the exact `updated_at` string its read returned; a version passed through a JavaScript `Date` is a false `OV007` on
        every save, measured (`timestamptz` holds microseconds, `Date` milliseconds). PostgREST reports the trigger's SQLSTATE
        as `error.code` on a direct table `.update()` as it does for an RPC (probed in phase 245), so
-       the admin writer maps it to `changed` with `isRefusal(error, 'entityChanged')`) <!-- skill-link-allow: error.code -->, and from the nomination review functions (item 12) `OV008` a request
+       the admin writer maps it to `changed` with `isRefusal(error, 'rowChanged')`) <!-- skill-link-allow: error.code -->, and from the nomination review functions (item 12) `OV008` a request
        rejected or a provisional parent deleted where the election requires a parent, `OV009` a name-change
        request from an unconfirmed entity (`request_entity_name_change`) and `OV010` an `accept` that
        several parties match (`admin_nomination_actions`, answered per action as `ambiguous`), and
        `OV011` an answer to a draft question or to a question of a draft category
-       (`validate_answers_jsonb`, for every writer; not in `REFUSAL_CODES`,
-       since the Contestant App is never shown a draft question), and `OV012` a question edit — of type,
+       (`validate_answers_jsonb`, for every writer; `REFUSAL_CODES.questionDraft`, which the data
+       writer answers as `changed`, for an unsaved answer to a question made a draft since it was read), and `OV012` a question edit — of type,
        choices, ranking bounds or multiple-choice bounds — that would make a stored candidate or
        organization answer invalid (`validate_question_type_change`, for every writer; for
        multiple-choice bounds only an answer that fitted the old effective bounds counts), and `OV013`
@@ -664,7 +664,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        from the trigger. The
        frontend names them in `REFUSAL_CODES`, exported from
        `apps/frontend/src/lib/api/adapters/supabase/utils/refusalCodes.ts` (`OV007` as
-       `REFUSAL_CODES.entityChanged`), and the data and admin writers match on the code alone, never on the message;
+       `REFUSAL_CODES.rowChanged`), and the data and admin writers match on the code alone, never on the message;
        each is asserted with `throws_ok(..., 'OV00n')`. A new refusal the app must recognise takes the
        next code.
      - **RLS refuses an UPDATE and a DELETE silently**, so the function reads the row count of each and

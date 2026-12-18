@@ -55,7 +55,7 @@ function patchOf(
   categories: Array<Entry<CategoryPatch>> = [],
   notices: QuestionImportPatch['notices'] = []
 ): QuestionImportPatch {
-  return { version: 1, categories, questions, notices };
+  return { format_version: 1, categories, questions, notices };
 }
 
 function csvPatch(doc: ReturnType<typeof fixture>['exported'], expansion: QuestionTableExpansion): QuestionImportPatch {

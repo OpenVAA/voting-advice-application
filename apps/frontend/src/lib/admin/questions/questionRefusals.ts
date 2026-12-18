@@ -18,7 +18,7 @@ export type QuestionRefusal = Exclude<
  */
 export function questionRefusalKey(refusal: QuestionRefusal): TranslationKey {
   switch (refusal) {
-    case 'answers':
+    case 'answersInvalidated':
       return 'adminApp.questions.editor.refused.answers';
     case 'invalid':
       return 'adminApp.questions.editor.refused.invalid';

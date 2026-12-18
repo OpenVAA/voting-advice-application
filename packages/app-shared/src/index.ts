@@ -21,6 +21,7 @@ export * from './settings/dynamicSettings';
 export * from './settings/dynamicSettings.type';
 export * from './settings/staticSettings';
 export * from './settings/staticSettings.type';
+export * from './settings/supportedLocaleCodes';
 export * from './utils/bySortOrderThenId';
 export * from './utils/csv';
 export * from './utils/fetchAllRows';

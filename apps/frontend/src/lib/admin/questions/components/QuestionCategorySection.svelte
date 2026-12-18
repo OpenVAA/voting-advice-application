@@ -107,7 +107,7 @@ One category of the Admin App's question list: a header band with the category's
     return counts?.[question.id]?.[kind];
   }
 
-  const countClass = 'tabular-nums text-right';
+  const countClass = 'tabular-nums text-end';
 
   /** A row of the table: a question at its 0-based place in the rows. */
   type QuestionTableRow = { position: number; question: AdminQuestionRow };
@@ -175,7 +175,7 @@ One category of the Admin App's question list: a header band with the category's
 </script>
 
 {#snippet dropCue(edge: string)}
-  <span class="bg-primary pointer-events-none absolute inset-x-0 z-20 h-1 rounded-full {edge}" aria-hidden="true"
+  <span class="bg-primary pointer-events-none absolute inset-x-0 z-20 h-4 rounded-full {edge}" aria-hidden="true"
   ></span>
 {/snippet}
 

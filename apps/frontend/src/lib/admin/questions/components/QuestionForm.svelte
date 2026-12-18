@@ -84,9 +84,10 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     QuestionType
   } from '#lib/admin/questions/questionForm.ts';
   import type { CategoryType, SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
+  import type { AnswerTotal } from '#lib/api/adminWriter.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
-  import type { AnswerCounts, QuestionFormActionResult, QuestionFormProps } from './QuestionForm.type';
+  import type { QuestionFormActionResult, QuestionFormProps } from './QuestionForm.type';
 
   let {
     mode,
@@ -170,7 +171,9 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   const mountedWithPostedValues = untrack(() => form?.type === 'invalid');
 
   /** The newer stored question and its counts a save over an older version was refused with; the form then carries that version. */
-  let newer = $state<{ row: AdminQuestionEditorRow; counts: AnswerCounts } | null>(untrack(() => changedOf(form)));
+  let newer = $state<{ row: AdminQuestionEditorRow; counts: AnswerTotal | null } | null>(
+    untrack(() => changedOf(form))
+  );
   $effect(() => {
     const next = changedOf(form);
     if (next) newer = next;
@@ -181,7 +184,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
   let confirmed = $state(false);
   /** The changes and counts the confirmation names. */
   let confirmChanges = $state<Array<SemanticChange>>([]);
-  let confirmCounts = $state<AnswerCounts>(null);
+  let confirmCounts = $state<AnswerTotal | null>(null);
   /** The server's last `confirm` reply the confirmation was opened for, so each reply opens it once. */
   let confirmReplyShown: QuestionFormActionResult | null = null;
 
@@ -570,7 +573,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     };
   }
 
-  function openConfirmation(changes: Array<SemanticChange>, answerCounts: AnswerCounts): void {
+  function openConfirmation(changes: Array<SemanticChange>, answerCounts: AnswerTotal | null): void {
     confirmChanges = changes;
     confirmCounts = answerCounts;
     confirmDialog?.openModal();
@@ -599,8 +602,8 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     return categories.find(({ id }) => id === categoryId)?.category_type;
   }
 
-  function totalOf(answerCounts: AnswerCounts): number | null {
-    return answerCounts === null ? null : answerCounts.candidates + answerCounts.parties;
+  function totalOf(answerCounts: AnswerTotal | null): number | null {
+    return answerCounts === null ? null : answerCounts.candidates + answerCounts.organizations;
   }
 
   async function reload(): Promise<void> {
@@ -624,7 +627,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 
   function changedOf(
     reply: QuestionFormActionResult | null | undefined
-  ): { row: AdminQuestionEditorRow; counts: AnswerCounts } | null {
+  ): { row: AdminQuestionEditorRow; counts: AnswerTotal | null } | null {
     return reply?.type === 'changed' && question && reply.current.updated_at !== question.updated_at
       ? { row: reply.current, counts: reply.counts }
       : null;
@@ -657,7 +660,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
             ? t('adminApp.questions.answers.unavailable')
             : t('adminApp.questions.editor.summary.answerCounts', {
                 candidates: counts.candidates,
-                parties: counts.parties
+                parties: counts.organizations
               })}
         </dd>
       </div>
@@ -951,7 +954,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       ? t('adminApp.questions.editor.confirm.countsUnknown')
       : t('adminApp.questions.editor.confirm.counts', {
           candidates: confirmCounts.candidates,
-          parties: confirmCounts.parties
+          parties: confirmCounts.organizations
         })}
   </p>
   <p>{t('adminApp.questions.editor.confirm.listIntro')}</p>

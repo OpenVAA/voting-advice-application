@@ -1,4 +1,4 @@
-import { keyBetween, QUESTION_INTERCHANGE_CLEAR_TOKEN } from '@openvaa/app-shared';
+import { orderKeyBetween, QUESTION_INTERCHANGE_CLEAR_TOKEN } from '@openvaa/app-shared';
 import { closestExternalId } from '#lib/admin/questions/import/closestExternalId.ts';
 import { categoryTypeOf, toEditorRow } from '#lib/admin/questions/import/toEditorRow.ts';
 import { rowToFormModel } from '#lib/admin/questions/questionForm.ts';
@@ -327,7 +327,7 @@ function readinessItem(item: Item): Pick<AdminQuestionRow, 'name' | 'short_name'
 }
 
 /**
- * The order keys of new rows. A given `sort_order` is written as given, and an update without one keeps its key. A new category without one goes after the last category, a new question without one last in its category, several in file order, through `keyBetween` over the keys after the import; with the notice `sortOrderAppendedCategory` or `sortOrderAppended`. Auto-created categories come after the file's. When no key fits after the last one, the row is the error `invalid_number` at `sort_order`.
+ * The order keys of new rows. A given `sort_order` is written as given, and an update without one keeps its key. A new category without one goes after the last category, a new question without one last in its category, several in file order, through `orderKeyBetween` over the keys after the import; with the notice `sortOrderAppendedCategory` or `sortOrderAppended`. Auto-created categories come after the file's. When no key fits after the last one, the row is the error `invalid_number` at `sort_order`.
  * @param rows - The planning rows, auto-created categories included.
  * @param input - The planner's input.
  */
@@ -349,7 +349,7 @@ export function assignOrderKeys(rows: ReadonlyArray<PlanningRow>, input: PlanQue
   ];
   for (const planned of appendedCategories) {
     if (planned.storedItem || planned.row.issues.length > 0 || typeof planned.merged.sort_order === 'number') continue;
-    const key = keyBetween(lastCategory);
+    const key = orderKeyBetween(lastCategory);
     if (key === undefined) {
       planned.row.issues.push(locateIssue({ code: 'invalid_number', path: ['sort_order'] }, planned, true));
       continue;
@@ -371,7 +371,7 @@ export function assignOrderKeys(rows: ReadonlyArray<PlanningRow>, input: PlanQue
   for (const planned of questionRows) {
     if (planned.storedItem || planned.row.issues.length > 0 || typeof planned.merged.sort_order === 'number') continue;
     const category = String(planned.merged.category);
-    const key = keyBetween(lastInCategory.get(category));
+    const key = orderKeyBetween(lastInCategory.get(category));
     if (key === undefined) {
       planned.row.issues.push(locateIssue({ code: 'invalid_number', path: ['sort_order'] }, planned, true));
       continue;
@@ -470,7 +470,7 @@ export function semanticAcknowledgement(rows: ReadonlyArray<PlanningRow>, input:
       defaultLocale
     });
     const counts = Object.hasOwn(input.counts, planned.row.externalId) ? input.counts[planned.row.externalId] : null;
-    if (needsConfirmation(changes, counts ? counts.candidates + counts.parties : null))
+    if (needsConfirmation(changes, counts ? counts.candidates + counts.organizations : null))
       planned.row.acknowledge = { changes, counts };
   }
 }

@@ -37,7 +37,7 @@ function payloadOf(post: ReturnType<typeof fakePost>, call: number): Record<stri
   return JSON.parse(post.mock.calls[call][1].payload);
 }
 
-const ANSWERED = { [ANSWERED_QUESTION]: { candidates: 3, parties: 1 } };
+const ANSWERED = { [ANSWERED_QUESTION]: { candidates: 3, organizations: 1 } };
 
 describe('createImportSession: choosing a file', () => {
   it('starts on the first step with nothing read', () => {

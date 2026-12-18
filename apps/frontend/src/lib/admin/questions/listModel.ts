@@ -46,6 +46,23 @@ export function effectiveStatus(
 }
 
 /**
+ * A project's questions grouped by category id, each group in stored order, `sort_order` with nulls last and then id.
+ * @param questions - The questions to group.
+ * @returns The groups by category id; a category with no questions has no entry.
+ */
+export function groupQuestionsByCategory(
+  questions: ReadonlyArray<AdminQuestionRow>
+): Map<string, Array<AdminQuestionRow>> {
+  const byCategory = new Map<string, Array<AdminQuestionRow>>();
+  for (const question of [...questions].sort(bySortOrderThenId)) {
+    const list = byCategory.get(question.category_id);
+    if (list) list.push(question);
+    else byCategory.set(question.category_id, [question]);
+  }
+  return byCategory;
+}
+
+/**
  * Group, order and filter a project's categories and questions for the list.
  *
  * Categories and questions are in stored order, `sort_order` with nulls last and then id. A question matches an election, constituency or entity type only when its effective scope, the intersection of its own and its category's, admits the value, as `effectiveFiltersApplyToIds` of `@openvaa/data` rules for the `get_questions` RPC; so under any of these filters a question whose scope contradicts its category's matches nothing. Status `visible` matches visible questions, `hidden` every question voters do not see, and `draft` every question whose own flag is set. The category-type filter drops categories; under a question-level filter a category with no matching question is dropped too, unless it holds no questions at all.
@@ -61,12 +78,7 @@ export function buildQuestionList({
   questions: ReadonlyArray<AdminQuestionRow>;
   query: QuestionListQuery;
 }): QuestionList {
-  const byCategory = new Map<string, Array<AdminQuestionRow>>();
-  for (const question of [...questions].sort(bySortOrderThenId)) {
-    const list = byCategory.get(question.category_id);
-    if (list) list.push(question);
-    else byCategory.set(question.category_id, [question]);
-  }
+  const byCategory = groupQuestionsByCategory(questions);
   const questionFiltered =
     query.election !== null || query.constituency !== null || query.entityType !== null || query.status !== null;
 

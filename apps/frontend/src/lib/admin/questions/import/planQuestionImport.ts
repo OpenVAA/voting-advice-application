@@ -34,18 +34,18 @@ import type {
   ImportCommit,
   ImportCommitCategoryItem,
   ImportCommitQuestionItem,
-  ImportEvidence,
   ImportIssue,
   ImportNotice,
   ImportPlan,
   ImportPlanRow,
+  ImportRowVersion,
   PlanQuestionImportInput
 } from '#lib/admin/questions/import/importPlan.type.ts';
 import type { ItemIssue, PlanningRow } from '#lib/admin/questions/import/planPolicy.ts';
 import type { QuestionSafetyCode } from '#lib/admin/questions/questionSafety.ts';
 
 /**
- * The question import's planner: from a patch, a snapshot of the stored rows, the answer counts and the server's verdicts, the outcome of every row, its changes, errors and notices, the questions needing acknowledgement and the commit with its staleness evidence.
+ * The question import's planner: from a patch, a snapshot of the stored rows, the answer counts and the server's verdicts, the outcome of every row, its changes, errors and notices, the questions needing acknowledgement and the commit with its row versions.
  *
  * The browser runs it for the preview and the server runs it again, on rows it has just read, as the authority for the check and the commit, so the two never disagree. It answers codes and data, never text.
  */
@@ -305,14 +305,14 @@ function buildCommit(
   if (planning.some(({ row }) => row.outcome === 'error')) return null;
   const touched = planning.filter(({ row }) => row.outcome === 'create' || row.outcome === 'update');
   if (touched.length === 0) return null;
-  const versions = new Map<string, string>([
+  const storedVersions = new Map<string, string>([
     ...stored.categories.map(({ item, updated_at }) => [`category:${item.external_id}`, updated_at] as const),
     ...stored.questions.map(({ item, updated_at }) => [`question:${item.external_id}`, updated_at] as const)
   ]);
 
   const question_categories: Array<ImportCommitCategoryItem> = [];
   const questions: Array<ImportCommitQuestionItem> = [];
-  const evidence: Array<ImportEvidence> = [];
+  const versions: Array<ImportRowVersion> = [];
   for (const { row, merged, collection } of touched) {
     const kind = collection === 'questions' ? 'question' : 'category';
     const bulk = toBulkImportItems({
@@ -325,13 +325,13 @@ function buildCommit(
     const item = row.outcome === 'create' ? whole : changedValues(whole, row);
     if (kind === 'category') question_categories.push(item as ImportCommitCategoryItem);
     else questions.push(item as ImportCommitQuestionItem);
-    evidence.push({
+    versions.push({
       kind,
       external_id: row.externalId,
-      updated_at: row.outcome === 'create' ? null : (versions.get(`${kind}:${row.externalId}`) ?? null)
+      updated_at: row.outcome === 'create' ? null : (storedVersions.get(`${kind}:${row.externalId}`) ?? null)
     });
   }
-  return { items: { question_categories, questions }, versions: evidence, acknowledged: [...acknowledged] };
+  return { items: { question_categories, questions }, versions, acknowledged: [...acknowledged] };
 }
 
 /** An update's item: the external id and each changed value whole, a removed one as `null`. */

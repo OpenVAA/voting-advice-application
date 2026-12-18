@@ -96,8 +96,14 @@ describe('instanceStaticSettings', { timeout: 30_000 }, () => {
 });
 
 describe('the package build', { timeout: 60_000 }, () => {
-  /** A literal only the `orderKeys` module contains. It guards `orderKeys`; other admin-only modules are not covered here. */
+  /** A literal only the `orderKeys` module contains. */
   const ORDER_KEYS_MARKER = 'The stored rows repeat an id.';
+
+  /** A literal only `questionAdmin.schema.ts` contains. */
+  const QUESTION_ADMIN_MARKER = 'organization_count';
+
+  /** A literal only `questionInterchange.schema.ts` contains. */
+  const QUESTION_INTERCHANGE_MARKER = 'openvaa-questions';
 
   /**
    * The package's own tsup options.
@@ -176,7 +182,7 @@ describe('the package build', { timeout: 60_000 }, () => {
     return code;
   }
 
-  it('keeps the orderKeys code out of the chunks of an entry that does not import it', async () => {
+  it('keeps the orderKeys and question admin and interchange code out of the chunks of an entry that does not import it', async () => {
     const outDir = await buildPackage();
     const probeDir = makeDir();
     const indexPath = join(outDir, 'index.js');
@@ -189,7 +195,7 @@ describe('the package build', { timeout: 60_000 }, () => {
     );
     writeFileSync(
       admin,
-      `import { diffToMoves } from ${JSON.stringify(indexPath)};\nconsole.log(diffToMoves([], []));\n`,
+      `import { orderKeyMoves } from ${JSON.stringify(indexPath)};\nconsole.log(orderKeyMoves([], []));\n`,
       'utf8'
     );
     const result = await viteBuild({
@@ -211,7 +217,9 @@ describe('the package build', { timeout: 60_000 }, () => {
       .flatMap((output) => output.output)
       .filter((item): item is Rolldown.OutputChunk => item.type === 'chunk');
     expect(closureCode(chunks, 'admin')).toContain(ORDER_KEYS_MARKER);
-    expect(closureCode(chunks, 'voter')).not.toContain(ORDER_KEYS_MARKER);
+    const voterCode = closureCode(chunks, 'voter');
+    for (const marker of [ORDER_KEYS_MARKER, QUESTION_ADMIN_MARKER, QUESTION_INTERCHANGE_MARKER])
+      expect(voterCode).not.toContain(marker);
   });
 
   it('emits only Node-resolvable ESM', async () => {

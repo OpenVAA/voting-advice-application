@@ -12,8 +12,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => {
-  const readQuestionManagement = vi.fn();
-  const questionAnswerCounts = vi.fn();
+  const listQuestionsAndCategories = vi.fn();
+  const getQuestionAnswerCounts = vi.fn();
   const getElectionData = vi.fn();
   const getConstituencyData = vi.fn();
   const getQuestion = vi.fn();
@@ -25,8 +25,8 @@ const mocks = vi.hoisted(() => {
   const reorderQuestions = vi.fn();
   const requireAdminIdentity = vi.fn();
   return {
-    readQuestionManagement,
-    questionAnswerCounts,
+    listQuestionsAndCategories,
+    getQuestionAnswerCounts,
     getElectionData,
     getConstituencyData,
     getQuestion,
@@ -38,8 +38,8 @@ const mocks = vi.hoisted(() => {
     reorderQuestions,
     requireAdminIdentity,
     createAdminWriter: vi.fn(() => ({
-      readQuestionManagement,
-      questionAnswerCounts,
+      listQuestionsAndCategories,
+      getQuestionAnswerCounts,
       getQuestion,
       getQuestionCategory,
       setQuestionDraft,
@@ -101,8 +101,8 @@ function runLoad(admitted = true, search = '') {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.readQuestionManagement.mockResolvedValue({ type: 'success', categories: CATEGORIES, questions: QUESTIONS });
-  mocks.questionAnswerCounts.mockResolvedValue({ type: 'success', counts: COUNTS });
+  mocks.listQuestionsAndCategories.mockResolvedValue({ type: 'success', categories: CATEGORIES, questions: QUESTIONS });
+  mocks.getQuestionAnswerCounts.mockResolvedValue({ type: 'success', counts: COUNTS });
   mocks.getElectionData.mockResolvedValue(ELECTIONS);
   mocks.getConstituencyData.mockResolvedValue(CONSTITUENCIES);
   for (const mock of [
@@ -134,8 +134,8 @@ describe('questions list load', () => {
     });
     expect(mocks.createAdminWriter).not.toHaveBeenCalled();
     expect(mocks.createDataProvider).not.toHaveBeenCalled();
-    expect(mocks.readQuestionManagement).not.toHaveBeenCalled();
-    expect(mocks.questionAnswerCounts).not.toHaveBeenCalled();
+    expect(mocks.listQuestionsAndCategories).not.toHaveBeenCalled();
+    expect(mocks.getQuestionAnswerCounts).not.toHaveBeenCalled();
   });
 
   it('passes the rows through untouched and the counts as a plain object', async () => {
@@ -146,12 +146,12 @@ describe('questions list load', () => {
     expect(data.counts).toEqual({ [QUESTION_ID]: { candidates: 3, organizations: 1 } });
     expect(data.counts).not.toBeInstanceOf(Map);
     expect(data.error).toBe(false);
-    expect(mocks.readQuestionManagement).toHaveBeenCalledTimes(1);
-    expect(mocks.questionAnswerCounts).toHaveBeenCalledTimes(1);
+    expect(mocks.listQuestionsAndCategories).toHaveBeenCalledTimes(1);
+    expect(mocks.getQuestionAnswerCounts).toHaveBeenCalledTimes(1);
   });
 
   it('counts failure keeps the list', async () => {
-    mocks.questionAnswerCounts.mockResolvedValue({ type: 'failure' });
+    mocks.getQuestionAnswerCounts.mockResolvedValue({ type: 'failure' });
     const data = await runLoad();
     expect(data.counts).toBeNull();
     expect(data.categories).toBe(CATEGORIES);
@@ -160,7 +160,7 @@ describe('questions list load', () => {
   });
 
   it('rows failure → error without throwing', async () => {
-    mocks.readQuestionManagement.mockResolvedValue({ type: 'failure' });
+    mocks.listQuestionsAndCategories.mockResolvedValue({ type: 'failure' });
     const data = await runLoad();
     expect(data.error).toBe(true);
     expect(data.categories).toEqual([]);

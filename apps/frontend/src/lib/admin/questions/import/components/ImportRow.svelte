@@ -150,7 +150,7 @@ One row of the question import's preview, as a card in a list.
           ? t('adminApp.questions.editor.confirm.countsUnknown')
           : t('adminApp.questions.editor.confirm.counts', {
               candidates: row.acknowledge.counts.candidates,
-              parties: row.acknowledge.counts.parties
+              parties: row.acknowledge.counts.organizations
             })}
       </p>
       <SemanticChanges changes={row.acknowledge.changes} data-testid="admin-import-semantic" />

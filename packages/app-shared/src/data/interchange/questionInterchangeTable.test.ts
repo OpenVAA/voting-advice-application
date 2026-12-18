@@ -8,10 +8,11 @@ import { parseQuestionInterchange } from './parseQuestionInterchange';
 import { QUESTION_INTERCHANGE_CLEAR_TOKEN } from './questionInterchangeClear';
 import {
   flattenQuestionTable,
-  QUESTION_TABLE_FIXED_COLUMNS,
+  QUESTION_TABLE_LEADING_COLUMNS,
+  QUESTION_TABLE_TRAILING_COLUMNS,
   readQuestionTableRows,
   unflattenQuestionTable
-} from './questionInterchangeTable';
+} from './table';
 import { readCsv, writeCsv } from '../../utils/csv';
 import type { QuestionInterchangeParseResult } from './parseQuestionInterchange';
 import type { InterchangeCategory, InterchangeQuestion, QuestionInterchange } from './questionInterchange.schema';
@@ -22,7 +23,7 @@ import type {
   QuestionTableParseResult,
   QuestionTableRowRead,
   QuestionTableRowsResult
-} from './questionInterchangeTable';
+} from './table';
 
 const fixtureInput = JSON.parse(
   readFileSync(new URL('./fixtures/allQuestionTypes.v1.json', import.meta.url), 'utf8')
@@ -87,7 +88,7 @@ function semicolonLfCsv(rows: ReadonlyArray<ReadonlyArray<string>>): Uint8Array 
   return new TextEncoder().encode(rows.map((row) => row.map(quote).join(';') + '\n').join(''));
 }
 
-/** Document to table to CSV bytes to table to document, under a Columns setting. */
+/** Document to table to CSV bytes to table to document, under an expansion. */
 function roundTrip(document: QuestionInterchange, expansion?: QuestionTableExpansion): QuestionInterchange {
   return dataOf(unflattenQuestionTable(rowsOf(writeCsv(flattenQuestionTable(document, { expansion })))));
 }
@@ -123,10 +124,10 @@ describe('flattenQuestionTable', () => {
   it('Default layout: writes the fixed columns in order around one column per localized field and locale, choice labels after choices, categories first', () => {
     const rows = flattenQuestionTable(fixture);
     const header = rows[0];
-    expect(header.slice(0, 8)).toEqual(QUESTION_TABLE_FIXED_COLUMNS.slice(0, 8));
+    expect(header.slice(0, 8)).toEqual(QUESTION_TABLE_LEADING_COLUMNS);
     expect(header.slice(8, 14)).toEqual(['name.en', 'name.fi', 'short_name.en', 'short_name.fi', 'info.en', 'info.fi']);
     expect(header.slice(14).filter((column) => !column.startsWith('choices.'))).toEqual(
-      QUESTION_TABLE_FIXED_COLUMNS.slice(8)
+      QUESTION_TABLE_TRAILING_COLUMNS
     );
     const choices = header.indexOf('choices');
     const labelColumns = header.filter((column) => column.startsWith('choices.'));
@@ -155,7 +156,7 @@ describe('flattenQuestionTable', () => {
   });
 });
 
-describe('the Columns setting', () => {
+describe('the expansion', () => {
   const LIKERT = doc(
     [{ external_id: 'c1', name: { en: 'One' }, category_type: 'opinion', color: { normal: '#000' } }],
     [
@@ -648,7 +649,7 @@ describe('the spreadsheet pitfalls fixture', () => {
   });
 });
 
-describe('every Columns setting round-trips through CSV bytes', () => {
+describe('every expansion round-trips through CSV bytes', () => {
   /** A fixture question whose custom_data also carries keys an admin job writes. */
   function withJobKeys(question: InterchangeQuestion): InterchangeQuestion {
     return {

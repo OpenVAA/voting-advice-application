@@ -11,9 +11,10 @@ import type {
 } from '@openvaa/app-shared';
 import type { FieldChange } from '#lib/admin/questions/import/fieldChanges.ts';
 import type { SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
+import type { AnswerTotal } from '#lib/api/adminWriter.ts';
 
 /**
- * The contract of the question import's planner: what it reads (a patch, a snapshot of the stored rows, answer counts and the server's verdicts) and what it answers (one outcome per row, the notices, the acknowledgement set and the commit with its staleness evidence). The browser's preview, the server's check and commit actions and the dialog's components share these types.
+ * The contract of the question import's planner: what it reads (a patch, a snapshot of the stored rows, answer counts and the server's verdicts) and what it answers (one outcome per row, the notices, the acknowledgement set and the commit with its row versions). The browser's preview, the server's check and commit actions and the dialog's components share these types.
  */
 
 /**
@@ -32,9 +33,6 @@ export type ImportStoredSnapshot = {
   unservedLocales?: Array<string>;
 };
 
-/** The number of candidates' and parties' answers to one question, or `null` when they could not be counted. */
-export type ImportAnswerCounts = { candidates: number; parties: number } | null;
-
 /**
  * The input of the planner.
  * - `patch`: the file read as a patch.
@@ -47,7 +45,7 @@ export type ImportAnswerCounts = { candidates: number; parties: number } | null;
 export type PlanQuestionImportInput = {
   patch: QuestionImportPatch;
   stored: ImportStoredSnapshot;
-  counts: Record<string, ImportAnswerCounts>;
+  counts: Record<string, AnswerTotal | null>;
   answersFit?: Record<string, boolean>;
   locales: ReadonlyArray<string>;
   defaultLocale: string;
@@ -151,13 +149,13 @@ export type ImportPlanRow = {
   changes: Array<FieldChange>;
   issues: Array<ImportIssue>;
   notices: Array<ImportNotice>;
-  acknowledge?: { changes: Array<SemanticChange>; counts: ImportAnswerCounts };
+  acknowledge?: { changes: Array<SemanticChange>; counts: AnswerTotal | null };
   names: { file?: LocalizedString; stored?: LocalizedString };
   categoryExternalId?: string;
 };
 
 /** The version a commit expects of one row it touches: the stored `updated_at`, or `null` for an external id it creates, which must still be free. */
-export type ImportEvidence = { kind: 'category' | 'question'; external_id: string; updated_at: string | null };
+export type ImportRowVersion = { kind: 'category' | 'question'; external_id: string; updated_at: string | null };
 
 /** The values of a bulk import item made optional and clearable, as an update carries only what changes and `null` for a cleared value. */
 type CommitItem<TItem extends { external_id: string }> = { external_id: string } & {
@@ -175,7 +173,7 @@ export type ImportCommitQuestionItem = CommitItem<BulkImportQuestionItem>;
  */
 export type ImportCommit = {
   items: { question_categories: Array<ImportCommitCategoryItem>; questions: Array<ImportCommitQuestionItem> };
-  versions: Array<ImportEvidence>;
+  versions: Array<ImportRowVersion>;
   acknowledged: Array<string>;
 };
 

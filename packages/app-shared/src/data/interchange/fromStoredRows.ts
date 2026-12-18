@@ -1,6 +1,7 @@
-import { parseQuestionInterchange } from './parseQuestionInterchange';
+import { mapLocalizedValues } from './localizedValues';
+import { LOCALIZED_CUSTOM_DATA_KEYS, parseQuestionInterchange } from './parseQuestionInterchange';
 import { QUESTION_INTERCHANGE_FORMAT, QUESTION_INTERCHANGE_VERSION } from './questionInterchange.schema';
-import { staticSettings } from '../../settings/staticSettings';
+import { supportedLocaleCodes } from '../../settings/supportedLocaleCodes';
 import { isPlainObject } from '../utils/isPlainObject';
 import type { QuestionInterchange } from './questionInterchange.schema';
 import type { InterchangeIssue } from './questionInterchangeErrors';
@@ -101,7 +102,7 @@ const QUESTION_COLUMNS = [
  *
  * A stored null becomes an absent key. A question's `category_id` becomes the external id of the given category with that id, and `election_ids` and `constituency_ids` become `elections` and `constituencies` through the lookups; a stored `[]` stays `[]`. Images are not part of the format in version 1: a stored image is left out and reported as an `image_omitted` notice at its row's path. A row without an external id answers `missing_external_id`, an id with no external id to map to `unresolved_reference` with the id as `params.id`. The mapped document is then run through `parseQuestionInterchange`, so the output is canonical and a stored value the format refuses answers that parse's issues.
  *
- * With `unservedLocales: 'drop'`, every key outside the locales is first removed from each row's `name`, `short_name` and `info` and from each choice's label object, and the removed locales are reported in `unservedLocales`. A localized value left with no key is left out; a choice label left with no key stays an empty object, and a plain-string label is kept as it is. A row refused for any other reason still answers its issue.
+ * With `unservedLocales: 'drop'`, every key outside the locales is first removed from each row's `name`, `short_name` and `info`, from each choice's label object and from each localized record of a question's `custom_data` (`infoSections`, `terms`, `arguments`), and the removed locales are reported in `unservedLocales`. A localized value left with no key is left out; a choice label left with no key stays an empty object, and a plain-string label is kept as it is. A row refused for any other reason still answers its issue.
  * @param input - The rows, the scope lookups, optionally the locales and what an unserved locale key does.
  * @returns The canonical document with its notices, or the issues that prevent it.
  */
@@ -111,36 +112,38 @@ export function questionInterchangeFromStoredRows(
   const issues: Array<InterchangeIssue> = [];
   const notices: Array<InterchangeIssue> = [];
   const categoryExternalIds = new Map(input.categories.map(({ id, external_id }) => [id, external_id]));
-  const served = new Set(input.locales ?? staticSettings.supportedLocales.map(({ code }) => code));
+  const served = new Set(input.locales ?? supportedLocaleCodes());
   const dropped = new Set<string>();
   const drop = input.unservedLocales === 'drop';
 
-  /** A localized value without its unserved keys; `null` when none is left. */
-  function servedValue(value: unknown): unknown {
-    if (!isPlainObject(value)) return value;
+  /** A localized value without its unserved keys; `undefined` when none is left. */
+  function servedValue(value: Record<string, unknown>): Record<string, unknown> | undefined {
     const kept: Record<string, unknown> = {};
     for (const [locale, text] of Object.entries(value)) {
       if (served.has(locale)) kept[locale] = text;
       else dropped.add(locale);
     }
-    return Object.keys(kept).length ? kept : null;
+    return Object.keys(kept).length ? kept : undefined;
   }
 
-  /** The row without its unserved locale keys, when they are dropped. */
-  function servedRow<TRow extends StoredQuestionCategoryRow | StoredQuestionRow>(row: TRow): TRow {
+  /** The row without its unserved locale keys, when they are dropped. A choice label left with no key stays an empty object. */
+  function servedRow<TRow extends StoredQuestionCategoryRow | StoredQuestionRow>(row: TRow, isQuestion: boolean): TRow {
     if (!drop) return row;
-    const copy = {
-      ...row,
-      name: servedValue(row.name),
-      short_name: servedValue(row.short_name),
-      info: servedValue(row.info)
-    };
-    if ('choices' in copy && Array.isArray(copy.choices))
-      copy.choices = copy.choices.map((choice: unknown) =>
-        isPlainObject(choice) && isPlainObject(choice.label)
-          ? { ...choice, label: servedValue(choice.label) ?? {} }
-          : choice
-      );
+    const copy = mapLocalizedValues(
+      row,
+      (value, path) => servedValue(value) ?? (path[0] === 'choices' ? {} : undefined)
+    );
+    if (isQuestion && isPlainObject(copy.custom_data)) {
+      const customData: Record<string, unknown> = { ...copy.custom_data };
+      for (const key of LOCALIZED_CUSTOM_DATA_KEYS) {
+        const value = customData[key];
+        if (!isPlainObject(value)) continue;
+        const kept = servedValue(value);
+        if (kept) customData[key] = kept;
+        else delete customData[key];
+      }
+      copy.custom_data = customData;
+    }
     return copy;
   }
 
@@ -192,26 +195,30 @@ export function questionInterchangeFromStoredRows(
     if (row.image !== null && row.image !== undefined) notices.push({ code: 'image_omitted', path });
   }
 
-  const question_categories = input.categories.map(servedRow).map((row, index) => {
-    const path: [string, number] = ['question_categories', index];
-    noteImage(row, path);
-    return { ...externalIdOf(row, path), ...presentColumns(row, CATEGORY_COLUMNS), ...scopeKeys(row, path) };
-  });
+  const question_categories = input.categories
+    .map((row) => servedRow(row, false))
+    .map((row, index) => {
+      const path: [string, number] = ['question_categories', index];
+      noteImage(row, path);
+      return { ...externalIdOf(row, path), ...presentColumns(row, CATEGORY_COLUMNS), ...scopeKeys(row, path) };
+    });
 
-  const questions = input.questions.map(servedRow).map((row, index) => {
-    const path: [string, number] = ['questions', index];
-    noteImage(row, path);
-    const category = categoryExternalIds.get(row.category_id);
-    if (!categoryExternalIds.has(row.category_id))
-      issues.push({ code: 'unresolved_reference', path: [...path, 'category'], params: { id: row.category_id } });
-    return {
-      ...externalIdOf(row, path),
-      type: row.type,
-      ...(typeof category === 'string' ? { category } : {}),
-      ...presentColumns(row, QUESTION_COLUMNS),
-      ...scopeKeys(row, path)
-    };
-  });
+  const questions = input.questions
+    .map((row) => servedRow(row, true))
+    .map((row, index) => {
+      const path: [string, number] = ['questions', index];
+      noteImage(row, path);
+      const category = categoryExternalIds.get(row.category_id);
+      if (!categoryExternalIds.has(row.category_id))
+        issues.push({ code: 'unresolved_reference', path: [...path, 'category'], params: { id: row.category_id } });
+      return {
+        ...externalIdOf(row, path),
+        type: row.type,
+        ...(typeof category === 'string' ? { category } : {}),
+        ...presentColumns(row, QUESTION_COLUMNS),
+        ...scopeKeys(row, path)
+      };
+    });
 
   if (issues.length) return { success: false, issues };
   const parsed = parseQuestionInterchange(

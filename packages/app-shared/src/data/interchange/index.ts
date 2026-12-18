@@ -10,5 +10,5 @@ export * from './questionInterchange.schema';
 export * from './questionInterchangeClear';
 export * from './questionInterchangeErrors';
 export * from './questionInterchangePaths';
-export * from './questionInterchangeTable';
+export * from './table';
 export * from './toBulkImportItems';

@@ -271,6 +271,21 @@ describe('questionInterchangeFromStoredRows with unservedLocales: drop', () => {
     });
   });
 
+  it('leaves out the unserved locales of the localized records of custom_data and lists them', () => {
+    const input = storedFixture();
+    const questionIndex = input.questions.findIndex(({ external_id }) => external_id === 'fx-q-text');
+    const question = input.questions[questionIndex];
+    input.questions[questionIndex] = {
+      ...question,
+      custom_data: { infoSections: { en: [{ title: 'T' }], da: [] }, terms: { da: [] }, arguments: { fi: [] } }
+    };
+    const result = questionInterchangeFromStoredRows({ ...input, locales, unservedLocales: 'drop' });
+    if (!result.success) throw new Error(JSON.stringify(result.issues));
+    expect(result.unservedLocales).toEqual(['da']);
+    const text = result.data.questions.find(({ external_id }) => external_id === 'fx-q-text');
+    expect(text?.custom_data).toEqual({ infoSections: { en: [{ title: 'T' }] }, arguments: { fi: [] } });
+  });
+
   it('keeps a plain-string choice label and leaves a label with no served key as an empty object', () => {
     const input = storedFixture();
     const questionIndex = input.questions.findIndex(({ external_id }) => external_id === 'fx-q-categorical');

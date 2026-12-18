@@ -88,7 +88,7 @@ export type InterchangeIssue = {
  * Whether a value is one of the interchange codes.
  * @param value - Any value.
  */
-export function isInterchangeErrorCode(value: unknown): value is InterchangeErrorCode {
+function isInterchangeErrorCode(value: unknown): value is InterchangeErrorCode {
   return typeof value === 'string' && (INTERCHANGE_ERROR_CODES as ReadonlyArray<string>).includes(value);
 }
 

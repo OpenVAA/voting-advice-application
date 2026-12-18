@@ -8,7 +8,7 @@ import {
 } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CATEGORY_EXTERNAL_ID_PATTERN, QUESTION_EXTERNAL_ID_PATTERN } from '#lib/admin/questions/externalId.ts';
-import { pickQuestionFields, QUESTION_FIELD_KEYS, SupabaseAdminWriter } from './supabaseAdminWriter';
+import { QUESTION_FIELD_KEYS, SupabaseAdminWriter } from './supabaseAdminWriter';
 import type {
   AdminQuestionCategoryRow,
   AdminQuestionEditorRow,
@@ -1240,11 +1240,11 @@ describe('SupabaseAdminWriter', () => {
       return mockSupabase._chains.filter((entry) => entry.table === table).map((entry) => entry.chain);
     }
 
-    describe('readQuestionManagement', () => {
+    describe('listQuestionsAndCategories', () => {
       it('reads both tables through the project filter in stored order, drafts included', async () => {
         mockSupabase._mockResponses.question_categories = { data: [CATEGORY], error: null };
         mockSupabase._mockResponses.questions = { data: [QUESTION], error: null };
-        await expect(writer.readQuestionManagement()).resolves.toEqual({
+        await expect(writer.listQuestionsAndCategories()).resolves.toEqual({
           type: 'success',
           categories: [CATEGORY],
           questions: [QUESTION]
@@ -1270,7 +1270,7 @@ describe('SupabaseAdminWriter', () => {
           { data: firstPage, error: null },
           { data: [{ ...QUESTION, sort_order: 1000 }], error: null }
         ];
-        const result = await writer.readQuestionManagement();
+        const result = await writer.listQuestionsAndCategories();
         if (result.type !== 'success') throw new Error(`Expected success, got ${result.type}`);
         expect(result.questions).toHaveLength(1001);
         expect(result.questions[1000].sort_order).toBe(1000);
@@ -1282,29 +1282,29 @@ describe('SupabaseAdminWriter', () => {
       it('answers failure for a row out of shape', async () => {
         mockSupabase._mockResponses.question_categories = { data: [CATEGORY], error: null };
         mockSupabase._mockResponses.questions = { data: [{ ...QUESTION, color: null }], error: null };
-        await expect(writer.readQuestionManagement()).resolves.toEqual({ type: 'failure' });
+        await expect(writer.listQuestionsAndCategories()).resolves.toEqual({ type: 'failure' });
       });
 
       it('answers failure, without throwing, for a question read error', async () => {
         mockSupabase._mockResponses.question_categories = { data: [CATEGORY], error: null };
         mockSupabase._mockResponses.questions = { data: null, error: { code: '42501', message: 'x' } };
-        await expect(writer.readQuestionManagement()).resolves.toEqual({ type: 'failure' });
+        await expect(writer.listQuestionsAndCategories()).resolves.toEqual({ type: 'failure' });
       });
 
       it('answers failure, without throwing, for a category read error', async () => {
         mockSupabase._mockResponses.question_categories = { data: null, error: { code: '57014', message: 'x' } };
         mockSupabase._mockResponses.questions = { data: [QUESTION], error: null };
-        await expect(writer.readQuestionManagement()).resolves.toEqual({ type: 'failure' });
+        await expect(writer.listQuestionsAndCategories()).resolves.toEqual({ type: 'failure' });
       });
     });
 
-    describe('questionAnswerCounts', () => {
+    describe('getQuestionAnswerCounts', () => {
       it("asks for the adapter's project and keys the counts by question", async () => {
         mockSupabase.rpc.mockResolvedValueOnce({
           data: [{ question_id: QUESTION_ID, candidate_count: 3, organization_count: 1 }],
           error: null
         });
-        const result = await writer.questionAnswerCounts();
+        const result = await writer.getQuestionAnswerCounts();
         expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_question_answer_counts', { p_project_id: PROJECT_ID });
         if (result.type !== 'success') throw new Error(`Expected success, got ${result.type}`);
         expect(result.counts).toBeInstanceOf(Map);
@@ -1314,12 +1314,12 @@ describe('SupabaseAdminWriter', () => {
 
       it('answers failure for an RPC error', async () => {
         mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'x' } });
-        await expect(writer.questionAnswerCounts()).resolves.toEqual({ type: 'failure' });
+        await expect(writer.getQuestionAnswerCounts()).resolves.toEqual({ type: 'failure' });
       });
 
       it('answers failure for null data', async () => {
         mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
-        await expect(writer.questionAnswerCounts()).resolves.toEqual({ type: 'failure' });
+        await expect(writer.getQuestionAnswerCounts()).resolves.toEqual({ type: 'failure' });
       });
 
       it('answers failure for a malformed row', async () => {
@@ -1327,7 +1327,7 @@ describe('SupabaseAdminWriter', () => {
           data: [{ question_id: QUESTION_ID, candidate_count: -1, organization_count: 0 }],
           error: null
         });
-        await expect(writer.questionAnswerCounts()).resolves.toEqual({ type: 'failure' });
+        await expect(writer.getQuestionAnswerCounts()).resolves.toEqual({ type: 'failure' });
       });
     });
 
@@ -1580,16 +1580,18 @@ describe('SupabaseAdminWriter', () => {
     });
 
     describe('getQuestion', () => {
-      it('reads the question and its category through the project filter', async () => {
-        mockSupabase._mockResponses.questions = { data: QUESTION, error: null };
+      const EDITOR_ROW: AdminQuestionEditorRow = { ...QUESTION, custom_data: null, allow_open: null, required: null };
+
+      it('reads the question with the editor columns and its category through the project filter', async () => {
+        mockSupabase._mockResponses.questions = { data: EDITOR_ROW, error: null };
         mockSupabase._mockResponses.question_categories = { data: CATEGORY, error: null };
         await expect(writer.getQuestion(QUESTION_ID)).resolves.toEqual({
           type: 'success',
-          question: QUESTION,
+          question: EDITOR_ROW,
           category: CATEGORY
         });
         const [questionChain] = chainsOf('questions');
-        expect(questionChain.select).toHaveBeenCalledWith(ADMIN_QUESTION_COLUMNS);
+        expect(questionChain.select).toHaveBeenCalledWith(ADMIN_QUESTION_EDITOR_COLUMNS);
         expect(questionChain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
         expect(questionChain.eq).toHaveBeenCalledWith('id', QUESTION_ID);
         const [categoryChain] = chainsOf('question_categories');
@@ -1605,8 +1607,19 @@ describe('SupabaseAdminWriter', () => {
       it('answers failure for a read error or a row out of shape', async () => {
         mockSupabase._mockResponses.questions = { data: null, error: { code: '42501', message: 'x' } };
         await expect(writer.getQuestion(QUESTION_ID)).resolves.toEqual({ type: 'failure' });
-        mockSupabase._mockResponses.questions = { data: { ...QUESTION, draft: 'no' }, error: null };
+        mockSupabase._mockResponses.questions = { data: { ...EDITOR_ROW, draft: 'no' }, error: null };
         await expect(writer.getQuestion(QUESTION_ID)).resolves.toEqual({ type: 'failure' });
+        mockSupabase._mockResponses.questions = { data: { ...EDITOR_ROW, custom_data: [1] }, error: null };
+        await expect(writer.getQuestion(QUESTION_ID)).resolves.toEqual({ type: 'failure' });
+      });
+
+      it('answers failure for a read error, logged by its code only', async () => {
+        mockSupabase._mockResponses.questions = { data: null, error: { code: '57014', message: 'secret text' } };
+        const { result, records } = await withCapturedLogs(() => writer.getQuestion(QUESTION_ID));
+        expect(result).toEqual({ type: 'failure' });
+        expect(records).toHaveLength(1);
+        expect(JSON.stringify(records[0])).toContain('57014');
+        expect(JSON.stringify(records[0])).not.toContain('secret');
       });
     });
 
@@ -1859,13 +1872,6 @@ describe('SupabaseAdminWriter', () => {
     });
 
     describe('question editor', () => {
-      const EDITOR_ROW: AdminQuestionEditorRow = {
-        ...QUESTION,
-        custom_data: { fillingInfo: { en: 'Pick one.' }, jobKey: 'kept' },
-        allow_open: false,
-        required: true
-      };
-
       const FIELDS: AdminQuestionFields = {
         name: { en: 'Taxes should be lowered.' },
         type: 'singleChoiceOrdinal',
@@ -1874,40 +1880,6 @@ describe('SupabaseAdminWriter', () => {
         entity_type: ['candidate'],
         required: true
       };
-
-      describe('getQuestionForEditor', () => {
-        it('reads the editor columns of one question through the project filter', async () => {
-          mockSupabase._mockResponses.questions = { data: EDITOR_ROW, error: null };
-          await expect(writer.getQuestionForEditor(QUESTION_ID)).resolves.toEqual({
-            type: 'success',
-            question: EDITOR_ROW
-          });
-          const [chain] = chainsOf('questions');
-          expect(chain.select).toHaveBeenCalledWith(ADMIN_QUESTION_EDITOR_COLUMNS);
-          expect(chain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
-          expect(chain.eq).toHaveBeenCalledWith('id', QUESTION_ID);
-          expect(chainsOf('question_categories')).toHaveLength(0);
-        });
-
-        it('answers not-found when no question is visible', async () => {
-          mockSupabase._mockResponses.questions = { data: null, error: null };
-          await expect(writer.getQuestionForEditor(QUESTION_ID)).resolves.toEqual({ type: 'not-found' });
-        });
-
-        it('answers failure for a row out of shape', async () => {
-          mockSupabase._mockResponses.questions = { data: { ...EDITOR_ROW, custom_data: [1] }, error: null };
-          await expect(writer.getQuestionForEditor(QUESTION_ID)).resolves.toEqual({ type: 'failure' });
-        });
-
-        it('answers failure for a read error, logged by its code only', async () => {
-          mockSupabase._mockResponses.questions = { data: null, error: { code: '57014', message: 'secret text' } };
-          const { result, records } = await withCapturedLogs(() => writer.getQuestionForEditor(QUESTION_ID));
-          expect(result).toEqual({ type: 'failure' });
-          expect(records).toHaveLength(1);
-          expect(JSON.stringify(records[0])).toContain('57014');
-          expect(JSON.stringify(records[0])).not.toContain('secret');
-        });
-      });
 
       describe('listQuestionCategories', () => {
         it('reads the categories through the project filter in key order', async () => {
@@ -1930,12 +1902,12 @@ describe('SupabaseAdminWriter', () => {
         });
       });
 
-      describe('lastQuestionSortOrder', () => {
-        it('answers the highest key of the category', async () => {
+      describe('nextSortOrder', () => {
+        it('answers a key after the highest key of the category', async () => {
           mockSupabase._mockResponses.questions = { data: [{ sort_order: 4.5 }], error: null };
-          await expect(writer.lastQuestionSortOrder(CATEGORY_ID)).resolves.toEqual({
+          await expect(writer.nextSortOrder(CATEGORY_ID)).resolves.toEqual({
             type: 'success',
-            sortOrder: 4.5
+            sortOrder: 5.5
           });
           const [chain] = chainsOf('questions');
           expect(chain.select).toHaveBeenCalledWith('sort_order');
@@ -1946,7 +1918,7 @@ describe('SupabaseAdminWriter', () => {
           expect(mockSupabase.rpc).not.toHaveBeenCalled();
         });
 
-        it("keys the category's questions without a key, keeping their stored order, and answers the highest key", async () => {
+        it("keys the category's questions without a key, keeping their stored order, and answers a key after the highest", async () => {
           const OTHER_CATEGORY = '33333333-3333-4333-8333-333333333339';
           const Q1 = '44444444-4444-4444-8444-444444444441';
           const Q2 = '44444444-4444-4444-8444-444444444442';
@@ -1974,7 +1946,7 @@ describe('SupabaseAdminWriter', () => {
             }
           ];
           mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: null });
-          await expect(writer.lastQuestionSortOrder(CATEGORY_ID)).resolves.toEqual({ type: 'success', sortOrder: 3 });
+          await expect(writer.nextSortOrder(CATEGORY_ID)).resolves.toEqual({ type: 'success', sortOrder: 4 });
           expect(mockSupabase.rpc).toHaveBeenCalledTimes(1);
           expect(mockSupabase.rpc).toHaveBeenCalledWith('admin_reorder_questions', {
             p_project_id: PROJECT_ID,
@@ -1993,17 +1965,24 @@ describe('SupabaseAdminWriter', () => {
             { data: [{ id: QUESTION_ID, category_id: CATEGORY_ID, sort_order: null }], error: null }
           ];
           mockSupabase.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'x' } });
-          await expect(writer.lastQuestionSortOrder(CATEGORY_ID)).resolves.toEqual({ type: 'failure' });
+          await expect(writer.nextSortOrder(CATEGORY_ID)).resolves.toEqual({ type: 'failure' });
         });
 
-        it('answers null for an empty category and failure for a read error', async () => {
+        it('answers 0 for an empty category and failure for a read error', async () => {
           mockSupabase._mockResponses.questions = { data: [], error: null };
-          await expect(writer.lastQuestionSortOrder(CATEGORY_ID)).resolves.toEqual({
-            type: 'success',
-            sortOrder: null
-          });
+          await expect(writer.nextSortOrder(CATEGORY_ID)).resolves.toEqual({ type: 'success', sortOrder: 0 });
           mockSupabase._mockResponses.questions = { data: null, error: { code: '57014', message: 'x' } };
-          await expect(writer.lastQuestionSortOrder(CATEGORY_ID)).resolves.toEqual({ type: 'failure' });
+          await expect(writer.nextSortOrder(CATEGORY_ID)).resolves.toEqual({ type: 'failure' });
+        });
+
+        it("answers a key after the project's categories for null", async () => {
+          mockSupabase._mockResponses.question_categories = { data: [{ sort_order: 2 }], error: null };
+          await expect(writer.nextSortOrder(null)).resolves.toEqual({ type: 'success', sortOrder: 3 });
+          const [chain] = chainsOf('question_categories');
+          expect(chain.select).toHaveBeenCalledWith('sort_order');
+          expect(chain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
+          expect(chain.eq).not.toHaveBeenCalledWith('category_id', expect.anything());
+          expect(chain.limit).toHaveBeenCalledWith(1);
         });
       });
 
@@ -2113,7 +2092,7 @@ describe('SupabaseAdminWriter', () => {
 
         it.each([
           ['OV007', 'changed'],
-          ['OV012', 'answers'],
+          ['OV012', 'answersInvalidated'],
           ['42501', 'forbidden'],
           ['P0001', 'invalid'],
           ['23514', 'invalid'],
@@ -2137,7 +2116,7 @@ describe('SupabaseAdminWriter', () => {
             error: { code: 'OV012', message: 'answers of entity 33333333-3333-4333-8333-333333333333' }
           };
           const answers = await withCapturedLogs(() => writer.saveQuestion(QUESTION_ID, { choices: [] }, VERSION));
-          expect(answers.result).toEqual({ type: 'answers' });
+          expect(answers.result).toEqual({ type: 'answersInvalidated' });
           expect(JSON.stringify(answers.records)).not.toContain('33333333');
           mockSupabase._mockResponses.questions = { data: null, error: { code: 'XX000', message: 'secret text' } };
           const { result, records } = await withCapturedLogs(() =>
@@ -2150,12 +2129,7 @@ describe('SupabaseAdminWriter', () => {
         });
       });
 
-      describe('pickQuestionFields', () => {
-        it('copies the question fields present and nothing else', () => {
-          const given = { name: { en: 'A' }, sort_order: 2, draft: false } as AdminQuestionFields;
-          expect(pickQuestionFields(given)).toEqual({ name: { en: 'A' }, sort_order: 2 });
-        });
-
+      describe('QUESTION_FIELD_KEYS', () => {
         it('lists every field a question write may name, and none of the protected columns', () => {
           expect([...QUESTION_FIELD_KEYS].sort()).toEqual(
             [
@@ -2222,8 +2196,8 @@ describe('SupabaseAdminWriter', () => {
       mockSupabase._mockResponses.question_categories = { data: [CATEGORY], error: null };
       mockSupabase._mockResponses.questions = { data: [QUESTION], error: null };
       mockSupabase.rpc.mockResolvedValue({ data: [], error: null });
-      await writer.readQuestionManagement();
-      await writer.questionAnswerCounts();
+      await writer.listQuestionsAndCategories();
+      await writer.getQuestionAnswerCounts();
       await writer.deleteQuestion(QUESTION_ID);
       expect(new Set(tablesReached(mockSupabase))).toEqual(new Set(['question_categories', 'questions']));
       expect(mockSupabase.rpc.mock.calls.map((call) => call[0])).toEqual(['admin_question_answer_counts']);
@@ -2293,11 +2267,11 @@ describe('SupabaseAdminWriter', () => {
       { kind: 'question' as const, external_id: 'q-1', updated_at: null }
     ];
 
-    describe('readQuestionInterchangeRows', () => {
+    describe('listQuestionInterchangeRows', () => {
       it('reads every column through the project filter, counts the images and answers the rows without them', async () => {
         mockSupabase._mockResponses.question_categories = { data: [CATEGORY_ROW], error: null };
         mockSupabase._mockResponses.questions = { data: [QUESTION_ROW], error: null };
-        const result = await writer.readQuestionInterchangeRows();
+        const result = await writer.listQuestionInterchangeRows();
         if (result.type !== 'success') throw new Error(`Expected success, got ${result.type}`);
         expect(result.imageCount).toBe(1);
         expect(result.categories).toEqual([{ ...CATEGORY_ROW, image: undefined }].map(({ image: _, ...row }) => row));
@@ -2320,7 +2294,7 @@ describe('SupabaseAdminWriter', () => {
       ])('answers failure for a row with %s', async (_case, row) => {
         mockSupabase._mockResponses.question_categories = { data: [CATEGORY_ROW], error: null };
         mockSupabase._mockResponses.questions = { data: [row], error: null };
-        const { result, records } = await withCapturedLogs(() => writer.readQuestionInterchangeRows());
+        const { result, records } = await withCapturedLogs(() => writer.listQuestionInterchangeRows());
         expect(result).toEqual({ type: 'failure' });
         expect(records.length).toBeGreaterThan(0);
       });
@@ -2328,19 +2302,19 @@ describe('SupabaseAdminWriter', () => {
       it('answers failure, without throwing, for a read error', async () => {
         mockSupabase._mockResponses.question_categories = { data: null, error: { code: '42501', message: SECRET } };
         mockSupabase._mockResponses.questions = { data: [QUESTION_ROW], error: null };
-        const { result, records } = await withCapturedLogs(() => writer.readQuestionInterchangeRows());
+        const { result, records } = await withCapturedLogs(() => writer.listQuestionInterchangeRows());
         expect(result).toEqual({ type: 'failure' });
         expect(JSON.stringify(records)).not.toContain(SECRET);
       });
     });
 
-    describe('readScopeExternalIds', () => {
+    describe('listScopeExternalIds', () => {
       it('reads the ids and external ids of both tables through the project filter', async () => {
         const election = { id: 'e1', external_id: 'el-1' };
         const constituency = { id: 'c1', external_id: null };
         mockSupabase._mockResponses.elections = { data: [election], error: null };
         mockSupabase._mockResponses.constituencies = { data: [constituency], error: null };
-        await expect(writer.readScopeExternalIds()).resolves.toEqual({
+        await expect(writer.listScopeExternalIds()).resolves.toEqual({
           type: 'success',
           elections: [election],
           constituencies: [constituency]
@@ -2355,16 +2329,16 @@ describe('SupabaseAdminWriter', () => {
       it('answers failure for a row out of shape and for a read error', async () => {
         mockSupabase._mockResponses.elections = { data: [{ id: 'e1', external_id: 'x', name: 'y' }], error: null };
         mockSupabase._mockResponses.constituencies = { data: [], error: null };
-        await expect(writer.readScopeExternalIds()).resolves.toEqual({ type: 'failure' });
+        await expect(writer.listScopeExternalIds()).resolves.toEqual({ type: 'failure' });
         mockSupabase._mockResponses.elections = { data: null, error: { code: '42501', message: 'x' } };
-        await expect(writer.readScopeExternalIds()).resolves.toEqual({ type: 'failure' });
+        await expect(writer.listScopeExternalIds()).resolves.toEqual({ type: 'failure' });
       });
     });
 
-    describe('readProjectName', () => {
+    describe('getProjectName', () => {
       it("reads the adapter's own project row and answers its name", async () => {
         mockSupabase._mockResponses.projects = { data: { name: 'Example election' }, error: null };
-        await expect(writer.readProjectName()).resolves.toBe('Example election');
+        await expect(writer.getProjectName()).resolves.toBe('Example election');
         const chain = mockSupabase._chains.find((entry) => entry.table === 'projects')!.chain;
         expect(chain.select).toHaveBeenCalledWith('name');
         expect(chain.eq).toHaveBeenCalledWith('id', PROJECT_ID);
@@ -2376,7 +2350,7 @@ describe('SupabaseAdminWriter', () => {
         ['a blank name', { data: { name: '  ' }, error: null }]
       ])('answers null for %s', async (_case, response) => {
         mockSupabase._mockResponses.projects = response;
-        await expect(writer.readProjectName()).resolves.toBeNull();
+        await expect(writer.getProjectName()).resolves.toBeNull();
       });
     });
 
@@ -2441,7 +2415,7 @@ describe('SupabaseAdminWriter', () => {
 
       it.each([
         ['OV007', 'changed'],
-        ['OV012', 'answers'],
+        ['OV012', 'answersInvalidated'],
         ['42501', 'forbidden'],
         ['P0001', 'invalid'],
         ['23514', 'invalid'],

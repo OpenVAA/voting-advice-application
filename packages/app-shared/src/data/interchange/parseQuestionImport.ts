@@ -1,18 +1,20 @@
-import { crossItemIssues } from './parseQuestionInterchange';
+import { mapLocalizedValues } from './localizedValues';
+import { crossItemIssues, LOCALIZED_CUSTOM_DATA_KEYS } from './parseQuestionInterchange';
 import {
   CategoryPatchSchema,
-  PathValueSchema,
+  ImportPathValueSchema,
   QuestionImportNoticeSchema,
   QuestionPatchSchema
 } from './questionImportPatch.schema';
 import {
   INTERCHANGE_FORBIDDEN_KEYS,
-  QUESTION_INTERCHANGE_FORMAT,
-  SUPPORTED_QUESTION_INTERCHANGE_VERSIONS
+  isSupportedQuestionInterchangeVersion,
+  QUESTION_INTERCHANGE_FORMAT
 } from './questionInterchange.schema';
 import { issuesFromZod } from './questionInterchangeErrors';
-import { readQuestionTableRows } from './questionInterchangeTable';
-import { staticSettings } from '../../settings/staticSettings';
+import { readQuestionTableRows } from './table';
+import { columnOfPath } from './table/unflattenQuestionTable';
+import { supportedLocaleCodes } from '../../settings/supportedLocaleCodes';
 import { isPlainObject } from '../utils/isPlainObject';
 import type { CsvDelimiter } from '../../utils/csv';
 import type {
@@ -24,10 +26,10 @@ import type {
   QuestionPatch
 } from './questionImportPatch.schema';
 import type { InterchangeIssue } from './questionInterchangeErrors';
-import type { QuestionTableRowRead } from './questionInterchangeTable';
+import type { QuestionTableRowRead } from './table';
 
 /**
- * The patch reading of the Admin import: a JSON or table file read into one {@link QuestionImportPatch}, whose items say only what the file gives, each with where it came from. Problems of the document as a whole refuse the file; problems of one item come back beside the accepted items, which the preview shows in its Errors section. The merge with the stored rows and the full schema run of the merged items happen when the import is planned.
+ * The patch reading of the Admin import: a JSON or table file read into one {@link QuestionImportPatch}, whose items say only what the file gives, each with where it came from. Problems of the document as a whole refuse the file; problems of one item come back beside the accepted items, so a caller can still use the accepted items. The merge with the stored rows and the full schema run of the merged items happen when the import is planned.
  */
 
 /** The answer of an import parse: the patch with the issues of the items it leaves out, or the issues that refuse the file. */
@@ -60,9 +62,6 @@ const COLLECTIONS = [
   ['question_categories', CategoryPatchSchema],
   ['questions', QuestionPatchSchema]
 ] as const;
-
-/** The localized keys of an item. */
-const LOCALIZED_KEYS = ['name', 'short_name', 'info'] as const;
 
 /** An external id a spreadsheet has turned into scientific notation, such as `1.23E+15`. */
 const SCIENTIFIC_ID_PATTERN = /^\d(\.\d+)?E\+\d+$/i;
@@ -99,7 +98,7 @@ export function parseQuestionImportJson(
         issues.push(...prefixed(issuesFromZod(parsed.error.issues, INTERCHANGE_FORBIDDEN_KEYS), collection, position));
         return;
       }
-      const served = servedLocalesOnly(parsed.data, locales, unserved);
+      const served = servedLocalesOnly(parsed.data, locales, unserved, collection === 'questions');
       if (served.issues.length) {
         issues.push(...prefixed(served.issues, collection, position));
         return;
@@ -131,7 +130,7 @@ export function parseQuestionImportTable(
     rowIssues: 'report'
   });
   if (!read.success) return read;
-  if (!(SUPPORTED_QUESTION_INTERCHANGE_VERSIONS as ReadonlyArray<number>).includes(read.version))
+  if (!isSupportedQuestionInterchangeVersion(read.version))
     return {
       success: false,
       issues: [
@@ -169,10 +168,7 @@ function envelopeIssues(input: unknown): Array<InterchangeIssue> {
   if (input.format !== QUESTION_INTERCHANGE_FORMAT) return [{ code: 'unsupported_format', path: ['format'] }];
   if (!Object.hasOwn(input, 'version')) return [{ code: 'missing_version', path: ['version'] }];
   const { version } = input;
-  if (
-    typeof version !== 'number' ||
-    !(SUPPORTED_QUESTION_INTERCHANGE_VERSIONS as ReadonlyArray<number>).includes(version)
-  )
+  if (!isSupportedQuestionInterchangeVersion(version))
     return [{ code: 'unsupported_version', path: ['version'], params: { version: String(version) } }];
   const issues: Array<InterchangeIssue> = [];
   for (const key of Object.keys(input))
@@ -190,32 +186,23 @@ function envelopeIssues(input: unknown): Array<InterchangeIssue> {
 
 /** The locales the project serves and the locales the format knows. */
 function localeSets(options: ParseQuestionImportOptions): { served: ReadonlySet<string>; known: ReadonlySet<string> } {
-  const supported = staticSettings.supportedLocales.map(({ code }) => code);
+  const supported = supportedLocaleCodes();
   const served = new Set(options.locales ?? supported);
   return { served, known: new Set([...served, ...supported]) };
 }
 
-/** A JSON item with its empty-string locale values removed, and those values as `<field>.<locale>` or `choices.<id>.label.<locale>`. */
+/** A JSON item with its empty-string locale values removed, and those values as `<field>.<locale>` or `choices.<id>.label.<locale>`. A localized value or label left without locales is dropped. */
 function withoutEmptyLocales(raw: unknown): { value: unknown; empty: Array<string> } {
   if (!isPlainObject(raw)) return { value: raw, empty: [] };
-  const value: Record<string, unknown> = { ...raw };
   const empty: Array<string> = [];
-  for (const key of LOCALIZED_KEYS) {
-    const localized = value[key];
-    if (!isPlainObject(localized)) continue;
-    const kept = withoutEmpty(localized, (locale) => empty.push(`${key}.${locale}`));
-    if (Object.keys(kept).length) value[key] = kept;
-    else delete value[key];
-  }
-  if (Array.isArray(value.choices))
-    value.choices = value.choices.map((choice: unknown) => {
-      if (!isPlainObject(choice) || !isPlainObject(choice.label)) return choice;
-      const copy: Record<string, unknown> = { ...choice };
-      const kept = withoutEmpty(choice.label, (locale) => empty.push(`choices.${String(choice.id)}.label.${locale}`));
-      if (Object.keys(kept).length) copy.label = kept;
-      else delete copy.label;
-      return copy;
-    });
+  const value = mapLocalizedValues(raw, (localized, path) => {
+    const prefix =
+      path[0] === 'choices'
+        ? `choices.${String((raw.choices as Array<{ id?: unknown }>)[path[1] as number].id)}.label`
+        : path[0];
+    const kept = withoutEmpty(localized, (locale) => empty.push(`${prefix}.${locale}`));
+    return Object.keys(kept).length ? kept : undefined;
+  });
   return { value, empty };
 }
 
@@ -231,42 +218,38 @@ function withoutEmpty(value: Record<string, unknown>, onEmpty: (locale: string) 
 }
 
 /**
- * A parsed item with only the locales the project serves: a value of another known locale is dropped and its locale added to `unserved`, of an unknown locale answered with `invalid_locale` at its path relative to the item. A localized value or label left without locales is dropped.
+ * A parsed item with only the locales the project serves: a value of another known locale is dropped and its locale added to `unserved`, of an unknown locale answered with `invalid_locale` at its path relative to the item. A localized value, label or localized record of a question's `custom_data` left without locales is dropped.
  */
 function servedLocalesOnly<TItem extends CategoryPatch | QuestionPatch>(
   item: TItem,
   { served, known }: { served: ReadonlySet<string>; known: ReadonlySet<string> },
-  unserved: Array<string>
+  unserved: Array<string>,
+  isQuestion: boolean
 ): { item: TItem; issues: Array<InterchangeIssue> } {
   const issues: Array<InterchangeIssue> = [];
-  /** The served locales of one localized object at `path`. */
-  function servedOf(value: Record<string, string>, path: Array<string | number>): Record<string, string> {
-    const kept: Record<string, string> = {};
+  /** The served locales of one localized object at `path`, or `undefined` when none is left. */
+  function servedOf(value: Record<string, unknown>, path: Array<string | number>): Record<string, unknown> | undefined {
+    const kept: Record<string, unknown> = {};
     for (const [locale, text] of Object.entries(value)) {
       if (served.has(locale)) kept[locale] = text;
       else if (!known.has(locale)) issues.push({ code: 'invalid_locale', path: [...path, locale], params: { locale } });
       else if (!unserved.includes(locale)) unserved.push(locale);
     }
-    return kept;
+    return Object.keys(kept).length ? kept : undefined;
   }
-  const result: Record<string, unknown> = { ...item };
-  for (const key of LOCALIZED_KEYS) {
-    const value = item[key];
-    if (!isPlainObject(value)) continue;
-    const kept = servedOf(value as Record<string, string>, [key]);
-    if (Object.keys(kept).length) result[key] = kept;
-    else delete result[key];
+  const result = mapLocalizedValues(item, servedOf);
+  if (isQuestion && isPlainObject(result.custom_data)) {
+    const customData: Record<string, unknown> = { ...result.custom_data };
+    for (const key of LOCALIZED_CUSTOM_DATA_KEYS) {
+      const value = customData[key];
+      if (!isPlainObject(value)) continue;
+      const kept = servedOf(value, ['custom_data', key]);
+      if (kept) customData[key] = kept;
+      else delete customData[key];
+    }
+    (result as Record<string, unknown>).custom_data = customData;
   }
-  if ('choices' in item && Array.isArray(item.choices))
-    result.choices = item.choices.map((choice, index) => {
-      if (!isPlainObject(choice.label)) return choice;
-      const kept = servedOf(choice.label, ['choices', index, 'label']);
-      if (Object.keys(kept).length) return { ...choice, label: kept };
-      const copy = { ...choice };
-      delete copy.label;
-      return copy;
-    });
-  return { item: result as TItem, issues };
+  return { item: result, issues };
 }
 
 /** The issues with the path of their item put in front. */
@@ -296,7 +279,7 @@ function tableEntry(
     );
   const paths: Array<ImportPathValue> = [];
   for (const value of rowRead.paths) {
-    const checked = PathValueSchema.safeParse(value, { reportInput: true });
+    const checked = ImportPathValueSchema.safeParse(value, { reportInput: true });
     if (checked.success) paths.push(checked.data);
     else
       issues.push(
@@ -317,11 +300,7 @@ function withRowAndColumn(
   issue: InterchangeIssue,
   rowRead: Pick<QuestionTableRowRead, 'row' | 'columns'>
 ): InterchangeIssue {
-  const rest = issue.path.slice(2);
-  let column: string | undefined;
-  for (let length = rest.length; length > 0 && column === undefined; length--)
-    column = rowRead.columns[rest.slice(0, length).join('.')];
-  if (column === undefined && typeof rest[0] === 'string') column = rest[0];
+  const column = columnOfPath(issue.path.slice(2), (key) => rowRead.columns[key]);
   return column === undefined ? { ...issue, row: rowRead.row } : { ...issue, row: rowRead.row, column };
 }
 
@@ -359,7 +338,7 @@ function scientificIdNotice(
 /** The patch of the accepted entries, in file order. */
 function patchOf(entries: Entries, notices: Array<QuestionImportNotice>): QuestionImportPatch {
   return {
-    version: 1,
+    format_version: 1,
     categories: accepted<CategoryPatch>(entries.question_categories),
     questions: accepted<QuestionPatch>(entries.questions),
     notices

@@ -79,6 +79,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   // A getter, not an instance: the store builds a writer for each backend call and holds none between them.
   #dataWriter: () => UniversalDataWriter;
   #locale: () => string;
+  #questionIds: () => ReadonlySet<Id> | undefined;
 
   ////////////////////////////////////////////////////////////////////
   // Internals
@@ -140,10 +141,11 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     ) as EntityUserData<true>;
   });
 
-  constructor({ answersLocked, dataWriter, locale }: EntityUserDataStateOptions) {
+  constructor({ answersLocked, dataWriter, locale, questionIds = () => undefined }: EntityUserDataStateOptions) {
     this.#answersLocked = answersLocked;
     this.#dataWriter = dataWriter;
     this.#locale = locale;
+    this.#questionIds = questionIds;
 
     // While answers are locked nothing unsaved is kept: the drafted answers of the loaded entity are emptied and its staged properties discarded. Each is written only when it holds something, because a write of an empty value over an empty one would still replace `current` with an equal copy.
     $effect(() => {
@@ -286,6 +288,15 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   }
 
   /**
+   * The drafted answers to the questions the loaded data holds. An answer to a question hidden since it was drafted, such as one made a draft, would have the whole write refused, so it is left out.
+   */
+  #toLoadedQuestions(answers: LocalizedAnswers): LocalizedAnswers {
+    const questionIds = this.#questionIds();
+    if (!questionIds) return answers;
+    return Object.fromEntries(Object.entries(answers).filter(([questionId]) => questionIds.has(questionId)));
+  }
+
+  /**
    * Whether the entity whose draft is stored under `key` is the loaded one. Asked after an await: another entity may have been loaded, or this one left, while the backend call was in flight, and its result must not be written into another entity's data.
    */
   #isLoaded(key: string): boolean {
@@ -302,7 +313,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
 
   #unsavedQuestionIds = $derived.by(() => {
     const editedAnswers = this.#draft?.answers.current;
-    return editedAnswers ? Object.keys(editedAnswers) : [];
+    return editedAnswers ? Object.keys(this.#toLoadedQuestions(editedAnswers)) : [];
   });
 
   #unsavedProperties = $derived(givenProperties(this.#staged));
@@ -469,7 +480,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     draft: EntityDraft | undefined,
     questionIds: ReadonlyArray<Id>
   ): Promise<SaveAnswersResult> => {
-    const drafted = untrack(() => draft?.answers.current) ?? {};
+    const drafted = this.#toLoadedQuestions(untrack(() => draft?.answers.current) ?? {});
     const sent: LocalizedAnswers = JSON.parse(
       JSON.stringify(
         Object.fromEntries(Object.entries(drafted).filter(([questionId]) => questionIds.includes(questionId)))
@@ -537,7 +548,8 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   }): Promise<SaveUserDataResult> => {
     const drafted = untrack(() => draft?.answers.current);
     // A copy of what is sent, against which the draft is compared once the write is stored.
-    const answers: LocalizedAnswers | undefined = drafted && JSON.parse(JSON.stringify(drafted));
+    const answers: LocalizedAnswers | undefined =
+      drafted && JSON.parse(JSON.stringify(this.#toLoadedQuestions(drafted)));
     // The target is the entity the save was asked for, by its own type and id.
     const { type, id } = saved.entity;
     const key = editedAnswersKey({ type, id }, this.#userId ?? '');

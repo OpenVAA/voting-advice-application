@@ -40,10 +40,11 @@ import { readScopeChoices } from './scopeChoices.server';
 import type { AdminQuestionCategoryRow, AdminQuestionRow, QuestionReorderPayload } from '@openvaa/app-shared';
 import type { ReadinessReason } from '#lib/admin/questions/readiness.ts';
 import type {
-  AdminEntityUpdateOutcome,
   AnswerCountsOutcome,
+  AnswerTotal,
   DeleteCategoryOutcome,
-  DeleteOutcome
+  DeleteOutcome,
+  VersionedWriteOutcome
 } from '#lib/api/adminWriter.ts';
 import type { QuestionListConstituency, QuestionListElection } from './scopeChoices.server';
 
@@ -56,8 +57,8 @@ const LOCALES: ReadonlyArray<string> = projectLocales();
 /** How many times a write refused as `changed` is made in all, each after a fresh read. */
 const WRITE_ATTEMPTS = 2;
 
-/** The answer counts of the project's questions keyed by question id; a question with no entry has no count available. */
-export type QuestionListCounts = Record<string, { candidates: number; organizations: number }>;
+/** The answer counts of the project's questions keyed by question id; a question with no entry has no answers. */
+export type QuestionListCounts = Record<string, AnswerTotal>;
 
 export async function load({ fetch, locals, parent, url }) {
   const query = parseQuestionListQuery(url.searchParams);
@@ -76,8 +77,8 @@ export async function load({ fetch, locals, parent, url }) {
 
   const writer = createAdminWriter({ fetch, locals });
   const [rows, counts, choices] = await Promise.all([
-    writer.readQuestionManagement(),
-    writer.questionAnswerCounts(),
+    writer.listQuestionsAndCategories(),
+    writer.getQuestionAnswerCounts(),
     readScopeChoices({ fetch, locals })
   ]);
   if (rows.type !== 'success') return { ...empty, error: true };
@@ -206,7 +207,7 @@ function notReady(reasons: Array<ReadinessReason>) {
 }
 
 /** The answer to a write that did not save. */
-function writeRefusal(outcome: Exclude<AdminEntityUpdateOutcome, { type: 'saved' }>, call: string) {
+function writeRefusal(outcome: Exclude<VersionedWriteOutcome, { type: 'saved' }>, call: string) {
   if (outcome.type === 'changed') return fail(409, { type: 'changed' as const });
   if (outcome.type === 'forbidden') return forbidden();
   return internalError(LOG_PREFIX, call);

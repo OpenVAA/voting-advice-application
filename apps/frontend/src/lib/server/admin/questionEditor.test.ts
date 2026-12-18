@@ -169,20 +169,20 @@ function countsOf(candidates: number, organizations: number) {
 }
 
 const writer = {
-  getQuestionForEditor: vi.fn<QuestionEditorWriter['getQuestionForEditor']>(),
+  getQuestion: vi.fn<QuestionEditorWriter['getQuestion']>(),
   listQuestionCategories: vi.fn<QuestionEditorWriter['listQuestionCategories']>(),
-  questionAnswerCounts: vi.fn<QuestionEditorWriter['questionAnswerCounts']>(),
-  lastQuestionSortOrder: vi.fn<QuestionEditorWriter['lastQuestionSortOrder']>(),
+  getQuestionAnswerCounts: vi.fn<QuestionEditorWriter['getQuestionAnswerCounts']>(),
+  nextSortOrder: vi.fn<QuestionEditorWriter['nextSortOrder']>(),
   createQuestion: vi.fn<QuestionEditorWriter['createQuestion']>(),
   saveQuestion: vi.fn<QuestionEditorWriter['saveQuestion']>()
 } satisfies QuestionEditorWriter;
 
 beforeEach(() => {
   for (const mock of Object.values(writer)) mock.mockReset();
-  writer.getQuestionForEditor.mockResolvedValue({ type: 'success', question: storedRow() });
+  writer.getQuestion.mockResolvedValue({ type: 'success', question: storedRow(), category: CATEGORIES[0] });
   writer.listQuestionCategories.mockResolvedValue({ type: 'success', categories: CATEGORIES });
-  writer.questionAnswerCounts.mockResolvedValue(countsOf(2, 1));
-  writer.lastQuestionSortOrder.mockResolvedValue({ type: 'success', sortOrder: 4 });
+  writer.getQuestionAnswerCounts.mockResolvedValue(countsOf(2, 1));
+  writer.nextSortOrder.mockResolvedValue({ type: 'success', sortOrder: 5 });
   writer.createQuestion.mockResolvedValue({ type: 'created', id: NEW_QUESTION_ID });
   writer.saveQuestion.mockResolvedValue({ type: 'saved', version: NEW_VERSION });
 });
@@ -210,33 +210,33 @@ describe('loadQuestionEditor', () => {
       type: 'ok',
       question: storedRow(),
       categories: CATEGORIES,
-      counts: { candidates: 2, parties: 1 },
+      counts: { candidates: 2, organizations: 1 },
       initialCategoryId: null
     });
-    expect(writer.getQuestionForEditor).toHaveBeenCalledWith(QUESTION_ID);
+    expect(writer.getQuestion).toHaveBeenCalledWith(QUESTION_ID);
     expect(writer.listQuestionCategories).toHaveBeenCalledOnce();
-    expect(writer.questionAnswerCounts).toHaveBeenCalledOnce();
+    expect(writer.getQuestionAnswerCounts).toHaveBeenCalledOnce();
   });
 
   it('edit: a question with no count entry has 0 answers', async () => {
-    writer.questionAnswerCounts.mockResolvedValue({ type: 'success', counts: new Map() });
+    writer.getQuestionAnswerCounts.mockResolvedValue({ type: 'success', counts: new Map() });
     const load = await loadQuestionEditor({ writer, questionId: QUESTION_ID, categoryParam: null });
-    expect(load).toMatchObject({ type: 'ok', counts: { candidates: 0, parties: 0 } });
+    expect(load).toMatchObject({ type: 'ok', counts: { candidates: 0, organizations: 0 } });
   });
 
   it('edit: a question the admin cannot see is not-found', async () => {
-    writer.getQuestionForEditor.mockResolvedValue({ type: 'not-found' });
+    writer.getQuestion.mockResolvedValue({ type: 'not-found' });
     expect(await loadQuestionEditor({ writer, questionId: QUESTION_ID, categoryParam: null })).toEqual({
       type: 'not-found'
     });
   });
 
   it('edit: a failed question or category read is a failure', async () => {
-    writer.getQuestionForEditor.mockResolvedValue({ type: 'failure' });
+    writer.getQuestion.mockResolvedValue({ type: 'failure' });
     expect(await loadQuestionEditor({ writer, questionId: QUESTION_ID, categoryParam: null })).toEqual({
       type: 'failure'
     });
-    writer.getQuestionForEditor.mockResolvedValue({ type: 'success', question: storedRow() });
+    writer.getQuestion.mockResolvedValue({ type: 'success', question: storedRow(), category: CATEGORIES[0] });
     writer.listQuestionCategories.mockResolvedValue({ type: 'failure' });
     expect(await loadQuestionEditor({ writer, questionId: QUESTION_ID, categoryParam: null })).toEqual({
       type: 'failure'
@@ -244,7 +244,7 @@ describe('loadQuestionEditor', () => {
   });
 
   it('edit: a failed count read leaves the counts unknown', async () => {
-    writer.questionAnswerCounts.mockResolvedValue({ type: 'failure' });
+    writer.getQuestionAnswerCounts.mockResolvedValue({ type: 'failure' });
     const load = await loadQuestionEditor({ writer, questionId: QUESTION_ID, categoryParam: null });
     expect(load).toMatchObject({ type: 'ok', question: storedRow(), counts: null });
   });
@@ -257,8 +257,8 @@ describe('loadQuestionEditor', () => {
       counts: null,
       initialCategoryId: OTHER_CATEGORY_ID
     });
-    expect(writer.getQuestionForEditor).not.toHaveBeenCalled();
-    expect(writer.questionAnswerCounts).not.toHaveBeenCalled();
+    expect(writer.getQuestion).not.toHaveBeenCalled();
+    expect(writer.getQuestionAnswerCounts).not.toHaveBeenCalled();
     for (const param of [FOREIGN_CATEGORY_ID, 'junk', null])
       expect(await loadQuestionEditor({ writer, questionId: null, categoryParam: param })).toMatchObject({
         initialCategoryId: null
@@ -280,7 +280,7 @@ describe('saveQuestionEdit', () => {
   });
 
   it('a structurally malformed post → 400 malformed', async () => {
-    writer.getQuestionForEditor.mockResolvedValue({ type: 'success', question: storedOrdinal() });
+    writer.getQuestion.mockResolvedValue({ type: 'success', question: storedOrdinal(), category: CATEGORIES[0] });
     expect(await save(ordinalForm(undefined, { 'choices.order': '[{' }))).toEqual({
       status: 400,
       body: { type: 'malformed' }
@@ -306,18 +306,18 @@ describe('saveQuestionEdit', () => {
   });
 
   it('a question deleted since the page loaded → 404 refused not-found', async () => {
-    writer.getQuestionForEditor.mockResolvedValue({ type: 'not-found' });
+    writer.getQuestion.mockResolvedValue({ type: 'not-found' });
     expect(await save(numberForm())).toEqual({ status: 404, body: { type: 'refused', reason: 'not-found' } });
     expect(writer.saveQuestion).not.toHaveBeenCalled();
   });
 
   it('a version that differs from the posted one → 409 changed with the current row and fresh counts, no write', async () => {
     const current = storedRow({ updated_at: NEW_VERSION, name: { en: 'Tax policy', fi: 'Veropolitiikka' } });
-    writer.getQuestionForEditor.mockResolvedValue({ type: 'success', question: current });
-    writer.questionAnswerCounts.mockResolvedValue(countsOf(7, 2));
+    writer.getQuestion.mockResolvedValue({ type: 'success', question: current, category: CATEGORIES[0] });
+    writer.getQuestionAnswerCounts.mockResolvedValue(countsOf(7, 2));
     expect(await save(numberForm({ 'name.en': 'Tax' }))).toEqual({
       status: 409,
-      body: { type: 'changed', current, counts: { candidates: 7, parties: 2 } }
+      body: { type: 'changed', current, counts: { candidates: 7, organizations: 2 } }
     });
     expect(writer.saveQuestion).not.toHaveBeenCalled();
   });
@@ -331,21 +331,21 @@ describe('saveQuestionEdit', () => {
   });
 
   it('a semantic change to an answered question without the flag → 409 confirm with the changes and counts, no write', async () => {
-    writer.questionAnswerCounts.mockResolvedValue(countsOf(2, 1));
+    writer.getQuestionAnswerCounts.mockResolvedValue(countsOf(2, 1));
     expect(await save(numberForm({ 'settings.max': '10' }))).toEqual({
       status: 409,
       body: {
         type: 'confirm',
         changes: [{ code: 'bounds', type: 'number', keys: ['max'] }],
-        counts: { candidates: 2, parties: 1 }
+        counts: { candidates: 2, organizations: 1 }
       }
     });
     expect(writer.saveQuestion).not.toHaveBeenCalled();
   });
 
   it('a semantic change with unknown counts without the flag → 409 confirm with counts null', async () => {
-    writer.questionAnswerCounts.mockResolvedValue({ type: 'failure' });
-    writer.getQuestionForEditor.mockResolvedValue({ type: 'success', question: storedOrdinal() });
+    writer.getQuestionAnswerCounts.mockResolvedValue({ type: 'failure' });
+    writer.getQuestion.mockResolvedValue({ type: 'success', question: storedOrdinal(), category: CATEGORIES[0] });
     const reply = await save(ordinalForm(['1', '2', '4']));
     expect(reply.status).toBe(409);
     expect(reply.body).toMatchObject({ type: 'confirm', counts: null });
@@ -355,14 +355,22 @@ describe('saveQuestionEdit', () => {
   });
 
   it('filling in a missing choice label translation of an answered question → written without confirmation', async () => {
-    writer.getQuestionForEditor.mockResolvedValue({ type: 'success', question: storedOrdinalMissingFi() });
+    writer.getQuestion.mockResolvedValue({
+      type: 'success',
+      question: storedOrdinalMissingFi(),
+      category: CATEGORIES[0]
+    });
     const reply = await save(ordinalForm(['1', '2', '3'], { 'choices.c1.label.fi': 'Ehkä' }));
     expect(reply).toEqual({ status: 200, body: { type: 'saved', version: NEW_VERSION, movedTo: null } });
     expect(writer.saveQuestion).toHaveBeenCalledOnce();
   });
 
   it('changing a non-empty choice label of an answered question without the flag → 409 confirm with one choiceLabel', async () => {
-    writer.getQuestionForEditor.mockResolvedValue({ type: 'success', question: storedOrdinalMissingFi() });
+    writer.getQuestion.mockResolvedValue({
+      type: 'success',
+      question: storedOrdinalMissingFi(),
+      category: CATEGORIES[0]
+    });
     const reply = await save(
       ordinalForm(['1', '2', '3'], { 'choices.c1.label.en': 'Perhaps', 'choices.c1.label.fi': '' })
     );
@@ -391,14 +399,14 @@ describe('saveQuestionEdit', () => {
   });
 
   it('a semantic change to a question with no answers → written without confirmation', async () => {
-    writer.questionAnswerCounts.mockResolvedValue(countsOf(0, 0));
+    writer.getQuestionAnswerCounts.mockResolvedValue(countsOf(0, 0));
     const reply = await save(numberForm({ 'settings.max': '10' }));
     expect(reply.body.type).toBe('saved');
     expect(writer.saveQuestion).toHaveBeenCalledOnce();
   });
 
   it('a text-only change → only the changed columns, with the posted version', async () => {
-    writer.getQuestionForEditor.mockResolvedValue({ type: 'success', question: storedText() });
+    writer.getQuestion.mockResolvedValue({ type: 'success', question: storedText(), category: CATEGORIES[0] });
     const reply = await save(textForm({ 'name.en': 'Tax policy' }));
     expect(reply).toEqual({ status: 200, body: { type: 'saved', version: NEW_VERSION, movedTo: null } });
     expect(writer.saveQuestion).toHaveBeenCalledWith(QUESTION_ID, { name: { en: 'Tax policy', fi: 'Verot' } }, VERSION);
@@ -420,20 +428,10 @@ describe('saveQuestionEdit', () => {
       status: 200,
       body: { type: 'saved', version: NEW_VERSION, movedTo: OTHER_CATEGORY_ID }
     });
-    expect(writer.lastQuestionSortOrder).toHaveBeenCalledWith(OTHER_CATEGORY_ID);
+    expect(writer.nextSortOrder).toHaveBeenCalledWith(OTHER_CATEGORY_ID);
     expect(writer.saveQuestion).toHaveBeenCalledWith(
       QUESTION_ID,
       { category_id: OTHER_CATEGORY_ID, sort_order: 5 },
-      VERSION
-    );
-  });
-
-  it('a move to an empty category → sort_order 0', async () => {
-    writer.lastQuestionSortOrder.mockResolvedValue({ type: 'success', sortOrder: null });
-    await save(numberForm({ category_id: OTHER_CATEGORY_ID }));
-    expect(writer.saveQuestion).toHaveBeenCalledWith(
-      QUESTION_ID,
-      { category_id: OTHER_CATEGORY_ID, sort_order: 0 },
       VERSION
     );
   });
@@ -443,14 +441,14 @@ describe('saveQuestionEdit', () => {
     expect(reply.body).toEqual({
       type: 'confirm',
       changes: [{ code: 'categoryType', from: 'opinion', to: 'info' }],
-      counts: { candidates: 2, parties: 1 }
+      counts: { candidates: 2, organizations: 1 }
     });
-    expect(writer.lastQuestionSortOrder).not.toHaveBeenCalled();
+    expect(writer.nextSortOrder).not.toHaveBeenCalled();
     expect(writer.saveQuestion).not.toHaveBeenCalled();
   });
 
   it('a failed key read for a move → 500 refused failure, no write', async () => {
-    writer.lastQuestionSortOrder.mockResolvedValue({ type: 'failure' });
+    writer.nextSortOrder.mockResolvedValue({ type: 'failure' });
     expect(await save(numberForm({ category_id: OTHER_CATEGORY_ID }))).toEqual({
       status: 500,
       body: { type: 'refused', reason: 'failure' }
@@ -461,21 +459,21 @@ describe('saveQuestionEdit', () => {
   it('a write refused as changed → re-read, 409 changed with the current row and counts', async () => {
     const current = storedText();
     current.updated_at = NEW_VERSION;
-    writer.getQuestionForEditor
-      .mockResolvedValueOnce({ type: 'success', question: storedText() })
-      .mockResolvedValueOnce({ type: 'success', question: current });
-    writer.questionAnswerCounts.mockResolvedValueOnce(countsOf(2, 1)).mockResolvedValueOnce(countsOf(4, 0));
+    writer.getQuestion
+      .mockResolvedValueOnce({ type: 'success', question: storedText(), category: CATEGORIES[0] })
+      .mockResolvedValueOnce({ type: 'success', question: current, category: CATEGORIES[0] });
+    writer.getQuestionAnswerCounts.mockResolvedValueOnce(countsOf(2, 1)).mockResolvedValueOnce(countsOf(4, 0));
     writer.saveQuestion.mockResolvedValue({ type: 'changed' });
     expect(await save(textForm({ 'name.en': 'Tax policy' }))).toEqual({
       status: 409,
-      body: { type: 'changed', current, counts: { candidates: 4, parties: 0 } }
+      body: { type: 'changed', current, counts: { candidates: 4, organizations: 0 } }
     });
-    expect(writer.getQuestionForEditor).toHaveBeenCalledTimes(2);
+    expect(writer.getQuestion).toHaveBeenCalledTimes(2);
   });
 
   it('a write refused as changed whose re-read finds no row → 404 refused not-found', async () => {
-    writer.getQuestionForEditor
-      .mockResolvedValueOnce({ type: 'success', question: storedText() })
+    writer.getQuestion
+      .mockResolvedValueOnce({ type: 'success', question: storedText(), category: CATEGORIES[0] })
       .mockResolvedValueOnce({ type: 'not-found' });
     writer.saveQuestion.mockResolvedValue({ type: 'changed' });
     expect(await save(textForm({ 'name.en': 'Tax policy' }))).toEqual({
@@ -485,13 +483,13 @@ describe('saveQuestionEdit', () => {
   });
 
   it.each([
-    ['answers', 409],
+    ['answersInvalidated', 409],
     ['invalid', 400],
     ['forbidden', 403],
     ['not-found', 404],
     ['failure', 500]
   ] as const)('a write refused as %s → %i refused with that reason', async (reason, status) => {
-    writer.getQuestionForEditor.mockResolvedValue({ type: 'success', question: storedText() });
+    writer.getQuestion.mockResolvedValue({ type: 'success', question: storedText(), category: CATEGORIES[0] });
     writer.saveQuestion.mockResolvedValue({ type: reason });
     expect(await save(textForm({ 'name.en': 'Tax policy' }))).toEqual({
       status,
@@ -500,9 +498,9 @@ describe('saveQuestionEdit', () => {
   });
 
   it('a failed re-read or category read → 500 refused failure', async () => {
-    writer.getQuestionForEditor.mockResolvedValue({ type: 'failure' });
+    writer.getQuestion.mockResolvedValue({ type: 'failure' });
     expect(await save(numberForm())).toEqual({ status: 500, body: { type: 'refused', reason: 'failure' } });
-    writer.getQuestionForEditor.mockResolvedValue({ type: 'success', question: storedRow() });
+    writer.getQuestion.mockResolvedValue({ type: 'success', question: storedRow(), category: CATEGORIES[0] });
     writer.listQuestionCategories.mockResolvedValue({ type: 'failure' });
     expect(await save(numberForm())).toEqual({ status: 500, body: { type: 'refused', reason: 'failure' } });
     expect(writer.saveQuestion).not.toHaveBeenCalled();
@@ -510,7 +508,7 @@ describe('saveQuestionEdit', () => {
 
   it('no reply body carries a property named message', async () => {
     const replies = [];
-    for (const outcome of ['changed', 'answers', 'invalid', 'forbidden', 'not-found', 'failure'] as const) {
+    for (const outcome of ['changed', 'answersInvalidated', 'invalid', 'forbidden', 'not-found', 'failure'] as const) {
       writer.saveQuestion.mockResolvedValue({ type: outcome });
       replies.push(await save(numberForm({ 'name.en': 'Tax policy' })));
     }
