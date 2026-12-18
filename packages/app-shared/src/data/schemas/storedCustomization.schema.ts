@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { LocalizedStringSchema } from './localizedString.schema';
 import { StoredFontSchema } from './storedFont.schema';
 import { StoredImageSchema, StoredPosterSchema } from './storedImage.schema';
+import { StoredPartnerLogosSchema } from './storedPartnerLogo.schema';
 import { ThemeInputSchema } from '../../settings/theme/themeInput.schema';
 
 /**
@@ -11,7 +12,7 @@ import { ThemeInputSchema } from '../../settings/theme/themeInput.schema';
  *
  * The APPLICATION type is `AppCustomization`, declared in the FRONTEND at `apps/frontend/src/lib/contexts/app/appCustomization.type.ts`, and it deliberately stays there: it depends on the generated frontend translation-key union, and moving it would drag the i18n catalog into this shared package. The prohibition grep that guards this is a literal search for that union's name, so the name is described here rather than spelled. `AppCustomization` is the OUTPUT of the derive step in `SupabaseDataProvider._getAppCustomization`, not the output of the parse step this schema performs.
  *
- * Eight measured divergences between the two:
+ * Ten measured divergences between the two:
  *
  * 1. `publisherName` is a LOCALE OBJECT in storage and a `string` in the type.
  * 2. `publisherLogo`, `poster` and `contestantPoster` are {@link StoredImageSchema}-shaped (the posters through {@link StoredPosterSchema}) — a storage **path** — in storage, and `Image` — a resolved **URL** — in the type.
@@ -21,12 +22,14 @@ import { ThemeInputSchema } from '../../settings/theme/themeInput.schema';
  * 6. `font` holds storage **paths** and the regular face's metrics in storage, and resolved **URLs** plus the computed fallback face in the type.
  * 7. `favicon` is a {@link StoredImageSchema}-shaped storage **path** in storage, and an `Image` in the type.
  * 8. The `alt` of `poster` and `contestantPoster` ({@link StoredPosterSchema}) is a LOCALE OBJECT in storage and a `string` in the type.
+ * 9. `adminPoster` and `shareImage` are poster-shaped ({@link StoredPosterSchema}): storage **paths** and a localized alt in storage, an `Image` with a string alt in the type.
+ * 10. `partnerLogos` holds storage **paths** with per-locale replacement images and a localized alt in storage ({@link StoredPartnerLogosSchema}), and one resolved `{ url, urlDark, alt, href }` per entry for the request's locale in the type.
  *
  * Every field is optional: the column is `DEFAULT '{}'::jsonb` (`apps/supabase/supabase/schema/106-app-settings.sql`), and `SupabaseDataProvider._getAppCustomization` reads the row with `maybeSingle` and returns `{}` when there is none, so `{}` MUST parse.
  *
  * ## Strict at every level
  *
- * Strictness is per-object and does not descend, including into array elements. The FAQ entry object, the image object and every level of the theme and font members therefore carry their own strict setting, and `storedCustomization.schema.test.ts` holds a rejection case for each.
+ * Strictness is per-object and does not descend, including into array elements. The FAQ entry object, the image object, every level of the theme and font members, a partner logo entry and its `byLocale` images therefore carry their own strict setting, and `storedCustomization.schema.test.ts` holds a rejection case for each.
  *
  * ## Branding members stay top-level
  *
@@ -57,7 +60,13 @@ export const StoredCustomizationSchema = z.strictObject({
   /** The project's font: uploaded woff2 faces or an https stylesheet. */
   font: StoredFontSchema.optional(),
   /** The favicon, stored as a storage path, with an optional dark-scheme variant. */
-  favicon: StoredImageSchema.nullable().optional()
+  favicon: StoredImageSchema.nullable().optional(),
+  /** The Admin App login poster, stored as a storage path with a localized alt. */
+  adminPoster: StoredPosterSchema.nullable().optional(),
+  /** The link preview image, stored as a storage path with a localized alt. */
+  shareImage: StoredPosterSchema.nullable().optional(),
+  /** The partner logos of the Voter App front page, in display order. */
+  partnerLogos: StoredPartnerLogosSchema.optional()
 });
 
 /**

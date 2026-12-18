@@ -5,5 +5,6 @@ export * from './storedAnswers.schema';
 export * from './storedCustomization.schema';
 export * from './storedFont.schema';
 export * from './storedImage.schema';
+export * from './storedPartnerLogo.schema';
 export * from './storedSettings.schema';
 export * from './storedVideo.schema';

@@ -47,3 +47,16 @@ export function isHttpsUrl(url: string): boolean {
     return false;
   }
 }
+
+/**
+ * Whether `url` parses as an absolute `http:` or `https:` URL. Used for links a project points at, which a browser opens but never loads as a resource, so plain `http:` is allowed; `javascript:`, `data:` and relative URLs are not.
+ * @param url - The URL to check.
+ */
+export function isWebUrl(url: string): boolean {
+  try {
+    const { protocol } = new URL(url);
+    return protocol === 'http:' || protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
