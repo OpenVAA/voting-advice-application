@@ -13,7 +13,7 @@ Accesses `AppContext`. The app it is rendered in decides the Help page's link an
 - `sentence`: The translation key of a sentence holding the placeholder `{contactSupportLink}`. With it the block is that sentence, one paragraph, with the link in place of the placeholder, and no button. The link’s words are `contestantApp.common.contactSupportLink`.
 - `action`: Where the button or the link leads in the Contestant App. Outside it the block always leads to an email. Default: `'help'`
   - `'help'`: A link to the support section of the Help page.
-  - `'email'`: An email to the support address. The button opens it in a new tab.
+  - `'email'`: An email to the support address.
 - `variant`: The variant of the button. Default: `'prominent'`
 - `icon`: The icon of the button, or `null` for a button with no icon. Default: `'help'` for the `'help'` action, `'feedback'` for the `'email'` action
 - `iconPos`: The position of the icon in the button. Passed to the `Button`. Default: the `Button`’s own default for its variant
@@ -84,7 +84,7 @@ Accesses `AppContext`. The app it is rendered in decides the Help page's link an
           : t('adminApp.login.appSubtitle')
       }),
       to: ctx.appSettings.admin.email
-    })
+    }).href
   );
 
   const helpLink = $derived(inContestantApp ? `${getRoute.current('ContestantAppHelp')}#${SUPPORT_ANCHOR}` : '');
@@ -107,7 +107,6 @@ Accesses `AppContext`. The app it is rendered in decides the Help page's link an
       <Button
         href={supportMailto}
         {variant}
-        target="_blank"
         icon={buttonIcon}
         {...iconPosProps}
         text={t('contestantApp.common.contactSupport')}
