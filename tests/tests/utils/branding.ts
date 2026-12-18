@@ -19,6 +19,23 @@ export interface SchemedUrls {
   dark: string;
 }
 
+/** The addresses of an image whose dark file is optional. */
+export interface ImageUrls {
+  light: string;
+  dark?: string;
+}
+
+/**
+ * The public addresses of the stored images a front page, a login page or a link preview shows, each absent when it is not stored.
+ */
+export interface StoredImageUrls {
+  logo?: ImageUrls;
+  poster?: ImageUrls;
+  contestantPoster?: ImageUrls;
+  adminPoster?: ImageUrls;
+  shareImage?: ImageUrls;
+}
+
 /**
  * The public addresses of the branding assets a project's stored customization names.
  */
@@ -26,6 +43,12 @@ export interface BrandingUrls {
   logo: SchemedUrls;
   favicon: SchemedUrls;
   poster: SchemedUrls;
+  /** The Contestant App poster, absent when none is stored. */
+  contestantPoster?: ImageUrls;
+  /** The Admin App poster, absent when none is stored. */
+  adminPoster?: ImageUrls;
+  /** The link preview image, absent when none is stored. */
+  shareImage?: ImageUrls;
   /** The address of the regular face, the one the page preloads. */
   preloadedFace: string;
   /** The family the faces are declared under. */
@@ -66,13 +89,48 @@ export function brandingUrlsOf(stored: Record<string, unknown>): BrandingUrls {
   if (font?.source !== 'upload') throw new Error('branding: the stored customization has no uploaded font');
   const regular = font.faces.find((face) => face.weight === 400 && !face.italic);
   if (!regular) throw new Error('branding: the stored font has no regular 400 face');
+  const { contestantPoster, adminPoster, shareImage } = storedImageUrlsOf(stored);
   return {
     logo: schemedUrlsOf(publisherLogo, 'publisherLogo'),
     favicon: schemedUrlsOf(favicon, 'favicon'),
     poster: schemedUrlsOf(poster, 'poster'),
+    contestantPoster,
+    adminPoster,
+    shareImage,
     preloadedFace: publicAssetUrl(regular.path),
     fontFamily: font.family
   };
+}
+
+/**
+ * Read the addresses of the stored logo, posters and link preview image off a stored customization, which need not hold a font or a favicon.
+ *
+ * @param stored - The `customization` column as stored.
+ * @returns The address of each image that is stored.
+ * @throws When the customization is refused by the application's validator.
+ */
+export function storedImageUrlsOf(stored: Record<string, unknown>): StoredImageUrls {
+  const { publisherLogo, poster, contestantPoster, adminPoster, shareImage } = validateStoredCustomization(stored);
+  return {
+    logo: imageUrlsOf(publisherLogo),
+    poster: imageUrlsOf(poster),
+    contestantPoster: imageUrlsOf(contestantPoster),
+    adminPoster: imageUrlsOf(adminPoster),
+    shareImage: imageUrlsOf(shareImage)
+  };
+}
+
+/**
+ * The addresses of a stored image whose dark file is optional.
+ *
+ * @param image - The stored image.
+ * @returns Its addresses, or `undefined` when it is not stored.
+ */
+function imageUrlsOf(image: { path: string; pathDark?: string } | null | undefined): ImageUrls | undefined {
+  if (!image) return undefined;
+  return image.pathDark
+    ? { light: publicAssetUrl(image.path), dark: publicAssetUrl(image.pathDark) }
+    : { light: publicAssetUrl(image.path) };
 }
 
 /**
@@ -236,18 +294,20 @@ export async function expectProjectThemeCount(page: Page, count: number): Promis
 }
 
 /**
- * Assert that a poster offers its dark file for the dark scheme, that the browser shows the given one of its files, and that its image carries the given alt text.
+ * Assert that a poster offers its dark file for the dark scheme, or no dark source when it has no dark file, that the browser shows the given one of its files, and that its image carries the given alt text.
  *
  * @param page - The page to read.
  * @param poster - The poster's addresses.
  * @param shown - The address the poster's current source must be.
  * @param alt - The poster image's `alt`; the empty default is a decorative poster.
  */
-export async function expectPoster(page: Page, poster: SchemedUrls, shown: string, alt = ''): Promise<void> {
+export async function expectPoster(page: Page, poster: ImageUrls, shown: string, alt = ''): Promise<void> {
   const picture = posterPicture(page, poster.light);
   // reason: a `<picture>`'s `source` has no role, its `img` has none when the poster is decorative and a localized name otherwise, and neither carries a test id; tag sub-locators scoped to the picture its own `src` names are locale-stable.
   // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
-  await expect(picture.locator('source[media="(prefers-color-scheme: dark)"]')).toHaveAttribute('srcset', poster.dark);
+  const darkSource = picture.locator('source[media="(prefers-color-scheme: dark)"]');
+  if (poster.dark) await expect(darkSource).toHaveAttribute('srcset', poster.dark);
+  else await expect(darkSource).toHaveCount(0);
   // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
   const image = picture.locator('img');
   await expect(image).toHaveJSProperty('currentSrc', shown);
