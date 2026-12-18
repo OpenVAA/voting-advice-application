@@ -12,6 +12,7 @@
       "other": "Eppes anescht"
     },
     "close": "Zoumaachen",
+    "contactSupport": "Support kontaktéieren",
     "details": {
       "heading": "Detailer, déi mat Ärem Message geschéckt ginn",
       "intro": "Dës Detailer hëllefen eis, de Problem ze fannen. Si enthalen net d’Adress vun der Säit an och keng vun Ären Äntwerten.",
@@ -42,6 +43,7 @@
       "throttled": "Vun hei aus goufen ze vill Messagen geschéckt. Probéiert w.e.g. méi spéit nach eng Kéier oder schéckt Äre Message per E-Mail.",
       "timeout": "D’Schécken huet ze laang gedauert. Probéiert nach eng Kéier oder schéckt Äre Message per E-Mail."
     },
+    "errorPageLead": "Wann de Problem bestoe bleift, sot eis, wat Dir gemaach hutt, wéi et geschitt ass.",
     "intro": "Sot eis, wat de Problem ass, an mir kucken eis dat un. Schreift kee Passwuert an keng aner Geheimnisser an de Message.",
     "message": {
       "counter": "Zeechen iwwreg: {remaining}",

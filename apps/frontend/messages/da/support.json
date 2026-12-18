@@ -12,6 +12,7 @@
       "other": "Noget andet"
     },
     "close": "Luk",
+    "contactSupport": "Kontakt support",
     "details": {
       "heading": "Oplysninger, der sendes med din besked",
       "intro": "Oplysningerne hjælper os med at finde problemet. De indeholder ikke sidens adresse og ingen af dine svar.",
@@ -42,6 +43,7 @@
       "throttled": "Der er sendt for mange beskeder herfra. Prøv igen senere, eller send din besked via e-mail.",
       "timeout": "Det tog for lang tid at sende. Prøv igen, eller send din besked via e-mail."
     },
+    "errorPageLead": "Hvis problemet fortsætter, så fortæl os, hvad du var i gang med, da det skete.",
     "intro": "Fortæl os, hvad problemet er, så ser vi på det. Skriv ikke en adgangskode eller andre hemmeligheder i beskeden.",
     "message": {
       "counter": "Tegn tilbage: {remaining}",

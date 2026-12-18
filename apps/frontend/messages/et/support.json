@@ -12,6 +12,7 @@
       "other": "Midagi muud"
     },
     "close": "Sulge",
+    "contactSupport": "Võta ühendust toega",
     "details": {
       "heading": "Sõnumiga saadetavad andmed",
       "intro": "Need andmed aitavad meil probleemi leida. Need ei sisalda lehe aadressi ega sinu vastuseid.",
@@ -42,6 +43,7 @@
       "throttled": "Siit on saadetud liiga palju sõnumeid. Proovi hiljem uuesti või saada oma sõnum e-postiga.",
       "timeout": "Saatmine võttis liiga kaua aega. Proovi uuesti või saada oma sõnum e-postiga."
     },
+    "errorPageLead": "Kui probleem püsib, kirjuta meile, mida sa tegid, kui see juhtus.",
     "intro": "Kirjelda probleemi ja me uurime seda. Ära kirjuta sõnumisse parooli ega muud salajast teavet.",
     "message": {
       "counter": "Märke jäänud: {remaining}",

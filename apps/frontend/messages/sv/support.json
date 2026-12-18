@@ -12,6 +12,7 @@
       "other": "Något annat"
     },
     "close": "Stäng",
+    "contactSupport": "Kontakta support",
     "details": {
       "heading": "Uppgifter som skickas med ditt meddelande",
       "intro": "Uppgifterna hjälper oss att hitta problemet. De innehåller inte sidans adress och inte dina svar.",
@@ -42,6 +43,7 @@
       "throttled": "För många meddelanden har skickats härifrån. Försök igen senare eller skicka ditt meddelande via e-post.",
       "timeout": "Det tog för lång tid att skicka. Försök igen eller skicka ditt meddelande via e-post."
     },
+    "errorPageLead": "Om problemet kvarstår, berätta för oss vad du gjorde när det hände.",
     "intro": "Berätta vad problemet är så tittar vi på det. Skriv inte ett lösenord eller någon annan hemlighet i meddelandet.",
     "message": {
       "counter": "Tecken kvar: {remaining}",

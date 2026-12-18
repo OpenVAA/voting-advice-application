@@ -12,6 +12,7 @@
       "other": "Jokin muu"
     },
     "close": "Sulje",
+    "contactSupport": "Ota yhteyttä tukeen",
     "details": {
       "heading": "Viestin mukana lähetettävät tiedot",
       "intro": "Nämä tiedot auttavat meitä löytämään ongelman. Ne eivät sisällä sivun osoitetta eivätkä vastauksiasi.",
@@ -42,6 +43,7 @@
       "throttled": "Täältä on lähetetty liian monta viestiä. Yritä myöhemmin uudelleen tai lähetä viestisi sähköpostilla.",
       "timeout": "Lähettäminen kesti liian kauan. Yritä uudelleen tai lähetä viestisi sähköpostilla."
     },
+    "errorPageLead": "Jos ongelma jatkuu, kerro meille, mitä olit tekemässä, kun se tapahtui.",
     "intro": "Kerro, mikä on ongelmana, niin selvitämme asian. Älä kirjoita viestiin salasanaa tai muuta salaista tietoa.",
     "message": {
       "counter": "Merkkejä jäljellä: {remaining}",
