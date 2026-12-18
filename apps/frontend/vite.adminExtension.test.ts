@@ -44,10 +44,18 @@ function writeOverlay(): void {
   write('pages/second/Page.svelte', '<p>second</p>');
   write('ProjectSelection.svelte', '<p>selection</p>');
   write('nav.json', JSON.stringify([{ page: 'overview', label: 'ext.fixture.overview', icon: 'list' }]));
+  writeMessages('en.json', { ext: { fixture: { overview: 'Overview' } } });
+}
+
+/** Writes the overlay's `messages/<filename>` with `content` as JSON. */
+function writeMessages(filename: string, content: unknown): void {
+  const file = path.join(repoRoot, 'instance', 'messages', filename);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(content));
 }
 
 function plugin(): Plugin {
-  return adminExtension({ repoRoot, appCssPath, env: {} });
+  return adminExtension({ repoRoot, frontendDir, appCssPath, env: {} });
 }
 
 /** The handler of a plugin hook, whichever form the plugin gives it. */
@@ -121,11 +129,38 @@ describe('adminExtension: the plugin', () => {
     await expect(runConfig(plugin())).rejects.toThrow(path.join(adminDir, 'stray.txt'));
   });
 
+  test("accepts a navigation label the overlay's messages write nested", async () => {
+    writeOverlay();
+    const p = plugin();
+    await runConfig(p);
+    expect(await load(p, `\0${VIRTUAL_MODULES.nav}`)).toContain('"label":"ext.fixture.overview"');
+  });
+
+  test("refuses a navigation label missing from the overlay's messages, naming nav.json and the label", async () => {
+    writeOverlay();
+    writeMessages('en.json', { ext: { fixture: { other: 'Other' } } });
+    const error = await runConfig(plugin()).then(
+      () => null,
+      (reason: Error) => reason
+    );
+    expect(error?.message).toContain(path.join(adminDir, 'nav.json'));
+    expect(error?.message).toContain("label 'ext.fixture.overview' is not a message of the overlay");
+  });
+
+  test("checks navigation labels against the default locale's messages", async () => {
+    writeOverlay();
+    writeMessages('en.json', {});
+    writeMessages('fi.json', { ext: { fixture: { overview: 'Yleiskatsaus' } } });
+    const p = adminExtension({ repoRoot, frontendDir, appCssPath, env: {}, defaultLocale: 'fi' });
+    await runConfig(p);
+    expect(await load(p, `\0${VIRTUAL_MODULES.nav}`)).toContain('"label":"ext.fixture.overview"');
+  });
+
   test('reads the overlay directory the environment names', async () => {
     const other = path.join(repoRoot, 'elsewhere');
     fs.mkdirSync(path.join(other, 'admin', 'pages', 'only'), { recursive: true });
     fs.writeFileSync(path.join(other, 'admin', 'pages', 'only', 'Page.svelte'), '<p>only</p>');
-    const p = adminExtension({ repoRoot, appCssPath, env: { [OVERLAY_DIR_VARIABLE]: 'elsewhere' } });
+    const p = adminExtension({ repoRoot, frontendDir, appCssPath, env: { [OVERLAY_DIR_VARIABLE]: 'elsewhere' } });
     await runConfig(p);
     expect(await load(p, `\0${VIRTUAL_MODULES.pages}`)).toContain(
       JSON.stringify(path.join(other, 'admin', 'pages', 'only', 'Page.svelte'))
@@ -410,7 +445,7 @@ describe('adminExtension: a client build of an overlay', () => {
       root: scratch,
       logLevel: 'silent',
       plugins: [
-        adminExtension({ repoRoot: scratch, appCssPath: path.join(scratch, 'app.css'), env: {} }),
+        adminExtension({ repoRoot: scratch, frontendDir, appCssPath: path.join(scratch, 'app.css'), env: {} }),
         svelte({ configFile: false })
       ],
       build: { write: false, minify: false, rollupOptions: { input: path.join(scratch, 'main.js') } }

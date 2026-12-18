@@ -15,6 +15,9 @@ import type { AdminExtensionScan } from './adminExtension';
 
 const ICON_NAMES = ['home', 'list', 'settings'];
 
+/** The overlay's downstream message keys the navigation labels of these cases name. */
+const MESSAGE_KEYS = new Set(['ext.a.b', 'ext.fixture.nav.overview', 'ext.fixture.nav.queue']);
+
 let root: string;
 let overlayDir: string;
 let adminDir: string;
@@ -38,7 +41,7 @@ function write(rel: string, content: unknown = ''): string {
 }
 
 function scan(): AdminExtensionScan {
-  return scanAdminExtension({ overlayDir, iconNames: ICON_NAMES });
+  return scanAdminExtension({ overlayDir, iconNames: ICON_NAMES, messageKeys: MESSAGE_KEYS });
 }
 
 /** Expects the scan to throw an error naming `rel` (relative to the overlay directory) and matching `rule`. */
@@ -60,7 +63,9 @@ describe('scanAdminExtension: what it accepts', () => {
   });
 
   test('an overlay directory that does not exist is an empty scan', () => {
-    expect(scanAdminExtension({ overlayDir: path.join(root, 'missing'), iconNames: ICON_NAMES })).toEqual({
+    expect(
+      scanAdminExtension({ overlayDir: path.join(root, 'missing'), iconNames: ICON_NAMES, messageKeys: MESSAGE_KEYS })
+    ).toEqual({
       dir: null,
       pages: [],
       nav: [],
@@ -266,6 +271,12 @@ describe('scanAdminExtension: what it refuses', () => {
     write('pages/overview/Page.svelte');
     write('nav.json', [{ page: 'overview', label: 'adminApp.nav.home', icon: 'home' }]);
     expectRefusal('admin/nav.json', /entry 1's label 'adminApp\.nav\.home' must begin 'ext\.'/);
+  });
+
+  test("a nav label that is not a key of the overlay's ext. messages", () => {
+    write('pages/overview/Page.svelte');
+    write('nav.json', [{ page: 'overview', label: 'ext.fixture.nav.missing', icon: 'home' }]);
+    expectRefusal('admin/nav.json', /entry 1's label 'ext\.fixture\.nav\.missing' is not a message of the overlay/);
   });
 
   test('a nav icon that is not an IconName', () => {

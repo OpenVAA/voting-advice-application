@@ -1,7 +1,7 @@
 /**
  * `AdminNav`, mounted for real against fake contexts, a fake `page` and a stand-in navigation registry.
  *
- * What this file holds: with no registry the item list is the upstream one, unchanged. A downstream's navigation entries are drawn after upstream's last item and before the language selection, in the signed-in group only, with their label and icon and an href to the dispatcher that keeps the current project and drops the current page's rest of path. A registered project selection is drawn at the top of the signed-in group with the protected load's `projectChoices`, the request's project and `hrefFor`, which answers the project's Admin home (`/admin/<id>` on the central host, `/admin` with a pinned project); it is not drawn when the choices are `null` or no component is registered. The component imports the navigation module and never the pages module.
+ * What this file holds: with no registry the item list is the upstream one, unchanged. A downstream's navigation entries are drawn after upstream's last item and before the language selection, in the signed-in group only, with their label translated by `$extension`'s `t` and their icon and an href to the dispatcher that keeps the current project and drops the current page's rest of path. A registered project selection is drawn at the top of the signed-in group with the protected load's `projectChoices`, the request's project and `hrefFor`, which answers the project's Admin home (`/admin/<id>` on the central host, `/admin` with a pinned project); it is not drawn when the choices are `null` or no component is registered. The component imports the navigation module and never the pages module.
  */
 
 import { readFileSync } from 'node:fs';
@@ -57,6 +57,10 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
 
 vi.mock('../languages', async () => ({
   LanguageSelection: (await import('./__tests__/LanguageSelectionStub.svelte')).default
+}));
+
+vi.mock('#lib/extension/translate.ts', () => ({
+  t: (key: string) => `downstream:${key}`
 }));
 
 vi.mock('virtual:openvaa/admin-extension-nav', () => ({
@@ -152,8 +156,8 @@ describe("AdminNav: a downstream's navigation entries", () => {
     render();
     expect(items()).toEqual([
       ...UPSTREAM_ITEMS,
-      ['/admin/ext/overview', 'ext.fixture.overview'],
-      ['/admin/ext/people', 'ext.fixture.people']
+      ['/admin/ext/overview', 'downstream:ext.fixture.overview'],
+      ['/admin/ext/people', 'downstream:ext.fixture.people']
     ]);
     const links = document.querySelectorAll('a[data-testid="nav-menu-item"]');
     expect(precedes(links[links.length - 1], document.querySelector('[data-testid="language-selection-stub"]'))).toBe(
@@ -167,8 +171,8 @@ describe("AdminNav: a downstream's navigation entries", () => {
     fake.routeId = '/admin/[[project=uuid]]/(protected)/ext/[extPage=extPage]/[...extRest]';
     render();
     expect(items().slice(-2)).toEqual([
-      [`/admin/${PROJECT}/ext/overview`, 'ext.fixture.overview'],
-      [`/admin/${PROJECT}/ext/people`, 'ext.fixture.people']
+      [`/admin/${PROJECT}/ext/overview`, 'downstream:ext.fixture.overview'],
+      [`/admin/${PROJECT}/ext/people`, 'downstream:ext.fixture.people']
     ]);
   });
 

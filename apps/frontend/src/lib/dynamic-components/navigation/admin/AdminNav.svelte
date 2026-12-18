@@ -4,7 +4,7 @@
 ### Dynamic component
 
 - Accesses the `AdminContext`, `page.data.projectChoices` and `page.data.projectId`.
-- Draws a downstream's navigation entries and project selection from `virtual:openvaa/admin-extension-nav`, never from the pages module, so no downstream page is in the bundle of a page that shows the navigation.
+- Draws a downstream's navigation entries and project selection from `virtual:openvaa/admin-extension-nav`, never from the pages module, so no downstream page is in the bundle of a page that shows the navigation. An entry's label, a key of the downstream's `ext.` namespace, is translated by `$extension`'s `t`.
 
 ### Properties
 
@@ -24,11 +24,11 @@
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { NavGroup, Navigation, NavItem } from '#lib/dynamic-components/navigation/index.ts';
+  import { t as translateExtension } from '#lib/extension/translate.ts';
   import { ADMIN } from '#lib/routes/index.ts';
   import { page } from '$app/state';
   import { LanguageSelection } from '../languages';
   import type { ProjectChoice } from '#lib/extension/types.ts';
-  import type { TranslationKey } from '#types/index.ts';
   import type { AdminNavProps } from './AdminNav.type';
 
   let { onKeyboardFocusOut, ...restProps }: AdminNavProps = $props();
@@ -51,14 +51,6 @@
    */
   function hrefFor(projectId: string): string {
     return urlNamesProject ? `${ADMIN}/${projectId}` : ADMIN;
-  }
-
-  /**
-   * A downstream entry's label, which is a key of its own `ext.` message namespace.
-   */
-  function label(key: string): string {
-    // reason: an `ext.` key is not a `TranslationKey`; `t` answers a key it does not know with the key itself.
-    return t(key as TranslationKey);
   }
 </script>
 
@@ -87,7 +79,7 @@
         <NavItem
           href={getRoute.current({ route: 'AdminAppExtension', extPage: entry.page, extRest: '' })}
           icon={entry.icon}
-          text={label(entry.label)} />
+          text={translateExtension(entry.label)} />
       {/each}
     </NavGroup>
   {:else}

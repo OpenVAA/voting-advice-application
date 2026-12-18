@@ -72,6 +72,8 @@ export interface ScanAdminExtensionOptions {
   overlayDir: string;
   /** The names a navigation entry's `icon` may take. */
   iconNames: ReadonlyArray<string>;
+  /** The keys of the overlay's downstream message namespaces, one of which each navigation entry's `label` must be. */
+  messageKeys: ReadonlySet<string>;
 }
 
 /**
@@ -80,7 +82,11 @@ export interface ScanAdminExtensionOptions {
  * @returns The pages, navigation entries and project selection; an empty scan with `dir: null` when the overlay has no `admin/`.
  * @throws When anything under `admin/` breaks a rule of the layout; the error names the path and the rule.
  */
-export function scanAdminExtension({ overlayDir, iconNames }: ScanAdminExtensionOptions): AdminExtensionScan {
+export function scanAdminExtension({
+  overlayDir,
+  iconNames,
+  messageKeys
+}: ScanAdminExtensionOptions): AdminExtensionScan {
   const dir = path.join(overlayDir, ADMIN_EXTENSION_DIR);
   const stats = lstatOrNull(dir);
   if (!stats) return { dir: null, pages: [], nav: [], projectSelection: null };
@@ -117,7 +123,13 @@ export function scanAdminExtension({ overlayDir, iconNames }: ScanAdminExtension
         );
     }
   }
-  const nav = navFile ? readNav(navFile, new Set(pages.map(({ name }) => name)), new Set(iconNames)) : [];
+  const nav = navFile
+    ? readNav(navFile, {
+        pageNames: new Set(pages.map(({ name }) => name)),
+        iconNames: new Set(iconNames),
+        messageKeys
+      })
+    : [];
   return { dir, pages, nav, projectSelection };
 }
 
@@ -263,9 +275,16 @@ function walkModules(dir: string): void {
 }
 
 /**
- * Reads and validates `nav.json` against the scanned pages and the icon names.
+ * Reads and validates `nav.json` against the scanned pages, the icon names and the overlay's downstream message keys.
  */
-function readNav(file: string, pageNames: Set<string>, iconNames: Set<string>): Array<AdminNavEntryScan> {
+function readNav(
+  file: string,
+  {
+    pageNames,
+    iconNames,
+    messageKeys
+  }: { pageNames: ReadonlySet<string>; iconNames: ReadonlySet<string>; messageKeys: ReadonlySet<string> }
+): Array<AdminNavEntryScan> {
   let parsed: unknown;
   try {
     parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -283,6 +302,10 @@ function readNav(file: string, pageNames: Set<string>, iconNames: Set<string>): 
       throw new Error(`${at} names the page '${entry.page}', which is not a directory under ${ADMIN_PAGES_DIR}/.`);
     if (!entry.label.startsWith(MESSAGE_NAMESPACE_PREFIX))
       throw new Error(`${at}'s label '${entry.label}' must begin '${MESSAGE_NAMESPACE_PREFIX}'.`);
+    if (!messageKeys.has(entry.label))
+      throw new Error(
+        `${at}'s label '${entry.label}' is not a message of the overlay's ${MESSAGE_NAMESPACE_PREFIX} namespaces; add it to the default locale's messages file.`
+      );
     if (!iconNames.has(entry.icon)) throw new Error(`${at}'s icon '${entry.icon}' is not an icon name.`);
     return { page: entry.page, label: entry.label, icon: entry.icon };
   });
