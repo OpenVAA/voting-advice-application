@@ -2,18 +2,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   collectStrings,
-  flattenMessageNodes,
   getHtmlTags,
   getPlaceholders,
   isMessageBranch,
+  listMessageNodes,
   messageKeyPaths,
   readCatalogFile,
   readLocaleCatalog
 } from './messageCatalog.ts';
+import { MESSAGE_NAMESPACE_PREFIX } from '../../extensionContract.js';
 import { instanceDir } from '../../instanceDir.js';
 
 /**
- * Lays a deployment's `instance/messages/<locale>.json` files over the frontend's compiled message catalogues, and makes the deployment's default locale Paraglide's base locale. `instance/` is the overlay directory `instanceDir` resolves: the repository's `instance/` unless `OPENVAA_INSTANCE_DIR` names another. Only node built-ins and relative imports are used, because `paraglide.options.ts` loads this module through Vite's config loader and `tsx`.
+ * Lays a deployment's `instance/messages/<locale>.json` files over the frontend's compiled message catalogues, adds the downstream message namespaces those files open, and makes the deployment's default locale Paraglide's base locale. `instance/` is the overlay directory `instanceDir` resolves: the repository's `instance/` unless `OPENVAA_INSTANCE_DIR` names another. Only node built-ins and relative imports are used, because `paraglide.options.ts` loads this module through Vite's config loader and `tsx`.
  */
 
 /**
@@ -34,28 +35,41 @@ export interface InstanceMessagesOptions {
   repoRoot: string;
   /** The environment the overlay directory is read from by `instanceDir` (the process's by default). */
   env?: Record<string, string | undefined>;
+  /** The deployment's default locale, whose overlay file must hold every downstream message namespace and whose texts fill a locale that lacks one. The frontend project's `baseLocale` when omitted. */
+  defaultLocale?: string;
+}
+
+/**
+ * What {@link readInstanceMessages} found in the overlay's message files.
+ */
+export interface InstanceMessages {
+  /** Each locale that has an instance file mapped to the frontend messages it overrides, keyed by full translation key. */
+  overrides: Map<string, Record<string, unknown>>;
+  /** Each downstream message namespace (`ext.<name>`) mapped to its messages in each locale whose file holds it, keyed by full translation key. */
+  extensions: Map<string, Map<string, Record<string, unknown>>>;
 }
 
 /**
  * Chooses the inlang project the Paraglide compiler reads. With instance message files, or a `defaultLocale` other than the frontend project's `baseLocale`, writes `.instance/project.inlang/settings.json` under the frontend directory: the frontend settings, with
  * - each `pathPattern` entry and each `modules` entry made relative to `.instance/`, the generated project's parent, against which inlang resolves them;
  * - each catalogue file that holds a key an instance file overrides replaced by its merged copies under `.instance/messages/` (see {@link writeMergedCatalogFiles}), so an instance message overrides the frontend message of the same key;
+ * - one catalogue file per downstream message namespace appended, `.instance/messages/<locale>/ext.<name>.json` in every compiled locale (see {@link writeExtensionCatalogFiles});
  * - `baseLocale` replaced by `defaultLocale` when that differs.
  *
  * The base locale is not what a request is served in: each project's own default locale is served without a prefix, decided at run time by the `custom-project` strategy. The frontend catalogue the instance messages are validated against stays the frontend project's `baseLocale`.
  * @param options - See {@link InstanceProjectOptions}.
  * @returns `'./project.inlang'` without instance messages and with the frontend project's base locale, otherwise `'./.instance/project.inlang'`; both relative to the frontend directory.
- * @throws As {@link validateInstanceMessages}, and when `defaultLocale` is not a compiled locale.
+ * @throws As {@link readInstanceMessages}, and when `defaultLocale` is not a compiled locale.
  */
 export function instanceInlangProject({ frontendDir, repoRoot, env, defaultLocale }: InstanceProjectOptions): string {
-  const overrides = validateInstanceMessages({ frontendDir, repoRoot, env });
+  const { overrides, extensions } = readInstanceMessages({ frontendDir, repoRoot, env, defaultLocale });
   const frontendSettings = readFrontendSettings(frontendDir);
   const rebasesLocale = defaultLocale !== undefined && defaultLocale !== frontendSettings.baseLocale;
   if (rebasesLocale && !frontendSettings.locales.includes(defaultLocale))
     throw new Error(
       `The default locale '${defaultLocale}' is not a compiled locale, so it cannot be the base locale (compiled: ${frontendSettings.locales.join(', ')}).`
     );
-  if (overrides.size === 0 && !rebasesLocale) return FRONTEND_PROJECT;
+  if (overrides.size === 0 && extensions.size === 0 && !rebasesLocale) return FRONTEND_PROJECT;
   const generatedDir = path.join(frontendDir, INSTANCE_PROJECT);
   // inlang resolves pattern entries and local module paths against the parent of the `.inlang` folder.
   const patternRoot = path.dirname(generatedDir);
@@ -64,30 +78,65 @@ export function instanceInlangProject({ frontendDir, repoRoot, env, defaultLocal
   settings.modules = settings.modules.map((entry) => relativePattern(patternRoot, path.resolve(frontendDir, entry)));
   const format = settings['plugin.inlang.messageFormat'];
   const mergedPatterns = writeMergedCatalogFiles({ frontendDir, patternRoot, settings: frontendSettings, overrides });
-  format.pathPattern = format.pathPattern.map((pattern) =>
-    relativePattern(patternRoot, path.resolve(mergedPatterns.has(pattern) ? patternRoot : frontendDir, pattern))
-  );
+  format.pathPattern = [
+    ...format.pathPattern.map((pattern) =>
+      relativePattern(patternRoot, path.resolve(mergedPatterns.has(pattern) ? patternRoot : frontendDir, pattern))
+    ),
+    ...writeExtensionCatalogFiles({
+      patternRoot,
+      locales: frontendSettings.locales,
+      defaultLocale: defaultLocale ?? frontendSettings.baseLocale,
+      extensions
+    })
+  ];
   fs.mkdirSync(generatedDir, { recursive: true });
   fs.writeFileSync(path.join(generatedDir, 'settings.json'), `${JSON.stringify(settings, null, 2)}\n`);
   return INSTANCE_PROJECT;
 }
 
 /**
- * Validates every `instance/messages/*.json` file against the frontend catalogue. A file name must be a locale of `project.inlang` `locales`, its content a JSON object whose top-level keys are namespaces, and every message it holds must override a message of the base locale with the same `{placeholder}` set and HTML tag set.
+ * Validates every `instance/messages/*.json` file and returns the frontend messages they override.
  * @param options - See {@link InstanceMessagesOptions}.
- * @returns A map from each locale that has an instance file to the messages it overrides, keyed by full translation key; empty when there is no file.
+ * @returns The `overrides` of {@link readInstanceMessages}.
+ * @throws As {@link readInstanceMessages}.
+ */
+export function validateInstanceMessages(options: InstanceMessagesOptions): Map<string, Record<string, unknown>> {
+  return readInstanceMessages(options).overrides;
+}
+
+/**
+ * Lists every key of the downstream message namespaces the overlay's message files open.
+ * @param options - See {@link InstanceMessagesOptions}.
+ * @returns Each full translation key beginning `ext.`; empty without an overlay message file.
+ * @throws As {@link readInstanceMessages}.
+ */
+export function extensionMessageKeys(options: InstanceMessagesOptions): Set<string> {
+  const keys = new Set<string>();
+  for (const byLocale of readInstanceMessages(options).extensions.values())
+    for (const messages of byLocale.values()) for (const key of Object.keys(messages)) keys.add(key);
+  return keys;
+}
+
+/**
+ * Reads and validates every `instance/messages/*.json` file. A file name must be a locale of `project.inlang` `locales`, and its content a JSON object whose top-level keys are namespaces. Each message is classified by its flattened key, whichever way the file nests it:
+ * - a key beginning `ext.` belongs to the downstream namespace `ext.<first segment>` and must name a message below it (`ext.<namespace>.<key>`). It is not checked against the frontend catalogue but must not be one of its keys; no key may be given twice by two spellings or be both a message and a prefix of another. A namespace must be in the default locale's file, and every other file that holds it must have the same keys, each with the same `{placeholder}` set;
+ * - any other key must override a message of the base locale with the same `{placeholder}` set and HTML tag set.
+ * @param options - See {@link InstanceMessagesOptions}.
+ * @returns The overrides and the downstream namespaces; both empty when there is no file.
  * @throws If a file or directory is a symbolic link, or a file breaks one of the rules above; the error names the file and the key.
  */
-export function validateInstanceMessages({
+export function readInstanceMessages({
   frontendDir,
   repoRoot,
-  env
-}: InstanceMessagesOptions): Map<string, Record<string, unknown>> {
+  env,
+  defaultLocale
+}: InstanceMessagesOptions): InstanceMessages {
   const overrides = new Map<string, Record<string, unknown>>();
+  const extensions = new Map<string, Map<string, Record<string, unknown>>>();
   const messagesDir = path.join(instanceDir({ repoRoot, env }), MESSAGES_DIR_NAME);
   const messagesLabel = path.relative(repoRoot, messagesDir).split(path.sep).join('/');
   const files = listInstanceMessageFiles(messagesDir, messagesLabel);
-  if (files.length === 0) return overrides;
+  if (files.length === 0) return { overrides, extensions };
   const settings = readFrontendSettings(frontendDir);
   const frontendCatalog = readLocaleCatalog({
     frontendDir,
@@ -101,7 +150,9 @@ export function validateInstanceMessages({
       throw new Error(
         `${label}: '${locale}' is not a compiled locale. Name the file after one of: ${settings.locales.join(', ')}.`
       );
-    const messages = flattenMessageNodes(parseObject(path.join(messagesDir, filename), label));
+    const nodes = listMessageNodes(parseObject(path.join(messagesDir, filename), label));
+    const messages: Record<string, unknown> = {};
+    for (const { key, node } of nodes) if (!isExtensionKey(key)) messages[key] = node;
     for (const [key, override] of Object.entries(messages)) {
       if (!Object.hasOwn(frontendCatalog, key))
         throw new Error(`${label}: '${key}' is not a message of the frontend catalogue, so it cannot be overridden.`);
@@ -117,8 +168,19 @@ export function validateInstanceMessages({
         );
     }
     overrides.set(locale, messages);
+    const namespaces = groupExtensionMessages({
+      nodes: nodes.filter(({ key }) => isExtensionKey(key)),
+      label,
+      frontendCatalog
+    });
+    for (const [namespace, namespaceMessages] of namespaces) {
+      const byLocale = extensions.get(namespace) ?? new Map<string, Record<string, unknown>>();
+      byLocale.set(locale, namespaceMessages);
+      extensions.set(namespace, byLocale);
+    }
   }
-  return overrides;
+  assertExtensionLocalesAgree({ extensions, defaultLocale: defaultLocale ?? settings.baseLocale, messagesLabel });
+  return { overrides, extensions };
 }
 
 /**
@@ -142,6 +204,139 @@ export function assertSupportedLocalesCompiled({ supportedLocales, compiledLocal
   throw new Error(
     `staticSettings.supportedLocales offers ${missing.map((code) => `'${code}'`).join(', ')}, which has no compiled message catalogue (compiled: ${compiledLocales.join(', ')}). A locale needs a full catalogue under apps/frontend/messages/ and an entry in apps/frontend/project.inlang/settings.json locales before an instance can offer it.`
   );
+}
+
+/** The bare namespace prefix, `ext`, which no message may be. */
+const BARE_EXTENSION_PREFIX = MESSAGE_NAMESPACE_PREFIX.slice(0, -1);
+
+function isExtensionKey(key: string): boolean {
+  return key === BARE_EXTENSION_PREFIX || key.startsWith(MESSAGE_NAMESPACE_PREFIX);
+}
+
+/**
+ * Groups one file's downstream messages by namespace, refusing a key that names no message below a namespace, a key of the frontend catalogue, a key given twice and a key that is also a prefix of another.
+ */
+function groupExtensionMessages({
+  nodes,
+  label,
+  frontendCatalog
+}: {
+  nodes: ReadonlyArray<{ key: string; node: unknown; at: Array<string> }>;
+  label: string;
+  frontendCatalog: Record<string, unknown>;
+}): Map<string, Record<string, unknown>> {
+  const seen = new Map<string, Array<string>>();
+  for (const { key, at } of nodes) {
+    const segments = key.split('.');
+    if (segments.length < 3 || segments.includes(''))
+      throw new Error(
+        `${label}: '${key}' is not a downstream message: a key beginning '${MESSAGE_NAMESPACE_PREFIX}' must name a namespace and a message below it, ${MESSAGE_NAMESPACE_PREFIX}<namespace>.<key>.`
+      );
+    if (Object.hasOwn(frontendCatalog, key))
+      throw new Error(
+        `${label}: '${key}' is a message of the frontend catalogue; a downstream namespace must not shadow it.`
+      );
+    const earlier = seen.get(key);
+    if (earlier)
+      throw new Error(`${label}: '${key}' is given twice, as ${earlier.join(' > ')} and as ${at.join(' > ')}.`);
+    seen.set(key, at);
+  }
+  for (const key of seen.keys()) {
+    const segments = key.split('.');
+    for (let length = 3; length < segments.length; length++) {
+      const prefix = segments.slice(0, length).join('.');
+      if (seen.has(prefix))
+        throw new Error(
+          `${label}: '${prefix}' is a message and also a prefix of the message '${key}'; it can be only one.`
+        );
+    }
+  }
+  const namespaces = new Map<string, Record<string, unknown>>();
+  for (const { key, node } of nodes) {
+    const namespace = key.split('.').slice(0, 2).join('.');
+    const messages = namespaces.get(namespace) ?? {};
+    messages[key] = node;
+    namespaces.set(namespace, messages);
+  }
+  return namespaces;
+}
+
+/**
+ * Asserts that the default locale's file holds every downstream namespace, and that every other file holding one has its keys, each with its `{placeholder}` set.
+ */
+function assertExtensionLocalesAgree({
+  extensions,
+  defaultLocale,
+  messagesLabel
+}: {
+  extensions: Map<string, Map<string, Record<string, unknown>>>;
+  defaultLocale: string;
+  messagesLabel: string;
+}): void {
+  const defaultLabel = `${messagesLabel}/${defaultLocale}.json`;
+  for (const [namespace, byLocale] of extensions) {
+    const reference = byLocale.get(defaultLocale);
+    if (!reference) {
+      const [holder] = byLocale.keys();
+      throw new Error(
+        `${messagesLabel}/${holder}.json: the namespace '${namespace}' must also be in ${defaultLabel}, the default locale, whose texts fill every locale without it.`
+      );
+    }
+    for (const [locale, messages] of byLocale) {
+      if (locale === defaultLocale) continue;
+      const label = `${messagesLabel}/${locale}.json`;
+      for (const key of Object.keys(reference))
+        if (!Object.hasOwn(messages, key))
+          throw new Error(
+            `${label}: '${key}' is missing; a file that holds '${namespace}' must have every key ${defaultLabel} gives it.`
+          );
+      for (const [key, message] of Object.entries(messages)) {
+        if (!Object.hasOwn(reference, key))
+          throw new Error(
+            `${label}: '${key}' is not in ${defaultLabel}; a file that holds '${namespace}' must have only the keys ${defaultLabel} gives it.`
+          );
+        const expected = describeSignature(reference[key]).placeholders;
+        const actual = describeSignature(message).placeholders;
+        if (expected !== actual)
+          throw new Error(
+            `${label}: '${key}' must use the placeholders of ${defaultLabel}, ${expected}, but uses ${actual}.`
+          );
+      }
+    }
+  }
+}
+
+/**
+ * Writes one catalogue file per downstream namespace in every compiled locale, at `.instance/messages/<locale>/<namespace>.json` under `patternRoot`: the locale's own messages of the namespace, or the default locale's when its file lacks the namespace. Each file holds the namespace as its single top-level key with the messages nested by the rest of their keys, in key order, so every spelling of the same messages writes the same bytes.
+ * @returns The files' `pathPattern` entries, relative to `patternRoot`, in namespace order.
+ */
+function writeExtensionCatalogFiles({
+  patternRoot,
+  locales,
+  defaultLocale,
+  extensions
+}: {
+  patternRoot: string;
+  locales: ReadonlyArray<string>;
+  defaultLocale: string;
+  extensions: Map<string, Map<string, Record<string, unknown>>>;
+}): Array<string> {
+  const patterns: Array<string> = [];
+  for (const namespace of [...extensions.keys()].sort()) {
+    const byLocale = extensions.get(namespace)!;
+    const pattern = path.join(patternRoot, MERGED_MESSAGES_DIR, '{locale}', `${namespace}.json`);
+    for (const locale of locales) {
+      const messages = byLocale.get(locale) ?? byLocale.get(defaultLocale)!;
+      const tree: Record<string, unknown> = {};
+      for (const key of Object.keys(messages).sort())
+        setAtPath(tree, key.slice(namespace.length + 1).split('.'), messages[key]);
+      const target = pattern.split('{locale}').join(locale);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, `${JSON.stringify({ [namespace]: tree }, null, 2)}\n`);
+    }
+    patterns.push(relativePattern(patternRoot, pattern));
+  }
+  return patterns;
 }
 
 /** The frontend's own inlang project, relative to the frontend directory. */

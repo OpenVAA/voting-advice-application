@@ -75,6 +75,21 @@ export function messageKeyPaths(content: Record<string, unknown>): Map<string, A
 }
 
 /**
+ * Lists every message of a file, whose top-level keys are namespaces, in file order, keeping a key that two spellings give twice (`{"a.b": …}` and `{"a": {"b": …}}`), which {@link flattenMessageNodes} collapses.
+ * @param content - The parsed file.
+ * @returns Each message's full translation key, node and property path.
+ */
+export function listMessageNodes(
+  content: Record<string, unknown>
+): Array<{ key: string; node: unknown; at: Array<string> }> {
+  const messages: Array<{ key: string; node: unknown; at: Array<string> }> = [];
+  walkMessageFile(content, (key, node, at) => {
+    messages.push({ key, node, at });
+  });
+  return messages;
+}
+
+/**
  * Calls `visit` with every message of a file, whose top-level keys are namespaces: its full translation key, its node and its property path.
  */
 function walkMessageFile(
