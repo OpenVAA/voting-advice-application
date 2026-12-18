@@ -1404,6 +1404,90 @@ export type Database = {
         };
         Relationships: [];
       };
+      support_tickets: {
+        Row: {
+          category: string;
+          client_token: string;
+          context: NonNullable<Json>;
+          created_at: string;
+          entity_id: string | null;
+          entity_type: Database['public']['Enums']['entity_type'] | null;
+          id: string;
+          message: string | null;
+          notified_at: string | null;
+          notify_state: string | null;
+          project_id: string;
+          purged_at: string | null;
+          reference: string;
+          reply_email: string | null;
+          reply_verified: boolean;
+          reporter_user_id: string | null;
+          resolution_note: string | null;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          status: string;
+          updated_at: string;
+          user_agent: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          category: string;
+          client_token: string;
+          context?: NonNullable<Json>;
+          created_at?: string;
+          entity_id?: string | null;
+          entity_type?: Database['public']['Enums']['entity_type'] | null;
+          id?: string;
+          message?: string | null;
+          notified_at?: string | null;
+          notify_state?: string | null;
+          project_id: string;
+          purged_at?: string | null;
+          reference: string;
+          reply_email?: string | null;
+          reply_verified?: boolean;
+          reporter_user_id?: string | null;
+          resolution_note?: string | null;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_agent?: string | null;
+        };
+        Update: {
+          category?: string;
+          client_token?: string;
+          context?: NonNullable<Json>;
+          created_at?: string;
+          entity_id?: string | null;
+          entity_type?: Database['public']['Enums']['entity_type'] | null;
+          id?: string;
+          message?: string | null;
+          notified_at?: string | null;
+          notify_state?: string | null;
+          project_id?: string;
+          purged_at?: string | null;
+          reference?: string;
+          reply_email?: string | null;
+          reply_verified?: boolean;
+          reporter_user_id?: string | null;
+          resolution_note?: string | null;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          status?: string;
+          updated_at?: string;
+          user_agent?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'support_tickets_project_id_fkey';
+            columns: ['project_id'];
+            isOneToOne: false;
+            referencedRelation: 'projects';
+            referencedColumns: ['id'];
+          }
+        ];
+      };
       terms_of_use_acceptances: {
         Row: {
           accepted_at: string;
@@ -1606,6 +1690,22 @@ export type Database = {
       };
       email_invitation_hold: { Args: { p_email: string; p_project_id: string }; Returns: string };
       fail_stale_admin_jobs: { Args: { p_project_id: string }; Returns: number };
+      file_support_ticket: {
+        Args: {
+          p_category: string;
+          p_client_token: string;
+          p_context: Json;
+          p_entity_id: string;
+          p_entity_type: Database['public']['Enums']['entity_type'];
+          p_fill_ms: number;
+          p_message: string;
+          p_project_id: string;
+          p_reply_email: string;
+          p_trap: string;
+          p_user_agent: string;
+        };
+        Returns: Json;
+      };
       get_caller_account_state: { Args: Record<PropertyKey, never>; Returns: Json };
       get_entity_basic_data: {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type'] };
