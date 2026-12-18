@@ -1,5 +1,5 @@
 {
-  "adminApp.kit": {
+  "adminApp.components": {
     "pagination": {
       "label": "Sivut",
       "previous": "Edellinen sivu",
@@ -11,10 +11,6 @@
     },
     "errorSummary": {
       "heading": "Korjaa nämä kentät jatkaaksesi"
-    },
-    "table": {
-      "sortedAscending": "Lajiteltu sarakkeen {column} mukaan nousevasti.",
-      "sortedDescending": "Lajiteltu sarakkeen {column} mukaan laskevasti."
     },
     "confirmDialog": {
       "typeToConfirm": {

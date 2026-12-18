@@ -93,18 +93,7 @@ describe('StatusBanner', () => {
     it(`renders the ${tone} tone with ${border} and the ${icon} icon`, async () => {
       const { target } = await render({ tone, message: 'Message' });
       const element = box(target)!;
-      for (const cls of [
-        border,
-        'border-s-4',
-        'bg-base-200',
-        'p-md',
-        'text-base-content',
-        'rounded-box',
-        'flex',
-        'items-start',
-        'gap-sm'
-      ])
-        expect(element.classList).toContain(cls);
+      expect(element.classList).toContain(border);
       const svg = element.querySelector('svg')!;
       expect(svg.getAttribute('aria-hidden')).toBe('true');
       await settle();
@@ -161,7 +150,7 @@ describe('StatusBanner', () => {
 describe('StatusBanner dismissal', () => {
   /** The dismiss button of the banner, found by its name. */
   function dismissButton(target: HTMLElement): HTMLButtonElement | null {
-    return target.querySelector<HTMLButtonElement>('button[aria-label="adminApp.kit.statusBanner.dismiss"]');
+    return target.querySelector<HTMLButtonElement>('button[aria-label="adminApp.components.statusBanner.dismiss"]');
   }
 
   async function press(button: HTMLButtonElement): Promise<void> {

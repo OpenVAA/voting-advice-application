@@ -334,6 +334,7 @@
       "blank_choice_id": "Eng Optioun huet eng eidel ID.",
       "invalid_selection_bounds": "D’Limitte fir Äntwerte sinn net gülteg: déi kleng däerf net iwwer der grousser leien, a béid mussen zur Zuel vun den Optioune passen.",
       "missing_normalizable_value": "All Optioun vun enger Skalafro brauch e Wäert.",
+      "zero_value_range": "D’Wäerter mussen ënnerschiddlech sinn: eng Skala brauch op d’mannst zwee ënnerschiddlech Wäerter, an en Zuelberäich en niddregsten an en héchste Wäert, déi ënnerschiddlech sinn.",
       "image_omitted": "D’Bild gëtt net exportéiert.",
       "conflicting_value": "D’Kolonn {column} an d’JSON-Zell {cell} ginn ënnerschiddlech Wäerter fir {path}.",
       "unknown_choice_id": "D’Fro huet keng Optioun mat der ID {id}.",

@@ -11,7 +11,7 @@ A module shared between `@openvaa/frontend` and (potentially) backend consumers,
 
 One versioned format describes question categories and questions for import, export and dev-seed. `parseQuestionInterchange` reads a document and answers either the canonical document or a list of issues.
 
-- **Envelope.** A document is `{ format: 'openvaa-questions', version: 1, question_categories: [...], questions: [...] }`. The version is checked first, before the body.
+- **Envelope.** A document is `{ format: 'openvaa-questions', version: 1, question_categories: [...], questions: [...] }`. The version is checked first, before the body. A new row whose `draft` is absent is created as a draft.
 - **References by external id.** A question's `category`, and the `elections` and `constituencies` of any item, name rows by their external id, never by uuid. A uuid-shaped reference is refused, so a file is portable between projects.
 - **Forbidden keys.** `id`, `project_id`, `created_at`, `updated_at`, `category_id`, `election_ids`, `constituency_ids` and `image` are refused (`INTERCHANGE_FORBIDDEN_KEYS`), and so is any key the format does not know.
 - **Error codes.** An issue carries a `code` from `INTERCHANGE_ERROR_CODES`, a `path` into the document, and `params`; issues from the table form also carry the `row` and `column`. No issue carries an English message: the caller words each code in its user's language.

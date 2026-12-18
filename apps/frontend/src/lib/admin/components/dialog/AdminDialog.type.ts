@@ -36,14 +36,6 @@ export type AdminDialogProps = Omit<ModalProps, 'children' | 'actions' | 'holdOp
    */
   confirmDisabledReasonId?: string;
   /**
-   * The type of the primary button. @default 'button'
-   */
-  confirmType?: 'button' | 'submit';
-  /**
-   * The id of the form the primary button submits, when `confirmType` is `submit`.
-   */
-  confirmForm?: string;
-  /**
    * Whether an action the caller runs is pending, which holds the dialog open as a pending confirm does. @default false
    */
   pending?: boolean;
@@ -51,10 +43,6 @@ export type AdminDialogProps = Omit<ModalProps, 'children' | 'actions' | 'holdOp
    * A refusal the caller reports, shown in the error banner at the top of the body.
    */
   error?: string;
-  /**
-   * Whether a click on the backdrop closes the dialog. @default false
-   */
-  closeOnBackdropClick?: boolean;
   /**
    * The id of the primary button.
    */

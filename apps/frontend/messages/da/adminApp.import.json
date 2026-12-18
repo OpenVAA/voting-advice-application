@@ -334,6 +334,7 @@
       "blank_choice_id": "En valgmulighed har et tomt id.",
       "invalid_selection_bounds": "Grænserne for svar er ikke gyldige: den mindste må ikke være over den største, og begge skal passe til antallet af valgmuligheder.",
       "missing_normalizable_value": "Hver valgmulighed i et skalaspørgsmål skal have en værdi.",
+      "zero_value_range": "Værdierne skal være forskellige: en skala skal have mindst to forskellige værdier, og et talinterval en laveste og en højeste værdi, der er forskellige.",
       "image_omitted": "Billedet eksporteres ikke.",
       "conflicting_value": "Kolonnen {column} og JSON-cellen {cell} giver forskellige værdier for {path}.",
       "unknown_choice_id": "Spørgsmålet har ingen valgmulighed med id’et {id}.",

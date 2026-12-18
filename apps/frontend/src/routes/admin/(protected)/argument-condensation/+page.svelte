@@ -3,7 +3,7 @@
 
 Page for controlling the argument condensation feature.
 
-The generate form ends in the kit's save row, `FormActions`, with Generate as its primary button. Whenever Generate is disabled and not busy, a visible reason above it says why and describes it: no election chosen, no question ticked under "selected questions", or a job already running.
+The generate form ends in the kit's save row, `FormActions`, with Generate as its primary button. Whenever Generate is disabled and not busy, a visible reason above it says why and describes it: no election chosen, no question ticked under "selected questions", or a job already running. A start that fails is reported in the save row's status.
 -->
 
 <script lang="ts">
@@ -19,6 +19,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   import { enhance } from '$app/forms';
   import type { AnyQuestionVariant } from '@openvaa/data';
   import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
+  import type { TranslationKey } from '#types/index.ts';
   import type { ActionResult, SubmitFunction } from '$app/forms';
 
   ////////////////////////////////////////////////////////////////////////
@@ -44,7 +45,9 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
 
   let selectedOption = $state<'all' | 'selectedQuestions'>('all');
   let selectedElectionId = $state('');
-  let status = $state<'idle' | 'loading' | 'success' | 'error' | 'no-selections' | 'no-election'>('idle');
+  let status = $state<'idle' | 'loading' | 'success' | 'error'>('idle');
+  /** Replaced on every result, so that a repeated failure shows again after a dismissal. */
+  let outcome = $state<object>();
 
   const uid = $props.id();
   const radioGroupName = `${uid}-question-scope`;
@@ -61,28 +64,20 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
     }
   ] as const;
 
-  let selectedIds = $state<Array<string>>([]);
+  let selectedQuestionIds = $state<Array<string>>([]);
 
-  const JOB_RUNNING_ID = `${uid}-job-running`;
-  const NO_ELECTION_ID = `${uid}-no-election`;
-  const NO_QUESTIONS_ID = `${uid}-no-questions`;
-
-  /** The first condition that keeps Generate disabled while it is not busy, each shown in a sentence Generate is described by. */
-  const blocker = $derived.by<'job-running' | 'no-election' | 'no-questions' | undefined>(() => {
-    if (argumentCondensationJob) return 'job-running';
-    if (!selectedElectionId) return 'no-election';
-    if (selectedOption === 'selectedQuestions' && selectedIds.length === 0) return 'no-questions';
+  /** The first condition that keeps Generate disabled, as the sentence Generate is described by. */
+  const blocker = $derived.by<TranslationKey | undefined>(() => {
+    if (argumentCondensationJob) return 'adminApp.jobs.alreadyRunning';
+    if (!selectedElectionId) return 'adminApp.languageFeatures.generate.reasons.noElection';
+    if (selectedOption === 'selectedQuestions' && selectedQuestionIds.length === 0)
+      return 'adminApp.languageFeatures.generate.reasons.noQuestions';
     return undefined;
   });
 
-  const BLOCKER_REASON_IDS = {
-    'job-running': JOB_RUNNING_ID,
-    'no-election': NO_ELECTION_ID,
-    'no-questions': NO_QUESTIONS_ID
-  } as const;
-
   const loading = $derived(status === 'loading');
-  const blockerReasonId = $derived(blocker && !loading ? BLOCKER_REASON_IDS[blocker] : undefined);
+  const REASON_ID = `${uid}-generate-reason`;
+  const shownReason = $derived(loading ? undefined : blocker);
   let availableQuestions = $state<Array<AnyQuestionVariant>>([]);
   let questionsFailed = $state(false);
 
@@ -104,27 +99,20 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   });
 
   async function handleSubmit({ cancel }: Parameters<SubmitFunction>[0]) {
+    // Generate is disabled while a blocker holds; a submission by other means is cancelled the same way.
+    if (blocker) {
+      cancel();
+      return;
+    }
+
     status = 'loading';
-
-    // Check if an election has been selected
-    if (!selectedElectionId) {
-      status = 'no-election';
-      cancel();
-      return;
-    }
-
-    // Check if any questions have been selected
-    if (selectedOption === 'selectedQuestions' && selectedIds.length === 0) {
-      status = 'no-selections';
-      cancel();
-      return;
-    }
 
     // The form will submit to the server action which will:
     // 1. Create a job for tracking progress
     // 2. Run the actual argument condensation
     // 3. Update job progress and messages in real-time
     return async ({ result, update: _update }: { result: ActionResult; update: () => Promise<void> }) => {
+      outcome = {};
       if (result.type === 'error') {
         status = 'error';
       } else if (result.type === 'failure') {
@@ -153,12 +141,12 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
     data-testid="admin-argument-condensation-form">
     {#if !loading && !argumentCondensationJob}
       <FormField
-        kind="select"
+        type="select"
         id="election-select"
         name="electionId"
         label={t('adminApp.argumentCondensation.generate.selectElection')}
         bind:value={selectedElectionId}
-        onchange={() => (selectedIds = [])}
+        onchange={() => (selectedQuestionIds = [])}
         required>
         <option value="">{t('adminApp.argumentCondensation.generate.selectElectionPlaceholder')}</option>
         {#each ctx.dataRoot.elections as election}
@@ -167,7 +155,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
       </FormField>
 
       <RadioGroup
-        legend={t('adminApp.argumentCondensation.generate.questionType')}
+        legend={t('adminApp.languageFeatures.generate.questionScope')}
         legendProps={{ class: 'sr-only' }}
         name={radioGroupName}
         {options}
@@ -179,7 +167,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
           <StatusBanner
             mode="alert"
             tone="error"
-            message={t('adminApp.argumentCondensation.generate.loadingQuestionsFailed')} />
+            message={t('adminApp.languageFeatures.generate.loadingQuestionsFailed')} />
         {:else if availableQuestions.length === 0}
           <p class="small-info text-center">
             {t('adminApp.argumentCondensation.generate.noQuestionsForElection')}
@@ -191,7 +179,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
             name="questionIds"
             selectAll={{
               label:
-                selectedIds.length === availableQuestions.length
+                selectedQuestionIds.length === availableQuestions.length
                   ? t('adminApp.argumentCondensation.generate.unselectAll')
                   : t('adminApp.argumentCondensation.generate.selectAll')
             }}
@@ -199,7 +187,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
               value: question.id,
               label: `${i + 1}: ${question.name}`
             }))}
-            bind:selected={selectedIds} />
+            bind:selected={selectedQuestionIds} />
         {/if}
       {/if}
 
@@ -212,23 +200,17 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
         : t('adminApp.argumentCondensation.generate.button')}
       pending={loading}
       submitDisabled={loading || !!blocker}
-      submitDisabledReasonId={blockerReasonId}>
+      submitDisabledReasonId={shownReason ? REASON_ID : undefined}
+      status={status === 'error'
+        ? { message: t('adminApp.argumentCondensation.generate.failed'), tone: 'error', key: outcome }
+        : undefined}>
       {#snippet messages()}
-        {#if !loading && blocker === 'no-election'}
+        {#if shownReason}
           <StatusBanner
-            id={NO_ELECTION_ID}
+            id={REASON_ID}
             mode="static"
-            tone="warning"
-            message={t('adminApp.argumentCondensation.generate.reasons.noElection')} />
-        {:else if !loading && blocker === 'no-questions'}
-          <StatusBanner
-            id={NO_QUESTIONS_ID}
-            mode="static"
-            tone="warning"
-            message={t('adminApp.argumentCondensation.generate.reasons.noQuestions')} />
-        {/if}
-        {#if blocker === 'job-running'}
-          <p id={JOB_RUNNING_ID} class="small-info">{t('adminApp.jobs.alreadyRunning')}</p>
+            tone={shownReason === 'adminApp.jobs.alreadyRunning' ? 'info' : 'warning'}
+            message={t(shownReason)} />
         {/if}
       {/snippet}
     </FormActions>

@@ -40,8 +40,8 @@ Put only prose, such as a description or an introduction, in `ingress`.
   {title}
   {heading}
   {primaryActions}
-  titleClass={heading ? '!max-w-none' : ''}
-  contentClass="!max-w-none !items-stretch gap-lg"
+  titleClass={heading ? 'max-w-none' : ''}
+  contentClass="max-w-none items-stretch gap-lg"
   {...restProps}>
   {#if ingress}
     <div class="mx-auto w-full max-w-xl text-center" data-testid="admin-page-ingress">

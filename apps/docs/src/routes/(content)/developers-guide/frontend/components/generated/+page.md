@@ -40,10 +40,6 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { ColorTag } from '#lib/components/colorTag/index.ts';`
 
-- [ConfirmationModal](/developers-guide/frontend/components/generated/components/modal/confirmation/ConfirmationModal)
-
-  `import { ConfirmationModal } from '#lib/components/modal/confirmation/index.ts';`
-
 - [ConstituencySelector](/developers-guide/frontend/components/generated/components/constituencySelector/ConstituencySelector)
 
   `import { ConstituencySelector } from '#lib/components/constituencySelector/index.ts';`
@@ -546,4 +542,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 133 components
+Total: 132 components

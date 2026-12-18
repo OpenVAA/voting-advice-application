@@ -147,7 +147,7 @@ The settings of one question type in the Admin App's question editor, each poste
 
 {#snippet numberField(field: NumberSetting, step: 'any' | undefined, describedBy: string | undefined)}
   <FormField
-    kind="number"
+    type="number"
     id={idOf(field.key)}
     label={t(field.label)}
     name="settings.{field.key}"
@@ -168,7 +168,7 @@ The settings of one question type in the Admin App's question editor, each poste
       <legend class="font-bold">{t('adminApp.questions.editor.settings.legend')}</legend>
       {#if type === 'text'}
         <FormField
-          kind="checkbox"
+          type="checkbox"
           id={idOf('longText')}
           label={t('adminApp.questions.editor.settings.longText')}
           name="settings.longText"

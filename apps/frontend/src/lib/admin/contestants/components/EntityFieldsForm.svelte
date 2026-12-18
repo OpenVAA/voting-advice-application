@@ -16,15 +16,13 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
 - `entity`: the entity as the page loaded it.
 - `changed`: whether the last save was refused because the entity had changed.
 - `submit`: the enhance callback of the form.
-- `status`: the outcome of the latest fields save, shown above Save.
-- `statusTone`: the tone of `status`. Default: `'success'`
-- `statusKey`: what a dismissal of `status` hides, new per save.
+- `status`: the outcome of the latest fields save, shown above Save, as `FormActions` takes it.
 - Any valid attributes of a `<form>` element.
 
 ### Usage
 
 ```tsx
-<EntityFieldsForm {entity} {changed} {submit} {status} {statusKey} />
+<EntityFieldsForm {entity} {changed} {submit} {status} />
 ```
 -->
 
@@ -45,15 +43,7 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
   import type { EntityProfileFieldValues } from '#lib/dynamic-components/entityProfileFields/index.ts';
   import type { EntityFieldsFormProps } from './EntityFieldsForm.type';
 
-  let {
-    entity,
-    changed = false,
-    submit,
-    status,
-    statusTone = 'success',
-    statusKey,
-    ...restProps
-  }: EntityFieldsFormProps = $props();
+  let { entity, changed = false, submit, status, ...restProps }: EntityFieldsFormProps = $props();
 
   // `t` is a stable reference.
   const { t } = getAppContext();
@@ -147,8 +137,6 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
     submitDisabledReasonId={missingFields.length > 0 ? `${uid}-name-missing` : undefined}
     onDisabledPress={focusMissingField}
     {status}
-    {statusTone}
-    {statusKey}
     statusLive={false}
     submitTestId="admin-contestant-fields-save"
     statusTestId="admin-contestant-fields-status">

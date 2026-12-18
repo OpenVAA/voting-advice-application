@@ -185,7 +185,7 @@ The dialog that exports every category and question of the project as one file, 
   </RadioGroup>
   {#if format !== 'json'}
     <FormField
-      kind="select"
+      type="select"
       id="{uid}-expansion"
       label={t('adminApp.import.export.expansion.label')}
       hint={t('adminApp.import.export.expansion.hint')}

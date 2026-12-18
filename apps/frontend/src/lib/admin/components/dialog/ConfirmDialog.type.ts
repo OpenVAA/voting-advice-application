@@ -1,11 +1,6 @@
 import type { Snippet } from 'svelte';
 import type { AdminDialogConfirmResult, AdminDialogProps } from './AdminDialog.type';
 
-/**
- * The tone of a `ConfirmDialog`: `danger` for an action that destroys or cannot be undone.
- */
-export type ConfirmDialogTone = 'default' | 'danger';
-
 export type ConfirmDialogProps = Omit<
   AdminDialogProps,
   | 'children'
@@ -15,8 +10,6 @@ export type ConfirmDialogProps = Omit<
   | 'confirmColor'
   | 'confirmDisabled'
   | 'confirmDisabledReasonId'
-  | 'confirmType'
-  | 'confirmForm'
   | 'confirmId'
   | 'cancelId'
   | 'autofocusId'
@@ -30,9 +23,9 @@ export type ConfirmDialogProps = Omit<
    */
   confirmLabel: string;
   /**
-   * The tone of the confirmation. `danger` colours the confirm as a warning and focuses Cancel when the dialog opens. @default 'default'
+   * Whether the action destroys something or cannot be undone: the confirm is then coloured as a warning and Cancel has focus when the dialog opens. @default false
    */
-  tone?: ConfirmDialogTone;
+  destructive?: boolean;
   /**
    * A phrase from the data, such as a name or an external id, that must be typed before the confirm is enabled. The typed text must equal it after trimming, case-sensitive.
    */

@@ -135,7 +135,7 @@ describe('the new question page', () => {
     const save = byTestId(target, 'admin-question-editor-save')!;
     expect(save.getAttribute('aria-disabled')).toBe('true');
     const reason = document.getElementById(save.getAttribute('aria-describedby')?.split(' ')[0] ?? '');
-    expect(reason?.textContent?.trim()).toBe('adminApp.kit.formActions.unchanged');
+    expect(reason?.textContent?.trim()).toBe('adminApp.components.formActions.unchanged');
     expect(byTestId(target, 'admin-question-editor-cancel')?.textContent?.trim()).toBe('common.cancel');
   });
 

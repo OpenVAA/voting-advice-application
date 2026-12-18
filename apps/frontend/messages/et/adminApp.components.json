@@ -1,5 +1,5 @@
 {
-  "adminApp.kit": {
+  "adminApp.components": {
     "pagination": {
       "label": "Leheküljed",
       "previous": "Eelmine lehekülg",
@@ -11,10 +11,6 @@
     },
     "errorSummary": {
       "heading": "Jätkamiseks paranda need väljad"
-    },
-    "table": {
-      "sortedAscending": "Sorteeritud veeru {column} järgi kasvavalt.",
-      "sortedDescending": "Sorteeritud veeru {column} järgi kahanevalt."
     },
     "confirmDialog": {
       "typeToConfirm": {

@@ -1,5 +1,5 @@
 /**
- * `ConfirmDialog.svelte`: the initial focus and colour of each tone, the consequence and test ids, and the type-to-confirm field that keeps the confirm disabled until its text matches the phrase.
+ * `ConfirmDialog.svelte`: the initial focus and confirm colour with and without `destructive`, the consequence and test ids, and the type-to-confirm field that keeps the confirm disabled until its text matches the phrase.
  */
 
 import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
@@ -116,7 +116,7 @@ async function settle(): Promise<void> {
 }
 
 describe('ConfirmDialog', () => {
-  it('focuses the confirm button and keeps the main colour for the default tone', async () => {
+  it('focuses the confirm button and keeps the main colour by default', async () => {
     const { target } = renderOpen();
     const confirm = byTestId(target, CONFIRM);
     expect(document.activeElement).toBe(confirm);
@@ -125,8 +125,8 @@ describe('ConfirmDialog', () => {
     await expectAccessible(target);
   });
 
-  it('focuses Cancel and colours the confirm as a warning for the danger tone', async () => {
-    const { target } = renderOpen({ tone: 'danger' });
+  it('focuses Cancel and colours the confirm as a warning when destructive', async () => {
+    const { target } = renderOpen({ destructive: true });
     expect(document.activeElement).toBe(byTestId(target, CANCEL));
     expect(byTestId(target, CONFIRM).className).toContain('btn-warning');
     await expectAccessible(target);
@@ -151,14 +151,14 @@ describe('ConfirmDialog', () => {
     expect(field.getAttribute('spellcheck')).toBe('false');
     const label = target.querySelector(`label[for="${field.id}"]`);
     expect(label?.textContent).toContain(
-      `adminApp.kit.confirmDialog.typeToConfirm.label${JSON.stringify({ phrase: PHRASE })}`
+      `adminApp.components.confirmDialog.typeToConfirm.label${JSON.stringify({ phrase: PHRASE })}`
     );
 
     const confirm = byTestId(target, CONFIRM);
     expect(confirm.getAttribute('aria-disabled')).toBe('true');
     const reasonId = confirm.getAttribute('aria-describedby');
     const reason = reasonId ? document.getElementById(reasonId) : null;
-    expect(reason?.textContent).toBe('adminApp.kit.confirmDialog.typeToConfirm.reason');
+    expect(reason?.textContent).toBe('adminApp.components.confirmDialog.typeToConfirm.reason');
     expect(reason?.className).toContain('small-info');
 
     confirm.click();

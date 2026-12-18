@@ -63,7 +63,7 @@ A value the admin hands on, such as a sign-in link or a registration code: a lab
 
 <div {...concatClass(restProps, 'gap-sm flex flex-col')}>
   <FormField
-    kind="text"
+    type="text"
     {id}
     {label}
     {value}

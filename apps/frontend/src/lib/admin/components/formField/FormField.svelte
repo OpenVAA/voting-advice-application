@@ -4,20 +4,20 @@
 
 One labelled control of an Admin form: the label, the control, an optional hint and an optional error, the hint and the error tied to the control by `aria-describedby`.
 
-- `kind` chooses the control: a text-like `input` (`text`, `email`, `search`, `number`, `url`), a `select` with the caller's options, a `textarea`, a `file` input or a `checkbox`, whose label sits beside the box.
+- `type` chooses the control: a text-like `input` (`text`, `email`, `search`, `number`), a `select` with the caller's options, a `textarea`, a `file` input or a `checkbox`, whose label sits beside the box.
 - While `error` is non-empty the control has `aria-invalid="true"` and the error is shown below it with a warning icon.
 - `required` sets the native attribute and shows a visible marker after the label; it is hidden from assistive technology, which announces the attribute.
 - Every other property, `name` and `data-testid` included, goes to the control, not to the wrapper.
 
 ### Properties
 
-- `kind`: the control to render.
+- `type`: the control to render.
 - `label`: the visible label.
 - `hint`: a sentence below the control.
 - `error`: the field's error.
 - `required`: whether the field must be filled. Default: `false`
 - `id`: the control's id. Default: `$props.id()`
-- `value`: the bindable value of every kind but `file` and `checkbox`.
+- `value`: the bindable value of every type but `file` and `checkbox`.
 - `checked`: the bindable state of a `checkbox`.
 - `selectOnFocus`: select the control's text when it takes focus. Default: `false`
 - `labelClass`: classes of the label.
@@ -30,7 +30,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
 
 ```tsx
 <FormField
-  kind="email"
+  type="email"
   label={t('adminApp.contestants.fields.email')}
   hint={t('adminApp.contestants.fields.emailHint')}
   error={form?.emailError}
@@ -39,7 +39,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
   bind:value={email}
   data-testid="admin-contestant-email" />
 
-<FormField kind="select" label={t('adminApp.common.filters.election')} name="election" bind:value={election}>
+<FormField type="select" label={t('adminApp.common.filters.election')} name="election" bind:value={election}>
   <option value="">{t('adminApp.contestants.filters.any')}</option>
 </FormField>
 ```
@@ -55,7 +55,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
   const uid = $props.id();
 
   let {
-    kind,
+    type,
     label,
     hint,
     error,
@@ -97,7 +97,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
 </script>
 
 <div {...concatClass(containerProps, 'flex flex-col gap-xs')}>
-  {#if kind === 'checkbox'}
+  {#if type === 'checkbox'}
     <label for={id} class={cn('label min-h-touch gap-sm cursor-pointer justify-start', labelClass)}>
       <input
         {...concatClass(restProps, 'checkbox checkbox-primary')}
@@ -119,7 +119,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
         <span class="small-info font-normal" aria-hidden="true">{t('common.required')}</span>
       {/if}
     </label>
-    {#if kind === 'select'}
+    {#if type === 'select'}
       <select
         {...concatClass(restProps, 'select w-full min-h-touch vaa-control-edge')}
         {...controlAria}
@@ -130,7 +130,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
         onfocus={handleFocus}>
         {@render children?.()}
       </select>
-    {:else if kind === 'textarea'}
+    {:else if type === 'textarea'}
       <textarea
         {...concatClass(restProps, 'textarea w-full vaa-control-edge')}
         {...controlAria}
@@ -140,7 +140,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
         aria-required={ariaRequired}
         bind:value
         onfocus={handleFocus}></textarea>
-    {:else if kind === 'file'}
+    {:else if type === 'file'}
       <input
         {...concatClass(restProps, 'file-input w-full min-h-touch vaa-control-edge')}
         {...controlAria}
@@ -148,7 +148,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
         type="file"
         {required}
         onfocus={handleFocus} />
-    {:else if kind === 'number'}
+    {:else if type === 'number'}
       <input
         {...concatClass(restProps, inputClass)}
         {...controlAria}
@@ -162,7 +162,7 @@ One labelled control of an Admin form: the label, the control, an optional hint 
         {...concatClass(restProps, inputClass)}
         {...controlAria}
         {id}
-        type={kind}
+        {type}
         {required}
         bind:value
         onfocus={handleFocus} />

@@ -97,6 +97,15 @@ A persistent line reporting an action's outcome or a condition of the page. It s
     if (!hasContent) dismissedKey = NOT_DISMISSED;
   });
 
+  /** The live-region attributes of the root for each `mode`. */
+  const roleAttributes = $derived(
+    mode === 'alert'
+      ? { role: 'alert' }
+      : mode === 'live'
+        ? { role: 'status', 'aria-live': 'polite' as const, 'aria-atomic': 'true' as const }
+        : {}
+  );
+
   /** The element focus goes to when the caller names none. */
   function fallbackFocus(): HTMLElement | null {
     const dialog = root?.closest('dialog');
@@ -139,7 +148,7 @@ A persistent line reporting an action's outcome or a condition of the page. It s
           type="button"
           variant="icon"
           icon="close"
-          text={t('adminApp.kit.statusBanner.dismiss')}
+          text={t('adminApp.components.statusBanner.dismiss')}
           onclick={dismiss}
           class="-my-sm"
           data-testid={dismissTestId} />
@@ -151,16 +160,6 @@ A persistent line reporting an action's outcome or a condition of the page. It s
 {/snippet}
 
 <!-- bind: keep — root is a $state single ref, read to find the dialog the banner sits in -->
-{#if mode === 'alert'}
-  <div bind:this={root} {...concatClass(restProps, '')} role="alert">
-    {@render box()}
-  </div>
-{:else if mode === 'static'}
-  <div bind:this={root} {...concatClass(restProps, '')}>
-    {@render box()}
-  </div>
-{:else}
-  <div bind:this={root} {...concatClass(restProps, '')} role="status" aria-live="polite" aria-atomic="true">
-    {@render box()}
-  </div>
-{/if}
+<div bind:this={root} {...concatClass(restProps, '')} {...roleAttributes}>
+  {@render box()}
+</div>

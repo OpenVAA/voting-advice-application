@@ -10,13 +10,9 @@ export type PaginationProps = SvelteHTMLElements['nav'] & {
    */
   pageCount: number;
   /**
-   * The URL of a page. When given, Previous and Next are links.
+   * The URL of a page, which Previous and Next link to.
    */
-  href?: (page: number) => string;
-  /**
-   * Called with the page to go to when Previous or Next is pressed. Used when `href` is not given, and then Previous and Next are buttons.
-   */
-  onPage?: (page: number) => void;
+  href: (page: number) => string;
   /**
    * The `data-testid` of the `<nav>`.
    */

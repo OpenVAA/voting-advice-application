@@ -36,18 +36,28 @@ function quoteField(field: string): string {
 }
 
 /**
+ * Decode a saved file's bytes as strict UTF-8, dropping a leading byte order mark.
+ * @param bytes - The file's bytes, with or without a byte order mark.
+ * @returns The text, or `undefined` when the bytes are not UTF-8.
+ */
+export function decodeUtf8Text(bytes: Uint8Array): string | undefined {
+  let text: string;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return undefined;
+  }
+  return text.startsWith(BOM) ? text.slice(BOM.length) : text;
+}
+
+/**
  * Read a CSV file. The delimiter is the first `,`, `;` or tab outside quotes on the header row.
  * @param bytes - The file's bytes, with or without a byte order mark.
  * @returns The records, each a list of fields, and the delimiter; or `not_utf8` when the bytes are not UTF-8 and `unclosed_quote` when a quoted field is never closed.
  */
 export function readCsv(bytes: Uint8Array): CsvReadResult {
-  let text: string;
-  try {
-    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch {
-    return { success: false, code: 'not_utf8' };
-  }
-  if (text.startsWith(BOM)) text = text.slice(BOM.length);
+  const text = decodeUtf8Text(bytes);
+  if (text === undefined) return { success: false, code: 'not_utf8' };
   const delimiter = detectDelimiter(text);
   const rows = parse(text, delimiter);
   return rows ? { success: true, rows, delimiter } : { success: false, code: 'unclosed_quote' };

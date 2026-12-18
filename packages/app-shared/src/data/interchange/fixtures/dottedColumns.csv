@@ -1,4 +1,4 @@
 format_version,kind,external_id,category,type,category_type,sort_order,name.en,name.fi,info.en,info.fi,choices,choices.1.label.en,choices.1.label.fi,choices.2.label.en,choices.2.label.fi,custom_data,custom_data.infoSections,settings,color
 1,category,dc-cat,,,opinion,1,Category,Kategoria,,,,,,,,,,,
-1,question,dc-q-likert,dc-cat,singleChoiceOrdinal,,2,Agree?,Samaa mieltä?,,,"[{""id"":1,""normalizableValue"":1},{""id"":2,""normalizableValue"":2}]",Agree,,Disagree,Eri mieltä,,,,
+1,question,dc-q-likert,dc-cat,singleChoiceOrdinal,,2,Agree?,Samaa mieltä?,,,"[{""id"":""1"",""normalizableValue"":1},{""id"":""2"",""normalizableValue"":2}]",Agree,,Disagree,Eri mieltä,,,,
 1,question,dc-q-text,dc-cat,text,,3,Describe,Kuvaile,,,,,,,,,"{""en"":[{""title"":""Background"",""content"":""Some background.""}]}",,

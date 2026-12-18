@@ -1,5 +1,5 @@
 {
-  "adminApp.kit": {
+  "adminApp.components": {
     "pagination": {
       "label": "Säiten",
       "previous": "Vireg Säit",
@@ -11,10 +11,6 @@
     },
     "errorSummary": {
       "heading": "Verbessert dës Felder, fir weiderzefueren"
-    },
-    "table": {
-      "sortedAscending": "Sortéiert no {column}, opsteigend.",
-      "sortedDescending": "Sortéiert no {column}, ofsteigend."
     },
     "confirmDialog": {
       "typeToConfirm": {

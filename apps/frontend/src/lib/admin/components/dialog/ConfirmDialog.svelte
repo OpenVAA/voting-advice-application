@@ -4,8 +4,8 @@
 
 An `AdminDialog` that asks to confirm one action: its title is the question, its body the consequence and its primary button the caller's confirm label.
 
-- `tone="default"`: the dialog opens with focus on the confirm button.
-- `tone="danger"`: the confirm is coloured as a warning and the dialog opens with focus on Cancel.
+- By default the dialog opens with focus on the confirm button.
+- `destructive`: the confirm is coloured as a warning and the dialog opens with focus on Cancel.
 - `typeToConfirm`: a field asks for the phrase and has focus when the dialog opens. Until the typed text equals the phrase after trimming, case-sensitive, the confirm stays focusable but disabled, described by a sentence saying why, and a press of it does nothing. Opening the dialog again clears the typed text.
 - A refusal returned by `onConfirm` is shown at the top of the body and the dialog stays open.
 
@@ -13,7 +13,7 @@ An `AdminDialog` that asks to confirm one action: its title is the question, its
 
 - `title`: the question.
 - `confirmLabel`: the text of the confirm button.
-- `tone`: `'default'` or `'danger'`. Default: `'default'`
+- `destructive`: whether the action destroys something or cannot be undone. Default: `false`
 - `typeToConfirm`: a phrase from the data to type before confirming.
 - `confirmTestId`, `cancelTestId`: the test ids of the two buttons.
 - Any other property of `AdminDialog` but its action ones, and any valid attribute of a `<dialog>` element, `data-testid` included.
@@ -37,7 +37,7 @@ An `AdminDialog` that asks to confirm one action: its title is the question, its
 <Button color="warning" text={t('adminApp.contestants.detach')} onclick={() => dialog?.openModal()} data-testid="admin-detach" />
 <ConfirmDialog
   bind:this={dialog}
-  tone="danger"
+  destructive
   title={t('adminApp.contestants.detachTitle')}
   confirmLabel={t('adminApp.contestants.detach')}
   onConfirm={detach}
@@ -56,7 +56,7 @@ An `AdminDialog` that asks to confirm one action: its title is the question, its
   let {
     children,
     confirmLabel,
-    tone = 'default',
+    destructive = false,
     typeToConfirm,
     onConfirm,
     ...restProps
@@ -74,7 +74,7 @@ An `AdminDialog` that asks to confirm one action: its title is the question, its
   let typed = $state('');
 
   const confirmDisabled = $derived(typeToConfirm !== undefined && typed.trim() !== typeToConfirm);
-  const autofocusId = $derived(typeToConfirm !== undefined ? phraseId : tone === 'danger' ? cancelId : confirmId);
+  const autofocusId = $derived(typeToConfirm !== undefined ? phraseId : destructive ? cancelId : confirmId);
 
   /** Open the dialog with the typed text cleared. */
   export function openModal(): void {
@@ -94,7 +94,7 @@ An `AdminDialog` that asks to confirm one action: its title is the question, its
   {...restProps}
   {confirmLabel}
   {onConfirm}
-  confirmColor={tone === 'danger' ? 'warning' : undefined}
+  confirmColor={destructive ? 'warning' : undefined}
   {confirmDisabled}
   confirmDisabledReasonId={confirmDisabled ? reasonId : undefined}
   {confirmId}
@@ -103,12 +103,12 @@ An `AdminDialog` that asks to confirm one action: its title is the question, its
   {@render children?.()}
   {#if typeToConfirm !== undefined}
     <FormField
-      kind="text"
+      type="text"
       id={phraseId}
-      label={t('adminApp.kit.confirmDialog.typeToConfirm.label', { phrase: typeToConfirm })}
+      label={t('adminApp.components.confirmDialog.typeToConfirm.label', { phrase: typeToConfirm })}
       autocomplete="off"
       spellcheck={false}
       bind:value={typed} />
-    <p id={reasonId} class="small-info">{t('adminApp.kit.confirmDialog.typeToConfirm.reason')}</p>
+    <p id={reasonId} class="small-info">{t('adminApp.components.confirmDialog.typeToConfirm.reason')}</p>
   {/if}
 </AdminDialog>

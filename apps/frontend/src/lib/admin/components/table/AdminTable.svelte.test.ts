@@ -1,12 +1,12 @@
 /**
- * `AdminTable.svelte`: a captioned table of typed columns in a labelled, focusable scroll region, with row headers, a sticky column, an optional row selection whose state the caller holds, controlled sorting, pagination and an empty state.
+ * `AdminTable.svelte`: a captioned table of typed columns in a labelled, focusable scroll region, with row headers, a sticky column, an optional row selection whose state the caller holds, pagination and an empty state.
  */
 
 import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { Snippet } from 'svelte';
-import type { AdminColumn, AdminTableSelection, AdminTableSort, PaginationProps } from '.';
+import type { AdminColumn, AdminTableSelection, PaginationProps } from '.';
 
 function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
@@ -64,7 +64,6 @@ function render(
     selected?: Array<string>;
     rows?: Array<Row>;
     columns?: Array<AdminColumn<Row>>;
-    sort?: AdminTableSort;
     pagination?: PaginationProps;
     empty?: Snippet;
     isSelectable?: AdminTableSelection<Row>['isSelectable'];
@@ -99,7 +98,6 @@ function render(
       tableTestId: 'test-table',
       rowTestId: 'test-row',
       selection,
-      sort: options.sort,
       pagination: options.pagination,
       empty: options.empty
     }
@@ -230,14 +228,6 @@ describe('AdminTable', () => {
     expect(selectAll().indeterminate).toBe(false);
   });
 
-  it('gives selection checkboxes the kit checkbox style', () => {
-    render({ selection: true });
-    for (const box of target.querySelectorAll('input[type="checkbox"]')) {
-      expect(box.classList).toContain('checkbox');
-      expect(box.classList).toContain('checkbox-primary');
-    }
-  });
-
   describe('with isSelectable', () => {
     function notBeta(row: Row): boolean {
       return row.id !== 'r2';
@@ -275,104 +265,6 @@ describe('AdminTable', () => {
       expect(rowCheckboxes()).toHaveLength(0);
       expect(selectAll().disabled).toBe(true);
     });
-  });
-});
-
-const SORTABLE_COLUMNS: Array<AdminColumn<Row>> = [
-  { ...COLUMNS[0], sortable: true },
-  {
-    id: 'email',
-    header: 'Email',
-    sortable: true,
-    cell: createRawSnippet<[Row]>((row) => ({ render: () => `<span>${row().id}@example.org</span>` }))
-  },
-  COLUMNS[1]
-];
-
-function sortHref(column: string, direction: 'ascending' | 'descending'): string {
-  return `/list?sort=${column}&direction=${direction}`;
-}
-
-function headerCells(): Array<HTMLTableCellElement> {
-  return Array.from(target.querySelectorAll<HTMLTableCellElement>('thead th'));
-}
-
-function rowNames(): Array<string> {
-  return Array.from(target.querySelectorAll('[data-testid="test-row"] th')).map((th) => th.textContent?.trim() ?? '');
-}
-
-describe('AdminTable sorting', () => {
-  it('links sortable headers and marks only the active column with aria-sort', async () => {
-    render({ columns: SORTABLE_COLUMNS, sort: { column: 'name', direction: 'ascending', href: sortHref } });
-    await tick();
-    const [name, email, note] = headerCells();
-    expect(name.getAttribute('aria-sort')).toBe('ascending');
-    expect(email.hasAttribute('aria-sort')).toBe(false);
-    expect(note.hasAttribute('aria-sort')).toBe(false);
-    expect(name.getAttribute('data-testid')).toBe('test-name-header');
-
-    const nameLink = name.querySelector('a')!;
-    expect(nameLink.getAttribute('href')).toBe('/list?sort=name&direction=descending');
-    expect(nameLink.textContent?.trim()).toBe('Name');
-    for (const cls of ['inline-flex', 'items-center', 'gap-xs', 'font-bold']) expect(nameLink.classList).toContain(cls);
-    expect(email.querySelector('a')?.getAttribute('href')).toBe('/list?sort=email&direction=ascending');
-    expect(note.querySelector('a, button')).toBeNull();
-    expect(note.textContent?.trim()).toBe('Note');
-
-    const activeIcon = nameLink.querySelector('svg')!;
-    expect(activeIcon.getAttribute('aria-hidden')).toBe('true');
-    expect(activeIcon.classList).toContain('text-primary');
-    const inactiveIcon = email.querySelector('svg')!;
-    expect(inactiveIcon.getAttribute('aria-hidden')).toBe('true');
-    expect(inactiveIcon.classList).toContain('text-secondary');
-    expect(note.querySelector('svg')).toBeNull();
-
-    expect(target.querySelector('caption')?.textContent).toBe(
-      'The rows adminApp.kit.table.sortedAscending{"column":"Name"}'
-    );
-    const sentence = target.querySelector('caption .sr-only')!;
-    expect(sentence.textContent).toBe('adminApp.kit.table.sortedAscending{"column":"Name"}');
-    await expectNoAxeViolations(target);
-  });
-
-  it('names a descending sort in the caption and on the active header', async () => {
-    render({ columns: SORTABLE_COLUMNS, sort: { column: 'email', direction: 'descending', href: sortHref } });
-    await tick();
-    const [name, email] = headerCells();
-    expect(email.getAttribute('aria-sort')).toBe('descending');
-    expect(name.hasAttribute('aria-sort')).toBe(false);
-    expect(email.querySelector('a')?.getAttribute('href')).toBe('/list?sort=email&direction=ascending');
-    expect(email.querySelector('svg')?.classList).toContain('text-primary');
-    expect(target.querySelector('caption .sr-only')?.textContent).toBe(
-      'adminApp.kit.table.sortedDescending{"column":"Email"}'
-    );
-    await expectNoAxeViolations(target);
-  });
-
-  it('holds buttons that call onSort without an href, and never reorders the rows', async () => {
-    const onSort = vi.fn();
-    render({ columns: SORTABLE_COLUMNS, sort: { column: 'name', direction: 'ascending', onSort } });
-    await tick();
-    const [name, email, note] = headerCells();
-    const nameButton = name.querySelector('button')!;
-    expect(nameButton.getAttribute('type')).toBe('button');
-    expect(note.querySelector('button')).toBeNull();
-    nameButton.click();
-    email.querySelector('button')!.click();
-    flushSync();
-    expect(onSort.mock.calls).toEqual([
-      ['name', 'descending'],
-      ['email', 'ascending']
-    ]);
-    expect(rowNames()).toEqual(['Alpha', 'Beta', 'Gamma']);
-    await expectNoAxeViolations(target);
-  });
-
-  it('has no sort controls or caption sentence without a sort', () => {
-    render({ columns: SORTABLE_COLUMNS });
-    expect(target.querySelector('thead a, thead button')).toBeNull();
-    expect(target.querySelector('caption .sr-only')).toBeNull();
-    expect(headerCells().some((th) => th.hasAttribute('aria-sort'))).toBe(false);
   });
 });
 

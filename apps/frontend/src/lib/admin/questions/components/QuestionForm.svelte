@@ -27,15 +27,14 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 - `constituencies`: the project's constituencies.
 - `form`: what the page's `save` action last answered.
 - `onreload`: called after Reload question has re-read the page's data.
-- `status`: the page's outcome message, shown above Save question.
-- `statusKey`: what a dismissal of `status` hides, new per outcome. Default: `status`
+- `status`: the page's outcome, shown above Save question, as `FormActions` takes it.
 - Any valid attributes of a `<form>` element.
 
 ### Usage
 
 ```tsx
 {#key data.question?.updated_at}
-  <QuestionForm mode="edit" question={data.question} categories={data.categories} counts={data.counts} initialCategoryId={null} elections={data.elections} constituencies={data.constituencies} {form} onreload={announceReload} status={outcome} statusKey={form} />
+  <QuestionForm mode="edit" question={data.question} categories={data.categories} counts={data.counts} initialCategoryId={null} elections={data.elections} constituencies={data.constituencies} {form} onreload={announceReload} status={outcome ? { message: outcome, key: form } : undefined} />
 {/key}
 ```
 -->
@@ -100,7 +99,6 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     form,
     onreload,
     status,
-    statusKey,
     ...restProps
   }: QuestionFormProps = $props();
 
@@ -744,7 +742,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     <section class="gap-md flex flex-col" aria-labelledby="{uid}-answers">
       <h2 id="{uid}-answers">{t('adminApp.questions.editor.sections.answers')}</h2>
       <FormField
-        kind="select"
+        type="select"
         id={IDS.type}
         label={t('adminApp.questions.editor.fields.type')}
         name="type"
@@ -790,7 +788,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       {/if}
 
       <FormField
-        kind="checkbox"
+        type="checkbox"
         id={IDS.allowOpen}
         label={t('adminApp.questions.editor.fields.allowOpen')}
         name="allowOpen"
@@ -798,7 +796,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
         hint={t('adminApp.questions.editor.fields.allowOpenHint')}
         data-testid="admin-question-editor-allow-open" />
       <FormField
-        kind="checkbox"
+        type="checkbox"
         id={IDS.required}
         label={t('adminApp.questions.editor.fields.required')}
         name="required"
@@ -810,7 +808,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
     <section class="gap-md flex flex-col" aria-labelledby="{uid}-scope">
       <h2 id="{uid}-scope">{t('adminApp.questions.editor.sections.scope')}</h2>
       <FormField
-        kind="select"
+        type="select"
         id={IDS.category}
         label={t('adminApp.questions.editor.fields.category')}
         name="category_id"
@@ -884,10 +882,9 @@ A question as an admin creates or edits it, posted to the page's `save` action.
       submitId={IDS.save}
       pending={saving}
       submitDisabled={saveIdle}
-      submitDisabledReason={t('adminApp.kit.formActions.unchanged')}
+      submitDisabledReason={t('adminApp.components.formActions.unchanged')}
       onCancel={cancel}
       {status}
-      {statusKey}
       statusLive={false}
       submitTestId="admin-question-editor-save"
       cancelTestId="admin-question-editor-cancel"
@@ -943,7 +940,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 <!-- bind: keep — confirmDialog is a $state single ref; opened from the form's submit and on the server's confirm reply -->
 <ConfirmDialog
   bind:this={confirmDialog}
-  tone="danger"
+  destructive
   title={t('adminApp.questions.editor.confirm.title')}
   confirmLabel={t('adminApp.questions.editor.confirm.confirm')}
   onConfirm={confirmSave}
@@ -965,7 +962,7 @@ A question as an admin creates or edits it, posted to the page's `save` action.
 <!-- bind: keep — leaveDialog is a $state single ref; opened by the leave guard while the form has unsaved changes -->
 <ConfirmDialog
   bind:this={leaveDialog}
-  tone="danger"
+  destructive
   title={t('adminApp.questions.editor.leave.title')}
   confirmLabel={t('adminApp.questions.editor.leave.confirm')}
   onConfirm={() => {

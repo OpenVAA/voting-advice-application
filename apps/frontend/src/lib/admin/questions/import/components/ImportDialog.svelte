@@ -198,7 +198,7 @@ The dialog that imports categories and questions from a file, one step at a time
   {#if session.step === 'choose'}
     <p>{t('adminApp.import.import.intro')}</p>
     <FormField
-      kind="file"
+      type="file"
       id={FILE_ID}
       label={t('adminApp.import.import.file.label')}
       hint={t('adminApp.import.import.file.hint', {

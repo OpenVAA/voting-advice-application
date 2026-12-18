@@ -88,11 +88,17 @@ describe('templateFromQuestionInterchange', () => {
     expect(outside.questions?.fixed?.[0].category).toEqual({ external_id: 'existing-category' });
   });
 
-  it('writes draft and custom_data as the file states them', () => {
+  it('writes draft and custom_data as the file states them, an absent draft as a draft', () => {
     const image = template.questions?.fixed?.find((row) => row.external_id === 'fx-q-image');
     expect(image?.draft).toBe(true);
     const text = template.questions?.fixed?.find((row) => row.external_id === 'fx-q-text');
-    expect(text?.draft).toBeUndefined();
+    expect(doc.questions.find((q) => q.external_id === 'fx-q-text')?.draft).toBeUndefined();
+    expect(text?.draft).toBe(true);
+    const published = templateFromQuestionInterchange(
+      { ...doc, questions: [{ ...doc.questions[0], draft: false }] },
+      { externalIdPrefix: 'ixq_' }
+    );
+    expect(published.questions?.fixed?.[0].draft).toBe(false);
     expect(text?.custom_data).toEqual(doc.questions.find((q) => q.external_id === 'fx-q-text')?.custom_data);
   });
 

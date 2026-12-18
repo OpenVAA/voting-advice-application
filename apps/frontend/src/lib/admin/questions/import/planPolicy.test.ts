@@ -365,7 +365,7 @@ describe('D-07: a semantic change to an answered question needs acknowledgement'
       questionColumns: {
         'fx-q-ordinal': {
           choices: ordinal.choices!.map((choice) =>
-            choice.id === 1 ? { ...choice, label: { en: 'Fully disagree' } } : choice
+            choice.id === '1' ? { ...choice, label: { en: 'Fully disagree' } } : choice
           )
         }
       }

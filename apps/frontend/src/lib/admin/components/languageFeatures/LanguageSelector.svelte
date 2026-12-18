@@ -31,7 +31,7 @@
 
 <FormField
   {...restProps}
-  kind="select"
+  type="select"
   label={t('adminApp.languageFeatures.targetLanguage.label')}
   hint={t('adminApp.languageFeatures.targetLanguage.help')}
   {name}

@@ -5,12 +5,12 @@
     "selectElection": "Select Election",
     "selectQuestions": "Select Questions",
     "noQuestions": "No opinion questions found for this election",
-    "errorLoadingQuestions": "The election’s questions could not be loaded. Reload the page to try again.",
     "generate": {
       "button": "Generate Question Info",
       "buttonLoading": "Generating...",
       "allQuestions": "All opinion questions",
-      "selectedQuestions": "Selected questions"
+      "selectedQuestions": "Selected questions",
+      "failed": "The job could not be started. Try again."
     },
     "options": {
       "heading": "Generation Options",
@@ -34,8 +34,6 @@
       "placeholder": "Finnish municipal elections 2025"
     },
     "validation": {
-      "noElection": "Please select an election",
-      "noQuestions": "Please select at least one question",
       "noOperations": "Please select at least one generation option"
     }
   }

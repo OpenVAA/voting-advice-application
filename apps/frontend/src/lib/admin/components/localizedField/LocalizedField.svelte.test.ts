@@ -62,7 +62,7 @@ describe('LocalizedField', () => {
     for (const [index, input] of inputs.entries()) {
       const label = fieldset.querySelector(`label[for="${input.id}"]`)!;
       expect(label.textContent).toContain(
-        t('adminApp.kit.localizedField.inputLabel', { field: 'Name', language: LOCALES[index].name })
+        t('adminApp.components.localizedField.inputLabel', { field: 'Name', language: LOCALES[index].name })
       );
       expect(label.classList).toContain('font-normal');
       expect(label.classList).not.toContain('font-bold');

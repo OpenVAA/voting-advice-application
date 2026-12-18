@@ -334,6 +334,7 @@
       "blank_choice_id": "Vastausvaihtoehdon tunniste on tyhjä.",
       "invalid_selection_bounds": "Vastausten rajat eivät kelpaa: pienempi ei saa olla suurempaa suurempi, ja molempien on sovittava vastausvaihtoehtojen määrään.",
       "missing_normalizable_value": "Asteikkokysymyksen jokaisella vastausvaihtoehdolla on oltava arvo.",
+      "zero_value_range": "Arvojen on erottava toisistaan: asteikolla on oltava vähintään kaksi eri arvoa, ja lukuvälin pienimmän ja suurimman arvon on oltava eri.",
       "image_omitted": "Kuvaa ei viedä.",
       "conflicting_value": "Sarake {column} ja JSON-solu {cell} antavat eri arvot kohdalle {path}.",
       "unknown_choice_id": "Kysymyksellä ei ole vastausvaihtoehtoa, jonka tunniste on {id}.",

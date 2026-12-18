@@ -148,16 +148,19 @@ The split is a dependency rule, not a filing convention: a base component that r
      `disabled` (and not `loading`) it renders a `<button>` with `aria-disabled="true"`, described by
      the sentence, that swallows every press, a form's submission included, and calls
      `onDisabledPress`, which moves focus to the field to fix. Playwright's `toBeDisabled()` still
-     holds. Keep the plain `disabled` for in-flight states. A field whose `Input` refuses an entry
+     holds. In place of the id (the types allow one or the other), `disabledReason` takes the sentence
+     itself: a hidden copy describes the button and a DaisyUI `tooltip` shows it on hover and keyboard
+     focus, never on touch, so a reason a phone user must read stays on the page. Keep the plain
+     `disabled` for in-flight states. A field whose `Input` refuses an entry
      (`QuestionInput`'s bindable `error`, `EntityProfileFields`' `color.onErrorChange`) blocks its
      page's save this way, so the refused entry is never dropped unsaid.
    - **A destructive action on one item among several confirms inline.**
-     `ButtonWithConfirmation` takes `confirmationType: 'dialog' | 'inline'` (default `'dialog'`) and a
-     bindable `open`. Inline, the button is replaced by a warning asking `modalTitle` with Confirm
-     (focused on open, described by the question, loading while `onConfirm`'s promise is pending) and
-     Cancel (disabled while pending, returns focus to the button); a `data-testid` on the button yields
-     `-prompt`, `-confirm` and `-cancel`. An action on the page or the whole of its data keeps the
-     modal. The nominations view's delete is the inline user.
+     `ButtonWithConfirmation` confirms inline only, with a bindable `open`: the button is replaced by a
+     warning asking `modalTitle` with Confirm (focused on open, described by the question, loading while
+     `onConfirm`'s promise is pending) and Cancel (disabled while pending, returns focus to the button);
+     a `data-testid` on the button yields `-prompt`, `-confirm` and `-cancel`. An action on the page or
+     the whole of its data confirms in the Admin kit's `ConfirmDialog`. The nominations view's delete
+     and the Admin App's row actions are its users.
 
 7. **Accepted Svelte compiler warnings are annotated, never silently tolerated.** Use
    `// svelte-warning: accepted — <one-sentence-rationale>` immediately above the offending line.
@@ -219,9 +222,7 @@ App, so neither app grows a second copy:
   (`AdminTableSelection<TRow>`), held by the caller: `selected` ids (which may include other pages'
   rows), a labelled native checkbox per row, a page select-all with `indeterminate` and disabled on an
   empty page, and `onChange(nextSet)`; an optional `isSelectable(row)` leaves a row with no checkbox
-  and out of the select-all, which counts and toggles only the selectable rows. Columns marked `sortable`
-  get a sort control and `aria-sort` from the caller-held `sort` (`{ column, direction, href | onSort }`;
-  the table never sorts in the browser), `pagination` renders the kit's `Pagination` below it, and the
+  and out of the select-all, which counts and toggles only the selectable rows. `pagination` renders the kit's `Pagination` below it, and the
   `empty` snippet replaces the body when `rows` is empty. The contestant list (`ContestantTable`) and the Pending tasks
   queue both render through it; a new admin list does too, rather than writing `<table>`.
 - **`EntityProfileFields`** (`#lib/dynamic-components/entityProfileFields`): a candidate's or

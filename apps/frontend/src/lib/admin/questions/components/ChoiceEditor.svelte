@@ -270,7 +270,7 @@ The choices of a choice question in the Admin App's question editor, as a list o
         {/if}
         {#if ordinal}
           <FormField
-            kind="number"
+            type="number"
             id="{headingId(card.key)}-value"
             label={t('adminApp.questions.editor.choices.value')}
             name="choices.{card.key}.value"

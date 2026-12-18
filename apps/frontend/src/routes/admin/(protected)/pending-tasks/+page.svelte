@@ -487,7 +487,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 
     <form method="GET" role="search" class="gap-sm flex flex-wrap items-end" onsubmit={handleSubmit}>
       <FormField
-        kind="select"
+        type="select"
         label={t('adminApp.pendingTasks.filters.kind')}
         name="kind"
         value={data.query.kind ?? ''}
@@ -498,7 +498,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
         {/each}
       </FormField>
       <FormField
-        kind="select"
+        type="select"
         label={t('adminApp.common.filters.election')}
         name="election"
         value={data.query.election ?? ''}
@@ -509,7 +509,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
         {/each}
       </FormField>
       <FormField
-        kind="search"
+        type="search"
         label={t('adminApp.common.search.label')}
         name="q"
         value={data.query.q ?? ''}

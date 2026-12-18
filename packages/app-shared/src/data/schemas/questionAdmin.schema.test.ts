@@ -107,8 +107,8 @@ describe('AdminQuestionRowSchema', () => {
   });
 
   it('keeps a choice key it does not name', () => {
-    const row = { ...QUESTION_ROW, choices: [{ id: 1, label: 'No', color: 'red' }] };
-    expect(AdminQuestionRowSchema.parse(row).choices).toEqual([{ id: 1, label: 'No', color: 'red' }]);
+    const row = { ...QUESTION_ROW, choices: [{ id: '1', label: 'No', color: 'red' }] };
+    expect(AdminQuestionRowSchema.parse(row).choices).toEqual([{ id: '1', label: 'No', color: 'red' }]);
   });
 
   it('parses a row without choices', () => {
@@ -137,8 +137,8 @@ describe('AdminQuestionRowSchema', () => {
 });
 
 describe('AdminChoiceSchema', () => {
-  it('parses a numeric id and keeps an unknown key', () => {
-    const choice = { id: 3, label: { en: 'Maybe' }, color: 'blue' };
+  it('parses a string id and keeps an unknown key', () => {
+    const choice = { id: '3', label: { en: 'Maybe' }, color: 'blue' };
     expect(AdminChoiceSchema.parse(choice)).toEqual(choice);
   });
 });

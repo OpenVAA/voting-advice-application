@@ -47,7 +47,14 @@ vi.mock('#layouts/main/index.ts', () => ({
 }));
 vi.mock('#lib/admin/components/jobs/index.ts', () => ({ FeatureJobs: () => undefined }));
 vi.mock('#lib/admin/components/languageFeatures/index.ts', () => ({ LanguageSelector: () => undefined }));
-vi.mock('$app/forms', () => ({ enhance: () => ({ destroy: () => undefined }) }));
+type Submit = (input: { cancel: () => void }) => Promise<((opts: { result: unknown }) => Promise<void>) | void>;
+let submit: Submit | undefined;
+vi.mock('$app/forms', () => ({
+  enhance: (_form: HTMLFormElement, onSubmit: Submit) => {
+    submit = onSubmit;
+    return { destroy: () => undefined };
+  }
+}));
 
 const Page = (await import('./+page.svelte')).default;
 
@@ -110,7 +117,7 @@ describe('the argument condensation page', () => {
   it('says that an election is needed while none is chosen', () => {
     const target = render();
     expect(generate(target).getAttribute('aria-disabled')).toBe('true');
-    expect(reasonOf(target)).toBe('adminApp.argumentCondensation.generate.reasons.noElection');
+    expect(reasonOf(target)).toBe('adminApp.languageFeatures.generate.reasons.noElection');
   });
 
   it('says that a question is needed while "selected questions" has none ticked', () => {
@@ -120,7 +127,17 @@ describe('the argument condensation page', () => {
     expect(reasonOf(target)).toBeNull();
     chooseSelectedQuestions(target);
     expect(generate(target).getAttribute('aria-disabled')).toBe('true');
-    expect(reasonOf(target)).toBe('adminApp.argumentCondensation.generate.reasons.noQuestions');
+    expect(reasonOf(target)).toBe('adminApp.languageFeatures.generate.reasons.noQuestions');
+  });
+
+  it('says that the job could not be started when the action fails', async () => {
+    const target = render();
+    chooseElection(target);
+    const after = await submit!({ cancel: vi.fn() });
+    await after!({ result: { type: 'failure', status: 500 } });
+    flushSync();
+    const row = target.querySelector('[data-testid="admin-argument-condensation-form"]')!.lastElementChild!;
+    expect(row.textContent).toContain('adminApp.argumentCondensation.generate.failed');
   });
 
   it('says that a job is running while one is', () => {

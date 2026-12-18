@@ -1284,7 +1284,7 @@ describe('reordering on the questions list page', () => {
     await enterReorder(target);
     const save = byTestId(target, 'admin-questions-reorder-save')!;
     const discard = byTestId(target, 'admin-questions-reorder-discard')!;
-    const saveRow = save.closest<HTMLElement>('[role="group"][aria-label="adminApp.kit.formActions.label"]')!;
+    const saveRow = save.closest<HTMLElement>('[role="group"][aria-label="adminApp.components.formActions.label"]')!;
     expect(saveRow).not.toBeNull();
     expect(saveRow.contains(discard)).toBe(true);
     expect(discard.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -1305,7 +1305,7 @@ describe('reordering on the questions list page', () => {
     byTestId(target, 'admin-questions-reorder-save')!.click();
     await settle();
     const save = byTestId(target, 'admin-questions-reorder-save')!;
-    const saveRow = save.closest<HTMLElement>('[role="group"][aria-label="adminApp.kit.formActions.label"]')!;
+    const saveRow = save.closest<HTMLElement>('[role="group"][aria-label="adminApp.components.formActions.label"]')!;
     const alert = byTestId(target, 'admin-questions-refused')!;
     expect(saveRow.contains(alert)).toBe(true);
     expect(saveRow.contains(byTestId(target, 'admin-questions-reorder-reload'))).toBe(true);

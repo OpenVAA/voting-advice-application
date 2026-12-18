@@ -608,7 +608,7 @@ export function contestantListAddress(params: Record<string, string> = {}): stri
  */
 export function createAdminContestantPage(page: Page) {
   /** The accessible name of a kit save row. */
-  const SAVE_ROW_NAME = messageOf('adminApp.kit', 'formActions.label');
+  const SAVE_ROW_NAME = messageOf('adminApp.components', 'formActions.label');
   const status = page.getByTestId(PAGE_TEST_IDS.status);
   const multilingual = createMultilingualTextField(page);
 

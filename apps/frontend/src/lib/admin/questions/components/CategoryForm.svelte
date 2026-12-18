@@ -20,14 +20,13 @@ A question category as an admin creates or edits it, posted to the page's `save`
 - `elections`: the project's elections.
 - `constituencies`: the project's constituencies.
 - `form`: what the page's `save` action last answered.
-- `status`: the page's outcome message, shown above Save category.
-- `statusKey`: what a dismissal of `status` hides, new per outcome. Default: `status`
+- `status`: the page's outcome, shown above Save category, as `FormActions` takes it.
 - Any valid attributes of a `<form>` element.
 
 ### Usage
 
 ```tsx
-<CategoryForm mode="edit" category={data.category} answerTotal={data.answerTotal} elections={data.elections} constituencies={data.constituencies} {form} status={saved} statusKey={form} />
+<CategoryForm mode="edit" category={data.category} answerTotal={data.answerTotal} elections={data.elections} constituencies={data.constituencies} {form} status={saved ? { message: saved, key: form } : undefined} />
 ```
 -->
 
@@ -63,7 +62,6 @@ A question category as an admin creates or edits it, posted to the page's `save`
     constituencies,
     form = null,
     status,
-    statusKey,
     ...restProps
   }: CategoryFormProps = $props();
 
@@ -395,7 +393,7 @@ A question category as an admin creates or edits it, posted to the page's `save`
 
     {#if mode === 'edit' && category}
       <FormField
-        kind="text"
+        type="text"
         label={t('adminApp.questions.fields.externalId')}
         hint={t('adminApp.questions.fields.externalIdHint')}
         value={category.external_id ?? ''}
@@ -409,10 +407,9 @@ A question category as an admin creates or edits it, posted to the page's `save`
     submitId={IDS.save}
     pending={saving}
     submitDisabled={saveIdle}
-    submitDisabledReason={t('adminApp.kit.formActions.unchanged')}
+    submitDisabledReason={t('adminApp.components.formActions.unchanged')}
     cancelHref={getRoute.current('AdminAppQuestions')}
     {status}
-    {statusKey}
     statusLive={false}
     submitTestId="admin-question-category-save"
     cancelTestId="admin-question-category-cancel"
@@ -452,7 +449,7 @@ A question category as an admin creates or edits it, posted to the page's `save`
 <!-- bind: keep — typeChangeDialog is a $state single ref; opened from the form's submit -->
 <ConfirmDialog
   bind:this={typeChangeDialog}
-  tone="danger"
+  destructive
   title={t('adminApp.questions.category.typeChangeTitle', { category: categoryName })}
   confirmLabel={t('adminApp.questions.category.typeChangeConfirm')}
   onConfirm={confirmTypeChange}

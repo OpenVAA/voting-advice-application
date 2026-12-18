@@ -11,7 +11,7 @@ import type { z } from 'zod';
  * - envelope: `not_an_object`, `unsupported_format`, `unsupported_version`
  * - shape: `invalid_type`, `invalid_value`, `out_of_range`, `invalid_format`, `unknown_key`, `forbidden_key`, `null_value`, `invalid_locale`, `empty_external_id`
  * - references: `uuid_reference`, `duplicate_external_id`, `duplicate_reference`
- * - per question type: `choices_required`, `choices_not_allowed`, `too_few_choices`, `duplicate_choice_id`, `blank_choice_id` (a ranking choice id that is not a non-blank string), `invalid_selection_bounds`, `missing_normalizable_value`
+ * - per question type: `choices_required`, `choices_not_allowed`, `too_few_choices`, `duplicate_choice_id`, `blank_choice_id` (a choice id that is blank), `invalid_selection_bounds`, `missing_normalizable_value`, `zero_value_range` (an ordinal question's choice values, or a number question's `min` and `max`, that are all equal)
  * - stored rows: `missing_external_id`, `unresolved_reference`, `image_omitted` (a notice, not a refusal)
  * - table form: `missing_column`, `unknown_column`, `duplicate_column`, `ragged_row`, `unknown_kind`, `cell_not_allowed_for_kind`, `invalid_json_cell`, `invalid_boolean`, `invalid_integer`, `invalid_number`, `missing_version`, `mixed_versions`
  * - CSV: `not_utf8`, `unclosed_quote`
@@ -40,6 +40,7 @@ export const INTERCHANGE_ERROR_CODES = [
   'blank_choice_id',
   'invalid_selection_bounds',
   'missing_normalizable_value',
+  'zero_value_range',
   'missing_external_id',
   'unresolved_reference',
   'image_omitted',

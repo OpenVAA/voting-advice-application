@@ -59,9 +59,9 @@
     <!-- bind: keep — cleanupDialog is a $state single ref; read in the trigger's handler -->
     <ConfirmDialog
       bind:this={cleanupDialog}
-      tone="danger"
+      destructive
       title={t('adminApp.jobs.confirmAbortAll')}
-      confirmLabel={t('common.continue')}
+      confirmLabel={t('adminApp.jobs.emergencyCleanup')}
       onConfirm={performEmergencyCleanup}
       confirmTestId="admin-jobs-emergency-cleanup-confirm" />
   {/snippet}

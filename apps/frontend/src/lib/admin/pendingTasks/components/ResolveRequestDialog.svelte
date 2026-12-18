@@ -164,7 +164,7 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
 
     {#if choices}
       <FormField
-        kind="select"
+        type="select"
         id={parentId}
         label={t(isAlliance ? 'adminApp.pendingTasks.resolve.alliance' : 'adminApp.pendingTasks.resolve.party')}
         required
@@ -199,7 +199,7 @@ Open it with `open(row)`. The dialog carries the test id `admin-pending-tasks-re
         )} />
     {:else}
       <FormField
-        kind="textarea"
+        type="textarea"
         id={reasonId}
         label={t('adminApp.pendingTasks.bulk.reason')}
         maxlength={MAX_REASON_LENGTH}

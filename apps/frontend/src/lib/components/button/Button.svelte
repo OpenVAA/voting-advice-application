@@ -22,7 +22,7 @@ The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<
 - `color`: The color of the button or text. Default: `'primary'`
 - `disabled`: Whether the button is disabled. This can also be used with buttons rendered as `<a>` elements.
 - `disabledReasonId`: The id of the visible sentence that says why the button is disabled. While the button is `disabled`, not `loading`, and given this, it stays in the Tab order: it is rendered as a `<button>` marked `aria-disabled="true"` instead of natively disabled, is described first by the sentence, before any description the caller gives, and a press of it, by any means, neither calls `onclick`, submits a form nor follows `href`, but calls `onDisabledPress`. It looks the same as a natively disabled button.
-- `disabledReason`: The sentence that says why the button is disabled, for a reason that needs no place on the page. It behaves as `disabledReasonId` does, the button described by a hidden copy of the sentence, and shows the sentence as the button's tooltip. `disabledReasonId` wins when both are given.
+- `disabledReason`: The sentence that says why the button is disabled, for a reason that needs no place on the page. It behaves as `disabledReasonId` does, the button described by a hidden copy of the sentence, and shows the sentence as the button's tooltip, on hover and on keyboard focus but not on touch. Pass this or `disabledReasonId`, not both.
 - `variant`: Type of the button, which defines it's appearance. Default: `'normal'`
 - `iconPos`: Position of the icon in the button. Only relevant if `icon` is not `null` and `variant` is not `icon` or `floating-icon`. Note that `top` and `bottom` are not supported if `variant='main'`. Default: `'right'` if `variant='main'`, otherwise `'left'`
 - `loading`: Set to `true` to show a loading spinner instead of the possible icon and disable the button. Default: `false`
@@ -40,7 +40,7 @@ The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<
 
 ### Accessibility
 
-A natively disabled button is left out of the Tab order, so a keyboard or screen reader user never reaches it or learns why it cannot be pressed. Where a user can be stuck not knowing why, pass `disabledReasonId` with `disabled` and show the reason as text beside the button, or pass `disabledReason` when the reason is obvious enough to live in a tooltip. Keep the plain `disabled` for a button that waits for something in progress.
+A natively disabled button is left out of the Tab order, so a keyboard or screen reader user never reaches it or learns why it cannot be pressed. Where a user can be stuck not knowing why, pass `disabledReasonId` with `disabled` and show the reason as text beside the button, or pass `disabledReason` when the reason is obvious enough to live in a tooltip. The tooltip shows on mouse hover and on keyboard focus, but never on touch, so a reason a touch user must read belongs beside the button. Screen readers hear the reason once, through the description; the tooltip's text is drawn by CSS. Keep the plain `disabled` for a button that waits for something in progress.
 
 ### Reactivity
 
@@ -114,7 +114,7 @@ text="Add to list">
   const uid = $props.id();
 
   /** The id of the hidden copy of `disabledReason`, when the button is described by it. */
-  const tooltipReasonId = $derived(!disabledReasonId && disabledReason ? `${uid}-disabled-reason` : undefined);
+  const tooltipReasonId = $derived(disabledReason ? `${uid}-disabled-reason` : undefined);
 
   /** Whether the button is disabled with a reason it is described by, and so stays operable and in the Tab order. */
   const disabledWithReason = $derived(!!disabled && !loading && !!(disabledReasonId || tooltipReasonId));
@@ -194,7 +194,7 @@ text="Add to list">
 
   /** The ids the button is described by: the reason while it is disabled with one, then the caller's. */
   const describedBy = $derived(
-    idRefs(disabledWithReason ? (disabledReasonId ?? tooltipReasonId) : undefined, restProps['aria-describedby'])
+    idRefs(disabledWithReason ? disabledReasonId || tooltipReasonId : undefined, restProps['aria-describedby'])
   );
 
   /**
@@ -241,56 +241,60 @@ text="Add to list">
 <!--
   A `<button>` carries the `button` role and an `<a href>` none, so it is announced as the link it is. A disabled `<a>` has its `href` dropped, which leaves it with no implicit role, so it names `link` itself and stays a disabled link with `aria-disabled`. A caller's own `role` wins.
 -->
-<!-- svelte-warning: accepted — the element is a `<button>` or an `<a>`, both interactive, but `<svelte:element>` resolves `this` at runtime, so the compiler reports the tag as static. -->
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<svelte:element
-  this={isButtonElement ? 'button' : 'a'}
-  role={elementRole}
-  tabindex={isDisabled && !disabledWithReason ? -1 : 0}
-  href={isDisabled ? undefined : href}
-  aria-label={variant === 'icon' || variant === 'floating-icon' ? effectiveText : undefined}
-  title={disabledWithReason && tooltipReasonId
-    ? disabledReason
-    : variant === 'icon' || variant === 'responsive-icon'
-      ? effectiveText
-      : undefined}
-  disabled={href == null && isDisabled && !disabledWithReason ? true : undefined}
-  aria-disabled={(href != null && isDisabled) || disabledWithReason ? 'true' : undefined}
-  onclick={handleClick}
-  {...concatClass({ ...restProps, 'aria-describedby': describedBy }, classes)}>
-  {#if loading || icon}
-    <div class="relative">
-      {#if loading}
-        <Loading inline size="sm" class="pe-2" aria-hidden="true" />
-      {:else if icon}
-        <Icon name={icon} class={DISABLED_TEXT_CLASS} />
-      {/if}
-      {#if variant !== 'main'}
-        <div class="absolute -end-6 -top-8">
-          {@render badge?.()}
-        </div>
-      {/if}
-    </div>
-  {/if}
-  {#if variant !== 'icon' && variant !== 'floating-icon'}
-    <div class={labelClass}>
-      <span class="uc-first relative">
-        {effectiveText}
-        {#if suffix}
-          <span {...concatClass(suffixProps ?? {}, 'font-normal text-secondary')}>{suffix}</span>
+{#snippet element()}
+  <!-- svelte-warning: accepted — the element is a `<button>` or an `<a>`, both interactive, but `<svelte:element>` resolves `this` at runtime, so the compiler reports the tag as static. -->
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <svelte:element
+    this={isButtonElement ? 'button' : 'a'}
+    role={elementRole}
+    tabindex={isDisabled && !disabledWithReason ? -1 : 0}
+    href={isDisabled ? undefined : href}
+    aria-label={variant === 'icon' || variant === 'floating-icon' ? effectiveText : undefined}
+    title={variant === 'icon' || variant === 'responsive-icon' ? effectiveText : undefined}
+    disabled={href == null && isDisabled && !disabledWithReason ? true : undefined}
+    aria-disabled={(href != null && isDisabled) || disabledWithReason ? 'true' : undefined}
+    onclick={handleClick}
+    {...concatClass({ ...restProps, 'aria-describedby': describedBy }, classes)}>
+    {#if loading || icon}
+      <div class="relative">
+        {#if loading}
+          <Loading inline size="sm" class="pe-2" aria-hidden="true" />
+        {:else if icon}
+          <Icon name={icon} class={DISABLED_TEXT_CLASS} />
         {/if}
-        {#if !icon && variant !== 'main'}
-          <div class="absolute -end-20 -top-8">
+        {#if variant !== 'main'}
+          <div class="absolute -end-6 -top-8">
             {@render badge?.()}
           </div>
         {/if}
-      </span>
-    </div>
-  {/if}
-  {#if variant === 'main'}
-    <div class="absolute -end-6 -top-12">
-      {@render badge?.()}
-    </div>
-  {/if}
-</svelte:element>{#if disabledWithReason && tooltipReasonId}<span id={tooltipReasonId} hidden>{disabledReason}</span
-  >{/if}
+      </div>
+    {/if}
+    {#if variant !== 'icon' && variant !== 'floating-icon'}
+      <div class={labelClass}>
+        <span class="uc-first relative">
+          {effectiveText}
+          {#if suffix}
+            <span {...concatClass(suffixProps ?? {}, 'font-normal text-secondary')}>{suffix}</span>
+          {/if}
+          {#if !icon && variant !== 'main'}
+            <div class="absolute -end-20 -top-8">
+              {@render badge?.()}
+            </div>
+          {/if}
+        </span>
+      </div>
+    {/if}
+    {#if variant === 'main'}
+      <div class="absolute -end-6 -top-12">
+        {@render badge?.()}
+      </div>
+    {/if}
+  </svelte:element>
+{/snippet}
+
+{#if disabledWithReason && tooltipReasonId}
+  <span class="tooltip" data-tip={disabledReason}>{@render element()}</span><span id={tooltipReasonId} hidden
+    >{disabledReason}</span>
+{:else}
+  {@render element()}
+{/if}

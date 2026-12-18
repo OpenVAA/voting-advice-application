@@ -7,7 +7,9 @@ import {
   MultipleChoiceQuestion,
   normalizePreferenceOrder,
   OBJECT_TYPE,
-  preferenceOrderDimensions
+  preferenceOrderDimensions,
+  QUESTION_TYPE,
+  selectionBoundsRulesFor
 } from '../../../internal';
 import type {
   AnswerValue,
@@ -15,7 +17,6 @@ import type {
   DataAccessor,
   MissingValue,
   PreferenceOrderQuestionData,
-  QUESTION_TYPE,
   SelectionBoundsRules
 } from '../../../internal';
 
@@ -75,7 +76,7 @@ export class PreferenceOrderQuestion
    * A set bound above the choice count is invalid.
    */
   protected get selectionBoundsRules(): SelectionBoundsRules {
-    return { choiceCount: this.choices.length };
+    return selectionBoundsRulesFor(QUESTION_TYPE.PreferenceOrder, this.choices.length);
   }
 
   /**

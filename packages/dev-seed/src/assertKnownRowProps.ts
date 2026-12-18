@@ -17,7 +17,7 @@
  *
  * ## First offence, not an aggregate
  *
- * `bulkImport`'s and `linkQuestionScopes`' failures are all first-failure, and an aggregate over the rows a built-in run emits would bury the signal under its own volume. The guard's spec pins this.
+ * `bulkImport`'s failures are all first-failure, and an aggregate over the rows a built-in run emits would bury the signal under its own volume. The guard's spec pins this.
  *
  * ## The `external_id` it does NOT require
  *
@@ -75,16 +75,16 @@ function deniedPropertyMessage(key: string, collection: string, table: string, r
 }
 
 function scopeConflictMessage(
-  linkKey: string,
-  otherKey: string,
+  scopeKey: string,
+  column: string,
   collection: string,
   table: string,
   rowLabel: string
 ): string {
   return (
-    `assertKnownRowProps: properties '${linkKey}' and '${otherKey}' on collection '${collection}' ` +
-    `(${rowLabel}; resolved table '${table}') both write the same scope column, so the stored scope ` +
-    `would depend on write order. Name the scope once: '${linkKey}' is the bulk_import scope reference.`
+    `assertKnownRowProps: properties '${scopeKey}' and '${column}' on collection '${collection}' ` +
+    `(${rowLabel}; resolved table '${table}') both state the same scope: '${scopeKey}' is resolved into ` +
+    `'${column}'. Name the scope once.`
   );
 }
 
@@ -97,7 +97,7 @@ function hasKey(row: Record<string, unknown>, key: string): boolean {
  * Assert that every property of every row is one the pipeline actually reads.
  *
  * @param data collection → rows, as `runPipeline` emits it. `Writer.write()` passes its **pre-deletion** `data` parameter, not `bulkData`: by the time Pass 1 runs, `accounts`, `projects`, `feedback` and `app_settings` have been removed from `bulkData`, and `app_settings` is a template-authorable fragment that every built-in emits a row of.
- * @throws on the FIRST offending property: an unknown key, a key that is a real column the RPC discards, a scope link key beside another writer of the same scope column ({@link SCOPE_KEY_CONFLICTS}), or a collection this module does not model. An unrecognised collection is loud even when it carries zero rows, because returning quietly would let a keying confusion permit every key on every row.
+ * @throws on the FIRST offending property: an unknown key, a key that is a real column the RPC discards, a scope key beside its own id column ({@link SCOPE_KEY_CONFLICTS}), or a collection this module does not model. An unrecognised collection is loud even when it carries zero rows, because returning quietly would let a keying confusion permit every key on every row.
  */
 export function assertKnownRowProps(data: Record<string, Array<Record<string, unknown>>>): void {
   for (const [collection, rows] of Object.entries(data)) {
@@ -123,10 +123,12 @@ export function assertKnownRowProps(data: Record<string, Array<Record<string, un
         if (denied.has(key)) throw new Error(deniedPropertyMessage(key, collection, table, rowLabel));
         if (!permitted.has(key)) throw new Error(unknownPropertyMessage(key, collection, table, rowLabel, permitted));
       }
-      for (const { linkKey, conflicts } of scopeConflicts) {
-        if (!hasKey(row, linkKey)) continue;
-        const other = conflicts.find((key) => hasKey(row, key));
-        if (other !== undefined) throw new Error(scopeConflictMessage(linkKey, other, collection, table, rowLabel));
+      for (const { scopeKeys, columns } of scopeConflicts) {
+        const scopeKey = scopeKeys.find((key) => hasKey(row, key));
+        const column = columns.find((key) => hasKey(row, key));
+        if (scopeKey !== undefined && column !== undefined) {
+          throw new Error(scopeConflictMessage(scopeKey, column, collection, table, rowLabel));
+        }
       }
     }
   }

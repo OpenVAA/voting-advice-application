@@ -1,5 +1,5 @@
 /**
- * `FormField.svelte`: the control of each kind, its label, hint and error, the ARIA that ties them together, and where the caller's attributes land.
+ * `FormField.svelte`: the control of each type, its label, hint and error, the ARIA that ties them together, and where the caller's attributes land.
  */
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
@@ -41,7 +41,7 @@ const options = createRawSnippet(() => ({
 
 describe('FormField', () => {
   it('ties the hint and the error to the control and marks it invalid', async () => {
-    const target = render({ kind: 'text', label: 'Name', hint: 'A hint', error: 'Too long', id: 'f' });
+    const target = render({ type: 'text', label: 'Name', hint: 'A hint', error: 'Too long', id: 'f' });
     const input = target.querySelector('input')!;
     expect(input.getAttribute('aria-describedby')).toBe('f-hint f-error');
     expect(input.getAttribute('aria-invalid')).toBe('true');
@@ -54,9 +54,9 @@ describe('FormField', () => {
   });
 
   it("lists the caller's descriptions first, and sets neither attribute without a hint or an error", async () => {
-    const withCaller = render({ kind: 'text', label: 'Name', hint: 'A hint', id: 'f', 'aria-describedby': 'x' });
+    const withCaller = render({ type: 'text', label: 'Name', hint: 'A hint', id: 'f', 'aria-describedby': 'x' });
     expect(withCaller.querySelector('input')?.getAttribute('aria-describedby')).toBe('x f-hint');
-    const plain = render({ kind: 'text', label: 'Plain', id: 'g' });
+    const plain = render({ type: 'text', label: 'Plain', id: 'g' });
     const input = plain.querySelector('input')!;
     expect(input.hasAttribute('aria-describedby')).toBe(false);
     expect(input.hasAttribute('aria-invalid')).toBe(false);
@@ -65,31 +65,31 @@ describe('FormField', () => {
   });
 
   it('marks a required field natively and with a hidden visible marker', async () => {
-    const text = render({ kind: 'text', label: 'Name', required: true });
+    const text = render({ type: 'text', label: 'Name', required: true });
     expect(text.querySelector('input')?.required).toBe(true);
     const marker = text.querySelector('label span')!;
     expect(marker.textContent).toBe('common.required');
     expect(marker.getAttribute('aria-hidden')).toBe('true');
-    const select = render({ kind: 'select', label: 'Pick', required: true, children: options });
+    const select = render({ type: 'select', label: 'Pick', required: true, children: options });
     expect(select.querySelector('select')?.required).toBe(true);
     expect(select.querySelector('select')?.getAttribute('aria-required')).toBe('true');
-    const textarea = render({ kind: 'textarea', label: 'Notes', required: true });
+    const textarea = render({ type: 'textarea', label: 'Notes', required: true });
     expect(textarea.querySelector('textarea')?.required).toBe(true);
     expect(textarea.querySelector('textarea')?.getAttribute('aria-required')).toBe('true');
     for (const target of [text, select, textarea]) await expectNoAxeViolations(target);
   });
 
-  it.each(['text', 'email', 'search', 'number', 'url'] as const)('renders an input of type %s', async (kind) => {
-    const target = render({ kind, label: 'Field' });
+  it.each(['text', 'email', 'search', 'number'] as const)('renders an input of type %s', async (type) => {
+    const target = render({ type, label: 'Field' });
     const input = target.querySelector('input')!;
-    expect(input.type).toBe(kind);
+    expect(input.type).toBe(type);
     expect(input.classList).toContain('vaa-control-edge');
     expect(input.classList).toContain('min-h-touch');
     await expectNoAxeViolations(target);
   });
 
   it("renders a select with the caller's options", async () => {
-    const target = render({ kind: 'select', label: 'Pick', children: options });
+    const target = render({ type: 'select', label: 'Pick', children: options });
     const select = target.querySelector('select')!;
     expect(select.querySelector('option[value="a"]')).not.toBeNull();
     expect(select.classList).toContain('vaa-control-edge');
@@ -98,7 +98,7 @@ describe('FormField', () => {
   });
 
   it('renders a textarea of three rows', async () => {
-    const target = render({ kind: 'textarea', label: 'Notes' });
+    const target = render({ type: 'textarea', label: 'Notes' });
     const textarea = target.querySelector('textarea')!;
     expect(textarea.getAttribute('rows')).toBe('3');
     expect(textarea.classList).toContain('vaa-control-edge');
@@ -106,7 +106,7 @@ describe('FormField', () => {
   });
 
   it('renders a file input', async () => {
-    const target = render({ kind: 'file', label: 'Portrait', accept: 'image/*' });
+    const target = render({ type: 'file', label: 'Portrait', accept: 'image/*' });
     const input = target.querySelector('input')!;
     expect(input.type).toBe('file');
     expect(input.getAttribute('accept')).toBe('image/*');
@@ -116,7 +116,7 @@ describe('FormField', () => {
   });
 
   it('renders a checkbox with its label beside the box', async () => {
-    const target = render({ kind: 'checkbox', label: 'Confirmed', checked: true });
+    const target = render({ type: 'checkbox', label: 'Confirmed', checked: true });
     const row = target.querySelector('label')!;
     const box = row.querySelector('input[type="checkbox"]') as HTMLInputElement;
     expect(box.classList).toContain('checkbox');
@@ -128,7 +128,7 @@ describe('FormField', () => {
   });
 
   it('puts data-testid, name and maxlength on the control, not on the wrapper', async () => {
-    const target = render({ kind: 'text', label: 'Name', name: 'first_name', maxlength: 200, 'data-testid': 'tid' });
+    const target = render({ type: 'text', label: 'Name', name: 'first_name', maxlength: 200, 'data-testid': 'tid' });
     const input = target.querySelector('input')!;
     expect(input.getAttribute('data-testid')).toBe('tid');
     expect(input.name).toBe('first_name');
@@ -139,7 +139,7 @@ describe('FormField', () => {
 
   it('passes readonly and disabled to the control, and selects the text on focus when asked', async () => {
     const target = render({
-      kind: 'url',
+      type: 'text',
       label: 'Link',
       value: 'https://example.test',
       readonly: true,
@@ -151,7 +151,7 @@ describe('FormField', () => {
     flushSync();
     expect(input.selectionStart).toBe(0);
     expect(input.selectionEnd).toBe('https://example.test'.length);
-    const disabled = render({ kind: 'text', label: 'Off', disabled: true });
+    const disabled = render({ type: 'text', label: 'Off', disabled: true });
     expect(disabled.querySelector('input')?.disabled).toBe(true);
     await expectNoAxeViolations(target);
     await expectNoAxeViolations(disabled);

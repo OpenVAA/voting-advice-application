@@ -107,7 +107,7 @@ The report carries the test id `admin-pending-tasks-result`, its heading `-headi
         type="button"
         variant="icon"
         icon="close"
-        text={t('adminApp.kit.statusBanner.dismiss')}
+        text={t('adminApp.components.statusBanner.dismiss')}
         onclick={onDismiss}
         class="-my-sm"
         data-testid="{TEST_ID}-dismiss" />

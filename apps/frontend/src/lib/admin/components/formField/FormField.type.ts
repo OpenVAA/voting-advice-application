@@ -4,8 +4,7 @@ import type { HTMLAttributes, HTMLInputAttributes, SvelteHTMLElements } from 'sv
 /**
  * The control a `FormField` renders.
  */
-export type FormFieldKind =
-  'text' | 'email' | 'search' | 'number' | 'url' | 'select' | 'textarea' | 'file' | 'checkbox';
+export type FormFieldType = 'text' | 'email' | 'search' | 'number' | 'select' | 'textarea' | 'file' | 'checkbox';
 
 /**
  * The element a `FormField` renders as its control.
@@ -41,7 +40,7 @@ export type FormFieldProps = Omit<
   /**
    * The control to render.
    */
-  kind: FormFieldKind;
+  type: FormFieldType;
   /**
    * The text of the field's visible label. For `checkbox`, the text beside the box.
    */

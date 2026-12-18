@@ -81,9 +81,9 @@ One translatable field of an Admin form: a `<fieldset>` whose legend names the f
   {/if}
   {#each locales as locale, index (locale.code)}
     <FormField
-      kind={multiline ? 'textarea' : 'text'}
+      type={multiline ? 'textarea' : 'text'}
       id="{id}-{locale.code}"
-      label={t('adminApp.kit.localizedField.inputLabel', { field: label, language: locale.name })}
+      label={t('adminApp.components.localizedField.inputLabel', { field: label, language: locale.name })}
       labelClass="font-normal"
       name="{name}.{locale.code}"
       lang={locale.code}

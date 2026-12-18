@@ -1,4 +1,4 @@
-import { INTERCHANGE_CATEGORY_TYPES } from '@openvaa/app-shared';
+import { QUESTION_CATEGORY_TYPE } from '@openvaa/data';
 import { mergeLocalizedField } from '#lib/admin/contestants/localizedField.ts';
 import { FORM_ENTITY_TYPES, sameIdList, withUnofferedTypes } from '#lib/admin/questions/scopeFields.ts';
 import { sameLocalizedName } from '#lib/utils/localizedText.ts';
@@ -191,7 +191,7 @@ function textOf(value: FormDataEntryValue | null): string | null {
 
 /** The category type a text names exactly, or undefined. */
 function categoryTypeOf(value: string): QuestionCategoryFields['category_type'] | undefined {
-  return (INTERCHANGE_CATEGORY_TYPES as ReadonlyArray<string>).includes(value)
+  return (Object.values(QUESTION_CATEGORY_TYPE) as Array<string>).includes(value)
     ? (value as QuestionCategoryFields['category_type'])
     : undefined;
 }

@@ -31,7 +31,7 @@ function render(props: Record<string, unknown>): HTMLElement {
     unmount(mounted);
     target.remove();
   });
-  return target.firstElementChild as HTMLElement;
+  return target.querySelector<HTMLElement>('button, a') ?? (target.firstElementChild as HTMLElement);
 }
 
 /** The text of an element with its runs of white space read as one space. */
@@ -302,13 +302,19 @@ describe('Button — disabled with a tooltip reason', () => {
     return document.getElementById(button.getAttribute('aria-describedby')?.split(' ')[0] ?? '');
   }
 
+  /** The DaisyUI tooltip wrapping the button, shown on hover and keyboard focus. */
+  function tooltipOf(button: HTMLElement): HTMLElement | null {
+    return button.parentElement?.classList.contains('tooltip') ? button.parentElement : null;
+  }
+
   it('stays focusable, shows the reason as its tooltip and is described by a hidden copy of it', () => {
     const button = render({ text: 'Save', disabled: true, disabledReason: 'No changes to save' });
 
     expect(button.getAttribute('aria-disabled')).toBe('true');
     expect(button.hasAttribute('disabled')).toBe(false);
     expect(button.getAttribute('tabindex')).toBe('0');
-    expect(button.getAttribute('title')).toBe('No changes to save');
+    expect(tooltipOf(button)?.dataset.tip).toBe('No changes to save');
+    expect(button.hasAttribute('title')).toBe(false);
     const reason = reasonOf(button);
     expect(reason?.textContent).toBe('No changes to save');
     expect(reason?.hidden).toBe(true);
@@ -335,18 +341,18 @@ describe('Button — disabled with a tooltip reason', () => {
     const onclick = vi.fn();
     const button = render({ text: 'Save', disabled: false, disabledReason: 'No changes to save', onclick });
 
-    expect(button.hasAttribute('title')).toBe(false);
+    expect(tooltipOf(button)).toBeNull();
     expect(button.hasAttribute('aria-describedby')).toBe(false);
     expect(document.body.textContent).not.toContain('No changes to save');
     button.click();
     expect(onclick).toHaveBeenCalledOnce();
   });
 
-  it('is described by the visible sentence, with no tooltip, when disabledReasonId is also given', () => {
-    const button = render({ text: 'Save', disabled: true, disabledReason: 'Hidden', disabledReasonId: 'the-reason' });
+  it('is described by the visible sentence, with no tooltip, given disabledReasonId', () => {
+    const button = render({ text: 'Save', disabled: true, disabledReasonId: 'the-reason' });
 
     expect(button.getAttribute('aria-describedby')).toBe('the-reason');
+    expect(tooltipOf(button)).toBeNull();
     expect(button.hasAttribute('title')).toBe(false);
-    expect(document.body.textContent).not.toContain('Hidden');
   });
 });

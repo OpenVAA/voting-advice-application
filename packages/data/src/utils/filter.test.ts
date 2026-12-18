@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { match } from './filter';
+import { effectiveFiltersApplyToIds, filtersApplyToIds, match } from '../internal';
 
 describe('filter', () => {
   test('Missing filter should return true', () => {
@@ -51,5 +51,32 @@ describe('filter', () => {
     const a = {};
     const b = {};
     expect(match({ filter: [a], target: [b] })).toBe(false);
+  });
+});
+
+describe('filtersApplyToIds', () => {
+  const filters = { electionIds: ['e1'], constituencyIds: ['c1', 'c2'], entityType: ['candidate' as const] };
+  test('checks only the targets given', () => {
+    expect(filtersApplyToIds(filters, {})).toBe(true);
+    expect(filtersApplyToIds(filters, { electionIds: 'e1', constituencyIds: ['c2'] })).toBe(true);
+    expect(filtersApplyToIds(filters, { electionIds: 'e2' })).toBe(false);
+    expect(filtersApplyToIds(filters, { entityType: 'organization' })).toBe(false);
+  });
+});
+
+describe('effectiveFiltersApplyToIds', () => {
+  test('applies the intersection of the category and question filters', () => {
+    const category = { electionIds: ['e1', 'e2'] };
+    expect(effectiveFiltersApplyToIds({ category, question: { electionIds: ['e2'] } }, { electionIds: 'e2' })).toBe(
+      true
+    );
+    expect(effectiveFiltersApplyToIds({ category, question: { electionIds: ['e2'] } }, { electionIds: 'e1' })).toBe(
+      false
+    );
+  });
+  test('applies to nothing when a dimension shares no value', () => {
+    expect(
+      effectiveFiltersApplyToIds({ category: { entityType: ['candidate'] }, question: { entityType: ['alliance'] } }, {})
+    ).toBe(false);
   });
 });

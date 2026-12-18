@@ -3,10 +3,9 @@
  */
 
 import { readCsv as readSharedCsv, writeCsv } from '@openvaa/app-shared';
+import type { CsvReadErrorCode } from '@openvaa/app-shared';
 
 export { writeCsv };
-
-type CsvReadErrorCode = Extract<ReturnType<typeof readSharedCsv>, { success: false }>['code'];
 
 /** An input the review scripts refuse, such as a sheet that is not UTF-8 or an input file of another shape; their command lines exit with 2 on it. */
 export class ReviewInputError extends Error {
@@ -21,7 +20,7 @@ const READ_ERROR_MESSAGES: Record<CsvReadErrorCode, string> = {
 };
 
 /**
- * Read a CSV file. The delimiter is the first `,` or `;` outside quotes on the header row.
+ * Read a review sheet with the shared `readCsv` of `@openvaa/app-shared`, which takes the delimiter (`,`, `;` or a tab) from the header row.
  * @param bytes - The file's bytes.
  * @returns The records, each a list of fields.
  * @throws A {@link ReviewInputError} if the bytes are not UTF-8, with an instruction to save the sheet as "CSV UTF-8", or a quoted field is never closed.

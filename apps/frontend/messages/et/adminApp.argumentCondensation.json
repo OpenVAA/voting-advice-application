@@ -10,14 +10,9 @@
       "selectElection": "Vali valimised",
       "selectElectionPlaceholder": "Vali valimised...",
       "selectedQuestions": "Loo argumendid ainult valitud küsimustele",
-      "questionType": "Küsimuste valik",
       "selectAll": "Vali kõik",
       "unselectAll": "Tühista kõik valikud",
-      "loadingQuestionsFailed": "Valimiste küsimusi ei õnnestunud laadida. Laadi leht uuesti, et uuesti proovida.",
-      "reasons": {
-        "noElection": "Valige kõigepealt valimised.",
-        "noQuestions": "Valige vähemalt üks küsimus."
-      }
+      "failed": "Tööd ei õnnestunud käivitada. Proovige uuesti."
     }
   }
 }

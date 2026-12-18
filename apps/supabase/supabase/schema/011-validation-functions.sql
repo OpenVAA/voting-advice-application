@@ -5,7 +5,9 @@
 -- - is_valid_choice_id(jsonb, jsonb) - whether a value is the id of one of the given choices
 -- - is_image(jsonb) - whether a JSONB value is a well-formed StoredImage object
 -- - validate_image(jsonb) - raise a rule-specific error if a JSONB value is not a well-formed StoredImage object
+-- - effective_selection_bounds(jsonb, jsonb, numeric, numeric) - the least and most choices a ranking or multiple-choice answer selects, given the question's choices, custom data and defaults
 -- - validate_answer_value(jsonb, question_type, jsonb, jsonb) - validate an answer value against its question type, its choices and its custom data
+-- - private.multiple_choice_selection_fits(jsonb, jsonb, jsonb) - whether a multiple-choice answer selects a number of choices within the question's effective bounds
 -- - nomination_shape_rule(nomination_shape, entity_type) - which entity types a nomination shape admits, and where a candidate needs a parent
 -- - validate_nomination() - enforce nomination tenancy, the nomination-shape rule, the constituency rule, hierarchy and parent consistency
 -- - nomination_requests_parent(jsonb) - whether a nomination's custom data asks for a parent that is not in the system
@@ -151,6 +153,32 @@ END;
 $$;
 
 --------------------------------------------------------------------------------
+-- effective_selection_bounds: the least and most choices an answer to a ranking or multiple-choice question selects
+--
+-- The data model's `getEffectiveSelectionBounds`: with n choices and the bounds read from p_custom_data's "minSelections" and "maxSelections" only when they are numbers, the defaults when neither is set, and otherwise `minSelections` (default 1) and `maxSelections` (default n), each at most n. A ranking passes n and n as the defaults, a multiple-choice question 1 and n.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.effective_selection_bounds (
+  p_choices jsonb,
+  p_custom_data jsonb,
+  p_default_min numeric,
+  p_default_max numeric,
+  OUT min_selections numeric,
+  OUT max_selections numeric
+) LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT
+    CASE WHEN b.min_set IS NULL AND b.max_set IS NULL THEN p_default_min ELSE LEAST(COALESCE(b.min_set, 1), b.choice_count) END,
+    CASE WHEN b.min_set IS NULL AND b.max_set IS NULL THEN p_default_max ELSE LEAST(COALESCE(b.max_set, b.choice_count), b.choice_count) END
+  FROM (
+    SELECT
+      (CASE WHEN jsonb_typeof(p_choices) = 'array' THEN jsonb_array_length(p_choices) ELSE 0 END)::numeric AS choice_count,
+      CASE WHEN jsonb_typeof(p_custom_data -> 'minSelections') = 'number' THEN (p_custom_data ->> 'minSelections')::numeric END AS min_set,
+      CASE WHEN jsonb_typeof(p_custom_data -> 'maxSelections') = 'number' THEN (p_custom_data ->> 'maxSelections')::numeric END AS max_set
+  ) AS b;
+$$;
+
+--------------------------------------------------------------------------------
 -- validate_answer_value: validate an answer against its question type
 --
 -- Answer format: {"value": ..., "info": ...}. The "info" field is optional and can be a plain string or localized string. A NULL or JSON null value passes without further checks.
@@ -159,7 +187,7 @@ $$;
 -- MultipleText answers: value must be an array of strings or localized strings.
 -- Choice answers: value must be a valid choice ID from the choices array.
 -- MultipleChoice answers: all array items must be valid choice IDs.
--- Ranking (preferenceOrder) answers: value must be a non-empty array of distinct valid choice ID strings whose length lies in the effective bounds read from p_custom_data's "minSelections" and "maxSelections": exactly the number of choices when neither is set, otherwise from minSelections (default 1) to maxSelections (default the number of choices).
+-- Ranking (preferenceOrder) answers: value must be a non-empty array of distinct valid choice ID strings whose length lies in the effective bounds (effective_selection_bounds): exactly the number of choices when neither "minSelections" nor "maxSelections" is set, otherwise from minSelections (default 1) to maxSelections (default the number of choices), each at most the number of choices.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.validate_answer_value (
   p_answer_val JSONB,
@@ -266,19 +294,8 @@ BEGIN
       -- The bounds need the number of choices, so they are checked only when the choices are known
       IF jsonb_typeof(p_valid_choices) = 'array' THEN
         p_choice_count := jsonb_array_length(p_valid_choices);
-        IF jsonb_typeof(p_custom_data -> 'minSelections') = 'number' THEN
-          p_min := (p_custom_data ->> 'minSelections')::numeric;
-        END IF;
-        IF jsonb_typeof(p_custom_data -> 'maxSelections') = 'number' THEN
-          p_max := (p_custom_data ->> 'maxSelections')::numeric;
-        END IF;
-        IF p_min IS NULL AND p_max IS NULL THEN
-          p_min := p_choice_count::numeric;
-          p_max := p_choice_count::numeric;
-        ELSE
-          p_min := COALESCE(p_min, 1::numeric);
-          p_max := COALESCE(p_max, p_choice_count::numeric);
-        END IF;
+        SELECT b.min_selections, b.max_selections INTO p_min, p_max
+        FROM public.effective_selection_bounds(p_valid_choices, p_custom_data, p_choice_count, p_choice_count) AS b;
         IF p_count < p_min THEN
           RAISE EXCEPTION 'Ranking answer ranks fewer choices than the question requires';
         END IF;
@@ -288,40 +305,6 @@ BEGIN
       END IF;
   END CASE;
 END;
-$$;
-
---------------------------------------------------------------------------------
--- multiple_choice_selection_fits: does a multiple-choice answer select a number of choices within the question's effective bounds?
---
--- p_value is the answer's `value`, not the `{"value", "info"}` object. The effective bounds are those of the data model's `getEffectiveSelectionBounds` with the multiple-choice defaults: with n choices and the bounds read from p_custom_data's "minSelections" and "maxSelections" only when they are numbers, the least is `minSelections` (default 1, and at least 1) and the most is `maxSelections` (default n), each at most n. The answer fits when the number of distinct choices it selects lies within them. A value that is null, not an array or an empty array selects nothing and never fits, and neither does any answer while `maxSelections` is 0.
---
--- validate_question_type_change asks it for a question's old and new settings, to refuse only an edit that newly breaks a stored answer.
---
--- Reads no table, so it is IMMUTABLE and not SECURITY DEFINER. It lives in `public` because this file is applied before the `private` schema exists.
---------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.multiple_choice_selection_fits (
-  p_value jsonb,
-  p_choices jsonb,
-  p_custom_data jsonb
-) RETURNS boolean LANGUAGE sql IMMUTABLE
-SET
-  search_path = '' AS $$
-  SELECT CASE
-    WHEN jsonb_typeof(p_value) IS DISTINCT FROM 'array' THEN false
-    WHEN jsonb_array_length(p_value) = 0 THEN false
-    ELSE (
-      SELECT count(DISTINCT e) BETWEEN LEAST(GREATEST(COALESCE(b.min_selections, 1), 1), b.choice_count)
-        AND LEAST(COALESCE(b.max_selections, b.choice_count), b.choice_count)
-      FROM (
-        SELECT
-          CASE WHEN jsonb_typeof(p_choices) = 'array' THEN jsonb_array_length(p_choices) ELSE 0 END AS choice_count,
-          CASE WHEN jsonb_typeof(p_custom_data -> 'minSelections') = 'number' THEN (p_custom_data ->> 'minSelections')::numeric END AS min_selections,
-          CASE WHEN jsonb_typeof(p_custom_data -> 'maxSelections') = 'number' THEN (p_custom_data ->> 'maxSelections')::numeric END AS max_selections
-      ) AS b
-      CROSS JOIN jsonb_array_elements(p_value) AS e
-      GROUP BY b.choice_count, b.min_selections, b.max_selections
-    )
-  END;
 $$;
 
 --------------------------------------------------------------------------------
@@ -963,4 +946,43 @@ $$;
 GRANT
 EXECUTE ON FUNCTION private.blank_trimmed (text),
 private.blank_collapsed (text) TO authenticated,
+service_role;
+
+--------------------------------------------------------------------------------
+-- multiple_choice_selection_fits: does a multiple-choice answer select a number of choices within the question's effective bounds?
+--
+-- p_value is the answer's `value`, not the `{"value", "info"}` object. The effective bounds are effective_selection_bounds with the multiple-choice defaults, 1 and the number of choices, and the least at least 1. The answer fits when the number of distinct choices it selects lies within them. A value that is null, not an array or an empty array selects nothing and never fits, and neither does any answer while `maxSelections` is 0.
+--
+-- private.answer_misfit_reason asks it for a question's old and new settings, to refuse only an edit that newly breaks a stored answer.
+--
+-- Reads no table, so it is IMMUTABLE and not SECURITY DEFINER.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.multiple_choice_selection_fits (
+  p_value jsonb,
+  p_choices jsonb,
+  p_custom_data jsonb
+) RETURNS boolean LANGUAGE sql IMMUTABLE
+SET
+  search_path = '' AS $$
+  SELECT CASE
+    WHEN jsonb_typeof(p_value) IS DISTINCT FROM 'array' THEN false
+    WHEN jsonb_array_length(p_value) = 0 THEN false
+    ELSE (
+      SELECT count(DISTINCT e) BETWEEN GREATEST(b.min_selections, 1) AND b.max_selections
+      FROM public.effective_selection_bounds(
+        p_choices,
+        p_custom_data,
+        1,
+        (CASE WHEN jsonb_typeof(p_choices) = 'array' THEN jsonb_array_length(p_choices) ELSE 0 END)::numeric
+      ) AS b
+      CROSS JOIN jsonb_array_elements(p_value) AS e
+      GROUP BY b.min_selections, b.max_selections
+    )
+  END;
+$$;
+
+-- Called as their caller by the answer guard on questions, which runs for every writer of a question.
+GRANT
+EXECUTE ON FUNCTION private.multiple_choice_selection_fits (jsonb, jsonb, jsonb) TO anon,
+authenticated,
 service_role;

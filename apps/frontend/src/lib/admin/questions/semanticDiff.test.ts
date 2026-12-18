@@ -39,7 +39,7 @@ function storedOrdinal(): AdminQuestionEditorRow {
   return storedRow({
     type: 'singleChoiceOrdinal',
     choices: [
-      { id: 1, label: { en: 'Disagree', sv: 'Av annan åsikt' }, normalizableValue: 1 },
+      { id: 'a', label: { en: 'Disagree', sv: 'Av annan åsikt' }, normalizableValue: 1 },
       { id: 'b', label: { en: 'Neutral', sv: '' }, normalizableValue: 2 },
       { id: 'c', label: 'Agree', normalizableValue: 3 }
     ]

@@ -334,6 +334,7 @@
       "blank_choice_id": "Un choix a un identifiant vide.",
       "invalid_selection_bounds": "Les limites de réponses ne sont pas valides : la plus petite ne doit pas dépasser la plus grande, et les deux doivent correspondre au nombre de choix.",
       "missing_normalizable_value": "Chaque choix d’une question à échelle a besoin d’une valeur.",
+      "zero_value_range": "Les valeurs doivent différer : une échelle a besoin d’au moins deux valeurs de choix différentes, et une plage de nombres d’une valeur la plus basse et d’une valeur la plus haute différentes.",
       "image_omitted": "L’image n’est pas exportée.",
       "conflicting_value": "La colonne {column} et la cellule JSON {cell} donnent des valeurs différentes pour {path}.",
       "unknown_choice_id": "La question n’a aucun choix avec l’identifiant {id}.",

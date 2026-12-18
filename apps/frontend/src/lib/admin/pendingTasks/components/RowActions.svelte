@@ -97,7 +97,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
 
 {#snippet reasonField(id: string, testId: string, value: string, onInput: (value: string) => void)}
   <FormField
-    kind="textarea"
+    type="textarea"
     {id}
     label={t('adminApp.pendingTasks.row.reason')}
     maxlength={MAX_REASON_LENGTH}
@@ -119,7 +119,6 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
       {@const provisional = row}
       {@const parentType = isAllianceRow(provisional) ? 'alliance' : 'party'}
       <ButtonWithConfirmation
-        confirmationType="inline"
         text={t('adminApp.pendingTasks.row.confirm')}
         modalTitle={t(`adminApp.pendingTasks.row.confirmPartyPrompt.${parentType}`)}
         confirmLabel={t('adminApp.pendingTasks.row.confirm')}
@@ -136,7 +135,6 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
         data-testid="{TEST_ID}-merge" />
       {#if !provisional.parent_required}
         <ButtonWithConfirmation
-          confirmationType="inline"
           color="warning"
           text={t('adminApp.pendingTasks.row.delete')}
           modalTitle={t(`adminApp.pendingTasks.row.deletePrompt.${parentType}`)}
@@ -166,7 +164,7 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
         <p>{t(`adminApp.pendingTasks.row.mergeBody.${parentType}`)}</p>
         {#if mergeChoices}
           <FormField
-            kind="select"
+            type="select"
             id="{uid}-merge-parent"
             label={t(`adminApp.pendingTasks.row.mergeParent.${parentType}`)}
             required
@@ -204,7 +202,6 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
       </AdminDialog>
     {:else if row.kind === 'unconfirmed'}
       <ButtonWithConfirmation
-        confirmationType="inline"
         text={t('adminApp.pendingTasks.row.confirm')}
         modalTitle={t('adminApp.pendingTasks.row.confirmNominationPrompt')}
         confirmLabel={t('adminApp.pendingTasks.row.confirm')}
@@ -216,7 +213,6 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
     {:else}
       {@const request = row}
       <ButtonWithConfirmation
-        confirmationType="inline"
         text={t('adminApp.pendingTasks.row.approve')}
         modalTitle={t('adminApp.pendingTasks.row.approvePrompt')}
         confirmLabel={t('adminApp.pendingTasks.row.approve')}
@@ -231,7 +227,6 @@ The controls carry the test ids `admin-pending-tasks-row-resolve`, `-confirm`, `
         </dl>
       </ButtonWithConfirmation>
       <ButtonWithConfirmation
-        confirmationType="inline"
         color="warning"
         text={t('adminApp.pendingTasks.row.rejectName')}
         modalTitle={t('adminApp.pendingTasks.row.rejectNamePrompt')}

@@ -96,7 +96,7 @@ describe('parseQuestionImportJson', () => {
               name: { en: 'x', fi: '' },
               info: { sv: '' },
               choices: [
-                { id: 1, label: { en: 'A', fi: '' } },
+                { id: '1', label: { en: 'A', fi: '' } },
                 { id: 'b', label: { fi: '' } }
               ]
             }
@@ -108,7 +108,7 @@ describe('parseQuestionImportJson', () => {
     expect(item).toEqual({
       external_id: 'q1',
       name: { en: 'x' },
-      choices: [{ id: 1, label: { en: 'A' } }, { id: 'b' }]
+      choices: [{ id: '1', label: { en: 'A' } }, { id: 'b' }]
     });
     expect(source.empty).toEqual(['name.fi', 'info.sv', 'choices.1.label.fi', 'choices.b.label.fi']);
   });
@@ -188,7 +188,7 @@ describe('parseQuestionImportJson', () => {
         json({
           questions: [
             { external_id: 'q1', name: { en: 'x', sv: 'y' }, info: { sv: 'z' } },
-            { external_id: 'q2', choices: [{ id: 1, label: { sv: 'a', fi: 'b' } }] }
+            { external_id: 'q2', choices: [{ id: '1', label: { sv: 'a', fi: 'b' } }] }
           ]
         }),
         { locales: ['en', 'fi'] }
@@ -196,7 +196,7 @@ describe('parseQuestionImportJson', () => {
     );
     expect(patch.questions.map(({ item }) => item)).toEqual([
       { external_id: 'q1', name: { en: 'x' } },
-      { external_id: 'q2', choices: [{ id: 1, label: { fi: 'b' } }] }
+      { external_id: 'q2', choices: [{ id: '1', label: { fi: 'b' } }] }
     ]);
     expect(patch.notices).toEqual([{ code: 'unservedLocales', params: { languages: ['sv'] } }]);
   });

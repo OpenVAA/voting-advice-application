@@ -1,4 +1,4 @@
-import { OBJECT_TYPE, order, QUESTION_CATEGORY_TYPE, QuestionAndCategoryBase } from '../../../internal';
+import { OBJECT_TYPE, QUESTION_CATEGORY_TYPE, QuestionAndCategoryBase } from '../../../internal';
 import type {
   AnyQuestionVariant,
   Collection,
@@ -39,10 +39,10 @@ export class QuestionCategory
   }
 
   /**
-   * Get the questions in this category.
+   * Get the questions in this category, in the order of `DataRoot.questions`.
    */
   get questions(): Collection<AnyQuestionVariant> {
-    return this.root.questions.filter((q) => q.category.id === this.id).sort(order);
+    return this.root.questions.filter((q) => q.category.id === this.id);
   }
 
   /**

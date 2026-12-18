@@ -12,18 +12,18 @@ Every prop is in the component's type file beside it and in its `@component` doc
 
 | Component | Import | Essential props | Composes / replaces |
 |---|---|---|---|
-| `FormField` | `apps/frontend/src/lib/admin/components/formField/index.ts` | `kind` (`text`, `email`, `number`, `select`, `textarea`, `checkbox`, `file`, …), `label`, `hint`, `error` (sets `aria-invalid`, joins `aria-describedby` after the hint), `required` (marker), `id`, bindable `value` / `checked`, `containerProps`, `children` (a select's options) | native controls styled once with `vaa-control-edge`; replaces the hand-styled `input`/`select`/`textarea` |
+| `FormField` | `apps/frontend/src/lib/admin/components/formField/index.ts` | `type` (`text`, `email`, `search`, `number`, `select`, `textarea`, `checkbox`, `file`), `label`, `hint`, `error` (sets `aria-invalid`, joins `aria-describedby` after the hint), `required` (marker), `id`, bindable `value` / `checked`, `containerProps`, `children` (a select's options) | native controls styled once with `vaa-control-edge`; replaces the hand-styled `input`/`select`/`textarea` |
 | `CheckboxGroup` | `apps/frontend/src/lib/admin/components/formField/index.ts` | `legend`, `options` (`{ value, label, disabled?, testId?, rowTestId? }`), bindable `selected`, `name`, `selectAll` (indeterminate row), `scrollable` (a focusable `role="group"` region capped at `max-h-[50vh]`, named by the legend, select-all row outside it), `hint`, `error`, `onChange` | a `<fieldset>` of native checkboxes |
 | `LocalizedField` | `apps/frontend/src/lib/admin/components/localizedField/index.ts` | `label`, `name` (inputs named `{name}.{code}`), `locales` (`{ code, name }`, default first), `values`, `multiline`, `required` (first locale only), `maxlength`, `testIdPrefix` (`{prefix}-{code}`) | a `<fieldset>` of native inputs, each a `FormField` with `lang` set; **not** the shared `Input` multilingual kinds |
 | `ErrorSummary` | `apps/frontend/src/lib/admin/components/errorSummary/index.ts` | `errors` (`{ fieldId, message }`), `focusOnMount` | a heading and one link per error that focuses the field; the caller remounts it per failed submit with `{#key}` |
-| `AdminDialog` | `apps/frontend/src/lib/admin/components/dialog/index.ts` | `title`, `confirmLabel`, `onConfirm` (a string result is a refusal shown in the dialog), `confirmColor`, `confirmDisabled` + `confirmDisabledReasonId`, `confirmType`/`confirmForm`, `pending`, `error`, `autofocusId`, `closeOnBackdropClick`, `boxClass` (the box's width and the like), `children`, `actions`; bindable `openModal`/`closeModal` | the shared native-`<dialog>` `Modal`; holds open while pending, restores focus to the opener on close. The box is a column as tall as its content up to the window's limit: the body (`data-testid="admin-dialog-body"`) is `min-h-0` and scrolls, the actions stay outside it and in view. A body child that should give up height before the body scrolls is `min-h-0` with its own overflow (the import preview's rows region) |
-| `ConfirmDialog` | `apps/frontend/src/lib/admin/components/dialog/index.ts` | `title` (the question), `confirmLabel`, `tone` (`default` / `danger`), `typeToConfirm`, `onConfirm`, `children` (the consequence) | an `AdminDialog`; every dialog-mode confirmation became one. The six inline row confirms stay `ButtonWithConfirmation confirmationType="inline"` |
+| `AdminDialog` | `apps/frontend/src/lib/admin/components/dialog/index.ts` | `title`, `confirmLabel`, `onConfirm` (a string result is a refusal shown in the dialog), `confirmColor`, `confirmDisabled` + `confirmDisabledReasonId`, `pending`, `error`, `autofocusId`, `boxClass` (the box's width and the like), `children`, `actions`; bindable `openModal`/`closeModal` | the shared native-`<dialog>` `Modal`, never closed by a backdrop click; holds open while pending, restores focus to the opener on close. The box is a column as tall as its content up to the window's limit: the body (`data-testid="admin-dialog-body"`) is `min-h-0` and scrolls, the actions stay outside it and in view. A body child that should give up height before the body scrolls is `min-h-0` with its own overflow (the import preview's rows region) |
+| `ConfirmDialog` | `apps/frontend/src/lib/admin/components/dialog/index.ts` | `title` (the question), `confirmLabel` (names the action, never a bare Continue), `destructive` (warning colour, focus on Cancel), `typeToConfirm`, `onConfirm`, `children` (the consequence) | an `AdminDialog`; every dialog confirmation is one. Inline row confirms are the shared `ButtonWithConfirmation`, which confirms only inline |
 | `StatusBanner` | `apps/frontend/src/lib/admin/components/statusBanner/index.ts` | `mode` (`live` `role="status"`, `alert`, `static`), `tone` (`info`, `success`, `warning`, `error`), `message`, `children`, `dismissible` (default: on for a `success` or `error` banner whose mode is not `static`), `dismissKey` (what a dismissal hides; default the message, a caller whose identical text recurs passes something new per event, such as the action reply), `onDismiss`, `focusAfterDismiss` (default: the next focusable control in a dialog, else the page's `h1`), `messageId` (the message `span`'s id, for a control's `aria-describedby`) | a `bg-base-200` box with a 4-px start border in the tone's colour (`border-s-4`) and an icon, ending in a Dismiss message button (`type="button"`) when dismissible; replaces scattered `role` lines, ad-hoc `alert`s and the two browser `alert()` calls |
 | `AdminPage` | `apps/frontend/src/lib/admin/components/page/index.ts` | `title` (the `h1`, the document and route title), `ingress` snippet (prose at reading width), `heading` snippet (replaces the `h1`, uncapped, for a title with actions), `primaryActions`, `children` | the frame of every protected Admin page: `MainContent` with the content column as wide as the page and only the title and ingress capped |
-| `FormActions` | `apps/frontend/src/lib/admin/components/formActions/index.ts` | `submitLabel`, `submitType` (`submit` / `button` + `onSubmit`), `form`, `submitId`, `pending`, `submitDisabled` + `submitDisabledReason` (or `submitDisabledReasonId`), `onDisabledPress`, `cancelLabel`, `cancelHref` (a link) or `onCancel` (a button; neither: no Cancel), `status` + `statusTone` + `statusKey`, `statusLive` (`false` for a remounted form, whose page announces from its own always-mounted live region), `messages` snippet (an error summary, a conflict banner), `sticky` (default `true`), test ids | the save row a form or section ends in: messages above, then Cancel left of the primary Save, sticking to the bottom of the viewport while its container is on screen |
+| `FormActions` | `apps/frontend/src/lib/admin/components/formActions/index.ts` | `submitLabel`, `submitType` (`submit` / `button` + `onSubmit`), `form`, `submitId`, `pending`, `submitDisabled` + `submitDisabledReason` or `submitDisabledReasonId` (one or the other; the sentence shows as a tooltip on hover and keyboard focus), `onDisabledPress`, `cancelLabel`, `cancelHref` (a link) or `onCancel` (a button; neither: no Cancel), `status` (a `FormStatus`: `message`, `tone`, `key`, the last new per save so an identical outcome shows again), `statusLive` (`false` for a remounted form, whose page announces from its own always-mounted live region), `messages` snippet (an error summary, a conflict banner), `sticky` (default `true`), test ids | the save row a form or section ends in: messages above, then Cancel left of the primary Save, sticking to the bottom of the viewport while its container is on screen |
 | `EmptyState` | `apps/frontend/src/lib/admin/components/emptyState/index.ts` | `message`, `icon`, `action` snippet | the lists' and panels' empty / no-result paragraphs |
-| `AdminTable` | `apps/frontend/src/lib/admin/components/table/index.ts` | `rows`, `rowId`, `columns` (`AdminColumn`: `id`, `header`, `cell`, `rowHeader`, `sticky`, `sortable`, test ids, `cellClass`), `caption`, `regionLabel`, `selection`, `sort` (`{ column, direction, href? \| onSort? }`, `aria-sort` on the sorted header), `pagination` (`PaginationProps`), `empty` snippet | the one admin table; renders `Pagination` below itself |
-| `Pagination` | `apps/frontend/src/lib/admin/components/table/index.ts` | `page` (from 1), `pageCount`, `href(page)` (links) or `onPage(page)` (buttons), test ids | a labelled `<nav>` of Previous, "Page X of Y", Next; replaces the two hand-rolled pagers |
+| `AdminTable` | `apps/frontend/src/lib/admin/components/table/index.ts` | `rows`, `rowId`, `columns` (`AdminColumn`: `id`, `header`, `cell`, `rowHeader`, `sticky`, test ids, `cellClass`), `caption`, `regionLabel`, `selection`, `pagination` (`PaginationProps`), `empty` snippet | the one admin table; renders `Pagination` below itself |
+| `Pagination` | `apps/frontend/src/lib/admin/components/table/index.ts` | `page` (from 1), `pageCount`, `href(page)` (Previous and Next are links), test ids | a labelled `<nav>` of Previous, "Page X of Y", Next; replaces the two hand-rolled pagers |
 
 `apps/frontend/src/lib/admin/components/jobs` (`FeatureJobs`, `JobDetails`, `WithPolling`) and
 `apps/frontend/src/lib/admin/components/languageFeatures` (`LanguageSelector`) live in the same directory but are feature components built on the kit, not part of it.
@@ -80,7 +80,7 @@ Conventions:
 - **The markup guard.** `yarn assert:admin-kit-markup` (`scripts/assert-admin-kit-markup.mjs`) runs in
   `yarn lint:check`. In `routes/admin/**`, `lib/admin/**` and `AdminNav.svelte` it refuses `btn` classes,
   raw `<button>`, `<select>`, `<textarea>`, non-hidden `<input>`, `<dialog>`, `<Modal>`-family instances,
-  a `ButtonWithConfirmation` that is not `confirmationType="inline"`, `alert(` calls and non-semantic
+  `alert(` calls and non-semantic
   colours (`non-semantic-colour`: Tailwind palette colours, arbitrary colours, hex literals). The seven
   kit directories (`formField`, `localizedField`, `errorSummary`, `dialog`, `statusBanner`,
   `emptyState`, `table`) are its only exemption; the `page`, `formActions`, `jobs` and `languageFeatures` directories are checked like pages.
@@ -93,8 +93,10 @@ Conventions:
 - **One `main` button per page** (the page's focal action); everything else is the default or a lesser variant.
 - **Every protected Admin page renders `AdminPage`.** The content column is full width; prose (the
   title and the `ingress`) keeps a reading width. The Admin shell (`apps/frontend/src/routes/admin/+layout.svelte`) fills
-  the window. The v2.20-owned front page and the entry pages (login, forgot-password, password-reset,
-  email-sent) are not on it.
+  the window. The entry pages (login, forgot-password, password-reset, email-sent) are not on it.
+- **One list of the Admin features.** The navigation menu (`AdminNav.svelte`) and the landing page
+  render `ADMIN_FEATURE_PAGES` from `apps/frontend/src/lib/admin/features.ts` (route, title key, icon); a
+  new Admin page is added there once.
 - **A form or section whose save may be off-screen ends in `FormActions`,** as its last child, with no
   `overflow` ancestor between it and the viewport, or the sticky row cannot stick.
 - **Where messages go.** A form's save outcome, its error summary and its refusals sit in the
@@ -108,9 +110,7 @@ Conventions:
   not Suomi.
 - **`StatusBanner` mounted before its first message**: a `live` banner is rendered unconditionally and only
   its `message` changes, or the first message is not announced.
-- **`AdminDialog` restores focus** to the element that opened it; **`ConfirmDialog` `danger` opens on Cancel**.
-- **`AdminTable` sorting is controlled**: the caller owns `sort` and loads the sorted page (a link or
-  `onSort`); the table never sorts a server page in the browser.
+- **`AdminDialog` restores focus** to the element that opened it; **a `destructive` `ConfirmDialog` opens on Cancel**.
 - **The `admin-a11y-scan` E2E project** scans the seven protected pages (home, contestant list, a
   contestant's page, Pending tasks, jobs, question info, argument condensation) light and dark, 14 scans,
   and `scripts/assert-a11y-scan-wiring.mjs` refuses a config that drops it. A new Admin page joins it
@@ -155,7 +155,7 @@ the account screens and gates, `EntityProfileFields`, `Navigation`/`NavItem`.
 
 The voter-closure delta is the message catalogue (+4,344: `t()` imports every message, admin ones
 included) and the shared Svelte runtime chunk (+314: the customizable-`<select>` support that
-`FormField`'s `select` kind compiles to); no voter file holds a kit class string. The pre-phase tree
+`FormField`'s `select` type compiles to); no voter file holds a kit class string. The pre-phase tree
 differs from the 240 baseline above through other phases' non-admin changes. The measurement, its
 three builds and the attribution of every CSS selector added and removed are in
 `.planning/milestones/v2.21-phases/241-admin-kit-and-existing-pages-migrated/evidence/241-09-bundle.md`,
@@ -170,7 +170,8 @@ audit's § Measurement; re-run it after any change that could reach the voter cl
   reaches a voter chunk.
 - DaisyUI semantic colours only (`primary`, `error`, `base-*`, …), so v2.20's runtime branding applies.
 - Every string comes from `t()` in the seven locales, in a namespaced `adminApp.*` file, never
-  `adminApp.common.json`.
+  `adminApp.common.json`. The kit components' own strings are in `adminApp.components.json`, keyed by
+  component, as the shared components' are in `components.json`.
 - Read `ctx.X`, never destructure a reactive accessor (`context-reactivity.md`).
 - Shared files owned by v2.20 (Admin front page, `Header.svelte`, `Layout.svelte`,
   `adminApp.common.json`) are listed with their owner in `.planning/workstreams/admin-content/STATE.md`

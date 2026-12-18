@@ -159,7 +159,7 @@ async function submit(): Promise<{ cancelled: boolean; after?: (input: { update:
 }
 
 function row(root: ParentNode): HTMLElement {
-  return root.querySelector<HTMLElement>('[role="group"][aria-label="adminApp.kit.formActions.label"]')!;
+  return root.querySelector<HTMLElement>('[role="group"][aria-label="adminApp.components.formActions.label"]')!;
 }
 
 async function typeInto(element: HTMLInputElement | HTMLTextAreaElement, value: string): Promise<void> {
@@ -393,7 +393,7 @@ describe('CategoryForm', () => {
 });
 
 describe('CategoryForm — save row', () => {
-  const UNCHANGED = 'adminApp.kit.formActions.unchanged';
+  const UNCHANGED = 'adminApp.components.formActions.unchanged';
 
   function save(root: ParentNode): HTMLElement {
     return byTestId(root, 'admin-question-category-save')!;
@@ -473,7 +473,7 @@ describe('CategoryForm — save row', () => {
   });
 
   it('shows the status above Save category as a dismissible copy that returns focus to Save category', async () => {
-    const target = renderEdit({ status: 'Saved it', statusKey: 1 });
+    const target = renderEdit({ status: { message: 'Saved it', key: 1 } });
     const status = byTestId(target, 'admin-question-category-status')!;
     expect(row(target).contains(status)).toBe(true);
     expect(status.getAttribute('role')).toBeNull();

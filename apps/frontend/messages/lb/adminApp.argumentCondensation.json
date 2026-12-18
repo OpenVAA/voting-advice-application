@@ -10,14 +10,9 @@
       "selectElection": "Wahl auswielen",
       "selectElectionPlaceholder": "Wielt eng Wahl aus…",
       "selectedQuestions": "Argumenter nëmme fir déi ausgewielte Froe generéieren",
-      "questionType": "Auswiel vun de Froen",
       "selectAll": "All auswielen",
       "unselectAll": "All deselektéieren",
-      "loadingQuestionsFailed": "D’Froe vun dëser Wal konnten net geluede ginn. Luet d’Säit nei fir et nach eng Kéier ze probéieren.",
-      "reasons": {
-        "noElection": "Wielt fir d’éischt eng Wal.",
-        "noQuestions": "Wielt mindestens eng Fro."
-      }
+      "failed": "D’Aufgab konnt net gestart ginn. Probéiert et nach eng Kéier."
     }
   }
 }

@@ -1,5 +1,5 @@
 {
-  "adminApp.kit": {
+  "adminApp.components": {
     "pagination": {
       "label": "Pagination",
       "previous": "Page précédente",
@@ -11,10 +11,6 @@
     },
     "errorSummary": {
       "heading": "Corrigez ces champs pour continuer"
-    },
-    "table": {
-      "sortedAscending": "Trié par {column}, ordre croissant.",
-      "sortedDescending": "Trié par {column}, ordre décroissant."
     },
     "confirmDialog": {
       "typeToConfirm": {

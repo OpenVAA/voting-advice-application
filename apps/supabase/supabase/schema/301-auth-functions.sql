@@ -15,6 +15,7 @@
 -- - private.entity_has_confirmed_nomination(entity_type, uuid, uuid) - the entity-level term of public visibility
 -- - private.nomination_entities_confirmed(uuid) - whether the entity a nomination links is anon-readable
 -- - private.question_category_is_draft(uuid) - whether a question category is a draft; hidden from readers who may not edit the project's questions
+-- - private.question_hidden_as_draft(boolean, uuid) - the draft rule: whether a question is hidden as a draft, itself or through its category; called by the two question SELECT policies, get_questions and private.question_is_draft
 -- - private.question_is_draft(uuid, uuid) - whether a question of a project is a draft or in a draft category; called by validate_answers_jsonb
 -- - private.grant_reaches_project(grant_scope_type, entity_type, uuid, uuid) - whether one grant reaches a project; executable by no API role
 -- - user_can(grant_scope_type, uuid, grant_permission, entity_type) - may the caller do this verb to this object; the one predicate the RLS policies delegate their authority decision to
@@ -489,7 +490,7 @@ $$;
 --------------------------------------------------------------------------------
 -- question_category_is_draft: is this question category a draft?
 --
--- The category term of the draft rule, called by the two question SELECT policies and by get_questions: a published question of a draft category is hidden like the category. SECURITY DEFINER so the answer does not depend on the caller's own row-level security on question_categories, which hides a draft category from the very callers the question policies must answer for.
+-- The category term of the draft rule, asked by private.question_hidden_as_draft: a published question of a draft category is hidden like the category. SECURITY DEFINER so the answer does not depend on the caller's own row-level security on question_categories, which hides a draft category from the very callers the question policies must answer for.
 --
 -- Denies by default: an id no category holds answers true.
 --------------------------------------------------------------------------------
@@ -507,6 +508,23 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
+-- question_hidden_as_draft: is a question hidden as a draft?
+--
+-- The draft rule, stated once: a question is hidden when it is a draft or its category is (private.question_category_is_draft). The two question SELECT policies, get_questions and private.question_is_draft ask it with the question's own `draft` and `category_id`.
+--
+-- Reads no table itself, so it is not SECURITY DEFINER.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.question_hidden_as_draft (p_draft boolean, p_category_id uuid) RETURNS boolean LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT p_draft OR private.question_category_is_draft (p_category_id);
+$$;
+
+GRANT
+EXECUTE ON FUNCTION private.question_hidden_as_draft (boolean, uuid) TO anon,
+authenticated;
+
+--------------------------------------------------------------------------------
 -- question_is_draft: is this question of this project a draft, or in a draft category?
 --
 -- Called by validate_answers_jsonb before its own lookup, which runs under the writer's row-level security and finds no draft question for a writer who may not edit questions, so every writer meets the same refusal. SECURITY DEFINER for the same reason.
@@ -521,7 +539,7 @@ SET
     FROM public.questions q
     WHERE q.id = p_question_id
       AND q.project_id = p_project_id
-      AND (q.draft OR private.question_category_is_draft (q.category_id))
+      AND private.question_hidden_as_draft (q.draft, q.category_id)
   );
 $$;
 

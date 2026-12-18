@@ -106,10 +106,10 @@
       "short_name": { "en": "Taxes", "fi": "Verot" },
       "sort_order": 1,
       "choices": [
-        { "id": 1, "label": { "en": "Fully disagree", "fi": "Täysin eri mieltä" }, "normalizableValue": 1 },
-        { "id": 2, "label": { "en": "Somewhat disagree", "fi": "Jokseenkin eri mieltä" }, "normalizableValue": 2 },
-        { "id": 3, "label": { "en": "Somewhat agree", "fi": "Jokseenkin samaa mieltä" }, "normalizableValue": 3 },
-        { "id": 4, "label": { "en": "Fully agree", "fi": "Täysin samaa mieltä" }, "normalizableValue": 4 }
+        { "id": "1", "label": { "en": "Fully disagree", "fi": "Täysin eri mieltä" }, "normalizableValue": 1 },
+        { "id": "2", "label": { "en": "Somewhat disagree", "fi": "Jokseenkin eri mieltä" }, "normalizableValue": 2 },
+        { "id": "3", "label": { "en": "Somewhat agree", "fi": "Jokseenkin samaa mieltä" }, "normalizableValue": 3 },
+        { "id": "4", "label": { "en": "Fully agree", "fi": "Täysin samaa mieltä" }, "normalizableValue": 4 }
       ],
       "allow_open": true,
       "required": true,

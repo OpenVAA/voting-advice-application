@@ -8,7 +8,7 @@
  *   - a question's `category` reference becomes `p` + the id when that category is in the same document, since its row is written with `p`, and stays as it is otherwise, naming a category already in the project;
  *   - `elections` and `constituencies` references are never prefixed: they name rows already in the project, which `bulk_import` resolves by external id.
  *
- * `draft` and `custom_data` are written as the file states them; an absent `draft` leaves the column's default, which is published.
+ * `draft` and `custom_data` are written as the file states them, except that an absent `draft` writes a draft, as the Admin App import creates one.
  */
 
 import { toBulkImportItems } from '@openvaa/app-shared';
@@ -39,9 +39,13 @@ export function templateFromQuestionInterchange(
   const items = toBulkImportItems(doc);
   const categoriesInDocument = new Set(doc.question_categories.map(({ external_id }) => external_id));
 
-  const categories: Array<QuestionCategoriesFixedRow> = items.question_categories.map((item) => ({ ...item }));
+  const categories: Array<QuestionCategoriesFixedRow> = items.question_categories.map((item) => ({
+    ...item,
+    draft: item.draft ?? true
+  }));
   const questions: Array<QuestionsFixedRow> = items.questions.map(({ category, ...item }) => ({
     ...item,
+    draft: item.draft ?? true,
     category: {
       external_id: categoriesInDocument.has(category.external_id)
         ? `${externalIdPrefix}${category.external_id}`

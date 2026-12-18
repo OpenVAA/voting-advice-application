@@ -1247,7 +1247,7 @@ export function createAdminQuestionsList(page: Page, locale = 'en') {
 
     /** Reorder mode's save row: Discard new order, Save order and the messages above them. */
     reorderSaveRow(): Locator {
-      return page.getByRole('group', { name: messageOf('adminApp.kit', 'formActions.label'), exact: true });
+      return page.getByRole('group', { name: messageOf('adminApp.components', 'formActions.label'), exact: true });
     },
 
     /** The Reload questions button a stale reorder save offers. */
@@ -1434,7 +1434,7 @@ export function createAdminQuestionCategoryPage(page: Page, locale = 'en') {
 
     /** The save row: Cancel, Save category and the messages above them. */
     saveRow(): Locator {
-      return page.getByRole('group', { name: messageOf('adminApp.kit', 'formActions.label'), exact: true });
+      return page.getByRole('group', { name: messageOf('adminApp.components', 'formActions.label'), exact: true });
     },
 
     /** The live region outside the form that announces the page's outcome. */
@@ -1596,7 +1596,7 @@ export function createAdminQuestionEditorPage(page: Page, locale = 'en') {
 
     /** The save row at the end of the form: Cancel, Save question and the messages above them. */
     saveRow(): Locator {
-      return page.getByRole('group', { name: messageOf('adminApp.kit', 'formActions.label'), exact: true });
+      return page.getByRole('group', { name: messageOf('adminApp.components', 'formActions.label'), exact: true });
     },
 
     /** Press Save question. What it causes is the caller's to assert. */

@@ -2,13 +2,35 @@
 -- Question import
 --
 -- WHAT IT ADDS.
--- - private.question_change_rechecks_answers(question_type, jsonb, jsonb, question_type, jsonb, jsonb) and private.answer_fits_question_change(jsonb, question_type, jsonb, jsonb, question_type, jsonb, jsonb): whether a question change re-validates its stored answers, and whether one stored answer fits the change, the two tests of the answer guard on questions, now shared by the guard and the fits check.
--- - public.validate_question_type_change() re-created on those two helpers, refusing exactly what it refused before, with the same SQLSTATE OV012 and message.
+-- - private.question_stored_answers(uuid, uuid), private.question_change_rechecks_answers(question_type, jsonb, jsonb, question_type, jsonb, jsonb) and private.answer_misfit_reason(jsonb, question_type, jsonb, jsonb, question_type, jsonb, jsonb): every stored candidate and organization answer to one question, whether a question change re-validates its stored answers, and the reason one stored answer does not fit the change (NULL when it fits), the three parts of the answer guard on questions, shared by the guard and the fits check. None is SECURITY DEFINER; the API roles hold EXECUTE.
 -- - public.admin_question_answers_fit(uuid, jsonb), plpgsql STABLE with invoker rights, EXECUTE revoked from PUBLIC and anon and granted to authenticated: for each submitted question of a project, whether every stored candidate and organization answer fits the submitted type, choices and settings. It writes nothing and answers no row to a caller without `project.edit_questions` on the project.
--- - public.admin_import_questions(uuid, jsonb, jsonb), plpgsql with invoker rights, EXECUTE revoked from PUBLIC and anon and granted to authenticated: writes the question_categories and questions items of an import through bulk_import in one call, after checking the caller's permission (42501), the items' and references' shape (22023) and, under row locks, each touched row's version (OV007).
+-- - public.admin_import_questions(uuid, jsonb, jsonb), plpgsql with invoker rights, EXECUTE revoked from PUBLIC and anon and granted to authenticated: writes the question_categories and questions items of an import through bulk_import in one call, after checking the caller's permission (42501), the items' and references' shape (22023) and, under row locks, each touched row's version (OV007). A JSON null in place of an item's `elections` or `constituencies` is written as `[]`, meaning all.
+--
+-- WHAT IT CHANGES. public.validate_question_type_change() is re-created on those helpers. It also re-checks stored answers when a multiple-choice question's "minSelections" or "maxSelections" changes, and refuses an edit after which a stored multiple-choice answer that fitted the old effective bounds no longer fits (private.multiple_choice_selection_fits); every refusal it raises carries SQLSTATE OV012. The trigger that calls it is unchanged.
 --
 -- WHAT IT LEAVES. Every table, column, trigger, policy and grant, bulk_import and every other existing function, and all data.
 --------------------------------------------------------------------------------
+
+--------------------------------------------------------------------------------
+-- question_stored_answers: every stored candidate and organization answer to one question of a project
+--
+-- One row per entity whose `answers` hold the question's key: its type ('candidate' or 'organization'), its id and the stored answer. The answer guard on questions and admin_question_answers_fit both scan through it, so the two read the same set of answers.
+--
+-- SECURITY INVOKER: the rows are those the caller's own row-level security admits.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.question_stored_answers (p_project_id uuid, p_question_id uuid) RETURNS TABLE (entity_type text, entity_id uuid, answer jsonb) LANGUAGE sql STABLE SECURITY INVOKER
+SET
+  search_path = '' AS $$
+  SELECT 'candidate', c.id, c.answers -> p_question_id::text
+  FROM public.candidates c
+  WHERE c.project_id = p_project_id
+    AND c.answers ? p_question_id::text
+  UNION ALL
+  SELECT 'organization', o.id, o.answers -> p_question_id::text
+  FROM public.organizations o
+  WHERE o.project_id = p_project_id
+    AND o.answers ? p_question_id::text;
+$$;
 
 --------------------------------------------------------------------------------
 -- question_change_rechecks_answers: whether a change of a question's type, choices or custom_data re-validates its stored answers
@@ -35,13 +57,13 @@ SET
 $$;
 
 --------------------------------------------------------------------------------
--- answer_fits_question_change: whether one stored answer fits a question's new type, choices and custom_data
+-- answer_misfit_reason: the reason one stored answer does not fit a question's new type, choices and custom_data, or NULL
 --
--- NULL when the answer fits; otherwise the reason it does not, as text. The answer is re-validated by validate_answer_value against the new values, which enforces the ranking bounds. A multiple-choice answer is checked against the bounds here, because validate_answer_value checks no count for it: it does not fit when it fits the old effective bounds (or the question was not multiple-choice before) and does not fit the new ones (multiple_choice_selection_fits). An answer already outside the old bounds, an empty selection, and every loosening fit.
+-- NULL when the answer fits; otherwise the reason it does not, as text. The answer is re-validated by validate_answer_value against the new values, which enforces the ranking bounds. A multiple-choice answer is checked against the bounds here, because validate_answer_value checks no count for it: it does not fit when it fits the old effective bounds (or the question was not multiple-choice before) and does not fit the new ones (private.multiple_choice_selection_fits). An answer already outside the old bounds, an empty selection, and every loosening fit.
 --
 -- It reads no table and writes nothing. The answer guard on questions and admin_question_answers_fit both ask it, so the two always agree.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION private.answer_fits_question_change (
+CREATE OR REPLACE FUNCTION private.answer_misfit_reason (
   p_answer jsonb,
   p_old_type public.question_type,
   p_old_choices jsonb,
@@ -57,10 +79,10 @@ BEGIN
   IF p_new_type = 'multipleChoiceCategorical'
      AND jsonb_typeof(p_answer -> 'value') = 'array'
      AND p_answer -> 'value' != '[]'::jsonb
-     AND NOT public.multiple_choice_selection_fits(p_answer -> 'value', p_new_choices, p_new_custom_data)
+     AND NOT private.multiple_choice_selection_fits(p_answer -> 'value', p_new_choices, p_new_custom_data)
      AND (p_old_type IS DISTINCT FROM 'multipleChoiceCategorical'
-          OR public.multiple_choice_selection_fits(p_answer -> 'value', p_old_choices, p_old_custom_data)) THEN
-    IF public.multiple_choice_selection_fits(p_answer -> 'value', p_new_choices, COALESCE(p_new_custom_data, '{}'::jsonb) || '{"maxSelections": null}'::jsonb) THEN
+          OR private.multiple_choice_selection_fits(p_answer -> 'value', p_old_choices, p_old_custom_data)) THEN
+    IF private.multiple_choice_selection_fits(p_answer -> 'value', p_new_choices, COALESCE(p_new_custom_data, '{}'::jsonb) || '{"maxSelections": null}'::jsonb) THEN
       RETURN 'Multiple-choice answer selects more choices than the question allows';
     END IF;
     RETURN 'Multiple-choice answer selects fewer choices than the question requires';
@@ -73,7 +95,8 @@ $$;
 
 -- Called as their caller by the answer guard, which runs for every writer of a question, and by the fits check. The blanket grant on the private schema in 301-auth-functions.sql also reaches them.
 GRANT
-EXECUTE ON FUNCTION private.question_change_rechecks_answers (
+EXECUTE ON FUNCTION private.question_stored_answers (uuid, uuid),
+private.question_change_rechecks_answers (
   public.question_type,
   jsonb,
   jsonb,
@@ -81,7 +104,7 @@ EXECUTE ON FUNCTION private.question_change_rechecks_answers (
   jsonb,
   jsonb
 ),
-private.answer_fits_question_change (
+private.answer_misfit_reason (
   jsonb,
   public.question_type,
   jsonb,
@@ -96,7 +119,7 @@ service_role;
 --------------------------------------------------------------------------------
 -- Question edit protection: type, choices, ranking bounds and multiple-choice bounds
 --
--- Re-validates every stored answer of the question when its type or its choices change, or, for a ranking (preferenceOrder) or multiple-choice (multipleChoiceCategorical) question, its custom_data "minSelections" or "maxSelections" (private.question_change_rechecks_answers), and refuses the edit naming the first entity whose answer would become invalid (private.answer_fits_question_change, which admin_question_answers_fit asks too).
+-- Re-validates every stored answer of the question when its type or its choices change, or, for a ranking (preferenceOrder) or multiple-choice (multipleChoiceCategorical) question, its custom_data "minSelections" or "maxSelections" (private.question_change_rechecks_answers), and refuses the edit naming the first entity whose answer would become invalid (private.question_stored_answers and private.answer_misfit_reason, which admin_question_answers_fit asks too).
 --
 -- Every refusal carries SQLSTATE OV012, so a writer tells "stored answers would break" apart by the code alone.
 --------------------------------------------------------------------------------
@@ -104,43 +127,21 @@ CREATE OR REPLACE FUNCTION public.validate_question_type_change () RETURNS trigg
 SET
   search_path = '' AS $$
 DECLARE
-  p_entity_record record;
+  r record;
   p_message text;
 BEGIN
   IF NOT private.question_change_rechecks_answers(OLD.type, OLD.choices, OLD.custom_data, NEW.type, NEW.choices, NEW.custom_data) THEN
     RETURN NEW;
   END IF;
 
-  -- Validate all existing candidate answers against the new values
-  FOR p_entity_record IN
-    SELECT c.id, c.answers -> OLD.id::text AS answer_value
-    FROM public.candidates c
-    WHERE c.project_id = NEW.project_id
-      AND c.answers ? OLD.id::text
+  FOR r IN SELECT * FROM private.question_stored_answers(NEW.project_id, OLD.id)
   LOOP
-    p_message := private.answer_fits_question_change(
-      p_entity_record.answer_value, OLD.type, OLD.choices, OLD.custom_data, NEW.type, NEW.choices, NEW.custom_data
+    p_message := private.answer_misfit_reason(
+      r.answer, OLD.type, OLD.choices, OLD.custom_data, NEW.type, NEW.choices, NEW.custom_data
     );
     IF p_message IS NOT NULL THEN
-      RAISE EXCEPTION 'Cannot change question % type, choices or bounds: existing answer for candidate % would be invalid: %',
-        NEW.id, p_entity_record.id, p_message
-        USING ERRCODE = 'OV012';
-    END IF;
-  END LOOP;
-
-  -- Validate all existing organization answers against the new values
-  FOR p_entity_record IN
-    SELECT o.id, o.answers -> OLD.id::text AS answer_value
-    FROM public.organizations o
-    WHERE o.project_id = NEW.project_id
-      AND o.answers ? OLD.id::text
-  LOOP
-    p_message := private.answer_fits_question_change(
-      p_entity_record.answer_value, OLD.type, OLD.choices, OLD.custom_data, NEW.type, NEW.choices, NEW.custom_data
-    );
-    IF p_message IS NOT NULL THEN
-      RAISE EXCEPTION 'Cannot change question % type, choices or bounds: existing answer for organization % would be invalid: %',
-        NEW.id, p_entity_record.id, p_message
+      RAISE EXCEPTION 'Cannot change question % type, choices or bounds: existing answer for % % would be invalid: %',
+        NEW.id, r.entity_type, r.entity_id, p_message
         USING ERRCODE = 'OV012';
     END IF;
   END LOOP;
@@ -154,7 +155,7 @@ $$ LANGUAGE plpgsql;
 --
 -- p_questions is `[{"external_id": "<text>", "type": "<question type>", "choices": <json>, "custom_data": <json>}, …]`. A key left out stands for the stored value; a JSON null stands for no value. One row is answered for each element naming a question of p_project_id, drafts included, in the order submitted; an element naming no question of the project answers no row.
 --
--- `fits` is true when the change re-validates nothing (private.question_change_rechecks_answers), and otherwise when no stored candidate or organization answer of the question gets a reason from private.answer_fits_question_change: the same two tests the answer guard on questions applies on an update, so a change this answers `true` for is one the guard accepts, and one it answers `false` for is one the guard refuses with OV012.
+-- `fits` is true when the change re-validates nothing (private.question_change_rechecks_answers), and otherwise when no stored candidate or organization answer of the question gets a reason from private.answer_misfit_reason (private.question_stored_answers names them): the same two tests the answer guard on questions applies on an update, so a change this answers `true` for is one the guard accepts, and one it answers `false` for is one the guard refuses with OV012.
 --
 -- It writes nothing. A preview asks it instead of attempting the update in a rolled-back transaction, so a check never takes a row lock, never fires a write trigger and never changes a version.
 --
@@ -192,19 +193,9 @@ BEGIN
       NOT private.question_change_rechecks_answers(q.type, q.choices, q.custom_data, n.type, n.choices, n.custom_data)
       OR NOT EXISTS (
         SELECT 1
-        FROM (
-          SELECT c.answers -> q.id::text AS answer_value
-          FROM public.candidates c
-          WHERE c.project_id = p_project_id
-            AND c.answers ? q.id::text
-          UNION ALL
-          SELECT o.answers -> q.id::text
-          FROM public.organizations o
-          WHERE o.project_id = p_project_id
-            AND o.answers ? q.id::text
-        ) AS a
-        WHERE private.answer_fits_question_change(
-          a.answer_value, q.type, q.choices, q.custom_data, n.type, n.choices, n.custom_data
+        FROM private.question_stored_answers(p_project_id, q.id) AS a
+        WHERE private.answer_misfit_reason(
+          a.answer, q.type, q.choices, q.custom_data, n.type, n.choices, n.custom_data
         ) IS NOT NULL
       )
     )
@@ -222,7 +213,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.admin_question_answers_fit (uuid, jsonb)
+REVOKE EXECUTE ON FUNCTION public.admin_question_answers_fit (uuid, jsonb)
 FROM
   PUBLIC,
   anon;
@@ -233,7 +224,7 @@ EXECUTE ON FUNCTION public.admin_question_answers_fit (uuid, jsonb) TO authentic
 --------------------------------------------------------------------------------
 -- admin_import_questions: write an import of a project's categories and questions in one version-checked call, for a caller who edits the project's questions
 --
--- p_data is `{"question_categories": [<item>, …], "questions": [<item>, …]}`, either key optional: bulk_import items without a project. Each item names its row by `external_id`; a reference is `{"external_id": "<text>"}` (a question's `category`) or a JSON array of them (`elections`, `constituencies`), and a JSON null in place of such an array writes NULL, meaning all. An item for a row the project has carries only the keys it changes, a JSON null clearing one; any other item creates a row.
+-- p_data is `{"question_categories": [<item>, …], "questions": [<item>, …]}`, either key optional: bulk_import items without a project. Each item names its row by `external_id`; a reference is `{"external_id": "<text>"}` (a question's `category`) or a JSON array of them (`elections`, `constituencies`), and a JSON null in place of such an array writes `[]`, meaning all. An item for a row the project has carries only the keys it changes, a JSON null clearing one; any other item creates a row.
 --
 -- p_versions is `[{"kind": "category" | "question", "external_id": "<text>", "updated_at": "<timestamptz>" | null}, …]`: the version of each row the import read, or null for an external id the import creates. Every item must be named by an entry of its kind.
 --
@@ -388,25 +379,26 @@ BEGIN
     END IF;
   END LOOP;
 
+  -- A JSON null in place of a scope list is the client's cleared value, written as `[]`, meaning all, as bulk_import writes it.
+  SELECT COALESCE(jsonb_object_agg(c.key, (
+    SELECT COALESCE(jsonb_agg(
+      i.value || (
+        SELECT COALESCE(jsonb_object_agg(k.key, '[]'::jsonb), '{}'::jsonb)
+        FROM unnest(ARRAY['elections', 'constituencies']) AS k(key)
+        WHERE jsonb_typeof(i.value -> k.key) = 'null'
+      ) ORDER BY i.position), '[]'::jsonb)
+    FROM jsonb_array_elements(c.value) WITH ORDINALITY AS i(value, position)
+  )), '{}'::jsonb)
+  INTO p_data
+  FROM jsonb_each(p_data) AS c(key, value);
+
   FOR v_item IN SELECT i.value FROM jsonb_array_elements(COALESCE(p_data -> 'question_categories', '[]'::jsonb)) AS i(value)
   LOOP
-    IF jsonb_typeof(v_item -> 'elections') = 'null' THEN
-      v_item := (v_item - 'elections') || '{"election_ids": null}'::jsonb;
-    END IF;
-    IF jsonb_typeof(v_item -> 'constituencies') = 'null' THEN
-      v_item := (v_item - 'constituencies') || '{"constituency_ids": null}'::jsonb;
-    END IF;
     v_categories := v_categories || jsonb_build_array(v_item || jsonb_build_object('project_id', p_project_id));
   END LOOP;
 
   FOR v_item IN SELECT i.value FROM jsonb_array_elements(COALESCE(p_data -> 'questions', '[]'::jsonb)) AS i(value)
   LOOP
-    IF jsonb_typeof(v_item -> 'elections') = 'null' THEN
-      v_item := (v_item - 'elections') || '{"election_ids": null}'::jsonb;
-    END IF;
-    IF jsonb_typeof(v_item -> 'constituencies') = 'null' THEN
-      v_item := (v_item - 'constituencies') || '{"constituency_ids": null}'::jsonb;
-    END IF;
     SELECT q.type, q.category_id, q.choices, q.custom_data INTO v_question
     FROM public.questions q
     WHERE q.project_id = p_project_id
@@ -426,7 +418,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.admin_import_questions (uuid, jsonb, jsonb)
+REVOKE EXECUTE ON FUNCTION public.admin_import_questions (uuid, jsonb, jsonb)
 FROM
   PUBLIC,
   anon;

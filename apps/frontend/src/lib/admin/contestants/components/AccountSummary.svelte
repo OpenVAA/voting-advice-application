@@ -124,7 +124,7 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
       <form method="POST" action="?/changeAddress" use:enhance={submit} bind:this={changeAddressForm} class="grow">
         <input type="hidden" name="userId" value={account.user_id} />
         <FormField
-          kind="email"
+          type="email"
           id={addressId}
           label={t('adminApp.contestants.dialogs.changeAddress.label')}
           hint={t('adminApp.contestants.dialogs.changeAddress.body')}
@@ -135,7 +135,6 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
           data-testid="admin-contestant-change-address-input" />
       </form>
       <ButtonWithConfirmation
-        confirmationType="inline"
         text={t('adminApp.contestants.actions.changeAddress')}
         modalTitle={t('adminApp.contestants.dialogs.changeAddress.title')}
         confirmLabel={t('adminApp.contestants.actions.changeAddress')}
@@ -165,7 +164,6 @@ One account of a contestant as the Admin App's contestant page shows it: the sup
         <input type="hidden" name="userId" value={account.user_id} />
       </form>
       <ButtonWithConfirmation
-        confirmationType="inline"
         text={t('adminApp.contestants.actions.detach')}
         color="warning"
         modalTitle={t('adminApp.contestants.dialogs.detach.title')}

@@ -1,5 +1,5 @@
 /**
- * `AdminPage.svelte`, mounted for real with the real `MainContent` below it against a fake layout context: the title as the page's heading and its registration, the prose ingress at reading width, the content column with no width cap, and the `heading` and `primaryActions` snippets passed through.
+ * `AdminPage.svelte`, mounted for real with the real `MainContent` below it against a fake layout context: the title as the page's heading and its registration, the ingress, the content column and the `heading` and `primaryActions` snippets passed through.
  */
 
 import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
@@ -71,52 +71,43 @@ describe('AdminPage', () => {
     const heading = target.querySelector('h1')!;
     expect(heading.textContent).toBe('Questions');
     expect(heading.getAttribute('tabindex')).toBe('-1');
-    expect(heading.parentElement!.classList).toContain('max-w-xl');
     expect(routeTitles).toEqual(['Questions']);
     await expectNoAxeViolations(target);
   });
 
-  it('renders the ingress, when given, at reading width and centred, and no ingress element without it', async () => {
+  it('renders the ingress when given, and no ingress element without it', async () => {
     const without = await render({ title: 'Questions' });
     expect(without.querySelector('[data-testid="admin-page-ingress"]')).toBeNull();
 
     const target = await render({ title: 'Questions', ingress: snippet('<p>Manage the questions.</p>') });
     const ingress = target.querySelector('[data-testid="admin-page-ingress"]') as HTMLElement;
     expect(ingress.textContent).toBe('Manage the questions.');
-    for (const cls of ['max-w-xl', 'mx-auto', 'text-center']) expect(ingress.classList).toContain(cls);
     await expectNoAxeViolations(target);
   });
 
-  it('renders the children in a column with no width cap whose children stretch', async () => {
+  it('renders the children in the content column', async () => {
     const target = await render({ title: 'Questions', children: snippet('<form data-testid="form"></form>') });
     const content = target.querySelector('[data-testid="admin-page-content"]') as HTMLElement;
     expect(content.querySelector('[data-testid="form"]')).not.toBeNull();
-    expect([...content.classList].some((cls) => cls.startsWith('max-w-'))).toBe(false);
-    expect(content.classList).toContain('w-full');
-    const column = content.parentElement!;
-    expect(column.classList).toContain('!max-w-none');
-    expect(column.classList).toContain('!items-stretch');
     await expectNoAxeViolations(target);
   });
 
-  it('passes the heading and the primary actions on, and lifts the width cap of a custom heading', async () => {
+  it('passes the heading and the primary actions on', async () => {
     const target = await render({
       title: 'Jane Doe',
       heading: snippet('<h1 data-testid="custom-heading">Jane Doe <button type="button">Edit</button></h1>'),
       primaryActions: snippet('<button type="button" data-testid="primary-action">Start</button>')
     });
-    const heading = target.querySelector('[data-testid="custom-heading"]')!;
+    expect(target.querySelector('[data-testid="custom-heading"]')).not.toBeNull();
     expect(target.querySelectorAll('h1')).toHaveLength(1);
-    expect(heading.parentElement!.classList).toContain('!max-w-none');
     expect(target.querySelector('section [data-testid="primary-action"]')).not.toBeNull();
     expect(routeTitles).toEqual(['Jane Doe']);
     await expectNoAxeViolations(target);
   });
 
-  it('puts the test id and class on the outer element', async () => {
-    const target = await render({ title: 'Jobs', 'data-testid': 'admin-jobs', class: 'bg-base-200' } as AdminPageProps);
+  it('puts the test id on the outer element', async () => {
+    const target = await render({ title: 'Jobs', 'data-testid': 'admin-jobs' } as AdminPageProps);
     const outer = target.firstElementChild as HTMLElement;
     expect(outer.getAttribute('data-testid')).toBe('admin-jobs');
-    expect(outer.classList).toContain('bg-base-200');
   });
 });

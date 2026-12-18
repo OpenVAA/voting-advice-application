@@ -1485,7 +1485,10 @@ export type Database = {
           fits: boolean;
         }[];
       };
-      admin_reorder_questions: { Args: { p_keys: Json; p_order: Json; p_project_id: string }; Returns: undefined };
+      admin_reorder_questions: {
+        Args: { p_order: Json; p_order_keys: Json; p_project_id: string };
+        Returns: undefined;
+      };
       admin_replace_invitation: {
         Args: {
           p_email?: string;
@@ -1511,6 +1514,10 @@ export type Database = {
       custom_access_token_hook: { Args: { p_event: Json }; Returns: Json };
       delete_storage_object: { Args: { p_bucket: string; p_file_path: string }; Returns: undefined };
       dismiss_contestant_notice: { Args: { p_project_id: string; p_request_id: string }; Returns: undefined };
+      effective_selection_bounds: {
+        Args: { p_choices: Json; p_custom_data: Json; p_default_max: number; p_default_min: number };
+        Returns: Record<string, unknown>;
+      };
       email_confirmation_release: { Args: { p_email: string }; Returns: undefined };
       email_confirmation_request: {
         Args: { p_email: string; p_project_id: string; p_user_id: string };
@@ -1647,10 +1654,6 @@ export type Database = {
       merge_question_custom_data_locale: {
         Args: { p_locale: string; p_patch: Json; p_question_id: string };
         Returns: Json;
-      };
-      multiple_choice_selection_fits: {
-        Args: { p_choices: Json; p_custom_data: Json; p_value: Json };
-        Returns: boolean;
       };
       nomination_requests_parent: { Args: { p_custom_data: Json }; Returns: boolean };
       nomination_shape_rule: {

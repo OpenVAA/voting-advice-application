@@ -1,10 +1,6 @@
+import { ENTITY_TYPE, QUESTION_CATEGORY_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { z } from 'zod';
 import { LocalizedStringSchema } from './localizedString.schema';
-import {
-  INTERCHANGE_CATEGORY_TYPES,
-  INTERCHANGE_ENTITY_TYPES,
-  INTERCHANGE_QUESTION_TYPES
-} from '../interchange/questionInterchange.schema';
 
 /**
  * The rows and payloads an administrator's question management reads and sends: a question category and a question as the admin's session selects them, a question as the question editor reads it, both with every column an export or an import reads, the columns a question write may name, the answer counts per question, the reorder payload the list sends, and what the import's answer-fit check and commit answer.
@@ -27,9 +23,9 @@ const VersionSchema = z.string().min(1);
 /** A list of row ids a category or question is scoped to; null or empty means all. */
 const IdListSchema = z.array(z.string()).nullable();
 
-/** One choice of a choice question as stored. The id is a string or, outside ranking questions, a number; a label is text by locale or plain text. Keys the admin does not edit are kept. */
+/** One choice of a choice question as stored. The id is a string, as `@openvaa/data` requires; a label is text by locale or plain text. Keys the admin does not edit are kept. */
 export const AdminChoiceSchema = z.looseObject({
-  id: z.union([z.string(), z.number()]),
+  id: z.string(),
   label: z.union([z.string(), LocalizedStringSchema]),
   normalizableValue: z.number().optional()
 });
@@ -46,7 +42,7 @@ const sharedColumns = {
   info: LocalizedStringSchema.nullable(),
   election_ids: IdListSchema,
   constituency_ids: IdListSchema,
-  entity_type: z.array(z.enum(INTERCHANGE_ENTITY_TYPES)).nullable(),
+  entity_type: z.array(z.enum(ENTITY_TYPE)).nullable(),
   sort_order: z.number().nullable(),
   draft: z.boolean(),
   updated_at: VersionSchema
@@ -57,7 +53,7 @@ const sharedColumns = {
  */
 export const AdminQuestionCategoryRowSchema = z.strictObject({
   ...sharedColumns,
-  category_type: z.enum(INTERCHANGE_CATEGORY_TYPES)
+  category_type: z.enum(QUESTION_CATEGORY_TYPE)
 });
 
 /** A question category row. */
@@ -69,7 +65,7 @@ export type AdminQuestionCategoryRow = z.infer<typeof AdminQuestionCategoryRowSc
 export const AdminQuestionRowSchema = z.strictObject({
   ...sharedColumns,
   category_id: z.string(),
-  type: z.enum(INTERCHANGE_QUESTION_TYPES),
+  type: z.enum(QUESTION_TYPE),
   choices: z.array(AdminChoiceSchema).nullable()
 });
 

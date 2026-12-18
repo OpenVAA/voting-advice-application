@@ -117,8 +117,7 @@ One question's editor: its texts in every project locale, its type, choices and 
             constituencies={data.constituencies}
             form={editorForm}
             onreload={announceReload}
-            status={outcome}
-            statusKey={form ?? reloadedUnder ?? created} />
+            status={outcome ? { message: outcome, key: form ?? reloadedUnder ?? created } : undefined} />
         {/key}
       {/if}
     </div>

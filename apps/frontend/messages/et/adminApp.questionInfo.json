@@ -5,12 +5,12 @@
     "selectElection": "Vali valimised",
     "selectQuestions": "Vali küsimused",
     "noQuestions": "Nende valimiste jaoks ei leitud arvamusküsimusi",
-    "errorLoadingQuestions": "Valimiste küsimusi ei õnnestunud laadida. Laadi leht uuesti, et uuesti proovida.",
     "generate": {
       "button": "Loo küsimuste teave",
       "buttonLoading": "Loomine...",
       "allQuestions": "Kõik arvamusküsimused",
-      "selectedQuestions": "Valitud küsimused"
+      "selectedQuestions": "Valitud küsimused",
+      "failed": "Tööd ei õnnestunud käivitada. Proovige uuesti."
     },
     "options": {
       "heading": "Loomise seaded",
@@ -34,8 +34,6 @@
       "placeholder": "Eesti kohalikud valimised 2025"
     },
     "validation": {
-      "noElection": "Palun vali valimised",
-      "noQuestions": "Palun vali vähemalt üks küsimus",
       "noOperations": "Palun vali vähemalt üks loomise valik"
     }
   }

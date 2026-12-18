@@ -62,7 +62,7 @@ The field errors of a failed submit, listed above the form: a heading and a link
     role="group"
     tabindex="-1"
     aria-labelledby={headingId}>
-    <h2 id={headingId} class="text-md font-bold">{t('adminApp.kit.errorSummary.heading')}</h2>
+    <h2 id={headingId} class="text-md font-bold">{t('adminApp.components.errorSummary.heading')}</h2>
     <ul class="gap-xs flex flex-col">
       {#each errors as error (error.fieldId)}
         <li>

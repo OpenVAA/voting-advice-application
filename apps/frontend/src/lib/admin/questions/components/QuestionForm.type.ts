@@ -1,5 +1,6 @@
 import type { AdminQuestionCategoryRow, AdminQuestionEditorRow } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
 import type { QuestionFormError, QuestionFormModel } from '#lib/admin/questions/questionForm.ts';
 import type { QuestionRefusal } from '#lib/admin/questions/questionRefusals.ts';
 import type { SemanticChange } from '#lib/admin/questions/semanticDiff.ts';
@@ -66,11 +67,7 @@ export type QuestionFormProps = Omit<SvelteHTMLElements['form'], 'children'> & {
    */
   onreload?: () => void;
   /**
-   * The page's outcome message, such as the question saved, shown above Save question as a dismissible banner. The page announces it from a live region of its own, because the form is remounted with every new version.
+   * The page's outcome, such as the question saved, shown above Save question as a dismissible banner. The page announces it from a live region of its own, because the form is remounted with every new version.
    */
-  status?: string;
-  /**
-   * What a dismissal of `status` hides, new per outcome so that an identical message from a later save shows again. @default `status`
-   */
-  statusKey?: unknown;
+  status?: FormStatus;
 };

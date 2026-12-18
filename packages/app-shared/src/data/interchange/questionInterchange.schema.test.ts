@@ -4,12 +4,11 @@
  * Covers the shared fixture (every question type and every category type parses), each per-type preflight rule with the code and path it answers, the forbidden, unknown and null keys, the shape codes of single fields, and `issuesFromZod` for every built-in zod issue code, with no issue carrying a key outside `code`, `path`, `row`, `column` and `params`.
  */
 
+import { QUESTION_CATEGORY_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  INTERCHANGE_CATEGORY_TYPES,
   INTERCHANGE_FORBIDDEN_KEYS,
-  INTERCHANGE_QUESTION_TYPES,
   QUESTION_INTERCHANGE_FORMAT,
   QuestionInterchangeSchema
 } from './questionInterchange.schema';
@@ -66,9 +65,9 @@ const threeChoices = [...twoChoices, { id: 'c', label: { en: 'C' } }];
 describe('QuestionInterchangeSchema', () => {
   it('accepts the shared fixture, which holds every question type and every category type', () => {
     expect(schemaIssues(fixture)).toEqual([]);
-    expect(new Set(fixture.questions.map(({ type }) => type))).toEqual(new Set(INTERCHANGE_QUESTION_TYPES));
+    expect(new Set(fixture.questions.map(({ type }) => type))).toEqual(new Set(Object.values(QUESTION_TYPE)));
     expect(new Set(fixture.question_categories.map(({ category_type }) => category_type))).toEqual(
-      new Set(INTERCHANGE_CATEGORY_TYPES)
+      new Set(Object.values(QUESTION_CATEGORY_TYPE))
     );
   });
 
@@ -98,13 +97,13 @@ describe('QuestionInterchangeSchema', () => {
         path: ['questions', 0, 'choices']
       },
       {
-        name: 'the choice id 1 twice',
+        name: "the choice id '1' twice",
         question: {
           type: 'singleChoiceCategorical',
           choices: [
-            { id: 1, label: 'A' },
-            { id: 2, label: 'B' },
-            { id: 1, label: 'C' }
+            { id: '1', label: 'A' },
+            { id: '2', label: 'B' },
+            { id: '1', label: 'C' }
           ]
         },
         code: 'duplicate_choice_id',
@@ -117,9 +116,15 @@ describe('QuestionInterchangeSchema', () => {
         path: ['questions', 0, 'choices', 0, 'id']
       },
       {
-        name: 'a numeric ranking choice id',
-        question: { type: 'preferenceOrder', choices: [{ id: 3, label: 'A' }, ...twoChoices] },
+        name: "a categorical choice id ''",
+        question: { type: 'singleChoiceCategorical', choices: [{ id: '', label: 'A' }, ...twoChoices] },
         code: 'blank_choice_id',
+        path: ['questions', 0, 'choices', 0, 'id']
+      },
+      {
+        name: 'a numeric choice id',
+        question: { type: 'singleChoiceOrdinal', choices: [{ id: 1, label: 'A', normalizableValue: 1 }, { id: 'b', label: 'B', normalizableValue: 2 }] },
+        code: 'invalid_type',
         path: ['questions', 0, 'choices', 0, 'id']
       },
       {
@@ -167,12 +172,30 @@ describe('QuestionInterchangeSchema', () => {
         question: {
           type: 'singleChoiceOrdinal',
           choices: [
-            { id: 1, label: 'A', normalizableValue: 1 },
-            { id: 2, label: 'B' }
+            { id: '1', label: 'A', normalizableValue: 1 },
+            { id: '2', label: 'B' }
           ]
         },
         code: 'missing_normalizable_value',
         path: ['questions', 0, 'choices', 1, 'normalizableValue']
+      },
+      {
+        name: 'an ordinal question whose values are all equal',
+        question: {
+          type: 'singleChoiceOrdinal',
+          choices: [
+            { id: '1', label: 'A', normalizableValue: 2 },
+            { id: '2', label: 'B', normalizableValue: 2 }
+          ]
+        },
+        code: 'zero_value_range',
+        path: ['questions', 0, 'choices']
+      },
+      {
+        name: 'a number question whose min equals its max',
+        question: { type: 'number', custom_data: { min: 5, max: 5 } },
+        code: 'zero_value_range',
+        path: ['questions', 0, 'custom_data', 'max']
       }
     ];
 
@@ -202,15 +225,8 @@ describe('QuestionInterchangeSchema', () => {
       expect(schemaIssues(doc)).toEqual([]);
     });
 
-    it('treats the choice ids 1 and "1" as two ids, as the database compares JSON values', () => {
-      const doc = docWithQuestion({
-        type: 'singleChoiceCategorical',
-        choices: [
-          { id: 1, label: 'A' },
-          { id: '1', label: 'B' }
-        ]
-      });
-      expect(schemaIssues(doc)).toEqual([]);
+    it('accepts a number question whose min is above its max', () => {
+      expect(schemaIssues(docWithQuestion({ type: 'number', custom_data: { min: 5, max: 1 } }))).toEqual([]);
     });
   });
 

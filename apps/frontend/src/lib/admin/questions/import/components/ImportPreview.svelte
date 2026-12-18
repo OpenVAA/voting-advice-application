@@ -188,7 +188,7 @@ The body of the question import's preview: what the file would change, row by ro
 
   {#if plan.acknowledgeSet.length}
     <FormField
-      kind="checkbox"
+      type="checkbox"
       id="{idPrefix}-acknowledge"
       label={t('adminApp.import.acknowledge.label', { count: plan.acknowledgeSet.length })}
       hint={t('adminApp.import.acknowledge.hint')}

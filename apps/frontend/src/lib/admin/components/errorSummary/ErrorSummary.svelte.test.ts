@@ -54,7 +54,7 @@ describe('ErrorSummary', () => {
     const summary = target.querySelector('[tabindex="-1"]')!;
     expect(summary.getAttribute('aria-labelledby')).toBe('s-heading');
     const heading = target.querySelector('h2#s-heading')!;
-    expect(heading.textContent).toBe('adminApp.kit.errorSummary.heading');
+    expect(heading.textContent).toBe('adminApp.components.errorSummary.heading');
     expect(heading.classList).toContain('text-md');
     expect(heading.classList).toContain('font-bold');
     const links = [...summary.querySelectorAll('ul a')];

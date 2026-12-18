@@ -118,7 +118,7 @@ describe('LanguageSelector', () => {
   it("has the kit select field's control classes", () => {
     const select = getComboboxByName(render(), LABEL);
     const target = document.body.appendChild(document.createElement('div'));
-    const field = mount(FormField, { target, props: { kind: 'select', label: 'Bare' } });
+    const field = mount(FormField, { target, props: { type: 'select', label: 'Bare' } });
     flushSync();
     teardown.push(() => {
       unmount(field);

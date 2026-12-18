@@ -223,7 +223,7 @@ describe('the Columns setting', () => {
             type: 'singleChoiceCategorical',
             category: 'c1',
             choices: [
-              { id: 1, label: { en: 'Number' } },
+              { id: '1', label: { en: 'Number' } },
               { id: '1', label: { en: 'Text' } }
             ]
           }
@@ -290,7 +290,7 @@ describe('round trip through CSV bytes', () => {
     });
   }
 
-  it('round-trips the whole fixture, multiline info, custom data, two locales and numeric and string choice ids included', () => {
+  it('round-trips the whole fixture, multiline info, custom data, two locales and numeric-looking choice ids included', () => {
     expect(roundTrip(fixture)).toEqual(fixture);
   });
 
@@ -802,8 +802,8 @@ describe('readQuestionTableRows', () => {
   it('reads the dotted-columns fixture as a document', () => {
     const data = dataOf(unflattenQuestionTable(read.rows, { locales: ['en', 'fi'] }));
     expect(data.questions[0].choices).toEqual([
-      { id: 1, label: { en: 'Agree' }, normalizableValue: 1 },
-      { id: 2, label: { en: 'Disagree', fi: 'Eri mieltä' }, normalizableValue: 2 }
+      { id: '1', label: { en: 'Agree' }, normalizableValue: 1 },
+      { id: '2', label: { en: 'Disagree', fi: 'Eri mieltä' }, normalizableValue: 2 }
     ]);
     expect(data.questions[1].custom_data).toEqual({
       infoSections: { en: [{ title: 'Background', content: 'Some background.' }] }
@@ -824,8 +824,8 @@ describe('readQuestionTableRows', () => {
     expect(likert.kind).toBe('question');
     expect(likert.row).toBe(2);
     expect(likert.item.choices).toEqual([
-      { id: 1, normalizableValue: 1 },
-      { id: 2, normalizableValue: 2 }
+      { id: '1', normalizableValue: 1 },
+      { id: '2', normalizableValue: 2 }
     ]);
     expect(likert.paths).toEqual([
       {

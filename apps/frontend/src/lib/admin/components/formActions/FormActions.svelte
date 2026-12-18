@@ -20,12 +20,10 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
 - `pending`: whether the save is running. Default: `false`
 - `submitDisabled`: whether Save is disabled. Default: `false`
 - `submitDisabledReason`: the sentence saying why Save is disabled, its tooltip while it is.
-- `submitDisabledReasonId`: the id of a reason the caller renders itself, replacing `submitDisabledReason`.
+- `submitDisabledReasonId`: the id of a reason the caller renders itself. Pass this or `submitDisabledReason`, not both.
 - `cancelLabel`: the text of Cancel. Default: `t('common.cancel')`
 - `cancelHref`: where Cancel leads; Cancel is then a link.
-- `status`: the outcome of the latest save.
-- `statusTone`: the tone of the status. Default: `'success'`
-- `statusKey`: what a dismissal of the status hides, new per save. Default: `status`
+- `status`: the outcome of the latest save, a `FormStatus`: its `message`, its `tone` (default `'success'`) and its `key`, what a dismissal of the status hides, new per save (default: the status object).
 - `statusLive`: whether the status banner is a live region. Default: `true`
 - `sticky`: whether the row sticks to the bottom while its container is on screen. Default: `true`
 - `submitTestId`, `cancelTestId`, `statusTestId`: the test ids of Save, Cancel and the status banner.
@@ -49,10 +47,9 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
   <FormActions
     submitLabel={t('adminApp.questions.editor.save')}
     submitDisabled={!dirty}
-    submitDisabledReason={t('adminApp.kit.formActions.unchanged')}
+    submitDisabledReason={t('adminApp.components.formActions.unchanged')}
     cancelHref={$getRoute('AdminAppQuestions')}
-    status={outcome}
-    statusKey={form}
+    status={outcome ? { message: outcome, key: form } : undefined}
     pending={saving} />
 </form>
 ```
@@ -80,8 +77,6 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
     cancelHref,
     onCancel,
     status,
-    statusTone = 'success',
-    statusKey,
     statusLive = true,
     messages,
     sticky = true,
@@ -104,33 +99,27 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
     `gap-sm flex flex-col ${sticky ? 'bg-base-100 border-base-300 py-md sticky bottom-0 z-10 border-t' : ''}`
   )}
   role="group"
-  aria-label={t('adminApp.kit.formActions.label')}>
+  aria-label={t('adminApp.components.formActions.label')}>
   <div class="gap-sm flex max-h-[40vh] flex-col overflow-y-auto">
     {@render messages?.()}
     <StatusBanner
       mode={statusLive ? 'live' : 'static'}
       dismissible={statusLive ? undefined : true}
-      tone={statusTone}
-      message={status ?? ''}
-      dismissKey={statusKey}
+      tone={status?.tone ?? 'success'}
+      message={status?.message ?? ''}
+      dismissKey={status?.key ?? status}
       focusAfterDismiss={() => document.getElementById(saveId)}
       data-testid={statusTestId} />
   </div>
   <div class="gap-sm flex flex-wrap items-center">
-    {#if cancelHref}
+    {#if cancelHref || onCancel}
       <Button
         href={cancelHref}
+        type={cancelHref ? undefined : 'button'}
         text={cancelLabel ?? t('common.cancel')}
         class="w-auto"
         disabled={pending}
-        data-testid={cancelTestId} />
-    {:else if onCancel}
-      <Button
-        type="button"
-        text={cancelLabel ?? t('common.cancel')}
-        class="w-auto"
-        disabled={pending}
-        onclick={onCancel}
+        onclick={cancelHref ? undefined : onCancel}
         data-testid={cancelTestId} />
     {/if}
     <Button
@@ -142,8 +131,11 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
       id={saveId}
       loading={pending}
       disabled={submitDisabled}
-      disabledReasonId={submitDisabled ? submitDisabledReasonId : undefined}
-      disabledReason={submitDisabled ? submitDisabledReason : undefined}
+      {...submitDisabled
+        ? submitDisabledReasonId
+          ? { disabledReasonId: submitDisabledReasonId }
+          : { disabledReason: submitDisabledReason }
+        : {}}
       {onDisabledPress}
       onclick={submitType === 'button' ? onSubmit : undefined}
       data-testid={submitTestId} />

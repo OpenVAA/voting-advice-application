@@ -3,7 +3,7 @@
 
 Page for controlling the question info generation feature.
 
-The generate form ends in the kit's save row, `FormActions`, with Generate as its primary button. Whenever Generate is disabled and not busy, a visible reason above it says why and describes it: no election chosen, no question ticked under "selected questions", nothing to generate, or a job already running.
+The generate form ends in the kit's save row, `FormActions`, with Generate as its primary button. Whenever Generate is disabled and not busy, a visible reason above it says why and describes it: no election chosen, no question ticked under "selected questions", nothing to generate, or a job already running. A start that fails is reported in the save row's status.
 -->
 
 <script lang="ts">
@@ -19,6 +19,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   import { enhance } from '$app/forms';
   import type { AnyQuestionVariant } from '@openvaa/data';
   import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
+  import type { TranslationKey } from '#types/index.ts';
   import type { ActionResult, SubmitFunction } from '$app/forms';
 
   ////////////////////////////////////////////////////////////////////////
@@ -45,6 +46,8 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   let selectedOption = $state<'all' | 'selectedQuestions'>('all');
   let selectedElectionId = $state('');
   let status = $state<'idle' | 'loading' | 'success' | 'error'>('idle');
+  /** Replaced on every result, so that a repeated failure shows again after a dismissal. */
+  let outcome = $state<object>();
 
   const uid = $props.id();
   const radioGroupName = `${uid}-question-scope`;
@@ -82,29 +85,19 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
   // What keeps the form from being submitted
   ////////////////////////////////////////////////////////////////////////
 
-  const JOB_RUNNING_ID = 'question-info-job-running';
-  const NO_ELECTION_ID = 'question-info-no-election';
-  const NO_SELECTIONS_ID = 'question-info-no-selections';
-  const NO_OPERATIONS_ID = 'question-info-no-operations';
-
-  /** The first condition that keeps the submit disabled, each shown in a sentence the submit is described by. */
-  const blocker = $derived.by<'job-running' | 'no-election' | 'no-selections' | 'no-operations' | undefined>(() => {
-    if (questionInfoJob) return 'job-running';
-    if (!selectedElectionId) return 'no-election';
-    if (selectedOption === 'selectedQuestions' && selectedQuestionIds.length === 0) return 'no-selections';
-    if (selectedOperations.length === 0) return 'no-operations';
+  /** The first condition that keeps the submit disabled, as the sentence the submit is described by. */
+  const blocker = $derived.by<TranslationKey | undefined>(() => {
+    if (questionInfoJob) return 'adminApp.jobs.alreadyRunning';
+    if (!selectedElectionId) return 'adminApp.languageFeatures.generate.reasons.noElection';
+    if (selectedOption === 'selectedQuestions' && selectedQuestionIds.length === 0)
+      return 'adminApp.languageFeatures.generate.reasons.noQuestions';
+    if (selectedOperations.length === 0) return 'adminApp.questionInfo.validation.noOperations';
     return undefined;
   });
 
-  const BLOCKER_REASON_IDS = {
-    'job-running': JOB_RUNNING_ID,
-    'no-election': NO_ELECTION_ID,
-    'no-selections': NO_SELECTIONS_ID,
-    'no-operations': NO_OPERATIONS_ID
-  } as const;
-
   const loading = $derived(status === 'loading');
-  const blockerReasonId = $derived(blocker && !loading ? BLOCKER_REASON_IDS[blocker] : undefined);
+  const REASON_ID = `${uid}-generate-reason`;
+  const shownReason = $derived(loading ? undefined : blocker);
 
   ////////////////////////////////////////////////////////////////////////
   // Available questions
@@ -141,6 +134,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
     status = 'loading';
 
     return async ({ result, update: _update }: { result: ActionResult; update: () => Promise<void> }) => {
+      outcome = {};
       if (result.type === 'error') {
         status = 'error';
       } else if (result.type === 'failure') {
@@ -167,7 +161,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
     <input type="hidden" name="questionContext" value={questionContext} />
 
     <FormField
-      kind="select"
+      type="select"
       id="electionId"
       name="electionId"
       label={t('adminApp.questionInfo.selectElection')}
@@ -183,7 +177,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
 
     {#if selectedElectionId}
       <RadioGroup
-        legend={t('adminApp.argumentCondensation.generate.questionType')}
+        legend={t('adminApp.languageFeatures.generate.questionScope')}
         legendProps={{ class: 'sr-only' }}
         name={radioGroupName}
         {options}
@@ -191,7 +185,10 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
 
       {#if selectedOption === 'selectedQuestions'}
         {#if questionsFailed}
-          <StatusBanner mode="alert" tone="error" message={t('adminApp.questionInfo.errorLoadingQuestions')} />
+          <StatusBanner
+            mode="alert"
+            tone="error"
+            message={t('adminApp.languageFeatures.generate.loadingQuestionsFailed')} />
         {:else if availableQuestions.length > 0}
           <CheckboxGroup
             legend={t('adminApp.questionInfo.selectQuestions')}
@@ -209,7 +206,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
     {/if}
 
     <div class="divider"></div>
-    <h3 class="text-lg font-bold">{t('adminApp.questionInfo.options.heading')}</h3>
+    <h2 class="text-lg font-bold">{t('adminApp.questionInfo.options.heading')}</h2>
 
     <LanguageSelector name="language" />
 
@@ -220,7 +217,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
 
     {#if selectedOperations.includes('infoSections')}
       <FormField
-        kind="text"
+        type="text"
         id="sectionTopics"
         label={t('adminApp.questionInfo.sectionTopics.label')}
         hint={t('adminApp.questionInfo.sectionTopics.help')}
@@ -229,7 +226,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
     {/if}
 
     <FormField
-      kind="textarea"
+      type="textarea"
       id="customInstructions"
       label={t('adminApp.questionInfo.customInstructions.label')}
       hint={t('adminApp.questionInfo.customInstructions.help')}
@@ -237,7 +234,7 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
       bind:value={customInstructions} />
 
     <FormField
-      kind="text"
+      type="text"
       id="questionContext"
       label={t('adminApp.questionInfo.questionContext.label')}
       hint={t('adminApp.questionInfo.questionContext.help')}
@@ -250,28 +247,17 @@ The generate form ends in the kit's save row, `FormActions`, with Generate as it
         : t('adminApp.questionInfo.generate.button')}
       pending={loading}
       submitDisabled={loading || !!blocker}
-      submitDisabledReasonId={blockerReasonId}>
+      submitDisabledReasonId={shownReason ? REASON_ID : undefined}
+      status={status === 'error'
+        ? { message: t('adminApp.questionInfo.generate.failed'), tone: 'error', key: outcome }
+        : undefined}>
       {#snippet messages()}
-        {#if blocker === 'no-election'}
+        {#if shownReason}
           <StatusBanner
-            id={NO_ELECTION_ID}
+            id={REASON_ID}
             mode="static"
-            tone="warning"
-            message={t('adminApp.questionInfo.validation.noElection')} />
-        {:else if blocker === 'no-selections'}
-          <StatusBanner
-            id={NO_SELECTIONS_ID}
-            mode="static"
-            tone="warning"
-            message={t('adminApp.questionInfo.validation.noQuestions')} />
-        {:else if blocker === 'no-operations'}
-          <StatusBanner
-            id={NO_OPERATIONS_ID}
-            mode="static"
-            tone="warning"
-            message={t('adminApp.questionInfo.validation.noOperations')} />
-        {:else if blocker === 'job-running'}
-          <p id={JOB_RUNNING_ID} class="small-info">{t('adminApp.jobs.alreadyRunning')}</p>
+            tone={shownReason === 'adminApp.jobs.alreadyRunning' ? 'info' : 'warning'}
+            message={t(shownReason)} />
         {/if}
       {/snippet}
     </FormActions>

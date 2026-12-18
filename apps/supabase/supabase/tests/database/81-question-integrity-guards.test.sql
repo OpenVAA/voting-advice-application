@@ -1,12 +1,12 @@
 -- 81-question-integrity-guards.test.sql: the category tenancy of a question, stored-answer protection for multiple-choice bounds, answer counts and the question version guard
 --
--- A question names a category of its own project, whoever writes it: an insert or an update naming another project's category, by UUID or through bulk_import's bare-UUID reference, is refused with SQLSTATE 23514, a bulk_import reference by external id resolves only within the item's project, and a category holding questions cannot move to another project. Tightening a multiple-choice question's selection bounds is refused with OV012 when a stored candidate or organization answer that fitted the old effective bounds no longer fits the new ones; loosening is accepted, an answer already outside the old bounds and an empty-array answer never refuse, every other "stored answers would break" refusal of a question edit carries OV012 too, and relabelling an answered question's choices, every id kept, is accepted and keeps its answers. `public.multiple_choice_selection_fits` states the effective-bounds rule of the data model. `admin_question_answer_counts` answers, to a holder of `project.edit_questions` only, the number of candidates and of organizations holding an answer entry for each question of the project, drafts included. An update of a question or a category that names `updated_at` must name the stored one, or it is refused with OV007; an update that does not name it is not checked. Every write a guard decides runs as dynamic SQL inside an assertion, or through pg_temp.sqlstate_of, which answers the SQLSTATE and never raises; every "accepted" fact is asserted together with a refusal fact, and the two new functions are reached only through `to_regprocedure` guards or dynamic SQL, so before the guards exist each assertion fails on its own rather than aborting the file. Every assertion's description begins with `GUARD: `.
+-- A question names a category of its own project, whoever writes it: an insert or an update naming another project's category, by UUID or through bulk_import's bare-UUID reference, is refused with SQLSTATE 23514, a bulk_import reference by external id resolves only within the item's project, and a category holding questions cannot move to another project. Tightening a multiple-choice question's selection bounds is refused with OV012 when a stored candidate or organization answer that fitted the old effective bounds no longer fits the new ones; loosening is accepted, an answer already outside the old bounds and an empty-array answer never refuse, every other "stored answers would break" refusal of a question edit carries OV012 too, and relabelling an answered question's choices, every id kept, is accepted and keeps its answers. `private.multiple_choice_selection_fits` states the effective-bounds rule of the data model. `admin_question_answer_counts` answers, to a holder of `project.edit_questions` only, the number of candidates and of organizations holding an answer entry for each question of the project, drafts included. An update of a question or a category that names `updated_at` must name the stored one, or it is refused with OV007; an update that does not name it is not checked. Every write a guard decides runs as dynamic SQL inside an assertion, or through test_sqlstate_as, which answers the SQLSTATE and never raises; every "accepted" fact is asserted together with a refusal fact, and the two new functions are reached only through `to_regprocedure` guards or dynamic SQL, so before the guards exist each assertion fails on its own rather than aborting the file. Every assertion's description begins with `GUARD: `.
 --
--- `updated_at` is set by a trigger to the transaction's start time, which is one value for the whole file. pg_temp.backdate moves a row's version an hour back with that trigger and the version guard disabled, so the version read after it is the stored one and the version from before it is a stale one.
+-- `updated_at` is set by a trigger to the transaction's start time, which is one value for the whole file. test_backdate_version moves a row's version an hour back with that trigger and the version guard disabled, so the version read after it is the stored one and the version from before it is a stale one.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, set_test_user, reset_role)
--- - 011-validation-functions.sql (validate_answer_value, multiple_choice_selection_fits)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, set_test_user, reset_role, test_sqlstate_as, test_backdate_version)
+-- - 011-validation-functions.sql (validate_answer_value, private.multiple_choice_selection_fits)
 -- - 103-questions.sql (question_categories, questions, validate_question_category_project, enforce_row_version)
 -- - 105-answers.sql (validate_question_type_change)
 -- - 501-bulk-operations.sql (bulk_import, resolve_external_ref)
@@ -232,16 +232,6 @@ VALUES
     'editor'
   );
 
--- Runs one statement and answers its SQLSTATE, '00000' when it succeeds; a successful write persists.
-CREATE FUNCTION pg_temp.sqlstate_of (p_sql text) RETURNS text LANGUAGE plpgsql AS $fn$
-BEGIN
-  EXECUTE p_sql;
-  RETURN '00000';
-EXCEPTION WHEN OTHERS THEN
-  RETURN SQLSTATE;
-END;
-$fn$;
-
 -- Runs one statement and answers its error message, NULL when it succeeds.
 CREATE FUNCTION pg_temp.error_of (p_sql text) RETURNS text LANGUAGE plpgsql AS $fn$
 BEGIN
@@ -252,7 +242,7 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $fn$;
 
--- public.multiple_choice_selection_fits, or NULL while it does not exist.
+-- private.multiple_choice_selection_fits, or NULL while it does not exist.
 CREATE FUNCTION pg_temp.fits (
   p_value jsonb,
   p_choices jsonb,
@@ -261,10 +251,10 @@ CREATE FUNCTION pg_temp.fits (
 DECLARE
   v_fits boolean;
 BEGIN
-  IF to_regprocedure('public.multiple_choice_selection_fits(jsonb,jsonb,jsonb)') IS NULL THEN
+  IF to_regprocedure('private.multiple_choice_selection_fits(jsonb,jsonb,jsonb)') IS NULL THEN
     RETURN NULL;
   END IF;
-  EXECUTE 'SELECT public.multiple_choice_selection_fits($1, $2, $3)' INTO v_fits USING p_value, p_choices, p_custom_data;
+  EXECUTE 'SELECT private.multiple_choice_selection_fits($1, $2, $3)' INTO v_fits USING p_value, p_choices, p_custom_data;
   RETURN v_fits;
 END;
 $fn$;
@@ -293,29 +283,6 @@ BEGIN
       'eeeeeeee-eeee-eeee-eeee-000000007909'
     ]::uuid[];
   RETURN v_counts;
-END;
-$fn$;
-
--- Moves one row's version an hour back with `set_updated_at` and every trigger of the version guard disabled, found by function so a renamed guard trigger is disabled too, and answers the stored version.
-CREATE FUNCTION pg_temp.backdate (p_table text, p_id uuid) RETURNS timestamptz LANGUAGE plpgsql AS $fn$
-DECLARE
-  v_triggers text[];
-  v_trigger text;
-  v_version timestamptz;
-BEGIN
-  SELECT COALESCE(array_agg(tgname::text), ARRAY[]::text[]) INTO v_triggers
-  FROM pg_trigger
-  WHERE tgrelid = ('public.' || p_table)::regclass AND NOT tgisinternal AND tgfoid = to_regproc('public.enforce_row_version');
-  v_triggers := v_triggers || 'set_updated_at'::text;
-  FOREACH v_trigger IN ARRAY v_triggers LOOP
-    EXECUTE format('ALTER TABLE public.%I DISABLE TRIGGER %I', p_table, v_trigger);
-  END LOOP;
-  EXECUTE format('UPDATE public.%I SET updated_at = now() - interval ''1 hour'' WHERE id = $1 RETURNING updated_at', p_table)
-    INTO v_version USING p_id;
-  FOREACH v_trigger IN ARRAY v_triggers LOOP
-    EXECUTE format('ALTER TABLE public.%I ENABLE TRIGGER %I', p_table, v_trigger);
-  END LOOP;
-  RETURN v_version;
 END;
 $fn$;
 
@@ -454,10 +421,10 @@ SELECT
 SELECT
   is (
     ARRAY[
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         $$UPDATE questions SET custom_data = '{"minSelections": 1, "maxSelections": 4}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007905'$$
       ),
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         $$UPDATE questions SET custom_data = '{"minSelections": 1, "maxSelections": 2}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007905'$$
       )
     ],
@@ -468,10 +435,10 @@ SELECT
 SELECT
   is (
     ARRAY[
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         $$UPDATE questions SET custom_data = '{"minSelections": 2, "maxSelections": 2}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007906'$$
       ),
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         $$UPDATE questions SET custom_data = '{"minSelections": 1, "maxSelections": 1}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007905'$$
       )
     ],
@@ -482,10 +449,10 @@ SELECT
 SELECT
   is (
     ARRAY[
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         $$UPDATE questions SET custom_data = '{"minSelections": 2, "maxSelections": 2}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007910'$$
       ),
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         $$UPDATE questions SET custom_data = '{"minSelections": 1, "maxSelections": 1}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007905'$$
       )
     ],
@@ -549,7 +516,7 @@ WHERE
 
 SELECT
   is (
-    pg_temp.sqlstate_of (
+    test_sqlstate_as (NULL, 
       format(
         $$UPDATE questions SET choices = %L::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
         (
@@ -648,14 +615,14 @@ SELECT
   is (
     ARRAY[
       (
-        pg_temp.sqlstate_of (
+        test_sqlstate_as (NULL, 
           format(
             $$UPDATE questions SET project_id = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
             test_id ('project_b')
           )
         ) <> '00000'
       )::text,
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         format(
           $$INSERT INTO questions (id, project_id, type, category_id, name) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007922', %L, 'number', 'eeeeeeee-eeee-eeee-eeee-000000007903', '{"en":"x"}'::jsonb)$$,
           test_id ('project_a')
@@ -669,16 +636,16 @@ SELECT
 SELECT
   is (
     ARRAY[
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         format(
           $$INSERT INTO questions (id, project_id, type, category_id, name) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007923', %L, 'number', 'eeeeeeee-eeee-eeee-eeee-000000007902', '{"en":"x"}'::jsonb)$$,
           test_id ('project_a')
         )
       ),
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         $$UPDATE questions SET category_id = 'eeeeeeee-eeee-eeee-eeee-000000007901' WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$
       ),
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         format(
           $$INSERT INTO questions (id, project_id, type, category_id, name) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007924', %L, 'number', 'eeeeeeee-eeee-eeee-eeee-000000007903', '{"en":"x"}'::jsonb)$$,
           test_id ('project_a')
@@ -726,13 +693,13 @@ SELECT
 SELECT
   is (
     ARRAY[
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         format(
           $$INSERT INTO questions (id, project_id, type, category_id, name) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007926', %L, 'number', 'eeeeeeee-eeee-eeee-eeee-000000007902', '{"en":"x"}'::jsonb)$$,
           test_id ('project_a')
         )
       ),
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         format(
           $$INSERT INTO questions (id, project_id, type, category_id, name) VALUES ('eeeeeeee-eeee-eeee-eeee-000000007927', %L, 'number', 'eeeeeeee-eeee-eeee-eeee-000000007903', '{"en":"x"}'::jsonb)$$,
           test_id ('project_a')
@@ -754,7 +721,7 @@ SELECT
           test_id ('project_a')
         )
       ),
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         format(
           $$SELECT public.bulk_import(jsonb_build_object('questions', jsonb_build_array(jsonb_build_object(
             'project_id', %L, 'external_id', 'guard_q_ext_uuid', 'type', 'number',
@@ -775,7 +742,7 @@ INSERT INTO
 VALUES
   (
     'import_shared',
-    pg_temp.sqlstate_of (
+    test_sqlstate_as (NULL, 
       format(
         $$SELECT public.bulk_import(jsonb_build_object('questions', jsonb_build_array(jsonb_build_object(
           'project_id', %L, 'external_id', 'guard_q_ext_shared', 'type', 'number',
@@ -786,7 +753,7 @@ VALUES
   ),
   (
     'import_uuid',
-    pg_temp.sqlstate_of (
+    test_sqlstate_as (NULL, 
       format(
         $$SELECT public.bulk_import(jsonb_build_object('questions', jsonb_build_array(jsonb_build_object(
           'project_id', %L, 'external_id', 'guard_q_ext_uuid', 'type', 'number',
@@ -853,13 +820,13 @@ SELECT
 SELECT
   is (
     ARRAY[
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         format(
           $$UPDATE question_categories SET project_id = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007911'$$,
           test_id ('project_b')
         )
       ),
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         format(
           $$UPDATE question_categories SET project_id = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007902'$$,
           test_id ('project_b')
@@ -988,7 +955,7 @@ SELECT
 -- =====================================================================
 -- Section 7: the version guard
 --
--- `qs_read` and `qc_read` are the versions an admin read, stored by pg_temp.backdate; `qs_stale` and `qc_stale`, the versions from before it, stand for a read made before another admin's save.
+-- `qs_read` and `qc_read` are the versions an admin read, stored after test_backdate_version; `qs_stale` and `qc_stale`, the versions from before it, stand for a read made before another admin's save.
 -- =====================================================================
 INSERT INTO
   versions
@@ -1010,23 +977,37 @@ FROM
 WHERE
   id = 'eeeeeeee-eeee-eeee-eeee-000000007902';
 
+SELECT
+  test_backdate_version (
+    'questions',
+    ARRAY['eeeeeeee-eeee-eeee-eeee-000000007908']::uuid[]
+  );
+
+SELECT
+  test_backdate_version (
+    'question_categories',
+    ARRAY['eeeeeeee-eeee-eeee-eeee-000000007902']::uuid[]
+  );
+
 INSERT INTO
   versions
-VALUES
-  (
-    'qs_read',
-    pg_temp.backdate (
-      'questions',
-      'eeeeeeee-eeee-eeee-eeee-000000007908'
-    )
-  ),
-  (
-    'qc_read',
-    pg_temp.backdate (
-      'question_categories',
-      'eeeeeeee-eeee-eeee-eeee-000000007902'
-    )
-  );
+SELECT
+  'qs_read',
+  updated_at
+FROM
+  questions
+WHERE
+  id = 'eeeeeeee-eeee-eeee-eeee-000000007908';
+
+INSERT INTO
+  versions
+SELECT
+  'qc_read',
+  updated_at
+FROM
+  question_categories
+WHERE
+  id = 'eeeeeeee-eeee-eeee-eeee-000000007902';
 
 SELECT
   set_test_user (
@@ -1076,7 +1057,7 @@ INSERT INTO
 VALUES
   (
     'qs_stale',
-    pg_temp.sqlstate_of (
+    test_sqlstate_as (NULL, 
       format(
         $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
         (
@@ -1096,7 +1077,7 @@ INSERT INTO
 VALUES
   (
     'qs_current',
-    pg_temp.sqlstate_of (
+    test_sqlstate_as (NULL, 
       format(
         $$UPDATE questions SET name = '{"en":"QS current"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
         (
@@ -1155,7 +1136,7 @@ SELECT
 SELECT
   is (
     ARRAY[
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         format(
           $$UPDATE question_categories SET name = '{"en":"QC_A2 stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007902'$$,
           (
@@ -1168,7 +1149,7 @@ SELECT
           )
         )
       ),
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         format(
           $$UPDATE question_categories SET name = '{"en":"QC_A2 current"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007902'$$,
           (
@@ -1190,10 +1171,10 @@ SELECT
 SELECT
   is (
     ARRAY[
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         $$UPDATE questions SET name = '{"en":"QS unversioned"}'::jsonb WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$
       ),
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         format(
           $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
           (
@@ -1222,10 +1203,10 @@ SELECT
 SELECT
   is (
     ARRAY[
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         $$SELECT public.merge_question_custom_data('eeeeeeee-eeee-eeee-eeee-000000007908', '{"note": "merged"}'::jsonb)$$
       ),
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         format(
           $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
           (
@@ -1246,10 +1227,10 @@ SELECT
 SELECT
   is (
     ARRAY[
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         $$SELECT public.merge_question_custom_data_locale('eeeeeeee-eeee-eeee-eeee-000000007908', 'en', '{"terms": []}'::jsonb)$$
       ),
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         format(
           $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
           (
@@ -1279,7 +1260,7 @@ SELECT
 SELECT
   is (
     ARRAY[
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         format(
           $$SELECT public.bulk_import(jsonb_build_object('questions', jsonb_build_array(jsonb_build_object(
             'project_id', %L, 'external_id', 'guard_q_s', 'type', 'singleChoiceCategorical',
@@ -1288,7 +1269,7 @@ SELECT
           test_id ('project_a')
         )
       ),
-      pg_temp.sqlstate_of (
+      test_sqlstate_as (NULL, 
         format(
           $$UPDATE questions SET name = '{"en":"QS stale"}'::jsonb, updated_at = %L WHERE id = 'eeeeeeee-eeee-eeee-eeee-000000007908'$$,
           (

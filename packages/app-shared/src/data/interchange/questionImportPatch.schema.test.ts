@@ -86,7 +86,7 @@ describe('QuestionPatchSchema', () => {
     });
 
     it('in a choice label locale', () => {
-      expect(questionIssues({ choices: [{ id: 1, label: { en: TOKEN } }, { id: 2 }] })).toEqual([]);
+      expect(questionIssues({ choices: [{ id: '1', label: { en: TOKEN } }, { id: '2' }] })).toEqual([]);
     });
   });
 
@@ -117,10 +117,10 @@ describe('QuestionPatchSchema', () => {
       expect(questionIssues({ choices: [{ id: TOKEN }] })).toEqual([
         { code: 'clear_not_allowed', path: ['choices', 0, 'id'] }
       ]);
-      expect(questionIssues({ choices: [{ id: 1, normalizableValue: TOKEN }] })).toEqual([
+      expect(questionIssues({ choices: [{ id: '1', normalizableValue: TOKEN }] })).toEqual([
         { code: 'clear_not_allowed', path: ['choices', 0, 'normalizableValue'] }
       ]);
-      expect(questionIssues({ choices: [{ id: 1, label: TOKEN }] })).toEqual([
+      expect(questionIssues({ choices: [{ id: '1', label: TOKEN }] })).toEqual([
         { code: 'clear_not_allowed', path: ['choices', 0, 'label'] }
       ]);
       expect(questionIssues({ choices: TOKEN })).toEqual([{ code: 'clear_not_allowed', path: ['choices'] }]);
@@ -131,8 +131,8 @@ describe('QuestionPatchSchema', () => {
     expect(
       questionIssues({
         choices: [
-          { id: 1, normalizableValue: 1 },
-          { id: 2, normalizableValue: 2 }
+          { id: '1', normalizableValue: 1 },
+          { id: '2', normalizableValue: 2 }
         ]
       })
     ).toEqual([]);

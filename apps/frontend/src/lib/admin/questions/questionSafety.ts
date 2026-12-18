@@ -1,9 +1,16 @@
+import {
+  LOWEST_SELECTIONS,
+  numberRangeIssues,
+  ordinalScaleIssues,
+  selectionBoundsIssues,
+  selectionBoundsRulesFor
+} from '@openvaa/data';
 import type { AdminQuestionEditorRow } from '@openvaa/app-shared';
 
 /**
- * The rules that keep a question constructible for voters: a question that breaks one makes `@openvaa/data` throw when the voter app builds it. The question editor and the question import both apply them, so neither can save what the other would refuse.
+ * The rules that keep a question constructible for voters, read from `@openvaa/data`'s checkers: a question that breaks one makes `@openvaa/data` throw when the voter app builds it. The question editor and the question import both apply them, so neither can save what the other would refuse. The only rules kept here are those the data package does not state: a number range or an item count whose lowest is above its highest, and a ranking choice id that is a number.
  *
- * The rules judge values only, never their form: a setting that is not a number, or a choice value that is not a finite number, is left to the caller's own format checks. Rules about texts, scope and the number of choices belong to the caller.
+ * The rules judge values only, never their form: a setting that is not a number, or a choice value that is not a finite number, is left to the caller's own format checks, and so is each selection bound alone, whose limits {@link boundRule} gives. Rules about texts, scope and the number of choices belong to the caller.
  */
 
 /** A question type. */
@@ -53,19 +60,19 @@ export function boundRule(type: QuestionType, choiceCount: number): BoundRule | 
         upperRule: { whole: true, min: 1 }
       };
     case 'multipleChoiceCategorical':
+    case 'preferenceOrder': {
+      const { choiceCount: highest, lowestMinSelections = LOWEST_SELECTIONS } = selectionBoundsRulesFor(
+        type,
+        choiceCount
+      );
+      const ceiling = highest === undefined ? {} : { max: highest };
       return {
         lower: 'minSelections',
         upper: 'maxSelections',
-        lowerRule: { whole: true, min: 0 },
-        upperRule: { whole: true, min: 1 }
+        lowerRule: { whole: true, min: lowestMinSelections, ...ceiling },
+        upperRule: { whole: true, min: LOWEST_SELECTIONS, ...ceiling }
       };
-    case 'preferenceOrder':
-      return {
-        lower: 'minSelections',
-        upper: 'maxSelections',
-        lowerRule: { whole: true, min: 1, max: choiceCount },
-        upperRule: { whole: true, min: 1, max: choiceCount }
-      };
+    }
     default:
       return undefined;
   }
@@ -76,7 +83,7 @@ export function boundRule(type: QuestionType, choiceCount: number): BoundRule | 
  *
  * - `choiceValueMissing` (`position`) for each choice of an ordinal question without a finite value, and `scaleFlat` when every choice has one and all are the same.
  * - `rankingIdsNotText` (`positions`) when a ranking question has a choice with a numeric id.
- * - `minAboveMax` when a bound pair's lower value is above its upper one, and for a number question `rangeEmpty` when they are equal; both on the lower key. A pair is judged only when both values are finite numbers.
+ * - `minAboveMax` when a bound pair's lower value is above its upper one, and for a number question `rangeEmpty` when they are equal; both on the lower key. A pair is judged only when both values are finite numbers, and a selection pair only when each bound is within its limits.
  * @param question - The question's type, choices in order and settings.
  * @returns The issues; empty when the question is safe.
  */
@@ -90,7 +97,7 @@ export function questionSafetyIssues(question: QuestionSafetyInput): Array<Quest
       if (isFiniteNumber(choice.normalizableValue)) values.push(choice.normalizableValue);
       else issues.push({ code: 'choiceValueMissing', params: { position: index + 1 } });
     });
-    if (values.length >= 2 && values.length === choices.length && values.every((value) => value === values[0]))
+    if (values.length >= 2 && values.length === choices.length && ordinalScaleIssues(values).length)
       issues.push({ code: 'scaleFlat' });
   }
 
@@ -103,12 +110,27 @@ export function questionSafetyIssues(question: QuestionSafetyInput): Array<Quest
   if (rule) {
     const lower = question.settings[rule.lower];
     const upper = question.settings[rule.upper];
-    if (isFiniteNumber(lower) && isFiniteNumber(upper)) {
-      if (lower > upper) issues.push({ code: 'minAboveMax', key: rule.lower });
-      else if (lower === upper && question.type === 'number') issues.push({ code: 'rangeEmpty', key: rule.lower });
-    }
+    if (isFiniteNumber(lower) && isFiniteNumber(upper))
+      issues.push(...boundIssues(question.type, rule, lower, upper, choices.length));
   }
   return issues;
+}
+
+/** The issues of a bound pair whose values are both finite numbers: a selection pair is judged by `selectionBoundsIssues`, whose single-bound issues {@link boundRule}'s limits leave to the caller. */
+function boundIssues(
+  type: QuestionType,
+  rule: BoundRule,
+  lower: number,
+  upper: number,
+  choiceCount: number
+): Array<QuestionSafetyIssue> {
+  if (type === 'multipleChoiceCategorical' || type === 'preferenceOrder') {
+    const issues = selectionBoundsIssues(lower, upper, selectionBoundsRulesFor(type, choiceCount));
+    return issues.some(({ code }) => code === 'minAboveMax') ? [{ code: 'minAboveMax', key: rule.lower }] : [];
+  }
+  if (lower > upper) return [{ code: 'minAboveMax', key: rule.lower }];
+  if (type === 'number' && numberRangeIssues(lower, upper).length) return [{ code: 'rangeEmpty', key: rule.lower }];
+  return [];
 }
 
 /** Whether a value is a finite number. */

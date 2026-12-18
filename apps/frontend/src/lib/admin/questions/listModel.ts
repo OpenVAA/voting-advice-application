@@ -1,5 +1,7 @@
 import { bySortOrderThenId } from '@openvaa/app-shared';
+import { effectiveFiltersApplyToIds } from '@openvaa/data';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
+import type { QuestionFilters } from '@openvaa/data';
 import type { QuestionListQuery } from './listQuery.ts';
 
 /**
@@ -44,19 +46,9 @@ export function effectiveStatus(
 }
 
 /**
- * Whether a scope list admits a value: a null or empty list means all, as in the `get_questions` scope rule of `505-question-rpcs.sql`.
- * @param list - The election, constituency or entity type list of a category or question.
- * @param value - The value filtered by.
- * @returns `true` when the list is null, empty or contains the value.
- */
-export function scopeIncludes(list: ReadonlyArray<string> | null, value: string): boolean {
-  return !list?.length || list.includes(value);
-}
-
-/**
  * Group, order and filter a project's categories and questions for the list.
  *
- * Categories and questions are in stored order, `sort_order` with nulls last and then id. A question matches an election, constituency or entity type only when both its own scope and its category's admit the value, the scope rule of `get_questions` in `505-question-rpcs.sql`. Status `visible` matches visible questions, `hidden` every question voters do not see, and `draft` every question whose own flag is set. The category-type filter drops categories; under a question-level filter a category with no matching question is dropped too, unless it holds no questions at all.
+ * Categories and questions are in stored order, `sort_order` with nulls last and then id. A question matches an election, constituency or entity type only when its effective scope, the intersection of its own and its category's, admits the value, as `effectiveFiltersApplyToIds` of `@openvaa/data` rules for the `get_questions` RPC; so under any of these filters a question whose scope contradicts its category's matches nothing. Status `visible` matches visible questions, `hidden` every question voters do not see, and `draft` every question whose own flag is set. The category-type filter drops categories; under a question-level filter a category with no matching question is dropped too, unless it holds no questions at all.
  * @param input - The project's categories and questions and the list query.
  * @returns The sections to render with the totals the page states.
  */
@@ -100,16 +92,16 @@ function questionMatches(
   category: AdminQuestionCategoryRow,
   { election, constituency, entityType, status }: QuestionListQuery
 ): boolean {
-  if (election && !(scopeIncludes(question.election_ids, election) && scopeIncludes(category.election_ids, election)))
-    return false;
   if (
-    constituency &&
-    !(scopeIncludes(question.constituency_ids, constituency) && scopeIncludes(category.constituency_ids, constituency))
-  )
-    return false;
-  if (
-    entityType &&
-    !(scopeIncludes(question.entity_type, entityType) && scopeIncludes(category.entity_type, entityType))
+    (election || constituency || entityType) &&
+    !effectiveFiltersApplyToIds(
+      { category: toFilters(category), question: toFilters(question) },
+      {
+        electionIds: election ?? undefined,
+        constituencyIds: constituency ?? undefined,
+        entityType: entityType ?? undefined
+      }
+    )
   )
     return false;
   switch (status) {
@@ -122,4 +114,13 @@ function questionMatches(
     default:
       return true;
   }
+}
+
+/** The scope columns of a category or question as `@openvaa/data`'s question filters. */
+function toFilters({
+  election_ids,
+  constituency_ids,
+  entity_type
+}: Pick<AdminQuestionRow, 'election_ids' | 'constituency_ids' | 'entity_type'>): QuestionFilters {
+  return { electionIds: election_ids, constituencyIds: constituency_ids, entityType: entity_type };
 }

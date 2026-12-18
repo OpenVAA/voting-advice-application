@@ -5,12 +5,12 @@
     "selectElection": "Wahl auswielen",
     "selectQuestions": "Froen auswielen",
     "noQuestions": "Fir dës Wahl goufe keng Aussoe fonnt",
-    "errorLoadingQuestions": "D’Froe vun dëser Wal konnten net geluede ginn. Luet d’Säit nei fir et nach eng Kéier ze probéieren.",
     "generate": {
       "button": "Informatiounen iwwer d’Froe generéieren",
       "buttonLoading": "Gëtt generéiert…",
       "allQuestions": "All d’Aussoen",
-      "selectedQuestions": "Ausgewielte Froen"
+      "selectedQuestions": "Ausgewielte Froen",
+      "failed": "D’Aufgab konnt net gestart ginn. Probéiert et nach eng Kéier."
     },
     "options": {
       "heading": "Optioune fir d’Generéierung",
@@ -34,8 +34,6 @@
       "placeholder": "Finnesch Gemengewahlen 2025"
     },
     "validation": {
-      "noElection": "Wielt wgl. eng Wahl aus",
-      "noQuestions": "Wielt wgl. op d’mannst eng Fro aus",
       "noOperations": "Wielt wgl. op d’mannst eng Optioun fir d’Generéierung aus"
     }
   }

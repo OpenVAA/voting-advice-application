@@ -128,8 +128,8 @@ const QUESTION: AdminQuestionEditorRow = {
   category_id: CAT_OPINION,
   type: 'singleChoiceOrdinal',
   choices: [
-    { id: 1, label: { en: 'Disagree', fi: 'Eri mieltä', sv: 'Av annan åsikt' }, normalizableValue: 1 },
-    { id: 2, label: { en: 'Agree', fi: 'Samaa mieltä', sv: 'Av samma åsikt' }, normalizableValue: 2 }
+    { id: '1', label: { en: 'Disagree', fi: 'Eri mieltä', sv: 'Av annan åsikt' }, normalizableValue: 1 },
+    { id: '2', label: { en: 'Agree', fi: 'Samaa mieltä', sv: 'Av samma åsikt' }, normalizableValue: 2 }
   ],
   custom_data: null,
   allow_open: true,
@@ -629,8 +629,8 @@ describe('QuestionForm — semantic-change confirmation', () => {
       question: {
         ...QUESTION,
         choices: [
-          { id: 1, label: { en: 'Disagree', fi: 'Eri mieltä', sv: '' }, normalizableValue: 1 },
-          { id: 2, label: { en: 'Agree', fi: 'Samaa mieltä' }, normalizableValue: 2 }
+          { id: '1', label: { en: 'Disagree', fi: 'Eri mieltä', sv: '' }, normalizableValue: 1 },
+          { id: '2', label: { en: 'Agree', fi: 'Samaa mieltä' }, normalizableValue: 2 }
         ]
       }
     });
@@ -662,8 +662,8 @@ describe('QuestionForm — conflict and refusals', () => {
       ...QUESTION,
       updated_at: NEWER,
       choices: [
-        { id: 1, label: { en: 'Changed', fi: 'Eri mieltä', sv: 'Av annan åsikt' }, normalizableValue: 1 },
-        { id: 2, label: { en: 'Agree', fi: 'Samaa mieltä', sv: 'Av samma åsikt' }, normalizableValue: 2 }
+        { id: '1', label: { en: 'Changed', fi: 'Eri mieltä', sv: 'Av annan åsikt' }, normalizableValue: 1 },
+        { id: '2', label: { en: 'Agree', fi: 'Samaa mieltä', sv: 'Av samma åsikt' }, normalizableValue: 2 }
       ]
     };
     const target = renderEdit({
@@ -783,10 +783,10 @@ describe('QuestionForm — leave guard', () => {
 });
 
 describe('QuestionForm — save row', () => {
-  const UNCHANGED = 'adminApp.kit.formActions.unchanged';
+  const UNCHANGED = 'adminApp.components.formActions.unchanged';
 
   function row(root: ParentNode): HTMLElement {
-    return root.querySelector<HTMLElement>('[role="group"][aria-label="adminApp.kit.formActions.label"]')!;
+    return root.querySelector<HTMLElement>('[role="group"][aria-label="adminApp.components.formActions.label"]')!;
   }
 
   function cancelButton(root: ParentNode): HTMLElement {
@@ -864,7 +864,7 @@ describe('QuestionForm — save row', () => {
   });
 
   it('shows the status above Save question as a dismissible copy that returns focus to Save question', async () => {
-    const target = renderEdit({ status: 'Saved it', statusKey: 1 });
+    const target = renderEdit({ status: { message: 'Saved it', key: 1 } });
     const status = byTestId(target, 'admin-question-editor-status')!;
     expect(row(target).contains(status)).toBe(true);
     expect(status.getAttribute('role')).toBeNull();

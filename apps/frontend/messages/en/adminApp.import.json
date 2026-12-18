@@ -334,6 +334,7 @@
       "blank_choice_id": "A choice has an empty id.",
       "invalid_selection_bounds": "The limits on answers are not valid: the smaller must not be above the larger, and both must fit the number of choices.",
       "missing_normalizable_value": "Each choice of a scale question needs a value.",
+      "zero_value_range": "The values must differ: a scale needs at least two different choice values, and a number range a lowest and a highest value that differ.",
       "image_omitted": "The image is not exported.",
       "conflicting_value": "The column {column} and the JSON cell {cell} give different values for {path}.",
       "unknown_choice_id": "The question has no choice with the id {id}.",

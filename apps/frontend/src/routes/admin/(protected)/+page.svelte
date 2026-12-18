@@ -5,49 +5,23 @@ Main landing page for admin section showing available tools, and which language 
 -->
 
 <script lang="ts">
-  import { MainContent } from '#layouts/main/index.ts';
+  import { ADMIN_FEATURE_PAGES } from '#lib/admin/features.ts';
+  import { AdminPage } from '#lib/admin/components/page/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
 
   const { t, getRoute } = getAppContext();
 </script>
 
-<MainContent title={t('adminApp.common.home')}>
-  <p class="text-center">{t('adminApp.common.description')}</p>
-  <p class="text-center">{t('adminApp.common.mailLanguage')}</p>
+<AdminPage title={t('adminApp.common.home')}>
+  {#snippet ingress()}
+    <p>{t('adminApp.common.description')}</p>
+    <p>{t('adminApp.common.mailLanguage')}</p>
+  {/snippet}
 
-  <!-- Could also be dynamic based on the available features -->
-  <div class="gap-sm flex flex-col">
-    <Button
-      href={getRoute.current('AdminAppContestants')}
-      text={t('adminApp.contestants.title')}
-      icon="list"
-      iconPos="left" />
-
-    <Button
-      href={getRoute.current('AdminAppPendingTasks')}
-      text={t('adminApp.pendingTasks.title')}
-      icon="list"
-      iconPos="left" />
-
-    <Button
-      href={getRoute.current('AdminAppQuestions')}
-      text={t('adminApp.questions.title')}
-      icon="list"
-      iconPos="left" />
-
-    <Button href={getRoute.current('AdminAppJobs')} text={t('adminApp.jobs.title')} icon="list" iconPos="left" />
-
-    <Button
-      href={getRoute.current('AdminAppArgumentCondensation')}
-      text={t('adminApp.argumentCondensation.title')}
-      icon="create"
-      iconPos="left" />
-
-    <Button
-      href={getRoute.current('AdminAppQuestionInfo')}
-      text={t('adminApp.questionInfo.title')}
-      icon="create"
-      iconPos="left" />
+  <div class="gap-sm mx-auto flex w-full max-w-xl flex-col">
+    {#each ADMIN_FEATURE_PAGES as feature (feature.route)}
+      <Button href={getRoute.current(feature.route)} text={t(feature.titleKey)} icon={feature.icon} iconPos="left" />
+    {/each}
   </div>
-</MainContent>
+</AdminPage>

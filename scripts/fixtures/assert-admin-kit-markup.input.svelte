@@ -32,13 +32,10 @@
 <dialog open>Dialog</dialog>
 <Modal title="Edit">Body</Modal>
 <ModalContainer>Body</ModalContainer>
-<ConfirmationModal onConfirm={save} />
-<ButtonWithConfirmation
-  text="Delete"
-  onConfirm={save} />
 <p class="bg-red-500">Palette</p>
 <p class="text-[#ff0000]">Arbitrary</p>
 <p style="color: #a82525">Hex</p>
+<p class="text-white">White</p>
 
 <!-- NEGATIVE: nothing below is reported -->
 <input
@@ -46,10 +43,6 @@
   type="hidden"
   value={id} />
 <input type="hidden" {name} {value} />
-<ButtonWithConfirmation
-  text="Confirm"
-  confirmationType="inline"
-  onConfirm={save} />
 <Input type="text" label="Name" />
 <Select options={[]} label="Party" />
 <Button type="submit" text="Save" />

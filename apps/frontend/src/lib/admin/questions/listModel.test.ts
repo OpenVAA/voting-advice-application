@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildQuestionList, effectiveStatus, scopeIncludes } from './listModel';
+import { buildQuestionList, effectiveStatus } from './listModel';
 import { EMPTY_QUESTION_LIST_QUERY } from './listQuery';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
 import type { QuestionListQuery } from './listQuery';
@@ -89,18 +89,6 @@ describe('effectiveStatus', () => {
   });
 });
 
-describe('scopeIncludes', () => {
-  it('treats null and empty as all', () => {
-    expect(scopeIncludes(null, E1)).toBe(true);
-    expect(scopeIncludes([], E1)).toBe(true);
-  });
-
-  it('admits only a listed value otherwise', () => {
-    expect(scopeIncludes([E1], E1)).toBe(true);
-    expect(scopeIncludes([E2], E1)).toBe(false);
-  });
-});
-
 describe('buildQuestionList', () => {
   it('orders categories and questions by sort order, nulls last, then id', () => {
     const list = build(
@@ -181,6 +169,13 @@ describe('buildQuestionList', () => {
       { entityType: 'candidate' }
     );
     expect(shape(list)).toEqual([[qId(1), qId(2)]]);
+  });
+
+  it('lists a question whose scope contradicts its category, but matches it under no scope filter', () => {
+    const categories = [category(1, { entity_type: ['organization'] })];
+    const questions = [question(1, 1), question(2, 1, { entity_type: ['candidate'] })];
+    expect(shape(build(categories, questions, {}))).toEqual([[qId(1), qId(2)]]);
+    expect(shape(build(categories, questions, { election: E1 }))).toEqual([[qId(1)]]);
   });
 
   it('filters categories by type', () => {

@@ -1,7 +1,7 @@
 /**
- * The constituency links of a seed: `SupabaseAdminClient.bulkImport` sends them, `linkQuestionScopes` does not write them.
+ * The links of a seed: `SupabaseAdminClient.bulkImport` sends every one to `bulk_import` as a link key, and writes none itself.
  *
- * `bulk_import` writes `election_constituency_groups` and `constituency_group_constituencies` itself, from the link keys `constituency_groups` of an election item and `constituencies` of a constituency-group item, before it writes any nomination. These cases hold the client to that: every key spelling `LINK_SENTINELS` accepts on those two collections reaches the RPC as the link key, holding references by external id; a row that names no link sends no link key; and `linkQuestionScopes` writes only the links `bulk_import` does not, the question categories' and questions' election and constituency references.
+ * `bulk_import` writes `election_constituency_groups` and `constituency_group_constituencies` from the link keys `constituency_groups` of an election item and `constituencies` of a constituency-group item, before it writes any nomination, and resolves the scope keys `elections` and `constituencies` of a question-category or question item into `election_ids` / `constituency_ids`. These cases hold the client to that: every key spelling `LINK_SENTINELS` accepts reaches the RPC as the link key, holding references by external id; a row that names no link sends no link key; and the client writes no table of its own.
  *
  * Pure I/O contract: `@supabase/supabase-js` is mocked and no database is contacted.
  */
@@ -115,24 +115,41 @@ describe('SupabaseAdminClient.bulkImport sends the constituency links to bulk_im
   });
 });
 
-describe('SupabaseAdminClient.linkQuestionScopes writes only the links bulk_import does not', () => {
+describe('SupabaseAdminClient.bulkImport sends the question scopes to bulk_import', () => {
   beforeEach(() => {
     mockState.rpcCalls = [];
     mockState.fromTables = [];
     mockState.updates = [];
   });
 
-  it('writes neither constituency join table, and still writes a question category election reference', async () => {
+  it('sends the _elections and _constituencies sentinels as the elections and constituencies scope keys', async () => {
     const client = new SupabaseAdminClient('http://localhost', 'key', PROJECT_ID);
 
-    await client.linkQuestionScopes({
-      elections: [{ external_id: 'el-1', _constituencyGroups: { externalId: ['cg-1'] } }],
-      constituency_groups: [{ external_id: 'cg-1', _constituencies: { externalId: ['co-1'] } }],
-      question_categories: [{ external_id: 'qc-1', _elections: { externalId: ['el-1'] } }]
+    await client.bulkImport({
+      questionCategories: [{ external_id: 'qc-1', _elections: { externalId: ['el-1'] } }],
+      questions: [{ external_id: 'qu-1', _constituencies: { external_id: ['co-1', 'co-2'] } }]
     });
 
-    expect(mockState.fromTables).not.toContain('election_constituency_groups');
-    expect(mockState.fromTables).not.toContain('constituency_group_constituencies');
-    expect(mockState.updates).toEqual([['question_categories', { election_ids: ['elections-uuid'] }]]);
+    expect(sentItems('question_categories')).toEqual([{ external_id: 'qc-1', elections: [{ external_id: 'el-1' }] }]);
+    expect(sentItems('questions')).toEqual([
+      { external_id: 'qu-1', constituencies: [{ external_id: 'co-1' }, { external_id: 'co-2' }] }
+    ]);
+    expect(mockState.fromTables).toEqual([]);
+  });
+
+  it('an empty sentinel sends no scope key, and a bare scope key is sent as written', async () => {
+    const client = new SupabaseAdminClient('http://localhost', 'key', PROJECT_ID);
+
+    await client.bulkImport({
+      questions: [
+        { external_id: 'qu-empty', _elections: { externalId: [] } },
+        { external_id: 'qu-all', elections: [] }
+      ]
+    });
+
+    expect(sentItems('questions')).toEqual([
+      { external_id: 'qu-empty' },
+      { external_id: 'qu-all', elections: [] }
+    ]);
   });
 });

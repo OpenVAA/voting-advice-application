@@ -5,6 +5,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as AppShared from '@openvaa/app-shared';
+import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
 import type { AdminContestantEntity } from '#lib/api/adminWriter.ts';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -82,15 +83,11 @@ afterEach(() => {
   target?.remove();
 });
 
-function render(
-  entity: AdminContestantEntity,
-  changed?: boolean,
-  status?: { status?: string; statusTone?: 'success' | 'error'; statusKey?: unknown }
-): HTMLElement {
+function render(entity: AdminContestantEntity, changed?: boolean, status?: FormStatus): HTMLElement {
   target = document.body.appendChild(document.createElement('div'));
   component = mount(EntityFieldsForm, {
     target,
-    props: { entity, changed, submit: () => undefined, ...status }
+    props: { entity, changed, submit: () => undefined, status }
   });
   flushSync();
   return target;
@@ -271,7 +268,7 @@ describe('EntityFieldsForm', () => {
     });
 
     it('shows a given status above Save as a dismissible copy that is not a live region', () => {
-      const target = render(candidate, false, { status: 'saved text', statusTone: 'success', statusKey: {} });
+      const target = render(candidate, false, { message: 'saved text', tone: 'success', key: {} });
       const banner = row(target).querySelector<HTMLElement>('[data-testid="admin-contestant-fields-status"]')!;
       expect(banner.textContent).toContain('saved text');
       expect(banner.getAttribute('role')).toBeNull();
@@ -280,7 +277,7 @@ describe('EntityFieldsForm', () => {
     });
 
     it('hides the status on Dismiss message and moves focus to Save', () => {
-      const target = render(candidate, false, { status: 'refused text', statusTone: 'error', statusKey: {} });
+      const target = render(candidate, false, { message: 'refused text', tone: 'error', key: {} });
       const submitted = vi.fn((event: Event) => event.preventDefault());
       target.querySelector('form')!.addEventListener('submit', submitted);
       target.querySelector<HTMLButtonElement>('[data-testid="admin-contestant-fields-status-dismiss"]')!.click();

@@ -129,7 +129,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
           <input type="hidden" {name} {value} />
         {/each}
         <FormField
-          kind="search"
+          type="search"
           label={t('adminApp.common.search.label')}
           name="q"
           value={data.query.q ?? ''}
@@ -151,7 +151,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
             <input type="hidden" {name} {value} />
           {/each}
           <FormField
-            kind="select"
+            type="select"
             label={t('adminApp.contestants.filters.state')}
             name="state"
             value={data.query.filters.state ?? ''}
@@ -162,7 +162,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
             {/each}
           </FormField>
           <FormField
-            kind="select"
+            type="select"
             label={t('adminApp.contestants.filters.confirmed')}
             name="confirmed"
             value={confirmedChoice}
@@ -172,7 +172,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
             <option value="no">{t('adminApp.contestants.confirmed.no')}</option>
           </FormField>
           <FormField
-            kind="select"
+            type="select"
             label={t('adminApp.common.filters.election')}
             name="election"
             value={data.query.filters.election ?? ''}
@@ -184,7 +184,7 @@ The project's candidates and parties, one tab each, searched, filtered and paged
             {/each}
           </FormField>
           <FormField
-            kind="select"
+            type="select"
             label={t('adminApp.contestants.filters.constituency')}
             name="constituency"
             value={constituencyChoice}

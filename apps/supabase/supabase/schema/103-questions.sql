@@ -15,7 +15,7 @@ CREATE TABLE public.question_categories (
   color jsonb,
   -- `StoredImage` from @openvaa/app-shared: storage paths in the public-assets bucket, not URLs.
   image jsonb,
-  -- Ascending display order, nulls last. A finite number: a non-finite key would break key arithmetic and the readers that expect a JSON number.
+  -- Ascending display order, nulls last. A finite order key: a non-finite one would break order-key arithmetic and the readers that expect a JSON number.
   sort_order double precision CONSTRAINT question_categories_sort_order_finite CHECK (
     sort_order <> 'NaN'::double precision
     AND sort_order > '-Infinity'::double precision
@@ -39,7 +39,7 @@ CREATE TABLE public.question_categories (
   entity_type jsonb,
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
   external_id text,
-  -- An editorial state: a draft category, and every question in it, is hidden from everyone who may not edit the project's questions (302-rls.sql), and get_questions excludes them for every caller.
+  -- An editorial state: a draft category, and every question in it, is hidden from everyone who may not edit the project's questions (302-rls.sql), and get_questions excludes them for every caller. A draft hides the questions, not the answers already stored: they stay on the entity rows, which voters read whole, until the question is deleted or the answers are removed.
   draft boolean NOT NULL DEFAULT false
 );
 
@@ -136,7 +136,7 @@ CREATE TABLE public.questions (
   color jsonb,
   -- `StoredImage` from @openvaa/app-shared: storage paths in the public-assets bucket, not URLs.
   image jsonb,
-  -- Ascending display order within its category, nulls last. A finite number: a non-finite key would break key arithmetic and the readers that expect a JSON number.
+  -- Ascending display order within its category, nulls last. A finite order key: a non-finite one would break order-key arithmetic and the readers that expect a JSON number.
   sort_order double precision CONSTRAINT questions_sort_order_finite CHECK (
     sort_order <> 'NaN'::double precision
     AND sort_order > '-Infinity'::double precision
@@ -169,7 +169,7 @@ CREATE TABLE public.questions (
   required boolean DEFAULT true,
   -- The import key bulk_import matches rows by; unique per project and unchangeable once set (500-external-id.sql).
   external_id text,
-  -- An editorial state: a draft question is hidden from everyone who may not edit the project's questions (302-rls.sql), get_questions excludes it for every caller, and it takes no answers (105-answers.sql).
+  -- An editorial state: a draft question is hidden from everyone who may not edit the project's questions (302-rls.sql), get_questions excludes it for every caller, and it takes no new answers (105-answers.sql). A draft hides the question, not the answers already stored: they stay on the entity rows, which voters read whole, until the question is deleted or the answers are removed.
   draft boolean NOT NULL DEFAULT false
 );
 

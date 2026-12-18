@@ -1,16 +1,15 @@
 -- 83-admin-reorder-questions.test.sql: storing a new order of a project's categories and questions with order keys, the category-first voter read, and what a question or category delete does
 --
--- `sort_order` of question_categories and questions is `double precision` and refuses a non-finite key with 23514; every other table keeps `integer`. A category's key orders it among the project's categories, a question's key orders it within its category, and get_questions returns the questions in category order first.
+-- `sort_order` of question_categories and questions is `double precision` and refuses a non-finite order key with 23514. A category's order key orders it among the project's categories, a question's order key orders it within its category, and get_questions returns the questions in category order first.
 --
--- `admin_reorder_questions(p_project_id, p_order, p_keys)` stores, in one call, a new arrangement of the project's categories and of the questions inside each. `p_order` is the whole arrangement, a JSON array of `{category_id, question_ids}` objects of uuids; `p_keys` is `{categories: [{id, sort_order}], questions: [{id, sort_order}]}` and names only the rows that move. Only a holder of `project.edit_questions` on the project may call it (42501); anon has no EXECUTE. A malformed `p_order` or `p_keys` -- an id that is not a uuid, a key that is not a JSON number or is out of range, an id named twice, an id absent from `p_order` or named in the wrong role -- is refused with 22023. An arrangement whose set differs from the stored one, or keys whose resulting order is not the arrangement sent, is refused with OV013. Only rows whose key changes are written, so an unmoved row keeps its version. An UPDATE that affects fewer rows than must move is refused whole with 42501. Every refusal leaves every key of the project unchanged.
+-- `admin_reorder_questions(p_project_id, p_order, p_order_keys)` stores, in one call, a new arrangement of the project's categories and of the questions inside each. `p_order` is the whole arrangement, a JSON array of `{category_id, question_ids}` objects of uuids; `p_order_keys` is `{categories: [{id, sort_order}], questions: [{id, sort_order}]}` and names only the rows that move. Only a holder of `project.edit_questions` on the project may call it (42501); anon has no EXECUTE. A malformed `p_order` or `p_order_keys` -- an id that is not a uuid, a key that is not a JSON number or is out of range, an id named twice, an id absent from `p_order` or named in the wrong role -- is refused with 22023. An arrangement whose set differs from the stored one, or keys whose resulting order is not the arrangement sent, is refused with OV013. Only rows whose key changes are written, so an unmoved row keeps its version. An UPDATE that affects fewer rows than must move is refused whole with 42501. Every refusal leaves every key of the project unchanged.
 --
 -- A question delete removes the question's key from every candidate's and organization's answers; a category that still holds a question cannot be deleted (23503), an empty one can.
 --
--- The function is reached only through `to_regprocedure` guards and dynamic SQL, so before it exists each assertion fails on its own rather than aborting the file. Every assertion runs as postgres: pg_temp.sqlstate_as switches to the named user for the one statement and back, and answers the statement's SQLSTATE without raising. Every assertion's description begins with `REORDER: `.
+-- The function is reached only through `to_regprocedure` guards and dynamic SQL, so before it exists each assertion fails on its own rather than aborting the file. Every assertion runs as postgres: test_sqlstate_as switches to the named user for the one statement and back, and answers the statement's SQLSTATE without raising. Every assertion's description begins with `REORDER: `.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, set_test_user, reset_role)
--- - 101-elections.sql (elections.sort_order, which stays integer)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, set_test_user, reset_role, test_sqlstate_as, test_backdate_version)
 -- - 103-questions.sql (question_categories, questions, their double precision sort_order, enforce_row_version, the category foreign key)
 -- - 105-answers.sql (cascade_question_delete_to_answers)
 -- - 505-question-rpcs.sql (get_questions, admin_reorder_questions(uuid, jsonb, jsonb))
@@ -23,7 +22,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (46);
+  plan (44);
 
 SELECT
   create_test_data ();
@@ -175,7 +174,7 @@ CREATE FUNCTION pg_temp.keylist (p_spec text) RETURNS jsonb LANGUAGE sql AS $fn$
   FROM unnest(string_to_array(NULLIF(replace(p_spec, ' ', ''), ''), ',')) WITH ORDINALITY AS x(part, o);
 $fn$;
 
--- The p_keys object of two key lists.
+-- The p_order_keys object of two order-key lists.
 CREATE FUNCTION pg_temp.keys (p_categories jsonb, p_questions jsonb) RETURNS jsonb LANGUAGE sql AS $fn$
   SELECT jsonb_build_object('categories', p_categories, 'questions', p_questions);
 $fn$;
@@ -205,40 +204,19 @@ CREATE FUNCTION pg_temp.questions_by_key (p_category text) RETURNS text LANGUAGE
   WHERE q.category_id = pg_temp.n(p_category)::uuid;
 $fn$;
 
--- Runs one statement as the named user (or anon) and answers its SQLSTATE, '00000' when it succeeds; the role is back to postgres afterwards either way.
-CREATE FUNCTION pg_temp.sqlstate_as (p_user text, p_sql text) RETURNS text LANGUAGE plpgsql AS $fn$
-DECLARE
-  v_state text;
-BEGIN
-  IF p_user = 'anon' THEN
-    PERFORM set_test_user('anon');
-  ELSE
-    PERFORM set_test_user('authenticated', test_user_id(p_user), test_user_grants(p_user));
-  END IF;
-  BEGIN
-    EXECUTE p_sql;
-    v_state := '00000';
-  EXCEPTION WHEN OTHERS THEN
-    v_state := SQLSTATE;
-  END;
-  PERFORM reset_role();
-  RETURN v_state;
-END;
-$fn$;
-
 -- admin_reorder_questions on project A as the named user: its SQLSTATE, or 'missing' while the function does not exist.
-CREATE FUNCTION pg_temp.reorder_as (p_user text, p_order jsonb, p_keys jsonb) RETURNS text LANGUAGE plpgsql AS $fn$
+CREATE FUNCTION pg_temp.reorder_as (p_user text, p_order jsonb, p_order_keys jsonb) RETURNS text LANGUAGE plpgsql AS $fn$
 BEGIN
   IF to_regprocedure('public.admin_reorder_questions(uuid,jsonb,jsonb)') IS NULL THEN
     RETURN 'missing';
   END IF;
-  RETURN pg_temp.sqlstate_as(
+  RETURN test_sqlstate_as(
     p_user,
     format(
       'SELECT public.admin_reorder_questions(%L::uuid, %L::jsonb, %L::jsonb)',
       public.test_id('project_a'),
       p_order,
-      p_keys
+      p_order_keys
     )
   );
 END;
@@ -261,30 +239,6 @@ BEGIN
     FROM jsonb_array_elements(v_result -> 'questions') WITH ORDINALITY AS e(v, o)
     JOIN (VALUES ('QA'), ('QA2'), ('Q2A'), ('Q2B')) AS m(name) ON pg_temp.n(m.name) = e.v ->> 'id'
   );
-END;
-$fn$;
-
--- Moves the version of every row of project A in both tables an hour back, with `set_updated_at` and every trigger of the version guard disabled.
-CREATE FUNCTION pg_temp.backdate_project_a () RETURNS void LANGUAGE plpgsql AS $fn$
-DECLARE
-  v_table text;
-  v_triggers text[];
-  v_trigger text;
-BEGIN
-  FOREACH v_table IN ARRAY ARRAY['question_categories', 'questions'] LOOP
-    SELECT COALESCE(array_agg(tgname::text), ARRAY[]::text[]) INTO v_triggers
-    FROM pg_trigger
-    WHERE tgrelid = ('public.' || v_table)::regclass AND NOT tgisinternal AND tgfoid = to_regproc('public.enforce_row_version');
-    v_triggers := v_triggers || 'set_updated_at'::text;
-    FOREACH v_trigger IN ARRAY v_triggers LOOP
-      EXECUTE format('ALTER TABLE public.%I DISABLE TRIGGER %I', v_table, v_trigger);
-    END LOOP;
-    EXECUTE format('UPDATE public.%I SET updated_at = now() - interval ''1 hour'' WHERE project_id = $1', v_table)
-      USING public.test_id('project_a');
-    FOREACH v_trigger IN ARRAY v_triggers LOOP
-      EXECUTE format('ALTER TABLE public.%I ENABLE TRIGGER %I', v_table, v_trigger);
-    END LOOP;
-  END LOOP;
 END;
 $fn$;
 
@@ -346,18 +300,9 @@ SELECT
   );
 
 SELECT
-  col_type_is (
-    'public',
-    'elections',
-    'sort_order',
-    'integer',
-    'REORDER: elections.sort_order stays integer'
-  );
-
-SELECT
   is (
     ARRAY[
-      pg_temp.sqlstate_as (
+      test_sqlstate_as (
         'admin_a',
         format(
           'UPDATE public.questions SET sort_order = %L WHERE id = %L',
@@ -365,7 +310,7 @@ SELECT
           pg_temp.n ('QA')
         )
       ),
-      pg_temp.sqlstate_as (
+      test_sqlstate_as (
         'admin_a',
         format(
           'UPDATE public.questions SET sort_order = %L WHERE id = %L',
@@ -373,7 +318,7 @@ SELECT
           pg_temp.n ('QA')
         )
       ),
-      pg_temp.sqlstate_as (
+      test_sqlstate_as (
         'admin_a',
         format(
           'UPDATE public.questions SET sort_order = %L WHERE id = %L',
@@ -389,7 +334,7 @@ SELECT
 SELECT
   is (
     ARRAY[
-      pg_temp.sqlstate_as (
+      test_sqlstate_as (
         'admin_a',
         format(
           'UPDATE public.question_categories SET sort_order = %L WHERE id = %L',
@@ -397,7 +342,7 @@ SELECT
           pg_temp.n ('CA')
         )
       ),
-      pg_temp.sqlstate_as (
+      test_sqlstate_as (
         'admin_a',
         format(
           'UPDATE public.question_categories SET sort_order = %L WHERE id = %L',
@@ -405,7 +350,7 @@ SELECT
           pg_temp.n ('CA')
         )
       ),
-      pg_temp.sqlstate_as (
+      test_sqlstate_as (
         'admin_a',
         format(
           'UPDATE public.question_categories SET sort_order = %L WHERE id = %L',
@@ -416,12 +361,6 @@ SELECT
     ],
     ARRAY['23514', '23514', '23514'],
     'REORDER: question_categories.sort_order refuses NaN, Infinity and -Infinity with 23514'
-  );
-
-SELECT
-  ok (
-    to_regprocedure('public.admin_reorder_questions(uuid,jsonb)') IS NULL,
-    'REORDER: admin_reorder_questions(uuid, jsonb) does not exist'
   );
 
 -- =====================================================================
@@ -1119,7 +1058,28 @@ SELECT
 -- Every row of project A is backdated an hour before each move. Q2B goes before Q2A with the key 0.30000000000000004, lower than CA's QA2 at 1: a question's key orders it only within its category. Then C3 goes to the top with the key -1, sent beside CA's unchanged key 0.
 -- =====================================================================
 SELECT
-  pg_temp.backdate_project_a ();
+  test_backdate_version (
+    'question_categories',
+    ARRAY(
+      SELECT
+        id
+      FROM
+        question_categories
+      WHERE
+        project_id = test_id ('project_a')
+    )
+  ),
+  test_backdate_version (
+    'questions',
+    ARRAY(
+      SELECT
+        id
+      FROM
+        questions
+      WHERE
+        project_id = test_id ('project_a')
+    )
+  );
 
 SELECT
   is (
@@ -1140,7 +1100,28 @@ SELECT
   );
 
 SELECT
-  pg_temp.backdate_project_a ();
+  test_backdate_version (
+    'question_categories',
+    ARRAY(
+      SELECT
+        id
+      FROM
+        question_categories
+      WHERE
+        project_id = test_id ('project_a')
+    )
+  ),
+  test_backdate_version (
+    'questions',
+    ARRAY(
+      SELECT
+        id
+      FROM
+        questions
+      WHERE
+        project_id = test_id ('project_a')
+    )
+  );
 
 SELECT
   is (
@@ -1292,7 +1273,7 @@ SELECT
 
 SELECT
   is (
-    pg_temp.sqlstate_as (
+    test_sqlstate_as (
       'admin_a',
       format(
         'DELETE FROM public.questions WHERE id = %L',
@@ -1338,7 +1319,7 @@ SELECT
 SELECT
   is (
     ARRAY[
-      pg_temp.sqlstate_as (
+      test_sqlstate_as (
         'admin_a',
         format(
           'DELETE FROM public.question_categories WHERE id = %L',
@@ -1354,7 +1335,7 @@ SELECT
 SELECT
   is (
     ARRAY[
-      pg_temp.sqlstate_as (
+      test_sqlstate_as (
         'admin_a',
         format(
           'DELETE FROM public.question_categories WHERE id = %L',

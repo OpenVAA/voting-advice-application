@@ -6,7 +6,7 @@ A modal dialog of the Admin App: the shared `Modal`'s native `<dialog>` with the
 
 - The title names the dialog and is shown as its heading.
 - Initial focus goes to `autofocusId`, else to the body's first control, else to the primary button.
-- Escape closes the dialog; a backdrop click does not, unless `closeOnBackdropClick` is set.
+- Escape closes the dialog; a backdrop click does not.
 - On close, focus returns to the element that had it when `openModal` was called, if that element is still in the document.
 - While a confirm's promise or the caller's `pending` is up, the dialog holds open, the primary button shows loading and Cancel is disabled.
 - A refusal, returned by `onConfirm` or given as `error`, is shown in an error banner at the top of the body, and the dialog stays open. Opening the dialog again clears a returned refusal.
@@ -20,12 +20,9 @@ A modal dialog of the Admin App: the shared `Modal`'s native `<dialog>` with the
 - `confirmColor`: `warning` for a destructive action.
 - `confirmDisabled`: whether the primary button is disabled. Default: `false`
 - `confirmDisabledReasonId`: the id of the sentence saying why the primary button is disabled.
-- `confirmType`: the primary button's type. Default: `'button'`
-- `confirmForm`: the id of the form a `submit` primary button submits.
 - `pending`: whether an action the caller runs is pending. Default: `false`
 - `error`: a refusal the caller reports.
 - `autofocusId`: the id of the element to focus when the dialog opens.
-- `closeOnBackdropClick`: whether a backdrop click closes the dialog. Default: `false`
 - `isOpen`: whether the dialog is open, bindable.
 - `confirmId`, `cancelId`, `confirmTestId`, `cancelTestId`: the ids and test ids of the two buttons.
 - Any valid attributes of a `<dialog>` element, `data-testid` included.
@@ -55,7 +52,7 @@ A modal dialog of the Admin App: the shared `Modal`'s native `<dialog>` with the
   confirmLabel={t('adminApp.parties.create')}
   onConfirm={create}
   data-testid="admin-create-party-dialog">
-  <FormField kind="text" label={t('adminApp.parties.name')} bind:value={name} />
+  <FormField type="text" label={t('adminApp.parties.name')} bind:value={name} />
 </AdminDialog>
 ```
 -->
@@ -77,12 +74,9 @@ A modal dialog of the Admin App: the shared `Modal`'s native `<dialog>` with the
     confirmColor,
     confirmDisabled = false,
     confirmDisabledReasonId,
-    confirmType = 'button',
-    confirmForm,
     pending = false,
     error,
     autofocusId,
-    closeOnBackdropClick = false,
     isOpen = $bindable(false),
     onOpen,
     onClose,
@@ -153,7 +147,7 @@ A modal dialog of the Admin App: the shared `Modal`'s native `<dialog>` with the
   {title}
   boxClass="flex flex-col {boxClass}"
   {autofocusId}
-  {closeOnBackdropClick}
+  closeOnBackdropClick={false}
   holdOpen={isPending}
   {onOpen}
   onClose={handleClose}>
@@ -172,8 +166,7 @@ A modal dialog of the Admin App: the shared `Modal`'s native `<dialog>` with the
           variant="main"
           text={confirmLabel}
           color={confirmColor}
-          type={confirmType}
-          form={confirmForm}
+          type="button"
           loading={internalPending || pending}
           disabled={confirmDisabled}
           disabledReasonId={confirmDisabled ? confirmDisabledReasonId : undefined}

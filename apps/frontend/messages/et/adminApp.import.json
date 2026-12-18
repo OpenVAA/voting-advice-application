@@ -334,6 +334,7 @@
       "blank_choice_id": "Ühe valiku tunnus on tühi.",
       "invalid_selection_bounds": "Vastuste piirid pole kehtivad: väiksem ei tohi olla suuremast suurem ja mõlemad peavad sobima valikute arvuga.",
       "missing_normalizable_value": "Skaalaküsimuse igal valikul peab olema väärtus.",
+      "zero_value_range": "Väärtused peavad erinema: skaalal peab olema vähemalt kaks erinevat väärtust ja arvuvahemiku väikseim ja suurim väärtus peavad erinema.",
       "image_omitted": "Pilti ei ekspordita.",
       "conflicting_value": "Veerg {column} ja JSON-lahter {cell} annavad kohale {path} erinevad väärtused.",
       "unknown_choice_id": "Küsimusel pole valikut tunnusega {id}.",

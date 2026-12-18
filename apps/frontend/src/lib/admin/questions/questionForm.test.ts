@@ -129,13 +129,13 @@ function storedRow(overrides: Partial<AdminQuestionEditorRow> = {}): AdminQuesti
   };
 }
 
-/** A stored ordinal question with numeric ids, unknown keys and plain or localized labels. */
+/** A stored ordinal question with numeric-looking ids, unknown keys and plain or localized labels. */
 function storedOrdinal(overrides: Partial<AdminQuestionEditorRow> = {}): AdminQuestionEditorRow {
   return storedRow({
     type: 'singleChoiceOrdinal',
     choices: [
-      { id: 1, label: { en: 'Disagree', fi: 'Eri mieltä', sv: 'Av annan åsikt' }, normalizableValue: 1, color: 'red' },
-      { id: 2, label: 'Neutral', normalizableValue: 2 },
+      { id: '1', label: { en: 'Disagree', fi: 'Eri mieltä', sv: 'Av annan åsikt' }, normalizableValue: 1, color: 'red' },
+      { id: '2', label: 'Neutral', normalizableValue: 2 },
       { id: 'a.b', label: { en: 'Agree', fi: 'Samaa mieltä' }, normalizableValue: 3, color: 'green' }
     ],
     ...overrides
@@ -145,8 +145,8 @@ function storedOrdinal(overrides: Partial<AdminQuestionEditorRow> = {}): AdminQu
 /** The form an unchanged stored ordinal question posts, in the given display order. */
 function ordinalFormOf(order: Array<number> = [0, 1, 2], overrides: Entries = {}): FormData {
   const posted: Array<PostedChoice> = [
-    { key: 'c0', id: 1, en: 'Disagree', fi: 'Eri mieltä', value: '1' },
-    { key: 'c1', id: 2, en: 'Neutral', fi: '', value: '2' },
+    { key: 'c0', id: '1', en: 'Disagree', fi: 'Eri mieltä', value: '1' },
+    { key: 'c1', id: '2', en: 'Neutral', fi: '', value: '2' },
     { key: 'c2', id: 'a.b', en: 'Agree', fi: 'Samaa mieltä', value: '3' }
   ];
   return formFor('singleChoiceOrdinal', {
@@ -179,10 +179,10 @@ describe('readQuestionForm', () => {
     expect(model.settings.longText).toBe(false);
   });
 
-  it('keeps a numeric choice id a number and a string id with a dot unchanged (numeric id round trip)', () => {
+  it('keeps a numeric-looking choice id and one with a dot unchanged', () => {
     const model = modelOf(ordinalFormOf());
-    expect(model.choices.map((choice) => choice.id)).toEqual([1, 2, 'a.b']);
-    expect(model.choices[0]).toEqual({ key: 'c0', id: 1, label: { en: 'Disagree', fi: 'Eri mieltä' }, value: '1' });
+    expect(model.choices.map((choice) => choice.id)).toEqual(['1', '2', 'a.b']);
+    expect(model.choices[0]).toEqual({ key: 'c0', id: '1', label: { en: 'Disagree', fi: 'Eri mieltä' }, value: '1' });
   });
 
   it('reads the scope lists, null when nothing is checked', () => {
@@ -190,6 +190,17 @@ describe('readQuestionForm', () => {
     expect(model.election_ids).toEqual([ELECTION_ID]);
     expect(model.constituency_ids).toBeNull();
     expect(model.entity_type).toEqual(['candidate']);
+  });
+
+  it('is malformed when a choice id is a number', () => {
+    const form = formFor(
+      'singleChoiceCategorical',
+      choiceEntries([
+        { key: 'c0', id: 1 },
+        { key: 'c1', id: 'b' }
+      ])
+    );
+    expect(parsed(form)).toEqual({ type: 'malformed' });
   });
 
   it('is malformed when the choice order is not JSON', () => {
@@ -302,29 +313,6 @@ describe('validateQuestionModel', () => {
     ]);
   });
 
-  it('refuses a ranking question whose choices have numeric ids, naming their positions', () => {
-    const form = formFor(
-      'preferenceOrder',
-      choiceEntries([
-        { key: 'c0', id: 1 },
-        { key: 'c1', id: 'choice_b' },
-        { key: 'c2', id: 3 }
-      ])
-    );
-    expect(errorsOf(form)).toEqual([{ field: 'choices', code: 'rankingIdsNotText', params: { positions: '1, 3' } }]);
-  });
-
-  it('accepts numeric choice ids on a categorical question', () => {
-    const form = formFor(
-      'singleChoiceCategorical',
-      choiceEntries([
-        { key: 'c0', id: 1 },
-        { key: 'c1', id: 2 }
-      ])
-    );
-    expect(errorsOf(form)).toEqual([]);
-  });
-
   it('accepts an ordinal scale with a duplicated value among different ones', () => {
     expect(errorsOf(formFor('singleChoiceOrdinal', ordinalChoices(['1', '2', '2'])))).toEqual([]);
   });
@@ -421,8 +409,8 @@ describe('rowToFormModel', () => {
   it('keys the stored choices c0… and keeps each id as stored', () => {
     const model = rowToFormModel(storedOrdinal(), { locales: LOCALES, defaultLocale: 'en' });
     expect(model.choices).toEqual([
-      { key: 'c0', id: 1, label: { en: 'Disagree', fi: 'Eri mieltä' }, value: '1' },
-      { key: 'c1', id: 2, label: { en: 'Neutral', fi: '' }, value: '2' },
+      { key: 'c0', id: '1', label: { en: 'Disagree', fi: 'Eri mieltä' }, value: '1' },
+      { key: 'c1', id: '2', label: { en: 'Neutral', fi: '' }, value: '2' },
       { key: 'c2', id: 'a.b', label: { en: 'Agree', fi: 'Samaa mieltä' }, value: '3' }
     ]);
   });
@@ -454,12 +442,12 @@ describe('changedQuestionFields', () => {
       choices: [
         { id: 'a.b', label: { en: 'Agree', fi: 'Samaa mieltä' }, normalizableValue: 3, color: 'green' },
         {
-          id: 1,
+          id: '1',
           label: { en: 'Disagree', fi: 'Eri mieltä', sv: 'Av annan åsikt' },
           normalizableValue: 1,
           color: 'red'
         },
-        { id: 2, label: 'Neutral', normalizableValue: 2 }
+        { id: '2', label: 'Neutral', normalizableValue: 2 }
       ]
     });
   });
@@ -601,7 +589,7 @@ describe('newQuestionFields', () => {
         choiceEntries([
           { key: 'c0', id: 'choice-abc123' },
           { key: 'c1', id: 'x'.repeat(500) },
-          { key: 'c2', id: 7 }
+          { key: 'c2', id: '7' }
         ])
       )
     );

@@ -108,6 +108,7 @@ const ISSUE_PARAMS: Readonly<Record<IssueCode, ParamsOf<ImportIssue>>> = {
   blank_choice_id: NONE,
   invalid_selection_bounds: NONE,
   missing_normalizable_value: NONE,
+  zero_value_range: NONE,
   missing_external_id: (issue, ctx) => ({ item: itemName(issue.path, ctx) }),
   unresolved_reference: (issue) => ({ id: param(issue, 'id') }),
   image_omitted: NONE,

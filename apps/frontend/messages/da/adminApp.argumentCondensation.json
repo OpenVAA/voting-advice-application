@@ -10,14 +10,9 @@
       "selectElection": "Vælg valg",
       "selectElectionPlaceholder": "Vælg et valg...",
       "selectedQuestions": "Generér kun argumenter til valgte spørgsmål",
-      "questionType": "Spørgsmålsvalg",
       "selectAll": "Vælg alle",
       "unselectAll": "Fravælg alle",
-      "loadingQuestionsFailed": "Valgets spørgsmål kunne ikke indlæses. Genindlæs siden for at prøve igen.",
-      "reasons": {
-        "noElection": "Vælg først et valg.",
-        "noQuestions": "Vælg mindst ét spørgsmål."
-      }
+      "failed": "Jobbet kunne ikke startes. Prøv igen."
     }
   }
 }

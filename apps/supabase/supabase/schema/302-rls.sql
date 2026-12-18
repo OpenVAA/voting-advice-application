@@ -1029,7 +1029,7 @@ ALTER TABLE public.questions ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "questions_deny_all" ON public.questions;
 
--- Anon read: an open project's questions that are not drafts and whose category is not a draft. The category term asks private.question_category_is_draft, so it does not depend on the category table's own row-level security.
+-- Anon read: an open project's questions that are not hidden as drafts, themselves or through their category. private.question_hidden_as_draft states the draft rule and asks private.question_category_is_draft, so it does not depend on the category table's own row-level security.
 CREATE POLICY "anon_select_questions" ON public.questions FOR
 SELECT
   TO anon USING (
@@ -1037,23 +1037,15 @@ SELECT
       SELECT
         project_open_for_voters (project_id)
     )
-    AND NOT draft
-    AND NOT (
-      SELECT
-        private.question_category_is_draft (category_id)
-    )
+    AND NOT private.question_hidden_as_draft (draft, category_id)
   );
 
--- Authenticated read: the same shape as question_categories, with the category's draft state as a second draft term: a published question of a draft category is hidden like the category, and read only through the `project.edit_questions` arm. `get_questions` (505-question-rpcs.sql) is SECURITY INVOKER, so this policy and the category one gate the whole question surface of the voter and contestant apps, and a predicate one term too narrow renders no questions rather than raising an error.
+-- Authenticated read: the same shape as question_categories, with the draft rule (private.question_hidden_as_draft) as its draft term: a published question of a draft category is hidden like the category, and read only through the `project.edit_questions` arm. `get_questions` (505-question-rpcs.sql) is SECURITY INVOKER, so this policy and the category one gate the whole question surface of the voter and contestant apps, and a predicate one term too narrow renders no questions rather than raising an error.
 CREATE POLICY "authenticated_select_questions" ON public.questions FOR
 SELECT
   TO authenticated USING (
     (
-      NOT draft
-      AND NOT (
-        SELECT
-          private.question_category_is_draft (category_id)
-      )
+      NOT private.question_hidden_as_draft (draft, category_id)
       AND (
         (
           SELECT

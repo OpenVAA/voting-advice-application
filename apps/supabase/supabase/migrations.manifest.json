@@ -135,31 +135,23 @@
     },
     {
       "file": "00033_question_drafts.sql",
-      "sha256": "47c9350163b66af5a3949b780e93f40d02e6f28accf79632a72640db8d1c5e23"
+      "sha256": "ccb4ff23f29edf20a88ab9ec6e990c740f6e293b8705acbe133bb460ef0f91b8"
     },
     {
       "file": "00034_question_integrity_guards.sql",
-      "sha256": "3bff7d1608a872176736821c57b4183e3d312a1b4e0fb30c47e2d0c6e9e6631d"
+      "sha256": "8e870014ad893e1cd702d7aff6a371dbe87321d7e32d87731cdaf5bea477646e"
     },
     {
       "file": "00035_bulk_import_question_scope_links.sql",
-      "sha256": "f1e840c2ea0113b2b397cf68910b5b1a3f7b02984627253d1df9b6340114e246"
+      "sha256": "f7af4511830ef42fd0e05256125d5ecb0e8859dff6a63919c0814ea31d8b9c40"
     },
     {
-      "file": "00036_admin_reorder_questions.sql",
-      "sha256": "b0201d465db79c8a434faf37f3570da230292af9ad6fc5f50c41bed5a0be0226"
+      "file": "00036_question_order_keys.sql",
+      "sha256": "e4b5b62c86116cafacdd02c190afddd4ad82029e1c15b6c6ae2311e4ff313e2a"
     },
     {
-      "file": "00037_question_order_keys.sql",
-      "sha256": "3fe8eaaa4a1d41ea2d25b387d2615c9729d58ad677801e339114c6bf38b7deb8"
-    },
-    {
-      "file": "00038_question_order_keys_finite.sql",
-      "sha256": "adc844cf13ea744f3694df14e3688823df5c49dabf318e075b99b7bc552d9731"
-    },
-    {
-      "file": "00039_admin_import_questions.sql",
-      "sha256": "32c3a0ab8420b1bd12c9ba978642e64beb43214b1e44ac8bfc854a9c21b2f175"
+      "file": "00037_admin_import_questions.sql",
+      "sha256": "e57eb085b1dbd1801870a31b0586929e910d02ddae2fbb17d20040e665d112cf"
     }
   ]
 }

@@ -1265,7 +1265,7 @@ test.describe("the Admin App's question list", () => {
     await signInToAdminApp(page, persona);
     const id = owned.categories['cat-b'];
     const before = await adminQuestions.categoryRow(id);
-    const unchanged = messageOf('adminApp.kit', 'formActions.unchanged');
+    const unchanged = messageOf('adminApp.components', 'formActions.unchanged');
     const posts: Array<string> = [];
     page.on('request', (request) => {
       if (isFormActionPost(page, request)) posts.push(request.url());
@@ -1842,7 +1842,7 @@ test.describe("the Admin App's question list", () => {
         const name = languageName(code, uiLocale);
         const endonym = staticSettings.supportedLocales.find((locale) => locale.code === code)?.name ?? code;
         expect(name).not.toBe(endonym);
-        const label = fillMessage(messageOf('adminApp.kit', 'localizedField.inputLabel', uiLocale), {
+        const label = fillMessage(messageOf('adminApp.components', 'localizedField.inputLabel', uiLocale), {
           field: messageOf(MESSAGES, 'editor.fields.name', uiLocale),
           language: name
         });
@@ -2132,7 +2132,7 @@ test.describe("the Admin App's question list", () => {
     await signInToAdminApp(page, persona);
     const id = owned.questions['q-edit'];
     const before = await adminQuestions.readQuestion(id);
-    const unchanged = messageOf('adminApp.kit', 'formActions.unchanged');
+    const unchanged = messageOf('adminApp.components', 'formActions.unchanged');
     const posts: Array<string> = [];
     page.on('request', (request) => {
       if (isFormActionPost(page, request)) posts.push(request.url());

@@ -1,5 +1,5 @@
 {
-  "adminApp.kit": {
+  "adminApp.components": {
     "pagination": {
       "label": "Sider",
       "previous": "Forrige side",
@@ -11,10 +11,6 @@
     },
     "errorSummary": {
       "heading": "Ret disse felter for at fortsætte"
-    },
-    "table": {
-      "sortedAscending": "Sorteret efter {column}, stigende.",
-      "sortedDescending": "Sorteret efter {column}, faldende."
     },
     "confirmDialog": {
       "typeToConfirm": {

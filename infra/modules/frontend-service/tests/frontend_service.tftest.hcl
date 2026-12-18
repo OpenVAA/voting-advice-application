@@ -189,7 +189,7 @@ run "environment_split" {
   }
 
   assert {
-    condition     = length(output.task_environment_names) == 18
+    condition     = length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers)])
     error_message = "With nothing omitted, the task must receive every entry of the list."
   }
 }
@@ -225,8 +225,8 @@ run "identity_provider_idura" {
   }
 
   assert {
-    condition     = length(output.task_environment_names) == 18 + 9
-    error_message = "With Idura, the task must receive the nine entries that name it."
+    condition     = length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers)]) + length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if contains(try(v.identity_providers, []), "idura-ftn")])
+    error_message = "With Idura, the task must also receive every entry that names it."
   }
 }
 
@@ -303,7 +303,7 @@ run "omit_removes_an_entry" {
   }
 
   assert {
-    condition     = !contains(output.task_environment_names, "ORIGIN") && length(output.task_environment_names) == 17
+    condition     = !contains(output.task_environment_names, "ORIGIN") && length(output.task_environment_names) == length([for v in jsondecode(file("${path.module}/task-environment.json")).variables : v.name if !can(v.identity_providers)]) - 1
     error_message = "An omitted name must be the only one missing from the task's names."
   }
 }

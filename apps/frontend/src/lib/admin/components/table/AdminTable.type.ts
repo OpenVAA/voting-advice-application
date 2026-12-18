@@ -38,37 +38,6 @@ export type AdminColumn<TRow> = {
    * Classes of the column's cells.
    */
   cellClass?: string;
-  /**
-   * Whether the column's header sorts the table, when the table has a `sort`. @default false
-   */
-  sortable?: boolean;
-};
-
-/**
- * The direction of an `AdminTable`'s sort.
- */
-export type AdminSortDirection = 'ascending' | 'descending';
-
-/**
- * The sort of an `AdminTable`, which the caller holds and applies to the rows: the table never reorders them.
- */
-export type AdminTableSort = {
-  /**
-   * The `id` of the column the rows are sorted by.
-   */
-  column: string;
-  /**
-   * The direction of the sort.
-   */
-  direction: AdminSortDirection;
-  /**
-   * The URL of the list sorted by a column in a direction. When given, sortable headers are links.
-   */
-  href?: (column: string, direction: AdminSortDirection) => string;
-  /**
-   * Called with the column and direction to sort by when a sortable header is pressed. Used when `href` is not given, and then sortable headers are buttons.
-   */
-  onSort?: (column: string, direction: AdminSortDirection) => void;
 };
 
 /**
@@ -134,10 +103,6 @@ export type AdminTableProps<TRow> = SvelteHTMLElements['div'] & {
    * The row selection. Without it, the table has no checkboxes.
    */
   selection?: AdminTableSelection<TRow>;
-  /**
-   * The sort the rows are in. Without it, no header sorts.
-   */
-  sort?: AdminTableSort;
   /**
    * The pagination rendered below the table.
    */

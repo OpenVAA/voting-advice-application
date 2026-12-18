@@ -432,6 +432,20 @@ describe('the two admin form actions refuse an authenticated non-admin THEMSELVE
     expect(featureMocks.condenseArguments).not.toHaveBeenCalled();
   });
 
+  it('argument-condensation refuses a language it has no prompts for with 400 and never starts a job', async () => {
+    const { actions } = await import('../../../routes/admin/(protected)/argument-condensation/+page.server');
+    const result = await post(actions.default, verifiedLocals({ grants: [ADMIN_GRANTS[0]] }), {
+      electionId: 'election-1',
+      questionIds: 'q1',
+      language: 'sv'
+    });
+
+    expect((result as { status: number }).status).toBe(400);
+    expect((result as { data: unknown }).data).toEqual({ type: 'error', error: 'Unsupported language' });
+    expect(jobStart.insert).not.toHaveBeenCalled();
+    expect(featureMocks.condenseArguments).not.toHaveBeenCalled();
+  });
+
   it('question-info refuses a verified non-admin with 403 and never starts a job', async () => {
     const { actions } = await import('../../../routes/admin/(protected)/question-info/+page.server');
     const result = await post(actions.default, verifiedLocals({ grants: [CONTESTANT_GRANTS[0]] }), {

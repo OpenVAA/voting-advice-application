@@ -1,11 +1,11 @@
 import {
   flattenQuestionTable,
-  INTERCHANGE_QUESTION_TYPES,
   parseQuestionImportJson,
   parseQuestionImportTable,
   readCsv,
   writeCsv
 } from '@openvaa/app-shared';
+import { QUESTION_TYPE } from '@openvaa/data';
 import { describe, expect, it } from 'vitest';
 import { allQuestionTypesDocument, storedSnapshot } from './fixtures/storedSnapshot';
 import { planQuestionImport } from './planQuestionImport';
@@ -91,7 +91,7 @@ describe('planQuestionImport: an unchanged export plans to nothing', () => {
     expect(result.summary).toMatchObject({ create: 0, update: 0, errors: 0, unchanged: 13 });
     expect(result.absentCount).toBe(0);
     const types = new Set(exported.questions.map(({ type }) => type));
-    expect([...types].sort()).toEqual([...INTERCHANGE_QUESTION_TYPES].sort());
+    expect([...types].sort()).toEqual(Object.values(QUESTION_TYPE).sort());
   });
 });
 

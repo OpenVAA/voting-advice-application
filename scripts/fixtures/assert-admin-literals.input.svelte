@@ -35,9 +35,14 @@
   {#each items as item}{item} items{/each}
 {/if}
 {#snippet row()}<span>Row</span>{/snippet}
+<StatusBanner message="Saved" />
+<FormActions submitLabel="Save" />
+<ConfirmDialog confirmLabel="Delete" />
+<CheckboxGroup legend="Questions" />
 
 <!-- NEGATIVE: nothing below is reported -->
 <Button text={t('adminApp.jobs.title')} icon="list" />
+<StatusBanner message={t('adminApp.common.saved')} />
 <p>{t('adminApp.common.save')}</p>
 <p>   </p>
 <p>— · : ( ) 1 / 2 %</p>

@@ -14,7 +14,7 @@
       "./messages/{locale}/adminApp.error.json",
       "./messages/{locale}/adminApp.import.json",
       "./messages/{locale}/adminApp.jobs.json",
-      "./messages/{locale}/adminApp.kit.json",
+      "./messages/{locale}/adminApp.components.json",
       "./messages/{locale}/adminApp.languageFeatures.json",
       "./messages/{locale}/adminApp.login.json",
       "./messages/{locale}/adminApp.notSupported.json",

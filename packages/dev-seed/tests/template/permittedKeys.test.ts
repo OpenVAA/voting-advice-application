@@ -4,10 +4,10 @@
  * `permittedKeys(collection)` is the union of FIVE sources:
  *
  *   1. DB columns — `TablesInsert<T>` from `@openvaa/supabase-types`, plus every legal camelCase form derived mechanically from `FIELD_MAP`.
- *   2. Sentinels — `LINK_SENTINELS`, the const `bulkImport` and `linkQuestionScopes` read.
+ *   2. Sentinels — `LINK_SENTINELS`, the const `bulkImport` reads.
  *   3. Non-column fields — `NON_COLUMN_FIELDS` + `COLLECTION_NON_COLUMNS`, moved out of `bulkImport` so one declaration serves both stripping and permission.
  *   4. RPC relationship references — the `_bulk_upsert_record` per-table relationship `CASE` block. Postgres cannot iterate a TypeScript const, so source (4) is PARITY-TESTED against `apps/supabase/supabase/schema/501-bulk-operations.sql` rather than derived. That test lives here, and it fails in BOTH directions.
- *   5. `bulk_import` link keys — `BULK_IMPORT_LINK_KEYS`, the join keys of `bulk_import`'s `link_key := CASE col_name` block and its question scope keys (`scope_link_keys` on `scope_link_collections`). Parity-tested against the same SQL file, in both directions, by the same method.
+ *   5. `bulk_import` link keys — `BULK_IMPORT_LINK_KEYS`, the join keys of `bulk_import`'s `link_key := CASE col_name` block and its question scope keys (`scope_keys` on `scope_collections`). Parity-tested against the same SQL file, in both directions, by the same method.
  *
  * Canonical keying is the RESOLVED snake_case table name. A lookup for an unrecognised collection THROWS — returning an empty set would make a keying confusion permit everything: a guard that reports success while checking nothing.
  */
@@ -27,7 +27,8 @@ import {
   NON_COLUMN_FIELDS,
   permittedKeys,
   RELATIONSHIP_REFS,
-  resolveCollectionName
+  resolveCollectionName,
+  SCOPE_KEY_COLUMNS
 } from '../../src/template/permittedKeys';
 import type { LinkSentinelRule } from '../../src/template/linkSentinels';
 
@@ -86,8 +87,8 @@ function parseBulkImportLinkKeys(sql: string): Record<string, Array<string>> {
   for (const [collection, key] of parseWhenThenPairs(sql, 'link_key := CASE col_name')) {
     (parsed[collection] ??= []).push(key);
   }
-  const scopeKeys = parseArrayLiteral(sql, 'scope_link_keys');
-  for (const collection of parseArrayLiteral(sql, 'scope_link_collections')) {
+  const scopeKeys = parseArrayLiteral(sql, 'scope_keys');
+  for (const collection of parseArrayLiteral(sql, 'scope_collections')) {
     (parsed[collection] ??= []).push(...scopeKeys);
   }
   return parsed;
@@ -203,7 +204,7 @@ describe('permittedKeys — source (1): DB columns and their legal camelCase for
 
 describe('permittedKeys — source (2): sentinels from LINK_SENTINELS', () => {
   /**
-   * Re-derived from the resolution sites in `supabaseAdminClient.ts`: `bulkImport`, through `importLinkFor`, for the two join rules; `linkQuestionScopes`, through `planLinks`, for `_elections` and `_constituencies` on BOTH `question_categories` and `questions`. Ten `(collection, key)` pairs.
+   * Re-derived from the resolution site in `supabaseAdminClient.ts`: `bulkImport`, through `importLinksFor`, for the two join rules and for `_elections` and `_constituencies` on BOTH `question_categories` and `questions`. Ten `(collection, key)` pairs.
    */
   const EXPECTED_PAIRS = [
     'elections/_constituencyGroups',
@@ -352,15 +353,11 @@ describe('permittedKeys — source (5): bulk_import link keys, parity-tested aga
     expect(Object.keys(fromSql)).not.toEqual([]);
   });
 
-  it('the scope CASE writes each scope key to the column the matching LINK_SENTINELS jsonb rule writes', () => {
+  it('SCOPE_KEY_COLUMNS equals the scope CASE of bulk_import', () => {
     const sql = readFileSync(SCHEMA_SQL, 'utf8');
     const fromSql = Object.fromEntries(parseWhenThenPairs(sql, 'scope_column := CASE scope_key'));
-    const rules: ReadonlyArray<LinkSentinelRule> = LINK_SENTINELS;
-    const fromSentinels = Object.fromEntries(
-      rules.flatMap((rule) => ('refTable' in rule ? [[rule.refTable, rule.target.column]] : []))
-    );
-    expect(fromSql).toEqual(fromSentinels);
-    expect(Object.keys(fromSql).sort()).toEqual([...parseArrayLiteral(sql, 'scope_link_keys')].sort());
+    expect(fromSql).toEqual(SCOPE_KEY_COLUMNS);
+    expect(Object.keys(fromSql).sort()).toEqual([...parseArrayLiteral(sql, 'scope_keys')].sort());
   });
 
   it('admits elections and constituencies on the two question collections', () => {

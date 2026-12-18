@@ -136,7 +136,7 @@ The invitations of a contestant on the Admin App's contestant page, and the form
                 <input type="hidden" name="invitationId" value={invitation.id} />
                 {#if invitation.kind === 'email'}
                   <FormField
-                    kind="email"
+                    type="email"
                     id={addressId}
                     label={t('adminApp.contestants.dialogs.replaceInvitation.label')}
                     name="email"
@@ -146,7 +146,6 @@ The invitations of a contestant on the Admin App's contestant page, and the form
                 {/if}
               </form>
               <ButtonWithConfirmation
-                confirmationType="inline"
                 text={t('adminApp.contestants.actions.replaceInvitation')}
                 modalTitle={t('adminApp.contestants.dialogs.replaceInvitation.title')}
                 confirmLabel={t('adminApp.contestants.actions.replaceInvitation')}
@@ -185,7 +184,7 @@ The invitations of a contestant on the Admin App's contestant page, and the form
     class="gap-sm flex flex-wrap items-end"
     data-testid="admin-contestant-create-invitation-form">
     <FormField
-      kind="email"
+      type="email"
       id={inviteInputId}
       label={t('adminApp.contestants.dialogs.createInvitation.label')}
       hint={t('adminApp.contestants.dialogs.createInvitation.body')}

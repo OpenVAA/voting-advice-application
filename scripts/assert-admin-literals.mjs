@@ -6,7 +6,7 @@
  *
  * What it forbids, in the Admin App: user-facing text written in the source rather than read from the catalogue through `t()`. One rule name per finding:
  *   markup-text     — a template text node holding two or more consecutive letters (`\p{L}{2,}`), in a `.svelte` file's markup. Comments, `<script>` and `<style>` are not markup.
- *   attribute-text  — a static text part holding two or more consecutive letters in the value of a user-facing attribute or prop (USER_FACING_ATTRIBUTES), on an element or a component. An expression value (`text={t('…')}`) passes; a value mixing text and expressions is reported for its text.
+ *   attribute-text  — a static text part holding two or more consecutive letters in the value of a user-facing attribute or prop, on an element or a component: `aria-label`, `aria-description`, `title`, `placeholder`, `alt`, `label`, `text`, `heading`, `description`, `hint`, `summary`, and the admin kit's text props `message`, `legend`, `caption`, `error`, `status`, `submitLabel`, `cancelLabel`, `confirmLabel`, `selectAllLabel`, `regionLabel` and `submitDisabledReason` (USER_FACING_ATTRIBUTES). An expression value (`text={t('…')}`) passes; a value mixing text and expressions is reported for its text.
  *   error-message   — an `error(<4xx|5xx>, <message>)` call whose message is a string literal, or a template literal without `${…}`, holding two or more consecutive letters, in a `.ts` file or a `.svelte` file's `<script>` blocks, outside comments. A message that is an expression (`t('error.404')`) passes.
  * The `.svelte` markup rules read the tree `svelte/compiler` parses (`modern: true`), resolved from the frontend workspace; `error-message` is a text scan with comments blanked.
  *
@@ -33,23 +33,13 @@
  *   2 - usage error
  */
 
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
 import { commentMapOf, FAMILY_BY_EXT } from './lib/comment-spans.mjs';
-import { compareWithExpected, trackedFiles } from './lib/text-guard.mjs';
+import { parseSvelte } from './lib/svelte-ast.mjs';
+import { lineIndex, runWholeFileGuard } from './lib/text-guard.mjs';
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SELF = 'scripts/assert-admin-literals.mjs';
-const GUARD_NAME = 'Admin-literals guard';
-const FIXTURE_INPUT = 'scripts/fixtures/assert-admin-literals.input.svelte';
-const FIXTURE_EXPECTED = 'scripts/fixtures/assert-admin-literals.expected.svelte.violations';
-
 const TREES = ['apps/frontend/src/routes/admin/', 'apps/frontend/src/lib/admin/'];
 const ADMIN_NAV = 'apps/frontend/src/lib/dynamic-components/navigation/admin/AdminNav.svelte';
-
-const RULES = ['markup-text', 'attribute-text', 'error-message'];
 
 /** The attributes and props whose value a user reads or hears. */
 const USER_FACING_ATTRIBUTES = new Set([
@@ -63,7 +53,18 @@ const USER_FACING_ATTRIBUTES = new Set([
   'heading',
   'description',
   'hint',
-  'summary'
+  'summary',
+  'message',
+  'legend',
+  'caption',
+  'error',
+  'status',
+  'submitLabel',
+  'cancelLabel',
+  'confirmLabel',
+  'selectAllLabel',
+  'regionLabel',
+  'submitDisabledReason'
 ]);
 
 /** Letter runs that are not language and may stand in the source, such as a product or format name. */
@@ -72,8 +73,6 @@ const ALLOWED_TOKENS = new Set([]);
 const LETTERS = /\p{L}{2,}/gu;
 const ERROR_CALL = /(?<![\w$.])error\(\s*([45]\d\d)\s*,\s*(['"`])/g;
 
-const REMEDY = `${GUARD_NAME} — read every user-facing string from the catalogue with t('<namespace>.<key>'), in markup, in user-facing attributes and in error() messages.`;
-
 function fail(message) {
   console.error(`${SELF}: ${message}`);
   console.error(`usage: node ${SELF} [--report | --self-test]`);
@@ -81,31 +80,14 @@ function fail(message) {
 }
 
 // ── Arguments ──
-const argv = process.argv.slice(2);
 let report = false;
 let selfTest = false;
-for (const a of argv) {
+for (const a of process.argv.slice(2)) {
   if (a === '--report') report = true;
   else if (a === '--self-test') selfTest = true;
   else fail(`unexpected argument '${a}'`);
 }
 if (selfTest && report) fail('--self-test takes no other flag');
-
-process.chdir(REPO_ROOT);
-
-const parseSvelte = await loadSvelteParser();
-
-/** The `parse` function of the frontend's own `svelte/compiler`. */
-async function loadSvelteParser() {
-  const resolved = createRequire(path.join(REPO_ROOT, 'apps/frontend/package.json')).resolve('svelte/compiler');
-  const mod = await import(pathToFileURL(resolved).href);
-  const parse = mod.parse ?? mod.default?.parse;
-  if (typeof parse !== 'function') {
-    console.error(`${SELF}: svelte/compiler at ${resolved} exports no parse function`);
-    process.exit(1);
-  }
-  return parse;
-}
 
 // ── Scope ──
 function inScope(file) {
@@ -114,85 +96,20 @@ function inScope(file) {
   return file === ADMIN_NAV || TREES.some((tree) => file.startsWith(tree));
 }
 
-// ── Self-test: the fixture against its committed findings ──
-function runSelfTest() {
-  const lines = readFileSync(path.join(REPO_ROOT, FIXTURE_INPUT), 'utf8').split('\n');
-  const directive = /^\s*<!-- @as (\S+) -->\s*$/;
-  const observed = [];
-  const extraLines = [];
-  let start = 0;
-  let asPath = FIXTURE_INPUT;
-  function flush(end) {
-    if (!inScope(asPath)) return;
-    // The other segments' lines are blanked, so each finding's line number is the fixture's own.
-    const text = lines.map((line, i) => (i >= start && i < end ? line : '')).join('\n');
-    try {
-      for (const { line, rule } of findings(text, asPath)) observed.push(`${FIXTURE_INPUT}:${line}: ${rule}`);
-    } catch (error) {
-      extraLines.push(`self-test: the segment as ${asPath} could not be parsed: ${error?.message ?? error}`);
-    }
-  }
-  for (let i = 0; i < lines.length; i += 1) {
-    const match = directive.exec(lines[i]);
-    if (!match) continue;
-    flush(i);
-    start = i + 1;
-    asPath = match[1];
-  }
-  flush(lines.length);
-  return compareWithExpected(GUARD_NAME, observed, FIXTURE_EXPECTED, {
-    extraLines,
-    extraOk: extraLines.length === 0
-  });
-}
-
-if (selfTest) process.exitCode = runSelfTest() ? 0 : 1;
-else scan();
-
-// ── The scan ──
-// The exit status is set rather than forced: writes to a pipe are asynchronous, and an immediate exit would drop findings that are still queued.
-function scan() {
-  const files = trackedFiles({ trees: [...TREES, ADMIN_NAV], skip: (file) => !inScope(file) });
-  const perRule = Object.fromEntries(RULES.map((r) => [r, 0]));
-  let total = 0;
-  let unreadable = 0;
-  for (const file of files) {
-    let text;
-    try {
-      text = readFileSync(path.join(REPO_ROOT, file), 'utf8');
-    } catch (error) {
-      if (error?.code === 'ENOENT') continue;
-      console.error(`${SELF}: cannot read ${file}: ${error?.code ?? 'unknown error'}`);
-      unreadable += 1;
-      continue;
-    }
-    let found;
-    try {
-      found = findings(text, file);
-    } catch (error) {
-      console.error(`${SELF}: cannot parse ${file}: ${error?.message ?? 'unknown error'}`);
-      unreadable += 1;
-      continue;
-    }
-    for (const { line, rule } of found) {
-      console.log(`${file}:${line}: ${rule}`);
-      perRule[rule] += 1;
-      total += 1;
-    }
-  }
-  const ruleSummary = RULES.map((r) => `${r} ${perRule[r]}`).join(', ');
-  console.error(
-    `${GUARD_NAME} — ${files.length} file(s) scanned, ${unreadable} unreadable; ${total} finding(s) (${ruleSummary}).`
-  );
-  const selfTestPassed = runSelfTest();
-  if (!selfTestPassed)
-    console.error(
-      `${SELF}: the self-test did not match its committed expectations (printed above), so the result over the tracked tree cannot be trusted.`
-    );
-  if (total > 0) console.error(REMEDY);
-  if (!selfTestPassed) process.exitCode = 1;
-  else process.exitCode = (total > 0 || unreadable > 0) && !report ? 1 : 0;
-}
+runWholeFileGuard({
+  self: SELF,
+  guardName: 'Admin-literals guard',
+  rules: ['markup-text', 'attribute-text', 'error-message'],
+  trees: [...TREES, ADMIN_NAV],
+  inScope,
+  findings,
+  fixtureInput: 'scripts/fixtures/assert-admin-literals.input.svelte',
+  fixtureExpected: 'scripts/fixtures/assert-admin-literals.expected.svelte.violations',
+  remedy:
+    "Admin-literals guard — read every user-facing string from the catalogue with t('<namespace>.<key>'), in markup, in user-facing attributes and in error() messages.",
+  report,
+  selfTest
+});
 
 // ── Matching ──
 /** The findings in one file's text, `{ line, rule }`, in line order. A `.svelte` file that does not parse throws. */
@@ -302,20 +219,4 @@ function keepRanges(text, ranges) {
     out += kept || text[i] === '\n' ? text[i] : ' ';
   }
   return out;
-}
-
-/** A function from an offset in `text` to its 1-based line number. */
-function lineIndex(text) {
-  const starts = [0];
-  for (let i = 0; i < text.length; i += 1) if (text[i] === '\n') starts.push(i + 1);
-  return (offset) => {
-    let lo = 0;
-    let hi = starts.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (starts[mid] <= offset) lo = mid;
-      else hi = mid - 1;
-    }
-    return lo + 1;
-  };
 }

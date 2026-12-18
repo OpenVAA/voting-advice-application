@@ -175,7 +175,7 @@ describe('mergeQuestion: choices', () => {
   it('sets a dotted path on a choice the cell adds, keeping its id type', () => {
     const { merged } = mergeQuestion(
       stored,
-      patch({ choices: [{ id: '1' }, { id: '2' }, { id: 3, normalizableValue: 3 }] }),
+      patch({ choices: [{ id: '1' }, { id: '2' }, { id: '3', normalizableValue: 3 }] }),
       [labelPath('3', 'fi', 'Kolme')],
       {},
       OPTIONS

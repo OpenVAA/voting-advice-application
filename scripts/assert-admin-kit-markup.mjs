@@ -5,21 +5,22 @@
  * ADMIN-KIT-MARKUP GUARD.
  *
  * What it forbids, in the Admin App outside the admin kit's own directories: the markup the kit and the shared components replace, and colours that are not the theme's semantic ones. One rule name per finding:
- *   btn-class           — a `btn` or `btn-*` token in a `class="…"` / `class={…}` value (one finding per attribute), or a `class:btn…` directive. A button is the shared `Button`, whose look is its props.
+ *   btn-class           — a `btn` or `btn-*` token in the static text of a `class` attribute (one finding per attribute), or a `class:btn…` directive. A button is the shared `Button`, whose look is its props.
  *   raw-button          — a `<button` element.
  *   raw-select          — a `<select` element.
  *   raw-textarea        — a `<textarea` element.
  *   raw-input           — an `<input` element that is not hidden (see below).
  *   raw-dialog          — a `<dialog` element.
- *   raw-modal           — a `<Modal`, `<ModalContainer` or `<ConfirmationModal` instance. A dialog is the kit's dialog.
- *   dialog-confirmation — a `<ButtonWithConfirmation` whose tag lacks `confirmationType="inline"`. A confirmation in a dialog is the kit's confirm dialog.
- *   alert-call          — an `alert(` or `window.alert(` call, in a `.ts` file or anywhere in a `.svelte` file. An outcome is the kit's status banner.
- *   non-semantic-colour — in a `class` or `style` attribute value: a Tailwind palette colour (`bg-red-500`), an arbitrary colour (`text-[#…]`, `-[rgb(…)]`, `-[var(…)]`), or a hex literal. One finding per attribute.
+ *   raw-modal           — a `<Modal` or `<ModalContainer` instance. A dialog is the kit's dialog.
+ *   alert-call          — an `alert(` or `window.alert(` call, in a `.ts` file or in a `.svelte` file's scripts and markup. An outcome is the kit's status banner.
+ *   non-semantic-colour — in the static text of a `class` or `style` attribute: a Tailwind palette colour (`bg-red-500`), a white or black literal (`text-white`, `bg-black`), an arbitrary colour (`text-[#…]`, `-[rgb(…)]`, `-[var(…)]`), or a hex literal. One finding per attribute.
  * Tag names are case-sensitive: `<Button`, `<Input` and `<Select` are components and pass.
  *
- * A hidden input passes: a tag holding `type="hidden"` or the standalone boolean attribute `hidden` (a bare name at attribute position, with no value). `class="hidden"`, `aria-hidden`, `data-hidden` and `hidden={…}` do not hide an input. A tag runs to its closing `>`, counted outside quoted values and `{…}` expressions, so `{a > b}` does not end it and an attribute on a later line belongs to it.
+ * A hidden input passes: a tag holding `type="hidden"` or the boolean attribute `hidden` with no value. `class="hidden"`, `aria-hidden`, `data-hidden` and `hidden={…}` do not hide an input.
  *
- * Scope: the tracked `.svelte` and `.ts` files under `apps/frontend/src/routes/admin/` and `apps/frontend/src/lib/admin/`, and `apps/frontend/src/lib/dynamic-components/navigation/admin/AdminNav.svelte`. Markup rules apply to `.svelte` files, outside `<!-- … -->` comments and the contents of `<script>` and `<style>` blocks; `alert-call` applies to `.ts` files and to `.svelte` files outside comments.
+ * The `.svelte` markup rules read the tree `svelte/compiler` parses (`modern: true`), resolved from the frontend workspace; `alert-call` is a text scan.
+ *
+ * Scope: the tracked `.svelte` and `.ts` files under `apps/frontend/src/routes/admin/` and `apps/frontend/src/lib/admin/`, and `apps/frontend/src/lib/dynamic-components/navigation/admin/AdminNav.svelte`. Markup rules apply to `.svelte` files' markup; `alert-call` applies to `.ts` files and to `.svelte` files' scripts and markup, outside `<!-- … -->` comments.
  *
  * EXEMPTIONS: the admin kit's own directories under `apps/frontend/src/lib/admin/components/` — `formField`, `localizedField`, `errorSummary`, `dialog`, `statusBanner`, `emptyState`, `table` — which are where the raw elements live. `jobs/` and `languageFeatures/` are checked like pages.
  *
@@ -32,45 +33,25 @@
  *   node scripts/assert-admin-kit-markup.mjs --report      # print findings, exit 0 unless the self-test fails
  *   node scripts/assert-admin-kit-markup.mjs --self-test   # scan the fixture, compare with its .violations file
  *
- * Output: one finding per line on stdout, as `<path>:<line>: <rule>`, in line order per file. A tracked file that cannot be read is named on stderr. The closing summary line, with the count per rule, goes to stderr, so stdout holds findings and nothing else.
+ * Output: one finding per line on stdout, as `<path>:<line>: <rule>`, in line order per file. A tracked file that cannot be read or parsed is named on stderr. The closing summary line, with the count per rule, goes to stderr, so stdout holds findings and nothing else.
  *
  * In the fixture a line `<!-- @as <path> -->` makes the guard treat the lines after it, up to the next such line, as a file at that path, with that path's scope and exemptions; findings name the fixture and its own line numbers.
  *
  * Exit codes:
- *   0 - no finding, no unreadable file and the self-test passed; or --report with a passing self-test; or --self-test passed
- *   1 - at least one finding, a file that could not be read, or a failed self-test (gate mode); a failed self-test (--report); or --self-test found a difference
+ *   0 - no finding, no unreadable or unparsable file and the self-test passed; or --report with a passing self-test; or --self-test passed
+ *   1 - at least one finding, a file that could not be read or parsed, or a failed self-test (gate mode); a failed self-test (--report); or --self-test found a difference
  *   2 - usage error
  */
 
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { compareWithExpected, trackedFiles } from './lib/text-guard.mjs';
+import { parseSvelte } from './lib/svelte-ast.mjs';
+import { lineIndex, runWholeFileGuard } from './lib/text-guard.mjs';
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SELF = 'scripts/assert-admin-kit-markup.mjs';
-const GUARD_NAME = 'Admin-kit-markup guard';
-const FIXTURE_INPUT = 'scripts/fixtures/assert-admin-kit-markup.input.svelte';
-const FIXTURE_EXPECTED = 'scripts/fixtures/assert-admin-kit-markup.expected.svelte.violations';
-
 const TREES = ['apps/frontend/src/routes/admin/', 'apps/frontend/src/lib/admin/'];
 const ADMIN_NAV = 'apps/frontend/src/lib/dynamic-components/navigation/admin/AdminNav.svelte';
 const KIT_DIRS = ['formField', 'localizedField', 'errorSummary', 'dialog', 'statusBanner', 'emptyState', 'table'].map(
   (dir) => `apps/frontend/src/lib/admin/components/${dir}/`
 );
-
-const RULES = [
-  'btn-class',
-  'raw-button',
-  'raw-select',
-  'raw-textarea',
-  'raw-input',
-  'raw-dialog',
-  'raw-modal',
-  'dialog-confirmation',
-  'alert-call',
-  'non-semantic-colour'
-];
 
 /** The rule of each element or component tag the kit replaces outright. */
 const TAG_RULES = {
@@ -79,18 +60,17 @@ const TAG_RULES = {
   textarea: 'raw-textarea',
   dialog: 'raw-dialog',
   Modal: 'raw-modal',
-  ModalContainer: 'raw-modal',
-  ConfirmationModal: 'raw-modal'
+  ModalContainer: 'raw-modal'
 };
 
 const BTN_TOKEN = /(?<![\w-])btn(?:-[\w-]+)?(?![\w-])/;
 const PALETTE =
   /(?<![\w-])(?:bg|text|border|ring|fill|stroke|outline|from|to|via|decoration|divide|accent|caret|shadow)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/;
+const LITERAL_COLOUR =
+  /(?<![\w-])(?:bg|text|border|ring|fill|stroke|outline|from|to|via|decoration|divide|accent|caret|shadow)-(?:white|black)(?![\w-])/;
 const ARBITRARY_COLOUR = /-\[(?:#|rgb|hsl|oklch|var\()/;
 const HEX = /#[0-9a-fA-F]{3,8}\b/;
 const ALERT_CALL = /(?<![\w$.])(?:window\.)?alert\(/g;
-
-const REMEDY = `${GUARD_NAME} — use the admin kit (FormField, CheckboxGroup, LocalizedField, the dialogs, StatusBanner, EmptyState, AdminTable) and the shared Button, Input and Select, with semantic colours only; see phase 241.`;
 
 function fail(message) {
   console.error(`${SELF}: ${message}`);
@@ -99,17 +79,14 @@ function fail(message) {
 }
 
 // ── Arguments ──
-const argv = process.argv.slice(2);
 let report = false;
 let selfTest = false;
-for (const a of argv) {
+for (const a of process.argv.slice(2)) {
   if (a === '--report') report = true;
   else if (a === '--self-test') selfTest = true;
   else fail(`unexpected argument '${a}'`);
 }
 if (selfTest && report) fail('--self-test takes no other flag');
-
-process.chdir(REPO_ROOT);
 
 // ── Scope ──
 function inScope(file) {
@@ -119,95 +96,94 @@ function inScope(file) {
   return file === ADMIN_NAV || TREES.some((tree) => file.startsWith(tree));
 }
 
-// ── Self-test: the fixture against its committed findings ──
-function runSelfTest() {
-  const lines = readFileSync(path.join(REPO_ROOT, FIXTURE_INPUT), 'utf8').split('\n');
-  const directive = /^\s*<!-- @as (\S+) -->\s*$/;
-  const observed = [];
-  let start = 0;
-  let asPath = FIXTURE_INPUT;
-  function flush(end) {
-    if (!inScope(asPath)) return;
-    // The other segments' lines are blanked, so each finding's line number is the fixture's own.
-    const text = lines.map((line, i) => (i >= start && i < end ? line : '')).join('\n');
-    for (const { line, rule } of findings(text, asPath)) observed.push(`${FIXTURE_INPUT}:${line}: ${rule}`);
-  }
-  for (let i = 0; i < lines.length; i += 1) {
-    const match = directive.exec(lines[i]);
-    if (!match) continue;
-    flush(i);
-    start = i + 1;
-    asPath = match[1];
-  }
-  flush(lines.length);
-  return compareWithExpected(GUARD_NAME, observed, FIXTURE_EXPECTED);
-}
-
-if (selfTest) process.exitCode = runSelfTest() ? 0 : 1;
-else scan();
-
-// ── The scan ──
-// The exit status is set rather than forced: writes to a pipe are asynchronous, and an immediate exit would drop findings that are still queued.
-function scan() {
-  const files = trackedFiles({ trees: [...TREES, ADMIN_NAV], skip: (file) => !inScope(file) });
-  const perRule = Object.fromEntries(RULES.map((r) => [r, 0]));
-  let total = 0;
-  let unreadable = 0;
-  for (const file of files) {
-    let text;
-    try {
-      text = readFileSync(path.join(REPO_ROOT, file), 'utf8');
-    } catch (error) {
-      if (error?.code === 'ENOENT') continue;
-      console.error(`${SELF}: cannot read ${file}: ${error?.code ?? 'unknown error'}`);
-      unreadable += 1;
-      continue;
-    }
-    for (const { line, rule } of findings(text, file)) {
-      console.log(`${file}:${line}: ${rule}`);
-      perRule[rule] += 1;
-      total += 1;
-    }
-  }
-  const ruleSummary = RULES.map((r) => `${r} ${perRule[r]}`).join(', ');
-  console.error(
-    `${GUARD_NAME} — ${files.length} file(s) scanned, ${unreadable} unreadable; ${total} finding(s) (${ruleSummary}).`
-  );
-  const selfTestPassed = runSelfTest();
-  if (!selfTestPassed)
-    console.error(
-      `${SELF}: the self-test did not match its committed expectations (printed above), so the result over the tracked tree cannot be trusted.`
-    );
-  if (total > 0) console.error(REMEDY);
-  if (!selfTestPassed) process.exitCode = 1;
-  else process.exitCode = (total > 0 || unreadable > 0) && !report ? 1 : 0;
-}
+runWholeFileGuard({
+  self: SELF,
+  guardName: 'Admin-kit-markup guard',
+  rules: [
+    'btn-class',
+    'raw-button',
+    'raw-select',
+    'raw-textarea',
+    'raw-input',
+    'raw-dialog',
+    'raw-modal',
+    'alert-call',
+    'non-semantic-colour'
+  ],
+  trees: [...TREES, ADMIN_NAV],
+  inScope,
+  findings,
+  fixtureInput: 'scripts/fixtures/assert-admin-kit-markup.input.svelte',
+  fixtureExpected: 'scripts/fixtures/assert-admin-kit-markup.expected.svelte.violations',
+  remedy:
+    'Admin-kit-markup guard — use the admin kit (FormField, CheckboxGroup, LocalizedField, the dialogs, StatusBanner, EmptyState, AdminTable) and the shared Button, Input and Select, with semantic colours only; see phase 241.',
+  report,
+  selfTest
+});
 
 // ── Matching ──
-/** The findings in one file's text, `{ line, rule }`, in line order. */
+/** The findings in one file's text, `{ line, rule }`, in line order. A `.svelte` file that does not parse throws. */
 function findings(text, file) {
-  const lineOf = lineIndex(text);
   const out = [];
-  const visible = blank(text, /<!--[\s\S]*?-->/g);
-  for (const match of visible.matchAll(ALERT_CALL)) out.push({ offset: match.index, rule: 'alert-call' });
+  let scripted = text;
   if (file.endsWith('.svelte')) {
-    const markup = blankBlockContents(visible);
-    for (const tag of tags(markup)) out.push(...tagFindings(tag));
+    const ast = parseSvelte(text, { modern: true });
+    const hidden = ast.css ? [[ast.css.start, ast.css.end]] : [];
+    walkMarkup(ast.fragment, (node) => {
+      if (node.type === 'Comment') hidden.push([node.start, node.end]);
+      else
+        out.push(...tagFindings({ name: node.name, offset: node.start, attributes: node.attributes.map(toAttribute) }));
+    });
+    scripted = blankRanges(text, hidden);
   }
+  for (const match of scripted.matchAll(ALERT_CALL)) out.push({ offset: match.index, rule: 'alert-call' });
+  const lineOf = lineIndex(text);
   return out.sort((a, b) => a.offset - b.offset).map(({ offset, rule }) => ({ line: lineOf(offset), rule }));
 }
 
-/** The findings of one parsed tag. */
-function tagFindings({ name, offset, attributes }) {
+/**
+ * Hand every element, component and comment of a parsed template subtree to `visit`. Every property of a node is
+ * walked, so the fragments of blocks, snippets and special elements are reached without naming each node type.
+ */
+function walkMarkup(node, visit) {
+  if (Array.isArray(node)) {
+    for (const child of node) walkMarkup(child, visit);
+    return;
+  }
+  if (!node || typeof node !== 'object') return;
+  if (node.type === 'RegularElement' || node.type === 'Component' || node.type === 'Comment') visit(node);
+  for (const [key, value] of Object.entries(node)) {
+    if (key === 'metadata' || key === 'expression' || key === 'name_loc' || key === 'attributes') continue;
+    walkMarkup(value, visit);
+  }
+}
+
+/**
+ * One parsed attribute as `{ name, value, offset }`: `value` is the attribute's static text joined, `''` for an expression
+ * value, or null for a bare boolean. A `class:` directive is named `class:<name>` with a null value. Other directives and
+ * spreads are null.
+ */
+function toAttribute(attribute) {
+  if (attribute.type === 'ClassDirective')
+    return { name: `class:${attribute.name}`, value: null, offset: attribute.start };
+  if (attribute.type !== 'Attribute') return null;
+  const value =
+    attribute.value === true
+      ? null
+      : (Array.isArray(attribute.value) ? attribute.value : [])
+          .filter((part) => part.type === 'Text')
+          .map((part) => part.data)
+          .join('');
+  return { name: attribute.name, value, offset: attribute.start };
+}
+
+/** The findings of one element or component. */
+function tagFindings({ name, offset, attributes: parsed }) {
+  const attributes = parsed.filter(Boolean);
   const out = [];
   const rule = TAG_RULES[name];
   if (rule) out.push({ offset, rule });
   if (name === 'input' && !isHidden(attributes)) out.push({ offset, rule: 'raw-input' });
-  if (
-    name === 'ButtonWithConfirmation' &&
-    !attributes.some((a) => a.name === 'confirmationType' && unquote(a.value) === 'inline')
-  )
-    out.push({ offset, rule: 'dialog-confirmation' });
   for (const a of attributes) {
     if (a.name.startsWith('class:') && BTN_TOKEN.test(a.name.slice('class:'.length)))
       out.push({ offset: a.offset, rule: 'btn-class' });
@@ -215,7 +191,7 @@ function tagFindings({ name, offset, attributes }) {
     if (a.name === 'class' && BTN_TOKEN.test(a.value)) out.push({ offset: a.offset, rule: 'btn-class' });
     if (
       (a.name === 'class' || a.name === 'style') &&
-      (PALETTE.test(a.value) || ARBITRARY_COLOUR.test(a.value) || HEX.test(a.value))
+      [PALETTE, LITERAL_COLOUR, ARBITRARY_COLOUR, HEX].some((colour) => colour.test(a.value))
     )
       out.push({ offset: a.offset, rule: 'non-semantic-colour' });
   }
@@ -225,115 +201,14 @@ function tagFindings({ name, offset, attributes }) {
 /** Whether an input's attributes hide it: `type="hidden"` or the bare boolean `hidden`. */
 function isHidden(attributes) {
   return attributes.some(
-    (a) => (a.name === 'hidden' && a.value === null) || (a.name === 'type' && unquote(a.value) === 'hidden')
+    (a) => (a.name === 'hidden' && a.value === null) || (a.name === 'type' && a.value === 'hidden')
   );
 }
 
-function unquote(value) {
-  if (value === null) return null;
-  return /^(["']).*\1$/s.test(value) ? value.slice(1, -1) : value;
-}
-
-/**
- * Every tag opening in the markup, with its attributes. An attribute is `{ name, value, offset }`, `value` being the raw text after `=` (quotes kept) or null for a bare name; a `{…}` spread or shorthand is skipped. The search for the next tag resumes right after this tag's name, so a `<` that only looks like a tag cannot hide the tags after it.
- */
-function* tags(text) {
-  const open = /<([A-Za-z][\w.:-]*)/g;
-  let match;
-  while ((match = open.exec(text))) {
-    const offset = match.index;
-    const attributes = [];
-    let i = match.index + match[0].length;
-    while (i < text.length) {
-      while (i < text.length && /\s/.test(text[i])) i += 1;
-      const c = text[i];
-      if (c === undefined || c === '>' || c === '<') break;
-      if (c === '/') {
-        i += 1;
-        continue;
-      }
-      if (c === '{') {
-        i = skipExpression(text, i);
-        continue;
-      }
-      const nameStart = i;
-      while (i < text.length && !/[\s=/>]/.test(text[i])) i += 1;
-      const name = text.slice(nameStart, i);
-      if (name === '') {
-        i += 1;
-        continue;
-      }
-      let j = i;
-      while (j < text.length && /\s/.test(text[j])) j += 1;
-      if (text[j] !== '=') {
-        attributes.push({ name, value: null, offset: nameStart });
-        continue;
-      }
-      j += 1;
-      while (j < text.length && /\s/.test(text[j])) j += 1;
-      const valueStart = j;
-      if (text[j] === '"' || text[j] === "'") j = skipQuotedValue(text, j);
-      else if (text[j] === '{') j = skipExpression(text, j);
-      else while (j < text.length && !/[\s>]/.test(text[j])) j += 1;
-      attributes.push({ name, value: text.slice(valueStart, j), offset: nameStart });
-      i = j;
-    }
-    yield { name: match[1], offset, attributes };
-  }
-}
-
-/** The index after a quoted attribute value starting at `start`; `{…}` inside it may hold the quote character. */
-function skipQuotedValue(text, start) {
-  const quote = text[start];
-  let i = start + 1;
-  while (i < text.length && text[i] !== quote) i = text[i] === '{' ? skipExpression(text, i) : i + 1;
-  return i + 1;
-}
-
-/** The index after the `{…}` expression starting at `start`, counting brace depth outside string literals. */
-function skipExpression(text, start) {
-  let depth = 0;
-  let i = start;
-  while (i < text.length) {
-    const c = text[i];
-    if (c === '"' || c === "'" || c === '`') {
-      i += 1;
-      while (i < text.length && text[i] !== c) i += text[i] === '\\' ? 2 : 1;
-    } else if (c === '{') depth += 1;
-    else if (c === '}') {
-      depth -= 1;
-      if (depth === 0) return i + 1;
-    }
-    i += 1;
-  }
-  return i;
-}
-
-/** Replace every match of `re` with spaces, keeping newlines, so offsets and line numbers stay where they were. */
-function blank(text, re) {
-  return text.replace(re, (m) => m.replace(/[^\n]/g, ' '));
-}
-
-/** Blank the contents of `<script>` and `<style>` blocks, keeping their opening tags. */
-function blankBlockContents(text) {
-  return text.replace(
-    /(<(script|style)\b[^>]*>)([\s\S]*?)(<\/\2>)/g,
-    (_, openTag, _name, body, closeTag) => openTag + body.replace(/[^\n]/g, ' ') + closeTag
-  );
-}
-
-/** A function from an offset in `text` to its 1-based line number. */
-function lineIndex(text) {
-  const starts = [0];
-  for (let i = 0; i < text.length; i += 1) if (text[i] === '\n') starts.push(i + 1);
-  return (offset) => {
-    let lo = 0;
-    let hi = starts.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (starts[mid] <= offset) lo = mid;
-      else hi = mid - 1;
-    }
-    return lo + 1;
-  };
+/** Replace the given `[start, end)` ranges of `text` with spaces, keeping newlines, so offsets stay where they were. */
+function blankRanges(text, ranges) {
+  let out = text;
+  for (const [start, end] of ranges)
+    out = out.slice(0, start) + out.slice(start, end).replace(/[^\n]/g, ' ') + out.slice(end);
+  return out;
 }

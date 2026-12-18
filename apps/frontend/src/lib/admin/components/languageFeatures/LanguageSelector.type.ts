@@ -1,6 +1,6 @@
 import type { FormFieldProps } from '#lib/admin/components/formField/FormField.type.ts';
 
-export type LanguageSelectorProps = Omit<FormFieldProps, 'kind' | 'label' | 'hint' | 'value' | 'children'> & {
+export type LanguageSelectorProps = Omit<FormFieldProps, 'type' | 'label' | 'hint' | 'value' | 'children'> & {
   /**
    * The selected language, bindable. @default the current locale
    */

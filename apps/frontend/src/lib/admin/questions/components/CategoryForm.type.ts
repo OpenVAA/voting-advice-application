@@ -1,5 +1,6 @@
 import type { AdminQuestionCategoryRow } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { FormStatus } from '#lib/admin/components/formActions/index.ts';
 import type { CategoryFormError, CategoryFormValues } from '#lib/admin/questions/categoryForm.ts';
 
 /**
@@ -68,11 +69,7 @@ export type CategoryFormProps = Omit<SvelteHTMLElements['form'], 'children'> & {
    */
   form?: CategoryFormActionResult;
   /**
-   * The page's outcome message, shown above Save category as a dismissible copy. The page announces it from a live region of its own.
+   * The page's outcome, shown above Save category as a dismissible copy. The page announces it from a live region of its own.
    */
-  status?: string;
-  /**
-   * What a dismissal of `status` hides, new per outcome so that an identical message shows again. @default `status`
-   */
-  statusKey?: unknown;
+  status?: FormStatus;
 };

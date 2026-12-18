@@ -1,4 +1,4 @@
-import { parseQuestionImportJson, parseQuestionImportTable, readCsv } from '@openvaa/app-shared';
+import { decodeUtf8Text, parseQuestionImportJson, parseQuestionImportTable, readCsv } from '@openvaa/app-shared';
 import { readXlsxRows, XLSX_MIME_TYPE } from './xlsx';
 import type { CsvDelimiter, InterchangeIssue, QuestionImportParseResult } from '@openvaa/app-shared';
 import type { TranslationKey } from '#types/index.ts';
@@ -53,9 +53,6 @@ export type ReadImportFileOptions = {
   /** The locales the project serves. */
   locales: ReadonlyArray<string>;
 };
-
-/** The byte order mark a spreadsheet program may write at a file's start. */
-const BOM = '﻿';
 
 const SEPARATORS: Readonly<Record<CsvDelimiter, ImportSeparator>> = {
   ',': 'comma',
@@ -136,13 +133,8 @@ async function readWorkbook(
 
 /** Read a JSON file. */
 function readJson(fileName: string, bytes: Uint8Array, { locales }: ReadImportFileOptions): ImportFileRead {
-  let text: string;
-  try {
-    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch {
-    return fileIssues([{ code: 'not_utf8', path: [] }]);
-  }
-  if (text.startsWith(BOM)) text = text.slice(BOM.length);
+  const text = decodeUtf8Text(bytes);
+  if (text === undefined) return fileIssues([{ code: 'not_utf8', path: [] }]);
   if (text.trim() === '') return empty();
   let input: unknown;
   try {

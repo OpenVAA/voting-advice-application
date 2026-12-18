@@ -969,7 +969,7 @@ The project's question categories in stored order, each with its questions, thei
           <legend class="font-bold">{t('adminApp.common.filters.label')}</legend>
           {#if data.elections.length > 1}
             <FormField
-              kind="select"
+              type="select"
               label={t('adminApp.common.filters.election')}
               name="election"
               value={data.query.election ?? ''}
@@ -983,7 +983,7 @@ The project's question categories in stored order, each with its questions, thei
           {/if}
           {#if data.constituencies.length > 0}
             <FormField
-              kind="select"
+              type="select"
               label={t('adminApp.questions.filters.constituency')}
               name="constituency"
               value={constituencyChoice}
@@ -995,7 +995,7 @@ The project's question categories in stored order, each with its questions, thei
             </FormField>
           {/if}
           <FormField
-            kind="select"
+            type="select"
             label={t('adminApp.questions.filters.entityType')}
             name="entityType"
             value={data.query.entityType ?? ''}
@@ -1005,7 +1005,7 @@ The project's question categories in stored order, each with its questions, thei
             <option value="organization">{t('adminApp.questions.entityTypes.organization')}</option>
           </FormField>
           <FormField
-            kind="select"
+            type="select"
             label={t('adminApp.questions.filters.categoryType')}
             name="categoryType"
             value={data.query.categoryType ?? ''}
@@ -1015,7 +1015,7 @@ The project's question categories in stored order, each with its questions, thei
             <option value="info">{t('adminApp.questions.categoryTypes.info')}</option>
           </FormField>
           <FormField
-            kind="select"
+            type="select"
             label={t('adminApp.questions.filters.status')}
             name="status"
             value={data.query.status ?? ''}
@@ -1108,7 +1108,7 @@ The project's question categories in stored order, each with its questions, thei
   <!-- bind: keep — deleteDialog is a $state single ref; opened from a row's Delete -->
   <ConfirmDialog
     bind:this={deleteDialog}
-    tone="danger"
+    destructive
     title={t('adminApp.questions.delete.questionTitle', { question: pendingDelete?.name ?? '' })}
     confirmLabel={t('adminApp.questions.delete.questionConfirm')}
     typeToConfirm={pendingDelete?.phrase}
@@ -1167,7 +1167,7 @@ The project's question categories in stored order, each with its questions, thei
   <!-- bind: keep — deleteCategoryDialog is a $state single ref; opened from an empty category's Delete category -->
   <ConfirmDialog
     bind:this={deleteCategoryDialog}
-    tone="danger"
+    destructive
     title={t('adminApp.questions.delete.categoryTitle', { category: pendingCategoryDelete?.name ?? '' })}
     confirmLabel={t('adminApp.questions.delete.categoryConfirm')}
     onConfirm={confirmCategoryDelete}
@@ -1179,7 +1179,7 @@ The project's question categories in stored order, each with its questions, thei
   <!-- bind: keep — leaveDialog is a $state single ref; opened by the leave guard while the new order is unsaved -->
   <ConfirmDialog
     bind:this={leaveDialog}
-    tone="danger"
+    destructive
     title={t('adminApp.questions.reorder.leaveTitle')}
     confirmLabel={t('adminApp.questions.reorder.leaveConfirm')}
     onConfirm={() => {

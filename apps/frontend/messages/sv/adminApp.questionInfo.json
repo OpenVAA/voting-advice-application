@@ -5,12 +5,12 @@
     "selectElection": "Välj val",
     "selectQuestions": "Välj frågor",
     "noQuestions": "Inga åsiktsfrågor hittades för detta val",
-    "errorLoadingQuestions": "Valets frågor kunde inte läsas in. Ladda om sidan för att försöka igen.",
     "generate": {
       "button": "Generera frågeinformation",
       "buttonLoading": "Genererar...",
       "allQuestions": "Alla åsiktsfrågor",
-      "selectedQuestions": "Valda frågor"
+      "selectedQuestions": "Valda frågor",
+      "failed": "Jobbet kunde inte startas. Försök igen."
     },
     "options": {
       "heading": "Genereringsalternativ",
@@ -34,8 +34,6 @@
       "placeholder": "Svenska kommunalval 2026"
     },
     "validation": {
-      "noElection": "Välj ett val",
-      "noQuestions": "Välj minst en fråga",
       "noOperations": "Välj minst ett genereringsalternativ"
     }
   }

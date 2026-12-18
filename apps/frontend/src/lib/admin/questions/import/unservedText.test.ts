@@ -86,7 +86,7 @@ describe('withStoredUnservedText', () => {
 
   it('turns a plain-string label into the default locale with the stored unserved keys', () => {
     const result = withStoredUnservedText(
-      items([], [{ external_id: 'q-1', choices: [{ id: 1, label: 'Yes' }] }]),
+      items([], [{ external_id: 'q-1', choices: [{ id: '1', label: 'Yes' }] }]),
       text,
       'en'
     );

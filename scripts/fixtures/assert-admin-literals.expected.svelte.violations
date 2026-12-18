@@ -1,10 +1,10 @@
 # The exact findings `node scripts/assert-admin-literals.mjs --self-test` must report against
 # `assert-admin-literals.input.svelte`, in line order, one `path:line: rule` per line. The page segment's two
-# English `error()` calls and every line of its POSITIVE block are here exactly once; the `.ts` segment's two
-# English calls are here, the multi-line one at the line of `error(`; the kit directory's paragraph is here,
-# because the kit is scanned. No line of the NEGATIVE block, no commented-out call, no `t()` message, no
-# `console.error` / `log.error` call, no line of the test file, of the out-of-scope page or of the header
-# comment is here.
+# English `error()` calls and every line of its POSITIVE block, the admin kit's text props included, are here
+# exactly once; the `.ts` segment's two English calls are here, the multi-line one at the line of `error(`; the
+# kit directory's paragraph is here, because the kit is scanned. No line of the NEGATIVE block, no
+# commented-out call, no `t()` message, no `console.error` / `log.error` call, no line of the test file, of the
+# out-of-scope page or of the header comment is here.
 scripts/fixtures/assert-admin-literals.input.svelte:15: error-message
 scripts/fixtures/assert-admin-literals.input.svelte:16: error-message
 scripts/fixtures/assert-admin-literals.input.svelte:26: markup-text
@@ -16,6 +16,10 @@ scripts/fixtures/assert-admin-literals.input.svelte:31: attribute-text
 scripts/fixtures/assert-admin-literals.input.svelte:33: markup-text
 scripts/fixtures/assert-admin-literals.input.svelte:35: markup-text
 scripts/fixtures/assert-admin-literals.input.svelte:37: markup-text
-scripts/fixtures/assert-admin-literals.input.svelte:59: error-message
-scripts/fixtures/assert-admin-literals.input.svelte:61: error-message
-scripts/fixtures/assert-admin-literals.input.svelte:73: markup-text
+scripts/fixtures/assert-admin-literals.input.svelte:38: attribute-text
+scripts/fixtures/assert-admin-literals.input.svelte:39: attribute-text
+scripts/fixtures/assert-admin-literals.input.svelte:40: attribute-text
+scripts/fixtures/assert-admin-literals.input.svelte:41: attribute-text
+scripts/fixtures/assert-admin-literals.input.svelte:64: error-message
+scripts/fixtures/assert-admin-literals.input.svelte:66: error-message
+scripts/fixtures/assert-admin-literals.input.svelte:78: markup-text

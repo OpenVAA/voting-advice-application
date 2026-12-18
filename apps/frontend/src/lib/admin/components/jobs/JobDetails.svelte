@@ -131,11 +131,11 @@
     <!-- bind: keep — abortDialog is a $state single ref; read in the trigger's handler -->
     <ConfirmDialog
       bind:this={abortDialog}
-      tone="danger"
+      destructive
       title={t('adminApp.jobs.confirmAbortJob', {
         feature: t(`adminApp.jobs.features.${job.jobType}.title`)
       })}
-      confirmLabel={t('common.continue')}
+      confirmLabel={t('adminApp.jobs.abortJob')}
       onConfirm={handleAbortJob} />
 
     {#if abortError}
@@ -145,16 +145,16 @@
     <!-- Job metadata in a clean grid -->
     <div class="mb-md gap-md grid grid-cols-1 md:grid-cols-3">
       <div class="flex flex-col">
-        <span class="text-secondary text-xs font-medium tracking-wide uppercase">{t('adminApp.jobs.author')}</span>
+        <span class="text-secondary text-sm font-medium tracking-wide uppercase">{t('adminApp.jobs.author')}</span>
         <span class="mt-xs text-sm font-medium">{job.author}</span>
       </div>
       <div class="flex flex-col">
-        <span class="text-secondary text-xs font-medium tracking-wide uppercase">{t('adminApp.jobs.started')}</span>
+        <span class="text-secondary text-sm font-medium tracking-wide uppercase">{t('adminApp.jobs.started')}</span>
         <time class="mt-xs text-sm font-medium" datetime={job.startTime}>{startTime}</time>
       </div>
       {#if job.endTime}
         <div class="flex flex-col">
-          <span class="text-secondary text-xs font-medium tracking-wide uppercase">{t('adminApp.jobs.duration')}</span>
+          <span class="text-secondary text-sm font-medium tracking-wide uppercase">{t('adminApp.jobs.duration')}</span>
           <span class="mt-xs text-sm font-medium">{formatJobDuration(job)}</span>
         </div>
       {/if}
@@ -173,7 +173,7 @@
           <span class="text-secondary text-xs">{abortingProgress}</span>
         </div>
         <ProgressBar progress={job.progress} label="" showPercentage={false} color="accent" size="md" />
-        <div class="text-secondary mt-sm text-xs">
+        <div class="small-info mt-sm">
           {t('adminApp.jobs.abortingInfo')}
         </div>
       </div>

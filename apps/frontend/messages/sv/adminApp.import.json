@@ -334,6 +334,7 @@
       "blank_choice_id": "Ett svarsalternativ har ett tomt id.",
       "invalid_selection_bounds": "Gränserna för svar är inte giltiga: den mindre får inte vara över den större, och båda måste passa antalet svarsalternativ.",
       "missing_normalizable_value": "Varje svarsalternativ i en skalfråga behöver ett värde.",
+      "zero_value_range": "Värdena måste skilja sig åt: en skala behöver minst två olika värden, och ett talintervall ett lägsta och ett högsta värde som skiljer sig åt.",
       "image_omitted": "Bilden exporteras inte.",
       "conflicting_value": "Kolumnen {column} och JSON-cellen {cell} ger olika värden för {path}.",
       "unknown_choice_id": "Frågan har inget svarsalternativ med id:t {id}.",

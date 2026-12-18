@@ -5,12 +5,12 @@
     "selectElection": "Vælg valg",
     "selectQuestions": "Vælg spørgsmål",
     "noQuestions": "Ingen meningsspørgsmål fundet for dette valg",
-    "errorLoadingQuestions": "Valgets spørgsmål kunne ikke indlæses. Genindlæs siden for at prøve igen.",
     "generate": {
       "button": "Generér spørgsmålsinformation",
       "buttonLoading": "Genererer...",
       "allQuestions": "Alle meningsspørgsmål",
-      "selectedQuestions": "Valgte spørgsmål"
+      "selectedQuestions": "Valgte spørgsmål",
+      "failed": "Jobbet kunne ikke startes. Prøv igen."
     },
     "options": {
       "heading": "Genereringsindstillinger",
@@ -34,8 +34,6 @@
       "placeholder": "Danske kommunalvalg 2025"
     },
     "validation": {
-      "noElection": "Vælg venligst et valg",
-      "noQuestions": "Vælg mindst ét spørgsmål",
       "noOperations": "Vælg mindst én genereringsmulighed"
     }
   }

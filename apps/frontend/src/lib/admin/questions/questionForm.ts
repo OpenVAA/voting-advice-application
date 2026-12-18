@@ -1,4 +1,4 @@
-import { INTERCHANGE_QUESTION_TYPES } from '@openvaa/app-shared';
+import { CHOICE_QUESTION_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { mergeLocalizedField } from '#lib/admin/contestants/localizedField.ts';
 import { MAX_INFO_LENGTH, MAX_NAME_LENGTH } from '#lib/admin/questions/categoryForm.ts';
 import { CHOICE_ID_PATTERN, newChoiceId } from '#lib/admin/questions/choiceId.ts';
@@ -11,19 +11,14 @@ import type { SettingRule } from '#lib/admin/questions/questionSafety.ts';
 /**
  * The question editor's form: the posted inputs read into a model, the model validated into field codes, a stored question mapped to the model, and the model turned into the smallest write. The browser and the server use the same functions, so they never disagree about what a form says.
  *
- * Input names: `name.<locale>`, `short_name.<locale>`, `info.<locale>`, `type`, `category_id`, the hidden `choices.order` (a JSON array of `{ key, id }` in display order), `choices.<key>.label.<locale>`, `choices.<key>.value`, `settings.<customDataKey>`, the checkboxes `allowOpen` and `required`, and the checkbox groups `election_ids`, `constituency_ids` and `entity_type`. Choice inputs are named by a form-local key, never by the choice id, which may contain a dot and must keep its JSON type. Errors are codes, never text.
+ * Input names: `name.<locale>`, `short_name.<locale>`, `info.<locale>`, `type`, `category_id`, the hidden `choices.order` (a JSON array of `{ key, id }` in display order), `choices.<key>.label.<locale>`, `choices.<key>.value`, `settings.<customDataKey>`, the checkboxes `allowOpen` and `required`, and the checkbox groups `election_ids`, `constituency_ids` and `entity_type`. Choice inputs are named by a form-local key, never by the choice id, which may contain a dot. Errors are codes, never text.
  */
 
 /** A question type. */
 export type QuestionType = AdminQuestionEditorRow['type'];
 
 /** The question types whose answers pick from choices. */
-export const CHOICE_TYPES: ReadonlyArray<QuestionType> = [
-  'singleChoiceOrdinal',
-  'singleChoiceCategorical',
-  'multipleChoiceCategorical',
-  'preferenceOrder'
-];
+export const CHOICE_TYPES: ReadonlyArray<QuestionType> = Object.values(CHOICE_QUESTION_TYPE);
 
 /** The `custom_data` keys each type's settings are stored under, each posted as `settings.<key>`. */
 export const TYPE_SETTING_KEYS: Readonly<Record<QuestionType, ReadonlyArray<string>>> = {
@@ -51,6 +46,9 @@ const LOCALIZED_FIELDS = { name: MAX_NAME_LENGTH, short_name: MAX_NAME_LENGTH, i
 /** A localized field of the form. */
 type LocalizedFieldKey = keyof typeof LOCALIZED_FIELDS;
 
+/** The fewest choices a choice question needs. */
+export const MIN_CHOICES = 2;
+
 /** The most choices a question may have. */
 export const MAX_CHOICES = 100;
 
@@ -61,7 +59,7 @@ const CHOICE_KEY_PATTERN = /^[A-Za-z0-9_-]+$/;
 const NUMBER_PATTERN = /^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/;
 
 /** One choice as the form holds it: its form-local key, its id as stored or generated, its label by locale and the raw text of its ordinal value. */
-export type FormChoice = { key: string; id: string | number; label: Record<string, string>; value: string };
+export type FormChoice = { key: string; id: string; label: Record<string, string>; value: string };
 
 /** The form's contents, in the browser while it is edited and on the server once it is posted. */
 export type QuestionFormModel = {
@@ -146,7 +144,7 @@ export type CustomDataPatch = { set: Record<string, unknown>; remove: Array<stri
  * Texts are trimmed; a localized input in a locale outside `locales` is ignored. A checkbox is true when posted. The settings read are those of the posted type. A checkbox group with nothing checked is `null`.
  * @param form - The posted form.
  * @param locales - The project's locales.
- * @returns The model, or `null` when the post is structurally malformed: a `choices.order` that is not a JSON array of `{ key, id }`, a duplicate choice id or key, or a choice input whose key is not in the order.
+ * @returns The model, or `null` when the post is structurally malformed: a `choices.order` that is not a JSON array of `{ key, id }` with a non-blank text `id`, a duplicate choice id or key, or a choice input whose key is not in the order.
  */
 export function readQuestionForm(form: FormData, locales: ReadonlyArray<string>): QuestionFormModel | null {
   const type = questionTypeOf(textOf(form.get('type')) ?? '');
@@ -191,7 +189,7 @@ export function parseQuestionForm(form: FormData, options: QuestionFormOptions):
  *
  * - `nameMissing` (`language`) for a blank default-locale name; `tooLong` (`max`) for a text over its bound.
  * - `typeMissing` for no type; `categoryMissing` for no category or one outside the project; `unknownScope` for an election, constituency or entity type outside what the form offers.
- * - For a choice type: `choicesTooFew` under two choices and `choicesTooMany` (`max`) over {@link MAX_CHOICES}; `choiceLabelMissing` (`position`, `language`) for a blank default-locale label and `tooLong` (`max`) for a label over the name's bound in any locale; for an ordinal question `choiceValueMissing` (`position`) for a value that is not a number, and `scaleFlat` when every value is the same; for a ranking question `rankingIdsNotText` (`positions`) when a choice's id is a number, which the database refuses for that type and the form cannot change.
+ * - For a choice type: `choicesTooFew` under {@link MIN_CHOICES} choices and `choicesTooMany` (`max`) over {@link MAX_CHOICES}; `choiceLabelMissing` (`position`, `language`) for a blank default-locale label and `tooLong` (`max`) for a label over the name's bound in any locale; for an ordinal question `choiceValueMissing` (`position`) for a value that is not a number, and `scaleFlat` when every value is the same; for a ranking question `rankingIdsNotText` (`positions`) when a choice's id is a number, which the database refuses for that type and the form cannot change.
  * - For the settings: `notNumber`, `wholeNumber`, `atLeast` (`min`), `atMost` (`max`), `minAboveMax`, and for a number question `rangeEmpty` when the lowest equals the highest value. A bound pair's error is shown on its lower bound.
  * @param model - The model.
  * @param options - The project's locales, default locale, categories, elections and constituencies.
@@ -411,15 +409,13 @@ function buildChoices(
 ): Array<AdminChoice> | null {
   if (!model.type || !CHOICE_TYPES.includes(model.type)) return null;
   const ordinal = model.type === 'singleChoiceOrdinal';
-  const byId = new Map((stored ?? []).map((choice) => [idKey(choice.id), choice]));
-  const usedIds: Array<string | number> = [...byId.values()]
-    .map(({ id }) => id)
-    .concat(model.choices.map(({ id }) => id));
+  const byId = new Map((stored ?? []).map((choice) => [choice.id, choice]));
+  const usedIds = [...byId.keys(), ...model.choices.map(({ id }) => id)];
   return model.choices.map((choice) => {
-    const previous = byId.get(idKey(choice.id));
+    const previous = byId.get(choice.id);
     const value = ordinal ? { normalizableValue: Number(choice.value) } : {};
     if (!previous) {
-      const id = typeof choice.id === 'string' && CHOICE_ID_PATTERN.test(choice.id) ? choice.id : newChoiceId(usedIds);
+      const id = CHOICE_ID_PATTERN.test(choice.id) ? choice.id : newChoiceId(usedIds);
       usedIds.push(id);
       return { id, label: mergeLocalizedField(null, choice.label, locales) ?? {}, ...value };
     }
@@ -449,7 +445,7 @@ function mergedLabel(
 /** The errors of a choice question's choices: the editor's own rules on count and labels, and the voter-safety rules of {@link questionSafetyIssues}. */
 function choiceErrors(model: QuestionFormModel, defaultLocale: string): Array<QuestionFormError> {
   const errors: Array<QuestionFormError> = [];
-  if (model.choices.length < 2) errors.push({ field: 'choices', code: 'choicesTooFew' });
+  if (model.choices.length < MIN_CHOICES) errors.push({ field: 'choices', code: 'choicesTooFew' });
   else if (model.choices.length > MAX_CHOICES)
     errors.push({ field: 'choices', code: 'choicesTooMany', params: { max: MAX_CHOICES } });
   const ordinal = model.type === 'singleChoiceOrdinal';
@@ -498,7 +494,8 @@ function settingErrors(model: QuestionFormModel, type: QuestionType): Array<Ques
     [rule.lower]: checkedSetting(model, rule.lower, rule.lowerRule, errors),
     [rule.upper]: checkedSetting(model, rule.upper, rule.upperRule, errors)
   };
-  for (const { code, key } of questionSafetyIssues({ type, settings }))
+  const choices = model.choices.map(({ id }) => ({ id }));
+  for (const { code, key } of questionSafetyIssues({ type, choices, settings }))
     if ((code === 'minAboveMax' || code === 'rangeEmpty') && key) errors.push({ field: `settings:${key}`, code });
   return errors;
 }
@@ -550,10 +547,9 @@ function readChoices(form: FormData, locales: ReadonlyArray<string>): Array<Form
     if (typeof entry !== 'object' || entry === null) return null;
     const { key, id } = entry as Record<string, unknown>;
     if (typeof key !== 'string' || !CHOICE_KEY_PATTERN.test(key) || keys.has(key)) return null;
-    if (!((typeof id === 'string' && id.trim() !== '') || (typeof id === 'number' && Number.isFinite(id)))) return null;
-    if (ids.has(idKey(id))) return null;
+    if (typeof id !== 'string' || id.trim() === '' || ids.has(id)) return null;
     keys.add(key);
-    ids.add(idKey(id));
+    ids.add(id);
     const label: Record<string, string> = {};
     for (const locale of locales) {
       const text = form.get(`choices.${key}.label.${locale}`);
@@ -574,11 +570,6 @@ function readChoices(form: FormData, locales: ReadonlyArray<string>): Array<Form
 function effectiveAllowOpen(row: Pick<AdminQuestionEditorRow, 'custom_data' | 'allow_open'>): boolean {
   const override = row.custom_data?.[ALLOW_OPEN_KEY];
   return typeof override === 'boolean' ? override : (row.allow_open ?? true);
-}
-
-/** A choice id as compared for uniqueness: its JSON form, so the number 1 and the text "1" differ. */
-function idKey(id: string | number): string {
-  return JSON.stringify(id);
 }
 
 /** Whether two JSON values are the same, ignoring the order of object keys. */
@@ -617,7 +608,7 @@ function allWithin(ids: ReadonlyArray<string> | null, allowed: ReadonlyArray<str
 
 /** The question type a text names exactly, or empty. */
 function questionTypeOf(value: string): QuestionType | '' {
-  return (INTERCHANGE_QUESTION_TYPES as ReadonlyArray<string>).includes(value) ? (value as QuestionType) : '';
+  return (Object.values(QUESTION_TYPE) as Array<string>).includes(value) ? (value as QuestionType) : '';
 }
 
 /** The posted texts of one localized field in the project's locales, trimmed; a non-text input counts as an empty text. */

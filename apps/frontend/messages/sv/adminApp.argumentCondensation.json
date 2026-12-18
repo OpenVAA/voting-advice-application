@@ -10,14 +10,9 @@
       "selectElection": "Välj val",
       "selectElectionPlaceholder": "Välj ett val...",
       "selectedQuestions": "Generera argument endast för valda frågor",
-      "questionType": "Frågeval",
       "selectAll": "Välj alla",
       "unselectAll": "Avmarkera alla",
-      "loadingQuestionsFailed": "Valets frågor kunde inte läsas in. Ladda om sidan för att försöka igen.",
-      "reasons": {
-        "noElection": "Välj ett val först.",
-        "noQuestions": "Välj minst en fråga."
-      }
+      "failed": "Jobbet kunde inte startas. Försök igen."
     }
   }
 }

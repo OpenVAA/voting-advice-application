@@ -3,7 +3,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { readCsv, writeCsv } from './csv';
+import { decodeUtf8Text, readCsv, writeCsv } from './csv';
 
 const BOM = [0xef, 0xbb, 0xbf];
 
@@ -134,5 +134,15 @@ describe('readCsv', () => {
 
   it('answers unclosed_quote for a quoted field that is never closed', () => {
     expect(readCsv(encode('id,current\na,"open'))).toEqual({ success: false, code: 'unclosed_quote' });
+  });
+});
+
+describe('decodeUtf8Text', () => {
+  it('drops a leading byte order mark', () => {
+    expect(decodeUtf8Text(new Uint8Array([...BOM, ...encode('{"a":1}')]))).toBe('{"a":1}');
+  });
+
+  it('answers undefined for bytes that are not UTF-8', () => {
+    expect(decodeUtf8Text(new Uint8Array([0xe4, 0x0a]))).toBeUndefined();
   });
 });

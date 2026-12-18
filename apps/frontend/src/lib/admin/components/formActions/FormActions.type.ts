@@ -2,93 +2,115 @@ import type { Snippet } from 'svelte';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { StatusBannerTone } from '../statusBanner';
 
-export type FormActionsProps = SvelteHTMLElements['div'] & {
+export type FormActionsProps = SvelteHTMLElements['div'] &
+  FormActionsDisabledReasonProps & {
+    /**
+     * The text of the primary Save button.
+     */
+    submitLabel: string;
+    /**
+     * The type of Save: `submit` submits `form` or the enclosing form, `button` calls `onSubmit`. @default 'submit'
+     */
+    submitType?: 'submit' | 'button';
+    /**
+     * The id of the form Save submits, when the row is outside it.
+     */
+    form?: string;
+    /**
+     * Called when Save is pressed while enabled.
+     */
+    onSubmit?: () => void;
+    /**
+     * The id of Save.
+     */
+    submitId?: string;
+    /**
+     * Whether the save is running: Save shows loading and Cancel is disabled. @default false
+     */
+    pending?: boolean;
+    /**
+     * Whether Save is disabled. With a reason it stays focusable and is described by it. @default false
+     */
+    submitDisabled?: boolean;
+    /**
+     * Called when Save is pressed while disabled with a reason, for example to move focus to the field that needs attention.
+     */
+    onDisabledPress?: () => void;
+    /**
+     * The text of Cancel. @default t('common.cancel')
+     */
+    cancelLabel?: string;
+    /**
+     * Where Cancel leads. With it, Cancel is a link.
+     */
+    cancelHref?: string;
+    /**
+     * Called when Cancel is pressed, when it has no `cancelHref`. Without either, there is no Cancel.
+     */
+    onCancel?: () => void;
+    /**
+     * The outcome of the latest save, shown in a banner above the buttons.
+     */
+    status?: FormStatus;
+    /**
+     * Whether the status banner is a live region. A caller that remounts the form passes `false`: the banner is then a visible, dismissible copy, and the caller announces the status from an always-mounted live region of its own. @default true
+     */
+    statusLive?: boolean;
+    /**
+     * Further messages above the status, such as an error summary or a static banner naming why Save is disabled.
+     */
+    messages?: Snippet;
+    /**
+     * Whether the row sticks to the bottom of the viewport while its container is on screen. @default true
+     */
+    sticky?: boolean;
+    /**
+     * The test id of Save.
+     */
+    submitTestId?: string;
+    /**
+     * The test id of Cancel.
+     */
+    cancelTestId?: string;
+    /**
+     * The test id of the status banner; its dismiss button gets this id with `-dismiss`.
+     */
+    statusTestId?: string;
+  };
+
+/**
+ * The outcome of a save, as `FormActions` shows it.
+ */
+export type FormStatus = {
   /**
-   * The text of the primary Save button.
+   * The sentence saying what the save did.
    */
-  submitLabel: string;
+  message: string;
   /**
-   * The type of Save: `submit` submits `form` or the enclosing form, `button` calls `onSubmit`. @default 'submit'
+   * The tone of the banner. @default 'success'
    */
-  submitType?: 'submit' | 'button';
+  tone?: StatusBannerTone;
   /**
-   * The id of the form Save submits, when the row is outside it.
+   * What a dismissal of the status hides, new per save so that an identical outcome shows again. @default the status object itself
    */
-  form?: string;
-  /**
-   * Called when Save is pressed while enabled.
-   */
-  onSubmit?: () => void;
-  /**
-   * The id of Save.
-   */
-  submitId?: string;
-  /**
-   * Whether the save is running: Save shows loading and Cancel is disabled. @default false
-   */
-  pending?: boolean;
-  /**
-   * Whether Save is disabled. With a reason it stays focusable and is described by it. @default false
-   */
-  submitDisabled?: boolean;
-  /**
-   * The sentence saying why Save is disabled, shown as Save's tooltip while it is.
-   */
-  submitDisabledReason?: string;
-  /**
-   * The id of a reason element the caller renders itself, such as a static banner or a sentence in `messages`, for a reason that must stay on the page. With it, `submitDisabledReason` is not used.
-   */
-  submitDisabledReasonId?: string;
-  /**
-   * Called when Save is pressed while disabled with a reason, for example to move focus to the field that needs attention.
-   */
-  onDisabledPress?: () => void;
-  /**
-   * The text of Cancel. @default t('common.cancel')
-   */
-  cancelLabel?: string;
-  /**
-   * Where Cancel leads. With it, Cancel is a link.
-   */
-  cancelHref?: string;
-  /**
-   * Called when Cancel is pressed, when it has no `cancelHref`. Without either, there is no Cancel.
-   */
-  onCancel?: () => void;
-  /**
-   * The outcome of the latest save, shown in a banner above the buttons.
-   */
-  status?: string;
-  /**
-   * The tone of the status banner. @default 'success'
-   */
-  statusTone?: StatusBannerTone;
-  /**
-   * What a dismissal of the status hides, new per save so that an identical outcome shows again. @default `status`
-   */
-  statusKey?: unknown;
-  /**
-   * Whether the status banner is a live region. A caller that remounts the form passes `false`: the banner is then a visible, dismissible copy, and the caller announces the status from an always-mounted live region of its own. @default true
-   */
-  statusLive?: boolean;
-  /**
-   * Further messages above the status, such as an error summary or a static banner naming why Save is disabled.
-   */
-  messages?: Snippet;
-  /**
-   * Whether the row sticks to the bottom of the viewport while its container is on screen. @default true
-   */
-  sticky?: boolean;
-  /**
-   * The test id of Save.
-   */
-  submitTestId?: string;
-  /**
-   * The test id of Cancel.
-   */
-  cancelTestId?: string;
-  /**
-   * The test id of the status banner; its dismiss button gets this id with `-dismiss`.
-   */
-  statusTestId?: string;
+  key?: unknown;
 };
+
+/**
+ * The reason Save is disabled, as a sentence or as the id of an element the caller renders, but not both.
+ */
+type FormActionsDisabledReasonProps =
+  | {
+      /**
+       * The sentence saying why Save is disabled, shown as Save's tooltip while it is.
+       */
+      submitDisabledReason?: string;
+      submitDisabledReasonId?: never;
+    }
+  | {
+      /**
+       * The id of a reason element the caller renders itself, such as a static banner or a sentence in `messages`, for a reason that must stay on the page.
+       */
+      submitDisabledReasonId?: string;
+      submitDisabledReason?: never;
+    };

@@ -58,8 +58,7 @@ One question category's form: its names, description, type and scope. A save sta
           elections={data.elections}
           constituencies={data.constituencies}
           {form}
-          status={saved}
-          statusKey={form} />
+          status={saved ? { message: saved, key: form } : undefined} />
       {/key}
     {/if}
   </div>

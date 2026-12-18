@@ -135,7 +135,7 @@ describe('ActionResultReport', () => {
       const button = one(target, `${REPORT}-dismiss`);
       expect(button.tagName).toBe('BUTTON');
       expect(button.getAttribute('type')).toBe('button');
-      expect(button.getAttribute('aria-label')).toBe('adminApp.kit.statusBanner.dismiss');
+      expect(button.getAttribute('aria-label')).toBe('adminApp.components.statusBanner.dismiss');
       expect(button.parentElement?.contains(one(target, `${REPORT}-heading`))).toBe(true);
       button.click();
       flushSync();

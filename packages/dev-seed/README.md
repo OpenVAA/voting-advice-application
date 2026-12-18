@@ -358,8 +358,8 @@ from there; an absolute path, as above, avoids that.
   `elections: []` stores "all elections, later ones included", and the
   full-fanout default never overrides it.
 - **What is written as stated.** `draft`, `custom_data`, `choices` and the
-  other keys are written as the file states them; an absent `draft` leaves the
-  row published.
+  other keys are written as the file states them; an absent `draft` writes the
+  row as a draft, as the Admin App import does.
 - **An invalid file is refused before any write,** with one message listing
   each issue's code at its path (and the table form's row and column).
 - **Teardown** is by prefix, like any seeded rows:
@@ -368,8 +368,11 @@ from there; an absolute path, as above, avoids that.
 ## Authoring Custom Templates
 
 Custom templates are plain TypeScript, JavaScript, or JSON files. The
-`--template` flag loads any file with a `.ts`, `.js`, or `.json` extension OR
-any path starting with `./`, `/`, or `../`.
+`--template` flag loads any file with a `.ts`, `.js`, `.json` or `.csv`
+extension OR any path starting with `./`, `/`, or `../`; a `.json` whose
+`format` is `openvaa-questions`, and any `.csv`, is a question interchange file
+rather than a template (see
+[Loading a question interchange file](#loading-a-question-interchange-file)).
 
 ### Worked example: mixing `fixed[]` + `count` (TMPL-03)
 

@@ -1,6 +1,15 @@
+import {
+  CHOICE_QUESTION_TYPE,
+  ENTITY_TYPE,
+  numberRangeIssues,
+  ordinalScaleIssues,
+  QUESTION_CATEGORY_TYPE,
+  QUESTION_TYPE,
+  selectionBoundsIssues,
+  selectionBoundsRulesFor
+} from '@openvaa/data';
 import { z } from 'zod';
 import { getCustomDataBounds } from '../customDataBounds';
-import type { EntityType, QuestionCategoryType, QuestionType } from '@openvaa/data';
 
 /**
  * The question interchange format, version 1: one document of question categories and questions that the import, the export and dev-seed share.
@@ -18,48 +27,6 @@ export const QUESTION_INTERCHANGE_VERSION = 1;
 
 /** The versions this module reads. */
 export const SUPPORTED_QUESTION_INTERCHANGE_VERSIONS = [1] as const;
-
-/** The question types, as the database's `question_type` enum names them. */
-export const INTERCHANGE_QUESTION_TYPES = [
-  'text',
-  'number',
-  'boolean',
-  'image',
-  'date',
-  'multipleText',
-  'singleChoiceOrdinal',
-  'singleChoiceCategorical',
-  'multipleChoiceCategorical',
-  'preferenceOrder'
-] as const;
-
-/** A question type. */
-export type InterchangeQuestionType = (typeof INTERCHANGE_QUESTION_TYPES)[number];
-
-/** The question types that hold choices, for which the database requires at least two. */
-export const INTERCHANGE_CHOICE_QUESTION_TYPES = [
-  'singleChoiceOrdinal',
-  'singleChoiceCategorical',
-  'multipleChoiceCategorical',
-  'preferenceOrder'
-] as const satisfies ReadonlyArray<InterchangeQuestionType>;
-
-/** The category types, as the database's `category_type` enum names them. */
-export const INTERCHANGE_CATEGORY_TYPES = ['info', 'opinion'] as const;
-
-/** The entity types an `entity_type` list may name, as the database's `entity_type` enum names them. */
-export const INTERCHANGE_ENTITY_TYPES = ['candidate', 'organization', 'faction', 'alliance'] as const;
-
-/** Whether two types are the same, in both directions. */
-type Equals<TA, TB> = [TA] extends [TB] ? ([TB] extends [TA] ? true : false) : false;
-
-/** The lists equal the data package's types, so a type added to either fails to compile here. */
-const listsEqualDataTypes: [
-  Equals<InterchangeQuestionType, QuestionType>,
-  Equals<(typeof INTERCHANGE_CATEGORY_TYPES)[number], QuestionCategoryType>,
-  Equals<(typeof INTERCHANGE_ENTITY_TYPES)[number], EntityType>
-] = [true, true, true];
-void listsEqualDataTypes;
 
 /**
  * The keys a document refuses with `forbidden_key`: the columns the database owns (`id`, `project_id`, `created_at`, `updated_at`, the last of which also guards concurrent edits), the uuid-bearing columns the format replaces with external-id references (`category_id` by `category`, `election_ids` by `elections`, `constituency_ids` by `constituencies`), and `image`, whose stored paths carry project and row uuids.
@@ -110,11 +77,11 @@ const OptionalJsonObjectSchema = /* @__PURE__ */ JsonObjectSchema.optional();
 const OptionalBooleanSchema = /* @__PURE__ */ z.boolean().optional();
 const OptionalReferencesSchema = /* @__PURE__ */ z.array(ReferenceSchema).optional();
 const OptionalElectionRoundsSchema = /* @__PURE__ */ z.array(/* @__PURE__ */ z.number().int()).optional();
-const OptionalEntityTypesSchema = /* @__PURE__ */ z.array(/* @__PURE__ */ z.enum(INTERCHANGE_ENTITY_TYPES)).optional();
+const OptionalEntityTypesSchema = /* @__PURE__ */ z.array(/* @__PURE__ */ z.enum(ENTITY_TYPE)).optional();
 
-/** One choice of a choice question. A label is text by locale, or plain text as some stored rows hold it. */
+/** One choice of a choice question. The id is a string, as `@openvaa/data` requires; a label is text by locale, or plain text as some stored rows hold it. */
 const ChoiceSchema = /* @__PURE__ */ z.strictObject({
-  id: /* @__PURE__ */ z.union([/* @__PURE__ */ z.string(), /* @__PURE__ */ z.number()]),
+  id: /* @__PURE__ */ z.string(),
   label: /* @__PURE__ */ z.union([LocalizedStringSchema, /* @__PURE__ */ z.string()]),
   normalizableValue: /* @__PURE__ */ z.number().optional()
 });
@@ -129,7 +96,7 @@ export const InterchangeCategorySchema = /* @__PURE__ */ z.strictObject({
   sort_order: OptionalFiniteNumberSchema,
   subtype: OptionalTextSchema,
   custom_data: OptionalJsonObjectSchema,
-  category_type: /* @__PURE__ */ z.enum(INTERCHANGE_CATEGORY_TYPES).optional(),
+  category_type: /* @__PURE__ */ z.enum(QUESTION_CATEGORY_TYPE).optional(),
   draft: OptionalBooleanSchema,
   elections: OptionalReferencesSchema,
   constituencies: OptionalReferencesSchema,
@@ -140,7 +107,7 @@ export const InterchangeCategorySchema = /* @__PURE__ */ z.strictObject({
 /** A question's keys before the per-type preflight; the import's patch schema is derived from it. */
 export const QuestionObjectSchema = /* @__PURE__ */ z.strictObject({
   external_id: ExternalIdSchema,
-  type: /* @__PURE__ */ z.enum(INTERCHANGE_QUESTION_TYPES),
+  type: /* @__PURE__ */ z.enum(QUESTION_TYPE),
   category: ReferenceSchema,
   name: OptionalLocalizedSchema,
   short_name: OptionalLocalizedSchema,
@@ -160,7 +127,7 @@ export const QuestionObjectSchema = /* @__PURE__ */ z.strictObject({
   entity_type: OptionalEntityTypesSchema
 });
 
-/** A question, with the per-type preflight that mirrors the database's `validate_question_choices` trigger. */
+/** A question, with the per-type preflight that refuses what the database's `validate_question_choices` trigger or `@openvaa/data`'s question constructors refuse. */
 export const InterchangeQuestionSchema = /* @__PURE__ */ QuestionObjectSchema.superRefine((question, ctx) => {
   for (const { code, path, params } of choiceIssues(question)) {
     ctx.addIssue({ code: 'custom', path, params: { code, ...params } });
@@ -200,12 +167,20 @@ type ChoiceIssue = {
 };
 
 /**
- * The per-type preflight of one question, mirroring `validate_question_choices`: choices are required on the choice types and refused on the others, there are at least two, their ids are unique as JSON values, a ranking's ids are non-blank strings, an ordinal choice has a `normalizableValue`, and the `minSelections` / `maxSelections` bounds in `custom_data` of a multiple-choice or ranking question are whole numbers within the trigger's limits with the minimum not above the maximum.
+ * The per-type preflight of one question. Choices are required on the choice types and refused on the others; there are at least two, their ids are unique and non-blank, and an ordinal choice has a `normalizableValue`, as `validate_question_choices` requires. The value rules of `@openvaa/data` follow: an ordinal question's values, and a number question's `min` and `max` in `custom_data`, must not form an empty range (`zero_value_range`), and the `minSelections` / `maxSelections` bounds in `custom_data` of a multiple-choice or ranking question must pass `selectionBoundsIssues`.
  */
 function choiceIssues(question: z.infer<typeof QuestionObjectSchema>): Array<ChoiceIssue> {
   const { type, choices } = question;
-  const isChoiceType = (INTERCHANGE_CHOICE_QUESTION_TYPES as ReadonlyArray<string>).includes(type);
-  if (!isChoiceType) return choices === undefined ? [] : [{ code: 'choices_not_allowed', path: ['choices'] }];
+  const isChoiceType = (Object.values(CHOICE_QUESTION_TYPE) as Array<string>).includes(type);
+  if (!isChoiceType) {
+    const issues: Array<ChoiceIssue> = [];
+    if (choices !== undefined) issues.push({ code: 'choices_not_allowed', path: ['choices'] });
+    if (type === QUESTION_TYPE.Number) {
+      const { min, max } = getCustomDataBounds(question.custom_data);
+      if (numberRangeIssues(min, max).length) issues.push({ code: 'zero_value_range', path: ['custom_data', 'max'] });
+    }
+    return issues;
+  }
   if (choices === undefined) return [{ code: 'choices_required', path: ['choices'] }];
 
   const issues: Array<ChoiceIssue> = [];
@@ -213,49 +188,40 @@ function choiceIssues(question: z.infer<typeof QuestionObjectSchema>): Array<Cho
     issues.push({ code: 'too_few_choices', path: ['choices'], params: { count: choices.length } });
 
   const seen = new Set<string>();
+  const values: Array<number> = [];
   choices.forEach(({ id, normalizableValue }, index) => {
-    const key = JSON.stringify(id);
-    if (seen.has(key))
-      issues.push({ code: 'duplicate_choice_id', path: ['choices', index, 'id'], params: { id: String(id) } });
-    seen.add(key);
-    if (type === 'preferenceOrder' && (typeof id !== 'string' || /^\s*$/.test(id)))
-      issues.push({ code: 'blank_choice_id', path: ['choices', index, 'id'] });
-    if (type === 'singleChoiceOrdinal' && normalizableValue === undefined)
+    if (seen.has(id)) issues.push({ code: 'duplicate_choice_id', path: ['choices', index, 'id'], params: { id } });
+    seen.add(id);
+    if (/^\s*$/.test(id)) issues.push({ code: 'blank_choice_id', path: ['choices', index, 'id'] });
+    if (type !== QUESTION_TYPE.SingleChoiceOrdinal) return;
+    if (normalizableValue === undefined)
       issues.push({ code: 'missing_normalizable_value', path: ['choices', index, 'normalizableValue'] });
+    else values.push(normalizableValue);
   });
+  if (choices.length >= 2 && values.length === choices.length && ordinalScaleIssues(values).length)
+    issues.push({ code: 'zero_value_range', path: ['choices'] });
 
-  if (type === 'preferenceOrder' || type === 'multipleChoiceCategorical')
+  if (type === QUESTION_TYPE.PreferenceOrder || type === QUESTION_TYPE.MultipleChoiceCategorical)
     issues.push(...selectionBoundIssues(type, question.custom_data, choices.length));
   return issues;
 }
 
-/** The bound keys in `custom_data`, with the lowest whole number a multiple-choice question admits for each. */
-const SELECTION_BOUNDS = [
-  { key: 'minSelections', multipleChoiceLowest: 0 },
-  { key: 'maxSelections', multipleChoiceLowest: 1 }
-] as const;
-
 /**
- * The selection-bound findings: a ranking's bounds are whole numbers from 1 to the choice count, a multiple-choice question's minimum at least 0 and maximum at least 1 with no ceiling, and in both the minimum is not above the maximum. An absent or null bound is not checked.
+ * The selection-bound findings, each `invalid_selection_bounds` at its key: a set bound that is not a number, and the issues of `selectionBoundsIssues` under the type's `selectionBoundsRulesFor`. An absent or null bound is not checked.
  */
 function selectionBoundIssues(
-  type: 'preferenceOrder' | 'multipleChoiceCategorical',
+  type: typeof QUESTION_TYPE.PreferenceOrder | typeof QUESTION_TYPE.MultipleChoiceCategorical,
   customData: InterchangeQuestion['custom_data'],
   choiceCount: number
 ): Array<ChoiceIssue> {
-  const issues: Array<ChoiceIssue> = [];
-  const numbers = getCustomDataBounds(customData, { min: 'minSelections', max: 'maxSelections' });
-  for (const { key, multipleChoiceLowest } of SELECTION_BOUNDS) {
-    const raw = customData?.[key];
-    if (raw === undefined || raw === null) continue;
-    const value = key === 'minSelections' ? numbers.min : numbers.max;
-    const valid =
-      value !== undefined &&
-      Number.isInteger(value) &&
-      (type === 'preferenceOrder' ? value >= 1 && value <= choiceCount : value >= multipleChoiceLowest);
-    if (!valid) issues.push({ code: 'invalid_selection_bounds', path: ['custom_data', key] });
-  }
-  if (!issues.length && numbers.min !== undefined && numbers.max !== undefined && numbers.min > numbers.max)
-    issues.push({ code: 'invalid_selection_bounds', path: ['custom_data', 'minSelections'] });
-  return issues;
+  const keys = { min: 'minSelections', max: 'maxSelections' } as const;
+  const bounds = getCustomDataBounds(customData, keys);
+  const invalid = new Set(
+    selectionBoundsIssues(bounds.min, bounds.max, selectionBoundsRulesFor(type, choiceCount)).map(({ key }) => key)
+  );
+  if (customData?.[keys.min] != null && bounds.min === undefined) invalid.add(keys.min);
+  if (customData?.[keys.max] != null && bounds.max === undefined) invalid.add(keys.max);
+  return [keys.min, keys.max].flatMap((key) =>
+    invalid.has(key) ? [{ code: 'invalid_selection_bounds', path: ['custom_data', key] }] : []
+  );
 }

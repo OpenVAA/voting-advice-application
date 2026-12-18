@@ -1,10 +1,20 @@
-import { log } from '@openvaa/app-shared';
+import { log, staticSettings } from '@openvaa/app-shared';
+import { CONDENSATION_LANGUAGES } from '@openvaa/argument-condensation';
 import { fail } from '@sveltejs/kit';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { condenseArguments } from '#lib/server/admin/features/condenseArguments.ts';
 import { requireAdminAction } from '#lib/server/admin/requireAdminAction.ts';
 import type { Actions } from '@sveltejs/kit';
+
+/** The supported locales argument condensation has prompts for. */
+const LANGUAGES: Array<string> = staticSettings.supportedLocales
+  .map(({ code }) => code)
+  .filter((code) => (CONDENSATION_LANGUAGES as ReadonlyArray<string>).includes(code));
+
+export function load() {
+  return { languages: LANGUAGES };
+}
 
 /**
  * Handle form submit from the UI to start condensation.
@@ -18,6 +28,7 @@ export const actions = {
 
       const formData = await request.formData();
       const language = formData.get('language')?.toString() || getLocale();
+      if (!LANGUAGES.includes(language)) return fail(400, { type: 'error', error: 'Unsupported language' });
       const electionId = formData.get('electionId')?.toString();
       const questionIds = formData.getAll('questionIds').map((id) => id.toString());
 

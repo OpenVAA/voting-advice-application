@@ -4,13 +4,13 @@
 --
 -- `admin_question_answers_fit(p_project_id, p_questions)` answers, for each submitted `{external_id, type, choices, custom_data}` naming a question of the project, whether every stored candidate and organization answer of the question fits the submitted values, by the same per-answer test the answer guard on questions applies. It writes nothing, answers no row and raises nothing for a caller without `project.edit_questions`, answers no row for an external id the project lacks, and refuses a `p_questions` that is not an array of objects with 22023.
 --
--- `updated_at` is set by a trigger to the transaction's start time, which is one value for the whole file, so a stale version is written as a date long past. The two functions are reached only through `to_regprocedure` guards and dynamic SQL, so before they exist each assertion fails on its own rather than aborting the file. Every assertion runs as postgres: pg_temp.sqlstate_as switches to the named user for the one statement and back, and answers the statement's SQLSTATE without raising. Every assertion's description begins with `IMPORT: `.
+-- `updated_at` is set by a trigger to the transaction's start time, which is one value for the whole file, so a stale version is written as a date long past. The two functions are reached only through `to_regprocedure` guards and dynamic SQL, so before they exist each assertion fails on its own rather than aborting the file. Every assertion runs as postgres: test_sqlstate_as switches to the named user for the one statement and back, and answers the statement's SQLSTATE without raising. Every assertion's description begins with `IMPORT: `.
 --
 -- Depends on:
--- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, set_test_user, reset_role)
--- - 011-validation-functions.sql (validate_answer_value, multiple_choice_selection_fits)
+-- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_user_grants, set_test_user, reset_role, test_sqlstate_as)
+-- - 011-validation-functions.sql (validate_answer_value, private.multiple_choice_selection_fits)
 -- - 103-questions.sql (question_categories, questions, validate_question_choices)
--- - 105-answers.sql (validate_question_type_change, private.answer_fits_question_change)
+-- - 105-answers.sql (validate_question_type_change, private.question_stored_answers, private.answer_misfit_reason)
 -- - 501-bulk-operations.sql (bulk_import, resolve_external_ref)
 -- - 505-question-rpcs.sql (admin_question_answers_fit, admin_import_questions)
 BEGIN;
@@ -22,7 +22,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (61);
+  plan (62);
 
 SELECT
   create_test_data ();
@@ -172,34 +172,13 @@ CREATE FUNCTION pg_temp.stale (p_kind text, p_external_id text) RETURNS jsonb LA
   SELECT jsonb_build_object('kind', p_kind, 'external_id', p_external_id, 'updated_at', '2000-01-01T00:00:00+00:00');
 $fn$;
 
--- Runs one statement as the named user (or anon) and answers its SQLSTATE, '00000' when it succeeds; the role is back to postgres afterwards either way.
-CREATE FUNCTION pg_temp.sqlstate_as (p_user text, p_sql text) RETURNS text LANGUAGE plpgsql AS $fn$
-DECLARE
-  v_state text;
-BEGIN
-  IF p_user = 'anon' THEN
-    PERFORM set_test_user('anon');
-  ELSE
-    PERFORM set_test_user('authenticated', test_user_id(p_user), test_user_grants(p_user));
-  END IF;
-  BEGIN
-    EXECUTE p_sql;
-    v_state := '00000';
-  EXCEPTION WHEN OTHERS THEN
-    v_state := SQLSTATE;
-  END;
-  PERFORM reset_role();
-  RETURN v_state;
-END;
-$fn$;
-
 -- admin_import_questions on project A as the named user: its SQLSTATE, or 'missing' while the function does not exist.
 CREATE FUNCTION pg_temp.import_as (p_user text, p_data jsonb, p_versions jsonb) RETURNS text LANGUAGE plpgsql AS $fn$
 BEGIN
   IF to_regprocedure('public.admin_import_questions(uuid,jsonb,jsonb)') IS NULL THEN
     RETURN 'missing';
   END IF;
-  RETURN pg_temp.sqlstate_as(
+  RETURN test_sqlstate_as(
     p_user,
     format(
       'SELECT public.admin_import_questions(%L::uuid, %L::jsonb, %L::jsonb)',
@@ -345,7 +324,7 @@ SELECT
 SELECT
   ok (
     to_regprocedure(
-      'private.answer_fits_question_change(jsonb,question_type,jsonb,jsonb,question_type,jsonb,jsonb)'
+      'private.answer_misfit_reason(jsonb,question_type,jsonb,jsonb,question_type,jsonb,jsonb)'
     ) IS NOT NULL,
     'IMPORT: the per-answer test is one private helper'
   );
@@ -1165,7 +1144,7 @@ SELECT
 -- =====================================================================
 SELECT
   is (
-    pg_temp.sqlstate_as (
+    test_sqlstate_as (
       'admin_a',
       format(
         'UPDATE public.questions SET custom_data = %L::jsonb WHERE id = %L',
@@ -1179,7 +1158,7 @@ SELECT
 
 SELECT
   is (
-    pg_temp.sqlstate_as (
+    test_sqlstate_as (
       'admin_a',
       format(
         'UPDATE public.questions SET choices = %L::jsonb WHERE id = %L',
@@ -1193,7 +1172,7 @@ SELECT
 
 SELECT
   is (
-    pg_temp.sqlstate_as (
+    test_sqlstate_as (
       'admin_a',
       format(
         'UPDATE public.questions SET custom_data = %L::jsonb WHERE id = %L',
@@ -1203,6 +1182,26 @@ SELECT
     ),
     '00000',
     'IMPORT: the answer guard accepts the loosening the fits check reports as fitting'
+  );
+
+-- =====================================================================
+-- Scope lists
+-- =====================================================================
+SELECT
+  is (
+    pg_temp.import_result (
+      '{"questions": [{"external_id": "q-a", "elections": null, "constituencies": null}]}'::jsonb,
+      pg_temp.qa_ver ()
+    ) || '|' || (
+      SELECT
+        q.election_ids::text || '|' || q.constituency_ids::text
+      FROM
+        questions q
+      WHERE
+        q.id = pg_temp.n ('QA')::uuid
+    ),
+    '{"questions": {"created": 0, "updated": 1}, "question_categories": {"created": 0, "updated": 0}}|[]|[]',
+    'IMPORT: an item with "elections": null and "constituencies": null stores [], meaning all'
   );
 
 SELECT

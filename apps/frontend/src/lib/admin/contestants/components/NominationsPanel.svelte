@@ -153,7 +153,7 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
               <input type="hidden" name="nominationId" value={nomination.id} />
               <input type="hidden" name="version" value={nomination.updated_at} />
               <FormField
-                kind="text"
+                type="text"
                 id="{uid}-symbol-{nomination.id}"
                 label={t('adminApp.contestants.nominations.fields.symbol')}
                 name="symbol"
@@ -187,7 +187,6 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
               </form>
               <div class="flex flex-wrap">
                 <ButtonWithConfirmation
-                  confirmationType="inline"
                   text={t(
                     nomination.confirmed
                       ? 'adminApp.contestants.nominations.actions.unconfirm'
@@ -246,7 +245,6 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
       <!-- bind: keep — confirmAllDialog is a $state single ref; read in the trigger's handler -->
       <ConfirmDialog
         bind:this={confirmAllDialog}
-        tone="default"
         title={t('adminApp.contestants.nominations.dialogs.confirmAll.title')}
         confirmLabel={t('adminApp.contestants.nominations.actions.confirmAll')}
         onConfirm={() => confirmAllForm?.requestSubmit()}>

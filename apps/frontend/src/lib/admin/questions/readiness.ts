@@ -1,4 +1,5 @@
-import { INTERCHANGE_CHOICE_QUESTION_TYPES } from '@openvaa/app-shared';
+import { CHOICE_QUESTION_TYPE } from '@openvaa/data';
+import { MIN_CHOICES } from '#lib/admin/questions/questionForm.ts';
 import { isBlankText } from '#lib/utils/localizedText.ts';
 import type { AdminQuestionCategoryRow, AdminQuestionRow } from '@openvaa/app-shared';
 
@@ -30,9 +31,6 @@ export type ReadinessReason =
 
 /** The localized fields that are optional but, once written in one locale, required in every one. */
 const OPTIONAL_FIELDS = ['short_name', 'info'] as const;
-
-/** The fewest choices a choice question needs. */
-const MIN_CHOICES = 2;
 
 /**
  * What a question lacks before it may be published.
@@ -98,5 +96,5 @@ function ownReadiness(
 
 /** Whether a question type holds choices. */
 function isChoiceType(type: AdminQuestionRow['type']): boolean {
-  return (INTERCHANGE_CHOICE_QUESTION_TYPES as ReadonlyArray<string>).includes(type);
+  return (Object.values(CHOICE_QUESTION_TYPE) as Array<string>).includes(type);
 }

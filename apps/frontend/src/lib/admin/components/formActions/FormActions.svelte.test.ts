@@ -57,14 +57,14 @@ describe('FormActions', () => {
     const messages = createRawSnippet(() => ({ render: () => '<p data-testid="extra">Extra</p>' }));
     const { target } = await render({
       messages,
-      status: 'Saved.',
+      status: { message: 'Saved.' },
       submitDisabled: true,
       submitDisabledReason: 'No changes to save.',
       onCancel: () => undefined
     });
     const root = byTestId(target, 'actions')!;
     expect(root.getAttribute('role')).toBe('group');
-    expect(root.getAttribute('aria-label')).toBe('adminApp.kit.formActions.label');
+    expect(root.getAttribute('aria-label')).toBe('adminApp.components.formActions.label');
     const extra = byTestId(target, 'extra')!;
     const status = byTestId(target, 'status')!;
     const cancel = byTestId(target, 'cancel')!;
@@ -72,12 +72,12 @@ describe('FormActions', () => {
     expect(follows(extra, status)).toBe(true);
     expect(follows(status, cancel)).toBe(true);
     expect([...target.querySelectorAll('p')].some((p) => p.textContent === 'No changes to save.')).toBe(false);
-    expect(save.getAttribute('title')).toBe('No changes to save.');
+    expect(save.parentElement?.dataset.tip).toBe('No changes to save.');
     expect(document.getElementById(save.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
       'No changes to save.'
     );
     expect(follows(cancel, save)).toBe(true);
-    expect(cancel.parentElement).toBe(save.parentElement);
+    expect(cancel.parentElement).toBe(save.parentElement!.parentElement);
     await expectNoAxeViolations(target);
   });
 
@@ -156,13 +156,9 @@ describe('FormActions', () => {
     await expectNoAxeViolations(target);
   });
 
-  it("uses the caller's reason id and renders no reason line of its own", async () => {
-    const { target } = await render({
-      submitDisabled: true,
-      submitDisabledReason: 'Own reason',
-      submitDisabledReasonId: 'elsewhere'
-    });
-    expect([...target.querySelectorAll('p')].some((p) => p.textContent === 'Own reason')).toBe(false);
+  it("uses the caller's reason id and renders no reason of its own", async () => {
+    const { target } = await render({ submitDisabled: true, submitDisabledReasonId: 'elsewhere' });
+    expect(target.querySelector('.tooltip')).toBeNull();
     expect(byTestId(target, 'save')!.getAttribute('aria-describedby')?.split(' ')[0]).toBe('elsewhere');
   });
 
@@ -175,7 +171,7 @@ describe('FormActions', () => {
     const { target, props } = await render({});
     const status = byTestId(target, 'status')!;
     expect(status.getAttribute('role')).toBe('status');
-    props.status = 'Saved.';
+    props.status = { message: 'Saved.' };
     flushSync();
     await tick();
     expect(status.textContent).toContain('Saved.');
@@ -183,21 +179,21 @@ describe('FormActions', () => {
   });
 
   it('shows the status in a static dismissible banner with statusLive false, in the given tone', async () => {
-    const { target } = await render({ status: 'Refused.', statusTone: 'error', statusLive: false });
+    const { target } = await render({ status: { message: 'Refused.', tone: 'error' }, statusLive: false });
     const status = byTestId(target, 'status')!;
     expect(status.hasAttribute('role')).toBe(false);
     expect(status.querySelector('.border-error')).not.toBeNull();
     expect(byTestId(target, 'status-dismiss')).not.toBeNull();
   });
 
-  it('returns focus to Save when the status is dismissed, and keys the dismissal by statusKey', async () => {
-    const { target, props } = await render({ status: 'Saved.', statusKey: 1 });
+  it('returns focus to Save when the status is dismissed, and keys the dismissal by the status key', async () => {
+    const { target, props } = await render({ status: { message: 'Saved.', key: 1 } });
     byTestId<HTMLButtonElement>(target, 'status-dismiss')!.click();
     flushSync();
     await tick();
     expect(document.activeElement).toBe(byTestId(target, 'save'));
     expect(byTestId(target, 'status')!.textContent?.trim()).toBe('');
-    props.statusKey = 2;
+    props.status = { message: 'Saved.', key: 2 };
     flushSync();
     await tick();
     expect(byTestId(target, 'status')!.textContent).toContain('Saved.');

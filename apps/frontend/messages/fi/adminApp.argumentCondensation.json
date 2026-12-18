@@ -10,14 +10,9 @@
       "selectElection": "Valitse vaalit",
       "selectElectionPlaceholder": "Valitse vaalit...",
       "selectedQuestions": "Luo argumentteja vain valituille kysymyksille",
-      "questionType": "Kysymysten valinta",
       "selectAll": "Valitse kaikki",
       "unselectAll": "Poista kaikki valinnat",
-      "loadingQuestionsFailed": "Vaalin kysymyksiä ei voitu ladata. Yritä uudelleen lataamalla sivu uudelleen.",
-      "reasons": {
-        "noElection": "Valitse ensin vaalit.",
-        "noQuestions": "Valitse vähintään yksi kysymys."
-      }
+      "failed": "Tehtävää ei voitu käynnistää. Yritä uudelleen."
     }
   }
 }

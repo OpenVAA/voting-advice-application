@@ -117,7 +117,7 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
 <!-- bind: keep — dialogRef is a $state single ref; read in event handlers -->
 <ConfirmDialog
   bind:this={dialogRef}
-  tone={intent === 'reject' ? 'danger' : 'default'}
+  destructive={intent === 'reject'}
   title={t(intent === 'accept' ? 'adminApp.pendingTasks.bulk.acceptTitle' : 'adminApp.pendingTasks.bulk.rejectTitle')}
   confirmLabel={t(
     intent === 'accept' ? 'adminApp.pendingTasks.bulk.confirmAccept' : 'adminApp.pendingTasks.bulk.confirmReject'
@@ -145,7 +145,7 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
   {/if}
   {#if intent === 'reject'}
     <FormField
-      kind="textarea"
+      type="textarea"
       id={reasonId}
       label={t('adminApp.pendingTasks.bulk.reason')}
       maxlength={MAX_REASON_LENGTH}

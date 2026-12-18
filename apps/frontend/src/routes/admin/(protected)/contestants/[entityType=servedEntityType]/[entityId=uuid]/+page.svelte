@@ -277,9 +277,9 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
             {entity}
             changed={fieldsChanged}
             {submit}
-            status={fieldsStatus?.text}
-            statusTone={fieldsStatus?.error ? 'error' : 'success'}
-            statusKey={fieldsStatus} />
+            status={fieldsStatus
+              ? { message: fieldsStatus.text, tone: fieldsStatus.error ? 'error' : 'success', key: fieldsStatus }
+              : undefined} />
         {/key}
 
         <form
@@ -302,7 +302,7 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
           {/if}
           <div class="gap-sm flex flex-wrap items-end">
             <FormField
-              kind="file"
+              type="file"
               label={t(`common.entityImage.${entity.entityType}`)}
               labelClass="sr-only"
               name="image"
@@ -336,7 +336,6 @@ Every form is enhanced: a write that landed reloads the page's data, and its res
           <!-- bind: keep — confirmDialog is a $state single ref; read in the trigger's handler -->
           <ConfirmDialog
             bind:this={confirmDialog}
-            tone="default"
             title={t(
               entity.confirmed
                 ? 'adminApp.contestants.dialogs.unconfirm.title'

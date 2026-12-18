@@ -6,14 +6,13 @@ The pager below an admin list: Previous, the sentence "Page X of Y" and Next, in
 
 - Nothing is rendered on a single first page. It is rendered on any page past the first, even past the last, so an out-of-range page keeps its way back.
 - Previous is absent on the first page and Next on the last.
-- With `href`, Previous and Next are links; otherwise they are buttons that call `onPage`.
+- Previous and Next are links to the pages `href` gives.
 
 ### Properties
 
 - `page`: the current page, counted from 1.
 - `pageCount`: the number of pages.
 - `href`: the URL of a page.
-- `onPage`: called with the page to go to, when `href` is not given.
 - `navTestId`, `previousTestId`, `nextTestId`: the `data-testid`s of the `<nav>`, Previous and Next.
 - Any valid attributes of a `<nav>` element.
 
@@ -36,8 +35,7 @@ The pager below an admin list: Previous, the sentence "Page X of Y" and Next, in
   import { concatClass } from '#lib/utils/components.ts';
   import type { PaginationProps } from './Pagination.type';
 
-  let { page, pageCount, href, onPage, navTestId, previousTestId, nextTestId, ...restProps }: PaginationProps =
-    $props();
+  let { page, pageCount, href, navTestId, previousTestId, nextTestId, ...restProps }: PaginationProps = $props();
 
   const { t } = getAppContext();
 </script>
@@ -45,30 +43,14 @@ The pager below an admin list: Previous, the sentence "Page X of Y" and Next, in
 {#if pageCount > 1 || page > 1}
   <nav
     {...concatClass(restProps, 'flex flex-wrap items-center justify-center gap-sm')}
-    aria-label={t('adminApp.kit.pagination.label')}
+    aria-label={t('adminApp.components.pagination.label')}
     data-testid={navTestId}>
     {#if page > 1}
-      {#if href}
-        <Button href={href(page - 1)} text={t('adminApp.kit.pagination.previous')} data-testid={previousTestId} />
-      {:else}
-        <Button
-          type="button"
-          onclick={() => onPage?.(page - 1)}
-          text={t('adminApp.kit.pagination.previous')}
-          data-testid={previousTestId} />
-      {/if}
+      <Button href={href(page - 1)} text={t('adminApp.components.pagination.previous')} data-testid={previousTestId} />
     {/if}
-    <span>{t('adminApp.kit.pagination.pageOf', { page, pages: pageCount })}</span>
+    <span>{t('adminApp.components.pagination.pageOf', { page, pages: pageCount })}</span>
     {#if page < pageCount}
-      {#if href}
-        <Button href={href(page + 1)} text={t('adminApp.kit.pagination.next')} data-testid={nextTestId} />
-      {:else}
-        <Button
-          type="button"
-          onclick={() => onPage?.(page + 1)}
-          text={t('adminApp.kit.pagination.next')}
-          data-testid={nextTestId} />
-      {/if}
+      <Button href={href(page + 1)} text={t('adminApp.components.pagination.next')} data-testid={nextTestId} />
     {/if}
   </nav>
 {/if}

@@ -17,9 +17,8 @@ scripts/fixtures/assert-admin-kit-markup.input.svelte:31: raw-input
 scripts/fixtures/assert-admin-kit-markup.input.svelte:32: raw-dialog
 scripts/fixtures/assert-admin-kit-markup.input.svelte:33: raw-modal
 scripts/fixtures/assert-admin-kit-markup.input.svelte:34: raw-modal
-scripts/fixtures/assert-admin-kit-markup.input.svelte:35: raw-modal
-scripts/fixtures/assert-admin-kit-markup.input.svelte:36: dialog-confirmation
-scripts/fixtures/assert-admin-kit-markup.input.svelte:39: non-semantic-colour
-scripts/fixtures/assert-admin-kit-markup.input.svelte:40: non-semantic-colour
-scripts/fixtures/assert-admin-kit-markup.input.svelte:41: non-semantic-colour
-scripts/fixtures/assert-admin-kit-markup.input.svelte:75: alert-call
+scripts/fixtures/assert-admin-kit-markup.input.svelte:35: non-semantic-colour
+scripts/fixtures/assert-admin-kit-markup.input.svelte:36: non-semantic-colour
+scripts/fixtures/assert-admin-kit-markup.input.svelte:37: non-semantic-colour
+scripts/fixtures/assert-admin-kit-markup.input.svelte:38: non-semantic-colour
+scripts/fixtures/assert-admin-kit-markup.input.svelte:68: alert-call
