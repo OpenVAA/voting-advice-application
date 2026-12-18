@@ -1,29 +1,100 @@
 ---
 phase: 248-question-management-end-to-end-sign-off-and-docs
-verified: 2026-12-16T23:35:00Z
+verified: 2026-12-18T01:28:13Z
 status: human_needed
-score: 4/4 success criteria verified (4/4 requirements CLOSE-01..04 satisfied)
+score: 10/10 UAT gaps closed in code and E2E (4/4 success criteria still verified)
 overrides_applied: 0
+re_verification:
+  previous_status: human_needed
+  previous_score: 4/4 success criteria; UAT 248-HUMAN-UAT.md then recorded 10 failed truths (tests 3 and 4)
+  gaps_closed:
+    - "The Admin App's header and content column (with its background) fill the screen horizontally on the front page and every subpage"
+    - "Admin content columns are full width by default; max-width applies only to prose (titles, ingresses etc.)"
+    - "The question editor's Save button is disabled when there are no changes"
+    - "A secondary Cancel button left of Save goes back to the questions list and discards changes"
+    - "The Cancel + Save row sticks to the bottom of the container while its section is visible, here and in other Admin sections whose save actions may be off-screen"
+    - "Error and success messages appear above the Save button and are dismissable, in the editor and everywhere in the Admin App"
+    - "Locale names are shown in the selected UI locale (in en: Finnish, not Suomi)"
+    - "The import dialog is no taller than its content needs; the action buttons stay fully visible and the preview gives up height instead, down to a sensible rem-based minimum"
+    - "The preview step has no 'Choose another file' action (removed to save space)"
+    - "The preview's Needs confirmation section carries an alert icon and its title is in text-destructive"
+  gaps_remaining: []
+  regressions: []
 human_verification:
-  - test: "Native review of the fi and sv review sheets (review/fi/fi.csv, review/sv/sv.csv, section 3: 673 Admin drafts) and apply them with translation-review:apply"
-    expected: "Every string reads naturally and says the same as its en column, plural forms included; the apply step exits 0"
-    why_human: "Translation quality cannot be judged by key parity or the English-leak scan"
-  - test: "Native review of the da, et, fr and lb Admin drafts (adminApp.questions/import/kit.json and the two 248 keys)"
-    expected: "Natural wording, same meaning as en, no English left in a value"
-    why_human: "No review tool exists for these locales; language quality is a human judgement"
-  - test: "Editor walk-through on an answered question (carried from 246): relabel, type and scope change, conflict in a second tab, leaving with unsaved changes"
-    expected: "Confirmation dialog, conflict banner and both leave prompts read clearly"
-    why_human: "Clarity of copy and flow"
-  - test: "Long import preview layout (carried from 247), light/dark, desktop/mobile"
-    expected: "Grouped sections, scroll inside the dialog, Commit's disabled reason legible"
-    why_human: "Visual layout"
-  - test: "Import above 512 KB on a production build (carried from 247), docker-compose.dev.yml, then docker builder prune -af"
-    expected: "No 413; check and commit complete"
-    why_human: "Needs a production container; the E2E suite runs against the dev server"
-  - test: "One control look and theme colours under v2.20 branding (carried from 241; after v2.20 merges)"
-    expected: "Kit components take the theme's colours; one look across Admin pages"
-    why_human: "Visual, and depends on a later merge"
+  - test: "UAT test 3 re-check: the question editor on an answered question (layout width, idle Save with No changes to save, Cancel left of Save, sticky save row incl. the error summary on a phone, dismissible messages above Save, language names in en and fi; and the flows that passed before: confirmation, conflict banner, leave dialog, unload prompt)"
+    expected: "Every reported issue of test 3 is gone and the passed flows behave as before"
+    why_human: "Visual layout and the feel of the sticky row and dismissals; the operator's judgement closes a UAT issue"
+  - test: "UAT test 4 re-check: long import preview in light and dark, desktop and phone (dialog no taller than its content, Import changes and Cancel always in view, rows region giving up height, no Choose another file, Needs confirmation heading with warning icon in the error colour, Commit's disabled reason above Import changes)"
+    expected: "Every reported issue of test 4 is gone; section order, inner scroll and the disabled reason as before"
+    why_human: "Visual layout in two schemes and two widths"
+  - test: "Operator decisions the gap plans recorded (248-gaps-full-run.md § Human re-check, items a-i): notably the contestant page's profile fields keeping the shared lang.* endonym labels, text-error in place of text-destructive (the theme has no destructive colour), the v2.20-owned Admin front page keeping its own narrower column, the error summary moved into the sticky save row, idle Save on fresh new-question and new-category pages, load-failure alerts dismissible by default"
+    expected: "The operator accepts each deviation or asks for a follow-up"
+    why_human: "Scope and design decisions, not verifiable in code"
+  - test: "Still open from 248-HUMAN-UAT.md: tests 1 and 2 (native fi/sv and da/et/fr/lb review; deferred by the operator, not blocking) and test 6 (theme colours under v2.20 branding; blocked until v2.20 merges)"
+    expected: "As recorded in 248-HUMAN-UAT.md"
+    why_human: "Translation quality and a later merge"
 ---
+
+# Phase 248: Gap Closure Re-verification (UAT gaps 1-10, plans 248-08..248-17)
+
+**Verified:** 2026-12-18T01:28:13Z at `2d7446a1d` (`feat/admin-content-editing`)
+**Status:** human_needed
+**Re-verification:** Yes — after gap closure of the 10 failed truths in `248-HUMAN-UAT.md` § Gaps
+
+Method: each gap's truth was checked in the source at HEAD, not from the SUMMARYs; the E2E title that proves it was read; the phase-end run was confirmed from its own `summary.json`. E2E was not rerun.
+
+## Gap Results
+
+| # | Gap truth (248-HUMAN-UAT.md) | Status | Evidence in code |
+|---|------------------------------|--------|------------------|
+| 1 | Header and content column fill the window, front page and every subpage | ✓ VERIFIED | `routes/admin/+layout.svelte` wraps the shared `Layout` in `<div class="flex min-h-dvh w-full flex-col" data-testid="admin-shell">`; every Admin route (front page and entry pages included) renders under it. `Layout.svelte` and `Header.svelte` unchanged since `248-full` (empty `git diff --stat aa305de4a HEAD` over the v2.20-owned files). E2E `admin-access › layout: the header and the page fill the window …` measures header and `main` width against `clientWidth` and no horizontal scroll at 1280 and 390 px on home, questions list and question info. |
+| 2 | Content full width by default; max-width only on prose | ✓ VERIFIED (front-page exception for operator) | New `lib/admin/components/page/AdminPage.svelte` composes `MainContent` with `contentClass="!max-w-none !items-stretch"`, ingress in `max-w-xl`, title keeps MainContent's `max-w-xl`. All 11 protected pages except the v2.20-owned front page use `<AdminPage` (grep); no other `max-w` wrapper on those pages. E2E `layout: the content column spans the page …` asserts content ≥ viewport − padding and title/ingress ≤ 36rem. The front page keeps `MainContent` (v2.20 owns it; recorded decision (a)). |
+| 3 | Editor Save disabled with no changes | ✓ VERIFIED | `QuestionForm.svelte`: `dirty = canonical(model) !== baseline` (baseline set `onMount`), `saveIdle = !dirty && !newer && !mountedWithPostedValues`, passed to `FormActions submitDisabled` with reason `adminApp.kit.formActions.unchanged`; the button stays focusable via `aria-disabled` and a press posts nothing. Same on the category form (`CategoryForm.svelte`). E2E `editor: Save question waits for a change and says why …` asserts aria-disabled, description, zero form-action posts, and re-idle after reverting the edit. |
+| 4 | Cancel left of Save, back to list, discards | ✓ VERIFIED | `QuestionForm.cancel()` sets `leaving = true` (releases the `beforeNavigate` guard) then `goto(AdminAppQuestions)`; `FormActions` renders Cancel before Save in the row. E2E `editor: Cancel returns to the questions list without asking and writes nothing` checks Cancel's box is left of Save's, no dialog, URL is the list and the stored row is byte-equal. Category: `category: Save category waits for a change, and Cancel returns …`. |
+| 5 | Sticky Cancel + Save row, reusable across the Admin App | ✓ VERIFIED | Kit `FormActions.svelte`: `sticky bottom-0 z-10` by default, message area `max-h-[40vh] overflow-y-auto`. Used by `QuestionForm`, `CategoryForm`, `EntityFieldsForm`, question-info and argument-condensation generate forms, and reorder mode in `questions/+page.svelte`. E2E for the editor (row within 8 px of the window bottom at 1280×600, stays put on scroll, rests after the last section; ≤ 332 px tall on a phone with errors), reorder and the contestant fields form. Generate forms' stickiness has no E2E (human re-check). |
+| 6 | Messages above Save and dismissible, everywhere | ✓ VERIFIED (exclusions for operator) | `StatusBanner.svelte`: `canDismiss` defaults true for success/error in live/alert mode; Dismiss button `adminApp.kit.statusBanner.dismiss`; key-based re-show; focus to caller target, dialog control or `h1`. Only two `dismissible={false}` remain, both the warning-tone conflict banners that passed UAT. Editor/category status, refusals and error summary are in `FormActions`' `messages`/status above Save; pages keep always-mounted sr-only live regions (`role="status"` in the editor, category and contestant pages). `ActionResultReport` has `onDismiss`; login error is a kit `StatusBanner`. 248-09's inventory lists every surface; the (d) exclusions (field errors, ErrorSummary, job standing messages, counts, sr-only announcers, the shared closable `Alert`) are reasoned. |
+| 7 | Locale names in the UI locale | ✓ VERIFIED (one shared-component exception for operator) | `lib/admin/utils/localeNames.ts` uses `Intl.DisplayNames([uiLocale], {type:'language'})`; `projectLocaleNames(uiLocale)` delegates to it; no call without a UI locale under `lib/admin`/`routes/admin` (grep); all ten callers pass `ctx.locale`; `LanguageSelector` and `AccountSummary` use `localeName(code, ctx.locale)`; no `lang.*` lookup left under `lib/admin`/`routes/admin`. E2E `editor: language names are in the interface's language …` (Finnish/Swedish in en, suomi/ruotsi in fi). Exception: the contestant page's profile fields render through the shared `EntityProfileFields`/`Input` parts that keep `lang.*` endonyms (decision (d)). |
+| 8 | Import dialog no taller than content; actions in view; preview shrinks to a rem minimum | ✓ VERIFIED | `AdminDialog.svelte`: box `flex flex-col`, body `min-h-0 flex-col overflow-y-auto`, actions outside the body. `ImportPreview.svelte`: rows region `min-h-[min(10rem,var(--import-rows-height))] shrink overflow-y-auto`. E2E `import: a long preview keeps Commit and Cancel in view and the dialog no taller than its content …` at 1280×720 and 390×664 (actions in view, region scrolls, ≥ 10rem on desktop; a short preview's region equals its rows' height). |
+| 9 | No Choose another file | ✓ VERIFIED | No such button in `ImportDialog.svelte`'s preview actions (Commit, Cancel only); no "another file"/`chooseAnother` key in any `messages/*` or the generated `translationKey.ts`. E2E `import: the preview offers only Commit and Cancel …` asserts 3 buttons (Commit, Cancel, Close dialog) and none in the body. |
+| 10 | Needs confirmation: alert icon, destructive title | ✓ VERIFIED (colour token for operator) | `ImportPreview.svelte` `acknowledge` heading: `class="text-md text-error gap-xs flex items-center"` with `<Icon name="warning" aria-hidden="true" />`. `text-error` stands in for `text-destructive` because the theme has no `destructive` colour (decision (h)); same E2E test asserts the icon and colour; axe scans of the preview stay green in the run. |
+
+**Score:** 10/10 gap truths verified in code and covered by a green E2E title (or unit tests where noted).
+
+## Optional side finding (248-10)
+
+`docker-compose.dev.yml` now defaults `PUBLIC_SUPABASE_URL` to `${PUBLIC_SUPABASE_URL:-http://supabase.localhost:54321}` with `extra_hosts: "supabase.localhost:host-gateway"`; the deployment guide (line 422) documents the default and the hosts-file fallback; `scripts/tests/deploymentTemplates.test.ts` 19/19 here. ✓ VERIFIED (no E2E drives compose).
+
+## Phase-end Full Run
+
+Read directly from `tests/e2e-runs/248-gaps-full-4/`: `summary.json` counts total 1169, passed 1169, failed 0, flaky 0, skipped 0, didNotRun 0; `void: null`; `wrapperExit` 0; `exit` and `wrapper-exit` files 0; no `VOID-host-suspend.txt`; `preflight-successes` 1, `preflight-failures` 0; `restore: ok`; `head` `3d47ac6e3`. My own comparison of `byProject` against `evidence/248-gaps-expected.json` (committed in `65d716c40`, before the first run): 144 projects, sum 1169, 0 mismatches, no extra project. Commits after `3d47ac6e3` touch `.planning/` only, so the run covers the tree at HEAD. The earlier red runs (`248-gaps-full`, `-2`) and the cut-off `-3` are recorded with their causes in `evidence/248-gaps-full-run.md`; the fixes were test-side (form-action post detection, cold-path budget) plus `6ad1f6f67` (dialog body/import rows region containing hidden text). ✓ VERIFIED.
+
+## Behavioral Spot-Checks (this verification)
+
+| Behavior | Command | Result | Status |
+|----------|---------|--------|--------|
+| Kit units (FormActions, StatusBanner, AdminPage, AdminDialog, LanguageSelector, localeNames) | `npx vitest run` over those paths | 7 files, 85 tests passed | ✓ PASS |
+| Question management, AccountSummary, i18n parity | `npx vitest run src/lib/admin/questions …AccountSummary… translations.test.ts` | 44 files, 1414 tests passed | ✓ PASS |
+| Compose template | `npx vitest run scripts/tests/deploymentTemplates.test.ts` | 19 passed | ✓ PASS |
+| Svelte check | `yarn workspace @openvaa/frontend check` | 2958 files, 0 errors, 0 warnings | ✓ PASS |
+| Guards | `assert-admin-literals`, `assert:admin-kit-markup`, `assert:comment-hygiene` | 0 findings each, self-tests pass | ✓ PASS |
+| Debt markers | added lines of the 117 non-planning files changed since `83b991329` | no `TBD`/`FIXME`/`XXX` | ✓ PASS |
+
+## Anti-Patterns / Notes
+
+| Item | Severity | Note |
+|------|----------|------|
+| SUMMARY commit hashes | ℹ️ Info | 248-09 and 248-12 SUMMARYs cite pre-rebase hashes (`380629d09`, `a0bb96147`, `a9c1295bd`) not in the branch after the rebase onto akita-ship-wip; the code they describe is present. |
+| `layout:` E2E covers three pages | ℹ️ Info | The fill comes from the single Admin root layout wrapper, so every Admin route inherits it; the test samples home, list and question info. |
+| Generate forms' sticky row | ℹ️ Info | Uses `FormActions` (sticky by default) but has no E2E measurement; in the human re-check list. |
+
+## Gaps Summary
+
+No gaps. All ten UAT gaps are closed in the code at HEAD and proven by the green, non-void phase-end run `248-gaps-full-4` (1169/1169, per-project equal to the pre-committed expectation). Status stays `human_needed` for the operator's re-check of UAT tests 3 and 4, the recorded design deviations (a)-(i) in `evidence/248-gaps-full-run.md` § Human re-check, and the standing UAT items 1, 2 (deferred) and 6 (blocked on v2.20).
+
+---
+
+# Initial verification (2026-12-16), kept for the record
+
 
 # Phase 248: Question Management End to End — Sign-off and Docs Verification Report
 
