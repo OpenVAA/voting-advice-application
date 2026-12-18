@@ -24,7 +24,7 @@
 --------------------------------------------------------------------------------
 -- private.purge_support_tickets: erase the personal fields of the tickets past their retention
 --
--- Erases `message`, `reply_email` and `user_agent`, empties `context` and sets `purged_at` on every resolved or spam ticket resolved more than 180 days ago and not yet purged, and answers how many it erased. An open ticket is never purged. Erasing the message moves the row version, as an admin's listed content has changed.
+-- Erases `message`, `reply_email`, `user_agent`, the reporter's account (`reporter_user_id`) and the entity pair, empties `context` and sets `purged_at` on every resolved or spam ticket resolved more than 180 days ago and not yet purged, and answers how many it erased. An open ticket is never purged. Erasing the message moves the row version, as an admin's listed content has changed.
 --
 -- public.file_support_ticket calls it before each insert, and public.purge_support_tickets for the service role; both are owner-owned definer functions, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
@@ -38,6 +38,9 @@ BEGIN
   SET message = NULL,
       reply_email = NULL,
       user_agent = NULL,
+      reporter_user_id = NULL,
+      entity_type = NULL,
+      entity_id = NULL,
       context = '{}'::jsonb,
       purged_at = now()
   WHERE t.status IN ('resolved', 'spam')

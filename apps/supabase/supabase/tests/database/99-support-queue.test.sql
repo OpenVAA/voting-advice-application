@@ -12,7 +12,7 @@
 --
 -- Section 6 asserts public.admin_delete_support_tickets: a project's own tickets only, one `support.delete` audit row per ticket, 42501 without `feedback.manage`.
 --
--- Section 7 asserts the retention purge: public.purge_support_tickets, for the service role alone, erases the personal fields of the tickets resolved or marked as spam more than 180 days ago and keeps an open ticket and a younger resolution; the queue shows a purged ticket as purged.
+-- Section 7 asserts the retention purge: public.purge_support_tickets, for the service role alone, erases the personal fields of the tickets resolved or marked as spam more than 180 days ago, the reporter's account and the entity among them, and keeps an open ticket and a younger resolution; the queue shows a purged ticket as purged.
 --
 -- Section 8 asserts the notification claim, public.support_ticket_claim_notification, with its sent mark and its release: for a project with two opted-in admins, one admin not opted in, one whose grant was revoked and an explicit contact equal to an opted-in address in another case, the claim answers `send` with exactly the two opted-in addresses and marks the ticket `sending`; a second claim answers `done`; the sent mark makes it `sent`; the release returns it to unnotified with `failed`; a ticket left `sending` for more than ten minutes is claimed again; none of these moves the version an admin listed; a project with a contact alone lists the contact, one with no recipient answers `no-recipient` and the ticket waits; every answer for a known ticket names its project and an unknown ticket answers `done` alone; the eleventh claim of an hour is `deferred`, and the next window's notice counts it as waiting; the three functions are the service role's alone; and nothing anon or a signed-in reporter can ask about the project holds an opted-in admin's address.
 --
@@ -35,7 +35,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (90);
+  plan (92);
 
 SELECT
   create_test_data ();
@@ -1009,7 +1009,11 @@ INSERT INTO
     reply_email,
     user_agent,
     context,
-    resolved_at
+    resolved_at,
+    reply_verified,
+    reporter_user_id,
+    entity_type,
+    entity_id
   )
 VALUES
   (
@@ -1024,7 +1028,11 @@ VALUES
     'purge_one@test.com',
     'UA',
     '{"app": "voter"}',
-    now() - interval '181 days'
+    now() - interval '181 days',
+    true,
+    pg_temp.uid ('nobody'),
+    'candidate',
+    test_id ('candidate_a')
   ),
   (
     pg_temp.tid (12),
@@ -1038,7 +1046,11 @@ VALUES
     NULL,
     'UA',
     '{"app": "voter"}',
-    now() - interval '200 days'
+    now() - interval '200 days',
+    false,
+    NULL,
+    NULL,
+    NULL
   ),
   (
     pg_temp.tid (13),
@@ -1052,7 +1064,11 @@ VALUES
     NULL,
     'UA',
     '{"app": "voter"}',
-    now() - interval '179 days'
+    now() - interval '179 days',
+    true,
+    pg_temp.uid ('nobody'),
+    'candidate',
+    test_id ('candidate_a')
   ),
   (
     pg_temp.tid (14),
@@ -1066,6 +1082,10 @@ VALUES
     NULL,
     'UA',
     '{"app": "voter"}',
+    NULL,
+    false,
+    NULL,
+    NULL,
     NULL
   );
 
@@ -1154,6 +1174,62 @@ SELECT
     ),
     'Keep me,Keep me open',
     'SUPPORT-QUEUE: a ticket resolved 179 days ago and an open ticket created 400 days ago are kept'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_build_object(
+          'reporter_user_id',
+          t.reporter_user_id,
+          'entity_type',
+          t.entity_type,
+          'entity_id',
+          t.entity_id,
+          'reply_verified',
+          t.reply_verified
+        )
+      FROM
+        public.support_tickets t
+      WHERE
+        t.id = pg_temp.tid (11)
+    ),
+    jsonb_build_object(
+      'reporter_user_id',
+      NULL,
+      'entity_type',
+      NULL,
+      'entity_id',
+      NULL,
+      'reply_verified',
+      true
+    ),
+    'SUPPORT-QUEUE: a purged ticket names no reporter account and no entity, and keeps only whether its reply address was verified'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_build_object(
+          'reporter_user_id',
+          t.reporter_user_id,
+          'entity_id',
+          t.entity_id
+        )
+      FROM
+        public.support_tickets t
+      WHERE
+        t.id = pg_temp.tid (13)
+    ),
+    jsonb_build_object(
+      'reporter_user_id',
+      pg_temp.uid ('nobody'),
+      'entity_id',
+      test_id ('candidate_a')
+    ),
+    'SUPPORT-QUEUE: a ticket resolved 179 days ago keeps its reporter account and its entity'
   );
 
 SELECT
