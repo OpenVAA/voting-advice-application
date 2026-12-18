@@ -72,7 +72,7 @@ export class NumberQuestion
   }
 
   /**
-   * Normalizes the value within the min–max range.
+   * Normalizes the value within the min–max range. A value outside the range, such as an answer given before the range was narrowed, is missing.
    */
   protected _normalizeValue(value: AnswerValue[typeof QUESTION_TYPE.Number] | MissingValue): CoordinateOrMissing {
     const min = this.min;
@@ -81,6 +81,7 @@ export class NumberQuestion
       throw new DataTypeError(
         'This Question does not support value normalization because it does not have a defined range.'
       );
-    return isMissingValue(value) ? MISSING_VALUE : normalizeCoordinate({ value, min, max });
+    if (isMissingValue(value) || value < min || value > max) return MISSING_VALUE;
+    return normalizeCoordinate({ value, min, max });
   }
 }

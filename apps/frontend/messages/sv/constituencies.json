@@ -1,0 +1,8 @@
+{
+  "constituencies": {
+    "multipleGroupsInfo": "Det finns flera grupper av valkretsar i dessa val. Välj din valkrets från en av grupperna.",
+    "noElectionHeld": "Inget av valen hålls i den valda valkretsen. Välj en annan för att fortsätta.",
+    "selectionRequired": "Välj din valkrets för att fortsätta.",
+    "title": "Välj din valkrets"
+  }
+}
