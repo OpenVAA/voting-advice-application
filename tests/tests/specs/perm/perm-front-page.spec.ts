@@ -119,6 +119,14 @@ async function openHydratedHome(page: Page): Promise<void> {
 }
 
 /**
+ * Wait until the first question is shown and return the page's path. The dataset hides the questions intro, so `/questions` replaces itself with the first question's address once it mounts; the path is read only after that.
+ */
+async function questionPagePath(page: Page): Promise<string> {
+  await expect(page.getByTestId(testIds.voter.questions.answerOption).first()).toBeVisible();
+  return new URL(page.url()).pathname;
+}
+
+/**
  * The absolute address of the front page in a locale, on the origin the page was served from.
  */
 function frontPageUrl(page: Page, locale: string): string {
@@ -176,14 +184,13 @@ test.describe('perm-front-page: the front page, its link preview and sharing', (
     const continueHref = await continueButton.getAttribute('href');
     await continueButton.click();
     await page.waitForURL((url) => url.pathname !== introPath);
-    await page.waitForLoadState();
-    const continuePath = new URL(page.url()).pathname;
+    const continuePath = await questionPagePath(page);
 
     await openHydratedHome(page);
     const startButton = page.getByTestId(testIds.voter.home.startButton);
     await expect(startButton).toHaveAttribute('href', continueHref ?? '');
     await startButton.click();
-    await expect.poll(() => new URL(page.url()).pathname).toBe(continuePath);
+    expect(await questionPagePath(page)).toBe(continuePath);
 
     await page.goto(INTRO_ROUTE);
     await expect(page.getByTestId(testIds.voter.intro.steps)).toBeVisible();
