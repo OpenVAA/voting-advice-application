@@ -17,7 +17,7 @@
  */
 
 import { expect } from '@playwright/test';
-import { TIMEOUTS } from '../../helpers';
+import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { expectDocumentLocale } from '../../utils/documentLocale';
 import { localePath } from '../../utils/localePath';
@@ -128,6 +128,8 @@ export function createContestantIdentityProviderErrorPage(page: Page) {
       await expect(page.getByTestId(testIds.contestant.common.contactSupport)).toHaveCount(0);
 
       const dialog = page.getByRole('dialog', { name: messageOf('support', 'title', locale) });
+      // The screen is a document the server redirected to, and its control has no handler until it hydrates.
+      await waitForNavigationFocusReset(page);
       await control.click();
       await expect(dialog.getByTestId(SUPPORT_FORM), 'the support form, in its dialog').toBeVisible();
       await page.keyboard.press('Escape');
