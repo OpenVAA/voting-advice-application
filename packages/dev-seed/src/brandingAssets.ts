@@ -33,6 +33,18 @@ export type TemplatePosterRef = Omit<TemplateImageRef, 'alt'> & {
 };
 
 /**
+ * A partner logo a template names by its files in {@link BRANDING_ASSETS_DIR}: a light image, an optional dark one and optional replacements per locale. `id`, `alt` and `href` are stored unchanged.
+ */
+export type TemplatePartnerLogoRef = {
+  id: string;
+  asset: string;
+  assetDark?: string;
+  byLocale?: Record<string, { asset: string; assetDark?: string }>;
+  alt?: Record<string, string>;
+  href?: string;
+};
+
+/**
  * One woff2 face a template names by its file in {@link BRANDING_ASSETS_DIR}.
  */
 export type TemplateFontFaceRef = {
@@ -56,11 +68,14 @@ export type TemplateUploadFont = {
  */
 export type TemplateCustomization = Omit<
   StoredCustomization,
-  'publisherLogo' | 'poster' | 'contestantPoster' | 'favicon' | 'font'
+  'publisherLogo' | 'poster' | 'contestantPoster' | 'adminPoster' | 'shareImage' | 'partnerLogos' | 'favicon' | 'font'
 > & {
   publisherLogo?: TemplateImageRef | null;
   poster?: TemplatePosterRef | null;
   contestantPoster?: TemplatePosterRef | null;
+  adminPoster?: TemplatePosterRef | null;
+  shareImage?: TemplatePosterRef | null;
+  partnerLogos?: Array<TemplatePartnerLogoRef>;
   favicon?: TemplateImageRef | null;
   font?: TemplateUploadFont | Extract<StoredFont, { source: 'stylesheet' }>;
 };
@@ -74,7 +89,7 @@ export type TemplateCustomization = Omit<
 export type PlaceBrandingAsset = (bytes: Uint8Array, ext: BrandingAssetExtension, asset: string) => Promise<string>;
 
 /** The image members of a customization. */
-const IMAGE_MEMBERS = ['publisherLogo', 'poster', 'contestantPoster', 'favicon'] as const;
+const IMAGE_MEMBERS = ['publisherLogo', 'poster', 'contestantPoster', 'adminPoster', 'shareImage', 'favicon'] as const;
 
 /** The extensions a branding asset may have. */
 const ASSET_EXTENSIONS: ReadonlyArray<BrandingAssetExtension> = ['woff2', 'svg', 'png'];
@@ -82,7 +97,7 @@ const ASSET_EXTENSIONS: ReadonlyArray<BrandingAssetExtension> = ['woff2', 'svg',
 /**
  * Resolve the asset refs of a template's customization to storage paths.
  *
- * Each distinct file is read once and placed once, in order, with sequential awaits. The font's `metrics` are read from its regular face (weight 400, normal style), or from its single variable normal face, and carry exactly the members the stored metrics schema allows. The result is not validated; the caller validates it.
+ * Each distinct file is read once and placed once, in order, with sequential awaits. The partner logos are resolved after the image members, keeping their order, `id`, `alt` and `href`, with each `byLocale` replacement resolved like the default image. The font's `metrics` are read from its regular face (weight 400, normal style), or from its single variable normal face, and carry exactly the members the stored metrics schema allows. The result is not validated; the caller validates it.
  *
  * @param customization - The template's customization.
  * @param place - Stores one file and returns its storage path.
@@ -120,6 +135,24 @@ export async function resolveBrandingAssets(
     const image: Record<string, unknown> = { path: (await resolve(asset)).path };
     if (assetDark !== undefined) image.pathDark = (await resolve(assetDark)).path;
     stored[member] = { ...image, ...rest };
+  }
+
+  if (customization.partnerLogos) {
+    const logos: Array<Record<string, unknown>> = [];
+    for (const { asset, assetDark, byLocale, ...rest } of customization.partnerLogos) {
+      const logo: Record<string, unknown> = { id: rest.id, path: (await resolve(asset)).path };
+      if (assetDark !== undefined) logo.pathDark = (await resolve(assetDark)).path;
+      if (byLocale) {
+        const replacements: Record<string, { path: string; pathDark?: string }> = {};
+        for (const [locale, image] of Object.entries(byLocale)) {
+          replacements[locale] = { path: (await resolve(image.asset)).path };
+          if (image.assetDark !== undefined) replacements[locale].pathDark = (await resolve(image.assetDark)).path;
+        }
+        logo.byLocale = replacements;
+      }
+      logos.push({ ...logo, ...rest });
+    }
+    stored.partnerLogos = logos;
   }
 
   const font = customization.font;

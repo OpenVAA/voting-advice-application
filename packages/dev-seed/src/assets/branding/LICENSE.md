@@ -17,3 +17,13 @@
 - `poster-dark.png` — a copy of `apps/frontend/static/images/hero.png`.
 
 Both are the frontend's own images, covered by the repository's licence. They are stored again under the project's storage path so that their URLs differ from the static `/images/hero.png` fallback.
+
+## Front-page images
+
+- `admin-poster.png`, `admin-poster-dark.png` — the Admin App sign-in posters, light and dark, each a flat colour with a text label.
+- `contestant-poster.png` — the Contestant App sign-in poster, a flat colour with a text label, unlike `poster.png` so a wrong image is caught.
+- `share.png` — the link preview image, 1200 x 630, a flat brand colour with the text "E2E Brand".
+- `partner-a.svg`, `partner-a-dark.svg` — a partner logo and its dark variant, plain shapes and text with no script and no external reference; each carries its `data-brand-variant`.
+- `partner-b.png`, `partner-b-fi.png` — a raster partner logo and its Finnish replacement, labelled "EN" and "FI" so the two differ.
+
+All eight were generated for this repository (the PNGs with ImageMagick in DejaVu Sans Bold) and are covered by the repository's licence.
