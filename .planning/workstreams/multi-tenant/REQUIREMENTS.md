@@ -72,14 +72,18 @@ Every user interface for these affordances is built downstream, in the private `
 
 ### Edge Functions per project (EDGE)
 
-- [ ] **EDGE-01**: `account-access`, `send-email` and `contestant-admin` serve every project the deployment serves (in `host` mode, a project with a verified primary domain), and refuse any other project.
+- [x] **EDGE-01**: `account-access`, `send-email` and `contestant-admin` serve every project the deployment serves (in `host` mode, a project with a verified primary domain), and refuse any other project.
   - `single` mode keeps today's pin to `PUBLIC_PROJECT_ID`.
-- [ ] **EDGE-02**: Every mailed link is built from the project's primary origin, not from a deployment-wide `SITE_URL`, and still passes the auth service's redirect check.
-- [ ] **OBS-01**: Per-project figures can be drawn from the logs alone.
+  - Done in Phase 270 (270-01 served-project gate, 270-03 `project_primary_host`, 270-04 `account-access`, 270-05 `send-email`/`contestant-admin`, 270-07 `PROJECT_RESOLUTION=host` under `tenant_zone`, 270-08 `edge-host-mode`). Narrowing (Q8): an Admin App recovery asked from the central host itself names no project and is still refused.
+- [x] **EDGE-02**: Every mailed link is built from the project's primary origin, not from a deployment-wide `SITE_URL`, and still passes the auth service's redirect check.
+  - Done in Phase 270 (270-01 origin core, 270-04/05 link builders, 270-08 two projects in Mailpit). Contestant App links use the project's verified primary host; Admin App links use `ADMIN_ORIGIN`, the central host, with `next=/admin` (Q8 ★ (a), confirmed by the operator 2026-12-17). In `single` mode the origin stays `SITE_URL`'s (Q3 ★).
+- [x] **OBS-01**: Per-project figures can be drawn from the logs alone.
   - Every mail send, every Edge Function call and every frontend server log line that serves a project carries the project id in a structured field.
   - The guide documents one way to read them per project: a Supabase log drain, or the events the analytics relay already stamps (ANL-01).
   - A test shows a mail send for each of two projects is logged with its own project.
-- [ ] **EDGE-03**: Account and bulk mail are sent from the one verified deployment sender, with the project's display name and the project's admin contact (STATIC-01) as reply-to. The reply-to is never an opted-in admin's address (a Reply-To header is shown to every recipient).
+  - Done in Phase 270 (270-02 JSON log line, 270-04/05 `call` and `mail` lines, 270-06 frontend server log sink, 270-08 `edge-host-mode` test 6, 270-09 operations guide § Per-project figures with a Logs Explorer and a CloudWatch Insights query, neither yet run against a hosted project).
+- [x] **EDGE-03**: Account and bulk mail are sent from the one verified deployment sender, with the project's display name and the project's admin contact (STATIC-01) as reply-to. The reply-to is never an opted-in admin's address (a Reply-To header is shown to every recipient).
+  - Done in Phase 270 (270-02 `mailIdentity`/`sendMail(mail, settings)`, 270-04/05 every account and bulk send, 270-07 `MAIL_REPLY_TO`, 270-08 From names and Reply-Tos of two projects in Mailpit). Q4 ★: with no explicit contact the Reply-To falls back to `MAIL_REPLY_TO`; on hosted deployments that fallback is inert until a Supabase root passes `mail_reply_to`.
 
 ### Tenancy data model and lifecycle (TEN)
 
@@ -157,7 +161,7 @@ These are database and adapter work only; the UI is downstream.
   - the mail sender display name;
   - every remaining `instance/` text that a tenant would change.
 
-  Phase 260 found two of these already met: bank-ID enablement is the project's stored registration modes, enforced on the server, and every message is already overridable per project. Phase 267 documents and tests them and adds no key for them. The fifth bullet is met by CONFIG-AUDIT § 4's finding that no `instance/` text a tenant would change remains. Narrowed by 267 Q1: the display name is stored and answered to every mail function's read but not yet set on a message; EDGE-03 (Phase 270) sets it.
+  Phase 260 found two of these already met: bank-ID enablement is the project's stored registration modes, enforced on the server, and every message is already overridable per project. Phase 267 documents and tests them and adds no key for them. The fifth bullet is met by CONFIG-AUDIT § 4's finding that no `instance/` text a tenant would change remains. Narrowed by 267 Q1: the display name is stored and answered to every mail function's read but not yet set on a message; EDGE-03 (Phase 270) sets it. Since Phase 270 the display name is set on every account and bulk mail.
 - [x] **CFG-04**: A project can turn analytics off entirely with one stored switch. With it off, the relay sends nothing for that project, the identifier-free page-view count included. The default is on, as today.
 - [x] **CFG-05**: A project carries a list of enabled feature keywords.
   - Only an account or global admin writes the list; a project admin reads it.
@@ -179,7 +183,7 @@ AUDIT § 11.
 
   Every consumer reads the resolved value: feedback, contact support, mail reply-to. No project admin's address reaches an anonymous client or a project editor through any public answer.
 
-  Done in Phase 267 with these narrowings: the reply-to is answered to the mail functions (`account_access_mail_settings.adminContact`) but not yet set on a message, which EDGE-03 (Phase 270) does (267 Q1); the opt-in (`set_admin_contact_opt_in`, stored in `private.admin_contact_opt_ins`) is listed only by the definer-only `private.project_contact_recipients`, whose notifications Phase 270.1 delivers (267 Q2).
+  Done in Phase 267 with these narrowings: the reply-to is answered to the mail functions (`account_access_mail_settings.adminContact`) but not yet set on a message, which EDGE-03 (Phase 270) does (267 Q1; since Phase 270 the reply-to is set on every account and bulk mail); the opt-in (`set_admin_contact_opt_in`, stored in `private.admin_contact_opt_ins`) is listed only by the definer-only `private.project_contact_recipients`, whose notifications Phase 270.1 delivers (267 Q2).
 - [x] **STATIC-02**: `appVersion` stays a static, deployment-wide setting.
   - Done in 269-02 (type-level and run-time pins out of `StoredSettings`/`DynamicSettings`) and 269-04 (documented as deployment-wide).
 - [x] **STATIC-03**: `dataAdapter.pageSize` leaves `StaticSettings` for one frontend constant. A test holds that constant equal to `max_rows` in both `config.toml` and the hosted settings.
@@ -372,10 +376,10 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | RES-04 | Phase 265 | Complete |
 | RES-06 | Phase 265 | Complete |
 | RES-05 | Phase 273 | Pending |
-| EDGE-01 | Phase 270 | Pending |
-| EDGE-02 | Phase 270 | Pending |
-| EDGE-03 | Phase 270 | Pending |
-| OBS-01 | Phase 270 | Pending |
+| EDGE-01 | Phase 270 | Complete |
+| EDGE-02 | Phase 270 | Complete |
+| EDGE-03 | Phase 270 | Complete |
+| OBS-01 | Phase 270 | Complete |
 | TEN-01 | Phase 262 | Complete |
 | TEN-02 | Phase 262 | Complete |
 | TEN-03 | Phase 262 | Complete |

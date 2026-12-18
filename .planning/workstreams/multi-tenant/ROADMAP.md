@@ -62,7 +62,7 @@ This file is the roadmap of the `multi-tenant` workstream (branch `feat/multi-te
 - [x] **Phase 267: Per-Project Settings and Admin Contact** - The prioritised per-project items move into stored settings with the environment as default, and each project resolves its own admin contact (CFG-02, CFG-03, CFG-04, CFG-05, STATIC-01) (completed 2026-12-14)
 - [x] **Phase 268: Per-Project Locale Subsets** - Each project offers only its own locale subset, with its default served unprefixed, on every locale surface (TEN-05)
 - [ ] **Phase 269: StaticSettings Pruned** - `StaticSettings` holds exactly five keys; page size is one checked constant; colours, font and locales are only defaults or the pool a project draws from (STATIC-02, STATIC-03, STATIC-04, STATIC-05, STATIC-06)
-- [ ] **Phase 270: Edge Functions per Project** - `account-access`, `send-email` and `contestant-admin` serve every served project, build links from its primary origin and send as it (EDGE-01, EDGE-02, EDGE-03)
+- [x] **Phase 270: Edge Functions per Project** - `account-access`, `send-email` and `contestant-admin` serve every served project, build links from its primary origin and send as it (EDGE-01, EDGE-02, EDGE-03)
 - [ ] **Phase 270.1: Support Tickets** (INSERTED 2026-12-14) - Contact support becomes an in-app form that files a ticket admins work like pending tasks; opted-in admins are notified without their address reaching a user; a typed message is never lost when the app is failing (SUP-01 to SUP-10)
 - [ ] **Phase 271: Downstream Contract and Seams** - A documented, guarded contract and seams through which a downstream adds Admin routes, navigation, messages and project selection, proven by an in-repo fixture (SEAM-01, SEAM-02, SEAM-03)
 - [ ] **Phase 272: Central Bank-ID Callback and Multi-Host Probes** - Bank-ID sign-in on any tenant host goes through one registered callback with no open redirect; probes, smoke and load check take a host list (INFRA-04, INFRA-05)
@@ -265,7 +265,7 @@ Plans:
 - [x] 270-07-PLAN.md — Supabase module sends `PROJECT_RESOLUTION=host` under `tenant_zone` and `MAIL_REPLY_TO` (no apply); local templates
 - [x] 270-08-PLAN.md — wrapper opt-in `PLAYWRIGHT_EDGE_HOST_MODE`; standalone `edge-host-mode` project: two projects mailed and logged in host mode, checked in Mailpit
 - [x] 270-09-PLAN.md — docs, the operations guide's "Per-project figures", stale comments, CLAUDE.md, database skill
-- [ ] 270-10-PLAN.md — orchestrator close: gates, migration-number check, targeted-run record, `270-full`, `270-full-consent-free`, `270-full-edge-host`, records
+- [x] 270-10-PLAN.md — orchestrator close: gates, migration-number check, targeted-run record, `270-full`, `270-full-consent-free`, `270-full-edge-host`, records
 
 ### Phase 270.1: Support Tickets (INSERTED)
 **Goal**: A voter, a contestant (signed in or not) and an admin can ask for help from inside the app without leaving it. The request becomes a support ticket that carries who, where and what went wrong, and project admins work through tickets as they do pending tasks. The admins who opted in are told by mail without their address ever reaching a user. When the app itself is failing, the user's typed message is never lost: it survives a reload and is carried into the fallback email.
@@ -403,7 +403,7 @@ Plans:
 | 267. Per-Project Settings and Admin Contact | v2.22 | 9/9 | Complete    | 2026-12-14 |
 | 268. Per-Project Locale Subsets | v2.22 | 13/13 | Complete    | 2026-12-17 |
 | 269. StaticSettings Pruned | v2.22 | 5/TBD | Round 1 complete (STATIC-02/03/06); STATIC-04/05 held on v2.20 BRAND-01/02 | - |
-| 270. Edge Functions per Project | v2.22 | 9/10 | In progress | - |
+| 270. Edge Functions per Project | v2.22 | 10/10 | Complete | 2026-12-18 |
 | 271. Downstream Contract and Seams | v2.22 | 0/TBD | Not started | - |
 | 272. Central Bank-ID Callback and Multi-Host Probes | v2.22 | 0/TBD | Not started | - |
 | 273. Two-Project Isolation Proof | v2.22 | 0/TBD | Not started | - |
