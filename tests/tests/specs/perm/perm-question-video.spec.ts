@@ -996,6 +996,47 @@ function settingsDialogOf(page: Page): Locator {
   return page.getByTestId(testIds.shared.videoSettings);
 }
 
+/** About half the width of a settings slider's thumb, in CSS pixels. */
+const SLIDER_THUMB_RADIUS = 12;
+
+/** A slider of the settings dialog, named by its label's message key. */
+function settingsSliderOf(page: Page, labelKey: string): Locator {
+  return settingsDialogOf(page).getByRole('slider', { name: messageOf('components', labelKey), exact: true });
+}
+
+/**
+ * Step a slider of the settings dialog by keyboard: focus it and press `key` `times` times, then check the step it speaks.
+ */
+async function stepByKeyboard(
+  page: Page,
+  labelKey: string,
+  key: 'ArrowRight' | 'End',
+  expectedValueText: string,
+  times = 1
+): Promise<void> {
+  const slider = settingsSliderOf(page, labelKey);
+  await slider.focus();
+  for (let press = 0; press < times; press++) await page.keyboard.press(key);
+  await expect(slider).toHaveAttribute('aria-valuetext', expectedValueText);
+}
+
+/**
+ * Drag a slider's thumb to one of its steps with a press, a move and a release, as a finger drags it: a touch on a native range's track does not move it on iOS. The steps sit evenly along the track, inset at each end by about the thumb's radius; the slider snaps to the nearest step, so the estimate need only land within half a step.
+ */
+async function dragSliderTo(page: Page, slider: Locator, step: number): Promise<void> {
+  const box = await slider.boundingBox();
+  expect(box, 'the slider box').not.toBeNull();
+  const steps = Number(await slider.getAttribute('max'));
+  const current = Number(await slider.inputValue());
+  const inset = SLIDER_THUMB_RADIUS;
+  const xOf = (index: number) => box!.x + inset + (index / steps) * (box!.width - 2 * inset);
+  const y = box!.y + box!.height / 2;
+  await page.mouse.move(xOf(current), y);
+  await page.mouse.down();
+  await page.mouse.move(xOf(step), y, { steps: 8 });
+  await page.mouse.up();
+}
+
 /** A radio group of the settings dialog, named by its legend's message key. */
 function settingsGroupOf(page: Page, legendKey: string): Locator {
   return settingsDialogOf(page).getByRole('group', { name: messageOf('components', legendKey), exact: true });
@@ -1216,7 +1257,7 @@ test.describe('perm-question-video (caption settings — unauthenticated)', () =
     await page.keyboard.press('Enter');
     await expect(settingsDialogOf(page)).toBeVisible();
 
-    await chooseByKeyboard(page, 'video.captionSize', 'End', '200%');
+    await stepByKeyboard(page, 'video.captionSize', 'End', '200%');
     await chooseByKeyboard(
       page,
       'video.captionColour',
@@ -1257,7 +1298,7 @@ test.describe('perm-question-video (caption settings — unauthenticated)', () =
       'ArrowDown',
       messageOf('components', 'video.captionColours.yellow')
     );
-    await chooseByKeyboard(page, 'video.playbackSpeed', 'ArrowDown', '1.5×', 2);
+    await stepByKeyboard(page, 'video.playbackSpeed', 'ArrowRight', '1.5×', 2);
     await closeSettings(page);
 
     await page.reload();
@@ -1294,7 +1335,7 @@ test.describe('perm-question-video (caption settings — unauthenticated)', () =
     await expect(bottomCueOf(page)).toHaveText(/^Cue [1-8]$/, { timeout: 15_000 });
 
     await openSettings(page);
-    await chooseByKeyboard(page, 'video.playbackSpeed', 'End', '2×');
+    await stepByKeyboard(page, 'video.playbackSpeed', 'End', '2×');
     await closeSettings(page);
     await expect.poll(() => mainRates(page)).toEqual({ rate: 2, defaultRate: 2 });
 
@@ -1624,6 +1665,32 @@ test.describe('perm-question-video (keyboard and touch walk — unauthenticated)
   test.describe('on a phone', () => {
     test.use(phoneUse(COMMON_PHONE));
 
+    test("phone: each control's icon sits at the centre of its round button", async ({ page }) => {
+      const video = createVideoReader(page);
+      await walkToQuestion(page, 'q1', { awaitConsentClosed: true });
+      await video.expectVideo(true);
+      await expect(page.getByTestId(testIds.shared.videoSettingsButton)).toBeInViewport({ timeout: 15_000 });
+
+      const offsets = await page.getByTestId(testIds.shared.video).evaluate((root) =>
+        [...root.querySelectorAll<HTMLButtonElement>('button[aria-label]')]
+          .filter((button) => button.offsetParent !== null && button.querySelector('svg'))
+          .map((button) => {
+            const box = button.getBoundingClientRect();
+            const icon = button.querySelector('svg')!.getBoundingClientRect();
+            return {
+              name: button.getAttribute('aria-label'),
+              dx: Math.abs(icon.x + icon.width / 2 - (box.x + box.width / 2)),
+              dy: Math.abs(icon.y + icon.height / 2 - (box.y + box.height / 2))
+            };
+          })
+      );
+      expect(offsets.length, 'the visible control buttons').toBeGreaterThanOrEqual(5);
+      for (const { name, dx, dy } of offsets) {
+        expect(dx, `${name}: horizontal offset of the icon`).toBeLessThanOrEqual(0.5);
+        expect(dy, `${name}: vertical offset of the icon`).toBeLessThanOrEqual(0.5);
+      }
+    });
+
     test('phone touch: the settings, an option and the tap zones respond, and the caption layer does not block the taps', async ({
       page
     }) => {
@@ -1642,9 +1709,9 @@ test.describe('perm-question-video (keyboard and touch walk — unauthenticated)
       await expect(settingsButton).toBeInViewport({ timeout: 15_000 });
       await settingsButton.tap();
       await expect(settingsDialogOf(page)).toBeVisible();
-      const largeSize = settingsGroupOf(page, 'video.captionSize').getByRole('radio', { name: '150%', exact: true });
-      await largeSize.tap();
-      await expect(largeSize).toBeChecked();
+      const sizeSlider = settingsSliderOf(page, 'video.captionSize');
+      await dragSliderTo(page, sizeSlider, 2);
+      await expect(sizeSlider).toHaveAttribute('aria-valuetext', '150%');
       await closeSettings(page);
       await expect
         .poll(async () => {

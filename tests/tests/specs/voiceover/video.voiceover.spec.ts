@@ -164,7 +164,15 @@ test('VoiceOver names the settings dialog and each option group, and focus retur
     await expect(dialog).toBeVisible();
   });
 
-  for (const legendKey of ['captionSize', 'captionColour', 'captionBackground', 'playbackSpeed']) {
+  for (const labelKey of ['playbackSpeed', 'captionSize']) {
+    await test.step(`the ${labelKey} slider is spoken by its label`, async () => {
+      const label = videoMessage(labelKey);
+      const slider = dialog.getByRole('slider', { name: label, exact: true });
+      await expectSpokenAfter(voiceOver, () => tabTo(voiceOver, slider), [literal(label, 'i'), /slider/i]);
+    });
+  }
+
+  for (const legendKey of ['captionColour', 'captionBackground']) {
     await test.step(`the ${legendKey} group is spoken by its legend`, async () => {
       const legend = videoMessage(legendKey);
       const chosen = dialog.getByRole('group', { name: legend, exact: true }).getByRole('radio', { checked: true });

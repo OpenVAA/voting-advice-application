@@ -67,24 +67,64 @@ function renderOpen(props: Record<string, unknown> = {}) {
   function labelOf(input: HTMLInputElement): string | undefined {
     return input.closest('label')?.textContent?.trim();
   }
-  return { target, dialog, onChange, onClose, radio, checked, legends, sample, labelOf };
+  function sliders(): Array<HTMLInputElement> {
+    return [...dialog.querySelectorAll<HTMLInputElement>('input[type="range"]')];
+  }
+  function slider(name: string): HTMLInputElement {
+    return dialog.querySelector<HTMLInputElement>(`input[type="range"][name="${name}"]`)!;
+  }
+  function sliderLabel(input: HTMLInputElement): string | undefined {
+    return dialog.querySelector(`label[for="${input.id}"]`)?.textContent?.trim();
+  }
+  /** Move a slider to a step's index as a pointer or a key would. */
+  function moveTo(input: HTMLInputElement, index: number): void {
+    input.value = String(index);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+  }
+  return {
+    target,
+    dialog,
+    onChange,
+    onClose,
+    radio,
+    checked,
+    legends,
+    sample,
+    labelOf,
+    sliders,
+    slider,
+    sliderLabel,
+    moveTo
+  };
 }
 
 describe('VideoSettings', () => {
-  it('opens titled, with the four groups and the current preferences chosen', () => {
-    const { dialog, legends, checked } = renderOpen();
+  it('opens titled, with the speed slider first, then the caption size slider and the two thumbnail groups, showing the current preferences', () => {
+    const { dialog, legends, checked, sliders, sliderLabel } = renderOpen();
     expect(dialog.hasAttribute('open')).toBe(true);
     expect(dialog.querySelector('h2')?.textContent?.trim()).toBe('components.video.settings');
-    expect(legends()).toStrictEqual([
-      'components.video.captionSize',
-      'components.video.captionColour',
-      'components.video.captionBackground',
-      'components.video.playbackSpeed'
+    expect(sliders().map(sliderLabel)).toStrictEqual([
+      'components.video.playbackSpeed',
+      'components.video.captionSize'
     ]);
-    expect(checked('video-caption-size')).toBe('125');
+    expect(sliders().map((input) => input.getAttribute('aria-valuetext'))).toStrictEqual([
+      'components.video.normalSpeed',
+      '125%'
+    ]);
+    expect(legends()).toStrictEqual(['components.video.captionColour', 'components.video.captionBackground']);
     expect(checked('video-caption-colour')).toBe('white');
     expect(checked('video-caption-background')).toBe('translucent');
-    expect(checked('video-playback-speed')).toBe('1');
+    const [speed, size] = sliders();
+    const firstGroup = dialog.querySelector('fieldset')!;
+    expect(speed.compareDocumentPosition(size) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(size.compareDocumentPosition(firstGroup) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('steps the speed slider through every playback rate and the size slider through every caption size', () => {
+    const { slider } = renderOpen();
+    expect(slider('video-playback-speed').max).toBe('7');
+    expect(slider('video-caption-size').max).toBe('3');
   });
 
   it('applies a colour at once, to the sample too', () => {
@@ -96,24 +136,50 @@ describe('VideoSettings', () => {
     expect(sample()!.style.color).toBe(rgb(CAPTION_PRESET_COLOURS.yellow.text));
   });
 
-  it('applies a playback speed as a number', () => {
-    const { radio, onChange } = renderOpen();
-    radio('video-playback-speed', '1.5').click();
-    flushSync();
+  it('applies a playback speed as a number as soon as the slider moves', () => {
+    const { slider, moveTo, onChange } = renderOpen();
+    moveTo(slider('video-playback-speed'), 5);
     expect(onChange).toHaveBeenCalledWith({ ...PREFERENCES, playbackRate: 1.5 });
+    expect(slider('video-playback-speed').getAttribute('aria-valuetext')).toBe('1.5×');
   });
 
-  it('shows only the speed group, and no sample, for a video without speech', () => {
-    const { legends, sample } = renderOpen({ showCaptionOptions: false });
-    expect(legends()).toStrictEqual(['components.video.playbackSpeed']);
+  it('applies a caption size as soon as the slider moves, to the sample too', () => {
+    const { slider, moveTo, onChange, sample } = renderOpen();
+    const sizeBefore = sample()!.style.fontSize;
+    moveTo(slider('video-caption-size'), 3);
+    expect(onChange).toHaveBeenCalledWith({ ...PREFERENCES, captionSize: '200' });
+    expect(slider('video-caption-size').getAttribute('aria-valuetext')).toBe('200%');
+    expect(sample()!.style.fontSize).not.toBe(sizeBefore);
+  });
+
+  it('shows only the speed slider, and no sample, for a video without speech', () => {
+    const { legends, sample, sliders, sliderLabel } = renderOpen({ showCaptionOptions: false });
+    expect(sliders().map(sliderLabel)).toStrictEqual(['components.video.playbackSpeed']);
+    expect(legends()).toStrictEqual([]);
     expect(sample()).toBeNull();
   });
 
   it('names the normal speed in words and the others as locale numbers', () => {
+    const { slider, moveTo } = renderOpen();
+    const speed = slider('video-playback-speed');
+    expect(speed.getAttribute('aria-valuetext')).toBe('components.video.normalSpeed');
+    moveTo(speed, 0);
+    expect(speed.getAttribute('aria-valuetext')).toBe('0.25×');
+  });
+
+  it("names each thumbnail's radio by its option, with the sample letters hidden from assistive technology", () => {
     const { radio, labelOf } = renderOpen();
-    expect(labelOf(radio('video-playback-speed', '1'))).toBe('components.video.normalSpeed');
-    expect(labelOf(radio('video-playback-speed', '0.25'))).toBe('0.25×');
-    expect(labelOf(radio('video-caption-size', '150'))).toBe('150%');
+    const yellow = radio('video-caption-colour', 'yellow');
+    expect(labelOf(yellow)).toContain('components.video.captionColours.yellow');
+    expect(yellow.closest('label')!.querySelector('[aria-hidden="true"]')?.textContent?.trim()).toBe('Aa');
+  });
+
+  it("draws each thumbnail's letters in its own option's style", () => {
+    const { radio } = renderOpen();
+    const letters = radio('video-caption-colour', 'yellow')
+      .closest('label')!
+      .querySelector<HTMLElement>('[aria-hidden="true"] span')!;
+    expect(letters.style.color).toBe(rgb(CAPTION_PRESET_COLOURS.yellow.text));
   });
 
   it('hides the sample from assistive technology', () => {
