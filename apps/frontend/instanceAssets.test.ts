@@ -137,6 +137,24 @@ describe('instanceAssetsDir', () => {
     expect(listFiles(dir)).toEqual(['favicon.png', 'fonts/inter.css', 'images/hero.png', 'images/logo.svg']);
   });
 
+  it('adds new files under static/ext/ beside every base file while replacing a base file', () => {
+    const { repoRoot, frontendDir } = makeTree();
+    writeFile(join(repoRoot, 'instance', 'static', 'favicon.png'), 'INSTANCE');
+    writeFile(join(repoRoot, 'instance', 'static', 'ext', 'mark.svg'), 'EXT-MARK');
+    writeFile(join(repoRoot, 'instance', 'static', 'ext', 'icons', 'queue.svg'), 'EXT-QUEUE');
+    const dir = instanceAssetsDir({ repoRoot, frontendDir });
+    expect(listFiles(dir)).toEqual([
+      'ext/icons/queue.svg',
+      'ext/mark.svg',
+      'favicon.png',
+      'fonts/inter.css',
+      'images/hero.png'
+    ]);
+    expect(readFileSync(join(dir, 'ext', 'mark.svg'), 'utf8')).toBe('EXT-MARK');
+    expect(readFileSync(join(dir, 'favicon.png'), 'utf8')).toBe('INSTANCE');
+    expect(readFileSync(join(dir, 'images', 'hero.png'), 'utf8')).toBe('BASE-HERO');
+  });
+
   it('builds a new dir when the inputs change and leaves the earlier dir readable and unchanged', () => {
     const { repoRoot, frontendDir } = makeTree();
     writeFile(join(repoRoot, 'instance', 'static', 'favicon.png'), 'INSTANCE');
