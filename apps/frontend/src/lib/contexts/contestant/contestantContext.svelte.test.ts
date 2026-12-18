@@ -45,7 +45,7 @@ type FakeDataRoot = {
   constituencies: Array<{ id: string }>;
   getElection: (id: string) => { id: string };
   getConstituency: (id: string) => { id: string };
-  questions?: Array<{ id: string }>;
+  questions: Array<{ id: string }>;
 };
 
 /** What the stubbed user data store holds: the saved entity, its names by locale and its nominations. */
@@ -71,6 +71,7 @@ const CONSTITUENCY = { id: 'constituency-1' };
 /** A data root with no election, so that no election is ever selected. */
 const EMPTY_DATA_ROOT: FakeDataRoot = {
   questionCategories: [],
+  questions: [],
   elections: [],
   constituencies: [],
   getElection: () => ELECTION,
@@ -298,6 +299,7 @@ function makeCategory({
 function makeDataRoot(questionCategories: Array<FakeCategory>): FakeDataRoot {
   return {
     questionCategories,
+    questions: [],
     elections: [ELECTION],
     constituencies: [CONSTITUENCY],
     getElection: () => ELECTION,
@@ -457,6 +459,33 @@ describe('contestantContext — the questions the store saves answers to', () =>
     cleanup = built.cleanup;
 
     expect([...(storeBox.options.questionIds?.() ?? [])]).toEqual(['q1']);
+  });
+
+  it('are the questions the lists and the blocks hold, after a reload drops one the data root still holds', async () => {
+    const page = $state<FakePage>({
+      data: { questionData: { categories: [], questions: [{ id: 'q-kept' }, { id: 'q-drafted' }, { id: 'q-info' }] } },
+      params: {}
+    });
+    pageBox.page = page;
+    world.dataRoot = makeDataRoot([
+      makeCategory({ id: 'opinion', type: QUESTION_CATEGORY_TYPE.Opinion, questions: [{ id: 'q-kept' }] }),
+      makeCategory({ id: 'drafted', type: QUESTION_CATEGORY_TYPE.Opinion, questions: [{ id: 'q-drafted' }] }),
+      makeCategory({ id: 'info', type: QUESTION_CATEGORY_TYPE.Info, questions: [{ id: 'q-info' }] })
+    ]);
+    world.userData = makeUserData({ type: 'candidate' });
+    const built = await construct();
+    cleanup = built.cleanup;
+    expect(ids(built.provider.opinionQuestions)).toEqual(['q-kept', 'q-drafted']);
+
+    page.data = { questionData: { categories: [], questions: [{ id: 'q-kept' }, { id: 'q-info' }] } };
+    flushSync();
+
+    expect(ids(built.provider.opinionQuestions)).toEqual(['q-kept']);
+    expect(ids(built.provider.questionBlocks.questions)).toEqual(['q-kept']);
+    expect(built.provider.questionBlocks.blocks.map(ids)).toEqual([['q-kept']]);
+    expect(ids(built.provider.opinionQuestionCategories)).toEqual(['opinion']);
+    expect(ids(built.provider.infoQuestions)).toEqual(['q-info']);
+    expect([...(storeBox.options.questionIds?.() ?? [])]).toEqual(['q-kept', 'q-info']);
   });
 
   it('are read again by running the entity load again', async () => {

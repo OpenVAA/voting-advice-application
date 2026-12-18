@@ -206,17 +206,19 @@ export class ContestantContextProvider implements ContestantContext {
   // Follows the route params alone, not `selectedEntity`: a URL that names an entity keeps its own home link whether or not the list holds that entity.
   #homeRoute = $derived(this.#getRoute.current(contestantHomeRoute(page.params)));
 
+  // The ids of the questions the entity load last served, which a reload replaces. The data root keeps every question it was once given, so it still holds one made a draft since; the store and the question lists both keep to this set. `undefined` when there is none.
+  #servedQuestionIds = $derived.by<ReadonlySet<Id> | undefined>(() => {
+    const served = page.data.questionData as DPDataType['questions'] | Error | undefined;
+    const questions = served && !(served instanceof Error) ? served.questions : this.#dataRoot.questions;
+    return questions.length > 0 ? new Set(questions.map(({ id }) => id)) : undefined;
+  });
+
   // userData composite producer — declared AFTER #answersLocked + #locale because the getter-thunks read them. The thunks are lazy, so this is safe.
   #userData = entityUserDataState({
     answersLocked: () => this.#answersLocked,
     dataWriter: prepareDataWriter,
     locale: () => this.#locale,
-    // The questions the entity load last served, which a reload replaces. The data root keeps every question it was once given, so it still holds one made a draft since.
-    questionIds: () => {
-      const served = page.data.questionData as DPDataType['questions'] | Error | undefined;
-      const questions = served && !(served instanceof Error) ? served.questions : this.#dataRoot.questions;
-      return questions.length > 0 ? new Set(questions.map(({ id }) => id)) : undefined;
-    },
+    questionIds: () => this.#servedQuestionIds,
     reloadQuestions: () => invalidate(CONTESTANT_ENTITY_DEPENDENCY)
   });
 
@@ -422,6 +424,7 @@ export class ContestantContextProvider implements ContestantContext {
       const elections = this.#selectedElections;
       const constituencies = this.#selectedConstituencies;
       const entityType = this.#loadedEntityType;
+      const served = this.#servedQuestionIds;
       // The lists and the fact that they were rolled up are written together in every run, on every path.
       if (!entityType) {
         this.#writeNoQuestions();
@@ -432,17 +435,30 @@ export class ContestantContextProvider implements ContestantContext {
         this.#writeNoQuestions(this.#nominationsNameNoElection);
         return;
       }
+      const targets = { elections, constituencies, entityType };
+      function isServed(question: AnyQuestionVariant): boolean {
+        return !served || served.has(question.id);
+      }
+      function servedQuestionsOf(category: QuestionCategory): Array<AnyQuestionVariant> {
+        return category.getApplicableQuestions(targets).filter(isServed);
+      }
       // `dr` was read above, inside this effect's tracking scope, and is handed to the shared rollup BY VALUE — never as a `$derived` alias and never as a thunk. See `../utils/questionRollup` for why either shape goes stale on cold entry.
       const {
-        infoCategories: nextInfoCats,
-        opinionCategories: nextOpinionCats,
+        infoCategories,
+        opinionCategories,
         infoQuestions: nextInfoQuestions,
         opinionQuestions: nextOpinionQuestions
-      } = rollUpQuestionCategories({ dataRoot: dr, elections, constituencies, entityType });
+      } = rollUpQuestionCategories({ dataRoot: dr, elections, constituencies, entityType, questionFilter: isServed });
+      const nextInfoCats = infoCategories.filter((c) => servedQuestionsOf(c).length > 0);
       // The contestant app builds its blocks from every opinion category, the voter app from a filtered and reordered subset, so each chooses its own blocks and both wrap them with `toQuestionBlocks`.
-      const nextBlocks = nextOpinionCats
-        .map((c) => c.getApplicableQuestions({ elections, constituencies, entityType }))
-        .filter((b) => b.length > 0);
+      const nextOpinionCats: Array<QuestionCategory> = [];
+      const nextBlocks: Array<Array<AnyQuestionVariant>> = [];
+      for (const category of opinionCategories) {
+        const block = servedQuestionsOf(category);
+        if (block.length === 0) continue;
+        nextOpinionCats.push(category);
+        nextBlocks.push(block);
+      }
 
       this.#infoQuestionCategories = nextInfoCats;
       this.#opinionQuestionCategories = nextOpinionCats;
