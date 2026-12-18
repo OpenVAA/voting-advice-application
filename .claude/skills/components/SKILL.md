@@ -266,6 +266,51 @@ App, so neither app grows a second copy:
   picks a nomination's newest parent notice, and `parentNoticeSentence` its message key and values
   for the nominations page's card.
 
+## Support and feedback forms
+
+Three components and one context handle make up the support path; reuse them rather than writing a
+second form or a `mailto:` link:
+
+- **`SupportForm`** (`#lib/dynamic-components/support`): the one support form. It files a ticket
+  through `createSupportWriter(...).fileTicket` (`file_support_ticket`) with the category, the
+  message (visible label, `maxlength` 4,000 and a counter), an optional reply address (prefilled from
+  the opener or the page data's signed-in user), a honeypot and the fill time, and lists under "Details sent with
+  your message" exactly the context it sends (`collectSupportContext`, `apps/frontend/src/lib/support/collectContext.ts`:
+  the closed vocabulary, never a URL). States `default` -> `sending` -> `sent` (the reference, in a
+  focused status region) | `error` (an alert that takes focus, the message kept editable, Retry with
+  the draft's client token, and `SendFallback`). The draft lives in `sessionStorage` under
+  `openvaa:support-draft:<projectId>` until filed. Its project is `page.data.projectId`, else
+  `<body data-project-id>`; with neither (the Admin App's login on the central host in host mode) it
+  says it cannot file and shows the email fallback at once without taking focus. Its contact is
+  the app settings' `admin.email`, else the static settings' `admin.email` <!-- skill-link-allow: admin.email -->, so it works on the error page and
+  when the app's data failed. `variant="inline"` (no Close, no heading of its own) is used on
+  `+error.svelte` (inside a closed disclosure, mounted when opened) and the Contestant App's Help page.
+  Props: `entity`, `replyEmail`, `failure`, `errorStatus`, `onClose`, `variant`.
+- **`SupportModal`** (same directory): the dialog the root layout mounts once, outside its error,
+  loading and maintenance branches. On mount it registers its opener on the app context and withdraws
+  it on unmount; each opening mounts a fresh form.
+- **`openSupport`** on the app context (and the voter, contestant and admin contexts that inherit it):
+  a writable rune handle, called `ctx.openSupport.current?.(input)` with a `SupportOpenInput`
+  (`apps/frontend/src/lib/support/openSupport.ts`: `failure`, `errorStatus`, `entity`, `replyEmail`). It is a stable
+  reference. `supportEntityOf(type, id)` in the same file turns route params or a query into the
+  entity shape (served type and canonical uuid, else none); in the Contestant App the entity comes
+  from the route's `entityType`/`entityId` or the Help page's query, never
+  `contestantCtx.selectedEntity`.
+- **`SendFallback`** (`#lib/dynamic-components/sendFallback`): the shared error-state block of the
+  support and feedback forms: a focused alert (`message`), Copy, and a `mailto:` built by
+  `getEmailUrl` (`apps/frontend/src/lib/utils/email.ts`, which always returns `{ href, truncated }` within a
+  1,900-character budget, the message first, never the page address) to the published contact, with
+  a notice when the text was shortened. `textField` lets a caller keep its own editable field;
+  `focusOnMount` (default `true`) is off where the block shows with the page.
+
+**No entry point builds a `mailto:` link.** `ContactSupport`'s email action, in both button and
+sentence mode, opens the support form (`openSupport`) with its `failure`; a sentence's control is a
+`<button type="button" data-support-open>` inside the sanitised sentence, caught by an attachment on
+the paragraph. The sign-in, forgot-password, password-reset, email-sent, read-failure and
+identity-provider error screens and the Voter App's menu open the form the same way. The only
+`mailto:` links left in components are `SendFallback`'s and the feedback form's contact paragraph,
+both to the published contact (the app settings' `admin.email`), never an opted-in administrator's address.
+
 ## Admin kit
 
 The Admin App's own kit (`apps/frontend/src/lib/admin/components/`), what each kit component replaces,
@@ -336,6 +381,13 @@ Re-measured on this date: convention 1's 122 `$props()` files and 122 `*.type.ts
 **Reviewed 2026-12-06.** The audit reported `DRIFT 1 commits, 1 files` since `2b1729e37`: `849b8e038`
 narrows the `onNavigate` mock of `LogoutButton.svelte.test.ts` in the dynamic library to a callback with
 no argument. It is a test-only change: no component, convention or count in this skill moves.
+
+**Reviewed 2026-12-18** (support tickets). Added § Support and feedback forms for the new
+`SupportForm`, `SupportModal` and `SendFallback` and the app context's `openSupport`. The other
+components support touched (`ContactSupport`, `Feedback`, `FeedbackPopup`, `VoterNav`,
+`ForgotPasswordScreen`, `PasswordResetScreen`, `EmailSentPanel`, `ReadFailure`) changed behaviour,
+not their conventions; their entry points are listed in that section. Convention counts were not
+re-measured.
 
 **Reviewed 2026-12-17** (Admin UAT gap closure). Re-checked the Admin kit section and `admin-kit.md`
 against `apps/frontend/src/lib/admin/components/`: `AdminPage` and `FormActions` added to the kit

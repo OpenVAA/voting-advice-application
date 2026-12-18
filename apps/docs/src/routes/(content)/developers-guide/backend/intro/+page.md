@@ -7,7 +7,7 @@ In local development the Supabase CLI runs the whole stack on your machine. `yar
 ## Pages in this section
 
 - [Authentication and authorisation](/developers-guide/backend/authentication): sessions, grants, the access-token hook, row-level security and column grants.
-- [Edge Functions](/developers-guide/backend/edge-functions): `account-access`, `contestant-admin`, `identity-callback` and `send-email`.
+- [Edge Functions](/developers-guide/backend/edge-functions): `account-access`, `contestant-admin`, `identity-callback`, `send-email` and `support-notify`.
 - [Email](/developers-guide/backend/email): how the application and Supabase Auth send email, and where to read it locally.
 - [Data import and deletion](/developers-guide/backend/data-import-and-deletion): the bulk import and delete functions.
 - [Generated types](/developers-guide/backend/generated-types): the `@openvaa/supabase-types` package and `yarn db:types`.
@@ -58,7 +58,7 @@ A frontend deployment serves exactly one project, named by `PUBLIC_PROJECT_ID` i
 PUBLIC_PROJECT_ID=00000000-0000-0000-0000-000000000001
 ```
 
-The Supabase adapter in the frontend has no fallback for this variable. If it is unset, or is not a canonical uuid, the adapter throws when it is constructed instead of reading some other project's rows. Of the Edge Functions, `account-access` and `send-email` read it and refuse a request for another project; `identity-callback` takes the project from the request.
+The Supabase adapter in the frontend has no fallback for this variable. If it is unset, or is not a canonical uuid, the adapter throws when it is constructed instead of reading some other project's rows. Of the Edge Functions, `account-access`, `send-email`, `contestant-admin` and `support-notify` read it in single mode and serve that project alone; `identity-callback` takes the project from the request.
 
 ## Tests and SQL lint
 

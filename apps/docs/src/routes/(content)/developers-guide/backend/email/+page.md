@@ -1,6 +1,6 @@
 # Email
 
-Three Edge Functions send email, and Supabase Auth sends none:
+Four Edge Functions send email, and Supabase Auth sends none:
 
 | Email                                             | Sent by                                                                                                                                                                                                                         |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -11,16 +11,17 @@ Three Edge Functions send email, and Supabase Auth sends none:
 | The address-change notice                         | the `contestant-admin` Edge Function's `change-address` operation, over SMTP; see [The address-change notice](#the-address-change-notice)                                                                                       |
 | The decision notice                               | the `contestant-admin` Edge Function's `notify` operation, over SMTP; see [The decision notice](#the-decision-notice)                                                                                                           |
 | Templated messages to a list of users             | the `send-email` Edge Function, over SMTP                                                                                                                                                                                       |
+| The support notice                                | the `support-notify` Edge Function, which the database calls for each new support ticket, over SMTP; see [The support notice](#the-support-notice)                                                                              |
 
 Creating an invitation sends nothing. A link is mailed when somebody asks for one, and only to an address the database returns for the request; see [Invitation](/developers-guide/contestant-app/invitation#asking-for-a-sign-in-link).
 
 ## Sender and reply-to
 
-Every mail of the three functions, account mail and bulk mail alike, is sent as the project it is sent for:
+Every mail of the four functions, account mail, bulk mail and support notices alike, is sent as the project it is sent for:
 
 - **From** is the deployment's one sending address, the bare address of `SMTP_FROM`, under the project's display name `mail.senderName` when the project has set a valid one (see [App settings](/developers-guide/configuration/app-settings)). Without a display name the mail is sent from `SMTP_FROM` as written.
-- **Reply-To** is the project's explicit public contact, `admin.email` in its settings, when it is set; else the function variable `MAIL_REPLY_TO`, the deployment's default contact, which a deployment sets to its static `admin.email`; else the mail has no Reply-To and replies go to the sending address.
-- **Never an administrator's own address.** An administrator who opts in to support-request notifications is not a Reply-To: the database function that answers the contact reads no address of a user.
+- **Reply-To** is the project's explicit public contact, `admin.email` in its settings, when it is set; else the function variable `MAIL_REPLY_TO`, the deployment's default contact, which a deployment sets to its static `admin.email`; else the mail has no Reply-To and replies go to the sending address. The support notice is the exception: its Reply-To is the reporter's address when it is verified, and otherwise it has none (see [The support notice](#the-support-notice)).
+- **Never an administrator's own address.** An administrator who opts in to support-request notifications receives the support notices but is not a Reply-To of any mail: the database function that answers the contact reads no address of a user.
 
 The functions read the display name and the contact through `account_access_mail_settings`, with the project's other mail settings. A failed read sends the mail as for a project with neither: from `SMTP_FROM` as written, with `MAIL_REPLY_TO` as its Reply-To when that is set. On a hosted deployment `MAIL_REPLY_TO` is written by the Supabase module from its input `mail_reply_to`, which no root passes yet, so there a project with no explicit contact sends no Reply-To until its Supabase root adds and passes that input; see [Deployment](/developers-guide/deployment#serving-several-projects-host-mode).
 
@@ -80,6 +81,18 @@ When an administrator resolves a contestant's requests in the Admin App's [pendi
 - **Which decisions.** Only those the calling administrator made in that batch, and only those no mail has carried: the database function `admin_request_notice_claim`, which only the service role may call, marks them mailed as it hands them over. One call claims at most 25 contestants and answers `{ mailed, failed, more }`; the Admin App calls again while `more` is true.
 - **Failure.** A notice that cannot be sent is counted in `failed` and not retried: its decisions stay marked as mailed, the resolution stands, and the contestant still sees each decision in the Contestant App. The Admin App reports that some mails were not sent.
 
+## The support notice
+
+When a [support ticket](/developers-guide/backend/authentication#support-tickets) is filed, the database calls [`support-notify`](/developers-guide/backend/edge-functions#support-notify), which mails the project's recipients one notice each about it.
+
+- **Recipients.** The project's administrators who opted in on the Admin App's Support page and still hold a direct admin grant on the project, with a confirmed address that is not on the identity provider's placeholder domain, followed by the project's explicit public contact, `admin.email` in its settings; each address once, compared ignoring case. A project with neither is sent nothing, and its tickets wait in the Support page's queue marked as having no recipient; the deployment's static `admin.email` and `MAIL_REPLY_TO` are never recipients.
+- **One recipient per message.** Each recipient gets a message of their own with that recipient alone in `To`, and no Cc or Bcc, so no recipient learns another's address.
+- **Sender.** From the deployment's sending address under the project's display name, as [Sender and reply-to](#sender-and-reply-to) describes.
+- **Reply-To.** The reporter's address only when the database marked it verified: a signed-in reporter typed their own confirmed account address. Otherwise the notice has no Reply-To, neither the project's contact nor `MAIL_REPLY_TO`, so a reply never goes to an address a stranger typed; an unverified address appears in the body only, marked as not verified.
+- **Text.** The subject is the app name and the reference, `{appName}: Support request <reference>` in English, so nothing the reporter wrote reaches a header. The body says a new request was sent to the app, lists the ticket's details that are present (the reference, the category, the app it was filed from, the page's route id, the language, the build and the contestant it is about), the reply address marked verified or not verified or that there is none, the message as plain text (escaped in the HTML part, its line breaks kept), how many earlier requests wait without a notification when some do, and a link to the ticket in the Admin App, `<admin origin>/admin/<project id>/support?ticket=<ticket id>`, on the origin [The served project](/developers-guide/backend/edge-functions#the-served-project) gives. The texts are fixed in [`mailTemplates.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/functions/_shared/mailTemplates.ts) in the same seven locales as the other mails, and a project cannot override them; the category labels are the support form's own.
+- **Locale.** The project's default locale, whatever language the ticket was written in.
+- **Once per ticket, at most ten an hour.** The database claims each ticket's notice once. Beyond ten notices per project per hour the ticket is filed without one (`notify_state` `deferred`), and the next notice sent says how many earlier tickets wait without one. A notice that no recipient's server accepted releases the ticket (`failed`); it is not sent again by itself.
+
 ## The `send-email` function
 
 [`send-email`](/developers-guide/backend/edge-functions#send-email) renders one message per recipient from templates the caller sends, and sends it over SMTP. The `resolve_email_variables` database function, in [`502-email-helpers.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/schema/502-email-helpers.sql), returns each recipient's email address, preferred locale, the project's default locale and variables. Only the service role may call it, because it reads `auth.users`.
@@ -99,7 +112,7 @@ When an administrator resolves a contestant's requests in the Admin App's [pendi
 
 A placeholder with no value for a recipient is left in the message as written.
 
-`send-email`, `account-access` and `contestant-admin` read their SMTP settings from the function environment (see [Edge Functions](/developers-guide/backend/edge-functions#configuration)):
+`send-email`, `account-access`, `contestant-admin` and `support-notify` read their SMTP settings from the function environment (see [Edge Functions](/developers-guide/backend/edge-functions#configuration)):
 
 | Variable                 | Use                                                          |
 | ------------------------ | ------------------------------------------------------------ |
@@ -120,4 +133,4 @@ Without `SMTP_USER` and `SMTP_PASS` a function also accepts a server certificate
 
 ## Reading email locally
 
-The local stack does not deliver email to real inboxes. Everything it sends, from `send-email` and from `account-access`, is caught by Mailpit, the email testing server configured in the `[local_smtp]` section of `config.toml`. Read it in Mailpit's web interface at [http://127.0.0.1:54324](http://127.0.0.1:54324) while the stack is running.
+The local stack does not deliver email to real inboxes. Everything the functions send is caught by Mailpit, the email testing server configured in the `[local_smtp]` section of `config.toml`. Read it in Mailpit's web interface at [http://127.0.0.1:54324](http://127.0.0.1:54324) while the stack is running.
