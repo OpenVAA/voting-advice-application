@@ -11,7 +11,7 @@
       "emailSubject": "Feedback: {appName}",
       "message": "Et deet eis leed, et gouf e Feeler beim Schécken vum Feedback."
     },
-    "popupTitle": "Kënnt Dir de Wal-Kompass bewäerten?",
+    "popupTitle": "Kënnt Dir {appName} bewäerten?",
     "rating": {
       "label": "Allgemeng Bewäertung vun der App",
       "valueLabel": [

@@ -1,5 +1,5 @@
 /**
- * `Feedback`, mounted for real against a fake app context whose `sendFeedback` each case controls: a send happens once, a failure is shown at once and holds, the form never navigates, and the text stays copyable when sending failed.
+ * `Feedback` and `FeedbackPopup`, mounted for real against a fake app context whose `sendFeedback` each case controls: a send happens once, a failure is shown at once and holds, the form never navigates, the text stays copyable when sending failed, and the popup is named for what it asks.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -36,6 +36,7 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
 }));
 
 const { Feedback } = await import('.');
+const { FeedbackPopup } = await import('./popup');
 
 let teardown: Array<() => void> = [];
 
@@ -230,5 +231,49 @@ describe('Feedback', () => {
     resolveSend!({ type: 'success' });
     await settle();
     expect(status.textContent).toContain('feedback.thanks');
+  });
+});
+
+describe('FeedbackPopup', () => {
+  /** Mount the popup and return the element it was mounted into. */
+  function renderPopup(): HTMLElement {
+    const target = document.createElement('div');
+    document.body.appendChild(target);
+    const component = mount(FeedbackPopup, { target, props: {} as never });
+    flushSync();
+    teardown.push(() => {
+      unmount(component);
+      target.remove();
+    });
+    return target;
+  }
+
+  it('is named by the feedback question with the app name', () => {
+    const target = renderPopup();
+
+    const dialog = target.querySelector('[data-testid="feedback-popup"]')!;
+    expect(dialog.getAttribute('role')).toBe('dialog');
+    expect(dialog.getAttribute('aria-label')).toBe('feedback.popupTitle(dynamic.appName)');
+  });
+
+  it('closes after an error without sending again', async () => {
+    const send = vi.fn(() => Promise.resolve({ type: 'failure' } as DataApiActionResult));
+    app.sendFeedback = send;
+    const target = renderPopup();
+    const dialog = target.querySelector<HTMLElement>('[data-testid="feedback-popup"]')!;
+    const action = [...dialog.querySelectorAll<HTMLButtonElement>('button')].find(
+      (button) => !button.hasAttribute('aria-hidden') && button.textContent?.trim() !== ''
+    )!;
+
+    typeMessage(target, 'Nice app');
+    action.click();
+    await settle();
+    expect(action.textContent).toContain('common.close');
+
+    action.click();
+    await settle();
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(dialog.hasAttribute('inert')).toBe(true);
   });
 });

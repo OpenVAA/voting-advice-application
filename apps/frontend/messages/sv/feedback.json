@@ -11,7 +11,7 @@
       "emailSubject": "Respons: {appName}",
       "message": "Vi är oerhört ledsna, det uppstod ett fel när din feedback skickades."
     },
-    "popupTitle": "Vad tycker du om valkompassen?",
+    "popupTitle": "Vad tycker du om {appName}?",
     "rating": {
       "label": "Totalt betyg för appen",
       "valueLabel": [
