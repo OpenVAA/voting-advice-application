@@ -9,6 +9,7 @@
 - Shows login form. Until both an address and a password are typed, the sign-in button is disabled but stays in the Tab order: the sentence above it says what is missing and is its description, and a press of it moves focus to the first empty field
 - Under the form, "Forgot Password?" and "I have not set a password yet" each lead to the forgot-password page, carrying the typed address when there is one. A recovery mail asked for there is one whose link lands in the Admin App
 - The form posts to the login route by its full path, so a sign-in reaches the route's action wherever the page stands, also at another route's address after Back
+- The hero is the project's admin poster pair (the dark one by `prefers-color-scheme`) with its alt, or the default admin poster when the project has none; the top bar shows the project's logo
 - Uses 'frontpage' layout
 
 ## Data
@@ -125,7 +126,10 @@
 
 <MainContent title={t('adminApp.login.title')}>
   {#snippet hero()}
-    <PosterImage src="/images/hero-admin.png" />
+    <PosterImage
+      src={ctx.appCustomization.current.adminPoster?.url ?? '/images/hero-admin.png'}
+      srcDark={ctx.appCustomization.current.adminPoster?.urlDark}
+      alt={ctx.appCustomization.current.adminPoster?.alt} />
   {/snippet}
 
   {#snippet heading()}
