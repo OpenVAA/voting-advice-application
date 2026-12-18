@@ -17,6 +17,7 @@
 - `analytics.trackEvents`: Affects whether the data consent popup is shown, through `shouldShowVoterPrompt` with the analytics projection, the Global Privacy Control signal and the stored consent choice (`ctx.analyticsPolicy.current`).
 - `header.showHelp`: Whether the help button is shown in the header.
 - `header.showFeedback`: Whether the feedback button is shown in the header.
+- `header.showShare`: Whether the share button is shown in the header.
 - `notifications.voterApp`: The possible notification popup to show.
 -->
 
@@ -54,10 +55,12 @@
     // Reactive reads — these register the OUTER $effect's dependencies.
     const feedback = appSettings.header.showFeedback;
     const help = appSettings.header.showHelp;
+    const share = appSettings.header.showShare;
     useTopBar({
       actions: {
         feedback: feedback ? ('show' as const) : ('hide' as const),
-        help: help ? ('show' as const) : ('hide' as const)
+        help: help ? ('show' as const) : ('hide' as const),
+        share: share ? ('show' as const) : ('hide' as const)
       }
     });
   });

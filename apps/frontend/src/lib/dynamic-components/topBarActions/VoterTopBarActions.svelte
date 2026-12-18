@@ -2,7 +2,7 @@
 
 # Voter top-bar actions
 
-The Voter App's actions in the header: the video transcript toggle, feedback, help, the link to the results, return and cancel. Each follows the page's top-bar settings.
+The Voter App's actions in the header: the video transcript toggle, feedback, share, help, the link to the results, return and cancel. Each follows the page's top-bar settings.
 
 ### Dynamic component
 
@@ -27,6 +27,7 @@ Accesses `AppContext`, `LayoutContext` and `VoterContext`.
   import FeedbackAction from './FeedbackAction.svelte';
   import HelpAction from './HelpAction.svelte';
   import ReturnAction from './ReturnAction.svelte';
+  import ShareAction from './ShareAction.svelte';
   import VideoTranscriptAction from './VideoTranscriptAction.svelte';
 
   // `resultsAvailable` is a reactive accessor: read it through `voterCtx`, never destructure it.
@@ -37,6 +38,7 @@ Accesses `AppContext`, `LayoutContext` and `VoterContext`.
 
 <VideoTranscriptAction />
 <FeedbackAction />
+<ShareAction />
 <HelpAction />
 {#if topBarSettings.current.actions.results === 'show'}
   <Button

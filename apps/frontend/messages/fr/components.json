@@ -150,6 +150,11 @@
       "noMatchingOptions": "Aucune option correspondante trouvée",
       "placeholder": "Sélectionnez une option ci-dessous"
     },
+    "share": {
+      "button": "Partager",
+      "copyFailed": "Le lien n’a pas pu être copié",
+      "linkCopied": "Lien copié"
+    },
     "timedModal": {
       "timeLeft": [
         {

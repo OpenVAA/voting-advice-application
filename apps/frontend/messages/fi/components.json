@@ -150,6 +150,11 @@
       "noMatchingOptions": "Ei hakuasi vastaavia vaihtoehtoja",
       "placeholder": "Valitse vaihtoehto alta"
     },
+    "share": {
+      "button": "Jaa",
+      "copyFailed": "Linkkiä ei voitu kopioida",
+      "linkCopied": "Linkki kopioitu"
+    },
     "timedModal": {
       "timeLeft": [
         {

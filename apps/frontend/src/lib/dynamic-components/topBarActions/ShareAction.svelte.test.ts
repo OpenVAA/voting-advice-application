@@ -41,6 +41,10 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
   })
 }));
 
+vi.mock('#lib/contexts/component/index.ts', () => ({
+  getComponentContext: () => ({ t: (key: string) => key, darkMode: false })
+}));
+
 const ShareAction = (await import('./ShareAction.svelte')).default;
 
 const FRONT_PAGE = 'https://vaa.example.org/fi';
@@ -104,7 +108,7 @@ describe('ShareAction', () => {
 
   it('is named by its button text', () => {
     render();
-    expect(button()?.textContent).toContain('components.share.button');
+    expect(button()?.getAttribute('aria-label')).toBe('components.share.button');
   });
 
   it('hands the share texts and the front page, not the current page, to the Web Share API', async () => {

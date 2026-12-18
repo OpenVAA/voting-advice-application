@@ -73,6 +73,7 @@ export const ICONS = {
   results: ['material', 'format_list_numbered'],
   search: ['material', 'search'],
   settings: ['material', 'settings'],
+  share: ['material', 'share'],
   show: ['material', 'visibility'],
   skip: ['custom', 'skip'],
   skipNext: ['material', 'skip_next'],

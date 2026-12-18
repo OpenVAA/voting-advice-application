@@ -5,5 +5,6 @@ export { default as FeedbackAction } from './FeedbackAction.svelte';
 export { default as HelpAction } from './HelpAction.svelte';
 export { default as ReturnAction } from './ReturnAction.svelte';
 export * from './ReturnAction.type';
+export { default as ShareAction } from './ShareAction.svelte';
 export { default as VideoTranscriptAction } from './VideoTranscriptAction.svelte';
 export { default as VoterTopBarActions } from './VoterTopBarActions.svelte';

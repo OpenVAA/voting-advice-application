@@ -59,7 +59,8 @@ const TOP_BAR_BASE: TopBarSettings = {
     logout: 'hide',
     results: 'hide',
     return: 'hide',
-    returnButtonLabel: ''
+    returnButtonLabel: '',
+    share: 'hide'
   }
 };
 

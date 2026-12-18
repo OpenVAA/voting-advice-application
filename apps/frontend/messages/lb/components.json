@@ -150,6 +150,11 @@
       "noMatchingOptions": "Keng entspriechend Optiounen fonnt",
       "placeholder": "Wielt hei ënnen eng Optioun aus"
     },
+    "share": {
+      "button": "Deelen",
+      "copyFailed": "De Link konnt net kopéiert ginn",
+      "linkCopied": "Link kopéiert"
+    },
     "timedModal": {
       "timeLeft": [
         {

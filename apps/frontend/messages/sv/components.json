@@ -150,6 +150,11 @@
       "noMatchingOptions": "Inga alternativ matchade din sökning",
       "placeholder": "Välj ett alternativ nedan"
     },
+    "share": {
+      "button": "Dela",
+      "copyFailed": "Länken kunde inte kopieras",
+      "linkCopied": "Länken kopierades"
+    },
     "timedModal": {
       "timeLeft": [
         {
