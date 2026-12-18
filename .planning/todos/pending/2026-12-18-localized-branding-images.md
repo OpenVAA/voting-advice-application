@@ -31,6 +31,11 @@ A publisher whose logo or posters carry text needs a different image per locale.
 
 **Sequencing.** This change merges into upstream only after v2.20 (`feat/voter-production-readiness`) and v2.21 (`feat/admin-content-editing`) have landed. The branch `feat/localized-branding-images` is cut from the v2.20 tip `483729eb3e` and is rebased onto the merged base before review.
 
+**Overlap with origin (checked 2026-12-18).**
+- v2.20 at `483729eb3e`: only 223-15 is left in Phase 223, and it re-baselines two visual screenshots. Phase 224 has no plans yet; its PAGES-02 and PAGES-04 hero images are the one expected overlap.
+- v2.21 at `51ba2a0b56`: touches three files of this change, all small: `supabaseAdminWriter.ts`, `routes/admin/login/page.svelte.test.ts` and the generated `translationKey.ts`.
+- The implementation starts now on the v2.20 tip and is rebased as both move.
+
 ## Design
 
 Give the publisher logo and every poster the partner logos' behaviour, through one shared shape. The favicon is left out.
