@@ -155,6 +155,25 @@ describe('instanceInlangProject with instance messages', () => {
   });
 });
 
+describe('instanceInlangProject with another overlay directory', () => {
+  test('reads the messages of the directory OPENVAA_INSTANCE_DIR names, and the error names that directory', () => {
+    const overlay = path.join(repoRoot, 'tests', 'fixture', 'instance', 'messages');
+    fs.mkdirSync(overlay, { recursive: true });
+    fs.writeFileSync(path.join(overlay, 'fi.json'), JSON.stringify({ common: { hello: 'Moi {name}' } }));
+    const env = { OPENVAA_INSTANCE_DIR: 'tests/fixture/instance' };
+    expect(instanceInlangProject({ frontendDir, repoRoot, env })).toBe('./.instance/project.inlang');
+    expect((readMergedFile('fi', 'common.json').common as Record<string, unknown>).hello).toBe('Moi {name}');
+    writeInstanceFile('fi.json', { common: { hello: 'Ignored {name}' } });
+    expect(validateInstanceMessages({ frontendDir, repoRoot, env }).get('fi')).toEqual({
+      'common.hello': 'Moi {name}'
+    });
+    fs.writeFileSync(path.join(overlay, 'fi.json'), JSON.stringify({ common: { nope: 'x' } }));
+    expect(() => validateInstanceMessages({ frontendDir, repoRoot, env })).toThrow(
+      /^tests\/fixture\/instance\/messages\/fi\.json: 'common\.nope'/
+    );
+  });
+});
+
 describe('instanceInlangProject with a default locale', () => {
   test("the frontend project's own base locale returns the frontend project and writes nothing", () => {
     expect(instanceInlangProject({ frontendDir, repoRoot, defaultLocale: 'en' })).toBe('./project.inlang');

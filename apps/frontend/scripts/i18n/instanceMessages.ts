@@ -10,9 +10,10 @@ import {
   readCatalogFile,
   readLocaleCatalog
 } from './messageCatalog.ts';
+import { instanceDir } from '../../instanceDir.js';
 
 /**
- * Lays a deployment's `instance/messages/<locale>.json` files over the frontend's compiled message catalogues, and makes the deployment's default locale Paraglide's base locale. Only node built-ins and relative imports are used, because `paraglide.options.ts` loads this module through Vite's config loader and `tsx`.
+ * Lays a deployment's `instance/messages/<locale>.json` files over the frontend's compiled message catalogues, and makes the deployment's default locale Paraglide's base locale. `instance/` is the overlay directory `instanceDir` resolves: the repository's `instance/` unless `OPENVAA_INSTANCE_DIR` names another. Only node built-ins and relative imports are used, because `paraglide.options.ts` loads this module through Vite's config loader and `tsx`.
  */
 
 /**
@@ -29,8 +30,10 @@ export interface InstanceProjectOptions extends InstanceMessagesOptions {
 export interface InstanceMessagesOptions {
   /** The absolute path of `apps/frontend`, which holds `project.inlang/`. */
   frontendDir: string;
-  /** The absolute path of the repository root, which holds `instance/`. */
+  /** The absolute path of the repository root. */
   repoRoot: string;
+  /** The environment the overlay directory is read from by `instanceDir` (the process's by default). */
+  env?: Record<string, string | undefined>;
 }
 
 /**
@@ -44,8 +47,8 @@ export interface InstanceMessagesOptions {
  * @returns `'./project.inlang'` without instance messages and with the frontend project's base locale, otherwise `'./.instance/project.inlang'`; both relative to the frontend directory.
  * @throws As {@link validateInstanceMessages}, and when `defaultLocale` is not a compiled locale.
  */
-export function instanceInlangProject({ frontendDir, repoRoot, defaultLocale }: InstanceProjectOptions): string {
-  const overrides = validateInstanceMessages({ frontendDir, repoRoot });
+export function instanceInlangProject({ frontendDir, repoRoot, env, defaultLocale }: InstanceProjectOptions): string {
+  const overrides = validateInstanceMessages({ frontendDir, repoRoot, env });
   const frontendSettings = readFrontendSettings(frontendDir);
   const rebasesLocale = defaultLocale !== undefined && defaultLocale !== frontendSettings.baseLocale;
   if (rebasesLocale && !frontendSettings.locales.includes(defaultLocale))
@@ -77,10 +80,13 @@ export function instanceInlangProject({ frontendDir, repoRoot, defaultLocale }: 
  */
 export function validateInstanceMessages({
   frontendDir,
-  repoRoot
+  repoRoot,
+  env
 }: InstanceMessagesOptions): Map<string, Record<string, unknown>> {
   const overrides = new Map<string, Record<string, unknown>>();
-  const files = listInstanceMessageFiles(repoRoot);
+  const messagesDir = path.join(instanceDir({ repoRoot, env }), MESSAGES_DIR_NAME);
+  const messagesLabel = path.relative(repoRoot, messagesDir).split(path.sep).join('/');
+  const files = listInstanceMessageFiles(messagesDir, messagesLabel);
   if (files.length === 0) return overrides;
   const settings = readFrontendSettings(frontendDir);
   const frontendCatalog = readLocaleCatalog({
@@ -89,13 +95,13 @@ export function validateInstanceMessages({
     pathPatterns: settings['plugin.inlang.messageFormat'].pathPattern
   });
   for (const filename of files) {
-    const label = `${INSTANCE_MESSAGES_DIR}/${filename}`;
+    const label = `${messagesLabel}/${filename}`;
     const locale = filename.replace(/\.json$/, '');
     if (!settings.locales.includes(locale))
       throw new Error(
         `${label}: '${locale}' is not a compiled locale. Name the file after one of: ${settings.locales.join(', ')}.`
       );
-    const messages = flattenMessageNodes(parseObject(path.join(repoRoot, INSTANCE_MESSAGES_DIR, filename), label));
+    const messages = flattenMessageNodes(parseObject(path.join(messagesDir, filename), label));
     for (const [key, override] of Object.entries(messages)) {
       if (!Object.hasOwn(frontendCatalog, key))
         throw new Error(`${label}: '${key}' is not a message of the frontend catalogue, so it cannot be overridden.`);
@@ -144,8 +150,8 @@ const FRONTEND_PROJECT = './project.inlang';
 /** The generated inlang project, relative to the frontend directory. */
 const INSTANCE_PROJECT = './.instance/project.inlang';
 
-/** The directory of the instance message files, relative to the repository root. */
-const INSTANCE_MESSAGES_DIR = 'instance/messages';
+/** The directory of the instance message files, inside the overlay directory. */
+const MESSAGES_DIR_NAME = 'messages';
 
 /** The fields of `project.inlang/settings.json` read here; the rest is copied unchanged. */
 interface InlangSettings {
@@ -169,13 +175,12 @@ function relativePattern(from: string, to: string): string {
 }
 
 /**
- * Lists the `.json` file names of `instance/messages`, refusing symbolic links.
+ * Lists the `.json` file names of the overlay's messages directory `dir`, refusing symbolic links. `label` names the directory in errors, relative to the repository root.
  */
-function listInstanceMessageFiles(repoRoot: string): Array<string> {
-  const dir = path.join(repoRoot, INSTANCE_MESSAGES_DIR);
-  if (isSymbolicLink(dir)) throw new Error(`${INSTANCE_MESSAGES_DIR} is a symbolic link; it must be a directory.`);
+function listInstanceMessageFiles(dir: string, label: string): Array<string> {
+  if (isSymbolicLink(dir)) throw new Error(`${label} is a symbolic link; it must be a directory.`);
   if (!fs.existsSync(dir)) return [];
-  if (!fs.lstatSync(dir).isDirectory()) throw new Error(`${INSTANCE_MESSAGES_DIR} must be a directory.`);
+  if (!fs.lstatSync(dir).isDirectory()) throw new Error(`${label} must be a directory.`);
   const files = fs
     .readdirSync(dir)
     .filter((name) => name.endsWith('.json'))
@@ -183,10 +188,8 @@ function listInstanceMessageFiles(repoRoot: string): Array<string> {
   for (const name of files) {
     const stats = fs.lstatSync(path.join(dir, name));
     if (stats.isSymbolicLink())
-      throw new Error(
-        `${INSTANCE_MESSAGES_DIR}/${name} is a symbolic link; symbolic links are not allowed in ${INSTANCE_MESSAGES_DIR}.`
-      );
-    if (!stats.isFile()) throw new Error(`${INSTANCE_MESSAGES_DIR}/${name} must be a regular file.`);
+      throw new Error(`${label}/${name} is a symbolic link; symbolic links are not allowed in ${label}.`);
+    if (!stats.isFile()) throw new Error(`${label}/${name} must be a regular file.`);
   }
   return files;
 }

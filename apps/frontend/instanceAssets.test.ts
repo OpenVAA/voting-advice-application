@@ -117,6 +117,15 @@ describe('instanceAssetsDir', () => {
     expect(readFileSync(join(frontendDir, 'static', 'favicon.png'), 'utf8')).toBe('BASE');
   });
 
+  it('reads the static files of the directory OPENVAA_INSTANCE_DIR names instead of instance/static', () => {
+    const { repoRoot, frontendDir } = makeTree();
+    writeFile(join(repoRoot, 'instance', 'static', 'favicon.png'), 'REPO-INSTANCE');
+    writeFile(join(repoRoot, 'tests', 'fixture', 'instance', 'static', 'ext', 'mark.svg'), 'FIXTURE-MARK');
+    const dir = instanceAssetsDir({ repoRoot, frontendDir, env: { OPENVAA_INSTANCE_DIR: 'tests/fixture/instance' } });
+    expect(readFileSync(join(dir, 'ext', 'mark.svg'), 'utf8')).toBe('FIXTURE-MARK');
+    expect(readFileSync(join(dir, 'favicon.png'), 'utf8')).toBe('BASE');
+  });
+
   it('overrides a nested file by path and adds instance-only files', () => {
     const { repoRoot, frontendDir } = makeTree();
     writeFile(join(repoRoot, 'instance', 'static', 'images', 'hero.png'), 'INSTANCE-HERO');
