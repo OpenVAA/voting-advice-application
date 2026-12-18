@@ -364,6 +364,14 @@ const NON_PROJECT_SCOPED_TABLES = {
  * `file_support_ticket` files one support ticket in the project it is given, as whoever calls,
  * anonymous or signed in, and refuses a NULL, unknown or archived project. The support writer
  * passes its own project, so it is held to check 4.
+ *
+ * `admin_support_tickets` lists one project's support tickets to a holder of `feedback.read` on it,
+ * and `admin_resolve_support_tickets` and `admin_delete_support_tickets` act on that project's
+ * tickets for a holder of `feedback.manage`, each refusing any other caller with 42501. Each takes
+ * the project as a required argument, and the admin writer passes its own, so each is held to check
+ * 4. `admin_support_tickets_across` takes a list of projects, or none for every project, and keeps
+ * only those where `user_can` grants the caller `feedback.read`, so it is dispositioned by identity,
+ * as `admin_pending_tasks_across` is.
  */
 const PROJECT_SCOPED_RPCS = {
   admin_create_invitation: 'scoped-by-identity: entity type + entity id + RLS',
@@ -416,6 +424,11 @@ const PROJECT_SCOPED_RPCS = {
   project_admin_contact: 'requires p_project_id',
   project_for_host: 'scoped-by-identity: the host it is given; answers one project id or NULL and no row',
   file_support_ticket: 'requires p_project_id',
+  admin_support_tickets: 'requires p_project_id',
+  admin_resolve_support_tickets: 'requires p_project_id',
+  admin_delete_support_tickets: 'requires p_project_id',
+  admin_support_tickets_across:
+    'scoped-by-identity: a project list, each entry kept only where user_can grants feedback.read',
   user_can:
     'scoped-by-identity: the caller JWT grants claim, asked of the target the call names (the adapter passes its own project id)'
 };

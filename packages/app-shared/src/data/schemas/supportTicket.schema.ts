@@ -1,7 +1,9 @@
+import { ENTITY_TYPE } from '@openvaa/data';
 import { z } from 'zod';
+import { LocalizedStringSchema } from './localizedString.schema';
 
 /**
- * The support ticket vocabulary shared by the browser, the Admin App and the database: the categories, the failure codes and the context keys `public.file_support_ticket` takes, the caps it enforces, and its answer.
+ * The support ticket vocabulary shared by the browser, the Admin App and the database: the categories, the failure codes and the context keys `public.file_support_ticket` takes, the caps it enforces, and the answers of the admin queue functions.
  *
  * The three closed lists are restated in SQL as one-line constants of `file_support_ticket`, each marked `-- parity:`, and a frontend unit test holds them equal to the lists here.
  */
@@ -159,5 +161,81 @@ function jsonbText(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
+/** A version: an `updated_at` string as PostgREST delivered it. */
+const VersionSchema = z.string().min(1);
+
+/** An entity a ticket names: its type, id and name, a candidate's as one string and another entity's localized, null when the entity is gone. */
+const SupportTicketEntitySchema = z.strictObject({
+  type: z.enum(ENTITY_TYPE),
+  id: z.string(),
+  name: z.union([z.string(), LocalizedStringSchema]).nullable()
+});
+
+/**
+ * One ticket as `admin_support_tickets` and `admin_support_tickets_across` answer it.
+ *
+ * The context is read as stored, a JSON object, rather than through {@link SupportTicketContextSchema}: the database checks fewer of its values than the schema does, and one stored ticket must not make a whole page unreadable.
+ */
+export const SupportTicketRowSchema = z.strictObject({
+  id: z.string(),
+  reference: z.string(),
+  version: VersionSchema,
+  created_at: z.string(),
+  status: z.enum(SUPPORT_TICKET_STATUSES),
+  category: z.enum(SUPPORT_TICKET_CATEGORIES),
+  message: z.string().nullable(),
+  reply_email: z.string().nullable(),
+  reply_verified: z.boolean(),
+  reporter_signed_in: z.boolean(),
+  entity: SupportTicketEntitySchema.nullable(),
+  context: z.record(z.string(), z.unknown()),
+  user_agent: z.string().nullable(),
+  notified_at: z.string().nullable(),
+  notify_state: z.enum(SUPPORT_TICKET_NOTIFY_STATES).nullable(),
+  resolved_at: z.string().nullable(),
+  resolution_note: z.string().nullable(),
+  purged: z.boolean()
+});
+
+/** One page of a project's tickets, as `admin_support_tickets` answers it. */
+export const SupportTicketsPageSchema = z.strictObject({
+  rows: z.array(SupportTicketRowSchema),
+  total: z.number().int().nonnegative(),
+  may_resolve: z.boolean(),
+  opted_in: z.boolean(),
+  may_opt_in: z.boolean(),
+  default_locale: z.string()
+});
+
+/** One page of tickets over many projects, as `admin_support_tickets_across` answers it. */
+export const SupportTicketsAcrossPageSchema = z.strictObject({
+  rows: z.array(z.strictObject({ project_id: z.string(), ticket: SupportTicketRowSchema })),
+  total: z.number().int().nonnegative(),
+  projects: z.array(
+    z.strictObject({ id: z.string(), name: z.string(), default_locale: z.string(), may_resolve: z.boolean() })
+  )
+});
+
+/** The outcomes of one item of `admin_resolve_support_tickets`. */
+export const SUPPORT_RESOLVE_OUTCOMES = ['done', 'changed', 'missing'] as const;
+
+/** The result of one item of `admin_resolve_support_tickets`. */
+export const SupportResolveResultSchema = z.strictObject({
+  id: z.string(),
+  outcome: z.enum(SUPPORT_RESOLVE_OUTCOMES)
+});
+
+/** The answer of `admin_resolve_support_tickets`: one result per item, in the items' order. */
+export const SupportResolveReplySchema = z.array(SupportResolveResultSchema);
+
 /** The answer of `file_support_ticket`. */
 export const FileSupportTicketReplySchema = z.strictObject({ reference: z.string().min(1) });
+
+/** One ticket of the queue. */
+export type SupportTicketRow = z.infer<typeof SupportTicketRowSchema>;
+/** One page of a project's tickets. */
+export type SupportTicketsPage = z.infer<typeof SupportTicketsPageSchema>;
+/** One page of tickets over many projects. */
+export type SupportTicketsAcrossPage = z.infer<typeof SupportTicketsAcrossPageSchema>;
+/** The result of one resolve item. */
+export type SupportResolveResult = z.infer<typeof SupportResolveResultSchema>;

@@ -3313,6 +3313,218 @@ describe('SupabaseAdminWriter', () => {
         await expect(writer.setAdminContactOptIn(true)).resolves.toEqual({ type });
       });
     });
+
+    describe('support tickets', () => {
+      const TICKET = '55555555-5555-4555-8555-555555555555';
+      const VERSION = '2026-12-18T10:00:00.123456+00:00';
+      const ROW = {
+        id: TICKET,
+        reference: 'AB12CD34',
+        version: VERSION,
+        created_at: '2026-12-18T09:00:00+00:00',
+        status: 'open',
+        category: 'sign-in',
+        message: 'A private message',
+        reply_email: 'reporter@example.org',
+        reply_verified: false,
+        reporter_signed_in: false,
+        entity: null,
+        context: { app: 'voter' },
+        user_agent: 'UA',
+        notified_at: null,
+        notify_state: null,
+        resolved_at: null,
+        resolution_note: null,
+        purged: false
+      };
+      const PAGE = {
+        rows: [ROW],
+        total: 1,
+        may_resolve: true,
+        opted_in: false,
+        may_opt_in: true,
+        default_locale: 'en'
+      };
+      const ACROSS = {
+        rows: [{ project_id: PROJECT_ID, ticket: ROW }],
+        total: 1,
+        projects: [{ id: PROJECT_ID, name: 'Project', default_locale: 'en', may_resolve: true }]
+      };
+
+      describe('listSupportTickets', () => {
+        it('asks for one page of 50 on the adapter project with the filters, and null for a filter not set or all', async () => {
+          mockSupabase.rpc.mockResolvedValue({ data: PAGE, error: null });
+          await expect(
+            writer.listSupportTickets({ status: 'resolved', category: 'results', q: 'blank', page: 3 })
+          ).resolves.toEqual({ type: 'success', page: PAGE });
+          expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_support_tickets', {
+            p_project_id: PROJECT_ID,
+            p_status: 'resolved',
+            p_category: 'results',
+            p_search: 'blank',
+            p_offset: 100,
+            p_limit: 50
+          });
+          await writer.listSupportTickets({ status: 'all', page: 1 });
+          expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_support_tickets', {
+            p_project_id: PROJECT_ID,
+            p_status: null,
+            p_category: null,
+            p_search: null,
+            p_offset: 0,
+            p_limit: 50
+          });
+        });
+
+        it.each([
+          ['42501', 'forbidden'],
+          ['22023', 'invalid'],
+          ['XX000', 'failure']
+        ])('answers %s as %s', async (code, type) => {
+          mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
+          await expect(writer.listSupportTickets({ page: 1 })).resolves.toEqual({ type });
+        });
+
+        it('answers a page out of shape as one failure, reported without row content', async () => {
+          mockSupabase.rpc.mockResolvedValue({ data: { ...PAGE, rows: [{ ...ROW, user_id: 'u1' }] }, error: null });
+          const { result, records } = await withCapturedLogs(() => writer.listSupportTickets({ page: 1 }));
+          expect(result).toEqual({ type: 'failure' });
+          expect(records).toHaveLength(1);
+          expect(JSON.stringify(records)).not.toContain('A private message');
+          expect(JSON.stringify(records)).not.toContain('reporter@example.org');
+        });
+      });
+
+      describe('listSupportTicketsAcross', () => {
+        it('asks for one page of 50 over the projects asked for, null for every project and filter not set', async () => {
+          mockSupabase.rpc.mockResolvedValue({ data: ACROSS, error: null });
+          await expect(writer.listSupportTicketsAcross({ page: 1 })).resolves.toEqual({
+            type: 'success',
+            page: ACROSS
+          });
+          expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_support_tickets_across', {
+            p_project_ids: null,
+            p_status: null,
+            p_category: null,
+            p_search: null,
+            p_offset: 0,
+            p_limit: 50
+          });
+          await writer.listSupportTicketsAcross({
+            projectIds: [PROJECT_ID],
+            status: 'open',
+            category: 'other',
+            q: 'x',
+            page: 2
+          });
+          expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_support_tickets_across', {
+            p_project_ids: [PROJECT_ID],
+            p_status: 'open',
+            p_category: 'other',
+            p_search: 'x',
+            p_offset: 50,
+            p_limit: 50
+          });
+        });
+
+        it.each([
+          ['22023', 'invalid'],
+          ['42501', 'failure'],
+          ['XX000', 'failure']
+        ])('answers %s as %s', async (code, type) => {
+          mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
+          await expect(writer.listSupportTicketsAcross({ page: 1 })).resolves.toEqual({ type });
+        });
+
+        it('answers a page out of shape as one failure, reported without row content', async () => {
+          mockSupabase.rpc.mockResolvedValue({ data: { ...ACROSS, projects: null }, error: null });
+          const { result, records } = await withCapturedLogs(() => writer.listSupportTicketsAcross({ page: 1 }));
+          expect(result).toEqual({ type: 'failure' });
+          expect(records).toHaveLength(1);
+          expect(JSON.stringify(records)).not.toContain('A private message');
+        });
+      });
+
+      describe('resolveSupportTickets', () => {
+        it('sends the items as id and version, the status and the note, and answers the parsed results', async () => {
+          const results = [{ id: TICKET, outcome: 'changed' }];
+          mockSupabase.rpc.mockResolvedValue({ data: results, error: null });
+          await expect(
+            writer.resolveSupportTickets([{ id: TICKET, version: VERSION }], 'spam', 'Advertising')
+          ).resolves.toEqual({ type: 'success', results });
+          expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_resolve_support_tickets', {
+            p_project_id: PROJECT_ID,
+            p_items: [{ id: TICKET, version: VERSION }],
+            p_status: 'spam',
+            p_note: 'Advertising'
+          });
+          await writer.resolveSupportTickets([{ id: TICKET, version: VERSION }], 'open');
+          expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_resolve_support_tickets', {
+            p_project_id: PROJECT_ID,
+            p_items: [{ id: TICKET, version: VERSION }],
+            p_status: 'open',
+            p_note: null
+          });
+        });
+
+        it('answers an empty list as invalid without a call', async () => {
+          await expect(writer.resolveSupportTickets([], 'resolved')).resolves.toEqual({ type: 'invalid' });
+          expect(mockSupabase.rpc).not.toHaveBeenCalled();
+        });
+
+        it.each([
+          ['42501', 'forbidden'],
+          ['22023', 'invalid'],
+          ['XX000', 'failure']
+        ])('answers %s as %s', async (code, type) => {
+          mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
+          await expect(writer.resolveSupportTickets([{ id: TICKET, version: VERSION }], 'resolved')).resolves.toEqual({
+            type
+          });
+        });
+
+        it('answers a reply out of shape as one failure', async () => {
+          mockSupabase.rpc.mockResolvedValue({ data: [{ id: TICKET, outcome: 'lost' }], error: null });
+          const { result, records } = await withCapturedLogs(() =>
+            writer.resolveSupportTickets([{ id: TICKET, version: VERSION }], 'resolved')
+          );
+          expect(result).toEqual({ type: 'failure' });
+          expect(records).toHaveLength(1);
+        });
+      });
+
+      describe('deleteSupportTickets', () => {
+        it('sends the ids on the adapter project and answers how many were deleted', async () => {
+          mockSupabase.rpc.mockResolvedValue({ data: 1, error: null });
+          await expect(writer.deleteSupportTickets([TICKET])).resolves.toEqual({ type: 'success', deleted: 1 });
+          expect(mockSupabase.rpc).toHaveBeenLastCalledWith('admin_delete_support_tickets', {
+            p_project_id: PROJECT_ID,
+            p_ids: [TICKET]
+          });
+        });
+
+        it('answers an empty list as invalid without a call', async () => {
+          await expect(writer.deleteSupportTickets([])).resolves.toEqual({ type: 'invalid' });
+          expect(mockSupabase.rpc).not.toHaveBeenCalled();
+        });
+
+        it.each([
+          ['42501', 'forbidden'],
+          ['22023', 'invalid'],
+          ['XX000', 'failure']
+        ])('answers %s as %s', async (code, type) => {
+          mockSupabase.rpc.mockResolvedValue({ data: null, error: { code, message: 'x' } });
+          await expect(writer.deleteSupportTickets([TICKET])).resolves.toEqual({ type });
+        });
+
+        it('answers a count out of shape as one failure', async () => {
+          mockSupabase.rpc.mockResolvedValue({ data: 'one', error: null });
+          const { result, records } = await withCapturedLogs(() => writer.deleteSupportTickets([TICKET]));
+          expect(result).toEqual({ type: 'failure' });
+          expect(records).toHaveLength(1);
+        });
+      });
+    });
   });
 });
 

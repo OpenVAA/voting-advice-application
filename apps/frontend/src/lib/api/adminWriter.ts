@@ -23,6 +23,7 @@ export type {
   CustomizationSaveOutcome,
   DeleteCategoryOutcome,
   DeleteOutcome,
+  DeleteSupportTicketsOutcome,
   ImportQuestionsOutcome,
   NextSortOrderOutcome,
   NominationActionsOutcome,
@@ -34,15 +35,21 @@ export type {
   QuestionInterchangeRow,
   QuestionInterchangeRowsOutcome,
   QuestionReadOutcome,
-  QuestionsAndCategoriesOutcome,
+  ResolveSupportTicketsOutcome,
   SaveQuestionOutcome,
   ScopeExternalIdRow,
   ScopeExternalIdsOutcome,
   SetProjectLocalesOutcome,
+  SupportTicketsAcrossOutcome,
+  SupportTicketsAcrossQuery,
+  SupportTicketsOutcome,
+  SupportTicketsQuery,
   UserProjectsOutcome
 } from './adapters/supabase/adminWriter/supabaseAdminWriter';
-export { PENDING_TASKS_PAGE_SIZE } from './adapters/supabase/adminWriter/supabaseAdminWriter';
-export { toPublicAssetUrl } from './adapters/supabase/utils/storageUrl';
+export {
+  PENDING_TASKS_PAGE_SIZE,
+  SUPPORT_TICKETS_PAGE_SIZE
+} from './adapters/supabase/adminWriter/supabaseAdminWriter';
 
 /**
  * Obtain an `AdminWriter` for ONE request, or for ONE job.

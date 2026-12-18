@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { FileSupportTicketReplySchema, supportContextBytes, SupportTicketContextSchema } from './supportTicket.schema';
+import {
+  FileSupportTicketReplySchema,
+  supportContextBytes,
+  SupportResolveReplySchema,
+  SupportTicketContextSchema,
+  SupportTicketsAcrossPageSchema,
+  SupportTicketsPageSchema
+} from './supportTicket.schema';
 
 /** A context holding every key, each with a value the schema admits. */
 const FULL_CONTEXT = {
@@ -54,6 +61,31 @@ const POSTGRES_CONTEXT = {
   signed_in: true,
   has_password: false
 };
+
+/** One queue row as `private.support_ticket_row` builds it. */
+function row(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'eeeeeeee-0000-0000-0099-000000000001',
+    reference: 'AAAA0001',
+    version: '2026-12-18T10:00:00.123456+00:00',
+    created_at: '2026-12-18T09:00:00+00:00',
+    status: 'open',
+    category: 'sign-in',
+    message: 'Cannot sign in',
+    reply_email: 'reporter@example.org',
+    reply_verified: false,
+    reporter_signed_in: false,
+    entity: { type: 'candidate', id: 'c1', name: 'Alice Alpha' },
+    context: { app: 'voter' },
+    user_agent: 'UA',
+    notified_at: null,
+    notify_state: null,
+    resolved_at: null,
+    resolution_note: null,
+    purged: false,
+    ...overrides
+  };
+}
 
 describe('SupportTicketContextSchema', () => {
   it('parses a context holding every key', () => {
@@ -111,5 +143,56 @@ describe('FileSupportTicketReplySchema', () => {
   it('parses a filing reply and refuses one without a reference', () => {
     expect(FileSupportTicketReplySchema.safeParse({ reference: 'AB12CD34' }).success).toBe(true);
     expect(FileSupportTicketReplySchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('the queue answers', () => {
+  it('parse a page of a project with its envelope', () => {
+    const page = {
+      rows: [row(), row({ entity: null, notify_state: 'sent', notified_at: '2026-12-18T09:01:00+00:00' })],
+      total: 2,
+      may_resolve: true,
+      opted_in: false,
+      may_opt_in: true,
+      default_locale: 'fi'
+    };
+    expect(SupportTicketsPageSchema.safeParse(page).success).toBe(true);
+  });
+
+  it('parse a row naming an organization by its localized name, and a purged row', () => {
+    const page = {
+      rows: [
+        row({ entity: { type: 'organization', id: 'o1', name: { en: 'Party' } } }),
+        row({ status: 'resolved', message: null, reply_email: null, user_agent: null, context: {}, purged: true })
+      ],
+      total: 2,
+      may_resolve: false,
+      opted_in: false,
+      may_opt_in: false,
+      default_locale: 'en'
+    };
+    expect(SupportTicketsPageSchema.safeParse(page).success).toBe(true);
+  });
+
+  it('refuse a row with a member of its own or an unknown notification state', () => {
+    const envelope = { total: 1, may_resolve: true, opted_in: false, may_opt_in: false, default_locale: 'en' };
+    expect(SupportTicketsPageSchema.safeParse({ ...envelope, rows: [row({ user_id: 'u1' })] }).success).toBe(false);
+    expect(SupportTicketsPageSchema.safeParse({ ...envelope, rows: [row({ notify_state: 'lost' })] }).success).toBe(
+      false
+    );
+  });
+
+  it('parse a page across projects', () => {
+    const page = {
+      rows: [{ project_id: 'p1', ticket: row() }],
+      total: 1,
+      projects: [{ id: 'p1', name: 'Project', default_locale: 'en', may_resolve: true }]
+    };
+    expect(SupportTicketsAcrossPageSchema.safeParse(page).success).toBe(true);
+  });
+
+  it('parse a resolve reply and refuse an unknown outcome', () => {
+    expect(SupportResolveReplySchema.safeParse([{ id: 't1', outcome: 'changed' }]).success).toBe(true);
+    expect(SupportResolveReplySchema.safeParse([{ id: 't1', outcome: 'lost' }]).success).toBe(false);
   });
 });

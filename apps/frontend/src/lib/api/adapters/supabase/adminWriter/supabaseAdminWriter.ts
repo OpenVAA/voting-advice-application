@@ -38,7 +38,10 @@ import {
   QuestionAnswerCountsSchema,
   QuestionAnswersFitSchema,
   QuestionImportResultSchema,
-  SendEmailResultSchema
+  SendEmailResultSchema,
+  SupportResolveReplySchema,
+  SupportTicketsAcrossPageSchema,
+  SupportTicketsPageSchema
 } from '@openvaa/app-shared';
 import { z } from 'zod';
 import { generateCategoryExternalId, generateQuestionExternalId } from '#lib/admin/questions/externalId.ts';
@@ -89,7 +92,12 @@ import type {
   QuestionReorderPayload,
   SendEmailResult,
   ServedEntityType,
-  StoredImage
+  StoredImage,
+  SupportResolveResult,
+  SupportTicketCategory,
+  SupportTicketsAcrossPage,
+  SupportTicketsPage,
+  SupportTicketStatus
 } from '@openvaa/app-shared';
 import type { Enums, Json, TablesUpdate } from '@openvaa/supabase-types';
 import type { AdminFeature } from '#lib/admin/features.ts';
@@ -558,6 +566,41 @@ export type EnabledFeaturesOutcome =
 
 /** The outcome of recording the caller's contact opt-in. `forbidden`: the caller holds no direct admin grant on the project. */
 export type ContactOptInOutcome = { type: 'ok' } | AdminRpcRefusal;
+
+/** The rows of one page of the support queue, as `admin_support_tickets` clamps it. */
+export const SUPPORT_TICKETS_PAGE_SIZE = 50;
+
+/**
+ * What one page of a project's support queue is asked with. An absent filter does not narrow the queue; `all` reads every status.
+ *
+ * The keys are the ones the Support page's address bar carries, so a query parsed from the URL is passed here as it is.
+ */
+export interface SupportTicketsQuery {
+  status?: SupportTicketStatus | 'all';
+  category?: SupportTicketCategory;
+  /** The search text, trimmed; absent for none. */
+  q?: string;
+  /** The page, from 1. */
+  page: number;
+}
+
+/** What one page of the support queue over many projects is asked with; absent `projectIds` reads every project the caller reads tickets of. */
+export interface SupportTicketsAcrossQuery extends SupportTicketsQuery {
+  projectIds?: Array<string>;
+}
+
+/** The outcome of reading one page of a project's support queue. `forbidden`: the caller does not hold `feedback.read` on the project. `invalid`: a status or category the queue does not have. */
+export type SupportTicketsOutcome = { type: 'success'; page: SupportTicketsPage } | AdminRpcRefusal;
+
+/** The outcome of reading one page of the support queue over many projects. A project the caller cannot read contributes nothing, so there is no `forbidden`. */
+export type SupportTicketsAcrossOutcome =
+  { type: 'success'; page: SupportTicketsAcrossPage } | { type: 'invalid' } | { type: 'failure' };
+
+/** The outcome of resolving, reopening or marking tickets as spam: one result per item, in their order. `forbidden`: the caller does not hold `feedback.manage` on the project. */
+export type ResolveSupportTicketsOutcome = { type: 'success'; results: Array<SupportResolveResult> } | AdminRpcRefusal;
+
+/** The outcome of deleting tickets: how many of the project's tickets were deleted. `forbidden`: the caller does not hold `feedback.manage` on the project. */
+export type DeleteSupportTicketsOutcome = { type: 'success'; deleted: number } | AdminRpcRefusal;
 
 /**
  * Supabase implementation of admin-specific write operations.
@@ -2313,6 +2356,124 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     reportRpcFailure('set_admin_contact_opt_in', error.code);
     return rpcRefusalOf(error);
   }
+
+  /**
+   * One page of the project's support tickets, oldest first.
+   * @param query - The filters and the page.
+   * @returns The page, or `forbidden`, `invalid` or a failure.
+   */
+  async listSupportTickets({ status, category, q, page }: SupportTicketsQuery): Promise<SupportTicketsOutcome> {
+    const { data, error } = await this.supabase.rpc('admin_support_tickets', {
+      p_project_id: this.projectId,
+      // reason: the generator types every argument non-null, and NULL is how the function is told not to filter by status, category or text.
+      p_status: (status === 'all' ? null : (status ?? null)) as string,
+      // reason: as above.
+      p_category: (category ?? null) as string,
+      // reason: as above.
+      p_search: (q ?? null) as string,
+      p_offset: supportTicketsOffset(page),
+      p_limit: SUPPORT_TICKETS_PAGE_SIZE
+    });
+    if (error) {
+      reportRpcFailure('admin_support_tickets', error.code);
+      return rpcRefusalOf(error);
+    }
+    const parsed = SupportTicketsPageSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('admin_support_tickets', parsed.error);
+    return { type: 'success', page: parsed.data };
+  }
+
+  /**
+   * One page of the support tickets of many projects, oldest first, each project kept only where the caller reads tickets.
+   * @param query - The projects, the filters and the page.
+   * @returns The page, or `invalid` or a failure.
+   */
+  async listSupportTicketsAcross({
+    projectIds,
+    status,
+    category,
+    q,
+    page
+  }: SupportTicketsAcrossQuery): Promise<SupportTicketsAcrossOutcome> {
+    const { data, error } = await this.supabase.rpc('admin_support_tickets_across', {
+      // reason: the generator types every argument non-null, and NULL is how the function is told to read every project the caller reaches.
+      p_project_ids: (projectIds ?? null) as Array<string>,
+      // reason: as above, NULL being how the function is told not to filter by status, category or text.
+      p_status: (status === 'all' ? null : (status ?? null)) as string,
+      // reason: as above.
+      p_category: (category ?? null) as string,
+      // reason: as above.
+      p_search: (q ?? null) as string,
+      p_offset: supportTicketsOffset(page),
+      p_limit: SUPPORT_TICKETS_PAGE_SIZE
+    });
+    if (error) {
+      reportRpcFailure('admin_support_tickets_across', error.code);
+      if (isRefusal(error, 'invalid')) return { type: 'invalid' };
+      return { type: 'failure' };
+    }
+    const parsed = SupportTicketsAcrossPageSchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('admin_support_tickets_across', parsed.error);
+    return { type: 'success', page: parsed.data };
+  }
+
+  /**
+   * Resolve, reopen or mark as spam some of the project's tickets, each named with the version it was listed at.
+   * @param items - The tickets, 1 to 50; an empty list is `invalid` without a call.
+   * @param status - The status they get.
+   * @param note - A resolution note; the stored one is kept when absent.
+   * @returns One result per item, or `forbidden`, `invalid` or a failure.
+   */
+  async resolveSupportTickets(
+    items: Array<{ id: string; version: string }>,
+    status: SupportTicketStatus,
+    note?: string
+  ): Promise<ResolveSupportTicketsOutcome> {
+    if (items.length === 0) return { type: 'invalid' };
+    const { data, error } = await this.supabase.rpc('admin_resolve_support_tickets', {
+      p_project_id: this.projectId,
+      p_items: items.map(({ id, version }) => ({ id, version })),
+      p_status: status,
+      // reason: the generator types every argument non-null, and NULL is how the function is told to keep the stored note.
+      p_note: (note ?? null) as string
+    });
+    if (error) {
+      reportRpcFailure('admin_resolve_support_tickets', error.code);
+      return rpcRefusalOf(error);
+    }
+    const parsed = SupportResolveReplySchema.safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('admin_resolve_support_tickets', parsed.error);
+    return { type: 'success', results: parsed.data };
+  }
+
+  /**
+   * Delete some of the project's tickets; another project's id is skipped.
+   * @param ids - The tickets, 1 to 50; an empty list is `invalid` without a call.
+   * @returns How many were deleted, or `forbidden`, `invalid` or a failure.
+   */
+  async deleteSupportTickets(ids: Array<string>): Promise<DeleteSupportTicketsOutcome> {
+    if (ids.length === 0) return { type: 'invalid' };
+    const { data, error } = await this.supabase.rpc('admin_delete_support_tickets', {
+      p_project_id: this.projectId,
+      p_ids: ids
+    });
+    if (error) {
+      reportRpcFailure('admin_delete_support_tickets', error.code);
+      return rpcRefusalOf(error);
+    }
+    const parsed = z.number().int().nonnegative().safeParse(data);
+    if (!parsed.success) return reportAnswerFailure('admin_delete_support_tickets', parsed.error);
+    return { type: 'success', deleted: parsed.data };
+  }
+}
+
+/**
+ * The offset of a page of the support queue.
+ * @param page - The page, from 1; anything below is the first.
+ * @returns The offset.
+ */
+function supportTicketsOffset(page: number): number {
+  return (Math.max(1, Math.trunc(page)) - 1) * SUPPORT_TICKETS_PAGE_SIZE;
 }
 
 /**
