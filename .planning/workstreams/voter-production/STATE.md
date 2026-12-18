@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: 223-02 complete; next 223-03
+stopped_at: 223-03 complete; next 223-04
 last_updated: "2026-12-18T18:00:00.000Z"
 last_activity: 2026-12-18
 progress:
   total_phases: 13
   completed_phases: 6
   total_plans: 78
-  completed_plans: 65
-  percent: 83
+  completed_plans: 66
+  percent: 85
 ---
 
 # Project State
@@ -22,12 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 223 executing; 223-02 complete; next 223-03
+**Current focus:** Phase 223 executing; 223-03 complete; next 223-04
 
 ## Current Position
 
 Phase: 223 (Front Pages and Sharing) — EXECUTING (15 plans in 9 waves; requirements FRONT-01..04, BAR-05; decisions D-01..D-08 plus planning assumptions A1-A12 in 223-CONTEXT.md)
-Plan: 2 of 15 done. 223-01 app-shared: `isWebUrl` (http/https only), `StoredPartnerLogoSchema`/`StoredPartnerLogosSchema` (strict at both levels, UUID id, per-locale `byLocale` images, locale alt, web `href`, at most 12, duplicate id refused at the later entry), `adminPoster`/`shareImage` poster members, `header.showShare` (default true) and strict `frontPage.showSteps`/`skipIntro` (default false), 151f28dbb/3810ff46b/dac235776/78c45dc67, no E2E run, delta 0 against 222-full-6; 223-02 [db] migration 00035_public_posters: `get_public_app_settings` answers `poster`, `contestantPoster`, `adminPoster`, `shareImage` (object or null as stored, else "invalid"; overrides, FAQ, partner logos stay private), pgTAP 38 plan 40 red then green (3983 tests), migrations frozen, schema equivalence EQUAL, db:lint:sql exit 0, db:types no diff, d5ca7268e/7790441b9, no E2E run, delta 0. Remaining: W2 223-03, 223-04, 223-08; W3 223-05, 223-07; W4 223-06; W5 223-09; W6 223-10; W7 223-11, 223-12 (+14); W8 223-13 (+2), 223-14; W9 223-15 full run against 222-full-6 (1111 + 16 = 1127).
+Plan: 3 of 15 done. 223-01 app-shared: `isWebUrl` (http/https only), `StoredPartnerLogoSchema`/`StoredPartnerLogosSchema` (strict at both levels, UUID id, per-locale `byLocale` images, locale alt, web `href`, at most 12, duplicate id refused at the later entry), `adminPoster`/`shareImage` poster members, `header.showShare` (default true) and strict `frontPage.showSteps`/`skipIntro` (default false), 151f28dbb/3810ff46b/dac235776/78c45dc67, no E2E run, delta 0 against 222-full-6; 223-02 [db] migration 00035_public_posters: `get_public_app_settings` answers `poster`, `contestantPoster`, `adminPoster`, `shareImage` (object or null as stored, else "invalid"; overrides, FAQ, partner logos stay private), pgTAP 38 plan 40 red then green (3983 tests), migrations frozen, schema equivalence EQUAL, db:lint:sql exit 0, db:types no diff, d5ca7268e/7790441b9, no E2E run, delta 0; 223-03 adapter: `PartnerLogo` type and `adminPoster`/`shareImage`/`partnerLogos` on `AppCustomization`, `parseStoredPartnerLogos` (locale replacement image, alt fallback else empty, href copied), `resolveCustomization` resolves the three, `PUBLIC_CUSTOMIZATION_KEYS` nine keys (a closed project's login now shows its stored contestant poster), adapter tests 902 green, check 0 errors, fe2cbb69f/daa3b8430/51f124193/e6a0f875e, no E2E run, delta 0. Remaining: W2 223-04, 223-08; W3 223-05, 223-07; W4 223-06; W5 223-09; W6 223-10; W7 223-11, 223-12 (+14); W8 223-13 (+2), 223-14; W9 223-15 full run against 222-full-6 (1111 + 16 = 1127).
 Last activity: 2026-12-18
 
 Phase: 222 (App-Rendered Captions) — COMPLETE (222-VERIFICATION human_needed 5/6: VIDEO-06/07/08 verified; open: operator iPhone re-walk of the I1-I4 and V5 fixes, or accept the automated runs)
@@ -51,7 +51,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 223-03 next (Phase 223, 2 of 15 done)
+**Current Plan:** 223-04 next (Phase 223, 3 of 15 done)
 
 ## Performance Metrics
 
@@ -174,4 +174,5 @@ The 2026-12-17 restack replayed the branch with `git rebase --onto`; the ranking
 **2026-12-18 (222-16, overnight, operator away):** CI evidence run 50164087957 failed in five jobs; each finding was reproduced or measured, fixed at its cause and recorded as C1-C13 in `222-WALK.md` (fix commits 10c0e603c8..daea6e89ea; CI evidence run 50210216491 green in every job; visual baselines re-taken from CI's Linux actuals for the base's wrapped ScoreGauge labels). Local full runs 222-full-2, -3 and -4 green (1110), macOS WebKit project 222-16-wk-3 green (592). The iPhone pass is still the operator's.
 **2026-12-18 (223-01):** 223-01 done: stored customization members adminPoster/shareImage/partnerLogos and settings header.showShare/frontPage, app-shared 672 tests, frontend check and 13550 unit tests green; no E2E run, delta 0.
 **2026-12-18 (223-02):** 223-02 done: migration 00035 makes the four poster images public through get_public_app_settings; pgTAP 3983 green after db:reset, schema equivalence EQUAL, db:types no diff; no E2E run, delta 0.
-**Resume File:** .planning/workstreams/voter-production/phases/223-front-pages-and-sharing/223-03-PLAN.md
+**2026-12-18 (223-03):** 223-03 done: the adapter resolves adminPoster, shareImage and partnerLogos and copies the four public images of a closed project; adapter tests and check green; no E2E run, delta 0.
+**Resume File:** .planning/workstreams/voter-production/phases/223-front-pages-and-sharing/223-04-PLAN.md
