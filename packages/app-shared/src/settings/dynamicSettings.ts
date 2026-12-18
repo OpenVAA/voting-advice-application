@@ -4,7 +4,8 @@ export const dynamicSettings: DynamicSettings = {
   entityDetails: {
     contents: {
       candidate: ['info', 'opinions'],
-      organization: ['info', 'candidates', 'opinions']
+      organization: ['info', 'children', 'opinions'],
+      alliance: ['info', 'children']
     },
     showMissingElectionSymbol: {
       candidate: true,
@@ -17,23 +18,22 @@ export const dynamicSettings: DynamicSettings = {
   },
   header: {
     showFeedback: true,
-    showHelp: true
+    showHelp: true,
+    showShare: true,
+    background: 'base-300'
   },
-  headerStyle: {
-    dark: {
-      bgColor: 'oklch(var(--b3))',
-      overImgBgColor: 'transparent'
-    },
-    light: {
-      bgColor: 'oklch(var(--b3))',
-      overImgBgColor: 'transparent'
-    },
-    imgSize: 'cover',
-    imgPosition: 'center'
+  frontPage: {
+    showSteps: false,
+    skipIntro: false
+  },
+  video: {
+    waitingLoop: true,
+    startMode: 'autoplay'
   },
   entities: {
     hideIfMissingAnswers: {
-      candidate: true
+      candidate: true,
+      organization: false
     },
     showAllNominations: true
   },
@@ -59,7 +59,8 @@ export const dynamicSettings: DynamicSettings = {
   results: {
     cardContents: {
       candidate: ['submatches'],
-      organization: ['candidates']
+      organization: ['children'],
+      alliance: ['children']
     },
     showFeedbackPopup: 180,
     showSurveyPopup: 500,
@@ -71,20 +72,22 @@ export const dynamicSettings: DynamicSettings = {
     startFromConstituencyGroup: undefined
   },
   access: {
-    candidateApp: true,
-    voterApp: true,
-    adminApp: true,
+    contestantApp: true,
     underMaintenance: false,
-    answersLocked: false
+    contestantEditing: 'open'
   },
   notifications: {
-    candidateApp: null,
+    contestantApp: null,
     voterApp: null
   },
-  candidateApp: {
+  contestantApp: {
     questions: {
       hideHero: false,
       hideVideo: false
+    },
+    servedEntityTypes: {
+      candidate: { registrationModes: [] }
     }
-  }
+  },
+  analytics: { trackEvents: false }
 };

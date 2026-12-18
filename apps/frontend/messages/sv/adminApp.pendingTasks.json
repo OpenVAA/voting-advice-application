@@ -1,0 +1,284 @@
+{
+  "adminApp.pendingTasks": {
+    "acceptEffect": {
+      "ambiguous": {
+        "alliance": "Flera valallianser har detta namn, så godkännandet kräver ett val av vilken de kopplas till.",
+        "party": "Flera partier har detta namn, så godkännandet kräver ett val av vilket de kopplas till."
+      },
+      "create": "Godkännande skapar {party}.",
+      "link": "Godkännande kopplar dessa nomineringar till {party}."
+    },
+    "bulk": {
+      "accept": "Godkänn ({count})",
+      "acceptTitle": "Godkänna de valda uppgifterna?",
+      "confirmAccept": "Godkänn",
+      "confirmReject": "Avvisa",
+      "counts": {
+        "approve": "Godkänn namnbytet: {count}",
+        "confirm": "Bekräfta: {count}",
+        "create": "Skapa det begärda partiet eller förbundet: {count}",
+        "delete": {
+          "alliance": "Ta bort den obekräftade valalliansen: {count}",
+          "party": "Ta bort det obekräftade partiet: {count}"
+        },
+        "link": "Koppla till ett befintligt parti eller förbund: {count}",
+        "reject": "Avvisa: {count}"
+      },
+      "label": "Massåtgärder",
+      "reason": "Motivering (valfri, visas för kandidaterna)",
+      "reject": "Avvisa ({count})",
+      "rejectTitle": "Avvisa de valda uppgifterna?",
+      "selected": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "Inga uppgifter valda",
+            "count=1": "1 uppgift vald",
+            "count=*": "{count} uppgifter valda"
+          }
+        }
+      ],
+      "skipped": {
+        "needsChoice": {
+          "alliance": "Flera valallianser har det här namnet. Välj en i själva uppgiften.",
+          "party": "Flera partier har det här namnet. Välj ett i själva uppgiften."
+        },
+        "notApplicable": "Att avvisa lämnar en obekräftad nominering som den är.",
+        "parentRequired": {
+          "alliance": "Valet kräver en valallians. Koppla eller slå samman i själva uppgiften.",
+          "party": "Valet kräver ett parti. Koppla eller slå samman i själva uppgiften."
+        }
+      },
+      "skippedHeading": "Utelämnas: {count}"
+    },
+    "columns": {
+      "actions": "Åtgärder",
+      "contestant": "Kandidat",
+      "currentName": "Nuvarande namn",
+      "details": "Uppgifter",
+      "election": "Val",
+      "kind": "Typ",
+      "newName": "Begärt namn",
+      "nomination": "Nominering",
+      "nominations": "Nomineringar",
+      "party": "Parti",
+      "requested": "Väntar sedan",
+      "requestedName": "Begärt namn",
+      "subject": "Uppgift"
+    },
+    "createParty": {
+      "invalidColor": "Färgen är inte en hexkod som #2546a8. Rätta den eller töm fältet innan du skapar.",
+      "logoFailed": "Partiet skapades, men dess logotyp sparades inte.",
+      "nameMissing": "Fyll i namnet som är markerat som obligatoriskt innan du skapar.",
+      "openParty": "Öppna partiet för att lägga till logotypen",
+      "submitAlliance": "Skapa valalliansen och koppla",
+      "submitParty": "Skapa partiet och koppla",
+      "titleAlliance": "Skapa en valallians",
+      "titleParty": "Skapa ett parti"
+    },
+    "description": "Förfrågningar och nomineringar som väntar på en administratör, äldst först.",
+    "empty": "Det finns inga väntande uppgifter.",
+    "filters": {
+      "all": "Alla",
+      "apply": "Tillämpa",
+      "kind": "Typ"
+    },
+    "group": {
+      "candidates": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · Inga kandidater",
+            "count=1": "{name} · {election} · 1 kandidat",
+            "count=*": "{name} · {election} · {count} kandidater"
+          }
+        }
+      ],
+      "organizations": [
+        {
+          "declarations": ["input count", "input name", "input election"],
+          "selectors": ["count"],
+          "match": {
+            "count=0": "{name} · {election} · Inga partier",
+            "count=1": "{name} · {election} · 1 parti",
+            "count=*": "{name} · {election} · {count} partier"
+          }
+        }
+      ]
+    },
+    "kinds": {
+      "nameChange": "Namnändring",
+      "provisional": {
+        "alliance": "Obekräftad valallians",
+        "any": "Obekräftat parti eller obekräftad valallians",
+        "party": "Obekräftat parti"
+      },
+      "requestedAlliance": "Begärt valförbund",
+      "requestedParty": "Begärt parti",
+      "unconfirmed": "Obekräftad nominering"
+    },
+    "loadFailed": "De väntande uppgifterna kunde inte läsas in. Försök igen.",
+    "nameWithShort": "{name} ({short})",
+    "noName": "Inget namn",
+    "noResults": "Ingen uppgift motsvarar sökningen och filtren.",
+    "outcomes": {
+      "ambiguous": {
+        "alliance": "Flera valallianser har detta namn. Välj den som ska kopplas.",
+        "party": "Flera partier har detta namn. Välj det som ska kopplas."
+      },
+      "changed": "Någon annan ändrade detta under tiden. Kön visar nu det aktuella läget.",
+      "done": "Klart.",
+      "duplicate": {
+        "alliance": "En valallians med detta namn finns redan.",
+        "party": "Ett parti med detta namn finns redan."
+      },
+      "failed": "Något gick fel. Försök igen.",
+      "forbidden": "Du har inte behörighet att göra detta.",
+      "notFound": "Uppgiften hittades inte. Den kan redan vara löst.",
+      "parentRequired": {
+        "alliance": "I detta val krävs en valallians, så nomineringen kan inte lämnas utan en.",
+        "party": "I detta val krävs ett parti, så nomineringen kan inte lämnas utan ett."
+      }
+    },
+    "pager": {
+      "total": [
+        {
+          "declarations": ["input total"],
+          "selectors": ["total"],
+          "match": {
+            "total=0": "Inga uppgifter",
+            "total=1": "1 uppgift",
+            "total=*": "{total} uppgifter"
+          }
+        }
+      ]
+    },
+    "parentRequired": {
+      "group": {
+        "alliance": "I detta val krävs en valallians: en avvisad nominering måste få en annan.",
+        "party": "I detta val krävs ett parti: en avvisad nominering måste få ett annat."
+      },
+      "provisional": {
+        "alliance": "I detta val krävs en valallians: denna valallians kan tas bort endast genom att slå samman den med en annan.",
+        "party": "I detta val krävs ett parti: detta parti kan tas bort endast genom att slå samman det med ett annat."
+      }
+    },
+    "provisional": {
+      "children": {
+        "alliance": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=0": "Inga nomineringar under denna valallians",
+              "count=1": "1 nominering under denna valallians",
+              "count=*": "{count} nomineringar under denna valallians"
+            }
+          }
+        ],
+        "party": [
+          {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+              "count=0": "Inga nomineringar under detta parti",
+              "count=1": "1 nominering under detta parti",
+              "count=*": "{count} nomineringar under detta parti"
+            }
+          }
+        ]
+      },
+      "openParty": "Öppna partiet för att bekräfta det"
+    },
+    "readOnly": "Du kan se de väntande uppgifterna, men för att lösa dem krävs en behörighet som du inte har.",
+    "regionLabel": "Tabell över väntande uppgifter",
+    "resolve": {
+      "alliance": "Koppla till en valallians",
+      "choose": "Välj…",
+      "chooseFirst": "Välj ett parti eller en valallians att koppla till.",
+      "createAlliance": "Skapa en ny valallians…",
+      "createParty": "Skapa ett nytt parti…",
+      "limit": "Högst {max} nomineringar kan hanteras åt gången. Hantera resten av gruppen efteråt.",
+      "link": "Koppla",
+      "members": "Nomineringar",
+      "noneSelected": "Välj minst en nominering för att hantera begäran.",
+      "parentsFailed": {
+        "alliance": "Valallianserna kunde inte läsas in, så ingen kan väljas. Ladda om sidan och försök igen.",
+        "party": "Partierna kunde inte läsas in, så inget kan väljas. Ladda om sidan och försök igen."
+      },
+      "party": "Koppla till ett parti",
+      "reject": "Avslå begäran",
+      "title": "Avgör begäran om {name} ({election})"
+    },
+    "result": {
+      "failed": "Uppgifterna kunde inte avgöras. Försök igen.",
+      "forbidden": "Du har inte behörighet att avgöra dessa uppgifter.",
+      "heading": "Resultat",
+      "invalid": "Uppgifterna kunde inte avgöras som de skickades. Ladda om sidan och försök igen.",
+      "noticeFailed": "Besluten sparades, men e-posten kunde inte skickas till alla kandidater."
+    },
+    "row": {
+      "approve": "Godkänn",
+      "approvePrompt": "Godkänna namnbytet?",
+      "confirm": "Bekräfta",
+      "confirmNominationBody": "Väljarna ser nomineringen när kandidaten och dess parti har bekräftats.",
+      "confirmNominationPrompt": "Bekräfta den här nomineringen?",
+      "confirmPartyBody": {
+        "alliance": "Valalliansens nominering i detta val och denna valkrets bekräftas. Väljarna ser den när valalliansen själv har bekräftats.",
+        "party": "Partiets nominering i detta val och denna valkrets bekräftas. Väljarna ser den när partiet självt har bekräftats."
+      },
+      "confirmPartyPrompt": {
+        "alliance": "Bekräfta den här valalliansen?",
+        "party": "Bekräfta det här partiet?"
+      },
+      "delete": "Ta bort",
+      "deleteBody": {
+        "alliance": "Dess nomineringar blir utan valallians.",
+        "party": "Dess nomineringar blir utan parti."
+      },
+      "deletePrompt": {
+        "alliance": "Ta bort den här valalliansen?",
+        "party": "Ta bort det här partiet?"
+      },
+      "merge": "Slå ihop…",
+      "mergeBody": {
+        "alliance": "Dess nomineringar flyttas till valalliansen du väljer, och den tas bort.",
+        "party": "Dess nomineringar flyttas till partiet du väljer, och det tas bort."
+      },
+      "mergeChooseFirst": {
+        "alliance": "Välj valalliansen att slå ihop med.",
+        "party": "Välj partiet att slå ihop med."
+      },
+      "mergeConfirm": "Slå ihop",
+      "mergeParent": {
+        "alliance": "Valallians att slå ihop med",
+        "party": "Parti att slå ihop med"
+      },
+      "mergeTitle": {
+        "alliance": "Slå ihop {name} med en annan valallians",
+        "party": "Slå ihop {name} med ett annat parti"
+      },
+      "reason": "Motivering (valfri, visas för kandidaten)",
+      "rejectName": "Avslå",
+      "rejectNamePrompt": "Avslå namnbytet?",
+      "resolve": "Avgör…"
+    },
+    "search": {
+      "placeholder": "Namn, parti eller valkrets"
+    },
+    "select": {
+      "all": "Välj alla på den här sidan",
+      "row": "Välj {subject}"
+    },
+    "subject": {
+      "group": "{name} · {election}"
+    },
+    "title": "Väntande uppgifter",
+    "unconfirmed": {
+      "entityUnconfirmed": "Inte heller kandidaten är bekräftad.",
+      "symbol": "Nr {symbol}"
+    }
+  }
+}

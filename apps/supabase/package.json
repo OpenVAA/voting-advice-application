@@ -1,0 +1,27 @@
+{
+  "private": true,
+  "type": "module",
+  "name": "@openvaa/supabase",
+  "version": "0.1.0",
+  "scripts": {
+    "start": "../../scripts/stack-slot.sh exec supabase start",
+    "stop": "../../scripts/stack-slot.sh exec supabase stop",
+    "reset": "../../scripts/stack-slot.sh exec supabase db reset",
+    "diff": "../../scripts/stack-slot.sh exec supabase db diff",
+    "status": "../../scripts/stack-slot.sh exec supabase status",
+    "lint:sql": "../../scripts/stack-slot.sh exec supabase db lint --schema public --fail-on warning",
+    "lint:schema": "../../scripts/stack-slot.sh exec node scripts/lint-schema.mjs",
+    "lint:all": "yarn lint:sql && yarn lint:schema",
+    "lint": "eslint supabase/functions",
+    "test:unit": "vitest run",
+    "test:db": "../../scripts/stack-slot.sh exec supabase test db",
+    "typecheck": "cd supabase/functions && deno check ."
+  },
+  "devDependencies": {
+    "deno": "2.9.6",
+    "jose": "catalog:",
+    "supabase": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  }
+}
