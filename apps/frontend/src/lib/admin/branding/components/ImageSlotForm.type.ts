@@ -11,7 +11,7 @@ export type ImageSlotFormProps = HTMLFieldsetAttributes & {
    */
   imageSlot: ImageSlot | PageHeroSlot;
   /**
-   * The slot as stored: its light and dark image URLs and, for a poster, the link preview image or a page hero, its alt text by locale.
+   * The slot as stored: its light and dark image URLs, each locale's replacement image URLs for every slot but the favicon, and, for a poster, the link preview image or a page hero, its alt text by locale.
    */
   current: BrandingImageSummary;
   /**

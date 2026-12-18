@@ -84,11 +84,11 @@ describe('loadBranding', () => {
       },
       partnerLogos: [],
       pageHeroes: {
-        aboutHero: { url: null, urlDark: null, alt: null, heroType: undefined },
-        infoHero: { url: null, urlDark: null, alt: null, heroType: undefined },
-        privacyHero: { url: null, urlDark: null, alt: null, heroType: undefined },
-        introHero: { url: null, urlDark: null, alt: null, heroType: undefined },
-        resultsHero: { url: null, urlDark: null, alt: null, heroType: undefined }
+        aboutHero: { url: null, urlDark: null, byLocale: {}, alt: null, heroType: undefined },
+        infoHero: { url: null, urlDark: null, byLocale: {}, alt: null, heroType: undefined },
+        privacyHero: { url: null, urlDark: null, byLocale: {}, alt: null, heroType: undefined },
+        introHero: { url: null, urlDark: null, byLocale: {}, alt: null, heroType: undefined },
+        resultsHero: { url: null, urlDark: null, byLocale: {}, alt: null, heroType: undefined }
       },
       customized: { colours: false, font: false, images: false, partnerLogos: false, pages: false },
       invalidMembers: []
@@ -202,11 +202,17 @@ describe('loadBranding', () => {
     if (!data.mayEdit || data.loadFailed) throw new Error('expected a loaded page');
     expect(data.invalidMembers).toEqual([]);
     expect(data.pageHeroes).toEqual({
-      aboutHero: { url: url(branding('h1')), urlDark: url(branding('h2')), alt: { en: 'About' }, heroType: 'image' },
-      infoHero: { url: null, urlDark: null, alt: null, heroType: undefined },
-      privacyHero: { url: null, urlDark: null, alt: null, heroType: 'none' },
-      introHero: { url: null, urlDark: null, alt: null, heroType: 'video' },
-      resultsHero: { url: null, urlDark: null, alt: null, heroType: 'emoji' }
+      aboutHero: {
+        url: url(branding('h1')),
+        urlDark: url(branding('h2')),
+        byLocale: { fi: { url: url(branding('h3')), urlDark: null } },
+        alt: { en: 'About' },
+        heroType: 'image'
+      },
+      infoHero: { url: null, urlDark: null, byLocale: {}, alt: null, heroType: undefined },
+      privacyHero: { url: null, urlDark: null, byLocale: {}, alt: null, heroType: 'none' },
+      introHero: { url: null, urlDark: null, byLocale: {}, alt: null, heroType: 'video' },
+      resultsHero: { url: null, urlDark: null, byLocale: {}, alt: null, heroType: 'emoji' }
     });
     expect(data.customized.pages).toBe(true);
   });
@@ -215,7 +221,13 @@ describe('loadBranding', () => {
     const writer = fakeWriter({ pages: { about: { hero: { type: 'image', image: { path: 7 } } } } });
     const data = await loadBranding({ writer, supabaseUrl: SUPABASE_URL });
     if (!data.mayEdit || data.loadFailed) throw new Error('expected a loaded page');
-    expect(data.pageHeroes.aboutHero).toEqual({ url: null, urlDark: null, alt: null, heroType: undefined });
+    expect(data.pageHeroes.aboutHero).toEqual({
+      url: null,
+      urlDark: null,
+      byLocale: {},
+      alt: null,
+      heroType: undefined
+    });
     expect(data.invalidMembers.map(({ path }) => path.split('.')[0])).toContain('pages');
   });
 

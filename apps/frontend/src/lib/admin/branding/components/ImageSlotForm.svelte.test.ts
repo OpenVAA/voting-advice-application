@@ -348,7 +348,7 @@ describe('Remove', () => {
 
 describe('a page hero slot', () => {
   it("takes the posters' types, posts its light, dark and alt fields to savePageHero with its slot", async () => {
-    render('aboutHero', { url: LIGHT_URL, urlDark: null, alt: { en: 'Our team' } });
+    render('aboutHero', { url: LIGHT_URL, urlDark: null, byLocale: {}, alt: { en: 'Our team' } });
     expect(target.querySelector('form[action="?/saveImage"]')).toBeNull();
     const form = saveForm('?/savePageHero');
     for (const variant of ['light', 'dark'] as const) {
@@ -366,7 +366,7 @@ describe('a page hero slot', () => {
   });
 
   it('posts its removals to removePageHero', async () => {
-    render('resultsHero', { url: LIGHT_URL, urlDark: DARK_URL, alt: null });
+    render('resultsHero', { url: LIGHT_URL, urlDark: DARK_URL, byLocale: {}, alt: null });
     const removals = [...target.querySelectorAll<HTMLFormElement>('form[action="?/removePageHero"]')];
     expect(removals).toHaveLength(2);
     expect(target.querySelector('form[action="?/removeImage"]')).toBeNull();
@@ -386,6 +386,80 @@ describe('a page hero slot', () => {
   it('shows no note without one', () => {
     render('introHero', EMPTY);
     expect(describedText(target.querySelector('fieldset')!)).not.toContain('video');
+  });
+
+  it('takes no replacement per locale', () => {
+    render('aboutHero', EMPTY);
+    expect(target.querySelector('[data-testid="branding-image-locales"]')).toBeNull();
+  });
+});
+
+describe('Replacements per locale', () => {
+  const SV_URL = 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding/sv.png';
+  const SV_DARK_URL = 'http://127.0.0.1:54321/storage/v1/object/public/public-assets/p/project/branding/sv-dark.png';
+  const codes = staticSettings.supportedLocales.map(({ code }) => code);
+
+  function localeInput(name: string): HTMLInputElement | null {
+    return target.querySelector<HTMLInputElement>(`input[type="file"][name="${name}"]`);
+  }
+
+  it('offers a light and a dark input per supported locale, bound to the save form, for the logo and every poster', () => {
+    for (const slot of ['publisherLogo', 'poster', 'contestantPoster', 'adminPoster', 'shareImage'] as const) {
+      render(slot, { ...EMPTY, url: LIGHT_URL });
+      for (const code of codes) {
+        expect(localeInput(`locale.${code}.light`)?.getAttribute('form')).toBe(saveForm().id);
+        expect(localeInput(`locale.${code}.dark`)?.getAttribute('form')).toBe(saveForm().id);
+      }
+      unmount(component!);
+      component = undefined;
+      target.remove();
+    }
+  });
+
+  it('offers none for the favicon', () => {
+    render('favicon', { ...EMPTY, url: LIGHT_URL });
+    expect(target.querySelector('[data-testid="branding-image-locales"]')).toBeNull();
+    expect(localeInput(`locale.${codes[0]}.light`)).toBeNull();
+  });
+
+  it('disables every locale input until the slot has a light image', () => {
+    render('publisherLogo', EMPTY);
+    expect(localeInput(`locale.${codes[0]}.light`)?.disabled).toBe(true);
+  });
+
+  it("disables a locale's dark input until that locale has a light image, stored or chosen", () => {
+    render('poster', { ...EMPTY, url: LIGHT_URL });
+    expect(localeInput(`locale.${codes[0]}.light`)?.disabled).toBe(false);
+    expect(localeInput(`locale.${codes[0]}.dark`)?.disabled).toBe(true);
+  });
+
+  it("asks before removing a locale's light image that its dark one goes too, then posts the locale removal", async () => {
+    const code = codes.includes('sv') ? 'sv' : codes[0];
+    render('publisherLogo', {
+      ...EMPTY,
+      url: LIGHT_URL,
+      byLocale: { [code]: { url: SV_URL, urlDark: SV_DARK_URL } }
+    });
+    expect(localeInput(`locale.${code}.dark`)?.disabled).toBe(false);
+    target.querySelector<HTMLButtonElement>(`[data-testid="branding-image-remove-locale-${code}"]`)!.click();
+    flushSync();
+    await tick();
+    expect(textOf(target)).toContain(`${KEY}.locale.removeWithDarkConfirm`);
+    target.querySelector<HTMLButtonElement>(`[data-testid="branding-image-remove-locale-${code}-confirm"]`)!.click();
+    flushSync();
+    await tick();
+    expect(submissions).toEqual([
+      {
+        action: '?/removeImage',
+        values: { slot: 'publisherLogo', variant: `locale.${code}`, expectedVersion: VERSION }
+      }
+    ]);
+  });
+
+  it('has no axe violations with a stored replacement', async () => {
+    render('poster', { ...EMPTY, url: LIGHT_URL, byLocale: { [codes[0]]: { url: SV_URL, urlDark: null } } });
+    target.querySelector<HTMLDetailsElement>('[data-testid="branding-image-locales"]')!.open = true;
+    await expectNoAxeViolations(target);
   });
 });
 

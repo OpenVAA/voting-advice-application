@@ -536,15 +536,16 @@ function pageHeroSummaries(stored: unknown, supabaseUrl: string): Record<PageHer
     PAGE_HERO_SLOTS.map((slot) => {
       const page = pages[pageOfHeroSlot(slot)];
       const hero = StoredPageHeroSchema.safeParse(isPlainObject(page) ? page.hero : undefined);
-      const empty = { url: null, urlDark: null, alt: null };
+      const empty = { url: null, urlDark: null, byLocale: {}, alt: null };
       if (!hero.success) return [slot, { ...empty, heroType: undefined }];
       if (hero.data.type !== 'image') return [slot, { ...empty, heroType: hero.data.type }];
-      const { path, pathDark, alt } = hero.data.image;
+      const { path, pathDark, byLocale, alt } = hero.data.image;
       return [
         slot,
         {
           url: toPublicAssetUrl(path, supabaseUrl),
           urlDark: pathDark ? toPublicAssetUrl(pathDark, supabaseUrl) : null,
+          byLocale: localeImageSummaries(byLocale, supabaseUrl),
           alt: alt ?? null,
           heroType: 'image'
         }

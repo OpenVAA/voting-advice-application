@@ -2,10 +2,11 @@
 
 # Image slot
 
-One image slot of the branding editor (the logo, the favicon, one of the three app posters, the link preview image or a content page's hero image): an image input for the light and the dark image, each previewed in its own scheme, a Remove for each stored one, and for a poster, the link preview image or a page hero its alt text in a multilingual input. A save posts to the page's `saveImage` action, or `savePageHero` for a page hero slot; a removal posts its own form to `removeImage`, or `removePageHero`.
+One image slot of the branding editor (the logo, the favicon, one of the three app posters, the link preview image or a content page's hero image): an image input for the light and the dark image, each previewed in its own scheme, a Remove for each stored one, for the logo, the posters and the link preview image a light and a dark replacement image for each supported locale, and for a poster, the link preview image or a page hero its alt text in a multilingual input. A save posts to the page's `saveImage` action, or `savePageHero` for a page hero slot; a removal posts its own form to `removeImage`, or `removePageHero`.
 
-- Each image is a `BrandingImageField`, whose input belongs to the save form and whose Remove posts a form of its own.
-- The dark input is disabled until the slot has a light image, stored or chosen.
+- The inputs belong to the save form through their `form` attribute, so the removal controls, which are not part of it, sit beside them without submitting it.
+- The dark input, and every locale's inputs, are disabled until the slot has a light image, stored or chosen; a locale's dark input also waits for that locale's light image.
+- Removing a locale's light image removes its dark one too, and its confirmation says so.
 - Removing the light image removes the dark one too, and its confirmation says so.
 - The slot ends in the kit's save row, `FormActions`: Save and the outcome of the slot's latest save or removal stay in view at the bottom of the window while the slot is on screen.
 - Save and each Remove stay in the Tab order while `blockedReasonId` is given, blocked and described by that box; pressing Save then moves focus to the box.
@@ -42,6 +43,7 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   import { projectLocales } from '#lib/admin/utils/localeNames.ts';
   import { Input } from '#lib/components/input/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
   import BrandingImageField from './BrandingImageField.svelte';
@@ -53,18 +55,17 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
 
   type Variant = 'light' | 'dark';
 
-  let {
-    imageSlot,
-    current,
-    pending,
-    version,
-    blockedReasonId,
-    submit,
-    note,
-    status,
-    issues = [],
-    ...restProps
-  }: ImageSlotFormProps = $props();
+  /** One file input of a locale's replacement: its posted name, label and stored image, the variant its removal posts, and the light input it waits for. */
+  type LocaleField = {
+    name: string;
+    label: string;
+    url: string | null;
+    removeVariant: string;
+    removeConfirm: string;
+    needsLight?: string;
+  };
+
+  let { imageSlot, current, pending, version, blockedReasonId, submit, note, ...restProps }: ImageSlotProps = $props();
 
   // `t` is a stable reference; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -113,11 +114,50 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   // `lightChosen` is read first, so it is read at every stored address: a derived that is not read misses an address that comes and goes.
   const darkDisabled = $derived(!lightChosen && !current.url);
 
-  /** Where the slot's image is stored, as the issues name it. */
-  const storedPath = $derived(isPageHeroSlot(imageSlot) ? `pages.${pageOfHeroSlot(imageSlot)}.hero.image` : imageSlot);
-  /** The fields the issues concern. */
-  const fieldsInError = $derived(issues.map(({ path }) => fieldOf(path)));
-  const otherIssues = $derived(issues.filter((_, index) => !fieldsInError[index]));
+  /** Whether the slot takes a replacement per locale: every slot but the favicon and the page heroes. */
+  const isLocalized = $derived(imageSlot !== 'favicon' && !isPageHero);
+  /** The locale light inputs a file is chosen in. */
+  let localeChosen = $state<Record<string, boolean>>({});
+
+  const localeFields = $derived<Array<LocaleField>>(
+    (isLocalized ? altLocales : []).flatMap((code) => {
+      const language = t(assertTranslationKey(`lang.${code}`));
+      const stored = current.byLocale[code];
+      const light = t('adminApp.branding.images.locale.light', { language });
+      return [
+        {
+          name: `locale.${code}.light`,
+          label: light,
+          url: stored?.url ?? null,
+          removeVariant: `locale.${code}`,
+          removeConfirm: t(
+            stored?.urlDark
+              ? 'adminApp.branding.images.locale.removeWithDarkConfirm'
+              : 'adminApp.branding.images.locale.removeConfirm',
+            { image: light }
+          )
+        },
+        {
+          name: `locale.${code}.dark`,
+          label: t('adminApp.branding.images.locale.dark', { language }),
+          url: stored?.urlDark ?? null,
+          removeVariant: `locale.${code}.dark`,
+          removeConfirm: t('adminApp.branding.images.locale.removeConfirm', {
+            image: t('adminApp.branding.images.locale.dark', { language })
+          }),
+          needsLight: stored?.url ? undefined : `locale.${code}.light`
+        }
+      ];
+    })
+  );
+
+  let localeRemoveForms: Record<string, HTMLFormElement | undefined> = $state({});
+
+  function slug(name: string): string {
+    return name.replaceAll('.', '-');
+  }
+
+  let removeForms: Record<Variant, HTMLFormElement | undefined> = $state({ light: undefined, dark: undefined });
 
   function fieldOf(path: string): 'light' | 'alt' | undefined {
     if (path === `${storedPath}.path`) return 'light';
@@ -190,6 +230,48 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
       }} />
   {/each}
 
+  {#if isLocalized}
+    <details class="gap-sm flex flex-col" data-testid="branding-image-locales">
+      <summary class="cursor-pointer font-bold">{t('adminApp.branding.images.locale.images')}</summary>
+      <p class="text-secondary mt-sm text-sm">{t('adminApp.branding.images.locale.info')}</p>
+      <div class="gap-md mt-md flex flex-col">
+        {#each localeFields as field (field.name)}
+          {@const disabled = darkDisabled || (!!field.needsLight && !localeChosen[field.needsLight])}
+          <!-- Each image is previewed in its own scheme, whatever the editor's. -->
+          <div class="gap-sm p-md flex flex-col rounded-lg" data-theme={field.name.endsWith('dark') ? 'dark' : 'light'}>
+            <Input
+              type="image"
+              id="{uid}-{slug(field.name)}"
+              label={field.label}
+              value={field.url ? { url: field.url } : null}
+              name={field.name}
+              form={formId}
+              {accept}
+              imageFit="contain"
+              {maxFilesize}
+              imageInfo={disabled ? `${t('adminApp.branding.images.darkNeedsLight')} ${sizeText}` : sizeText}
+              {disabled}
+              aria-describedby={infoId}
+              onChange={(value) => (localeChosen[field.name] = !!value)}
+              containerProps={{ 'data-testid': `branding-image-file-${slug(field.name)}` }} />
+            {#if field.url}
+              <ButtonWithConfirmation
+                confirmationType="inline"
+                variant="secondary"
+                color="warning"
+                icon="trash"
+                text={t('adminApp.branding.images.locale.remove', { image: field.label })}
+                modalTitle={field.removeConfirm}
+                confirmLabel={t('adminApp.branding.images.remove')}
+                onConfirm={() => localeRemoveForms[field.removeVariant]?.requestSubmit()}
+                data-testid="branding-image-remove-{slug(field.removeVariant)}" />
+            {/if}
+          </div>
+        {/each}
+      </div>
+    </details>
+  {/if}
+
   {#if isPoster}
     <Input
       type="text-multilingual"
@@ -218,23 +300,28 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
     <input type="hidden" name="expectedVersion" value={version ?? ''} />
   </form>
 
-  <FormActions
-    submitLabel={t('adminApp.branding.images.save', { slot: slotName })}
-    form={formId}
-    {pending}
-    submitDisabled={!!blockedReasonId}
-    submitDisabledReasonId={blockedReasonId}
-    onDisabledPress={handleBlockedSave}
-    {status}
-    statusLive={false}
-    submitTestId="branding-image-save-{imageSlot}"
-    statusTestId="branding-image-status-{imageSlot}">
-    {#snippet messages()}
-      {#if otherIssues.length > 0}
-        <StatusBanner mode="static" tone="error" data-testid="branding-other-issues">
-          <IssueList issues={otherIssues} />
-        </StatusBanner>
-      {/if}
-    {/snippet}
-  </FormActions>
+  {#each localeFields as field (field.name)}
+    {#if field.url}
+      <!-- The form holds no button: the confirmation outside it submits it. -->
+      <form
+        method="POST"
+        action="?/removeImage"
+        use:enhance={submit}
+        bind:this={localeRemoveForms[field.removeVariant]}
+        class="hidden">
+        <input type="hidden" name="slot" value={imageSlot} />
+        <input type="hidden" name="variant" value={field.removeVariant} />
+        <input type="hidden" name="expectedVersion" value={version ?? ''} />
+      </form>
+    {/if}
+  {/each}
+
+  {#each ['light', 'dark'] as const as variant (variant)}
+    <!-- The form holds no button: the confirmation outside it submits it. -->
+    <form method="POST" action={removeAction} use:enhance={submit} bind:this={removeForms[variant]} class="hidden">
+      <input type="hidden" name="slot" value={imageSlot} />
+      <input type="hidden" name="variant" value={variant} />
+      <input type="hidden" name="expectedVersion" value={version ?? ''} />
+    </form>
+  {/each}
 </fieldset>

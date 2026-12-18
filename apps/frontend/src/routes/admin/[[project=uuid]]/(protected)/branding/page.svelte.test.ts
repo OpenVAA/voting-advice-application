@@ -63,7 +63,7 @@ const Page = (await import('./+page.svelte')).default;
 
 const KEY = 'adminApp.branding';
 const VERSION = '7f2c1d40-0000-4000-8000-000000000010';
-const EMPTY_IMAGE = { url: null, urlDark: null, alt: null };
+const EMPTY_IMAGE = { url: null, urlDark: null, byLocale: {}, alt: null };
 const EMPTY_HERO = { ...EMPTY_IMAGE, heroType: undefined };
 const HERO_SLOTS = ['aboutHero', 'infoHero', 'privacyHero', 'introHero', 'resultsHero'];
 
@@ -513,7 +513,7 @@ describe('the content pages group', () => {
           aboutHero: { ...EMPTY_IMAGE, heroType: 'video' },
           infoHero: { ...EMPTY_IMAGE, heroType: 'emoji' },
           privacyHero: { ...EMPTY_IMAGE, heroType: 'none' },
-          introHero: { url: 'http://x/i.png', urlDark: null, alt: null, heroType: 'image' },
+          introHero: { url: 'http://x/i.png', urlDark: null, byLocale: {}, alt: null, heroType: 'image' },
           resultsHero: EMPTY_HERO
         }
       })
