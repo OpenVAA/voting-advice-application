@@ -6,16 +6,20 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as AppShared from '@openvaa/app-shared';
 
-type Logo = { url?: string; urlDark?: string };
+type Logo = { url?: string; urlDark?: string; byLocale?: Record<string, { url: string; urlDark?: string }> };
 
 const { box, context } = vi.hoisted(() => {
   const box = {
     publisherLogo: undefined as Logo | undefined,
     publisherName: undefined as string | undefined,
-    staticLogo: undefined as Logo | undefined
+    staticLogo: undefined as Logo | undefined,
+    locale: 'en'
   };
   const context = {
     t: (key: string) => key,
+    get locale() {
+      return box.locale;
+    },
     appCustomization: {
       get current() {
         return { publisherLogo: box.publisherLogo, publisherName: box.publisherName };
@@ -51,6 +55,7 @@ describe('AppLogo — the logo tier, its dark version and its alt text', () => {
     box.publisherLogo = undefined;
     box.publisherName = undefined;
     box.staticLogo = undefined;
+    box.locale = 'en';
   });
 
   afterEach(() => {
@@ -106,6 +111,24 @@ describe('AppLogo — the logo tier, its dark version and its alt text', () => {
     expect(source?.getAttribute('media')).toBe('(prefers-color-scheme: dark)');
     expect(source?.getAttribute('srcset')).toBe('/static-dark.png');
     expect(img?.getAttribute('src')).toBe('/static.png');
+  });
+
+  it("shows the static logo's replacement for the current locale, with its own dark file only", () => {
+    box.staticLogo = {
+      url: '/static.png',
+      urlDark: '/static-dark.png',
+      byLocale: { sv: { url: '/static-sv.png' } }
+    };
+    box.locale = 'sv';
+    const img = render();
+    expect(target.querySelector('picture')).toBeNull();
+    expect(img?.getAttribute('src')).toBe('/static-sv.png');
+  });
+
+  it('shows the default static logo for a locale with no replacement', () => {
+    box.staticLogo = { url: '/static.png', byLocale: { sv: { url: '/static-sv.png' } } };
+    box.locale = 'fi';
+    expect(render()?.getAttribute('src')).toBe('/static.png');
   });
 
   it('shows a static logo with no dark file as a plain image', () => {

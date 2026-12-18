@@ -1,8 +1,75 @@
 import { fontFallbackFace } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { getImageUrl } from '#lib/utils/image.ts';
-import { parseStoredFont, parseStoredImage, parseStoredPoster, toPublicAssetUrl } from '../utils/storageUrl';
+import {
+  parseStoredBrandingImage,
+  parseStoredFont,
+  parseStoredImage,
+  parseStoredPoster,
+  pickLocaleImage,
+  toPublicAssetUrl
+} from '../utils/storageUrl';
 import type { FontMetrics, StoredFont } from '@openvaa/app-shared';
+
+describe('pickLocaleImage', () => {
+  const stored = {
+    path: 'p/default.png',
+    pathDark: 'p/default-dark.png',
+    width: 400,
+    height: 100,
+    focalPoint: { x: 0.2, y: 0.3 },
+    alt: 'Kept',
+    byLocale: {
+      fi: { path: 'p/fi.png', width: 500 },
+      sv: { path: 'p/sv.png', pathDark: 'p/sv-dark.png', height: 120, focalPoint: { x: 0.5, y: 0.5 } }
+    }
+  };
+
+  it("takes the locale's replacement paths and drops the default's dark file when the replacement has none", () => {
+    expect(pickLocaleImage(stored, 'fi')).toEqual({
+      path: 'p/fi.png',
+      width: 500,
+      height: 100,
+      focalPoint: { x: 0.2, y: 0.3 },
+      alt: 'Kept'
+    });
+  });
+
+  it("takes the replacement's dark file, size and focal point when it has them", () => {
+    expect(pickLocaleImage(stored, 'sv')).toEqual({
+      path: 'p/sv.png',
+      pathDark: 'p/sv-dark.png',
+      width: 400,
+      height: 120,
+      focalPoint: { x: 0.5, y: 0.5 },
+      alt: 'Kept'
+    });
+  });
+
+  it('keeps the default image, without byLocale, for a locale with no replacement', () => {
+    const { byLocale: _byLocale, ...withoutReplacements } = stored;
+    expect(pickLocaleImage(stored, 'en')).toEqual(withoutReplacements);
+  });
+});
+
+describe('parseStoredBrandingImage', () => {
+  const supabaseUrl = 'http://localhost:54321';
+  const stored = { path: 'p/logo.png', alt: 'Publisher', byLocale: { sv: { path: 'p/logo-sv.png' } } };
+
+  it("resolves the locale's replacement to its public URL", () => {
+    const logo = parseStoredBrandingImage(stored, supabaseUrl, 'sv');
+    expect(logo?.url).toBe(toPublicAssetUrl('p/logo-sv.png', supabaseUrl));
+    expect(logo?.alt).toBe('Publisher');
+  });
+
+  it('resolves the default image for another locale', () => {
+    expect(parseStoredBrandingImage(stored, supabaseUrl, 'fi')?.url).toBe(toPublicAssetUrl('p/logo.png', supabaseUrl));
+  });
+
+  it('is undefined when nothing is stored', () => {
+    expect(parseStoredBrandingImage(null, supabaseUrl, 'fi')).toBeUndefined();
+  });
+});
 
 describe('parseStoredPoster', () => {
   const supabaseUrl = 'http://localhost:54321';
@@ -14,6 +81,18 @@ describe('parseStoredPoster', () => {
 
   it("falls back to the default locale's alt", () => {
     expect(parseStoredPoster(stored, supabaseUrl, 'sv', 'en')?.alt).toBe('A');
+  });
+
+  it("takes the locale's replacement image with the locale's alt", () => {
+    const poster = parseStoredPoster(
+      { ...stored, byLocale: { fi: { path: 'proj/juliste.png' } } },
+      supabaseUrl,
+      'fi',
+      'en'
+    );
+    expect(poster?.url).toBe(toPublicAssetUrl('proj/juliste.png', supabaseUrl));
+    expect(poster?.urlDark).toBeUndefined();
+    expect(poster?.alt).toBe('B');
   });
 
   it('has no alt when none is stored', () => {
