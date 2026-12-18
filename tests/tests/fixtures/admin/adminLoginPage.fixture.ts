@@ -72,11 +72,11 @@ export function createAdminLoginPage(page: Page) {
   const adminHome = buildRoute({ route: 'AdminAppHome', locale: 'en' });
   const adminLogin = buildRoute({ route: 'AdminAppLogin', locale: 'en' });
 
-  // reason: the admin login page declares no test id on its email input or its submit button. `#email` is the id the markup itself declares and `button[type="submit"]` is a type attribute; neither reads a translated string, so neither breaks on a locale change. The password field is addressed through the shared test id the page gives it.
+  // reason: the admin login page declares no test id on its email input or its submit button. `#email` is the id the markup itself declares and `button[type="submit"]` is a type attribute; neither reads a translated string, so neither breaks on a locale change. The submit button is the one of the form that holds `#email`: the root layout's feedback dialog holds a form with a submit button of its own on every page. The password field is addressed through the shared test id the page gives it.
   // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
   const emailInput = page.locator('#email');
   // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
-  const submitButton = page.locator('form button[type="submit"]');
+  const submitButton = page.locator('form:has(#email) button[type="submit"]');
   // reason: the label is found by the `for` it ties to the email field's id, which reads no translated string.
   // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
   const emailLabel = page.locator('label[for="email"]');
