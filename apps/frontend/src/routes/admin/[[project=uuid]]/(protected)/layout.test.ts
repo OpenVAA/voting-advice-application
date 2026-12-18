@@ -5,7 +5,7 @@
  *
  * 1. **No session in the page data** redirects to the login page with `loginFailed`, before anything is read.
  * 2. **A read in the browser that answers nothing, with a session in the page data,** asks the writer whether the load's client still holds a session. When it holds none, the session ended elsewhere and the load redirects to the login page with `loginFailed`. When one is left, or the client cannot tell, it is an error in the reader's language: no redirect and no sign-out. The gate sends a live session straight back from the login page, so a redirect there would never end.
- * 3. **An admitted user** gets the user data and the gate the server load decided: during server rendering the server load's user data, with nothing read; in the browser the user data read with the tab's own client.
+ * 3. **An admitted user** gets the user data and the gate the server load decided: during server rendering the server load's user data, with nothing read; in the browser the user data read with the tab's own client. The project selection's choices the server load answered, when it answered any, are passed on too, `null` included; with none answered the result has no such member.
  * 4. **A user the server load did not admit** is signed out, with nothing read, and redirected to the login page with `userNotAuthorized` when the sign-out works. When it fails, the failure is logged. In the browser the writer is then asked whether a session is left: none redirects to the login page with `userNotAuthorized`, and one left, or no answer, throws a 503 in the reader's language, with no redirect, for the same reason as in 2. On the server it is not asked and the load throws the 503: the client there writes no cookies, so after its own failed sign-out it answers no session while the browser still holds one.
  * 5. **A user at home in the Contestant App alone,** whom the server load answered with `home: 'contestant'`, is redirected with a 303 to the Contestant App's home, on the server and in the browser, with no sign-out, no announcement, no draft removed and nothing read.
  * 6. **The load reads no `url`, `route` or `params`.** The event's getters for them throw, in every case, and one case reaches the end of the load to show it.
@@ -67,7 +67,7 @@ const SERVER_ADMIN = { id: 'user-1', role: 'admin', email: 'admin@example.test' 
 type ServerData =
   | { admitted: false }
   | { admitted: false; home: 'contestant' }
-  | { admitted: true; gate: 'setPassword' | null; user: unknown };
+  | { admitted: true; gate: 'setPassword' | null; user: unknown; projectChoices?: unknown };
 const ADMITTED: ServerData = { admitted: true, gate: null, user: SERVER_ADMIN };
 const NOT_ADMITTED: ServerData = { admitted: false };
 const CONTESTANT_ONLY: ServerData = { admitted: false, home: 'contestant' };
@@ -191,6 +191,21 @@ describe("the Admin App's protected load", () => {
     ).resolves.toEqual({ userData: SERVER_ADMIN, gate: 'setPassword' });
     expect(getUserData).not.toHaveBeenCalled();
     expect(createDataWriter).not.toHaveBeenCalled();
+  });
+
+  it("passes on the project selection's choices the server load answered, on the server and in the browser", async () => {
+    const choices = [{ id: 'project-1', name: 'One', status: 'active', current: true }];
+    await expect(
+      runLoad(makeEvent(SESSION, { admitted: true, gate: null, user: SERVER_ADMIN, projectChoices: choices }))
+    ).resolves.toEqual({ userData: SERVER_ADMIN, gate: null, projectChoices: choices });
+    await expect(
+      runLoad(makeEvent(SESSION, { admitted: true, gate: null, user: SERVER_ADMIN, projectChoices: null }))
+    ).resolves.toEqual({ userData: SERVER_ADMIN, gate: null, projectChoices: null });
+    environment.browser = true;
+    getUserData.mockResolvedValue(ADMIN);
+    await expect(
+      runLoad(makeEvent(SESSION, { admitted: true, gate: null, user: SERVER_ADMIN, projectChoices: choices }))
+    ).resolves.toEqual({ userData: ADMIN, gate: null, projectChoices: choices });
   });
 
   it("in the browser, returns the user data read with the tab's client, and passes the server load's gate on", async () => {
