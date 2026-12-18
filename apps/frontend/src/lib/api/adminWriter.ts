@@ -20,6 +20,7 @@ export type {
   CreateQuestionOutcome,
   DeleteCategoryOutcome,
   DeleteOutcome,
+  DeleteSupportTicketsOutcome,
   ImportQuestionsOutcome,
   LastKeyOutcome,
   NominationActionsOutcome,
@@ -33,13 +34,21 @@ export type {
   QuestionInterchangeRowsOutcome,
   QuestionManagementOutcome,
   QuestionReadOutcome,
+  ResolveSupportTicketsOutcome,
   SaveQuestionOutcome,
   ScopeExternalIdRow,
   ScopeExternalIdsOutcome,
   SetProjectLocalesOutcome,
+  SupportTicketsAcrossOutcome,
+  SupportTicketsAcrossQuery,
+  SupportTicketsOutcome,
+  SupportTicketsQuery,
   UserProjectsOutcome
 } from './adapters/supabase/adminWriter/supabaseAdminWriter';
-export { PENDING_TASKS_PAGE_SIZE } from './adapters/supabase/adminWriter/supabaseAdminWriter';
+export {
+  PENDING_TASKS_PAGE_SIZE,
+  SUPPORT_TICKETS_PAGE_SIZE
+} from './adapters/supabase/adminWriter/supabaseAdminWriter';
 
 /**
  * Obtain an `AdminWriter` for ONE request, or for ONE job.
