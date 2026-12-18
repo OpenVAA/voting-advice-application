@@ -42,6 +42,34 @@ export type AppCustomization = {
    * The project's favicon, with an optional dark-scheme variant.
    */
   favicon?: Image;
+  /**
+   * The Admin App's sign-in page poster.
+   */
+  adminPoster?: Image;
+  /**
+   * The image link previews of the Voter App show.
+   */
+  shareImage?: Image;
+  /**
+   * The partner logos of the Voter App front page, in their order, resolved for the current locale.
+   */
+  partnerLogos?: Array<PartnerLogo>;
+};
+
+/**
+ * One partner logo of the Voter App front page, resolved for the current locale.
+ */
+export type PartnerLogo = {
+  /** The stable identifier of the stored entry. */
+  id: string;
+  /** The public URL of the light image: the locale's replacement when there is one. */
+  url: string;
+  /** The public URL of the dark-scheme variant. */
+  urlDark?: string;
+  /** The alt text in the current locale; empty when none is stored. */
+  alt: string;
+  /** The `http:` or `https:` page the logo links to. */
+  href?: string;
 };
 
 /**
