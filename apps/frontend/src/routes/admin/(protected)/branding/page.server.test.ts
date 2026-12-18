@@ -16,7 +16,11 @@ const mocks = vi.hoisted(() => {
     saveFont: vi.fn(),
     saveImage: vi.fn(),
     removeImage: vi.fn(),
-    reset: vi.fn()
+    reset: vi.fn(),
+    savePartnerLogo: vi.fn(),
+    movePartnerLogo: vi.fn(),
+    removePartnerLogo: vi.fn(),
+    removePartnerLogoImage: vi.fn()
   };
 });
 
@@ -32,6 +36,12 @@ vi.mock('#lib/server/branding/brandingActions.ts', () => ({
   removeImage: mocks.removeImage,
   reset: mocks.reset
 }));
+vi.mock('#lib/server/branding/partnerLogoActions.ts', () => ({
+  savePartnerLogo: mocks.savePartnerLogo,
+  movePartnerLogo: mocks.movePartnerLogo,
+  removePartnerLogo: mocks.removePartnerLogo,
+  removePartnerLogoImage: mocks.removePartnerLogoImage
+}));
 
 const { actions, load } = await import('./+page.server');
 
@@ -41,7 +51,17 @@ type ActionName = keyof typeof actions;
 const ACTIONS = Object.keys(actions) as Array<ActionName>;
 
 /** The actions the page posts, each named as the action logic it calls. */
-const NAMES = ['saveColours', 'saveFont', 'saveImage', 'removeImage', 'reset'] as const;
+const NAMES = [
+  'saveColours',
+  'saveFont',
+  'saveImage',
+  'removeImage',
+  'reset',
+  'savePartnerLogo',
+  'movePartnerLogo',
+  'removePartnerLogo',
+  'removePartnerLogoImage'
+] as const;
 
 /** Run an action with a form, recording when the form is read. */
 function run(name: ActionName, order: Array<string> = []) {
