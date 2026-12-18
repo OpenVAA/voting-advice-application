@@ -393,6 +393,7 @@ export async function runGuard({ repoRoot, surfaceRoot = repoRoot, readFile, sha
     return { code: 1, out: [`downstream_contract: ${e instanceof Error ? e.message : String(e)}`] };
   }
   const findings = surfaceFindings(generated, documented);
+  const surfaceChanged = findings.length > 0;
   const tracked = trackedFiles ?? listTrackedFiles(repoRoot);
   if (isDownstreamCheckout(tracked)) out.push(RESERVATIONS_SKIPPED);
   else
@@ -406,7 +407,9 @@ export async function runGuard({ repoRoot, surfaceRoot = repoRoot, readFile, sha
   out.push(...findings.map((finding) => `downstream_contract: ${finding}`));
   if (findings.length > 0) {
     out.push(
-      `downstream_contract: ${findings.length} finding(s). A changed surface is a documented change: update ${CONTRACT_PAGE} (\`node scripts/assert-downstream-contract.mjs --print\` prints the block).`
+      surfaceChanged
+        ? `downstream_contract: ${findings.length} finding(s). A changed surface is a documented change: update ${CONTRACT_PAGE} (\`node scripts/assert-downstream-contract.mjs --print\` prints the block).`
+        : `downstream_contract: ${findings.length} finding(s). Upstream keeps these names free for a downstream; see ${CONTRACT_PAGE}.`
     );
     return { code: 1, out };
   }
