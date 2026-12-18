@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { StoredImageSchema, StoredPosterSchema } from './storedImage.schema';
+import { StoredBrandingImageSchema, StoredImageSchema, StoredPosterSchema } from './storedImage.schema';
 
 describe('StoredImageSchema', () => {
   it('accepts the minimum stored payload — a bare `path`', () => {
@@ -55,6 +55,53 @@ describe('StoredImageSchema', () => {
   it('rejects a non-string `path`', () => {
     expect(StoredImageSchema.safeParse({ path: 42 }).success).toBe(false);
   });
+
+  it('rejects `byLocale`, which only the branding images have', () => {
+    const result = StoredImageSchema.safeParse({ path: 'a/b.png', byLocale: { fi: { path: 'a/fi.png' } } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.message).toMatch(/Unrecognized key/);
+  });
+});
+
+describe('StoredBrandingImageSchema', () => {
+  it('accepts replacement images per locale', () => {
+    const input = {
+      path: 'a/logo.png',
+      pathDark: 'a/logo-dark.png',
+      alt: 'Publisher',
+      byLocale: {
+        fi: { path: 'a/logo-fi.png', pathDark: 'a/logo-fi-dark.png', width: 320, height: 80 },
+        sv: { path: 'a/logo-sv.png', focalPoint: { x: 0.5, y: 0.5 } }
+      }
+    };
+    const result = StoredBrandingImageSchema.safeParse(input);
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    expect(result.success && result.data).toEqual(input);
+  });
+
+  it('LEVEL 2: rejects an unknown key INSIDE a `byLocale` image', () => {
+    const result = StoredBrandingImageSchema.safeParse({
+      path: 'a/logo.png',
+      byLocale: { fi: { path: 'a/fi.png', alt: 'x' } }
+    });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['byLocale', 'fi']);
+  });
+
+  it('LEVEL 3: rejects an unknown key INSIDE a `byLocale` image `focalPoint`', () => {
+    const result = StoredBrandingImageSchema.safeParse({
+      path: 'a/logo.png',
+      byLocale: { fi: { path: 'a/fi.png', focalPoint: { x: 1, y: 2, bogus: 3 } } }
+    });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['byLocale', 'fi', 'focalPoint']);
+  });
+
+  it('rejects a `byLocale` image without a `path`', () => {
+    expect(
+      StoredBrandingImageSchema.safeParse({ path: 'a/logo.png', byLocale: { fi: { pathDark: 'a/d.png' } } }).success
+    ).toBe(false);
+  });
 });
 
 describe('StoredPosterSchema', () => {
@@ -85,5 +132,21 @@ describe('StoredPosterSchema', () => {
     const result = StoredPosterSchema.safeParse({ path: 'a/poster.png', focalPoint: { x: 1, y: 2, bogus: 3 } });
     expect(result.success).toBe(false);
     expect(result.success === false && result.error.issues[0]?.path).toEqual(['focalPoint']);
+  });
+
+  it('accepts replacement images per locale beside a localized `alt`', () => {
+    const input = { path: 'a/poster.png', alt: { en: 'A poster' }, byLocale: { fi: { path: 'a/juliste.png' } } };
+    const result = StoredPosterSchema.safeParse(input);
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    expect(result.success && result.data).toEqual(input);
+  });
+
+  it('LEVEL 2: rejects an unknown key INSIDE a `byLocale` image', () => {
+    const result = StoredPosterSchema.safeParse({
+      path: 'a/poster.png',
+      byLocale: { fi: { path: 'a/fi.png', bogus: 1 } }
+    });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['byLocale', 'fi']);
   });
 });

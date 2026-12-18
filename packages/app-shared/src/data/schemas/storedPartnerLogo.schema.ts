@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { StoredLocalizedImageSchema } from './storedImage.schema';
 import { isWebUrl } from '../../settings/cssSafe.schema';
 
 /**
@@ -7,14 +8,9 @@ import { isWebUrl } from '../../settings/cssSafe.schema';
 export const PARTNER_LOGOS_MAX = 12;
 
 /**
- * A partner logo's replacement image for one locale: a light storage path and an optional dark one.
+ * A partner logo's replacement image for one locale: the shared {@link StoredLocalizedImageSchema}, the shape every per-locale branding image takes.
  */
-export const StoredPartnerLogoImageSchema = z.strictObject({
-  /** The storage path of the light image, relative to the `public-assets` bucket. */
-  path: z.string(),
-  /** The storage path of the dark-scheme variant. */
-  pathDark: z.string().optional()
-});
+export const StoredPartnerLogoImageSchema = StoredLocalizedImageSchema;
 
 /**
  * The stored shape of one partner logo of the Voter App front page.

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { LocalizedStringSchema } from './localizedString.schema';
 import { StoredFontSchema } from './storedFont.schema';
-import { StoredImageSchema, StoredPosterSchema } from './storedImage.schema';
+import { StoredBrandingImageSchema, StoredImageSchema, StoredPosterSchema } from './storedImage.schema';
 import { StoredPartnerLogosSchema } from './storedPartnerLogo.schema';
 import { ThemeInputSchema } from '../../settings/theme/themeInput.schema';
 
@@ -15,14 +15,14 @@ import { ThemeInputSchema } from '../../settings/theme/themeInput.schema';
  * Ten measured divergences between the two:
  *
  * 1. `publisherName` is a LOCALE OBJECT in storage and a `string` in the type.
- * 2. `publisherLogo`, `poster` and `contestantPoster` are {@link StoredImageSchema}-shaped (the posters through {@link StoredPosterSchema}) — a storage **path** — in storage, and `Image` — a resolved **URL** — in the type.
+ * 2. `publisherLogo` ({@link StoredBrandingImageSchema}), `poster` and `contestantPoster` ({@link StoredPosterSchema}) hold a storage **path** and optional replacement paths per locale (`byLocale`) in storage, and one `Image` — a resolved **URL** — for the request's locale in the type.
  * 3. `translationOverrides` values are locale objects in storage and plain strings in the type.
  * 4. `contestantAppFAQ[].question` and `.answer` are locale objects in storage and strings in the type.
  * 5. `theme` is the brand INPUT (per-scheme brand colours, optional tint and overrides) in storage, and the derived, contrast-checked `ResolvedTheme` in the type.
  * 6. `font` holds storage **paths** and the regular face's metrics in storage, and resolved **URLs** plus the computed fallback face in the type.
  * 7. `favicon` is a {@link StoredImageSchema}-shaped storage **path** in storage, and an `Image` in the type.
  * 8. The `alt` of `poster` and `contestantPoster` ({@link StoredPosterSchema}) is a LOCALE OBJECT in storage and a `string` in the type.
- * 9. `adminPoster` and `shareImage` are poster-shaped ({@link StoredPosterSchema}): storage **paths** and a localized alt in storage, an `Image` with a string alt in the type.
+ * 9. `adminPoster` and `shareImage` are poster-shaped ({@link StoredPosterSchema}): storage **paths**, replacements per locale and a localized alt in storage, an `Image` for the request's locale with a string alt in the type.
  * 10. `partnerLogos` holds storage **paths** with per-locale replacement images and a localized alt in storage ({@link StoredPartnerLogosSchema}), and one resolved `{ url, urlDark, alt, href }` per entry for the request's locale in the type.
  *
  * Every field is optional: the column is `DEFAULT '{}'::jsonb` (`apps/supabase/supabase/schema/106-app-settings.sql`), and `SupabaseDataProvider._getAppCustomization` reads the row with `maybeSingle` and returns `{}` when there is none, so `{}` MUST parse.
@@ -38,8 +38,8 @@ import { ThemeInputSchema } from '../../settings/theme/themeInput.schema';
 export const StoredCustomizationSchema = z.strictObject({
   /** The name of the VAA publisher, stored as a locale object. */
   publisherName: LocalizedStringSchema.optional(),
-  /** The publisher logo, stored as a storage path. */
-  publisherLogo: StoredImageSchema.nullable().optional(),
+  /** The publisher logo, stored as a storage path with optional replacements per locale. */
+  publisherLogo: StoredBrandingImageSchema.nullable().optional(),
   /** The Voter App frontpage poster, stored as a storage path with a localized alt. */
   poster: StoredPosterSchema.nullable().optional(),
   /** The Contestant App frontpage poster, stored as a storage path with a localized alt. */
