@@ -388,6 +388,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/utils/parseFailureMessages.ts`,
   `${ADAPTER_DIR}/utils/parseJsonbColumn.ts`,
   `${ADAPTER_DIR}/utils/parseOutcome.ts`,
+  `${ADAPTER_DIR}/utils/parsePartnerLogos.ts`,
   `${ADAPTER_DIR}/utils/parseStoredCustomization.ts`,
   `${ADAPTER_DIR}/utils/refusalCodes.ts`,
   `${ADAPTER_DIR}/utils/rpcAnswer.ts`,
