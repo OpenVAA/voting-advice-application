@@ -53,7 +53,7 @@ function follows(a: Node, b: Node): boolean {
 }
 
 describe('FormActions', () => {
-  it('renders a labelled group with the messages, the status, the reason and then Cancel before Save', async () => {
+  it('renders a labelled group with the messages, the status and then Cancel before Save, the reason as Save’s tooltip', async () => {
     const messages = createRawSnippet(() => ({ render: () => '<p data-testid="extra">Extra</p>' }));
     const { target } = await render({
       messages,
@@ -67,12 +67,15 @@ describe('FormActions', () => {
     expect(root.getAttribute('aria-label')).toBe('adminApp.kit.formActions.label');
     const extra = byTestId(target, 'extra')!;
     const status = byTestId(target, 'status')!;
-    const reason = [...target.querySelectorAll('p')].find((p) => p.textContent === 'No changes to save.')!;
     const cancel = byTestId(target, 'cancel')!;
     const save = byTestId(target, 'save')!;
     expect(follows(extra, status)).toBe(true);
-    expect(follows(status, reason)).toBe(true);
-    expect(follows(reason, cancel)).toBe(true);
+    expect(follows(status, cancel)).toBe(true);
+    expect([...target.querySelectorAll('p')].some((p) => p.textContent === 'No changes to save.')).toBe(false);
+    expect(save.getAttribute('title')).toBe('No changes to save.');
+    expect(document.getElementById(save.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+      'No changes to save.'
+    );
     expect(follows(cancel, save)).toBe(true);
     expect(cancel.parentElement).toBe(save.parentElement);
     await expectNoAxeViolations(target);

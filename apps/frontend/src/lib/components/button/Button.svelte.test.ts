@@ -295,3 +295,58 @@ describe('Button — its role per element', () => {
     expect(button.getAttribute('role')).toBe('button');
   });
 });
+
+describe('Button — disabled with a tooltip reason', () => {
+  /** The element the button's description starts with. */
+  function reasonOf(button: HTMLElement): HTMLElement | null {
+    return document.getElementById(button.getAttribute('aria-describedby')?.split(' ')[0] ?? '');
+  }
+
+  it('stays focusable, shows the reason as its tooltip and is described by a hidden copy of it', () => {
+    const button = render({ text: 'Save', disabled: true, disabledReason: 'No changes to save' });
+
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.hasAttribute('disabled')).toBe(false);
+    expect(button.getAttribute('tabindex')).toBe('0');
+    expect(button.getAttribute('title')).toBe('No changes to save');
+    const reason = reasonOf(button);
+    expect(reason?.textContent).toBe('No changes to save');
+    expect(reason?.hidden).toBe(true);
+  });
+
+  it('calls onDisabledPress and not onclick when pressed', () => {
+    const onclick = vi.fn();
+    const onDisabledPress = vi.fn();
+    const button = render({
+      text: 'Save',
+      disabled: true,
+      disabledReason: 'No changes to save',
+      onclick,
+      onDisabledPress
+    });
+
+    button.click();
+
+    expect(onclick).not.toHaveBeenCalled();
+    expect(onDisabledPress).toHaveBeenCalledOnce();
+  });
+
+  it('has no tooltip, no reason and calls onclick once enabled', () => {
+    const onclick = vi.fn();
+    const button = render({ text: 'Save', disabled: false, disabledReason: 'No changes to save', onclick });
+
+    expect(button.hasAttribute('title')).toBe(false);
+    expect(button.hasAttribute('aria-describedby')).toBe(false);
+    expect(document.body.textContent).not.toContain('No changes to save');
+    button.click();
+    expect(onclick).toHaveBeenCalledOnce();
+  });
+
+  it('is described by the visible sentence, with no tooltip, when disabledReasonId is also given', () => {
+    const button = render({ text: 'Save', disabled: true, disabledReason: 'Hidden', disabledReasonId: 'the-reason' });
+
+    expect(button.getAttribute('aria-describedby')).toBe('the-reason');
+    expect(button.hasAttribute('title')).toBe(false);
+    expect(document.body.textContent).not.toContain('Hidden');
+  });
+});

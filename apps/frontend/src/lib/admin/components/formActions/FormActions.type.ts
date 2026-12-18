@@ -32,11 +32,11 @@ export type FormActionsProps = SvelteHTMLElements['div'] & {
    */
   submitDisabled?: boolean;
   /**
-   * The sentence saying why Save is disabled, shown above the buttons while it is.
+   * The sentence saying why Save is disabled, shown as Save's tooltip while it is.
    */
   submitDisabledReason?: string;
   /**
-   * The id of a reason element the caller renders itself, such as a static banner in `messages`. With it, `submitDisabledReason` is not shown.
+   * The id of a reason element the caller renders itself, such as a static banner or a sentence in `messages`, for a reason that must stay on the page. With it, `submitDisabledReason` is not used.
    */
   submitDisabledReasonId?: string;
   /**

@@ -19,7 +19,7 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
 - `submitId`: the id of Save.
 - `pending`: whether the save is running. Default: `false`
 - `submitDisabled`: whether Save is disabled. Default: `false`
-- `submitDisabledReason`: the sentence shown while Save is disabled.
+- `submitDisabledReason`: the sentence saying why Save is disabled, its tooltip while it is.
 - `submitDisabledReasonId`: the id of a reason the caller renders itself, replacing `submitDisabledReason`.
 - `cancelLabel`: the text of Cancel. Default: `t('common.cancel')`
 - `cancelHref`: where Cancel leads; Cancel is then a link.
@@ -94,12 +94,8 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
   const { t } = getAppContext();
 
   const uid = $props.id();
-  const ownReasonId = `${uid}-reason`;
 
   const saveId = $derived(submitId ?? `${uid}-save`);
-
-  const showOwnReason = $derived(submitDisabled && !!submitDisabledReason && !submitDisabledReasonId);
-  const reasonId = $derived(submitDisabledReasonId ?? (showOwnReason ? ownReasonId : undefined));
 </script>
 
 <div
@@ -120,9 +116,6 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
       focusAfterDismiss={() => document.getElementById(saveId)}
       data-testid={statusTestId} />
   </div>
-  {#if showOwnReason}
-    <p id={ownReasonId} class="small-info">{submitDisabledReason}</p>
-  {/if}
   <div class="gap-sm flex flex-wrap items-center">
     {#if cancelHref}
       <Button
@@ -149,7 +142,8 @@ Use it wherever a section's save actions may be off-screen. Make it the last chi
       id={saveId}
       loading={pending}
       disabled={submitDisabled}
-      disabledReasonId={submitDisabled ? reasonId : undefined}
+      disabledReasonId={submitDisabled ? submitDisabledReasonId : undefined}
+      disabledReason={submitDisabled ? submitDisabledReason : undefined}
       {onDisabledPress}
       onclick={submitType === 'button' ? onSubmit : undefined}
       data-testid={submitTestId} />

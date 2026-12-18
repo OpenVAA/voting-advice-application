@@ -144,7 +144,7 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
   <FormActions
     submitLabel={t(changed ? 'adminApp.contestants.actions.saveAgain' : 'adminApp.contestants.actions.save')}
     submitDisabled={missingFields.length > 0}
-    submitDisabledReason={t('adminApp.contestants.fields.nameMissing')}
+    submitDisabledReasonId={missingFields.length > 0 ? `${uid}-name-missing` : undefined}
     onDisabledPress={focusMissingField}
     {status}
     {statusTone}
@@ -153,6 +153,9 @@ The names of a contestant as an admin edits them, posted to the page's `saveFiel
     submitTestId="admin-contestant-fields-save"
     statusTestId="admin-contestant-fields-status">
     {#snippet messages()}
+      {#if missingFields.length > 0}
+        <p id="{uid}-name-missing" class="small-info">{t('adminApp.contestants.fields.nameMissing')}</p>
+      {/if}
       {#if changed}
         <StatusBanner
           mode="static"

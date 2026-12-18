@@ -36,7 +36,11 @@ export type ButtonProps = ButtonBaseElementProps & {
    */
   disabledReasonId?: string | null;
   /**
-   * Called when the button is pressed while it is disabled with a `disabledReasonId`, e.g. to move focus to the field that needs attention.
+   * The sentence that says why the button is disabled, shown as its tooltip and describing it through a hidden copy. It behaves as `disabledReasonId` does; `disabledReasonId` wins when both are given.
+   */
+  disabledReason?: string | null;
+  /**
+   * Called when the button is pressed while it is disabled with a `disabledReasonId` or a `disabledReason`, e.g. to move focus to the field that needs attention.
    */
   onDisabledPress?: ((e: MouseEvent) => void) | null;
   /**

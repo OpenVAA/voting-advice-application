@@ -22,6 +22,7 @@ The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<
 - `color`: The color of the button or text. Default: `'primary'`
 - `disabled`: Whether the button is disabled. This can also be used with buttons rendered as `<a>` elements.
 - `disabledReasonId`: The id of the visible sentence that says why the button is disabled. While the button is `disabled`, not `loading`, and given this, it stays in the Tab order: it is rendered as a `<button>` marked `aria-disabled="true"` instead of natively disabled, is described first by the sentence, before any description the caller gives, and a press of it, by any means, neither calls `onclick`, submits a form nor follows `href`, but calls `onDisabledPress`. It looks the same as a natively disabled button.
+- `disabledReason`: The sentence that says why the button is disabled, for a reason that needs no place on the page. It behaves as `disabledReasonId` does, the button described by a hidden copy of the sentence, and shows the sentence as the button's tooltip. `disabledReasonId` wins when both are given.
 - `variant`: Type of the button, which defines it's appearance. Default: `'normal'`
 - `iconPos`: Position of the icon in the button. Only relevant if `icon` is not `null` and `variant` is not `icon` or `floating-icon`. Note that `top` and `bottom` are not supported if `variant='main'`. Default: `'right'` if `variant='main'`, otherwise `'left'`
 - `loading`: Set to `true` to show a loading spinner instead of the possible icon and disable the button. Default: `false`
@@ -31,7 +32,7 @@ The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<
 
 ### Callbacks
 
-- `onDisabledPress`: Called when the button is pressed while it is disabled with a `disabledReasonId`, e.g. to move focus to the field that needs attention.
+- `onDisabledPress`: Called when the button is pressed while it is disabled with a `disabledReasonId` or a `disabledReason`, e.g. to move focus to the field that needs attention.
 
 ### Snippet Props
 
@@ -39,7 +40,7 @@ The button is rendered as an `<a>` element if `href` is supplied. Otherwise a `<
 
 ### Accessibility
 
-A natively disabled button is left out of the Tab order, so a keyboard or screen reader user never reaches it or learns why it cannot be pressed. Where a user can be stuck not knowing why, pass `disabledReasonId` with `disabled` and show the reason as text beside the button. Keep the plain `disabled` for a button that waits for something in progress.
+A natively disabled button is left out of the Tab order, so a keyboard or screen reader user never reaches it or learns why it cannot be pressed. Where a user can be stuck not knowing why, pass `disabledReasonId` with `disabled` and show the reason as text beside the button, or pass `disabledReason` when the reason is obvious enough to live in a tooltip. Keep the plain `disabled` for a button that waits for something in progress.
 
 ### Reactivity
 
@@ -82,6 +83,7 @@ text="Add to list">
     href = undefined,
     disabled = undefined,
     disabledReasonId = undefined,
+    disabledReason = undefined,
     onDisabledPress = undefined,
     onclick = undefined,
     loading = undefined,
@@ -109,8 +111,13 @@ text="Add to list">
   // `disabled` is non-standard on `<a>`. The `<a>` branch uses `aria-disabled` and drops `href` when disabled (WCAG 2.1 AA + `toBeDisabled()`-compatible); the `<button>` branch keeps native `disabled`, except when disabled with a `disabledReasonId`, which renders `aria-disabled` and stays focusable. `loading` also disables.
   const isDisabled = $derived(disabled || loading);
 
+  const uid = $props.id();
+
+  /** The id of the hidden copy of `disabledReason`, when the button is described by it. */
+  const tooltipReasonId = $derived(!disabledReasonId && disabledReason ? `${uid}-disabled-reason` : undefined);
+
   /** Whether the button is disabled with a reason it is described by, and so stays operable and in the Tab order. */
-  const disabledWithReason = $derived(!!disabled && !loading && !!disabledReasonId);
+  const disabledWithReason = $derived(!!disabled && !loading && !!(disabledReasonId || tooltipReasonId));
 
   /** Whether the element is a `<button>` rather than an `<a>`. */
   const isButtonElement = $derived(href == null || disabledWithReason);
@@ -187,7 +194,7 @@ text="Add to list">
 
   /** The ids the button is described by: the reason while it is disabled with one, then the caller's. */
   const describedBy = $derived(
-    idRefs(disabledWithReason ? disabledReasonId : undefined, restProps['aria-describedby'])
+    idRefs(disabledWithReason ? (disabledReasonId ?? tooltipReasonId) : undefined, restProps['aria-describedby'])
   );
 
   /**
@@ -242,7 +249,11 @@ text="Add to list">
   tabindex={isDisabled && !disabledWithReason ? -1 : 0}
   href={isDisabled ? undefined : href}
   aria-label={variant === 'icon' || variant === 'floating-icon' ? effectiveText : undefined}
-  title={variant === 'icon' || variant === 'responsive-icon' ? effectiveText : undefined}
+  title={disabledWithReason && tooltipReasonId
+    ? disabledReason
+    : variant === 'icon' || variant === 'responsive-icon'
+      ? effectiveText
+      : undefined}
   disabled={href == null && isDisabled && !disabledWithReason ? true : undefined}
   aria-disabled={(href != null && isDisabled) || disabledWithReason ? 'true' : undefined}
   onclick={handleClick}
@@ -282,3 +293,6 @@ text="Add to list">
     </div>
   {/if}
 </svelte:element>
+{#if disabledWithReason && tooltipReasonId}
+  <span id={tooltipReasonId} hidden>{disabledReason}</span>
+{/if}
