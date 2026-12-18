@@ -3,9 +3,7 @@
  */
 import { existsSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-
-/** The environment variable that names another overlay directory than the repository's `instance/`. */
-const OVERLAY_DIR_VARIABLE = 'OPENVAA_INSTANCE_DIR';
+import { OVERLAY_DIR_VARIABLE } from './extensionContract.js';
 
 /** The overlay directory's name at the repository root, and the default overlay. */
 const DEFAULT_DIR_NAME = 'instance';
@@ -16,7 +14,7 @@ const STATIC_SETTINGS_FILE = 'staticSettings.json';
 /**
  * Resolve the overlay directory.
  *
- * It is `<repoRoot>/instance` unless `OPENVAA_INSTANCE_DIR` names another directory, absolute or relative to the repository root.
+ * It is `<repoRoot>/instance` unless the environment variable `OVERLAY_DIR_VARIABLE` (see `extensionContract.js`) names another directory, absolute or relative to the repository root.
  *
  * A named directory must lie inside the repository root: Vite's dev server answers only files under the workspace root (its default `server.fs.allow`), so the files of a directory outside it would be refused in `vite dev`.
  *

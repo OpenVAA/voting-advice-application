@@ -8,6 +8,7 @@ import { keepAssetsDirFresh } from './instanceAssets.js';
 import kitConfig from './kit.config.js';
 import { PARAGLIDE_OPTIONS } from './paraglide.options.ts';
 import { assertCompiledMessages } from './scripts/i18n/assertCompiledMessages.ts';
+import { extensionAliases } from './vite.extensionAliases.ts';
 import { ignoreUnchangedGenerated } from './vite.ignoreUnchangedGenerated.ts';
 import { resolveProjectIdEnv } from './vite.projectIdEnv.ts';
 import { restartOnRootEnv } from './vite.restartOnRootEnv.ts';
@@ -58,6 +59,8 @@ export default defineConfig(({ mode }) => {
       }
     ],
     resolve: {
+      // `$extension` and `$extension-server`, the downstream contract's two public import modules, which a downstream's overlay files import from outside the frontend workspace
+      alias: extensionAliases(fileURLToPath(new URL('./', import.meta.url))),
       preserveSymlinks: true
     },
     server: {
