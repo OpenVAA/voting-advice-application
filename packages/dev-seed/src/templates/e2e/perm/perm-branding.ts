@@ -3,7 +3,7 @@
  *
  * Topology: `buildMinimal`'s default shape with 2 candidates and 2 opinion (Likert-5) questions in 1 election, 1 CG with 1 CO, and 2 organisations. The project stays open for voters.
  *
- * The brand covers every branding member the application reads: a non-default theme for the light and the dark scheme ({@link PERM_BRANDING_THEME}), the committed Inter faces of weights 400 and 700 uploaded under the family {@link PERM_BRANDING_FONT_FAMILY}, the publisher logo, the favicon and the voter poster, each with a dark variant, the voter poster's alt text in every supported locale ({@link PERM_BRANDING_POSTER_ALT}), and the publisher name. The header sits on `base-200`, so the header background follows the project theme. The assets are named by their files in `src/assets/branding/`; the writer uploads them under `<project>/project/branding/` and writes the customization whole.
+ * The brand covers every branding member the application reads: a non-default theme for the light and the dark scheme ({@link PERM_BRANDING_THEME}), the committed Inter faces of weights 400 and 700 uploaded under the family {@link PERM_BRANDING_FONT_FAMILY}, the publisher logo, the favicon and the voter poster, each with a dark variant, the voter poster's alt text in every supported locale ({@link PERM_BRANDING_POSTER_ALT}), the Contestant App poster and the Admin App poster (with a dark variant), each with an alt text in every supported locale ({@link PERM_BRANDING_CONTESTANT_POSTER_ALT}, {@link PERM_BRANDING_ADMIN_POSTER_ALT}), and the publisher name. `perm-closed-project` carries the same customization, so its entry screens prove the posters a closed project answers publicly. The header sits on `base-200`, so the header background follows the project theme. The assets are named by their files in `src/assets/branding/`; the writer uploads them under `<project>/project/branding/` and writes the customization whole.
  *
  * The E2E spec restores `customization: {}` in its `afterAll`, and the teardown removes the project's branding objects, so no later dataset inherits the brand. `e2e/base` declares `customization: {}` for the same reason.
  *
@@ -56,6 +56,24 @@ export const PERM_BRANDING_POSTER_ALT: Record<string, string> = {
 };
 
 /**
+ * The Contestant App poster's alt text, one per supported locale.
+ */
+export const PERM_BRANDING_CONTESTANT_POSTER_ALT: Record<string, string> = {
+  en: 'E2E Brand contestant poster',
+  fi: 'E2E Brand -ehdokasjuliste',
+  sv: 'E2E Brand-kandidataffisch'
+};
+
+/**
+ * The Admin App poster's alt text, one per supported locale.
+ */
+export const PERM_BRANDING_ADMIN_POSTER_ALT: Record<string, string> = {
+  en: 'E2E Brand admin poster',
+  fi: 'E2E Brand -ylläpitojuliste',
+  sv: 'E2E Brand-administratörsaffisch'
+};
+
+/**
  * The customization the template writes, its assets named by file.
  */
 export const PERM_BRANDING_CUSTOMIZATION: TemplateCustomization = {
@@ -72,6 +90,8 @@ export const PERM_BRANDING_CUSTOMIZATION: TemplateCustomization = {
   publisherLogo: { asset: 'logo.svg', assetDark: 'logo-dark.svg' },
   favicon: { asset: 'favicon.svg', assetDark: 'favicon-dark.svg' },
   poster: { asset: 'poster.png', assetDark: 'poster-dark.png', alt: PERM_BRANDING_POSTER_ALT },
+  contestantPoster: { asset: 'contestant-poster.png', alt: PERM_BRANDING_CONTESTANT_POSTER_ALT },
+  adminPoster: { asset: 'admin-poster.png', assetDark: 'admin-poster-dark.png', alt: PERM_BRANDING_ADMIN_POSTER_ALT },
   publisherName: { en: 'E2E Brand' }
 };
 
