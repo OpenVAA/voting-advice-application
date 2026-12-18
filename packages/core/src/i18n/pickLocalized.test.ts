@@ -1,0 +1,52 @@
+import { describe, expect, test } from 'vitest';
+import { matchLocale } from './matchLocale';
+import { pickLocalized } from './pickLocalized';
+
+test('matchLocale', () => {
+  const available = ['fi-FI', 'en-US', 'es'];
+  expect(matchLocale('*', available), 'Wildcard match').toEqual('fi-FI');
+  expect(matchLocale(['zn', '*'], available), 'Wildcard match from list').toEqual('fi-FI');
+  expect(matchLocale('en-US', available), 'Exact match').toEqual('en-US');
+  expect(matchLocale('fi', available), 'Soft match').toEqual('fi-FI');
+  expect(matchLocale('es-CO', available), 'Soft match, reversed').toEqual('es');
+  expect(matchLocale(['fi', 'en-US'], available), 'Soft match from list').toEqual('fi-FI');
+  expect(matchLocale('de', available), 'No match').toBeUndefined();
+  expect(matchLocale(['de', 'zn'], available), 'No match from list').toBeUndefined();
+  expect(matchLocale('fi', []), 'No locales').toBeUndefined();
+});
+
+describe('pickLocalized', () => {
+  const defaultLocale = 'en';
+
+  test('picks the requested locale', () => {
+    expect(pickLocalized({ en: 'Hello', fi: 'Hei' }, { locale: 'fi', defaultLocale })).toBe('Hei');
+  });
+
+  test('soft-matches the requested locale before the default', () => {
+    expect(pickLocalized({ en: 'Hello', 'fi-FI': 'Hei' }, { locale: 'fi', defaultLocale })).toBe('Hei');
+    expect(pickLocalized({ en: 'Hello', es: 'Hola' }, { locale: 'es-CO', defaultLocale })).toBe('Hola');
+  });
+
+  test('falls back to the default locale before the first key', () => {
+    expect(pickLocalized({ fi: 'Hei', en: 'Hello' }, { locale: 'sv', defaultLocale })).toBe('Hello');
+  });
+
+  test('falls back to the first key holding a value', () => {
+    expect(pickLocalized({ fi: 'Hei', sv: 'Hej' }, { locale: 'de', defaultLocale })).toBe('Hei');
+  });
+
+  test('skips empty and nullish values in every tier', () => {
+    expect(pickLocalized({ fi: '', en: 'Hello' }, { locale: 'fi', defaultLocale })).toBe('Hello');
+    expect(pickLocalized({ 'fi-FI': '', en: 'Hello' }, { locale: 'fi', defaultLocale })).toBe('Hello');
+    expect(pickLocalized({ en: '', sv: null, fi: 'Hei' }, { locale: 'de', defaultLocale })).toBe('Hei');
+  });
+
+  test('answers undefined when no key holds a value', () => {
+    expect(pickLocalized({}, { locale: 'fi', defaultLocale })).toBeUndefined();
+    expect(pickLocalized({ fi: '', en: null }, { locale: 'fi', defaultLocale })).toBeUndefined();
+  });
+
+  test('keeps non-string values', () => {
+    expect(pickLocalized({ fi: ['a'], en: ['b'] }, { locale: 'fi', defaultLocale })).toEqual(['a']);
+  });
+});
