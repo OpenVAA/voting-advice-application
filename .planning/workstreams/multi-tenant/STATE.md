@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
-status: ready_to_execute
-stopped_at: "Phase 270.1 planned: 14 plans written at the ★ of 270.1-OPERATOR-ROUND.md (operator away), revised after the independent check; next: execute 270.1-01"
-last_updated: "2026-12-18T06:00:00.000Z"
+status: phase_complete
+stopped_at: "Completed 270.1-14 (Phase 270.1 complete, closed on 270.1-full-4 1199/1199); next: phase verification of 270.1, then the next wave-C phase"
+last_updated: "2026-12-18T13:40:00.000Z"
 last_activity: 2026-12-18
 progress:
   total_phases: 16
-  completed_phases: 10
-  total_plans: 84
-  completed_plans: 71
-  percent: 63
+  completed_phases: 11
+  total_plans: 85
+  completed_plans: 85
+  percent: 69
 ---
 
 # Project State
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.22 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 270.1 (Support Tickets) planned, 14 plans (revision 1 after the independent check); next: execute 270.1-01. Phase 270 complete. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
+**Current focus:** Phase 270.1 (Support Tickets) complete (14/14, closed on `270.1-full-4` 1199/1199); next: its verification, then the next wave-C phase (271, 272 or 273). Phase 270 complete. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
 
 ## Current Position
 
-Phase: 270.1 (Support Tickets) — PLANNED
-Plan: 0 of 14 complete. Plans `phases/270.1-support-tickets/270.1-01` … `270.1-14-PLAN.md`, with CONTEXT (assumptions style, no discuss-phase), RESEARCH (A1–A3, P1–P11; A3 corrected), PATTERNS, VALIDATION, PLAN-CHECK (self-check PASS), PLAN-CHECK-INDEPENDENT (6 blockers, 13 warnings, 5 info; each mapped to its fix in § Revision 1) and OPERATOR-ROUND (Q1–Q19, plans at every ★; stop items: Q1 alternatives, Q3, Q4, Q5, Q7 scheduled digest, Q10 CAPTCHA, Q17 both alternatives). One migration `00047_support_tickets.sql` extended by 01–03, pgTAP `98` and `99`, refusal code `OV107` (14 re-checks against v2.20/v2.21). E2E per the ruling of 2026-12-17, without exception: no per-plan targeted runs; new specs `support-fallback`, `support-tickets`, `support-notify` (chained, in `PERM_CHAIN_ANCHOR`, the suite project's support throttle rows cleared as the owner before each run) seen red then green in their own runs (11, 12); close on `270.1-full` (1177 + N1 + N2 + N3 + 2), `270.1-full-consent-free`, `270.1-full-edge-host` (14).
-Status: Ready to execute 270.1-01 (it reads the operator round first).
+Phase: 270.1 (Support Tickets) — COMPLETE
+Plan: 14 of 14 complete (`270.1-14-SUMMARY.md`, the phase close). One migration `00047_support_tickets.sql` (amended by 270.1-14: the purge also nulls `reporter_user_id` and the entity pair), pgTAP `98` and `99`, refusal code `OV107`; no clash with v2.21 (00039 / pgTAP 84) or v2.20 (00034 / pgTAP 79), no OV105–OV109 on either. Tip gates green (fresh reset, `db:types` no diff, pgTAP 107 files / 5109 tests, schema-equivalence EQUAL, migrations frozen 47, rpc-nullability 0, `db:lint:sql`, build, lint, format, typechecks, unit, infra unit, Deno check, docs build). Closing runs at `cfe263146`: `270.1-full-4` 1199/1199 (exit 0, not void, `edge_mode=single`, `no_deps=0`, every project equal to `restack/E2E-EXPECTED.json`, now 1199; titles equal to `270-full` plus 22 added); `270.1-full-consent-free` 7/7; `270.1-full-edge-host` 6/6 (`edge_mode=host`, titles equal to `270-full-edge-host`). `270.1-full`, `-2`, `-3` were red, each a real timing defect fixed at the root (`787c034aa`, `5ad571bc2`, `38877e820`, `cfe263146`).
+Status: Phase 270.1 complete. SUP-01..SUP-10 complete. Last full run is now `tests/e2e-runs/270.1-full-4`, 1199/1199 at `cfe263146`. No support ticket, spec user or opt-in left; `project_admin_contact` equals the committed definition. The consolidated list of decisions pending operator review for Phase 270.1 is in `270.1-14-SUMMARY.md` § Pending operator review. Next: phase verification.
 
 Previous phase:
 Phase: 270 (Edge Functions per Project) — COMPLETE
@@ -49,6 +49,9 @@ Progress: [██████████] 100%
 
 ## Accumulated Context
 
+- 2026-12-18: Phase 270.1 complete (`270.1-14-SUMMARY.md`). The purge now also erases the reporter's account and the entity (00047 amended in place, manifest sha refreshed, pgTAP 99 +2), resolving 270.1-13's open item. Four test-timing defects found by the closing runs, each fixed at the root: presses on server-rendered controls before hydration (`contestant-a11y-scan`, the IdP error fixture), a second tab's cold document and a Back racing the profile's entity refresh (`contestant-entity-selection`), a cold page in the admin layout checks (`admin-access`). `openHome` itself must not wait for hydration: `perm-unnominated-entities` drives it with JavaScript off. Closing runs `270.1-full-4` 1199/1199, `270.1-full-consent-free` 7/7, `270.1-full-edge-host` 6/6.
+- Hand-over to Phase 273 (from 270.1): assert in host mode (`PLAYWRIGHT_EDGE_HOST_MODE`) that a ticket filed on each of two projects' hosts lands in its own project and notifies only that project's opted-in admins, with links on `ADMIN_ORIGIN`.
+- Hand-over to the operator (from 270.1): A1 (trigger → `pg_net` → kong → `support-notify`) held locally; its hosted reach is unproven until a hosted deployment files a ticket. A2 held (401 without a key; the trigger's call succeeds). A3 as corrected (no form on `src/error.html`). Every operator-round answer is the ★; no stop item was taken. The support throttle rows of the suite's projects must be cleared (`tests/scripts/fixtures/support-throttle-clear.psql`) before a run that keeps the database.
 - 2026-12-18: Phase 270.1 plans revised after an independent plan check (`270.1-PLAN-CHECK-INDEPENDENT.md` § Revision 1): the entry-point plan split in two, so 14 plans (07 `ContactSupport`/error page/Help page, 08 the other entry points, privacy, fixtures; 09–14 the former 08–13). The row version moves only with admin-facing columns; the claim marks `sending` and the function marks `sent`; paging proven at unit and pgTAP level; the collector keeps the context inside the byte cap; the service role reads the table only; the support specs are anchored, chained and budgeted. Every operator-round answer unchanged (all ★).
 - 2026-12-18: Phase 270.1 planned (13 plans, `phases/270.1-support-tickets/`), written at the ★ of `270.1-OPERATOR-ROUND.md` while the operator was away. Notification path: AFTER INSERT trigger → `pg_net` → new `support-notify` Edge Function (`verify_jwt = false`, any platform service-role key), one message per recipient from `private.project_contact_recipients`; assumptions A1/A2 (the trigger reaches the served function through kong) settled by 270.1-10's smoke, with a fallback in 270.1-12. No role holds `feedback.read` without `feedback.manage`, so criterion 6's "no action" half is proven at unit level. Criterion 8: this phase's two-project pgTAP plus the host-mode assertion handed to 273.
 - 2026-12-18: Phase 270 complete (`270-10-SUMMARY.md`). Rebased `1de1a05d5` → `8b940b98c` onto v2.21 `7cb7ee490` (it brought 8fcc40a50, the frontend-service BODY_SIZE_LIMIT counts); `ae522e69b` fixes this branch's own host-mode Terraform run (BODY_SIZE_LIMIT, count, `state_key = "host_mode"`, which also cured `cdn`, red since 265-03 because the host-mode apply left the wildcard SAN in shared state). Closing runs `270-full` 1177/1177, `270-full-consent-free` 7/7, `270-full-edge-host` 6/6, all at `ae522e69b`.
@@ -157,6 +160,10 @@ Progress: [██████████] 100%
 - Operator touchpoints: 260 (confirm CFG-01 priorities), 261 (review IDP-01), 264 (Terraform/AWS and hosted Supabase applies), 272 (provider registration of the central callback), 274 (CLOSE-03 upgrade proof on scratch or hosted staging).
 
 ## Session Continuity
+
+Last session: 2026-12-18T13:40:00.000Z
+Stopped at: Completed 270.1-14 (Phase 270.1 complete); next: phase verification of 270.1
+Resume file: None
 
 Last session: 2026-12-18T06:00:00.000Z
 Stopped at: Phase 270.1 planned (14 plans, revised after the independent check); next: execute 270.1-01

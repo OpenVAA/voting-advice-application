@@ -1,6 +1,6 @@
 {
   "a11y-smoke": 26,
-  "admin-a11y-scan": 20,
+  "admin-a11y-scan": 22,
   "admin-access": 19,
   "admin-account-flows": 25,
   "admin-contestants": 48,
@@ -134,6 +134,9 @@
   "perm-startfromcg": 6,
   "perm-unnominated-entities": 76,
   "storage-cleanup": 3,
+  "support-fallback": 6,
+  "support-notify": 5,
+  "support-tickets": 9,
   "voter-alliance": 1,
   "voter-dark-mode": 1,
   "voter-journey": 3,
@@ -144,5 +147,5 @@
   "voter-portrait-cache": 1,
   "voter-prefs-tracking": 26,
   "voter-results-redraw": 5,
-  "total": 1177
+  "total": 1199
 }

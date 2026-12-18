@@ -63,7 +63,7 @@ This file is the roadmap of the `multi-tenant` workstream (branch `feat/multi-te
 - [x] **Phase 268: Per-Project Locale Subsets** - Each project offers only its own locale subset, with its default served unprefixed, on every locale surface (TEN-05)
 - [ ] **Phase 269: StaticSettings Pruned** - `StaticSettings` holds exactly five keys; page size is one checked constant; colours, font and locales are only defaults or the pool a project draws from (STATIC-02, STATIC-03, STATIC-04, STATIC-05, STATIC-06)
 - [x] **Phase 270: Edge Functions per Project** - `account-access`, `send-email` and `contestant-admin` serve every served project, build links from its primary origin and send as it (EDGE-01, EDGE-02, EDGE-03)
-- [ ] **Phase 270.1: Support Tickets** (INSERTED 2026-12-14) - Contact support becomes an in-app form that files a ticket admins work like pending tasks; opted-in admins are notified without their address reaching a user; a typed message is never lost when the app is failing (SUP-01 to SUP-10)
+- [x] **Phase 270.1: Support Tickets** (INSERTED 2026-12-14) - Contact support becomes an in-app form that files a ticket admins work like pending tasks; opted-in admins are notified without their address reaching a user; a typed message is never lost when the app is failing (SUP-01 to SUP-10)
 - [ ] **Phase 271: Downstream Contract and Seams** - A documented, guarded contract and seams through which a downstream adds Admin routes, navigation, messages and project selection, proven by an in-repo fixture (SEAM-01, SEAM-02, SEAM-03)
 - [ ] **Phase 272: Central Bank-ID Callback and Multi-Host Probes** - Bank-ID sign-in on any tenant host goes through one registered callback with no open redirect; probes, smoke and load check take a host list (INFRA-04, INFRA-05)
 - [ ] **Phase 273: Two-Project Isolation Proof** - A `host`-mode E2E spec with two projects under concurrent requests proves nothing crosses between them, seen failing against a planted leak (RES-05)
@@ -309,20 +309,20 @@ Plans:
 
   The phase closes on a green full E2E run.
 **Plans**: 14 plans (written at the ★ of `270.1-OPERATOR-ROUND.md`; revision 1 after the independent check split the entry-point plan)
-- [ ] 270.1-01-PLAN.md — operator round; `support_tickets` (no policy), `file_support_ticket` with throttles, caps, honeypot and fill time, closed context; feedback shape trigger; migration `00047`, pgTAP `98`
-- [ ] 270.1-02-PLAN.md — `admin_support_tickets` and `_across` with the pending-task envelope, bulk resolve with versions, delete, 180-day purge, audit actions; two-project pgTAP `99`
-- [ ] 270.1-03-PLAN.md — AFTER INSERT trigger queues one `pg_net` call to `support-notify`; single-use claim, failed marker, notification ceiling; recipients stay private
-- [ ] 270.1-04-PLAN.md — app-shared `supportTicket` schema, `SupabaseSupportWriter`, admin writer methods, refusal code `OV107`, SQL parity test
-- [ ] 270.1-05-PLAN.md — `getEmailUrl` that always returns, `SendFallback`, the feedback form's audit defects, the writer's route id
-- [ ] 270.1-06-PLAN.md — context collector, `sessionStorage` draft, `SupportForm` and `SupportModal`, `openSupport`, the dialog in the root layout
-- [ ] 270.1-07-PLAN.md — `ContactSupport` opens the form with the route's entity; the error page and the Help page carry it inline; the failing screens pass their failure code
-- [ ] 270.1-08-PLAN.md — the form from sign-in, forgot-password and the voter menu; privacy text; contestant a11y and fixtures follow the new controls
-- [ ] 270.1-09-PLAN.md — the Admin App Support page (queue, filters, paging, resolve, delete, notification opt-in switch), nav
-- [ ] 270.1-10-PLAN.md — `support-notify`: service-role key check, one message per recipient, Reply-To only for a verified reporter, the notice template; live smoke
-- [ ] 270.1-11-PLAN.md — E2E `support-fallback` (red under a scratch edit) and `support-tickets` (red under a planted contact resolver), chained in `PERM_CHAIN_ANCHOR`, throttle cleared before each run; `admin-a11y-scan` +2
-- [ ] 270.1-12-PLAN.md — E2E `support-notify` in Mailpit (red under a merged-recipient plant)
-- [ ] 270.1-13-PLAN.md — docs (developers' and publishers' guides, Supabase README) and the database and components skills; CLAUDE.md line handed back as text
-- [ ] 270.1-14-PLAN.md — orchestrator close: numbers re-checked, gates, throttle clear, `270.1-full`, `270.1-full-consent-free`, `270.1-full-edge-host`, records
+- [x] 270.1-01-PLAN.md — operator round; `support_tickets` (no policy), `file_support_ticket` with throttles, caps, honeypot and fill time, closed context; feedback shape trigger; migration `00047`, pgTAP `98`
+- [x] 270.1-02-PLAN.md — `admin_support_tickets` and `_across` with the pending-task envelope, bulk resolve with versions, delete, 180-day purge, audit actions; two-project pgTAP `99`
+- [x] 270.1-03-PLAN.md — AFTER INSERT trigger queues one `pg_net` call to `support-notify`; single-use claim, failed marker, notification ceiling; recipients stay private
+- [x] 270.1-04-PLAN.md — app-shared `supportTicket` schema, `SupabaseSupportWriter`, admin writer methods, refusal code `OV107`, SQL parity test
+- [x] 270.1-05-PLAN.md — `getEmailUrl` that always returns, `SendFallback`, the feedback form's audit defects, the writer's route id
+- [x] 270.1-06-PLAN.md — context collector, `sessionStorage` draft, `SupportForm` and `SupportModal`, `openSupport`, the dialog in the root layout
+- [x] 270.1-07-PLAN.md — `ContactSupport` opens the form with the route's entity; the error page and the Help page carry it inline; the failing screens pass their failure code
+- [x] 270.1-08-PLAN.md — the form from sign-in, forgot-password and the voter menu; privacy text; contestant a11y and fixtures follow the new controls
+- [x] 270.1-09-PLAN.md — the Admin App Support page (queue, filters, paging, resolve, delete, notification opt-in switch), nav
+- [x] 270.1-10-PLAN.md — `support-notify`: service-role key check, one message per recipient, Reply-To only for a verified reporter, the notice template; live smoke
+- [x] 270.1-11-PLAN.md — E2E `support-fallback` (red under a scratch edit) and `support-tickets` (red under a planted contact resolver), chained in `PERM_CHAIN_ANCHOR`, throttle cleared before each run; `admin-a11y-scan` +2
+- [x] 270.1-12-PLAN.md — E2E `support-notify` in Mailpit (red under a merged-recipient plant)
+- [x] 270.1-13-PLAN.md — docs (developers' and publishers' guides, Supabase README) and the database and components skills; CLAUDE.md line handed back as text
+- [x] 270.1-14-PLAN.md — orchestrator close: numbers re-checked, gates, throttle clear, `270.1-full`, `270.1-full-consent-free`, `270.1-full-edge-host`, records
 
 ### Phase 271: Downstream Contract and Seams
 **Goal**: A downstream repository can add its multi-project Admin UI on top of this repository without patching any upstream file, and the upstream notices when it breaks that promise.
@@ -418,6 +418,7 @@ Plans:
 | 268. Per-Project Locale Subsets | v2.22 | 13/13 | Complete    | 2026-12-17 |
 | 269. StaticSettings Pruned | v2.22 | 5/TBD | Round 1 complete (STATIC-02/03/06); STATIC-04/05 held on v2.20 BRAND-01/02 | - |
 | 270. Edge Functions per Project | v2.22 | 10/10 | Complete | 2026-12-18 |
+| 270.1. Support Tickets | v2.22 | 14/14 | Complete | 2026-12-18 |
 | 271. Downstream Contract and Seams | v2.22 | 0/TBD | Not started | - |
 | 272. Central Bank-ID Callback and Multi-Host Probes | v2.22 | 0/TBD | Not started | - |
 | 273. Two-Project Isolation Proof | v2.22 | 0/TBD | Not started | - |
