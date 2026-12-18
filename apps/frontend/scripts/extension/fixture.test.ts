@@ -1,5 +1,6 @@
 // @vitest-environment node
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
@@ -49,15 +50,37 @@ function isFrameworkImport(specifier: string): boolean {
   );
 }
 
-/** The file a relative specifier of `importer` names, with `.ts` tried when it has no extension. */
+/** The file a relative specifier of `importer` names: the path itself when it is a file, else the path with `.ts`. */
 function resolveRelative(importer: string, specifier: string): string {
   const target = path.resolve(path.dirname(importer), specifier);
-  return fs.existsSync(target) || path.extname(target) ? target : `${target}.ts`;
+  return fs.existsSync(target) && fs.statSync(target).isFile() ? target : `${target}.ts`;
 }
 
 /** The parsed message file of `locale`. */
 function readMessages(locale: string): Record<string, unknown> {
   return JSON.parse(fs.readFileSync(path.join(overlayDir, 'messages', `${locale}.json`), 'utf8'));
+}
+
+/**
+ * Every server-only module the client half of an overlay reaches: the modules the page components and the project selection import, transitively through relative imports, that `isServerOnlyOverlayPath` marks, and `$extension-server` itself. Type-only imports are followed too, which is stricter than the bundle.
+ * @returns Each reached server-only module as `<importer>: <specifier>`, relative to `admin/`.
+ */
+function serverModulesReachedFromClient(admin: string, entries: Array<string>): Array<string> {
+  const reached: Array<string> = [];
+  const seen = new Set<string>();
+  const queue = [...entries];
+  while (queue.length > 0) {
+    const file = queue.shift()!;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    for (const specifier of importSpecifiers(file)) {
+      const target = specifier.startsWith('.') ? resolveRelative(file, specifier) : null;
+      if (specifier === PUBLIC_MODULES.server || (target && isServerOnlyOverlayPath(target, admin)))
+        reached.push(`${path.relative(admin, file)}: ${specifier}`);
+      else if (target && /\.(ts|svelte)$/.test(target)) queue.push(target);
+    }
+  }
+  return reached;
 }
 
 function isInside(file: string, dir: string): boolean {
@@ -138,5 +161,34 @@ describe('the downstream fixture', () => {
       }
     }
     expect(leaks).toEqual([]);
+  });
+
+  test('the client half reaches no server-only module through any chain of imports', () => {
+    const scan = scanAdminExtension({
+      overlayDir,
+      iconNames: Object.keys(ICONS),
+      messageKeys: extensionMessageKeys({ frontendDir, repoRoot, env })
+    });
+    const entries = [...scan.pages.map(({ component }) => component), scan.projectSelection!];
+    expect(serverModulesReachedFromClient(adminDir, entries)).toEqual([]);
+  });
+
+  test('control: a server-only module two imports away from a page component is found', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fixture-closure-'));
+    try {
+      const admin = path.join(root, 'admin');
+      function write(rel: string, content: string): void {
+        fs.mkdirSync(path.dirname(path.join(admin, rel)), { recursive: true });
+        fs.writeFileSync(path.join(admin, rel), content);
+      }
+      write('pages/x/Page.svelte', '<script lang="ts">\n  import { rows } from \'../../lib/format\';\n</script>\n');
+      write('lib/format.ts', "export { rows } from './secret.server';\n");
+      write('lib/secret.server.ts', 'export const rows = [];\n');
+      expect(serverModulesReachedFromClient(admin, [path.join(admin, 'pages/x/Page.svelte')])).toEqual([
+        'lib/format.ts: ./secret.server'
+      ]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });
