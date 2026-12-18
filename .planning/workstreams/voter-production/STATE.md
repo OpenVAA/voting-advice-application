@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
-current_plan: 5
+current_plan: 6
 status: executing
-stopped_at: 223-08 complete; next 223-05
+stopped_at: 223-05 complete; next 223-07
 last_updated: "2026-12-18T18:00:00.000Z"
 last_activity: 2026-12-18
 progress:
   total_phases: 13
   completed_phases: 6
   total_plans: 78
-  completed_plans: 68
-  percent: 87
+  completed_plans: 69
+  percent: 88
 ---
 
 # Project State
@@ -22,12 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 223 executing; 223-08 complete; next 223-05
+**Current focus:** Phase 223 executing; 223-05 complete; next 223-07
 
 ## Current Position
 
 Phase: 223 (Front Pages and Sharing) — EXECUTING (15 plans in 9 waves; requirements FRONT-01..04, BAR-05; decisions D-01..D-08 plus planning assumptions A1-A12 in 223-CONTEXT.md)
-Plan: 5 of 15 done. 223-01 app-shared: `isWebUrl` (http/https only), `StoredPartnerLogoSchema`/`StoredPartnerLogosSchema` (strict at both levels, UUID id, per-locale `byLocale` images, locale alt, web `href`, at most 12, duplicate id refused at the later entry), `adminPoster`/`shareImage` poster members, `header.showShare` (default true) and strict `frontPage.showSteps`/`skipIntro` (default false), 151f28dbb/3810ff46b/dac235776/78c45dc67, no E2E run, delta 0 against 222-full-6; 223-02 [db] migration 00035_public_posters: `get_public_app_settings` answers `poster`, `contestantPoster`, `adminPoster`, `shareImage` (object or null as stored, else "invalid"; overrides, FAQ, partner logos stay private), pgTAP 38 plan 40 red then green (3983 tests), migrations frozen, schema equivalence EQUAL, db:lint:sql exit 0, db:types no diff, d5ca7268e/7790441b9, no E2E run, delta 0; 223-03 adapter: `PartnerLogo` type and `adminPoster`/`shareImage`/`partnerLogos` on `AppCustomization`, `parseStoredPartnerLogos` (locale replacement image, alt fallback else empty, href copied), `resolveCustomization` resolves the three, `PUBLIC_CUSTOMIZATION_KEYS` nine keys (a closed project's login now shows its stored contestant poster), fe2cbb69f/daa3b8430/51f124193/e6a0f875e plus guard fix 5fdd10dd4 (found in 223-04), no E2E run, delta 0; 223-04 dev-seed: `TemplatePartnerLogoRef`, adminPoster/shareImage/partnerLogos resolved by asset, eight generated assets (share.png 1200x630), perm-branding (and perm-closed-project) contestant and admin posters with alt en/fi/sv, `perm-front-page` template (steps, skip, share on; posters, share image, two partner logos, ingress and share overrides; constants exported from @openvaa/dev-seed), dev-seed 1502 tests green, phase gates (lint, typecheck, 24 asserts, test:unit) green, f8046c994/703eb5f06/6dfba5d68/535f726ca, no E2E run, delta 0; 223-08 editor server: images group gains `adminPoster`/`shareImage` (share image PNG/JPEG 2 MiB), new `partnerLogos` group, `PARTNER_LOGO_RULES` and `PARTNER_LOGO_FORM_MAX_BYTES` (<= branding form max), `referencedBrandingPaths` walks partner paths, `partnerLogoActions.ts` (save one entry per request by uuid id, move up/down, remove, remove a dark or locale image; gate, 409 before file reads, whole-row validation, upload last, clean-up), four route actions behind `requireBrandingEditor`, the two new ImageSlots with alt and seven-locale labels, page notices for the four partner notices (strings added now; plan 11 keeps them), b63817d58/0eb32860a/817bd4eb5/faedee09e/f61e37122/abc66ff19, lint/typecheck/asserts/test:unit green, no E2E run, delta 0. Remaining: W3 223-05, 223-07; W4 223-06; W5 223-09; W6 223-10; W7 223-11, 223-12 (+14); W8 223-13 (+2), 223-14; W9 223-15 full run against 222-full-6 (1111 + 16 = 1127).
+Plan: 6 of 15 done. 223-01 app-shared: `isWebUrl` (http/https only), `StoredPartnerLogoSchema`/`StoredPartnerLogosSchema` (strict at both levels, UUID id, per-locale `byLocale` images, locale alt, web `href`, at most 12, duplicate id refused at the later entry), `adminPoster`/`shareImage` poster members, `header.showShare` (default true) and strict `frontPage.showSteps`/`skipIntro` (default false), 151f28dbb/3810ff46b/dac235776/78c45dc67, no E2E run, delta 0 against 222-full-6; 223-02 [db] migration 00035_public_posters: `get_public_app_settings` answers `poster`, `contestantPoster`, `adminPoster`, `shareImage` (object or null as stored, else "invalid"; overrides, FAQ, partner logos stay private), pgTAP 38 plan 40 red then green (3983 tests), migrations frozen, schema equivalence EQUAL, db:lint:sql exit 0, db:types no diff, d5ca7268e/7790441b9, no E2E run, delta 0; 223-03 adapter: `PartnerLogo` type and `adminPoster`/`shareImage`/`partnerLogos` on `AppCustomization`, `parseStoredPartnerLogos` (locale replacement image, alt fallback else empty, href copied), `resolveCustomization` resolves the three, `PUBLIC_CUSTOMIZATION_KEYS` nine keys (a closed project's login now shows its stored contestant poster), fe2cbb69f/daa3b8430/51f124193/e6a0f875e plus guard fix 5fdd10dd4 (found in 223-04), no E2E run, delta 0; 223-04 dev-seed: `TemplatePartnerLogoRef`, adminPoster/shareImage/partnerLogos resolved by asset, eight generated assets (share.png 1200x630), perm-branding (and perm-closed-project) contestant and admin posters with alt en/fi/sv, `perm-front-page` template (steps, skip, share on; posters, share image, two partner logos, ingress and share overrides; constants exported from @openvaa/dev-seed), dev-seed 1502 tests green, phase gates (lint, typecheck, 24 asserts, test:unit) green, f8046c994/703eb5f06/6dfba5d68/535f726ca, no E2E run, delta 0; 223-08 editor server: images group gains `adminPoster`/`shareImage` (share image PNG/JPEG 2 MiB), new `partnerLogos` group, `PARTNER_LOGO_RULES` and `PARTNER_LOGO_FORM_MAX_BYTES` (<= branding form max), `referencedBrandingPaths` walks partner paths, `partnerLogoActions.ts` (save one entry per request by uuid id, move up/down, remove, remove a dark or locale image; gate, 409 before file reads, whole-row validation, upload last, clean-up), four route actions behind `requireBrandingEditor`, the two new ImageSlots with alt and seven-locale labels, page notices for the four partner notices (strings added now; plan 11 keeps them), b63817d58/0eb32860a/817bd4eb5/faedee09e/f61e37122/abc66ff19, lint/typecheck/asserts/test:unit green, no E2E run, delta 0; 223-05 front page: `introContinueRoute` (Constituencies when a constituency group comes first, else Elections), shared `IntroSteps` (renders after elections load; /intro unchanged), front page reads the voter context, `voter-home-steps` with `frontPage.showSteps`, Start past /intro with `frontPage.skipIntro`, cc0d8ec8b/cb8e74d04/6099e8bcc/1d5980123, lint/typecheck/asserts/test:unit green, no E2E run, delta 0. Remaining: W3 223-07; W4 223-06; W5 223-09; W6 223-10; W7 223-11, 223-12 (+14); W8 223-13 (+2), 223-14; W9 223-15 full run against 222-full-6 (1111 + 16 = 1127).
 Last activity: 2026-12-18
 
 Phase: 222 (App-Rendered Captions) — COMPLETE (222-VERIFICATION human_needed 5/6: VIDEO-06/07/08 verified; open: operator iPhone re-walk of the I1-I4 and V5 fixes, or accept the automated runs)
@@ -51,7 +51,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 223-05 next (Phase 223, 5 of 15 done)
+**Current Plan:** 223-07 next (Phase 223, 6 of 15 done)
 
 ## Performance Metrics
 
@@ -177,4 +177,5 @@ The 2026-12-17 restack replayed the branch with `git rebase --onto`; the ranking
 **2026-12-18 (223-03):** 223-03 done: the adapter resolves adminPoster, shareImage and partnerLogos and copies the four public images of a closed project; adapter tests and check green; no E2E run, delta 0.
 **2026-12-18 (223-04):** 223-04 done: dev-seed resolves the new members by asset, perm-branding gains contestant and admin posters, perm-front-page registered; lint, typecheck, asserts and test:unit green; no E2E run, delta 0. Plans run in order 01-04 by request; 223-08 (wave 2) is still open.
 **2026-12-18 (223-08):** 223-08 done: editor server saves the admin poster and share image and manages partner logos (four actions, 220 safety order), the two new image slots in the editor; lint, typecheck, asserts and test:unit green; no E2E run, delta 0.
-**Resume File:** .planning/workstreams/voter-production/phases/223-front-pages-and-sharing/223-05-PLAN.md
+**2026-12-18 (223-05):** 223-05 done: shared IntroSteps and introContinueRoute; the front page shows the steps with frontPage.showSteps and Start skips /intro with frontPage.skipIntro; lint, typecheck, asserts and test:unit green; no E2E run, delta 0.
+**Resume File:** .planning/workstreams/voter-production/phases/223-front-pages-and-sharing/223-07-PLAN.md
