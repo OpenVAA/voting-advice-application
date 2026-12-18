@@ -286,7 +286,8 @@ function fileMatch(fileName: string) {
  * `candidate-mail` is in the anchor too. Its third test writes translation-override keys into the `app_settings` singleton and restores them by read-modify-write, and its users and candidates live in the base dataset's project: every perm setup REPLACEs the settings row, and the head's `test-` pre-clear deletes base rows. The spec must therefore finish before the first perm setup starts. Its own dependencies place it in a phase that ends before then; naming it here states the order instead of leaving it to follow from another project's edges.
  *
  * `support-fallback` is in the anchor too. Its email link goes to the contact the settings row publishes, which every perm setup REPLACEs, and it shares the suite project's support throttle rows with the other support projects, so the support projects run one after another through their dependency chain, with `support-fallback` first. The spec must therefore finish before the first perm setup starts.
-
+ *
+ * `support-tickets` is in the anchor too. Its email link and its leak scan read the contact the settings row publishes, which every perm setup REPLACEs; its contestant test signs in as the editor of a candidate in the suite's project, whose candidates the head's `test-` pre-clear deletes; and it shares the suite project's support throttle rows and opt-ins with the other support projects, after `support-fallback` in their chain. The spec must therefore finish before the first perm setup starts.
  */
 const PERM_CHAIN_ANCHOR = [
   'voter-journey',
@@ -309,6 +310,7 @@ const PERM_CHAIN_ANCHOR = [
   'voter-locale-prefix',
   'voter-portrait-cache',
   'support-fallback',
+  'support-tickets',
   ...(process.env.PLAYWRIGHT_NO_A11Y ? [] : ['contestant-a11y-scan', 'admin-a11y-scan'])
 ];
 
@@ -513,7 +515,7 @@ const BASE_PROJECTS: Array<Project> = [
             'data-setup-passwordless-session'
           ]
         },
-        // admin-a11y-scan — LEAF. The accessibility scans of the Admin App's nine protected pages, as they load: the home, the contestant list, a base candidate's contestant page, Pending tasks, the question list, a base question's editor, the jobs page, question info and argument condensation, each in the light theme and in a browser context created dark through the shared scan core; then the same nine pages in Finnish and in Swedish, each checked for English catalogue strings the locale translates differently. It writes nothing on the dataset. It signs in as an admin of its own, which its own hooks make under an address prefix of its own and remove after the last test, asserting that none is left, so it has no teardown project. Every visitor starts signed out, hence the empty stored session. It depends on `data-setup-base` alone, for the candidate and the question it scans and for the project's settings, and not on the stored admin session, whose setup waits for the perm chain. `testMatch` names the one spec file: the project shares its `testDir` with the other admin projects, each of which matches its own file alone. Its tests share the admin the hooks make and run in order in one worker, hence `fullyParallel: false`. It is in `PERM_CHAIN_ANCHOR`, so it finishes before the first perm setup starts; the reason is given there.
+        // admin-a11y-scan — LEAF. The accessibility scans of the Admin App's ten protected pages, as they load: the home, the contestant list, a base candidate's contestant page, Pending tasks, Support, the question list, a base question's editor, the jobs page, question info and argument condensation, each in the light theme and in a browser context created dark through the shared scan core; then nine of them, all but Support, in Finnish and in Swedish, each checked for English catalogue strings the locale translates differently. It writes nothing on the dataset. It signs in as an admin of its own, which its own hooks make under an address prefix of its own and remove after the last test, asserting that none is left, so it has no teardown project. Every visitor starts signed out, hence the empty stored session. It depends on `data-setup-base` alone, for the candidate and the question it scans and for the project's settings, and not on the stored admin session, whose setup waits for the perm chain. `testMatch` names the one spec file: the project shares its `testDir` with the other admin projects, each of which matches its own file alone. Its tests share the admin the hooks make and run in order in one worker, hence `fullyParallel: false`. It is in `PERM_CHAIN_ANCHOR`, so it finishes before the first perm setup starts; the reason is given there.
         {
           name: 'admin-a11y-scan',
           testDir: './tests/specs/admin',
@@ -653,6 +655,16 @@ const BASE_PROJECTS: Array<Project> = [
     fullyParallel: false,
     use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
     dependencies: ['data-setup-base']
+  },
+
+  // support-tickets — LEAF. Support tickets filed, queued, resolved and never leaking an opted-in address: an anonymous voter files from the Voter App's menu and a signed-in contestant from the Help page with the entity in the query; an admin finds both on the Support page, opens their details and resolves them in bulk, each resolve audited without an address; a contestant gets no Support page; every support entry point opens the form; the form passes the axe gate in its default, sent and error states; sending feedback keeps the page's address; and with two admins opted in, no address of theirs is in the settings, the form's answer, four pages' HTML or any `mailto:` link. It files three tickets in the suite's project, each marked, one of them mailed to the two opted-in admins, and sends one marked feedback row. Its hooks make its users under an address prefix of its own (an admin, two admins who opt in for the leak test alone, and a contestant with a candidate of its own), end their opt-ins, delete the marked tickets through the admin RPC and the marked feedback, remove the candidate and the users, and assert that nothing is left, so it has no teardown project. Every visitor starts signed out, hence the empty stored session. Its tests build on each other's tickets in one serial walk, hence `fullyParallel: false`. It follows `support-fallback` in the support chain, whose projects share the suite project's support throttle rows and opt-ins, and it is in `PERM_CHAIN_ANCHOR`; the reason is given there.
+  {
+    name: 'support-tickets',
+    testDir: './tests/specs/support',
+    testMatch: /support-tickets\.spec\.ts/,
+    fullyParallel: false,
+    use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
+    dependencies: ['data-setup-base', 'support-fallback']
   },
 
   // voter-locale-prefix — LEAF. The locale routing the hooks decide: the default locale at unprefixed addresses, every other offered locale under its prefix, and a request for the default locale's prefix landing on the unprefixed address through a 307. Reads the base dataset read-only as an anonymous visitor (no teardown of its own). Its expected locales come from the built `@openvaa/app-shared` settings, so the same spec also runs against a build whose instance overlay sets another default. `testMatch` is scoped to its one spec; sibling voter-* projects' exact testMatch excludes it.
