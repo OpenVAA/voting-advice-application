@@ -956,6 +956,33 @@ describe('SupabaseDataProvider', () => {
       expect(JSON.stringify(records[0])).not.toContain('"y"');
     });
 
+    it('passes a stored downstream ext object through unchanged, beside the other members', async () => {
+      const ext = { plan: 'pro', limits: { seats: 3 }, tags: ['a'], on: true, n: null };
+      mockSupabase._mockResponses['app_settings'] = {
+        data: { settings: { matching: { minimumAnswers: 1 }, ext } },
+        error: null
+      };
+
+      const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+
+      expect(result).toEqual({ matching: { minimumAnswers: 1 }, ext });
+      expect(records).toHaveLength(0);
+    });
+
+    it('drops a stored ext that is not an object, keeps its sibling and reports the path once', async () => {
+      mockSupabase._mockResponses['app_settings'] = {
+        data: { settings: { matching: { minimumAnswers: 1 }, ext: 5 } },
+        error: null
+      };
+
+      const { result, records } = await withCapturedLogs(() => provider.getAppSettings());
+
+      expect(result).toEqual({ matching: { minimumAnswers: 1 } });
+      expect(records).toHaveLength(1);
+      expect(records[0].severityText).toBe('ERROR');
+      expect(records[0].attributes?.issues).toEqual(['ext']);
+    });
+
     it('throws on Supabase query error', async () => {
       mockSupabase._mockResponses['app_settings'] = {
         data: null,

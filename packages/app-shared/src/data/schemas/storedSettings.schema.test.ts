@@ -1,7 +1,7 @@
 /**
  * `StoredSettingsSchema` — the stored shape of the `app_settings.settings` JSONB column.
  *
- * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `mail`, `admin`, `contestantApp`, `contestantApp.servedEntityTypes` and `contestantApp.servedEntityTypes.candidate`), the four members of `analytics` and the stored provider member it rejects, `mail.senderName` and the project contact `admin.email`, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, and the retired keys `access.voterApp` and `access.adminApp`.
+ * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, the downstream member `ext` (any JSON object, nothing else), one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `mail`, `admin`, `contestantApp`, `contestantApp.servedEntityTypes` and `contestantApp.servedEntityTypes.candidate`), the four members of `analytics` and the stored provider member it rejects, `mail.senderName` and the project contact `admin.email`, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, and the retired keys `access.voterApp` and `access.adminApp`.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -498,5 +498,48 @@ describe('StoredSettingsSchema — the mail sender name and the project contact'
     expect(result.success === false ? result.error.issues : result.success).toBe(true);
     expect(result.success && result.data.analytics).toEqual({ trackEvents: false, enabled: true });
     expect(result.success && result.data.mail).toEqual({});
+  });
+});
+
+describe('StoredSettingsSchema — the downstream member ext', () => {
+  const EXT = {
+    plan: 'pro',
+    limits: { seats: 3, nested: { deep: [1, 'two', { three: false }] } },
+    tags: ['a'],
+    on: true,
+    n: null
+  };
+
+  it('accepts any JSON object and parses it unchanged', () => {
+    const result = StoredSettingsSchema.safeParse({ ext: EXT });
+    expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    expect(result.success && result.data.ext).toEqual(EXT);
+  });
+
+  it('accepts an empty object, and adds no ext when none is stored', () => {
+    expect(StoredSettingsSchema.safeParse({ ext: {} }).success).toBe(true);
+    const absent = StoredSettingsSchema.safeParse({});
+    expect(absent.success && Object.hasOwn(absent.data, 'ext')).toBe(false);
+  });
+
+  it.each([
+    ['a string', 'x'],
+    ['a number', 5],
+    ['an array', ['a']],
+    ['null', null]
+  ])('rejects %s at the path ext, and partial preserve keeps the siblings', (_name, value) => {
+    const { flagged, retry } = partialPreserve({ ext: value, matching: { minimumAnswers: 1 } });
+    expect(flagged).toEqual(['ext']);
+    expect(retry.success && retry.data).toEqual({ matching: { minimumAnswers: 1 } });
+  });
+
+  it('still rejects an unknown top-level key beside ext', () => {
+    const result = StoredSettingsSchema.safeParse({ ext: {}, unknownKey: 1 });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.code).toBe('unrecognized_keys');
+    expect(result.success === false && result.error.issues[0]?.path).toEqual([]);
+    expect(
+      result.success === false && result.error.issues.flatMap((issue) => ('keys' in issue ? issue.keys : []))
+    ).toEqual(['unknownKey']);
   });
 });
