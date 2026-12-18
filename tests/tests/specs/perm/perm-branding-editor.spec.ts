@@ -8,11 +8,13 @@
  * - A passing palette is saved, and a fresh voter page then paints the theme derived from it in the light and the dark scheme.
  * - Uploaded woff2 faces are stored and a fresh voter page uses the brand font from storage, with no request to a third host; replacing the faces removes the replaced objects; a stylesheet font stores its address, removes the uploaded faces and is linked from a fresh voter page. Every browser context that loads the stylesheet answers it itself, so no request for it leaves the machine.
  * - Uploaded light and dark logos, favicons and the voter poster, with alt text per locale, and the Contestant App poster are shown by fresh voter and contestant pages; replacing the logo removes the replaced object.
+ * - An uploaded Admin App poster pair is shown by a fresh Admin App login in each scheme, and an uploaded link preview image with its alt is the voter front page's `og:image`; a WebP link preview image is refused by type and nothing is stored.
+ * - Partner logos are added with a dark file and a link, and with a Finnish replacement; a move keeps focus on the moved entry and a fresh voter front page shows the new order and, under `fi`, the replacement; a removed entry's files are deleted from storage.
  * - Each group's Reset removes its members from the stored customization and its objects from storage, and the voter page then paints the default theme.
  * - An SVG that references another host is refused and nothing is stored; an SVG with a script and an event handler is stored without them.
  * - A project editor can save colours; a candidate and a user with no project grant are refused by the editor's action, and the candidate's own session, through the REST and Storage APIs, changes neither the column nor storage.
  * - A stored member that does not validate is named on the page and blocks the colours' Save, and a crafted save is refused without writing it back; a save over a row changed since the page loaded is refused with the changed notice.
- * - axe finds no violation on the editor in light and in dark, and the page does not overflow 320 px.
+ * - axe finds no violation on the editor in light and in dark, also with one partner logo's form open, and the page does not overflow 320 px.
  *
  * Expected values are derived, never copied: colours from `deriveTheme` over the template's own inputs, addresses from the customization the editor stored, read with the service client, and every text from the message catalogue.
  *
@@ -29,9 +31,12 @@ import { deriveTheme, staticSettings, validateStoredCustomization } from '@openv
 import { readWoff2Metrics } from '@openvaa/app-shared/fonts';
 import {
   createServiceRoleClient,
+  PERM_BRANDING_ADMIN_POSTER_ALT,
   PERM_BRANDING_FONT_FAMILY,
   PERM_BRANDING_POSTER_ALT,
-  PERM_BRANDING_THEME
+  PERM_BRANDING_THEME,
+  PERM_FRONT_PAGE_PARTNERS,
+  PERM_FRONT_PAGE_SHARE_ALT
 } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
 import {
@@ -55,6 +60,7 @@ import {
   publicAssetUrl
 } from '../../utils/branding';
 import { buildRoute } from '../../utils/buildRoute';
+import { homePath, readPreviewTags } from '../../utils/frontPage';
 import { BRANDING_EDITOR_ADDRESS_PREFIX, freshInvitationAddress } from '../../utils/invitationConstants';
 import { localePath } from '../../utils/localePath';
 import { messageOf } from '../../utils/messages';
@@ -65,7 +71,7 @@ import { supabaseUrl } from '../../utils/supabaseUrl';
 import { testIds } from '../../utils/testIds';
 import { TESTS_DIR } from '../../utils/testsDir';
 import type { StoredCustomization, ThemeInputKey } from '@openvaa/app-shared';
-import type { Browser, BrowserContext, Locator, Page } from '@playwright/test';
+import type { Browser, BrowserContext, Locator, Page, TestInfo } from '@playwright/test';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
 import type { RawAxeRoute } from '../../utils/axeScan';
@@ -83,6 +89,7 @@ const CANDIDATE_LAST_NAME = `${BRANDING_EDITOR_ADDRESS_PREFIX}${RUN_TAG}`;
 const EDITOR_ROUTE = buildRoute({ route: 'AdminAppBranding', locale: 'en' });
 const HOME_ROUTE = buildRoute({ route: 'Home', locale: 'en' });
 const CONTESTANT_LOGIN_ROUTE = buildRoute({ route: 'ContestantAppLogin', locale: 'en' });
+const ADMIN_LOGIN_ROUTE = buildRoute({ route: 'AdminAppLogin', locale: 'en' });
 const SCHEMES: ReadonlyArray<BrandScheme> = ['light', 'dark'];
 const LOCALES = ['en', 'fi', 'sv'] as const;
 
@@ -128,7 +135,9 @@ const SLOT_NAME_KEYS = {
   publisherLogo: 'images.slots.logo',
   favicon: 'images.slots.favicon',
   poster: 'images.slots.poster',
-  contestantPoster: 'images.slots.contestantPoster'
+  contestantPoster: 'images.slots.contestantPoster',
+  adminPoster: 'images.slots.adminPoster',
+  shareImage: 'images.slots.shareImage'
 } as const;
 type SlotName = keyof typeof SLOT_NAME_KEYS;
 
@@ -138,6 +147,12 @@ const CONTESTANT_POSTER_ALT: Record<(typeof LOCALES)[number], string> = {
   fi: 'E2E Brand ehdokasjuliste',
   sv: 'E2E Brand kandidataffisch'
 };
+
+/** The two partner logos the editor adds: the first with a dark file and a link, the second with a Finnish replacement. */
+const [PARTNER_A, PARTNER_B] = PERM_FRONT_PAGE_PARTNERS;
+
+/** The partner logo test ids of the editor. */
+const PARTNER_IDS = testIds.admin.branding.partnerLogos;
 
 /** The address of the stylesheet font, answered by the browser context itself, so no request leaves the machine. */
 const STYLESHEET_URL = 'https://fonts.example.org/e2e-brand.css';
@@ -526,6 +541,98 @@ async function arrangeEveryGroup(): Promise<{
   return { customization, fontPaths: [regular, bold], imagePaths: [logo, favicon, poster] };
 }
 
+/** The files, alt text and link of a partner logo the editor adds. */
+interface PartnerInput {
+  light: string;
+  dark?: string;
+  fiLight?: string;
+  alt: Partial<Record<(typeof LOCALES)[number], string>>;
+  href?: string;
+}
+
+/**
+ * The file input of a partner logo form's image, found inside its image input by its label.
+ *
+ * @param form - The open partner logo form's fieldset.
+ * @param testId - The test id of the image input's container.
+ * @param label - The image input's label.
+ */
+function partnerFileInput(form: Locator, testId: string, label: string): Locator {
+  return form.getByTestId(testId).getByLabel(label, { exact: true });
+}
+
+/**
+ * Add a partner logo through the editor's Add button and its form, and wait until the save has landed.
+ *
+ * @param page - The editor.
+ * @param input - The logo's files, alt text and link.
+ */
+async function addPartnerLogo(page: Page, input: PartnerInput): Promise<void> {
+  await page.getByTestId(PARTNER_IDS.add).click();
+  const form = page.getByRole('group', { name: branding('partnerLogos.new'), exact: true });
+  await partnerFileInput(form, PARTNER_IDS.file.light, branding('partnerLogos.light')).setInputFiles(input.light);
+  if (input.dark)
+    await partnerFileInput(form, PARTNER_IDS.file.dark, branding('partnerLogos.dark')).setInputFiles(input.dark);
+  if (input.fiLight) {
+    // reason: a `<summary>` has no role Playwright's role queries take and carries no test id; a tag sub-locator scoped to the disclosure's test id is locale-stable, and the disclosure holds one summary.
+    // eslint-disable-next-line playwright/no-restricted-locators, playwright/no-raw-locators
+    await form.getByTestId(PARTNER_IDS.locales).locator('summary').click();
+    const fiLabel = branding('partnerLogos.localeLight', { language: messageOf('lang', 'fi') });
+    await partnerFileInput(form, PARTNER_IDS.file.fiLight, fiLabel).setInputFiles(input.fiLight);
+  }
+  const multilingualTextField = createMultilingualTextField(page);
+  const altInput = form.getByTestId(PARTNER_IDS.alt);
+  await multilingualTextField.openTranslations(altInput);
+  for (const [locale, text] of Object.entries(input.alt))
+    await multilingualTextField.setLocaleValue(altInput, locale, text);
+  if (input.href) await form.getByTestId(PARTNER_IDS.href).getByRole('textbox').fill(input.href);
+  await saveAndAwait(page, page.getByTestId(PARTNER_IDS.save), branding('notices.partnerLogoSaved'));
+}
+
+/** The stored partner logos, in their stored order. */
+async function storedPartnerLogos(): Promise<NonNullable<StoredCustomization['partnerLogos']>> {
+  const { partnerLogos } = await storedBranding();
+  if (!partnerLogos) throw new Error('storedPartnerLogos: no partner logos are stored');
+  return partnerLogos;
+}
+
+/** A 1 x 1 lossless WebP image. */
+const WEBP_BYTES = Uint8Array.from([
+  0x52, 0x49, 0x46, 0x46, 0x1e, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x4c, 0x11, 0x00, 0x00,
+  0x00, 0x2f, 0x00, 0x00, 0x00, 0x00, 0x07, 0x50, 0x8f, 0x22, 0xd7, 0xa3, 0xff, 0x81, 0x88, 0xe8, 0x7f, 0x00, 0x00
+]);
+
+/** The types the link preview image takes, as the editor lists them in English. */
+const SHARE_IMAGE_TYPES = new Intl.ListFormat('en', { type: 'disjunction' }).format(['PNG', 'JPEG']);
+
+/**
+ * Store one partner logo with the service role, as the axe scan of the open form needs.
+ *
+ * @returns The stored customization.
+ */
+async function arrangeOnePartnerLogo(): Promise<StoredCustomization> {
+  const logo = await client.uploadBrandingAsset(new Uint8Array(readFileSync(asset('partner-b.png'))), 'png');
+  const customization = validateStoredCustomization({
+    partnerLogos: [{ id: crypto.randomUUID(), path: logo, alt: PARTNER_B.alt }]
+  });
+  await client.replaceAppCustomization(customization);
+  return customization;
+}
+
+/**
+ * Open the editor with its one partner logo's form open, and scan it.
+ *
+ * @param page - A page signed in to the Admin App.
+ * @param testInfo - The test's info.
+ * @param label - The scan's label.
+ */
+async function scanOpenPartnerForm(page: Page, testInfo: TestInfo, label: string): Promise<void> {
+  await openEditor(page);
+  await page.getByTestId(PARTNER_IDS.edit).click();
+  await expect(page.getByTestId(PARTNER_IDS.form)).toBeVisible();
+  await assertAxeScan(page, EDITOR_SCAN, testInfo, label);
+}
+
 test.describe('perm-branding-editor: the branding editor and the apps on their next load', () => {
   test.beforeAll(async () => {
     client = new SupabaseAdminClient();
@@ -697,6 +804,119 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     expect(listed).not.toContain(replacedLogo);
   });
 
+  test('an admin poster and a link preview image are shown on the next load, and a WebP preview image is refused', async ({
+    page,
+    browser,
+    baseURL
+  }, testInfo) => {
+    await signInAndOpenEditor(page, personas.admin);
+    await uploadImage(
+      page,
+      'adminPoster',
+      { light: asset('admin-poster.png'), dark: asset('admin-poster-dark.png') },
+      PERM_BRANDING_ADMIN_POSTER_ALT
+    );
+    await uploadImage(page, 'shareImage', { light: asset('share.png') }, PERM_FRONT_PAGE_SHARE_ALT);
+
+    const stored = await storedBranding();
+    const adminPoster = schemedUrlsOf(stored.adminPoster, 'adminPoster');
+    const shareImage = publicAssetUrl(lightPathOf(stored.shareImage, 'shareImage'));
+
+    for (const scheme of SCHEMES) {
+      const context = await freshContext(browser, baseURL, scheme);
+      const visitor = await context.newPage();
+      await visitor.goto(ADMIN_LOGIN_ROUTE);
+      await expect(visitor.getByTestId(testIds.shared.account.password.field)).toBeVisible({
+        timeout: TIMEOUTS.slowPage
+      });
+      await expectPoster(visitor, adminPoster, adminPoster[scheme], PERM_BRANDING_ADMIN_POSTER_ALT.en);
+      await context.close();
+    }
+
+    const voterContext = await freshContext(browser, baseURL, 'light');
+    const voter = await voterContext.newPage();
+    await openVoterHome(voter);
+    expect(await readPreviewTags(voter)).toMatchObject({
+      'og:image': shareImage,
+      'og:image:alt': PERM_FRONT_PAGE_SHARE_ALT.en
+    });
+    await voterContext.close();
+
+    const webp = testInfo.outputPath('preview.webp');
+    writeFileSync(webp, WEBP_BYTES);
+    const group = imageSlot(page, 'shareImage');
+    const slotName = branding(SLOT_NAME_KEYS.shareImage);
+    const pathsBefore = (await client.listBrandingPaths()).sort();
+    await imageFileInput(group, 'light').setInputFiles(webp);
+    await group.getByRole('button', { name: branding('images.save', { slot: slotName }), exact: true }).click();
+    await expect(statusLine(page)).toHaveText(
+      branding('refusals.fileType', { file: 'preview.webp', types: SHARE_IMAGE_TYPES }),
+      { timeout: TIMEOUTS.slowPage }
+    );
+    expect((await storedBranding()).shareImage).toEqual(stored.shareImage);
+    expect((await client.listBrandingPaths()).sort()).toEqual(pathsBefore);
+  });
+
+  test('partner logos are added, reordered, localised and removed, and removed files are deleted', async ({
+    page,
+    browser,
+    baseURL
+  }) => {
+    await signInAndOpenEditor(page, personas.admin);
+    await addPartnerLogo(page, {
+      light: asset('partner-a.svg'),
+      dark: asset('partner-a-dark.svg'),
+      alt: PARTNER_A.alt ?? {},
+      href: PARTNER_A.href
+    });
+    await addPartnerLogo(page, {
+      light: asset('partner-b.png'),
+      fiLight: asset('partner-b-fi.png'),
+      alt: PARTNER_B.alt ?? {}
+    });
+
+    const [storedA, storedB] = await storedPartnerLogos();
+    expect(storedA.href).toBe(PARTNER_A.href);
+    expect(storedA.pathDark).toBeDefined();
+    expect(storedB.byLocale?.fi?.path).toBeDefined();
+
+    const entries = page.getByTestId(PARTNER_IDS.entry);
+    await saveAndAwait(page, entries.nth(1).getByTestId(PARTNER_IDS.up), branding('notices.partnerLogoMoved'));
+    await expect(entries.nth(0)).toHaveAttribute('data-partner-id', storedB.id);
+    await expect(entries.nth(1)).toHaveAttribute('data-partner-id', storedA.id);
+    await expect(entries.nth(0).getByTestId(PARTNER_IDS.up)).toHaveCount(0);
+    await expect(entries.nth(0).getByTestId(PARTNER_IDS.down)).toBeFocused();
+    expect((await storedPartnerLogos()).map(({ id }) => id)).toEqual([storedB.id, storedA.id]);
+
+    const voterContext = await freshContext(browser, baseURL, 'light');
+    const voter = await voterContext.newPage();
+    await openVoterHome(voter);
+    const logos = voter.getByTestId(testIds.voter.home.partnerLogo);
+    await expect(logos).toHaveCount(2);
+    await expect(logos.nth(0).getByRole('img')).toHaveAttribute('src', publicAssetUrl(storedB.path));
+    await expect(logos.nth(1).getByRole('img')).toHaveAttribute('src', publicAssetUrl(storedA.path));
+    await expect(logos.nth(1).getByRole('link')).toHaveAttribute('href', PARTNER_A.href ?? '');
+    await voter.goto(homePath('fi'));
+    await expect(logos.nth(0).getByRole('img')).toHaveAttribute(
+      'src',
+      publicAssetUrl(storedB.byLocale?.fi?.path ?? '')
+    );
+    await voterContext.close();
+
+    await entries.nth(1).getByTestId(PARTNER_IDS.remove).click();
+    await saveAndAwait(
+      page,
+      entries.nth(1).getByTestId(PARTNER_IDS.removeConfirm),
+      branding('notices.partnerLogoRemoved')
+    );
+    await expect(entries).toHaveCount(1);
+    expect((await storedPartnerLogos()).map(({ id }) => id)).toEqual([storedB.id]);
+    const listed = await client.listBrandingPaths();
+    expect(listed).not.toContain(storedA.path);
+    expect(listed).not.toContain(storedA.pathDark);
+    expect(listed).toContain(storedB.path);
+  });
+
   test('each Reset removes its group and its files, and the voter page then paints the default theme', async ({
     page,
     browser,
@@ -845,6 +1065,10 @@ test.describe('perm-branding-editor: the branding editor and the apps on their n
     await expandContrastTables(dark);
     await assertDarkThemeApplied(dark);
     await assertAxeScan(dark, EDITOR_SCAN, testInfo, `${EDITOR_SCAN.name}-dark`);
+
+    await arrangeOnePartnerLogo();
+    await scanOpenPartnerForm(page, testInfo, `${EDITOR_SCAN.name}-partner-form`);
+    await scanOpenPartnerForm(dark, testInfo, `${EDITOR_SCAN.name}-partner-form-dark`);
     await darkContext.close();
   });
 

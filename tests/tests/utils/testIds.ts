@@ -437,7 +437,40 @@ export const testIds = {
       // An image slot's image input of each variant, on the input's container.
       imageFile: { light: 'branding-image-file-light', dark: 'branding-image-file-dark' },
       // A poster slot's multilingual alt-text input, on the input's container.
-      imageAlt: 'branding-image-alt'
+      imageAlt: 'branding-image-alt',
+      // The Partner logos group (PartnerLogoList.svelte, PartnerLogoForm.svelte).
+      partnerLogos: {
+        // The group's section.
+        section: 'branding-partner-logos',
+        // The ordered list of the stored entries, and the note shown instead when there is none.
+        list: 'branding-partner-logos-list',
+        empty: 'branding-partner-logos-empty',
+        // One entry's `<li>`. Carries data-partner-id, the stored entry's id.
+        entry: 'branding-partner-logo',
+        // An entry's Edit, Move up, Move down and Remove buttons; Move up is absent on the first entry and Move down on the last. Remove asks inline, its confirm carrying `-confirm`.
+        edit: 'branding-partner-logo-edit',
+        up: 'branding-partner-logo-up',
+        down: 'branding-partner-logo-down',
+        remove: 'branding-partner-logo-remove',
+        removeConfirm: 'branding-partner-logo-remove-confirm',
+        // Add a partner logo, below the list; disabled at the limit.
+        add: 'branding-partner-logo-add',
+        // The open form's save `<form>` and its Save and Cancel buttons.
+        form: 'branding-partner-logo-form',
+        save: 'branding-partner-logo-save',
+        cancel: 'branding-partner-logo-cancel',
+        // The open form's image inputs, on each input's container: the light and dark logo and a Finnish replacement inside the locale disclosure.
+        file: {
+          light: 'branding-partner-logo-file-light',
+          dark: 'branding-partner-logo-file-dark',
+          fiLight: 'branding-partner-logo-file-locale-fi-light'
+        },
+        // The `<details>` disclosure holding the per-locale replacement images.
+        locales: 'branding-partner-logo-locales',
+        // The open form's multilingual alt text and its link, on each input's container.
+        alt: 'branding-partner-logo-alt',
+        href: 'branding-partner-logo-href'
+      }
     }
   },
   auth: {
