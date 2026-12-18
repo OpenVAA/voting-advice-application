@@ -314,7 +314,7 @@ Plans:
 
 **Wave 8**
 - [x] 223-13-PLAN.md — E2E editor (admin poster, share image, partner logos) and closed-project login posters; +2 E2E
-- [ ] 223-14-PLAN.md — docs: customization members, link previews, settings, component pages
+- [x] 223-14-PLAN.md — docs: customization members, link previews, settings, component pages
 
 **Wave 9**
 - [ ] 223-15-PLAN.md — quality passes, local gates, full E2E run against `222-full-6` (expected 1127), CI evidence (operator go-ahead)
@@ -404,7 +404,7 @@ Plans:
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 13/13 | Complete | 2026-12-16 |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
 | 222. App-Rendered Captions | v2.20 | 16/16 | Complete | 2026-12-18 |
-| 223. Front Pages and Sharing | v2.20 | 13/15 | In progress | - |
+| 223. Front Pages and Sharing | v2.20 | 14/15 | In progress | - |
 | 224. Content Pages | v2.20 | 0/TBD | Not started | - |
 | 225. Question Weights | v2.20 | 0/TBD | Not started | - |
 | 226. Live Top Results | v2.20 | 0/TBD | Not started | - |
