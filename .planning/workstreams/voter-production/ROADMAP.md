@@ -293,7 +293,7 @@ Plans:
 **Wave 2**
 - [x] 223-03-PLAN.md — frontend seam: `AppCustomization` admin poster, share image and parsed partner logos; public keys for closed projects
 - [x] 223-04-PLAN.md — dev-seed: new branding assets, posters in `perm-branding`, the `perm-front-page` template
-- [ ] 223-08-PLAN.md — editor server: admin poster and share image slots (PNG/JPEG 2 MiB), partner-logo actions (save/move/remove), storage cleanup
+- [x] 223-08-PLAN.md — editor server: admin poster and share image slots (PNG/JPEG 2 MiB), partner-logo actions (save/move/remove), storage cleanup
 
 **Wave 3**
 - [ ] 223-05-PLAN.md — shared `IntroSteps`, steps on the front page, Start skips `/intro` by setting
@@ -404,7 +404,7 @@ Plans:
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 13/13 | Complete | 2026-12-16 |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
 | 222. App-Rendered Captions | v2.20 | 16/16 | Complete | 2026-12-18 |
-| 223. Front Pages and Sharing | v2.20 | 4/15 | In progress | - |
+| 223. Front Pages and Sharing | v2.20 | 5/15 | In progress | - |
 | 224. Content Pages | v2.20 | 0/TBD | Not started | - |
 | 225. Question Weights | v2.20 | 0/TBD | Not started | - |
 | 226. Live Top Results | v2.20 | 0/TBD | Not started | - |
