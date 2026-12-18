@@ -178,7 +178,7 @@ describe('the page states', () => {
     for (const heading of headings) expect(heading.getAttribute('tabindex')).toBe('-1');
     expect(target.querySelectorAll('form[action="?/saveColours"]').length).toBe(1);
     expect(target.querySelectorAll('form[action="?/saveFont"]').length).toBe(1);
-    expect(target.querySelectorAll('form[action="?/saveImage"]').length).toBe(4);
+    expect(target.querySelectorAll('form[action="?/saveImage"]').length).toBe(6);
     expect(textOf(target)).toContain(`${KEY}.colours.current.default`);
     expect(textOf(target)).toContain(`${KEY}.font.current.default`);
     expect(textOf(target)).toContain(`${KEY}.images.current.default`);
@@ -255,6 +255,18 @@ describe('the action results', () => {
     });
     expect(textOf(byTestId(target, 'branding-status'))).toBe(
       `${KEY}.notices.imageSaved{"slot":"${KEY}.images.slots.logo"}`
+    );
+  });
+
+  it('names the link preview image when it is saved', async () => {
+    const { target } = render(editorData());
+    await deliver('[data-testid="branding-image-form-shareImage"]', {
+      type: 'success',
+      status: 200,
+      data: { type: 'saved', notice: 'imageSaved', version: 'v2' }
+    });
+    expect(textOf(byTestId(target, 'branding-status'))).toBe(
+      `${KEY}.notices.imageSaved{"slot":"${KEY}.images.slots.shareImage"}`
     );
   });
 

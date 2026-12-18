@@ -9,7 +9,7 @@ export type ImageSlotProps = HTMLFieldsetAttributes & {
    */
   imageSlot: ImageSlot;
   /**
-   * The slot as stored: its light and dark image URLs and, for a front page image, its alt text by locale.
+   * The slot as stored: its light and dark image URLs and, for a poster or the link preview image, its alt text by locale.
    */
   current: BrandingImageSummary;
   /**

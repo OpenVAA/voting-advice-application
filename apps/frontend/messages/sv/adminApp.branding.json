@@ -179,6 +179,8 @@
       "sizeInfo": "Högst {size}.",
       "sizeInfoSvg": "Högst {size}; SVG-filer högst {svgSize}.",
       "slots": {
+        "adminPoster": "Bild för administrationsappen",
+        "adminPosterInfo": "Visas på administrationsappens inloggningssida.",
         "contestantPoster": "Bild på kandidatappens startsida",
         "contestantPosterInfo": "Visas på kandidatappens startsida. PNG, JPEG eller WebP.",
         "favicon": "Favikon",
@@ -187,7 +189,9 @@
         "logoInfo": "Visas i det övre fältet i varje app. PNG, JPEG, WebP eller SVG.",
         "logoMailInfo": "Kontomejl visar den ljusa logotypen när den är en PNG-, JPEG- eller WebP-fil. Med en SVG-logotyp visar mejlet i stället appens namn.",
         "poster": "Bild på väljarappens startsida",
-        "posterInfo": "Visas på väljarappens startsida. PNG, JPEG eller WebP."
+        "posterInfo": "Visas på väljarappens startsida. PNG, JPEG eller WebP.",
+        "shareImage": "Förhandsgranskningsbild för länkar",
+        "shareImageInfo": "Visas när en länk till väljarappen delas. Rekommenderad storlek 1200 × 630 pixlar. Endast PNG eller JPEG; andra format visas inte i förhandsgranskningar av länkar."
       },
       "title": "Bilder",
       "variants": {

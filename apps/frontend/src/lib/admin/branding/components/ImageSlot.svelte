@@ -2,7 +2,7 @@
 
 # Image slot
 
-One image slot of the branding editor (the logo, the favicon or one of the two front page images): an image input for the light and the dark image, each previewed in its own scheme, a Remove for each stored one, and for a front page image its alt text in a multilingual input. A save posts to the page's `saveImage` action; a removal posts its own form to `removeImage`.
+One image slot of the branding editor (the logo, the favicon, one of the three app posters or the link preview image): an image input for the light and the dark image, each previewed in its own scheme, a Remove for each stored one, and for a poster or the link preview image its alt text in a multilingual input. A save posts to the page's `saveImage` action; a removal posts its own form to `removeImage`.
 
 - The inputs belong to the save form through their `form` attribute, so the removal controls, which are not part of it, sit beside them without submitting it.
 - The dark input is disabled until the slot has a light image, stored or chosen.
@@ -66,7 +66,12 @@ One image slot of the branding editor (the logo, the favicon or one of the two f
     }
   };
 
-  const isPoster = $derived(imageSlot === 'poster' || imageSlot === 'contestantPoster');
+  const isPoster = $derived(
+    imageSlot === 'poster' ||
+      imageSlot === 'contestantPoster' ||
+      imageSlot === 'adminPoster' ||
+      imageSlot === 'shareImage'
+  );
   const slotName = $derived(t(SLOT_LABELS[imageSlot].name));
   const accept = $derived(imageTypes(imageSlot).accept);
   const sizeText = $derived(imageSizeText(imageSlot, ctx.locale, t));

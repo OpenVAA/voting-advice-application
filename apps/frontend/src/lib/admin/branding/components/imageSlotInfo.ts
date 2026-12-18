@@ -26,7 +26,9 @@ export const IMAGE_SLOT_LIMITS: Readonly<Record<ImageSlot, ImageSlotLimits>> = {
   },
   favicon: { svg: true, raster: { amount: 512, unit: 'kilobyte' }, svgLimit: { amount: 64, unit: 'kilobyte' } },
   poster: { svg: false, raster: { amount: 5, unit: 'megabyte' } },
-  contestantPoster: { svg: false, raster: { amount: 5, unit: 'megabyte' } }
+  contestantPoster: { svg: false, raster: { amount: 5, unit: 'megabyte' } },
+  adminPoster: { svg: false, raster: { amount: 5, unit: 'megabyte' } },
+  shareImage: { svg: false, raster: { amount: 2, unit: 'megabyte' } }
 };
 
 const RASTER_TYPES = [
@@ -36,6 +38,11 @@ const RASTER_TYPES = [
 ] as const;
 
 const SVG_TYPE = { mime: 'image/svg+xml', name: 'SVG' } as const;
+
+/** The raster types of the slots that do not take every one: the share image takes the two link previews show. */
+const SLOT_RASTER_TYPES: Readonly<Partial<Record<ImageSlot, ReadonlyArray<(typeof RASTER_TYPES)[number]>>>> = {
+  shareImage: RASTER_TYPES.filter(({ name }) => name !== 'WebP')
+};
 
 /**
  * The name and the info line of each slot.
@@ -47,6 +54,14 @@ export const SLOT_LABELS: Readonly<Record<ImageSlot, { name: TranslationKey; inf
   contestantPoster: {
     name: 'adminApp.branding.images.slots.contestantPoster',
     info: 'adminApp.branding.images.slots.contestantPosterInfo'
+  },
+  adminPoster: {
+    name: 'adminApp.branding.images.slots.adminPoster',
+    info: 'adminApp.branding.images.slots.adminPosterInfo'
+  },
+  shareImage: {
+    name: 'adminApp.branding.images.slots.shareImage',
+    info: 'adminApp.branding.images.slots.shareImageInfo'
   }
 };
 
@@ -56,7 +71,8 @@ export const SLOT_LABELS: Readonly<Record<ImageSlot, { name: TranslationKey; inf
  * @returns The `accept` attribute of its file inputs and the types' names.
  */
 export function imageTypes(slot: ImageSlot): { accept: string; names: Array<string> } {
-  const types = IMAGE_SLOT_LIMITS[slot].svg ? [...RASTER_TYPES, SVG_TYPE] : [...RASTER_TYPES];
+  const raster = SLOT_RASTER_TYPES[slot] ?? RASTER_TYPES;
+  const types = IMAGE_SLOT_LIMITS[slot].svg ? [...raster, SVG_TYPE] : [...raster];
   return { accept: types.map(({ mime }) => mime).join(','), names: types.map(({ name }) => name) };
 }
 

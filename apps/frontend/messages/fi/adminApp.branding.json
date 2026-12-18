@@ -179,6 +179,8 @@
       "sizeInfo": "Enintään {size}.",
       "sizeInfoSvg": "Enintään {size}; SVG-tiedostot enintään {svgSize}.",
       "slots": {
+        "adminPoster": "Ylläpitosovelluksen kuva",
+        "adminPosterInfo": "Näytetään ylläpitosovelluksen kirjautumissivulla.",
         "contestantPoster": "Ehdokassovelluksen etusivun kuva",
         "contestantPosterInfo": "Näytetään ehdokassovelluksen etusivulla. PNG, JPEG tai WebP.",
         "favicon": "Sivustokuvake",
@@ -187,7 +189,9 @@
         "logoInfo": "Näytetään jokaisen sovelluksen yläpalkissa. PNG, JPEG, WebP tai SVG.",
         "logoMailInfo": "Tiliviesteissä näytetään vaalea logo, kun se on PNG-, JPEG- tai WebP-tiedosto. SVG-logon kanssa viestissä näytetään sen sijaan sovelluksen nimi.",
         "poster": "Äänestäjäsovelluksen etusivun kuva",
-        "posterInfo": "Näytetään äänestäjäsovelluksen etusivulla. PNG, JPEG tai WebP."
+        "posterInfo": "Näytetään äänestäjäsovelluksen etusivulla. PNG, JPEG tai WebP.",
+        "shareImage": "Linkin esikatselukuva",
+        "shareImageInfo": "Näytetään, kun linkki äänestäjien sovellukseen jaetaan. Suositeltu koko 1200 × 630 pikseliä. Vain PNG tai JPEG; linkkien esikatselut eivät näytä muita muotoja."
       },
       "title": "Kuvat",
       "variants": {

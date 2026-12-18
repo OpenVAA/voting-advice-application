@@ -179,6 +179,8 @@
       "sizeInfo": "Kuni {size}.",
       "sizeInfoSvg": "Kuni {size}; SVG-failid kuni {svgSize}.",
       "slots": {
+        "adminPoster": "Administraatori rakenduse pilt",
+        "adminPosterInfo": "Kuvatakse administraatori rakenduse sisselogimislehel.",
         "contestantPoster": "Kandidaadirakenduse avalehe pilt",
         "contestantPosterInfo": "Kuvatakse kandidaadirakenduse avalehel. PNG, JPEG või WebP.",
         "favicon": "Saidi ikoon",
@@ -187,7 +189,9 @@
         "logoInfo": "Kuvatakse iga rakenduse ülaribal. PNG, JPEG, WebP või SVG.",
         "logoMailInfo": "Konto e-kirjades kuvatakse hele logo, kui see on PNG-, JPEG- või WebP-fail. SVG-logo korral kuvatakse e-kirjas selle asemel rakenduse nimi.",
         "poster": "Valijarakenduse avalehe pilt",
-        "posterInfo": "Kuvatakse valijarakenduse avalehel. PNG, JPEG või WebP."
+        "posterInfo": "Kuvatakse valijarakenduse avalehel. PNG, JPEG või WebP.",
+        "shareImage": "Lingi eelvaate pilt",
+        "shareImageInfo": "Kuvatakse, kui valijarakenduse linki jagatakse. Soovitatav suurus 1200 × 630 pikslit. Ainult PNG või JPEG; muid vorminguid lingi eelvaated ei näita."
       },
       "title": "Pildid",
       "variants": {

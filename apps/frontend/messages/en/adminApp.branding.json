@@ -179,6 +179,8 @@
       "sizeInfo": "Up to {size}.",
       "sizeInfoSvg": "Up to {size}; SVG files up to {svgSize}.",
       "slots": {
+        "adminPoster": "Admin App poster",
+        "adminPosterInfo": "Shown on the Admin App's sign-in page.",
         "contestantPoster": "Contestant App front page image",
         "contestantPosterInfo": "Shown on the Contestant App's front page. PNG, JPEG or WebP.",
         "favicon": "Favicon",
@@ -187,7 +189,9 @@
         "logoInfo": "Shown in the top bar of every app. PNG, JPEG, WebP or SVG.",
         "logoMailInfo": "Account e-mails show the light logo when it is a PNG, JPEG or WebP file. With an SVG logo, the e-mail shows the app name instead.",
         "poster": "Voter App front page image",
-        "posterInfo": "Shown on the Voter App's front page. PNG, JPEG or WebP."
+        "posterInfo": "Shown on the Voter App's front page. PNG, JPEG or WebP.",
+        "shareImage": "Link preview image",
+        "shareImageInfo": "Shown when a link to the Voter App is shared. Recommended size 1200 × 630 pixels. PNG or JPEG only; other formats are not shown by link previews."
       },
       "title": "Images",
       "variants": {

@@ -179,6 +179,8 @@
       "sizeInfo": "Bis zu {size}.",
       "sizeInfoSvg": "Bis zu {size}; SVG-Fichieren bis zu {svgSize}.",
       "slots": {
+        "adminPoster": "Bild vun der Administratiouns-App",
+        "adminPosterInfo": "Gëtt op der Umeldungssäit vun der Administratiouns-App gewisen.",
         "contestantPoster": "Bild vun der Startsäit vun der Kandidaten-App",
         "contestantPosterInfo": "Gëtt op der Startsäit vun der Kandidaten-App gewisen. PNG, JPEG oder WebP.",
         "favicon": "Favicon",
@@ -187,7 +189,9 @@
         "logoInfo": "Gëtt an der ieweschter Leescht vun all App gewisen. PNG, JPEG, WebP oder SVG.",
         "logoMailInfo": "Konto-E-Maile weisen dat hellt Logo, wann et e PNG-, JPEG- oder WebP-Fichier ass. Mat engem SVG-Logo weist d’E-Mail amplaz den Numm vun der App.",
         "poster": "Bild vun der Startsäit vun der Wieler-App",
-        "posterInfo": "Gëtt op der Startsäit vun der Wieler-App gewisen. PNG, JPEG oder WebP."
+        "posterInfo": "Gëtt op der Startsäit vun der Wieler-App gewisen. PNG, JPEG oder WebP.",
+        "shareImage": "Bild fir d’Linkvirschau",
+        "shareImageInfo": "Gëtt gewisen, wann e Link op d’Wieler-App gedeelt gëtt. Recommandéiert Gréisst 1200 × 630 Pixel. Nëmme PNG oder JPEG; aner Formater ginn an der Linkvirschau net gewisen."
       },
       "title": "Biller",
       "variants": {
