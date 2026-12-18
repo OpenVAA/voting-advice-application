@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: ready_to_execute
-stopped_at: "Phase 270.1 planned: 13 plans written at the ★ of 270.1-OPERATOR-ROUND.md (operator away); next: execute 270.1-01"
+stopped_at: "Phase 270.1 planned: 14 plans written at the ★ of 270.1-OPERATOR-ROUND.md (operator away), revised after the independent check; next: execute 270.1-01"
 last_updated: "2026-12-18T06:00:00.000Z"
 last_activity: 2026-12-18
 progress:
@@ -21,12 +21,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.22 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 270.1 (Support Tickets) planned, 13 plans; next: execute 270.1-01. Phase 270 complete. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
+**Current focus:** Phase 270.1 (Support Tickets) planned, 14 plans (revision 1 after the independent check); next: execute 270.1-01. Phase 270 complete. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
 
 ## Current Position
 
 Phase: 270.1 (Support Tickets) — PLANNED
-Plan: 0 of 13 complete. Plans `phases/270.1-support-tickets/270.1-01` … `270.1-13-PLAN.md`, with CONTEXT (assumptions style, no discuss-phase), RESEARCH (A1–A3, P1–P11), PATTERNS, VALIDATION, PLAN-CHECK (self-check PASS) and OPERATOR-ROUND (Q1–Q19, plans at every ★; stop items: Q1 alternatives, Q3, Q4, Q5, Q7 scheduled digest, Q10 CAPTCHA, Q17 both alternatives). One migration `00047_support_tickets.sql` extended by 01–03, pgTAP `98` and `99`, refusal code `OV107` (13 re-checks against v2.20/v2.21). E2E per the ruling of 2026-12-17: no per-plan targeted runs (07 has an exception if a fixture's semantics change); new specs `support-tickets`, `support-fallback`, `support-notify` seen red then green in their own runs (10, 11); close on `270.1-full` (1177 + N1 + N2 + N3 + 2), `270.1-full-consent-free`, `270.1-full-edge-host` (13).
+Plan: 0 of 14 complete. Plans `phases/270.1-support-tickets/270.1-01` … `270.1-14-PLAN.md`, with CONTEXT (assumptions style, no discuss-phase), RESEARCH (A1–A3, P1–P11; A3 corrected), PATTERNS, VALIDATION, PLAN-CHECK (self-check PASS), PLAN-CHECK-INDEPENDENT (6 blockers, 13 warnings, 5 info; each mapped to its fix in § Revision 1) and OPERATOR-ROUND (Q1–Q19, plans at every ★; stop items: Q1 alternatives, Q3, Q4, Q5, Q7 scheduled digest, Q10 CAPTCHA, Q17 both alternatives). One migration `00047_support_tickets.sql` extended by 01–03, pgTAP `98` and `99`, refusal code `OV107` (14 re-checks against v2.20/v2.21). E2E per the ruling of 2026-12-17, without exception: no per-plan targeted runs; new specs `support-fallback`, `support-tickets`, `support-notify` (chained, in `PERM_CHAIN_ANCHOR`, the suite project's support throttle rows cleared as the owner before each run) seen red then green in their own runs (11, 12); close on `270.1-full` (1177 + N1 + N2 + N3 + 2), `270.1-full-consent-free`, `270.1-full-edge-host` (14).
 Status: Ready to execute 270.1-01 (it reads the operator round first).
 
 Previous phase:
@@ -49,7 +49,8 @@ Progress: [██████████] 100%
 
 ## Accumulated Context
 
-- 2026-12-18: Phase 270.1 planned (13 plans, `phases/270.1-support-tickets/`), written at the ★ of `270.1-OPERATOR-ROUND.md` while the operator was away. Notification path: AFTER INSERT trigger → `pg_net` → new `support-notify` Edge Function (`verify_jwt = false`, any platform service-role key), one message per recipient from `private.project_contact_recipients`; assumptions A1/A2 (the trigger reaches the served function through kong) settled by 270.1-09's smoke, with a fallback in 270.1-11. No role holds `feedback.read` without `feedback.manage`, so criterion 6's "no action" half is proven at unit level. Criterion 8: this phase's two-project pgTAP plus the host-mode assertion handed to 273.
+- 2026-12-18: Phase 270.1 plans revised after an independent plan check (`270.1-PLAN-CHECK-INDEPENDENT.md` § Revision 1): the entry-point plan split in two, so 14 plans (07 `ContactSupport`/error page/Help page, 08 the other entry points, privacy, fixtures; 09–14 the former 08–13). The row version moves only with admin-facing columns; the claim marks `sending` and the function marks `sent`; paging proven at unit and pgTAP level; the collector keeps the context inside the byte cap; the service role reads the table only; the support specs are anchored, chained and budgeted. Every operator-round answer unchanged (all ★).
+- 2026-12-18: Phase 270.1 planned (13 plans, `phases/270.1-support-tickets/`), written at the ★ of `270.1-OPERATOR-ROUND.md` while the operator was away. Notification path: AFTER INSERT trigger → `pg_net` → new `support-notify` Edge Function (`verify_jwt = false`, any platform service-role key), one message per recipient from `private.project_contact_recipients`; assumptions A1/A2 (the trigger reaches the served function through kong) settled by 270.1-10's smoke, with a fallback in 270.1-12. No role holds `feedback.read` without `feedback.manage`, so criterion 6's "no action" half is proven at unit level. Criterion 8: this phase's two-project pgTAP plus the host-mode assertion handed to 273.
 - 2026-12-18: Phase 270 complete (`270-10-SUMMARY.md`). Rebased `1de1a05d5` → `8b940b98c` onto v2.21 `7cb7ee490` (it brought 8fcc40a50, the frontend-service BODY_SIZE_LIMIT counts); `ae522e69b` fixes this branch's own host-mode Terraform run (BODY_SIZE_LIMIT, count, `state_key = "host_mode"`, which also cured `cdn`, red since 265-03 because the host-mode apply left the wildcard SAN in shared state). Closing runs `270-full` 1177/1177, `270-full-consent-free` 7/7, `270-full-edge-host` 6/6, all at `ae522e69b`.
 - 2026-12-17: 270-09 complete (`270-09-SUMMARY.md`; `7efff1994`, `8a10b2424`): docs and comments only, no E2E run (delta 0). The two CLAUDE.md edits (project-scoping paragraph: the three mailing functions in single and host mode; Edge Functions bullet: JSON log lines carrying `project`) were not made by the executor, because an agent message cannot authorise a CLAUDE.md change; their exact text is in the SUMMARY for the main session or the operator. The Logs Explorer and CloudWatch queries are untested against a hosted deployment.
 - 2026-12-17: 270-08 complete (`270-08-SUMMARY.md`; `9cf81f331`, `0fd583137`): `edge-host-mode` baseline 6 for 270-10 (`270-full-edge-host`); the default Edge file and the default count (1177) unchanged. The `invitation-contract` evidence run was skipped per the 2026-12-17 ruling; the helper's absence was checked in `pg_proc` (0), so 270-10 should confirm `edge_mode=single` and the start-of-run drop line in `270-full`'s `env-posture.txt` and `edge-host-mode.log`.
@@ -158,7 +159,7 @@ Progress: [██████████] 100%
 ## Session Continuity
 
 Last session: 2026-12-18T06:00:00.000Z
-Stopped at: Phase 270.1 planned (13 plans); next: execute 270.1-01
+Stopped at: Phase 270.1 planned (14 plans, revised after the independent check); next: execute 270.1-01
 Resume file: None
 
 Last session: 2026-12-18T00:30:00.000Z

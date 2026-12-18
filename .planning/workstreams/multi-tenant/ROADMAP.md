@@ -308,20 +308,21 @@ Plans:
   8. **Two projects.** A ticket filed in one project is invisible in the other's queue and notifies only its own admins. That assertion is added to Phase 273's spec, or, if 273 has closed, to this phase's own two-project pgTAP.
 
   The phase closes on a green full E2E run.
-**Plans**: 13 plans (written at the ★ of `270.1-OPERATOR-ROUND.md`)
+**Plans**: 14 plans (written at the ★ of `270.1-OPERATOR-ROUND.md`; revision 1 after the independent check split the entry-point plan)
 - [ ] 270.1-01-PLAN.md — operator round; `support_tickets` (no policy), `file_support_ticket` with throttles, caps, honeypot and fill time, closed context; feedback shape trigger; migration `00047`, pgTAP `98`
 - [ ] 270.1-02-PLAN.md — `admin_support_tickets` and `_across` with the pending-task envelope, bulk resolve with versions, delete, 180-day purge, audit actions; two-project pgTAP `99`
 - [ ] 270.1-03-PLAN.md — AFTER INSERT trigger queues one `pg_net` call to `support-notify`; single-use claim, failed marker, notification ceiling; recipients stay private
 - [ ] 270.1-04-PLAN.md — app-shared `supportTicket` schema, `SupabaseSupportWriter`, admin writer methods, refusal code `OV107`, SQL parity test
 - [ ] 270.1-05-PLAN.md — `getEmailUrl` that always returns, `SendFallback`, the feedback form's audit defects, the writer's route id
 - [ ] 270.1-06-PLAN.md — context collector, `sessionStorage` draft, `SupportForm` and `SupportModal`, `openSupport`, the dialog in the root layout
-- [ ] 270.1-07-PLAN.md — every contact-support entry point opens the form; the error page carries it inline; privacy text; contestant a11y and fixtures follow the button
-- [ ] 270.1-08-PLAN.md — the Admin App Support page (queue, filters, resolve, delete, notification opt-in switch), nav and pending count
-- [ ] 270.1-09-PLAN.md — `support-notify`: service-role key check, one message per recipient, Reply-To only for a verified reporter, the notice template; live smoke
-- [ ] 270.1-10-PLAN.md — E2E `support-tickets` (red under a planted contact resolver) and `support-fallback` (red under a scratch edit); `admin-a11y-scan` +2
-- [ ] 270.1-11-PLAN.md — E2E `support-notify` in Mailpit (red under a merged-recipient plant)
-- [ ] 270.1-12-PLAN.md — docs (developers' and publishers' guides, Supabase README) and the database and components skills; CLAUDE.md line handed back as text
-- [ ] 270.1-13-PLAN.md — orchestrator close: numbers re-checked, gates, `270.1-full`, `270.1-full-consent-free`, `270.1-full-edge-host`, records
+- [ ] 270.1-07-PLAN.md — `ContactSupport` opens the form with the route's entity; the error page and the Help page carry it inline; the failing screens pass their failure code
+- [ ] 270.1-08-PLAN.md — the form from sign-in, forgot-password and the voter menu; privacy text; contestant a11y and fixtures follow the new controls
+- [ ] 270.1-09-PLAN.md — the Admin App Support page (queue, filters, paging, resolve, delete, notification opt-in switch), nav
+- [ ] 270.1-10-PLAN.md — `support-notify`: service-role key check, one message per recipient, Reply-To only for a verified reporter, the notice template; live smoke
+- [ ] 270.1-11-PLAN.md — E2E `support-fallback` (red under a scratch edit) and `support-tickets` (red under a planted contact resolver), chained in `PERM_CHAIN_ANCHOR`, throttle cleared before each run; `admin-a11y-scan` +2
+- [ ] 270.1-12-PLAN.md — E2E `support-notify` in Mailpit (red under a merged-recipient plant)
+- [ ] 270.1-13-PLAN.md — docs (developers' and publishers' guides, Supabase README) and the database and components skills; CLAUDE.md line handed back as text
+- [ ] 270.1-14-PLAN.md — orchestrator close: numbers re-checked, gates, throttle clear, `270.1-full`, `270.1-full-consent-free`, `270.1-full-edge-host`, records
 
 ### Phase 271: Downstream Contract and Seams
 **Goal**: A downstream repository can add its multi-project Admin UI on top of this repository without patching any upstream file, and the upstream notices when it breaks that promise.
