@@ -288,6 +288,8 @@ function fileMatch(fileName: string) {
  * `support-fallback` is in the anchor too. Its email link goes to the contact the settings row publishes, which every perm setup REPLACEs, and it shares the suite project's support throttle rows with the other support projects, so the support projects run one after another through their dependency chain, with `support-fallback` first. The spec must therefore finish before the first perm setup starts.
  *
  * `support-tickets` is in the anchor too. Its email link and its leak scan read the contact the settings row publishes, which every perm setup REPLACEs; its contestant test signs in as the editor of a candidate in the suite's project, whose candidates the head's `test-` pre-clear deletes; and it shares the suite project's support throttle rows and opt-ins with the other support projects, after `support-fallback` in their chain. The spec must therefore finish before the first perm setup starts.
+ *
+ * `support-notify` is in the anchor too. It opts in admins of the suite project and spends the suite project's mail ceiling, which the other support projects share, so it runs last in their chain, after `support-tickets`; its admins are users the head's `test-` pre-clear does not touch, but the settings row every perm setup REPLACEs decides its mail's locale and sender name. The spec must therefore finish before the first perm setup starts.
  */
 const PERM_CHAIN_ANCHOR = [
   'voter-journey',
@@ -311,6 +313,7 @@ const PERM_CHAIN_ANCHOR = [
   'voter-portrait-cache',
   'support-fallback',
   'support-tickets',
+  'support-notify',
   ...(process.env.PLAYWRIGHT_NO_A11Y ? [] : ['contestant-a11y-scan', 'admin-a11y-scan'])
 ];
 
@@ -662,6 +665,16 @@ const BASE_PROJECTS: Array<Project> = [
     fullyParallel: false,
     use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
     dependencies: ['data-setup-base', 'support-fallback']
+  },
+
+  // support-notify — LEAF. A filed ticket mails each opted-in admin once, and nobody else: through the trigger, `pg_net` and the `support-notify` Edge Function alone, a ticket in the suite's project reaches exactly its two opted-in admins, one message each with that admin alone in `To`, no Cc or Bcc and the ticket's details, an admin who is not opted in or lost their grant gets nothing, a verified reporter's address is the Reply-To, a second delivery attempt sends nothing, and a ticket in a project with no recipient stays open with nothing sent. API-only. It files two marked tickets in the suite's project and one in a second project of its own, and its hooks make its users under an address prefix of its own, end their opt-ins, delete the marked tickets through the admin RPC and the second project through the service role, remove the users and assert that nothing is left, so it has no teardown project. No browser session is used, hence the empty stored session. Its tests build on each other's tickets in one serial walk, hence `fullyParallel: false`. It is last in the support chain, after `support-tickets`, whose projects share the suite project's support throttle rows and opt-ins, and it is in `PERM_CHAIN_ANCHOR`; the reason is given there.
+  {
+    name: 'support-notify',
+    testDir: './tests/specs/support',
+    testMatch: /support-notify\.spec\.ts/,
+    fullyParallel: false,
+    use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
+    dependencies: ['data-setup-base', 'support-tickets']
   },
 
   // voter-locale-prefix — LEAF. The locale routing the hooks decide: the default locale at unprefixed addresses, every other offered locale under its prefix, and a request for the default locale's prefix landing on the unprefixed address through a 307. Reads the base dataset read-only as an anonymous visitor (no teardown of its own). Its expected locales come from the built `@openvaa/app-shared` settings, so the same spec also runs against a build whose instance overlay sets another default. `testMatch` is scoped to its one spec; sibling voter-* projects' exact testMatch excludes it.
