@@ -980,7 +980,7 @@ test.describe('contestant entity selection', () => {
         });
 
         await test.step("a second tab opens the entity's home during the count, and the count is still stored", async () => {
-          await otherTabPages.openHome(candidateB);
+          await otherTabPages.openHomeAndHydrate(candidateB);
           await otherTabLogout.expectShown();
           await otherTabLogout.expectLogoutDeadlineSet();
         });
@@ -1301,7 +1301,7 @@ test.describe('contestant entity selection', () => {
         });
 
         await test.step("a second tab opens the entity's home, where Log out is shown, and the count is still stored", async () => {
-          await otherTabPages.openHome(candidateB);
+          await otherTabPages.openHomeAndHydrate(candidateB);
           await otherTabLogout.expectShown();
           await otherTabLogout.expectLogoutDeadlineSet();
         });
@@ -1370,7 +1370,7 @@ test.describe('contestant entity selection', () => {
         });
 
         await test.step("a second tab opens the entity's home, where Log out is shown, and the count is still stored", async () => {
-          await otherTabPages.openHome(candidateB);
+          await otherTabPages.openHomeAndHydrate(candidateB);
           await otherTabLogout.expectShown();
           await otherTabLogout.expectLogoutDeadlineSet();
         });
@@ -1439,7 +1439,7 @@ test.describe('contestant entity selection', () => {
         });
 
         await test.step("a second tab opens the entity's home, where Log out is shown, and the count is still stored", async () => {
-          await otherTabPages.openHome(candidateB);
+          await otherTabPages.openHomeAndHydrate(candidateB);
           await otherTabLogout.expectShown();
           await otherTabLogout.expectLogoutDeadlineSet();
         });

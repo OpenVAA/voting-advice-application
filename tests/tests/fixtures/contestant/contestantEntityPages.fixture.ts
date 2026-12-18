@@ -11,6 +11,7 @@
  *  - homePath(entity)               — the path of the entity's home.
  *  - requestHome(entity)            — load the entity's home and assert nothing.
  *  - openHome(entity)               — load the entity's home and wait for it.
+ *  - openHomeAndHydrate(entity)     — load the entity's home in a page that runs script, wait for it to hydrate, then for the home.
  *  - openQuestion(entity, question) — load the page of one question under the entity and wait for its answer input.
  *  - reload()                       — reload the page.
  *  - followLinkInsideTheApp(address) — follow a link to the address as a navigation inside the application.
@@ -172,9 +173,17 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
     },
 
     /**
-     * Load the home of `entity`, as a new document, and wait for it. The document hydrates before the home loads its question lists in the browser, so the two waits have a budget each.
+     * Load the home of `entity`, as a new document, and wait for it.
      */
     async openHome(entity: ContestantEntity): Promise<void> {
+      await this.requestHome(entity);
+      await this.expectOnHome(entity);
+    },
+
+    /**
+     * Load the home of `entity`, as a new document in a page that runs script, and wait for it to hydrate and then for the home. A second tab's first document fetches every module of the app before the home starts loading its question lists in the browser, so the two waits have a budget each.
+     */
+    async openHomeAndHydrate(entity: ContestantEntity): Promise<void> {
       await this.requestHome(entity);
       await waitForNavigationFocusReset(page);
       await this.expectOnHome(entity);
