@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- Support tickets
 --
--- WHAT IT ADDS. public.support_tickets, one row per request for help filed in a project: a random eight-character reference and the form's client token, each unique in the project; the status (`open`, `resolved`, `spam`) and a category from a closed list; the message (1 to 4,000 characters, NULL only once purged), an optional reply address (at most 254 characters) and whether it is the signed-in reporter's own confirmed address; the reporter, NULL for an anonymous one, and an entity pair; the user agent (at most 512 characters) and a context object of at most 4,096 bytes in its text form; the notification bookkeeping (`notified_at`, `notify_state`); the resolution (`resolved_at`, `resolved_by`, a note of at most 2,000 characters) and `purged_at`. Every cap is a CHECK. Its tickets go with their project. Row-level security is on with no policy, every privilege of PUBLIC, anon, authenticated and the service role is revoked and SELECT is granted back to the service role. The row version `updated_at` moves only when an admin-facing column changes, through a trigger with a WHEN clause over those columns. public.file_support_ticket, SECURITY DEFINER, executable by anon and authenticated and not by the service role, is the table's only writer an API role can reach: it refuses a malformed argument or context with 22023, a NULL, unknown or archived project with OV105, and a caller past three tickets per ten minutes or a project past thirty per hour with OV107 (`support:` and `support-project:` keys of private.access_throttle); it answers a trap field or a fill time under three seconds with a reference and writes nothing, and a repeated client token with the first ticket's reference.
+-- WHAT IT ADDS. public.support_tickets, one row per request for help filed in a project: a random eight-character reference and the form's client token, each unique in the project; the status (`open`, `resolved`, `spam`) and a category from a closed list; the message (1 to 4,000 characters, NULL only once purged), an optional reply address (at most 254 characters) and whether it is the signed-in reporter's own confirmed address; the reporter, NULL for an anonymous one, and an entity pair; the user agent (at most 512 characters) and a context object of at most 4,096 bytes in its text form; the notification bookkeeping (`notified_at`, `notify_state`); the resolution (`resolved_at`, `resolved_by`, a note of at most 2,000 characters) and `purged_at`. Every cap is a CHECK. Its tickets go with their project. Row-level security is on with no policy, every privilege of PUBLIC, anon, authenticated and the service role is revoked and SELECT is granted back to the service role. The row version `updated_at` moves only when an admin-facing column changes, through a trigger with a WHEN clause over those columns. public.file_support_ticket, SECURITY DEFINER, executable by anon and authenticated and not by the service role, is the table's only writer an API role can reach: it refuses a malformed argument or context with 22023, a NULL, unknown or archived project with OV105, and a caller past three tickets per ten minutes or a project past thirty per hour with OV107 (`support:` and `support-project:` keys of private.access_throttle); it answers a trap field or a fill time under three seconds with a reference and writes nothing, and a repeated client token with the first ticket's reference. public.admin_support_tickets and public.admin_support_tickets_across, SECURITY DEFINER, executable by authenticated alone, answer one page of a project's tickets, or of every project in the caller's working set, oldest first, to a holder of `feedback.read`, refusing an unknown status or category with 22023 and, per project, any other caller with 42501; both build their rows with private.support_ticket_row, which no API role executes.
 --
 -- WHAT IT CHANGES. public.feedback gains the BEFORE INSERT trigger enforce_feedback_shape: a new row's rating outside 1 to 5 is refused with 23514, a description over 4,000 characters, a url over 256 and a user agent over 512 with 22023, and a client `date` more than a day from the time of the insert is stored as that time. No stored row is rewritten and no CHECK is added to the table.
 --
@@ -431,3 +431,235 @@ FROM
 CREATE TRIGGER enforce_feedback_shape
 BEFORE INSERT ON public.feedback FOR EACH ROW
 EXECUTE FUNCTION public.enforce_feedback_shape ();
+
+--------------------------------------------------------------------------------
+-- private.support_ticket_row: one ticket as the admin queue answers it
+--
+-- `{ "id", "reference", "version", "created_at", "status", "category", "message", "reply_email", "reply_verified", "reporter_signed_in", "entity", "context", "user_agent", "notified_at", "notify_state", "resolved_at", "resolution_note", "purged" }`. `version` is `to_jsonb(updated_at)`, the row version admin_resolve_support_tickets compares. `entity` is `{ "type", "id", "name" }`, the name a candidate's first and last name as one string and another entity's localized name, NULL when the entity is gone; or NULL when the ticket names none. No user id and no address but the reporter's own typed reply address is in it.
+--
+-- admin_support_tickets and admin_support_tickets_across both build their rows with it, so the two answer the same object for a ticket. It runs as its caller, those two definer functions, so no API role holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.support_ticket_row (t public.support_tickets) RETURNS jsonb LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT jsonb_build_object(
+    'id', t.id,
+    'reference', t.reference,
+    'version', to_jsonb(t.updated_at),
+    'created_at', t.created_at,
+    'status', t.status,
+    'category', t.category,
+    'message', t.message,
+    'reply_email', t.reply_email,
+    'reply_verified', t.reply_verified,
+    'reporter_signed_in', t.reporter_user_id IS NOT NULL,
+    'entity', CASE
+      WHEN t.entity_type IS NULL THEN NULL
+      ELSE jsonb_build_object(
+        'type', t.entity_type,
+        'id', t.entity_id,
+        'name', CASE t.entity_type
+          WHEN 'candidate' THEN (SELECT to_jsonb(concat_ws(' ', c.first_name, c.last_name)) FROM public.candidates c WHERE c.id = t.entity_id)
+          WHEN 'organization' THEN (SELECT o.name FROM public.organizations o WHERE o.id = t.entity_id)
+          WHEN 'faction' THEN (SELECT f.name FROM public.factions f WHERE f.id = t.entity_id)
+          WHEN 'alliance' THEN (SELECT a.name FROM public.alliances a WHERE a.id = t.entity_id)
+        END)
+    END,
+    'context', t.context,
+    'user_agent', t.user_agent,
+    'notified_at', t.notified_at,
+    'notify_state', t.notify_state,
+    'resolved_at', t.resolved_at,
+    'resolution_note', t.resolution_note,
+    'purged', t.purged_at IS NOT NULL);
+$$;
+
+-- PostgreSQL gives PUBLIC EXECUTE on every new function, and the blanket grant on the `private` schema in 301-auth-functions.sql does not reach a function defined after it, so the REVOKE names every role.
+REVOKE
+EXECUTE ON FUNCTION private.support_ticket_row (public.support_tickets)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
+-- admin_support_tickets: one page of a project's support tickets, oldest first
+--
+-- Arguments: the project; the status, null for every status or one of `open`, `resolved` and `spam`; the category, null for every category or one of the closed list; a free-text query; the offset, at least 0; and the page size, clamped to 1..50. An unknown status or category raises 22023, asked first; then a caller who does not hold `feedback.read` on the project, or a NULL project, is refused with 42501, before anything about the project is read.
+--
+-- The query matches, case-insensitively and as a literal substring compared with strpos, the reference, the ticket id, the category, the message and the reply address.
+--
+-- Returns `{ "rows", "total", "may_resolve", "opted_in", "may_opt_in", "default_locale" }`: the page, ordered by `created_at` and id, each row private.support_ticket_row's; the number of tickets that pass the filters; whether the caller may resolve and delete them, holding `feedback.manage` on the project; whether the caller has opted in to the project's ticket notifications, and whether they may, holding a direct project-admin grant on it (public.set_admin_contact_opt_in's rule); and the project's default locale. It writes nothing.
+--
+-- admin_support_tickets_across answers the same row for a ticket; 99-support-queue.test.sql pins the two equal for one project, so a change to one is a change to both.
+--
+-- SECURITY DEFINER because no API role reads public.support_tickets. `authenticated` alone holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_support_tickets (
+  p_project_id uuid,
+  p_status text,
+  p_category text,
+  p_search text,
+  p_offset integer,
+  p_limit integer
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_limit integer := LEAST(GREATEST(COALESCE(p_limit, 50), 1), 50);
+  v_offset integer := GREATEST(COALESCE(p_offset, 0), 0);
+  v_search text := NULLIF(lower(btrim(p_search)), '');
+  v_uid uuid := auth.uid();
+BEGIN
+  IF p_status IS NOT NULL AND p_status NOT IN ('open', 'resolved', 'spam') THEN
+    RAISE EXCEPTION 'admin_support_tickets: unknown status' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_category IS NOT NULL AND p_category NOT IN ('sign-in', 'registration', 'profile', 'nominations', 'results', 'technical-error', 'accessibility', 'other') THEN
+    RAISE EXCEPTION 'admin_support_tickets: unknown category' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_project_id IS NULL OR NOT COALESCE(public.user_can('project', p_project_id, 'feedback.read'), false) THEN
+    RAISE EXCEPTION 'admin_support_tickets: not permitted' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN (
+    WITH matched AS (
+      SELECT t
+      FROM public.support_tickets t
+      WHERE t.project_id = p_project_id
+        AND (p_status IS NULL OR t.status = p_status)
+        AND (p_category IS NULL OR t.category = p_category)
+        AND (v_search IS NULL OR strpos(lower(concat_ws(E'\n', t.reference, t.id::text, t.category, t.message, t.reply_email)), v_search) > 0)
+    ), page AS (
+      SELECT matched.t
+      FROM matched
+      ORDER BY (matched.t).created_at, (matched.t).id
+      LIMIT v_limit OFFSET v_offset
+    )
+    SELECT jsonb_build_object(
+      'rows', COALESCE((
+        SELECT jsonb_agg(private.support_ticket_row(page.t) ORDER BY (page.t).created_at, (page.t).id)
+        FROM page
+      ), '[]'::jsonb),
+      'total', (SELECT count(*) FROM matched),
+      'may_resolve', COALESCE(public.user_can('project', p_project_id, 'feedback.manage'), false),
+      'opted_in', EXISTS (
+        SELECT 1 FROM private.admin_contact_opt_ins o WHERE o.project_id = p_project_id AND o.user_id = v_uid
+      ),
+      'may_opt_in', EXISTS (
+        SELECT 1
+        FROM public.grants g
+        WHERE g.user_id = v_uid
+          AND g.scope = 'project'
+          AND g.role = 'admin'
+          AND g.target_id = p_project_id
+      ),
+      'default_locale', public.project_default_locale(p_project_id))
+  );
+END;
+$$;
+
+-- Supabase's default privileges grant EXECUTE on a new public function to every API role, so the REVOKE names anon and the service role as well as PUBLIC.
+REVOKE
+EXECUTE ON FUNCTION public.admin_support_tickets (uuid, text, text, text, integer, integer)
+FROM
+  PUBLIC,
+  anon,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.admin_support_tickets (uuid, text, text, text, integer, integer) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- admin_support_tickets_across: one page of support tickets over many projects, oldest first
+--
+-- Arguments: the projects, null for every project or a list (a NULL entry and a repeated id are ignored); the status, the category, the query, the offset and the page size of admin_support_tickets, with its 22023 for an unknown status or category.
+--
+-- The working set is the projects asked for where the caller holds `feedback.read`, computed once before the query. A project outside it, listed or not, existing or not, contributes no row and raises nothing, so the reply tells no one which project ids exist.
+--
+-- Returns `{ "rows", "total", "projects" }`: the page, ordered by `created_at` and id across every project of the working set, each `{ "project_id", "ticket" }`, `ticket` being private.support_ticket_row's object, which admin_support_tickets answers for the same ticket (99-support-queue.test.sql pins the two equal for one project); the number of tickets that pass the filters; and the working set, ordered by name and id, each `{ "id", "name", "default_locale", "may_resolve" }`, `may_resolve` holding `feedback.manage` there. An empty working set answers `{ "rows": [], "total": 0, "projects": [] }`. It writes nothing.
+--
+-- SECURITY DEFINER because no API role reads public.support_tickets. `authenticated` alone holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_support_tickets_across (
+  p_project_ids uuid[],
+  p_status text,
+  p_category text,
+  p_search text,
+  p_offset integer,
+  p_limit integer
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_limit integer := LEAST(GREATEST(COALESCE(p_limit, 50), 1), 50);
+  v_offset integer := GREATEST(COALESCE(p_offset, 0), 0);
+  v_search text := NULLIF(lower(btrim(p_search)), '');
+  v_projects uuid[];
+BEGIN
+  IF p_status IS NOT NULL AND p_status NOT IN ('open', 'resolved', 'spam') THEN
+    RAISE EXCEPTION 'admin_support_tickets_across: unknown status' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_category IS NOT NULL AND p_category NOT IN ('sign-in', 'registration', 'profile', 'nominations', 'results', 'technical-error', 'accessibility', 'other') THEN
+    RAISE EXCEPTION 'admin_support_tickets_across: unknown category' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT COALESCE(array_agg(p.id ORDER BY p.id), '{}')
+  INTO v_projects
+  FROM public.projects p
+  WHERE (p_project_ids IS NULL OR p.id = ANY (p_project_ids))
+    AND COALESCE(public.user_can('project', p.id, 'feedback.read'), false);
+
+  IF cardinality(v_projects) = 0 THEN
+    RETURN jsonb_build_object('rows', '[]'::jsonb, 'total', 0, 'projects', '[]'::jsonb);
+  END IF;
+
+  RETURN (
+    WITH matched AS (
+      SELECT t
+      FROM public.support_tickets t
+      WHERE t.project_id = ANY (v_projects)
+        AND (p_status IS NULL OR t.status = p_status)
+        AND (p_category IS NULL OR t.category = p_category)
+        AND (v_search IS NULL OR strpos(lower(concat_ws(E'\n', t.reference, t.id::text, t.category, t.message, t.reply_email)), v_search) > 0)
+    ), page AS (
+      SELECT matched.t
+      FROM matched
+      ORDER BY (matched.t).created_at, (matched.t).id
+      LIMIT v_limit OFFSET v_offset
+    )
+    SELECT jsonb_build_object(
+      'rows', COALESCE((
+        SELECT jsonb_agg(
+          jsonb_build_object('project_id', (page.t).project_id, 'ticket', private.support_ticket_row(page.t))
+          ORDER BY (page.t).created_at, (page.t).id)
+        FROM page
+      ), '[]'::jsonb),
+      'total', (SELECT count(*) FROM matched),
+      'projects', (
+        SELECT jsonb_agg(
+          jsonb_build_object(
+            'id', p.id,
+            'name', p.name,
+            'default_locale', public.project_default_locale(p.id),
+            'may_resolve', COALESCE(public.user_can('project', p.id, 'feedback.manage'), false))
+          ORDER BY p.name, p.id)
+        FROM public.projects p
+        WHERE p.id = ANY (v_projects)
+      ))
+  );
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.admin_support_tickets_across (uuid[], text, text, text, integer, integer)
+FROM
+  PUBLIC,
+  anon,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.admin_support_tickets_across (uuid[], text, text, text, integer, integer) TO authenticated;
