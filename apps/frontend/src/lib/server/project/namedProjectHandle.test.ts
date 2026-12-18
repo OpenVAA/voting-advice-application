@@ -30,12 +30,18 @@ function claim(scope: GrantClaim['scope'], role: GrantClaim['role']): GrantClaim
   return { scope, role, target_type: null, target_id: null };
 }
 
-function project(id: string, name: string, scope: UserProject['role']['scope'], role: UserProject['role']['role']) {
+function project(
+  id: string,
+  name: string,
+  scope: UserProject['role']['scope'],
+  role: UserProject['role']['role'],
+  status: UserProject['status'] = 'active'
+) {
   return {
     project_id: id,
     account_id: PINNED,
     name,
-    status: 'active',
+    status,
     default_locale: 'en',
     role: { scope, role },
     permissions: []
@@ -51,6 +57,7 @@ type Request = {
   config?: ProjectResolutionConfig;
   routeId?: string | null;
   pathname?: string;
+  search?: string;
   project?: string;
   session?: boolean;
   hostClass?: HostClass;
@@ -67,6 +74,7 @@ async function run({
   config = HOST,
   routeId = PROTECTED_ROUTE,
   pathname = '/admin/questions',
+  search = '',
   project: named,
   session = true,
   hostClass = config.mode === 'single' ? 'single' : 'deployment',
@@ -87,7 +95,7 @@ async function run({
     listCallerProjects
   });
   const event = {
-    url: new URL(`https://admin.z.test${pathname}`),
+    url: new URL(`https://admin.z.test${pathname}${search}`),
     route: { id: routeId },
     params: named === undefined ? {} : { project: named },
     locals: { hostClass, projectId, safeGetSession }
@@ -146,20 +154,44 @@ describe('the named-project handle in host mode', () => {
     ];
     const { response, resolve } = await run({ projects });
     expect(response.status).toBe(303);
-    expect(response.headers.get('location')).toBe(`/admin/${PROJECT_A}`);
+    expect(response.headers.get('location')).toBe(`/admin/${PROJECT_A}/questions`);
     expect(resolve).not.toHaveBeenCalled();
+  });
+
+  it('keeps the requested page and search string when it lands', async () => {
+    const projects = [project(PROJECT_A, 'Alpha', 'project', 'admin')];
+    const { response } = await run({ projects, pathname: '/admin/ext/overview', search: '?x=1' });
+    expect(response.headers.get('location')).toBe(`/admin/${PROJECT_A}/ext/overview?x=1`);
+  });
+
+  it('prefers a project that is not archived', async () => {
+    const projects = [
+      project(PROJECT_A, 'Alpha', 'project', 'admin', 'archived'),
+      project(PROJECT_B, 'Beta', 'project', 'admin')
+    ];
+    const { response } = await run({ projects });
+    expect(response.headers.get('location')).toBe(`/admin/${PROJECT_B}/questions`);
+  });
+
+  it('lands on an archived project when no other is admitted', async () => {
+    const projects = [
+      project(PROJECT_A, 'Alpha', 'project', 'admin', 'archived'),
+      project(PROJECT_B, 'Beta', 'entity', 'editor')
+    ];
+    const { response } = await run({ projects });
+    expect(response.headers.get('location')).toBe(`/admin/${PROJECT_A}/questions`);
   });
 
   it('orders projects of the same name by id', async () => {
     const projects = [project(PROJECT_B, 'Same', 'project', 'admin'), project(PROJECT_A, 'Same', 'global', 'admin')];
     const { response } = await run({ projects });
-    expect(response.headers.get('location')).toBe(`/admin/${PROJECT_A}`);
+    expect(response.headers.get('location')).toBe(`/admin/${PROJECT_A}/questions`);
   });
 
   it('does not loop: the landing target, naming a project the caller administers, resolves', async () => {
     const first = await run({ projects: [project(PROJECT_A, 'Alpha', 'project', 'admin')] });
     const location = first.response.headers.get('location')!;
-    const second = await run({ pathname: location, project: location.split('/').at(-1) });
+    const second = await run({ pathname: location, project: location.split('/')[2] });
     expect(second.resolve).toHaveBeenCalledTimes(1);
     expect(second.seenProjectId()).toBe(PROJECT_A);
   });
@@ -240,24 +272,36 @@ describe('the named-project handle in single mode', () => {
 });
 
 describe('landingPath', () => {
-  const SHAPE = /^\/([a-z]{2}(-[A-Za-z0-9]+)*\/)?admin\/[0-9a-f-]{36}$/;
+  const SHAPE = /^\/([a-z]{2}(-[A-Za-z0-9]+)*\/)?admin\/[0-9a-f-]{36}(\/[^/?]+)*\/?(\?.*)?$/;
 
   it.each([
-    ['/admin', `/admin/${PROJECT_A}`],
-    ['/admin/questions/new', `/admin/${PROJECT_A}`],
-    ['/fi/admin', `/fi/admin/${PROJECT_A}`],
-    ['//evil.example/admin', `/admin/${PROJECT_A}`],
-    ['/x/admin', `/admin/${PROJECT_A}`],
-    ['/fi/x/admin', `/admin/${PROJECT_A}`],
-    ['/%2F%2Fevil.example/admin', `/admin/${PROJECT_A}`],
-    ['/no-admin-segment', `/admin/${PROJECT_A}`]
-  ])('maps %s to %s', (pathname, expected) => {
-    const result = landingPath(pathname, PROJECT_A);
+    ['/admin', '', `/admin/${PROJECT_A}`],
+    ['/admin/', '', `/admin/${PROJECT_A}`],
+    ['/admin/questions/new', '', `/admin/${PROJECT_A}/questions/new`],
+    ['/admin/ext/overview', '?x=1', `/admin/${PROJECT_A}/ext/overview?x=1`],
+    ['/admin/ext/people/a/b', '', `/admin/${PROJECT_A}/ext/people/a/b`],
+    ['/admin', '?created=1', `/admin/${PROJECT_A}?created=1`],
+    ['/fi/admin/questions', '', `/fi/admin/${PROJECT_A}/questions`],
+    ['/fi/admin', '', `/fi/admin/${PROJECT_A}`],
+    ['/admin//evil.example', '', `/admin/${PROJECT_A}`],
+    ['/admin/..%2F..', '', `/admin/${PROJECT_A}`],
+    ['/admin/../x', '', `/admin/${PROJECT_A}`],
+    ['/admin/%5C%5Cevil.example', '', `/admin/${PROJECT_A}`],
+    ['/admin/https:/evil.example', '', `/admin/${PROJECT_A}`],
+    ['/admin/questions', '?next=//evil.example', `/admin/${PROJECT_A}`],
+    ['//evil.example/admin', '', `/admin/${PROJECT_A}`],
+    ['/x/admin', '', `/admin/${PROJECT_A}`],
+    ['/fi/x/admin', '', `/admin/${PROJECT_A}`],
+    ['/%2F%2Fevil.example/admin', '', `/admin/${PROJECT_A}`],
+    ['/no-admin-segment', '', `/admin/${PROJECT_A}`],
+    ['/no-admin-segment', '?x=1', `/admin/${PROJECT_A}`]
+  ])('maps %s%s to %s', (pathname, search, expected) => {
+    const result = landingPath(pathname, search, PROJECT_A);
     expect(result).toBe(expected);
     expect(result).toMatch(SHAPE);
   });
 
   it('throws for an id that is not a canonical uuid', () => {
-    expect(() => landingPath('/admin', 'not-a-uuid')).toThrow();
+    expect(() => landingPath('/admin', '', 'not-a-uuid')).toThrow();
   });
 });
