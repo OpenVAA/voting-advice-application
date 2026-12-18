@@ -8,7 +8,7 @@
  *
  * The three mode variables are read with plain `Deno.env.get`, so the required-variable guard sees only `SITE_URL`: which of the others is required depends on the mode, and `readFunctionMode` names the one that makes a configuration unusable.
  *
- * SHARED. The module lives in `functions/_shared/`, the directory for modules more than one function uses. `account-access`, `send-email` and `contestant-admin` import it by relative path (`../_shared/servedProjectEnv.ts`). It reads the Deno global, so it has no test beside it; the rule it wires is the pure `servedProject.ts`'s.
+ * SHARED. The module lives in `functions/_shared/`, the directory for modules more than one function uses. `account-access`, `send-email`, `contestant-admin` and `support-notify` import it by relative path (`../_shared/servedProjectEnv.ts`). It reads the Deno global, so it has no test beside it; the rule it wires is the pure `servedProject.ts`'s.
  */
 
 import { requireEnv } from './envConfig.ts';

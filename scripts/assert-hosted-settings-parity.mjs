@@ -451,7 +451,8 @@ const ROWS = [
     'the hosted settings of a new project do not hold this key, and whether the hosted API accepts it has not been observed'
   ),
   ...none('functions.identity-callback', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
-  ...none('functions.account-access', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE)
+  ...none('functions.account-access', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE),
+  ...none('functions.support-notify', ['verify_jwt'], DEPLOYED_FROM_THIS_FILE)
 ];
 
 /**
