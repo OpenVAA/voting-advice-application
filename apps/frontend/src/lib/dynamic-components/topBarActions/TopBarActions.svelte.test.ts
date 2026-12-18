@@ -1,7 +1,7 @@
 /**
  * The top-bar actions of each app, mounted for real against fake contexts and a fake `page`, with the real `Button` and the one `LogoutButton` below them, given each app's sign-out.
  *
- * What this file holds: when the header shows Log out. The action must be on and the user signed in, in either app that has one. Signed in means that `page.data` holds the session the app's outermost load provides. In the Voter App, the link to the results is disabled until results are available, and feedback and help follow their actions.
+ * What this file holds: when the header shows Log out. The action must be on and the user signed in, in either app that has one. Signed in means that `page.data` holds the session the app's outermost load provides. In the Voter App, the link to the results is disabled until results are available, and feedback, help and share follow their actions.
  *
  * It also holds what the Admin App's button does with the answer of its sign-out. After one that failed it logs, stays and shows nothing of its own, because the message comes from the Admin App's layout. It navigates nowhere itself: the Admin App's `logout` goes to the login page, and that is the admin context's to test. Two presses are one sign-out.
  */
@@ -24,6 +24,7 @@ const fake: {
   feedbackAction: Toggle;
   helpAction: Toggle;
   resultsAction: Toggle;
+  shareAction: Toggle;
   resultsAvailable: boolean;
   data: { session?: { userId: string; expiresAt: number | null } | null };
   url: URL;
@@ -32,6 +33,7 @@ const fake: {
   feedbackAction: 'hide',
   helpAction: 'hide',
   resultsAction: 'hide',
+  shareAction: 'hide',
   resultsAvailable: false,
   data: {},
   url: new URL(PAGE_ADDRESS)
@@ -81,6 +83,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
             feedback: fake.feedbackAction,
             help: fake.helpAction,
             results: fake.resultsAction,
+            share: fake.shareAction,
             return: 'hide',
             cancel: 'hide'
           }
@@ -162,6 +165,7 @@ afterEach(() => {
   fake.feedbackAction = 'hide';
   fake.helpAction = 'hide';
   fake.resultsAction = 'hide';
+  fake.shareAction = 'hide';
   fake.resultsAvailable = false;
   fake.data = {};
   fake.url = new URL(PAGE_ADDRESS);
@@ -331,5 +335,19 @@ describe('the top-bar actions — the Voter App', () => {
 
     expect(target.querySelector('[data-testid="header-feedback"]') !== null).toBe(toggle === 'show');
     expect(target.querySelector('[data-testid="header-help"]') !== null).toBe(toggle === 'show');
+  });
+
+  it.each(['show', 'hide'] as const)('share follows its action while it is %s, placed before help', (toggle) => {
+    fake.shareAction = toggle;
+    fake.helpAction = 'show';
+
+    const target = mountActions(VoterTopBarActions);
+    const share = target.querySelector('[data-testid="header-share"]');
+
+    expect(share !== null).toBe(toggle === 'show');
+    if (share) {
+      const help = target.querySelector('[data-testid="header-help"]')!;
+      expect(share.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
   });
 });
