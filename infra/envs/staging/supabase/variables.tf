@@ -88,6 +88,12 @@ variable "smtp_password" {
   default     = null
 }
 
+variable "mail_reply_to" {
+  description = "The deployment's default contact, its static admin.email as one bare address: the Reply-To of a project's mail when the project has no explicit contact; the module holds its rule. Sent to the Edge Functions as MAIL_REPLY_TO. Null sends none, and such a project's mail then has no Reply-To."
+  type        = string
+  default     = null
+}
+
 variable "public_project_id" {
   description = "Id of this deployment's project: the same value as the frontend's PUBLIC_PROJECT_ID and the one the bootstrap creates. It is not a secret."
   type        = string
