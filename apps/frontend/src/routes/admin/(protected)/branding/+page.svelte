@@ -2,15 +2,17 @@
 
 # Admin branding page
 
-The project's colours, font and images, in three groups that save and reset independently: Colours (`ColourForm`), Font (`FontForm`) and Images (four `ImageSlot`s). Each group's head says whether the app uses the default or custom values and, while it does not use the default, offers a Reset behind a dialog.
+The project's colours, font, images and partner logos, in four groups that save and reset independently: Colours (`ColourForm`), Font (`FontForm`), Images (six `ImageSlot`s) and Partner logos (`PartnerLogoList`). Each group's head says whether the app uses the default or custom values and, while it does not use the default, offers a Reset behind a dialog.
 
 - A caller without the permission sees the forbidden notice and no form; a load that failed says so and shows no group.
 - A stored member that does not validate is named in an alert above the groups, and every Save of a group it lies outside of is blocked and described by that alert: saving such a group would write the invalid member back. Saving the group that holds it replaces it.
 - Every form is enhanced: its result is announced in the page's polite status line, and a write that landed reloads the page's data while focus stays where it was. When the focused control is gone, such as a Reset that hid its button or a Remove that removed its image, focus moves to the group's heading.
+- A partner logo is saved, moved and removed one entry at a time. After a move, focus stays on the moved entry's same move button, or on its other one when the entry reached an end of the list; a refused partner file is named by its chosen name or its input's label, with the partner logo's types and size limits.
 - A refusal over a newer row reloads the data first, so every form then shows the current row and carries its version, and only then shows the changed alert and moves focus to it.
 -->
 
 <script lang="ts">
+  import { PARTNER_LOGOS_MAX, staticSettings } from '@openvaa/app-shared';
   import { tick } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
   import { IMAGE_SLOTS, issuesOutsideGroup } from '#lib/admin/branding/brandingGroups.ts';
@@ -21,10 +23,14 @@ The project's colours, font and images, in three groups that save and reset inde
     imageMaxSizeText,
     ImageSlot,
     imageTypesText,
+    PartnerLogoList,
+    partnerLogoMaxSizeText,
+    partnerLogoTypesText,
     SLOT_LABELS
   } from '#lib/admin/branding/components/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
   import { applyAction, enhance } from '$app/forms';
   import { invalidateAll } from '$app/navigation';
   import type { BrandingActionFailure, BrandingNotice } from '#lib/admin/branding/brandingAction.type.ts';
@@ -42,7 +48,7 @@ The project's colours, font and images, in three groups that save and reset inde
   const uid = $props.id();
   const invalidStoredId = `${uid}-invalid-stored`;
 
-  const GROUPS = ['colours', 'font', 'images'] as const satisfies ReadonlyArray<BrandingGroup>;
+  const GROUPS = ['colours', 'font', 'images', 'partnerLogos'] as const satisfies ReadonlyArray<BrandingGroup>;
 
   /** A group the page shows a section for. */
   type ShownGroup = (typeof GROUPS)[number];
@@ -68,6 +74,12 @@ The project's colours, font and images, in three groups that save and reset inde
       reset: 'adminApp.branding.images.reset',
       resetConfirm: 'adminApp.branding.images.resetConfirm',
       resetConfirmLabel: 'adminApp.branding.images.resetConfirmLabel'
+    },
+    partnerLogos: {
+      title: 'adminApp.branding.partnerLogos.title',
+      reset: 'adminApp.branding.partnerLogos.reset',
+      resetConfirm: 'adminApp.branding.partnerLogos.resetConfirm',
+      resetConfirmLabel: 'adminApp.branding.partnerLogos.resetConfirmLabel'
     }
   };
 
@@ -97,6 +109,9 @@ The project's colours, font and images, in three groups that save and reset inde
     dark: 'adminApp.branding.images.chooseDark'
   };
 
+  /** The partner logo actions, each of which saves one entry of the list. */
+  const PARTNER_ACTIONS = ['savePartnerLogo', 'movePartnerLogo', 'removePartnerLogo', 'removePartnerLogoImage'];
+
   /** The largest font file the server takes. */
   const FONT_MAX_SIZE = { amount: 2, unit: 'megabyte' } as const;
 
@@ -107,7 +122,7 @@ The project's colours, font and images, in three groups that save and reset inde
   let status = $state<{ text: string; error: boolean } | null>(null);
   /** Whether the last refusal was over a newer row; cleared by the next save that lands. */
   let changed = $state(false);
-  /** The form being submitted: its action, and an image save's slot. */
+  /** The form being submitted: its action, and an image save's slot or a partner logo's id (`new` for a new one). */
   let submitting = $state<string | null>(null);
   /** Counted up to draw a group's forms afresh from the reloaded data. */
   let generations = $state<Record<BrandingGroup, number>>({ colours: 0, font: 0, images: 0, partnerLogos: 0 });
@@ -159,6 +174,7 @@ The project's colours, font and images, in three groups that save and reset inde
     if (action === 'saveColours') return 'colours';
     if (action === 'saveFont') return 'font';
     if (action === 'saveImage' || action === 'removeImage') return 'images';
+    if (PARTNER_ACTIONS.includes(action)) return 'partnerLogos';
     const group = formData.get('group');
     return GROUPS.find((each) => each === group);
   }
@@ -168,16 +184,41 @@ The project's colours, font and images, in three groups that save and reset inde
   }
 
   /** The name of a refused file: the chosen file's own, else its input's label. */
-  function fileName(file: string | undefined, formData: FormData): string {
+  function fileName(file: string | undefined, formData: FormData, action: string): string {
     if (!file) return '';
     const posted = formData.get(file);
     if (posted instanceof File && posted.name) return posted.name;
+    if (PARTNER_ACTIONS.includes(action)) return partnerFileLabel(file);
     const label = FONT_FILE_LABELS[file] ?? IMAGE_VARIANT_LABELS[file];
     return label ? t(label) : file;
   }
 
+  /** The label of a partner logo's file input: `light`, `dark`, or `locale.<code>.light` or `.dark`. */
+  function partnerFileLabel(file: string): string {
+    if (file === 'light') return t('adminApp.branding.partnerLogos.light');
+    if (file === 'dark') return t('adminApp.branding.partnerLogos.dark');
+    const match = /^locale\.([^.]+)\.(light|dark)$/.exec(file);
+    if (!match || !staticSettings.supportedLocales.some(({ code }) => code === match[1])) return file;
+    const language = t(assertTranslationKey(`lang.${match[1]}`));
+    return t(
+      match[2] === 'light' ? 'adminApp.branding.partnerLogos.localeLight' : 'adminApp.branding.partnerLogos.localeDark',
+      { language }
+    );
+  }
+
+  /** Whether the posted file is an SVG, whose partner logo limit is lower. */
+  function isSvgFile(file: string | undefined, formData: FormData): boolean {
+    const posted = file ? formData.get(file) : null;
+    return posted instanceof File && (posted.type === 'image/svg+xml' || /\.svg$/i.test(posted.name));
+  }
+
   /** Announce a refused action. */
-  function announceRefusal(body: BrandingActionFailure | undefined, status: number, formData: FormData): void {
+  function announceRefusal(
+    body: BrandingActionFailure | undefined,
+    status: number,
+    formData: FormData,
+    action: string
+  ): void {
     switch (body?.type) {
       case 'forbidden':
         return announce('adminApp.branding.refusals.forbidden', true);
@@ -188,18 +229,23 @@ The project's colours, font and images, in three groups that save and reset inde
       case 'invalidStored':
         return announce('adminApp.branding.refusals.invalidStored', true);
       case 'file': {
-        const file = fileName(body.file, formData);
+        const file = fileName(body.file, formData, action);
         const slot = isImageSlot(body.slot) ? body.slot : undefined;
+        const partner = PARTNER_ACTIONS.includes(action);
         switch (body.reason) {
           case 'fileType':
             return announce('adminApp.branding.refusals.fileType', true, {
               file,
-              types: slot ? imageTypesText(slot, ctx.locale) : 'WOFF2'
+              types: partner ? partnerLogoTypesText(ctx.locale) : slot ? imageTypesText(slot, ctx.locale) : 'WOFF2'
             });
           case 'fileSize':
             return announce('adminApp.branding.refusals.fileSize', true, {
               file,
-              size: slot ? imageMaxSizeText(slot, ctx.locale) : formatSize(FONT_MAX_SIZE, ctx.locale)
+              size: partner
+                ? partnerLogoMaxSizeText(ctx.locale, isSvgFile(body.file, formData))
+                : slot
+                  ? imageMaxSizeText(slot, ctx.locale)
+                  : formatSize(FONT_MAX_SIZE, ctx.locale)
             });
           case 'svgUnsafe':
             return announce('adminApp.branding.refusals.svgUnsafe', true, { file });
@@ -234,7 +280,19 @@ The project's colours, font and images, in three groups that save and reset inde
     const name = action.search.replace(/^\?\//, '');
     const group = groupOf(name, formData);
     const slot = formData.get('slot');
-    submitting = name === 'saveImage' ? `${name}:${slot}` : name;
+    const partnerId = formData.get('id');
+    submitting =
+      name === 'saveImage'
+        ? `${name}:${slot}`
+        : name === 'savePartnerLogo'
+          ? `${name}:${typeof partnerId === 'string' && partnerId ? partnerId : 'new'}`
+          : name === 'movePartnerLogo' || name === 'removePartnerLogo'
+            ? `${name}:${partnerId}`
+            : name;
+    const moved =
+      name === 'movePartnerLogo' && typeof partnerId === 'string'
+        ? { id: partnerId, direction: formData.get('direction') === 'up' ? 'up' : 'down' }
+        : undefined;
     return async ({ result, formElement }) => {
       submitting = null;
       if (result.type === 'redirect') return applyAction(result);
@@ -245,7 +303,7 @@ The project's colours, font and images, in three groups that save and reset inde
         changed = false;
         if (name === 'saveFont' || name === 'saveImage') clearFiles(formElement, name === 'saveFont');
         await invalidateAll();
-        if (name === 'reset' && group) generations[group]++;
+        if ((name === 'reset' || name === 'savePartnerLogo') && group) generations[group]++;
         const notice = result.data?.notice as BrandingNotice | undefined;
         if (notice && Object.hasOwn(NOTICE_KEYS, notice))
           announce(
@@ -254,6 +312,7 @@ The project's colours, font and images, in three groups that save and reset inde
             notice === 'imageSaved' && isImageSlot(slot) ? { slot: t(SLOT_LABELS[slot].name) } : undefined
           );
         await tick();
+        if (moved) focusMoved(moved.id, moved.direction);
         const focused = document.activeElement;
         if (group && (!focused || focused === document.body || !focused.isConnected))
           document.getElementById(headingId(group))?.focus();
@@ -274,8 +333,20 @@ The project's colours, font and images, in three groups that save and reset inde
         }
         return;
       }
-      announceRefusal(body, result.status, formData);
+      announceRefusal(body, result.status, formData, name);
     };
+  }
+
+  /** Focus the moved entry's move button of the direction it moved, or its other one when the entry reached that end. */
+  function focusMoved(id: string, direction: string): void {
+    const entry = [...document.querySelectorAll<HTMLElement>('[data-partner-id]')].find(
+      (element) => element.dataset.partnerId === id
+    );
+    const other = direction === 'up' ? 'down' : 'up';
+    (
+      entry?.querySelector<HTMLElement>(`[data-testid="branding-partner-logo-${direction}"]`) ??
+      entry?.querySelector<HTMLElement>(`[data-testid="branding-partner-logo-${other}"]`)
+    )?.focus();
   }
 </script>
 
@@ -400,6 +471,29 @@ The project's colours, font and images, in three groups that save and reset inde
                 blockedReasonId={blockedReasonOf('images')}
                 {submit} />
             {/each}
+          {/key}
+        </section>
+
+        <section
+          aria-labelledby={headingId('partnerLogos')}
+          class="gap-lg flex flex-col"
+          data-testid="branding-partner-logos">
+          {@render groupHead(
+            'partnerLogos',
+            editor.customized.partnerLogos
+              ? t('adminApp.branding.partnerLogos.current.custom', { count: editor.partnerLogos.length })
+              : t('adminApp.branding.partnerLogos.current.default'),
+            editor.customized.partnerLogos
+          )}
+          <p class="text-secondary text-sm">{t('adminApp.branding.partnerLogos.info')}</p>
+          {#key generations.partnerLogos}
+            <PartnerLogoList
+              entries={editor.partnerLogos}
+              version={editor.version}
+              {submitting}
+              blockedReasonId={blockedReasonOf('partnerLogos')}
+              {submit}
+              max={PARTNER_LOGOS_MAX} />
           {/key}
         </section>
       </div>
