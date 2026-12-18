@@ -140,6 +140,10 @@
     {
       "file": "00034_account_mail_branding.sql",
       "sha256": "f5ab8f6fbe7fbdd8eeb5bb6bcbdbd643af4baeaee80b275a329957ea8a56644f"
+    },
+    {
+      "file": "00035_public_posters.sql",
+      "sha256": "9a9a15b7a87edbafca9477b713a229a1048dfa22843ae82fd0f63ca94827c16e"
     }
   ]
 }
