@@ -206,7 +206,7 @@ export class ContestantContextProvider implements ContestantContext {
   // Follows the route params alone, not `selectedEntity`: a URL that names an entity keeps its own home link whether or not the list holds that entity.
   #homeRoute = $derived(this.#getRoute.current(contestantHomeRoute(page.params)));
 
-  // The ids of the questions the entity load last served, which a reload replaces. The data root keeps every question it was once given, so it still holds one made a draft since; the store and the question lists both keep to this set. `undefined` when there is none.
+  // The ids of the questions the entity load last served, which a reload replaces. The data root keeps every question it was once given, so it still holds one made a draft since; the store and the question lists both keep to this set. A served list with no question gives an empty set, so nothing is kept; `undefined`, which keeps every question, only when the page holds no question data and the data root holds no question.
   #servedQuestionIds = $derived.by<ReadonlySet<Id> | undefined>(() => {
     const served = page.data.questionData as DPDataType['questions'] | Error | undefined;
     if (served && !(served instanceof Error)) return new Set(served.questions.map(({ id }) => id));

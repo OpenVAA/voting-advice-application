@@ -500,6 +500,7 @@ describe('contestantContext — the questions the store saves answers to', () =>
     world.userData = makeUserData({ type: 'candidate' });
     const built = await construct();
     cleanup = built.cleanup;
+    expect(ids(built.provider.opinionQuestions)).toEqual(['q-drafted']);
 
     page.data = { questionData: { categories: [], questions: [] } };
     flushSync();
