@@ -9,6 +9,7 @@
 import { ADMIN_GRANTS, hasAnyGrant } from '#lib/auth/index.ts';
 import { isLocale } from '#lib/paraglide/runtime.js';
 import { isProtectedRoute, routeHostClass, safeRedirectTarget } from '#lib/routes/index.ts';
+import { refuse } from '#lib/server/http/refuse.ts';
 import { normaliseProjectId } from '#lib/utils/projectId.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
 import { listNamedProjectCallerProjects, readNamedProjectGrants } from './namedProjectGrants';
@@ -141,15 +142,6 @@ export function landingPath(pathname: string, search: string, projectId: string)
   const rest = segments.slice(adminAt + 1).join('/');
   if (!safeRedirectTarget(`admin${rest ? `/${rest}` : ''}${search}`)) return home;
   return `${home}${rest ? `/${rest}` : ''}${search}`;
-}
-
-/**
- * A bare refusal, with no body.
- * @param status - The status.
- * @returns The response.
- */
-function refuse(status: 404 | 503): Response {
-  return new Response(null, { status });
 }
 
 /** The handle over this server's configuration and route table, admitting a named project on a central route with an admin grant. */

@@ -7,6 +7,7 @@
  */
 import { log } from '@openvaa/app-shared';
 import { createDataProvider, createSupabaseAnonClient, reportPublicAnalyticsRefusal } from '#lib/api/dataProvider.ts';
+import { withSignal } from '#lib/server/http/withSignal.ts';
 import type { ProjectAnalyticsSettings } from '#lib/analytics/effectiveProjection.ts';
 import type { ParseIssue } from '#lib/api/dataProvider.ts';
 
@@ -178,18 +179,6 @@ export function createReportingRead(
     }
     return settings;
   };
-}
-
-/**
- * A `fetch` whose every request is also abandoned when `signal` aborts.
- * @param base - The `fetch` to call.
- * @param signal - The signal to add to each request's own, if any.
- * @returns The bound `fetch`, or `base` itself when there is no signal.
- */
-function withSignal(base: typeof fetch, signal: AbortSignal | undefined): typeof fetch {
-  if (!signal) return base;
-  return (input, init) =>
-    base(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, signal]) : signal });
 }
 
 /** This server's memo of each project's analytics settings, read with the anonymous client through a provider built for the project asked about. */
