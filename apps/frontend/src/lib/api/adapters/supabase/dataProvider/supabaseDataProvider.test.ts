@@ -939,6 +939,79 @@ describe('SupabaseDataProvider', () => {
       expect(result.poster?.url).toBe('http://localhost:54321/storage/v1/object/public/public-assets/proj/poster.jpg');
     });
 
+    it('resolves the admin poster, the share image and the partner logos in the requested locale', async () => {
+      mockSupabase._mockResponses['app_settings'] = {
+        data: {
+          customization: {
+            adminPoster: { path: 'proj/admin.png', pathDark: 'proj/admin-dark.png', alt: { en: 'Admin EN' } },
+            shareImage: { path: 'proj/share.png', alt: { en: 'Share EN', fi: 'Share FI' } },
+            partnerLogos: [
+              {
+                id: '1b4e28ba-2fa1-41d2-883f-0016d3cca427',
+                path: 'proj/eu-en.png',
+                byLocale: { fi: { path: 'proj/eu-fi.png' } },
+                alt: { en: 'EU EN', fi: 'EU FI' },
+                href: 'https://european-union.europa.eu/'
+              },
+              { id: '6fa459ea-ee8a-4ca4-894e-db77e160355e', path: 'proj/partner.svg' }
+            ]
+          }
+        },
+        error: null
+      };
+      const fiProvider = new SupabaseDataProvider({
+        fetch: vi.fn(),
+        client: asSupabaseMock(mockSupabase),
+        locale: 'fi',
+        defaultLocale: 'en'
+      });
+
+      const result = await fiProvider.getAppCustomization();
+
+      const storage = 'http://localhost:54321/storage/v1/object/public/public-assets';
+      expect(result.adminPoster?.url).toBe(`${storage}/proj/admin.png`);
+      expect(result.adminPoster?.urlDark).toBe(`${storage}/proj/admin-dark.png`);
+      expect(result.adminPoster?.alt).toBe('Admin EN');
+      expect(result.shareImage?.url).toBe(`${storage}/proj/share.png`);
+      expect(result.shareImage?.alt).toBe('Share FI');
+      expect(result.partnerLogos).toEqual([
+        {
+          id: '1b4e28ba-2fa1-41d2-883f-0016d3cca427',
+          url: `${storage}/proj/eu-fi.png`,
+          alt: 'EU FI',
+          href: 'https://european-union.europa.eu/'
+        },
+        { id: '6fa459ea-ee8a-4ca4-894e-db77e160355e', url: `${storage}/proj/partner.svg`, alt: '' }
+      ]);
+    });
+
+    it('drops partner logos with a link that is not an http(s) URL alone, with one parse-failure record', async () => {
+      mockSupabase._mockResponses['app_settings'] = {
+        data: {
+          customization: {
+            publisherName: { en: 'Publisher EN' },
+            shareImage: { path: 'proj/share.png' },
+            partnerLogos: [
+              { id: '1b4e28ba-2fa1-41d2-883f-0016d3cca427', path: 'proj/eu.png', href: 'javascript:alert(1)' }
+            ]
+          }
+        },
+        error: null
+      };
+
+      const { result, records } = await withCapturedLogs(() => provider.getAppCustomization());
+
+      expect(result.partnerLogos).toBeUndefined();
+      expect(result.publisherName).toBe('Publisher EN');
+      expect(result.shareImage?.url).toBe(
+        'http://localhost:54321/storage/v1/object/public/public-assets/proj/share.png'
+      );
+      expect(records).toHaveLength(1);
+      expect(records[0].msg).toBe(CUSTOMIZATION_PARSE_FAILURE_MESSAGE);
+      const issues = records[0].attributes?.issues as Array<string>;
+      expect(issues.every((issue) => issue.split('.')[0] === 'partnerLogos')).toBe(true);
+    });
+
     it('localizes translationOverrides (each override value is a LocalizedString)', async () => {
       mockSupabase._mockResponses['app_settings'] = {
         data: {
@@ -1253,15 +1326,36 @@ describe('SupabaseDataProvider', () => {
         expect(records[0].attributes?.issues).toEqual(['theme']);
       });
 
-      it('copies no customization member of a closed project beyond the five branding ones', async () => {
+      it('resolves the four public images of a closed project', async () => {
+        mockClosedProject(
+          publicAnswer({
+            poster: { path: 'proj/poster.jpg', alt: { en: 'Poster EN' } },
+            contestantPoster: { path: 'proj/cand.png' },
+            adminPoster: { path: 'proj/admin.png', pathDark: 'proj/admin-dark.png' },
+            shareImage: { path: 'proj/share.png', alt: { en: 'Share EN' } }
+          })
+        );
+
+        const { result, records } = await withCapturedLogs(() => provider.getAppCustomization());
+
+        expect(result.poster?.url).toBe(`${STORAGE}/proj/poster.jpg`);
+        expect(result.poster?.alt).toBe('Poster EN');
+        expect(result.contestantPoster?.url).toBe(`${STORAGE}/proj/cand.png`);
+        expect(result.adminPoster?.urlDark).toBe(`${STORAGE}/proj/admin-dark.png`);
+        expect(result.shareImage?.url).toBe(`${STORAGE}/proj/share.png`);
+        expect(result.shareImage?.alt).toBe('Share EN');
+        expect(records).toHaveLength(0);
+      });
+
+      it('copies no customization member of a closed project beyond the nine public ones', async () => {
         mockClosedProject(
           publicAnswer({
             publisherName: { en: 'Publisher EN' },
             publisherLogo: null,
             poster: { path: 'proj/poster.jpg' },
-            contestantPoster: { path: 'proj/cand.png' },
             translationOverrides: { 'common.appTitle': { en: 'Leaked' } },
-            contestantAppFAQ: [{ question: { en: 'Q' }, answer: { en: 'A' } }]
+            contestantAppFAQ: [{ question: { en: 'Q' }, answer: { en: 'A' } }],
+            partnerLogos: [{ id: '1b4e28ba-2fa1-41d2-883f-0016d3cca427', path: 'proj/eu.png' }]
           })
         );
 
@@ -1269,10 +1363,10 @@ describe('SupabaseDataProvider', () => {
 
         expect(result.publisherName).toBe('Publisher EN');
         expect(result.publisherLogo).toBeUndefined();
-        expect(result.poster).toBeUndefined();
-        expect(result.contestantPoster).toBeUndefined();
+        expect(result.poster?.url).toBe(`${STORAGE}/proj/poster.jpg`);
         expect(result.translationOverrides).toBeUndefined();
         expect(result.contestantAppFAQ).toBeUndefined();
+        expect(result.partnerLogos).toBeUndefined();
         expect(records).toHaveLength(0);
       });
 
