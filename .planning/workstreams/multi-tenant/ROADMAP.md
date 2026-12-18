@@ -332,7 +332,17 @@ Plans:
   1. A documented contract states what a downstream adds (routes under a reserved prefix, Admin navigation entries, message namespaces, settings keys, static assets) and that it never patches upstream files; a guard fails when a contract surface changes shape without its documentation, seen failing on a planted change.
   2. A downstream registers Admin App routes, navigation entries and the Admin App's project selection without editing an upstream file.
   3. A minimal downstream fixture in this repository's tests adds an Admin page, a navigation entry and a message namespace, and calls ACC-01 and ACC-04 through the admin writer; it builds and passes its own E2E project. The phase closes on a green full E2E run.
-**Plans**: TBD
+**Plans**: 10 plans
+- [ ] 271-01-PLAN.md — the overlay directory (`OPENVAA_INSTANCE_DIR`), the contract constants, the extension scanner and Vite plugin, the `$extension`/`$extension-server` aliases and types
+- [ ] 271-02-PLAN.md — the `/admin/[[project]]/ext/<page>` dispatcher (admission and gated actions), downstream nav entries and the project selection slot, WR-03
+- [ ] 271-03-PLAN.md — `ext.` message namespaces in the overlay and the widened `t`
+- [ ] 271-04-PLAN.md — the `ext` settings member and `/ext/` static assets
+- [ ] 271-05-PLAN.md — the landing keeps the deep link and prefers a live project (WR-08, IN-04); IN-02, IN-03, IN-05
+- [ ] 271-06-PLAN.md — the downstream contract page and the guard that holds it to the code (seen failing on a plant)
+- [ ] 271-07-PLAN.md — a minimal downstream fixture that uses every seam and builds
+- [ ] 271-08-PLAN.md — the fixture's opt-in E2E project, red then green
+- [ ] 271-09-PLAN.md — guides and the components skill; the CLAUDE.md proposal handed back
+- [ ] 271-10-PLAN.md — close: gates, fixture build, `271-full`, `271-full-downstream`, `271-full-consent-free`, records
 **UI hint**: yes
 
 ### Phase 272: Central Bank-ID Callback and Multi-Host Probes
@@ -419,7 +429,7 @@ Plans:
 | 269. StaticSettings Pruned | v2.22 | 5/TBD | Round 1 complete (STATIC-02/03/06); STATIC-04/05 held on v2.20 BRAND-01/02 | - |
 | 270. Edge Functions per Project | v2.22 | 10/10 | Complete | 2026-12-18 |
 | 270.1. Support Tickets | v2.22 | 14/14 | Complete | 2026-12-18 |
-| 271. Downstream Contract and Seams | v2.22 | 0/TBD | Not started | - |
+| 271. Downstream Contract and Seams | v2.22 | 0/10 | Planned | - |
 | 272. Central Bank-ID Callback and Multi-Host Probes | v2.22 | 0/TBD | Not started | - |
 | 273. Two-Project Isolation Proof | v2.22 | 0/TBD | Not started | - |
 | 274. Multi-Tenant Sign-off, Upgrade Proof and Docs | v2.22 | 0/TBD | Not started | - |
