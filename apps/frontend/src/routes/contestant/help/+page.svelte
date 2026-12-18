@@ -33,8 +33,8 @@ Shows a FAQ and the support section, which holds the support form inline and car
   const entity = $derived(
     supportEntityOf(page.url.searchParams.get('entityType'), page.url.searchParams.get('entityId'))
   );
-  // user is a reactive accessor: read via ctx.user inside $derived, never destructure.
-  const replyEmail = $derived(ctx.user?.email || undefined);
+  // user is a reactive accessor: read via ctx.user inside $derived, never destructure. Outside the protected tree it is unset, so the page's own load supplies the signed-in user's address.
+  const replyEmail = $derived(ctx.user?.email || page.data.replyEmail || undefined);
 </script>
 
 <MainContent title={t('contestantApp.help.title')}>
