@@ -199,6 +199,8 @@ const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
       const supportControl = note.getByRole('button', { name: 'contact support', exact: true });
       await expect(supportControl).toHaveCount(1);
       const supportDialog = page.getByRole('dialog', { name: 'Contact support', exact: true });
+      // The control is server-rendered without its handler, so a press before hydration opens nothing.
+      await waitForNavigationFocusReset(page);
       await supportControl.click();
       await expect(supportDialog.getByTestId('support-form')).toBeVisible();
       await page.keyboard.press('Escape');
