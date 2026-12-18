@@ -1,0 +1,226 @@
+{
+  "adminApp.branding": {
+    "changed": "Keegi teine muutis kujundust sel ajal, kui sina seda muutsid. Lehel on nüüd kehtivad seaded: tee oma muudatused uuesti ja salvesta.",
+    "colours": {
+      "advanced": {
+        "dark": "Tumeda teema asendused",
+        "info": "Kõik ülejäänud värvid arvutatakse ülaltoodud värvidest. Sisesta siia väärtus, et seda arvutatud värvi asemel kasutada. Asendatud värvide kontrastsust kontrollitakse nagu teistelgi. Jäta väli tühjaks, et arvutatud värv alles jääks. Iga välja nimi on värvi tehniline nimi, sama mis kontrastsuse kontrollis ja imporditud seadetes.",
+        "light": "Heleda teema asendused",
+        "title": "Täpsemad seaded: asenda arvutatud värvid"
+      },
+      "current": {
+        "custom": "Rakendus kasutab kohandatud värve.",
+        "default": "Rakendus kasutab vaikevärve."
+      },
+      "dark": {
+        "custom": "Määran tumedad värvid ise",
+        "derived": "Tuletatakse heledatest värvidest (soovitatav)",
+        "derivedNote": "Tumedad värvid arvutatakse heledatest värvidest. Allolev kontrastsuse kontroll hõlmab ka neid.",
+        "legend": "Tumeda teema värvid"
+      },
+      "errors": {
+        "required": "Sisesta värv."
+      },
+      "keys": {
+        "accent": "Rõhuvärv",
+        "accentInfo": "Üksikasjad, mis peavad põhivärvist eristuma.",
+        "base100": "Taustavärv",
+        "base100Info": "Lehe taust. Tekst kuvatakse selle peal.",
+        "neutral": "Neutraalne värv",
+        "neutralInfo": "Tumedad tekstilaadsed elemendid ja piirjooned.",
+        "primary": "Põhivärv",
+        "primaryInfo": "Nupud, lingid ja esiletõstud.",
+        "secondary": "Teisene värv",
+        "secondaryInfo": "Teisene tekst ja vähem silmapaistvad juhtelemendid.",
+        "tint": "Toon",
+        "tintInfo": "Varjutatud taustade värvitoon. Jäta tühjaks, et kasutada põhivärvi.",
+        "warning": "Hoiatusvärv",
+        "warningInfo": "Hoiatused ja vead."
+      },
+      "light": {
+        "legend": "Hele teema"
+      },
+      "reset": "Taasta vaikevärvid",
+      "resetConfirm": "Kas taastada vaikevärvid? Valijad näevad vaikevärve järgmisel korral, kui nad rakenduse avavad.",
+      "resetConfirmLabel": "Taasta värvid",
+      "save": "Salvesta värvid",
+      "title": "Värvid"
+    },
+    "contrast": {
+      "allPass": "Kõigil {count} värvipaaril on mõlemas teemas piisav kontrastsus.",
+      "announceFailing": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Üks värvipaar ei läbi kontrastsuse kontrolli.",
+            "count=*": "{count} värvipaari ei läbi kontrastsuse kontrolli."
+          }
+        }
+      ],
+      "announcePass": "Kõik värvipaarid läbivad kontrastsuse kontrolli.",
+      "caption": [
+        {
+          "declarations": ["input failing", "input scheme", "input total"],
+          "selectors": ["failing"],
+          "match": {
+            "failing=1": "{scheme}: 1 paar {total}-st ei läbi kontrolli",
+            "failing=*": "{scheme}: {failing} paari {total}-st ei läbi kontrolli"
+          }
+        }
+      ],
+      "captionPass": "{scheme}: kõik {total} paari läbivad kontrolli",
+      "columns": {
+        "minimum": "Nõutav",
+        "pair": "Paar",
+        "ratio": "Kontrastsus",
+        "result": "Tulemus",
+        "sample": "Näidis"
+      },
+      "fail": "Ei läbi",
+      "failing": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Ühel värvipaaril ei ole piisavat kontrastsust. Muuda enne salvestamist värve:",
+            "count=*": "{count} värvipaaril ei ole piisavat kontrastsust. Muuda enne salvestamist värve:"
+          }
+        }
+      ],
+      "failingPair": "{scheme}: {foreground} taustal {background} on {ratio}:1; nõutav on {minimum}:1.",
+      "overridden": "({key} on asendatud)",
+      "pairName": "{foreground} taustal {background}",
+      "pass": "Läbib",
+      "region": "Kontrastsuspaarid, {scheme}",
+      "schemes": {
+        "dark": "Tume teema",
+        "darkDerived": "Tume teema (tuletatud)",
+        "light": "Hele teema"
+      },
+      "showDark": "Näita kõiki paare, tume teema",
+      "showDarkDerived": "Näita kõiki paare, tume teema (tuletatud)",
+      "showLight": "Näita kõiki paare, hele teema",
+      "title": "Kontrastsuse kontroll",
+      "waiting": "Paranda ülal märgitud värvid, et näha kontrastsuse kontrolli."
+    },
+    "font": {
+      "current": {
+        "default": "Rakendus kasutab vaikefonti.",
+        "stylesheet": "Rakendus kasutab fonti {family}, mis laaditakse aadressilt {host}.",
+        "upload": [
+          {
+            "declarations": ["input count", "input family"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Rakendus kasutab fonti {family}, ühest üleslaaditud failist.",
+              "count=*": "Rakendus kasutab fonti {family}, {count} üleslaaditud failist."
+            }
+          }
+        ]
+      },
+      "family": "Fondi nimi",
+      "familyInfo": "Fondiperekonna nimi, näiteks Source Sans 3.",
+      "files": {
+        "bold": "Paks (700)",
+        "boldInfo": "Pole vaja, kui tavaline fail on muutuv font, mis katab kaalud 400 kuni 700.",
+        "boldItalic": "Paks kaldkiri (valikuline)",
+        "info": "Ainult WOFF2-failid, igaüks kuni 2 MB.",
+        "italic": "Kaldkiri (valikuline)",
+        "regular": "Tavaline (400)"
+      },
+      "reset": "Taasta vaikefont",
+      "resetConfirm": "Kas taastada vaikefont? Üleslaaditud fondifailid kustutatakse.",
+      "resetConfirmLabel": "Taasta font",
+      "save": "Salvesta font",
+      "source": {
+        "legend": "Allikas",
+        "stylesheet": "Laadi stiililehe URL-ilt",
+        "upload": "Laadi fondifailid üles"
+      },
+      "style": {
+        "info": "Valib varufondi, mida näidatakse fondi laadimise ajal.",
+        "legend": "Stiil",
+        "sans": "Seriifideta",
+        "serif": "Seriifidega"
+      },
+      "stylesheet": {
+        "info": "Fondi deklareeriva CSS-faili https-aadress, näiteks fonditeenusest.",
+        "privacy": "Font laaditakse siis teiselt veebisaidilt iga kord, kui keegi rakenduse avab, ja see sait näeb tema IP-aadressi. Fondifailide üleslaadimine väldib seda.",
+        "url": "Stiililehe URL"
+      },
+      "title": "Font"
+    },
+    "images": {
+      "alt": {
+        "info": "Kirjelda pilti neile, kes seda ei näe. Jäta tühjaks, kui pilt on ainult kaunistus.",
+        "legend": "Alternatiivtekst"
+      },
+      "chooseDark": "Vali tume pilt",
+      "chooseLight": "Vali hele pilt",
+      "current": {
+        "custom": "Rakendus kasutab mõnda kohandatud pilti.",
+        "default": "Rakendus kasutab vaikepilte."
+      },
+      "dark": "Tume (valikuline)",
+      "darkNeedsLight": "Lisa kõigepealt hele pilt.",
+      "light": "Hele",
+      "remove": "Eemalda",
+      "removeDark": "Eemalda tume pilt",
+      "removeDarkConfirm": "Kas eemaldada tume pilt? Tumedas režiimis kasutatakse siis heledat pilti.",
+      "removeLight": "Eemalda hele pilt",
+      "removeLightConfirm": "Kas eemaldada hele pilt?",
+      "removeLightWithDarkConfirm": "Kas eemaldada hele pilt? Ka tume pilt eemaldatakse.",
+      "removeVariant": "Eemalda {slot}, {variant}",
+      "reset": "Taasta vaikepildid",
+      "resetConfirm": "Kas taastada kõik vaikepildid? Üleslaaditud logod, saidi ikoonid ja avalehtede pildid kustutatakse.",
+      "resetConfirmLabel": "Taasta pildid",
+      "save": "Salvesta: {slot}",
+      "sizeInfo": "Kuni {size}.",
+      "sizeInfoSvg": "Kuni {size}; SVG-failid kuni {svgSize}.",
+      "slots": {
+        "contestantPoster": "Kandidaadirakenduse avalehe pilt",
+        "contestantPosterInfo": "Kuvatakse kandidaadirakenduse avalehel. PNG, JPEG või WebP.",
+        "favicon": "Saidi ikoon",
+        "faviconInfo": "Brauseri vahekaardi väike ikoon. Kõige paremini sobib ruudukujuline pilt. PNG, JPEG, WebP või SVG.",
+        "logo": "Logo",
+        "logoInfo": "Kuvatakse iga rakenduse ülaribal. PNG, JPEG, WebP või SVG.",
+        "logoMailInfo": "Konto e-kirjades kuvatakse hele logo, kui see on PNG-, JPEG- või WebP-fail. SVG-logo korral kuvatakse e-kirjas selle asemel rakenduse nimi.",
+        "poster": "Valijarakenduse avalehe pilt",
+        "posterInfo": "Kuvatakse valijarakenduse avalehel. PNG, JPEG või WebP."
+      },
+      "title": "Pildid",
+      "variants": {
+        "dark": "tume",
+        "light": "hele"
+      }
+    },
+    "intro": "Muuda selle valimise rakenduste värve, fonti ja pilte. Salvestatud muudatused jõustuvad kohe: valijad näevad neid järgmisel korral, kui nad rakenduse avavad.",
+    "loadFailed": "Kujunduse seadeid ei õnnestunud laadida. Proovimiseks laadi leht uuesti.",
+    "notices": {
+      "coloursSaved": "Värvid salvestati. Valijad näevad neid järgmisel korral, kui nad rakenduse avavad.",
+      "fontSaved": "Font salvestati. Valijad näevad seda järgmisel korral, kui nad rakenduse avavad.",
+      "imageRemoved": "Pilt eemaldati.",
+      "imageSaved": "Salvestatud: {slot}.",
+      "resetColours": "Vaikevärvid taastati.",
+      "resetFont": "Vaikefont taastati.",
+      "resetImages": "Vaikepildid taastati."
+    },
+    "refusals": {
+      "contrast": "Värvide kontrastsus ei ole piisav, seega neid ei salvestatud. Vaata kontrastsuse kontrolli.",
+      "failure": "Midagi läks valesti ja midagi ei salvestatud. Proovi uuesti; kui see kordub, võta ühendust tehnilise toega.",
+      "fileSize": "{file} on suurem kui {size}. Vali väiksem fail või tihenda pilti.",
+      "fileType": "{file} ei ole lubatud failitüüp. Kasuta vormingut {types}.",
+      "fontFile": "{file} ei ole WOFF2-fondifail või seda ei saa lugeda. Teisenda see WOFF2-vormingusse ja laadi uuesti üles.",
+      "fontWeights": "Failides ei ole nii tavalist (400) kui ka paksu (700) kaalu. Lisa puuduv fail või laadi üles muutuv font, mis katab mõlemad.",
+      "forbidden": "Sul ei ole õigust selle projekti kujundust muuta. Küsi projekti administraatorilt või toimetajalt.",
+      "invalid": "Mõnda väärtust ei aktsepteeritud. Kontrolli ülal märgitud välju.",
+      "invalidMember": "{member}: {problem}",
+      "invalidStored": "Salvestatud seadetes on kehtetuid väärtusi, seega neid muudatusi ei saa salvestada. Paranda need kõigepealt, näiteks parandatud seadete importimisega:",
+      "stylesheetUrl": "Sisesta aadress, mis algab https://.",
+      "svgUnsafe": "{file} sisaldab sisu, mis ei ole SVG-pildis lubatud, näiteks skripte või linke teistele failidele. Ekspordi see uuesti ilma nendeta või kasuta PNG-faili.",
+      "tooLarge": "Üleslaadimine oli serveri jaoks liiga suur. Laadi üles üks fail korraga või kasuta väiksemaid faile."
+    },
+    "title": "Kujundus"
+  }
+}

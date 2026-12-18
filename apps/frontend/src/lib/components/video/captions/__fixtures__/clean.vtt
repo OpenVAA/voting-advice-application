@@ -1,0 +1,25 @@
+WEBVTT - a header text
+Kind: captions
+
+STYLE
+::cue {
+  color: yellow;
+}
+
+REGION
+id:fred
+width:40%
+
+NOTE this is a comment
+that spans two lines
+
+intro
+00:00:01.000 --> 00:00:02.500
+Hello there
+
+00:00:03.000 --> 00:00:04.000
+Second <i>cue</i>
+on two lines
+
+00:00:05.000 --> 00:00:06.000 align:center
+Third

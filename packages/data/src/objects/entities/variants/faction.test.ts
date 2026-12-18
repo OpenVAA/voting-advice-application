@@ -19,7 +19,7 @@ test('Should have all explicit factions and their data', () => {
 });
 
 test('Should have factions for all faction nominations', () => {
-  const implicitObjs = root.factions!.filter((a) => a.isGenerated);
+  const implicitObjs = root.factions.filter((a) => a.isGenerated);
   nominationData.forEach((objData) => {
     if (objData.entityId) {
       // This will actually throw if the faction is not found
@@ -48,12 +48,12 @@ test('Should have factions for all faction nominations', () => {
 
 describe('Should allow overwriting of name format', () => {
   root.setFormatter('factionName', () => 'OVERRIDDEN NAME');
-  root.factions!.forEach((f) => {
+  root.factions.forEach((f) => {
     if (f.data.name) expect(f.name, 'To use name in data').toBe(f.data.name);
     else expect(f.name, 'To override name format').toBe('OVERRIDDEN NAME');
   });
   test('Explicitly delete names', () => {
-    root.factions!.forEach((f) => {
+    root.factions.forEach((f) => {
       f.data.name = undefined;
       expect(f.name, 'To override name format').toBe('OVERRIDDEN NAME');
     });

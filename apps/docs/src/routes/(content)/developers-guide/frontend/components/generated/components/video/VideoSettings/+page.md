@@ -1,0 +1,42 @@
+# VideoSettings
+
+The video player's settings dialog: caption size, caption colour, caption background and playback speed, each a group of radios, and a caption sample styled as the captions are.
+
+A choice applies at once through `onChange`; the dialog has no save button, and the video keeps playing behind it. For a video without speech, which has no captions, only the playback speed is offered and the sample is left out.
+
+### Properties
+
+- `preferences`: The viewer's current preferences, shown as the chosen options.
+- `showCaptionOptions`: Whether to offer the caption size, colour and background.
+
+### Callbacks
+
+- `onChange`: Called with the whole changed preferences each time the viewer chooses an option.
+- `onClose`: Called when the dialog closes.
+
+### Bindable functions
+
+- `openModal`: Opens the dialog
+- `closeModal`: Closes the dialog
+
+### Accessibility
+
+- The dialog is a `Modal`: it takes focus when it opens, closes on Escape and returns focus to where it was.
+- Each setting is a `RadioGroup`, a `<fieldset>` named by its `<legend>`.
+- The sample is `aria-hidden`: it only shows what the chosen options look like.
+
+### Usage
+
+```tsx
+<VideoSettings
+  bind:this={settings}
+  preferences={readVideoViewerPreferences()}
+  showCaptionOptions={!noSpeech}
+  onChange={(next) => writeVideoViewerPreferences(next)}
+/>
+```
+
+## Source
+
+- Component: [apps/frontend/src/lib/components/video/VideoSettings.svelte](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/components/video/VideoSettings.svelte)
+- Types: [apps/frontend/src/lib/components/video/VideoSettings.type.ts](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/components/video/VideoSettings.type.ts)

@@ -1,0 +1,102 @@
+import type { FeedbackWriter } from '#lib/api/base/feedbackWriter.type.ts';
+import type { ComponentContext } from '../component';
+import type { DataContext } from '../data';
+import type { ReactiveHandle } from '../utils/reactiveHandle.type';
+import type { AppCustomization } from './appCustomization.type';
+import type { RouteBuilder } from './getRoute.svelte';
+import type { PopupState } from './popup';
+import type { TrackingService } from './tracking';
+import type { SendPolicyInput } from './tracking/sendPolicy';
+import type { UserPreferences } from './userPreferences.type';
+
+/**
+ * The AppContext type.
+ *
+ * The ComponentContext members (`locale`, `locales`, `darkMode`, `t`, `translate`) keep the shape ComponentContext gives them. `darkMode` follows the colour-scheme preference: read it as `ctx.darkMode`, never destructured.
+ */
+export type AppContext = ComponentContext &
+  DataContext &
+  TrackingService & {
+    /**
+     * The tracking producer's send-policy input — the analytics projection, the Global Privacy Control signal, the `trackEvents` setting and the stored consent — so that layouts and components evaluate the send-policy functions of `tracking/sendPolicy.ts` against the one input the producer sends under.
+     * A reactive `{ readonly current }` handle: read it as `ctx.analyticsPolicy.current` inside a tracking scope, never through a destructured copy of `current`.
+     */
+    analyticsPolicy: ReactiveHandle<SendPolicyInput>;
+    /**
+     * The application type we're using. Set this to the current type in the layout containing the app.
+     */
+    appType: {
+      readonly current: AppType;
+      set(v: AppType): void;
+    };
+    /**
+     * App customization from `DataProvider`, exposed as a read-only rune handle. Read via `.current`.
+     */
+    appCustomization: ReactiveHandle<AppCustomization>;
+    /**
+     * Currently effective app settings, exposed as a BARE reactive accessor.
+     * Read directly via `ctx.appSettings`. MUST be read off `ctx` (never destructured) — it is a reactive accessor per CLAUDE.md's Context Destructuring Rule. There is deliberately no writable `set`/`update` surface: internal writes go through the private `#appSettingsValue` $state (re-merge `$effect`s).
+     */
+    readonly appSettings: AppSettings;
+    /**
+     * Rune-native route-builder handle. Read via `getRoute.current(opts)`.
+     */
+    getRoute: { readonly current: RouteBuilder };
+    /**
+     * The possible survey link, exposed as a `{ readonly current }` rune handle. Read via `.current`.
+     */
+    surveyLink: { readonly current: string | undefined };
+    /**
+     * User (not necessarily a voter) preferences maintained in local storage, exposed as a writable rune handle backed by `localStorageState`.
+     */
+    userPreferences: {
+      readonly current: UserPreferences;
+      set(v: UserPreferences): void;
+      update(fn: (v: UserPreferences) => UserPreferences): void;
+    };
+    /**
+     * A queue of popup components, read through `current`.
+     */
+    popupQueue: PopupState;
+    /**
+     * Holds the function for opening the feedback modal, exposed as a writable rune handle.
+     */
+    openFeedbackModal: {
+      readonly current: (() => void) | undefined;
+      set(v: (() => void) | undefined): void;
+    };
+    /**
+     * Send feedback using the `FeedbackWriter` api.
+     */
+    sendFeedback: FeedbackWriter['postFeedback'];
+    /**
+     * Start the countdown for the feedback popup, after which it will be shown on next page load. This will do nothing, if the user has already given their feedback.
+     * @param delay - The delay in seconds.
+     */
+    startFeedbackPopupCountdown: (delay: number) => void;
+    /**
+     * Start the countdown for the survey popup, after which it will be shown on next page load. This will do nothing, if the user has already opened the survey.
+     * @param delay - The delay in seconds.
+     */
+    startSurveyPopupCountdown: (delay: number) => void;
+    /**
+     * Set the user's data consent together with the date of giving or denying the consent. On a Contestant App route the choice is stored as `contestantDataConsent`, elsewhere as `dataCollection` (`consentPreferenceKey`).
+     * @param consent - The value for the consent
+     */
+    setDataConsent: (consent: UserDataCollectionConsent) => void;
+    /**
+     * Set the user's feedback status together with the date of update.
+     * @param status - The value for the status
+     */
+    setFeedbackStatus: (status: UserFeedbackStatus) => void;
+    /**
+     * Set the user's survey filling status together with the date of update.
+     * @param status - The value for the status
+     */
+    setSurveyStatus: (status: UserFeedbackStatus) => void;
+  };
+
+/**
+ * The possible types of the application
+ */
+export type AppType = 'admin' | 'contestant' | 'voter' | undefined;

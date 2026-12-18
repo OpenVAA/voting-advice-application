@@ -20,14 +20,14 @@ test('Should have all candidates and their data', () => {
 describe('Should allow overwriting of name and shortName format', () => {
   root.setFormatter('candidateName', () => 'OVERRIDDEN NAME');
   root.setFormatter('candidateShortName', () => 'OVERRIDDEN SHORTNAME');
-  root.candidates!.forEach((c) => {
+  root.candidates.forEach((c) => {
     if (c.data.name) expect(c.name, 'To use name in data').toBe(c.data.name);
     else expect(c.name, 'To override name format').toBe('OVERRIDDEN NAME');
     if (c.data.shortName) expect(c.shortName, 'To use shortName in data').toBe(c.data.shortName);
     else expect(c.shortName, 'To override shortName format').toBe('OVERRIDDEN SHORTNAME');
   });
   test('Explicitly delete names', () => {
-    root.candidates!.forEach((c) => {
+    root.candidates.forEach((c) => {
       c.data.name = undefined;
       c.data.shortName = undefined;
       expect(c.name, 'To override name format').toBe('OVERRIDDEN NAME');
