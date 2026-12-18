@@ -1,0 +1,10 @@
+# A fixture for the planning-reference report.
+name: fixture
+
+jobs:
+  build:
+    # The step order came from plan 12-03.
+    steps:
+      - run: echo "D-08 and phase 152 in a string"
+      # Kept as 157.2-08 left it.
+      - run: echo done

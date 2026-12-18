@@ -2,7 +2,6 @@ import type { Id } from '@openvaa/core';
 import type { DistanceMetric } from '../distance';
 import type { MissingValueImputationOptions } from '../missingValue';
 import type { MatchableQuestionGroup } from '../question';
-import type { MatchingSpaceProjector } from './matchingSpaceProjector';
 
 /**
  * Constructor options passed to a matching algorithm
@@ -12,8 +11,6 @@ export interface MatchingAlgorithmOptions {
   distanceMetric: DistanceMetric;
   /** Options passed to imputeMissingValue */
   missingValueOptions: MissingValueImputationOptions;
-  /** A possible projector that will convert the results from one matching space to another, usually lower-dimensional, one. */
-  projector?: MatchingSpaceProjector;
 }
 
 /**
