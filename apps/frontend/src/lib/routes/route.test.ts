@@ -75,3 +75,31 @@ describe('the Admin App project segment', () => {
     expect(buildRoute({ route: 'AdminAppHome', project: PROJECT, locale: 'en' })).toBe(`/admin/${PROJECT}`);
   });
 });
+
+describe('ROUTE.AdminAppExtension', () => {
+  const PROJECT = '00000000-0000-0000-0000-000000000001';
+
+  it("is the one dispatcher of a downstream's Admin pages, under the reserved prefix inside the protected group", () => {
+    expect(ROUTE.AdminAppExtension).toBe(`${ADMIN_PROT}/ext/[extPage=extPage]/[...extRest]`);
+    expect(isProtectedRoute(ROUTE.AdminAppExtension)).toBe(true);
+  });
+
+  it('builds a page with no project named as the unnamed path', () => {
+    expect(buildRoute({ route: 'AdminAppExtension', extPage: 'overview', locale: 'en' })).toBe('/admin/ext/overview');
+  });
+
+  it('builds a page under the project the current page names', () => {
+    expect(
+      buildRoute(
+        { route: 'AdminAppExtension', extPage: 'overview', extRest: '', locale: 'en' },
+        { params: { project: PROJECT, extPage: 'other', extRest: 'a/b' }, route: { id: ROUTE.AdminAppExtension } }
+      )
+    ).toBe(`/admin/${PROJECT}/ext/overview`);
+  });
+
+  it('builds the rest of the path after the page', () => {
+    expect(buildRoute({ route: 'AdminAppExtension', extPage: 'overview', extRest: 'a/b', locale: 'en' })).toBe(
+      '/admin/ext/overview/a/b'
+    );
+  });
+});
