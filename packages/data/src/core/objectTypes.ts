@@ -16,6 +16,7 @@ import type {
   NumberQuestion,
   Organization,
   OrganizationNomination,
+  PreferenceOrderQuestion,
   QuestionCategory,
   SingleChoiceCategoricalQuestion,
   SingleChoiceOrdinalQuestion,
@@ -26,7 +27,6 @@ import type {
  * The `type` of any concrete data object.
  */
 export const OBJECT_TYPE = {
-  // NB! When editing these, be sure to update `/utils/typeGuard.ts` as well.
   Alliance: 'alliance',
   AllianceNomination: 'allianceNomination',
   BooleanQuestion: 'booleanQuestion',
@@ -44,6 +44,7 @@ export const OBJECT_TYPE = {
   NumberQuestion: 'numberQuestion',
   Organization: 'organization',
   OrganizationNomination: 'organizationNomination',
+  PreferenceOrderQuestion: 'preferenceOrderQuestion',
   QuestionCategory: 'questionCategory',
   SingleChoiceCategoricalQuestion: 'singleChoiceCategoricalQuestion',
   SingleChoiceOrdinalQuestion: 'singleChoiceOrdinalQuestion',
@@ -59,7 +60,6 @@ export type ObjectType = (typeof OBJECT_TYPE)[keyof typeof OBJECT_TYPE];
  * A map of the concrete object classes by their object type.
  */
 export type ObjectTypeMap = {
-  // NB! When editing these, be sure to update `/utils/typeGuard.ts` as well.
   [OBJECT_TYPE.Alliance]: Alliance;
   [OBJECT_TYPE.AllianceNomination]: AllianceNomination;
   [OBJECT_TYPE.BooleanQuestion]: BooleanQuestion;
@@ -77,6 +77,7 @@ export type ObjectTypeMap = {
   [OBJECT_TYPE.NumberQuestion]: NumberQuestion;
   [OBJECT_TYPE.Organization]: Organization;
   [OBJECT_TYPE.OrganizationNomination]: OrganizationNomination;
+  [OBJECT_TYPE.PreferenceOrderQuestion]: PreferenceOrderQuestion;
   [OBJECT_TYPE.QuestionCategory]: QuestionCategory;
   [OBJECT_TYPE.SingleChoiceCategoricalQuestion]: SingleChoiceCategoricalQuestion;
   [OBJECT_TYPE.SingleChoiceOrdinalQuestion]: SingleChoiceOrdinalQuestion;

@@ -1,5 +1,11 @@
-import { expect, test } from 'vitest';
-import { DataRoot, FILTER_NONE_APPLICABLE, isFilterNoneApplicable, MultipleTextQuestion } from '../../../internal';
+import { describe, expect, test } from 'vitest';
+import {
+  DataRoot,
+  FILTER_NONE_APPLICABLE,
+  isFilterNoneApplicable,
+  MultipleTextQuestion,
+  NumberQuestion
+} from '../../../internal';
 import { getTestData, getTestDataRoot } from '../../../testUtils';
 import type { AnyQuestionVariantData, Constituency, Election, QuestionCategoryData } from '../../../internal';
 
@@ -31,6 +37,39 @@ test('Should format answer', () => {
   expect(question.formatAnswer({ answer: { value: ['Hello, World!'] }, map: (v: string) => `PREFIX ${v}` })).toBe(
     'PREFIX Hello, World!'
   );
+});
+
+describe('isAnswered', () => {
+  const question = new NumberQuestion({
+    root,
+    data: { id: 'id', type: 'number', name: 'name', categoryId: 'categoryId' }
+  });
+
+  test.each([
+    ['zero', { value: 0 }],
+    ['a number with an open answer', { value: 5, info: 'Because' }],
+    ['a numeric string that converts unequivocally', { value: '5' }]
+  ])('Should be true for %s', (_, answer) => {
+    expect(question.isAnswered(answer)).toBe(true);
+  });
+
+  test.each([
+    ['no answer', undefined],
+    ['a null answer', null],
+    ['a null value', { value: null }],
+    ['a value not valid for the question type', { value: 'not a number' }]
+  ])('Should be false for %s', (_, answer) => {
+    expect(question.isAnswered(answer)).toBe(false);
+  });
+
+  test('Should be false for an empty value the question type accepts', () => {
+    const multipleText = new MultipleTextQuestion({
+      root,
+      data: { id: 'id', type: 'multipleText', name: 'name', categoryId: 'categoryId' }
+    });
+    expect(multipleText.isAnswered({ value: ['Hello'] })).toBe(true);
+    expect(multipleText.isAnswered({ value: [] })).toBe(false);
+  });
 });
 
 test('Should test applicability of category as well', () => {
@@ -84,6 +123,33 @@ test('Should test applicability with dontInherit option', () => {
       { dontInherit: true }
     )
   ).toBe(true);
+});
+
+test('Should apply only where the category and question filters intersect', () => {
+  const root = new DataRoot();
+  root.provideElectionData([
+    { id: 'election-1', name: 'Election 1', constituencyGroupIds: [] },
+    { id: 'election-2', name: 'Election 2', constituencyGroupIds: [] }
+  ]);
+  root.provideQuestionData({
+    categories: [
+      { id: 'category-1', name: 'x', electionIds: ['election-1'] },
+      { id: 'category-2', name: 'x', electionIds: ['election-1', 'election-2'] }
+    ],
+    questions: [
+      { id: 'conflicting', type: 'text', name: 'x', categoryId: 'category-1', electionIds: ['election-2'] },
+      { id: 'overlapping', type: 'text', name: 'x', categoryId: 'category-2', electionIds: ['election-2'] }
+    ]
+  });
+  const elections = [root.getElection('election-1'), root.getElection('election-2')];
+  const conflicting = root.getQuestion('conflicting');
+  expect(conflicting.category.appliesTo({ elections })).toBe(true);
+  expect(conflicting.appliesTo({ elections }, { dontInherit: true })).toBe(true);
+  expect(conflicting.appliesTo({ elections })).toBe(false);
+  const overlapping = root.getQuestion('overlapping');
+  expect(overlapping.appliesTo({ elections })).toBe(true);
+  expect(overlapping.appliesTo({ elections: root.getElection('election-2') })).toBe(true);
+  expect(overlapping.appliesTo({ elections: root.getElection('election-1') })).toBe(false);
 });
 
 test('Should get effective elections', () => {

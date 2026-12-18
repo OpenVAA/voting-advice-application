@@ -1,0 +1,226 @@
+{
+  "adminApp.branding": {
+    "changed": "Joku muu muutti ulkoasua sillä aikaa, kun muokkasit sitä. Sivulla näkyvät nyt nykyiset asetukset: tee muutoksesi uudelleen ja tallenna.",
+    "colours": {
+      "advanced": {
+        "dark": "Tumman teeman korvaavat värit",
+        "info": "Kaikki muut värit lasketaan yllä olevista väreistä. Anna tähän arvo, niin sitä käytetään lasketun sijaan. Korvattujen värien kontrasti tarkistetaan kuten muidenkin. Jätä kenttä tyhjäksi, niin laskettu väri säilyy. Kunkin kentän nimenä on värin tekninen nimi, sama kuin kontrastitarkistuksessa ja tuoduissa asetuksissa.",
+        "light": "Vaalean teeman korvaavat värit",
+        "title": "Lisäasetukset: korvaa lasketut värit"
+      },
+      "current": {
+        "custom": "Sovellus käyttää omia värejä.",
+        "default": "Sovellus käyttää oletusvärejä."
+      },
+      "dark": {
+        "custom": "Asetan tummat värit itse",
+        "derived": "Johdetaan vaaleista väreistä (suositus)",
+        "derivedNote": "Tummat värit lasketaan vaaleista väreistä. Alla oleva kontrastitarkistus kattaa myös ne.",
+        "legend": "Tumman teeman värit"
+      },
+      "errors": {
+        "required": "Anna väri."
+      },
+      "keys": {
+        "accent": "Korostusväri",
+        "accentInfo": "Yksityiskohdat, joiden on erotuttava pääväristä.",
+        "base100": "Taustaväri",
+        "base100Info": "Sivun tausta. Teksti näytetään sen päällä.",
+        "neutral": "Neutraali väri",
+        "neutralInfo": "Tummat tekstinomaiset elementit ja ääriviivat.",
+        "primary": "Pääväri",
+        "primaryInfo": "Painikkeet, linkit ja korostukset.",
+        "secondary": "Toissijainen väri",
+        "secondaryInfo": "Toissijainen teksti ja vähemmän näkyvät säätimet.",
+        "tint": "Sävy",
+        "tintInfo": "Varjostettujen taustojen värisävy. Jätä tyhjäksi, niin käytetään pääväriä.",
+        "warning": "Varoitusväri",
+        "warningInfo": "Varoitukset ja virheet."
+      },
+      "light": {
+        "legend": "Vaalea teema"
+      },
+      "reset": "Palauta oletusvärit",
+      "resetConfirm": "Palautetaanko oletusvärit? Äänestäjät näkevät oletusvärit, kun he seuraavan kerran avaavat sovelluksen.",
+      "resetConfirmLabel": "Palauta värit",
+      "save": "Tallenna värit",
+      "title": "Värit"
+    },
+    "contrast": {
+      "allPass": "Kaikissa {count} väriparissa on riittävä kontrasti molemmissa teemoissa.",
+      "announceFailing": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Yksi väripari ei läpäise kontrastitarkistusta.",
+            "count=*": "{count} väriparia ei läpäise kontrastitarkistusta."
+          }
+        }
+      ],
+      "announcePass": "Kaikki väriparit läpäisevät kontrastitarkistuksen.",
+      "caption": [
+        {
+          "declarations": ["input failing", "input scheme", "input total"],
+          "selectors": ["failing"],
+          "match": {
+            "failing=1": "{scheme}: 1/{total} parista ei läpäise",
+            "failing=*": "{scheme}: {failing}/{total} parista ei läpäise"
+          }
+        }
+      ],
+      "captionPass": "{scheme}: kaikki {total} paria läpäisevät",
+      "columns": {
+        "minimum": "Vaatimus",
+        "pair": "Pari",
+        "ratio": "Kontrasti",
+        "result": "Tulos",
+        "sample": "Näyte"
+      },
+      "fail": "Ei läpäise",
+      "failing": [
+        {
+          "declarations": ["input count"],
+          "selectors": ["count"],
+          "match": {
+            "count=1": "Yhdessä väriparissa ei ole riittävää kontrastia. Muuta värejä ennen tallentamista:",
+            "count=*": "{count} väriparissa ei ole riittävää kontrastia. Muuta värejä ennen tallentamista:"
+          }
+        }
+      ],
+      "failingPair": "{scheme}: {foreground} taustalla {background} on {ratio}:1; vaatimus on {minimum}:1.",
+      "overridden": "({key} on korvattu)",
+      "pairName": "{foreground} taustalla {background}",
+      "pass": "Läpäisee",
+      "region": "Kontrastiparit, {scheme}",
+      "schemes": {
+        "dark": "Tumma teema",
+        "darkDerived": "Tumma teema (johdettu)",
+        "light": "Vaalea teema"
+      },
+      "showDark": "Näytä kaikki parit, tumma teema",
+      "showDarkDerived": "Näytä kaikki parit, tumma teema (johdettu)",
+      "showLight": "Näytä kaikki parit, vaalea teema",
+      "title": "Kontrastitarkistus",
+      "waiting": "Korjaa yllä merkityt värit, niin näet kontrastitarkistuksen."
+    },
+    "font": {
+      "current": {
+        "default": "Sovellus käyttää oletusfonttia.",
+        "stylesheet": "Sovellus käyttää fonttia {family}, joka ladataan osoitteesta {host}.",
+        "upload": [
+          {
+            "declarations": ["input count", "input family"],
+            "selectors": ["count"],
+            "match": {
+              "count=1": "Sovellus käyttää fonttia {family}, yhdestä ladatusta tiedostosta.",
+              "count=*": "Sovellus käyttää fonttia {family}, {count} ladatusta tiedostosta."
+            }
+          }
+        ]
+      },
+      "family": "Fontin nimi",
+      "familyInfo": "Fonttiperheen nimi, esimerkiksi Source Sans 3.",
+      "files": {
+        "bold": "Lihavoitu (700)",
+        "boldInfo": "Ei tarvita, jos normaali tiedosto on muuttuva fontti, joka kattaa painot 400–700.",
+        "boldItalic": "Lihavoitu kursiivi (valinnainen)",
+        "info": "Vain WOFF2-tiedostoja, enintään 2 Mt kukin.",
+        "italic": "Kursiivi (valinnainen)",
+        "regular": "Normaali (400)"
+      },
+      "reset": "Palauta oletusfontti",
+      "resetConfirm": "Palautetaanko oletusfontti? Ladatut fonttitiedostot poistetaan.",
+      "resetConfirmLabel": "Palauta fontti",
+      "save": "Tallenna fontti",
+      "source": {
+        "legend": "Lähde",
+        "stylesheet": "Lataa tyylitiedoston osoitteesta",
+        "upload": "Lataa fonttitiedostot"
+      },
+      "style": {
+        "info": "Valitsee varafontin, joka näytetään fontin latautuessa.",
+        "legend": "Tyyli",
+        "sans": "Päätteetön",
+        "serif": "Päätteellinen"
+      },
+      "stylesheet": {
+        "info": "Fontin määrittelevän CSS-tiedoston https-osoite, esimerkiksi fonttipalvelusta.",
+        "privacy": "Fontti ladataan silloin toiselta verkkosivustolta aina, kun joku avaa sovelluksen, ja tämä sivusto näkee hänen IP-osoitteensa. Fonttitiedostojen lataaminen välttää tämän.",
+        "url": "Tyylitiedoston osoite"
+      },
+      "title": "Fontti"
+    },
+    "images": {
+      "alt": {
+        "info": "Kuvaile kuva niille, jotka eivät näe sitä. Jätä tyhjäksi, jos kuva on pelkkä koriste.",
+        "legend": "Vaihtoehtoinen teksti"
+      },
+      "chooseDark": "Valitse tumma kuva",
+      "chooseLight": "Valitse vaalea kuva",
+      "current": {
+        "custom": "Sovellus käyttää joitakin omia kuvia.",
+        "default": "Sovellus käyttää oletuskuvia."
+      },
+      "dark": "Tumma (valinnainen)",
+      "darkNeedsLight": "Lisää ensin vaalea kuva.",
+      "light": "Vaalea",
+      "remove": "Poista",
+      "removeDark": "Poista tumma kuva",
+      "removeDarkConfirm": "Poistetaanko tumma kuva? Tummassa tilassa käytetään silloin vaaleaa kuvaa.",
+      "removeLight": "Poista vaalea kuva",
+      "removeLightConfirm": "Poistetaanko vaalea kuva?",
+      "removeLightWithDarkConfirm": "Poistetaanko vaalea kuva? Myös tumma kuva poistetaan.",
+      "removeVariant": "Poista {slot}, {variant}",
+      "reset": "Palauta oletuskuvat",
+      "resetConfirm": "Palautetaanko kaikki oletuskuvat? Ladatut logot, sivustokuvakkeet ja etusivujen kuvat poistetaan.",
+      "resetConfirmLabel": "Palauta kuvat",
+      "save": "Tallenna: {slot}",
+      "sizeInfo": "Enintään {size}.",
+      "sizeInfoSvg": "Enintään {size}; SVG-tiedostot enintään {svgSize}.",
+      "slots": {
+        "contestantPoster": "Ehdokassovelluksen etusivun kuva",
+        "contestantPosterInfo": "Näytetään ehdokassovelluksen etusivulla. PNG, JPEG tai WebP.",
+        "favicon": "Sivustokuvake",
+        "faviconInfo": "Selaimen välilehden pieni kuvake. Neliön muotoinen kuva toimii parhaiten. PNG, JPEG, WebP tai SVG.",
+        "logo": "Logo",
+        "logoInfo": "Näytetään jokaisen sovelluksen yläpalkissa. PNG, JPEG, WebP tai SVG.",
+        "logoMailInfo": "Tiliviesteissä näytetään vaalea logo, kun se on PNG-, JPEG- tai WebP-tiedosto. SVG-logon kanssa viestissä näytetään sen sijaan sovelluksen nimi.",
+        "poster": "Äänestäjäsovelluksen etusivun kuva",
+        "posterInfo": "Näytetään äänestäjäsovelluksen etusivulla. PNG, JPEG tai WebP."
+      },
+      "title": "Kuvat",
+      "variants": {
+        "dark": "tumma",
+        "light": "vaalea"
+      }
+    },
+    "intro": "Muuta tämän vaalin sovellusten värejä, fonttia ja kuvia. Tallennetut muutokset tulevat voimaan heti: äänestäjät näkevät ne, kun he seuraavan kerran avaavat sovelluksen.",
+    "loadFailed": "Ulkoasun asetuksia ei voitu ladata. Yritä uudelleen lataamalla sivu uudelleen.",
+    "notices": {
+      "coloursSaved": "Värit tallennettiin. Äänestäjät näkevät ne, kun he seuraavan kerran avaavat sovelluksen.",
+      "fontSaved": "Fontti tallennettiin. Äänestäjät näkevät sen, kun he seuraavan kerran avaavat sovelluksen.",
+      "imageRemoved": "Kuva poistettiin.",
+      "imageSaved": "Tallennettiin: {slot}.",
+      "resetColours": "Oletusvärit palautettiin.",
+      "resetFont": "Oletusfontti palautettiin.",
+      "resetImages": "Oletuskuvat palautettiin."
+    },
+    "refusals": {
+      "contrast": "Värien kontrasti ei riitä, joten niitä ei tallennettu. Katso kontrastitarkistus.",
+      "failure": "Jokin meni vikaan, eikä mitään tallennettu. Yritä uudelleen; jos sama toistuu, ota yhteyttä tekniseen tukeen.",
+      "fileSize": "{file} on suurempi kuin {size}. Valitse pienempi tiedosto tai pakkaa kuva.",
+      "fileType": "{file} ei ole hyväksyttyä tiedostotyyppiä. Käytä muotoa {types}.",
+      "fontFile": "{file} ei ole WOFF2-fonttitiedosto, tai sitä ei voi lukea. Muunna se WOFF2-muotoon ja lataa uudelleen.",
+      "fontWeights": "Tiedostoissa ei ole sekä normaalia (400) että lihavoitua (700) painoa. Lisää puuttuva tiedosto tai lataa muuttuva fontti, joka kattaa molemmat.",
+      "forbidden": "Sinulla ei ole oikeutta muuttaa tämän projektin ulkoasua. Pyydä projektin ylläpitäjää tai muokkaajaa.",
+      "invalid": "Joitakin arvoja ei hyväksytty. Tarkista yllä merkityt kentät.",
+      "invalidMember": "{member}: {problem}",
+      "invalidStored": "Tallennetuissa asetuksissa on virheellisiä arvoja, joten näitä muutoksia ei voi tallentaa. Korjaa ne ensin, esimerkiksi tuomalla korjatut asetukset:",
+      "stylesheetUrl": "Anna osoite, joka alkaa https://.",
+      "svgUnsafe": "{file} sisältää sisältöä, jota SVG-kuvassa ei sallita, kuten skriptejä tai linkkejä muihin tiedostoihin. Vie se uudelleen ilman niitä tai käytä PNG-tiedostoa.",
+      "tooLarge": "Lataus oli palvelimelle liian suuri. Lataa yksi tiedosto kerrallaan tai käytä pienempiä tiedostoja."
+    },
+    "title": "Ulkoasu"
+  }
+}

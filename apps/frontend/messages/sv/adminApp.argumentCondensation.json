@@ -1,0 +1,19 @@
+{
+  "adminApp.argumentCondensation": {
+    "title": "Argumentkondensation",
+    "description": "Kondensera och hantera argument för valfrågor.",
+    "generate": {
+      "allQuestions": "Generera argument för alla åsiktsfrågor",
+      "button": "Generera argument",
+      "buttonLoading": "Genererar...",
+      "noQuestionsForElection": "Inga åsiktsfrågor hittades för det valda valet.",
+      "selectElection": "Välj val",
+      "selectElectionPlaceholder": "Välj ett val...",
+      "selectedQuestions": "Generera argument endast för valda frågor",
+      "questionType": "Frågeval",
+      "selectAll": "Välj alla",
+      "unselectAll": "Avmarkera alla",
+      "errorLoadingQuestions": "Fel vid laddning av frågor: {error}"
+    }
+  }
+}

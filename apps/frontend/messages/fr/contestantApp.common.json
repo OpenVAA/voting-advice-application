@@ -1,0 +1,31 @@
+{
+  "contestantApp.common": {
+    "autosave": {
+      "changed": "Non enregistré, car vos informations ont été modifiées ailleurs entre-temps. Votre texte est conservé. Appuyez sur Enregistrer à nouveau pour l’enregistrer.",
+      "failed": "Pas encore enregistré. Votre texte est conservé et sera enregistré lors de votre prochaine modification ou lorsque vous appuierez sur Enregistrer.",
+      "saveAgain": "Enregistrer à nouveau",
+      "saved": "Enregistré",
+      "saving": "Enregistrement…"
+    },
+    "changedElsewhere": "Vos informations ont été modifiées ailleurs pendant que vous les éditiez, rien n’a donc été enregistré. Vos modifications sont conservées et le reste de la page affiche maintenant les informations actuelles. Appuyez à nouveau sur le bouton d’enregistrement pour enregistrer vos modifications.",
+    "closedReason": {
+      "noNomination": {
+        "candidate": "Vos informations de base, vos opinions et l’aperçu s’ouvriront dès que vous aurez une candidature.",
+        "organization": "Les informations de base, les opinions et l’aperçu s’ouvriront dès que votre parti aura une candidature."
+      },
+      "preview": "L’aperçu s’ouvrira dès que les informations de base obligatoires seront renseignées et que toutes les affirmations auront une réponse.",
+      "previewNoQuestions": "L’aperçu s’ouvrira dès que les informations de base obligatoires seront renseignées."
+    },
+    "contactSupport": "Contacter l’assistance",
+    "contactSupportLink": "contactez l’assistance",
+    "editingNotAllowed": "La modification de vos réponses n’est plus possible, mais vous pouvez encore les consulter. Veuillez contacter l’assistance en cas d’erreurs dans les données.",
+    "fullyCompleted": "Félicitations ! Vous avez renseigné toutes les informations nécessaires pour la Boussole électorale.",
+    "greeting": "Bonjour, {username} !",
+    "home": "Accueil",
+    "isHiddenBecauseMissing": "Votre profil ne sera pas affiché car vous n’avez pas répondu à toutes les questions.",
+    "nominationsNotEditable": "Les candidatures ne peuvent plus être modifiées dans cette application. Si quelque chose est incorrect ou manquant, veuillez contacter l’assistance.",
+    "nominationsNotEditableAnswersLocked": "Les candidatures ne peuvent plus être modifiées, car la modification est terminée dans cette application. Si quelque chose est incorrect ou manquant, veuillez contacter l’assistance.",
+    "voterApp": "Boussole électorale pour les électeur·rice·s",
+    "willBeHiddenIfMissing": "Votre profil ne sera pas affiché dans l’application avant que vous n’ayez répondu à toutes les questions."
+  }
+}
