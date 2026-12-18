@@ -1,13 +1,35 @@
 import { fontFallbackFace } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
 import { getImageUrl } from '#lib/utils/image.ts';
-import { parseStoredFont, parseStoredImage, parseStoredImageWithAlt, toPublicAssetUrl } from '../utils/storageUrl';
+import {
+  parseStoredBrandingImage,
+  parseStoredFont,
+  parseStoredImage,
+  parseStoredPoster,
+  toPublicAssetUrl
+} from '../utils/storageUrl';
 import type { FontMetrics, StoredFont } from '@openvaa/app-shared';
 
-/** The locales the project offers. */
-const LOCALES = ['en', 'fi', 'sv'];
+describe('parseStoredBrandingImage', () => {
+  const supabaseUrl = 'http://localhost:54321';
+  const stored = { path: 'p/logo.png', alt: 'Publisher', byLocale: { sv: { path: 'p/logo-sv.png' } } };
 
-describe('parseStoredImageWithAlt', () => {
+  it("resolves the locale's replacement to its public URL", () => {
+    const logo = parseStoredBrandingImage(stored, supabaseUrl, 'sv');
+    expect(logo?.url).toBe(toPublicAssetUrl('p/logo-sv.png', supabaseUrl));
+    expect(logo?.alt).toBe('Publisher');
+  });
+
+  it('resolves the default image for another locale', () => {
+    expect(parseStoredBrandingImage(stored, supabaseUrl, 'fi')?.url).toBe(toPublicAssetUrl('p/logo.png', supabaseUrl));
+  });
+
+  it('is undefined when nothing is stored', () => {
+    expect(parseStoredBrandingImage(null, supabaseUrl, 'fi')).toBeUndefined();
+  });
+});
+
+describe('parseStoredPoster', () => {
   const supabaseUrl = 'http://localhost:54321';
   const stored = { path: 'proj/poster.png', pathDark: 'proj/poster-dark.png', alt: { en: 'A', fi: 'B' } };
 
@@ -28,6 +50,18 @@ describe('parseStoredImageWithAlt', () => {
     expect(
       parseStoredImageWithAlt(unoffered, { supabaseUrl, locale: 'et', defaultLocale: 'en', locales: LOCALES })
     ).not.toHaveProperty('alt');
+  });
+
+  it("takes the locale's replacement image with the locale's alt", () => {
+    const poster = parseStoredPoster(
+      { ...stored, byLocale: { fi: { path: 'proj/juliste.png' } } },
+      supabaseUrl,
+      'fi',
+      'en'
+    );
+    expect(poster?.url).toBe(toPublicAssetUrl('proj/juliste.png', supabaseUrl));
+    expect(poster?.urlDark).toBeUndefined();
+    expect(poster?.alt).toBe('B');
   });
 
   it('has no alt when none is stored', () => {

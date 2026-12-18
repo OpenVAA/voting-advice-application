@@ -33,9 +33,7 @@ import { answersOf, imageOf, parseAnswersColumn, parseImageColumn } from '../uti
 import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
 import { parseStoredContentPages } from '../utils/parseStoredContentPages';
 import { parseStoredCustomization } from '../utils/parseStoredCustomization';
-import { parseStoredPartnerLogos } from '../utils/parseStoredPartnerLogos';
-import { parseRpcAnswer } from '../utils/rpcAnswer';
-import { parseStoredFont, parseStoredImage, parseStoredImageWithAlt } from '../utils/storageUrl';
+import { parseStoredBrandingImage, parseStoredFont, parseStoredImage, parseStoredPoster } from '../utils/storageUrl';
 import { toDataObject } from '../utils/toDataObject';
 import type { LocalizedChoice, StoredImage, StoredSettings, ThemeInput } from '@openvaa/app-shared';
 import type {
@@ -509,15 +507,15 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     }
 
     // Convert image storage paths to URLs and localize the posters' and partner logos' alt. The images are already validated members of the parsed value, so each parser receives its declared type with no cast.
-    result.publisherLogo = parseStoredImage(stored.publisherLogo, context.supabaseUrl);
-    result.poster = parseStoredImageWithAlt(stored.poster, context);
-    result.contestantPoster = parseStoredImageWithAlt(stored.contestantPoster, context);
-    result.adminPoster = parseStoredImageWithAlt(stored.adminPoster, context);
-    result.shareImage = parseStoredImageWithAlt(stored.shareImage, context);
-    result.partnerLogos = parseStoredPartnerLogos(stored.partnerLogos, context);
-    result.pages = parseStoredContentPages(stored.pages, context);
-    result.favicon = parseStoredImage(stored.favicon, context.supabaseUrl);
-    result.font = parseStoredFont(stored.font, context.supabaseUrl);
+    result.publisherLogo = parseStoredBrandingImage(stored.publisherLogo, supabaseUrl, locale);
+    result.poster = parseStoredPoster(stored.poster, supabaseUrl, locale, this.defaultLocale);
+    result.contestantPoster = parseStoredPoster(stored.contestantPoster, supabaseUrl, locale, this.defaultLocale);
+    result.adminPoster = parseStoredPoster(stored.adminPoster, supabaseUrl, locale, this.defaultLocale);
+    result.shareImage = parseStoredPoster(stored.shareImage, supabaseUrl, locale, this.defaultLocale);
+    result.partnerLogos = parseStoredPartnerLogos(stored.partnerLogos, supabaseUrl, locale, this.defaultLocale);
+    result.pages = parseStoredContentPages(stored.pages, supabaseUrl, locale, this.defaultLocale);
+    result.favicon = parseStoredImage(stored.favicon, supabaseUrl);
+    result.font = parseStoredFont(stored.font, supabaseUrl);
     if (stored.theme) result.theme = deriveStoredTheme(stored.theme);
 
     // Localize translation overrides (each value is a LocalizedString)
