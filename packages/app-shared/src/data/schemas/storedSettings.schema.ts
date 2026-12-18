@@ -74,7 +74,7 @@ const ServedEntityTypesSchema = z
  *
  * ## Strict at EVERY level
  *
- * Strictness is a PER-OBJECT setting in zod and does not descend. This column nests objects three deep, as at `settings` -> `notifications` -> `contestantApp`, and four deep at `settings` -> `contestantApp` -> `servedEntityTypes` -> `candidate` and where a `results.cardContents` list holds a question object, so a top-level-only strict schema would parse an unknown key at any inner level with SUCCESS and silently strip it. Every object in this schema is therefore its own `z.strictObject`. `storedSettings.schema.test.ts` holds an unknown-key rejection case for the top level and for `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate` and `video`.
+ * Strictness is a PER-OBJECT setting in zod and does not descend. This column nests objects three deep, as at `settings` -> `notifications` -> `contestantApp`, and four deep at `settings` -> `contestantApp` -> `servedEntityTypes` -> `candidate` and where a `results.cardContents` list holds a question object, so a top-level-only strict schema would parse an unknown key at any inner level with SUCCESS and silently strip it. Every object in this schema is therefore its own `z.strictObject`. `storedSettings.schema.test.ts` holds an unknown-key rejection case for the top level and for `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate`, `video` and `frontPage`.
  */
 export const StoredSettingsSchema = z.strictObject({
   survey: z
@@ -100,6 +100,7 @@ export const StoredSettingsSchema = z.strictObject({
     .strictObject({
       showFeedback: z.boolean().optional(),
       showHelp: z.boolean().optional(),
+      showShare: z.boolean().optional(),
       background: z.enum(HEADER_BACKGROUNDS).optional().catch(undefined)
     })
     .optional(),
@@ -107,6 +108,12 @@ export const StoredSettingsSchema = z.strictObject({
     .strictObject({
       waitingLoop: z.boolean().optional(),
       startMode: z.enum(VIDEO_START_MODES).optional().catch(undefined)
+    })
+    .optional(),
+  frontPage: z
+    .strictObject({
+      showSteps: z.boolean().optional(),
+      skipIntro: z.boolean().optional()
     })
     .optional(),
   /**

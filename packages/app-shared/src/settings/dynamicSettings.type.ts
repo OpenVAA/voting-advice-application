@@ -66,9 +66,26 @@ export type DynamicSettings = {
      */
     showHelp: boolean;
     /**
+     * Whether to show the share icon in the Voter App's header.
+     */
+    showShare: boolean;
+    /**
      * The base shade of the theme painted behind the header, the same in both colour schemes through the theme's variables. Only base shades are offered, because the theme guarantees the header's text and icons against them.
      */
     background: HeaderBackground;
+  };
+  /**
+   * Settings of the Voter App front page.
+   */
+  frontPage: {
+    /**
+     * Whether the front page shows the steps list of `/intro`.
+     */
+    showSteps: boolean;
+    /**
+     * Whether Start goes where Intro's Continue would, past `/intro`. `/intro` stays reachable by its URL.
+     */
+    skipIntro: boolean;
   };
   /**
    * Settings for the videos shown with questions and categories.

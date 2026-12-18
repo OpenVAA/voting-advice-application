@@ -19,7 +19,12 @@ export const dynamicSettings: DynamicSettings = {
   header: {
     showFeedback: true,
     showHelp: true,
+    showShare: true,
     background: 'base-300'
+  },
+  frontPage: {
+    showSteps: false,
+    skipIntro: false
   },
   video: {
     waitingLoop: true,
