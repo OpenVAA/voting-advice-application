@@ -59,8 +59,11 @@ Evidence heads are single commits on `origin/main` holding the feature head's tr
 | C10 | 50196224329 (`-8`, 8f07d2a4c3) | frontend-and-shared-module-validation | Uncaught `ReferenceError: document is not defined` in the frontend unit run | A modal's initial-focus timer was never cleared, so a modal unmounted while open read `document` after the test's DOM was gone | bd08a67b58 |
 | C11 | 50198126732 (`-9`, bd08a67b58) | frontend-and-shared-module-validation | The account-access client's three unit tests fail without `SUPABASE_URL` | The test relied on the root `.env` | 1bd307f307 |
 | C12 | 50202738145 (`-10`, 1bd307f307) | frontend-and-shared-module-validation | One case of `scripts/tests/hostedSettingsParityGate.test.ts` timed out at 5 s | Its cases run the guard in a subprocess with a 15 s budget under vitest's 5 s default; the file took 16.5 s in CI, 1.2 s locally | 9cfc9be9e3 |
+| C13 | 50204461026 (`-11`, 9cfc9be9e3) | webkit-video | phone touch test: the central tap never paused the video | The tap landed just after the back jump, while the player counted the video as not playing (Linux WebKit's ready state stays 2 until time is seen to advance) and showed Play, so the tap took the Play action. The player acted as it displayed; the test raced it | daea6e89ea (the central tap waits for Pause, like the side taps) |
 
-Runs 50188649690 (`-7`), 50196224329 (`-8`), 50198126732 (`-9`) and 50202738145 (`-10`) were green in every job but validation, each failing on the next finding above: e2e-tests (1110 passed), webkit-video, e2e-visual and secret-scan all `success`.
+Runs 50188649690 (`-7`), 50196224329 (`-8`), 50198126732 (`-9`) and 50202738145 (`-10`) were green in every job but validation, each failing on the next finding above, and 50204461026 (`-11`) in every job but webkit-video (C13); their e2e-tests jobs each passed 1110.
+
+**Closing evidence run: 50210216491 (`ci-evidence/222-webkit-video-12`, evidence commit de66f8daa1, the tree of daea6e89ea without `.planning/`) concluded `success` in all twelve jobs:** webkit-video 592 passed (31.0 min), e2e-tests 1110 passed (56.8 min; the job used 62 of its 70 minutes) plus the consent-free analytics run's 7, e2e-visual, validation, secret-scan and the rest.
 
 | Local run | Head | Result |
 | --------- | ---- | ------ |
@@ -72,4 +75,6 @@ Runs 50188649690 (`-7`), 50196224329 (`-8`), 50198126732 (`-9`) and 50202738145 
 | 222-16-wk-3 | 16b4ab4f73 | perm-question-video-webkit (macOS WebKit) 592 passed |
 | 222-full-3 | 16b4ab4f73 | 1110 passed, not void |
 | 222-full-4 | bd08a67b58 | 1110 passed, not void; the final head 1bd307f307 changes only a vitest unit file no Playwright project loads |
+| 222-16-wk-4 | daea6e89ea | perm-question-video-webkit (macOS WebKit) 592 passed |
+| 222-full-5 | daea6e89ea (the phase's final tree) | 1110 passed (30.4 min), not void, stack restore ok |
 
