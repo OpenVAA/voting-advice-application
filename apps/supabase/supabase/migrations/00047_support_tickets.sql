@@ -3,9 +3,9 @@
 --
 -- WHAT IT ADDS. public.support_tickets, one row per request for help filed in a project: a random eight-character reference and the form's client token, each unique in the project; the status (`open`, `resolved`, `spam`) and a category from a closed list; the message (1 to 4,000 characters, NULL only once purged), an optional reply address (at most 254 characters) and whether it is the signed-in reporter's own confirmed address; the reporter, NULL for an anonymous one, and an entity pair; the user agent (at most 512 characters) and a context object of at most 4,096 bytes in its text form; the notification bookkeeping (`notified_at`, `notify_state`); the resolution (`resolved_at`, `resolved_by`, a note of at most 2,000 characters) and `purged_at`. Every cap is a CHECK. Its tickets go with their project. Row-level security is on with no policy, every privilege of PUBLIC, anon, authenticated and the service role is revoked and SELECT is granted back to the service role. The row version `updated_at` moves only when an admin-facing column changes, through a trigger with a WHEN clause over those columns. public.file_support_ticket, SECURITY DEFINER, executable by anon and authenticated and not by the service role, is the table's only writer an API role can reach: it refuses a malformed argument or context with 22023, a NULL, unknown or archived project with OV105, and a caller past three tickets per ten minutes or a project past thirty per hour with OV107 (`support:` and `support-project:` keys of private.access_throttle); it answers a trap field or a fill time under three seconds with a reference and writes nothing, and a repeated client token with the first ticket's reference.
 --
--- WHAT IT CHANGES. Nothing that exists.
+-- WHAT IT CHANGES. public.feedback gains the BEFORE INSERT trigger enforce_feedback_shape: a new row's rating outside 1 to 5 is refused with 23514, a description over 4,000 characters, a url over 256 and a user agent over 512 with 22023, and a client `date` more than a day from the time of the insert is stored as that time. No stored row is rewritten and no CHECK is added to the table.
 --
--- WHAT IT LEAVES. public.feedback, its rows and triggers; private.access_throttle, its take and sweep functions and the other key forms; private.feedback_client_ip; private.caller_entity_ids; every other table and function.
+-- WHAT IT LEAVES. The rows of public.feedback, its columns and its other triggers; private.access_throttle, its take and sweep functions and the other key forms; private.feedback_client_ip; private.caller_entity_ids; every other table and function.
 --------------------------------------------------------------------------------
 CREATE TABLE public.support_tickets (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -387,3 +387,47 @@ EXECUTE ON FUNCTION public.file_support_ticket (
   integer
 ) TO anon,
 authenticated;
+
+CREATE OR REPLACE FUNCTION public.enforce_feedback_shape () RETURNS TRIGGER LANGUAGE plpgsql
+SET
+  search_path = '' AS $$
+BEGIN
+  IF NEW.rating IS NOT NULL AND NEW.rating NOT BETWEEN 1 AND 5 THEN
+    RAISE EXCEPTION 'A feedback rating is from 1 to 5'
+      USING ERRCODE = 'check_violation',
+            SCHEMA = 'public',
+            TABLE = 'feedback',
+            COLUMN = 'rating';
+  END IF;
+
+  IF char_length(NEW.description) > 4000 THEN
+    RAISE EXCEPTION 'A feedback description is at most 4000 characters' USING ERRCODE = '22023';
+  END IF;
+
+  IF char_length(NEW.url) > 256 THEN
+    RAISE EXCEPTION 'A feedback url is at most 256 characters' USING ERRCODE = '22023';
+  END IF;
+
+  IF char_length(NEW.user_agent) > 512 THEN
+    RAISE EXCEPTION 'A feedback user agent is at most 512 characters' USING ERRCODE = '22023';
+  END IF;
+
+  IF NEW.date NOT BETWEEN now() - interval '1 day' AND now() + interval '1 day' THEN
+    NEW.date := now();
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.enforce_feedback_shape ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+CREATE TRIGGER enforce_feedback_shape
+BEFORE INSERT ON public.feedback FOR EACH ROW
+EXECUTE FUNCTION public.enforce_feedback_shape ();

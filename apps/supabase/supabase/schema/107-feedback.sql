@@ -1,6 +1,7 @@
 -- Feedback table: anonymous voter feedback submissions
 --
 -- At least one of rating or description must be present (CHECK constraint).
+-- The `enforce_feedback_shape` trigger caps the rating, the description, the url and the user agent of a new row and clamps its client date; stored rows are as they were written.
 -- No UPDATE policy -- feedback is immutable after insert.
 -- RLS policies are in 302-rls.sql.
 -- Rate limiting trigger prevents spam (5 requests per 5 minutes per IP). It counts on `feedback:` keys of `private.access_throttle` (506-invitation-rpcs.sql) and keeps each address only until the next feedback after its window has ended.
@@ -69,7 +70,7 @@ FROM
 CREATE TABLE public.feedback (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   project_id uuid REFERENCES public.projects (id) ON DELETE SET NULL,
-  -- 1 to 5 in the feedback components; the database does not check the range.
+  -- 1 to 5; enforce_feedback_shape refuses another value in a new row.
   rating integer,
   description text,
   -- When the voter sent the feedback, as the client reports it; `created_at` is when the row was stored.
@@ -165,3 +166,52 @@ FROM
 CREATE TRIGGER enforce_feedback_project
 BEFORE INSERT ON public.feedback FOR EACH ROW
 EXECUTE FUNCTION public.enforce_feedback_project ();
+
+--------------------------------------------------------------------------------
+-- A new feedback row is bounded
+--
+-- Refuses a rating outside 1 to 5 (23514) and a description over 4,000 characters, a url over 256 characters (it holds the page's route id) and a user agent over 512 characters (22023); a client `date` more than a day from the time of the insert is stored as that time. INSERT-only, so the rows stored before it are as they were written; the columns carry no CHECK for the same reason. It runs as the inserting role: it reads nothing but the new row.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.enforce_feedback_shape () RETURNS TRIGGER LANGUAGE plpgsql
+SET
+  search_path = '' AS $$
+BEGIN
+  IF NEW.rating IS NOT NULL AND NEW.rating NOT BETWEEN 1 AND 5 THEN
+    RAISE EXCEPTION 'A feedback rating is from 1 to 5'
+      USING ERRCODE = 'check_violation',
+            SCHEMA = 'public',
+            TABLE = 'feedback',
+            COLUMN = 'rating';
+  END IF;
+
+  IF char_length(NEW.description) > 4000 THEN
+    RAISE EXCEPTION 'A feedback description is at most 4000 characters' USING ERRCODE = '22023';
+  END IF;
+
+  IF char_length(NEW.url) > 256 THEN
+    RAISE EXCEPTION 'A feedback url is at most 256 characters' USING ERRCODE = '22023';
+  END IF;
+
+  IF char_length(NEW.user_agent) > 512 THEN
+    RAISE EXCEPTION 'A feedback user agent is at most 512 characters' USING ERRCODE = '22023';
+  END IF;
+
+  IF NEW.date NOT BETWEEN now() - interval '1 day' AND now() + interval '1 day' THEN
+    NEW.date := now();
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.enforce_feedback_shape ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+CREATE TRIGGER enforce_feedback_shape
+BEFORE INSERT ON public.feedback FOR EACH ROW
+EXECUTE FUNCTION public.enforce_feedback_shape ();
