@@ -47,6 +47,7 @@
       "denied": "En halua, että tietojani kerätään",
       "granted": "Kyllä, sallin keräämisen"
     },
+    "supportTickets": "Kun otat yhteyttä tukeen, viestisi tallennetaan yhdessä antamasi vastausosoitteen ja sen tiedon kanssa, onko se tilisi osoite, lomakkeessa lueteltujen tietojen, selaimesi tunnisteen ja, jos olet kirjautunut sisään, tilisi kanssa. Sovelluksen ylläpitäjät ja toimittajat lukevat sen. Sen henkilötiedot poistetaan 180 päivän kuluttua siitä, kun viesti on käsitelty.",
     "title": "Yksityisyys",
     "trackingOptOut": {
       "label": "Älä kerää käyttötietoja siitä, miten käytän sovellusta"

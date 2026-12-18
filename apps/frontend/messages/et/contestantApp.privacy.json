@@ -2,6 +2,7 @@
   "contestantApp.privacy": {
     "acceptTermsFirst": "Jätkamiseks nõustu kasutustingimustega.",
     "shortTitle": "Andmekaitse",
+    "supportTickets": "Kui võtad toega ühendust, salvestatakse sinu sõnum koos sinu antud vastamisaadressiga ja teabega, kas see on sinu konto aadress, vormis loetletud andmete, sinu brauseri tunnuse, sinu kontoga, kui oled sisse logitud, ning kandidaadi või erakonnaga, mille andmeid muutsid. Seda loevad rakenduse administraatorid ja toimetajad. Selle isikuandmed kustutatakse 180 päeva pärast sõnumi lahendamist.",
     "title": "Andmekaitse ja kasutustingimused"
   }
 }
