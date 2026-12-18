@@ -458,7 +458,15 @@ export const testIds = {
     home: {
       startButton: 'voter-home-start',
       // stable page-content load anchor on the home `MainContent` root <div> (apps/frontend/src/routes/(voters)/+page.svelte). Unlike `startButton` (an action that is HIDDEN on the maintenance page of a closed project), this anchor confirms "the home page content loaded" so `voterHomePage.expectPageVisible()` checks page-load, not action presence.
-      page: 'voter-home'
+      page: 'voter-home',
+      // The front page's links to Info and About, below the steps.
+      infoLink: 'voter-home-info-link',
+      aboutLink: 'voter-home-about-link',
+      // The `<ol>` of the steps the voter will take (IntroSteps), shown with `frontPage.showSteps` once election data has loaded.
+      steps: 'voter-home-steps',
+      // The partner logo strip's `<ul>` (PartnerLogoStrip.svelte) and each of its `<li>` items.
+      partnerLogos: 'voter-home-partner-logos',
+      partnerLogo: 'voter-home-partner-logo'
     },
     elections: {
       list: 'voter-elections-list',
@@ -478,7 +486,9 @@ export const testIds = {
     intro: {
       startButton: 'voter-intro-start',
       // stable page-content load anchor on the intro `MainContent` root <div> (apps/frontend/src/routes/(voters)/intro/+page.svelte). Confirms the intro page content loaded, independent of the action button.
-      page: 'voter-intro'
+      page: 'voter-intro',
+      // The `<ol>` of the steps on /intro (IntroSteps), the same list the front page shows.
+      steps: 'voter-intro-steps'
     },
     questions: {
       answerOption: 'question-choice',
@@ -736,7 +746,10 @@ export const testIds = {
       feedback: 'header-feedback',
       help: 'header-help',
       // The Log out button in Banner.svelte, shown to a signed-in user of the Contestant App or the Admin App. Consumed by the headerLogout fixture.
-      logout: 'header-logout'
+      logout: 'header-logout',
+      // The share button of ShareAction.svelte, shown on Voter App pages while `header.showShare` is on, and the polite status beside it that announces a copied link.
+      share: 'header-share',
+      shareStatus: 'header-share-status'
     },
     entitySelector: {
       // The group. Carries data-selected-kind="entity" | "none" | "other" | "unlisted" | "".
