@@ -1,0 +1,61 @@
+{
+  "support": {
+    "category": {
+      "legend": "Mitä kysymyksesi koskee?",
+      "signIn": "Kirjautuminen",
+      "registration": "Rekisteröityminen",
+      "profile": "Oma profiili",
+      "nominations": "Ehdokkuudet",
+      "results": "Tulokset",
+      "technicalError": "Tekninen virhe",
+      "accessibility": "Saavutettavuus",
+      "other": "Jokin muu"
+    },
+    "close": "Sulje",
+    "details": {
+      "heading": "Viestin mukana lähetettävät tiedot",
+      "intro": "Nämä tiedot auttavat meitä löytämään ongelman. Ne eivät sisällä sivun osoitetta eivätkä vastauksiasi.",
+      "key": {
+        "app": "Sovellus",
+        "routeId": "Sivu",
+        "locale": "Kieli",
+        "build": "Koontiversio",
+        "appVersion": "Sovelluksen versio",
+        "viewport": "Näytön koko",
+        "clientTime": "Aika",
+        "electionIds": "Vaalit",
+        "constituencyIds": "Vaalipiirit",
+        "errorStatus": "Virhekoodi",
+        "failure": "Missä virhe tapahtui",
+        "clientErrors": "Virheraportit",
+        "signedIn": "Kirjautunut",
+        "hasPassword": "Salasana asetettu"
+      },
+      "no": "Ei",
+      "yes": "Kyllä"
+    },
+    "emailSubject": "Tukipyyntö: {appName}",
+    "error": {
+      "closed": "Tämä palvelu ei juuri nyt ota vastaan tukiviestejä. Voit lähettää viestisi sähköpostilla.",
+      "failure": "Viestiäsi ei voitu lähettää. Yritä uudelleen tai lähetä se sähköpostilla.",
+      "noProject": "Tältä sivulta ei voi lähettää viestejä. Voit lähettää viestisi sähköpostilla.",
+      "throttled": "Täältä on lähetetty liian monta viestiä. Yritä myöhemmin uudelleen tai lähetä viestisi sähköpostilla.",
+      "timeout": "Lähettäminen kesti liian kauan. Yritä uudelleen tai lähetä viestisi sähköpostilla."
+    },
+    "intro": "Kerro, mikä on ongelmana, niin selvitämme asian. Älä kirjoita viestiin salasanaa tai muuta salaista tietoa.",
+    "message": {
+      "counter": "Merkkejä jäljellä: {remaining}",
+      "label": "Viestisi",
+      "required": "Kirjoita viesti, jotta voit lähettää sen."
+    },
+    "replyEmail": {
+      "hint": "Käytämme sitä vain vastataksemme sinulle.",
+      "label": "Sähköpostiosoitteesi (valinnainen)"
+    },
+    "retry": "Yritä uudelleen",
+    "send": "Lähetä",
+    "sending": "Lähetetään…",
+    "sent": "Kiitos, viestisi on vastaanotettu. Sen viite on {reference}.",
+    "title": "Ota yhteyttä tukeen"
+  }
+}

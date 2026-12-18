@@ -9,6 +9,8 @@
 - `to`: The address the email is written to. Without one no email link is shown.
 - `subject`: The subject of the email.
 - `context`: Compact context lines appended after the message in the email while they fit. Default: none
+- `textField`: The caller's own field holding `text`. With it the block shows no field of its own and selects that one when the clipboard is refused. Default: none
+- `focusOnMount`: Whether the alert takes focus when the block appears. Default: `true`
 - `messageLabel`: The visible label of the readonly field. Default: `t('components.sendFallback.messageLabel')`
 - Any valid attributes of a `<div>` element.
 
@@ -32,7 +34,18 @@
   import { getEmailUrl } from '#lib/utils/email.ts';
   import type { SendFallbackProps } from './SendFallback.type';
 
-  let { message, text, extra, to, subject, context, messageLabel, ...restProps }: SendFallbackProps = $props();
+  let {
+    message,
+    text,
+    extra,
+    to,
+    subject,
+    context,
+    textField,
+    focusOnMount = true,
+    messageLabel,
+    ...restProps
+  }: SendFallbackProps = $props();
 
   const { t } = getComponentContext();
   const id = $props.id();
@@ -47,7 +60,9 @@
     return getEmailUrl({ subject, to, body, context });
   });
 
-  onMount(() => alertElement?.focus());
+  onMount(() => {
+    if (focusOnMount) alertElement?.focus();
+  });
 
   /**
    * Copy the message to the clipboard, or select it for the user to copy when the clipboard is refused.
@@ -59,24 +74,27 @@
       await navigator.clipboard.writeText(text);
       copyStatus = t('components.sendFallback.copied');
     } catch {
-      textElement?.focus();
-      textElement?.select();
+      const field = textField ?? textElement;
+      field?.focus();
+      field?.select();
     }
   }
 </script>
 
 <div data-testid="send-fallback" {...concatClass(restProps, 'grid gap-md')}>
   <p bind:this={alertElement} role="alert" tabindex="-1" class="text-warning mb-0 text-center">{message}</p>
-  <div class="gap-sm grid">
-    <label for="{id}-text" class="font-bold">{messageLabel ?? t('components.sendFallback.messageLabel')}</label>
-    <textarea
-      bind:this={textElement}
-      id="{id}-text"
-      readonly
-      value={text}
-      data-testid="send-fallback-text"
-      class="textarea min-h-[6rem] w-full resize-y"></textarea>
-  </div>
+  {#if !textField}
+    <div class="gap-sm grid">
+      <label for="{id}-text" class="font-bold">{messageLabel ?? t('components.sendFallback.messageLabel')}</label>
+      <textarea
+        bind:this={textElement}
+        id="{id}-text"
+        readonly
+        value={text}
+        data-testid="send-fallback-text"
+        class="textarea min-h-[6rem] w-full resize-y"></textarea>
+    </div>
+  {/if}
   <div class="gap-md flex flex-wrap items-center justify-center">
     <Button type="button" onclick={copy} text={t('components.sendFallback.copy')} data-testid="send-fallback-copy" />
     {#if email}
