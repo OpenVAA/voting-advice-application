@@ -192,6 +192,13 @@ describe('StoredSettingsSchema', () => {
     expect(result.success === false && result.error.issues[0]).toMatchObject({ keys: ['autoplay'] });
   });
 
+  it('LEVEL 2: rejects an unknown key inside `frontPage`', () => {
+    const result = StoredSettingsSchema.safeParse({ frontPage: { showSteps: true, bogus: 1 } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.code).toBe('unrecognized_keys');
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['frontPage']);
+  });
+
   it('rejects a wrong-typed leaf — `matching.minimumAnswers` as a string', () => {
     const result = StoredSettingsSchema.safeParse({ matching: { minimumAnswers: 'five' } });
     expect(result.success).toBe(false);
@@ -453,5 +460,32 @@ describe('StoredSettingsSchema — video', () => {
   it('accepts an empty `video` and a payload without it', () => {
     expect(StoredSettingsSchema.safeParse({ video: {} }).success).toBe(true);
     expect(StoredSettingsSchema.safeParse({}).success).toBe(true);
+  });
+});
+
+describe('StoredSettingsSchema — header.showShare and frontPage', () => {
+  it('accepts `header.showShare`', () => {
+    const result = StoredSettingsSchema.safeParse({ header: { showShare: false } });
+    expect(result.success === false ? result.error.issues : result.data).toEqual({ header: { showShare: false } });
+  });
+
+  it('accepts `frontPage` with both members unchanged', () => {
+    const value = { frontPage: { showSteps: true, skipIntro: true } };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it.each([
+    ['a string `frontPage.skipIntro`', { frontPage: { skipIntro: 'yes' } }, ['frontPage', 'skipIntro']],
+    ['a number `header.showShare`', { header: { showShare: 1 } }, ['header', 'showShare']]
+  ])('rejects %s', (_case, value, path) => {
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(path);
+  });
+
+  it('ships sharing on and both front-page settings off', () => {
+    expect(dynamicSettings.header.showShare).toBe(true);
+    expect(dynamicSettings.frontPage).toEqual({ showSteps: false, skipIntro: false });
   });
 });
