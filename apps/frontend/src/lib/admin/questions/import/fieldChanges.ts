@@ -1,4 +1,4 @@
-import { isEqualJson } from '@openvaa/app-shared';
+import { isEqualJson, isPlainObject } from '@openvaa/app-shared';
 import type { InterchangeChoice } from '@openvaa/app-shared';
 
 /**
@@ -222,9 +222,4 @@ function canonical(value: unknown): unknown {
     .map(([key, entry]) => [key, canonical(entry)] as const)
     .filter(([, entry]) => entry !== undefined);
   return entries.length === 0 ? undefined : Object.fromEntries(entries);
-}
-
-/** Whether a value is a plain JSON object. */
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

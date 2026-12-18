@@ -1,4 +1,4 @@
-import { isClearToken, isSafePathKey, setPath } from '@openvaa/app-shared';
+import { isClearToken, isPlainObject, isSafePathKey, setPath } from '@openvaa/app-shared';
 import type {
   CategoryPatch,
   InterchangeCategory,
@@ -252,9 +252,4 @@ function setOwn(target: Item, key: string, value: unknown): void {
 /** Whether two choice ids are the same JSON value. */
 function sameId(a: string | number, b: string | number): boolean {
   return typeof a === typeof b && Object.is(a, b);
-}
-
-/** Whether a value is a plain JSON object. */
-function isPlainObject(value: unknown): value is Item {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
