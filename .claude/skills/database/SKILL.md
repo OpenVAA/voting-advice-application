@@ -644,9 +644,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        name it, `bulk_import`, `merge_question_custom_data` and `merge_question_custom_data_locale`
        included, is not checked. A writer sends
        the exact `updated_at` string its read returned; a version passed through a JavaScript `Date` is a false `OV007` on
-       every save, measured (`timestamptz` holds microseconds, `Date` milliseconds). Assumption A2 — that PostgREST reports the trigger's SQLSTATE
-       as `error.code` on a direct table `.update()` as it does for an RPC — is open: Phase 245 checks
-       it with one call before its writer relies on the code), and from the nomination review functions (item 12) `OV008` a request
+       every save, measured (`timestamptz` holds microseconds, `Date` milliseconds). PostgREST reports the trigger's SQLSTATE
+       as `error.code` on a direct table `.update()` as it does for an RPC (probed in phase 245), so
+       the admin writer maps it to `changed` with `isRefusal(error, 'entityChanged')`) <!-- skill-link-allow: error.code -->, and from the nomination review functions (item 12) `OV008` a request
        rejected or a provisional parent deleted where the election requires a parent, `OV009` a name-change
        request from an unconfirmed entity (`request_entity_name_change`) and `OV010` an `accept` that
        several parties match (`admin_nomination_actions`, answered per action as `ambiguous`), and
