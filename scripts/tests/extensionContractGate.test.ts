@@ -278,6 +278,10 @@ describe('the surface comparison', () => {
     expect(run.stderr).toContain('apps/frontend/node_modules/$app/tsconfig.json is missing');
   });
 
+  it('the contract page documents exactly the generated lines', () => {
+    expect(readDocumentedLines(readFileSync(PAGE, 'utf8'))).toEqual(generated);
+  });
+
   it('prints the block the page carries', () => {
     expect(renderBlock(generated)).toBe(fixturePage.slice(fixturePage.indexOf('<!--')).trim());
   });

@@ -15,10 +15,16 @@ instance/
 ├── staticSettings.json      # merged over packages/app-shared/src/settings/staticSettings.ts
 ├── static/                  # laid over apps/frontend/static/
 │   ├── favicon.png
-│   └── fonts/my-font.css
-└── messages/
-    ├── en.json              # laid over apps/frontend/messages/en/*.json
-    └── fi.json
+│   ├── fonts/my-font.css
+│   └── ext/                 # a downstream's new assets, served at /ext/
+├── messages/
+│   ├── en.json              # laid over apps/frontend/messages/en/*.json; ext. keys are new namespaces
+│   └── fi.json
+└── admin/                   # Admin App extensions (see below)
+    ├── pages/<page>/Page.svelte
+    ├── lib/
+    ├── nav.json
+    └── ProjectSelection.svelte
 ```
 
 Every part is optional. Add only the files and keys you change.
@@ -77,6 +83,8 @@ logo of its app customization, stored per project; without one the OpenVAA logo 
 A file at `instance/static/<path>` replaces `apps/frontend/static/<path>` and is served at
 `/<path>`; a new path is added. Every base file you do not replace is kept. The example above
 replaces the favicon and adds a font stylesheet, which `staticSettings.json` then points at.
+Put new files of the deployment's own under `static/ext/`, served at `/ext/…`: upstream never ships
+a file there.
 
 ### `messages/<locale>.json`
 
@@ -88,6 +96,30 @@ One file per locale, holding only the keys it changes, nested as in the frontend
 
 See [`apps/frontend/messages/README.md`](../apps/frontend/messages/README.md) for the catalogues
 themselves.
+
+A top-level key beginning `ext.` is not an override but a namespace of the deployment's own, such
+as `{ "ext.acme": { "title": "Overview" } }`. Its messages are classified by flattened key, so the
+nested and the dotted spellings are the same message. Every namespace must be in the default
+locale's file, and every other file that holds it must have the same keys and placeholders; a locale
+without it gets the default locale's texts. The downstream contract has the full rule.
+
+## Admin App extensions
+
+A deployment adds its own Admin App pages under `admin/`, without editing an upstream file:
+
+- `admin/pages/<page>/Page.svelte`, with an optional `page.server.ts` (a `load` and named actions)
+  and further modules of the page's own, is served at `/admin/[<project>/]ext/<page>`;
+- `admin/lib/` holds modules the pages share;
+- `admin/nav.json` lists up to 12 navigation entries, each `{ "page", "label", "icon" }`, with an
+  `ext.` message key as its label;
+- `admin/ProjectSelection.svelte`, when present, is drawn at the top of the Admin menu.
+
+The pages import upstream code from `$extension` and `$extension-server` only. New static assets
+go under `static/ext/`, and a project's own settings under the `ext` member of its stored
+settings. The rules of each surface, the public modules and the names upstream keeps free are in the
+developer guide's [Downstream contract](<https://github.com/OpenVAA/voting-advice-application/blob/main/apps/docs/src/routes/(content)/developers-guide/configuration/downstream-contract/+page.md>)
+page; `yarn lint:check` holds that page to the code. Restart `yarn dev` after adding or removing a
+page or editing `nav.json`.
 
 ## Precedence
 
@@ -113,7 +145,7 @@ The build checks the overlay and fails, naming the file and the offending key, w
 - `supportedLocales` is empty or marks more than one locale `isDefault`;
 - a locale in `supportedLocales`, the default included, has no compiled message catalogue;
 - a message file is for a locale the frontend does not compile, overrides a key the frontend catalogue
-  does not have, or changes a message's `{placeholder}` set or HTML tag set;
+  does not have (an `ext.` key excepted), or changes a message's `{placeholder}` set or HTML tag set;
 - `instance/static/`, anything under it, `instance/messages/` or a message file is a symbolic link.
 
 An `https:` URL on another host passes, but it makes every voter's browser send its IP address and
@@ -164,3 +196,9 @@ theme: a colour and its `*-content` colour, or `base-content` and one of the thr
 The upstream unit and E2E suites assert the shipped settings, assets and texts. Run them with the
 overlay files removed, leaving this README, then restore the overlay for the deployment's own
 checks.
+
+To build or run against another overlay directory beside them, such as a test fixture, set
+`OPENVAA_INSTANCE_DIR` to it (inside the repository, absolute or relative to its root) instead of
+moving files: `OPENVAA_INSTANCE_DIR=tests/downstream-fixture/instance yarn workspace @openvaa/frontend build`.
+Such a directory may not hold a `staticSettings.json`: the settings are read from
+`instance/staticSettings.json` only, so one there is refused rather than ignored.

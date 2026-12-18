@@ -1,0 +1,377 @@
+# Downstream contract
+
+A downstream repository is a deployment's own repository kept on top of this one. It customises its instance and adds its own Admin App pages **by adding files only**. It never edits, deletes or renames an upstream file, so merging a new upstream release never conflicts with its work. This page lists every place a downstream may add to, the upstream code it may import, and the rules each place is held to. The block at the end of the page describes those surfaces as the code defines them. A guard holds the block to the code, so a change to a surface is always a documented change.
+
+A downstream runs upstream's `yarn lint:check` unchanged. The guard's upstream-only half, the reserved names below, is skipped in a checkout that tracks `.github/upstream.conf`, which is a downstream's own marker. That half prints `downstream_contract: reservations skipped (downstream checkout)`.
+
+## The overlay directory
+
+Every downstream file lives under the overlay directory. By default this is `instance/` at the repository root. The environment variable `OPENVAA_INSTANCE_DIR` can name another directory, absolute or relative to the repository root, for example a test fixture.
+
+- The directory must lie inside the repository, and it cannot be the repository root itself.
+- `staticSettings.json` is read only from the repository's own `instance/`. A non-default overlay directory that holds one is refused when the Vite configuration loads.
+- Turborepo hashes `instance/` and the in-repository fixture `tests/downstream-fixture/instance/`. Any other overlay directory is not part of the frontend build's cache key, so build it directly (`yarn workspace @openvaa/frontend build`) or with `yarn build --force`.
+- `yarn dev` scans the overlay when it starts. Restart it after adding or removing a page, `lib/` module or `ProjectSelection.svelte`, or after editing `nav.json` or a messages file. Edits to an existing page or module hot-reload as usual.
+
+The settings, static files and message overrides of the overlay are described in [Static settings](/developers-guide/configuration/static-settings#instance-overlay) and in [`instance/README.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/instance/README.md). The surfaces below are the ones a downstream adds to.
+
+## Admin App pages
+
+Each page is one directory under `admin/pages/`:
+
+```text
+instance/admin/
+├── pages/
+│   └── overview/
+│       ├── Page.svelte        # required: the page
+│       ├── page.server.ts     # optional: load and named actions
+│       └── Summary.svelte     # any further module of the page's own
+├── lib/                       # modules the pages share, at any depth
+├── nav.json                   # navigation entries
+└── ProjectSelection.svelte    # the Admin App's project selection
+```
+
+- **The URL.** A page is served at `/admin/[<project>/]ext/<page>`. Any further segments are passed to it as `rest`, so `/admin/ext/people/a/b` renders `people` with `rest` `['a', 'b']`. The segment `ext` is reserved for downstream pages.
+- **The name.** A page directory's name must match `^[a-z][a-z0-9-]{0,39}$`. `build` and `node_modules` are refused even though they match, because the Docker build context drops every directory of those names.
+- **What `admin/` may hold.** Only `pages/`, `lib/`, `nav.json` and `ProjectSelection.svelte`. A page directory and `lib/` hold `.svelte`, `.ts` and `.json` modules at any depth. `Page.svelte` and `page.server.ts` are reserved names inside a page directory. A symbolic link anywhere under `admin/` is refused. The build names the path and the rule of every refusal.
+- **`Page.svelte`.** Its default export renders the page and receives `AdminExtensionPageProps`: `data` (what the page's `load` returned, or `{}`), `form` (what its last named action returned, or `null`) and `rest`.
+- **`page.server.ts`.** It may export `load` and `actions`. The `load` runs only after the Admin App's protected layout has admitted the caller; for a caller it does not admit, no downstream code runs. Every action runs behind the Admin App's admin gate, before the page's action is called and before the form is read. The actions are named actions of the dispatcher route, posted as `?/<name>`. A `default` action is refused. The build's analyse step refuses it, and in `yarn dev` it shows as a 500 on the first Admin App request, because the check runs when the server module is evaluated.
+- **Server-only modules.** Any overlay module whose name matches `*.server.*`, or that lies under a directory named `server/`, is refused in the client build, naming the module and its importer. Import server code only from `page.server.ts` or another server-only module.
+- **Unknown names.** An unknown page answers 404, and so does a name such as `constructor`. An action the current page lacks answers `fail(404)` in the Admin App's refusal shape.
+- **Styling.** The whole `admin/` tree is a Tailwind source, so the classes of every page and shared module compile.
+- **The central host.** In host mode, a signed-in request that names no project, such as `/admin/ext/overview?x=1`, lands on the same page of the caller's first admin project: `/admin/<project>/ext/overview?x=1`. A project that is not archived is chosen first. The rest of the path and the search string are kept only when they are plain: no `.` in a segment, and no query characters other than letters, digits, `-`, `_`, `~`, `.`, `=`, `&`, `%`, `[` and `]`. Otherwise the request lands on the project's home.
+
+## Navigation entries
+
+`admin/nav.json` is an array of at most 12 entries, each an object of exactly `page`, `label` and `icon`:
+
+```json
+[{ "page": "overview", "label": "ext.acme.nav.overview", "icon": "list" }]
+```
+
+- `page` must be a page directory.
+- `label` must be a key of the overlay's `ext.` messages in the default locale's file.
+- `icon` must be an `IconName`.
+
+The entries are drawn after the Admin App's own entries, inside the signed-in part of the menu, in the order the file lists them. Each entry links to the page in the current project.
+
+## Project selection
+
+`admin/ProjectSelection.svelte` is optional; upstream ships no project selection UI of its own. When the component is present, the Admin App draws it at the top of the signed-in part of the menu with `ProjectSelectionProps`:
+
+- `projects`: the caller's projects in which they hold an Admin App grant and which the deployment serves, ordered by name then id, each a `ProjectChoice` (`id`, `name`, `status`, `current`). An archived project is offered too, marked by its status. In single mode only the pinned project is offered; in host mode every one is. When the projects cannot be read, the component is not drawn.
+- `currentProjectId`: the project of the current page.
+- `hrefFor(id)`: the Admin home of a project, `/admin/<id>` in host mode and `/admin` in single mode.
+
+`hrefFor` adds no locale prefix, on purpose. This is the one exception to building hrefs with `localizeHref`: the target project's locales may differ, so the link reloads the document into that project's default locale. Every link the component draws with it must therefore carry `data-sveltekit-reload`.
+
+## Messages
+
+A downstream's own texts are messages under the reserved prefix `ext.` in the overlay's existing `instance/messages/<locale>.json` files:
+
+- A message is classified by its flattened key. `{"ext": {"acme": {"title": "…"}}}`, `{"ext.acme": {"title": "…"}}` and `{"ext.acme.title": "…"}` are the same message.
+- The first segment after `ext.` names the namespace, `ext.<namespace>`, and every message lies below it, as `ext.<namespace>.<key>`. A bare `ext` or `ext.<namespace>` leaf is refused, and so is a key given twice or a key that is both a message and a prefix of another.
+- A namespace is a new namespace, not an override. It must not shadow an upstream namespace, and upstream's own catalogue uses none beginning `ext.`.
+- Every namespace must be in the default locale's file. Every other locale's file that holds it must have the same keys with the same placeholders. A compiled locale without the namespace gets the default locale's texts.
+
+Translate with `t` from `$extension`. It takes an upstream `TranslationKey` or a key beginning `ext.`, and it is the same function as the rest of the app's: a runtime translation override first, then the compiled message, else the key itself. Navigation labels are checked when the configuration loads; other keys are not.
+
+## Settings
+
+A project's stored settings carry one member a downstream owns, `ext`: an object of arbitrary JSON values. A page reads it as `appSettings.ext`. Upstream never reads or writes it and passes it through unchanged. The settings are as public as the rest of the project's settings, which voters read, so `ext` must never hold a secret.
+
+A downstream writes it by updating `app_settings.settings` through the signed-in caller's own client under RLS. RLS allows the update to a holder of `project.edit_app_settings`, which project editors also hold. Read the row's `settings` and `updated_at`, replace only the `ext` member of the value read, and update with a filter on the `updated_at` read, so that a concurrent write of another member is never overwritten. Zero updated rows means the row changed in the meantime: read it again and retry, or report the conflict.
+
+## Static assets
+
+New files go under `instance/static/ext/` and are served at `/ext/…`, beside every upstream asset. Upstream ships nothing under `apps/frontend/static/ext/`. Replacing an upstream asset at its own path works as described in `instance/README.md`.
+
+## The public modules
+
+A downstream imports upstream code from two modules only:
+
+- **`$extension`** (client-safe): `t`; the types `AdminExtensionPageProps`, `ProjectSelectionProps`, `ProjectChoice`, `AdminNavEntry`, `ExtensionMessageKey`, `AdminColumn` and `IconName`; and the components `AdminPage`, `AdminTable`, `Pagination`, `StatusBanner`, `EmptyState`, `FormField`, `AdminDialog`, `ConfirmDialog`, `Button`, `Input`, `Select`, `Icon` and `Loading`, each with its `*Props` type.
+- **`$extension-server`** (server-only, by its place under `lib/server/`): `createAdminWriter` and the `AdminWriter` it returns, `listCallerProjects`, `adminFormAction`, `badInput`, `forbidden` and `internalError`, and the outcome types `UserProjectsOutcome`, `PendingTasksAcrossOutcome`, `PendingTasksAcrossQuery` and `AdminActionFailure`.
+
+Besides those two, a downstream file may import only the framework: `svelte`, `svelte/*`, `$app/*` and `@sveltejs/kit`. No other upstream module is a supported import. A downstream cannot add a package, because it cannot edit `package.json`.
+
+The guarded depth: the exported names and printed types of both modules; every member of each exported `*Props` and `*Query` type and of `ProjectChoice` and `AdminNavEntry`, with the DOM attributes a component passes through summarised by the framework types that declare them; and, of the writer, `listMyProjects` and `listPendingTasksAcross`. The writer's other methods are usable, but this version of the contract does not hold them stable.
+
+## Names upstream never adds
+
+Upstream adds none of the paths a downstream keeps for its own files:
+
+- anything under `instance/` except `instance/README.md`;
+- `.github/README.md` and `.github/upstream.conf`;
+- `.github/workflows/downstream-*.yml`;
+- `.claude/rules/*.md`;
+- `scripts/sync-upstream.sh` and `scripts/check-downstream-paths.sh`;
+- `scripts/tests/downstream*.ts`.
+
+Nor does it use the reserved names: no Admin route segment `ext` other than the dispatcher's, no other route directory named `ext`, no message namespace beginning `ext.`, and no `apps/frontend/static/ext/`. In upstream, the guard fails when any of these is present. `infra/envs/<name>/**` and `.planning/workstreams/<name>/**` are also per-downstream names; upstream does not guard them, so choose a name upstream does not use.
+
+## How the contract changes
+
+`yarn assert:downstream-contract` (part of `yarn lint:check`, after `yarn typecheck`) generates the lines below from the code. These are the reserved names of `apps/frontend/extensionContract.js` and the exports and guarded types of the two public modules, printed by the TypeScript compiler. The guard fails, naming the surface and the line, when a generated line is missing from the block or the block holds a line that is not generated. It needs the TypeScript configuration `svelte-kit sync` generates, and it names it when it is missing.
+
+A changed surface is a documented change: run `node scripts/assert-downstream-contract.mjs --print`, replace the block with its output, and describe the change in the prose above.
+
+<!-- downstream-contract:begin -->
+
+```text
+constant ADMIN_EXTENSION_DIR = "admin"
+constant ADMIN_FILE_EXTENSIONS = [".svelte",".ts",".json"]
+constant ADMIN_NAV_FILE = "nav.json"
+constant ADMIN_PAGES_DIR = "pages"
+constant ADMIN_PAGE_COMPONENT = "Page.svelte"
+constant ADMIN_PAGE_NAME_PATTERN = "^[a-z][a-z0-9-]{0,39}$"
+constant ADMIN_PAGE_SERVER = "page.server.ts"
+constant ADMIN_PROJECT_SELECTION = "ProjectSelection.svelte"
+constant ADMIN_RESERVED_PAGE_NAMES = ["build","node_modules"]
+constant ADMIN_ROUTE_PREFIX = "ext"
+constant ADMIN_SERVER_ONLY_PATTERNS = ["[/.]server\\.[^/]+$","/server/"]
+constant ADMIN_SHARED_DIR = "lib"
+constant ALLOWED_FRAMEWORK_IMPORTS = ["svelte","svelte/*","$app/*","@sveltejs/kit"]
+constant MESSAGE_NAMESPACE_PREFIX = "ext."
+constant NAV_ENTRY_FIELDS = ["page","label","icon"]
+constant NAV_ENTRY_LIMIT = 12
+constant OVERLAY_DIR_VARIABLE = "OPENVAA_INSTANCE_DIR"
+constant PUBLIC_MODULES = {"client":"$extension","server":"$extension-server"}
+constant PUBLIC_MODULE_FILES = {"client":"src/lib/extension/index.ts","server":"src/lib/server/extension/index.ts"}
+constant SETTINGS_MEMBER = "ext"
+constant STATIC_PREFIX = "ext"
+constant VIRTUAL_MODULES = {"nav":"virtual:openvaa/admin-extension-nav","pages":"virtual:openvaa/admin-extension","server":"virtual:openvaa/admin-extension-server"}
+method SupabaseAdminWriter.listMyProjects: () => Promise<UserProjectsOutcome>
+method SupabaseAdminWriter.listPendingTasksAcross: ({ projectIds, kind, search, page }: PendingTasksAcrossQuery) => Promise<PendingTasksAcrossOutcome>
+module $extension export AdminDialog: LegacyComponentType
+module $extension export AdminPage: LegacyComponentType
+module $extension export AdminTable: LegacyComponentType
+module $extension export Button: LegacyComponentType
+module $extension export ConfirmDialog: LegacyComponentType
+module $extension export EmptyState: LegacyComponentType
+module $extension export FormField: LegacyComponentType
+module $extension export Icon: LegacyComponentType
+module $extension export Input: LegacyComponentType
+module $extension export Loading: LegacyComponentType
+module $extension export Pagination: LegacyComponentType
+module $extension export Select: LegacyComponentType
+module $extension export StatusBanner: LegacyComponentType
+module $extension export t: (key: TranslationKey | ExtensionMessageKey, params?: Record<string, unknown>) => string
+module $extension export type AdminColumn: AdminColumn<TRow>
+module $extension export type AdminDialogProps: AdminDialogProps
+module $extension export type AdminExtensionPageProps: AdminExtensionPageProps<TData, TForm>
+module $extension export type AdminNavEntry: AdminNavEntry
+module $extension export type AdminPageProps: AdminPageProps
+module $extension export type AdminTableProps: AdminTableProps<TRow>
+module $extension export type ButtonProps: ButtonProps
+module $extension export type ConfirmDialogProps: ConfirmDialogProps
+module $extension export type EmptyStateProps: EmptyStateProps
+module $extension export type ExtensionMessageKey: `ext.${string}`
+module $extension export type FormFieldProps: FormFieldProps
+module $extension export type IconName: "addToList" | "alliance" | "candidate" | "candidates" | "check" | "checkAll" | "close" | "collapse" | "constituency" | "create" | "download" | "dragHandle" | "election" | "expand" | "feedback" | "filter" | "help" | "hide" | "home" | "important" | "info" | "language" | "list" | "locked" | "login" | "logout" | "mail" | "menu" | "missingIcon" | "moveDown" | "moveUp" | "next" | "opinion" | "organization" | "pause" | "photo" | "play" | "previewProfile" | "previous" | "privacy" | "profile" | "removeFromList" | "replay" | "required" | "research" | "results" | "search" | "settings" | "show" | "skip" | "skipNext" | "skipPrevious" | "sort" | "soundOff" | "soundOn" | "subtitlesOff" | "subtitlesOn" | "sync" | "text" | "tip" | "trash" | "uncheckAll" | "upload" | "videoOff" | "videoOn" | "warning"
+module $extension export type IconProps: IconProps
+module $extension export type InputProps: InputProps
+module $extension export type LoadingProps: LoadingProps
+module $extension export type PaginationProps: PaginationProps
+module $extension export type ProjectChoice: ProjectChoice
+module $extension export type ProjectSelectionProps: ProjectSelectionProps
+module $extension export type SelectProps: SelectProps
+module $extension export type StatusBannerProps: StatusBannerProps
+module $extension-server export adminFormAction: <TEvent extends RequestEvent, TResult>(handler: (event: TEvent, form: FormData, writer: ReturnType<typeof createAdminWriter>) => Promise<TResult>) => (event: TEvent) => Promise<TResult | ActionFailure<AdminActionFailure>>
+module $extension-server export badInput: () => ActionFailure<{ type: "error"; error: string; }>
+module $extension-server export createAdminWriter: (source: AdapterSource) => SupabaseAdminWriter
+module $extension-server export forbidden: () => ActionFailure<{ type: "error"; error: string; }>
+module $extension-server export internalError: (logPrefix: string, call: string) => ActionFailure<{ type: "error"; error: string; }>
+module $extension-server export listCallerProjects: (source: { locals: { supabase: SupabaseClient<SupabaseDatabase>; }; }) => Promise<UserProjectsOutcome>
+module $extension-server export type AdminActionFailure: AdminActionFailure
+module $extension-server export type AdminWriter: SupabaseAdminWriter
+module $extension-server export type PendingTasksAcrossOutcome: PendingTasksAcrossOutcome
+module $extension-server export type PendingTasksAcrossQuery: PendingTasksAcrossQuery
+module $extension-server export type UserProjectsOutcome: UserProjectsOutcome
+props AdminDialogProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes, HTMLDialogAttributes
+props AdminDialogProps.actions?: Snippet<[]> | undefined
+props AdminDialogProps.autofocusId?: false | string | undefined
+props AdminDialogProps.boxClass?: string | undefined
+props AdminDialogProps.cancelId?: string | undefined
+props AdminDialogProps.cancelTestId?: string | undefined
+props AdminDialogProps.children?: Snippet<[]> | undefined
+props AdminDialogProps.closeOnBackdropClick?: boolean | undefined
+props AdminDialogProps.confirmColor?: "warning" | undefined
+props AdminDialogProps.confirmDisabled?: boolean | undefined
+props AdminDialogProps.confirmDisabledReasonId?: string | undefined
+props AdminDialogProps.confirmForm?: string | undefined
+props AdminDialogProps.confirmId?: string | undefined
+props AdminDialogProps.confirmLabel?: string | undefined
+props AdminDialogProps.confirmTestId?: string | undefined
+props AdminDialogProps.confirmType?: "button" | "submit" | undefined
+props AdminDialogProps.error?: string | undefined
+props AdminDialogProps.isOpen?: boolean | undefined
+props AdminDialogProps.onClose?: (() => unknown) | undefined
+props AdminDialogProps.onConfirm?: (() => AdminDialogConfirmResult) | undefined
+props AdminDialogProps.onOpen?: (() => unknown) | undefined
+props AdminDialogProps.pending?: boolean | undefined
+props AdminDialogProps.title: string
+props AdminExtensionPageProps.data: TData
+props AdminExtensionPageProps.form: TForm | null
+props AdminExtensionPageProps.rest: readonly string[]
+props AdminPageProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes
+props AdminPageProps.children?: Snippet<[]> | undefined
+props AdminPageProps.heading?: Snippet<[]> | undefined
+props AdminPageProps.ingress?: Snippet<[]> | undefined
+props AdminPageProps.primaryActions?: Snippet<[]> | undefined
+props AdminPageProps.title: string
+props AdminTableProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes
+props AdminTableProps.caption: string
+props AdminTableProps.columns: readonly AdminColumn<TRow>[]
+props AdminTableProps.empty?: Snippet<[]> | undefined
+props AdminTableProps.pagination?: (PaginationProps) | undefined
+props AdminTableProps.regionLabel: string
+props AdminTableProps.regionTestId?: string | undefined
+props AdminTableProps.rowId: (row: TRow) => string
+props AdminTableProps.rowTestId?: string | undefined
+props AdminTableProps.rows: readonly TRow[]
+props AdminTableProps.selection?: AdminTableSelection<TRow> | undefined
+props AdminTableProps.sort?: AdminTableSort | undefined
+props AdminTableProps.tableTestId?: string | undefined
+props ButtonProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes
+props ButtonProps.badge?: Snippet<[]> | undefined
+props ButtonProps.color?: "accent" | "accent-content" | "base-100" | "base-200" | "base-300" | "base-content" | "current" | "error" | "error-content" | "info" | "info-content" | "neutral" | "primary" | "primary-content" | "secondary" | "secondary-content" | "success" | "success-content" | "warning" | "warning-content" | "white" | null | undefined
+props ButtonProps.disabled?: boolean | null | undefined
+props ButtonProps.disabledReason?: null | string | undefined
+props ButtonProps.disabledReasonId?: null | string | undefined
+props ButtonProps.download?: unknown
+props ButtonProps.form?: null | string | undefined
+props ButtonProps.formaction?: null | string | undefined
+props ButtonProps.formnovalidate?: boolean | null | undefined
+props ButtonProps.href?: null | string | undefined
+props ButtonProps.icon?: "addToList" | "alliance" | "candidate" | "candidates" | "check" | "checkAll" | "close" | "collapse" | "constituency" | "create" | "download" | "dragHandle" | "election" | "expand" | "feedback" | "filter" | "help" | "hide" | "home" | "important" | "info" | "language" | "list" | "locked" | "login" | "logout" | "mail" | "menu" | "missingIcon" | "moveDown" | "moveUp" | "next" | "opinion" | "organization" | "pause" | "photo" | "play" | "previewProfile" | "previous" | "privacy" | "profile" | "removeFromList" | "replay" | "required" | "research" | "results" | "search" | "settings" | "show" | "skip" | "skipNext" | "skipPrevious" | "sort" | "soundOff" | "soundOn" | "subtitlesOff" | "subtitlesOn" | "sync" | "text" | "tip" | "trash" | "uncheckAll" | "upload" | "videoOff" | "videoOn" | "warning" | null | undefined
+props ButtonProps.iconPos?: "bottom" | "left" | "right" | "top" | undefined
+props ButtonProps.loading?: boolean | undefined
+props ButtonProps.loadingText?: string | undefined
+props ButtonProps.onDisabledPress?: ((e: MouseEvent) => void) | null | undefined
+props ButtonProps.onclick?: (MouseEventHandler<HTMLElement> & ((e: MouseEvent) => void)) | null | undefined
+props ButtonProps.rel?: null | string | undefined
+props ButtonProps.suffix?: string | undefined
+props ButtonProps.suffixProps?: HTMLAttributes<HTMLSpanElement> | undefined
+props ButtonProps.target?: null | string | undefined
+props ButtonProps.text: string
+props ButtonProps.type?: null | string | undefined
+props ButtonProps.variant?: "floating-icon" | "icon" | "main" | "normal" | "prominent" | "responsive-icon" | "secondary" | null | undefined
+props ConfirmDialogProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes, HTMLDialogAttributes
+props ConfirmDialogProps.boxClass?: string | undefined
+props ConfirmDialogProps.cancelTestId?: string | undefined
+props ConfirmDialogProps.children?: Snippet<[]> | undefined
+props ConfirmDialogProps.closeOnBackdropClick?: boolean | undefined
+props ConfirmDialogProps.confirmLabel: string
+props ConfirmDialogProps.confirmTestId?: string | undefined
+props ConfirmDialogProps.error?: string | undefined
+props ConfirmDialogProps.isOpen?: boolean | undefined
+props ConfirmDialogProps.onClose?: (() => unknown) | undefined
+props ConfirmDialogProps.onConfirm: () => AdminDialogConfirmResult
+props ConfirmDialogProps.onOpen?: (() => unknown) | undefined
+props ConfirmDialogProps.pending?: boolean | undefined
+props ConfirmDialogProps.title: string
+props ConfirmDialogProps.tone?: "danger" | "default" | undefined
+props ConfirmDialogProps.typeToConfirm?: string | undefined
+props EmptyStateProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes
+props EmptyStateProps.action?: Snippet<[]> | undefined
+props EmptyStateProps.icon?: "addToList" | "alliance" | "candidate" | "candidates" | "check" | "checkAll" | "close" | "collapse" | "constituency" | "create" | "download" | "dragHandle" | "election" | "expand" | "feedback" | "filter" | "help" | "hide" | "home" | "important" | "info" | "language" | "list" | "locked" | "login" | "logout" | "mail" | "menu" | "missingIcon" | "moveDown" | "moveUp" | "next" | "opinion" | "organization" | "pause" | "photo" | "play" | "previewProfile" | "previous" | "privacy" | "profile" | "removeFromList" | "replay" | "required" | "research" | "results" | "search" | "settings" | "show" | "skip" | "skipNext" | "skipPrevious" | "sort" | "soundOff" | "soundOn" | "subtitlesOff" | "subtitlesOn" | "sync" | "text" | "tip" | "trash" | "uncheckAll" | "upload" | "videoOff" | "videoOn" | "warning" | undefined
+props EmptyStateProps.message: string
+props FormFieldProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes, HTMLInputAttributes
+props FormFieldProps.aria-describedby?: null | string | undefined
+props FormFieldProps.checked?: boolean | undefined
+props FormFieldProps.children?: Snippet<[]> | undefined
+props FormFieldProps.containerProps?: HTMLAttributes<HTMLDivElement> | undefined
+props FormFieldProps.error?: string | undefined
+props FormFieldProps.hint?: string | undefined
+props FormFieldProps.id?: string | undefined
+props FormFieldProps.kind: FormFieldKind
+props FormFieldProps.label: string
+props FormFieldProps.labelClass?: string | undefined
+props FormFieldProps.required?: boolean | undefined
+props FormFieldProps.selectOnFocus?: boolean | undefined
+props FormFieldProps.value?: null | number | string | undefined
+props IconProps inherits: AriaAttributes, DOMAttributes, SVGAttributes
+props IconProps.color?: "accent" | "accent-content" | "base-100" | "base-200" | "base-300" | "base-content" | "current" | "error" | "error-content" | "info" | "info-content" | "neutral" | "primary" | "primary-content" | "secondary" | "secondary-content" | "success" | "success-content" | "warning" | "warning-content" | "white" | null | undefined
+props IconProps.customColor?: null | string | undefined
+props IconProps.customColorDark?: null | string | undefined
+props IconProps.name: "addToList" | "alliance" | "candidate" | "candidates" | "check" | "checkAll" | "close" | "collapse" | "constituency" | "create" | "download" | "dragHandle" | "election" | "expand" | "feedback" | "filter" | "help" | "hide" | "home" | "important" | "info" | "language" | "list" | "locked" | "login" | "logout" | "mail" | "menu" | "missingIcon" | "moveDown" | "moveUp" | "next" | "opinion" | "organization" | "pause" | "photo" | "play" | "previewProfile" | "previous" | "privacy" | "profile" | "removeFromList" | "replay" | "required" | "research" | "results" | "search" | "settings" | "show" | "skip" | "skipNext" | "skipPrevious" | "sort" | "soundOff" | "soundOn" | "subtitlesOff" | "subtitlesOn" | "sync" | "text" | "tip" | "trash" | "uncheckAll" | "upload" | "videoOff" | "videoOn" | "warning"
+props IconProps.size?: "lg" | "md" | "sm" | null | undefined
+props InputProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes
+props InputProps.autocomplete?: "" | "additional-name webauthn" | "additional-name" | "address-level1 webauthn" | "address-level1" | "address-level2 webauthn" | "address-level2" | "address-level3 webauthn" | "address-level3" | "address-level4 webauthn" | "address-level4" | "address-line1 webauthn" | "address-line1" | "address-line2 webauthn" | "address-line2" | "address-line3 webauthn" | "address-line3" | "bday" | "bday-day webauthn" | "bday-day" | "bday-month webauthn" | "bday-month" | "bday-year webauthn" | "bday-year" | "billing additional-name webauthn" | "billing additional-name" | "billing address-level1 webauthn" | "billing address-level1" | "billing address-level2 webauthn" | "billing address-level2" | "billing address-level3 webauthn" | "billing address-level3" | "billing address-level4 webauthn" | "billing address-level4" | "billing address-line1 webauthn" | "billing address-line1" | "billing address-line2 webauthn" | "billing address-line2" | "billing address-line3 webauthn" | "billing address-line3" | "billing bday-day webauthn" | "billing bday-day" | "billing bday-month webauthn" | "billing bday-month" | "billing bday-year webauthn" | "billing bday-year" | "billing cc-additional-name" | "billing cc-csc webauthn" | "billing cc-csc" | "billing cc-exp webauthn" | "billing cc-exp" | "billing cc-exp-month webauthn" | "billing cc-exp-month" | "billing cc-exp-year webauthn" | "billing cc-exp-year" | "billing cc-family-name webauthn" | "billing cc-family-name" | "billing cc-given-name webauthn" | "billing cc-given-name" | "billing cc-name webauthn" | "billing cc-name" | "billing cc-number webauthn" | "billing cc-number" | "billing cc-type webauthn" | "billing cc-type" | "billing country webauthn" | "billing country" | "billing country-name webauthn" | "billing country-name" | "billing current-password webauthn" | "billing current-password" | "billing email webauthn" | "billing email" | "billing family-name webauthn" | "billing family-name" | "billing given-name webauthn" | "billing given-name" | "billing home email webauthn" | "billing home email" | "billing home tel webauthn" | "billing home tel" | "billing home tel-area-code webauthn" | "billing home tel-area-code" | "billing home tel-country-code webauthn" | "billing home tel-country-code" | "billing home tel-extension webauthn" | "billing home tel-extension" | "billing home tel-local webauthn" | "billing home tel-local" | "billing home tel-local-prefix webauthn" | "billing home tel-local-prefix" | "billing home tel-local-suffix webauthn" | "billing home tel-local-suffix" | "billing home tel-national webauthn" | "billing home tel-national" | "billing honorific-prefix webauthn" | "billing honorific-prefix" | "billing honorific-suffix webauthn" | "billing honorific-suffix" | "billing mobile email webauthn" | "billing mobile email" | "billing mobile tel webauthn" | "billing mobile tel" | "billing mobile tel-area-code webauthn" | "billing mobile tel-area-code" | "billing mobile tel-country-code webauthn" | "billing mobile tel-country-code" | "billing mobile tel-extension webauthn" | "billing mobile tel-extension" | "billing mobile tel-local webauthn" | "billing mobile tel-local" | "billing mobile tel-local-prefix webauthn" | "billing mobile tel-local-prefix" | "billing mobile tel-local-suffix webauthn" | "billing mobile tel-local-suffix" | "billing mobile tel-national webauthn" | "billing mobile tel-national" | "billing name webauthn" | "billing name" | "billing new-password webauthn" | "billing new-password" | "billing one-time-code webauthn" | "billing one-time-code" | "billing organization webauthn" | "billing organization" | "billing postal-code webauthn" | "billing postal-code" | "billing street-address webauthn" | "billing street-address" | "billing tel webauthn" | "billing tel" | "billing tel-area-code webauthn" | "billing tel-area-code" | "billing tel-country-code webauthn" | "billing tel-country-code" | "billing tel-extension webauthn" | "billing tel-extension" | "billing tel-local webauthn" | "billing tel-local" | "billing tel-local-prefix webauthn" | "billing tel-local-prefix" | "billing tel-local-suffix webauthn" | "billing tel-local-suffix" | "billing tel-national webauthn" | "billing tel-national" | "billing transaction-amount webauthn" | "billing transaction-amount" | "billing transaction-currency webauthn" | "billing transaction-currency" | "billing username webauthn" | "billing username" | "billing work email webauthn" | "billing work email" | "billing work tel webauthn" | "billing work tel" | "billing work tel-area-code webauthn" | "billing work tel-area-code" | "billing work tel-country-code webauthn" | "billing work tel-country-code" | "billing work tel-extension webauthn" | "billing work tel-extension" | "billing work tel-local webauthn" | "billing work tel-local" | "billing work tel-local-prefix webauthn" | "billing work tel-local-prefix" | "billing work tel-local-suffix webauthn" | "billing work tel-local-suffix" | "billing work tel-national webauthn" | "billing work tel-national" | "cc-additional-name" | "cc-csc webauthn" | "cc-csc" | "cc-exp webauthn" | "cc-exp" | "cc-exp-month webauthn" | "cc-exp-month" | "cc-exp-year webauthn" | "cc-exp-year" | "cc-family-name webauthn" | "cc-family-name" | "cc-given-name webauthn" | "cc-given-name" | "cc-name webauthn" | "cc-name" | "cc-number webauthn" | "cc-number" | "cc-type webauthn" | "cc-type" | "country webauthn" | "country" | "country-name webauthn" | "country-name" | "current-password webauthn" | "current-password" | "email webauthn" | "email" | "family-name webauthn" | "family-name" | "given-name webauthn" | "given-name" | "home email webauthn" | "home email" | "home tel webauthn" | "home tel" | "home tel-area-code webauthn" | "home tel-area-code" | "home tel-country-code webauthn" | "home tel-country-code" | "home tel-extension webauthn" | "home tel-extension" | "home tel-local webauthn" | "home tel-local" | "home tel-local-prefix webauthn" | "home tel-local-prefix" | "home tel-local-suffix webauthn" | "home tel-local-suffix" | "home tel-national webauthn" | "home tel-national" | "honorific-prefix webauthn" | "honorific-prefix" | "honorific-suffix webauthn" | "honorific-suffix" | "language" | "mobile email webauthn" | "mobile email" | "mobile tel webauthn" | "mobile tel" | "mobile tel-area-code webauthn" | "mobile tel-area-code" | "mobile tel-country-code webauthn" | "mobile tel-country-code" | "mobile tel-extension webauthn" | "mobile tel-extension" | "mobile tel-local webauthn" | "mobile tel-local" | "mobile tel-local-prefix webauthn" | "mobile tel-local-prefix" | "mobile tel-local-suffix webauthn" | "mobile tel-local-suffix" | "mobile tel-national webauthn" | "mobile tel-national" | "name webauthn" | "name" | "new-password webauthn" | "new-password" | "nickname" | "off" | "on" | "one-time-code webauthn" | "one-time-code" | "organization webauthn" | "organization" | "organization-title" | "photo" | "postal-code webauthn" | "postal-code" | "sex" | "shipping additional-name webauthn" | "shipping additional-name" | "shipping address-level1 webauthn" | "shipping address-level1" | "shipping address-level2 webauthn" | "shipping address-level2" | "shipping address-level3 webauthn" | "shipping address-level3" | "shipping address-level4 webauthn" | "shipping address-level4" | "shipping address-line1 webauthn" | "shipping address-line1" | "shipping address-line2 webauthn" | "shipping address-line2" | "shipping address-line3 webauthn" | "shipping address-line3" | "shipping bday-day webauthn" | "shipping bday-day" | "shipping bday-month webauthn" | "shipping bday-month" | "shipping bday-year webauthn" | "shipping bday-year" | "shipping cc-additional-name" | "shipping cc-csc webauthn" | "shipping cc-csc" | "shipping cc-exp webauthn" | "shipping cc-exp" | "shipping cc-exp-month webauthn" | "shipping cc-exp-month" | "shipping cc-exp-year webauthn" | "shipping cc-exp-year" | "shipping cc-family-name webauthn" | "shipping cc-family-name" | "shipping cc-given-name webauthn" | "shipping cc-given-name" | "shipping cc-name webauthn" | "shipping cc-name" | "shipping cc-number webauthn" | "shipping cc-number" | "shipping cc-type webauthn" | "shipping cc-type" | "shipping country webauthn" | "shipping country" | "shipping country-name webauthn" | "shipping country-name" | "shipping current-password webauthn" | "shipping current-password" | "shipping email webauthn" | "shipping email" | "shipping family-name webauthn" | "shipping family-name" | "shipping given-name webauthn" | "shipping given-name" | "shipping home email webauthn" | "shipping home email" | "shipping home tel webauthn" | "shipping home tel" | "shipping home tel-area-code webauthn" | "shipping home tel-area-code" | "shipping home tel-country-code webauthn" | "shipping home tel-country-code" | "shipping home tel-extension webauthn" | "shipping home tel-extension" | "shipping home tel-local webauthn" | "shipping home tel-local" | "shipping home tel-local-prefix webauthn" | "shipping home tel-local-prefix" | "shipping home tel-local-suffix webauthn" | "shipping home tel-local-suffix" | "shipping home tel-national webauthn" | "shipping home tel-national" | "shipping honorific-prefix webauthn" | "shipping honorific-prefix" | "shipping honorific-suffix webauthn" | "shipping honorific-suffix" | "shipping mobile email webauthn" | "shipping mobile email" | "shipping mobile tel webauthn" | "shipping mobile tel" | "shipping mobile tel-area-code webauthn" | "shipping mobile tel-area-code" | "shipping mobile tel-country-code webauthn" | "shipping mobile tel-country-code" | "shipping mobile tel-extension webauthn" | "shipping mobile tel-extension" | "shipping mobile tel-local webauthn" | "shipping mobile tel-local" | "shipping mobile tel-local-prefix webauthn" | "shipping mobile tel-local-prefix" | "shipping mobile tel-local-suffix webauthn" | "shipping mobile tel-local-suffix" | "shipping mobile tel-national webauthn" | "shipping mobile tel-national" | "shipping name webauthn" | "shipping name" | "shipping new-password webauthn" | "shipping new-password" | "shipping one-time-code webauthn" | "shipping one-time-code" | "shipping organization webauthn" | "shipping organization" | "shipping postal-code webauthn" | "shipping postal-code" | "shipping street-address webauthn" | "shipping street-address" | "shipping tel webauthn" | "shipping tel" | "shipping tel-area-code webauthn" | "shipping tel-area-code" | "shipping tel-country-code webauthn" | "shipping tel-country-code" | "shipping tel-extension webauthn" | "shipping tel-extension" | "shipping tel-local webauthn" | "shipping tel-local" | "shipping tel-local-prefix webauthn" | "shipping tel-local-prefix" | "shipping tel-local-suffix webauthn" | "shipping tel-local-suffix" | "shipping tel-national webauthn" | "shipping tel-national" | "shipping transaction-amount webauthn" | "shipping transaction-amount" | "shipping transaction-currency webauthn" | "shipping transaction-currency" | "shipping username webauthn" | "shipping username" | "shipping work email webauthn" | "shipping work email" | "shipping work tel webauthn" | "shipping work tel" | "shipping work tel-area-code webauthn" | "shipping work tel-area-code" | "shipping work tel-country-code webauthn" | "shipping work tel-country-code" | "shipping work tel-extension webauthn" | "shipping work tel-extension" | "shipping work tel-local webauthn" | "shipping work tel-local" | "shipping work tel-local-prefix webauthn" | "shipping work tel-local-prefix" | "shipping work tel-local-suffix webauthn" | "shipping work tel-local-suffix" | "shipping work tel-national webauthn" | "shipping work tel-national" | "street-address webauthn" | "street-address" | "tel webauthn" | "tel" | "tel-area-code webauthn" | "tel-area-code" | "tel-country-code webauthn" | "tel-country-code" | "tel-extension webauthn" | "tel-extension" | "tel-local webauthn" | "tel-local" | "tel-local-prefix webauthn" | "tel-local-prefix" | "tel-local-suffix webauthn" | "tel-local-suffix" | "tel-national webauthn" | "tel-national" | "transaction-amount webauthn" | "transaction-amount" | "transaction-currency webauthn" | "transaction-currency" | "url" | "username webauthn" | "username" | "work email webauthn" | "work email" | "work tel webauthn" | "work tel" | "work tel-area-code webauthn" | "work tel-area-code" | "work tel-country-code webauthn" | "work tel-country-code" | "work tel-extension webauthn" | "work tel-extension" | "work tel-local webauthn" | "work tel-local" | "work tel-local-prefix webauthn" | "work tel-local-prefix" | "work tel-local-suffix webauthn" | "work tel-local-suffix" | "work tel-national webauthn" | "work tel-national" | `section-${string} additional-name webauthn` | `section-${string} additional-name` | `section-${string} address-level1 webauthn` | `section-${string} address-level1` | `section-${string} address-level2 webauthn` | `section-${string} address-level2` | `section-${string} address-level3 webauthn` | `section-${string} address-level3` | `section-${string} address-level4 webauthn` | `section-${string} address-level4` | `section-${string} address-line1 webauthn` | `section-${string} address-line1` | `section-${string} address-line2 webauthn` | `section-${string} address-line2` | `section-${string} address-line3 webauthn` | `section-${string} address-line3` | `section-${string} bday-day webauthn` | `section-${string} bday-day` | `section-${string} bday-month webauthn` | `section-${string} bday-month` | `section-${string} bday-year webauthn` | `section-${string} bday-year` | `section-${string} billing additional-name webauthn` | `section-${string} billing additional-name` | `section-${string} billing address-level1 webauthn` | `section-${string} billing address-level1` | `section-${string} billing address-level2 webauthn` | `section-${string} billing address-level2` | `section-${string} billing address-level3 webauthn` | `section-${string} billing address-level3` | `section-${string} billing address-level4 webauthn` | `section-${string} billing address-level4` | `section-${string} billing address-line1 webauthn` | `section-${string} billing address-line1` | `section-${string} billing address-line2 webauthn` | `section-${string} billing address-line2` | `section-${string} billing address-line3 webauthn` | `section-${string} billing address-line3` | `section-${string} billing bday-day webauthn` | `section-${string} billing bday-day` | `section-${string} billing bday-month webauthn` | `section-${string} billing bday-month` | `section-${string} billing bday-year webauthn` | `section-${string} billing bday-year` | `section-${string} billing cc-csc webauthn` | `section-${string} billing cc-csc` | `section-${string} billing cc-exp webauthn` | `section-${string} billing cc-exp-month webauthn` | `section-${string} billing cc-exp-month` | `section-${string} billing cc-exp-year webauthn` | `section-${string} billing cc-exp-year` | `section-${string} billing cc-exp` | `section-${string} billing cc-family-name webauthn` | `section-${string} billing cc-family-name` | `section-${string} billing cc-given-name webauthn` | `section-${string} billing cc-given-name` | `section-${string} billing cc-name webauthn` | `section-${string} billing cc-name` | `section-${string} billing cc-number webauthn` | `section-${string} billing cc-number` | `section-${string} billing cc-type webauthn` | `section-${string} billing cc-type` | `section-${string} billing country webauthn` | `section-${string} billing country-name webauthn` | `section-${string} billing country-name` | `section-${string} billing country` | `section-${string} billing current-password webauthn` | `section-${string} billing current-password` | `section-${string} billing email webauthn` | `section-${string} billing email` | `section-${string} billing family-name webauthn` | `section-${string} billing family-name` | `section-${string} billing given-name webauthn` | `section-${string} billing given-name` | `section-${string} billing home email webauthn` | `section-${string} billing home email` | `section-${string} billing home tel webauthn` | `section-${string} billing home tel-area-code webauthn` | `section-${string} billing home tel-area-code` | `section-${string} billing home tel-country-code webauthn` | `section-${string} billing home tel-country-code` | `section-${string} billing home tel-extension webauthn` | `section-${string} billing home tel-extension` | `section-${string} billing home tel-local webauthn` | `section-${string} billing home tel-local-prefix webauthn` | `section-${string} billing home tel-local-prefix` | `section-${string} billing home tel-local-suffix webauthn` | `section-${string} billing home tel-local-suffix` | `section-${string} billing home tel-local` | `section-${string} billing home tel-national webauthn` | `section-${string} billing home tel-national` | `section-${string} billing home tel` | `section-${string} billing honorific-prefix webauthn` | `section-${string} billing honorific-prefix` | `section-${string} billing honorific-suffix webauthn` | `section-${string} billing honorific-suffix` | `section-${string} billing mobile email webauthn` | `section-${string} billing mobile email` | `section-${string} billing mobile tel webauthn` | `section-${string} billing mobile tel-area-code webauthn` | `section-${string} billing mobile tel-area-code` | `section-${string} billing mobile tel-country-code webauthn` | `section-${string} billing mobile tel-country-code` | `section-${string} billing mobile tel-extension webauthn` | `section-${string} billing mobile tel-extension` | `section-${string} billing mobile tel-local webauthn` | `section-${string} billing mobile tel-local-prefix webauthn` | `section-${string} billing mobile tel-local-prefix` | `section-${string} billing mobile tel-local-suffix webauthn` | `section-${string} billing mobile tel-local-suffix` | `section-${string} billing mobile tel-local` | `section-${string} billing mobile tel-national webauthn` | `section-${string} billing mobile tel-national` | `section-${string} billing mobile tel` | `section-${string} billing name webauthn` | `section-${string} billing name` | `section-${string} billing new-password webauthn` | `section-${string} billing new-password` | `section-${string} billing one-time-code webauthn` | `section-${string} billing one-time-code` | `section-${string} billing organization webauthn` | `section-${string} billing organization` | `section-${string} billing postal-code webauthn` | `section-${string} billing postal-code` | `section-${string} billing street-address webauthn` | `section-${string} billing street-address` | `section-${string} billing tel webauthn` | `section-${string} billing tel-area-code webauthn` | `section-${string} billing tel-area-code` | `section-${string} billing tel-country-code webauthn` | `section-${string} billing tel-country-code` | `section-${string} billing tel-extension webauthn` | `section-${string} billing tel-extension` | `section-${string} billing tel-local webauthn` | `section-${string} billing tel-local-prefix webauthn` | `section-${string} billing tel-local-prefix` | `section-${string} billing tel-local-suffix webauthn` | `section-${string} billing tel-local-suffix` | `section-${string} billing tel-local` | `section-${string} billing tel-national webauthn` | `section-${string} billing tel-national` | `section-${string} billing tel` | `section-${string} billing transaction-amount webauthn` | `section-${string} billing transaction-amount` | `section-${string} billing transaction-currency webauthn` | `section-${string} billing transaction-currency` | `section-${string} billing username webauthn` | `section-${string} billing username` | `section-${string} billing work email webauthn` | `section-${string} billing work email` | `section-${string} billing work tel webauthn` | `section-${string} billing work tel-area-code webauthn` | `section-${string} billing work tel-area-code` | `section-${string} billing work tel-country-code webauthn` | `section-${string} billing work tel-country-code` | `section-${string} billing work tel-extension webauthn` | `section-${string} billing work tel-extension` | `section-${string} billing work tel-local webauthn` | `section-${string} billing work tel-local-prefix webauthn` | `section-${string} billing work tel-local-prefix` | `section-${string} billing work tel-local-suffix webauthn` | `section-${string} billing work tel-local-suffix` | `section-${string} billing work tel-local` | `section-${string} billing work tel-national webauthn` | `section-${string} billing work tel-national` | `section-${string} billing work tel` | `section-${string} cc-csc webauthn` | `section-${string} cc-csc` | `section-${string} cc-exp webauthn` | `section-${string} cc-exp-month webauthn` | `section-${string} cc-exp-month` | `section-${string} cc-exp-year webauthn` | `section-${string} cc-exp-year` | `section-${string} cc-exp` | `section-${string} cc-family-name webauthn` | `section-${string} cc-family-name` | `section-${string} cc-given-name webauthn` | `section-${string} cc-given-name` | `section-${string} cc-name webauthn` | `section-${string} cc-name` | `section-${string} cc-number webauthn` | `section-${string} cc-number` | `section-${string} cc-type webauthn` | `section-${string} cc-type` | `section-${string} country webauthn` | `section-${string} country-name webauthn` | `section-${string} country-name` | `section-${string} country` | `section-${string} current-password webauthn` | `section-${string} current-password` | `section-${string} email webauthn` | `section-${string} email` | `section-${string} family-name webauthn` | `section-${string} family-name` | `section-${string} given-name webauthn` | `section-${string} given-name` | `section-${string} home email webauthn` | `section-${string} home email` | `section-${string} home tel webauthn` | `section-${string} home tel-area-code webauthn` | `section-${string} home tel-area-code` | `section-${string} home tel-country-code webauthn` | `section-${string} home tel-country-code` | `section-${string} home tel-extension webauthn` | `section-${string} home tel-extension` | `section-${string} home tel-local webauthn` | `section-${string} home tel-local-prefix webauthn` | `section-${string} home tel-local-prefix` | `section-${string} home tel-local-suffix webauthn` | `section-${string} home tel-local-suffix` | `section-${string} home tel-local` | `section-${string} home tel-national webauthn` | `section-${string} home tel-national` | `section-${string} home tel` | `section-${string} honorific-prefix webauthn` | `section-${string} honorific-prefix` | `section-${string} honorific-suffix webauthn` | `section-${string} honorific-suffix` | `section-${string} mobile email webauthn` | `section-${string} mobile email` | `section-${string} mobile tel webauthn` | `section-${string} mobile tel-area-code webauthn` | `section-${string} mobile tel-area-code` | `section-${string} mobile tel-country-code webauthn` | `section-${string} mobile tel-country-code` | `section-${string} mobile tel-extension webauthn` | `section-${string} mobile tel-extension` | `section-${string} mobile tel-local webauthn` | `section-${string} mobile tel-local-prefix webauthn` | `section-${string} mobile tel-local-prefix` | `section-${string} mobile tel-local-suffix webauthn` | `section-${string} mobile tel-local-suffix` | `section-${string} mobile tel-local` | `section-${string} mobile tel-national webauthn` | `section-${string} mobile tel-national` | `section-${string} mobile tel` | `section-${string} name webauthn` | `section-${string} name` | `section-${string} new-password webauthn` | `section-${string} new-password` | `section-${string} one-time-code webauthn` | `section-${string} one-time-code` | `section-${string} organization webauthn` | `section-${string} organization` | `section-${string} postal-code webauthn` | `section-${string} postal-code` | `section-${string} shipping additional-name webauthn` | `section-${string} shipping additional-name` | `section-${string} shipping address-level1 webauthn` | `section-${string} shipping address-level1` | `section-${string} shipping address-level2 webauthn` | `section-${string} shipping address-level2` | `section-${string} shipping address-level3 webauthn` | `section-${string} shipping address-level3` | `section-${string} shipping address-level4 webauthn` | `section-${string} shipping address-level4` | `section-${string} shipping address-line1 webauthn` | `section-${string} shipping address-line1` | `section-${string} shipping address-line2 webauthn` | `section-${string} shipping address-line2` | `section-${string} shipping address-line3 webauthn` | `section-${string} shipping address-line3` | `section-${string} shipping bday-day webauthn` | `section-${string} shipping bday-day` | `section-${string} shipping bday-month webauthn` | `section-${string} shipping bday-month` | `section-${string} shipping bday-year webauthn` | `section-${string} shipping bday-year` | `section-${string} shipping cc-csc webauthn` | `section-${string} shipping cc-csc` | `section-${string} shipping cc-exp webauthn` | `section-${string} shipping cc-exp-month webauthn` | `section-${string} shipping cc-exp-month` | `section-${string} shipping cc-exp-year webauthn` | `section-${string} shipping cc-exp-year` | `section-${string} shipping cc-exp` | `section-${string} shipping cc-family-name webauthn` | `section-${string} shipping cc-family-name` | `section-${string} shipping cc-given-name webauthn` | `section-${string} shipping cc-given-name` | `section-${string} shipping cc-name webauthn` | `section-${string} shipping cc-name` | `section-${string} shipping cc-number webauthn` | `section-${string} shipping cc-number` | `section-${string} shipping cc-type webauthn` | `section-${string} shipping cc-type` | `section-${string} shipping country webauthn` | `section-${string} shipping country-name webauthn` | `section-${string} shipping country-name` | `section-${string} shipping country` | `section-${string} shipping current-password webauthn` | `section-${string} shipping current-password` | `section-${string} shipping email webauthn` | `section-${string} shipping email` | `section-${string} shipping family-name webauthn` | `section-${string} shipping family-name` | `section-${string} shipping given-name webauthn` | `section-${string} shipping given-name` | `section-${string} shipping home email webauthn` | `section-${string} shipping home email` | `section-${string} shipping home tel webauthn` | `section-${string} shipping home tel-area-code webauthn` | `section-${string} shipping home tel-area-code` | `section-${string} shipping home tel-country-code webauthn` | `section-${string} shipping home tel-country-code` | `section-${string} shipping home tel-extension webauthn` | `section-${string} shipping home tel-extension` | `section-${string} shipping home tel-local webauthn` | `section-${string} shipping home tel-local-prefix webauthn` | `section-${string} shipping home tel-local-prefix` | `section-${string} shipping home tel-local-suffix webauthn` | `section-${string} shipping home tel-local-suffix` | `section-${string} shipping home tel-local` | `section-${string} shipping home tel-national webauthn` | `section-${string} shipping home tel-national` | `section-${string} shipping home tel` | `section-${string} shipping honorific-prefix webauthn` | `section-${string} shipping honorific-prefix` | `section-${string} shipping honorific-suffix webauthn` | `section-${string} shipping honorific-suffix` | `section-${string} shipping mobile email webauthn` | `section-${string} shipping mobile email` | `section-${string} shipping mobile tel webauthn` | `section-${string} shipping mobile tel-area-code webauthn` | `section-${string} shipping mobile tel-area-code` | `section-${string} shipping mobile tel-country-code webauthn` | `section-${string} shipping mobile tel-country-code` | `section-${string} shipping mobile tel-extension webauthn` | `section-${string} shipping mobile tel-extension` | `section-${string} shipping mobile tel-local webauthn` | `section-${string} shipping mobile tel-local-prefix webauthn` | `section-${string} shipping mobile tel-local-prefix` | `section-${string} shipping mobile tel-local-suffix webauthn` | `section-${string} shipping mobile tel-local-suffix` | `section-${string} shipping mobile tel-local` | `section-${string} shipping mobile tel-national webauthn` | `section-${string} shipping mobile tel-national` | `section-${string} shipping mobile tel` | `section-${string} shipping name webauthn` | `section-${string} shipping name` | `section-${string} shipping new-password webauthn` | `section-${string} shipping new-password` | `section-${string} shipping one-time-code webauthn` | `section-${string} shipping one-time-code` | `section-${string} shipping organization webauthn` | `section-${string} shipping organization` | `section-${string} shipping postal-code webauthn` | `section-${string} shipping postal-code` | `section-${string} shipping street-address webauthn` | `section-${string} shipping street-address` | `section-${string} shipping tel webauthn` | `section-${string} shipping tel-area-code webauthn` | `section-${string} shipping tel-area-code` | `section-${string} shipping tel-country-code webauthn` | `section-${string} shipping tel-country-code` | `section-${string} shipping tel-extension webauthn` | `section-${string} shipping tel-extension` | `section-${string} shipping tel-local webauthn` | `section-${string} shipping tel-local-prefix webauthn` | `section-${string} shipping tel-local-prefix` | `section-${string} shipping tel-local-suffix webauthn` | `section-${string} shipping tel-local-suffix` | `section-${string} shipping tel-local` | `section-${string} shipping tel-national webauthn` | `section-${string} shipping tel-national` | `section-${string} shipping tel` | `section-${string} shipping transaction-amount webauthn` | `section-${string} shipping transaction-amount` | `section-${string} shipping transaction-currency webauthn` | `section-${string} shipping transaction-currency` | `section-${string} shipping username webauthn` | `section-${string} shipping username` | `section-${string} shipping work email webauthn` | `section-${string} shipping work email` | `section-${string} shipping work tel webauthn` | `section-${string} shipping work tel-area-code webauthn` | `section-${string} shipping work tel-area-code` | `section-${string} shipping work tel-country-code webauthn` | `section-${string} shipping work tel-country-code` | `section-${string} shipping work tel-extension webauthn` | `section-${string} shipping work tel-extension` | `section-${string} shipping work tel-local webauthn` | `section-${string} shipping work tel-local-prefix webauthn` | `section-${string} shipping work tel-local-prefix` | `section-${string} shipping work tel-local-suffix webauthn` | `section-${string} shipping work tel-local-suffix` | `section-${string} shipping work tel-local` | `section-${string} shipping work tel-national webauthn` | `section-${string} shipping work tel-national` | `section-${string} shipping work tel` | `section-${string} street-address webauthn` | `section-${string} street-address` | `section-${string} tel webauthn` | `section-${string} tel-area-code webauthn` | `section-${string} tel-area-code` | `section-${string} tel-country-code webauthn` | `section-${string} tel-country-code` | `section-${string} tel-extension webauthn` | `section-${string} tel-extension` | `section-${string} tel-local webauthn` | `section-${string} tel-local-prefix webauthn` | `section-${string} tel-local-prefix` | `section-${string} tel-local-suffix webauthn` | `section-${string} tel-local-suffix` | `section-${string} tel-local` | `section-${string} tel-national webauthn` | `section-${string} tel-national` | `section-${string} tel` | `section-${string} transaction-amount webauthn` | `section-${string} transaction-amount` | `section-${string} transaction-currency webauthn` | `section-${string} transaction-currency` | `section-${string} username webauthn` | `section-${string} username` | `section-${string} work email webauthn` | `section-${string} work email` | `section-${string} work tel webauthn` | `section-${string} work tel-area-code webauthn` | `section-${string} work tel-area-code` | `section-${string} work tel-country-code webauthn` | `section-${string} work tel-country-code` | `section-${string} work tel-extension webauthn` | `section-${string} work tel-extension` | `section-${string} work tel-local webauthn` | `section-${string} work tel-local-prefix webauthn` | `section-${string} work tel-local-prefix` | `section-${string} work tel-local-suffix webauthn` | `section-${string} work tel-local-suffix` | `section-${string} work tel-local` | `section-${string} work tel-national webauthn` | `section-${string} work tel-national` | `section-${string} work tel` | null | undefined
+props InputProps.autocorrect?: "" | "off" | "on" | null | undefined
+props InputProps.commitOn?: "change" | "input" | undefined
+props InputProps.containerProps?: HTMLAttributes<HTMLDivElement> | undefined
+props InputProps.disabled?: boolean | undefined
+props InputProps.error?: string | undefined
+props InputProps.errorReason?: string | undefined
+props InputProps.errorTestId?: string | undefined
+props InputProps.id?: string | undefined
+props InputProps.imageAction?: Snippet<[]> | undefined
+props InputProps.info?: string | undefined
+props InputProps.label: string
+props InputProps.locked?: boolean | undefined
+props InputProps.maxFilesize?: number | undefined
+props InputProps.maxItems?: number | undefined
+props InputProps.minItems?: number | undefined
+props InputProps.multilingualInfo?: string | undefined
+props InputProps.name?: null | string | undefined
+props InputProps.onChange?: ((value: unknown) => void) | undefined
+props InputProps.onShadedBg?: boolean | undefined
+props InputProps.options?: AnyChoice[] | undefined
+props InputProps.ordered?: boolean | undefined
+props InputProps.required?: boolean | undefined
+props InputProps.requiredLocale?: string | undefined
+props InputProps.type: "boolean" | "color" | "date" | "email" | "image" | "multiple-text" | "multiple-text-multilingual" | "number" | "password" | "ranking" | "select" | "select-multiple" | "text" | "text-multilingual" | "textarea" | "textarea-multilingual" | "url"
+props InputProps.value?: Image | LocalizedString | LocalizedString[] | boolean | null | number | string | string[] | string[] | string[] | undefined
+props LoadingProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes
+props LoadingProps.inline?: boolean | undefined
+props LoadingProps.label?: string | undefined
+props LoadingProps.showLabel?: boolean | undefined
+props LoadingProps.size?: "lg" | "md" | "sm" | "xs" | undefined
+props PaginationProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes
+props PaginationProps.href?: ((page: number) => string) | undefined
+props PaginationProps.navTestId?: string | undefined
+props PaginationProps.nextTestId?: string | undefined
+props PaginationProps.onPage?: ((page: number) => void) | undefined
+props PaginationProps.page: number
+props PaginationProps.pageCount: number
+props PaginationProps.previousTestId?: string | undefined
+props ProjectSelectionProps.currentProjectId: string
+props ProjectSelectionProps.hrefFor: (projectId: string) => string
+props ProjectSelectionProps.projects: readonly ProjectChoice[]
+props SelectProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes
+props SelectProps.autoSelectSingle?: boolean | undefined
+props SelectProps.autocomplete?: "off" | "on" | undefined
+props SelectProps.disabled?: boolean | undefined
+props SelectProps.label?: string | undefined
+props SelectProps.name?: string | undefined
+props SelectProps.onChange?: ((selected: string | undefined) => void) | undefined
+props SelectProps.onShadedBg?: boolean | undefined
+props SelectProps.options: string[] | { id: string; label: string; }[]
+props SelectProps.placeholder?: string | undefined
+props SelectProps.selected?: string | undefined
+props StatusBannerProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes
+props StatusBannerProps.children?: Snippet<[]> | undefined
+props StatusBannerProps.dismissKey?: unknown
+props StatusBannerProps.dismissible?: boolean | undefined
+props StatusBannerProps.focusAfterDismiss?: (() => HTMLElement | null | undefined) | undefined
+props StatusBannerProps.message?: string | undefined
+props StatusBannerProps.messageId?: string | undefined
+props StatusBannerProps.mode?: "alert" | "live" | "static" | undefined
+props StatusBannerProps.onDismiss?: (() => void) | undefined
+props StatusBannerProps.tone?: "error" | "info" | "success" | "warning" | undefined
+type AdminNavEntry.icon: "addToList" | "alliance" | "candidate" | "candidates" | "check" | "checkAll" | "close" | "collapse" | "constituency" | "create" | "download" | "dragHandle" | "election" | "expand" | "feedback" | "filter" | "help" | "hide" | "home" | "important" | "info" | "language" | "list" | "locked" | "login" | "logout" | "mail" | "menu" | "missingIcon" | "moveDown" | "moveUp" | "next" | "opinion" | "organization" | "pause" | "photo" | "play" | "previewProfile" | "previous" | "privacy" | "profile" | "removeFromList" | "replay" | "required" | "research" | "results" | "search" | "settings" | "show" | "skip" | "skipNext" | "skipPrevious" | "sort" | "soundOff" | "soundOn" | "subtitlesOff" | "subtitlesOn" | "sync" | "text" | "tip" | "trash" | "uncheckAll" | "upload" | "videoOff" | "videoOn" | "warning"
+type AdminNavEntry.label: `ext.${string}`
+type AdminNavEntry.page: string
+type PendingTasksAcrossQuery.kind?: "name-change" | "provisional" | "requested-alliance" | "requested-party" | "unconfirmed" | undefined
+type PendingTasksAcrossQuery.page: number
+type PendingTasksAcrossQuery.projectIds?: string[] | undefined
+type PendingTasksAcrossQuery.search?: string | undefined
+type ProjectChoice.current: boolean
+type ProjectChoice.id: string
+type ProjectChoice.name: string
+type ProjectChoice.status: "active" | "archived" | "suspended"
+```
+
+<!-- downstream-contract:end -->
