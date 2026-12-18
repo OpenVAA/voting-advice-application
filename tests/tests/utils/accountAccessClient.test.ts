@@ -12,6 +12,7 @@ describe('accountAccessClient', () => {
 
   beforeEach(() => {
     fetchMock.mockReset();
+    vi.stubEnv('SUPABASE_URL', 'http://127.0.0.1:54321');
     vi.stubEnv('PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'publishable-key');
     vi.stubGlobal('fetch', fetchMock);
   });
