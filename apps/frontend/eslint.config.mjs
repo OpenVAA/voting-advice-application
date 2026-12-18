@@ -21,11 +21,12 @@ const ADAPTER_BOUNDARY_ALLOWLIST = [
   'src/lib/api/adapters/**',
   // The browser and server Supabase client factories the adapter is built on.
   'src/lib/supabase/**',
-  // Four selector modules that name the adapter path; they are the seam, not a leak. Each is a per-call factory, so each also READS a client — `locals.supabase` on the server arm, the parent data's client on the universal arm — which is why the whole group belongs here and why no route file that calls a selector needs an entry of its own.
+  // Five selector modules that name the adapter path; they are the seam, not a leak. Each is a per-call factory, so each also READS a client — `locals.supabase` on the server arm, the parent data's client on the universal arm — which is why the whole group belongs here and why no route file that calls a selector needs an entry of its own.
   'src/lib/api/dataProvider.ts',
   'src/lib/api/dataWriter.ts',
   'src/lib/api/adminWriter.ts',
   'src/lib/api/feedbackWriter.ts',
+  'src/lib/api/supportWriter.ts',
 
   // GROUP 2 of 3, the six grandfathered sites, each annotated with its disposition (see phase 158). None of them can be taken off the list by an edit of its file alone: the shared password sign-in action is the heart of the login collapse, the mailed-link module needs adapter methods that do not exist, the logout handler would create a route cycle, and the remaining three either hand the cookie-capable client to the adapter or declare and populate it. The six below are a worklist, not an oversight.
   // The verification of a mailed link, which the confirm page's action calls: `auth.verifyOtp`, the refresh after the claim and the local sign-out after a failed one, all needing adapter methods that do not exist on `DataWriter` today.
@@ -82,7 +83,7 @@ const PARSE_EMPTY_ARGUMENT =
  *
  * The same regex body is read off two DIFFERENT attributes below — `callee.name` for a `new` expression, `id.name` for a class declaration — which is what makes the declaration clause a composition of measured fragments rather than an invention.
  */
-const ADAPTER_SUFFIXES = '/(Adapter|DataProvider|DataWriter|AdminWriter|FeedbackWriter)$/';
+const ADAPTER_SUFFIXES = '/(Adapter|DataProvider|DataWriter|AdminWriter|FeedbackWriter|SupportWriter)$/';
 
 /**
  * ADAPTER-SINGLETON CLAUSE 1 — a module-scope `new` of an adapter class.
@@ -97,7 +98,7 @@ const ADAPTER_MODULE_SCOPE_DECLARATION =
 /**
  * The callee predicate BOTH the bare and the NAMESPACED construction shapes are read through.
  *
- * `callee.name` is `undefined` for a `MemberExpression` callee, so every arm keyed on it alone was silent on `new adapters.SupabaseDataProvider(cfg)` — and `import * as adapters from './...'` is idiomatic, not exotic. Adding `callee.property.name` costs one `:matches` and was MEASURED against the same fixture matrix: it fires on the namespaced form of each of the three original shapes and stays silent on `new lib.DataRoot()`, i.e. it still discriminates on the five suffixes rather than on the presence of a namespace.
+ * `callee.name` is `undefined` for a `MemberExpression` callee, so every arm keyed on it alone was silent on `new adapters.SupabaseDataProvider(cfg)` — and `import * as adapters from './...'` is idiomatic, not exotic. Adding `callee.property.name` costs one `:matches` and was MEASURED against the same fixture matrix: it fires on the namespaced form of each of the three original shapes and stays silent on `new lib.DataRoot()`, i.e. it still discriminates on the six suffixes rather than on the presence of a namespace.
  */
 const ADAPTER_CALLEE = `:matches([callee.name=${ADAPTER_SUFFIXES}], [callee.property.name=${ADAPTER_SUFFIXES}])`;
 
@@ -168,7 +169,7 @@ const ADAPTER_INIT_DECLARATION_BROAD = [
  * FIVE forms are NOT caught. The namespaced callee, the container literal and the static class field are caught by the arms above; the five below are not. An understated list is worse than none, so the count is stated as what it is rather than as what is tidy.
  *
  * 1. LAZY MODULE-LEVEL MEMOIZATION. `let c; export function get() { c ??= new SupabaseDataProvider(); return c; }` — the `new` sits syntactically INSIDE a function, so no module-scope selector reaches it, and the shared-ness lives in the module-scope `let`, which esquery cannot correlate with the construction. MEASURED SILENT.
- * 2. A RENAMED CLASS. `export const dp = new Foo();` — every clause keys on a NAMING CONVENTION, so a future adapter class whose name ends in none of the five suffixes evades them entirely. MEASURED SILENT.
+ * 2. A RENAMED CLASS. `export const dp = new Foo();` — every clause keys on a NAMING CONVENTION, so a future adapter class whose name ends in none of the six suffixes evades them entirely. MEASURED SILENT.
  * 3. OUTSIDE THE ADAPTER TREE, A CONFIGURATION MEMBER ON A NON-ADAPTER-NAMED CLASS. `class Thing { init(c) {} }` under `src/lib/contexts/**` or `src/routes/**` is not caught, because only the SCOPED declaration form ships there and it keys on the class's own name. That is deliberate and measured — the broad form was observed firing on the live `init` member of `src/lib/contexts/contestant/entityUserDataState.svelte.ts`, a store that has nothing to do with adapters — but it IS a hole and it is named rather than papered over.
  * 4. A CONTAINER NESTED MORE THAN ONE LEVEL, OR ONE THAT IS NOT A LITERAL. The two container arms above are CHILD combinators by design: `export const c = { a: { dp: new SupabaseDataProvider() } }` and `export const c = new Map([['dp', new SupabaseDataProvider()]])` both evade them. A descendant combinator would span every nesting depth but was rejected on measurement — it also fires on `export const createDataProvider = (c) => new SupabaseDataProvider(c)`, the factory shape this whole phase moves the tree TO, and a guard that fires on the remedy teaches the next reader that the rule is noise.
  * 5. A STATIC ACCESSOR RATHER THAN A STATIC FIELD. `static get dp() { return (this.#c ??= new SupabaseDataProvider()); }` is form 1 wearing a class; the `new` is inside a function body and the sharing lives in the static private field.

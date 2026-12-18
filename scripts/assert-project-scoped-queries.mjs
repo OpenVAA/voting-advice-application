@@ -360,6 +360,10 @@ const NON_PROJECT_SCOPED_TABLES = {
  * `project_for_host` is callable anonymously and answers, for the one host it is given, the id of
  * the project that host serves, or NULL, and never a row. It derives its scope from that host, so
  * it is dispositioned by identity.
+ *
+ * `file_support_ticket` files one support ticket in the project it is given, as whoever calls,
+ * anonymous or signed in, and refuses a NULL, unknown or archived project. The support writer
+ * passes its own project, so it is held to check 4.
  */
 const PROJECT_SCOPED_RPCS = {
   admin_create_invitation: 'scoped-by-identity: entity type + entity id + RLS',
@@ -411,6 +415,7 @@ const PROJECT_SCOPED_RPCS = {
   get_public_app_settings: 'requires p_project_id',
   project_admin_contact: 'requires p_project_id',
   project_for_host: 'scoped-by-identity: the host it is given; answers one project id or NULL and no row',
+  file_support_ticket: 'requires p_project_id',
   user_can:
     'scoped-by-identity: the caller JWT grants claim, asked of the target the call names (the adapter passes its own project id)'
 };
@@ -457,6 +462,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/dataWriter/supabaseDataWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseAdminWriter.ts`,
   `${ADAPTER_DIR}/feedbackWriter/supabaseFeedbackWriter.ts`,
+  `${ADAPTER_DIR}/supportWriter/supabaseSupportWriter.ts`,
   `${ADAPTER_DIR}/pageSize.ts`,
   `${ADAPTER_DIR}/sessionGone.ts`,
   `${ADAPTER_DIR}/utils/convertFilterValue.ts`,
