@@ -1,5 +1,6 @@
 import { staticSettings } from '@openvaa/app-shared';
 import { localeNames } from '#lib/admin/utils/localeNames.ts';
+import { getDefaultLocale } from '#lib/i18n/index.ts';
 import type { TranslationKey } from '#types/index.ts';
 import type { ReadinessReason } from './readiness.ts';
 
@@ -32,13 +33,12 @@ const FIELD_KEYS: Readonly<Record<'short_name' | 'info', TranslationKey>> = {
 
 /**
  * The project's locales, the default first, which readiness requires every name to be written in.
- * @returns The locale codes of `staticSettings.supportedLocales`, the default first.
+ * @returns The locale codes of `staticSettings.supportedLocales`, the project's default locale (`getDefaultLocale()`) first.
  */
 export function projectLocales(): Array<string> {
-  const locales = staticSettings.supportedLocales;
-  return [...locales.filter((locale) => locale.isDefault), ...locales.filter((locale) => !locale.isDefault)].map(
-    ({ code }) => code
-  );
+  const codes = staticSettings.supportedLocales.map(({ code }) => code);
+  const defaultCode = getDefaultLocale();
+  return codes.includes(defaultCode) ? [defaultCode, ...codes.filter((code) => code !== defaultCode)] : codes;
 }
 
 /**

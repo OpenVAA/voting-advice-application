@@ -30,7 +30,7 @@ The body of the question import's preview: what the file would change, row by ro
 <ImportPreview
   plan={session.plan}
   read={session.read}
-  defaultLocale="en"
+  defaultLocale={getDefaultLocale()}
   acknowledged={session.acknowledged}
   onAcknowledge={(checked) => session.setAcknowledged(checked)} />
 ```

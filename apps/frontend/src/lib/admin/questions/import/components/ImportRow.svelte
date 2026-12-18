@@ -23,7 +23,7 @@ One row of the question import's preview, as a card in a list.
 
 ```tsx
 <ul>
-  <ImportRow row={plan.rows[0]} defaultLocale="en" categoryName="Economy" />
+  <ImportRow row={plan.rows[0]} defaultLocale={getDefaultLocale()} categoryName="Economy" />
 </ul>
 ```
 -->

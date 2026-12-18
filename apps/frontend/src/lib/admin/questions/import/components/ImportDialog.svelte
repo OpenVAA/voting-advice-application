@@ -36,7 +36,7 @@ The dialog that imports categories and questions from a file, one step at a time
   bind:this={importDialog}
   {postAction}
   locales={projectLocales()}
-  defaultLocale="en"
+  defaultLocale={getDefaultLocale()}
   onImported={refreshList}
   data-testid="admin-import-dialog" />
 ```
