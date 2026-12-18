@@ -6,13 +6,22 @@
 --
 -- Section 3 asserts the two projects: a ticket of project A is in no answer an admin of project B gets, and the reverse.
 --
+-- Section 4 asserts the page size's upper clamp.
+--
+-- Section 5 asserts public.admin_resolve_support_tickets: resolve, reopen and spam with each row's version compared (`changed` for a stale one, nothing written; `missing` for another project's ticket), one address-free `support.resolve` audit row per changed ticket, and the refusals (22023 for a malformed argument, 42501 for a caller without `feedback.manage`).
+--
+-- Section 6 asserts public.admin_delete_support_tickets: a project's own tickets only, one `support.delete` audit row per ticket, 42501 without `feedback.manage`.
+--
+-- Section 7 asserts the retention purge: public.purge_support_tickets, for the service role alone, erases the personal fields of the tickets resolved or marked as spam more than 180 days ago and keeps an open ticket and a younger resolution; the queue shows a purged ticket as purged.
+--
 -- Every assertion's description begins with `SUPPORT-QUEUE: `.
 --
 -- Depends on:
 -- - 00-helpers.test.sql (create_test_data, test_id, test_user_id, test_seed_fixture_grants, set_test_user, reset_role)
 -- - 112-admin-contact-opt-ins.sql (private.admin_contact_opt_ins)
 -- - 113-support-tickets.sql (public.support_tickets)
--- - 513-support-ticket-rpcs.sql (the queue functions)
+-- - 110-admin-audit-log.sql (public.admin_audit_log)
+-- - 513-support-ticket-rpcs.sql (the queue, resolve, delete and purge functions)
 BEGIN;
 
 SET
@@ -22,7 +31,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (32);
+  plan (58);
 
 SELECT
   create_test_data ();
@@ -634,6 +643,554 @@ SELECT
     )::integer,
     55,
     'SUPPORT-QUEUE: the total counts every matching ticket past the page'
+  );
+
+-- =====================================================================
+-- Section 5: admin_resolve_support_tickets
+-- =====================================================================
+SELECT
+  reset_role ();
+
+-- A ticket's admin-facing state, read as the owner whatever the current role.
+CREATE FUNCTION pg_temp.state (p_id uuid) RETURNS jsonb LANGUAGE sql SECURITY DEFINER AS $fn$
+  SELECT jsonb_build_object(
+    'status', t.status,
+    'resolved_at', t.resolved_at,
+    'resolved_by', t.resolved_by,
+    'resolution_note', t.resolution_note
+  )
+  FROM public.support_tickets t
+  WHERE t.id = p_id;
+$fn$;
+
+-- The audit rows of a support action in project A, read as the owner.
+CREATE FUNCTION pg_temp.audit (p_action text) RETURNS bigint LANGUAGE sql SECURITY DEFINER AS $fn$
+  SELECT count(*) FROM public.admin_audit_log l WHERE l.project_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND l.action = p_action;
+$fn$;
+
+-- An item of a resolve call: a ticket with its current version.
+CREATE FUNCTION pg_temp.item (p_id uuid) RETURNS jsonb LANGUAGE sql AS $fn$
+  SELECT jsonb_build_object('id', p_id, 'version', pg_temp.version (p_id));
+$fn$;
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('admin_a'));
+
+SELECT
+  is (
+    public.admin_resolve_support_tickets (
+      test_id ('project_a'),
+      jsonb_build_array(
+        pg_temp.item (pg_temp.tid (1)),
+        pg_temp.item (pg_temp.tid (2))
+      ),
+      'resolved',
+      'Fixed it'
+    ),
+    jsonb_build_array(
+      jsonb_build_object('id', pg_temp.tid (1), 'outcome', 'done'),
+      jsonb_build_object('id', pg_temp.tid (2), 'outcome', 'done')
+    ),
+    'SUPPORT-QUEUE: a project admin resolves two open tickets with their versions'
+  );
+
+SELECT
+  is (
+    pg_temp.state (pg_temp.tid (1)),
+    jsonb_build_object(
+      'status',
+      'resolved',
+      'resolved_at',
+      now(),
+      'resolved_by',
+      test_user_id ('admin_a'),
+      'resolution_note',
+      'Fixed it'
+    ),
+    'SUPPORT-QUEUE: a resolved ticket records when, by whom and the note'
+  );
+
+SELECT
+  is (
+    pg_temp.audit ('support.resolve'),
+    2::bigint,
+    'SUPPORT-QUEUE: each resolved ticket has one support.resolve audit row'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_build_object(
+          'actor_id',
+          l.actor_id,
+          'fields',
+          l.fields,
+          'details',
+          l.details
+        )
+      FROM
+        public.admin_audit_log l
+      WHERE
+        l.action = 'support.resolve'
+        AND l.details ->> 'ticket_id' = pg_temp.tid (1)::text
+    ),
+    jsonb_build_object(
+      'actor_id',
+      test_user_id ('admin_a'),
+      'fields',
+      ARRAY[
+        'status',
+        'resolved_at',
+        'resolved_by',
+        'resolution_note'
+      ],
+      'details',
+      jsonb_build_object(
+        'ticket_id',
+        pg_temp.tid (1),
+        'status',
+        'resolved'
+      )
+    ),
+    'SUPPORT-QUEUE: the audit row names the actor, the changed columns, the ticket and the status'
+  );
+
+SELECT
+  ok (
+    NOT EXISTS (
+      SELECT
+        1
+      FROM
+        public.admin_audit_log l
+      WHERE
+        l.action LIKE 'support.%'
+        AND (
+          l.details::text LIKE '%@%'
+          OR l.details::text LIKE '%Fixed it%'
+          OR array_to_string(l.fields, ',') LIKE '%@%'
+        )
+    ),
+    'SUPPORT-QUEUE: no support audit row holds an address or the note'
+  );
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('admin_a'));
+
+SELECT
+  is (
+    public.admin_resolve_support_tickets (
+      test_id ('project_a'),
+      jsonb_build_array(
+        jsonb_build_object(
+          'id',
+          pg_temp.tid (2),
+          'version',
+          '2000-01-01T00:00:00+00:00'
+        )
+      ),
+      'spam',
+      NULL
+    ),
+    jsonb_build_array(
+      jsonb_build_object('id', pg_temp.tid (2), 'outcome', 'changed')
+    ),
+    'SUPPORT-QUEUE: a stale version answers changed'
+  );
+
+SELECT
+  is (
+    (pg_temp.state (pg_temp.tid (2)) ->> 'status') || ' ' || pg_temp.audit ('support.resolve'),
+    'resolved 2',
+    'SUPPORT-QUEUE: a stale version writes nothing and no audit row'
+  );
+
+SELECT
+  is (
+    public.admin_resolve_support_tickets (
+      test_id ('project_a'),
+      jsonb_build_array(pg_temp.item (pg_temp.tid (5))),
+      'resolved',
+      NULL
+    ),
+    jsonb_build_array(
+      jsonb_build_object('id', pg_temp.tid (5), 'outcome', 'missing')
+    ),
+    'SUPPORT-QUEUE: another project''s ticket answers missing'
+  );
+
+SELECT
+  is (
+    pg_temp.state (pg_temp.tid (5)) ->> 'status',
+    'open',
+    'SUPPORT-QUEUE: another project''s ticket is left as it was'
+  );
+
+SELECT
+  public.admin_resolve_support_tickets (
+    test_id ('project_a'),
+    jsonb_build_array(pg_temp.item (pg_temp.tid (1))),
+    'open',
+    NULL
+  );
+
+SELECT
+  is (
+    pg_temp.state (pg_temp.tid (1)),
+    jsonb_build_object(
+      'status',
+      'open',
+      'resolved_at',
+      NULL,
+      'resolved_by',
+      NULL,
+      'resolution_note',
+      'Fixed it'
+    ),
+    'SUPPORT-QUEUE: reopening clears resolved_at and resolved_by and keeps the note'
+  );
+
+SELECT
+  public.admin_resolve_support_tickets (
+    test_id ('project_a'),
+    jsonb_build_array(pg_temp.item (pg_temp.tid (1))),
+    'spam',
+    NULL
+  );
+
+SELECT
+  is (
+    (
+      pg_temp.state (pg_temp.tid (1)) - 'resolution_note'
+    ),
+    jsonb_build_object(
+      'status',
+      'spam',
+      'resolved_at',
+      now(),
+      'resolved_by',
+      test_user_id ('admin_a')
+    ),
+    'SUPPORT-QUEUE: marking as spam sets resolved_at and resolved_by'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.admin_resolve_support_tickets (%L, (SELECT jsonb_agg(jsonb_build_object('id', gen_random_uuid(), 'version', 'x')) FROM generate_series(1, 51)), 'resolved', NULL)$$,
+      test_id ('project_a')
+    ),
+    '22023',
+    NULL,
+    'SUPPORT-QUEUE: fifty-one items are refused'
+  );
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.admin_resolve_support_tickets (%L, jsonb_build_array(jsonb_build_object('id', gen_random_uuid(), 'version', 'x')), 'closed', NULL)$$,
+      test_id ('project_a')
+    ),
+    '22023',
+    NULL,
+    'SUPPORT-QUEUE: an unknown status is refused'
+  );
+
+SELECT
+  set_test_user ('authenticated', pg_temp.uid ('nobody'));
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.admin_resolve_support_tickets (%L, jsonb_build_array(jsonb_build_object('id', %L, 'version', 'x')), 'resolved', NULL)$$,
+      test_id ('project_a'),
+      pg_temp.tid (2)
+    ),
+    '42501',
+    NULL,
+    'SUPPORT-QUEUE: a user without feedback.manage cannot resolve'
+  );
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('admin_b'));
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.admin_resolve_support_tickets (%L, jsonb_build_array(jsonb_build_object('id', %L, 'version', 'x')), 'resolved', NULL)$$,
+      test_id ('project_a'),
+      pg_temp.tid (2)
+    ),
+    '42501',
+    NULL,
+    'SUPPORT-QUEUE: an admin of project B cannot resolve project A''s tickets'
+  );
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.admin_resolve_support_tickets (%L, jsonb_build_array(jsonb_build_object('id', %L, 'version', 'x')), 'resolved', NULL)$$,
+      test_id ('project_a'),
+      pg_temp.tid (2)
+    ),
+    '42501',
+    NULL,
+    'SUPPORT-QUEUE: anon cannot resolve'
+  );
+
+-- =====================================================================
+-- Section 6: admin_delete_support_tickets
+-- =====================================================================
+SELECT
+  set_test_user ('authenticated', test_user_id ('admin_a'));
+
+SELECT
+  is (
+    public.admin_delete_support_tickets (test_id ('project_a'), ARRAY[pg_temp.tid (4)]),
+    1,
+    'SUPPORT-QUEUE: a project admin deletes a ticket of their project'
+  );
+
+SELECT
+  is (
+    pg_temp.audit ('support.delete'),
+    1::bigint,
+    'SUPPORT-QUEUE: the deletion has one support.delete audit row'
+  );
+
+SELECT
+  is (
+    public.admin_delete_support_tickets (test_id ('project_a'), ARRAY[pg_temp.tid (5)]),
+    0,
+    'SUPPORT-QUEUE: another project''s ticket is not deleted'
+  );
+
+SELECT
+  set_test_user ('authenticated', pg_temp.uid ('nobody'));
+
+SELECT
+  throws_ok (
+    format(
+      $$SELECT public.admin_delete_support_tickets (%L, ARRAY[%L::uuid])$$,
+      test_id ('project_a'),
+      pg_temp.tid (2)
+    ),
+    '42501',
+    NULL,
+    'SUPPORT-QUEUE: a user without feedback.manage cannot delete'
+  );
+
+-- =====================================================================
+-- Section 7: the retention purge
+-- =====================================================================
+SELECT
+  reset_role ();
+
+INSERT INTO
+  public.support_tickets (
+    id,
+    project_id,
+    reference,
+    client_token,
+    created_at,
+    status,
+    category,
+    message,
+    reply_email,
+    user_agent,
+    context,
+    resolved_at
+  )
+VALUES
+  (
+    pg_temp.tid (11),
+    test_id ('project_a'),
+    'PRGE0011',
+    gen_random_uuid(),
+    now() - interval '200 days',
+    'resolved',
+    'other',
+    'Purge me',
+    'purge_one@test.com',
+    'UA',
+    '{"app": "voter"}',
+    now() - interval '181 days'
+  ),
+  (
+    pg_temp.tid (12),
+    test_id ('project_a'),
+    'PRGE0012',
+    gen_random_uuid(),
+    now() - interval '300 days',
+    'spam',
+    'other',
+    'Purge me too',
+    NULL,
+    'UA',
+    '{"app": "voter"}',
+    now() - interval '200 days'
+  ),
+  (
+    pg_temp.tid (13),
+    test_id ('project_a'),
+    'PRGE0013',
+    gen_random_uuid(),
+    now() - interval '200 days',
+    'resolved',
+    'other',
+    'Keep me',
+    NULL,
+    'UA',
+    '{"app": "voter"}',
+    now() - interval '179 days'
+  ),
+  (
+    pg_temp.tid (14),
+    test_id ('project_a'),
+    'PRGE0014',
+    gen_random_uuid(),
+    now() - interval '400 days',
+    'open',
+    'other',
+    'Keep me open',
+    NULL,
+    'UA',
+    '{"app": "voter"}',
+    NULL
+  );
+
+SELECT
+  set_config('role', 'service_role', true);
+
+SELECT
+  is (
+    public.purge_support_tickets (),
+    2,
+    'SUPPORT-QUEUE: the service role''s purge erases the two tickets resolved or marked as spam more than 180 days ago'
+  );
+
+SELECT
+  reset_role ();
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_agg(
+          jsonb_build_object(
+            'message',
+            t.message,
+            'reply_email',
+            t.reply_email,
+            'user_agent',
+            t.user_agent,
+            'context',
+            t.context,
+            'purged',
+            t.purged_at IS NOT NULL
+          )
+          ORDER BY
+            t.id
+        )
+      FROM
+        public.support_tickets t
+      WHERE
+        t.id IN (pg_temp.tid (11), pg_temp.tid (12))
+    ),
+    jsonb_build_array(
+      jsonb_build_object(
+        'message',
+        NULL,
+        'reply_email',
+        NULL,
+        'user_agent',
+        NULL,
+        'context',
+        '{}'::jsonb,
+        'purged',
+        true
+      ),
+      jsonb_build_object(
+        'message',
+        NULL,
+        'reply_email',
+        NULL,
+        'user_agent',
+        NULL,
+        'context',
+        '{}'::jsonb,
+        'purged',
+        true
+      )
+    ),
+    'SUPPORT-QUEUE: a purged ticket has no message, reply address, user agent or context, and its purge time'
+  );
+
+SELECT
+  is (
+    (
+      SELECT
+        string_agg(
+          t.message,
+          ','
+          ORDER BY
+            t.id
+        )
+      FROM
+        public.support_tickets t
+      WHERE
+        t.id IN (pg_temp.tid (13), pg_temp.tid (14))
+        AND t.purged_at IS NULL
+    ),
+    'Keep me,Keep me open',
+    'SUPPORT-QUEUE: a ticket resolved 179 days ago and an open ticket created 400 days ago are kept'
+  );
+
+SELECT
+  set_test_user ('authenticated', test_user_id ('admin_a'));
+
+SELECT
+  is (
+    (
+      SELECT
+        jsonb_build_object(
+          'purged',
+          r -> 'purged',
+          'message',
+          r -> 'message'
+        )
+      FROM
+        jsonb_array_elements(
+          pg_temp.q (NULL, NULL, pg_temp.tid (11)::text) -> 'rows'
+        ) AS r
+    ),
+    jsonb_build_object('purged', true, 'message', NULL),
+    'SUPPORT-QUEUE: the queue shows a purged ticket as purged, without its message'
+  );
+
+SELECT
+  throws_ok (
+    $$SELECT public.purge_support_tickets ()$$,
+    '42501',
+    NULL,
+    'SUPPORT-QUEUE: authenticated cannot run the purge'
+  );
+
+SELECT
+  set_test_user ('anon');
+
+SELECT
+  throws_ok (
+    $$SELECT public.purge_support_tickets ()$$,
+    '42501',
+    NULL,
+    'SUPPORT-QUEUE: anon cannot run the purge'
   );
 
 SELECT

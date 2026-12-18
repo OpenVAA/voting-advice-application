@@ -1576,6 +1576,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_delete_support_tickets: { Args: { p_ids: string[]; p_project_id: string }; Returns: number };
       admin_detach_entity_editor: {
         Args: { p_entity_id: string; p_entity_type: Database['public']['Enums']['entity_type']; p_user_id: string };
         Returns: undefined;
@@ -1660,6 +1661,10 @@ export type Database = {
       };
       admin_request_notice_claim: {
         Args: { p_actor: string; p_batch_id: string; p_limit: number; p_project_id: string };
+        Returns: Json;
+      };
+      admin_resolve_support_tickets: {
+        Args: { p_items: Json; p_note: string; p_project_id: string; p_status: string };
         Returns: Json;
       };
       admin_revoke_grant: { Args: { p_grant_id: string; p_project_id: string }; Returns: undefined };
@@ -1878,6 +1883,7 @@ export type Database = {
       project_locale_settings: { Args: { p_project_id: string }; Returns: Json };
       project_open_for_voters: { Args: { p_project_id: string }; Returns: boolean };
       project_primary_host: { Args: { p_project_id: string }; Returns: string };
+      purge_support_tickets: { Args: Record<PropertyKey, never>; Returns: number };
       recovery_link_request: { Args: { p_email: string; p_project_id: string }; Returns: Json };
       referenced_storage_paths: { Args: { p_row: Json }; Returns: string[] };
       request_entity_name_change: {

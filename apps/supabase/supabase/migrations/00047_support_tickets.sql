@@ -1,11 +1,11 @@
 --------------------------------------------------------------------------------
 -- Support tickets
 --
--- WHAT IT ADDS. public.support_tickets, one row per request for help filed in a project: a random eight-character reference and the form's client token, each unique in the project; the status (`open`, `resolved`, `spam`) and a category from a closed list; the message (1 to 4,000 characters, NULL only once purged), an optional reply address (at most 254 characters) and whether it is the signed-in reporter's own confirmed address; the reporter, NULL for an anonymous one, and an entity pair; the user agent (at most 512 characters) and a context object of at most 4,096 bytes in its text form; the notification bookkeeping (`notified_at`, `notify_state`); the resolution (`resolved_at`, `resolved_by`, a note of at most 2,000 characters) and `purged_at`. Every cap is a CHECK. Its tickets go with their project. Row-level security is on with no policy, every privilege of PUBLIC, anon, authenticated and the service role is revoked and SELECT is granted back to the service role. The row version `updated_at` moves only when an admin-facing column changes, through a trigger with a WHEN clause over those columns. public.file_support_ticket, SECURITY DEFINER, executable by anon and authenticated and not by the service role, is the table's only writer an API role can reach: it refuses a malformed argument or context with 22023, a NULL, unknown or archived project with OV105, and a caller past three tickets per ten minutes or a project past thirty per hour with OV107 (`support:` and `support-project:` keys of private.access_throttle); it answers a trap field or a fill time under three seconds with a reference and writes nothing, and a repeated client token with the first ticket's reference. public.admin_support_tickets and public.admin_support_tickets_across, SECURITY DEFINER, executable by authenticated alone, answer one page of a project's tickets, or of every project in the caller's working set, oldest first, to a holder of `feedback.read`, refusing an unknown status or category with 22023 and, per project, any other caller with 42501; both build their rows with private.support_ticket_row, which no API role executes.
+-- WHAT IT ADDS. public.support_tickets, one row per request for help filed in a project: a random eight-character reference and the form's client token, each unique in the project; the status (`open`, `resolved`, `spam`) and a category from a closed list; the message (1 to 4,000 characters, NULL only once purged), an optional reply address (at most 254 characters) and whether it is the signed-in reporter's own confirmed address; the reporter, NULL for an anonymous one, and an entity pair; the user agent (at most 512 characters) and a context object of at most 4,096 bytes in its text form; the notification bookkeeping (`notified_at`, `notify_state`); the resolution (`resolved_at`, `resolved_by`, a note of at most 2,000 characters) and `purged_at`. Every cap is a CHECK. Its tickets go with their project. Row-level security is on with no policy, every privilege of PUBLIC, anon, authenticated and the service role is revoked and SELECT is granted back to the service role. The row version `updated_at` moves only when an admin-facing column changes, through a trigger with a WHEN clause over those columns. public.file_support_ticket, SECURITY DEFINER, executable by anon and authenticated and not by the service role, is the table's only writer an API role can reach: it refuses a malformed argument or context with 22023, a NULL, unknown or archived project with OV105, and a caller past three tickets per ten minutes or a project past thirty per hour with OV107 (`support:` and `support-project:` keys of private.access_throttle); it answers a trap field or a fill time under three seconds with a reference and writes nothing, and a repeated client token with the first ticket's reference. public.admin_support_tickets and public.admin_support_tickets_across, SECURITY DEFINER, executable by authenticated alone, answer one page of a project's tickets, or of every project in the caller's working set, oldest first, to a holder of `feedback.read`, refusing an unknown status or category with 22023 and, per project, any other caller with 42501; both build their rows with private.support_ticket_row, which no API role executes. public.admin_resolve_support_tickets resolves, reopens or marks as spam 1 to 50 tickets of a project, each item's version compared (`changed` for a stale one, `missing` for another project's ticket), and public.admin_delete_support_tickets deletes 1 to 50 of them, both for a holder of `feedback.manage` and executable by authenticated alone, each changed or deleted ticket audited with one `support.resolve` or `support.delete` row that holds no address and no note. private.purge_support_tickets, SECURITY DEFINER and executable by no API role, erases the message, reply address, user agent and context of every ticket resolved or marked as spam more than 180 days ago and sets `purged_at`; public.purge_support_tickets runs it for the service role alone, and public.file_support_ticket, re-issued below with its signature and grants unchanged, runs it before each insert.
 --
--- WHAT IT CHANGES. public.feedback gains the BEFORE INSERT trigger enforce_feedback_shape: a new row's rating outside 1 to 5 is refused with 23514, a description over 4,000 characters, a url over 256 and a user agent over 512 with 22023, and a client `date` more than a day from the time of the insert is stored as that time. No stored row is rewritten and no CHECK is added to the table.
+-- WHAT IT CHANGES. admin_audit_log_scope_action_check admits `support.resolve` and `support.delete` on a row without an entity, its other seventeen actions kept. public.feedback gains the BEFORE INSERT trigger enforce_feedback_shape: a new row's rating outside 1 to 5 is refused with 23514, a description over 4,000 characters, a url over 256 and a user agent over 512 with 22023, and a client `date` more than a day from the time of the insert is stored as that time. No stored row is rewritten and no CHECK is added to the table.
 --
--- WHAT IT LEAVES. The rows of public.feedback, its columns and its other triggers; private.access_throttle, its take and sweep functions and the other key forms; private.feedback_client_ip; private.caller_entity_ids; every other table and function.
+-- WHAT IT LEAVES. The stored rows of public.admin_audit_log and its other checks; private.audit_append. The rows of public.feedback, its columns and its other triggers; private.access_throttle, its take and sweep functions and the other key forms; private.feedback_client_ip; private.caller_entity_ids; every other table and function.
 --------------------------------------------------------------------------------
 CREATE TABLE public.support_tickets (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -663,3 +663,501 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION public.admin_support_tickets_across (uuid[], text, text, text, integer, integer) TO authenticated;
+
+ALTER TABLE public.admin_audit_log
+DROP CONSTRAINT admin_audit_log_scope_action_check;
+
+ALTER TABLE public.admin_audit_log
+ADD CONSTRAINT admin_audit_log_scope_action_check CHECK (
+  entity_id IS NOT NULL
+  OR action IN (
+    'grant.claim',
+    'grant.revoke',
+    'grant.assign',
+    'invitation.insert',
+    'invitation.delete',
+    'project.create',
+    'project.status',
+    'domain.insert',
+    'domain.primary',
+    'domain.verify',
+    'domain.unverify',
+    'domain.delete',
+    'settings.write',
+    'customization.write',
+    'project.features',
+    'contact.opt_in',
+    'project.locales',
+    'support.resolve',
+    'support.delete'
+  )
+);
+
+--------------------------------------------------------------------------------
+-- private.purge_support_tickets: erase the personal fields of the tickets past their retention
+--
+-- Erases `message`, `reply_email` and `user_agent`, empties `context` and sets `purged_at` on every resolved or spam ticket resolved more than 180 days ago and not yet purged, and answers how many it erased. An open ticket is never purged. Erasing the message moves the row version, as an admin's listed content has changed.
+--
+-- public.file_support_ticket calls it before each insert, and public.purge_support_tickets for the service role; both are owner-owned definer functions, so no API role holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.purge_support_tickets () RETURNS integer LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_count integer;
+BEGIN
+  UPDATE public.support_tickets t
+  SET message = NULL,
+      reply_email = NULL,
+      user_agent = NULL,
+      context = '{}'::jsonb,
+      purged_at = now()
+  WHERE t.status IN ('resolved', 'spam')
+    AND t.resolved_at < now() - interval '180 days'
+    AND t.purged_at IS NULL;
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+  RETURN v_count;
+END;
+$$;
+
+-- PostgreSQL gives PUBLIC EXECUTE on every new function, and the blanket grant on the `private` schema in 301-auth-functions.sql does not reach a function defined after it, so the REVOKE names every role.
+REVOKE
+EXECUTE ON FUNCTION private.purge_support_tickets ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+CREATE OR REPLACE FUNCTION public.file_support_ticket (
+  p_project_id uuid,
+  p_client_token uuid,
+  p_category text,
+  p_message text,
+  p_reply_email text,
+  p_entity_type public.entity_type,
+  p_entity_id uuid,
+  p_user_agent text,
+  p_context jsonb,
+  p_trap text,
+  p_fill_ms integer
+) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_context_keys constant text[] := ARRAY['app', 'route_id', 'locale', 'build', 'app_version', 'viewport', 'client_time', 'election_ids', 'constituency_ids', 'error_status', 'failure', 'client_errors', 'signed_in', 'has_password']; -- parity: support-context-keys
+  v_categories constant text[] := ARRAY['sign-in', 'registration', 'profile', 'nominations', 'results', 'technical-error', 'accessibility', 'other']; -- parity: support-categories
+  v_failures constant text[] := ARRAY['read-failure', 'identity-provider', 'email-sent', 'sign-in', 'password-reset']; -- parity: support-failures
+  v_alphabet constant text := '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  v_uuid_rule constant text := '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$';
+  v_message text;
+  v_reply text;
+  v_context jsonb := COALESCE(p_context, '{}'::jsonb);
+  v_status integer;
+  v_reference text;
+  v_bucket text;
+  v_caller_key text;
+  v_project_key text;
+  v_caller_admitted boolean;
+  v_project_admitted boolean;
+  v_uid uuid := auth.uid();
+  v_entity_kept boolean := false;
+  v_verified boolean := false;
+  v_bits bigint;
+  v_stored text;
+  v_attempt integer := 0;
+BEGIN
+  -- 1. Shape.
+  IF p_client_token IS NULL THEN
+    RAISE EXCEPTION 'A client token is required' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_category IS NULL OR NOT (p_category = ANY (v_categories)) THEN
+    RAISE EXCEPTION 'Unknown support ticket category' USING ERRCODE = '22023';
+  END IF;
+
+  v_message := regexp_replace(COALESCE(p_message, ''), '[\x01-\x08\x0b-\x1f\x7f]', '', 'g');
+  v_message := regexp_replace(v_message, '^\s+|\s+$', '', 'g');
+  IF char_length(v_message) NOT BETWEEN 1 AND 4000 THEN
+    RAISE EXCEPTION 'The message must be 1 to 4000 characters' USING ERRCODE = '22023';
+  END IF;
+
+  v_reply := NULLIF(btrim(COALESCE(p_reply_email, '')), '');
+  IF v_reply IS NOT NULL AND (
+    char_length(v_reply) > 254
+    OR v_reply !~ '^([A-Za-z0-9_''+-]+\.)*[A-Za-z0-9_''+-]*[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$'
+  ) THEN
+    RAISE EXCEPTION 'The reply address is not an address' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_user_agent IS NOT NULL AND char_length(p_user_agent) > 512 THEN
+    RAISE EXCEPTION 'The user agent is too long' USING ERRCODE = '22023';
+  END IF;
+
+  IF (p_entity_type IS NULL) <> (p_entity_id IS NULL) THEN
+    RAISE EXCEPTION 'An entity needs both its type and its id' USING ERRCODE = '22023';
+  END IF;
+
+  IF jsonb_typeof(v_context) <> 'object' OR octet_length(v_context::text) > 4096 THEN
+    RAISE EXCEPTION 'The context must be an object of at most 4096 bytes' USING ERRCODE = '22023';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM jsonb_object_keys(v_context) AS k (key) WHERE NOT (k.key = ANY (v_context_keys))) THEN
+    RAISE EXCEPTION 'The context holds a key outside the closed list' USING ERRCODE = '22023';
+  END IF;
+
+  IF v_context ? 'app' AND (
+    jsonb_typeof(v_context -> 'app') <> 'string'
+    OR NOT ((v_context ->> 'app') = ANY (ARRAY['voter', 'contestant', 'admin']))
+  ) THEN
+    RAISE EXCEPTION 'Unknown app in the context' USING ERRCODE = '22023';
+  END IF;
+
+  IF v_context ? 'error_status' THEN
+    IF jsonb_typeof(v_context -> 'error_status') <> 'number' OR (v_context ->> 'error_status') !~ '^[0-9]{3}$' THEN
+      RAISE EXCEPTION 'The error status must be an integer from 400 to 599' USING ERRCODE = '22023';
+    END IF;
+    v_status := (v_context ->> 'error_status')::integer;
+    IF v_status NOT BETWEEN 400 AND 599 THEN
+      RAISE EXCEPTION 'The error status must be an integer from 400 to 599' USING ERRCODE = '22023';
+    END IF;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM unnest(ARRAY['election_ids', 'constituency_ids']) AS f (key)
+    WHERE v_context ? f.key
+      AND (
+        jsonb_typeof(v_context -> f.key) <> 'array'
+        OR jsonb_array_length(v_context -> f.key) > 5
+        OR EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements(v_context -> f.key) AS e (value)
+          WHERE jsonb_typeof(e.value) <> 'string' OR (e.value #>> '{}') !~ v_uuid_rule
+        )
+      )
+  ) THEN
+    RAISE EXCEPTION 'Election and constituency ids must be at most five uuids' USING ERRCODE = '22023';
+  END IF;
+
+  IF v_context ? 'client_errors' AND (
+    jsonb_typeof(v_context -> 'client_errors') <> 'array'
+    OR jsonb_array_length(v_context -> 'client_errors') > 5
+    OR EXISTS (
+      SELECT 1 FROM jsonb_array_elements(v_context -> 'client_errors') AS e (value) WHERE jsonb_typeof(e.value) <> 'object'
+    )
+  ) THEN
+    RAISE EXCEPTION 'Client errors must be at most five objects' USING ERRCODE = '22023';
+  END IF;
+
+  IF v_context ? 'failure' AND (
+    jsonb_typeof(v_context -> 'failure') <> 'string'
+    OR NOT ((v_context ->> 'failure') = ANY (v_failures))
+  ) THEN
+    RAISE EXCEPTION 'Unknown failure in the context' USING ERRCODE = '22023';
+  END IF;
+
+  -- 2. Project.
+  IF p_project_id IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.projects p WHERE p.id = p_project_id AND p.status <> 'archived'
+  ) THEN
+    RAISE EXCEPTION 'The project takes no support tickets' USING ERRCODE = 'OV105';
+  END IF;
+
+  -- A fresh reference, unique in the project; a bot is answered with one too.
+  LOOP
+    v_attempt := v_attempt + 1;
+    v_bits := ('x' || encode(substring(uuid_send(gen_random_uuid()) FROM 1 FOR 5), 'hex'))::bit(40)::bigint;
+    v_reference := '';
+    FOR i IN 0..7 LOOP
+      v_reference := v_reference || substr(v_alphabet, 1 + ((v_bits >> (35 - 5 * i)) & 31)::integer, 1);
+    END LOOP;
+    EXIT WHEN v_attempt >= 10 OR NOT EXISTS (
+      SELECT 1 FROM public.support_tickets t WHERE t.project_id = p_project_id AND t.reference = v_reference
+    );
+  END LOOP;
+
+  -- 3. Bots: answered as a success would be.
+  IF COALESCE(p_trap, '') <> '' OR COALESCE(p_fill_ms, 0) < 3000 THEN
+    RETURN jsonb_build_object('reference', v_reference);
+  END IF;
+
+  -- 4. A retried filing of one draft.
+  SELECT t.reference INTO v_stored
+  FROM public.support_tickets t
+  WHERE t.project_id = p_project_id AND t.client_token = p_client_token;
+  IF FOUND THEN
+    RETURN jsonb_build_object('reference', v_stored);
+  END IF;
+
+  -- 5. The limits.
+  v_bucket := private.feedback_client_ip(
+    NULLIF(current_setting('request.headers', true), '')::json,
+    COALESCE((SELECT s.behind_cloudflare FROM private.deployment_settings s), false)
+  );
+  v_caller_key := 'support:' || p_project_id::text || ':' || v_bucket;
+  v_caller_admitted := private.access_throttle_take(v_caller_key, 3, interval '10 minutes');
+  PERFORM private.access_throttle_sweep('support:', v_caller_key, interval '10 minutes');
+  IF NOT v_caller_admitted THEN
+    RAISE EXCEPTION 'Too many support tickets. Please try again later.' USING ERRCODE = 'OV107';
+  END IF;
+
+  v_project_key := 'support-project:' || p_project_id::text;
+  v_project_admitted := private.access_throttle_take(v_project_key, 30, interval '1 hour');
+  PERFORM private.access_throttle_sweep('support-project:', v_project_key, interval '1 hour');
+  IF NOT v_project_admitted THEN
+    RAISE EXCEPTION 'Too many support tickets. Please try again later.' USING ERRCODE = 'OV107';
+  END IF;
+
+  -- 6. The retention purge.
+  PERFORM private.purge_support_tickets();
+
+  -- 7. The insert.
+  IF p_entity_id IS NOT NULL THEN
+    v_entity_kept := p_entity_id IN (SELECT private.caller_entity_ids(p_project_id, p_entity_type));
+  END IF;
+
+  IF v_uid IS NOT NULL AND v_reply IS NOT NULL THEN
+    v_verified := EXISTS (
+      SELECT 1
+      FROM auth.users u
+      WHERE u.id = v_uid
+        AND u.email_confirmed_at IS NOT NULL
+        AND lower(btrim(u.email)) = lower(v_reply)
+    );
+  END IF;
+
+  INSERT INTO public.support_tickets (
+    project_id,
+    reference,
+    client_token,
+    category,
+    message,
+    reply_email,
+    reply_verified,
+    reporter_user_id,
+    entity_type,
+    entity_id,
+    user_agent,
+    context
+  )
+  VALUES (
+    p_project_id,
+    v_reference,
+    p_client_token,
+    p_category,
+    v_message,
+    v_reply,
+    v_verified,
+    v_uid,
+    CASE WHEN v_entity_kept THEN p_entity_type END,
+    CASE WHEN v_entity_kept THEN p_entity_id END,
+    p_user_agent,
+    v_context
+  );
+
+  RETURN jsonb_build_object('reference', v_reference);
+END;
+$$;
+
+
+--------------------------------------------------------------------------------
+-- admin_resolve_support_tickets: resolve, reopen or mark as spam some of a project's tickets
+--
+-- Arguments: the project; the items, a JSON array of 1 to 50 `{ "id", "version" }`, `version` being the row's `version` as the queue answered it; the status, one of `open`, `resolved` and `spam`; and a note of at most 2,000 characters or NULL. A malformed argument raises 22023, asked first; then a caller who does not hold `feedback.manage` on the project, or a NULL project, is refused with 42501.
+--
+-- Answers one `{ "id", "outcome" }` per item, in the items' order: `missing` when the id names no ticket of the project, `changed` when the ticket's version is no longer the one given (nothing is written to it), `done` otherwise. A `resolved` or `spam` status sets `resolved_at` to now and `resolved_by` to the caller; `open` clears both. The note replaces the stored one only when it is given.
+--
+-- Each ticket whose columns the call changed gets one `support.resolve` row of public.admin_audit_log: `fields` the names of the changed columns, `details` `{ "ticket_id", "status" }`, never the note or an address.
+--
+-- SECURITY DEFINER because no API role writes public.support_tickets. `authenticated` alone holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_resolve_support_tickets (
+  p_project_id uuid,
+  p_items jsonb,
+  p_status text,
+  p_note text
+) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_item jsonb;
+  v_id uuid;
+  v_ticket public.support_tickets;
+  v_resolved_at timestamptz;
+  v_resolved_by uuid;
+  v_note text;
+  v_fields text[];
+  v_out jsonb := '[]'::jsonb;
+BEGIN
+  IF p_status IS NULL OR p_status NOT IN ('open', 'resolved', 'spam') THEN
+    RAISE EXCEPTION 'admin_resolve_support_tickets: unknown status' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_note IS NOT NULL AND char_length(p_note) > 2000 THEN
+    RAISE EXCEPTION 'admin_resolve_support_tickets: the note is at most 2000 characters' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array' OR jsonb_array_length(p_items) NOT BETWEEN 1 AND 50 THEN
+    RAISE EXCEPTION 'admin_resolve_support_tickets: 1 to 50 items' USING ERRCODE = '22023';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(p_items) AS e (value)
+    WHERE jsonb_typeof(e.value) <> 'object'
+      OR jsonb_typeof(e.value -> 'id') IS DISTINCT FROM 'string'
+      OR (e.value ->> 'id') !~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+      OR NOT (e.value ? 'version')
+  ) THEN
+    RAISE EXCEPTION 'admin_resolve_support_tickets: each item is an id and a version' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_project_id IS NULL OR NOT COALESCE(public.user_can('project', p_project_id, 'feedback.manage'), false) THEN
+    RAISE EXCEPTION 'admin_resolve_support_tickets: not permitted' USING ERRCODE = '42501';
+  END IF;
+
+  IF p_status = 'open' THEN
+    v_resolved_at := NULL;
+    v_resolved_by := NULL;
+  ELSE
+    v_resolved_at := now();
+    v_resolved_by := v_uid;
+  END IF;
+
+  FOR v_item IN SELECT e.value FROM jsonb_array_elements(p_items) AS e (value) LOOP
+    v_id := (v_item ->> 'id')::uuid;
+
+    SELECT * INTO v_ticket
+    FROM public.support_tickets t
+    WHERE t.id = v_id AND t.project_id = p_project_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+      v_out := v_out || jsonb_build_array(jsonb_build_object('id', v_id, 'outcome', 'missing'));
+      CONTINUE;
+    END IF;
+
+    IF to_jsonb(v_ticket.updated_at) IS DISTINCT FROM v_item -> 'version' THEN
+      v_out := v_out || jsonb_build_array(jsonb_build_object('id', v_id, 'outcome', 'changed'));
+      CONTINUE;
+    END IF;
+
+    v_note := COALESCE(p_note, v_ticket.resolution_note);
+    v_fields := ARRAY[]::text[];
+    IF v_ticket.status IS DISTINCT FROM p_status THEN
+      v_fields := v_fields || 'status'::text;
+    END IF;
+    IF v_ticket.resolved_at IS DISTINCT FROM v_resolved_at THEN
+      v_fields := v_fields || 'resolved_at'::text;
+    END IF;
+    IF v_ticket.resolved_by IS DISTINCT FROM v_resolved_by THEN
+      v_fields := v_fields || 'resolved_by'::text;
+    END IF;
+    IF v_ticket.resolution_note IS DISTINCT FROM v_note THEN
+      v_fields := v_fields || 'resolution_note'::text;
+    END IF;
+
+    IF cardinality(v_fields) > 0 THEN
+      UPDATE public.support_tickets t
+      SET status = p_status,
+          resolved_at = v_resolved_at,
+          resolved_by = v_resolved_by,
+          resolution_note = v_note
+      WHERE t.id = v_id;
+
+      PERFORM private.audit_append(
+        v_uid,
+        p_project_id,
+        NULL,
+        'support.resolve',
+        v_fields,
+        jsonb_build_object('ticket_id', v_id, 'status', p_status),
+        NULL
+      );
+    END IF;
+
+    v_out := v_out || jsonb_build_array(jsonb_build_object('id', v_id, 'outcome', 'done'));
+  END LOOP;
+
+  RETURN v_out;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.admin_resolve_support_tickets (uuid, jsonb, text, text)
+FROM
+  PUBLIC,
+  anon,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.admin_resolve_support_tickets (uuid, jsonb, text, text) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- admin_delete_support_tickets: delete some of a project's tickets
+--
+-- Arguments: the project and 1 to 50 ticket ids (a NULL entry is ignored; otherwise 22023, asked first); a caller who does not hold `feedback.manage` on the project, or a NULL project, is refused with 42501. Deletes the listed tickets of the project, and no other project's, and answers how many it deleted. Each deleted ticket gets one `support.delete` row of public.admin_audit_log with `details` `{ "ticket_id" }`.
+--
+-- SECURITY DEFINER because no API role writes public.support_tickets. `authenticated` alone holds EXECUTE.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_delete_support_tickets (p_project_id uuid, p_ids uuid[]) RETURNS integer LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_uid uuid := auth.uid();
+  v_deleted uuid[];
+BEGIN
+  IF p_ids IS NULL OR COALESCE(cardinality(array_remove(p_ids, NULL)), 0) NOT BETWEEN 1 AND 50 THEN
+    RAISE EXCEPTION 'admin_delete_support_tickets: 1 to 50 ids' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_project_id IS NULL OR NOT COALESCE(public.user_can('project', p_project_id, 'feedback.manage'), false) THEN
+    RAISE EXCEPTION 'admin_delete_support_tickets: not permitted' USING ERRCODE = '42501';
+  END IF;
+
+  WITH gone AS (
+    DELETE FROM public.support_tickets t
+    WHERE t.project_id = p_project_id AND t.id = ANY (p_ids)
+    RETURNING t.id
+  )
+  SELECT COALESCE(array_agg(gone.id ORDER BY gone.id), '{}') INTO v_deleted FROM gone;
+
+  PERFORM private.audit_append(v_uid, p_project_id, NULL, 'support.delete', NULL, jsonb_build_object('ticket_id', d.id), NULL)
+  FROM unnest(v_deleted) AS d (id);
+
+  RETURN cardinality(v_deleted);
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.admin_delete_support_tickets (uuid, uuid[])
+FROM
+  PUBLIC,
+  anon,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.admin_delete_support_tickets (uuid, uuid[]) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- public.purge_support_tickets: run the retention purge now
+--
+-- Calls private.purge_support_tickets and answers how many tickets it erased. For the service role alone, so an operator can run the purge on a deployment where no ticket has been filed for a while; every filing runs it anyway.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.purge_support_tickets () RETURNS integer LANGUAGE sql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT private.purge_support_tickets();
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.purge_support_tickets ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+GRANT
+EXECUTE ON FUNCTION public.purge_support_tickets () TO service_role;
