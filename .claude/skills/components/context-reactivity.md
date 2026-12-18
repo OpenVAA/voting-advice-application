@@ -95,7 +95,7 @@ The context has no member of its own for a part of the state: read each off it, 
 - `taskState.nextStep` — the first incomplete task and its route, `undefined` when there is none and
   while the state is not known.
 - `taskState.previewOpen` — false while the state is not known.
-- `taskState.known` — whether every task's status is decided; while it is false nothing else in the
+- `taskState.known` — whether every task's status is decided; while it is false nothing else in the <!-- skill-link-allow: taskState.known -->
   state says what is left to do.
 - `taskState.allComplete` — false for an entity with no nomination and while the state is not known.
 

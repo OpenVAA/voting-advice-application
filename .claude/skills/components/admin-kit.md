@@ -31,7 +31,7 @@ Every prop is in the component's type file beside it and in its `@component` doc
 ## Question management components (Phases 245–247)
 
 Feature components built on the kit, checked by the markup guard like pages. Each has a `.type.ts`
-beside it with every prop, and a `.svelte.test.ts`.
+beside it with every prop, and a `.svelte.test.ts`. <!-- skill-link-allow: .type.ts --> <!-- skill-link-allow: .svelte.test.ts -->
 
 `apps/frontend/src/lib/admin/questions/components/` (barrel `index.ts`):
 
@@ -72,7 +72,7 @@ Conventions:
   the request itself failed. The dialogs never call `fetch` or `enhance` themselves, which keeps them
   testable with a stub.
 - **XLSX is browser-only.** `apps/frontend/src/lib/admin/questions/import/xlsx.ts` imports
-  `read-excel-file/browser` and `write-excel-file/browser` dynamically, so neither reaches the server
+  `read-excel-file/browser` and `write-excel-file/browser` dynamically, so neither reaches the server <!-- skill-link-allow: read-excel-file/browser --> <!-- skill-link-allow: write-excel-file/browser -->
   or the voter closure; the table form itself is `@openvaa/app-shared`'s.
 
 ## Rules the kit enforces

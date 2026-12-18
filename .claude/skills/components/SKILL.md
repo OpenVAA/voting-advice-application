@@ -268,7 +268,7 @@ dismissible), `EmptyState`, `AdminTable`, `Pagination`, the page frame `AdminPag
 row `FormActions`; `admin-kit.md` gives each one's import path and props and the rules the markup guard,
 the `admin-a11y-scan` project and the page, save-row and message-placement conventions hold them to. Read it before adding an Admin control or any UI library.
 It also lists the question-management components (`apps/frontend/src/lib/admin/questions/components/`
-and `.../questions/import/components/`) with the error-summary id-base convention and the import and
+and `apps/frontend/src/lib/admin/questions/import/components/`) with the error-summary id-base convention and the import and
 export dialogs' `postAction` + `deserialize` pattern.
 
 ## The component listing — linked, never copied
