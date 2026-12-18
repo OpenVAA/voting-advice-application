@@ -2,13 +2,14 @@ import path from 'node:path';
 import { VIRTUAL_MODULES } from './extensionContract.js';
 import { instanceDir } from './instanceDir.js';
 import {
+  isServerOnlyOverlayPath,
   renderNavModule,
   renderPagesModule,
   renderServerModule,
   scanAdminExtension
 } from './scripts/extension/adminExtension.ts';
 import { ICONS } from './src/lib/components/icon/icons.ts';
-import type { Plugin } from 'vite';
+import type { Plugin, Rollup } from 'vite';
 import type { AdminExtensionScan } from './scripts/extension/adminExtension.ts';
 
 /** The plugin's name. */
@@ -33,6 +34,8 @@ export interface AdminExtensionOptions {
  *
  * When `admin/` exists it is added to `server.fs.allow`, without which the dev server refuses the browser's requests for the overlay's modules, and named by one `@source` line appended to `app.css`, so Tailwind compiles the classes its components use.
  *
+ * In a client environment it refuses the server virtual module and every overlay module `isServerOnlyOverlayPath` marks server-only (a `*.server.*` file, or a file under a `server/` directory), naming the module and its importer: at resolution for a relative or absolute import, and at load for any other route. SvelteKit's own server-only check never applies to a module outside the Vite root, so this refusal is what keeps a downstream's server code out of the browser.
+ *
  * It is `enforce: 'pre'` and must be listed before Tailwind, so that Tailwind compiles `app.css` with the `@source` line.
  * @param options - See {@link AdminExtensionOptions}.
  * @returns The Vite plugin.
@@ -56,13 +59,31 @@ export function adminExtension({ repoRoot, appCssPath, env = process.env }: Admi
       return dir ? { server: { fs: { allow: [dir] } } } : undefined;
     },
 
-    resolveId(id) {
-      if (VIRTUAL_IDS.has(id)) return `\0${id}`;
-      return undefined;
+    async resolveId(id, importer, options) {
+      const client = isClient(this, options);
+      if (VIRTUAL_IDS.has(id)) {
+        if (client && id === VIRTUAL_MODULES.server) this.error(refusal(id, importer));
+        return `\0${id}`;
+      }
+      const { dir } = currentScan();
+      if (!client || !dir || !importer) return undefined;
+      const from = cleanId(importer);
+      const target = isPathLike(id) ? path.resolve(path.dirname(from), id) : null;
+      if (!isInside(from, dir) && !(target && isInside(target, dir))) return undefined;
+      const resolved = await this.resolve(id, importer, { ...options, skipSelf: true });
+      const file = resolved ? cleanId(resolved.id) : target;
+      if (file && isServerOnlyOverlayPath(file, dir)) this.error(refusal(file, from));
+      return resolved;
     },
 
-    load(id) {
+    load(id, options) {
+      const client = isClient(this, options);
+      const { dir } = currentScan();
+      if (client && dir && isServerOnlyOverlayPath(cleanId(id), dir))
+        this.error(refusal(cleanId(id), importerOf(this, id)));
       if (!id.startsWith('\0')) return undefined;
+      if (client && id.slice(1) === VIRTUAL_MODULES.server)
+        this.error(refusal(VIRTUAL_MODULES.server, importerOf(this, id)));
       switch (id.slice(1)) {
         case VIRTUAL_MODULES.nav:
           return renderNavModule(currentScan());
@@ -95,4 +116,37 @@ function sourceLine(dir: string): string {
 /** A module id without its query. */
 function cleanId(id: string): string {
   return id.split('?')[0];
+}
+
+/** The part of a plugin context the client refusal reads. */
+interface RefusalContext {
+  environment?: { config: { consumer: string } };
+  getModuleInfo?: (id: string) => Pick<Rollup.ModuleInfo, 'importers'> | null;
+}
+
+/** Whether a hook runs for the client: the environment's consumer, or, where a context has none, a request not marked SSR. */
+function isClient(context: RefusalContext, options?: { ssr?: boolean }): boolean {
+  const consumer = context.environment?.config.consumer;
+  return consumer ? consumer === 'client' : !options?.ssr;
+}
+
+/** The first known importer of a module, for the refusal's message. */
+function importerOf(context: RefusalContext, id: string): string | undefined {
+  return context.getModuleInfo?.(id)?.importers[0];
+}
+
+/** The refusal of a server-only module in the client, naming the module and its importer. */
+function refusal(id: string, importer: string | undefined): string {
+  return `${ADMIN_EXTENSION_PLUGIN_NAME}: ${id} is server-only and cannot be part of the client bundle; it is imported by ${importer ?? 'an unknown module'}. In the overlay's admin/, a *.server.* module, a module under a server/ directory and ${VIRTUAL_MODULES.server} may be imported only by page.server.ts and other server-only modules.`;
+}
+
+/** Whether an import id is a relative or absolute path rather than a package or alias. */
+function isPathLike(id: string): boolean {
+  return id.startsWith('./') || id.startsWith('../') || path.isAbsolute(id);
+}
+
+/** Whether the absolute path `file` lies inside `dir`. */
+function isInside(file: string, dir: string): boolean {
+  const relative = path.relative(dir, file);
+  return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
 }

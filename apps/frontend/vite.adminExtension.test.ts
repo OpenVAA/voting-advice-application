@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadConfigFromFile } from 'vite';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { build, loadConfigFromFile } from 'vite';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { OVERLAY_DIR_VARIABLE, VIRTUAL_MODULES } from './extensionContract.js';
 import { renderNavModule, renderPagesModule, renderServerModule } from './scripts/extension/adminExtension';
@@ -58,9 +59,10 @@ function handler(hook: unknown): (...args: Array<unknown>) => unknown {
 }
 
 /** A plugin context of the given consumer, whose `error` throws its message and whose `resolve` resolves relative and absolute ids as paths. */
-function context(consumer: 'client' | 'server' = 'server') {
+function context(consumer: 'client' | 'server' = 'server', importers: Array<string> = []) {
   return {
     environment: { config: { consumer } },
+    getModuleInfo: () => ({ importers }),
     error(message: string): never {
       throw new Error(message);
     },
@@ -254,4 +256,190 @@ describe('vite.config.ts registers the plugin between the settings theme and Tai
     expect(own).toBe(theme + 1);
     expect(own).toBeLessThan(tailwind);
   });
+});
+
+describe('adminExtension: server-only modules stay out of the client', () => {
+  function page(): string {
+    return path.join(adminDir, 'pages/x/Page.svelte');
+  }
+  const serverOnly: Array<[string, string]> = [
+    ['./page.server.ts', 'pages/x/page.server.ts'],
+    ['../../lib/q.server.ts', 'lib/q.server.ts'],
+    ['../../lib/server/r.ts', 'lib/server/r.ts']
+  ];
+
+  async function configured(): Promise<Plugin> {
+    write('pages/x/Page.svelte', '<p>x</p>');
+    write('pages/x/page.server.ts', 'export const load = () => ({});');
+    write('pages/x/Part.svelte', '<p>part</p>');
+    write('lib/q.server.ts', 'export const q = 1;');
+    write('lib/server/r.ts', 'export const r = 1;');
+    write('lib/Table.svelte', '<table></table>');
+    const p = plugin();
+    await runConfig(p);
+    return p;
+  }
+
+  async function message(run: () => unknown): Promise<string> {
+    try {
+      await run();
+    } catch (error) {
+      return (error as Error).message;
+    }
+    return '';
+  }
+
+  test('the client resolving the server virtual module is refused, naming it and its importer', async () => {
+    const p = await configured();
+    const text = await message(() => resolveId(p, VIRTUAL_MODULES.server, page(), 'client'));
+    expect(text).toContain(VIRTUAL_MODULES.server);
+    expect(text).toContain(page());
+  });
+
+  test('the client loading the server virtual module is refused, naming it and its importer', async () => {
+    const p = await configured();
+    const text = await message(() =>
+      handler(p.load).call(context('client', [page()]), `\0${VIRTUAL_MODULES.server}`, {})
+    );
+    expect(text).toContain(VIRTUAL_MODULES.server);
+    expect(text).toContain(page());
+  });
+
+  test.each(serverOnly)('the client resolving %s from a page is refused, naming it and the page', async (id, rel) => {
+    const p = await configured();
+    const text = await message(() => resolveId(p, id, page(), 'client'));
+    expect(text).toContain(path.join(adminDir, rel));
+    expect(text).toContain(page());
+  });
+
+  test.each(serverOnly)('the client loading %s is refused, naming it and its importer', async (_id, rel) => {
+    const p = await configured();
+    const importer = path.join(frontendDir, 'src/routes/+page.svelte');
+    const text = await message(() => handler(p.load).call(context('client', [importer]), path.join(adminDir, rel), {}));
+    expect(text).toContain(path.join(adminDir, rel));
+    expect(text).toContain(importer);
+  });
+
+  test('an upstream module importing an overlay server module by path is refused at resolution', async () => {
+    const p = await configured();
+    const importer = path.join(frontendDir, 'src/routes/+page.svelte');
+    const target = path.join(adminDir, 'lib/q.server.ts');
+    const text = await message(() => resolveId(p, target, importer, 'client'));
+    expect(text).toContain(target);
+    expect(text).toContain(importer);
+  });
+
+  test.each(serverOnly)('the server resolves and loads %s freely', async (id, rel) => {
+    const p = await configured();
+    expect(await message(() => resolveId(p, id, page(), 'server'))).toBe('');
+    expect(await message(() => load(p, path.join(adminDir, rel), 'server'))).toBe('');
+  });
+
+  test('the server resolves and loads the server virtual module', async () => {
+    const p = await configured();
+    expect(await resolveId(p, VIRTUAL_MODULES.server, page(), 'server')).toBe(`\0${VIRTUAL_MODULES.server}`);
+    expect(await load(p, `\0${VIRTUAL_MODULES.server}`, 'server')).toContain('export const pages');
+  });
+
+  test('the client resolves and loads overlay modules that are not server-only', async () => {
+    const p = await configured();
+    for (const [id, rel] of [
+      ['./Part.svelte', 'pages/x/Part.svelte'],
+      ['../../lib/Table.svelte', 'lib/Table.svelte']
+    ]) {
+      expect(await message(() => resolveId(p, id, page(), 'client'))).toBe('');
+      expect(await message(() => load(p, path.join(adminDir, rel), 'client'))).toBe('');
+    }
+    expect(await resolveId(p, VIRTUAL_MODULES.pages, page(), 'client')).toBe(`\0${VIRTUAL_MODULES.pages}`);
+  });
+
+  test('without a consumer, a non-SSR request counts as the client', async () => {
+    const p = await configured();
+    const bare = { error: context().error, resolve: context().resolve, getModuleInfo: () => null };
+    expect(await message(() => handler(p.load).call(bare, `\0${VIRTUAL_MODULES.server}`, {}))).toContain(
+      VIRTUAL_MODULES.server
+    );
+    expect(await handler(p.load).call(bare, `\0${VIRTUAL_MODULES.server}`, { ssr: true })).toContain(
+      'export const pages'
+    );
+  });
+});
+
+describe('adminExtension: a client build of an overlay', () => {
+  // Inside the repository, so the compiled components resolve `svelte` from its node_modules.
+  const cacheDir = path.join(frontendDir, 'node_modules', '.cache');
+  let scratch: string;
+
+  beforeAll(() => {
+    fs.mkdirSync(cacheDir, { recursive: true });
+  });
+
+  beforeEach(() => {
+    scratch = fs.mkdtempSync(path.join(cacheDir, 'admin-extension-build-'));
+    const admin = path.join(scratch, 'instance', 'admin');
+    const files: Record<string, string> = {
+      'pages/probe/page.server.ts': "export const marker = 'page-server-marker';",
+      'lib/q.server.ts': "export const marker = 'lib-server-marker';",
+      'lib/server/r.ts': "export const marker = 'lib-server-dir-marker';"
+    };
+    for (const [rel, content] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(admin, rel)), { recursive: true });
+      fs.writeFileSync(path.join(admin, rel), content);
+    }
+    fs.writeFileSync(
+      path.join(scratch, 'main.js'),
+      `import { pages } from '${VIRTUAL_MODULES.pages}';\nconsole.log(Object.keys(pages));\n`
+    );
+  });
+
+  afterEach(() => {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  });
+
+  /** Writes the probe page, importing `marker` from `from` when given. */
+  function writePage(from?: string): void {
+    const script = from
+      ? `<script>import { marker } from '${from}';</script>\n<p>{marker}</p>\n`
+      : '<p>probe-page</p>\n';
+    fs.writeFileSync(path.join(scratch, 'instance', 'admin', 'pages', 'probe', 'Page.svelte'), script);
+  }
+
+  async function buildClient(): Promise<string> {
+    const result = await build({
+      configFile: false,
+      root: scratch,
+      logLevel: 'silent',
+      plugins: [
+        adminExtension({ repoRoot: scratch, appCssPath: path.join(scratch, 'app.css'), env: {} }),
+        svelte({ configFile: false })
+      ],
+      build: { write: false, minify: false, rollupOptions: { input: path.join(scratch, 'main.js') } }
+    });
+    const outputs = Array.isArray(result) ? result : [result];
+    return outputs
+      .flatMap((output) => ('output' in output ? output.output : []))
+      .map((chunk) => ('code' in chunk ? chunk.code : ''))
+      .join('\n');
+  }
+
+  test.each([
+    ['./page.server.ts', 'pages/probe/page.server.ts'],
+    ['../../lib/q.server.ts', 'lib/q.server.ts'],
+    ['../../lib/server/r.ts', 'lib/server/r.ts']
+  ])(
+    'a page importing %s fails the build with the plugin’s refusal',
+    async (from, rel) => {
+      writePage(from);
+      await expect(buildClient()).rejects.toThrow(path.join(scratch, 'instance', 'admin', rel));
+      await expect(buildClient()).rejects.toThrow(/server-only/);
+    },
+    60_000
+  );
+
+  test('the same overlay without the import builds, and holds the page', async () => {
+    writePage();
+    const code = await buildClient();
+    expect(code).toContain('probe-page');
+    expect(code).not.toContain('server-marker');
+  }, 60_000);
 });
