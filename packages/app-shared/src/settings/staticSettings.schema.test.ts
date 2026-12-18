@@ -84,7 +84,12 @@ describe('StaticSettingsSchema', () => {
       ['colors.light', { colors: { light: { primay: '#123456' } } }, ['colors', 'light']],
       ['font', { font: { weight: 400 } }, ['font']],
       ['dataAdapter', { dataAdapter: { type: 'supabase' } }, ['dataAdapter']],
-      ['publisherLogo', { publisherLogo: { url: '/images/logo.svg', alt: 'Logo' } }, ['publisherLogo']]
+      ['publisherLogo', { publisherLogo: { url: '/images/logo.svg', alt: 'Logo' } }, ['publisherLogo']],
+      [
+        'a publisherLogo.byLocale logo',
+        { publisherLogo: { url: '/images/logo.svg', byLocale: { en: { url: '/images/logo-en.svg', alt: 'Logo' } } } },
+        ['publisherLogo', 'byLocale', 'en']
+      ]
     ])('inside %s', (_level, override, path) => {
       const result = parseWith(override);
       expect(result.success).toBe(false);
@@ -185,5 +190,35 @@ describe('StaticSettingsSchema', () => {
     const result = parseWith({ font: { style: 'mono' } });
     expect(result.success).toBe(false);
     expect(issuePaths(result)).toEqual([['font', 'style']]);
+  });
+
+  describe('publisherLogo.byLocale', () => {
+    it('accepts a replacement logo for a supported locale', () => {
+      const result = parseWith({
+        publisherLogo: {
+          url: '/images/logo.svg',
+          byLocale: { en: { url: '/images/logo-en.svg', urlDark: '/images/logo-en-dark.svg' } }
+        }
+      });
+      expect(result.success === false ? result.error.issues : result.success).toBe(true);
+    });
+
+    it('refuses a locale that is not one of supportedLocales, at its own path', () => {
+      const result = parseWith({
+        supportedLocales: [{ code: 'fi', name: 'Suomi', isDefault: true }],
+        publisherLogo: { url: '/images/logo.svg', byLocale: { sv: { url: '/images/logo-sv.svg' } } }
+      });
+      expect(result.success).toBe(false);
+      expect(issuePaths(result)).toEqual([['publisherLogo', 'byLocale', 'sv']]);
+      expect(issueMessages(result)).toMatch(/'sv'.*supportedLocales/);
+    });
+
+    it('refuses an unsafe URL in a replacement logo', () => {
+      const result = parseWith({
+        publisherLogo: { url: '/images/logo.svg', byLocale: { en: { url: 'javascript:alert(1)' } } }
+      });
+      expect(result.success).toBe(false);
+      expect(issuePaths(result)).toEqual([['publisherLogo', 'byLocale', 'en', 'url']]);
+    });
   });
 });

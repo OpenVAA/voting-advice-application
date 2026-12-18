@@ -24,6 +24,22 @@ const LocaleSchema = z
   .readonly();
 
 /**
+ * One replacement logo of `publisherLogo.byLocale`.
+ */
+const LocaleLogoSchema = z
+  .strictObject({
+    /**
+     * The logo for a light background, in the form of `publisherLogo.url`.
+     */
+    url: AssetUrlSchema,
+    /**
+     * The logo for a dark background, in the same form.
+     */
+    urlDark: AssetUrlSchema.optional()
+  })
+  .readonly();
+
+/**
  * The validation schema of `StaticSettings`, and the source of that type.
  *
  * It is strict at every level, array elements included, so a mistyped key fails instead of being ignored. `resolveStaticSettings` validates the merged settings with it, which is how an instance overlay is checked at build time.
@@ -126,9 +142,35 @@ export const StaticSettingsSchema = z
         /**
          * The version of the logo for a dark background, in the same form as `url`.
          */
-        urlDark: AssetUrlSchema.optional()
+        urlDark: AssetUrlSchema.optional(),
+        /**
+         * Replacement logos keyed by locale code, each in the same form as `url` and `urlDark`. A locale without one shows `url` and `urlDark`. Every key must be the code of one of `supportedLocales`.
+         */
+        byLocale: z.record(z.string(), LocaleLogoSchema).readonly().optional()
       })
       .readonly()
       .optional()
   })
+  .superRefine(reportUnsupportedLogoLocales)
   .readonly();
+
+/**
+ * Report each `publisherLogo.byLocale` key that is not the code of a supported locale, at its own path, so a mistyped locale fails the build instead of never being shown.
+ */
+function reportUnsupportedLogoLocales(
+  settings: {
+    supportedLocales: ReadonlyArray<{ code: string }>;
+    publisherLogo?: { byLocale?: Readonly<Record<string, unknown>> };
+  },
+  context: z.RefinementCtx
+): void {
+  const codes = new Set(settings.supportedLocales.map(({ code }) => code));
+  for (const locale of Object.keys(settings.publisherLogo?.byLocale ?? {})) {
+    if (!codes.has(locale))
+      context.addIssue({
+        code: 'custom',
+        path: ['publisherLogo', 'byLocale', locale],
+        message: `publisherLogo.byLocale names '${locale}', which is not one of supportedLocales`
+      });
+  }
+}
