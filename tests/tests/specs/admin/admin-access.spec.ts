@@ -595,8 +595,9 @@ test.describe("the Admin App's layout", () => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       for (const { route, ready } of LAYOUT_PAGES) {
         await page.goto(buildRoute({ route, locale: 'en' }));
+        // Each page is a new document whose content appears once the client and its data have loaded, a cold-start wait.
         await expect(ready(page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
-        const measured = await measureAdminPageLayout(page);
+        const measured = await measureShell(page);
         const where = `${route} on a ${viewport.name}`;
         expect(Math.abs(measured.header - measured.clientWidth), `the header's width on ${where}`).toBeLessThanOrEqual(
           1
@@ -618,10 +619,25 @@ test.describe("the Admin App's layout", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     for (const { route, ready } of LAYOUT_PAGES.filter(({ route }) => route !== 'AdminAppHome')) {
       await page.goto(buildRoute({ route, locale: 'en' }));
+      // A new document, as above: a cold-start wait.
       await expect(ready(page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
-      await expect(page.getByTestId(ADMIN_PAGE_TEST_IDS.content)).toBeVisible();
-      await expect(page.getByTestId(ADMIN_PAGE_TEST_IDS.ingress)).toBeVisible();
-      const measured = await measureAdminPageLayout(page);
+      const content = page.getByTestId('admin-page-content');
+      await expect(content).toBeVisible();
+      await expect(page.getByTestId('admin-page-ingress')).toBeVisible();
+      const measured = await page.evaluate(() => {
+        const width = (element: Element | null | undefined) => element?.getBoundingClientRect().width ?? 0;
+        const column = document.querySelector('[data-testid="admin-page-content"]');
+        const frame = column?.closest('main > div');
+        const style = frame ? getComputedStyle(frame) : undefined;
+        return {
+          clientWidth: document.documentElement.clientWidth,
+          padding: style ? parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) : Number.NaN,
+          rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+          content: width(column),
+          ingress: width(document.querySelector('[data-testid="admin-page-ingress"]')),
+          title: width(document.querySelector('main h1')?.parentElement)
+        };
+      });
       expect(measured.padding, `the page's horizontal padding on ${route}`).not.toBeNaN();
       expect(measured.content, `the content column's width on ${route}`).toBeGreaterThanOrEqual(
         measured.clientWidth - measured.padding - 2
