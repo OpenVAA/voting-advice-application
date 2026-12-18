@@ -240,7 +240,11 @@ export function referencedBrandingPaths(
   const paths: Array<unknown> = [];
   for (const member of IMAGE_SLOTS) {
     const image: unknown = customization[member];
-    if (isPlainObject(image)) paths.push(image.path, image.pathDark);
+    if (!isPlainObject(image)) continue;
+    paths.push(image.path, image.pathDark);
+    if (isPlainObject(image.byLocale))
+      for (const replacement of Object.values(image.byLocale))
+        if (isPlainObject(replacement)) paths.push(replacement.path, replacement.pathDark);
   }
   const partnerLogos: unknown = customization.partnerLogos;
   if (Array.isArray(partnerLogos))

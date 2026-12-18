@@ -144,12 +144,12 @@ describe('loadBranding', () => {
       colours: themeFormValues(undefined),
       font: null,
       images: {
-        publisherLogo: { url: null, urlDark: null, alt: null },
-        favicon: { url: null, urlDark: null, alt: null },
-        poster: { url: null, urlDark: null, alt: null },
-        contestantPoster: { url: null, urlDark: null, alt: null },
-        adminPoster: { url: null, urlDark: null, alt: null },
-        shareImage: { url: null, urlDark: null, alt: null }
+        publisherLogo: { url: null, urlDark: null, byLocale: {}, alt: null },
+        favicon: { url: null, urlDark: null, byLocale: {}, alt: null },
+        poster: { url: null, urlDark: null, byLocale: {}, alt: null },
+        contestantPoster: { url: null, urlDark: null, byLocale: {}, alt: null },
+        adminPoster: { url: null, urlDark: null, byLocale: {}, alt: null },
+        shareImage: { url: null, urlDark: null, byLocale: {}, alt: null }
       },
       partnerLogos: [],
       customized: { colours: false, font: false, images: false, partnerLogos: false },
@@ -167,15 +167,34 @@ describe('loadBranding', () => {
     expect(data.images.publisherLogo).toEqual({
       url: url(branding('a1', 'svg')),
       urlDark: url(branding('a2', 'svg')),
+      byLocale: {},
       alt: null
     });
     expect(data.images.poster).toEqual({
       url: url(branding('c1')),
       urlDark: url(branding('c2')),
+      byLocale: {},
       alt: { en: 'Poster', fi: 'Juliste' }
     });
     expect(data.customized).toEqual({ colours: true, font: true, images: true, partnerLogos: false });
     expect(data.invalidMembers).toEqual([]);
+  });
+
+  it("answers each locale's replacement of the logo and a poster with its URLs", async () => {
+    const writer = fakeWriter({
+      publisherLogo: {
+        path: branding('a1', 'svg'),
+        byLocale: { sv: { path: branding('a3'), pathDark: branding('a4') } }
+      },
+      poster: { path: branding('c1'), byLocale: { fi: { path: branding('c3') } } }
+    });
+    const data = await loadBranding({ writer, supabaseUrl: SUPABASE_URL });
+    if (!data.mayEdit || data.loadFailed) throw new Error('expected a loaded page');
+    expect(data.images.publisherLogo.byLocale).toEqual({
+      sv: { url: url(branding('a3')), urlDark: url(branding('a4')) }
+    });
+    expect(data.images.poster.byLocale).toEqual({ fi: { url: url(branding('c3')), urlDark: null } });
+    expect(data.images.favicon.byLocale).toEqual({});
   });
 
   it('answers the admin poster, the share image and the partner logos with their URLs', async () => {
@@ -186,8 +205,18 @@ describe('loadBranding', () => {
     });
     const data = await loadBranding({ writer, supabaseUrl: SUPABASE_URL });
     if (!data.mayEdit || data.loadFailed) throw new Error('expected a loaded page');
-    expect(data.images.adminPoster).toEqual({ url: url(branding('e1')), urlDark: null, alt: { en: 'Admin' } });
-    expect(data.images.shareImage).toEqual({ url: url(branding('e2')), urlDark: null, alt: { fi: 'Jako' } });
+    expect(data.images.adminPoster).toEqual({
+      url: url(branding('e1')),
+      urlDark: null,
+      byLocale: {},
+      alt: { en: 'Admin' }
+    });
+    expect(data.images.shareImage).toEqual({
+      url: url(branding('e2')),
+      urlDark: null,
+      byLocale: {},
+      alt: { fi: 'Jako' }
+    });
     expect(data.partnerLogos).toEqual([
       {
         id: PARTNER_A,
@@ -800,6 +829,173 @@ describe('saveImage', () => {
     });
     expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalidStored' } });
     expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
+  });
+});
+
+describe('saveImage — replacements per locale', () => {
+  it('stores a logo replacement for a locale beside the default, keeping the default files', async () => {
+    const writer = fakeWriter({ publisherLogo: { path: branding('a1', 'svg'), pathDark: branding('a2', 'svg') } });
+    const result = await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({
+        expectedVersion: VERSION,
+        slot: 'publisherLogo',
+        'locale.sv.light': fileOf('poster.png'),
+        'locale.sv.dark': fileOf('admin-poster-dark.png')
+      })
+    });
+    expect(result).toMatchObject({ ok: true, data: { notice: 'imageSaved' } });
+    const [light, dark] = uploadedPaths(writer);
+    expect(saved(writer)).toEqual({
+      publisherLogo: {
+        path: branding('a1', 'svg'),
+        pathDark: branding('a2', 'svg'),
+        byLocale: { sv: { path: light, pathDark: dark } }
+      }
+    });
+    expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
+  });
+
+  it("keeps a poster's replacements when its default light image is replaced, and removes only the replaced file", async () => {
+    const writer = fakeWriter({
+      poster: { path: branding('c1'), byLocale: { fi: { path: branding('c3') } }, alt: { en: 'Old' } }
+    });
+    const result = await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'poster', light: fileOf('poster.png'), 'alt.en': 'New' })
+    });
+    expect(result).toMatchObject({ ok: true });
+    const [path] = uploadedPaths(writer);
+    expect(saved(writer)).toEqual({
+      poster: { path, byLocale: { fi: { path: branding('c3') } }, alt: { en: 'New' } }
+    });
+    expect(removedPaths(writer)).toEqual([branding('c1')]);
+  });
+
+  it("replaces a locale's light file and removes the old one, keeping that locale's dark file", async () => {
+    const writer = fakeWriter({
+      shareImage: { path: branding('e2'), byLocale: { fi: { path: branding('e3'), pathDark: branding('e4') } } }
+    });
+    await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'shareImage', 'locale.fi.light': fileOf('share.png') })
+    });
+    const [path] = uploadedPaths(writer);
+    expect(saved(writer)).toEqual({
+      shareImage: { path: branding('e2'), byLocale: { fi: { path, pathDark: branding('e4') } } }
+    });
+    expect(removedPaths(writer)).toEqual([branding('e3')]);
+  });
+
+  it("refuses a locale's dark file without a light one for that locale, and uploads nothing", async () => {
+    const writer = fakeWriter({ poster: { path: branding('c1') } });
+    const result = await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'poster', 'locale.fi.dark': fileOf('poster.png') })
+    });
+    expect(result).toEqual({
+      ok: false,
+      status: 400,
+      data: { type: 'invalid', issues: [{ path: 'poster.byLocale.fi.path', message: 'Expected a light image' }] }
+    });
+    expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
+  });
+
+  it('ignores a locale file posted for the favicon, which has one image', async () => {
+    const writer = fakeWriter({ favicon: { path: branding('b1') } });
+    const result = await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'favicon', 'locale.fi.light': fileOf('poster.png') })
+    });
+    expect(result).toMatchObject({ ok: true });
+    expect(saved(writer)).toEqual({ favicon: { path: branding('b1') } });
+    expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
+  });
+});
+
+describe('removeImage — replacements per locale', () => {
+  const stored = {
+    publisherLogo: {
+      path: branding('a1', 'svg'),
+      byLocale: { fi: { path: branding('a3'), pathDark: branding('a4') }, sv: { path: branding('a5') } }
+    }
+  };
+
+  it("removes a locale's replacement with its dark file", async () => {
+    const writer = fakeWriter(stored);
+    const result = await removeImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'publisherLogo', variant: 'locale.fi' })
+    });
+    expect(result).toMatchObject({ ok: true, data: { notice: 'imageRemoved' } });
+    expect(saved(writer)).toEqual({
+      publisherLogo: { path: branding('a1', 'svg'), byLocale: { sv: { path: branding('a5') } } }
+    });
+    expect(removedPaths(writer)).toEqual([branding('a3'), branding('a4')].sort());
+  });
+
+  it("removes a locale's dark file alone", async () => {
+    const writer = fakeWriter(stored);
+    await removeImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'publisherLogo', variant: 'locale.fi.dark' })
+    });
+    expect(saved(writer)).toEqual({
+      publisherLogo: {
+        path: branding('a1', 'svg'),
+        byLocale: { fi: { path: branding('a3') }, sv: { path: branding('a5') } }
+      }
+    });
+    expect(removedPaths(writer)).toEqual([branding('a4')]);
+  });
+
+  it('drops byLocale with the last replacement', async () => {
+    const writer = fakeWriter({ poster: { path: branding('c1'), byLocale: { sv: { path: branding('c3') } } } });
+    await removeImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'poster', variant: 'locale.sv' })
+    });
+    expect(saved(writer)).toEqual({ poster: { path: branding('c1') } });
+  });
+
+  it('removes every replacement with the default light image', async () => {
+    const writer = fakeWriter(stored);
+    await removeImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'publisherLogo', variant: 'light' })
+    });
+    expect(saved(writer)).toEqual({});
+    expect(removedPaths(writer)).toEqual(
+      [branding('a1', 'svg'), branding('a3'), branding('a4'), branding('a5')].sort()
+    );
+  });
+
+  it.each([
+    ['a locale with no replacement', { slot: 'publisherLogo', variant: 'locale.en' }],
+    ['a dark file the locale does not hold', { slot: 'publisherLogo', variant: 'locale.sv.dark' }],
+    ['an unsupported locale', { slot: 'publisherLogo', variant: 'locale.xx' }],
+    ['the favicon', { slot: 'favicon', variant: 'locale.fi' }]
+  ])('refuses %s', async (_, fields) => {
+    const writer = fakeWriter({
+      ...stored,
+      favicon: { path: branding('b1'), byLocale: { fi: { path: branding('b2') } } }
+    });
+    const result = await removeImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, ...fields })
+    });
+    expect(result).toMatchObject({ ok: false, status: 400, data: { type: 'invalid' } });
+    expect(writer.saveBranding).not.toHaveBeenCalled();
   });
 });
 

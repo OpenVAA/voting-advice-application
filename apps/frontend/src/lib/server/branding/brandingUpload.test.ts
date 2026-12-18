@@ -326,6 +326,22 @@ describe('referencedBrandingPaths', () => {
     );
   });
 
+  test("lists the locale replacements of the logo and the posters, and only the project's own", () => {
+    const localized: StoredCustomization = {
+      publisherLogo: {
+        path: `${prefix}/a.svg`,
+        byLocale: { sv: { path: `${prefix}/h.svg`, pathDark: `${prefix}/i.svg` } }
+      },
+      shareImage: {
+        path: `${prefix}/d.png`,
+        byLocale: { fi: { path: `${prefix}/j.png` }, en: { path: `${OTHER_PROJECT_ID}/project/branding/k.png` } }
+      }
+    };
+    expect([...referencedBrandingPaths(localized, PROJECT_ID)].sort()).toEqual(
+      ['a.svg', 'd.png', 'h.svg', 'i.svg', 'j.png'].map((name) => `${prefix}/${name}`)
+    );
+  });
+
   test('a stylesheet font and an empty customization reference nothing', () => {
     expect(
       referencedBrandingPaths(

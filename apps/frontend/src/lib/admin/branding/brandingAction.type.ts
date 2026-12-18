@@ -13,11 +13,12 @@ export type BrandingFontSummary =
   | { source: 'stylesheet'; family: string; style: 'sans' | 'serif'; stylesheetUrl: string };
 
 /**
- * One stored image slot for the page: the public URLs of its light and dark images, and a poster's alt text by locale.
+ * One stored image slot for the page: the public URLs of its light and dark images and of each locale's replacements (none for the favicon), and a poster's alt text by locale.
  */
 export type BrandingImageSummary = {
   url: string | null;
   urlDark: string | null;
+  byLocale: Record<string, { url: string; urlDark: string | null }>;
   alt: Record<string, string> | null;
 };
 

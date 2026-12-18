@@ -8,7 +8,9 @@ import {
   CustomizationValidationError,
   evaluateTheme,
   log,
+  isPlainObject,
   staticSettings,
+  StoredBrandingImageSchema,
   StoredFontSchema,
   StoredImageSchema,
   StoredPartnerLogosSchema,
@@ -27,7 +29,14 @@ import {
   FONT_SLOTS,
   referencedBrandingPaths
 } from './brandingUpload';
-import type { CustomizationValidationIssue, StoredCustomization, StoredImage, StoredPoster } from '@openvaa/app-shared';
+import type {
+  CustomizationValidationIssue,
+  StoredBrandingImage,
+  StoredCustomization,
+  StoredImage,
+  StoredLocalizedImage,
+  StoredPoster
+} from '@openvaa/app-shared';
 import type {
   BrandingActionFailure,
   BrandingActionSuccess,
@@ -101,6 +110,9 @@ const RESET_NOTICES: Readonly<Record<BrandingGroup, BrandingNotice>> = {
 
 /** The poster-shaped slots, whose alt text is stored by locale. */
 const POSTER_SLOTS: ReadonlySet<ImageSlot> = new Set(['poster', 'contestantPoster', 'adminPoster', 'shareImage']);
+
+/** The slots that may hold a replacement image per locale: the publisher logo and the posters. The favicon has one image. */
+export const LOCALIZED_SLOTS: ReadonlySet<ImageSlot> = new Set([...POSTER_SLOTS, 'publisherLogo']);
 
 /**
  * Load the branding page: ask whether the caller may edit the project's settings, and only then read the row.
@@ -256,8 +268,8 @@ export async function saveFont({ writer, projectId, form }: BrandingActionInput)
 }
 
 /**
- * Save an image slot: a posted light or dark file replaces the stored one, and a poster's alt text is replaced by the posted one, the empty locales left out. A slot needs a light image, posted or stored. Every posted file is checked, and the whole row validated with the new paths, before any is uploaded.
- * @param input - The writer, the project and the form: `slot`, the files `light` and `dark`, and for a poster `alt.<locale>` for each supported locale.
+ * Save an image slot: a posted light or dark file replaces the stored one, a posted locale file replaces that locale's stored replacement, and a poster's alt text is replaced by the posted one, the empty locales left out. A slot needs a light image, posted or stored, and a locale's dark image needs a light image for that locale. Every posted file is checked, and the whole row validated with the new paths, before any is uploaded.
+ * @param input - The writer, the project and the form: `slot`, the files `light` and `dark`, for the publisher logo and the posters the files `locale.<code>.light` and `locale.<code>.dark` for each supported locale, and for a poster `alt.<locale>` for each supported locale.
  * @returns `imageSaved`, or `file` naming a refused file, `invalid`, or a refusal of the save.
  */
 export async function saveImage({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
@@ -266,8 +278,8 @@ export async function saveImage({ writer, projectId, form }: BrandingActionInput
 
   const slot = form.get('slot');
   if (!isImageSlot(slot)) return refused(400, { type: 'invalid' });
-  const objects: Partial<Record<ImageVariant, PendingObject>> = {};
-  for (const variant of IMAGE_VARIANTS) {
+  const objects: Record<string, PendingObject> = {};
+  for (const variant of slotFileVariants(slot)) {
     const file = await uploadedFileOf(form, variant);
     if (!file) continue;
     const checked = checkImageUpload(slot, file);
@@ -286,11 +298,34 @@ export async function saveImage({ writer, projectId, form }: BrandingActionInput
   const pathDark = objects.dark?.path ?? stored?.pathDark;
   const kept: Record<string, unknown> = {};
   if (stored && !objects.light) {
-    const { path: _path, pathDark: _pathDark, alt, ...rest } = stored;
+    const { path: _path, pathDark: _pathDark, alt, byLocale: _byLocale, ...rest } = stored as StoredBrandingImage;
     Object.assign(kept, rest, POSTER_SLOTS.has(slot) || alt === undefined ? {} : { alt });
   }
+  const byLocale: Record<string, StoredLocalizedImage> = {
+    ...((stored as StoredBrandingImage | undefined)?.byLocale ?? {})
+  };
+  if (LOCALIZED_SLOTS.has(slot))
+    for (const { code } of staticSettings.supportedLocales) {
+      const light = objects[`locale.${code}.light`];
+      const dark = objects[`locale.${code}.dark`];
+      if (!light && !dark) continue;
+      const localePath = light?.path ?? byLocale[code]?.path;
+      if (!localePath)
+        return refused(400, {
+          type: 'invalid',
+          issues: [{ path: `${slot}.byLocale.${code}.path`, message: 'Expected a light image' }]
+        });
+      const localeDark = dark?.path ?? byLocale[code]?.pathDark;
+      byLocale[code] = { path: localePath, ...(localeDark ? { pathDark: localeDark } : {}) };
+    }
   const alt = POSTER_SLOTS.has(slot) ? altOf(form) : undefined;
-  const image = { ...kept, path, ...(pathDark ? { pathDark } : {}), ...(alt ? { alt } : {}) };
+  const image = {
+    ...kept,
+    path,
+    ...(pathDark ? { pathDark } : {}),
+    ...(Object.keys(byLocale).length > 0 ? { byLocale } : {}),
+    ...(alt ? { alt } : {})
+  };
 
   return uploadAndCommit({
     writer,
@@ -304,8 +339,8 @@ export async function saveImage({ writer, projectId, form }: BrandingActionInput
 }
 
 /**
- * Remove an image of a slot: the light image removes the slot's member, its dark variant with it, because a stored image needs a light path; the dark image removes the variant alone. Once the write lands, the removed files are deleted.
- * @param input - The writer, the project and the form: `slot` and `variant`, `light` or `dark`.
+ * Remove an image of a slot: the light image removes the slot's member, its dark variant and its locale replacements with it, because a stored image needs a light path; the dark image removes the variant alone; a locale's replacement (`locale.<code>`) removes that locale's light and dark images, and its dark image (`locale.<code>.dark`) that one alone. Once the write lands, the removed files are deleted.
+ * @param input - The writer, the project and the form: `slot` and `variant`, `light`, `dark`, `locale.<code>` or `locale.<code>.dark`.
  * @returns `imageRemoved`, or `invalid`, or a refusal of the save.
  */
 export async function removeImage({ writer, projectId, form }: BrandingActionInput): Promise<BrandingActionResult> {
@@ -314,7 +349,36 @@ export async function removeImage({ writer, projectId, form }: BrandingActionInp
 
   const slot = form.get('slot');
   const variant = form.get('variant');
-  if (!isImageSlot(slot) || !isImageVariant(variant)) return refused(400, { type: 'invalid' });
+  if (!isImageSlot(slot)) return refused(400, { type: 'invalid' });
+  const locale = typeof variant === 'string' ? /^locale\.([^.]+)(\.dark)?$/.exec(variant) : null;
+  if (locale) {
+    const [, code, dark] = locale;
+    const stored = current.customization[slot];
+    const byLocale = isPlainObject(stored) && isPlainObject(stored.byLocale) ? { ...stored.byLocale } : {};
+    const image = byLocale[code];
+    if (
+      !LOCALIZED_SLOTS.has(slot) ||
+      !staticSettings.supportedLocales.some((supported) => supported.code === code) ||
+      !isPlainObject(image) ||
+      (dark && image.pathDark === undefined)
+    )
+      return refused(400, { type: 'invalid' });
+    if (dark) {
+      const { pathDark: _pathDark, ...rest } = image;
+      byLocale[code] = rest;
+    } else delete byLocale[code];
+    const { byLocale: _byLocale, ...withoutReplacements } = stored as Record<string, unknown>;
+    const nextImage = Object.keys(byLocale).length > 0 ? { ...withoutReplacements, byLocale } : withoutReplacements;
+    return commit({
+      writer,
+      projectId,
+      current,
+      next: { ...current.customization, [slot]: nextImage },
+      group: 'images',
+      notice: 'imageRemoved'
+    });
+  }
+  if (!isImageVariant(variant)) return refused(400, { type: 'invalid' });
   let next: Readonly<Record<string, unknown>>;
   if (variant === 'light') {
     next = Object.fromEntries(Object.entries(current.customization).filter(([member]) => member !== slot));
@@ -333,6 +397,15 @@ const IMAGE_VARIANTS = ['light', 'dark'] as const;
 
 /** A variant of an image slot. */
 type ImageVariant = (typeof IMAGE_VARIANTS)[number];
+
+/** The file inputs of a slot's save form: the light and dark images, and for the publisher logo and the posters both for each supported locale. */
+function slotFileVariants(slot: ImageSlot): Array<string> {
+  if (!LOCALIZED_SLOTS.has(slot)) return [...IMAGE_VARIANTS];
+  return [
+    ...IMAGE_VARIANTS,
+    ...staticSettings.supportedLocales.flatMap(({ code }) => [`locale.${code}.light`, `locale.${code}.dark`])
+  ];
+}
 
 /** A file to upload: its fresh path, its bytes and the content type it is served with. */
 export type PendingObject = { path: string; bytes: Uint8Array; contentType: string };
@@ -491,23 +564,30 @@ function fontSummary(stored: unknown): BrandingFontSummary | null {
 
 /** A stored image slot, summarised; a slot out of shape is shown as empty. */
 function imageSummary(slot: ImageSlot, stored: unknown, supabaseUrl: string): BrandingImageSummary {
-  const empty = { url: null, urlDark: null, alt: null };
-  if (POSTER_SLOTS.has(slot)) {
-    const poster = StoredPosterSchema.safeParse(stored);
-    if (!poster.success) return empty;
-    return {
-      url: toPublicAssetUrl(poster.data.path, supabaseUrl),
-      urlDark: poster.data.pathDark ? toPublicAssetUrl(poster.data.pathDark, supabaseUrl) : null,
-      alt: poster.data.alt ?? null
-    };
-  }
-  const image = StoredImageSchema.safeParse(stored);
-  if (!image.success) return empty;
+  const image = storedImageOf(slot, stored);
+  if (!image) return { url: null, urlDark: null, byLocale: {}, alt: null };
   return {
-    url: toPublicAssetUrl(image.data.path, supabaseUrl),
-    urlDark: image.data.pathDark ? toPublicAssetUrl(image.data.pathDark, supabaseUrl) : null,
-    alt: null
+    url: toPublicAssetUrl(image.path, supabaseUrl),
+    urlDark: image.pathDark ? toPublicAssetUrl(image.pathDark, supabaseUrl) : null,
+    byLocale: localeImageSummaries((image as StoredBrandingImage).byLocale, supabaseUrl),
+    alt: POSTER_SLOTS.has(slot) ? ((image as StoredPoster).alt ?? null) : null
   };
+}
+
+/** The public URLs of each locale's replacement image. */
+function localeImageSummaries(
+  byLocale: Readonly<Record<string, StoredLocalizedImage>> | undefined,
+  supabaseUrl: string
+): Record<string, { url: string; urlDark: string | null }> {
+  return Object.fromEntries(
+    Object.entries(byLocale ?? {}).map(([locale, image]) => [
+      locale,
+      {
+        url: toPublicAssetUrl(image.path, supabaseUrl),
+        urlDark: image.pathDark ? toPublicAssetUrl(image.pathDark, supabaseUrl) : null
+      }
+    ])
+  );
 }
 
 /** The stored partner logos, summarised in their order; a list out of shape is shown as empty. */
@@ -518,23 +598,20 @@ function partnerLogoSummaries(stored: unknown, supabaseUrl: string): Array<Brand
     id,
     url: toPublicAssetUrl(path, supabaseUrl),
     urlDark: pathDark ? toPublicAssetUrl(pathDark, supabaseUrl) : null,
-    byLocale: Object.fromEntries(
-      Object.entries(byLocale ?? {}).map(([locale, image]) => [
-        locale,
-        {
-          url: toPublicAssetUrl(image.path, supabaseUrl),
-          urlDark: image.pathDark ? toPublicAssetUrl(image.pathDark, supabaseUrl) : null
-        }
-      ])
-    ),
+    byLocale: localeImageSummaries(byLocale, supabaseUrl),
     alt: alt ?? null,
     href: href ?? null
   }));
 }
 
 /** A stored image slot parsed with the slot's schema, or undefined when absent or out of shape. */
-function storedImageOf(slot: ImageSlot, stored: unknown): StoredImage | StoredPoster | undefined {
-  const parsed = (POSTER_SLOTS.has(slot) ? StoredPosterSchema : StoredImageSchema).safeParse(stored);
+function storedImageOf(slot: ImageSlot, stored: unknown): StoredImage | StoredBrandingImage | StoredPoster | undefined {
+  const schema = POSTER_SLOTS.has(slot)
+    ? StoredPosterSchema
+    : LOCALIZED_SLOTS.has(slot)
+      ? StoredBrandingImageSchema
+      : StoredImageSchema;
+  const parsed = schema.safeParse(stored);
   return parsed.success ? parsed.data : undefined;
 }
 
