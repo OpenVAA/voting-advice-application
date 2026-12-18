@@ -7,13 +7,18 @@
  */
 
 import nodemailer from 'npm:nodemailer@10.6.1';
-import { configuredSender, mailIdentity, smtpTransportConfig } from './mailTransport.ts';
+import { configuredSender, mailIdentity, smtpTransportConfig, withReplyTo } from './mailTransport.ts';
 import type { MailSettings, RenderedMail } from './mailTemplates.ts';
 import type { SmtpEnv } from './mailTransport.ts';
 
 /** A rendered mail and its one recipient, ready for the transport. */
 export interface OutgoingMail extends RenderedMail {
   to: string;
+}
+
+/** A Reply-To that replaces the one a mail's settings give: an address sets it, `null` sends the mail with none. */
+export interface ReplyToOverride {
+  replyTo: string | null;
 }
 
 /**
@@ -59,15 +64,17 @@ export function defaultReplyTo(): string | undefined {
  *
  * @param mail - The rendered mail and its recipient
  * @param settings - The project's display name and explicit contact; without them the mail is sent from `SMTP_FROM` as written, with no Reply-To
+ * @param override - `replyTo` replaces the Reply-To the settings give: an address sets it, `null` sends the mail with none
  * @returns Resolves once the transport has accepted the mail
  * @throws {Error & { code: string; variable: string }} `ERR_ENV_UNCONFIGURED` when `SMTP_HOST`, `SMTP_PORT` or `SMTP_FROM` is unset; and whatever the transport rejects with
  */
 export async function sendMail(
   { to, locale, subject, text, html }: OutgoingMail,
-  settings?: Pick<MailSettings, 'senderName' | 'adminContact'>
+  settings?: Pick<MailSettings, 'senderName' | 'adminContact'>,
+  override?: ReplyToOverride
 ): Promise<void> {
   const { config, from } = requireSmtpTransport();
-  const identity = settings
+  const composed = settings
     ? mailIdentity({
         smtpFrom: from,
         senderName: settings.senderName,
@@ -75,6 +82,7 @@ export async function sendMail(
         defaultReplyTo: defaultReplyTo()
       })
     : { from };
+  const identity = withReplyTo(composed, override?.replyTo);
   const transport = nodemailer.createTransport(config);
   await transport.sendMail({
     from: identity.from,
