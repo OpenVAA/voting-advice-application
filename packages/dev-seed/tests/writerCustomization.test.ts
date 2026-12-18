@@ -347,7 +347,9 @@ describe('resolveBrandingAssets: the front-page members', () => {
       { ...FRONT_PAGE, contestantPoster: { asset: 'admin-poster.png' } },
       place
     );
-    const path = (asset: string): string => `${PROJECT}/project/branding/${asset}`;
+    function path(asset: string): string {
+      return `${PROJECT}/project/branding/${asset}`;
+    }
 
     expect([...calls].sort()).toEqual(
       [
