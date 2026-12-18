@@ -2,7 +2,7 @@
 
 # Intro page
 
-Shown after the front page in the voter app. Displays a list of the steps the voter will need to take. The list is constructed based on the data and settings.
+Shown after the front page in the voter app, unless `frontPage.skipIntro` sends the front page's Start past it. Displays a list of the steps the voter will need to take, built from the data and settings by `IntroSteps`.
 
 ### Settings
 
@@ -15,17 +15,12 @@ Shown after the front page in the voter app. Displays a list of the steps the vo
   import { Button } from '#lib/components/button/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
-  import { usesSingleConstituencyGroup } from '#lib/routes/index.ts';
+  import { IntroSteps } from '#lib/dynamic-components/introSteps/index.ts';
+  import { introContinueRoute } from '#lib/routes/index.ts';
 
-  // Destructuring the reactive context getters (electionsSelectable, constituenciesSelectable) captures the initial empty/false snapshot. Read via `voterCtx.X` instead. Stable functions (getRoute, t) remain destructured.
+  // `getRoute` and `t` are stable references; `appSettings` and `dataRoot` are reactive accessors and are read as `voterCtx.X`.
   const voterCtx = getVoterContext();
   const { getRoute, t } = voterCtx;
-  // appSettings is a reactive accessor — read via voterCtx.X, never destructure.
-  const appSettings = $derived(voterCtx.appSettings);
-  // Whether the constituency is selected before the elections: `startFromConstituencyGroup` names a group the data root holds.
-  const constituencyFirst = $derived(
-    !!usesSingleConstituencyGroup({ appSettings, constituencyGroups: voterCtx.dataRoot.constituencyGroups })
-  );
 </script>
 
 <MainContent title={t('dynamic.intro.title')} data-testid="voter-intro">
@@ -38,28 +33,16 @@ Shown after the front page in the voter app. Displays a list of the steps the vo
   <p class="text-center">
     {t('dynamic.intro.ingress')}
   </p>
-  <!-- The steps depend on the elections the data root holds, which a server render has not yet received. -->
-  {#if voterCtx.dataRoot.elections.length > 0}
-    <ol class="list-circled w-fit" data-testid="voter-intro-steps">
-      <!-- Elections are selected either before or after constituencies depending on `startFromConstituencyGroup` -->
-      {#if voterCtx.electionsSelectable && !constituencyFirst}
-        <li>{t('dynamic.intro.list.elections')}</li>
-      {/if}
-      {#if voterCtx.constituenciesSelectable}
-        <li>{t('dynamic.intro.list.constituencies')}</li>
-      {/if}
-      {#if voterCtx.electionsSelectable && constituencyFirst}
-        <li>{t('dynamic.intro.list.elections')}</li>
-      {/if}
-      <li>{t('dynamic.intro.list.opinions')}</li>
-      <li>{t('dynamic.intro.list.results')}</li>
-      <li>{t('dynamic.intro.list.details')}</li>
-    </ol>
-  {/if}
+  <IntroSteps data-testid="voter-intro-steps" />
 
   {#snippet primaryActions()}
     <Button
-      href={constituencyFirst ? getRoute.current('Constituencies') : getRoute.current('Elections')}
+      href={getRoute.current(
+        introContinueRoute({
+          appSettings: voterCtx.appSettings,
+          constituencyGroups: voterCtx.dataRoot.constituencyGroups
+        })
+      )}
       variant="main"
       icon="next"
       text={t('dynamic.intro.continue')}

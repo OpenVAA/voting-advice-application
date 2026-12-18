@@ -169,6 +169,22 @@ export function usesSingleConstituencyGroup({
 }
 
 /**
+ * The route the Voter App takes the voter to from `/intro`, and from the front page when it skips `/intro`: the constituency step while a constituency group comes first (see `usesSingleConstituencyGroup`), otherwise the election step. The step's own outcome then sends the voter on when nothing is left to choose there.
+ * @param appSettings - The application settings.
+ * @param constituencyGroups - The constituency groups of the data root.
+ * @returns `'Constituencies'` or `'Elections'`.
+ */
+export function introContinueRoute({
+  appSettings,
+  constituencyGroups
+}: {
+  appSettings: AppSettings;
+  constituencyGroups: Array<ConstituencyGroup>;
+}): 'Constituencies' | 'Elections' {
+  return usesSingleConstituencyGroup({ appSettings, constituencyGroups }) ? 'Constituencies' : 'Elections';
+}
+
+/**
  * The elections a step of the selection lists: while a constituency group is chosen first, those of the elections given that are held in the chosen constituencies, and otherwise every election given.
  * @param appSettings - The application settings.
  * @param dataRoot - The data root.
