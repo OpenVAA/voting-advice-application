@@ -31,6 +31,7 @@
   import { initI18nContext } from '#lib/contexts/i18n/index.ts';
   import { initLayoutContext } from '#lib/contexts/layout/index.ts';
   import { FeedbackModal } from '#lib/dynamic-components/feedback/modal/index.ts';
+  import { SupportModal } from '#lib/dynamic-components/support/index.ts';
   import { focusNavigationTarget } from '#lib/utils/focusNavigationTarget.ts';
   import { isOverlayNavigation, shouldAnimate, startViewTransition } from '#lib/utils/viewTransition.ts';
   import { afterNavigate, beforeNavigate, onNavigate } from '$app/navigation';
@@ -264,6 +265,9 @@
   <!-- Feedback modal -->
   <FeedbackModal bind:this={feedbackModalRef} />
 {/if}
+
+<!-- Support dialog: outside the branches above, so that help can be asked for while the app's data could not be read or the app is under maintenance -->
+<SupportModal />
 
 <!-- Popup service: inline, runes-idiomatic renderer — no wrapper component -->
 {#if popupQueue.current}

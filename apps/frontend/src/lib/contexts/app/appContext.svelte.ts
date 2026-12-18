@@ -23,6 +23,7 @@ import type { DynamicSettings } from '@openvaa/app-shared';
 import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type { FeedbackData } from '#lib/api/base/feedbackWriter.type.ts';
+import type { SupportOpenInput } from '#lib/support/openSupport.ts';
 import type { AppContext, AppType } from './appContext.type';
 import type { AppCustomization } from './appCustomization.type';
 import type { RouteBuilder } from './getRoute.svelte';
@@ -87,6 +88,8 @@ export class AppContextProvider implements AppContext {
 
   #openFeedbackModalValue = $state<(() => void) | undefined>(undefined);
 
+  #openSupportValue = $state<((input?: SupportOpenInput) => void) | undefined>(undefined);
+
   // See also the utility methods below. `localStorageState` is a rune-native `{ current, set, update }` persisted handle (no store-bridge wrapper needed).
   #userPreferences = localStorageState('appContext-userPreferences', {} as UserPreferences);
 
@@ -119,6 +122,7 @@ export class AppContextProvider implements AppContext {
   readonly appSettings!: AppContext['appSettings'];
   readonly appCustomization!: AppContext['appCustomization'];
   readonly openFeedbackModal!: AppContext['openFeedbackModal'];
+  readonly openSupport!: AppContext['openSupport'];
   readonly darkMode!: AppContext['darkMode'];
   readonly getRoute!: { readonly current: RouteBuilder };
   readonly surveyLink!: AppContext['surveyLink'];
@@ -182,6 +186,15 @@ export class AppContextProvider implements AppContext {
       },
       set(v: (() => void) | undefined) {
         self.#openFeedbackModalValue = v;
+      }
+    };
+
+    this.openSupport = {
+      get current() {
+        return self.#openSupportValue;
+      },
+      set(v: ((input?: SupportOpenInput) => void) | undefined) {
+        self.#openSupportValue = v;
       }
     };
 
