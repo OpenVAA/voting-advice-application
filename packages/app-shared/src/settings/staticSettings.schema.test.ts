@@ -37,13 +37,12 @@ describe('StaticSettingsSchema', () => {
     expect(result.success && result.data).toEqual(staticSettings);
   });
 
-  it('accepts the optional content colours and publisher logo when valid', () => {
+  it('accepts the optional content colours when valid', () => {
     const result = parseWith({
       colors: {
         light: { 'primary-content': '#000000', 'warning-content': '#FFFFFF' },
         dark: { 'base-content': '#eeeeee' }
-      },
-      publisherLogo: { url: '/images/logo.svg', urlDark: 'https://example.org/logo-dark.svg' }
+      }
     });
     expect(result.success === false ? result.error.issues : result.success).toBe(true);
   });
@@ -53,8 +52,8 @@ describe('StaticSettingsSchema', () => {
       ['the top level', { colours: {} }, []],
       ['colors.light', { colors: { light: { primay: '#123456' } } }, ['colors', 'light']],
       ['font', { font: { weight: 400 } }, ['font']],
-      ['dataAdapter', { dataAdapter: { type: 'supabase' } }, ['dataAdapter']],
-      ['publisherLogo', { publisherLogo: { url: '/images/logo.svg', alt: 'Logo' } }, ['publisherLogo']]
+      ['admin', { admin: { name: 'Admin' } }, ['admin']],
+      ['appVersion', { appVersion: { build: 'abc' } }, ['appVersion']]
     ])('inside %s', (_level, override, path) => {
       const result = parseWith(override);
       expect(result.success).toBe(false);
@@ -117,8 +116,8 @@ describe('StaticSettingsSchema', () => {
       'fonts/x.css'
     ];
 
-    it.each(accepted)('accepts %j as font.url, publisherLogo.url and publisherLogo.urlDark', (url) => {
-      const result = parseWith({ font: { url }, publisherLogo: { url, urlDark: url } });
+    it.each(accepted)('accepts %j as font.url', (url) => {
+      const result = parseWith({ font: { url } });
       expect(result.success === false ? result.error.issues : result.success).toBe(true);
     });
 
@@ -126,15 +125,6 @@ describe('StaticSettingsSchema', () => {
       const result = parseWith({ font: { url } });
       expect(result.success).toBe(false);
       expect(issuePaths(result)).toEqual([['font', 'url']]);
-    });
-
-    it.each(rejected)('rejects %j as publisherLogo.url and publisherLogo.urlDark', (url) => {
-      const result = parseWith({ publisherLogo: { url, urlDark: url } });
-      expect(result.success).toBe(false);
-      expect(issuePaths(result)).toEqual([
-        ['publisherLogo', 'url'],
-        ['publisherLogo', 'urlDark']
-      ]);
     });
   });
 

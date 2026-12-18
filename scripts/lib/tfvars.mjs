@@ -6,7 +6,7 @@
  * that starts with `name =` and does not hold a value of the reader's form is unreadable, never skipped, and a name
  * assigned on more than one line is refused. A commented-out line does not count.
  *
- * Each reader returns the result shape of `scripts/lib/static-settings.mjs`: `{ ok: true, value }`, or
+ * Each reader returns the result shape of `scripts/lib/page-size.mjs`: `{ ok: true, value }`, or
  * `{ ok: false, what }` naming the value and what is wrong with it. The caller adds the file and its own error type.
  *
  * `tfvar_value` of `scripts/lib/cli.sh` reads a quoted string by the same line rules for the shell scripts and workflows.

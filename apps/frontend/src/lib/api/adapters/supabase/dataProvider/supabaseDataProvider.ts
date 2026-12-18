@@ -5,7 +5,7 @@ import {
   getCustomDataBounds,
   getLocalized,
   isPlainObject,
-  staticSettings,
+  log,
   StoredSettingsSchema
 } from '@openvaa/app-shared';
 import { ENTITY_TYPE } from '@openvaa/data';
@@ -13,12 +13,14 @@ import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { parseAnswers } from '#lib/api/utils/parseAnswers.ts';
 import { ensureColors } from '#lib/utils/color/ensureColors.ts';
 import { constants } from '#lib/utils/constants.ts';
+import { SUPABASE_PAGE_SIZE } from '../pageSize';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { convertFilterValue } from '../utils/convertFilterValue';
+import { holdAnalyticsSwitch } from '../utils/holdAnalyticsSwitch';
 import { localizeCustomDataLists } from '../utils/localizeCustomDataLists';
 import { SETTINGS_PARSE_FAILURE_MESSAGE } from '../utils/parseFailureMessages';
 import { answersOf, imageOf, parseAnswersColumn, parseImageColumn } from '../utils/parseJsonbColumn';
-import { parseWithPartialPreserve } from '../utils/parseOutcome';
+import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
 import { parseStoredCustomization } from '../utils/parseStoredCustomization';
 import { parseStoredImage } from '../utils/storageUrl';
 import { toDataObject } from '../utils/toDataObject';
@@ -47,8 +49,10 @@ import type {
   GetQuestionsOptions
 } from '#lib/api/base/getDataOptions.type.ts';
 import type { AppCustomization } from '#lib/contexts/app/index.ts';
+import type { StoredProjectLocales } from '#lib/i18n/projectLocales.ts';
 import type { TranslationKey } from '#types/index.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
+import type { ParseIssue } from '../utils/parseOutcome.type';
 import type {
   GetQuestionsPayload,
   InternalFlatNomination,
@@ -57,11 +61,11 @@ import type {
 } from './supabaseDataProvider.type';
 
 /**
- * Place the four values `get_public_app_settings` answers at their storage paths, as a value for `StoredSettingsSchema` to validate.
+ * Place the seven values `get_public_app_settings` answers at their storage paths, as a value for `StoredSettingsSchema` to validate.
  *
- * Only `access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes` and `analytics.trackEvents` are copied, whatever else the answer carries. A `null` member is left out: the function answers `null` where nothing is stored, and the schema's members are optional, not nullable.
+ * Only `access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes` and the four members of `analytics` (`trackEvents`, `enabled`, `consentMode`, `visitIdMode`) are copied, whatever else the answer carries. A `null` member is left out: the function answers `null` where nothing is stored, and the schema's members are optional, not nullable.
  * @param answer - The function's answer, narrowed to an object.
- * @returns The unvalidated stored settings, holding at most those four members.
+ * @returns The unvalidated stored settings, holding at most those seven members.
  */
 function storedPublicSettings(answer: Record<string, unknown>): Record<string, unknown> {
   const access = isPlainObject(answer.access) ? answer.access : {};
@@ -76,7 +80,11 @@ function storedPublicSettings(answer: Record<string, unknown>): Record<string, u
   if (Object.keys(gates).length > 0) settings.access = gates;
   if (contestantApp.servedEntityTypes != null)
     settings.contestantApp = { servedEntityTypes: contestantApp.servedEntityTypes };
-  if (analytics.trackEvents != null) settings.analytics = { trackEvents: analytics.trackEvents };
+  const analyticsMembers: Record<string, unknown> = {};
+  for (const key of ['trackEvents', 'enabled', 'consentMode', 'visitIdMode'] as const) {
+    if (analytics[key] != null) analyticsMembers[key] = analytics[key];
+  }
+  if (Object.keys(analyticsMembers).length > 0) settings.analytics = analyticsMembers;
   return settings;
 }
 
@@ -87,6 +95,14 @@ function storedPublicSettings(answer: Record<string, unknown>): Record<string, u
  */
 function answerImageResolver(supabaseUrl: string): (stored: StoredImage) => Image | undefined {
   return (stored) => parseStoredImage(stored, supabaseUrl);
+}
+
+/**
+ * Report the stored analytics members `getPublicAnalyticsSettings` refused, under the event name every settings refusal is reported under, with their paths and never their values.
+ * @param issues - The issues the read answered.
+ */
+export function reportPublicAnalyticsRefusal(issues: Array<ParseIssue>): void {
+  reportParseFailure(SETTINGS_PARSE_FAILURE_MESSAGE, { column: 'app_settings.settings' }, issues, false);
 }
 
 /**
@@ -157,14 +173,47 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   /////////////////////////////////////////////////////////////////////
 
   /**
-   * The project's default locale, from `projects.default_locale`, or `null` when the database holds no value for the project.
-   * A method of the Supabase provider alone, not of the `DataProvider` interface: the value is one locale code read by the server's memo, not a data collection.
+   * The project's locale columns, `projects.default_locale` and `projects.locales`, as stored, or `null` when the database holds no row for the project or answers anything of another shape.
+   * A method of the Supabase provider alone, not of the `DataProvider` interface: the value is two settings read by the server's locale memo, not a data collection.
    * @throws When the RPC fails.
    */
-  async getProjectDefaultLocale(): Promise<string | null> {
-    const { data, error } = await this.supabase.rpc('project_default_locale', { p_project_id: this.projectId });
-    if (error) throw new Error(`getProjectDefaultLocale: ${error.message}`);
-    return typeof data === 'string' ? data : null;
+  async getProjectLocaleSettings(): Promise<StoredProjectLocales | null> {
+    const { data, error } = await this.supabase.rpc('project_locale_settings', { p_project_id: this.projectId });
+    if (error) throw new Error(`getProjectLocaleSettings: ${error.message}`);
+    if (data == null || typeof data !== 'object' || Array.isArray(data)) return null;
+    const { defaultLocale, locales } = data as Record<string, unknown>;
+    if (defaultLocale !== null && typeof defaultLocale !== 'string') return null;
+    if (locales !== null && !(Array.isArray(locales) && locales.every((locale) => typeof locale === 'string')))
+      return null;
+    return { defaultLocale, locales };
+  }
+
+  /**
+   * The analytics settings the named project stores, as `get_public_app_settings` answers them and validated by `StoredSettingsSchema` with the same parse a closed project's settings get. A member the project does not store is absent, and a refused member leaves the settings `{}`, so the deployment's values apply, except that a stored switch that is not on still answers `enabled: false` (see {@link holdAnalyticsSwitch}).
+   * A method of the Supabase provider alone, read by the server's analytics memo. It reads the project the caller names rather than this provider's own, because the memo is keyed by the project each request was stamped with.
+   *
+   * A refusal is not reported here: the memo reads each project once a minute for the life of the process, so it reports the returned `issues` itself, once for each change.
+   * @param projectId - The project to read.
+   * @returns The settings, and the issues of what the parse refused, empty when nothing was.
+   * @throws When the RPC fails or answers something that is not an object.
+   */
+  async getPublicAnalyticsSettings(
+    projectId: string
+  ): Promise<{ settings: NonNullable<StoredSettings['analytics']>; issues: Array<ParseIssue> }> {
+    const { data, error } = await this.supabase.rpc('get_public_app_settings', { p_project_id: projectId });
+    if (error) throw new Error(`getPublicAnalyticsSettings: ${error.message}`);
+    if (!isPlainObject(data)) {
+      throw new Error('getPublicAnalyticsSettings: get_public_app_settings returned a non-object');
+    }
+    const analytics = storedPublicSettings(data).analytics;
+    const { value, issues = [] } = parseWithPartialPreserve<StoredSettings>(
+      StoredSettingsSchema,
+      { analytics },
+      { column: 'app_settings.settings' },
+      SETTINGS_PARSE_FAILURE_MESSAGE,
+      { report: false }
+    );
+    return { settings: holdAnalyticsSwitch(analytics, value?.analytics) ?? {}, issues };
   }
 
   /**
@@ -174,15 +223,55 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
    *
    * Preview is decided by RLS, not by a role check. `authenticated_select_app_settings` returns the row to any grant holder of the project, so a signed-in admin or candidate gets the real voter app; anon, or a signed-in user with no grant, reads zero rows and gets the maintenance page.
    *
-   * A closed project, for a caller who can read no settings row of it (anon, or a signed-in user with no grant there): the answer is `projectClosed: true` and the `access`, `analytics` and `contestantApp` roots, each built over the shipped defaults. Four stored values are honoured, read through `get_public_app_settings` and validated by `StoredSettingsSchema` like a readable row: `access.contestantApp`, how far contestants may edit in `access.contestantEditing`, the served entity types with their registration modes in `contestantApp.servedEntityTypes` and the tracking switch in `analytics.trackEvents`, which keeps its shipped default from `dynamicSettings.analytics` when nothing valid is stored. An invalid `servedEntityTypes` leaves the whole `contestantApp` root at the shipped defaults, is reported once with its path, and does not touch `access`. An RPC error or an answer that is not an object throws.
+   * A closed project, for a caller who can read no settings row of it (anon, or a signed-in user with no grant there): the answer is `projectClosed: true` and the `access`, `analytics` and `contestantApp` roots, each built over the shipped defaults. Seven stored values are honoured, read through `get_public_app_settings` and validated by `StoredSettingsSchema` like a readable row: `access.contestantApp`, how far contestants may edit in `access.contestantEditing`, the served entity types with their registration modes in `contestantApp.servedEntityTypes`, and in `analytics` the tracking switch `trackEvents`, the project's switch `enabled` and its `consentMode` and `visitIdMode`. The two switches keep their shipped defaults from `dynamicSettings.analytics` when nothing valid is stored, and an absent mode leaves the deployment's to apply. An invalid analytics member leaves the whole `analytics` root at the shipped defaults, except that a stored switch that is not on still answers `enabled: false` (see {@link holdAnalyticsSwitch}). An invalid `servedEntityTypes` leaves the whole `contestantApp` root at the shipped defaults, is reported once with its path, and does not touch `access`. An RPC error or an answer that is not an object throws.
    *
    * Limitation: nothing else that is stored is honoured for that caller. `access.underMaintenance`, `contestantApp.questions` and every other stored setting stay at their shipped defaults on the sign-in pages of a closed project.
    *
-   * The `settings` column is validated with `parseWithPartialPreserve`, so the members the schema accepts survive a malformed sibling, and a value with nothing to preserve answers `{}`. The parse outcome stays inside this method: the voter loaders (for example `(voters)/elections/+page.ts`) merge the result with no status guard, so an outcome object would put `status` and `issues` into the settings.
+   * The `settings` column is validated with `parseWithPartialPreserve`, so the members the schema accepts survive a malformed sibling, and a value with nothing to preserve answers `{}`. A stored analytics switch that is not on answers `enabled: false` even when the parse refused the `analytics` root it is in. The parse outcome stays inside this method: the voter loaders (for example `(voters)/elections/+page.ts`) merge the result with no status guard, so an outcome object would put `status` and `issues` into the settings.
    *
    * Notification titles and contents are localized before return.
+   *
+   * The admin contact is the project's explicit published contact, which `project_admin_contact` answers for this provider's project; it is read in parallel with the row on every branch. When the function answers one, `admin` is `{ email }`, that address alone and nothing else of the answer, placed over everything else, so it replaces the static `admin.email` in the settings merge. When the project has none, no `admin` member is added and the static address stays in force (a readable row's own explicit `admin.email` is kept as stored). A project admin's address is never placed here: the function answers only the explicit contact. A failed contact read, or an answer that is not an object with a string `email` that `StoredSettingsSchema`'s address schema accepts, is reported once, without the address, and leaves `admin` unset; it affects no other setting.
    */
   protected async _getAppSettings(options?: GetDataOptionsBase): Promise<DPDataType['appSettings']> {
+    // Started before the row read and never rejects, so a failure costs only the contact.
+    const contactRead: Promise<{ email: string } | undefined> = Promise.resolve(
+      this.supabase.rpc('project_admin_contact', { p_project_id: this.projectId })
+    ).then(
+      ({ data: contact, error: contactError }) => {
+        if (contactError) {
+          log.error('getAppSettings: the project contact could not be read', { reason: contactError.message });
+          return undefined;
+        }
+        if (contact === null) return undefined;
+        // The same address schema the settings row's own `admin.email` passes, so an answer the row's parse would refuse is not placed over it.
+        if (
+          isPlainObject(contact) &&
+          typeof contact.email === 'string' &&
+          StoredSettingsSchema.shape.admin.safeParse({ email: contact.email }).success
+        ) {
+          return { email: contact.email };
+        }
+        log.error('getAppSettings: project_admin_contact answered something that is not a contact');
+        return undefined;
+      },
+      (reason: unknown) => {
+        log.error('getAppSettings: the project contact could not be read', {
+          reason: reason instanceof Error ? reason.message : String(reason)
+        });
+        return undefined;
+      }
+    );
+    /**
+     * Place the project's public contact on a settings answer, when there is one.
+     * @param answer - The settings answer of this read.
+     * @returns The same answer, with `admin` replaced by the contact when the project has one.
+     */
+    async function withContact<TAnswer extends object>(answer: TAnswer): Promise<TAnswer> {
+      const contact = await contactRead;
+      return contact ? { ...answer, admin: contact } : answer;
+    }
+
     const { data, error } = await this.scopedFrom('app_settings').select('settings').maybeSingle();
 
     if (error) throw new Error(`getAppSettings: ${error.message}`);
@@ -192,7 +281,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         p_project_id: this.projectId
       });
       if (rpcError) throw new Error(`getAppSettings: ${rpcError.message}`);
-      if (open === true) return {};
+      if (open === true) return withContact({});
       if (open === false) {
         const { data: publicSettings, error: settingsError } = await this.supabase.rpc('get_public_app_settings', {
           p_project_id: this.projectId
@@ -203,27 +292,28 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         }
 
         // The same parse a readable row gets, so repeated modes collapse, they take their canonical order and an invalid value is rejected and reported in one place.
+        const answered = storedPublicSettings(publicSettings);
         const closedOutcome = parseWithPartialPreserve<StoredSettings>(
           StoredSettingsSchema,
-          storedPublicSettings(publicSettings),
+          answered,
           { column: 'app_settings.settings' },
           SETTINGS_PARSE_FAILURE_MESSAGE
         );
         const declared: StoredSettings = closedOutcome.value ?? {};
         const shipped = dynamicSettings.contestantApp;
 
-        return {
+        return withContact({
           projectClosed: true,
           // The whole `access` object over the shipped defaults, so that every gate is stated in this answer itself.
           access: { ...dynamicSettings.access, ...declared.access },
-          // The whole root over the shipped default for the same reason as `access`: the tracking switch is the only member the function answers.
-          analytics: { ...dynamicSettings.analytics, ...declared.analytics },
+          // The whole root over the shipped defaults for the same reason as `access`, with the two switches and the two modes the function answers.
+          analytics: { ...dynamicSettings.analytics, ...holdAnalyticsSwitch(answered.analytics, declared.analytics) },
           // The whole root for the same reason as `access`. `questions` is the shipped one: the stored one is not read for this caller. A stored `servedEntityTypes` replaces the shipped one as a whole.
           contestantApp: {
             ...shipped,
             servedEntityTypes: declared.contestantApp?.servedEntityTypes ?? shipped.servedEntityTypes
           }
-        };
+        });
       }
       throw new Error('getAppSettings: project_open_for_voters returned a non-boolean');
     }
@@ -238,6 +328,11 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     // An absent column and a malformed value with nothing preserved both continue as the empty stored value. The helper has already reported the malformed case.
     const stored: StoredSettings = outcome.value ?? {};
     const settings: Record<string, unknown> = { ...stored };
+    const analytics = holdAnalyticsSwitch(
+      isPlainObject(data.settings) ? data.settings.analytics : undefined,
+      stored.analytics
+    );
+    if (analytics) settings.analytics = analytics;
     const locale = options?.locale ?? this.locale;
 
     // Localize notification titles and contents.
@@ -249,8 +344,8 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         if (notif && typeof notif === 'object') {
           notifications[key] = {
             ...notif,
-            title: getLocalized(notif.title, locale, this.defaultLocale),
-            content: getLocalized(notif.content, locale, this.defaultLocale)
+            title: getLocalized(notif.title, locale, this.defaultLocale, this.locales),
+            content: getLocalized(notif.content, locale, this.defaultLocale, this.locales)
           };
         }
       }
@@ -258,7 +353,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     }
 
     // reason: the declared type is wrong in two ways. `Partial<DynamicSettings>` is a shallow partial while the column is a deep partial merged over the shipped defaults, and the localisation above turns `notifications.*.title` and `.content` into plain strings where `NotificationData` declares `LocalizedString`. Aligning it would change a published app-wide contract, so the cast bridges the difference.
-    return settings as DPDataType['appSettings'];
+    return withContact(settings as DPDataType['appSettings']);
   }
 
   /**
@@ -281,7 +376,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
 
     // Localize string fields
     if (stored.publisherName) {
-      result.publisherName = getLocalized(stored.publisherName, locale, this.defaultLocale) ?? undefined;
+      result.publisherName = getLocalized(stored.publisherName, locale, this.defaultLocale, this.locales) ?? undefined;
     }
 
     // Convert image storage paths to URLs. The images are already validated members of the parsed value, so `parseStoredImage` receives its declared type with no cast.
@@ -293,7 +388,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     if (stored.translationOverrides) {
       const localized: Record<string, string> = {};
       for (const [key, val] of Object.entries(stored.translationOverrides)) {
-        const resolved = getLocalized(val, locale, this.defaultLocale);
+        const resolved = getLocalized(val, locale, this.defaultLocale, this.locales);
         if (resolved != null) localized[key] = resolved;
       }
       // reason: `TranslationKey` is a generated frontend union while the stored keys are arbitrary strings, so this narrowing cannot be decided here and no schema can validate it.
@@ -303,8 +398,8 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     // Localize FAQ entries
     if (stored.contestantAppFAQ) {
       result.contestantAppFAQ = stored.contestantAppFAQ.map((faq) => ({
-        question: getLocalized(faq.question, locale, this.defaultLocale) ?? '',
-        answer: getLocalized(faq.answer, locale, this.defaultLocale) ?? ''
+        question: getLocalized(faq.question, locale, this.defaultLocale, this.locales) ?? '',
+        answer: getLocalized(faq.answer, locale, this.defaultLocale, this.locales) ?? ''
       }));
     }
 
@@ -327,14 +422,14 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         }
         return query.range(from, to);
       },
-      { pageSize: staticSettings.dataAdapter.pageSize, label: 'getElectionData' }
+      { pageSize: SUPABASE_PAGE_SIZE, label: 'getElectionData' }
     );
 
     const locale = options?.locale ?? this.locale;
     const supabaseUrl = constants.PUBLIC_SUPABASE_URL;
 
     return data.map((row) => {
-      const obj = toDataObject(row as Record<string, unknown>, locale, this.defaultLocale);
+      const obj = toDataObject(row as Record<string, unknown>, locale, this.defaultLocale, [], this.locales);
       return {
         ...obj,
         date: row.election_date ? String(row.election_date) : undefined,
@@ -368,11 +463,11 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         }
         return groupQuery.range(from, to);
       },
-      { pageSize: staticSettings.dataAdapter.pageSize, label: 'getConstituencyData (groups)' }
+      { pageSize: SUPABASE_PAGE_SIZE, label: 'getConstituencyData (groups)' }
     );
 
     const groups = groupData.map((row) => {
-      const obj = toDataObject(row as Record<string, unknown>, locale, this.defaultLocale);
+      const obj = toDataObject(row as Record<string, unknown>, locale, this.defaultLocale, [], this.locales);
       return {
         ...obj,
         image: imageOf(parseImageColumn(row.image, supabaseUrl, { column: 'constituency_groups.image', id: row.id })),
@@ -385,15 +480,15 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     // 2. Fetch all constituencies (not filtered by id -- may belong to groups via parent chains)
     const constData = await fetchAllRows(
       (from, to) => this.scopedFrom('constituencies').select('*').order('sort_order').order('id').range(from, to),
-      { pageSize: staticSettings.dataAdapter.pageSize, label: 'getConstituencyData (constituencies)' }
+      { pageSize: SUPABASE_PAGE_SIZE, label: 'getConstituencyData (constituencies)' }
     );
 
     const constituencies = constData.map((row) => {
-      const obj = toDataObject(row as Record<string, unknown>, locale, this.defaultLocale);
+      const obj = toDataObject(row as Record<string, unknown>, locale, this.defaultLocale, [], this.locales);
       // Keywords: localize then split by comma+optional whitespace.
       // reason: `constituencies.keywords` is a bare locale object with no stored schema, so it is asserted rather than validated.
       const rawKeywords = row.keywords as Record<string, string> | null;
-      const localizedKeywords = getLocalized(rawKeywords, locale, this.defaultLocale);
+      const localizedKeywords = getLocalized(rawKeywords, locale, this.defaultLocale, this.locales);
       const keywords = localizedKeywords ? localizedKeywords.split(/,\s*/).filter(Boolean) : undefined;
       return {
         ...obj,
@@ -438,7 +533,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
                 p_election_round: electionRound
               })
               .range(from, to),
-          { pageSize: staticSettings.dataAdapter.pageSize, label: 'getNominationData' }
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'getNominationData' }
         )
       )
     );
@@ -480,7 +575,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
         election_symbol: row.election_symbol,
         parent_nomination_id: parentNominationId ?? null
       };
-      const nomObj = toDataObject(nomRow, locale, this.defaultLocale);
+      const nomObj = toDataObject(nomRow, locale, this.defaultLocale, [], this.locales);
 
       // Enforce the `Nomination` invariant that `parentNominationId` and `parentNominationType` are both set or both absent.
       // `mapRow` has no column for `parentNominationType`, so it is set here from the in-memory lookup. A parent outside this fan-out's result (for example a cross-constituency parent the RPC filtered out) cannot be resolved, so its id is dropped and the constructor does not throw.
@@ -512,7 +607,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
           subtype: row.entity_subtype,
           custom_data: row.entity_custom_data
         };
-        const entityObj = toDataObject(entityRow, locale, this.defaultLocale);
+        const entityObj = toDataObject(entityRow, locale, this.defaultLocale, [], this.locales);
         const entityType = row.entity_type;
 
         // The shared DataObject fields, typed explicitly, plus the JSONB runtime guards for image and answers. Building a variant-specific object below lets the discriminated `AnyEntityVariantData` union resolve structurally, with no cast.
@@ -629,11 +724,11 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
           }
           return query.range(from, to);
         },
-        { pageSize: staticSettings.dataAdapter.pageSize, label: `getEntityData (${table})` }
+        { pageSize: SUPABASE_PAGE_SIZE, label: `getEntityData (${table})` }
       );
 
       for (const row of data) {
-        const obj = toDataObject(row as Record<string, unknown>, locale, this.defaultLocale);
+        const obj = toDataObject(row as Record<string, unknown>, locale, this.defaultLocale, [], this.locales);
         results.push({
           ...obj,
           type: entityType,
@@ -692,7 +787,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     }
 
     const categories = [...categoryRows.values()].sort(bySortOrderThenId).map((row) => {
-      const obj = toDataObject(row, locale, this.defaultLocale);
+      const obj = toDataObject(row, locale, this.defaultLocale, [], this.locales);
       return {
         ...obj,
         // QuestionCategoryData uses 'type' not 'categoryType'
@@ -706,7 +801,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
       .filter((row) => categoryRows.has(row.category_id))
       .sort(bySortOrderThenId)
       .map((row) => {
-        const obj = toDataObject(row, locale, this.defaultLocale);
+        const obj = toDataObject(row, locale, this.defaultLocale, [], this.locales);
         // Localize choice labels for choice-type questions.
         // reason: `choices` has no stored schema, so the published `LocalizedChoice` shape is asserted; the `Array.isArray` guard is the runtime check.
         let choices = row.choices as Array<LocalizedChoice> | null;
@@ -715,7 +810,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
             ...choice,
             label:
               typeof choice.label === 'object' && choice.label !== null
-                ? (getLocalized(choice.label, locale, this.defaultLocale) ?? '')
+                ? (getLocalized(choice.label, locale, this.defaultLocale, this.locales) ?? '')
                 : choice.label
           }));
         }
@@ -728,7 +823,8 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
           ...localizeCustomDataLists(
             (obj.customData as Record<string, unknown> | undefined) ?? {},
             locale,
-            this.defaultLocale
+            this.defaultLocale,
+            this.locales
           )
         };
 

@@ -24,7 +24,7 @@ import type { Persona } from '../../fixtures/admin/adminContestants.fixture';
 /**
  * # The Admin App's accessibility scans
  *
- * The nine protected pages of the Admin App, each scanned as it loads, in the light theme and in a browser context created dark, through the shared scan core: the home, the contestant list, a contestant's page, Pending tasks, the question list, a question's editor, the jobs page, question info and argument condensation. Then the same nine pages opened in Finnish and in Swedish, each checked with the English-leak scan, which fails on any English catalogue string the locale translates differently. Twenty tests.
+ * The ten protected pages of the Admin App, each scanned as it loads, in the light theme and in a browser context created dark, through the shared scan core: the home, the contestant list, a contestant's page, Pending tasks, Support, the question list, a question's editor, the jobs page, question info and argument condensation. Then nine of them, all but Support, opened in Finnish and in Swedish, each checked with the English-leak scan, which fails on any English catalogue string the locale translates differently. Twenty-two tests.
  *
  * The scans read and write nothing on the dataset. The contestant page scanned is that of a base-dataset candidate no other spec names, and the question editor scanned is that of a base-dataset question no other spec edits, each found by its external id. On the question-info page the scan first chooses an election and "Selected questions", so that the scrolling question list is laid out, and asserts that the list is capped at half the viewport's height.
  *
@@ -153,6 +153,15 @@ declareLightAndDarkScans({
   open: (page) => signInAndOpen(page, 'AdminAppPendingTasks'),
   reach: (page) => expectShown(page, 'admin-pending-tasks-total'),
   proveReach: (page) => expectHeading(page)
+});
+
+declareLightAndDarkScans({
+  name: 'admin-support',
+  routeId: 'AdminAppSupport',
+  contentTestId: 'admin-support-total',
+  open: (page) => signInAndOpen(page, 'AdminAppSupport'),
+  reach: (page) => expectShown(page, 'admin-support-total'),
+  proveReach: (page) => expectHeading(page, messageOf('adminApp.support', 'title'))
 });
 
 declareLightAndDarkScans({

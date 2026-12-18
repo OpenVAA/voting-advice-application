@@ -36,7 +36,7 @@ variable "alert_email" {
 }
 
 variable "deployments" {
-  description = "The deployments this account hosts, keyed by deployment name. The key is the deployment's directory infra/envs/<key>/, the segment of its pipeline state key pipeline/<key>/aws/terraform.tfstate, its parameter path /openvaa/<key>/ and its Environment tag, and the environment input of every module it is passed to. Each entry names the repository that deploys it by numeric id, the prefix of the OIDC subjects its roles trust, in the name-based form repo:OWNER/REPO or the id-bearing form repo:OWNER@<owner id>/REPO@<repository id>, copied exactly from the token, the branches that deploy it, its hosted zone and domain, and the GitHub Environments its deploy and destroy jobs run in, github_environment and github_destroy_environment, both or neither, which need not equal the key. The plan role trusts <subject_prefix>:pull_request. The deploy role trusts <subject_prefix>:environment:<name> for each of the two GitHub Environments when the entry names them, or, when it names neither, <subject_prefix>:ref:refs/heads/<branch> for each deploy branch. registry_name and iam_name_prefix override the derived names <name_prefix>-<key>-frontend and <name_prefix>-<key>. smoke, false unless set, makes the deploy pipeline run the deployed smoke run, which needs the smoke dataset and the smoke contestant seeded in the deployment's project. The file deployments.auto.tfvars.json sets this variable, and a repository acts only on the entries whose github_repository_id is its own."
+  description = "The deployments this account hosts, keyed by deployment name. The key is the deployment's directory infra/envs/<key>/, the segment of its pipeline state key pipeline/<key>/aws/terraform.tfstate, its parameter path /openvaa/<key>/ and its Environment tag, and the environment input of every module it is passed to. Each entry names the repository that deploys it by numeric id, the prefix of the OIDC subjects its roles trust, in the name-based form repo:OWNER/REPO or the id-bearing form repo:OWNER@<owner id>/REPO@<repository id>, copied exactly from the token, the branches that deploy it, its hosted zone and domain, and the GitHub Environments its deploy and destroy jobs run in, github_environment and github_destroy_environment, both or neither, which need not equal the key. The plan role trusts <subject_prefix>:pull_request. The deploy role trusts <subject_prefix>:environment:<name> for each of the two GitHub Environments when the entry names them, or, when it names neither, <subject_prefix>:ref:refs/heads/<branch> for each deploy branch. registry_name and iam_name_prefix override the derived names <name_prefix>-<key>-frontend and <name_prefix>-<key>. tenant_zone, optional, is the deployment's tenant zone, a name strictly under its domain, and lets its deploy role apply that zone; set it here, and apply this root, before the deployment's AWS root sets the same value. smoke, false unless set, makes the deploy pipeline run the deployed smoke run, which needs the smoke dataset and the smoke contestant seeded in the deployment's project. The file deployments.auto.tfvars.json sets this variable, and a repository acts only on the entries whose github_repository_id is its own."
   type = map(object({
     github_repository_id       = string
     github_repository_owner_id = string
@@ -44,6 +44,7 @@ variable "deployments" {
     deploy_branches            = list(string)
     hosted_zone_id             = string
     domain                     = string
+    tenant_zone                = optional(string)
     github_environment         = optional(string)
     github_destroy_environment = optional(string)
     registry_name              = optional(string)
@@ -96,6 +97,13 @@ variable "deployments" {
   validation {
     condition     = length(distinct([for d in values(var.deployments) : d.domain])) == length(var.deployments)
     error_message = "No two entries of deployments may share a domain."
+  }
+
+  validation {
+    condition = alltrue([
+      for d in values(var.deployments) : d.tenant_zone == null || endswith(coalesce(d.tenant_zone, "-"), ".${d.domain}")
+    ])
+    error_message = "tenant_zone of an entry of deployments, when set, must be a name strictly under that entry's domain, such as vaa.<domain>."
   }
 
   validation {

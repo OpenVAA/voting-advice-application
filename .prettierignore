@@ -90,9 +90,12 @@ apps/supabase/supabase/migrations/
 # repaired by `yarn format`. Each file is named, not the directory, so that plain SQL added
 # beside them stays in scope.
 infra/scripts/bootstrap.sql
+infra/scripts/bootstrap-deployment.sql
+infra/scripts/bootstrap-project.sql
 infra/scripts/check-seed.sql
 apps/supabase/supabase/tests/database/00z-invitation-link-witness.test.sql
 infra/scripts/check-deployment-settings.sql
 infra/scripts/grant-project-admin.sql
+infra/scripts/grant-global-admin.sql
 infra/scripts/grant-smoke-contestant.sql
 infra/scripts/contestant-access.sql

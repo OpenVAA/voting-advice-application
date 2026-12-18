@@ -13,7 +13,9 @@ import {
   isCompletedChange,
   isSingleConfirmation
 } from './addressConfirmation.ts';
+import { bindLog } from '../_shared/failureDetail.ts';
 import { EMPTY_MAIL_SETTINGS, parseMailSettings, renderAddressConfirmationMail } from '../_shared/mailTemplates.ts';
+import type { Log, LogFields } from '../_shared/failureDetail.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type {
@@ -26,7 +28,7 @@ import type {
 import type { AddressConfirmationOutcome, ConfirmAddressRequest } from './contract.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
-const SITE_URL = 'http://localhost:5173';
+const ORIGIN = 'http://localhost:5173';
 const CALLER_TOKEN = 'caller.access.token';
 const USER_ID = '11111111-2222-3333-4444-555555555555';
 const PLACEHOLDER = 'b3f1c2d4@bank-auth.placeholder';
@@ -51,8 +53,13 @@ type Step =
 
 interface Recorded {
   calls: Array<{ step: Step; args: Array<unknown> }>;
+  /** Every argument list passed to `log`, but the `mail` lines. */
   logs: Array<Array<unknown>>;
   mails: Array<OutgoingMail>;
+  /** The members of every `mail` line, in order. */
+  mailLines: Array<LogFields>;
+  /** The settings each send was handed, in order. */
+  sendSettings: Array<unknown>;
 }
 
 interface Behaviour {
@@ -69,9 +76,11 @@ interface Behaviour {
   verified?: 'confirmed' | 'completed';
   restoreRejects?: boolean;
   logThrows?: boolean;
-  siteUrl?: string;
+  origin?: string;
   /** What the project's mail settings read answers. Without it the project overrides nothing. */
   mailSettings?: () => Promise<MailSettings>;
+  /** The logger the deps carry. Without it every line is recorded in `logs`. */
+  log?: Log;
 }
 
 const OTHER_PROJECT = '00000000-0000-0000-0000-000000000002';
@@ -95,7 +104,7 @@ function request(overrides: Partial<ConfirmAddressRequest> = {}): ConfirmAddress
 }
 
 function harness(behaviour: Behaviour = {}): { deps: AddressConfirmationDeps; recorded: Recorded } {
-  const recorded: Recorded = { calls: [], logs: [], mails: [] };
+  const recorded: Recorded = { calls: [], logs: [], mails: [], mailLines: [], sendSettings: [] };
   function record(step: Step, ...args: Array<unknown>) {
     return recorded.calls.push({ step, args });
   }
@@ -104,7 +113,7 @@ function harness(behaviour: Behaviour = {}): { deps: AddressConfirmationDeps; re
   }
 
   const deps: AddressConfirmationDeps = {
-    siteUrl: behaviour.siteUrl ?? SITE_URL,
+    origin: behaviour.origin ?? ORIGIN,
     async callerAccount(token) {
       record('callerAccount', token);
       if (behaviour.accountThrows) throw failure('callerAccount');
@@ -145,15 +154,19 @@ function harness(behaviour: Behaviour = {}): { deps: AddressConfirmationDeps; re
       record('restoreAddress', restoration);
       if (behaviour.restoreRejects) throw failure('restoreAddress');
     },
-    async sendMail(mail) {
+    async sendMail(mail, settings) {
       record('sendMail', mail);
+      recorded.sendSettings.push(settings);
       failIf('sendMail');
       recorded.mails.push(mail);
     },
-    log(...args) {
-      recorded.logs.push(args);
-      if (behaviour.logThrows) throw new Error('the logger failed');
-    }
+    log:
+      behaviour.log ??
+      ((...args) => {
+        if (args[0] === 'mail') recorded.mailLines.push(args[1] ?? {});
+        else recorded.logs.push(args);
+        if (behaviour.logThrows) throw new Error('the logger failed');
+      })
   };
   return { deps, recorded };
 }
@@ -164,7 +177,7 @@ function steps(recorded: Recorded) {
 
 /** Every string a log line received, flattened. */
 function logged(recorded: Recorded) {
-  return JSON.stringify(recorded.logs);
+  return JSON.stringify([recorded.logs, recorded.mailLines]);
 }
 
 describe('confirmAddress: the whole recipe', () => {
@@ -217,7 +230,7 @@ describe('confirmAddress: the whole recipe', () => {
     expect(mail.to).toBe(TRIMMED);
     expect(mail.subject).toBe(renderAddressConfirmationMail('fi', '').subject);
     const link = new URL(mail.text.split('\n')[1]);
-    expect(link.origin).toBe(SITE_URL);
+    expect(link.origin).toBe(ORIGIN);
     expect(link.pathname).toBe('/fi/auth/confirm');
     expect(link.searchParams.get('type')).toBe('email_change');
     expect(JSON.stringify(recorded.mails)).not.toContain(PLACEHOLDER);
@@ -228,6 +241,26 @@ describe('confirmAddress: the whole recipe', () => {
     await confirmAddress(request({ locale: 'de' }), CALLER_TOKEN, deps);
     expect(recorded.mails[0].subject).toBe(renderAddressConfirmationMail('en', '').subject);
     expect(new URL(recorded.mails[0].text.split('\n')[1]).pathname).toBe('/en/auth/confirm');
+  });
+
+  it("mails a request in a locale outside the project's subset in the project's default, with that locale's confirm page", async () => {
+    const settings = parseMailSettings({ defaultLocale: 'fi', locales: ['fi', 'en'], overrides: {} });
+    const { deps, recorded } = harness({ mailSettings: async () => settings });
+    await expect(confirmAddress(request({ locale: 'sv' }), CALLER_TOKEN, deps)).resolves.toBe('sent');
+    const [mail] = recorded.mails;
+    expect(mail.locale).toBe('fi');
+    expect(mail.subject).toBe(renderAddressConfirmationMail('fi', '').subject);
+    expect(new URL(mail.text.split('\n')[1]).pathname).toBe('/fi/auth/confirm');
+  });
+
+  it('mails in the requested locale when the project stores no subset', async () => {
+    const settings = parseMailSettings({ defaultLocale: 'fi', locales: null, overrides: {} });
+    const { deps, recorded } = harness({ mailSettings: async () => settings });
+    await expect(confirmAddress(request({ locale: 'sv' }), CALLER_TOKEN, deps)).resolves.toBe('sent');
+    const [mail] = recorded.mails;
+    expect(mail.locale).toBe('sv');
+    expect(mail.subject).toBe(renderAddressConfirmationMail('sv', '').subject);
+    expect(new URL(mail.text.split('\n')[1]).pathname).toBe('/sv/auth/confirm');
   });
 
   it('repeats the whole recipe on a second request, so the second mail carries the second new link', async () => {
@@ -301,8 +334,8 @@ describe('confirmAddress: who may ask', () => {
     expect(recorded.logs[0][1]).toEqual({ name: 'AuthApiError', code: 'unexpected_failure' });
   });
 
-  it('refuses before the slot when the configured site origin cannot carry a link', async () => {
-    const { deps, recorded } = harness({ siteUrl: 'https://vaa.example/app' });
+  it('refuses before the slot when the project origin cannot carry a link', async () => {
+    const { deps, recorded } = harness({ origin: 'https://vaa.example/app' });
     await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('refused');
     expect(steps(recorded)).toEqual(['callerAccount', 'mailSettings']);
   });
@@ -563,6 +596,116 @@ describe('confirmAddress: a change of address the current address’s link compl
   });
 });
 
+describe('confirmAddress: the origin the link starts with, in each mode', () => {
+  it.each([
+    ['host mode, a project host', 'http://p1.localhost:5173'],
+    ['single mode, SITE_URL', 'http://127.0.0.1:5173']
+  ])('starts the mailed link and the redirect question with the project origin in %s', async (_mode, origin) => {
+    const { deps, recorded } = harness({ origin });
+    await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('sent');
+    const link = new URL(recorded.mails[0].text.split('\n')[1]);
+    expect(link.origin).toBe(origin);
+    expect(link.pathname).toBe('/fi/auth/confirm');
+  });
+
+  it("mails each of two projects' confirmations a link on its own origin", async () => {
+    const first = harness({ origin: 'http://p1.localhost:5173' });
+    const second = harness({ origin: 'http://p2.localhost:5173' });
+    await confirmAddress(request(), CALLER_TOKEN, first.deps);
+    await confirmAddress(request(), CALLER_TOKEN, second.deps);
+    expect(new URL(first.recorded.mails[0].text.split('\n')[1]).origin).toBe('http://p1.localhost:5173');
+    expect(new URL(second.recorded.mails[0].text.split('\n')[1]).origin).toBe('http://p2.localhost:5173');
+  });
+});
+
+describe('confirmAddress: every line of a served request carries its project', () => {
+  const SERVED = '22222222-3333-4444-5555-666666666666';
+
+  const FAILURES: Array<[string, Behaviour]> = [
+    ['a caller that cannot be read', { accountThrows: true }],
+    ['a project origin that cannot carry a link', { origin: 'https://vaa.example/app' }],
+    [
+      'mail settings that cannot be read',
+      {
+        mailSettings: async () => {
+          throw failure('mailSettings');
+        }
+      }
+    ],
+    ['a slot that cannot be taken', { slotThrows: true }],
+    ['an invitation-hold check that rejects', { holdThrows: true }],
+    ['a failed send', { failAt: 'sendMail' }],
+    ['a failed send whose slot release rejects', { failAt: 'sendMail', releaseRejects: true }],
+    ['a change the current link completed alone', { verified: 'completed' }],
+    ['a placeholder that cannot be put back', { verified: 'completed', restoreRejects: true }]
+  ];
+
+  it.each(FAILURES)('writes every line with the project after %s', async (_label, behaviour) => {
+    const lines: Array<[string, LogFields | undefined]> = [];
+    const log = bindLog((message, fields) => lines.push([message, fields]), { project: SERVED });
+    const { deps } = harness({ ...behaviour, log });
+    await confirmAddress(request(), CALLER_TOKEN, deps);
+    expect(lines.length).toBeGreaterThan(0);
+    for (const [message, fields] of lines) expect(fields?.project, message).toBe(SERVED);
+  });
+});
+
+describe("confirmAddress: the send, the project's identity and one mail line", () => {
+  const P2 = '33333333-4444-5555-6666-777777777777';
+  const NAMED: MailSettings = { ...EMPTY_MAIL_SETTINGS, senderName: 'P1', adminContact: 'c@p1.example' };
+
+  it("hands the transport the project's display name and contact", async () => {
+    const { deps, recorded } = harness({ mailSettings: async () => NAMED });
+    await expect(confirmAddress(request(), CALLER_TOKEN, deps)).resolves.toBe('sent');
+    expect(recorded.sendSettings).toHaveLength(1);
+    expect(recorded.sendSettings[0]).toMatchObject({ senderName: 'P1', adminContact: 'c@p1.example' });
+  });
+
+  it('hands the transport no display name and no contact when the settings cannot be read', async () => {
+    const { deps, recorded } = harness({
+      mailSettings: async () => {
+        throw failure('mailSettings');
+      }
+    });
+    await confirmAddress(request(), CALLER_TOKEN, deps);
+    expect(recorded.sendSettings[0]).toMatchObject({ senderName: null, adminContact: null });
+  });
+
+  it('writes one mail line per send, sent or failed, naming the project, the mail and its locale and no address or token', async () => {
+    const sent = harness();
+    await confirmAddress(request(), CALLER_TOKEN, sent.deps);
+    expect(sent.recorded.mailLines).toEqual([
+      { project: PROJECT, event: 'mail', mail: 'addressConfirmation', locale: 'fi', outcome: 'sent' }
+    ]);
+    const failed = harness({ failAt: 'sendMail' });
+    await confirmAddress(request(), CALLER_TOKEN, failed.deps);
+    expect(failed.recorded.mailLines).toEqual([
+      { project: PROJECT, event: 'mail', mail: 'addressConfirmation', locale: 'fi', outcome: 'failed' }
+    ]);
+    for (const recorded of [sent.recorded, failed.recorded]) {
+      const written = JSON.stringify(recorded.mailLines);
+      expect(written).not.toContain('@');
+      for (const secret of [NEW_LINK_TOKEN, CURRENT_HASHED, 'token_hash', USER_ID])
+        expect(written).not.toContain(secret);
+    }
+  });
+
+  it('writes no mail line when nothing was handed to the transport', async () => {
+    const { deps, recorded } = harness({ failAt: 'verifyCurrent' });
+    await confirmAddress(request(), CALLER_TOKEN, deps);
+    expect(recorded.mailLines).toEqual([]);
+  });
+
+  it("writes each of two projects' mail lines with its own project", async () => {
+    const first = harness();
+    const second = harness();
+    await confirmAddress(request(), CALLER_TOKEN, first.deps);
+    await confirmAddress(request({ projectId: P2 }), CALLER_TOKEN, second.deps);
+    expect(first.recorded.mailLines.map((line) => line.project)).toEqual([PROJECT]);
+    expect(second.recorded.mailLines.map((line) => line.project)).toEqual([P2]);
+  });
+});
+
 describe('bearerToken', () => {
   it('reads the token of a bearer header, whatever the case of the scheme', () => {
     expect(bearerToken('Bearer abc.def.ghi')).toBe('abc.def.ghi');
@@ -668,7 +811,7 @@ describe("confirmAddress: the project's mail settings", () => {
     const [mail] = recorded.mails;
     expect(mail.locale).toBe('fi');
     expect(mail.subject).toBe(renderAddressConfirmationMail('fi', '').subject);
-    expect(mail.text).toContain(`${SITE_URL}/fi/auth/confirm?`);
+    expect(mail.text).toContain(`${ORIGIN}/fi/auth/confirm?`);
   });
 
   it('that cannot be read leave the mail as shipped and write one fixed log line', async () => {

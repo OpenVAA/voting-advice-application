@@ -34,7 +34,7 @@ type PageResult<TRow> = { data: Array<TRow> | null; error: { message: string } |
  * Callers that page a table must order on a unique key (for example `sort_order`, then `id`), or page boundaries are not stable across requests.
  *
  * @param fetchPage - Builds and runs a fresh query for the inclusive row range `[from, to]`.
- * @param options.pageSize - Rows requested per page; `staticSettings.dataAdapter.pageSize` for the frontend's data provider. Must be a positive integer.
+ * @param options.pageSize - Rows requested per page; the frontend's Supabase data provider and admin writer pass `SUPABASE_PAGE_SIZE`. Must be a positive integer.
  * @param options.label - Prefix for thrown messages and the warning's `label` attribute.
  * @returns Every row, in the order the pages returned them.
  * @throws If `pageSize` is not a positive integer, or any page resolves with an error.

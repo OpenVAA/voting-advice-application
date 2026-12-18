@@ -171,6 +171,7 @@ const PROJECT_SCOPED_TABLES = [
   'elections',
   'factions',
   'feedback',
+  'invitations',
   'nominations',
   'organizations',
   'question_categories',
@@ -215,11 +216,19 @@ const NON_PROJECT_SCOPED_TABLES = {
  * `project_default_locale` returns only the project's `default_locale`, for the id the adapter
  * already holds. It takes the project as a required argument, so it is held to check 4.
  *
- * `get_public_app_settings` returns four stored settings values of one project and never a
+ * `project_locale_settings` returns only the project's `default_locale` and `locales`, for the id
+ * the adapter already holds. It takes the project as a required argument, so it is held to check 4.
+ *
+ * `get_public_app_settings` returns seven stored settings values of one project and never a
  * row: whether the Contestant app is accessible, how far contestants may edit their own data
- * (`access.contestantEditing`), the entity types it serves with the registration modes of each, and whether usage events are tracked. The adapter
- * asks it only when the caller can read no `app_settings` row and the project is not open for
- * voters. It takes the project as a required argument, so it is held to check 4.
+ * (`access.contestantEditing`), the entity types it serves with the registration modes of each, and
+ * the four analytics values (whether usage events are tracked, the project's analytics switch and its
+ * consent and visit-id modes). The adapter asks it when the caller can read no `app_settings` row and
+ * the project is not open for voters, and the server's analytics memo asks it for the project a
+ * request was stamped with. It takes the project as a required argument, so it is held to check 4.
+ *
+ * `project_admin_contact` is callable anonymously and returns only the project's explicit published
+ * contact address, or nothing. It takes the project as a required argument, so it is held to check 4.
  *
  * `user_can` returns only a boolean about the caller's own grants claim, and the admin writer asks it
  * of the adapter's own project. Its target argument is `p_target_id`, not `p_project_id`, so it is
@@ -318,6 +327,49 @@ const NON_PROJECT_SCOPED_TABLES = {
  * rights, and the entity tables' row-level security admits only an entity the caller edits or whose
  * project the caller holds `project.edit_entities` on, so it is dispositioned by identity, as
  * `upsert_answers` is.
+ *
+ * `admin_project_people` returns one project's own grants and open invitations to a caller who holds
+ * `project.manage_editors` on it, and `admin_revoke_grant` deletes one grant of one project under the
+ * invitation map's rules on that project. Each takes the project as a required argument, so each is
+ * held to check 4. `create_invitations` writes invitations of one project as the caller, under the
+ * insert policy of `invitations`; it takes the project as a required argument, so it is held to
+ * check 4 too.
+ *
+ * `create_project`, `set_project_status`, `get_user_projects` and `admin_pending_tasks_across` do not
+ * act on the adapter's project, and the admin writer never passes it to them. `create_project`
+ * takes an account and asks `account.manage_projects` on it in its body. `set_project_status` takes
+ * the project the caller names, not the adapter's, and asks `account.manage_projects` on that
+ * project's account in its body; dispositioning it `requires p_project_id` would claim the key is
+ * the adapter's project, which overstates. `get_user_projects` takes no argument and lists the
+ * projects the caller's own grants reach; `utils/userProjects.ts` calls it for the admin writer and
+ * for the named-project handle, which has no project yet. `admin_pending_tasks_across` takes a list of projects, or
+ * none for every project, and keeps only those where `user_can` grants the caller
+ * `project.edit_entities`. Each is dispositioned by identity.
+ *
+ * `project_features` reads the enabled features of one project for a caller who holds
+ * `project.read_structure` on it, and `set_admin_contact_opt_in` records the caller's own opt-in on
+ * one project for a holder of a direct admin grant there. Each takes the project as a required
+ * argument, and the admin writer passes its own, so each is held to check 4. `set_project_features`
+ * takes the project the caller names, not the adapter's, and asks `account.manage_projects` on that
+ * project's account in its body, so it is dispositioned by identity, as `set_project_status` is.
+ * `set_project_locales` likewise takes the project the caller names and asks
+ * `project.edit_project_settings` on that project in its body, so it is dispositioned by identity.
+ *
+ * `project_for_host` is callable anonymously and answers, for the one host it is given, the id of
+ * the project that host serves, or NULL, and never a row. It derives its scope from that host, so
+ * it is dispositioned by identity.
+ *
+ * `file_support_ticket` files one support ticket in the project it is given, as whoever calls,
+ * anonymous or signed in, and refuses a NULL, unknown or archived project. The support writer
+ * passes its own project, so it is held to check 4.
+ *
+ * `admin_support_tickets` lists one project's support tickets to a holder of `feedback.read` on it,
+ * and `admin_resolve_support_tickets` and `admin_delete_support_tickets` act on that project's
+ * tickets for a holder of `feedback.manage`, each refusing any other caller with 42501. Each takes
+ * the project as a required argument, and the admin writer passes its own, so each is held to check
+ * 4. `admin_support_tickets_across` takes a list of projects, or none for every project, and keeps
+ * only those where `user_can` grants the caller `feedback.read`, so it is dispositioned by identity,
+ * as `admin_pending_tasks_across` is.
  */
 const PROJECT_SCOPED_RPCS = {
   admin_create_invitation: 'scoped-by-identity: entity type + entity id + RLS',
@@ -338,6 +390,21 @@ const PROJECT_SCOPED_RPCS = {
   admin_question_answers_fit: 'requires p_project_id',
   admin_import_questions: 'requires p_project_id',
   fail_stale_admin_jobs: 'requires p_project_id',
+  admin_pending_tasks_across:
+    'scoped-by-identity: a project list, each entry kept only where user_can grants project.edit_entities',
+  admin_project_people: 'requires p_project_id',
+  admin_revoke_grant: 'requires p_project_id',
+  create_invitations: 'requires p_project_id',
+  create_project: 'scoped-by-identity: an account id, authorised in the body by user_can at account scope',
+  set_project_status:
+    "scoped-by-identity: a project id argument, authorised in the body by user_can (account.manage_projects) on the project's account",
+  get_user_projects: "scoped-by-identity: auth.uid() alone; lists the projects the caller's own grants reach",
+  project_features: 'requires p_project_id',
+  set_admin_contact_opt_in: 'requires p_project_id',
+  set_project_features:
+    "scoped-by-identity: a project id argument, authorised in the body by user_can (account.manage_projects) on the project's account",
+  set_project_locales:
+    'scoped-by-identity: a project id argument, authorised in the body by user_can (project.edit_project_settings) on that project',
   dismiss_contestant_notice: 'requires p_project_id',
   get_entity_notices: 'requires p_project_id',
   request_entity_name_change: 'requires p_project_id',
@@ -350,7 +417,16 @@ const PROJECT_SCOPED_RPCS = {
   merge_question_custom_data_locale: 'scoped-by-identity: question id + RLS',
   project_open_for_voters: 'requires p_project_id',
   project_default_locale: 'requires p_project_id',
+  project_locale_settings: 'requires p_project_id',
   get_public_app_settings: 'requires p_project_id',
+  project_admin_contact: 'requires p_project_id',
+  project_for_host: 'scoped-by-identity: the host it is given; answers one project id or NULL and no row',
+  file_support_ticket: 'requires p_project_id',
+  admin_support_tickets: 'requires p_project_id',
+  admin_resolve_support_tickets: 'requires p_project_id',
+  admin_delete_support_tickets: 'requires p_project_id',
+  admin_support_tickets_across:
+    'scoped-by-identity: a project list, each entry kept only where user_can grants feedback.read',
   user_can:
     'scoped-by-identity: the caller JWT grants claim, asked of the target the call names (the adapter passes its own project id)'
 };
@@ -397,10 +473,13 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/dataWriter/supabaseDataWriter.ts`,
   `${ADAPTER_DIR}/adminWriter/supabaseAdminWriter.ts`,
   `${ADAPTER_DIR}/feedbackWriter/supabaseFeedbackWriter.ts`,
+  `${ADAPTER_DIR}/supportWriter/supabaseSupportWriter.ts`,
+  `${ADAPTER_DIR}/pageSize.ts`,
   `${ADAPTER_DIR}/sessionGone.ts`,
   `${ADAPTER_DIR}/utils/convertFilterValue.ts`,
   `${ADAPTER_DIR}/utils/entityImageUpload.ts`,
   `${ADAPTER_DIR}/utils/entityNominations.ts`,
+  `${ADAPTER_DIR}/utils/holdAnalyticsSwitch.ts`,
   `${ADAPTER_DIR}/utils/invitationAccess.ts`,
   `${ADAPTER_DIR}/utils/localizeCustomDataLists.ts`,
   `${ADAPTER_DIR}/utils/localizeRow.ts`,
@@ -410,12 +489,14 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/utils/parseJsonbColumn.ts`,
   `${ADAPTER_DIR}/utils/parseOutcome.ts`,
   `${ADAPTER_DIR}/utils/parseStoredCustomization.ts`,
+  `${ADAPTER_DIR}/utils/projectForHost.ts`,
   `${ADAPTER_DIR}/utils/refusalCodes.ts`,
   `${ADAPTER_DIR}/utils/rpcAnswer.ts`,
   `${ADAPTER_DIR}/utils/setEntityNominationsAnswer.ts`,
   `${ADAPTER_DIR}/utils/storageUrl.ts`,
   `${ADAPTER_DIR}/utils/toDataObject.ts`,
-  `${ADAPTER_DIR}/utils/userEntities.ts`
+  `${ADAPTER_DIR}/utils/userEntities.ts`,
+  `${ADAPTER_DIR}/utils/userProjects.ts`
 ];
 
 /**

@@ -9,7 +9,7 @@ import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
 import type { AuthError, EmailOtpType } from '@supabase/supabase-js';
 import type { Cookies, RequestEvent } from '@sveltejs/kit';
 import type { ContestantLoginError } from '#contestant/utils/loginError.ts';
-import type { DataWriter } from '#lib/api/base/dataWriter.type.ts';
+import type { DataWriter, InvitationClaimResult } from '#lib/api/base/dataWriter.type.ts';
 import type { Route } from '#lib/routes/index.ts';
 
 /**
@@ -89,6 +89,9 @@ const REGISTERED_COOKIE_OPTIONS = {
 /** The value of {@link COOKIE.registered}. Its presence is what is read; the value says nothing of an account. */
 const REGISTERED_COOKIE_VALUE = '1';
 
+/** The answer of a claim that found no invitation, given on a request with no project, where no claim is made. */
+const NOTHING_CLAIMED: InvitationClaimResult = Object.freeze({ claimed: [], skipped: [] });
+
 /**
  * Verify the token of a mailed link, claim the user's invitations and land the user: the one place a mailed link is spent. The confirm page, which the mails name, is its one caller, from its action when its form is posted; the auth callback only hands a link that names it to that page.
  *
@@ -160,14 +163,17 @@ export async function verifyMailedLink({
     if (!error) {
       if (otpType === 'magiclink' || otpType === 'email_change')
         cookies.set(COOKIE.registered, REGISTERED_COOKIE_VALUE, REGISTERED_COOKIE_OPTIONS);
-      const dataWriter = createDataWriter({ fetch, locals });
-      const claim = await claimAndRefresh({
-        context: {
-          auth: locals.supabase.auth,
-          claimInvitations: () => dataWriter.claimInvitations()
-        },
-        logLabel: 'Mailed link'
-      });
+      // A request with no project (the central host before a project is named) claims no invitations and reads no grants.
+      const dataWriter = locals.projectId === undefined ? undefined : createDataWriter({ fetch, locals });
+      const claim = dataWriter
+        ? await claimAndRefresh({
+            context: {
+              auth: locals.supabase.auth,
+              claimInvitations: () => dataWriter.claimInvitations()
+            },
+            logLabel: 'Mailed link'
+          })
+        : NOTHING_CLAIMED;
       switch (otpType) {
         case 'recovery':
           throw redirect(
@@ -197,14 +203,14 @@ export async function verifyMailedLink({
 /**
  * The landing of a verified link once the user's grants are known: the Contestant App's in place of another app's for a user whose grants in this project open the Contestant App and not that app, as `isContestantOnly` reads them, so that such a user is not signed out by an app that does not admit them. Any other user, a user with no grant that opens either app among them, keeps the landing `next` named, and so does every user when the grants cannot be read, which is logged.
  * @param landing - The landing the link's `next` names.
- * @param dataWriter - The request's writer, whose `getProjectGrants` reads the grants that reach this project.
+ * @param dataWriter - The request's writer, whose `getProjectGrants` reads the grants that reach this project; `undefined` on a request with no project, which keeps the landing.
  * @returns The landing.
  */
 async function landingForGrants(
   landing: MailedLinkLanding,
-  dataWriter: Pick<DataWriter, 'getProjectGrants'>
+  dataWriter: Pick<DataWriter, 'getProjectGrants'> | undefined
 ): Promise<MailedLinkLanding> {
-  if (landing === CONTESTANT_APP_LANDING) return landing;
+  if (landing === CONTESTANT_APP_LANDING || !dataWriter) return landing;
   const grants = await dataWriter.getProjectGrants().catch((e: Error | undefined) => {
     log.error(`Mailed link: reading the grants that reach this project failed: ${e?.message ?? '-'}`);
     return undefined;

@@ -67,7 +67,12 @@ const CHECKS = [
   }
 ] as const;
 
-const BOOTSTRAP_FILE = 'infra/scripts/bootstrap.sql';
+/** The one command and the two steps it includes. */
+const BOOTSTRAP_FILES = [
+  'infra/scripts/bootstrap.sql',
+  'infra/scripts/bootstrap-deployment.sql',
+  'infra/scripts/bootstrap-project.sql'
+] as const;
 
 /**
  * The `run:` commands of a job in `.github/workflows/main.yaml`, in order: from its key down to the next top-level job key, with whole-line comments dropped. A multi-line `run: |` block yields `|`; its commands are read from `jobLines`.
@@ -120,10 +125,11 @@ describe('the on-demand deployment checks are callable by key and stay outside l
     }
   });
 
-  it('keeps the bootstrap script present and run by no script key', () => {
-    expect(existsSync(resolve(REPO_ROOT, BOOTSTRAP_FILE))).toBe(true);
+  it.each(BOOTSTRAP_FILES)('keeps `%s` present and run by no script key', (file) => {
+    expect(existsSync(resolve(REPO_ROOT, file))).toBe(true);
+    const name = file.slice(file.lastIndexOf('/') + 1);
     for (const [key, command] of Object.entries(SCRIPTS)) {
-      expect({ key, runsBootstrap: command.includes('bootstrap.sql') }).toEqual({ key, runsBootstrap: false });
+      expect({ key, runsBootstrap: command.includes(name) }).toEqual({ key, runsBootstrap: false });
     }
   });
 });

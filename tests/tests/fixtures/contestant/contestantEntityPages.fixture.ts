@@ -11,6 +11,7 @@
  *  - homePath(entity)               — the path of the entity's home.
  *  - requestHome(entity)            — load the entity's home and assert nothing.
  *  - openHome(entity)               — load the entity's home and wait for it.
+ *  - openHomeAndHydrate(entity)     — load the entity's home in a page that runs script, wait for it to hydrate, then for the home.
  *  - openQuestion(entity, question) — load the page of one question under the entity and wait for its answer input.
  *  - reload()                       — reload the page.
  *  - followLinkInsideTheApp(address) — follow a link to the address as a navigation inside the application.
@@ -25,6 +26,7 @@
  *  - expectOnQuestion(entity, question) — the URL is the page of that question under that entity and its answer input is shown.
  *  - expectOnPreview(entity)        — the URL is that entity's preview and the preview's container is shown.
  *  - clickHomeProfileEntry()        — click the home's profile entry, a navigation inside the application.
+ *  - openProfileFromHomeAndSettle() — click the home's profile entry and wait for the entity refresh the move to the profile makes.
  *  - clickHomePreviewEntry()        — click the home's preview entry, a navigation inside the application.
  *  - draftQuestionIds(entity)       — the ids of the questions the entity's draft holds an unsaved answer to.
  *
@@ -166,6 +168,15 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
     },
 
     /**
+     * Load the home of `entity`, as a new document in a page that runs script, and wait for it to hydrate and then for the home. A second tab's first document fetches every module of the app before the home starts loading its question lists in the browser, so the two waits have a budget each.
+     */
+    async openHomeAndHydrate(entity: ContestantEntity): Promise<void> {
+      await this.requestHome(entity);
+      await waitForNavigationFocusReset(page);
+      await this.expectOnHome(entity);
+    },
+
+    /**
      * Load the page of one question under `entity`, as a new document, and wait for its answer input.
      */
     async openQuestion(entity: ContestantEntity, question: ContestantQuestion): Promise<void> {
@@ -300,6 +311,27 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
     async clickHomeProfileEntry(): Promise<void> {
       await waitForNavigationFocusReset(page);
       await page.getByTestId(testIds.contestant.home.profile).click({ timeout: TIMEOUTS.slowPage });
+    },
+
+    /**
+     * Click the home's profile entry, as {@link clickHomeProfileEntry}, and return once the profile is settled. A move to another section of the entity refreshes the entity's data after the navigation, so the profile's data is requested twice; the step waits for the second answer and the frames that apply it. A Back or a sign-out pressed while that refresh is still pending would otherwise take the refresh into its own navigation and read the server again.
+     */
+    async openProfileFromHomeAndSettle(): Promise<void> {
+      await waitForNavigationFocusReset(page);
+      let profileDataAnswers = 0;
+      const refreshAnswered = page.waitForResponse(
+        (response) => {
+          if (!new URL(response.url()).pathname.endsWith('/profile/__data.json')) return false;
+          profileDataAnswers += 1;
+          return profileDataAnswers === 2;
+        },
+        { timeout: 2 * TIMEOUTS.slowPage }
+      );
+      await page.getByTestId(testIds.contestant.home.profile).click({ timeout: TIMEOUTS.slowPage });
+      await refreshAnswered;
+      await page.evaluate(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+      );
     },
 
     /**

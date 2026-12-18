@@ -10,6 +10,7 @@
  * @vitest-environment node
  */
 
+import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchJwksLeakSafe } from './fetchJwksLeakSafe';
 import { OIDC_FAILURE } from './oidcFailure';
@@ -46,11 +47,18 @@ function joseOptions(): Parameters<typeof fetchJwksLeakSafe>[1] {
   };
 }
 
+let logError: MockInstance<typeof log.error>;
 let consoleError: MockInstance<typeof console.error>;
 
-/** Every string this module wrote to the console during the current test, concatenated. */
+/** Every record this module logged during the current test, message and fields, concatenated. */
 function loggedText(): string {
-  return consoleError.mock.calls.map((call) => call.map(String).join(' ')).join('\n');
+  return logError.mock.calls.map((call) => JSON.stringify(call)).join('\n');
+}
+
+/** The fields of the one record logged during the current test. */
+function loggedFields(): Record<string, unknown> | undefined {
+  expect(logError).toHaveBeenCalledTimes(1);
+  return logError.mock.calls[0][1];
 }
 
 /** Assert that neither the thrown message nor anything logged carries a fixture identifier. */
@@ -73,6 +81,7 @@ async function callAndCatch(url = JWKS_URL): Promise<Error & { code?: string }> 
 }
 
 beforeEach(() => {
+  logError = vi.spyOn(log, 'error').mockImplementation(() => {});
   consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -142,6 +151,7 @@ describe('fetchJwksLeakSafe', () => {
       expect(caught.code).toBe(OIDC_FAILURE.jwksUriHttpStatus);
       expect(caught.message).toContain('IDENTITY_PROVIDER_JWKS_URI');
       expect(caught.message).toContain(`status=${status}`);
+      expect(loggedFields()).toEqual({ status, redirected: false });
       expectNoLeak(caught.message);
     });
 
@@ -159,6 +169,7 @@ describe('fetchJwksLeakSafe', () => {
       expect(caught.message).toContain('redirect');
       expect(caught.message).toContain('not followed');
       expect(loggedText()).toContain('redirect=manual');
+      expect(loggedFields()).toEqual({ status, redirected: true });
       expectNoLeak(caught.message);
     });
 
@@ -192,6 +203,11 @@ describe('fetchJwksLeakSafe', () => {
       expect(caught.message).toContain('text/html');
       expect(caught.message).toContain('looksLikeMarkup=true');
       expect(caught.message).toContain(`bytes=${SECRET_BODY.length}`);
+      expect(loggedFields()).toEqual({
+        contentType: 'text/html; charset=utf-8',
+        bytes: SECRET_BODY.length,
+        looksLikeMarkup: true
+      });
       expectNoLeak(caught.message);
     });
 
@@ -255,6 +271,7 @@ describe('fetchJwksLeakSafe', () => {
         expect(caught.code).toBe(OIDC_FAILURE.jwksUriUnreachable);
         expect(caught.message).toContain('IDENTITY_PROVIDER_JWKS_URI');
         expect(caught.message).toContain(`transport=${code}`);
+        expect(loggedFields()).toEqual({ transport: code });
         expectNoLeak(caught.message);
       }
     );
@@ -301,7 +318,7 @@ describe('fetchJwksLeakSafe', () => {
 
       expect(caught).toBe(timeout);
       expect(caught.code).toBeUndefined();
-      expect(consoleError).not.toHaveBeenCalled();
+      expect(logError).not.toHaveBeenCalled();
     });
   });
 
@@ -315,9 +332,10 @@ describe('fetchJwksLeakSafe', () => {
 
       await callAndCatch();
 
-      expect(consoleError).toHaveBeenCalledTimes(1);
+      expect(logError).toHaveBeenCalledTimes(1);
       expect(loggedText()).toContain('[oidc/jwks]');
-      expect(loggedText()).toContain('status=404');
+      expect(loggedFields()).toMatchObject({ status: 404 });
+      expect(consoleError).not.toHaveBeenCalled();
     });
 
     // Says out loud, in an assertion, that the url is deliberately withheld -- so a future edit that starts logging it fails here rather than being noticed in a support transcript.

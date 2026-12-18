@@ -1597,17 +1597,44 @@ CREATE POLICY "admin_delete_admin_jobs" ON public.admin_jobs FOR DELETE TO authe
 );
 
 -- =====================================================================
--- admin_audit_log (project_id, read-only for the project's administrators)
+-- admin_audit_log (project_id, account_id, read-only for whoever manages what a row records)
 -- =====================================================================
 ALTER TABLE public.admin_audit_log ENABLE ROW LEVEL SECURITY;
 
--- Read by whoever may administer the project's contestants. There is no INSERT, UPDATE or DELETE policy: rows are written only through private.audit_record, private.audit_record_as and private.audit_acting_write, and never changed or removed but with their project.
+-- One SELECT policy of four arms, chosen by which of entity_id, project_id and account_id a row sets. An entity row is read by whoever may administer the project's contestants (`project.edit_entities`). A project row without an entity is read by whoever may manage the project's people (`project.manage_editors`), so not by a project editor: those rows name the users who were given or lost access. An account's row is read by whoever may manage the account's admins (`account.manage_admins` on it), and a row with neither by a global admin. There is no INSERT, UPDATE or DELETE policy: rows are written only by the owner's functions, and never changed or removed but with their project or account.
 CREATE POLICY "admin_select_admin_audit_log" ON public.admin_audit_log FOR
 SELECT
   TO authenticated USING (
     (
-      SELECT
-        user_can ('project', project_id, 'project.edit_entities')
+      entity_id IS NOT NULL
+      AND (
+        SELECT
+          user_can ('project', project_id, 'project.edit_entities')
+      )
+    )
+    OR (
+      entity_id IS NULL
+      AND project_id IS NOT NULL
+      AND (
+        SELECT
+          user_can ('project', project_id, 'project.manage_editors')
+      )
+    )
+    OR (
+      project_id IS NULL
+      AND account_id IS NOT NULL
+      AND (
+        SELECT
+          user_can ('account', account_id, 'account.manage_admins')
+      )
+    )
+    OR (
+      project_id IS NULL
+      AND account_id IS NULL
+      AND (
+        SELECT
+          user_can ('global', NULL::uuid, 'account.manage_admins')
+      )
     )
   );
 

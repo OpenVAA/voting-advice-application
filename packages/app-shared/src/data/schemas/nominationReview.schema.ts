@@ -107,8 +107,8 @@ const PendingTaskNominationFields = {
   constituency: NamedSchema
 };
 
-/** A row of the queue, discriminated by `kind`. */
-const PendingTaskSchema = z.discriminatedUnion('kind', [
+/** A row of the queue, discriminated by `kind`: one row of the per-project queue, and the `task` of a row of the combined queue. */
+export const PendingTaskSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('requested-party'), ...PendingTaskGroupFields }),
   z.strictObject({ kind: z.literal('requested-alliance'), ...PendingTaskGroupFields }),
   z.strictObject({

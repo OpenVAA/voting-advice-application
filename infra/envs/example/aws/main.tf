@@ -69,6 +69,7 @@ module "frontend" {
   name_prefix             = var.name_prefix
   environment             = var.environment
   domain                  = var.domain
+  tenant_zone             = var.tenant_zone
   aws_account_id          = var.aws_account_id
   aws_region              = var.aws_region
   registry_url            = var.registry_url

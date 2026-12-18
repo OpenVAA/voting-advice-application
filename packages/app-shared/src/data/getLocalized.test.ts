@@ -53,6 +53,17 @@ describe('getLocalized', () => {
   /**
    * The declared parameter type is not enforced by the database: the localized columns are bare `jsonb`, so a row can hold a scalar, an array, or an object whose values are not strings. `localizeRow` runs over every row of a read, so each of these must degrade to `null` rather than throw.
    */
+  describe('with the offered locales', () => {
+    it('never picks a key outside them in the last tier', () => {
+      expect(getLocalized({ sv: 'S' }, 'en', 'en', ['en', 'fi'])).toBeNull();
+      expect(getLocalized({ sv: 'S' }, 'en', 'en')).toBe('S');
+    });
+
+    it('never picks the requested locale when it is not offered', () => {
+      expect(getLocalized({ sv: 'S', fi: 'F' }, 'sv', 'en', ['en', 'fi'])).toBe('F');
+    });
+  });
+
   describe('is total for any JSONB value the database can hold', () => {
     it('returns null for a scalar, which no constraint prevents a localized column from holding', () => {
       // `'"plain name"'::jsonb` — a JSON string, which is what `JSON.parse('"plain name"')` yields.

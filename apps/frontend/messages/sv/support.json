@@ -1,0 +1,63 @@
+{
+  "support": {
+    "category": {
+      "legend": "Vad gäller din fråga?",
+      "signIn": "Inloggning",
+      "registration": "Registrering",
+      "profile": "Min profil",
+      "nominations": "Nomineringar",
+      "results": "Resultat",
+      "technicalError": "Ett tekniskt fel",
+      "accessibility": "Tillgänglighet",
+      "other": "Något annat"
+    },
+    "close": "Stäng",
+    "contactSupport": "Kontakta support",
+    "details": {
+      "heading": "Uppgifter som skickas med ditt meddelande",
+      "intro": "Uppgifterna hjälper oss att hitta problemet. De innehåller inte sidans adress och inte dina svar.",
+      "key": {
+        "app": "Applikation",
+        "routeId": "Sida",
+        "locale": "Språk",
+        "build": "Version (build)",
+        "appVersion": "Appversion",
+        "viewport": "Skärmstorlek",
+        "clientTime": "Tid",
+        "electionIds": "Val",
+        "constituencyIds": "Valkretsar",
+        "errorStatus": "Felkod",
+        "failure": "Var det gick fel",
+        "clientErrors": "Felrapporter",
+        "signedIn": "Inloggad",
+        "hasPassword": "Lösenord angivet"
+      },
+      "no": "Nej",
+      "yes": "Ja"
+    },
+    "emailSubject": "Supportärende: {appName}",
+    "error": {
+      "closed": "Tjänsten tar inte emot supportmeddelanden just nu. Du kan skicka ditt meddelande via e-post.",
+      "failure": "Ditt meddelande kunde inte skickas. Försök igen eller skicka det via e-post.",
+      "noProject": "Meddelanden kan inte skickas från den här sidan. Du kan skicka ditt meddelande via e-post.",
+      "throttled": "För många meddelanden har skickats härifrån. Försök igen senare eller skicka ditt meddelande via e-post.",
+      "timeout": "Det tog för lång tid att skicka. Försök igen eller skicka ditt meddelande via e-post."
+    },
+    "errorPageLead": "Om problemet kvarstår, berätta för oss vad du gjorde när det hände.",
+    "intro": "Berätta vad problemet är så tittar vi på det. Skriv inte ett lösenord eller någon annan hemlighet i meddelandet.",
+    "message": {
+      "counter": "Tecken kvar: {remaining}",
+      "label": "Ditt meddelande",
+      "required": "Skriv ett meddelande för att kunna skicka det."
+    },
+    "replyEmail": {
+      "hint": "Vi använder den bara för att svara dig.",
+      "label": "Din e-postadress (valfri)"
+    },
+    "retry": "Försök igen",
+    "send": "Skicka",
+    "sending": "Skickar…",
+    "sent": "Tack, ditt meddelande har tagits emot. Dess referens är {reference}.",
+    "title": "Kontakta supporten"
+  }
+}

@@ -1,4 +1,4 @@
-import { getLocale, locales, t, translate } from '#lib/i18n/index.ts';
+import { getLocale, getProjectLocales, t, translate } from '#lib/i18n/index.ts';
 import { defineContext } from '../utils/defineContext';
 import type { I18nContext } from './i18nContext.type';
 
@@ -15,7 +15,8 @@ export function getI18nContext() {
 export function initI18nContext(): I18nContext {
   return context.init(() => ({
     locale: getLocale(),
-    locales,
+    // The project's offered locales, fixed at context init: a plain value, so destructuring it is safe (see the Context Destructuring Rule).
+    locales: [...getProjectLocales()],
     t,
     translate
   }));

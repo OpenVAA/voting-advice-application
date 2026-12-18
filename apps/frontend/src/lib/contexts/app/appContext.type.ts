@@ -1,4 +1,5 @@
 import type { FeedbackWriter } from '#lib/api/base/feedbackWriter.type.ts';
+import type { SupportOpenInput } from '#lib/support/openSupport.ts';
 import type { ComponentContext } from '../component';
 import type { DataContext } from '../data';
 import type { ReactiveHandle } from '../utils/reactiveHandle.type';
@@ -64,6 +65,13 @@ export type AppContext = ComponentContext &
     openFeedbackModal: {
       readonly current: (() => void) | undefined;
       set(v: (() => void) | undefined): void;
+    };
+    /**
+     * Holds the function that opens the support dialog, exposed as a writable rune handle. The `SupportModal` the root layout mounts sets it on mount and clears it on unmount, so it is `undefined` where no dialog is mounted. Call it as `ctx.openSupport.current?.(input)`, passing the failure the user asks about, the entity the request is about and an address to prefill.
+     */
+    openSupport: {
+      readonly current: ((input?: SupportOpenInput) => void) | undefined;
+      set(v: ((input?: SupportOpenInput) => void) | undefined): void;
     };
     /**
      * Send feedback using the `FeedbackWriter` api.

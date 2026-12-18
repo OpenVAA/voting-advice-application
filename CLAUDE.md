@@ -196,12 +196,12 @@ When adding interdependencies:
 **Frontend Data Flow**:
 
 - Supabase adapter in `apps/frontend/src/lib/api/adapters/supabase/` provides all client-side data access
-- One data adapter -- `apps/frontend/src/lib/api/adapters/` holds only `supabase`, and `apps/frontend/src/lib/api/dataProvider.ts` reaches for it unconditionally. There is no local or static-file adapter on either side; `staticSettings.dataAdapter` holds only `pageSize`
+- One data adapter -- `apps/frontend/src/lib/api/adapters/` holds only `supabase`, and `apps/frontend/src/lib/api/dataProvider.ts` reaches for it unconditionally. There is no local or static-file adapter on either side; the page size is `SUPABASE_PAGE_SIZE` in `apps/frontend/src/lib/api/adapters/supabase/pageSize.ts`, held equal to `max_rows`
 - Universal adapter pattern in `apps/frontend/src/lib/api/base/universalAdapter.ts`
 
 **Settings Architecture**:
 
-- `StaticSettings` - hardcoded in `packages/app-shared/src/settings/staticSettings.ts` (colors, locales, fonts, admin email): the upstream defaults. A deployment overrides them without editing upstream files through `instance/staticSettings.json` at the repository root, which the `@openvaa/app-shared` build merges over them and validates with `resolveStaticSettings` (see `instance/README.md`)
+- `StaticSettings` - hardcoded in `packages/app-shared/src/settings/staticSettings.ts`, five keys: `admin.email` (a default a project's own contact replaces) and the deployment-wide `appVersion`, `colors`, `font` and `supportedLocales` (the pool every project's locales are drawn from): the upstream defaults. A deployment overrides them without editing upstream files through `instance/staticSettings.json` at the repository root, which the `@openvaa/app-shared` build merges over them and validates with `resolveStaticSettings` (see `instance/README.md`)
 - `DynamicSettings` - loaded from the backend (election data, feature flags)
 
 ## Development Environment
@@ -221,7 +221,7 @@ The development stack uses Supabase CLI for backend services:
 
 **Environment variables**: Edit the root `.env` file (copied from `.env.example`).
 
-**Project scoping (`PUBLIC_PROJECT_ID`)**: names the project every query the application issues is scoped to. For a normal local stack the value is the project `apps/supabase/supabase/seed.sql` creates, `00000000-0000-0000-0000-000000000001`. There is deliberately **no fallback**: an unset, empty or non-canonical value throws when the Supabase adapter is constructed — naming the variable and the remedy — rather than letting queries succeed against some other project's rows. The `send-email` Edge Function reads the same variable under the same name; the local edge runtime resolves it from the **process environment** rather than from the root `.env`, so export it in the shell that starts the stack when you need that function locally. `identity-callback` reads no project from its environment: the request names it.
+**Project scoping (`PUBLIC_PROJECT_ID`)**: names the project every query the application issues is scoped to. For a normal local stack the value is the project `apps/supabase/supabase/seed.sql` creates, `00000000-0000-0000-0000-000000000001`. There is deliberately **no fallback**: an unset, empty or non-canonical value throws when the Supabase adapter is constructed — naming the variable and the remedy — rather than letting queries succeed against some other project's rows. The four mailing Edge Functions (`account-access`, `send-email`, `contestant-admin`, `support-notify`) read the same variable under the same name in single mode, the local default; with `PROJECT_RESOLUTION=host` in their environment they serve every project with a verified primary host instead, each on its own origin, with Admin App links on `ADMIN_ORIGIN`. The local edge runtime resolves `PUBLIC_PROJECT_ID` from the **process environment** rather than from the root `.env`, so export it in the shell that starts the stack when you need those functions locally. `identity-callback` reads no project from its environment: the request names it.
 
 **Seed data**: The database is seeded automatically on `supabase start` via `apps/supabase/supabase/seed.sql`.
 
@@ -231,7 +231,7 @@ The development stack uses Supabase CLI for backend services:
 
 **Routing**:
 
-- No locale route param: locale is resolved by Paraglide's `url` strategy (`strategy: ['url', 'cookie', 'baseLocale']`), so no `ROUTE` constant carries a locale segment
+- No locale route param, so no `ROUTE` constant carries a locale segment: the locale is decided per project at run time by Paraglide's `custom-project` strategy (`strategy: ['custom-project', 'baseLocale']`, `apps/frontend/src/lib/i18n/strategy.ts`). The project's default locale is served without a prefix, every other locale the project offers under its own, and a prefix the project does not serve (its default's, or a locale it does not offer) redirects (307) to the unprefixed URL. Build same-origin hrefs with `localizeHref` from `#lib/i18n/routing.ts` (or `buildRoute`), never with Paraglide's URL functions; read the offered list with `getProjectLocales()`
 - Voters app: `apps/frontend/src/routes/(voters)/`
 - Contestant app: `apps/frontend/src/routes/contestant/`, protected routes under `apps/frontend/src/routes/contestant/(protected)/`
 - Route constants, the route builder and the app gates live in `apps/frontend/src/lib/routes/` and are imported as `#lib/routes/index.ts`; the param matchers are declared in `apps/frontend/src/params.ts`
@@ -265,7 +265,7 @@ The development stack uses Supabase CLI for backend services:
 ## Backend (Supabase)
 
 - **Database**: PostgreSQL managed by Supabase — local via `yarn db:start`, production via Supabase Cloud. Migrations in `apps/supabase/supabase/migrations/`, pgTAP tests in `apps/supabase/supabase/tests/`
-- **Edge Functions**: `apps/supabase/supabase/functions/` — `account-access`, `contestant-admin`, `identity-callback`, `send-email`
+- **Edge Functions**: `apps/supabase/supabase/functions/` — `account-access`, `contestant-admin`, `identity-callback`, `send-email`, `support-notify`; every line the four mailing functions write is one JSON object, and every line of a served request carries its `project` (one `call` line per served request, one `mail` line per mail; never an address or a token). `support-notify` is called by the database alone (the `support_ticket_notify` trigger queues one `pg_net` request carrying only the ticket id), authenticated by a platform service-role key it compares in constant time (`verify_jwt = false`), and mails each opted-in project admin and the explicit contact one message of their own, with the reporter's address as Reply-To only when it is verified
 - **Auth**: cookie-based sessions; candidates authenticate via Supabase Auth, which sends no mail of its own (a no-op Send Email hook); an invitation is a row of `public.invitations` that promises a grant — `create_invitations` creates it and sends nothing, the `account-access` Edge Function mails a sign-in link, or a recovery link to a holder of a grant in the project or of any global grant or an account grant on the project's account, when one is asked for, and `claim_invitations` writes the promised grants for the signed-in user's own confirmed address, for a candidate or organization invitation only under a registration mode the project allows for that type; every mailed link opens the confirm page at `/auth/confirm`, which verifies it only when Continue is pressed and lands it in the app it was asked from, the Contestant App's or the Admin App's; a signed-in user with no password meets the set-password gate of the app they are in, the Contestant App's or the Admin App's, before any protected page, and the gate asks only an account whose address is confirmed; an account an identity provider made is asked for an address first; bank authentication via OpenID Connect (Idura), IdP settings in `.env`, completed by the `identity-callback` Edge Function, which answers the frontend server alone, proven by the shared `IDENTITY_CALLBACK_SERVER_SECRET`
 - **After a schema change**: `yarn db:types` regenerates `packages/supabase-types/`, and `yarn db:lint:sql` lints the applied database
 

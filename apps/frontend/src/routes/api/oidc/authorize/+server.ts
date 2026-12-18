@@ -5,7 +5,9 @@
  *
  * A sign-in skips steps 1 and 2 and names no type: it creates nothing, so neither the registration modes nor the answers lock refuse it, and `identity-callback` signs in only an account the identity already has. In step 5 it sets the intent cookie to `sign_in` and removes any type cookie; a registration removes any intent cookie.
  *
- * 1. The application settings are read anonymously at request time. A read that fails answers 503 `{ error: 'unavailable' }`.
+ * A request that names no project answers 404 before anything else.
+ *
+ * 1. The request's project's application settings are read anonymously at request time. A read that fails answers 503 `{ error: 'unavailable' }`.
  * 2. The type is checked against the registration matrix before anyone is sent to the provider, through `identityProviderEntityType` over `identityProviderEntityTypes`, the function the registration screen reads the types it offers from. A named type must be in that list; an absent one is taken only when the list holds exactly one. Anything else, and every type while answers are locked, answers 403 `{ error: 'mode_not_allowed' }`.
  * 3. The redirect the provider is given is this endpoint's own origin and the callback's path. Idura's signed request (JAR) is built here too, so its signing keys never reach the browser.
  * 4. The provider is asked to show its screens in the request's locale, `locals.currentLocale`, as `ui_locales`. The registration screen posts under its own locale's prefix, so that locale is the one the page was shown in.
@@ -28,6 +30,8 @@ import type { RequestEvent } from '@sveltejs/kit';
 const SIGN_IN_INTENT = 'sign_in';
 
 export async function POST({ cookies, fetch, locals, request, url }: RequestEvent): Promise<Response> {
+  const { projectId } = locals;
+  if (projectId === undefined) error(404);
   try {
     const body: unknown = await request.json().catch(() => error(400, 'The body must be JSON'));
     const fields: Record<string, unknown> = body && typeof body === 'object' ? (body as Record<string, unknown>) : {};
@@ -37,7 +41,7 @@ export async function POST({ cookies, fetch, locals, request, url }: RequestEven
 
     let entityType: string | undefined;
     if (!signIn) {
-      const dataProvider = createDataProvider({ fetch, client: createSupabaseAnonClient({ fetch }) });
+      const dataProvider = createDataProvider({ fetch, client: createSupabaseAnonClient({ fetch }), projectId });
       let settings: ContestantAppSettingsInput;
       try {
         settings = (await dataProvider.getAppSettings()) as ContestantAppSettingsInput;
@@ -71,9 +75,9 @@ export async function POST({ cookies, fetch, locals, request, url }: RequestEven
 
     return json({ authorizeUrl: result.authorizeUrl });
   } catch (e) {
-    // The endpoint's own 4xx contract must survive its own catch: `error()` THROWS, so an in-`try` `error(400, ...)` would otherwise be swallowed and re-reported as a 500. Do not simplify this back into the `console.error` below.
+    // The endpoint's own 4xx contract must survive its own catch: `error()` THROWS, so an in-`try` `error(400, ...)` would otherwise be swallowed and re-reported as a 500. Do not simplify this back into the `log.error` below.
     if (isHttpError(e)) throw e;
-    console.error('Failed to construct authorization request:', e);
+    log.error('Failed to construct authorization request', { err: e });
     return error(500, 'Failed to construct authorization request');
   }
 }

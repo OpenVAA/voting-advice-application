@@ -1,9 +1,9 @@
 /**
- * Whether a request names the project a deployment serves.
+ * Whether a request names the project a deployment pins: the single-mode rule of the served-project decision. Its one caller is `resolveServedProject` in `./servedProject.ts`, through which the three mailing functions, `account-access`, `send-email` and `contestant-admin`, apply it.
  *
  * Pure functions with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Functions and vitest.
  *
- * SHARED. The module lives in `functions/_shared/`, the directory for modules more than one function uses. `account-access` and `send-email` each serve the one project `PUBLIC_PROJECT_ID` names, by this one rule, and import it by relative path (`../_shared/deploymentProject.ts`).
+ * SHARED. The module lives in `functions/_shared/`, the directory for modules more than one function uses, and is imported by relative path (`./deploymentProject.ts`) from `servedProject.ts` alone.
  */
 
 import { isUuid } from './guards.ts';

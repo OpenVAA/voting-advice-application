@@ -17,11 +17,13 @@ import { getComponentContext } from '../component';
 import { getDataContext } from '../data';
 import { defineContext } from '../utils/defineContext';
 import { inheritContextMembers } from '../utils/inheritContextMembers';
+import { requirePageProjectId } from '../utils/pageProject';
 import { localStorageState } from '../utils/persistedState.svelte';
 import type { DynamicSettings } from '@openvaa/app-shared';
 import type { AnalyticsProjection } from '#lib/analytics/modes.ts';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type { FeedbackData } from '#lib/api/base/feedbackWriter.type.ts';
+import type { SupportOpenInput } from '#lib/support/openSupport.ts';
 import type { AppContext, AppType } from './appContext.type';
 import type { AppCustomization } from './appCustomization.type';
 import type { RouteBuilder } from './getRoute.svelte';
@@ -86,6 +88,8 @@ export class AppContextProvider implements AppContext {
 
   #openFeedbackModalValue = $state<(() => void) | undefined>(undefined);
 
+  #openSupportValue = $state<((input?: SupportOpenInput) => void) | undefined>(undefined);
+
   // See also the utility methods below. `localStorageState` is a rune-native `{ current, set, update }` persisted handle (no store-bridge wrapper needed).
   #userPreferences = localStorageState('appContext-userPreferences', {} as UserPreferences);
 
@@ -118,6 +122,7 @@ export class AppContextProvider implements AppContext {
   readonly appSettings!: AppContext['appSettings'];
   readonly appCustomization!: AppContext['appCustomization'];
   readonly openFeedbackModal!: AppContext['openFeedbackModal'];
+  readonly openSupport!: AppContext['openSupport'];
   readonly darkMode!: AppContext['darkMode'];
   readonly getRoute!: { readonly current: RouteBuilder };
   readonly surveyLink!: AppContext['surveyLink'];
@@ -181,6 +186,15 @@ export class AppContextProvider implements AppContext {
       },
       set(v: (() => void) | undefined) {
         self.#openFeedbackModalValue = v;
+      }
+    };
+
+    this.openSupport = {
+      get current() {
+        return self.#openSupportValue;
+      },
+      set(v: ((input?: SupportOpenInput) => void) | undefined) {
+        self.#openSupportValue = v;
       }
     };
 
@@ -292,7 +306,7 @@ export class AppContextProvider implements AppContext {
   sendFeedback = async (feedback: FeedbackData): Promise<DataApiActionResult> => {
     if (!browser) error(500, 'sendFeedback() called in a non-browser environment');
     // The guard above is what lets the `browser` arm be named here: the client is the tab's memoized one, and the writer around it exists for this submission only.
-    return createFeedbackWriter({ fetch, browser: true }).postFeedback(feedback);
+    return createFeedbackWriter({ fetch, browser: true, projectId: requirePageProjectId() }).postFeedback(feedback);
   };
 
   ////////////////////////////////////////////////////////////////////

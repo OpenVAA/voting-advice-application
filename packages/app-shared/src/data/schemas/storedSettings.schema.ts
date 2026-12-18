@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { LocalizedStringSchema } from './localizedString.schema';
+import { CONSENT_MODES, VISIT_ID_MODES } from '../../settings/analyticsSettings';
 import {
   canonicalMembersOf,
   CONTESTANT_EDITING_VALUES,
@@ -10,6 +11,7 @@ import {
   RESULTS_SECTIONS,
   SURVEY_PLACEMENTS
 } from '../../settings/dynamicSettings.type';
+import { MailSenderNameSchema } from '../../settings/mailSettings';
 
 /**
  * The stored form of `NotificationData`.
@@ -72,7 +74,7 @@ const ServedEntityTypesSchema = z
  *
  * ## Strict at EVERY level
  *
- * Strictness is a PER-OBJECT setting in zod and does not descend. This column nests objects three deep, as at `settings` -> `notifications` -> `contestantApp`, and four deep at `settings` -> `contestantApp` -> `servedEntityTypes` -> `candidate` and where a `results.cardContents` list holds a question object, so a top-level-only strict schema would parse an unknown key at any inner level with SUCCESS and silently strip it. Every object in this schema is therefore its own `z.strictObject`. `storedSettings.schema.test.ts` holds an unknown-key rejection case for the top level and for `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes` and `contestantApp.servedEntityTypes.candidate`.
+ * Strictness is a PER-OBJECT setting in zod and does not descend. This column nests objects three deep, as at `settings` -> `notifications` -> `contestantApp`, and four deep at `settings` -> `contestantApp` -> `servedEntityTypes` -> `candidate` and where a `results.cardContents` list holds a question object, so a top-level-only strict schema would parse an unknown key at any inner level with SUCCESS and silently strip it. Every object in this schema is therefore its own `z.strictObject`. `storedSettings.schema.test.ts` holds an unknown-key rejection case for the top level and for `notifications`, `notifications.contestantApp`, `analytics`, `mail`, `admin`, `contestantApp`, `contestantApp.servedEntityTypes` and `contestantApp.servedEntityTypes.candidate`.
  */
 export const StoredSettingsSchema = z.strictObject({
   survey: z
@@ -177,11 +179,36 @@ export const StoredSettingsSchema = z.strictObject({
     })
     .optional(),
   /**
-   * `analytics` is a dynamic setting stored in this column. Its one member, `trackEvents`, says whether usage events other than the identifier-free page-view count are collected; `trackingService.svelte.ts` reads it in its gate and `TermsOfUse.svelte` in its usage-data section. The analytics provider is server configuration and has no member here, so a stored row that names one fails this strict object at the path `analytics`, and the provider's partial-preserve parse drops the whole `analytics` member and keeps the sibling settings.
+   * `analytics` is a dynamic setting stored in this column, with four members:
+   *
+   * - `trackEvents` says whether usage events other than the identifier-free page-view count are collected; `trackingService.svelte.ts` reads it in its gate and `TermsOfUse.svelte` in its usage-data section.
+   * - `enabled` switches the project's analytics off entirely when `false`; absent, it is on.
+   * - `consentMode` and `visitIdMode` are the project's choice of the two modes; absent, the deployment's environment value applies.
+   *
+   * The analytics provider is server configuration and has no member here, so a stored row that names one fails this strict object at the path `analytics`. A refused member drops the whole `analytics` root under the provider's partial-preserve parse while its sibling settings survive, so the deployment's modes and the shipped tracking switch apply; a stored `enabled` that is not `true` still keeps the project's analytics off.
    */
   analytics: z
     .strictObject({
-      trackEvents: z.boolean().optional()
+      trackEvents: z.boolean().optional(),
+      enabled: z.boolean().optional(),
+      consentMode: z.enum(CONSENT_MODES).optional(),
+      visitIdMode: z.enum(VISIT_ID_MODES).optional()
+    })
+    .optional(),
+  /**
+   * `mail.senderName` is the display name the project's mail is to be sent under, checked by `isMailSenderName`. It is stored, answered to the mail functions by `account_access_mail_settings`, and set on the From header of every account and bulk mail of the project, with the deployment's one address; absent, the sender is that address alone.
+   */
+  mail: z
+    .strictObject({
+      senderName: MailSenderNameSchema.optional()
+    })
+    .optional(),
+  /**
+   * `admin.email` is the project's published contact, which takes precedence over the static `admin.email`. Anyone who reads the project's settings can read it. A project admin's opt-in to support notifications never publishes their address, so this object has no member for one.
+   */
+  admin: z
+    .strictObject({
+      email: z.email().optional()
     })
     .optional()
 });

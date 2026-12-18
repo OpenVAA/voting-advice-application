@@ -87,6 +87,22 @@ relies on an earlier sitting. Each step begins with the lines it needs; run them
 terminal. `LC_ALL=C` keeps every number and sort order independent of your workstation's locale. Give a
 time in UTC, in the form `date -u +%Y-%m-%dT%H:%MZ` prints.
 
+## The tenant zone
+
+`tenant_zone` adds the confirm page of every subdomain of a zone under `staging.openvaa.org` to
+the redirect allow list. It is unset in this root's tracked `terraform.tfvars`, so the list holds
+the two entries of the public origin. What the input adds, and the order in which the bootstrap
+root, the AWS root and this root take the same value, are in
+[`../../../README.md` § Tenant zone](../../../README.md#tenant-zone).
+
+## The default contact
+
+`mail_reply_to` is the deployment's default contact, set to its static `admin.email`: the module
+sends it to the Edge Functions as `MAIL_REPLY_TO`, the Reply-To of the mail of a project that has
+no explicit contact of its own. It is unset in this root's tracked `terraform.tfvars`, so such a
+project's mail has no Reply-To. See
+[Email § Sender and reply-to](https://openvaa.org/developers-guide/backend/email#sender-and-reply-to).
+
 ## Flow overview
 
 ```
@@ -931,8 +947,9 @@ of that file, a second plan, and the read-back. Part A is one sitting, then you 
 and C are the next sitting. The function secrets are `PUBLIC_PROJECT_ID`, `SITE_URL`,
 `FUNCTIONS_SECRET_KEY_NAME` and `FUNCTIONS_PUBLISHABLE_KEY_NAME` (the entries of the platform's
 secret and publishable key dictionaries the functions read, both `default` unless a rotation names
-another entry), when the root sets `smtp` the five `SMTP_` names, and when it sets
-`identity_provider` the six names `identity-callback` reads; their values go into the plan file and
+another entry), when the root sets `smtp` the five `SMTP_` names, when it sets `mail_reply_to` the
+name `MAIL_REPLY_TO`, and when it sets `identity_provider` the six names `identity-callback` reads;
+their values go into the plan file and
 into state, never into a paste. Apply the two `FUNCTIONS_*_KEY_NAME` secrets before deploying
 functions code that reads them: until both exist, such a function answers 500.
 

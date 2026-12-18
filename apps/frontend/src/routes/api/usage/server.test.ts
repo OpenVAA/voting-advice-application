@@ -11,7 +11,9 @@ import { POST } from './+server';
  * The load-bearing assertion is the one over what the endpoint reads. It may read the request and the server's origin and nothing else, so an event whose client address, cookies and every other member throw must still be answered.
  */
 
-const handleUsageRequest = vi.hoisted(() => vi.fn<(request: Request, origin: string) => Promise<number>>());
+const handleUsageRequest = vi.hoisted(() =>
+  vi.fn<(request: Request, origin: string, projectId: string | undefined) => Promise<number>>()
+);
 
 vi.mock('#lib/server/analytics/runtime.ts', () => ({ handleUsageRequest }));
 
@@ -23,13 +25,16 @@ const ROUTES_ROOT = path.resolve(HERE, '..', '..');
 /** The origin the test server is reached on. */
 const ORIGIN = 'http://127.0.0.1:4173';
 
+/** The project the request was resolved to. */
+const PROJECT = '00000000-0000-0000-0000-0000000000c1';
+
 /** The members of the event the endpoint is allowed to read. */
-const READABLE_MEMBERS = new Set<PropertyKey>(['request', 'url']);
+const READABLE_MEMBERS = new Set<PropertyKey>(['request', 'url', 'locals']);
 
 /**
- * Build the event the endpoint receives. Every member other than the request and the URL throws when read, so a read of anything else fails the test.
+ * Build the event the endpoint receives. Every member other than the request, the URL and the locals throws when read, and so does every member of the locals but the request's project, so a read of anything else fails the test.
  *
- * @returns The event, the request inside it, and the names of the members that were read.
+ * @returns The event, the request inside it, and the names of the members and of the locals' members that were read.
  */
 function eventWith() {
   const request = new Request(`${ORIGIN}${RELAY_PATH}`, {
@@ -42,9 +47,16 @@ function eventWith() {
     url: new URL(`${ORIGIN}${RELAY_PATH}`),
     getClientAddress: () => '203.0.113.77',
     cookies: {},
-    locals: {}
+    locals: new Proxy({ projectId: PROJECT } as Record<string, unknown>, {
+      get(target, key) {
+        localsRead.push(key);
+        if (key !== 'projectId') throw new Error(`The endpoint read the locals member ${String(key)}.`);
+        return target[key];
+      }
+    })
   };
   const read = new Array<PropertyKey>();
+  const localsRead = new Array<PropertyKey>();
   const event = new Proxy(members, {
     get(target, key) {
       read.push(key);
@@ -52,7 +64,7 @@ function eventWith() {
       return target[key as string];
     }
   }) as unknown as Parameters<typeof POST>[0];
-  return { event, request, read };
+  return { event, request, read, localsRead };
 }
 
 beforeEach(() => {
@@ -69,19 +81,20 @@ describe('POST /api/usage', () => {
     expect(await response.text()).toBe('');
   });
 
-  it('passes the request and the origin of the URL, and nothing else', async () => {
+  it("passes the request, the origin of the URL and the request's project, and nothing else", async () => {
     handleUsageRequest.mockResolvedValue(204);
     const { event, request } = eventWith();
     await POST(event);
-    expect(handleUsageRequest).toHaveBeenCalledExactlyOnceWith(request, ORIGIN);
+    expect(handleUsageRequest).toHaveBeenCalledExactlyOnceWith(request, ORIGIN, PROJECT);
   });
 
-  it('reads only the request and the URL of the event', async () => {
+  it("reads only the request, the URL and the locals' project of the event", async () => {
     handleUsageRequest.mockResolvedValue(204);
-    const { event, read } = eventWith();
+    const { event, read, localsRead } = eventWith();
     const response = await POST(event);
     expect(response.status).toBe(204);
     expect(new Set(read)).toEqual(READABLE_MEMBERS);
+    expect(new Set(localsRead)).toEqual(new Set(['projectId']));
   });
 
   it('control: an event that throws on its client address and its cookies throws when they are read', () => {

@@ -32,6 +32,7 @@ import { permHideHeroTemplate } from './e2e/perm/perm-hide-hero';
 import { permHideIfMissingAnswersTemplate } from './e2e/perm/perm-hide-if-missing-answers';
 import { permIdentityProviderTemplate } from './e2e/perm/perm-identity-provider';
 import { permInteractiveInfoTemplate } from './e2e/perm/perm-interactive-info';
+import { permLocaleSubsetTemplate } from './e2e/perm/perm-locale-subset';
 import { permLocalizationPositiveTemplate } from './e2e/perm/perm-localisation-positive';
 import { permMissingNominationsTemplate } from './e2e/perm/perm-missing-nominations';
 import { permNotLocated2e2cgTemplate } from './e2e/perm/perm-not-located-2e2cg';
@@ -119,6 +120,9 @@ export const BUILT_IN_TEMPLATES: Record<string, Template> = {
   // Closed-project perm: leaves its project with open_for_voters = false. Distinct externalIdPrefix 'e2e-perm-closed-project-'.
   'perm-closed-project': permClosedProjectTemplate,
 
+  // Locale-subset perm: questions written in chosen locales only, read while the spec changes the E2E project's offered locales. Distinct externalIdPrefix 'e2e-perm-locale-subset-'.
+  'perm-locale-subset': permLocaleSubsetTemplate,
+
   // Hosted-project smoke dataset: 1001 candidates and 1001 nominations in one project, no auth user. Prefix 'smoke_'.
   smoke: smokeTemplate,
 
@@ -164,6 +168,7 @@ export { permHideHeroTemplate } from './e2e/perm/perm-hide-hero';
 export { permHideIfMissingAnswersTemplate } from './e2e/perm/perm-hide-if-missing-answers';
 export { permIdentityProviderTemplate } from './e2e/perm/perm-identity-provider';
 export { permInteractiveInfoTemplate } from './e2e/perm/perm-interactive-info';
+export { permLocaleSubsetTemplate } from './e2e/perm/perm-locale-subset';
 export { permLocalizationPositiveTemplate } from './e2e/perm/perm-localisation-positive';
 export { permMissingNominationsTemplate } from './e2e/perm/perm-missing-nominations';
 export { permNotLocated2e2cgTemplate } from './e2e/perm/perm-not-located-2e2cg';

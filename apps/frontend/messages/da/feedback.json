@@ -1,16 +1,17 @@
 {
   "feedback": {
     "description": {
+      "counter": "Tegn tilbage: {remaining}",
       "label": "Yderligere kommentarer",
       "placeholder": "Yderligere kommentarer eller forslag"
     },
     "emailIntro": "Hvis du ønsker det, kan du også kontakte os via e-mail på",
     "error": {
-      "emailIntro": "Vi beder dig sende din feedback via e-mail ved at klikke på knappen nedenfor. Enhver tekst, du allerede har skrevet, medsendes automatisk.",
+      "emailIntro": "Du kan kopiere det, du har skrevet, og sende det til os via e-mail i stedet. En lang besked kan blive forkortet i e-mailen, så indsæt den kopierede tekst i den.",
       "emailSubject": "Feedback: {appName}",
       "message": "Beklager, der opstod en fejl under afsendelse af din feedback."
     },
-    "popupTitle": "Vil du vurdere Valgtesten?",
+    "popupTitle": "Vil du vurdere {appName}?",
     "rating": {
       "label": "Samlet vurdering af appen",
       "valueLabel": [

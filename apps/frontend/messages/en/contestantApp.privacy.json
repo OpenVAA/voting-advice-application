@@ -2,6 +2,7 @@
   "contestantApp.privacy": {
     "acceptTermsFirst": "Accept the terms of use to continue.",
     "shortTitle": "Privacy",
+    "supportTickets": "When you contact support, your message is stored with the reply address you give and whether it is the address of your account, the details listed in the form, your browser’s identification, your account if you are signed in, and the candidate or party you were editing. The administrators and editors of this application read it. Its personal details are erased 180 days after the message has been resolved.",
     "title": "Privacy and terms of use"
   }
 }

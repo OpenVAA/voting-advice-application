@@ -18,6 +18,13 @@ Registration with the identity provider is offered for each entity type the proj
 
 The setting alone decides what is offered: when it allows the mode and the identity provider is not configured, the flow fails closed at `/api/oidc/authorize`.
 
+### Per project
+
+Bank-ID identification is enabled per project, by that project's stored `registrationModes`: there is no separate switch. The server enforces it as well as the screens. `/api/oidc/authorize` answers `mode_not_allowed` before anyone is sent to the provider, and `identity-callback` asks the database's `identity_provider_entity_types` for the project named in the request before it touches any account, registering only a type in its answer. One identity provider, configured for the deployment (see [Configuration](#configuration)), serves every project that enables the mode. Two things follow from this:
+
+- Removing `identity_provider` from a project's `registrationModes` stops new registrations through the provider, not sign-ins. A sign-in creates nothing and only signs in an account the identity already has, so an account the provider made keeps its way back in.
+- Nothing ties the setting to whether the deployment has an identity provider configured. A project that enables the mode on a deployment without one offers a flow that fails.
+
 ## Signing in
 
 The login screen, `/contestant/login`, offers "Sign in with Bank ID" after "Sign in with email" while the identity provider's mode is in the `registrationModes` of at least one served entity type, as `identityProviderSignInOffered(settings)` in `registrationOffer.ts` answers. It is offered while `access.contestantEditing` is `'locked'` too, and when no type allows the mode, because a sign-in creates nothing: a user who registered with the identity provider, and has no confirmed address yet, always has a way back in.

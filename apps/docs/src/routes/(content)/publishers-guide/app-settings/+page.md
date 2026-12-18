@@ -193,3 +193,17 @@ What the login page offers follows the `registrationModes` of the served types:
 Settings related to collecting data about how voters use the app. See [What data should be collected from voters’ use of the VAA?](/publishers-guide/preparing/what-data-should-be-collected).
 
 - `trackEvents`: Whether usage events other than the anonymous page-view count are collected. By default, voters are asked for their consent first, and their events are collected only if they grant it. The analytics provider is chosen by the server configuration, not by this setting, and without a provider nothing is collected. Default: `false`.
+
+### `admin`
+
+The project's contact address, shown to voters, candidates and parties as the address to write to with feedback and for support.
+
+- `email`: The project's explicit contact address. It is shown in the feedback form and in the contact support links of the Voter, Contestant and Admin Apps, and any visitor can read it, so store only an address you are ready to publish. Without it, the deployment's address in the static settings (`admin.email`) is shown. Not defined by default.
+
+Support requests that voters, candidates and administrators send with the apps' support form are stored for the project and listed on the Admin App's Support page. Who is mailed about a new one:
+
+- **The `email` above**, when it is set, receives a notice of every new support request.
+- **Project administrators who opt in.** An administrator with a direct admin grant on the project switches on "Email me about new tickets" on the Support page, and from then on receives a notice of every new support request, until they switch it off or lose the grant. Opting in never publishes the administrator's address: it is never shown to visitors or sent to a browser, and the contact shown is still the `email` above or the deployment's address.
+- **Nobody else.** A project with neither an `email` nor an opted-in administrator receives no notice, and its support requests wait on the Support page, marked as having no recipient. At most ten notices are sent per project per hour; the requests beyond them wait on the Support page, and the next notice says how many are waiting.
+
+Each recipient gets a notice of their own, in the project's default language, with a link to the request. A reply to the notice goes to the sender only when the sender was signed in and gave their own account address; otherwise the notice shows the address the sender typed, marked as not verified, and a reply must be written to it by hand. See [User support](/publishers-guide/after-publishing-the-vaa/user-support) for what a support request stores.

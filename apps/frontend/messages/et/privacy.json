@@ -47,6 +47,7 @@
       "denied": "Ma ei soovi, et minu andmeid kogutakse",
       "granted": "Jah, luban andmete kogumise"
     },
+    "supportTickets": "Kui võtad toega ühendust, salvestatakse sinu sõnum koos sinu antud vastamisaadressiga ja teabega, kas see on sinu konto aadress, vormis loetletud andmete, sinu brauseri tunnuse ja, kui oled sisse logitud, sinu kontoga. Seda loevad rakenduse administraatorid ja toimetajad. Selle isikuandmed kustutatakse 180 päeva pärast sõnumi lahendamist.",
     "title": "Privaatsus",
     "trackingOptOut": {
       "label": "Ära kogu kasutusandmeid selle kohta, kuidas ma rakendust kasutan"

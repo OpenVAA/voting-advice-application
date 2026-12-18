@@ -2,6 +2,7 @@ import { ENTITY_TYPE } from '@openvaa/data';
 import type { Id } from '@openvaa/core';
 import type { EntityType } from '@openvaa/data';
 import type { LocalizedString } from '../data/localized.type';
+import type { ConsentMode, VisitIdMode } from './analyticsSettings';
 import type { ContestantEditing, RegistrationMode, ServedEntityType } from './contestantAppSettings';
 
 /**
@@ -337,10 +338,35 @@ export type DynamicSettings = {
    */
   analytics: {
     /**
-     * Whether usage events other than the identifier-free page-view count are collected. The analytics provider, the consent mode and the visit-id mode are deployment configuration of the server and are not settings.
+     * Whether usage events other than the identifier-free page-view count are collected. The analytics provider is deployment configuration of the server and is not a setting.
      */
     trackEvents: boolean;
+    /**
+     * Whether the project collects analytics at all. When `false`, nothing of the project is sent to the analytics provider, the page-view count included. A project stores it in its settings; the shipped value is `true`.
+     */
+    enabled: boolean;
+    /**
+     * The project's consent mode, one of `CONSENT_MODES`. A project stores it in its settings; absent, the deployment's environment value applies.
+     */
+    consentMode?: ConsentMode;
+    /**
+     * The project's visit-id mode, one of `VISIT_ID_MODES`. A project stores it in its settings; absent, the deployment's environment value applies.
+     */
+    visitIdMode?: VisitIdMode;
   };
+  /**
+   * Settings related to the mail the project sends.
+   */
+  mail: {
+    /**
+     * The display name the project's mail is to be sent under, checked by `isMailSenderName`. A project stores it in its settings, `account_access_mail_settings` answers it to the mail functions, and they set it on the From header of every account and bulk mail of the project, with the deployment's one address; absent, the sender is that address alone.
+     */
+    senderName?: string;
+  };
+  /**
+   * The project's public contact. When the project stores an explicit contact, the data provider sets this member per request and its `email` replaces the static `admin.email`; with no explicit contact the member is absent and the static address applies. A project admin who opted in to support-ticket notifications is never placed here.
+   */
+  admin?: { email: string };
 };
 
 /**

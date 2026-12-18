@@ -6,6 +6,24 @@ As described earlier, it’s best to have a plan for or preferably a dedicated p
 
 With voters, there’s less need for such support but you’d be well advised to monitor the feedback sent by users to find out if they’re having any issues with the VAA.
 
+## Support requests sent from the apps
+
+Voters, candidates and administrators can ask for help from inside the apps: from the Voter App's menu, the Contestant App's Help page and its sign-in and error screens, the Admin App's sign-in screens and the error page. The request is stored for the project and answered with a short reference the sender can quote. Your administrators and editors read the requests on the Admin App's Support page, mark them resolved or as spam, and delete them. Who is mailed about a new request is set as described in [Application settings § `admin`](/publishers-guide/app-settings#admin). If sending fails, the sender can copy the message or email it to the project's published contact address instead.
+
+A support request stores:
+
+- the message, at most 4,000 characters, and the category the sender chose;
+- the reply address the sender typed, if any, and whether it is the sender's own confirmed account address;
+- the sender's account, if they were signed in, and, in the Contestant App, the candidate or party they were editing;
+- the details the form lists before sending: which app, the page (its route, never its full address), the language, the application's version, the screen size, the time, the elections and constituencies the sender had chosen, an error page's status, which screen had failed, the last few errors the application had reported, and whether the sender was signed in and had set a password;
+- the browser's identification.
+
+It never stores the voter's answers or matches, the page's full address or a network address. A sender who files too many requests in a short time is asked to try again later.
+
+**Who reads it.** The project's administrators and editors, on the Support page; the notice mailed for a new request goes to the recipients described in the settings.
+
+**How long it is kept.** An open request is kept until it is resolved. The message, the reply address, the browser's identification, the details and the links to the sender's account and to the candidate or party of a request resolved or marked as spam are erased 180 days after it was resolved; its reference, category, status and times remain, with whether the reply address had been verified. Deleting a request on the Support page removes it at once, and deleting the project removes all of its requests. The apps' privacy pages say the same to voters and candidates.
+
 The developer you’re working with should also keep an eye on the application logs and performance.
 
 The operator's procedure for the candidate application period, including the Admin App tools support uses and how errors are read, is on the [Contestant App launch](/developers-guide/deployment/contestant-app-launch#incident-errors-and-support) page.

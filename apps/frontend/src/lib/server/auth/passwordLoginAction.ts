@@ -1,15 +1,16 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
-import { passwordLogin } from '#lib/auth/index.ts';
+import { passwordLogin, readSessionGrants } from '#lib/auth/index.ts';
+import { localizeHref } from '#lib/i18n/routing.ts';
 import { buildRoute, safeRedirectTarget } from '#lib/routes/index.ts';
 import { withdrawLogoutDeadline } from '#lib/server/auth/logoutDeadline.ts';
 import type { RequestEvent } from '@sveltejs/kit';
-import type { ADMIN_GRANTS, CONTESTANT_GRANTS } from '#lib/auth/index.ts';
+import type { ADMIN_GRANTS, CONTESTANT_GRANTS, PasswordLoginContext } from '#lib/auth/index.ts';
 
 /**
  * Build the `default` form action of an app's password sign-in page: sign a user in with the posted email address and password, and redirect.
  *
- * The action calls the shared password sign-in helper once and does nothing else before that call. The helper signs in, then claims the user's invitations and refreshes the session when a grant was written, and only then reads the session and applies its grant gate to the grants that reach this project, so a grant the claim wrote counts and a grant in another project does not. The helper is handed this request's own auth surface, which is what puts the session cookies on this action's response; a nested API route's `Set-Cookie` headers do not propagate back to the browser, and the redirect to the app's protected home does not work without them. The claim and the read of the grants run on one data writer built for this request, on the first call that needs it.
+ * The action calls the shared password sign-in helper once and does nothing else before that call. The helper signs in, then claims the user's invitations and refreshes the session when a grant was written, and only then reads the session and applies its grant gate to the grants that reach this project, so a grant the claim wrote counts and a grant in another project does not. On a request with no project the helper claims nothing and applies the gate to the verified session's grants in every project; the named-project handle then admits the caller only to a project their grants reach. The helper is handed this request's own auth surface, which is what puts the session cookies on this action's response; a nested API route's `Set-Cookie` headers do not propagate back to the browser, and the redirect to the app's protected home does not work without them. The claim and the read of the grants run on one data writer built for this request, on the first call that needs it.
  *
  * Once the helper has admitted the session, and before the redirect, the action withdraws every count of the logout modal the request carries, so that no count a closed tab left can end the session it has signed in. A refusal keeps the count: a refused sign-in leaves a session the request already held as it was, and the request hook ends that session at the browser's next request once the count has run out.
  *
@@ -50,8 +51,12 @@ export function passwordLoginAction({
       context: {
         auth: locals.supabase.auth,
         getSession: locals.safeGetSession,
-        claimInvitations: () => requestWriter().claimInvitations(),
-        getProjectGrants: () => requestWriter().getProjectGrants()
+        ...(locals.projectId === undefined
+          ? projectlessAdmission(locals)
+          : {
+              claimInvitations: () => requestWriter().claimInvitations(),
+              getProjectGrants: () => requestWriter().getProjectGrants()
+            })
       },
       email: data.get('email') as string,
       password: data.get('password') as string,
@@ -60,8 +65,41 @@ export function passwordLoginAction({
     });
     if (!outcome.ok) return fail(outcome.status, { status: outcome.status });
     withdrawLogoutDeadline(event);
-    // The override target stays interpolated rather than built: `buildRoute` resolves a NAMED route from the route map, and a validated `redirectTo` is an arbitrary relative path with no name. The leading `/{locale}/` is what keeps the result same-origin, so the validator above must run first and its rejection must fall through to the named home route.
-    const homeRoute = buildRoute({ route: home, locale: locals.currentLocale });
-    return redirect(303, redirectTo ? `/${locals.currentLocale}/${redirectTo}` : homeRoute);
+    const target = redirectTo && localizedAppPath(redirectTo, locals.currentLocale);
+    if (target) return redirect(303, target);
+    return redirect(303, buildRoute({ route: home, locale: locals.currentLocale }));
+  };
+}
+
+/** A path rooted at a single `/`: neither a protocol-relative `//host` nor a `/\host`, which browsers read as one. */
+const ROOTED_PATH = /^\/(?![/\\])/;
+
+/**
+ * A validated `redirectTo` as a same-origin path in a locale. It is a relative path with no route name, so it is localized directly rather than built by `buildRoute`.
+ *
+ * `localizeHref` returns an href that is not a path unchanged, so containment is checked here on both the rooted input and the localized output, whatever the validator admits.
+ * @param redirectTo - The validated value.
+ * @param locale - The locale to localize it in.
+ * @returns The path, or `undefined` when it would not stay a same-origin path.
+ */
+function localizedAppPath(redirectTo: string, locale: string): string | undefined {
+  const href = `/${redirectTo}`;
+  if (!ROOTED_PATH.test(href)) return undefined;
+  const target = localizeHref(href, { locale });
+  return ROOTED_PATH.test(target) ? target : undefined;
+}
+
+/**
+ * The claim and the grant read of a sign-in on a request with no project (the central host before a project is named): no invitation is claimed, and admission is decided from the verified session's grant claim alone, which reads no project data.
+ * @param locals - The request's locals.
+ * @returns The two members of the admission context.
+ */
+function projectlessAdmission(locals: App.Locals): Pick<PasswordLoginContext, 'claimInvitations' | 'getProjectGrants'> {
+  return {
+    claimInvitations: async () => ({ claimed: [], skipped: [] }),
+    getProjectGrants: async () => {
+      const { session } = await locals.safeGetSession();
+      return session ? readSessionGrants(session) : [];
+    }
   };
 }

@@ -1,6 +1,7 @@
 -- Feedback table: anonymous voter feedback submissions
 --
 -- At least one of rating or description must be present (CHECK constraint).
+-- The `enforce_feedback_shape` trigger caps the rating, the description, the url and the user agent of a new row and clamps its client date; stored rows are as they were written.
 -- No UPDATE policy -- feedback is immutable after insert.
 -- RLS policies are in 302-rls.sql.
 -- Rate limiting trigger prevents spam (5 requests per 5 minutes per IP). It counts on `feedback:` keys of `private.access_throttle` (506-invitation-rpcs.sql) and keeps each address only until the next feedback after its window has ended.
@@ -8,7 +9,7 @@
 --
 -- `project_id` is nullable and its foreign key is ON DELETE SET NULL, so feedback outlives the project it is about. The two go together: SET NULL into a NOT NULL column would make the project delete fail.
 --
--- The `enforce_feedback_project` trigger requires `project_id` at insert time. The API roles have no feedback UPDATE policy, so for them a NULL project arises only through ON DELETE SET NULL; the service role and the owner can still write one by UPDATE.
+-- The `enforce_feedback_project` trigger requires `project_id` at insert time and refuses an archived project. The API roles have no feedback UPDATE policy, so for them a NULL project arises only through ON DELETE SET NULL; the service role and the owner can still write one by UPDATE.
 --
 -- A null project_id makes the project-scoped predicates of `admin_select_feedback` and `admin_delete_feedback` (302-rls.sql) null, so each carries a second disjunct that admits a global-scope grant holder when `project_id IS NULL`. Only such a holder can read or delete an orphaned row.
 --------------------------------------------------------------------------------
@@ -69,7 +70,7 @@ FROM
 CREATE TABLE public.feedback (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   project_id uuid REFERENCES public.projects (id) ON DELETE SET NULL,
-  -- 1 to 5 in the feedback components; the database does not check the range.
+  -- 1 to 5; enforce_feedback_shape refuses another value in a new row.
   rating integer,
   description text,
   -- When the voter sent the feedback, as the client reports it; `created_at` is when the row was stored.
@@ -129,11 +130,11 @@ FROM
   authenticated;
 
 --------------------------------------------------------------------------------
--- A feedback row must name its project when inserted
+-- A feedback row must name a project that is not archived when inserted
 --
--- The INSERT policies are `WITH CHECK (true)`, so this trigger is what refuses a NULL `project_id`, for every caller. It is INSERT-only because the foreign key's ON DELETE SET NULL is itself an UPDATE, which an UPDATE guard would refuse. A NULL project therefore still arises through ON DELETE SET NULL, and through an UPDATE by the service role or the owner; the API roles have no feedback UPDATE policy.
+-- The INSERT policies are `WITH CHECK (true)`, so this trigger is what refuses a NULL `project_id` (23502) and a project whose lifecycle status is `archived` (OV105), for every caller. A suspended project still takes feedback. SECURITY DEFINER because `public.projects` has no anon policy; the function reads one status and returns no row data. It is INSERT-only because the foreign key's ON DELETE SET NULL is itself an UPDATE, which an UPDATE guard would refuse. A NULL project therefore still arises through ON DELETE SET NULL, and through an UPDATE by the service role or the owner; the API roles have no feedback UPDATE policy. A project that does not exist is left to the foreign key.
 --------------------------------------------------------------------------------
-CREATE OR REPLACE FUNCTION public.enforce_feedback_project () RETURNS TRIGGER LANGUAGE plpgsql SECURITY INVOKER
+CREATE OR REPLACE FUNCTION public.enforce_feedback_project () RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = '' AS $$
 BEGIN
@@ -145,10 +146,72 @@ BEGIN
             COLUMN = 'project_id';
   END IF;
 
+  IF EXISTS (SELECT 1 FROM public.projects p WHERE p.id = NEW.project_id AND p.status = 'archived') THEN
+    RAISE EXCEPTION 'The project is archived and takes no feedback'
+      USING ERRCODE = 'OV105';
+  END IF;
+
   RETURN NEW;
 END;
 $$;
 
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.enforce_feedback_project ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
 CREATE TRIGGER enforce_feedback_project
 BEFORE INSERT ON public.feedback FOR EACH ROW
 EXECUTE FUNCTION public.enforce_feedback_project ();
+
+--------------------------------------------------------------------------------
+-- A new feedback row is bounded
+--
+-- Refuses a rating outside 1 to 5 (23514) and a description over 4,000 characters, a url over 256 characters (it holds the page's route id) and a user agent over 512 characters (22023); a client `date` more than a day from the time of the insert is stored as that time. INSERT-only, so the rows stored before it are as they were written; the columns carry no CHECK for the same reason. It runs as the inserting role: it reads nothing but the new row.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.enforce_feedback_shape () RETURNS TRIGGER LANGUAGE plpgsql
+SET
+  search_path = '' AS $$
+BEGIN
+  IF NEW.rating IS NOT NULL AND NEW.rating NOT BETWEEN 1 AND 5 THEN
+    RAISE EXCEPTION 'A feedback rating is from 1 to 5'
+      USING ERRCODE = 'check_violation',
+            SCHEMA = 'public',
+            TABLE = 'feedback',
+            COLUMN = 'rating';
+  END IF;
+
+  IF char_length(NEW.description) > 4000 THEN
+    RAISE EXCEPTION 'A feedback description is at most 4000 characters' USING ERRCODE = '22023';
+  END IF;
+
+  IF char_length(NEW.url) > 256 THEN
+    RAISE EXCEPTION 'A feedback url is at most 256 characters' USING ERRCODE = '22023';
+  END IF;
+
+  IF char_length(NEW.user_agent) > 512 THEN
+    RAISE EXCEPTION 'A feedback user agent is at most 512 characters' USING ERRCODE = '22023';
+  END IF;
+
+  IF NEW.date NOT BETWEEN now() - interval '1 day' AND now() + interval '1 day' THEN
+    NEW.date := now();
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+-- Not an RPC. A trigger fires whatever EXECUTE its function carries, so nothing is lost by revoking it from the API roles.
+REVOKE
+EXECUTE ON FUNCTION public.enforce_feedback_shape ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+CREATE TRIGGER enforce_feedback_shape
+BEFORE INSERT ON public.feedback FOR EACH ROW
+EXECUTE FUNCTION public.enforce_feedback_shape ();

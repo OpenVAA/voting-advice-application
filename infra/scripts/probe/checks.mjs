@@ -10,7 +10,7 @@
 
 /** @type {Array<{ name: string, source: string, run: (expected: object, responses: object) => { pass: true } | { pass: false, finding: string } }>} */
 export const CHECKS = [
-  /** The served `max_rows` is a number equal to `api.max_rows` of the JSON and to `pageSize`. */
+  /** The served `max_rows` is a number equal to `api.max_rows` of the JSON and to the frontend's `SUPABASE_PAGE_SIZE`. */
   {
     name: 'api.max-rows',
     source: 'management',
@@ -19,18 +19,18 @@ export const CHECKS = [
       if (json !== pageSize)
         return {
           pass: false,
-          finding: `hosted-settings.json sets max_rows ${json} but staticSettings.ts sets pageSize ${pageSize}, so no served value can agree with both`
+          finding: `hosted-settings.json sets max_rows ${json} but SUPABASE_PAGE_SIZE is ${pageSize}, so no served value can agree with both`
         };
       const served = responses.management.postgrest.max_rows;
       if (typeof served !== 'number')
         return {
           pass: false,
-          finding: `the served max_rows is ${jsonType(served)}, not the number ${json} that hosted-settings.json and pageSize give`
+          finding: `the served max_rows is ${jsonType(served)}, not the number ${json} that hosted-settings.json and SUPABASE_PAGE_SIZE give`
         };
       if (served !== json)
         return {
           pass: false,
-          finding: `the served max_rows is ${served}, not the ${json} that hosted-settings.json and pageSize give`
+          finding: `the served max_rows is ${served}, not the ${json} that hosted-settings.json and SUPABASE_PAGE_SIZE give`
         };
       return { pass: true };
     }
@@ -73,7 +73,7 @@ export const CHECKS = [
       ]);
     }
   },
-  /** `uri_allow_list` is exactly the string the module builds: the origin followed by each of the JSON's `redirect_callback_paths`, joined by commas, in order and without spaces. */
+  /** `uri_allow_list` is exactly the string the module builds: the origin, and then `https://*.<tenant_zone>` when the root sets a tenant zone, each followed by each of the JSON's `redirect_callback_paths`, joined by commas, in order and without spaces. */
   {
     name: 'auth.redirects',
     source: 'management',
@@ -421,12 +421,19 @@ function hookCheck(switchedOn, switchName, enabledField, group, served) {
   return verdict(Object.keys(group).map((key) => compare(key, served[key], group[key], JSON_FILE)));
 }
 
-/** The served redirect allow list against the exact string the module builds from the origin and the paths. */
+/** The origins a sign-in link may redirect to, in the order the module sends them: the public origin, then any one label under the tenant zone when the root sets one. */
+function redirectOrigins(expected) {
+  return expected.tenantZone === null
+    ? [expected.publicOrigin]
+    : [expected.publicOrigin, `https://*.${expected.tenantZone}`];
+}
+
+/** The served redirect allow list against the exact string the module builds: each redirect origin followed by each path, origin by origin. */
 function redirectCheck(expected, served) {
-  const built = expected.redirectPaths.map((p) => `${expected.publicOrigin}${p}`);
+  const built = redirectOrigins(expected).flatMap((origin) => expected.redirectPaths.map((p) => `${origin}${p}`));
   const want = built.join(',');
   if (served === want) return { pass: true };
-  const list = 'the list the module builds from public_origin and redirect_callback_paths';
+  const list = 'the list the module builds from public_origin, tenant_zone and redirect_callback_paths';
   if (typeof served !== 'string')
     return { pass: false, finding: `uri_allow_list is ${typed(served)}, expected ${list}` };
   const entries = served.split(',');

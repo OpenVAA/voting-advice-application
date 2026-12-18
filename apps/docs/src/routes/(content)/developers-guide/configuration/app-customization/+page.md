@@ -14,7 +14,7 @@ Each project's customization is one JSON value in the `customization` column of 
 The stored shape is `StoredCustomizationSchema` in [`storedCustomization.schema.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/app-shared/src/data/schemas/storedCustomization.schema.ts):
 
 - `publisherName`: a localized string, an object keyed by locale.
-- `publisherLogo`, `poster`, `contestantPoster`: images, stored as paths in the `public-assets` storage bucket.
+- `publisherLogo`, `poster`, `contestantPoster`: images, stored as paths in the `public-assets` storage bucket. `publisherLogo` is the project's logo, shown in the app's header; without it the OpenVAA logo is shown.
 - `translationOverrides`: an object from translation key to localized string.
 - `contestantAppFAQ`: a list of `{ question, answer }` entries, each a localized string.
 
@@ -23,6 +23,8 @@ The stored shape is `StoredCustomizationSchema` in [`storedCustomization.schema.
 The Supabase data provider reads the column for the configured project, validates it against the schema and keeps only the members that pass. It then picks each localized string in the current locale and turns each image path into a public URL in the `public-assets` bucket. The result has the frontend type `AppCustomization` ([`appCustomization.type.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/src/lib/contexts/app/appCustomization.type.ts)).
 
 The root layout loads the customization before anything else, because its translation overrides replace the matching built-in translations. [Translations and overrides](/developers-guide/localization/translations-and-overrides) covers the overrides.
+
+Every message is overridable per project through `customization.translationOverrides`: the app looks a message up in the project's overrides first and in the built-in translations second, and the deployment's own message layer only changes the built-in translations. The account mails, sent by the `account-access` Edge Function, read their texts from the same place. They take the app name (`dynamic.appName`) and every override whose key starts with `accountAccess.` from the project's `translationOverrides`, through the database function `account_access_mail_settings`.
 
 ## Editing it
 

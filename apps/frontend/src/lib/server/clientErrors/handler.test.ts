@@ -237,6 +237,33 @@ describe('a burst', () => {
   });
 });
 
+describe("the request's project", () => {
+  const PROJECT = '00000000-0000-0000-0000-0000000000c1';
+
+  it('names the project on the report line and on the drop-count line', async () => {
+    let dropped = 1;
+    const limiter: TokenBucket = { take: () => true, takeDropped: () => dropped-- };
+    const lines = new Array<string>();
+    const status = await handleClientError(
+      { request: post(CLEAN_REPORT), origin: ORIGIN, projectId: PROJECT },
+      { limiter, write: (line) => lines.push(line), build: BUILD, now: () => T }
+    );
+    expect(status).toBe(204);
+    const [dropLine, reportLine] = lines.map((line) => JSON.parse(line));
+    expect(dropLine.attributes).toEqual({ dropped: 1, project: PROJECT });
+    expect(reportLine.attributes).toMatchObject({ project: PROJECT, build: BUILD });
+  });
+
+  it('names no project for a request with none', async () => {
+    const lines = new Array<string>();
+    await handleClientError(
+      { request: post(CLEAN_REPORT), origin: ORIGIN, projectId: undefined },
+      { limiter: OPEN_BUCKET, write: (line) => lines.push(line), build: BUILD, now: () => T }
+    );
+    expect(JSON.parse(lines[0]).attributes).not.toHaveProperty('project');
+  });
+});
+
 describe('the forward', () => {
   /**
    * Run the handler with a recording `write` and a recording `forward`.

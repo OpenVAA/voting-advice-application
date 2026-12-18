@@ -15,7 +15,7 @@ Accesses the `AppContext` and the `FeedbackWriter` api.
 
 - `canSubmit`: Bind to this to know whether the feedback can be submitted, i.e. the user has entered something. Default: `false`
 - `status`: Bind to this to access the status of the feedback form. Default: `'default'`
-- `submit`: Submit the feedback or close the modal if it's already been submitted.
+- `submit`: Submit the feedback, or close the form once it has been sent or sending failed, without sending again.
 - `reset`: Reset the form so that if the user opens it again, they can fill new feedback. You should call this when closing any modal containing the feedback.
 
 ### Callback Props
@@ -23,6 +23,10 @@ Accesses the `AppContext` and the `FeedbackWriter` api.
 - `onCancel`: Called when the user clicks the cancel button or the submit button again after submitting or an error, indicating that the form should close.
 - `onError`: Called when there is an error sending the feedback.
 - `onSent`: Called when the feedback is successfully sent.
+
+### Accessibility
+
+The description has a visible label, a limit of 4,000 characters and a counter of the characters left that describes it. Sending and sent are announced in a polite status region. When sending fails or does not finish within five seconds, the form shows a `SendFallback` at once: an alert that takes focus, the text in a readonly field, a Copy button and an email link whose body begins with the rating and the text. A submission of the form never navigates.
 
 ### Tracking events
 
@@ -47,6 +51,7 @@ Accesses the `AppContext` and the `FeedbackWriter` api.
   import { onDestroy } from 'svelte';
   import { Button } from '#lib/components/button/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
+  import { SendFallback } from '#lib/dynamic-components/sendFallback/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { getEmailUrl } from '#lib/utils/email.ts';
   import type { FeedbackProps } from './Feedback.type';
@@ -63,13 +68,17 @@ Accesses the `AppContext` and the `FeedbackWriter` api.
   }: FeedbackProps = $props();
 
   /**
-   * The delay for autoclosing the modal after it's been submitted.
+   * How long a send may take before the form shows the error state.
    */
   const ERROR_TIMEOUT = 5000;
   /**
    * The maximum rating for the feedback form with the minimum being 1.
    */
   const MAX_RATING = 5;
+  /**
+   * The most characters the description takes.
+   */
+  const DESCRIPTION_MAX = 4000;
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -80,57 +89,74 @@ Accesses the `AppContext` and the `FeedbackWriter` api.
   // appSettings is a reactive accessor — read via ctx.X, never destructure.
   const appSettings = $derived(ctx.appSettings);
 
+  const id = $props.id();
+
   ////////////////////////////////////////////////////////////////////
   // Handle feedback submission
   ////////////////////////////////////////////////////////////////////
 
   let description = $state('');
-  let errorTimeout: NodeJS.Timeout | undefined;
   let rating: number | undefined = $state(undefined);
   // svelte-warning: accepted — `variant` only seeds whether the textarea starts expanded; focus toggles the local state from then on.
   // svelte-ignore state_referenced_locally
   let textareaExpanded = $state(variant === 'default');
   let zeroInput: HTMLInputElement | undefined = $state();
+  /** Counts the sends, so that the settlement of a send the form no longer waits for changes nothing. */
+  let attempt = 0;
+  let errorTimeout: ReturnType<typeof setTimeout> | undefined;
 
-  onDestroy(clearErrorTimeout);
+  onDestroy(() => {
+    attempt++;
+    clearErrorTimeout();
+  });
 
   $effect(() => {
     canSubmit = status !== 'sending' && (rating != null || !!description);
   });
 
   /**
-   * Submit the feedback or close the modal if it's already been submitted.
+   * Submit the feedback, or close the form once it has been sent or sending failed, without sending again.
    */
-  export async function submit() {
-    if (status === 'sent' || status === 'error') onCancel?.();
+  export async function submit(): Promise<void> {
+    if (status === 'sent' || status === 'error') {
+      onCancel?.();
+      return;
+    }
+    if (status === 'sending') return;
     // Set the user preference so that we won't ask for feedback again.
     setFeedbackStatus('received');
     status = 'sending';
-    sendFeedback({ description, rating }).then((res) => {
-      if (res?.type !== 'success') {
-        track('feedback_error', { rating });
-        status = 'error';
-        onError?.();
-        return;
-      }
+    const current = ++attempt;
+    const timedOut = new Promise<'timeout'>((resolve) => {
+      errorTimeout = setTimeout(() => resolve('timeout'), ERROR_TIMEOUT);
+    });
+    let sent: boolean;
+    try {
+      const result = await Promise.race([sendFeedback({ description, rating }), timedOut]);
+      sent = result !== 'timeout' && result?.type === 'success';
+    } catch {
+      sent = false;
+    } finally {
       clearErrorTimeout();
+    }
+    if (current !== attempt) return;
+    if (sent) {
       track('feedback_sent', { rating });
       status = 'sent';
       onSent?.();
-    });
-    // Only wait for sending to succeed for `ERROR_TIMEOUT` ms
-    errorTimeout = setTimeout(() => {
-      if (status !== 'sent') {
-        status = 'error';
-        onError?.();
-      }
-    }, ERROR_TIMEOUT);
+    } else {
+      track('feedback_error', { rating });
+      status = 'error';
+      onError?.();
+    }
   }
 
   /**
    * Reset the form so that if the user opens it again, they can fill new feedback. You should call this when closing any modal containing the feedback.
    */
   export function reset() {
+    attempt++;
+    clearErrorTimeout();
     rating = undefined;
     description = '';
     status = 'default';
@@ -142,21 +168,27 @@ Accesses the `AppContext` and the `FeedbackWriter` api.
    */
   function clearErrorTimeout() {
     if (errorTimeout) clearTimeout(errorTimeout);
+    errorTimeout = undefined;
   }
 
   /**
-   * Construct an email link with the subject and body of the email.
+   * Handle a submission of the form: never navigate, and send when there is something to send.
    */
-  function getErrorEmail() {
-    return getEmailUrl({
-      subject: t('feedback.error.emailSubject', { appName: t('dynamic.appName') }),
-      to: appSettings.admin.email,
-      body: description ?? ''
-    });
+  function onsubmit(event: SubmitEvent): void {
+    event.preventDefault();
+    if (canSubmit) submit();
   }
+
+  const emailSubject = $derived(t('feedback.error.emailSubject', { appName: t('dynamic.appName') }));
+  const ratingLines = $derived(
+    rating == null ? [] : [t('feedback.rating.valueLabel', { rating, ratingMax: MAX_RATING })]
+  );
+  const statusText = $derived(
+    status === 'sending' ? t('feedback.sending') : status === 'sent' ? t('feedback.thanks') : ''
+  );
 </script>
 
-<form data-testid="feedback-form" {...concatClass(restProps, 'grid justify-items-stretch gap-lg')}>
+<form data-testid="feedback-form" {onsubmit} {...concatClass(restProps, 'grid justify-items-stretch gap-lg')}>
   <!-- Rating -->
   <fieldset class="flex justify-center">
     <legend class="mb-md w-full text-center" class:sr-only={variant === 'compact'}>
@@ -188,49 +220,55 @@ Accesses the `AppContext` and the `FeedbackWriter` api.
     </div>
   </fieldset>
 
-  <!-- Description textarea -->
-  <!-- bind: keep — two-way DOM textarea bind:value={description}; description is $state('') -->
-  <textarea
-    bind:value={description}
-    onfocus={() => (textareaExpanded = true)}
-    disabled={status !== 'default'}
-    aria-label={t('feedback.description.label')}
-    data-testid="feedback-description"
-    class="textarea h-[1rem] w-full resize-none"
-    class:resize-y={textareaExpanded}
-    class:min-h-[6rem]={textareaExpanded}
-    placeholder={t('feedback.description.placeholder')}></textarea>
-
-  <!-- Email info and error -->
   {#if status !== 'error'}
+    <!-- Description textarea -->
+    <div class="gap-sm grid">
+      <label for="{id}-description">{t('feedback.description.label')}</label>
+      <!-- bind: keep — two-way DOM textarea bind:value={description}; description is $state('') -->
+      <textarea
+        bind:value={description}
+        id="{id}-description"
+        onfocus={() => (textareaExpanded = true)}
+        readonly={status !== 'default'}
+        maxlength={DESCRIPTION_MAX}
+        aria-describedby="{id}-counter"
+        data-testid="feedback-description"
+        class="textarea h-[1rem] w-full resize-none"
+        class:resize-y={textareaExpanded}
+        class:min-h-[6rem]={textareaExpanded}
+        placeholder={t('feedback.description.placeholder')}></textarea>
+      <p id="{id}-counter" class="text-secondary small-label mb-0 text-end">
+        {t('feedback.description.counter', { remaining: DESCRIPTION_MAX - description.length })}
+      </p>
+    </div>
+
+    <!-- Email info -->
     {#if variant !== 'compact' && appSettings.admin.email}
-      {@const mailto = getErrorEmail()}
       <p class="text-center">
         {t('feedback.emailIntro')}
-        <a href={mailto} target="_blank">{appSettings.admin.email}</a>.
+        <a href={getEmailUrl({ subject: emailSubject, to: appSettings.admin.email }).href}>{appSettings.admin.email}</a
+        >.
       </p>
     {/if}
   {:else}
-    <div class="gap-md grid">
-      <p class="text-warning mb-0 text-center">
-        {t('feedback.error.message')}
-        {#if appSettings.admin.email}
-          {t('feedback.error.emailIntro')}
-        {/if}
-      </p>
-      {#if appSettings.admin.email}
-        {@const mailto = getErrorEmail()}
-        <a href={mailto} target="_blank" class="bg-base-300 px-lg py-md justify-self-center rounded-full"
-          >{appSettings.admin.email}</a>
-      {/if}
-    </div>
+    <SendFallback
+      message={appSettings.admin.email
+        ? `${t('feedback.error.message')} ${t('feedback.error.emailIntro')}`
+        : t('feedback.error.message')}
+      text={description}
+      extra={ratingLines}
+      to={appSettings.admin.email}
+      subject={emailSubject}
+      messageLabel={t('feedback.description.label')} />
   {/if}
+
+  <p role="status" class="sr-only" data-testid="feedback-status">{statusText}</p>
 
   <!-- Actions -->
   {#if showActions}
     <div class="flex w-full flex-col items-center">
       <Button
-        onclick={submit}
+        type="submit"
         disabled={!canSubmit}
         variant="main"
         data-testid="feedback-submit"
@@ -243,6 +281,7 @@ Accesses the `AppContext` and the `FeedbackWriter` api.
               ? t('common.close')
               : t('feedback.send')} />
       <Button
+        type="button"
         onclick={() => onCancel?.()}
         disabled={status !== 'default'}
         color="warning"

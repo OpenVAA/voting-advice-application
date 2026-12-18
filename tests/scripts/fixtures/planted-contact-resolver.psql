@@ -1,0 +1,29 @@
+-- planted-contact-resolver.psql: a deliberately wrong public.project_admin_contact, for the red run of `support-tickets` only
+--
+-- It answers the address of the project's first opted-in admin, read through private.project_contact_recipients, and otherwise what the committed function answers: the project's explicit contact. That is the leak the `support-tickets` leak test exists to catch, so with this applied the test must fail, naming the place it found an address and never the address.
+--
+-- Never applied by tests/scripts/e2e-run.sh. Apply it by hand as the owner before the red run:
+--
+--   psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f tests/scripts/fixtures/planted-contact-resolver.psql
+--
+-- (on a host with no psql, through `docker exec -i <the stack's database container> psql -U postgres -v ON_ERROR_STOP=1`). Undo it after the run by applying the committed statement again, `CREATE OR REPLACE FUNCTION public.project_admin_contact` taken from apps/supabase/supabase/schema/512-project-settings-rpcs.sql, then compare `pg_get_functiondef('public.project_admin_contact(uuid)'::regprocedure)` with that statement's body. The file is named `.psql` so that `supabase test db` never runs it as a test.
+CREATE OR REPLACE FUNCTION public.project_admin_contact (p_project_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(
+    (
+      SELECT jsonb_build_object('email', r.address)
+      FROM unnest(private.project_contact_recipients(p_project_id)) WITH ORDINALITY AS r (address, position)
+      ORDER BY r.position
+      LIMIT 1
+    ),
+    (
+      SELECT jsonb_build_object('email', s.settings #>> '{admin,email}')
+      FROM public.app_settings s
+      WHERE s.project_id = p_project_id
+        AND jsonb_typeof(s.settings #> '{admin,email}') = 'string'
+        AND (s.settings #>> '{admin,email}') ~ '^([A-Za-z0-9_''+-]+\.)*[A-Za-z0-9_''+-]*[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$'
+        AND length(s.settings #>> '{admin,email}') <= 254
+    )
+  );
+$$;

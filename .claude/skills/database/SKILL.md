@@ -32,7 +32,7 @@ each. A count is a snapshot: re-run its command before relying on it.
   whether each invited entity is confirmed and which nominations it holds, `claim_invitations`
   fulfils, and an open candidate or organization invitation is honoured only under a registration mode
   its project allows for that type (RLS and Auth Patterns § 10)
-- 4 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `send-email`
+- 5 Edge Functions: `account-access`, `contestant-admin`, `identity-callback`, `send-email`, `support-notify`
 - Bulk import/delete RPCs with external_id-based idempotent upsert
 - 92 pgTAP files: 91 declare plans summing to 4139, and `00-helpers.test.sql` runs its smoke tests
   under `no_plan()` (87,068 lines in all; measured 2026-12-16, Phase 248 plan 248-06)
@@ -331,6 +331,100 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      project's `default_locale` to anon and authenticated (NULL for a missing project, whether or not the
      project is open): the frontend's one source of the project's default locale, since anon cannot read
      `public.projects`. No policy calls it.
+   - `project_for_host(host)` (`306-project-domains.sql`): the one lookup from a request's host to its
+     project, for anon and authenticated, since anon cannot read `public.project_domains`. It trims and
+     lower-cases its argument and strips the port and trailing dots itself. NULL alike for an unknown
+     host, an unverified host and a host of an archived project; a suspended project still resolves.
+     No policy calls it. `85-project-domains.test.sql`.
+   - `set_project_status(project_id, status)` (`510-tenancy-rpcs.sql`): the one writer of
+     `projects.status` for an API role, since the column is outside every column grant. `42501`
+     unless the caller holds `account.manage_projects` on the project's account; a project that does
+     not exist is `P0002` only for a holder of that permission at global scope and `42501` for
+     everyone else, so it is no existence oracle; `22023` for a NULL argument. Every transition is
+     allowed. Executable by `authenticated`, not by `anon`. `87-project-status.test.sql`.
+   - `set_project_features(project_id, features)` (`512-project-settings-rpcs.sql`): the one writer of
+     `projects.features` for an API role, under the same authority as `set_project_status`
+     (`account.manage_projects` on the project's account, so not a project admin; `P0002` only to a
+     global holder; `22023` for a NULL project id); a NULL list resets to the deployment default, a
+     malformed list is `23514`. `project_features(project_id)` answers the stored list, else
+     `deployment_settings.default_features`, else `{llm}`, to a holder of `project.read_structure`.
+     Each executable by `authenticated` alone. `93-project-features.test.sql`.
+   - `set_project_locales(project_id, locales, default_locale)` (`512-project-settings-rpcs.sql`): the
+     only writer of `projects.locales` after a project's creation, since the column is outside the
+     UPDATE column grant; it writes `locales` and `default_locale` together and nothing else, so a
+     localized value in a removed locale is kept, hidden. `42501` unless the caller holds
+     `project.edit_project_settings` on the project (its admins, its account's admins, a global admin;
+     not a project editor); `P0002` only to a global holder; `22023` for a NULL project or default;
+     `23514` for a list `projects_locales_check` refuses; a NULL list offers every supported locale.
+     Executable by `authenticated` alone. `project_locale_settings(project_id)` answers
+     `{defaultLocale, locales}` (a JSON null `locales` for no subset; SQL NULL for a missing project) to
+     anon, authenticated and the service role. Each change of either column, a direct `default_locale`
+     UPDATE included, is a `project.locales` audit row. `96-project-locales.test.sql`.
+   - The admin contact and the opt-in (`512-project-settings-rpcs.sql`, `112-admin-contact-opt-ins.sql`):
+     the project's public contact is its explicit `settings.admin.email`, answered by
+     `project_admin_contact(project_id)` (anon, authenticated, service role; NULL when absent or
+     malformed, so the caller falls back to the static `admin.email`). A project admin's opt-in
+     (`set_admin_contact_opt_in(project_id, opt_in)`, direct `(project, admin)` grant only, audited as
+     `contact.opt_in`) makes them a recipient of the project's support notifications and never
+     publishes their address: `private.project_contact_recipients(project_id)` is the only reader of an
+     admin's address, callable by the owner's definer code alone, and no public answer returns it. The
+     opt-in ends with the admin's last direct admin grant on the project, deleted or updated away
+     (trigger `end_admin_contact_opt_in` on `public.grants`). The opt-in has no UI; the admin writer's adapter
+     method is its only caller. `94-admin-contact.test.sql`.
+   - `create_project(account_id, name, default_locale, locales, subdomain)` (`510-tenancy-rpcs.sql`):
+     how an account admin or a global admin creates a project. `42501` unless the caller holds
+     `account.manage_projects` on the account, asked before existence, so an account that does not
+     exist is `P0002` only for a global holder. It writes nothing itself: one call of
+     `private.project_create` with a new id seeds the `projects` row (closed to voters, `active`),
+     its `app_settings` row holding only the deployment's `default_served_entity_types`, and, with a
+     subdomain, the primary host `<label>.<tenant zone>`. That function's refusals pass through:
+     `22023` blank name, `23514` locale list (the database checks only the shape of a locale code),
+     `23505` taken host, `OV101`/`OV102` label, `OV103` subdomain with no tenant zone. A NULL
+     subdomain writes no host. `private.project_create` checks no authority and is executable by no
+     API role; its other caller is the first-project step of the deployment bootstrap. `seed.sql`
+     and dev-seed's `ensureProject` create their projects with table writes, without the RPC.
+     `86-create-project.test.sql`.
+   - `get_user_projects()` (`511-access-rpcs.sql`): the projects the caller's grants reach by
+     `private.grant_reaches_project`, ordered by name, each with `project_id`, `account_id`, `name`,
+     `status` (archived and suspended included), `default_locale`, `role` (the widest reaching grant,
+     global > account > project > entity, admin > editor) and `permissions`, the verbs
+     `user_can('project', <id>, <verb>)` answers true for, computed set-based (a global, account or
+     project grant's whole row; an entity grant's `project.read_structure` only when its own row holds
+     it) and pinned equal to `user_can` per identity in `89-user-projects.test.sql`. `[]` for a caller
+     who reaches nothing. Executable by `authenticated` alone (anon and the service role have no caller).
+   - `admin_project_people(project_id, scope, offset, limit)` (`511-access-rpcs.sql`): a project's
+     own grants (its project-scope grants, admins included, and its entities' editor grants; never an
+     entity admin's grant, which the matrix makes inert and no one revokes, nor an account
+     or global grant that reaches it) with each holder's address, NULL on the placeholder domain, and
+     its unclaimed invitations under the invitation read map (a project admin's promise only to a holder
+     of `account.manage_admins` on the account), an expired one listed with `expired: true` because it
+     still holds `invitations_email_target_key` until deleted; never a code hash, a pending address or a
+     claimant.
+     Gate: `project.manage_editors` on the project, so a project editor and an entity editor are
+     `42501`; a project that does not exist is `P0002` only for a global holder; `22023` for a NULL
+     project or a scope other than `project`/`entity`. `scope` filters both lists, `limit` is clamped
+     to 1..200 (NULL 50), `offset` to 0 and up, and each list's `total` counts it before paging.
+     Executable by `authenticated` alone. `90-project-people.test.sql`.
+   - `admin_revoke_grant(project_id, grant_id)` (`511-access-rpcs.sql`): deletes one grant of the
+     project (project-scope on it, or entity-scope on one of its entities) under the invitation insert
+     map: an entity editor's grant with `project.edit_entities`, a project editor's with
+     `project.manage_editors`, a project admin's with `account.manage_admins` on the account; any other
+     shape is `42501` whoever asks. An account or global grant, or a grant of another project, is
+     `P0002` for a holder of any arm's permission (`project.edit_entities`, `project.manage_editors`,
+     `account.manage_admins` on the account) and `42501` for everyone else;
+     `22023` for a NULL argument. `OV106` when the caller's own revoked grant was what authorised the
+     call. Writes one `grant.revoke` audit row (actor, project, holder as subject, the grant's four
+     columns as details). Executable by `authenticated` alone. `91-revoke-grant.test.sql`.
+   - `admin_pending_tasks_across(project_ids, kind, search, offset, limit)` (`511-access-rpcs.sql`):
+     one page of pending tasks over every project (`project_ids` NULL) or a list, computed by one
+     query; the working set is the projects asked for where the caller holds `project.edit_entities`,
+     and any other project, listed or not, contributes nothing and raises nothing. Reply
+     `{ rows: [{ project_id, task }], total, projects: [{ id, name, default_locale, may_resolve_nominations, may_resolve_names }] }`,
+     `task` being exactly an `admin_pending_tasks` row, ordered `sort_at, kind, id` across projects,
+     `limit` clamped to 1..50. `22023` for an unknown kind, asked first. No election filter. Its body
+     is a copy of `admin_pending_tasks`' (§ 12), and `92-pending-tasks-across.test.sql` pins the two
+     equal per project (rows, order, total, every kind, a search, two offsets): change both together.
+     Executable by `authenticated` alone.
    - `storage_path_can(scope, project, type, id, verb)` and `storage_path_is_public(project, type, id)`:
      the storage authority and visibility questions, asked of a PATH.
    - Source: `apps/supabase/supabase/schema/301-auth-functions.sql`, `302-rls.sql`, `400-storage.sql`.
@@ -353,12 +447,14 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      refuses the caller. `private` is not an exposed schema; `anon`/`authenticated` keep USAGE + EXECUTE so
      policies (which run as the caller) can still call them. Always call them qualified (`private.x(...)`).
      `07-rpc-security.test.sql` § 8c holds three censuses of the definer functions left in `public`:
-     seven that `anon` can execute (`get_public_app_settings`, `project_default_locale`,
-     `project_open_for_voters`, `storage_path_can`, `storage_path_is_public`, `user_can`,
-     `user_has_account_grant`); for `authenticated`, seventeen: the same seven plus `admin_detach_entity_editor`,
-     `admin_get_nomination_panel`, `admin_pending_tasks`, `claim_invitations`,
-     `dismiss_contestant_notice`, `get_entity_basic_data`, `get_entity_nominations`,
-     `get_nomination_parent_options`, `get_user_project_grants` and `request_entity_name_change`; and twenty-three that `service_role` can
+     ten that `anon` can execute (`get_public_app_settings`, `project_admin_contact`, `project_default_locale`,
+     `project_for_host`, `project_locale_settings`, `project_open_for_voters`, `storage_path_can`, `storage_path_is_public`, `user_can`,
+     `user_has_account_grant`); for `authenticated`, thirty: the same ten plus `admin_detach_entity_editor`,
+     `admin_get_nomination_panel`, `admin_pending_tasks`, `admin_pending_tasks_across`, `admin_project_people`,
+     `admin_revoke_grant`, `claim_invitations`, `create_project`, `dismiss_contestant_notice`,
+     `get_entity_basic_data`, `get_entity_nominations`, `get_nomination_parent_options`,
+     `get_user_project_grants`, `get_user_projects`, `project_features`, `request_entity_name_change`,
+     `set_admin_contact_opt_in`, `set_project_features`, `set_project_locales` and `set_project_status`; and twenty-three that `service_role` can
      execute and neither API role can (`access_caller_take`, `admin_address_change_check`, `admin_audit_record`,
      `admin_contestant_account`, `admin_contestant_page`, `admin_identifier_reveal`, `admin_link_request`,
      `admin_request_notice_claim`, `delete_storage_object`, `email_confirmation_release`,
@@ -459,7 +555,14 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `app_settings` row is `'open'` (the default), `'nominationsLocked'` or `'locked'`, read by
      `private.project_contestant_editing(project_id)`: the stored word, `'open'` for no row, no key and
      any value that is not one of the three words as a JSON string, and `'locked'` for an id that names no
-     project. The key is parsed in one place, the IMMUTABLE invoker helper
+     project. **The lifecycle status overrides the settings**: for a project whose `projects.status`
+     is not `active` (`suspended` or `archived`), `project_open_for_voters` answers false whatever
+     `open_for_voters` says, `private.project_contestant_editing` answers `'locked'`,
+     `private.project_contestant_app_closed` answers true, and `storage_path_can` refuses an
+     entity-scope write (it reads the status inline, as it reads the setting). So anon reads nothing
+     of the project, the entity's own editor writes nothing (`OV002`), no invitation is honoured and
+     the identity provider registers no one, while project-scope writers still write. A status change
+     never writes `open_for_voters`. `87-project-status.test.sql`. The key is parsed in one place, the IMMUTABLE invoker helper
      `private.contestant_editing_in(settings)` (`106-app-settings.sql`), which every reader of it asks. The row is written under `project.edit_app_settings`, which ProjectEditor holds, so a
      project editor can lock and unlock. `@openvaa/app-shared` reads the same key
      (`getContestantEditing`, `CONTESTANT_EDITING`).
@@ -667,6 +770,25 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
        `REFUSAL_CODES.entityChanged`), and the data and admin writers match on the code alone, never on the message;
        each is asserted with `throws_ok(..., 'OV00n')`. A new refusal the app must recognise takes the
        next code.
+     - **The project-domain refusals take a block of their own, `OV101` to `OV104`**, all raised by the
+       triggers of `public.project_domains` (`306-project-domains.sql`) for every writer: `OV101` a
+       subdomain host that is not one lower-case DNS label under the tenant zone, `OV102` a reserved
+       label (`www`, `admin`, `auth`, `api`, `origin`, `mail`, or an entry of
+       `deployment_settings.reserved_subdomains`), `OV103` a subdomain host while the deployment has
+       no tenant zone (`validate_project_domain`), and `OV104` the primary host demoted directly,
+       moved away or deleted while its project has other hosts (`validate_project_domain`,
+       `enforce_project_domain_primary`). No adapter maps them yet. `85-project-domains.test.sql`.
+     - **`OV105` is a feedback row for an archived project**, raised by the `enforce_feedback_project`
+       trigger of `public.feedback` (`107-feedback.sql`, SECURITY DEFINER) for every writer. A
+       suspended project still takes feedback. No adapter maps it.
+       `34-feedback-project-guard.test.sql`.
+     - **`OV106` is a revocation of the grant that authorises it**, raised by `admin_revoke_grant`
+       (`511-access-rpcs.sql`) when the revoked grant is the caller's own and the arm's authority
+       question, asked again after the delete, is now false; the raise undoes the delete. A caller who
+       also holds a wider grant covering the call keeps the authority and may drop the narrower one.
+       Unreachable under today's matrix (no role revokes its own level), so
+       `91-revoke-grant.test.sql` proves it with `grant_role_permissions` replaced inside its
+       transaction. No adapter maps it yet.
      - **RLS refuses an UPDATE and a DELETE silently**, so the function reads the row count of each and
        raises `42501` on a shortfall. A function that writes under invoker rights and reports success
        must do the same.
@@ -1045,6 +1167,9 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       (with the party's own `entity_confirmed`), `unconfirmed` and `name-change`; plus `total`,
       `may_resolve_nominations` (`nomination.confirm`), `may_resolve_names`
       (`project.edit_entities`), `default_locale` and `elections`. Kinds 1 to 4 only over `private.nomination_writable`.
+      `admin_pending_tasks_across` (`511-access-rpcs.sql`, § 4) carries a copy of this body over many
+      projects, and `92-pending-tasks-across.test.sql` pins the two equal per project: a change to
+      the queue's rules is made in both.
     - **`admin_request_notice_claim(p_actor, p_project_id, p_batch_id, p_limit)`** (508, service role
       only): sets `mailed_at` on the unmailed notices `p_actor` decided in the batch for the oldest
       `p_limit` contestants (clamped to 1..100) and answers `{ contestants, remaining }`, each
@@ -1056,10 +1181,74 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
     - **pgTAP** `71-contestant-requests`, `72-admin-nomination-actions` and `73-admin-pending-tasks`;
       `07-rpc-security.test.sql` lists the new DEFINER functions in its census.
 
+13. **The audit log: two kinds of row, one writer for each** (`110-admin-audit-log.sql`, the policy in
+    `302-rls.sql`, the writer and its triggers in `511-access-rpcs.sql`; migration `00042`, see phase 266).
+    - **An entity row** (`entity_type` and `entity_id` set, a project always) records an administrator's
+      action on a contestant, one of the 23 actions of `admin_audit_log_action_check`. Its writers are
+      `private.audit_record` (the caller as actor) and `private.audit_record_as` (a named actor), in
+      `507`. `fields` holds column names.
+    - **A row without an entity** records an action on a project's people, the project, its hosts or its
+      settings, one of the fourteen actions of `admin_audit_log_scope_action_check` (`grant.*`,
+      `invitation.insert` / `.delete`, `project.create` / `.status`, `domain.*`, `settings.write`,
+      `customization.write`). Its one writer is `private.audit_append(p_actor, p_project_id,
+      p_account_id, p_action, p_fields, p_details, p_subject_user_id)`, SECURITY DEFINER with no
+      authority check, so EXECUTE is revoked from `PUBLIC`, `anon`, `authenticated` and `service_role`
+      by name. A row with no project is an account's (`account_id`) or the deployment's (neither).
+      `details` is a JSON object built from named columns and never holds an address.
+    - **Who reads** (one SELECT policy, four arms): an entity row with `project.edit_entities`; a project
+      row without an entity with `project.manage_editors` (so a project editor reads none: those rows
+      name who was given or lost access); an account's row with `account.manage_admins` on it; a row with
+      neither only a global admin. `anon` holds no privilege; `service_role` holds SELECT only.
+    - **What writes the rows without an entity.** Four AFTER triggers, each named `record_audit`, record
+      every write whichever path it takes (RPC, a direct write under RLS, the service role, the owner):
+      `projects` (`project.create`, `project.status`, `project.features`, `project.locales`), `project_domains` (`domain.insert`,
+      `domain.primary`, `domain.verify`, `domain.unverify`, `domain.delete`; a move to another project, a
+      new host or a new kind is a `domain.delete` on the old project and a `domain.insert` on the new),
+      `invitations` (`invitation.insert`, `invitation.delete`) and
+      `app_settings` (`settings.write`, `customization.write`, fields = the changed top-level keys). So a
+      project created through `create_project` leaves two `project.create` rows (the project's, and an
+      account's row with the project's id in `details` that outlives the project) and a `settings.write` row, and
+      so does `create_test_data()` in every pgTAP file: a test that counts a project's audit rows must
+      filter by `entity_id` or `action`. `claim_invitations` writes one `grant.claim` row per grant it
+      writes (none for an invitation whose grant the claimer already held), the claimer as actor and
+      subject, the invitation's and the grant's ids in `details`; `admin_revoke_grant` one `grant.revoke` row per
+      revocation, the caller as actor and the grant's holder as subject.
+    - **The actor** is `(SELECT auth.uid())`, never an argument or a row column: NULL for the service
+      role and the owner (dev-seed, the E2E helpers, the bootstrap), and NULL when the session names a
+      user that does not exist, so the log's foreign key never refuses a write.
+    - **No address.** `details` is built with `jsonb_build_object` from named columns, never
+      `to_jsonb(NEW)` or `row_to_json`; an invitation's row gives its id and promised grant only.
+    - **Cascades.** Every trigger whose row a project's cascade deletes returns without writing when the
+      project row is gone, so deleting a project or an account is never refused by the log.
+    - **pgTAP** `64-admin-audit-log` (entity rows) and `88-audit-scope` (the shape, the privileges, the
+      writer, each reader arm, one row per action through its real write path, the address rule and the
+      cascade).
+
+14. **Project administration, end to end (phase 266).** The authority to administer projects and their
+    people lives in three places, and nowhere in TypeScript. The access RPCs are in `511-access-rpcs.sql`
+    (`get_user_projects`, `admin_project_people`, `admin_revoke_grant`, `admin_pending_tasks_across`;
+    item 4 above), `create_project` and `set_project_status` in `510-tenancy-rpcs.sql`, and the
+    invitation insert/select/delete map in the policies of `305-invitations.sql`, which
+    `admin_revoke_grant` reuses for revocation. Every audit row without an entity is written by
+    `private.audit_append` or one of the four `record_audit` triggers in `511` (item 13); the read
+    policy's four arms are entity rows with `project.edit_entities`, project rows with
+    `project.manage_editors`, account rows with `account.manage_admins` on the account and rows with
+    neither for a global admin. `OV106` is the only new refusal code: the revoked grant was what
+    authorised the caller, and the delete is undone; under today's matrix no API caller can reach it, so
+    `91-revoke-grant.test.sql` proves it under a matrix replaced inside the test transaction.
+    `admin_pending_tasks_across` copies `admin_pending_tasks`' body, and `92-pending-tasks-across.test.sql`
+    pins the two equal per project: change both together. The operator scripts
+    `infra/scripts/grant-global-admin.sql` and `grant-project-admin.sql` write one `grant.assign` row per
+    new grant through `private.audit_append` (behind a `to_regprocedure` probe, NULL actor), asserted by
+    `infra/scripts/check-bootstrap.sh` assertions 11 to 13. The frontend reaches all of it through
+    eight `SupabaseAdminWriter` methods that map each SQLSTATE to a typed outcome; their live proof is
+    `apps/frontend/src/lib/api/adapters/supabase/adminWriter/supabaseAdminWriter.integration.test.ts`,
+    run by the CI job `dev-seed-integration` under `ADMIN_WRITER_INTEGRATION_REQUIRED=1`.
+
 ## Service Patterns
 
-1. **Edge Function pattern**: 4 Edge Functions in `apps/supabase/supabase/functions/`:
-   `account-access`, `contestant-admin`, `identity-callback` and `send-email`. No function decides authority in
+1. **Edge Function pattern**: 5 Edge Functions in `apps/supabase/supabase/functions/`:
+   `account-access`, `contestant-admin`, `identity-callback`, `send-email` and `support-notify`. No function decides authority in
    TypeScript and none reads the token's `grants` claim.
    - **A function that acts for a signed-in caller asks `public.user_can` through the caller's OWN
      token**, via `apps/supabase/supabase/functions/_shared/callerAuthority.ts`
@@ -1180,6 +1369,28 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      records is the verified caller; the body names none. Answers `{ ok: true, result }` or
      `{ ok: false, refused }` with 200, or a fixed error: 400 `bad-request`, 401
      `unauthenticated`, 403 `forbidden`, 405 `method-not-allowed`, 500 `internal`.
+   - `support-notify`: called by the DATABASE ALONE. The AFTER INSERT trigger `support_ticket_notify`
+     on `public.support_tickets` calls `private.support_notify_enqueue` (owner-only), which queues one
+     `pg_net` POST of `{"ticket_id": <uuid>}` (nothing else) to
+     `<storage_config.supabase_url>/functions/v1/support-notify`, 60 s timeout, with
+     `storage_config.secret_key` as `apikey` (an `sb_` key) or `Authorization: Bearer` (otherwise),
+     as `delete_storage_object` sends it; a missing row or a pg_net error is a WARNING and the ticket
+     is filed anyway. `config.toml` `[functions.support-notify] verify_jwt = false` (the key may be an
+     `sb_secret_` key, not a JWT); the function itself answers 401 before reading the body unless a
+     presented `apikey` or Bearer value equals, in constant time, one of `serviceRoleKeys()`
+     (`apps/supabase/supabase/functions/_shared/apiKeys.ts`: the configured secret key and the legacy `SUPABASE_SERVICE_ROLE_KEY` when
+     set and different). The flow is `apps/supabase/supabase/functions/support-notify/notify.ts` (`handleNotify(readBody, deps)`, every
+     effect injected, no Deno import): claim through `support_ticket_claim_notification`
+     (service_role only; `done` / `no-recipient` / `deferred` answered 200 as they are; `send` with
+     recipients, ticket and `waiting`), log bound to the claim's `project_id`, the served gate
+     (`servedProject`; not served -> `support_ticket_notification_failed`, 200 `not-served`), one
+     mail per recipient (`renderSupportTicketNotice`, the project's default locale, `To` that
+     recipient alone, `sendMail(mail, identity, { replyTo })` with the reporter's address only when
+     `reply_verified`, else `null`, which removes the identity's Reply-To), then
+     `support_ticket_notification_sent` when one mail was accepted, else
+     `support_ticket_notification_failed`. Answers `{ status }` with one word of
+     `NOTIFY_ANSWER_STATUSES`; one `call` line (its `operation` the word) and one `mail` line per
+     recipient (`mail: "support-ticket"`), never an address, the message or the reference.
 
 2. **Bulk import RPC**: `bulk_import(data jsonb)` processes collections in dependency order:
    elections -> constituency_groups -> constituencies -> organizations -> alliances -> factions
@@ -1317,7 +1528,10 @@ p_template_subject)` is SECURITY DEFINER (reads auth.users). For each user: look
      project it serves; a request for another is refused), `SITE_URL`, and `SMTP_HOST`,
      `SMTP_PORT` and `SMTP_FROM` to mail, plus the OPTIONAL `IDENTITY_MATCH_MASK`, read with a
      plain environment read and never through `requireEnv`: unset, empty or malformed is the
-     default mask (`apps/supabase/supabase/functions/_shared/identityMask.ts`). All four functions also require
+     default mask (`apps/supabase/supabase/functions/_shared/identityMask.ts`); `support-notify` -- the mode
+     variables (`PROJECT_RESOLUTION`, `PUBLIC_PROJECT_ID`, `ADMIN_ORIGIN`), `SITE_URL`, and `SMTP_HOST`,
+     `SMTP_PORT` and `SMTP_FROM` to mail, and `FUNCTIONS_SECRET_KEY_NAME` but no publishable key name
+     (it adds no `requireEnv` name of its own). The other four functions also require
      `FUNCTIONS_PUBLISHABLE_KEY_NAME` and `FUNCTIONS_SECRET_KEY_NAME`, read through `requireEnv` in
      `apps/supabase/supabase/functions/_shared/apiKeys.ts`: each names the entry of the platform's `SUPABASE_PUBLISHABLE_KEYS` /
      `SUPABASE_SECRET_KEYS` dictionary to use, with the legacy `SUPABASE_ANON_KEY` /
@@ -1499,7 +1713,8 @@ scalar-subquery form, or the common-column set. Those are review items, not gate
 - RLS policies: `apps/supabase/supabase/schema/302-rls.sql` (main), `303-column-grants.sql` (column restrictions), `400-storage.sql` (storage policies)
 - Auth hooks: `apps/supabase/supabase/schema/301-auth-functions.sql`
 - Validation triggers (nominations, entity immutability, entity type list, entity colour): `apps/supabase/supabase/schema/011-validation-functions.sql`
-- Edge Functions: `apps/supabase/supabase/functions/account-access/`, `apps/supabase/supabase/functions/contestant-admin/`, `identity-callback/`, `send-email/`
+- Edge Functions: `apps/supabase/supabase/functions/account-access/`, `apps/supabase/supabase/functions/contestant-admin/`, `identity-callback/`, `send-email/`, `apps/supabase/supabase/functions/support-notify/`
+- Support tickets: `apps/supabase/supabase/schema/113-support-tickets.sql` (the table), `513-support-ticket-rpcs.sql` (filing, queue, resolve, delete, purge, the notification trigger and claim); pgTAP `98-support-tickets.test.sql`, `99-support-queue.test.sql`
 - Bulk RPCs: `apps/supabase/supabase/schema/501-bulk-operations.sql`
 - pgTAP tests: `apps/supabase/supabase/tests/database/` (69 files, `00-helpers` through `63-candidate-mail-locale`)
 - Nominations: `apps/supabase/supabase/schema/104-nominations.sql` (table, triggers, the constraint trigger), `011-validation-functions.sql` (the matrix and the trigger functions), `301-auth-functions.sql` (the `private` guards), `302-rls.sql` (the policies), `503-entity-rpcs.sql` (`get_entity_nominations`, `get_nomination_parent_options`, `set_entity_nominations`, `private.nomination_writable`, and the six private write rules `nomination_list_checked`, `nomination_versions_checked`, `nomination_object_checked`, `parent_nomination_resolved`, `nomination_parent_target` and `nomination_change_raised`)

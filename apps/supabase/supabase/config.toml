@@ -19,13 +19,12 @@ extra_search_path = ["public", "extensions"]
 # The maximum number of rows returns from a view, table, or stored procedure. Limits payload size
 # for accidental or malicious requests.
 #
-# Supabase's default is 1000, and a response over the cap is truncated silently with HTTP 200 (measured:
-# an unpaged read of a Helsinki-sized constituency returned 1000 of 1510 nominations). The frontend's data
-# provider reads page by page, and its page size (`staticSettings.dataAdapter.pageSize`) must equal this
-# value. 50000 holds the largest Finnish election (municipal, ~39k nominations) in a single response.
-# ⚠ This file configures the LOCAL stack only. A hosted project takes the same value from group `api` of
-# infra/modules/supabase/hosted-settings.json, and the two must agree; see the hosted-settings page of the
-# deployment guide.
+# 50000 holds the largest Finnish election (municipal, ~39k nominations) in a single response.
+# Must equal the frontend's `SUPABASE_PAGE_SIZE` (apps/frontend/src/lib/api/adapters/supabase/pageSize.ts),
+# the page size of its paged reads, and the hosted `api.max_rows` in
+# infra/modules/supabase/hosted-settings.json, which Terraform writes to a hosted project. This file
+# configures the local stack only. `pageSize.parity.test.ts` and `yarn assert:hosted-settings-parity`
+# hold the three equal.
 max_rows = 50000
 
 [api.tls]
@@ -189,13 +188,19 @@ site_url = "http://127.0.0.1:5173"
 #    accepting `/fi/auth/confirm` and rejecting `/fi/en/auth/confirm`, `/fi/auth/confirm/extra`,
 #    `/fi/auth/evil` and `/`.
 #
-# Each pair of entries names the confirm page, `/auth/confirm`, which every mailed link opens, on one
-# dev-server port: 5173, then the port of each stack slot 1 to 9 (5173 + 10 * N). The first entry of a
-# pair is the base locale, which Paraglide serves unprefixed. The second is every other locale. Do NOT
-# replace any with a trailing wildcard, a prefix wildcard, a bare `**`, a host wildcard or a port
-# wildcard: those stop pinning the path suffix or the host and turn a closed redirect boundary into an
-# open one. The array stays on one line: scripts/lib/config-toml.mjs reads no multi-line value.
-additional_redirect_urls = ["https://127.0.0.1:3000", "http://localhost:5173/auth/confirm", "http://localhost:5173/*/auth/confirm", "http://localhost:5183/auth/confirm", "http://localhost:5183/*/auth/confirm", "http://localhost:5193/auth/confirm", "http://localhost:5193/*/auth/confirm", "http://localhost:5203/auth/confirm", "http://localhost:5203/*/auth/confirm", "http://localhost:5213/auth/confirm", "http://localhost:5213/*/auth/confirm", "http://localhost:5223/auth/confirm", "http://localhost:5223/*/auth/confirm", "http://localhost:5233/auth/confirm", "http://localhost:5233/*/auth/confirm", "http://localhost:5243/auth/confirm", "http://localhost:5243/*/auth/confirm", "http://localhost:5253/auth/confirm", "http://localhost:5253/*/auth/confirm", "http://localhost:5263/auth/confirm", "http://localhost:5263/*/auth/confirm"]
+# Every entry after the first names the confirm page, `/auth/confirm`, which every mailed link opens,
+# in two forms: the project's default locale, which is served unprefixed, and every other locale. The
+# `localhost` pairs are the dev server's own address: 5173, then the port of each stack slot 1 to 9
+# (5173 + 10 * N). The `*.localhost` pair is for any one-label subdomain of `localhost` on 5173, the
+# local equivalent of a deployment's tenant zone: `.` is a separator too, so the `*` in the host
+# stands for one label and `a.b.localhost` is not admitted. The scheme, the port and the path stay
+# pinned in every entry. The service matches the text of the URL and `?` is no separator, so the
+# `*.localhost` pair also admits `http://<host>?<text>.localhost:5173/auth/confirm`, which a browser
+# opens on `<host>`: the pair is not the boundary of a tenant host, and code that takes a redirect
+# target from a request checks its parsed host itself. Do NOT write a trailing wildcard, a prefix
+# wildcard, a bare `**`, a port wildcard or another host wildcard: those stop pinning the path suffix
+# as well. The array stays on one line: scripts/lib/config-toml.mjs reads no multi-line value.
+additional_redirect_urls = ["https://127.0.0.1:3000", "http://localhost:5173/auth/confirm", "http://localhost:5173/*/auth/confirm", "http://localhost:5183/auth/confirm", "http://localhost:5183/*/auth/confirm", "http://localhost:5193/auth/confirm", "http://localhost:5193/*/auth/confirm", "http://localhost:5203/auth/confirm", "http://localhost:5203/*/auth/confirm", "http://localhost:5213/auth/confirm", "http://localhost:5213/*/auth/confirm", "http://localhost:5223/auth/confirm", "http://localhost:5223/*/auth/confirm", "http://localhost:5233/auth/confirm", "http://localhost:5233/*/auth/confirm", "http://localhost:5243/auth/confirm", "http://localhost:5243/*/auth/confirm", "http://localhost:5253/auth/confirm", "http://localhost:5253/*/auth/confirm", "http://localhost:5263/auth/confirm", "http://localhost:5263/*/auth/confirm", "http://*.localhost:5173/auth/confirm", "http://*.localhost:5173/*/auth/confirm"]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
 # JWT issuer URL. If not set, defaults to the local API URL (http://127.0.0.1:<port>/auth/v1).
@@ -429,7 +434,9 @@ deno_version = 2
 
 [edge_runtime.secrets]
 # The entry names an environment variable and carries no value, so nothing secret enters git.
-# send-email requires this variable and refuses to run without it.
+# send-email, account-access, contestant-admin and support-notify read this variable in single
+# mode and answer their internal error without it; in host mode (PROJECT_RESOLUTION=host) they
+# do not read it.
 PUBLIC_PROJECT_ID = "env(PUBLIC_PROJECT_ID)"
 
 [functions.identity-callback]
@@ -443,6 +450,13 @@ verify_jwt = false
 # The gateway does not verify a JWT for this function. The function admits an anonymous caller
 # and makes its own checks of every request: the closed sign-up, the redirect allow list,
 # eligibility and the throttle.
+# `supabase functions deploy` reads this setting, so a deploy needs no flag for it.
+verify_jwt = false
+
+[functions.support-notify]
+# The gateway does not verify a JWT for this function. Its only caller, the database trigger,
+# presents the key `storage_config` holds, a secret key (`sb_secret_...`, not a JWT) on a
+# deployment; the function refuses every request that presents no service-role key itself.
 # `supabase functions deploy` reads this setting, so a deploy needs no flag for it.
 verify_jwt = false
 

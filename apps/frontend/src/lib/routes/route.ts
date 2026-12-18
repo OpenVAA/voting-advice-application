@@ -52,8 +52,12 @@ export const VOTER = '/(voters)';
 export const VOTER_LOCATED = `${VOTER}/(located)`;
 /** Root route id of the Admin App. */
 export const ADMIN = '/admin';
-/** Route-id prefix of the Admin App routes that require the admin role. */
-export const ADMIN_PROT = `${ADMIN}/${PROTECTED_GROUP}`;
+/**
+ * Route-id prefix of the Admin App routes that require the admin role.
+ *
+ * The optional `project` segment, admitted by the `uuid` matcher, names the project the Admin App serves on the central host. It is absent in `single` mode, where the project is the deployment's pinned one, so every URL there reads `/admin/<page>`.
+ */
+export const ADMIN_PROT = `${ADMIN}/[[project=uuid]]/${PROTECTED_GROUP}`;
 
 /**
  * True when `routeId` names a route inside the Voter App.
@@ -179,7 +183,8 @@ export const ROUTE = {
   AuthLogout: UNIVERSAL_API_ROUTES.logout,
 
   // Admin App
-  AdminAppHome: ADMIN,
+  /** The Admin App's home, the protected root. Built on a page whose URL names a project it keeps that project; built with none it is `/admin`. */
+  AdminAppHome: ADMIN_PROT,
   AdminAppJobs: `${ADMIN_PROT}/jobs`,
   AdminAppQuestionInfo: `${ADMIN_PROT}/question-info`,
   AdminAppArgumentCondensation: `${ADMIN_PROT}/argument-condensation`,
@@ -189,6 +194,8 @@ export const ROUTE = {
   AdminAppContestant: `${ADMIN_PROT}/contestants/[entityType=servedEntityType]/[entityId=uuid]`,
   /** The pending-tasks queue: requested parties and alliances, unconfirmed parties and nominations, and name changes that wait for an administrator, filtered, searched and paged by the address bar's query. */
   AdminAppPendingTasks: `${ADMIN_PROT}/pending-tasks`,
+  /** The support queue: the project's support tickets, filtered, searched and paged by the address bar's query, and one ticket opened from it. */
+  AdminAppSupport: `${ADMIN_PROT}/support`,
   /** The question list: the project's categories and questions, drafts included, with each question's answer counts, filtered by the address bar's query. */
   AdminAppQuestions: `${ADMIN_PROT}/questions`,
   /** A new question: its localized texts, type, choices, answer settings, category and scope. */

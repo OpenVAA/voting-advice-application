@@ -26,6 +26,7 @@ const DECLARED_ATTRIBUTES = [
   'deploy_branches',
   'hosted_zone_id',
   'domain',
+  'tenant_zone',
   'github_environment',
   'github_destroy_environment',
   'registry_name',

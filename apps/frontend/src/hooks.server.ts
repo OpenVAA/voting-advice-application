@@ -3,7 +3,8 @@ import { configureLogger, log } from '@openvaa/app-shared';
 import { redirect } from '@sveltejs/kit';
 import { sequence } from '@sveltejs/kit/hooks';
 import { logoutDeadlineHandle } from '#lib/auth/logoutDeadlineHandle.ts';
-import { getLocale } from '#lib/paraglide/runtime.js';
+import { HTML_DEFAULT_LOCALE_ATTRIBUTE, HTML_LOCALES_ATTRIBUTE } from '#lib/i18n/strategy.ts';
+import { getLocale, isLocale } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
 import {
   buildRoute,
@@ -14,13 +15,14 @@ import {
   resolveAppGate
 } from '#lib/routes/index.ts';
 import { analyticsConfigProblems } from '#lib/server/analytics/env.ts';
-import { basePrefixRedirectHandle } from '#lib/server/i18n/basePrefixRedirect.ts';
-import {
-  createProjectDefaultLocaleReader,
-  projectDefaultLocale,
-  projectDefaultLocaleHandle
-} from '#lib/server/i18n/projectDefaultLocale.ts';
+import { localePrefixRedirectHandle } from '#lib/server/i18n/localePrefixRedirect.ts';
+import { createProjectLocalesReader, projectLocales, projectLocalesHandle } from '#lib/server/i18n/projectLocales.ts';
+import { registerServerProjectStrategy } from '#lib/server/i18n/serverStrategy.ts';
+import { createServerLogSink, requestProject } from '#lib/server/logging/serverLogSink.ts';
 import { env as privateEnv } from '#lib/server/privateEnv.ts';
+import { namedProjectHandle } from '#lib/server/project/namedProjectHandle.ts';
+import { projectResolutionHandle } from '#lib/server/project/projectResolutionHandle.ts';
+import { projectResolution } from '#lib/server/project/resolution.ts';
 import { registerShutdownExit } from '#lib/server/shutdown/shutdownExit.ts';
 import { createInFlightCounter, registerShutdownLog } from '#lib/server/shutdown/shutdownLog.ts';
 import { missingRequiredEnv } from '#lib/server/startup/requiredEnv.ts';
@@ -34,12 +36,19 @@ import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks'
 
 // Configure the shared logger for the SSR module graph, once at server start and before any handler runs. `hooks.client.ts` makes the same call for the browser module graph, so both run at the same level.
 // Resolve, configure, then emit, in that order: the logger drops records while its threshold is still `'silent'`, so a problem reported before `configureLogger` would be lost.
+// The sink writes each record as one JSON line naming the project of the request being served, warnings and errors to the error stream.
 const { level: logLevel, problem: logLevelProblem } = resolveLogLevel(
   constants.PUBLIC_LOG_LEVEL,
   import.meta.env.DEV,
   constants.PUBLIC_DEBUG
 );
-configureLogger({ level: logLevel });
+configureLogger({
+  level: logLevel,
+  sink: createServerLogSink({
+    write: (line, level) => (level >= 40 ? process.stderr : process.stdout).write(line),
+    projectOf: requestProject
+  })
+});
 if (logLevelProblem) {
   // An unset variable falls back to its documented default and is reported at `info`; a value outside the vocabulary is a misconfiguration and is reported at `error`.
   const emit = logLevelProblem.reason === 'invalid' ? log.error : log.info;
@@ -54,10 +63,8 @@ for (const problem of analyticsConfigProblems) {
   log.error('The analytics configuration is unusable; no analytics events are sent.', { ...problem });
 }
 
-// The project id this server queries, published on the HTML root so a caller can observe it.
-// The value is already public: it carries the `PUBLIC_` prefix and ships in the client bundle. Publish no other variable here, and read this one only through `constants`.
-// `.trim().toLowerCase()` is the adapter's whole normalisation, so this equals the id every query is scoped by. The adapter's resolver is not called because it throws on an unusable value, which would turn every page render into a 500; such a value reaches the document as the empty string, which reads as a mismatch.
-const SERVED_PROJECT_ID = constants.PUBLIC_PROJECT_ID.trim().toLowerCase();
+// Paraglide's `custom-project` strategy decides each request's locale from the request's project.
+registerServerProjectStrategy();
 
 /** The requests this server is handling, read by the line it writes as it exits. */
 const inFlight = createInFlightCounter();
@@ -107,16 +114,52 @@ export const supabaseHandle: Handle = async ({ event, resolve }) => {
 };
 
 /**
+ * Fill the placeholders of the HTML root.
+ *
+ * Besides the request's locale, the root publishes three values, each public:
+ * - `data-project-id`, the request's project, so the E2E preflight can compare it with the project the suite seeds;
+ * - `data-default-locale` and `data-locales`, the project's default and offered locales, which the browser's locale strategy must read before Paraglide's first `getLocale()`; every page of the project already shows them.
+ *
+ * No other value may be published there. Only compiled locale codes are written into the two locale attributes.
+ *
+ * @param html - A chunk of the page.
+ * @param values - The request's locale, its project (a request with no project publishes the empty string) and the project's default and offered locales.
+ * @returns The chunk with `%lang%`, `%defaultLocale%`, `%locales%` and `%projectId%` replaced.
+ */
+export function renderHtmlRoot(
+  html: string,
+  values: { lang: string; projectId: string | undefined; defaultLocale: string; locales: ReadonlyArray<string> }
+): string {
+  return html
+    .replace('%lang%', values.lang)
+    .replace(
+      `${HTML_DEFAULT_LOCALE_ATTRIBUTE}="%defaultLocale%"`,
+      `${HTML_DEFAULT_LOCALE_ATTRIBUTE}="${isLocale(values.defaultLocale) ? values.defaultLocale : ''}"`
+    )
+    .replace(
+      `${HTML_LOCALES_ATTRIBUTE}="%locales%"`,
+      `${HTML_LOCALES_ATTRIBUTE}="${values.locales.filter(isLocale).join(',')}"`
+    )
+    .replace('%projectId%', values.projectId ?? '');
+}
+
+/**
  * Paraglide i18n middleware handler.
- * Sets `currentLocale` on `event.locals` and replaces `%lang%` and `%projectId%` in the HTML.
- * `app.html` declares both placeholders above `%sveltekit.body%`, so they arrive in the same chunk and one transform answers both.
+ * Sets `currentLocale` on `event.locals` and fills the placeholders of the HTML root with `renderHtmlRoot`: the locale, the request's project and the project's locale routing.
+ * `app.html` declares every placeholder above `%sveltekit.body%`, so they arrive in the same chunk and one transform answers all of them.
  * The request is resolved as it arrived: the `reroute` hook of `hooks.ts` already routes a localized path, and SvelteKit does not let a handler replace `event.request`.
  */
 const paraglideHandle: Handle = ({ event, resolve }) =>
   paraglideMiddleware(event.request, ({ locale }) => {
     event.locals.currentLocale = locale;
     return resolve(event, {
-      transformPageChunk: ({ html }) => html.replace('%lang%', locale).replace('%projectId%', SERVED_PROJECT_ID)
+      transformPageChunk: ({ html }) =>
+        renderHtmlRoot(html, {
+          lang: locale,
+          projectId: event.locals.projectId,
+          defaultLocale: event.locals.defaultLocale,
+          locales: event.locals.locales
+        })
     });
   });
 
@@ -127,7 +170,7 @@ const paraglideHandle: Handle = ({ event, resolve }) =>
  *
  * - The session is read only after a row has matched, so public voter pages make no session round trip.
  * - This is a session gate, not a role gate. Whether the signed-in user may act in the application is decided by that application's protected layout and form actions.
- * - Both redirect targets are built by `buildRoute` from a route key in the row, and Paraglide adds the locale prefix, as in the protected layouts' own login redirects.
+ * - Both redirect targets are built by `buildRoute` from a route key in the row, which adds the locale prefix, as in the protected layouts' own login redirects.
  */
 const appGateHandle: Handle = async ({ event, resolve }) => {
   const { url, route } = event;
@@ -161,10 +204,12 @@ const appGateHandle: Handle = async ({ event, resolve }) => {
 
 export const handle: Handle = sequence(
   inFlightHandle,
-  basePrefixRedirectHandle,
+  projectResolutionHandle,
   supabaseHandle,
   logoutDeadlineHandle((event) => event.locals.supabase.auth.signOut({ scope: 'local' })),
-  projectDefaultLocaleHandle,
+  namedProjectHandle,
+  projectLocalesHandle,
+  localePrefixRedirectHandle,
   paraglideHandle,
   appGateHandle
 );
@@ -186,7 +231,7 @@ export const handleError: HandleServerError = ({ kind, error }) => {
  * Start-up check of a production server.
  * Runs once, before the server answers its first request and after both dynamic environments are populated. It does nothing in development and during the build.
  * Refuses to start when a required variable is unset or invalid: it throws one error that names every such variable and prints no value.
- * A server that passes the check attaches the listeners that write one line as it exits, and reads its project's default locale before its first request. When `projects.default_locale` names a locale other than the build's base locale, it refuses to start too, with an error naming both locales and the remedy. One that refuses for an unset variable attaches nothing.
+ * A server that passes the check attaches the listeners that write one line as it exits. In `single` mode it then warms the pinned project's entry in the locale memo before its first request. In `host` mode there is no one project to read, so nothing is read: each request's project is read by the locale handle. One that refuses for an unset variable attaches nothing.
  * Such a server also arms the bounded exit, so work that outlives the drain, such as a render still waiting on the database, cannot keep the process alive until its container is killed.
  */
 export const init: ServerInit = async () => {
@@ -197,8 +242,7 @@ export const init: ServerInit = async () => {
 
   registerShutdownLog(inFlight);
   registerShutdownExit();
-  const reader = createProjectDefaultLocaleReader();
-  await projectDefaultLocale.resolve(reader);
-  const disagreement = projectDefaultLocale.disagreement(reader.projectId);
-  if (disagreement) throw new Error(disagreement);
+  const resolution = projectResolution();
+  if (resolution.mode !== 'single') return;
+  await projectLocales.resolve(createProjectLocalesReader(resolution.pinnedProjectId));
 };

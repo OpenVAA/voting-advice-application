@@ -47,6 +47,7 @@
       "denied": "I don’t want to share my data",
       "granted": "Yes, I agree to share my data"
     },
+    "supportTickets": "When you contact support, your message is stored with the reply address you give and whether it is the address of your account, the details listed in the form, your browser’s identification and, if you are signed in, your account. The administrators and editors of this application read it. Its personal details are erased 180 days after the message has been resolved.",
     "title": "Privacy",
     "trackingOptOut": {
       "label": "Do not collect usage data about my use of the application"

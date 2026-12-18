@@ -237,7 +237,15 @@ describe('account-access flow conformance', () => {
       expect(send).toMatch(/const \{ config, from \} = requireSmtpTransport\(\);/);
       expect(functionBody('requireSmtpTransport', MAILER_CODE)).toMatch(/from: configuredSender\(smtp\)/);
       expect(send).not.toContain('request');
-      expect(send).not.toMatch(/\b(cc|bcc|replyTo)\b/);
+      expect(send).not.toMatch(/\b(cc|bcc)\b/);
+    });
+
+    it("takes its From and Reply-To only from the project's identity on the configured sender", () => {
+      const send = functionBody('sendMail', MAILER_CODE);
+      expect(send).toMatch(/mailIdentity\(\{\s*smtpFrom: from,/);
+      expect(send).toMatch(/from: identity\.from,/);
+      expect(count(send, 'replyTo:')).toBe(1);
+      expect(send).toMatch(/\{ replyTo: identity\.replyTo \}/);
     });
   });
 
@@ -273,7 +281,7 @@ describe('account-access flow conformance', () => {
     }
 
     /** The arguments of every log call of the handler, with their string literals removed. */
-    const logArguments = Array.from(CODE.matchAll(/(?<![\w.])log\((.*)\);$/gm)).map((match) =>
+    const logArguments = Array.from(CODE.matchAll(/(?<![\w.])(?:log|requestLog)\((.*)\);$/gm)).map((match) =>
       match[1].replace(/'[^']*'/g, '')
     );
 
@@ -299,10 +307,10 @@ describe('account-access flow conformance', () => {
       for (const operation of ['request-link', 'request-recovery', 'confirm-address']) {
         expect(CODE.indexOf(`if (request.operation === '${operation}') {`), operation).toBeGreaterThan(blockStart);
       }
-      expect(CODE.indexOf("if (request.operation === 'code-sign-in') return codeSignIn(request);")).toBeGreaterThan(
-        blockStart
-      );
-      expect(CODE.indexOf('return await checkCode(request);')).toBeGreaterThan(blockStart);
+      expect(
+        CODE.indexOf("if (request.operation === 'code-sign-in') return codeSignIn(request, requestLog);")
+      ).toBeGreaterThan(blockStart);
+      expect(CODE.indexOf('return await checkCode(request, requestLog);')).toBeGreaterThan(blockStart);
       expect(branchOf('confirm-address')).not.toContain('access_caller_take');
       expect(functionBody('codeSignIn')).not.toContain('access_caller_take');
     });
@@ -323,13 +331,13 @@ describe('account-access flow conformance', () => {
       const failureStart = block.indexOf('if (error) {');
       expect(failureStart, 'the failure arm of the caller take was not found').toBeGreaterThan(-1);
       const failureArm = block.slice(failureStart, block.indexOf('}', failureStart));
-      expect(failureArm).toMatch(/(?<![\w.])log\(/);
+      expect(failureArm).toMatch(/(?<![\w.])requestLog\(/);
       expect(failureArm).toContain('return answer(INTERNAL_ERROR_BODY, 500);');
       expect(count(failureArm, 'return ')).toBe(1);
     });
 
     it('fails closed on a throw: one try covers the witness admission and the take, and its catch logs and answers 500 internal', () => {
-      const handler = functionBody('handleRequest');
+      const handler = functionBody('serveRequest');
       const tryStart = handler.indexOf('try {', handler.indexOf("req.headers.get('Authorization')"));
       const catchStart = handler.indexOf('} catch (error) {', tryStart);
       expect(tryStart, 'the try around the witness admission and the take was not found').toBeGreaterThan(-1);
@@ -337,7 +345,7 @@ describe('account-access flow conformance', () => {
       expect(guarded).toContain('admitWitness(parsed,');
       expect(guarded).toContain("'access_caller_take'");
       const catchArm = handler.slice(catchStart, handler.indexOf('\n  }\n', catchStart));
-      expect(catchArm).toMatch(/(?<![\w.])log\(/);
+      expect(catchArm).toMatch(/(?<![\w.])requestLog\(/);
       expect(catchArm).toContain('return answer(INTERNAL_ERROR_BODY, 500);');
       expect(count(catchArm, 'return ')).toBe(1);
     });
@@ -378,12 +386,16 @@ describe('account-access flow conformance', () => {
   });
 
   describe('the project', () => {
-    it('reads nothing from its environment but the deployment’s project, the site, the mail transport and the platform’s address', () => {
+    it('reads nothing from its environment but the platform’s address: the mode, the project, the site and the Admin App’s origin are the shared served-project decision’s', () => {
       const literalReads = Array.from(CODE.matchAll(/Deno\.env\.get\(\s*'([A-Z0-9_]+)'\s*\)/g)).map(
         (match) => match[1]
       );
       expect(literalReads.length).toBe(count(CODE, 'Deno.env.get('));
-      expect([...new Set(literalReads)].sort()).toEqual(['PUBLIC_PROJECT_ID', 'SITE_URL', 'SUPABASE_URL']);
+      expect([...new Set(literalReads)].sort()).toEqual(['SUPABASE_URL']);
+      for (const variable of ['PUBLIC_PROJECT_ID', 'SITE_URL', 'ADMIN_ORIGIN', 'PROJECT_RESOLUTION']) {
+        expect(CODE, variable).not.toContain(variable);
+      }
+      expect(CODE).not.toMatch(/\b(isDeploymentProject|configuredSiteUrl|servesProject|requireEnv)\b/);
     });
 
     it('takes its keys from the shared key helper and its clients from the shared client factory: the visitor clients the publishable key, the admin client the secret key', () => {
@@ -397,17 +409,36 @@ describe('account-access flow conformance', () => {
       expect(functionBody('authServiceAccess', codeOf(CLIENTS_SOURCE))).toContain('apikey: publishableKey()');
     });
 
-    it('serves the deployment’s project alone: the configured project is required, and compared with the parsed request before any operation is answered', () => {
-      expect(CODE).toMatch(/requireEnv\(\s*'PUBLIC_PROJECT_ID'/);
+    it('serves only a project the shared decision serves: decided after the parse and before the witness, the caller slot and any operation', () => {
+      expect(CODE).toMatch(/^import \{ servedProject \} from '\.\.\/_shared\/servedProjectEnv\.ts';$/m);
       const handler = functionBody('handleRequest');
       const parsedAt = handler.indexOf('parseAccountAccessRequest(');
-      const checkedAt = handler.indexOf('servesProject(');
+      const decidedAt = handler.indexOf('servedProject(parsed.projectId, secretClient())');
       expect(parsedAt).toBeGreaterThan(-1);
-      expect(checkedAt).toBeGreaterThan(parsedAt);
-      for (const later of ['admitWitness(', 'request.operation ===']) {
-        expect(handler.indexOf(later), later).toBeGreaterThan(checkedAt);
+      expect(decidedAt).toBeGreaterThan(parsedAt);
+      expect(count(CODE, 'servedProject(')).toBe(1);
+      for (const later of ['admitWitness(', "'access_caller_take'", 'request.operation ===']) {
+        expect(CODE.indexOf(later), later).toBeGreaterThan(CODE.indexOf('servedProject(parsed.projectId'));
       }
-      expect(functionBody('servesProject')).toContain('isDeploymentProject(');
+    });
+
+    it('answers an unserved project the bad request and an undecidable one the internal error, as before', () => {
+      const handler = functionBody('handleRequest');
+      const decision = handler.slice(handler.indexOf('try {', handler.indexOf('parseAccountAccessRequest(')));
+      const catchArm = decision.slice(decision.indexOf('} catch (error) {'), decision.indexOf('\n  }\n'));
+      expect(catchArm).toContain(
+        "log('the served project could not be decided; nothing served', describeFailure(error));"
+      );
+      expect(catchArm).toContain('return answer(INTERNAL_ERROR_BODY, 500);');
+      expect(handler).toContain('if (!served.served) return answer(BAD_REQUEST_BODY, 400);');
+    });
+
+    it('builds every link from the served project’s origins: each deps factory takes them from the decision, not from the environment', () => {
+      expect(functionBody('linkIssueDeps')).toMatch(/origin: served\.origin,\s*adminOrigin: served\.adminOrigin,/);
+      expect(functionBody('addressConfirmationDeps')).toMatch(/origin: served\.origin,/);
+      for (const builder of ['linkIssueDeps', 'addressConfirmationDeps']) {
+        expect(functionBody(builder), builder).not.toMatch(/SITE_URL|Deno\.env\.get\(\s*'(?!SUPABASE_URL)/);
+      }
     });
 
     it('refuses an incomplete mail transport before any effect: each builder of a mailing flow checks the three required SMTP values before it returns its effects', () => {
@@ -466,7 +497,7 @@ describe('account-access flow conformance', () => {
       expect(moduleConstants.length).toBeGreaterThan(0);
       for (const [name, initialiser] of moduleConstants) {
         expect(initialiser, `the module-level constant ${name}`).toMatch(
-          /^('[^']*';|\d+;|Object\.freeze\(\{|makeLog\(LOG_PREFIX\);|create(SignUp|Redirect)Check\(\{ access: authServiceAccess \}\);)/
+          /^('[^']*';|\d+;|Object\.freeze\(\{|makeLog\('account-access'\);|create(SignUp|Redirect)Check\(\{ access: authServiceAccess \}\);)/
         );
       }
     });
@@ -490,6 +521,39 @@ describe('account-access flow conformance', () => {
   });
 
   describe('the log', () => {
+    /** The arguments of the one `call` line: the operation and the answered status, and nothing else. */
+    const CALL_LINE = "'call', { event: 'call', operation: parsed.operation, status: response.status }";
+
+    /** The arguments of a `mail` line: the project, the kind of mail, its locale and the outcome, and nothing else. */
+    const MAIL_LINE =
+      /^'mail', \{ project: request\.projectId, event: 'mail', mail: (kind|'addressConfirmation'), locale, outcome: '(sent|failed)' \}$/;
+
+    it('writes one call line per served request, after the bind, with its operation and the answered status', () => {
+      const handler = functionBody('handleRequest');
+      const bound = handler.indexOf('const requestLog = bindLog(');
+      const served = handler.indexOf('const response = await serveRequest(req, parsed, served, requestLog);');
+      const line = handler.indexOf(`requestLog(${CALL_LINE});`);
+      expect(bound).toBeGreaterThan(-1);
+      expect(served).toBeGreaterThan(bound);
+      expect(line).toBeGreaterThan(served);
+      expect(handler.slice(line)).toMatch(/^[^\n]*\n\s*return response;$/);
+      expect(count(CODE, "requestLog('call',")).toBe(1);
+      expect(Array.from(CODE.matchAll(/(?<!function )\bserveRequest\(/g))).toHaveLength(1);
+    });
+
+    it('writes one mail line after each send, sent or failed, and hands each send the project settings', () => {
+      for (const [name, code] of [
+        ['linkIssue.ts', LINK_ISSUE_CODE],
+        ['addressConfirmation.ts', CONFIRMATION_CODE]
+      ] as const) {
+        const sends = Array.from(code.matchAll(/deps\.sendMail\(([^;]*)\);/g)).map((match) => match[1]);
+        expect(sends.length, name).toBeGreaterThan(0);
+        for (const args of sends) expect(args, name).toMatch(/, settings\)?$/);
+        expect(count(code, "outcome: 'sent'"), name).toBe(sends.length);
+        expect(count(code, "outcome: 'failed'"), name).toBe(sends.length);
+      }
+    });
+
     /** The identifiers that hold an address, a code, a password, a token or a request anywhere in the handler. */
     const SENSITIVE = [
       'recipient',
@@ -509,20 +573,21 @@ describe('account-access flow conformance', () => {
       'link'
     ];
 
-    it('cannot be written around its prefix: no console call but in the shared logger, made once with the function’s prefix', () => {
+    it('cannot be written around its function name: no console call but in the shared logger, made once with the function’s name', () => {
       expect(count(CODE, 'console.')).toBe(0);
-      expect(CODE).toMatch(/^const log = makeLog\(LOG_PREFIX\);$/m);
+      expect(CODE).toMatch(/^const log = makeLog\('account-access'\);$/m);
       expect(count(CODE, 'makeLog(')).toBe(1);
       const logger = functionBody('makeLog', FAILURE_DETAIL_CODE);
       expect(count(logger, 'console.')).toBe(1);
       expect(count(FAILURE_DETAIL_CODE, 'console.')).toBe(1);
-      expect(logger).toContain('${prefix} ${message}');
+      expect(logger).toContain('console.error(JSON.stringify(line))');
     });
 
     it('cannot carry a value: it is called with a fixed message and, at most, the name and code of a caught failure', () => {
-      const calls = Array.from(CODE.matchAll(/(?<![\w.])log\((.*)\);$/gm)).map((match) => match[1]);
+      const calls = Array.from(CODE.matchAll(/(?<![\w.])(?:log|requestLog)\((.*)\);$/gm)).map((match) => match[1]);
       expect(calls.length).toBeGreaterThan(0);
       for (const args of calls) {
+        if (args === CALL_LINE) continue;
         expect(args, `a log call with the arguments ${args}`).toMatch(
           /^'[^'$]*'(, describeFailure\((error|lookupError)\))?$/
         );
@@ -530,7 +595,7 @@ describe('account-access flow conformance', () => {
     });
 
     it('receives none of the identifiers that hold an address, a code, a password or a token', () => {
-      const calls = Array.from(CODE.matchAll(/(?<![\w.])log\((.*)\);$/gm)).map((match) =>
+      const calls = Array.from(CODE.matchAll(/(?<![\w.])(?:log|requestLog)\((.*)\);$/gm)).map((match) =>
         match[1].replace(/'[^']*'/g, '')
       );
       for (const args of calls) {
@@ -540,11 +605,32 @@ describe('account-access flow conformance', () => {
       }
     });
 
+    it('binds its logger to the served project right after the decision, and writes no line after it through the unbound one', () => {
+      const bind = 'const requestLog = bindLog(log, { project: served.projectId });';
+      expect(count(CODE, bind)).toBe(1);
+      const boundAt = CODE.indexOf(bind);
+      expect(boundAt).toBeGreaterThan(CODE.indexOf('if (!served.served) return answer(BAD_REQUEST_BODY, 400);'));
+      expect(CODE.slice(boundAt)).not.toMatch(/(?<![\w.])log\(/);
+      expect(CODE.slice(0, boundAt)).toMatch(/(?<![\w.])log\(/);
+    });
+
+    it('passes only the bound logger to every deps object of a served request', () => {
+      for (const builder of ['linkIssueDeps', 'addressConfirmationDeps']) {
+        const calls = Array.from(CODE.matchAll(new RegExp(`(?<!function )\\b${builder}\\(([^)]*)\\)`, 'g'))).map(
+          (match) => match[1]
+        );
+        expect(calls.length, builder).toBeGreaterThan(0);
+        for (const args of calls) expect(args, builder).toBe('served, requestLog');
+        expect(functionBody(builder), builder).toMatch(/\n {4}log: requestLog\n {2}\};$/);
+      }
+    });
+
     it('cannot carry a value inside the link issue either', () => {
       expect(LINK_ISSUE_CODE).not.toContain('console.');
       const calls = Array.from(LINK_ISSUE_CODE.matchAll(/\bsay\(deps, (.*)\);$/gm)).map((match) => match[1]);
       expect(calls.length).toBeGreaterThan(0);
       for (const args of calls) {
+        if (MAIL_LINE.test(args)) continue;
         expect(args, `a log call with the arguments ${args}`).toMatch(
           /^'[^'$]*'(, describeFailure\((error|releaseError|witnessError)\))?$/
         );
@@ -559,6 +645,7 @@ describe('account-access flow conformance', () => {
       );
       expect(calls.length).toBeGreaterThan(0);
       for (const args of calls) {
+        if (MAIL_LINE.test(args)) continue;
         expect(args, `a log call with the arguments ${args}`).toMatch(
           /^'[^'$]*',? ?(describeFailure\((error|releaseError)\),?)?$/
         );

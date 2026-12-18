@@ -1,5 +1,5 @@
 /**
- * The mails of the account functions in every locale the application has messages for, and the resolution of a requested locale: the sign-in mail, the recovery mail, the mail that asks the holder of a typed address to confirm it for an account registered with an identity provider, the sign-in mail and the recovery mail the election administrators send from the Admin App, the notice, with no link, that the election administrators changed an account's sign-in address, and the notice, with no link, of how they resolved a contestant's requests.
+ * The mails of the account functions in every locale the application has messages for, and the resolution of a requested locale: the sign-in mail, the recovery mail, the mail that asks the holder of a typed address to confirm it for an account registered with an identity provider, the sign-in mail and the recovery mail the election administrators send from the Admin App, the notice, with no link, that the election administrators changed an account's sign-in address, the notice, with no link, of how they resolved a contestant's requests, and the notice of a new support ticket to the administrators who asked to be told, which links to the ticket in the Admin App.
  *
  * Pure functions and constants with no Deno imports, no URL imports and no reference to the Deno global, so the module can be imported by both the Edge Function and vitest.
  *
@@ -82,22 +82,31 @@ export interface RenderedMail {
 }
 
 /**
- * A project's settings for the account mails, as {@link parseMailSettings} reads them: the project's default locale, and the overrides that passed their checks, each in the locales it was given in.
+ * A project's settings for the account mails, as {@link parseMailSettings} reads them: the project's default locale, the locales it offers, and the overrides that passed their checks, each in the locales it was given in.
  */
 export interface MailSettings {
   /** The project's default locale, or `null` when it was not read. Only a locale of the set is ever used. */
   defaultLocale: string | null;
+  /** The project's offered locales that are mail locales, or `null` when the project offers every locale. */
+  locales: ReadonlyArray<MailLocale> | null;
   /** The app name per locale. */
   appNames: Readonly<Partial<Record<MailLocale, string>>>;
   /** The sentence overrides per key, each per locale. */
   sentences: Readonly<Partial<Record<MailOverrideKey, Readonly<Partial<Record<MailLocale, string>>>>>>;
+  /** The project's display name for the From header, or `null`. Kept only under the rule of {@link isMailSenderName}, the rule of `public.account_access_mail_settings`. */
+  senderName: string | null;
+  /** The project's explicit public contact, a bare address, or `null`, on which the deployment's default contact applies. */
+  adminContact: string | null;
 }
 
 /** The settings of a project that overrides nothing, and of a read that failed. */
 export const EMPTY_MAIL_SETTINGS: MailSettings = Object.freeze({
   defaultLocale: null,
+  locales: null,
   appNames: Object.freeze({}),
-  sentences: Object.freeze({})
+  sentences: Object.freeze({}),
+  senderName: null,
+  adminContact: null
 });
 
 /** One locale's sentences of the address-change notice: the subject line, the sentences saying what changed, and the sentence for a recipient who did not expect it. */
@@ -139,22 +148,29 @@ export interface RequestOutcomeValues {
 }
 
 /**
- * Resolve the locale of a mail against the closed set: the request's locale, else the fallback, else the default.
+ * Resolve the locale of a mail against the closed set and the project's offered locales: the request's locale when the project offers it, else the project's default, else the shipped default.
  *
- * @param input - Whatever the request carried as its locale
- * @param fallback - The project's default locale, when it was read
- * @returns The input when it is exactly one of the seven locales, else the fallback when it is, else the default: an unknown code, a non-string and a property name every object inherits never resolve as themselves
+ * @param input - Whatever the request carried as its locale, or the recipient's stored preferred locale
+ * @param settings - The project's default locale and offered locales, when they were read
+ * @returns The input when it is exactly one of the seven locales and the project offers it (no settings, or no subset, offers every one), else the project's default when it is one of the seven, else the shipped default: an unknown code, a non-string and a property name every object inherits never resolve as themselves
  */
-export function resolveMailLocale(input: unknown, fallback?: unknown): MailLocale {
-  if (isMailLocale(input)) return input;
-  if (isMailLocale(fallback)) return fallback;
+export function resolveMailLocale(
+  input: unknown,
+  settings?: Pick<MailSettings, 'defaultLocale' | 'locales'>
+): MailLocale {
+  if (isMailLocale(input) && (!settings?.locales || settings.locales.includes(input))) return input;
+  if (isMailLocale(settings?.defaultLocale)) return settings.defaultLocale;
   return DEFAULT_MAIL_LOCALE;
 }
 
 /**
- * Read a project's mail settings from the answer of `public.account_access_mail_settings`: `{ defaultLocale, overrides }`, where `overrides` maps a translation key to an object of locale to text.
+ * Read a project's mail settings from the answer of `public.account_access_mail_settings`: `{ defaultLocale, locales, overrides }`, where `locales` is the project's stored subset or `null` when it offers every locale, and `overrides` maps a translation key to an object of locale to text.
  *
- * Only `dynamic.appName`, the keys `accountAccess.<mail>.<part>` of the five link mails and their five parts, and the keys `accountAccess.addressChangeNotice.<part>` and `accountAccess.requestOutcomeNotice.<part>` of the two notices' sentences are kept, each only in the locales of the set and only as strings. A value is trimmed and then kept only when it is not empty and within its bound: the app name and a subject on one line, at most 100 and 200 characters, any other sentence at most 1000. A value that breaks its rule is left out, so its mail uses the shipped sentence. Never throws: an answer of any other shape reads as the empty settings.
+ * `locales` keeps the members of a list that are mail locales, in order and once each; a list that keeps none, `null`, an absent member and any other value read as `null`.
+ *
+ * Only `dynamic.appName`, the keys `accountAccess.<mail>.<part>` of the five link mails and their five parts, and the keys `accountAccess.addressChangeNotice.<part>` and `accountAccess.requestOutcomeNotice.<part>` of the two notices' sentences are kept, each only in the locales of the set and only as strings. A value is trimmed and then kept only when it is not empty and within its bound: the app name and a subject on one line, at most 100 and 200 characters, any other sentence at most 1000. A value that breaks its rule is left out, so its mail uses the shipped sentence.
+ *
+ * `senderName` is kept only when {@link isMailSenderName} admits it, and `adminContact` only when it is `{ email }` with a bare address ({@link isBareAddress}); either is `null` otherwise. Never throws: an answer of any other shape reads as the empty settings.
  *
  * @param raw - The function's answer, as the client returned it
  * @returns The settings
@@ -162,6 +178,7 @@ export function resolveMailLocale(input: unknown, fallback?: unknown): MailLocal
 export function parseMailSettings(raw: unknown): MailSettings {
   if (!isPlainObject(raw)) return EMPTY_MAIL_SETTINGS;
   const defaultLocale = typeof raw.defaultLocale === 'string' ? raw.defaultLocale : null;
+  const locales = offeredMailLocales(raw.locales);
   const overrides = isPlainObject(raw.overrides) ? raw.overrides : {};
   const appNames = localizedOverride(overrides, APP_NAME_KEY, MAX_APP_NAME_LENGTH, true);
   const keys: ReadonlyArray<readonly [MailOverrideKey, boolean]> = [
@@ -180,7 +197,46 @@ export function parseMailSettings(raw: unknown): MailSettings {
     const value = localizedOverride(overrides, key, subject ? MAX_SUBJECT_LENGTH : MAX_SENTENCE_LENGTH, subject);
     if (Object.keys(value).length > 0) parsed[key] = value;
   }
-  return { defaultLocale, appNames, sentences: parsed };
+  const senderName = isMailSenderName(raw.senderName) ? raw.senderName : null;
+  const contact = isPlainObject(raw.adminContact) ? raw.adminContact.email : undefined;
+  const adminContact = isBareAddress(contact) ? contact : null;
+  return { defaultLocale, locales, appNames, sentences: parsed, senderName, adminContact };
+}
+
+/** The longest display name a From header carries, in characters (code points). */
+const MAX_SENDER_NAME_LENGTH = 64;
+
+/** A control character (Unicode's `Cc`, U+0000 to U+001F and U+007F to U+009F), or one of the characters that would end or escape a display name. */
+const UNSAFE_SENDER_NAME_CHARACTER = /[\p{Cc}<>"\\]/u;
+
+/** A name made of white space alone: what `trim` removes, less the control characters already refused. */
+const BLANK_SENDER_NAME = /^[ \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]*$/;
+
+/**
+ * Whether a value is a display name a From header may carry: a string of 1 to 64 characters (code points), holding no control character and none of `<`, `>`, `"` and backslash, and not white space alone. The character sets are written as code points, as the rule's other copy in `public.account_access_mail_settings` writes them, so both apply the same rule; `isMailSenderName` in `@openvaa/app-shared` applies it where the name is stored.
+ *
+ * @param value - The answered `senderName`
+ * @returns Whether the name is kept
+ */
+function isMailSenderName(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const length = [...value].length;
+  return (
+    length >= 1 &&
+    length <= MAX_SENDER_NAME_LENGTH &&
+    !UNSAFE_SENDER_NAME_CHARACTER.test(value) &&
+    !BLANK_SENDER_NAME.test(value)
+  );
+}
+
+/**
+ * Whether a value has the shape of a bare address: one `@` with text on each side, and no white space, angle bracket or quote, so no display name. The database validated the stored contact; this guards against an answer of another shape and does not validate an address.
+ *
+ * @param value - The answered contact address
+ * @returns Whether the address is kept
+ */
+function isBareAddress(value: unknown): value is string {
+  return typeof value === 'string' && /^[^\s@<>"]+@[^\s@<>"]+$/.test(value);
 }
 
 /**
@@ -462,6 +518,13 @@ function localizedOverride(
 /** Whether a value is one of the seven locales. */
 function isMailLocale(value: unknown): value is MailLocale {
   return typeof value === 'string' && (MAIL_LOCALES as ReadonlyArray<string>).includes(value);
+}
+
+/** The mail locales of a stored subset, in order and once each, or `null` when the value is not a list or keeps none. */
+function offeredMailLocales(value: unknown): ReadonlyArray<MailLocale> | null {
+  if (!Array.isArray(value)) return null;
+  const locales = [...new Set(value.filter(isMailLocale))];
+  return locales.length > 0 ? locales : null;
 }
 
 /**
@@ -938,5 +1001,357 @@ export const REQUEST_OUTCOME_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, 
       nameRejected: 'Valets administratörer godkände inte namnändringen du begärde.',
       reason: 'Motivering: {reason}',
       closing: 'Om du har frågor, kontakta valets administratörer för {appName}.'
+    })
+  });
+
+/** The parts of the support ticket notice: the subject, the opening sentence, one labelled line per detail, the reply-address sentences, the message's heading, the waiting sentence and the link's label. */
+export const SUPPORT_TICKET_NOTICE_PARTS = [
+  'subject',
+  'intro',
+  'reference',
+  'category',
+  'app',
+  'route',
+  'locale',
+  'build',
+  'entity',
+  'replyVerified',
+  'replyUnverified',
+  'noReply',
+  'message',
+  'waiting',
+  'linkLabel'
+] as const;
+
+/** One of the parts of the support ticket notice. */
+export type SupportTicketNoticePart = (typeof SUPPORT_TICKET_NOTICE_PARTS)[number];
+
+/**
+ * The categories a support ticket is filed under, restated from `@openvaa/app-shared`'s `SUPPORT_TICKET_CATEGORIES`, which an Edge Function cannot import. `mailTemplates.test.ts` holds each locale's label equal to the support form's.
+ */
+export const SUPPORT_TICKET_MAIL_CATEGORIES = [
+  'sign-in',
+  'registration',
+  'profile',
+  'nominations',
+  'results',
+  'technical-error',
+  'accessibility',
+  'other'
+] as const;
+
+/** A category of a support ticket. */
+export type SupportTicketMailCategory = (typeof SUPPORT_TICKET_MAIL_CATEGORIES)[number];
+
+/**
+ * One locale's sentences of the support ticket notice and its category labels. The subject holds `{appName}` and `{reference}` and no other placeholder, so nothing the sender wrote reaches a header. The detail lines hold `{reference}`, `{category}`, `{app}`, `{route}`, `{locale}`, `{build}` and `{entity}`; the reply sentences `{email}`; the waiting sentence `{count}`.
+ */
+export type SupportTicketNoticeSentences = Readonly<
+  Record<SupportTicketNoticePart, string> & { categories: Readonly<Record<SupportTicketMailCategory, string>> }
+>;
+
+/** A ticket as the notice states it, the fields of the claim's `ticket` the function passes on. Each enters the mail as text. */
+export interface SupportTicketNoticeTicket {
+  /** The reference the sender was shown, made by the database. */
+  reference: string;
+  /** The category; one the notice does not know is named as `other`. */
+  category: string;
+  /** The message as the sender wrote it. */
+  message: string;
+  /** The address the sender typed, or null. */
+  reply_email: string | null;
+  /** Whether the address is the sender's own confirmed account address. */
+  reply_verified: boolean;
+  /** The app the ticket was filed from, or null. */
+  app: string | null;
+  /** The route id of the page it was filed from, or null. */
+  route_id: string | null;
+  /** The locale of the page it was filed from, or null. */
+  locale: string | null;
+  /** The build it was filed from, or null. */
+  build: string | null;
+  /** The type of the entity the sender edits, or null. */
+  entity_type: string | null;
+  /** The id of that entity, or null. */
+  entity_id: string | null;
+}
+
+/**
+ * Render the notice of a new support ticket to an administrator who asked to be told.
+ *
+ * The subject is the locale's subject with the app name and the reference, which the database makes, so no value the sender wrote reaches it. The body lists the ticket's details, each line only when the ticket has its value, the reply address as verified or not or that there is none, the message, how many earlier tickets wait without a notification when there are some, and the link to the ticket in the Admin App. Every placeholder is replaced in one pass through a replacer function, so a value holding a placeholder or a replacement pattern is inserted as written. The text part holds every value as written; the html part holds it HTML-escaped, the message's line breaks as `<br>`.
+ *
+ * @param input - `locale`, the locale to render, a value outside the set rendering the default; `appName`, the project's app name in that locale; `ticket`, the claimed ticket; `waiting`, the earlier tickets without a notification; `link`, the ticket's address in the Admin App
+ * @returns The locale, the subject, the text part and the html part
+ */
+export function renderSupportTicketNotice({
+  locale,
+  appName,
+  ticket,
+  waiting,
+  link
+}: {
+  locale: MailLocale;
+  appName: string;
+  ticket: SupportTicketNoticeTicket;
+  waiting: number;
+  link: string;
+}): RenderedMail {
+  const resolved = resolveMailLocale(locale);
+  const sentences = SUPPORT_TICKET_NOTICE_MAIL_TEMPLATES[resolved];
+  const category = isMailCategory(ticket.category) ? ticket.category : 'other';
+  const entity =
+    ticket.entity_type !== null && ticket.entity_id !== null ? `${ticket.entity_type} ${ticket.entity_id}` : null;
+  const values: Readonly<Record<string, string | null>> = {
+    appName,
+    reference: ticket.reference,
+    category: sentences.categories[category],
+    app: ticket.app,
+    route: ticket.route_id,
+    locale: ticket.locale,
+    build: ticket.build,
+    entity,
+    email: ticket.reply_email,
+    count: String(waiting)
+  };
+  function fill(text: string): string {
+    return text.replace(/\{([a-zA-Z]+)\}/g, (placeholder, name: string) =>
+      Object.hasOwn(values, name) ? (values[name] ?? '') : placeholder
+    );
+  }
+  const details = (['reference', 'category', 'app', 'route', 'locale', 'build', 'entity'] as const)
+    .filter((part) => values[part] !== null && values[part] !== '')
+    .map((part) => fill(sentences[part]));
+  const reply =
+    ticket.reply_email === null || ticket.reply_email === ''
+      ? sentences.noReply
+      : fill(ticket.reply_verified ? sentences.replyVerified : sentences.replyUnverified);
+  const intro = fill(sentences.intro);
+  const waitingLine = waiting > 0 ? fill(sentences.waiting) : null;
+  const linkLabel = sentences.linkLabel;
+  const text = [
+    intro,
+    details.join('\n'),
+    reply,
+    `${sentences.message}\n${ticket.message}`,
+    ...(waitingLine === null ? [] : [waitingLine]),
+    `${linkLabel}\n${link}`
+  ].join('\n\n');
+  const html =
+    `<div lang="${resolved}"><p>${escapeHtml(intro)}</p>` +
+    `<p>${details.map(escapeHtml).join('<br>')}</p>` +
+    `<p>${escapeHtml(reply)}</p>` +
+    `<p>${escapeHtml(sentences.message)}</p>` +
+    `<p>${escapeHtml(ticket.message).replace(/\r?\n/g, '<br>')}</p>` +
+    (waitingLine === null ? '' : `<p>${escapeHtml(waitingLine)}</p>`) +
+    `<p><a href="${escapeHtml(link)}">${escapeHtml(linkLabel)}</a></p></div>`;
+  return {
+    locale: resolved,
+    subject: sentences.subject.replace(/\{(appName|reference)\}/g, (_, name: string) =>
+      name === 'appName' ? appName : ticket.reference
+    ),
+    text: `${text}\n`,
+    html
+  };
+}
+
+/** Whether a value is one of the support ticket categories. */
+function isMailCategory(value: unknown): value is SupportTicketMailCategory {
+  return typeof value === 'string' && (SUPPORT_TICKET_MAIL_CATEGORIES as ReadonlyArray<string>).includes(value);
+}
+
+/**
+ * The sentences of the notice mailed to the administrators who asked to be told about a project's new support tickets, per locale. It goes to each of them alone, carries the ticket's details and its message as text, and links to the ticket in the Admin App.
+ */
+export const SUPPORT_TICKET_NOTICE_MAIL_TEMPLATES: Readonly<Record<MailLocale, SupportTicketNoticeSentences>> =
+  Object.freeze({
+    da: Object.freeze({
+      subject: '{appName}: Supporthenvendelse {reference}',
+      intro: 'En ny supporthenvendelse er sendt til {appName}.',
+      reference: 'Referencenummer: {reference}',
+      category: 'Kategori: {category}',
+      app: 'App: {app}',
+      route: 'Side: {route}',
+      locale: 'Sprog: {locale}',
+      build: 'Version: {build}',
+      entity: 'Kandidat eller parti: {entity}',
+      replyVerified: 'Svaradresse (bekræftet, afsenderens egen kontoadresse): {email}',
+      replyUnverified: 'Svaradresse (ikke bekræftet, afsenderen ejer den måske ikke): {email}',
+      noReply: 'Afsenderen angav ingen svaradresse.',
+      message: 'Besked:',
+      waiting: '{count} tidligere henvendelser venter uden besked pr. e-mail.',
+      linkLabel: 'Åbn henvendelsen i administrationsappen',
+      categories: Object.freeze({
+        'sign-in': 'Log ind',
+        registration: 'Registrering',
+        profile: 'Min profil',
+        nominations: 'Nomineringer',
+        results: 'Resultater',
+        'technical-error': 'En teknisk fejl',
+        accessibility: 'Tilgængelighed',
+        other: 'Noget andet'
+      })
+    }),
+    en: Object.freeze({
+      subject: '{appName}: Support request {reference}',
+      intro: 'A new support request was sent to {appName}.',
+      reference: 'Reference: {reference}',
+      category: 'Category: {category}',
+      app: 'App: {app}',
+      route: 'Page: {route}',
+      locale: 'Language: {locale}',
+      build: 'Build: {build}',
+      entity: 'Contestant: {entity}',
+      replyVerified: "Reply address (verified, the sender's own account address): {email}",
+      replyUnverified: 'Reply address (not verified, the sender may not own it): {email}',
+      noReply: 'The sender left no reply address.',
+      message: 'Message:',
+      waiting: '{count} earlier requests are waiting without an email notification.',
+      linkLabel: 'Open the request in the Admin App',
+      categories: Object.freeze({
+        'sign-in': 'Signing in',
+        registration: 'Registering',
+        profile: 'My profile',
+        nominations: 'Nominations',
+        results: 'Results',
+        'technical-error': 'A technical error',
+        accessibility: 'Accessibility',
+        other: 'Something else'
+      })
+    }),
+    et: Object.freeze({
+      subject: '{appName}: Tugipöördumine {reference}',
+      intro: 'Rakendusse {appName} saadeti uus tugipöördumine.',
+      reference: 'Viide: {reference}',
+      category: 'Kategooria: {category}',
+      app: 'Rakendus: {app}',
+      route: 'Leht: {route}',
+      locale: 'Keel: {locale}',
+      build: 'Versioon: {build}',
+      entity: 'Kandidaat või erakond: {entity}',
+      replyVerified: 'Vastamise aadress (kinnitatud, saatja enda konto aadress): {email}',
+      replyUnverified: 'Vastamise aadress (kinnitamata, see ei pruugi kuuluda saatjale): {email}',
+      noReply: 'Saatja ei jätnud vastamise aadressi.',
+      message: 'Sõnum:',
+      waiting: '{count} varasemat pöördumist ootavad ilma e-posti teavituseta.',
+      linkLabel: 'Ava pöördumine haldusrakenduses',
+      categories: Object.freeze({
+        'sign-in': 'Sisselogimine',
+        registration: 'Registreerumine',
+        profile: 'Minu profiil',
+        nominations: 'Kandideerimised',
+        results: 'Tulemused',
+        'technical-error': 'Tehniline viga',
+        accessibility: 'Ligipääsetavus',
+        other: 'Midagi muud'
+      })
+    }),
+    fi: Object.freeze({
+      subject: '{appName}: Tukipyyntö {reference}',
+      intro: 'Palveluun {appName} on lähetetty uusi tukipyyntö.',
+      reference: 'Viite: {reference}',
+      category: 'Luokka: {category}',
+      app: 'Sovellus: {app}',
+      route: 'Sivu: {route}',
+      locale: 'Kieli: {locale}',
+      build: 'Koontiversio: {build}',
+      entity: 'Ehdokas tai puolue: {entity}',
+      replyVerified: 'Vastausosoite (vahvistettu, lähettäjän oman tilin osoite): {email}',
+      replyUnverified: 'Vastausosoite (vahvistamaton, se ei välttämättä ole lähettäjän): {email}',
+      noReply: 'Lähettäjä ei antanut vastausosoitetta.',
+      message: 'Viesti:',
+      waiting: '{count} aiempaa pyyntöä odottaa ilman sähköposti-ilmoitusta.',
+      linkLabel: 'Avaa pyyntö ylläpitosovelluksessa',
+      categories: Object.freeze({
+        'sign-in': 'Kirjautuminen',
+        registration: 'Rekisteröityminen',
+        profile: 'Oma profiili',
+        nominations: 'Ehdokkuudet',
+        results: 'Tulokset',
+        'technical-error': 'Tekninen virhe',
+        accessibility: 'Saavutettavuus',
+        other: 'Jokin muu'
+      })
+    }),
+    fr: Object.freeze({
+      subject: "{appName} : Demande d'assistance {reference}",
+      intro: "Une nouvelle demande d'assistance a été envoyée à {appName}.",
+      reference: 'Référence : {reference}',
+      category: 'Catégorie : {category}',
+      app: 'Application : {app}',
+      route: 'Page : {route}',
+      locale: 'Langue : {locale}',
+      build: 'Version : {build}',
+      entity: 'Candidat ou parti : {entity}',
+      replyVerified: "Adresse de réponse (vérifiée, l'adresse du compte de l'expéditeur) : {email}",
+      replyUnverified: "Adresse de réponse (non vérifiée, elle n'appartient peut-être pas à l'expéditeur) : {email}",
+      noReply: "L'expéditeur n'a laissé aucune adresse de réponse.",
+      message: 'Message :',
+      waiting: '{count} demandes antérieures attendent sans notification par e-mail.',
+      linkLabel: "Ouvrir la demande dans l'application d'administration",
+      categories: Object.freeze({
+        'sign-in': 'Connexion',
+        registration: 'Inscription',
+        profile: 'Mon profil',
+        nominations: 'Candidatures',
+        results: 'Résultats',
+        'technical-error': 'Une erreur technique',
+        accessibility: 'Accessibilité',
+        other: 'Autre chose'
+      })
+    }),
+    lb: Object.freeze({
+      subject: '{appName}: Supportufro {reference}',
+      intro: 'Eng nei Supportufro gouf un {appName} geschéckt.',
+      reference: 'Referenz: {reference}',
+      category: 'Kategorie: {category}',
+      app: 'App: {app}',
+      route: 'Säit: {route}',
+      locale: 'Sprooch: {locale}',
+      build: 'Versioun: {build}',
+      entity: 'Kandidat oder Partei: {entity}',
+      replyVerified: 'Äntwertadress (confirméiert, déi eege Kontadress vum Sender): {email}',
+      replyUnverified: 'Äntwertadress (net confirméiert, si gehéiert vläicht net dem Sender): {email}',
+      noReply: 'De Sender huet keng Äntwertadress uginn.',
+      message: 'Message:',
+      waiting: '{count} méi fréi Ufroe waarden ouni Benoriichtegung per E-Mail.',
+      linkLabel: "D'Ufro an der Administratiounsapp opmaachen",
+      categories: Object.freeze({
+        'sign-in': 'Aloggen',
+        registration: 'Registréieren',
+        profile: 'Mäi Profil',
+        nominations: 'Kandidaturen',
+        results: 'Resultater',
+        'technical-error': 'En techneschen Feeler',
+        accessibility: 'Accessibilitéit',
+        other: 'Eppes anescht'
+      })
+    }),
+    sv: Object.freeze({
+      subject: '{appName}: Supportärende {reference}',
+      intro: 'Ett nytt supportärende har skickats till {appName}.',
+      reference: 'Referens: {reference}',
+      category: 'Kategori: {category}',
+      app: 'App: {app}',
+      route: 'Sida: {route}',
+      locale: 'Språk: {locale}',
+      build: 'Version: {build}',
+      entity: 'Kandidat eller parti: {entity}',
+      replyVerified: 'Svarsadress (bekräftad, avsändarens egen kontoadress): {email}',
+      replyUnverified: 'Svarsadress (inte bekräftad, den tillhör kanske inte avsändaren): {email}',
+      noReply: 'Avsändaren lämnade ingen svarsadress.',
+      message: 'Meddelande:',
+      waiting: '{count} tidigare ärenden väntar utan avisering per e-post.',
+      linkLabel: 'Öppna ärendet i administratörsappen',
+      categories: Object.freeze({
+        'sign-in': 'Inloggning',
+        registration: 'Registrering',
+        profile: 'Min profil',
+        nominations: 'Nomineringar',
+        results: 'Resultat',
+        'technical-error': 'Ett tekniskt fel',
+        accessibility: 'Tillgänglighet',
+        other: 'Något annat'
+      })
     })
   });

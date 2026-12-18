@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { createDataWriter } from '#lib/api/dataWriter.ts';
+import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SupabaseDataProvider } from './dataProvider/supabaseDataProvider';
@@ -11,8 +12,7 @@ import type { SupabaseAdapterConfig } from './supabaseAdapter.type';
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
-    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
@@ -54,8 +54,16 @@ type AdapterFor<TKind extends AdapterKind> = TKind extends 'provider' ? Supabase
  */
 function obtain<TKind extends AdapterKind>(kind: TKind, config: SupabaseAdapterConfig): AdapterFor<TKind> {
   return (kind === 'provider'
-    ? createDataProvider({ fetch: config.fetch, client: config.client })
-    : createDataWriter({ fetch: config.fetch, client: config.client })) as unknown as AdapterFor<TKind>;
+    ? createDataProvider({
+        fetch: config.fetch,
+        client: config.client,
+        projectId: '00000000-0000-0000-0000-000000000001'
+      })
+    : createDataWriter({
+        fetch: config.fetch,
+        client: config.client,
+        projectId: '00000000-0000-0000-0000-000000000001'
+      })) as unknown as AdapterFor<TKind>;
 }
 
 /**
@@ -77,12 +85,14 @@ type TaggedClient = {
   /** Every table this client was asked for, in order. It stays empty on a client whose request never reached it, which is the observation the `#supabase` vector reads. */
   tables: Array<string>;
   from: (table: string) => unknown;
+  /** Answers every rpc with nothing, as `project_admin_contact` does for a project with no explicit contact. */
+  rpc: (fnName: string) => Promise<{ data: null; error: null }>;
 };
 
 /**
  * Build a fake Supabase client that reports its own identity through the data it returns.
  *
- * It needs only the chain `.from().select().eq().maybeSingle()`, which is what `_getAppSettings` issues through the adapter's project-scoped table access, plus `.single()` for the direct client read below. The tag rides on `survey.linkTemplate` because `StoredSettingsSchema` is strict and would refuse a bare `tag` key; see the file docstring.
+ * It needs only the chain `.from().select().eq().maybeSingle()`, which is what `_getAppSettings` issues through the adapter's project-scoped table access, `.single()` for the direct client read below, and an `rpc` answering nothing for the project contact `_getAppSettings` reads beside the row. The tag rides on `survey.linkTemplate` because `StoredSettingsSchema` is strict and would refuse a bare `tag` key; see the file docstring.
  * @param tag - The logical request's identity.
  * @returns The tagged fake.
  */
@@ -101,7 +111,8 @@ function taggedClient(tag: string): TaggedClient {
     from: vi.fn((table: string) => {
       tables.push(table);
       return chain;
-    })
+    }),
+    rpc: vi.fn(() => Promise.resolve({ data: null, error: null }))
   };
 }
 
@@ -168,6 +179,7 @@ async function driveTwoRequests<TKind extends AdapterKind, TResult>(
     const adapter = obtain(kind, {
       fetch: fetchA,
       client: asServerClient(clientA),
+      projectId: TEST_PROJECT_ID,
       locale: 'en',
       defaultLocale: 'en'
     });
@@ -181,6 +193,7 @@ async function driveTwoRequests<TKind extends AdapterKind, TResult>(
     const adapter = obtain(kind, {
       fetch: fetchB,
       client: asServerClient(clientB),
+      projectId: TEST_PROJECT_ID,
       locale: 'en',
       defaultLocale: 'en'
     });
@@ -210,6 +223,7 @@ describe('supabase adapter concurrency — criteria C1 and C2, D11', () => {
       const provider = obtain('provider', {
         fetch: fetchSpy,
         client: asServerClient(client),
+        projectId: TEST_PROJECT_ID,
         locale: 'en',
         defaultLocale: 'en'
       });

@@ -6,7 +6,9 @@
 # Usage:
 #   - tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/run-01
 #   - tests/scripts/e2e-run.sh --run-dir /abs/path/run-01 --project eperm07-term-trigger
+#   - tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/run-01 --project perm-locale-subset --no-deps
 #   - FRONTEND_PORT=5273 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/run-01
+#   - FRONTEND_PORT=5173 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/run-01 --no-db-reset --no-watch --project edge-host-mode
 #   - tests/scripts/e2e-run.sh --self-test
 #
 #   --run-dir <path>   REQUIRED. Where every artifact for this run lands. A relative path is resolved against the REPO ROOT, never against $PWD, so the script behaves identically from any working directory.
@@ -18,6 +20,10 @@
 #   --grep <pattern>   OPTIONAL. Passed to Playwright as --grep <pattern>, to run only the tests whose title matches. Recorded in env-posture.txt as grep.
 #   --no-restore       OPTIONAL. Skip the closing restore of the checkout's stack (`yarn db:stop`, then `yarn db:start`) that puts back the edge runtime the identity provider's function server replaced. Meant only for a run followed by stopping the stack, which discards the restore. The stack is left without its edge-runtime container, and a later wrapper run refuses such a stack with status 9 while preparing the identity provider, so before any other use of it run `yarn db:stop && yarn db:start`. restore.txt says the restore was skipped. Recorded in env-posture.txt as restore=skipped (restore=on without the flag).
 #   --workers <n>      OPTIONAL. A positive whole number, passed to Playwright as --workers=<n>, overriding the config's worker count. Recorded in env-posture.txt as workers_override.
+#   --no-deps          OPTIONAL, and only together with --project. Passed to Playwright as --no-deps, so the named project runs without the projects it depends on. For iterating on one terminal-node spec that seeds its own data; not evidence of a green suite, and never a plan's targeted run. Recorded in env-posture.txt as no_deps=1.
+#
+# PLAYWRIGHT_EDGE_HOST_MODE (environment, OPT-IN). Set, the run serves the Edge Functions in host mode: the Edge file also carries PROJECT_RESOLUTION=host, ADMIN_ORIGIN=http://admin.localhost:$FRONTEND_PORT and the template's MAIL_REPLY_TO line, and the Playwright config collects the `edge-host-mode` project, which it refuses to run without --project. The links of such a run start with http://<label>.localhost:5173 and http://admin.localhost:5173, which the local redirect entries admit on port 5173 only, so the wrapper refuses the variable with any other FRONTEND_PORT as a usage error, before anything is created or started. The opt-in run installs the test-only definer helper public.test_project_primary_host_set from apps/supabase/supabase/tests/fixtures/edge-host-mode.psql after the link-request witness and drops it in its teardown, before the stack is restored; every other run drops it after the witness, in case an earlier opt-in run left it. Both write their output to edge-host-mode.log. Recorded in env-posture.txt as edge_mode=host (edge_mode=single without the variable). The specs of every run receive the function server's log path in E2E_EDGE_LOG.
+#
 #   --self-test        Instead of an E2E run, exercise the host-suspend heartbeat on its own, in a scratch directory: it must stay silent on an awake host under CPU load, and under a hold shorter than its threshold, and it must end the run as void when it is held with SIGSTOP for longer than the threshold. Then the key server's bind decision: the loopback on macOS, the address a stubbed lookup answers on Linux, and a refusal on Linux when the lookup answers no address or the unspecified one. Needs no database, no dev server and no --run-dir. HEARTBEAT_SELF_TEST_AWAKE_S (default 15) is the length of the loaded leg and HEARTBEAT_SELF_TEST_BUSY_LOOPS (default: one per CPU) the number of busy loops it runs; the leg prints the distribution of the wake-up lateness it observed, which is the measurement the threshold rests on.
 #
 # Prerequisites:
@@ -33,7 +39,7 @@
 #   4. Refuses a root .env that still assigns a retired Supabase key variable, or whose SUPABASE_SECRET_KEY holds the legacy service-role JWT (scripts/assert-env-names-current.mjs, whose lines name each one and what to set), then prepares the database: `yarn db:reset` (which starts Supabase first) -- unless --no-db-reset is given, in which case it only runs `yarn db:start` and leaves the existing data in place. The command's output lands in the run directory as db-reset.log or db-start.log, without the stack's status and so without its keys. Then installs the link-request completion witness, which no migration creates, from apps/supabase/supabase/tests/fixtures/invitation-link-witness.psql (idempotent; a reset removes it), with the host's `psql` when there is one and otherwise with `psql` inside the stack's database container; its output lands in witness.log
 #   5. POLLS REST + Storage for readiness and asserts the `public-assets` bucket is listed -- `db:status` passing is NOT readiness -- then prepares the identity provider's test environment, starts the mock OIDC issuer and serves `identity-callback` with that environment (see "The identity provider's environment" below)
 #   6. ASSERTS $FRONTEND_PORT has no listener, then spawns the frontend dev server -- root `yarn dev` without its `yarn db:start`, so the stack's status and keys are never printed into the log -- with its stdout+stderr redirected into the run directory as devserver.log, and waits for the port to accept connections. It refuses to adopt a foreign listener, and at teardown it kills only processes in its own spawned process group. The dev server is given the identity provider's test environment and trusts the mock issuer's committed certificate through NODE_EXTRA_CA_CERTS
-#   7. Runs Playwright, in a process group of its own, with per-run JSON and HTML reporter output; the specs receive the dev server log's path in E2E_DEVSERVER_LOG
+#   7. Runs Playwright, in a process group of its own, with per-run JSON and HTML reporter output; the specs receive the dev server log's path in E2E_DEVSERVER_LOG and the function server's in E2E_EDGE_LOG
 #   8. Captures the served-application preflight verdict by counting its fixed failure headline in the captured stdout
 #   9. Tears down FROM A TRAP: stops the heartbeat, stops Playwright if it is still running, tears the dev server down, asserts the port has no listener, stops the function server, the JWKS server and the mock issuer, restores the checkout's stack's edge runtime, stops the host sampler, and releases the sleep assertion
 #   10. Records the UTC end timestamp and the wrapper's own exit status (wrapper-exit)
@@ -108,10 +114,15 @@ PROJECT=""
 VITE_DEBUG=false
 GREP=""
 WORKERS=""
+NO_DEPS=false
 DB_RESET=true
 WATCH=true
 RESTORE=true
 SELF_TEST=false
+# Whether the Edge Functions run in host mode for this run (PLAYWRIGHT_EDGE_HOST_MODE), and whether the test-only helper of that mode was installed.
+EDGE_HOST_MODE=false
+if [ -n "${PLAYWRIGHT_EDGE_HOST_MODE:-}" ]; then EDGE_HOST_MODE=true; fi
+EDGE_HELPER_INSTALLED=false
 DEV_PID=""
 HEARTBEAT_PID=""
 HOST_STATE_PID=""
@@ -759,6 +770,10 @@ while [ $# -gt 0 ]; do
       WORKERS="$2"
       shift 2
       ;;
+    --no-deps)
+      NO_DEPS=true
+      shift
+      ;;
     --self-test)
       SELF_TEST=true
       shift
@@ -776,7 +791,7 @@ while [ $# -gt 0 ]; do
 done
 
 if [ "$SELF_TEST" = true ]; then
-  if [ -n "$RUN_DIR" ] || [ -n "$PROJECT" ] || [ "$DB_RESET" != true ] || [ "$WATCH" != true ] || [ "$VITE_DEBUG" != false ] || [ -n "$GREP" ] || [ -n "$WORKERS" ]; then
+  if [ -n "$RUN_DIR" ] || [ -n "$PROJECT" ] || [ "$DB_RESET" != true ] || [ "$WATCH" != true ] || [ "$VITE_DEBUG" != false ] || [ -n "$GREP" ] || [ -n "$WORKERS" ] || [ "$NO_DEPS" != false ]; then
     echo "e2e-run.sh: --self-test takes no other argument" >&2
     exit 2
   fi
@@ -785,6 +800,19 @@ fi
 
 if [ -z "$RUN_DIR" ]; then
   echo "e2e-run.sh: --run-dir is required" >&2
+  exit 2
+fi
+
+# Without --project, --no-deps would drop the dependency edges of the whole suite, which orders the specs that share the served project; refused before anything is created or started.
+if [ "$NO_DEPS" = true ] && [ -z "$PROJECT" ]; then
+  echo "e2e-run.sh: --no-deps needs --project <name>" >&2
+  usage >&2
+  exit 2
+fi
+
+# The opt-in run's links are admitted by the local redirect entries on port 5173 only; refused before anything is created or started.
+if [ "$EDGE_HOST_MODE" = true ] && [ "$FRONTEND_PORT" != 5173 ]; then
+  echo "e2e-run.sh: PLAYWRIGHT_EDGE_HOST_MODE needs FRONTEND_PORT=5173, not FRONTEND_PORT=$FRONTEND_PORT: the host-mode links start with http://<label>.localhost:5173, which the local redirect entries admit on port 5173 only" >&2
   exit 2
 fi
 
@@ -876,38 +904,30 @@ generate_identity_provider_files() {
   (
     cd "$REPO_ROOT" &&
       IDP_OUT="$IDP_DIR" IDP_PROJECT_ID="$E2E_PROJECT_ID_RESOLVED" IDP_SITE_URL="http://127.0.0.1:$FRONTEND_PORT" \
+        IDP_EDGE_HOST_MODE="$( [ "$EDGE_HOST_MODE" = true ] && echo 1 || echo 0 )" IDP_ADMIN_ORIGIN="http://admin.localhost:$FRONTEND_PORT" \
         IDP_JWKS_URI="http://host.docker.internal:$IDP_JWKS_PORT/jwks" npx --no-install tsx -e '
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { decryptionJwks, sigPrivJwk, sigPubJwk } from "./tests/tests/utils/testKeys";
 import { MOCK_AUDIENCE, MOCK_ISSUER } from "./tests/tests/support/mockOidcIssuer";
+import { edgeEnvLines } from "./tests/tests/utils/edgeEnvFile";
 const out = process.env.IDP_OUT;
 const template = readFileSync("apps/supabase/supabase/functions/.env.example", "utf8").split("\n");
-const fromTemplate = (name) => {
-  const line = template.find((l) => l.startsWith(name + "="));
-  if (!line || line.trim().length === name.length + 1) throw new Error("the tracked functions template sets no " + name);
-  return line.trim();
-};
 const shellQuoted = (value) => "\x27" + value.replace(/\x27/g, "\x27\\\x27\x27") + "\x27";
 const serverSecret = randomBytes(32).toString("hex");
 writeFileSync(
   join(out, "edge.env"),
-  [
-    "IDENTITY_PROVIDER_TYPE=idura-ftn",
-    "IDENTITY_PROVIDER_DECRYPTION_JWKS=" + JSON.stringify(decryptionJwks),
-    "IDENTITY_PROVIDER_JWKS_URI=" + process.env.IDP_JWKS_URI,
-    "IDENTITY_PROVIDER_CLIENT_ID=" + MOCK_AUDIENCE,
-    "IDENTITY_PROVIDER_ISSUER=" + MOCK_ISSUER,
-    "IDENTITY_CALLBACK_SERVER_SECRET=" + serverSecret,
-    "PUBLIC_PROJECT_ID=" + process.env.IDP_PROJECT_ID,
-    "SITE_URL=" + process.env.IDP_SITE_URL,
-    fromTemplate("SMTP_HOST"),
-    fromTemplate("SMTP_PORT"),
-    fromTemplate("SMTP_FROM"),
-    fromTemplate("FUNCTIONS_SECRET_KEY_NAME"),
-    fromTemplate("FUNCTIONS_PUBLISHABLE_KEY_NAME")
-  ].join("\n") + "\n",
+  edgeEnvLines({
+    template,
+    projectId: process.env.IDP_PROJECT_ID,
+    siteUrl: process.env.IDP_SITE_URL,
+    jwksUri: process.env.IDP_JWKS_URI,
+    serverSecret,
+    provider: { decryptionJwks, clientId: MOCK_AUDIENCE, issuer: MOCK_ISSUER },
+    edgeHostMode: process.env.IDP_EDGE_HOST_MODE === "1",
+    adminOrigin: process.env.IDP_ADMIN_ORIGIN
+  }).join("\n") + "\n",
   { mode: 0o600 }
 );
 const frontend = {
@@ -1239,6 +1259,15 @@ cleanup() {
     MOCK_ISSUER_PID=""
   fi
   remove_identity_provider_files
+  # The opt-in run's helper is dropped while the stack is still up, so no later run finds it installed.
+  if [ "$EDGE_HELPER_INSTALLED" = true ]; then
+    echo "drop at teardown: $(date -u +%FT%TZ)" >> "$RUN_DIR/edge-host-mode.log"
+    if printf '%s\n' "$EDGE_HELPER_DROP" | database_psql >> "$RUN_DIR/edge-host-mode.log" 2>&1; then
+      EDGE_HELPER_INSTALLED=false
+    else
+      echo "e2e-run.sh: WARNING -- dropping the host-mode helper failed; see $RUN_DIR/edge-host-mode.log. The next run without PLAYWRIGHT_EDGE_HOST_MODE drops it." >&2
+    fi
+  fi
   if [ "$(restore_wanted)" = yes ]; then
     trap '' INT TERM
     echo "e2e-run.sh: restoring the checkout's stack's edge runtime: yarn db:stop, then yarn db:start ..."
@@ -1332,6 +1361,8 @@ HOST_AT_START="$(host_snapshot start)"
   echo "grep=${GREP:-none}"
   echo "workers_override=${WORKERS:-none}"
   if [ "$RESTORE" = true ]; then echo "restore=on"; else echo "restore=skipped"; fi
+  echo "no_deps=$( [ "$NO_DEPS" = true ] && echo 1 || echo 0 )"
+  echo "edge_mode=$( [ "$EDGE_HOST_MODE" = true ] && echo host || echo single )"
   echo "expected_retries=0"
   echo "expected_workers=$(expected_workers)"
   echo "heartbeat_interval_s=$HEARTBEAT_INTERVAL_S"
@@ -1417,6 +1448,30 @@ fi
 if ! witness_installed > "$RUN_DIR/witness.log" 2>&1; then
   echo "e2e-run.sh: FATAL -- installing the link-request witness failed; see $RUN_DIR/witness.log" >&2
   exit 3
+fi
+
+# The host-mode helper writes a verified primary host, which no API role can: installed for the opt-in run alone, and dropped by every other run in case an earlier opt-in run left it.
+EDGE_HELPER_FIXTURE="$REPO_ROOT/apps/supabase/supabase/tests/fixtures/edge-host-mode.psql"
+EDGE_HELPER_DROP='DROP FUNCTION IF EXISTS public.test_project_primary_host_set (uuid, text); NOTIFY pgrst, '"'"'reload schema'"'"';'
+if command -v psql > /dev/null 2>&1; then
+  database_psql() { psql "postgresql://postgres:postgres@127.0.0.1:${SUPABASE_DB_PORT:-54322}/postgres" -v ON_ERROR_STOP=1; }
+else
+  database_psql() { docker exec -i "$DB_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1; }
+fi
+if [ "$EDGE_HOST_MODE" = true ]; then
+  echo "e2e-run.sh: installing the host-mode helper ..."
+  echo "install: $(date -u +%FT%TZ)" >> "$RUN_DIR/edge-host-mode.log"
+  if ! database_psql < "$EDGE_HELPER_FIXTURE" >> "$RUN_DIR/edge-host-mode.log" 2>&1; then
+    echo "e2e-run.sh: FATAL -- installing the host-mode helper failed; see $RUN_DIR/edge-host-mode.log" >&2
+    exit 3
+  fi
+  EDGE_HELPER_INSTALLED=true
+else
+  echo "drop at start: $(date -u +%FT%TZ)" >> "$RUN_DIR/edge-host-mode.log"
+  if ! printf '%s\n' "$EDGE_HELPER_DROP" | database_psql >> "$RUN_DIR/edge-host-mode.log" 2>&1; then
+    echo "e2e-run.sh: FATAL -- dropping the host-mode helper failed; see $RUN_DIR/edge-host-mode.log" >&2
+    exit 3
+  fi
 fi
 
 # --- 5. readiness poll (NOT a status check) -------------------------------------------
@@ -1551,6 +1606,9 @@ fi
 if [ -n "$WORKERS" ]; then
   PW_ARGS+=(--workers="$WORKERS")
 fi
+if [ "$NO_DEPS" = true ]; then
+  PW_ARGS+=(--no-deps)
+fi
 PW_ARGS+=(--reporter=html,json)
 
 echo "e2e-run.sh: npx playwright ${PW_ARGS[*]}"
@@ -1567,6 +1625,7 @@ set -m
   cd "$REPO_ROOT" &&
     PLAYWRIGHT_JSON_OUTPUT_FILE="$RUN_DIR/results.json" \
       E2E_DEVSERVER_LOG="$RUN_DIR/devserver.log" \
+      E2E_EDGE_LOG="$RUN_DIR/idp-functions.log" \
       PLAYWRIGHT_HTML_OUTPUT_DIR="$RUN_DIR/html" \
       PLAYWRIGHT_HTML_OPEN=never \
       FRONTEND_PORT="$FRONTEND_PORT" \

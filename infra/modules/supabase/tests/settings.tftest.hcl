@@ -113,11 +113,113 @@ run "defaults" {
   }
 
   assert {
-    condition = jsondecode(supabase_settings.this.auth).uri_allow_list == join(",", [
-      for p in jsondecode(file("${path.module}/hosted-settings.json")).redirect_callback_paths : "${var.public_origin}${p}"
-    ])
-    error_message = "uri_allow_list is not the public origin joined with each redirect path of the JSON."
+    condition     = jsondecode(supabase_settings.this.auth).uri_allow_list == "https://staging.example.org/auth/confirm,https://staging.example.org/*/auth/confirm"
+    error_message = "With tenant_zone unset uri_allow_list must be the public origin's two confirm-page entries and nothing else."
   }
+
+  assert {
+    condition     = tolist(output.redirect_allow_list) == tolist(["https://staging.example.org/auth/confirm", "https://staging.example.org/*/auth/confirm"])
+    error_message = "redirect_allow_list is not the two entries of uri_allow_list, in order."
+  }
+}
+
+run "tenant_zone" {
+  command = plan
+
+  variables {
+    tenant_zone = "vaa.staging.example.org"
+  }
+
+  assert {
+    condition     = jsondecode(supabase_settings.this.auth).uri_allow_list == "https://staging.example.org/auth/confirm,https://staging.example.org/*/auth/confirm,https://*.vaa.staging.example.org/auth/confirm,https://*.vaa.staging.example.org/*/auth/confirm"
+    error_message = "With tenant_zone set uri_allow_list must be the public origin's two confirm-page entries followed by the same two paths on https://*.<tenant_zone>."
+  }
+
+  assert {
+    condition = tolist(output.redirect_allow_list) == tolist([
+      "https://staging.example.org/auth/confirm",
+      "https://staging.example.org/*/auth/confirm",
+      "https://*.vaa.staging.example.org/auth/confirm",
+      "https://*.vaa.staging.example.org/*/auth/confirm",
+    ])
+    error_message = "redirect_allow_list is not the four entries of uri_allow_list, in order."
+  }
+
+  assert {
+    condition     = jsondecode(supabase_settings.this.auth).site_url == "https://staging.example.org"
+    error_message = "A tenant zone must leave site_url the public origin."
+  }
+
+  assert {
+    condition = length([
+      for k, v in jsondecode(supabase_settings.this.auth) : k
+      if try(v == tostring(v), false) && can(regex("^(true|false|-?[0-9]+(\\.[0-9]+)?)$", v))
+    ]) == 0
+    error_message = "An auth setting holds a quoted boolean or number."
+  }
+
+  assert {
+    condition = alltrue([
+      for group in ["auth", "auth_hook", "auth_send_email_hook"] :
+      { for k, v in jsondecode(file("${path.module}/hosted-settings.json"))[group] : k => try(jsondecode(supabase_settings.this.auth)[k], null) } == jsondecode(file("${path.module}/hosted-settings.json"))[group]
+    ])
+    error_message = "A key of the JSON's auth, auth_hook or auth_send_email_hook group is missing from the auth settings or encoded with another value or type."
+  }
+
+  assert {
+    condition     = { for s in supabase_edge_function_secrets.this.secrets : s.name => nonsensitive(s.value) if s.name == "SITE_URL" } == { SITE_URL = "https://staging.example.org" }
+    error_message = "A tenant zone must leave the Edge Functions' SITE_URL the public origin."
+  }
+}
+
+run "tenant_zone_refuses_a_wildcard" {
+  command = plan
+
+  variables {
+    tenant_zone = "*.vaa.example.org"
+  }
+
+  expect_failures = [var.tenant_zone]
+}
+
+run "tenant_zone_refuses_a_scheme" {
+  command = plan
+
+  variables {
+    tenant_zone = "https://vaa.example.org"
+  }
+
+  expect_failures = [var.tenant_zone]
+}
+
+run "tenant_zone_refuses_upper_case" {
+  command = plan
+
+  variables {
+    tenant_zone = "Vaa.Example.org"
+  }
+
+  expect_failures = [var.tenant_zone]
+}
+
+run "tenant_zone_refuses_a_trailing_dot" {
+  command = plan
+
+  variables {
+    tenant_zone = "vaa.example.org."
+  }
+
+  expect_failures = [var.tenant_zone]
+}
+
+run "tenant_zone_refuses_a_single_label" {
+  command = plan
+
+  variables {
+    tenant_zone = "vaa"
+  }
+
+  expect_failures = [var.tenant_zone]
 }
 
 run "auth_rate_limit_override_is_sent" {

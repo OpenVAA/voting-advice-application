@@ -1,7 +1,7 @@
 /**
  * `resolveStaticSettings` — an instance overlay merged over the shipped static settings and validated.
  *
- * Covers the empty overlay, the merge semantics an overlay relies on (objects merged, arrays replaced whole), the inputs rejected before the merge, a schema failure labelled with the overlay's file, and a `__proto__` key that must not reach `Object.prototype`.
+ * Covers the empty overlay, the merge semantics an overlay relies on (objects merged, arrays replaced whole), the inputs rejected before the merge (including the removed keys, each named with its replacement), a schema failure labelled with the overlay's file, and a `__proto__` key that must not reach `Object.prototype`.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -38,9 +38,15 @@ describe('resolveStaticSettings', () => {
     expect(() => resolveStaticSettings(overlay)).toThrow('instance/staticSettings.json must hold a JSON object');
   });
 
-  it('rejects a data adapter in the overlay', () => {
+  it('rejects a data adapter in the overlay, naming the frontend page-size constant', () => {
     expect(() => resolveStaticSettings({ dataAdapter: { pageSize: 1000 } })).toThrow(
-      /dataAdapter.*not instance-overlayable/
+      /^instance\/staticSettings\.json sets dataAdapter[\s\S]*SUPABASE_PAGE_SIZE[\s\S]*frontend[\s\S]*max_rows/
+    );
+  });
+
+  it("rejects a publisher logo in the overlay, naming the project's app-customization logo", () => {
+    expect(() => resolveStaticSettings({ publisherLogo: { url: '/x.svg' } })).toThrow(
+      /^instance\/staticSettings\.json sets publisherLogo[\s\S]*app-customization publisherLogo/
     );
   });
 

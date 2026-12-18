@@ -7,9 +7,9 @@ previous author's reading. Every policy named below exists in `pg_policies`, and
 directions by `162-17-PLAN.md` Task 8, because a document that invents a policy misleads as badly as one
 that omits one.
 
-**111 policies: 96 in `public`, 15 in `storage`** (measured 2026-12-05, after the two `contestant_requests` policies; 94 in `public` on 2026-12-03, 93 on 2026-10-11; `select schemaname, count(*) from pg_policies where schemaname in ('public','storage') group by 1`). Declared in
+**115 policies: 100 in `public`, 15 in `storage`** (measured 2026-12-13, after the four `project_domains` policies; 96 in `public` on 2026-12-05, after the two `contestant_requests` policies; 94 in `public` on 2026-12-03, 93 on 2026-10-11; `select schemaname, count(*) from pg_policies where schemaname in ('public','storage') group by 1`). Declared in
 `apps/supabase/supabase/schema/302-rls.sql`, `300-auth-tables.sql`, `303-column-grants.sql`,
-`304-terms-of-use-acceptances.sql`, `305-invitations.sql` and `400-storage.sql`. The CLI applies `migrations/`, never `schema/`
+`304-terms-of-use-acceptances.sql`, `305-invitations.sql`, `306-project-domains.sql` and `400-storage.sql`. The CLI applies `migrations/`, never `schema/`
 (`config.toml` sets `[db.migrations] schema_paths = []`), so the applied database is the authority and this
 file describes it.
 
@@ -182,7 +182,8 @@ OLD. The list is `m17_unenforced_ratified`, asserted two-directionally in `25-ma
 **"Unless locked" is a stored setting, not a member of the matrix.** It is one app setting in the
 project's row of `public.app_settings`, `access.contestantEditing`, and it binds an entity's own users
 only. `private.project_contestant_editing(project_id)` reads it as `'open'` (the default),
-`'nominationsLocked'` or `'locked'`:
+`'nominationsLocked'` or `'locked'`, and as `'locked'` whatever is stored while the project's lifecycle
+status (`projects.status`) is not `active`:
 
 - **Nominations.** `entity_insert_nominations`, `entity_insert_parent_nominations`,
   `entity_update_nominations` and `entity_delete_nominations` ask `= 'open'`, so both `'nominationsLocked'`
@@ -219,14 +220,14 @@ promise a project editor's and a project admin's grant. See § _Invitations: the
 
 ---
 
-## Policy listing by table — `public` (96)
+## Policy listing by table — `public` (100)
 
 Every row derived from `pg_policies`.
 
 | Table | Policies |
 |---|---|
 | `accounts` | `authenticated_select_accounts` [SELECT TO authenticated] · `admin_insert_accounts` [INSERT TO authenticated] · `admin_update_accounts` [UPDATE TO authenticated] · `admin_delete_accounts` [DELETE TO authenticated] |
-| `admin_audit_log` | `admin_select_admin_audit_log` [SELECT TO authenticated] — `user_can('project', project_id, 'project.edit_entities')`; no write policy and no write grant: rows are appended only by `private.audit_record` / `private.audit_record_as`, from the admin RPCs, from `admin_audit_record` and from the three contestant writers (`answers.write`, `profile.write`, `nominations.write` for a caller who is not the entity's own editor) |
+| `admin_audit_log` | `admin_select_admin_audit_log` [SELECT TO authenticated], four arms chosen by which of `entity_id`, `project_id`, `account_id` a row sets: an entity row `user_can('project', project_id, 'project.edit_entities')`; a project row without an entity `user_can('project', project_id, 'project.manage_editors')` (a project editor reads none); an account's row (no project) `user_can('account', account_id, 'account.manage_admins')`; a row with neither `user_can('global', NULL, 'account.manage_admins')`. No write policy and no write grant (`service_role` holds SELECT only): entity rows are appended only by `private.audit_record` / `private.audit_record_as`, from the admin RPCs, from `admin_audit_record` and from the three contestant writers (`answers.write`, `profile.write`, `nominations.write` for a caller who is not the entity's own editor); rows without an entity only by `private.audit_append` (`511-access-rpcs.sql`) |
 | `admin_jobs` | `admin_select_admin_jobs` [SELECT TO authenticated] · `admin_insert_admin_jobs` [INSERT TO authenticated] · `admin_update_admin_jobs` [UPDATE TO authenticated] — live rows (`running`, `aborting`) only · `admin_delete_admin_jobs` [DELETE TO authenticated] |
 | `alliances` | `anon_select_alliances` [SELECT TO anon] · `authenticated_select_alliances` [SELECT TO authenticated] · `admin_insert_alliances` [INSERT TO authenticated] · `admin_update_alliances` [UPDATE TO authenticated] · `entity_update_own_alliances` [UPDATE TO authenticated] · `admin_delete_alliances` [DELETE TO authenticated] |
 | `app_settings` | `anon_select_app_settings` [SELECT TO anon] · `authenticated_select_app_settings` [SELECT TO authenticated] · `admin_insert_app_settings` [INSERT TO authenticated] · `admin_update_app_settings` [UPDATE TO authenticated] · `admin_delete_app_settings` [DELETE TO authenticated] |
@@ -243,9 +244,11 @@ Every row derived from `pg_policies`.
 | `invitations` | `admin_select_invitations` [SELECT TO authenticated] · `admin_insert_invitations` [INSERT TO authenticated] · `admin_delete_invitations` [DELETE TO authenticated] |
 | `nominations` | `anon_select_nominations` [SELECT TO anon] · `authenticated_select_nominations` [SELECT TO authenticated] · `admin_insert_nominations` [INSERT TO authenticated] · `entity_insert_nominations` [INSERT TO authenticated] · `entity_insert_parent_nominations` [INSERT TO authenticated] · `admin_update_nominations` [UPDATE TO authenticated] · `entity_update_nominations` [UPDATE TO authenticated] · `admin_delete_nominations` [DELETE TO authenticated] · `entity_delete_nominations` [DELETE TO authenticated] |
 | `organizations` | `anon_select_organizations` [SELECT TO anon] · `authenticated_select_organizations` [SELECT TO authenticated] · `admin_insert_organizations` [INSERT TO authenticated] · `admin_update_organizations` [UPDATE TO authenticated] · `entity_update_own_organizations` [UPDATE TO authenticated] · `admin_delete_organizations` [DELETE TO authenticated] |
+| `project_domains` | `authenticated_select_project_domains` [SELECT TO authenticated] — `user_can('project', project_id, 'project.edit_project_settings')` · `admin_insert_project_domains` [INSERT TO authenticated] — `kind = 'subdomain'` AND `user_can('account', private.project_account_id(project_id), 'account.manage_projects')` · `admin_update_project_domains` [UPDATE TO authenticated] · `admin_delete_project_domains` [DELETE TO authenticated] — the same account term. **No anon policy, and `anon` holds no privilege on the table**: an anonymous caller learns a host's project only through `public.project_for_host`. The read and the writes ask different permissions, so the table needs no same-permission entry, and the writes ask `account.manage_projects` at account scope, which `25-matrix-conformance.test.sql` expects. `85-project-domains.test.sql` |
 | `projects` | `authenticated_select_projects` [SELECT TO authenticated] · `admin_insert_projects` [INSERT TO authenticated] · `admin_update_projects` [UPDATE TO authenticated] · `admin_delete_projects` [DELETE TO authenticated] |
 | `question_categories` | `anon_select_question_categories` [SELECT TO anon] · `authenticated_select_question_categories` [SELECT TO authenticated] · `admin_insert_question_categories` [INSERT TO authenticated] · `admin_update_question_categories` [UPDATE TO authenticated] · `admin_delete_question_categories` [DELETE TO authenticated] |
 | `questions` | `anon_select_questions` [SELECT TO anon] · `authenticated_select_questions` [SELECT TO authenticated] · `admin_insert_questions` [INSERT TO authenticated] · `admin_update_questions` [UPDATE TO authenticated] · `admin_delete_questions` [DELETE TO authenticated] |
+| `support_tickets` | **none** — RLS enabled with no policy; every privilege revoked from PUBLIC, anon, authenticated and service_role, then SELECT granted to service_role. See [The support ticket functions: authority](#the-support-ticket-functions-authority) |
 | `terms_of_use_acceptances` | `authenticated_select_terms_of_use_acceptances` [SELECT TO authenticated] · `authenticated_insert_terms_of_use_acceptances` [INSERT TO authenticated] |
 
 ### The legitimate same-permission tables
@@ -410,6 +413,17 @@ The Admin App's contestant writes ask the same capability the audit log's policy
 - `admin_import_questions(p_project_id, p_data, p_versions)` (00039) is SECURITY INVOKER, EXECUTE authenticated only (revoked from PUBLIC and anon). It asks `COALESCE(public.user_can('project', p_project_id, 'project.edit_questions'), false)` first and raises 42501 to a caller without it, before reading anything; its row locks, reads and the one `bulk_import` call then run under the caller's own row-level security, whose question and category policies admit the same permission, and every item is stamped with `p_project_id`, so a reference resolves inside that project alone. Pinned in `84-admin-import-questions.test.sql`.
 - `admin_question_answers_fit(p_project_id, p_questions)` (00039) is SECURITY INVOKER, STABLE, EXECUTE authenticated only (revoked from PUBLIC and anon). A caller without `project.edit_questions` on the project gets no row, never an error. INVOKER suffices for the same reason as `admin_question_answer_counts`: every holder of `project.edit_questions` also holds `project.read_entities`, whose policies admit every candidate and organization of the project, so the answers it tests are complete. Pinned in `84-admin-import-questions.test.sql`.
 
+### The support ticket functions: authority
+
+`public.support_tickets` (`113-support-tickets.sql`) adds no policy, so the policy counts above are unchanged by it: RLS is on with no policy, no API role holds a privilege on it, and the service role holds SELECT alone. Every access is a SECURITY DEFINER function of `513-support-ticket-rpcs.sql`, owned by the owner, whose own check is the gate:
+
+- **Filing** (`file_support_ticket`, anon and authenticated): no grant is asked. The function takes the reporter from `(SELECT auth.uid())`, keeps a named entity only when it is in `private.caller_entity_ids(project, type)` (the caller's own editor grant), computes `reply_verified` from `auth.users`, and limits callers through `private.access_throttle`; no argument names a user.
+- **Reading the queue** (`admin_support_tickets`, `admin_support_tickets_across`, authenticated only) asks `user_can('project', p, 'feedback.read')` and raises `42501` without it (unlike `admin_pending_tasks`' NULL); the across sibling filters its working set by the same permission and raises nothing for a project outside it.
+- **Resolving and deleting** (`admin_resolve_support_tickets`, `admin_delete_support_tickets`, authenticated only) ask `feedback.manage` (`42501`). Both feedback permissions are held by a global, account and project admin and a project editor (the matrix above), so editors read reporters' typed reply addresses; there is no `support.*` permission.
+- **The notification** (`support_ticket_claim_notification`, `support_ticket_notification_sent`, `support_ticket_notification_failed`, `purge_support_tickets`) is `service_role` only. The claim is the only function that hands out a recipient address, read from `private.project_contact_recipients` (opted-in direct project admins) and the explicit contact, and only to the `support-notify` Edge Function.
+- **Owner only:** `private.purge_support_tickets`, `private.support_ticket_row`, `private.support_notify_enqueue` (the pg_net call carries the service-role key) and the trigger function `support_ticket_notify`.
+- Pinned in `98-support-tickets.test.sql` (filing, limits, the notify queue), `99-support-queue.test.sql` (queue, across, resolve, delete, purge, claim, two projects, and the leak query over `file_support_ticket`, `project_admin_contact` and `get_public_app_settings` as anon and as a reporter) and the censuses of `07-rpc-security.test.sql`.
+
 ### The admin nomination review functions: authority
 
 - **Reading** the queue asks `project.edit_entities` (`admin_pending_tasks`) and the Nominations panel `project.edit_nominations` with the entity in the project (`admin_get_nomination_panel`), so a project editor reads everything an admin reads; each answers NULL, never a raise, to anyone else. `admin_pending_tasks` answers `may_resolve_nominations` from `nomination.confirm` and `may_resolve_names` from `project.edit_entities`. The notices are read through `get_entity_notices`, SECURITY INVOKER, so the two SELECT policies of `contestant_requests` decide: the entity's own editor and a holder of `project.edit_entities`.
@@ -474,7 +488,7 @@ table policy asks:
 | `user_can(grant_scope_type, uuid, grant_permission, entity_type DEFAULT NULL)` | the whole authority question; § 3.3's matrix, encoded once. The entity type is required at entity scope and ignored elsewhere |
 | `user_has_account_grant(uuid)` | "does this caller hold ANY grant on this account or on a project it owns?" — grant EXISTENCE, which `user_can` cannot express because `user_can` takes a permission |
 | `is_child_nominee(entity_type, uuid, entity_type, uuid)` | the one-hop parent→child nomination reach, the single mechanism for it; parent and child each matched by type and id |
-| `project_open_for_voters(uuid)` | the project-level anon visibility sub-rule |
+| `project_open_for_voters(uuid)` | the project-level anon visibility sub-rule: `open_for_voters` AND the lifecycle status is `active`, so a suspended or archived project is closed to anon by every policy that calls it |
 | `get_public_app_settings(uuid)` | **no policy reaches it**; listed here because it is the other anon-executable definer function over a project id. The frontend adapter calls it when the caller can read no `app_settings` row of a closed project, and it answers four stored values (`access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes`, `analytics.trackEvents`), each as stored when its shape is one the frontend's parse accepts and otherwise as the string `"invalid"`, so nothing stored under a refused value is returned, and never the row |
 | `entity_has_confirmed_nomination(entity_type, uuid, uuid)` | the nomination-level anon visibility sub-rule |
 | `nomination_entities_confirmed(uuid)` | both sub-rules asked of a nomination row |

@@ -1,0 +1,63 @@
+{
+  "support": {
+    "category": {
+      "legend": "Hvad drejer dit spørgsmål sig om?",
+      "signIn": "Log ind",
+      "registration": "Registrering",
+      "profile": "Min profil",
+      "nominations": "Nomineringer",
+      "results": "Resultater",
+      "technicalError": "En teknisk fejl",
+      "accessibility": "Tilgængelighed",
+      "other": "Noget andet"
+    },
+    "close": "Luk",
+    "contactSupport": "Kontakt support",
+    "details": {
+      "heading": "Oplysninger, der sendes med din besked",
+      "intro": "Oplysningerne hjælper os med at finde problemet. De indeholder ikke sidens adresse og ingen af dine svar.",
+      "key": {
+        "app": "Applikation",
+        "routeId": "Side",
+        "locale": "Sprog",
+        "build": "Build-version",
+        "appVersion": "Appversion",
+        "viewport": "Skærmstørrelse",
+        "clientTime": "Tidspunkt",
+        "electionIds": "Valg",
+        "constituencyIds": "Valgkredse",
+        "errorStatus": "Fejlkode",
+        "failure": "Hvor det gik galt",
+        "clientErrors": "Fejlrapporter",
+        "signedIn": "Logget ind",
+        "hasPassword": "Adgangskode oprettet"
+      },
+      "no": "Nej",
+      "yes": "Ja"
+    },
+    "emailSubject": "Supporthenvendelse: {appName}",
+    "error": {
+      "closed": "Tjenesten modtager ikke supportbeskeder lige nu. Du kan sende din besked via e-mail.",
+      "failure": "Din besked kunne ikke sendes. Prøv igen, eller send den via e-mail.",
+      "noProject": "Der kan ikke sendes beskeder fra denne side. Du kan sende din besked via e-mail.",
+      "throttled": "Der er sendt for mange beskeder herfra. Prøv igen senere, eller send din besked via e-mail.",
+      "timeout": "Det tog for lang tid at sende. Prøv igen, eller send din besked via e-mail."
+    },
+    "errorPageLead": "Hvis problemet fortsætter, så fortæl os, hvad du var i gang med, da det skete.",
+    "intro": "Fortæl os, hvad problemet er, så ser vi på det. Skriv ikke en adgangskode eller andre hemmeligheder i beskeden.",
+    "message": {
+      "counter": "Tegn tilbage: {remaining}",
+      "label": "Din besked",
+      "required": "Skriv en besked for at kunne sende den."
+    },
+    "replyEmail": {
+      "hint": "Vi bruger den kun til at svare dig.",
+      "label": "Din e-mailadresse (valgfri)"
+    },
+    "retry": "Prøv igen",
+    "send": "Send besked",
+    "sending": "Sender…",
+    "sent": "Tak, din besked er modtaget. Dens reference er {reference}.",
+    "title": "Kontakt support"
+  }
+}

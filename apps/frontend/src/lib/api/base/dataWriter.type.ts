@@ -281,7 +281,7 @@ export interface DataWriter {
   getPastJobs: (opts: GetPastJobsOptions) => DWReturnType<Array<JobInfo>>;
   getJobProgress: (opts: GetJobProgressOptions) => DWReturnType<JobInfo>;
   abortJob: (opts: AbortJobOptions) => DWReturnType<DataApiActionResult>;
-  abortAllJobs: () => DWReturnType<DataApiActionResult>;
+  abortAllJobs: (opts?: AbortAllJobsOptions) => DWReturnType<DataApiActionResult>;
 }
 
 ////////////////////////////////////////////////////////////////////
@@ -992,14 +992,23 @@ export type QuestionLocaleCustomData = {
   terms?: Array<TermDefinition>;
 };
 
-export type GetActiveJobsOptions = ActiveJobQueryParams;
+/**
+ * The project a job endpoint is addressed under: the `project` route param of the Admin App page making the call. Absent in `single` mode, where the URL names no project.
+ */
+export type JobProjectOption = {
+  project?: string;
+};
 
-export type GetPastJobsOptions = PastJobQueryParams;
+export type GetActiveJobsOptions = ActiveJobQueryParams & JobProjectOption;
 
-export type GetJobProgressOptions = {
+export type GetPastJobsOptions = PastJobQueryParams & JobProjectOption;
+
+export type GetJobProgressOptions = JobProjectOption & {
   jobId: string;
 };
 
-export type AbortJobOptions = {
+export type AbortJobOptions = JobProjectOption & {
   jobId: string;
 };
+
+export type AbortAllJobsOptions = JobProjectOption;

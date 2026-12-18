@@ -1,6 +1,6 @@
 # Email
 
-Three Edge Functions send email, and Supabase Auth sends none:
+Four Edge Functions send email, and Supabase Auth sends none:
 
 | Email                                             | Sent by                                                                                                                                                                                                                         |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -11,8 +11,19 @@ Three Edge Functions send email, and Supabase Auth sends none:
 | The address-change notice                         | the `contestant-admin` Edge Function's `change-address` operation, over SMTP; see [The address-change notice](#the-address-change-notice)                                                                                       |
 | The decision notice                               | the `contestant-admin` Edge Function's `notify` operation, over SMTP; see [The decision notice](#the-decision-notice)                                                                                                           |
 | Templated messages to a list of users             | the `send-email` Edge Function, over SMTP                                                                                                                                                                                       |
+| The support notice                                | the `support-notify` Edge Function, which the database calls for each new support ticket, over SMTP; see [The support notice](#the-support-notice)                                                                              |
 
 Creating an invitation sends nothing. A link is mailed when somebody asks for one, and only to an address the database returns for the request; see [Invitation](/developers-guide/contestant-app/invitation#asking-for-a-sign-in-link).
+
+## Sender and reply-to
+
+Every mail of the four functions, account mail, bulk mail and support notices alike, is sent as the project it is sent for:
+
+- **From** is the deployment's one sending address, the bare address of `SMTP_FROM`, under the project's display name `mail.senderName` when the project has set a valid one (see [App settings](/developers-guide/configuration/app-settings)). Without a display name the mail is sent from `SMTP_FROM` as written.
+- **Reply-To** is the project's explicit public contact, `admin.email` in its settings, when it is set; else the function variable `MAIL_REPLY_TO`, the deployment's default contact, which a deployment sets to its static `admin.email`; else the mail has no Reply-To and replies go to the sending address. The support notice is the exception: its Reply-To is the reporter's address when it is verified, and otherwise it has none (see [The support notice](#the-support-notice)).
+- **Never an administrator's own address.** An administrator who opts in to support-request notifications receives the support notices but is not a Reply-To of any mail: the database function that answers the contact reads no address of a user.
+
+The functions read the display name and the contact through `account_access_mail_settings`, with the project's other mail settings. A failed read sends the mail as for a project with neither: from `SMTP_FROM` as written, with `MAIL_REPLY_TO` as its Reply-To when that is set. On a hosted deployment `MAIL_REPLY_TO` is written by the Supabase module from the Supabase root's input `mail_reply_to`; a root that leaves it unset, as every tracked root does, sends none, and there a project with no explicit contact sends no Reply-To; see [Deployment](/developers-guide/deployment#serving-several-projects-host-mode).
 
 ## Supabase Auth sends no mail
 
@@ -31,20 +42,20 @@ The auth service hands every mail it would send to a hook instead of sending it.
 - **Text.** The function ships the subject and body in five parts (the subject, the sentence before the link, the link's label, the sentences that say the link works once, that only the newest link works and where to ask for a new one, and the sentence for a recipient who did not ask), in seven locales (`da`, `en`, `et`, `fi`, `fr`, `lb` and `sv`), in [`mailTemplates.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/functions/_shared/mailTemplates.ts). The request's `locale` picks one; a missing or other value gives the project's default locale, and `en` when that is none of the seven. The caller supplies no text, subject or sender.
 - **App name.** Every subject starts with the project's app name, `{appName}: <subject>` (French puts a space before the colon, `{appName} : <subject>`): the project's `translationOverrides['dynamic.appName']` in the mail's locale when it is set, else the name the frontend's message catalogue gives `dynamic.appName` in that locale (for example `Election Compass: Sign-in link`).
 - **Overrides.** A project may replace any sentence of the five link mails through its stored `translationOverrides`, under the 25 keys `accountAccess.<mail>.<part>`, `<mail>` one of `signIn`, `recovery`, `addressConfirmation`, `adminSignIn` and `adminRecovery` and `<part>` one of `subject`, `intro`, `linkLabel`, `once` and `ignore`, each a localized string. The two notices take overrides in the same way, under `accountAccess.addressChangeNotice.<part>` (`subject`, `body`, `unexpected`) and `accountAccess.requestOutcomeNotice.<part>` (see [The decision notice](#the-decision-notice)). An override is used only in its own locale, `{appName}` in it is replaced by the app name, and it enters the text part as written and the HTML part escaped; the link is never taken from a sentence. A subject override and the app name must be one line, at most 200 and 100 characters after trimming, and any other sentence at most 1000; a value that breaks its rule is ignored for the shipped sentence. The function reads them through `account_access_mail_settings`, a database function only the service role may call; a failed read sends the shipped texts.
-- **Link.** The message holds one link, `<SITE_URL>/<locale>/auth/confirm?token_hash=…&type=magiclink`, which opens the confirm page; the token is verified only when Continue is pressed there. The type is `magiclink` for a first-time and for a returning user alike. Its origin is the function's `SITE_URL` and never a header of the request. A later link for the same address stops an earlier unopened one from working.
+- **Link.** The message holds one link, `<origin>/<locale>/auth/confirm?token_hash=…&type=magiclink`, which opens the confirm page; the token is verified only when Continue is pressed there. The type is `magiclink` for a first-time and for a returning user alike. Its origin is the project's, as [The served project](/developers-guide/backend/edge-functions#the-served-project) describes: `SITE_URL`'s in single mode, the project's verified primary host in host mode, and never a header of the request. A later link for the same address stops an earlier unopened one from working.
 - **Limit.** A sign-in mail and a recovery mail take the same slots of the address; see [Limits](/developers-guide/contestant-app/invitation#limits).
 
 ## The recovery link
 
 The `request-recovery` operation of `account-access` mails one of two messages, or none, as the database function `recovery_link_request` decides for the address:
 
-- **An account that holds a grant reaching the project** is sent the recovery mail: a project grant on the project, an entity grant on one of its entities, any global grant, or an account grant on the project's account, whatever its role. Its link is `<SITE_URL>/<locale>/auth/confirm?token_hash=…&type=recovery`, minted for the existing account; no user is created. Whether the account has a password is not asked: opening the link stores none, and the page it leads to sets one.
+- **An account that holds a grant reaching the project** is sent the recovery mail: a project grant on the project, an entity grant on one of its entities, any global grant, or an account grant on the project's account, whatever its role. Its link is `<origin>/<locale>/auth/confirm?token_hash=…&type=recovery`, on the project's origin, or for an Admin App request on the Admin App's, minted for the existing account; no user is created. Whether the account has a password is not asked: opening the link stores none, and the page it leads to sets one.
 - **An address with an open invitation whose registration mode is allowed, and no account,** is sent the sign-in mail, because it has no password to recover. The function does for it what a sign-in request does, and creates the user without a password.
 - **Any other address** is sent nothing, and the caller's answer is the same.
 
 The recovery mail is fixed in [`mailTemplates.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/functions/_shared/mailTemplates.ts) in the same seven locales and the same five parts as the sign-in mail. Each locale's text names the control that asks for a new link by the label its message catalogue gives `common.account.forgotPassword`; `mailTemplates.test.ts` reads that label from the seven catalogues. A recovery link and a sign-in link share one slot per address, so a later link of either kind stops an earlier unopened one of either kind, and both mails say that only the newest link works.
 
-- **SMTP.** The function reads the same SMTP variables as `send-email`, described below, and `SMTP_FROM` is the sender.
+- **SMTP.** The function reads the same SMTP variables as `send-email`, described below, and sends as [Sender and reply-to](#sender-and-reply-to) describes.
 
 ## The links the administrators send
 
@@ -70,6 +81,18 @@ When an administrator resolves a contestant's requests in the Admin App's [pendi
 - **Which decisions.** Only those the calling administrator made in that batch, and only those no mail has carried: the database function `admin_request_notice_claim`, which only the service role may call, marks them mailed as it hands them over. One call claims at most 25 contestants and answers `{ mailed, failed, more }`; the Admin App calls again while `more` is true.
 - **Failure.** A notice that cannot be sent is counted in `failed` and not retried: its decisions stay marked as mailed, the resolution stands, and the contestant still sees each decision in the Contestant App. The Admin App reports that some mails were not sent.
 
+## The support notice
+
+When a [support ticket](/developers-guide/backend/authentication#support-tickets) is filed, the database calls [`support-notify`](/developers-guide/backend/edge-functions#support-notify), which mails the project's recipients one notice each about it.
+
+- **Recipients.** The project's administrators who opted in on the Admin App's Support page and still hold a direct admin grant on the project, with a confirmed address that is not on the identity provider's placeholder domain, followed by the project's explicit public contact, `admin.email` in its settings; each address once, compared ignoring case. A project with neither is sent nothing, and its tickets wait in the Support page's queue marked as having no recipient; the deployment's static `admin.email` and `MAIL_REPLY_TO` are never recipients.
+- **One recipient per message.** Each recipient gets a message of their own with that recipient alone in `To`, and no Cc or Bcc, so no recipient learns another's address.
+- **Sender.** From the deployment's sending address under the project's display name, as [Sender and reply-to](#sender-and-reply-to) describes.
+- **Reply-To.** The reporter's address only when the database marked it verified: a signed-in reporter typed their own confirmed account address. Otherwise the notice has no Reply-To, neither the project's contact nor `MAIL_REPLY_TO`, so a reply never goes to an address a stranger typed; an unverified address appears in the body only, marked as not verified.
+- **Text.** The subject is the app name and the reference, `{appName}: Support request <reference>` in English, so nothing the reporter wrote reaches a header. The body says a new request was sent to the app, lists the ticket's details that are present (the reference, the category, the app it was filed from, the page's route id, the language, the build and the contestant it is about), the reply address marked verified or not verified or that there is none, the message as plain text (escaped in the HTML part, its line breaks kept), how many earlier requests wait without a notification when some do, and a link to the ticket in the Admin App, `<admin origin>/admin/<project id>/support?ticket=<ticket id>`, on the origin [The served project](/developers-guide/backend/edge-functions#the-served-project) gives. The texts are fixed in [`mailTemplates.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/functions/_shared/mailTemplates.ts) in the same seven locales as the other mails, and a project cannot override them; the category labels are the support form's own.
+- **Locale.** The project's default locale, whatever language the ticket was written in.
+- **Once per ticket, at most ten an hour.** The database claims each ticket's notice once. Beyond ten notices per project per hour the ticket is filed without one (`notify_state` `deferred`), and the next notice sent says how many earlier tickets wait without one. A notice that no recipient's server accepted releases the ticket (`failed`); it is not sent again by itself.
+
 ## The `send-email` function
 
 [`send-email`](/developers-guide/backend/edge-functions#send-email) renders one message per recipient from templates the caller sends, and sends it over SMTP. The `resolve_email_variables` database function, in [`502-email-helpers.sql`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/schema/502-email-helpers.sql), returns each recipient's email address, preferred locale, the project's default locale and variables. Only the service role may call it, because it reads `auth.users`.
@@ -89,13 +112,14 @@ When an administrator resolves a contestant's requests in the Admin App's [pendi
 
 A placeholder with no value for a recipient is left in the message as written.
 
-`send-email` and `account-access` read their SMTP settings from the function environment (see [Edge Functions](/developers-guide/backend/edge-functions#configuration)):
+`send-email`, `account-access`, `contestant-admin` and `support-notify` read their SMTP settings from the function environment (see [Edge Functions](/developers-guide/backend/edge-functions#configuration)):
 
-| Variable                 | Use                                                     |
-| ------------------------ | ------------------------------------------------------- |
-| `SMTP_HOST`, `SMTP_PORT` | the SMTP server; required                               |
-| `SMTP_FROM`              | the sender address of every message; required           |
-| `SMTP_USER`, `SMTP_PASS` | the SMTP credentials; set both for any real SMTP server |
+| Variable                 | Use                                                          |
+| ------------------------ | ------------------------------------------------------------ |
+| `SMTP_HOST`, `SMTP_PORT` | the SMTP server; required                                    |
+| `SMTP_FROM`              | the sender address of every message; required                |
+| `MAIL_REPLY_TO`          | the Reply-To of a project with no explicit contact; optional |
+| `SMTP_USER`, `SMTP_PASS` | the SMTP credentials; set both for any real SMTP server      |
 
 The values in [`functions/.env.example`](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/supabase/supabase/functions/.env.example) point at the local email testing server and need no credentials:
 
@@ -109,4 +133,4 @@ Without `SMTP_USER` and `SMTP_PASS` a function also accepts a server certificate
 
 ## Reading email locally
 
-The local stack does not deliver email to real inboxes. Everything it sends, from `send-email` and from `account-access`, is caught by Mailpit, the email testing server configured in the `[local_smtp]` section of `config.toml`. Read it in Mailpit's web interface at [http://127.0.0.1:54324](http://127.0.0.1:54324) while the stack is running.
+The local stack does not deliver email to real inboxes. Everything the functions send is caught by Mailpit, the email testing server configured in the `[local_smtp]` section of `config.toml`. Read it in Mailpit's web interface at [http://127.0.0.1:54324](http://127.0.0.1:54324) while the stack is running.

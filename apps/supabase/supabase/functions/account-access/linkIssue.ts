@@ -16,8 +16,9 @@ import {
   renderSignInMail,
   resolveMailLocale
 } from '../_shared/mailTemplates.ts';
+import { linkOrigin } from '../_shared/servedProject.ts';
 import { confirmPageUrl, mintAccountLink } from '../_shared/signInLink.ts';
-import type { LogDetail } from '../_shared/failureDetail.ts';
+import type { Log } from '../_shared/failureDetail.ts';
 import type { LinkEligibility } from '../_shared/linkEligibility.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
@@ -29,8 +30,10 @@ export type LinkIssueOutcome = 'sent' | 'not-sent';
 
 /** Every effect a link issue has: the minting effects of {@link LinkMinter} and the rest. */
 export interface LinkIssueDeps extends LinkMinter {
-  /** The configured site origin the mailed link points at. */
-  siteUrl: string;
+  /** The project's own origin, where a Contestant App link starts. */
+  origin: string;
+  /** The origin the Admin App is served on, where an Admin App link starts. */
+  adminOrigin: string;
   /** Whether the served auth settings say public sign-up is disabled and addresses are confirmed by mail only. */
   signUpClosed(): Promise<boolean>;
   /** The project's default locale and mail overrides. Rejects when they cannot be read. */
@@ -41,18 +44,24 @@ export interface LinkIssueDeps extends LinkMinter {
   requestEligibility(request: { projectId: string; email: string | null; code: string | null }): Promise<string | null>;
   /** The address a recovery request's mail may go to and which mail it is, or null for "do nothing". A non-null answer has taken the address's slot. */
   recoveryEligibility(request: { projectId: string; email: string }): Promise<LinkEligibility | null>;
-  /** Hand one mail to the transport. Resolves once the transport has accepted it. */
-  sendMail(mail: OutgoingMail): Promise<void>;
+  /** Hand one mail to the transport, sent as the project the settings are of. Resolves once the transport has accepted it. */
+  sendMail(mail: OutgoingMail, settings?: Pick<MailSettings, 'senderName' | 'adminContact'>): Promise<void>;
   /** Give back the slot the eligibility answer took. */
   release(slot: { projectId: string; address: string; code: string | null }): Promise<void>;
   /** Record the outcome on a completion record the service role opened. Resolves without writing in a database that holds no witness. */
   completeWitness(id: string, outcome: LinkIssueOutcome): Promise<void>;
-  /** Write one log line. It never receives an address, a code, a token hash, a link, a locale or a request. */
-  log(message: string, detail?: LogDetail): void;
+  /** Write one log line. It never receives an address, a code, a token hash, a link or a request; only a `mail` line names the mail's locale. */
+  log: Log;
 }
 
 /** What the two requests have in common: where the work is done for, in which locale, whose record says it ended, and the app the mailed link lands in. */
 type IssueRequest = Pick<RequestLinkRequest, 'projectId' | 'locale' | 'witness'> & Pick<RequestRecoveryRequest, 'app'>;
+
+/** The kind of mail a `mail` line names, by the mail and the app its link lands in. */
+const MAIL_KINDS = {
+  contestant: { 'sign-in': 'signIn', recovery: 'recovery' },
+  admin: { 'sign-in': 'adminSignIn', recovery: 'adminRecovery' }
+} as const;
 
 /** Whom a mail goes to, which mail it is, and the code the address's slot is given back with. */
 interface Recipient extends LinkEligibility {
@@ -137,10 +146,11 @@ async function attempt(
     say(deps, 'the mail settings could not be read; the shipped texts are used', describeFailure(error));
     return EMPTY_MAIL_SETTINGS;
   });
-  const locale = resolveMailLocale(request.locale, settings.defaultLocale);
-  const confirmPage = confirmPageUrl({ siteUrl: deps.siteUrl, locale });
+  const locale = resolveMailLocale(request.locale, settings);
+  const origin = linkOrigin(deps, request.app);
+  const confirmPage = confirmPageUrl({ origin, locale });
   if ((await deps.redirectAdmitted(confirmPage)) !== true) {
-    say(deps, 'SITE_URL is not admitted by the auth redirect allowlist; no link issued');
+    say(deps, 'the project origin is not admitted by the auth redirect allowlist; no link issued');
     return 'not-sent';
   }
 
@@ -149,10 +159,17 @@ async function attempt(
   const { address, mail, code } = recipient;
 
   try {
-    const link = await mintAccountLink(deps, { siteUrl: deps.siteUrl, address, mail, locale, app: request.app });
+    const link = await mintAccountLink(deps, { origin, address, mail, locale, app: request.app });
     const rendered =
       mail === 'recovery' ? renderRecoveryMail(locale, link, settings) : renderSignInMail(locale, link, settings);
-    await deps.sendMail({ to: address, ...rendered });
+    const kind = MAIL_KINDS[request.app][mail];
+    try {
+      await deps.sendMail({ to: address, ...rendered }, settings);
+    } catch (error) {
+      say(deps, 'mail', { project: request.projectId, event: 'mail', mail: kind, locale, outcome: 'failed' });
+      throw error;
+    }
+    say(deps, 'mail', { project: request.projectId, event: 'mail', mail: kind, locale, outcome: 'sent' });
     return 'sent';
   } catch (error) {
     say(deps, 'a link could not be issued or mailed; its slot is given back', describeFailure(error));

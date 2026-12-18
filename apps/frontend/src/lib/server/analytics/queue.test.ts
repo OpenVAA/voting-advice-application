@@ -68,6 +68,8 @@ function events(count: number, from = 0): Array<AnalyticsEvent> {
     name: 'question_next',
     time: 1_792_400_000_000 + from + i,
     app: 'voter',
+    project: '00000000-0000-0000-0000-0000000000c1',
+    host: 'vaa.example.org',
     attributes: { questionIndex: from + i }
   }));
 }

@@ -4,7 +4,7 @@ import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
  * A Context containing all localization-related utilities.
  *
  * - `locale` is the current locale string (constant within a page lifecycle, locale changes trigger full page reloads)
- * - `locales` is the array of available locale codes
+ * - `locales` is the array of the project's offered locale codes, taken once at init
  * - `t` is a plain function for translating message keys; `key` is typed against
  *   the auto-generated `TranslationKey` union for compile-time validation
  * - `translate` is a plain function for translating localized objects

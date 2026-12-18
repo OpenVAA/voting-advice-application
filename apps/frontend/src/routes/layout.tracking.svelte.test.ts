@@ -60,6 +60,7 @@ vi.mock('#layouts/main/index.ts', () => ({ MaintenancePage: () => undefined }));
 vi.mock('#lib/components/errorMessage/index.ts', () => ({ ErrorMessage: () => undefined }));
 vi.mock('#lib/components/loading/index.ts', () => ({ Loading: () => undefined }));
 vi.mock('#lib/dynamic-components/feedback/modal/index.ts', () => ({ FeedbackModal: () => undefined }));
+vi.mock('#lib/dynamic-components/support/index.ts', () => ({ SupportModal: () => undefined }));
 vi.mock('#lib/utils/focusNavigationTarget.ts', () => ({ focusNavigationTarget: () => () => undefined }));
 
 const { trackingService } = await import('#lib/contexts/app/tracking/index.ts');

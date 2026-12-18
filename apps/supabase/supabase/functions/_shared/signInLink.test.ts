@@ -16,7 +16,7 @@ import {
 import type { MailLocale } from './mailTemplates.ts';
 import type { LinkApp, LinkMinter, LinkType } from './signInLink.ts';
 
-const SITE_URL = 'http://localhost:5173';
+const ORIGIN = 'http://localhost:5173';
 
 describe('LINK_APPS', () => {
   it('names two apps, the Contestant App and the Admin App', () => {
@@ -26,11 +26,11 @@ describe('LINK_APPS', () => {
 
 describe('confirmPageUrl', () => {
   it.each(MAIL_LOCALES.map((locale) => [locale]))('points at the confirm page of %s', (locale) => {
-    expect(confirmPageUrl({ siteUrl: SITE_URL, locale })).toBe(`${SITE_URL}/${locale}/auth/confirm`);
+    expect(confirmPageUrl({ origin: ORIGIN, locale })).toBe(`${ORIGIN}/${locale}/auth/confirm`);
   });
 
   it('accepts an origin written with a trailing slash', () => {
-    expect(confirmPageUrl({ siteUrl: 'https://vaa.example/', locale: 'fi' })).toBe(
+    expect(confirmPageUrl({ origin: 'https://vaa.example/', locale: 'fi' })).toBe(
       'https://vaa.example/fi/auth/confirm'
     );
   });
@@ -45,19 +45,46 @@ describe('confirmPageUrl', () => {
     ['credentials', 'https://user:secret@vaa.example'],
     ['no scheme', 'vaa.example'],
     ['an empty string', '']
-  ])('throws for a site URL with %s', (_label, siteUrl) => {
-    expect(() => confirmPageUrl({ siteUrl, locale: 'en' })).toThrow();
+  ])('throws for a link origin with %s', (_label, origin) => {
+    expect(() => confirmPageUrl({ origin, locale: 'en' })).toThrow();
+  });
+
+  it("points at a project host's confirm page", () => {
+    expect(confirmPageUrl({ origin: 'https://p1.vaa.example.org', locale: 'fi' })).toBe(
+      'https://p1.vaa.example.org/fi/auth/confirm'
+    );
+  });
+
+  it.each([
+    ['https://vaa.example/app', 'The link origin is not a bare origin: it carries a path, a query or a fragment.'],
+    ['ftp://vaa.example', 'The link origin is not an http or https URL.'],
+    ['https://user:secret@vaa.example', 'The link origin is not a bare origin: it carries credentials.'],
+    ['vaa.example', 'The link origin is not a URL.']
+  ])('names the link origin when %j cannot carry a link', (origin, message) => {
+    expect(() => confirmPageUrl({ origin, locale: 'en' })).toThrow(message);
   });
 
   it.each([['de'], ['../admin'], ['en/../..'], ['__proto__'], ['']])(
     'throws for the locale %j, which is outside the set',
     (locale) => {
-      expect(() => confirmPageUrl({ siteUrl: SITE_URL, locale: locale as MailLocale })).toThrow();
+      expect(() => confirmPageUrl({ origin: ORIGIN, locale: locale as MailLocale })).toThrow();
     }
   );
 });
 
 describe('buildSignInLink', () => {
+  it("starts a link with the origin it is given, a project host's included", () => {
+    expect(
+      buildSignInLink({
+        origin: 'http://p1.localhost:5173',
+        locale: 'sv',
+        tokenHash: 'abc123',
+        type: 'magiclink',
+        app: 'contestant'
+      })
+    ).toBe('http://p1.localhost:5173/sv/auth/confirm?token_hash=abc123&type=magiclink');
+  });
+
   const LINK_TYPES: Array<LinkType> = ['magiclink', 'recovery', 'email_change'];
 
   it('names exactly three types: the sign-in link, the recovery link and the address-confirmation link', () => {
@@ -70,10 +97,8 @@ describe('buildSignInLink', () => {
   it.each(EVERY_LOCALE_AND_TYPE)(
     'builds the link for %s of the type %s with exactly the two query parameters',
     (locale, type) => {
-      const link = new URL(
-        buildSignInLink({ siteUrl: SITE_URL, locale, tokenHash: 'abc123', type, app: 'contestant' })
-      );
-      expect(link.origin).toBe(SITE_URL);
+      const link = new URL(buildSignInLink({ origin: ORIGIN, locale, tokenHash: 'abc123', type, app: 'contestant' }));
+      expect(link.origin).toBe(ORIGIN);
       expect(link.pathname).toBe(`/${locale}/auth/confirm`);
       expect([...link.searchParams.keys()]).toEqual(['token_hash', 'type']);
       expect(link.searchParams.get('token_hash')).toBe('abc123');
@@ -84,45 +109,45 @@ describe('buildSignInLink', () => {
 
   it('writes the sign-in link character for character as `<confirm page>?token_hash=<token>&type=magiclink`', () => {
     expect(
-      buildSignInLink({ siteUrl: SITE_URL, locale: 'fi', tokenHash: 'abc123', type: 'magiclink', app: 'contestant' })
-    ).toBe(`${SITE_URL}/fi/auth/confirm?token_hash=abc123&type=magiclink`);
+      buildSignInLink({ origin: ORIGIN, locale: 'fi', tokenHash: 'abc123', type: 'magiclink', app: 'contestant' })
+    ).toBe(`${ORIGIN}/fi/auth/confirm?token_hash=abc123&type=magiclink`);
   });
 
   it('writes the recovery link as the sign-in link with the type recovery and no other difference', () => {
     const signIn = buildSignInLink({
-      siteUrl: SITE_URL,
+      origin: ORIGIN,
       locale: 'fi',
       tokenHash: 'abc123',
       type: 'magiclink',
       app: 'contestant'
     });
     const recovery = buildSignInLink({
-      siteUrl: SITE_URL,
+      origin: ORIGIN,
       locale: 'fi',
       tokenHash: 'abc123',
       type: 'recovery',
       app: 'contestant'
     });
-    expect(recovery).toBe(`${SITE_URL}/fi/auth/confirm?token_hash=abc123&type=recovery`);
+    expect(recovery).toBe(`${ORIGIN}/fi/auth/confirm?token_hash=abc123&type=recovery`);
     expect(recovery).toBe(signIn.replace(/magiclink$/, 'recovery'));
   });
 
   it('writes the address-confirmation link as the sign-in link with the type email_change and no other difference', () => {
     const signIn = buildSignInLink({
-      siteUrl: SITE_URL,
+      origin: ORIGIN,
       locale: 'fi',
       tokenHash: 'abc123',
       type: 'magiclink',
       app: 'contestant'
     });
     const confirmation = buildSignInLink({
-      siteUrl: SITE_URL,
+      origin: ORIGIN,
       locale: 'fi',
       tokenHash: 'abc123',
       type: 'email_change',
       app: 'contestant'
     });
-    expect(confirmation).toBe(`${SITE_URL}/fi/auth/confirm?token_hash=abc123&type=email_change`);
+    expect(confirmation).toBe(`${ORIGIN}/fi/auth/confirm?token_hash=abc123&type=email_change`);
     expect(confirmation).toBe(signIn.replace(/magiclink$/, 'email_change'));
   });
 
@@ -130,7 +155,7 @@ describe('buildSignInLink', () => {
     'carries a token holding &, = and # through a round trip in a link of the type %s',
     (type) => {
       const tokenHash = 'a&type=invite=b#c&next=https://elsewhere.example';
-      const link = new URL(buildSignInLink({ siteUrl: SITE_URL, locale: 'en', tokenHash, type, app: 'contestant' }));
+      const link = new URL(buildSignInLink({ origin: ORIGIN, locale: 'en', tokenHash, type, app: 'contestant' }));
       expect(link.searchParams.get('token_hash')).toBe(tokenHash);
       expect(link.searchParams.getAll('type')).toEqual([type]);
       expect([...link.searchParams.keys()]).toEqual(['token_hash', 'type']);
@@ -150,20 +175,20 @@ describe('buildSignInLink', () => {
     ['recovery&next=x']
   ])('throws for the type %j, which is outside the set of three', (type) => {
     expect(() =>
-      buildSignInLink({ siteUrl: SITE_URL, locale: 'en', tokenHash: 'x', type: type as LinkType, app: 'contestant' })
+      buildSignInLink({ origin: ORIGIN, locale: 'en', tokenHash: 'x', type: type as LinkType, app: 'contestant' })
     ).toThrow();
   });
 
   it.each(LINK_TYPES.map((type) => [type]))(
-    'throws for a site URL that is not a bare origin, for a link of the type %s',
+    'throws for a link origin that is not a bare origin, for a link of the type %s',
     (type) => {
       expect(() =>
-        buildSignInLink({ siteUrl: 'https://vaa.example/app', locale: 'en', tokenHash: 'x', type, app: 'contestant' })
+        buildSignInLink({ origin: 'https://vaa.example/app', locale: 'en', tokenHash: 'x', type, app: 'contestant' })
       ).toThrow();
       expect(() =>
-        buildSignInLink({ siteUrl: 'javascript:alert(1)', locale: 'en', tokenHash: 'x', type, app: 'contestant' })
+        buildSignInLink({ origin: 'javascript:alert(1)', locale: 'en', tokenHash: 'x', type, app: 'contestant' })
       ).toThrow();
-      expect(() => buildSignInLink({ siteUrl: '', locale: 'en', tokenHash: 'x', type, app: 'contestant' })).toThrow();
+      expect(() => buildSignInLink({ origin: '', locale: 'en', tokenHash: 'x', type, app: 'contestant' })).toThrow();
     }
   );
 
@@ -175,22 +200,22 @@ describe('buildSignInLink', () => {
 
     it('writes the recovery link for the Admin App with `next` after `type`, as the URL API encodes it', () => {
       expect(
-        buildSignInLink({ siteUrl: SITE_URL, locale: 'fi', tokenHash: 'abc123', type: 'recovery', app: 'admin' })
-      ).toBe(`${SITE_URL}/fi/auth/confirm?token_hash=abc123&type=recovery&next=%2Fadmin`);
+        buildSignInLink({ origin: ORIGIN, locale: 'fi', tokenHash: 'abc123', type: 'recovery', app: 'admin' })
+      ).toBe(`${ORIGIN}/fi/auth/confirm?token_hash=abc123&type=recovery&next=%2Fadmin`);
     });
 
     it.each(LINK_TYPES.map((type) => [type]))(
       'adds `next` and nothing else to a link of the type %s made for the Admin App',
       (type) => {
         const plain = buildSignInLink({
-          siteUrl: SITE_URL,
+          origin: ORIGIN,
           locale: 'en',
           tokenHash: 'abc123',
           type,
           app: 'contestant'
         });
         const forAdmin = new URL(
-          buildSignInLink({ siteUrl: SITE_URL, locale: 'en', tokenHash: 'abc123', type, app: 'admin' })
+          buildSignInLink({ origin: ORIGIN, locale: 'en', tokenHash: 'abc123', type, app: 'admin' })
         );
         expect([...forAdmin.searchParams.keys()]).toEqual(['token_hash', 'type', 'next']);
         expect(forAdmin.searchParams.get('next')).toBe('/admin');
@@ -201,7 +226,7 @@ describe('buildSignInLink', () => {
 
     it('writes the link of the Contestant App with no `next`', () => {
       const link = new URL(
-        buildSignInLink({ siteUrl: SITE_URL, locale: 'fi', tokenHash: 'abc123', type: 'magiclink', app: 'contestant' })
+        buildSignInLink({ origin: ORIGIN, locale: 'fi', tokenHash: 'abc123', type: 'magiclink', app: 'contestant' })
       );
       expect([...link.searchParams.keys()]).toEqual(['token_hash', 'type']);
     });
@@ -211,7 +236,7 @@ describe('buildSignInLink', () => {
       (app) => {
         const link = new URL(
           buildSignInLink({
-            siteUrl: SITE_URL,
+            origin: ORIGIN,
             locale: 'fi',
             tokenHash: 'abc123',
             type: 'magiclink',
@@ -245,6 +270,22 @@ describe('isRedirectAdmitted', () => {
       true
     );
     expect(isRedirectAdmitted({ requested, location: `${requested}?error=access_denied` })).toBe(true);
+  });
+
+  it.each([
+    ['a host that ends at a query mark', 'http://evil-host?x.localhost:5173/auth/confirm'],
+    ['an address written in hexadecimal before a query mark', 'http://0xC0000201?x.localhost:5173/auth/confirm'],
+    ['a query', 'http://t.localhost:5173/auth/confirm?next=1'],
+    ['a fragment', 'http://t.localhost:5173/auth/confirm#x'],
+    ['credentials', 'http://user:secret@t.localhost:5173/auth/confirm'],
+    ['a host that a parser rewrites', 'http://T.localhost:5173/auth/confirm']
+  ])('is false for a requested URL with %s, even when the service answers with it', (_label, asked) => {
+    expect(isRedirectAdmitted({ requested: asked, location: asked })).toBe(false);
+  });
+
+  it('is true for a tenant subdomain the service answers with', () => {
+    const asked = 'http://t.localhost:5173/fi/auth/confirm';
+    expect(isRedirectAdmitted({ requested: asked, location: `${asked}#error=access_denied` })).toBe(true);
   });
 
   it.each([
@@ -293,20 +334,20 @@ describe('mintAccountLink', () => {
   it('mints a recovery token for the account and creates no user, for a recovery link', async () => {
     const { calls, effects } = minter('tokenhash0123');
     const link = await mintAccountLink(effects, {
-      siteUrl: SITE_URL,
+      origin: ORIGIN,
       address: ADDRESS,
       mail: 'recovery',
       locale: 'fi',
       app: 'admin'
     });
     expect(calls).toEqual([['mintRecoveryToken', ADDRESS]]);
-    expect(link).toBe(`${SITE_URL}/fi/auth/confirm?token_hash=tokenhash0123&type=recovery&next=%2Fadmin`);
+    expect(link).toBe(`${ORIGIN}/fi/auth/confirm?token_hash=tokenhash0123&type=recovery&next=%2Fadmin`);
   });
 
   it('creates the passwordless user before minting the token, for a sign-in link', async () => {
     const { calls, effects } = minter('tokenhash0123');
     const link = await mintAccountLink(effects, {
-      siteUrl: SITE_URL,
+      origin: ORIGIN,
       address: ADDRESS,
       mail: 'sign-in',
       locale: 'en',
@@ -316,14 +357,14 @@ describe('mintAccountLink', () => {
       ['createPasswordlessUser', ADDRESS],
       ['mintMagicLink', ADDRESS]
     ]);
-    expect(link).toBe(`${SITE_URL}/en/auth/confirm?token_hash=tokenhash0123&type=magiclink`);
+    expect(link).toBe(`${ORIGIN}/en/auth/confirm?token_hash=tokenhash0123&type=magiclink`);
   });
 
   it.each([[''], [null], [undefined]])('throws when the auth service issued the token hash %j', async (hash) => {
     const { effects } = minter(hash);
     await expect(
       mintAccountLink(effects, {
-        siteUrl: SITE_URL,
+        origin: ORIGIN,
         address: ADDRESS,
         mail: 'sign-in',
         locale: 'en',

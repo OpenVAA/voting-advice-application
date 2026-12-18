@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { buildListRoute, narrowEntityPlural, pluralForEntityType } from './resultsRoutes';
 import type { BuildRouteCurrent } from './buildRoute';
 
-const locale = vi.hoisted(() => ({ current: 'en', base: 'en' }));
+const locale = vi.hoisted(() => ({ current: 'en' }));
 
 // The shared `$app/paths` stub only substitutes required `[name]` params. The results route is all optional, matcher-gated params under route groups, so this mirrors SvelteKit's own resolution: groups drop out, and an optional param without a value drops its segment.
 vi.mock('$app/paths', () => ({
@@ -19,12 +19,10 @@ vi.mock('$app/paths', () => ({
       .join('/')
 }));
 
-// Paraglide's `url` strategy prefixes every non-base locale and leaves the base locale bare.
-vi.mock('#lib/paraglide/runtime.js', () => ({
-  localizeHref: (href: string, options?: { locale?: string }) => {
-    const target = options?.locale ?? locale.current;
-    return target === locale.base ? href : `/${target}${href}`;
-  }
+// The current locale is the stub's; the project's routing is the default one, which serves `en` bare and prefixes every other locale.
+vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getLocale: () => locale.current
 }));
 
 function current(path: string, params: Record<string, string> = {}): BuildRouteCurrent {
@@ -74,7 +72,7 @@ describe('buildListRoute', () => {
     expect(query.has('other')).toBe(false);
   });
 
-  it('carries the locale prefix of a non-base locale', () => {
+  it('carries the locale prefix of a locale other than the default', () => {
     locale.current = 'fi';
     try {
       expect(buildListRoute('el-1', 'alliances', current('/fi/results'))).toBe('/fi/results/el-1/alliances');

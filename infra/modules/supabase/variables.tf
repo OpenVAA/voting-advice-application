@@ -20,12 +20,34 @@ variable "database_password" {
 }
 
 variable "public_origin" {
-  description = "Public origin of the frontend that signs users in through this project, for example https://staging.example.org. The auth site address is this origin, and each allowed redirect is this origin followed by one of the callback paths in hosted-settings.json."
+  description = "Public origin of the frontend that signs users in through this project, for example https://staging.example.org. The auth site address is this origin, and the allowed redirects are this origin followed by each of the callback paths in hosted-settings.json; tenant_zone adds a wildcard host with the same paths."
   type        = string
 
   validation {
     condition     = can(regex("^https://[^/?#\\s]+$", var.public_origin))
     error_message = "public_origin must start with https:// and hold only a host (and an optional port): no path, no query and no trailing slash."
+  }
+}
+
+variable "tenant_zone" {
+  description = "The zone whose every subdomain's confirm page is an allowed redirect, for example vaa.staging.example.org: the allow list gains https://*.<tenant_zone> followed by each callback path. The auth service's * stops at a dot, so of the zone's hosts exactly one label in front of the zone is admitted; it does not stop at a query mark, so the list is not the boundary of a tenant host and a redirect target taken from a request is checked by its parsed host first. Null for a single-domain deployment. The deployment's AWS root takes the same value."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.tenant_zone == null || can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$", var.tenant_zone))
+    error_message = "tenant_zone must be a bare lower-case DNS name of at least two labels: labels of a-z, 0-9 and hyphens joined by dots, with no scheme, no wildcard and no trailing dot."
+  }
+}
+
+variable "central_host_label" {
+  description = "The label under tenant_zone of the deployment host that serves the Admin App, <central_host_label>.<tenant_zone>, equal to the AWS root's central_host_label. The Edge Functions start every Admin App link with that host's origin, sent as ADMIN_ORIGIN. Read only when tenant_zone is set."
+  type        = string
+  default     = "admin"
+
+  validation {
+    condition     = can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", var.central_host_label))
+    error_message = "central_host_label must be one lower-case DNS label: a-z, 0-9 and hyphens, with no dot and no hyphen at either end."
   }
 }
 
@@ -67,6 +89,17 @@ variable "smtp" {
     sender_name = string
   })
   default = null
+}
+
+variable "mail_reply_to" {
+  description = "The deployment's default contact, set to its static admin.email: the Reply-To of a project's mail when the project has no explicit contact. Sent to the Edge Functions as MAIL_REPLY_TO. Null sends none, and such a project's mail then has no Reply-To."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.mail_reply_to == null || can(regex("^[^@\\s<>\"]+@[^@\\s<>\"]+\\.[^@\\s<>\"]+$", var.mail_reply_to))
+    error_message = "mail_reply_to must be one bare address, such as contact@example.org, with no display name and no angle brackets."
+  }
 }
 
 variable "smtp_user" {

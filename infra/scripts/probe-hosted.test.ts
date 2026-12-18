@@ -55,6 +55,7 @@ const WHOLE_ROWS = 1510;
 const FIXTURE_PROJECT_ID = '00000000-0000-0000-0000-000000000001';
 const FIXTURE_ORIGIN = 'https://probe.example.org';
 const FIXTURE_ADMIN_EMAIL = 'noreply@probe.example.org';
+const FIXTURE_TENANT_ZONE = 'vaa.probe.example.org';
 const FIXTURE_TFVARS = `project_ref              = "${REF}" # the stub's project
 public_origin            = "${FIXTURE_ORIGIN}"
 enable_access_token_hook = true
@@ -95,6 +96,7 @@ interface Expected {
   ref: string;
   maxRows: { json: number; pageSize: number };
   publicOrigin: string;
+  tenantZone: string | null;
   hooks: { accessToken: boolean; sendEmail: boolean };
   smtp: { host: string; port: string; admin_email: string; sender_name: string } | null;
   auth: JsonObject;
@@ -379,7 +381,7 @@ function finding(responses: Responses, name: string, expected: Expected = fixtur
 /** The tracked files `readExpected` reads besides the root and the function directories. */
 const REPO_FILES = [
   'infra/modules/supabase/hosted-settings.json',
-  'packages/app-shared/src/settings/staticSettings.ts',
+  'apps/frontend/src/lib/api/adapters/supabase/pageSize.ts',
   'apps/supabase/supabase/config.toml',
   'apps/supabase/supabase/migrations/00001_initial_schema.sql',
   'apps/supabase/supabase/schema/400-storage.sql'
@@ -511,6 +513,26 @@ describe('readExpected', () => {
     ]);
   });
 
+  it('records a root without a tenant_zone as null, reads one that is set, and refuses one that is no bare DNS name', () => {
+    expect(fixtureExpected.tenantZone).toBeNull();
+    const root = mkdtempSync(join(tmpdir(), 'probe-hosted-'));
+    try {
+      writeFileSync(join(root, 'terraform.tfvars'), `${FIXTURE_TFVARS}tenant_zone = "${FIXTURE_TENANT_ZONE}"\n`);
+      expect((readExpected({ root }) as Expected).tenantZone).toBe(FIXTURE_TENANT_ZONE);
+      for (const refused of [
+        `*.${FIXTURE_TENANT_ZONE}`,
+        `https://${FIXTURE_TENANT_ZONE}`,
+        'Vaa.probe.example.org',
+        'vaa'
+      ]) {
+        writeFileSync(join(root, 'terraform.tfvars'), `${FIXTURE_TFVARS}tenant_zone = "${refused}"\n`);
+        expect(() => readExpected({ root }), refused).toThrow(/terraform\.tfvars: .*tenant_zone/);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('records a root without a public_project_id as null, and refuses one that is not a lower-case uuid', () => {
     const root = mkdtempSync(join(tmpdir(), 'probe-hosted-'));
     try {
@@ -612,6 +634,34 @@ describe('readExpected', () => {
     });
   });
 
+  it('reads the page size from the frontend constant, ignoring a commented-out line', () => {
+    withRepo(
+      {
+        ...SEND_EMAIL_INDEX,
+        'apps/frontend/src/lib/api/adapters/supabase/pageSize.ts':
+          '// export const SUPABASE_PAGE_SIZE = 7;\nexport const SUPABASE_PAGE_SIZE = 1234;\n'
+      },
+      (repo) => {
+        expect((readExpected({ repoRoot: repo, root: fixtureRoot }) as Expected).maxRows.pageSize).toBe(1234);
+      }
+    );
+  });
+
+  it('names pageSize.ts when SUPABASE_PAGE_SIZE is missing, written twice or unreadable', () => {
+    const cases: Array<[string, RegExp]> = [
+      ['export const OTHER = 1;\n', /pageSize\.ts: no SUPABASE_PAGE_SIZE line/],
+      [
+        'export const SUPABASE_PAGE_SIZE = 50000;\nexport const SUPABASE_PAGE_SIZE = 50000;\n',
+        /pageSize\.ts: .*written 2 times/
+      ],
+      ['export const SUPABASE_PAGE_SIZE = 50_000;\n', /pageSize\.ts: unreadable line/]
+    ];
+    for (const [text, message] of cases)
+      withRepo({ ...SEND_EMAIL_INDEX, 'apps/frontend/src/lib/api/adapters/supabase/pageSize.ts': text }, (repo) => {
+        expect(() => readExpected({ repoRoot: repo, root: fixtureRoot }), String(message)).toThrow(message);
+      });
+  });
+
   it('names config.toml when [db] sets no integer major_version', () => {
     const config = REAL_CONFIG.replace(/^major_version = 17$/m, 'major_version = "seventeen"');
     withRepo({ ...SEND_EMAIL_INDEX, 'apps/supabase/supabase/config.toml': config }, (repo) => {
@@ -710,6 +760,7 @@ describe('api.max-rows', () => {
     expect(result?.pass).toBe(false);
     expect(result?.finding).toContain('50000');
     expect(result?.finding).toContain('1000');
+    expect(result?.finding).toContain('SUPABASE_PAGE_SIZE');
   });
 });
 
@@ -772,6 +823,38 @@ describe('the auth checks', () => {
       expect(failing(responses), served).toEqual(['auth.redirects']);
       expect(finding(responses, 'auth.redirects'), served).toContain(marker);
     }
+  });
+
+  it('passes auth.redirects on the two-entry list only for a root without a tenant zone', () => {
+    const twoEntries = fixtureExpected.redirectPaths.map((p) => `${FIXTURE_ORIGIN}${p}`).join(',');
+    expect(failing(withAuth({ uri_allow_list: twoEntries }))).toEqual([]);
+    const withZone = { ...fixtureExpected, tenantZone: FIXTURE_TENANT_ZONE };
+    const responses = withAuth({ uri_allow_list: twoEntries }, withZone);
+    expect(failing(responses, withZone)).toEqual(['auth.redirects']);
+    expect(finding(responses, 'auth.redirects', withZone)).toContain('2 entries, expected the 4');
+    expect(finding(responses, 'auth.redirects', withZone)).toContain('tenant_zone');
+  });
+
+  it('passes auth.redirects on the four-entry list of a root with a tenant zone, the origin entries first', () => {
+    const withZone = { ...fixtureExpected, tenantZone: FIXTURE_TENANT_ZONE };
+    const origin = fixtureExpected.redirectPaths.map((p) => `${FIXTURE_ORIGIN}${p}`);
+    const wildcard = fixtureExpected.redirectPaths.map((p) => `https://*.${FIXTURE_TENANT_ZONE}${p}`);
+    expect(failing(withAuth({ uri_allow_list: [...origin, ...wildcard].join(',') }, withZone), withZone)).toEqual([]);
+    const cases: Array<[string, string]> = [
+      [[...wildcard, ...origin].join(','), 'another order'],
+      [[...origin, ...wildcard].join(', '), 'spacing'],
+      [[...origin, `https://*.other.example.org${fixtureExpected.redirectPaths[0]}`, wildcard[1]].join(','), 'entry 3'],
+      [[...origin, wildcard[0], `https://*.${FIXTURE_TENANT_ZONE}/**`].join(','), 'entry 4']
+    ];
+    for (const [served, marker] of cases) {
+      const responses = withAuth({ uri_allow_list: served }, withZone);
+      expect(failing(responses, withZone), served).toEqual(['auth.redirects']);
+      expect(finding(responses, 'auth.redirects', withZone), served).toContain(marker);
+    }
+    // The same four entries are no pass for a root that sets no tenant zone.
+    const unset = withAuth({ uri_allow_list: [...origin, ...wildcard].join(',') });
+    expect(failing(unset)).toEqual(['auth.redirects']);
+    expect(finding(unset, 'auth.redirects')).toContain('4 entries, expected the 2');
   });
 
   it('fails auth.signup-closed when sign-up is open, and when true is served as a string', () => {

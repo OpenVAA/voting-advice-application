@@ -1,12 +1,11 @@
 import { removeDuplicates } from '@openvaa/data';
 import qs from 'qs';
-import { localizeHref } from '#lib/paraglide/runtime.js';
+import { localizeHref } from '#lib/i18n/routing.ts';
 import { resolve } from '$app/paths';
 import { filterPersistent } from './filterPersistent';
 import { isRouteParam } from './params';
 import { parseParams } from './parseParams';
 import { DEFAULT_PARAMS, ROUTE } from './route';
-import type { locales as paraglideLocales } from '#lib/paraglide/runtime.js';
 import type { Params } from './params';
 import type { Route } from './route';
 
@@ -30,7 +29,7 @@ import type { Route } from './route';
  *
  * @param options - Either the name of the `Route` or an object with the more properties.
  * @param current - The current route params and url. This is automatically appended by `getRoute.current`.
- * @returns A URL string with locale prefix added by Paraglide.
+ * @returns A URL string in the locale, prefixed by the project's routing: the project's default locale is served without a prefix.
  */
 export function buildRoute(options: RouteOptions, current?: BuildRouteCurrent): string {
   // Handle calls with just the route name
@@ -65,11 +64,11 @@ export function buildRoute(options: RouteOptions, current?: BuildRouteCurrent): 
 
   // Build url reason: SvelteKit's `resolve` typings demand a literal route-id and a params record narrowed to that route. We assemble both dynamically from the generic ROUTE map at runtime, so the literal-type contract cannot be honored structurally — `as any` is the documented escape hatch for this pattern.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let url = resolve(routeId as any, flattenParams(routeParams) as any);
+  let url = rootPath(resolve(routeId as any, flattenParams(routeParams) as any));
   if (Object.keys(searchParams).length) url += `?${qs.stringify(searchParams, { encodeValuesOnly: true })}`;
 
-  // Add locale prefix via Paraglide
-  return localizeHref(url, locale ? { locale: locale as (typeof paraglideLocales)[number] } : undefined);
+  // The project's routing adds the locale prefix
+  return localizeHref(url, locale ? { locale } : undefined);
 }
 
 /**
@@ -96,6 +95,15 @@ export type RouteOptions =
        */
       locale?: string;
     } & Partial<Params>);
+
+/**
+ * A path from the application's root. On a server `resolve` answers a path relative to the current page (`paths.relative`), and the app is served at the root (`kit.config.js` sets no base path), so the leading `.` and `..` segments are dropped.
+ * @param path - A path `resolve` answered.
+ * @returns The same path from the root.
+ */
+function rootPath(path: string): string {
+  return path.startsWith('/') ? path : `/${path.replace(/^(?:\.{1,2}(?:\/|$))+/, '')}`;
+}
 
 /**
  * Flatten possible array values in `Params`.

@@ -10,14 +10,14 @@
  *  - expectTryAgain(offered, locale?) — Try again is a link to the registration page with the provider's option named, or is not rendered.
  *  - expectReturn(locale?)   — Return is a link to the login screen.
  *  - expectReturnWithoutTryAgain(locale?) — Try again is not rendered, and Return is a link to the login screen.
- *  - expectSupportInSentence(locale?) — support is offered as a link inside the support sentence, to the support section of the Help page, and by no Contact support button.
+ *  - expectSupportInSentence(locale?) — support is offered as a control inside the support sentence that opens the support form, and by no Contact support button.
  *  - expectSupportButtonWithoutIcon() — support is offered by the Contact support button, which carries no icon, and by no support sentence.
  *
  * **Rigidity contract:** NO `expect.soft`, NO `try/catch` wrapping `expect(...)`, NO `.catch(() => null)` on assertion-bearing locator interactions.
  */
 
 import { expect } from '@playwright/test';
-import { TIMEOUTS } from '../../helpers';
+import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { buildRoute } from '../../utils/buildRoute';
 import { expectDocumentLocale } from '../../utils/documentLocale';
 import { localePath } from '../../utils/localePath';
@@ -28,8 +28,8 @@ import type { Page } from '@playwright/test';
 /** The four classes the screen can be shown in. */
 export type IdentityProviderErrorClass = 'cancelled' | 'retry' | 'noRetry' | 'noAccount';
 
-/** The fragment of the support section on the Help page. */
-const SUPPORT_SECTION = '#support';
+/** The test id of the support form the support sentence's control opens in its dialog. */
+const SUPPORT_FORM = 'support-form';
 
 export function createContestantIdentityProviderErrorPage(page: Page) {
   const ids = testIds.contestant.identityProviderError;
@@ -114,20 +114,26 @@ export function createContestantIdentityProviderErrorPage(page: Page) {
     },
 
     /**
-     * Assert that support is offered inside the support sentence: its one link has the link words of the catalogue file and leads to the support section of the Help page, and the screen holds no Contact support button.
+     * Assert that support is offered inside the support sentence: its one control is a button with the link words of the catalogue file that opens the support dialog holding the form, which Escape closes again, and the screen holds no Contact support button.
      *
      * @param locale - The locale the screen is shown in, English by default.
      */
     async expectSupportInSentence(locale = 'en'): Promise<void> {
       const sentence = page.getByTestId(ids.support);
       await expect(sentence).toBeVisible();
-      const link = sentence.getByRole('link');
-      await expect(link).toHaveCount(1);
-      await expect(link).toHaveText(messageOf('contestantApp.common', 'contactSupportLink', locale));
-      const target = new URL((await link.getAttribute('href')) ?? '', page.url());
-      expect(target.pathname).toBe(localePath(locale) + buildRoute({ route: 'ContestantAppHelp', locale }));
-      expect(target.hash).toBe(SUPPORT_SECTION);
+      await expect(sentence.getByRole('link')).toHaveCount(0);
+      const control = sentence.getByRole('button');
+      await expect(control).toHaveCount(1);
+      await expect(control).toHaveText(messageOf('contestantApp.common', 'contactSupportLink', locale));
       await expect(page.getByTestId(testIds.contestant.common.contactSupport)).toHaveCount(0);
+
+      const dialog = page.getByRole('dialog', { name: messageOf('support', 'title', locale) });
+      // The screen is a document the server redirected to, and its control has no handler until it hydrates.
+      await waitForNavigationFocusReset(page);
+      await control.click();
+      await expect(dialog.getByTestId(SUPPORT_FORM), 'the support form, in its dialog').toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
     },
 
     /**

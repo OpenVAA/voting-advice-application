@@ -101,10 +101,10 @@ import type { EntityGrantTarget } from '../../utils/supabaseAdminClient';
 //
 // Timeout buckets are imported from the central helpers/timeouts.ts.
 //
-// reason: JOURNEY_TEST_MAX (240s) exceeds TIMEOUTS.testMax (90s locally, 180s on GitHub Actions or a declared slow host) and stays inline as a documented exception, as voter-journey's does. The journey is one serial test of 30-odd steps that registers, signs in three times and answers every question. Measured on a 4-CPU host: about 85s alone, and 160-190s while the perm chain's other projects run beside it on three workers, which is at or over the 180s ceiling. 240s covers that with headroom. APPLIED via test.setTimeout below.
+// reason: JOURNEY_TEST_MAX (360s) exceeds TIMEOUTS.testMax (90s locally, 180s on GitHub Actions or a declared slow host) and stays inline as a documented exception, as voter-journey's does. The journey is one serial test of 30-odd steps that registers, signs in three times and answers every question. Measured on a 4-CPU cloud host, whose speed varies by a quarter or more from hour to hour with the same tree: 85-112s alone, and 167-251s while `contestant-entry-phone` and `contestant-entity-selection` run beside it on the other two workers. 360s covers the slowest of those with headroom. APPLIED via test.setTimeout below.
 // ====================================================================
 
-const JOURNEY_TEST_MAX = 240_000;
+const JOURNEY_TEST_MAX = 360_000;
 
 /**
  * The candidate this walk registers, as the base dataset names it. The dataset seeds it unconfirmed and without a nomination; the walk's invitation confirms it and nominates it, unconfirmed, so voters never see it.

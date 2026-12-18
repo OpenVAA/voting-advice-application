@@ -172,33 +172,42 @@ needed by the two `local/` checks, `build-push-image.sh`, `check-contestant-acce
 checks `load-check.sh` and `load-check/candidate-load-check.sh`, and the schema part of `check-drift.sh`,
 as it is by `yarn lint:workflows`.
 
-| Script                                       | What it checks or writes                                                                                                                                                                                                                                                        | When the operator runs it                                                                                                 | Credentials                                                                                                                    |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `scripts/bootstrap.sql`                      | Writes the rows a deployment needs that no migration can: its account, project and settings row, `public.storage_config` and `private.deployment_settings`.                                                                                                                     | Once after the migrations are pushed to a new database, and again after a key or address changes                          | A direct connection as `postgres` in the libpq `PG*` variables, and `SUPABASE_SECRET_KEY`                                      |
-| `scripts/grant-project-admin.sql`            | Gives one existing user the project-scope `admin` grant on the project of `PUBLIC_PROJECT_ID`.                                                                                                                                                                                  | Once per administrator, after `bootstrap.sql`                                                                             | A connection as `postgres` in the libpq `PG*` variables                                                                        |
-| `scripts/grant-smoke-contestant.sql`         | Gives one existing user the `editor` grant on the project's first nominated `smoke_` candidate and records its acceptance of the terms of use, so that the deployed smoke run can sign in.                                                                                      | Once, after `bootstrap.sql` and after the smoke dataset is in the project                                                 | A connection as `postgres` in the libpq `PG*` variables                                                                        |
-| `scripts/check-seed.sql`                     | Reads a database for anything of the local seed: its users, a local Storage address or a demo key (the demo JWT, or a default key of the local Supabase CLI, by hash), and for a storage cleanup key that cannot delete. Writes nothing.                                        | After `bootstrap.sql`, and whenever a deployed database may have been seeded                                              | A role that reads `auth.users` and `public.storage_config`, in the libpq `PG*` variables                                       |
-| `scripts/check-deployment-settings.sql`      | Reads whether `private.deployment_settings.behind_cloudflare` is `true`, on which the per-caller limits depend. Writes nothing.                                                                                                                                                 | Run by the deploy job after each migration push; by hand after a change of the setting                                    | A connection as `postgres` in the libpq `PG*` variables                                                                        |
-| `scripts/contestant-access.sql`              | Reads, or sets one of four keys of, a project's `app_settings.settings` (the Contestant App's access, its editing lock, the maintenance page and the candidate registration modes), then reads the row back. The read form writes nothing.                                      | The settings steps of `apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md`         | A connection as `postgres` in the libpq `PG*` variables, `PUBLIC_PROJECT_ID`, and `CONTESTANT_ACCESS_SET` to set               |
-| `scripts/check-contestant-access.sh`         | Runs `contestant-access.sql` on an isolated database seeded by `bootstrap.sql` and checks each read, set and refusal against the row itself.                                                                                                                                    | Run by CI's `sql-lint` job; by hand after a change of the command                                                         | Docker and `yarn install`                                                                                                      |
-| `scripts/push-migrations.sh`                 | Pushes the pending migrations to one hosted project after a dry run and a typed project ref, then runs `check-drift.sh` against it.                                                                                                                                             | Run by the deploy job with `--confirmed-ref`; by hand from the staging Supabase runbook                                   | A linked work directory, `SUPABASE_DB_PASSWORD` and the project's connection in the libpq `PG*` variables                      |
-| `scripts/check-drift.sh`                     | Reads whether a database's migration history equals the manifest and its schema equals the migrations. Writes nothing to the database.                                                                                                                                          | After pushing migrations, and before a schema change to a deployed database; `push-migrations.sh` runs it after each push | The target's connection in the libpq `PG*` variables; for `--target linked`, a linked project                                  |
-| `scripts/probe-hosted.mjs`                   | Reads a hosted project's settings, functions, buckets and catalog, the `storage.objects` policy names among it, and compares them with the tracked files. Writes nothing.                                                                                                       | After a change of the hosted settings, the functions or the migrations                                                    | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PUBLISHABLE_KEY` and a connection in the libpq `PG*` variables                              |
-| `scripts/build-push-image.sh`                | Builds the frontend image of a clean, pushed commit, tags it with the commit id, pushes it and prints `image_digest=`.                                                                                                                                                          | Run by the deploy job; by hand from the staging AWS runbook                                                               | A shell signed in to the AWS account that may push to the registry                                                             |
-| `scripts/running-image-digest.sh`            | Reads the digest of the image an ECS service runs now and prints `running_image_digest=`. Changes nothing.                                                                                                                                                                      | Before a hand plan of the staging AWS root; run by the pull-request plan and the destroy workflow                         | A shell signed in to the AWS account                                                                                           |
-| `scripts/check-destroy-plan.sh`              | Checks that a saved destroy plan deletes exactly the `module.frontend` resources of the state, at least one, and nothing else.                                                                                                                                                  | Run by both jobs of the destroy workflow                                                                                  | None: it reads the plan's JSON and the state list it is given                                                                  |
-| `scripts/plan-destroy.sh`                    | Lists the state of an AWS root, plans its destroy with placeholder values and checks the plan with `check-destroy-plan.sh`; only on a pass writes the printed plan.                                                                                                             | Run by both jobs of the destroy workflow                                                                                  | Credentials that read the root's state                                                                                         |
-| `scripts/resolve-deployment.sh`              | Names the deployment a workflow run acts on from the map, this repository's id and the ref, and prints the roots, roles, topic, cluster, service and branches derived from its key; in plan mode, the list of every deployment this repository owns. Credential-free.           | Run by the first job of every pipeline workflow; by hand to read what a ref would deploy                                  | `jq`; reads only the map and `bootstrap/terraform.tfvars`                                                                      |
-| `scripts/check-resolved-settings.sh`         | Checks, as the first step of the `plan` and `deploy` jobs of `deploy.yml`, that the job's `DEPLOY_ENVIRONMENT` is the resolved key, a set `AWS_DEPLOY_ROLE_ARN` is the resolved role, and `public_origin` of the Supabase root's tfvars is `https://<domain>`. Changes nothing. | Run by the `plan` and `deploy` jobs of the deploy workflow                                                                | `KEY`, `RESOLVED_ROLE_ARN`, `SUPABASE_ROOT` and `DOMAIN` from the resolve job; reads only the Supabase root's tfvars           |
-| `scripts/check-bootstrap-plan.sh`            | Checks a saved plan of `bootstrap`, as JSON: no delete or replace, no move that is not a no-op or an in-place update, and no create outside the keys it is told to expect.                                                                                                      | Before every apply of `bootstrap`, from its runbook                                                                       | `jq`; it reads the plan's JSON only                                                                                            |
-| `scripts/request-loop.sh`                    | Requests one URL repeatedly and counts the answers that were not 2xx.                                                                                                                                                                                                           | Beside a rollout, to count what a viewer saw                                                                              | None                                                                                                                           |
-| `scripts/relay-refusals.sh`                  | Sends the analytics relay's nine refusal cases to one deployment's https origin, repeated in `--confirm-target`, or to a loopback origin, and compares each status with the one expected.                                                                                       | While an analytics provider is active, after a change of the relay                                                        | None                                                                                                                           |
-| `scripts/posthog-read.sh`                    | Asks the PostHog EU project one of five fixed questions, the count of a build's `$exception` events among them, and prints the answer as named counts, no event or property value.                                                                                              | With `relay-refusals.sh`, to read what PostHog stored; with `--mode exception-count`, to count a build's client errors    | `POSTHOG_PERSONAL_API_KEY`, a read-only personal key; `--self-test` needs none                                                 |
-| `scripts/load-check.sh`                      | Runs the voter-journey load check against one deployment's https origin, repeated in `--confirm-target`, or a local dev server, with k6 from its pinned image, and prints the capacity figure; the method is in `scripts/load-check/README.md`.                                 | Before a change of the service's size or scaling                                                                          | `SUPABASE_PUBLISHABLE_KEY` when the journey holds a data request; `--self-test` needs none                                     |
-| `scripts/load-check/candidate-load-check.sh` | Runs the candidate session load test against staging, repeated in `--confirm-target`, or a local stack, with k6 from its pinned image, and prints the figure in sessions per minute; the method is in `scripts/load-check/README.md` § The candidate load test.                 | Before launching the Contestant App, and before a change of the auth rate limits                                          | `LOAD_CANDIDATE_PASSWORD`, `SUPABASE_PUBLISHABLE_KEY`, and an accounts file from `load-accounts create` outside the repository |
-| `scripts/check-inline-policies.sh`           | Reads whether any IAM user, or any role or user under a path, carries an inline policy. Read-only.                                                                                                                                                                              | After every apply of `bootstrap`, and whenever an identity is added to the account                                        | A shell signed in to the AWS account                                                                                           |
-| `local/check-proxy-topology.sh`              | Runs the production image behind nginx and checks the build id, the public origin, the form-post origin check, a spoofed forwarded address and the diagnostics switch, each with a control.                                                                                     | Before a deployment changes its proxy, `ORIGIN`, `ADDRESS_HEADER` or `XFF_DEPTH`                                          | None; `--with-login` needs `PROXY_CHECK_SUPABASE_URL`, `PROXY_CHECK_SUPABASE_PUBLISHABLE_KEY` and a test account               |
-| `local/check-proxy-sigterm.sh`               | Runs the same stack and checks that the server drains a request in flight and exits by itself on SIGTERM, with a control.                                                                                                                                                       | Before a deployment changes the image's entry point or its stop timeout                                                   | None                                                                                                                           |
+| Script                                       | What it checks or writes                                                                                                                                                                                                                                                                                | When the operator runs it                                                                                                 | Credentials                                                                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `scripts/bootstrap.sql`                      | Writes the rows a deployment needs that no migration can: its account, project and settings row, `public.storage_config` and `private.deployment_settings`. It runs the two steps below in one transaction.                                                                                             | Once after the migrations are pushed to a new database, and again after a key or address changes                          | A direct connection as `postgres` in the libpq `PG*` variables, and `SUPABASE_SECRET_KEY`                                      |
+| `scripts/bootstrap-deployment.sql`           | The deployment step: the account, `public.storage_config` and `private.deployment_settings`, the tenant zone and the reserved subdomain labels among them. Writes no project.                                                                                                                           | By itself to rotate a key or change a deployment setting; otherwise through `bootstrap.sql`                               | A direct connection as `postgres` in the libpq `PG*` variables, and `SUPABASE_SECRET_KEY`                                      |
+| `scripts/bootstrap-project.sql`              | The first-project step: creates the project of `PUBLIC_PROJECT_ID` with its settings row and, with a subdomain, its primary host. A project that exists is left as it is.                                                                                                                               | By itself to create the first project at another time; otherwise through `bootstrap.sql`                                  | A direct connection as `postgres` in the libpq `PG*` variables                                                                 |
+| `scripts/grant-project-admin.sql`            | Gives one existing user the project-scope `admin` grant on the project of `PUBLIC_PROJECT_ID`. A new grant also writes one `grant.assign` audit row for the project, with no actor; a database without the audit writer gets the grant alone.                                                           | Once per administrator, after `bootstrap.sql`                                                                             | A connection as `postgres` in the libpq `PG*` variables                                                                        |
+| `scripts/grant-global-admin.sql`             | Gives one existing user the global `admin` grant: authority over every account and project of the deployment. The only way the first global admin is made. A new grant also writes one `grant.assign` audit row with no actor and no project; a database without the audit writer gets the grant alone. | Once, for a deployment that serves more than one project                                                                  | A connection as `postgres` in the libpq `PG*` variables                                                                        |
+| `scripts/grant-smoke-contestant.sql`         | Gives one existing user the `editor` grant on the project's first nominated `smoke_` candidate and records its acceptance of the terms of use, so that the deployed smoke run can sign in.                                                                                                              | Once, after `bootstrap.sql` and after the smoke dataset is in the project                                                 | A connection as `postgres` in the libpq `PG*` variables                                                                        |
+| `scripts/check-seed.sql`                     | Reads a database for anything of the local seed: its users, a local Storage address or a demo key (the demo JWT, or a default key of the local Supabase CLI, by hash), and for a storage cleanup key that cannot delete. Writes nothing.                                                                | After `bootstrap.sql`, and whenever a deployed database may have been seeded                                              | A role that reads `auth.users` and `public.storage_config`, in the libpq `PG*` variables                                       |
+| `scripts/resolve-deployment.sh`              | Names the deployment a workflow run acts on from the map, this repository's id and the ref, and prints the roots, roles, topic, cluster, service and branches derived from its key; in plan mode, the list of every deployment this repository owns. Credential-free.                                   | Run by the first job of every pipeline workflow; by hand to read what a ref would deploy                                  | `jq`; reads only the map and `bootstrap/terraform.tfvars`                                                                      |
+| `scripts/check-bootstrap-plan.sh`            | Checks a saved plan of `bootstrap`, as JSON: no delete or replace, no move that is not a no-op or an in-place update, and no create outside the keys it is told to expect.                                                                                                                              | Before every apply of `bootstrap`, from its runbook                                                                       | `jq`; it reads the plan's JSON only                                                                                            |
+| `scripts/check-inline-policies.sh`           | Reads whether any IAM user, or any role or user under a path, carries an inline policy. Read-only.                                                                                                                                                                                                      | After every apply of `bootstrap`, and whenever an identity is added to the account                                        | A shell signed in to the AWS account                                                                                           |
+| `scripts/grant-project-admin.sql`            | Gives one existing user the project-scope `admin` grant on the project of `PUBLIC_PROJECT_ID`. A new grant also writes one `grant.assign` audit row for the project, with no actor; a database without the audit writer gets the grant alone.                                                           | Once per administrator, after `bootstrap.sql`                                                                             | A connection as `postgres` in the libpq `PG*` variables                                                                        |
+| `scripts/grant-smoke-contestant.sql`         | Gives one existing user the `editor` grant on the project's first nominated `smoke_` candidate and records its acceptance of the terms of use, so that the deployed smoke run can sign in.                                                                                                              | Once, after `bootstrap.sql` and after the smoke dataset is in the project                                                 | A connection as `postgres` in the libpq `PG*` variables                                                                        |
+| `scripts/check-seed.sql`                     | Reads a database for anything of the local seed: its users, a local Storage address or a demo key (the demo JWT, or a default key of the local Supabase CLI, by hash), and for a storage cleanup key that cannot delete. Writes nothing.                                                                | After `bootstrap.sql`, and whenever a deployed database may have been seeded                                              | A role that reads `auth.users` and `public.storage_config`, in the libpq `PG*` variables                                       |
+| `scripts/check-deployment-settings.sql`      | Reads whether `private.deployment_settings.behind_cloudflare` is `true`, on which the per-caller limits depend. Writes nothing.                                                                                                                                                                         | Run by the deploy job after each migration push; by hand after a change of the setting                                    | A connection as `postgres` in the libpq `PG*` variables                                                                        |
+| `scripts/contestant-access.sql`              | Reads, or sets one of four keys of, a project's `app_settings.settings` (the Contestant App's access, its editing lock, the maintenance page and the candidate registration modes), then reads the row back. The read form writes nothing.                                                              | The settings steps of `apps/docs/src/routes/(content)/developers-guide/deployment/contestant-app-launch/+page.md`         | A connection as `postgres` in the libpq `PG*` variables, `PUBLIC_PROJECT_ID`, and `CONTESTANT_ACCESS_SET` to set               |
+| `scripts/check-contestant-access.sh`         | Runs `contestant-access.sql` on an isolated database seeded by `bootstrap.sql` and checks each read, set and refusal against the row itself.                                                                                                                                                            | Run by CI's `sql-lint` job; by hand after a change of the command                                                         | Docker and `yarn install`                                                                                                      |
+| `scripts/push-migrations.sh`                 | Pushes the pending migrations to one hosted project after a dry run and a typed project ref, then runs `check-drift.sh` against it.                                                                                                                                                                     | Run by the deploy job with `--confirmed-ref`; by hand from the staging Supabase runbook                                   | A linked work directory, `SUPABASE_DB_PASSWORD` and the project's connection in the libpq `PG*` variables                      |
+| `scripts/check-drift.sh`                     | Reads whether a database's migration history equals the manifest and its schema equals the migrations. Writes nothing to the database.                                                                                                                                                                  | After pushing migrations, and before a schema change to a deployed database; `push-migrations.sh` runs it after each push | The target's connection in the libpq `PG*` variables; for `--target linked`, a linked project                                  |
+| `scripts/probe-hosted.mjs`                   | Reads a hosted project's settings, functions, buckets and catalog, the `storage.objects` policy names among it, and compares them with the tracked files. Writes nothing.                                                                                                                               | After a change of the hosted settings, the functions or the migrations                                                    | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PUBLISHABLE_KEY` and a connection in the libpq `PG*` variables                              |
+| `scripts/build-push-image.sh`                | Builds the frontend image of a clean, pushed commit, tags it with the commit id, pushes it and prints `image_digest=`.                                                                                                                                                                                  | Run by the deploy job; by hand from the staging AWS runbook                                                               | A shell signed in to the AWS account that may push to the registry                                                             |
+| `scripts/running-image-digest.sh`            | Reads the digest of the image an ECS service runs now and prints `running_image_digest=`. Changes nothing.                                                                                                                                                                                              | Before a hand plan of the staging AWS root; run by the pull-request plan and the destroy workflow                         | A shell signed in to the AWS account                                                                                           |
+| `scripts/check-destroy-plan.sh`              | Checks that a saved destroy plan deletes exactly the `module.frontend` resources of the state, at least one, and nothing else.                                                                                                                                                                          | Run by both jobs of the destroy workflow                                                                                  | None: it reads the plan's JSON and the state list it is given                                                                  |
+| `scripts/plan-destroy.sh`                    | Lists the state of an AWS root, plans its destroy with placeholder values and checks the plan with `check-destroy-plan.sh`; only on a pass writes the printed plan.                                                                                                                                     | Run by both jobs of the destroy workflow                                                                                  | Credentials that read the root's state                                                                                         |
+| `scripts/resolve-deployment.sh`              | Names the deployment a workflow run acts on from the map, this repository's id and the ref, and prints the roots, roles, topic, cluster, service and branches derived from its key; in plan mode, the list of every deployment this repository owns. Credential-free.                                   | Run by the first job of every pipeline workflow; by hand to read what a ref would deploy                                  | `jq`; reads only the map and `bootstrap/terraform.tfvars`                                                                      |
+| `scripts/check-resolved-settings.sh`         | Checks, as the first step of the `plan` and `deploy` jobs of `deploy.yml`, that the job's `DEPLOY_ENVIRONMENT` is the resolved key, a set `AWS_DEPLOY_ROLE_ARN` is the resolved role, and `public_origin` of the Supabase root's tfvars is `https://<domain>`. Changes nothing.                         | Run by the `plan` and `deploy` jobs of the deploy workflow                                                                | `KEY`, `RESOLVED_ROLE_ARN`, `SUPABASE_ROOT` and `DOMAIN` from the resolve job; reads only the Supabase root's tfvars           |
+| `scripts/check-bootstrap-plan.sh`            | Checks a saved plan of `bootstrap`, as JSON: no delete or replace, no move that is not a no-op or an in-place update, and no create outside the keys it is told to expect.                                                                                                                              | Before every apply of `bootstrap`, from its runbook                                                                       | `jq`; it reads the plan's JSON only                                                                                            |
+| `scripts/request-loop.sh`                    | Requests one URL repeatedly and counts the answers that were not 2xx.                                                                                                                                                                                                                                   | Beside a rollout, to count what a viewer saw                                                                              | None                                                                                                                           |
+| `scripts/relay-refusals.sh`                  | Sends the analytics relay's nine refusal cases to one deployment's https origin, repeated in `--confirm-target`, or to a loopback origin, and compares each status with the one expected.                                                                                                               | While an analytics provider is active, after a change of the relay                                                        | None                                                                                                                           |
+| `scripts/posthog-read.sh`                    | Asks the PostHog EU project one of five fixed questions, the count of a build's `$exception` events among them, and prints the answer as named counts, no event or property value.                                                                                                                      | With `relay-refusals.sh`, to read what PostHog stored; with `--mode exception-count`, to count a build's client errors    | `POSTHOG_PERSONAL_API_KEY`, a read-only personal key; `--self-test` needs none                                                 |
+| `scripts/load-check.sh`                      | Runs the voter-journey load check against one deployment's https origin, repeated in `--confirm-target`, or a local dev server, with k6 from its pinned image, and prints the capacity figure; the method is in `scripts/load-check/README.md`.                                                         | Before a change of the service's size or scaling                                                                          | `SUPABASE_PUBLISHABLE_KEY` when the journey holds a data request; `--self-test` needs none                                     |
+| `scripts/load-check/candidate-load-check.sh` | Runs the candidate session load test against staging, repeated in `--confirm-target`, or a local stack, with k6 from its pinned image, and prints the figure in sessions per minute; the method is in `scripts/load-check/README.md` § The candidate load test.                                         | Before launching the Contestant App, and before a change of the auth rate limits                                          | `LOAD_CANDIDATE_PASSWORD`, `SUPABASE_PUBLISHABLE_KEY`, and an accounts file from `load-accounts create` outside the repository |
+| `scripts/check-inline-policies.sh`           | Reads whether any IAM user, or any role or user under a path, carries an inline policy. Read-only.                                                                                                                                                                                                      | After every apply of `bootstrap`, and whenever an identity is added to the account                                        | A shell signed in to the AWS account                                                                                           |
+| `local/check-proxy-topology.sh`              | Runs the production image behind nginx and checks the build id, the public origin, the form-post origin check, a spoofed forwarded address and the diagnostics switch, each with a control.                                                                                                             | Before a deployment changes its proxy, `ORIGIN`, `ADDRESS_HEADER` or `XFF_DEPTH`                                          | None; `--with-login` needs `PROXY_CHECK_SUPABASE_URL`, `PROXY_CHECK_SUPABASE_PUBLISHABLE_KEY` and a test account               |
+| `local/check-proxy-sigterm.sh`               | Runs the same stack and checks that the server drains a request in flight and exits by itself on SIGTERM, with a control.                                                                                                                                                                               | Before a deployment changes the image's entry point or its stop timeout                                                   | None                                                                                                                           |
 
 The settings types of the Supabase module have no script of their own: `terraform test` in
 `modules/supabase` checks them, as the validation job runs it.
@@ -639,6 +648,8 @@ without changing an upstream file. The three workflows, and the local action
      `deploy-evidence/*`.
    - `hosted_zone_id` and `domain`, the delegated zone its dns-mail root creates and the domain the
      site serves.
+   - `tenant_zone`, optional: the zone whose subdomains the deployment also serves, a name strictly
+     under `domain`. See [§ Tenant zone](#tenant-zone).
    - `github_environment` and `github_destroy_environment`, the GitHub Environments its deploy and
      destroy jobs name, which need not equal the key; left out, the jobs name none. Set both or
      neither.
@@ -667,6 +678,192 @@ without changing an upstream file. The three workflows, and the local action
    [§ The environments and their settings](#the-environments-and-their-settings) are environment
    secrets of its environments or, without environments, repository secrets. The workflows resolve
    the deployment from the repository's id and the ref, so none of them is edited.
+
+## Tenant zone
+
+A deployment serves one domain. `tenant_zone` is one optional input that makes the same service
+answer for every subdomain of a zone as well, so that one deployment can serve one host per
+project. It is unset in every tracked variable file, and a deployment that leaves it unset is
+unchanged in every root.
+
+The value is a bare lower-case DNS name strictly under the deployment's `domain`, such as
+`vaa.<domain>`, and so a name in the hosted zone the dns-mail root already created. It needs no
+new zone and no new delegation. The rule keeps the wildcard away from `origin.<domain>` and from
+the domain's own certificate validation record, and a value that breaks it fails the plan.
+
+The value is written in three places: the deployment's entry of the bootstrap root's map, its AWS
+root and its Supabase root. `infra/scripts/tenantZone.test.ts` holds the three equal, and
+[§ Applying a tenant zone](#applying-a-tenant-zone) gives the order they are applied in.
+
+With `tenant_zone` set, the AWS root's `frontend-service` module adds:
+
+- **`*.<tenant_zone>` on the one viewer certificate**, as an alternative name beside the domain. A
+  certificate's names cannot change in place, so the certificate is replaced: the new one is
+  issued and validated, the distribution moves to it, and the old one is deleted after that.
+- **One more certificate validation record**, for the wildcard name.
+- **`*.<tenant_zone>` among the distribution's aliases.**
+- **Wildcard `A` and `AAAA` records** in the hosted zone, whose only target is the distribution.
+- **A CloudFront Function at viewer-request, on the default cache behaviour only.** Its code is
+  [`modules/frontend-service/viewer-host.js`](modules/frontend-service/viewer-host.js), which
+  `infra/scripts/viewer-host-function.test.ts` runs under Node.
+- **The host-mode task environment.** The task receives `PROJECT_RESOLUTION=host`,
+  `DEPLOYMENT_HOSTS=<central_host_label>.<tenant_zone>` (the module input `central_host_label`,
+  `admin` by default) and `HOST_HEADER=x-forwarded-host`, and neither `ORIGIN` nor
+  `PUBLIC_PROJECT_ID`; a root that sets one of the three derived names fails the plan.
+
+The viewer's `Host` is still not forwarded to the origin, because the origin certificate names
+`origin.<domain>`. The function writes the viewer's host into `x-forwarded-host` instead, and
+replaces whatever a viewer sent under that name. The origin can trust the header because the load
+balancer refuses every request that lacks the origin secret, and its security group admits only
+CloudFront's origin-facing addresses.
+
+With `tenant_zone` unset there is no function, no wildcard name and no wildcard record, and a
+viewer's own `x-forwarded-host` passes through to the origin, where nothing reads it: the task
+receives no `HOST_HEADER`. With it set, the server reads the request's host from that header and
+resolves the project from it; the deployment guide's section on host mode describes what each host
+serves.
+
+Not yet observed on AWS. The module's tests run against mock providers and the function's test
+runs under Node, so the first apply of a tenant zone is the first observation of each of these:
+
+- that the managed origin request policy `Managed-AllViewerExceptHostHeader` forwards a header the
+  function sets;
+- that a CloudFront Function may write `x-forwarded-host` and read `Host`;
+- that the event the function receives has the shape its code reads, `event.request.headers`
+  keyed by lower-case name, each entry holding a `value`;
+- how long the replacement of the viewer certificate and the update of the distribution take, and
+  that viewers of the domain are served throughout.
+
+### Supabase redirect entries
+
+The deployment's Supabase root takes the same `tenant_zone`. With it, the redirect allow list the
+module sends is the public origin's two confirm-page entries followed by two more on one wildcard
+host:
+
+```
+https://<domain>/auth/confirm
+https://<domain>/*/auth/confirm
+https://*.<tenant_zone>/auth/confirm
+https://*.<tenant_zone>/*/auth/confirm
+```
+
+"One wildcard redirect entry" is read here as one wildcard host whose list does not grow with the
+number of projects, not as a single entry ending in `/**`: the path stays pinned to the confirm
+page. The auth service's `*` stops at a dot and at a slash, so of the zone's own hosts the entries
+admit exactly one label in front of the zone, with or without one locale prefix, and nothing else
+on that host. A new subdomain needs no change of the settings.
+
+The entries are not the boundary of a tenant host. The service matches the text of the URL and its
+`*` does not stop at a query mark, so `https://<host>?<text>.<tenant_zone>/auth/confirm` is admitted
+too, and a browser opens it on `<host>`, which can be an address written in hexadecimal. Code that
+takes a redirect target from a request parses it and checks its host against the project's
+registered hosts before the auth service is asked; `isRedirectAdmitted` of the `account-access`
+function refuses any requested URL that is more than its own origin and path.
+
+`site_url` and the Edge Functions' `SITE_URL` stay the public origin. The plan of a Supabase root
+that sets the input shows one change, `uri_allow_list` inside the auth settings, and
+`infra/scripts/probe-hosted.mjs` expects the same four entries of a root that sets it. The
+hosted-settings parity guard holds the value to a bare lower-case DNS name that is no loopback
+name and no address, passed on by the root's module call.
+
+Not yet observed on a hosted project:
+
+- that the hosted API accepts a redirect entry with a wildcard in its host;
+- that the hosted auth service's version matches the wildcard as the entries assume: one label
+  for a `*` in the host, one path segment for a `*` in the path;
+- whether the hosted auth service admits a host that ends at a query mark, as the local one does.
+
+### Deploy role
+
+The pipeline's deploy role is scoped by name, so it can create only what the bootstrap root names
+for it. A deployment's entry in
+[`bootstrap/deployments.auto.tfvars.json`](bootstrap/deployments.auto.tfvars.json) therefore names
+the tenant zone too, in the optional field `tenant_zone`. With it, the role gains exactly three
+things:
+
+- `*.<tenant_zone>` among the certificate names it may request;
+- the wildcard record `*.<tenant_zone>` among the record names it may change, in the zone it
+  already reaches. The validation record of the wildcard name is covered by the existing grant;
+- one statement for the function `<name_prefix>-<key>-viewer-host`: its create, change, publish,
+  read and delete calls.
+
+An entry without the field renders the same policies as before. **The bootstrap root is applied,
+by hand, before the deployment's AWS root sets the input.** In the other order the pipeline's
+apply is denied part-way, after it has changed other resources. The bootstrap plan of this change
+updates the deploy role's edge and DNS policies in place and deletes or replaces nothing, which
+`infra/scripts/check-bootstrap-plan.sh` confirms.
+
+Not yet observed on AWS; only an apply through the deploy role shows each:
+
+- that the six function calls are all the calls the provider makes for the function;
+- that Route 53 gives the IAM condition key the wildcard record's name with its asterisk written
+  `\052`, the form the policy holds;
+- that the read-only plan role can describe the function, which the pull-request plan needs once
+  the function is in state.
+
+A grant that is too narrow shows as `AccessDenied` naming the action, on the deploy job's apply
+or on the pull-request plan. The remedy is to widen the one statement or name in
+`modules/pipeline-roles/deploy-policies.tf`, apply the bootstrap root again and run the pipeline
+again.
+
+### Applying a tenant zone
+
+The value is written in three places, and the order matters because the deploy role must hold
+its grants before the pipeline needs them. `<key>` is the deployment's key and `<zone>` the zone.
+
+1. **Choose the zone.** A name strictly under the deployment's domain; for staging, for example,
+   `vaa.staging.openvaa.org`. No new hosted zone and no new delegation.
+2. **Bootstrap root, by hand.** Add `"tenant_zone": "<zone>"` to the deployment's entry in
+   `infra/bootstrap/deployments.auto.tfvars.json` and plan. `infra/scripts/check-bootstrap-plan.sh`
+   must pass: the plan updates the deploy role's edge and DNS policies in place and deletes or
+   replaces nothing. Apply.
+3. **AWS root.** Set `tenant_zone` in `infra/envs/<key>/aws/terraform.tfvars`. The plan shows the
+   viewer certificate replaced, one more validation record, two wildcard records, one function,
+   and the distribution updated in place. The new certificate is created and validated before the
+   old one is deleted, so "1 to add, 1 to destroy" on it is expected and is not an outage by
+   design. Its issue waits on DNS validation and the distribution's update on CloudFront's own
+   rollout, each a matter of minutes as far as is known. Apply through the pipeline, by a push to
+   the deploy branch, or by hand from the root's runbook. If the pipeline's apply is denied, the
+   message names the action: widen the deploy role's statement, apply the bootstrap root again
+   and run the pipeline again.
+4. **Observe the header.** With `DEPLOYMENT_DIAGNOSTICS` set to `true` for the observation,
+   request `https://anything.<zone>/api/diagnostics` sending `x-forwarded-host: evil.example`.
+   The route reports the forwarding headers the server received, and its `x-forwarded-host` must
+   be `anything.<zone>`. Also check that the single domain still serves, and that a request
+   straight to `origin.<domain>` without the origin secret still answers 403. A 502 on every page
+   of the default behaviour means the edge rejected the function; unsetting `tenant_zone` and
+   applying again removes it. Switch the diagnostics off afterwards.
+5. **Supabase root, by hand.** Set the same `tenant_zone` in
+   `infra/envs/<key>/supabase/terraform.tfvars`. The plan shows one change, `uri_allow_list`
+   inside the auth settings. Apply, then run `infra/scripts/probe-hosted.mjs`.
+6. **Observe the redirect.** Ask the hosted auth service
+   `GET <project url>/auth/v1/verify?token=x&type=magiclink&redirect_to=<url>` with the
+   publishable key in the `apikey` header, not following redirects, and read `Location`.
+   Admitted, so `Location` is on the requested host and path:
+   `https://never-seen-before.<zone>/auth/confirm` and
+   `https://never-seen-before.<zone>/fi/auth/confirm`. Refused, so `Location` is on the site
+   address: `https://a.b.<zone>/auth/confirm` and `https://x.<zone>/other`. A label nobody
+   configured being admitted with no settings change is the point of the wildcard.
+7. **Commit the three variable-file changes together.** `yarn test:unit:infra tenantZone` holds
+   them equal.
+
+Observed for the first time by this apply:
+
+- **The origin request policy forwards a header the function sets** (step 4). If the origin does
+  not receive `x-forwarded-host`, the remedy is a custom origin request policy with "all viewer
+  headers except Host" in place of the managed one.
+- **The function may write `x-forwarded-host`, and the event has the shape its code reads**
+  (step 4; the 502 is the symptom of either).
+- **The function actions and the wildcard record's name form in the deploy role's policies**
+  (step 3; `AccessDenied` naming the action).
+- **The plan role can describe the function** (the pull-request plan workflow, once step 3 has
+  put the function in state).
+- **The hosted API accepts a wildcard host, and the hosted auth version matches it one label and
+  one path segment at a time** (steps 5 and 6).
+- **How long the certificate's replacement and the distribution's update take** (step 3).
+
+To roll back, unset the input in the Supabase root, then in the AWS root, then in the bootstrap
+entry, applying each.
 
 ## Example environment
 

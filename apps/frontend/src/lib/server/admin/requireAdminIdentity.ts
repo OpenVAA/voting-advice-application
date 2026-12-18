@@ -23,7 +23,7 @@ export type AdminIdentityVerdict = { outcome: 'allowed' } | { outcome: 'unauthen
  *
  * ## Why the decision lives here rather than inside one of its two presentations
  *
- * Every admin call site reaches it: the `/api/admin/jobs/**` endpoints through `requireVerifiedAdmin` and the Admin App's form actions through `requireAdminAction`. The gate is only honest while they all agree. Each site transcribing the two-step check itself would be free to keep only one step, verifying a session without testing a role or testing a role off an unverified token; this one decision keeps both.
+ * Every admin call site reaches it: the `/api/admin/[[project=uuid]]/jobs/**` endpoints through `requireVerifiedAdmin` and the Admin App's form actions through `requireAdminAction`. The gate is only honest while they all agree. Each site transcribing the two-step check itself would be free to keep only one step, verifying a session without testing a role or testing a role off an unverified token; this one decision keeps both.
  *
  * ## Why the authorisation vocabulary is not spelled here
  *
@@ -49,10 +49,13 @@ export async function requireAdminIdentity({
   const { session } = await locals.safeGetSession();
   if (!session) return { outcome: 'unauthenticated' };
 
+  // A request with no project, the central host's projectless admin paths, administers nothing.
+  if (locals.projectId === undefined) return { outcome: 'forbidden' };
+
   // `?.` rather than `.` is load-bearing: `getUserData` swallows its own adapter errors into `undefined`, so the identity read can yield nothing even for a session that verified. That case takes the forbidden branch — deny by default — rather than throwing on a read of a missing value. A verified identity carrying no role rows at all resolves to `role: null` and takes the same branch, by the same comparison.
   if ((await getUserData({ fetch, locals }))?.role !== 'admin') return { outcome: 'forbidden' };
 
-  // THE ADMIN MUST ADMINISTER THIS DEPLOYMENT'S PROJECT. The normalised role says only that the caller holds an admin-shaped grant SOMEWHERE -- an admin of any project or account in the same Supabase instance passes it. The job endpoints and actions this gate fronts serve the job records (author e-mails, LLM messages, abort control) and start LLM spend, so the question has to be asked of `PUBLIC_PROJECT_ID` itself. It is asked of the database's one predicate, through an admin writer built on the request's own client -- so the caller's own verified token, and the adapter's configured project -- rather than re-derived from the claim here. `project.edit_questions` is the permission the admin job features act under. Anything but a literal `true` -- an error, a null, a throw -- denies.
+  // THE ADMIN MUST ADMINISTER THIS REQUEST'S PROJECT. The normalised role says only that the caller holds an admin-shaped grant SOMEWHERE -- an admin of any project or account in the same Supabase instance passes it. The job endpoints and actions this gate fronts serve the job records (author e-mails, LLM messages, abort control) and start LLM spend, so the question has to be asked of this request's project itself. It is asked of the database's one predicate, through an admin writer built on the request's own client and project -- so the caller's own verified token, and the project the request was resolved to -- rather than re-derived from the claim here. `project.edit_questions` is the permission the admin job features act under. Anything but a literal `true` -- an error, a null, a throw -- denies.
   let administersProject: boolean;
   try {
     administersProject = await createAdminWriter({ fetch, locals }).callerMayOnProject('project.edit_questions');

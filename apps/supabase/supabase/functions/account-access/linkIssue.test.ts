@@ -6,12 +6,14 @@
 
 import { describe, expect, it } from 'vitest';
 import { isMissingFunction, issueRecoveryLink, issueSignInLink } from './linkIssue.ts';
+import { bindLog } from '../_shared/failureDetail.ts';
 import {
   EMPTY_MAIL_SETTINGS,
   parseMailSettings,
   renderRecoveryMail,
   renderSignInMail
 } from '../_shared/mailTemplates.ts';
+import type { Log, LogFields } from '../_shared/failureDetail.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type { RequestLinkRequest, RequestRecoveryRequest } from './contract.ts';
@@ -19,7 +21,7 @@ import type { LinkIssueDeps, LinkIssueOutcome } from './linkIssue.ts';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
 const WITNESS = '11111111-2222-3333-4444-555555555555';
-const SITE_URL = 'http://localhost:5173';
+const ORIGIN = 'http://localhost:5173';
 const TYPED_ADDRESS = '  Person@Example.ORG ';
 const ADDRESS = 'person@example.org';
 const CODE = 'SECRETCODE-7H3K';
@@ -42,9 +44,13 @@ type Step =
 interface Recorded {
   /** Every dependency call, in order. */
   calls: Array<{ step: Step; args: Array<unknown> }>;
-  /** Every argument list passed to `log`. */
+  /** Every argument list passed to `log`, but the `mail` lines. */
   logs: Array<Array<unknown>>;
   mails: Array<OutgoingMail>;
+  /** The members of every `mail` line, in order. */
+  mailLines: Array<LogFields>;
+  /** The settings each send was handed, in order. */
+  sendSettings: Array<unknown>;
 }
 
 interface Behaviour {
@@ -59,9 +65,12 @@ interface Behaviour {
   releaseRejects?: boolean;
   witnessRejects?: boolean;
   logThrows?: boolean;
-  siteUrl?: string;
+  origin?: string;
+  adminOrigin?: string;
   /** What the project's mail settings read answers. Without it the project overrides nothing. */
   mailSettings?: () => Promise<MailSettings>;
+  /** The logger the deps carry. Without it every line is recorded in `logs`. */
+  log?: Log;
 }
 
 /** A failure whose message, like a real one, quotes what it failed on. Only its name and code may reach a log line. */
@@ -73,7 +82,7 @@ function failure(step: string): Error {
 }
 
 function harness(behaviour: Behaviour = {}): { deps: LinkIssueDeps; recorded: Recorded } {
-  const recorded: Recorded = { calls: [], logs: [], mails: [] };
+  const recorded: Recorded = { calls: [], logs: [], mails: [], mailLines: [], sendSettings: [] };
   function record(step: Step, ...args: Array<unknown>): void {
     recorded.calls.push({ step, args });
   }
@@ -82,7 +91,8 @@ function harness(behaviour: Behaviour = {}): { deps: LinkIssueDeps; recorded: Re
   }
 
   const deps: LinkIssueDeps = {
-    siteUrl: behaviour.siteUrl ?? SITE_URL,
+    origin: behaviour.origin ?? ORIGIN,
+    adminOrigin: behaviour.adminOrigin ?? ORIGIN,
     async signUpClosed() {
       record('signUpClosed');
       return behaviour.signUpClosed ? behaviour.signUpClosed() : true;
@@ -117,8 +127,9 @@ function harness(behaviour: Behaviour = {}): { deps: LinkIssueDeps; recorded: Re
       failIf('mintRecoveryToken');
       return behaviour.recoveryTokenHash ?? RECOVERY_TOKEN_HASH;
     },
-    async sendMail(mail) {
+    async sendMail(mail, settings) {
       record('sendMail', mail);
+      recorded.sendSettings.push(settings);
       failIf('sendMail');
       recorded.mails.push(mail);
     },
@@ -130,10 +141,13 @@ function harness(behaviour: Behaviour = {}): { deps: LinkIssueDeps; recorded: Re
       record('completeWitness', id, outcome);
       if (behaviour.witnessRejects) throw failure('completeWitness');
     },
-    log(...args) {
-      recorded.logs.push(args);
-      if (behaviour.logThrows) throw new Error('the logger failed');
-    }
+    log:
+      behaviour.log ??
+      ((...args) => {
+        if (args[0] === 'mail') recorded.mailLines.push(args[1] ?? {});
+        else recorded.logs.push(args);
+        if (behaviour.logThrows) throw new Error('the logger failed');
+      })
   };
   return { deps, recorded };
 }
@@ -207,7 +221,7 @@ describe('a successful issue', () => {
   it('asks the redirect question for the confirm page URL of the request’s locale on the configured origin', async () => {
     const { deps, recorded } = harness();
     await issueSignInLink(request({ locale: 'sv' }), deps);
-    expect(callsOf(recorded, 'redirectAdmitted')[0].args).toEqual([`${SITE_URL}/sv/auth/confirm`]);
+    expect(callsOf(recorded, 'redirectAdmitted')[0].args).toEqual([`${ORIGIN}/sv/auth/confirm`]);
   });
 
   it('asks eligibility with the project, the address and the code as the request carried them', async () => {
@@ -232,7 +246,7 @@ describe('a successful issue', () => {
     const { deps, recorded } = harness();
     await issueSignInLink(request({ locale: 'fi' }), deps);
     const [mail] = recorded.mails;
-    const link = `${SITE_URL}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink`;
+    const link = `${ORIGIN}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink`;
     expect(mail.subject).toBe(renderSignInMail('fi', '').subject);
     expect(mail.text).toContain(link);
     expect(mail.html).toContain(link.replace('&', '&amp;'));
@@ -244,7 +258,7 @@ describe('a successful issue', () => {
     const { deps, recorded } = harness();
     await issueSignInLink(request({ locale }), deps);
     expect(recorded.mails[0].subject).toBe(renderSignInMail('en', '').subject);
-    expect(recorded.mails[0].text).toContain(`${SITE_URL}/en/auth/confirm?`);
+    expect(recorded.mails[0].text).toContain(`${ORIGIN}/en/auth/confirm?`);
   });
 });
 
@@ -274,11 +288,7 @@ describe('a deployment that must not issue links takes no slot', () => {
       },
       ['signUpClosed', 'mailSettings', 'redirectAdmitted']
     ],
-    [
-      'the configured site URL is not a bare origin',
-      { siteUrl: 'https://vaa.example/app' },
-      ['signUpClosed', 'mailSettings']
-    ]
+    ['the project origin is not a bare origin', { origin: 'https://vaa.example/app' }, ['signUpClosed', 'mailSettings']]
   ] as Array<[string, Behaviour, Array<Step>]>)(
     'ends before eligibility is asked when %s',
     async (_label, behaviour, expected) => {
@@ -299,7 +309,7 @@ describe('a deployment that must not issue links takes no slot', () => {
     const refused = harness({ redirectAdmitted: async () => false });
     await issueSignInLink(request(), refused.deps);
     expect(refused.recorded.logs).toEqual([
-      ['SITE_URL is not admitted by the auth redirect allowlist; no link issued']
+      ['the project origin is not admitted by the auth redirect allowlist; no link issued']
     ]);
   });
 
@@ -461,7 +471,7 @@ describe('the log', () => {
   it.each(EVERY_PATH)('never receives the address, the code or the token hash after %s', async (_label, behaviour) => {
     const { deps, recorded } = harness(behaviour);
     await issueSignInLink(request({ witness: WITNESS }), deps);
-    const written = JSON.stringify(recorded.logs);
+    const written = JSON.stringify([recorded.logs, recorded.mailLines]);
     for (const secret of SECRETS) expect(written).not.toContain(secret);
   });
 
@@ -580,7 +590,7 @@ describe('issueRecoveryLink: an address the database answers recovery for', () =
   it('asks the redirect question for the confirm page URL of the request’s locale on the configured origin', async () => {
     const { deps, recorded } = harness();
     await issueRecoveryLink(recoveryRequest({ locale: 'sv' }), deps);
-    expect(onlyCall(recorded, 'redirectAdmitted').args).toEqual([`${SITE_URL}/sv/auth/confirm`]);
+    expect(onlyCall(recorded, 'redirectAdmitted').args).toEqual([`${ORIGIN}/sv/auth/confirm`]);
   });
 
   it('asks eligibility with the project and the address as the request carried them, and nothing else', async () => {
@@ -601,7 +611,7 @@ describe('issueRecoveryLink: an address the database answers recovery for', () =
     const { deps, recorded } = harness();
     await issueRecoveryLink(recoveryRequest({ locale: 'fi' }), deps);
     const mail = onlyMail(recorded);
-    const link = `${SITE_URL}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery`;
+    const link = `${ORIGIN}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery`;
     expect(mail.subject).toBe(renderRecoveryMail('fi', '').subject);
     expect(mail.subject).not.toBe(renderSignInMail('fi', '').subject);
     expect(mail.text).toContain(link);
@@ -618,7 +628,7 @@ describe('issueRecoveryLink: an address the database answers recovery for', () =
       await issueRecoveryLink(recoveryRequest({ locale }), deps);
       const mail = onlyMail(recorded);
       expect(mail.subject).toBe(renderRecoveryMail('en', '').subject);
-      expect(mail.text).toContain(`${SITE_URL}/en/auth/confirm?`);
+      expect(mail.text).toContain(`${ORIGIN}/en/auth/confirm?`);
     }
   );
 });
@@ -645,7 +655,7 @@ describe('issueRecoveryLink: an address the database answers sign-in for', () =>
     const { deps, recorded } = harness({ recovery: async () => ({ address: invitee, mail: 'sign-in' }) });
     await issueRecoveryLink(recoveryRequest({ email: 'someone.else@example.org', locale: 'fi' }), deps);
     const mail = onlyMail(recorded);
-    const link = `${SITE_URL}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink`;
+    const link = `${ORIGIN}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink`;
     expect(onlyCall(recorded, 'createPasswordlessUser').args).toEqual([invitee]);
     expect(onlyCall(recorded, 'mintMagicLink').args).toEqual([invitee]);
     expect(mail.to).toBe(invitee);
@@ -710,11 +720,7 @@ describe('issueRecoveryLink: a deployment that must not issue links takes no slo
       },
       ['signUpClosed', 'mailSettings', 'redirectAdmitted']
     ],
-    [
-      'the configured site URL is not a bare origin',
-      { siteUrl: 'https://vaa.example/app' },
-      ['signUpClosed', 'mailSettings']
-    ]
+    ['the project origin is not a bare origin', { origin: 'https://vaa.example/app' }, ['signUpClosed', 'mailSettings']]
   ] as Array<[string, Behaviour, Array<Step>]>)(
     'ends before eligibility is asked when %s',
     async (_label, behaviour, expected) => {
@@ -857,7 +863,7 @@ describe('issueRecoveryLink: the log', () => {
     async (_label, behaviour) => {
       const { deps, recorded } = harness(behaviour);
       await issueRecoveryLink(recoveryRequest({ witness: WITNESS, locale: CALLER_LOCALE }), deps);
-      const written = JSON.stringify(recorded.logs);
+      const written = JSON.stringify([recorded.logs, recorded.mailLines]);
       for (const secret of SECRETS) expect(written).not.toContain(secret);
     }
   );
@@ -885,14 +891,14 @@ describe('the app a recovery request was made in', () => {
   it('puts the Admin App’s path into the recovery link of a request made there, after the type', async () => {
     const { deps, recorded } = harness();
     await issueRecoveryLink(recoveryRequest({ app: 'admin' }), deps);
-    const link = `${SITE_URL}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery&next=%2Fadmin`;
+    const link = `${ORIGIN}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery&next=%2Fadmin`;
     expect(onlyMail(recorded).text).toContain(link);
   });
 
   it('puts it into the sign-in link an address with only an invitation is mailed', async () => {
     const { deps, recorded } = harness({ recovery: signInAnswer });
     await issueRecoveryLink(recoveryRequest({ app: 'admin' }), deps);
-    const link = `${SITE_URL}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink&next=%2Fadmin`;
+    const link = `${ORIGIN}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink&next=%2Fadmin`;
     expect(onlyMail(recorded).text).toContain(link);
   });
 
@@ -905,7 +911,7 @@ describe('the app a recovery request was made in', () => {
       const { deps, recorded } = harness(behaviour);
       await issueRecoveryLink(recoveryRequest(), deps);
       const mail = onlyMail(recorded);
-      expect(mail.text).toContain(`${SITE_URL}/fi/auth/confirm?${query}`);
+      expect(mail.text).toContain(`${ORIGIN}/fi/auth/confirm?${query}`);
       expect(mail.text).not.toContain('next=');
     }
   );
@@ -913,8 +919,219 @@ describe('the app a recovery request was made in', () => {
   it('mails the sign-in link of a link request with no `next`', async () => {
     const { deps, recorded } = harness();
     await issueSignInLink(request(), deps);
-    expect(onlyMail(recorded).text).toContain(`${SITE_URL}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink`);
+    expect(onlyMail(recorded).text).toContain(`${ORIGIN}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink`);
     expect(onlyMail(recorded).text).not.toContain('next=');
+  });
+});
+
+describe('the origin a link starts with, by its app', () => {
+  const PROJECT_ORIGIN = 'http://p1.localhost:5173';
+  const ADMIN_ORIGIN = 'http://admin.localhost:5173';
+  const origins: Behaviour = { origin: PROJECT_ORIGIN, adminOrigin: ADMIN_ORIGIN };
+
+  it("starts an Admin App recovery link with the Admin App's origin and asks about that origin's confirm page", async () => {
+    const { deps, recorded } = harness(origins);
+    await issueRecoveryLink(recoveryRequest({ app: 'admin' }), deps);
+    expect(onlyCall(recorded, 'redirectAdmitted').args).toEqual([`${ADMIN_ORIGIN}/fi/auth/confirm`]);
+    expect(onlyMail(recorded).text).toContain(
+      `${ADMIN_ORIGIN}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery&next=%2Fadmin`
+    );
+    expect(onlyMail(recorded).text).not.toContain(PROJECT_ORIGIN);
+  });
+
+  it("starts the sign-in link an Admin App recovery request earns with the Admin App's origin", async () => {
+    const { deps, recorded } = harness({ ...origins, recovery: signInAnswer });
+    await issueRecoveryLink(recoveryRequest({ app: 'admin' }), deps);
+    expect(onlyMail(recorded).text).toContain(
+      `${ADMIN_ORIGIN}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink&next=%2Fadmin`
+    );
+  });
+
+  it("starts a Contestant App recovery link with the project's origin and asks about that origin's confirm page", async () => {
+    const { deps, recorded } = harness(origins);
+    await issueRecoveryLink(recoveryRequest(), deps);
+    expect(onlyCall(recorded, 'redirectAdmitted').args).toEqual([`${PROJECT_ORIGIN}/fi/auth/confirm`]);
+    expect(onlyMail(recorded).text).toContain(
+      `${PROJECT_ORIGIN}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery`
+    );
+    expect(onlyMail(recorded).text).not.toContain(ADMIN_ORIGIN);
+  });
+
+  it("starts a sign-in link of a link request with the project's origin", async () => {
+    const { deps, recorded } = harness(origins);
+    await issueSignInLink(request(), deps);
+    expect(onlyCall(recorded, 'redirectAdmitted').args).toEqual([`${PROJECT_ORIGIN}/fi/auth/confirm`]);
+    expect(onlyMail(recorded).text).toContain(
+      `${PROJECT_ORIGIN}/fi/auth/confirm?token_hash=${TOKEN_HASH}&type=magiclink`
+    );
+  });
+});
+
+describe('the origin a link starts with, in each mode', () => {
+  const SITE_ORIGIN = 'http://127.0.0.1:5173';
+
+  it("starts every link with SITE_URL's origin in single mode, the Admin App's included", async () => {
+    const single: Behaviour = { origin: SITE_ORIGIN, adminOrigin: SITE_ORIGIN };
+    const contestant = harness(single);
+    await issueRecoveryLink(recoveryRequest(), contestant.deps);
+    expect(onlyMail(contestant.recorded).text).toContain(
+      `${SITE_ORIGIN}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery`
+    );
+    const admin = harness(single);
+    await issueRecoveryLink(recoveryRequest({ app: 'admin' }), admin.deps);
+    expect(onlyCall(admin.recorded, 'redirectAdmitted').args).toEqual([`${SITE_ORIGIN}/fi/auth/confirm`]);
+    expect(onlyMail(admin.recorded).text).toContain(
+      `${SITE_ORIGIN}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery&next=%2Fadmin`
+    );
+  });
+
+  it("mails each of two projects' requests a link on its own origin, and the Admin App's on the central one", async () => {
+    const ADMIN = 'http://admin.localhost:5173';
+    const first = harness({ origin: 'http://p1.localhost:5173', adminOrigin: ADMIN });
+    const second = harness({ origin: 'http://p2.localhost:5173', adminOrigin: ADMIN });
+    await issueSignInLink(request(), first.deps);
+    await issueSignInLink(request(), second.deps);
+    expect(onlyMail(first.recorded).text).toContain('http://p1.localhost:5173/fi/auth/confirm?');
+    expect(onlyMail(first.recorded).text).not.toContain('p2.localhost');
+    expect(onlyMail(second.recorded).text).toContain('http://p2.localhost:5173/fi/auth/confirm?');
+    expect(onlyMail(second.recorded).text).not.toContain('p1.localhost');
+    const admin = harness({ origin: 'http://p1.localhost:5173', adminOrigin: ADMIN });
+    await issueRecoveryLink(recoveryRequest({ app: 'admin' }), admin.deps);
+    expect(onlyMail(admin.recorded).text).toContain(`${ADMIN}/fi/auth/confirm?`);
+    expect(onlyMail(admin.recorded).text).toContain('next=%2Fadmin');
+    expect(onlyMail(admin.recorded).text).not.toContain('http://p1.localhost:5173/');
+  });
+});
+
+describe('every line of a served request carries its project', () => {
+  const SERVED = '22222222-3333-4444-5555-666666666666';
+
+  /** A logger bound to the served project the way the handler binds it, over one that records every line. */
+  function boundRecorder(): { log: Log; lines: Array<[string, LogFields | undefined]> } {
+    const lines: Array<[string, LogFields | undefined]> = [];
+    return { log: bindLog((message, fields) => lines.push([message, fields]), { project: SERVED }), lines };
+  }
+
+  const FAILURES: Array<[string, Behaviour]> = [
+    ['a deployment whose sign-up is not closed', { signUpClosed: async () => false }],
+    ['a confirm page URL the auth service refuses', { redirectAdmitted: async () => false }],
+    [
+      'mail settings that cannot be read',
+      {
+        mailSettings: async () => {
+          throw failure('mailSettings');
+        }
+      }
+    ],
+    ['a failed token issue', { failAt: 'mintMagicLink' }],
+    ['a failed send', { failAt: 'sendMail' }],
+    ['a failed send whose release rejects', { failAt: 'sendMail', releaseRejects: true }],
+    ['a witness that rejects', { witnessRejects: true }],
+    [
+      'an eligibility question that rejects',
+      {
+        eligibility: async () => {
+          throw failure('eligibility');
+        }
+      }
+    ]
+  ];
+
+  it.each(FAILURES)('writes every line with the project after %s', async (_label, behaviour) => {
+    const recorder = boundRecorder();
+    const { deps } = harness({ ...behaviour, log: recorder.log });
+    await issueSignInLink(request({ witness: WITNESS }), deps);
+    await issueRecoveryLink(recoveryRequest({ witness: WITNESS }), deps);
+    expect(recorder.lines.length).toBeGreaterThan(0);
+    for (const [message, fields] of recorder.lines) expect(fields?.project, message).toBe(SERVED);
+  });
+});
+
+describe("each send: the project's identity and one mail line", () => {
+  const P1 = '22222222-3333-4444-5555-666666666666';
+  const P2 = '33333333-4444-5555-6666-777777777777';
+  const NAMED: MailSettings = { ...EMPTY_MAIL_SETTINGS, senderName: 'P1', adminContact: 'c@p1.example' };
+
+  it("hands the transport the project's display name and contact", async () => {
+    const { deps, recorded } = harness({ mailSettings: async () => NAMED });
+    await issueSignInLink(request(), deps);
+    expect(recorded.sendSettings).toHaveLength(1);
+    expect(recorded.sendSettings[0]).toMatchObject({ senderName: 'P1', adminContact: 'c@p1.example' });
+  });
+
+  it('hands the transport no display name and no contact when the settings cannot be read', async () => {
+    const { deps, recorded } = harness({
+      mailSettings: async () => {
+        throw failure('mailSettings');
+      }
+    });
+    await issueRecoveryLink(recoveryRequest(), deps);
+    expect(recorded.sendSettings).toHaveLength(1);
+    expect(recorded.sendSettings[0]).toMatchObject({ senderName: null, adminContact: null });
+  });
+
+  it.each([
+    ['a link request', () => issueSignInLink, {}, 'contestant', 'signIn'],
+    ['a recovery request', () => issueRecoveryLink, {}, 'contestant', 'recovery'],
+    [
+      'a recovery request earning the sign-in mail',
+      () => issueRecoveryLink,
+      { recovery: signInAnswer },
+      'contestant',
+      'signIn'
+    ],
+    ['an Admin App recovery request', () => issueRecoveryLink, {}, 'admin', 'adminRecovery'],
+    [
+      'an Admin App recovery request earning the sign-in mail',
+      () => issueRecoveryLink,
+      { recovery: signInAnswer },
+      'admin',
+      'adminSignIn'
+    ]
+  ] as Array<[string, () => typeof issueRecoveryLink, Behaviour, 'contestant' | 'admin', string]>)(
+    'writes one sent mail line for %s, naming the project, the mail and its locale',
+    async (_label, issuer, behaviour, app, kind) => {
+      const { deps, recorded } = harness(behaviour);
+      await expect(issuer()(recoveryRequest({ app }), deps)).resolves.toBe('sent');
+      expect(recorded.mailLines).toEqual([
+        { project: PROJECT, event: 'mail', mail: kind, locale: 'fi', outcome: 'sent' }
+      ]);
+    }
+  );
+
+  it('writes one failed mail line when the transport rejects, and none when nothing was handed to it', async () => {
+    const failed = harness({ failAt: 'sendMail' });
+    await issueSignInLink(request(), failed.deps);
+    expect(failed.recorded.mailLines).toEqual([
+      { project: PROJECT, event: 'mail', mail: 'signIn', locale: 'fi', outcome: 'failed' }
+    ]);
+    for (const behaviour of [
+      { failAt: 'mintMagicLink' },
+      { redirectAdmitted: async () => false }
+    ] as Array<Behaviour>) {
+      const { deps, recorded } = harness(behaviour);
+      await issueSignInLink(request(), deps);
+      expect(recorded.mailLines).toEqual([]);
+    }
+  });
+
+  it('writes no address, code or token into a mail line', async () => {
+    for (const behaviour of [{}, { failAt: 'sendMail' }] as Array<Behaviour>) {
+      const { deps, recorded } = harness(behaviour);
+      await issueSignInLink(request({ witness: WITNESS }), deps);
+      const written = JSON.stringify(recorded.mailLines);
+      expect(written).not.toContain('@');
+      for (const secret of [CODE, TOKEN_HASH, 'token_hash', WITNESS, ORIGIN]) expect(written).not.toContain(secret);
+    }
+  });
+
+  it("writes each of two projects' mail lines with its own project", async () => {
+    const first = harness();
+    const second = harness();
+    await issueSignInLink(request({ projectId: P1 }), first.deps);
+    await issueRecoveryLink(recoveryRequest({ projectId: P2 }), second.deps);
+    expect(first.recorded.mailLines.map((line) => line.project)).toEqual([P1]);
+    expect(second.recorded.mailLines.map((line) => line.project)).toEqual([P2]);
   });
 });
 
@@ -975,11 +1192,42 @@ describe("the project's mail settings", () => {
   it("give the project's default locale to a request with no locale, for the confirm page and the mail", async () => {
     const { deps, recorded } = harness({ mailSettings: async () => BRANDED });
     await issueRecoveryLink(recoveryRequest({ locale: undefined }), deps);
-    expect(onlyCall(recorded, 'redirectAdmitted').args).toEqual([`${SITE_URL}/fi/auth/confirm`]);
+    expect(onlyCall(recorded, 'redirectAdmitted').args).toEqual([`${ORIGIN}/fi/auth/confirm`]);
     const [mail] = recorded.mails;
     expect(mail.locale).toBe('fi');
     expect(mail.subject).toBe(renderRecoveryMail('fi', '').subject);
-    expect(mail.text).toContain(`${SITE_URL}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery`);
+    expect(mail.text).toContain(`${ORIGIN}/fi/auth/confirm?token_hash=${RECOVERY_TOKEN_HASH}&type=recovery`);
+  });
+
+  it.each([
+    ['the sign-in mail', (deps: LinkIssueDeps) => issueSignInLink(request({ locale: 'sv' }), deps), renderSignInMail],
+    [
+      'the recovery mail',
+      (deps: LinkIssueDeps) => issueRecoveryLink(recoveryRequest({ locale: 'sv' }), deps),
+      renderRecoveryMail
+    ]
+  ])(
+    "send %s requested in a locale outside the project's subset in the project's default, with that locale's confirm page",
+    async (_label, issue, render) => {
+      const settings = parseMailSettings({ defaultLocale: 'fi', locales: ['fi', 'en'], overrides: {} });
+      const { deps, recorded } = harness({ mailSettings: async () => settings });
+      await expect(issue(deps)).resolves.toBe('sent');
+      expect(onlyCall(recorded, 'redirectAdmitted').args).toEqual([`${ORIGIN}/fi/auth/confirm`]);
+      const [mail] = recorded.mails;
+      expect(mail.locale).toBe('fi');
+      expect(mail.subject).toBe(render('fi', '').subject);
+      expect(mail.text).toContain(`${ORIGIN}/fi/auth/confirm?token_hash=`);
+    }
+  );
+
+  it('sends a mail in the requested locale when the project stores no subset', async () => {
+    const settings = parseMailSettings({ defaultLocale: 'fi', locales: null, overrides: {} });
+    const { deps, recorded } = harness({ mailSettings: async () => settings });
+    await expect(issueSignInLink(request({ locale: 'sv' }), deps)).resolves.toBe('sent');
+    expect(onlyCall(recorded, 'redirectAdmitted').args).toEqual([`${ORIGIN}/sv/auth/confirm`]);
+    const [mail] = recorded.mails;
+    expect(mail.locale).toBe('sv');
+    expect(mail.subject).toBe(renderSignInMail('sv', '').subject);
   });
 
   it('that cannot be read leave the mail as shipped and write one fixed log line', async () => {
@@ -998,7 +1246,7 @@ describe("the project's mail settings", () => {
       ]
     ]);
     const written = JSON.stringify(recorded.logs);
-    for (const secret of [ADDRESS, CODE, TOKEN_HASH, WITNESS, SITE_URL, 'fi']) expect(written).not.toContain(secret);
+    for (const secret of [ADDRESS, CODE, TOKEN_HASH, WITNESS, ORIGIN, 'fi']) expect(written).not.toContain(secret);
   });
 
   it('that cannot be read, with a logger that throws, still send the mail', async () => {

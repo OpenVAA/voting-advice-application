@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnswersLockedError } from '#lib/api/base/answersLockedError.ts';
 import { TooManyRequestsError } from '#lib/api/base/tooManyRequestsError.ts';
 import { ROUTE } from '#lib/routes/index.ts';
+import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
 import { SupabaseDataWriter } from './supabaseDataWriter';
 import { mapRow } from '../utils/mapRow';
 import type { LogRecord } from '@openvaa/app-shared';
@@ -14,8 +15,7 @@ import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
-    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
@@ -27,12 +27,13 @@ const VERSION = '2026-11-30 10:00:00.123456+00';
 /** The version a stored write answers. */
 const NEW_VERSION = '2026-11-30T10:05:00.654321+00:00';
 
-// Mock #lib/i18n so tests can assert locale flow into _logout's server POST. The mock replaces the whole module, so the offered-locale test is supplied too.
+// Mock #lib/i18n so tests can assert locale flow into _logout's server POST. The mock replaces the whole module, so the offered-locale test and the project's offered locales are supplied too.
 const i18nMocks = vi.hoisted(() => ({ getLocale: vi.fn(() => 'en'), getDefaultLocale: vi.fn(() => 'en') }));
 vi.mock('#lib/i18n/index.ts', () => ({
   getLocale: i18nMocks.getLocale,
   getDefaultLocale: i18nMocks.getDefaultLocale,
-  isOfferedLocale: (value: unknown) => typeof value === 'string' && ['en', 'fi', 'sv'].includes(value)
+  isOfferedLocale: (value: unknown) => typeof value === 'string' && ['en', 'fi', 'sv'].includes(value),
+  getProjectLocales: () => ['en', 'fi', 'sv']
 }));
 
 /**
@@ -325,7 +326,8 @@ describe('SupabaseDataWriter', () => {
     mockSupabase = createMockSupabaseClient();
     const config: SupabaseAdapterConfig = {
       fetch: vi.fn(),
-      client: asSupabaseMock(mockSupabase)
+      client: asSupabaseMock(mockSupabase),
+      projectId: TEST_PROJECT_ID
     };
     writer = new SupabaseDataWriter(config);
     // Mock global fetch for _logout's server-side cookie clearing call
@@ -451,7 +453,11 @@ describe('SupabaseDataWriter', () => {
         mockSupabase._emitAuthEvent('SIGNED_OUT');
         return { error: null };
       });
-      const otherWriter = new SupabaseDataWriter({ fetch: vi.fn(), client: asSupabaseMock(mockSupabase) });
+      const otherWriter = new SupabaseDataWriter({
+        fetch: vi.fn(),
+        client: asSupabaseMock(mockSupabase),
+        projectId: TEST_PROJECT_ID
+      });
       const handler = vi.fn();
       writer.onSignOut(handler);
 
@@ -1155,6 +1161,7 @@ describe('SupabaseDataWriter', () => {
         const config = {
           fetch: vi.fn(),
           client: asSupabaseMock(mockSupabase),
+          projectId: TEST_PROJECT_ID,
           verifySession
         } as unknown as SupabaseAdapterConfig;
         return { verifiedWriter: new SupabaseDataWriter(config), verifySession };

@@ -1,0 +1,172 @@
+-- Tenancy RPC functions: how an account admin or a global admin manages projects
+--
+-- Functions:
+-- - set_project_status() - change a project's lifecycle status
+-- - private.project_create() - write the rows a usable project needs
+-- - create_project() - create a usable project in an account
+--------------------------------------------------------------------------------
+-- set_project_status: change a project's lifecycle status
+--
+-- The only writer of public.projects.status for an API role: the column is outside every column grant, which is why the function is SECURITY DEFINER. It writes that column and nothing else, so `open_for_voters` keeps whatever the project's admin last chose. Every transition is allowed, `archived` back to `active` included.
+--
+-- The caller must hold `account.manage_projects` on the project's account, which an account admin and a global admin do and a project admin does not; any other caller is refused with 42501. Authority is asked before existence: a project that does not exist is reported, with P0002, only to a caller who holds the permission at global scope, and refused with 42501 to everyone else, so the function tells no one which project ids exist. A NULL argument is refused with 22023.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.set_project_status (p_project_id uuid, p_status public.project_status) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_account_id uuid;
+BEGIN
+  IF p_project_id IS NULL OR p_status IS NULL THEN
+    RAISE EXCEPTION 'set_project_status: p_project_id and p_status must each be stated'
+      USING ERRCODE = '22023';
+  END IF;
+
+  v_account_id := private.project_account_id(p_project_id);
+
+  -- user_can denies a NULL target at account scope for every caller, so a missing project is asked at global scope.
+  IF v_account_id IS NULL THEN
+    IF COALESCE(public.user_can('global', NULL, 'account.manage_projects'), false) THEN
+      RAISE EXCEPTION 'set_project_status: the project does not exist'
+        USING ERRCODE = 'P0002';
+    END IF;
+
+    RAISE EXCEPTION 'set_project_status: the caller does not hold account.manage_projects on the project''s account'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT COALESCE(public.user_can('account', v_account_id, 'account.manage_projects'), false) THEN
+    RAISE EXCEPTION 'set_project_status: the caller does not hold account.manage_projects on the project''s account'
+      USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE public.projects SET status = p_status WHERE id = p_project_id;
+END;
+$$;
+
+-- Default privileges make a new `public` function executable by every API role, so the right is taken from anon and stated for authenticated.
+REVOKE
+EXECUTE ON FUNCTION public.set_project_status (uuid, public.project_status)
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION public.set_project_status (uuid, public.project_status) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- project_create: write the rows a usable project needs
+--
+-- The one place a project is seeded. It reads no caller identity and checks no authority, and only the owner can execute it. Its two callers are public.create_project, which checks the caller's authority first, and the first-project step of the deployment bootstrap (`infra/scripts/bootstrap-project.sql`), which runs as the owner with no signed-in user.
+--
+-- It writes up to three rows, and leaves a row that already exists exactly as it is:
+--   1. the public.projects row with the given id, account, name, default locale, locale subset and `open_for_voters`; `status` takes its default.
+--   2. the project's public.app_settings row, holding only `contestantApp.servedEntityTypes`, which is the deployment's `default_served_entity_types`.
+--   3. with a subdomain, the public.project_domains row `<label>.<tenant zone>`, a primary subdomain host. It is skipped only when that host already belongs to this project; a host that belongs to another project raises 23505. With no tenant zone set the insert is still made, with the bare label, so that the table's trigger refuses it with OV103.
+--
+-- It refuses a NULL id, a NULL account and a blank name with 22023 before it writes. Every other refusal is the tables' own: 23503 for an account that does not exist, 23514 for a locale list public.projects refuses, and OV101, OV102 and OV103 from the trigger of public.project_domains. A raise at any point leaves nothing behind, because the call is one statement to its caller.
+--
+-- A NULL `p_locales` stores no subset, a NULL `p_open_for_voters` is false and a NULL `p_subdomain` writes no host.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.project_create (
+  p_project_id uuid,
+  p_account_id uuid,
+  p_name text,
+  p_default_locale text,
+  p_locales text[],
+  p_open_for_voters boolean,
+  p_subdomain text
+) RETURNS uuid LANGUAGE plpgsql
+SET
+  search_path = '' AS $$
+DECLARE
+  v_zone text;
+  v_served jsonb;
+  v_host text;
+BEGIN
+  IF p_project_id IS NULL OR p_account_id IS NULL OR NULLIF(btrim(p_name), '') IS NULL THEN
+    RAISE EXCEPTION 'project_create: p_project_id, p_account_id and a non-blank p_name must each be stated'
+      USING ERRCODE = '22023';
+  END IF;
+
+  SELECT s.tenant_zone, s.default_served_entity_types INTO v_zone, v_served FROM private.deployment_settings s;
+
+  INSERT INTO public.projects (id, account_id, name, default_locale, locales, open_for_voters)
+  VALUES (p_project_id, p_account_id, p_name, p_default_locale, p_locales, COALESCE(p_open_for_voters, false))
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.app_settings (project_id, settings)
+  VALUES (
+    p_project_id,
+    jsonb_build_object('contestantApp', jsonb_build_object('servedEntityTypes', v_served))
+  )
+  ON CONFLICT (project_id) DO NOTHING;
+
+  IF p_subdomain IS NOT NULL THEN
+    v_host := CASE WHEN v_zone IS NULL THEN p_subdomain ELSE p_subdomain || '.' || v_zone END;
+
+    IF NOT EXISTS (
+      SELECT 1 FROM public.project_domains d WHERE d.host = v_host AND d.project_id = p_project_id
+    ) THEN
+      INSERT INTO public.project_domains (host, project_id, kind, is_primary)
+      VALUES (v_host, p_project_id, 'subdomain', true);
+    END IF;
+  END IF;
+
+  RETURN p_project_id;
+END;
+$$;
+
+-- The blanket grant on the `private` schema in 301-auth-functions.sql does not reach a function defined after it, and PostgreSQL gives PUBLIC EXECUTE on every new function, so every right is taken away by name.
+REVOKE
+EXECUTE ON FUNCTION private.project_create (uuid, uuid, text, text, text[], boolean, text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
+-- create_project: create a usable project in an account
+--
+-- SECURITY DEFINER because the seeding reads private.deployment_settings and calls private.project_create, which only the owner can execute. What it checks is the caller's own grants: the caller must hold `account.manage_projects` on the account, which an account admin and a global admin do and a project admin does not; any other caller is refused with 42501. Authority is asked before existence, so an account that does not exist is reported, with P0002, only to a caller whose authority reaches every account.
+--
+-- It writes nothing itself. One call of private.project_create with a new id writes the project, its settings and, with a subdomain, its primary host; that function's refusals pass through unchanged. The project is created closed to voters, whatever the caller holds: its admin opens it through `open_for_voters`.
+--
+-- Returns the new project's id.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.create_project (
+  p_account_id uuid,
+  p_name text,
+  p_default_locale text,
+  p_locales text[] DEFAULT NULL,
+  p_subdomain text DEFAULT NULL
+) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF NOT COALESCE(public.user_can('account', p_account_id, 'account.manage_projects'), false) THEN
+    RAISE EXCEPTION 'create_project: the caller does not hold account.manage_projects on the account'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM public.accounts a WHERE a.id = p_account_id) THEN
+    RAISE EXCEPTION 'create_project: the account does not exist'
+      USING ERRCODE = 'P0002';
+  END IF;
+
+  RETURN private.project_create(
+    gen_random_uuid(), p_account_id, p_name, p_default_locale, p_locales, false, p_subdomain
+  );
+END;
+$$;
+
+-- Default privileges make a new `public` function executable by every API role, so the right is taken from anon and stated for authenticated.
+REVOKE
+EXECUTE ON FUNCTION public.create_project (uuid, text, text, text[], text)
+FROM
+  PUBLIC,
+  anon;
+
+GRANT
+EXECUTE ON FUNCTION public.create_project (uuid, text, text, text[], text) TO authenticated;

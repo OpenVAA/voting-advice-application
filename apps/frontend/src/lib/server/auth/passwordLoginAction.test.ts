@@ -7,29 +7,43 @@
  *
  * 1. **One call of the helper, and nothing asked of the request before it** — with the address and the password as posted, the configured grant shapes and log label, this request's own auth surface, and the claim and the read of the project's grants on one writer built for this request.
  * 2. **One answer for every refusal** — a failure whose status is the helper's and whose data holds that status and nothing else.
- * 3. **The redirect** — to the configured home in the request's locale, or to a `redirectTo` the validator accepts; a refused one falls back to the home.
+ * 3. **The redirect** — to the configured home in the request's locale, or to a `redirectTo` the validator accepts, both in the project's routing; a refused one falls back to the home.
  * 4. **The logout count** — withdrawn with the request's event once the helper has admitted the session, before the redirect, and kept on each of the helper's refusals.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_GRANTS, CONTESTANT_GRANTS } from '#lib/auth/index.ts';
+import { setDefaultLocale, setProjectLocales } from '#lib/i18n/init.ts';
 import { buildRoute } from '#lib/routes/index.ts';
+import { safeRedirectTarget as validateRedirectTarget } from '#lib/routes/loginRedirectTarget.ts';
+import { runInI18nScope } from '#lib/server/i18n/requestScope.ts';
 import { passwordLoginAction } from './passwordLoginAction';
 
-const { claimInvitations, createDataWriter, getProjectGrants, passwordLogin, withdrawLogoutDeadline } = vi.hoisted(
-  () => ({
-    claimInvitations: vi.fn(),
-    createDataWriter: vi.fn(),
-    getProjectGrants: vi.fn(),
-    passwordLogin: vi.fn(),
-    withdrawLogoutDeadline: vi.fn()
-  })
-);
+const {
+  claimInvitations,
+  createDataWriter,
+  getProjectGrants,
+  passwordLogin,
+  safeRedirectTarget,
+  withdrawLogoutDeadline
+} = vi.hoisted(() => ({
+  claimInvitations: vi.fn(),
+  createDataWriter: vi.fn(),
+  getProjectGrants: vi.fn(),
+  passwordLogin: vi.fn(),
+  safeRedirectTarget: vi.fn(),
+  withdrawLogoutDeadline: vi.fn()
+}));
 
 // Hoisted because `vi.mock`'s factory is lifted above every import and cannot close over an ordinary module-scope binding.
 vi.mock('#lib/auth/index.ts', async (importOriginal) => ({ ...(await importOriginal<object>()), passwordLogin }));
 vi.mock('#lib/api/dataWriter.ts', () => ({ createDataWriter }));
 vi.mock('#lib/server/auth/logoutDeadline.ts', () => ({ withdrawLogoutDeadline }));
+// The validator runs as written unless a test replaces it, so that the redirect's own guard can be reached.
+vi.mock('#lib/routes/index.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  safeRedirectTarget
+}));
 
 /** What the action touches of the request. */
 type FakeEvent = {
@@ -37,6 +51,7 @@ type FakeEvent = {
   fetch: typeof fetch;
   locals: {
     currentLocale: string;
+    projectId: string | undefined;
     safeGetSession: ReturnType<typeof vi.fn>;
     supabase: { auth: { signInWithPassword: ReturnType<typeof vi.fn> } };
   };
@@ -60,12 +75,14 @@ const REFUSALS = [
  * A request posting the sign-in form. Every call builds its own objects.
  * @param fields - The posted fields, added to the address and the password.
  * @param locale - The request's locale.
+ * @param projectless - Whether the request has no project, as on the central host before one is named.
  * @returns The fake event.
  */
 function makeEvent({
   fields = {},
-  locale = 'en'
-}: { fields?: Record<string, string>; locale?: string } = {}): FakeEvent {
+  locale = 'en',
+  projectless = false
+}: { fields?: Record<string, string>; locale?: string; projectless?: boolean } = {}): FakeEvent {
   const data = new FormData();
   for (const [name, value] of Object.entries({ email: POSTED_ADDRESS, password: POSTED_PASSWORD, ...fields }))
     data.set(name, value);
@@ -74,10 +91,23 @@ function makeEvent({
     fetch: fakeFetch,
     locals: {
       currentLocale: locale,
+      projectId: projectless ? undefined : 'proj-1',
       safeGetSession: vi.fn(),
       supabase: { auth: requestAuth }
     }
   };
+}
+
+/**
+ * An unsigned access token carrying the given grants, as a verified session's token would.
+ * @param grants - The `grants` claim.
+ */
+function tokenWithGrants(grants: Array<Record<string, unknown>>): string {
+  return `${base64UrlJson({ alg: 'none' })}.${base64UrlJson({ grants })}.signature`;
+}
+
+function base64UrlJson(value: object): string {
+  return Buffer.from(JSON.stringify(value)).toString('base64url');
 }
 
 /** What the helper was handed on its one call. */
@@ -98,6 +128,7 @@ function handedOver(): {
 }
 
 beforeEach(() => {
+  safeRedirectTarget.mockImplementation(validateRedirectTarget);
   passwordLogin.mockResolvedValue({ ok: true });
   createDataWriter.mockReturnValue({ claimInvitations, getProjectGrants });
   claimInvitations.mockResolvedValue({ claimed: [], skipped: [] });
@@ -168,6 +199,22 @@ describe.each([
       expect(getProjectGrants).toHaveBeenCalledTimes(1);
     });
 
+    it("on a request with no project, claims nothing and reads the verified session's grant claim, building no writer", async () => {
+      const event = makeEvent({ projectless: true });
+      const grants = [{ scope: 'project', role: 'admin', target_type: null, target_id: 'p' }];
+      event.locals.safeGetSession.mockResolvedValue({ session: { access_token: tokenWithGrants(grants) }, user: {} });
+      createDataWriter.mockImplementation(() => {
+        throw new Error('No project for this request: the request names no project, so no adapter is built for it.');
+      });
+      await signIn(event).catch(() => undefined);
+      const { context } = handedOver();
+      await expect(context.claimInvitations()).resolves.toEqual({ claimed: [], skipped: [] });
+      await expect(context.getProjectGrants()).resolves.toEqual(grants);
+      expect(createDataWriter).not.toHaveBeenCalled();
+      event.locals.safeGetSession.mockResolvedValue({ session: null, user: null });
+      await expect(context.getProjectGrants()).resolves.toEqual([]);
+    });
+
     it('is made before anything else is asked of the request', async () => {
       const event = makeEvent();
       const before = { writers: -1, sessionReads: -1, signIns: -1 };
@@ -221,9 +268,40 @@ describe.each([
       expect(redirect.location).toBe('/fi/contestant/help?tab=a');
     });
 
+    it.each([
+      ['en', '/en/contestant/questions'],
+      ['fi', '/contestant/questions']
+    ])(
+      "under a Finnish default, redirects to a relative app path in the project's routing for the locale %s",
+      async (locale, expected) => {
+        const redirect = await runInI18nScope({ overrides: {} }, () => {
+          setDefaultLocale('fi');
+          setProjectLocales(['fi', 'sv', 'en']);
+          return redirectOf(makeEvent({ locale, fields: { redirectTo: 'contestant/questions' } }));
+        });
+        expect(redirect.status).toBe(303);
+        expect(redirect.location).toBe(expected);
+      }
+    );
+
+    it('under an English default, redirects to a relative app path in English without a prefix', async () => {
+      const redirect = await redirectOf(makeEvent({ locale: 'en', fields: { redirectTo: 'contestant/questions' } }));
+      expect(redirect.location).toBe('/contestant/questions');
+    });
+
     it.each(['//evil.example/contestant', 'https://evil.example', '/contestant', '../admin', 'contestant\\help'])(
       'falls back to the home for the refused redirectTo %s',
       async (redirectTo) => {
+        const redirect = await redirectOf(makeEvent({ fields: { redirectTo } }));
+        expect(redirect.status).toBe(303);
+        expect(redirect.location).toBe(buildRoute({ route: options.home, locale: 'en' }));
+      }
+    );
+
+    it.each(['/evil.example/contestant', '\\evil.example/contestant'])(
+      'falls back to the home when an admitted redirectTo %s would leave the origin',
+      async (redirectTo) => {
+        safeRedirectTarget.mockImplementation((value: string | null) => value ?? undefined);
         const redirect = await redirectOf(makeEvent({ fields: { redirectTo } }));
         expect(redirect.status).toBe(303);
         expect(redirect.location).toBe(buildRoute({ route: options.home, locale: 'en' }));

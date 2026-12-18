@@ -91,5 +91,6 @@ export const dynamicSettings: DynamicSettings = {
       candidate: { registrationModes: [] }
     }
   },
-  analytics: { trackEvents: false }
+  analytics: { trackEvents: false, enabled: true },
+  mail: {}
 };

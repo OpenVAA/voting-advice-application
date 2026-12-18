@@ -5,7 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import { NOTICE_CLAIM_LIMIT, PAGE_SIZE } from './contract.ts';
 import { runContestantAdminOperation } from './operations.ts';
+import { bindLog } from '../_shared/failureDetail.ts';
 import { EMPTY_MAIL_SETTINGS, renderAdminRecoveryMail, renderAdminSignInMail } from '../_shared/mailTemplates.ts';
+import type { Log, LogFields } from '../_shared/failureDetail.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type { ChangeAddressRequest, ContestantAdminRequest, LinkRequest, NotifyRequest } from './contract.ts';
@@ -31,7 +33,12 @@ interface Fake {
   deps: ContestantAdminDeps;
   calls: Array<Call>;
   mails: Array<OutgoingMail>;
+  /** Every argument list passed to `log`, but the `mail` lines. */
   logs: Array<Array<unknown>>;
+  /** The members of every `mail` line, in order. */
+  mailLines: Array<LogFields>;
+  /** The settings each send was handed, in order. */
+  sendSettings: Array<unknown>;
 }
 
 interface FakeOptions {
@@ -46,14 +53,20 @@ interface FakeOptions {
   settings?: MailSettings | Error;
   signUpClosed?: boolean;
   redirectAdmitted?: boolean;
+  /** The project origin the deps carry. */
+  origin?: string;
+  /** The logger the deps carry. Without it every line is recorded. */
+  log?: Log;
 }
 
 function fake(options: FakeOptions = {}): Fake {
   const calls = new Array<Call>();
   const mails = new Array<OutgoingMail>();
   const logs = new Array<Array<unknown>>();
+  const mailLines = new Array<LogFields>();
+  const sendSettings = new Array<unknown>();
   const deps: ContestantAdminDeps = {
-    siteUrl: 'https://vaa.example.test',
+    origin: options.origin ?? 'https://vaa.example.test',
     mask: MASK,
     async rpc(name, args) {
       calls.push(['rpc', name, args]);
@@ -99,8 +112,9 @@ function fake(options: FakeOptions = {}): Fake {
         throw Object.assign(new Error(`could not mint for ${email}`), { code: 'unexpected_failure' });
       return TOKEN;
     },
-    async sendMail(mail) {
+    async sendMail(mail, settings) {
       calls.push(['sendMail', mail.to]);
+      sendSettings.push(settings);
       if (options.sendFailsTo?.includes(mail.to)) throw new Error(`refused ${mail.to}`);
       mails.push(mail);
     },
@@ -112,11 +126,14 @@ function fake(options: FakeOptions = {}): Fake {
       if (options.settings instanceof Error) throw options.settings;
       return options.settings ?? EMPTY_MAIL_SETTINGS;
     },
-    log(...args) {
-      logs.push(args);
-    }
+    log:
+      options.log ??
+      ((...args) => {
+        if (args[0] === 'mail') mailLines.push(args[1] ?? {});
+        else logs.push(args);
+      })
   };
-  return { deps, calls, mails, logs };
+  return { deps, calls, mails, logs, mailLines, sendSettings };
 }
 
 /** The names of the calls, an rpc call named by its SQL function. */
@@ -614,7 +631,7 @@ describe('send-link and copy-link', () => {
       });
       expect(await runContestantAdminOperation(request, ACTOR, deps)).toStrictEqual({ error: 'internal' });
       expect(names(calls)).toEqual(linkChecks(request));
-      expect(logs).toEqual([['SITE_URL is not admitted by the auth redirect allowlist; no link issued']]);
+      expect(logs).toEqual([['the project origin is not admitted by the auth redirect allowlist; no link issued']]);
     }
   );
 
@@ -667,16 +684,155 @@ describe('the log', () => {
     ];
     let logged = 0;
     for (const [request, options] of scenarios) {
-      const { deps, logs } = fake(options);
+      const { deps, logs, mailLines } = fake(options);
       await runContestantAdminOperation(request, ACTOR, deps);
       logged += logs.length;
-      const text = JSON.stringify(logs);
+      const text = JSON.stringify([logs, mailLines]);
       for (const value of forbidden) expect(text).not.toContain(value);
       expect(text).not.toContain(USER);
       expect(text).not.toContain(ENTITY);
     }
     expect(logged).toBeGreaterThan(0);
   });
+});
+
+describe('the origin every link starts with, in each mode', () => {
+  const ELIGIBLE: FakeOptions = { rpc: { admin_link_request: { email: OLD, mail: 'recovery' } }, accountLocale: 'fi' };
+
+  it.each([
+    ['host mode, a project host', 'http://p1.localhost:5173'],
+    ['single mode, SITE_URL', 'http://127.0.0.1:5173']
+  ])(
+    'starts the mailed link, the copied link and the redirect question with the project origin in %s',
+    async (_mode, origin) => {
+      const sent = fake({ ...ELIGIBLE, origin });
+      await runContestantAdminOperation(linkRequest(), ACTOR, sent.deps);
+      expect(sent.calls.find(([name]) => name === 'redirectAdmitted')).toEqual([
+        'redirectAdmitted',
+        `${origin}/fi/auth/confirm`
+      ]);
+      expect(sent.mails[0].text).toContain(`${origin}/fi/auth/confirm?token_hash=${TOKEN}&type=recovery`);
+
+      const copied = fake({ ...ELIGIBLE, origin });
+      const answer = await runContestantAdminOperation(linkRequest({ operation: 'copy-link' }), ACTOR, copied.deps);
+      const { link } = (answer as { result: { link: string } }).result;
+      expect(new URL(link).origin).toBe(origin);
+    }
+  );
+
+  it("starts each of two projects' links with its own origin", async () => {
+    const first = fake({ ...ELIGIBLE, origin: 'http://p1.localhost:5173' });
+    const second = fake({ ...ELIGIBLE, origin: 'http://p2.localhost:5173' });
+    await runContestantAdminOperation(linkRequest(), ACTOR, first.deps);
+    await runContestantAdminOperation(linkRequest(), ACTOR, second.deps);
+    expect(first.mails[0].text).toContain('http://p1.localhost:5173/');
+    expect(first.mails[0].text).not.toContain('p2.localhost');
+    expect(second.mails[0].text).toContain('http://p2.localhost:5173/');
+  });
+});
+
+describe("each send: the project's identity and one mail line", () => {
+  const P2 = '77777777-7777-7777-7777-777777777777';
+  const NAMED: MailSettings = { ...EMPTY_MAIL_SETTINGS, senderName: 'P1', adminContact: 'c@p1.example' };
+  const LINK: FakeOptions = { rpc: { admin_link_request: { email: OLD, mail: 'recovery' } }, accountLocale: 'fi' };
+  const CHANGE: FakeOptions = { rpc: { admin_address_change_check: { old_email: OLD, preferred_locale: 'fi' } } };
+  const NOTIFY: FakeOptions = {
+    rpc: {
+      admin_request_notice_claim: {
+        contestants: [
+          {
+            entity_type: 'candidate',
+            entity_id: ENTITY,
+            recipients: [{ email: OLD, preferred_locale: 'fi' }],
+            notices: [{ kind: 'name', outcome: 'approved', requested: null, parent_name: null, reason: null }]
+          }
+        ],
+        remaining: 0
+      }
+    }
+  };
+  const notify: NotifyRequest = { operation: 'notify', projectId: PROJECT, batchId: BATCH };
+
+  it.each([
+    ['send-link', () => linkRequest() as ContestantAdminRequest, LINK, 'adminSentRecovery'],
+    ['change-address', () => changeAddress() as ContestantAdminRequest, CHANGE, 'addressChangeNotice'],
+    ['notify', () => notify as ContestantAdminRequest, NOTIFY, 'requestOutcomeNotice']
+  ] as Array<[string, () => ContestantAdminRequest, FakeOptions, string]>)(
+    "hands every %s send the project's settings and writes one sent mail line per send",
+    async (_operation, request, options, kind) => {
+      const { deps, sendSettings, mailLines } = fake({ ...options, settings: NAMED });
+      await runContestantAdminOperation(request(), ACTOR, deps);
+      expect(sendSettings.length).toBeGreaterThan(0);
+      for (const settings of sendSettings) {
+        expect(settings).toMatchObject({ senderName: 'P1', adminContact: 'c@p1.example' });
+      }
+      expect(mailLines).toHaveLength(sendSettings.length);
+      for (const line of mailLines) {
+        expect(line).toEqual({ project: PROJECT, event: 'mail', mail: kind, locale: 'fi', outcome: 'sent' });
+      }
+    }
+  );
+
+  it('names the sign-in mail an invitation earns, and passes no display name or contact when the settings cannot be read', async () => {
+    const { deps, sendSettings, mailLines } = fake({
+      rpc: { admin_link_request: { email: NEW, mail: 'sign-in' } },
+      settings: new Error('unreadable')
+    });
+    await runContestantAdminOperation(
+      linkRequest({ target: { kind: 'invitation', invitationId: INVITATION } }),
+      ACTOR,
+      deps
+    );
+    expect(sendSettings[0]).toMatchObject({ senderName: null, adminContact: null });
+    expect(mailLines.map((line) => line.mail)).toEqual(['adminSentSignIn']);
+  });
+
+  it('writes a failed mail line for a send the transport rejects, and none for a copied link', async () => {
+    const failed = fake({ ...CHANGE, sendFailsTo: [OLD] });
+    await runContestantAdminOperation(changeAddress(), ACTOR, failed.deps);
+    expect(failed.mailLines.map((line) => line.outcome)).toEqual(['failed', 'sent']);
+    const copied = fake(LINK);
+    await runContestantAdminOperation(linkRequest({ operation: 'copy-link' }), ACTOR, copied.deps);
+    expect(copied.mailLines).toEqual([]);
+  });
+
+  it("writes each of two projects' mail lines with its own project, and no address in any", async () => {
+    const first = fake(LINK);
+    const second = fake(LINK);
+    await runContestantAdminOperation(linkRequest(), ACTOR, first.deps);
+    await runContestantAdminOperation(linkRequest({ projectId: P2 }), ACTOR, second.deps);
+    expect(first.mailLines.map((line) => line.project)).toEqual([PROJECT]);
+    expect(second.mailLines.map((line) => line.project)).toEqual([P2]);
+    expect(JSON.stringify([first.mailLines, second.mailLines])).not.toContain('@');
+  });
+});
+
+describe('every line of a served request carries its project', () => {
+  const SERVED = '88888888-8888-8888-8888-888888888888';
+  const LINK = { admin_link_request: { email: OLD, mail: 'recovery' } };
+
+  it.each([
+    ['a refused redirect', linkRequest(), { rpc: LINK, redirectAdmitted: false }],
+    ['a project origin that cannot carry a link', linkRequest(), { rpc: LINK, origin: 'https://vaa.example/app' }],
+    ['a failed mint', linkRequest(), { rpc: LINK, mintFails: true }],
+    ['a rejecting send', linkRequest(), { rpc: LINK, sendFailsTo: [OLD] }],
+    ['unreadable settings', linkRequest(), { rpc: LINK, settings: new Error('unreadable') }],
+    [
+      'a rejecting notice',
+      changeAddress(),
+      { rpc: { admin_address_change_check: { old_email: OLD } }, sendFailsTo: [OLD, NEW] }
+    ]
+  ] as Array<[string, ContestantAdminRequest, FakeOptions]>)(
+    'writes every line with the project after %s',
+    async (_label, request, options) => {
+      const lines: Array<[string, LogFields | undefined]> = [];
+      const log = bindLog((message, fields) => lines.push([message, fields]), { project: SERVED });
+      const { deps } = fake({ ...options, log });
+      await runContestantAdminOperation(request, ACTOR, deps);
+      expect(lines.length).toBeGreaterThan(0);
+      for (const [message, fields] of lines) expect(fields?.project, message).toBe(SERVED);
+    }
+  );
 });
 
 describe('a logger that throws', () => {
@@ -857,5 +1013,60 @@ describe('notify', () => {
       result: { mailed: 1, failed: 0, more: false }
     });
     expect(mails.map(({ locale }) => locale)).toEqual(['en']);
+  });
+});
+
+describe("the project's offered locales", () => {
+  const SUBSET: MailSettings = { ...EMPTY_MAIL_SETTINGS, defaultLocale: 'fi', locales: ['fi', 'en'] };
+  const NO_SUBSET: MailSettings = { ...EMPTY_MAIL_SETTINGS, defaultLocale: 'fi', locales: null };
+
+  it.each([
+    ['the default fi, under a subset without sv', SUBSET, 'fi'],
+    ['sv, with no subset', NO_SUBSET, 'sv']
+  ])('write the address-change notice to an account whose locale is sv, in %s', async (_l, settings, locale) => {
+    const { deps, mails } = fake({
+      rpc: { admin_address_change_check: { old_email: OLD, preferred_locale: 'sv' } },
+      settings
+    });
+    await runContestantAdminOperation(changeAddress(), ACTOR, deps);
+    expect(mails.map((mail) => mail.locale)).toEqual([locale, locale]);
+  });
+
+  it.each([
+    ['the default fi, under a subset without sv', SUBSET, 'fi'],
+    ['sv, with no subset', NO_SUBSET, 'sv']
+  ])('write the link mail to an account whose locale is sv, in %s', async (_l, settings, locale) => {
+    const { deps, calls, mails } = fake({
+      rpc: { admin_link_request: { email: OLD, mail: 'recovery' } },
+      accountLocale: 'sv',
+      settings
+    });
+    await runContestantAdminOperation(linkRequest(), ACTOR, deps);
+    expect(mails[0].locale).toBe(locale);
+    expect(mails[0].subject).toBe(renderAdminRecoveryMail(locale as 'fi' | 'sv', '').subject);
+    expect(calls.find(([name]) => name === 'redirectAdmitted')).toEqual([
+      'redirectAdmitted',
+      `https://vaa.example.test/${locale}/auth/confirm`
+    ]);
+  });
+
+  it.each([
+    ['the default fi, under a subset without sv', SUBSET, 'fi'],
+    ['sv, with no subset', NO_SUBSET, 'sv']
+  ])('write the request-outcome notice to a recipient whose locale is sv, in %s', async (_l, settings, locale) => {
+    const contestants = [
+      {
+        entity_type: 'candidate',
+        entity_id: ENTITY,
+        recipients: [{ email: OLD, preferred_locale: 'sv' }],
+        notices: [{ kind: 'name', outcome: 'approved', requested: null, parent_name: null, reason: null }]
+      }
+    ];
+    const { deps, mails } = fake({
+      rpc: { admin_request_notice_claim: { contestants, remaining: 0 } },
+      settings
+    });
+    await runContestantAdminOperation({ operation: 'notify', projectId: PROJECT, batchId: BATCH }, ACTOR, deps);
+    expect(mails.map((mail) => mail.locale)).toEqual([locale]);
   });
 });

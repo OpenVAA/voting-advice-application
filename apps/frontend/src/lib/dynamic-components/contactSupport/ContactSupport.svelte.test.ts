@@ -1,17 +1,22 @@
 /**
  * `ContactSupport`, mounted for real against a fake app context, in the Contestant App and in the Admin App.
  *
- * The block is rendered on pages whose URL names no entity, so the fake context builds routes with the real `buildRoute` from an empty set of route params: a link into the pages of an entity would throw here as it does in the app. Outside the Contestant App there is no Help page, so there the block leads to an email whatever its action says.
+ * The fake context builds routes with the real `buildRoute` from an empty set of route params: a link into the pages of an entity would throw here as it does in the app. The entity the block hands over is read from the stubbed `page.params`. Outside the Contestant App there is no Help page, so there the block opens the support form whatever its action says.
  */
 
 import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildRoute } from '#lib/routes/index.ts';
+import { page } from '$app/state';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
 const SUPPORT_EMAIL = 'support@example.org';
+const ENTITY_ID = '00000000-0000-4000-8000-0000000000cc';
 
-const { app } = vi.hoisted(() => ({ app: { type: 'contestant' as 'contestant' | 'admin' } }));
+const { app, openSupport } = vi.hoisted(() => ({
+  app: { type: 'contestant' as 'contestant' | 'admin' },
+  openSupport: { fn: (() => undefined) as (input?: unknown) => void }
+}));
 
 vi.mock('#lib/contexts/app/index.ts', () => {
   // The sentences the cases render, each with the placeholder the block fills. Every other key translates to itself.
@@ -32,6 +37,11 @@ vi.mock('#lib/contexts/app/index.ts', () => {
           name in params ? String(params[name]) : match
         ),
       getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) },
+      openSupport: {
+        get current() {
+          return openSupport.fn;
+        }
+      },
       appSettings: {
         admin: { email: SUPPORT_EMAIL },
         contestantApp: { servedEntityTypes: { candidate: { registrationModes: [] } } }
@@ -55,7 +65,16 @@ afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   app.type = 'contestant';
+  page.params = {};
+  vi.restoreAllMocks();
 });
+
+/** Replace the opener of the support dialog with a spy. */
+function spyOpen() {
+  const spy = vi.fn();
+  openSupport.fn = spy;
+  return spy;
+}
 
 /** Mount the block and return the element it was mounted into. */
 function render(props: Record<string, unknown> = {}): HTMLElement {
@@ -84,15 +103,52 @@ describe('ContactSupport', () => {
     expect(button.textContent).toContain('contestantApp.common.contactSupport');
   });
 
-  it('opens an email to the configured support address when asked', () => {
+  it('opens the support form with the given failure when asked, and builds no email link', () => {
+    const open = spyOpen();
+    const target = render({ action: 'email', failure: 'read-failure' });
+
+    const buttons = target.querySelectorAll<HTMLElement>(BUTTON);
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0].tagName).toBe('BUTTON');
+    expect(buttons[0].getAttribute('type')).toBe('button');
+    expect(buttons[0].hasAttribute('href')).toBe(false);
+    expect(target.querySelector('[href^="mailto:"]')).toBeNull();
+    buttons[0].click();
+    expect(open).toHaveBeenCalledOnce();
+    expect(open).toHaveBeenCalledWith({ failure: 'read-failure' });
+  });
+
+  it('hands over the entity the route names', () => {
+    const open = spyOpen();
+    page.params = { entityType: 'candidate', entityId: ENTITY_ID };
     const target = render({ action: 'email' });
 
-    const buttons = target.querySelectorAll<HTMLAnchorElement>(BUTTON);
-    expect(buttons).toHaveLength(1);
-    const href = buttons[0].getAttribute('href') ?? '';
-    expect(href.startsWith(`mailto:${SUPPORT_EMAIL}?subject=`)).toBe(true);
-    expect(decodeURIComponent(href)).toContain('Support Request: dynamic.contestantAppName.candidate');
-    expect(buttons[0].getAttribute('target')).toBe('_blank');
+    target.querySelector<HTMLElement>(BUTTON)!.click();
+    expect(open).toHaveBeenCalledWith({ entity: { type: 'candidate', id: ENTITY_ID } });
+  });
+
+  it.each([
+    ['an id that is not a uuid', { entityType: 'candidate', entityId: 'not-a-uuid' }],
+    ['an entity type the app does not serve', { entityType: 'alliance', entityId: ENTITY_ID }],
+    ['no entity', {}]
+  ])('hands over no entity for %s', (_, params) => {
+    const open = spyOpen();
+    // An address the route matcher refuses is set here as the stub allows, to show the block checks it too.
+    page.params = params as typeof page.params;
+    const target = render({ action: 'email' });
+
+    target.querySelector<HTMLElement>(BUTTON)!.click();
+    expect(open).toHaveBeenCalledOnce();
+    expect(open.mock.calls[0][0]).not.toHaveProperty('entity');
+  });
+
+  it('carries the entity the route names into the link to the Help page', () => {
+    page.params = { entityType: 'candidate', entityId: ENTITY_ID };
+    const target = render();
+
+    expect(target.querySelector(BUTTON)!.getAttribute('href')).toBe(
+      `/contestant/help?entityType=candidate&entityId=${ENTITY_ID}#support`
+    );
   });
 
   it('renders a lead-in above the button', () => {
@@ -167,15 +223,35 @@ describe('ContactSupport', () => {
       expect(target.querySelectorAll(BUTTON)).toHaveLength(0);
     });
 
-    it('links to an email to the configured support address when asked', () => {
+    it('opens the support form with the given failure from the sentence’s own words when asked', () => {
+      const open = spyOpen();
+      const target = render({
+        sentence: 'test.sentence',
+        action: 'email',
+        failure: 'email-sent',
+        'data-testid': 'support-sentence'
+      });
+
+      const sentence = one(target, SENTENCE);
+      expect(sentence.textContent?.trim()).toBe('If the problem persists, contestantApp.common.contactSupportLink.');
+      expect(sentence.querySelectorAll('a')).toHaveLength(0);
+      const controls = sentence.querySelectorAll<HTMLButtonElement>('button');
+      expect(controls).toHaveLength(1);
+      expect(controls[0].getAttribute('type')).toBe('button');
+      expect(controls[0].textContent).toBe('contestantApp.common.contactSupportLink');
+      expect(target.querySelector('[href^="mailto:"]')).toBeNull();
+      expect(target.querySelectorAll(BUTTON)).toHaveLength(0);
+      controls[0].click();
+      expect(open).toHaveBeenCalledOnce();
+      expect(open).toHaveBeenCalledWith({ failure: 'email-sent' });
+    });
+
+    it('opens nothing on a press of the sentence’s other words', () => {
+      const open = spyOpen();
       const target = render({ sentence: 'test.sentence', action: 'email', 'data-testid': 'support-sentence' });
 
-      const links = one(target, SENTENCE).querySelectorAll('a');
-      expect(links).toHaveLength(1);
-      const href = links[0].getAttribute('href') ?? '';
-      expect(href.startsWith(`mailto:${SUPPORT_EMAIL}?subject=`)).toBe(true);
-      expect(decodeURIComponent(href)).toContain('Support Request: dynamic.contestantAppName.candidate');
-      expect(target.querySelectorAll(BUTTON)).toHaveLength(0);
+      one(target, SENTENCE).click();
+      expect(open).not.toHaveBeenCalled();
     });
 
     it('renders no script or event handler a translation carries, and keeps the link', () => {
@@ -201,27 +277,32 @@ describe('ContactSupport', () => {
 
 describe('ContactSupport in the Admin App', () => {
   it.each(['help', 'email'] as const)(
-    'opens an email to the configured support address naming the administration, whatever the action (%s)',
+    'opens the support form, with no entity even when the route names one, whatever the action (%s)',
     (action) => {
       app.type = 'admin';
-      const target = render({ action });
+      page.params = { entityType: 'candidate', entityId: ENTITY_ID };
+      const open = spyOpen();
+      const target = render({ action, failure: 'sign-in' });
 
-      const buttons = target.querySelectorAll<HTMLAnchorElement>(BUTTON);
+      const buttons = target.querySelectorAll<HTMLElement>(BUTTON);
       expect(buttons).toHaveLength(1);
-      const href = buttons[0].getAttribute('href') ?? '';
-      expect(href.startsWith(`mailto:${SUPPORT_EMAIL}?subject=`)).toBe(true);
-      expect(decodeURIComponent(href)).toContain('Support Request: adminApp.login.appSubtitle');
-      expect(buttons[0].getAttribute('target')).toBe('_blank');
+      expect(buttons[0].tagName).toBe('BUTTON');
+      expect(target.querySelector('[href^="mailto:"]')).toBeNull();
+      buttons[0].click();
+      expect(open).toHaveBeenCalledWith({ failure: 'sign-in' });
+      expect(open.mock.calls[0][0]).not.toHaveProperty('entity');
     }
   );
 
-  it('links the sentence to an email, not to a Help page', () => {
+  it('opens the support form from the sentence, not a Help page', () => {
     app.type = 'admin';
+    const open = spyOpen();
     const target = render({ sentence: 'test.sentence', 'data-testid': 'support-sentence' });
 
-    const links = one(target, SENTENCE).querySelectorAll('a');
-    expect(links).toHaveLength(1);
-    expect((links[0].getAttribute('href') ?? '').startsWith(`mailto:${SUPPORT_EMAIL}?subject=`)).toBe(true);
+    const sentence = one(target, SENTENCE);
+    expect(sentence.querySelectorAll('a')).toHaveLength(0);
+    sentence.querySelector<HTMLButtonElement>('button')!.click();
+    expect(open).toHaveBeenCalledOnce();
   });
 });
 

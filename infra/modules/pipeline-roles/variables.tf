@@ -162,3 +162,19 @@ variable "domain" {
     error_message = "domain must be a lower-case DNS name without a trailing dot, such as \"staging.example.org\"."
   }
 }
+
+variable "tenant_zone" {
+  description = "The deployment's tenant zone: a name strictly under domain, in the same hosted zone. When set, the deploy role may also request the certificate name *.<tenant_zone>, change the wildcard records at that name and manage the viewer-host function. Null grants none of it."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.tenant_zone == null || can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$", var.tenant_zone))
+    error_message = "tenant_zone must be a bare lower-case DNS name: labels of a-z, 0-9 and hyphens joined by dots, with no scheme, no wildcard and no trailing dot."
+  }
+
+  validation {
+    condition     = var.tenant_zone == null || endswith(coalesce(var.tenant_zone, "-"), ".${var.domain}")
+    error_message = "tenant_zone must be a name strictly under domain, such as vaa.<domain>, so that the grants stay inside the deployment's own hosted zone and names."
+  }
+}

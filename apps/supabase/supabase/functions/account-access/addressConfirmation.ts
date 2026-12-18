@@ -21,7 +21,7 @@ import { isPlainObject } from '../_shared/guards.ts';
 import { EMPTY_MAIL_SETTINGS, renderAddressConfirmationMail, resolveMailLocale } from '../_shared/mailTemplates.ts';
 import { isPlaceholderEmail } from '../_shared/placeholderEmail.ts';
 import { buildSignInLink, confirmPageUrl } from '../_shared/signInLink.ts';
-import type { LogDetail } from '../_shared/failureDetail.ts';
+import type { Log } from '../_shared/failureDetail.ts';
 import type { OutgoingMail } from '../_shared/mailer.ts';
 import type { MailSettings } from '../_shared/mailTemplates.ts';
 import type { AddressConfirmationOutcome, ConfirmAddressRequest } from './contract.ts';
@@ -52,8 +52,8 @@ export interface EmailChangeTokens {
 
 /** Every effect an address confirmation has. */
 export interface AddressConfirmationDeps {
-  /** The configured site origin the mailed link points at. */
-  siteUrl: string;
+  /** The project's own origin, where the mailed link, a Contestant App link, starts. */
+  origin: string;
   /** The account a caller's access token names, or null when the auth service refuses the token. Rejects for any other failure. */
   callerAccount(token: string): Promise<CallerAccount | null>;
   /** The project's default locale and mail overrides. Rejects when they cannot be read. */
@@ -73,10 +73,10 @@ export interface AddressConfirmationDeps {
   verifyCurrent(tokenHash: string): Promise<'confirmed' | 'completed'>;
   /** Put an account's own placeholder address back, confirmed, after a change of address that completed without the mailed link. */
   restoreAddress(restoration: { userId: string; email: string }): Promise<void>;
-  /** Hand one mail to the transport. Resolves once the transport has accepted it. */
-  sendMail(mail: OutgoingMail): Promise<void>;
-  /** Write one log line. It never receives an address, a token, a token hash, a link, a locale or a user id. */
-  log(message: string, detail?: LogDetail): void;
+  /** Hand one mail to the transport, sent as the project the settings are of. Resolves once the transport has accepted it. */
+  sendMail(mail: OutgoingMail, settings?: Pick<MailSettings, 'senderName' | 'adminContact'>): Promise<void>;
+  /** Write one log line. It never receives an address, a token, a token hash, a link or a user id; only a `mail` line names the mail's locale. */
+  log: Log;
 }
 
 /**
@@ -114,11 +114,11 @@ export async function confirmAddress(
     say(deps, 'the mail settings could not be read; the shipped texts are used', describeFailure(error));
     return EMPTY_MAIL_SETTINGS;
   });
-  const locale = resolveMailLocale(request.locale, settings.defaultLocale);
+  const locale = resolveMailLocale(request.locale, settings);
   try {
-    confirmPageUrl({ siteUrl: deps.siteUrl, locale });
+    confirmPageUrl({ origin: deps.origin, locale });
   } catch (error) {
-    say(deps, 'SITE_URL cannot carry a link; nothing changed', describeFailure(error));
+    say(deps, 'the project origin cannot carry a link; nothing changed', describeFailure(error));
     return 'refused';
   }
 
@@ -150,13 +150,31 @@ export async function confirmAddress(
       return undoCompletedChange(deps, { userId: account.id, email: currentEmail }, slot);
     }
     const link = buildSignInLink({
-      siteUrl: deps.siteUrl,
+      origin: deps.origin,
       locale,
       tokenHash: tokenOf(next.actionLinkToken),
       type: 'email_change',
       app: 'contestant'
     });
-    await deps.sendMail({ to: typed, ...renderAddressConfirmationMail(locale, link, settings) });
+    try {
+      await deps.sendMail({ to: typed, ...renderAddressConfirmationMail(locale, link, settings) }, settings);
+    } catch (error) {
+      say(deps, 'mail', {
+        project: request.projectId,
+        event: 'mail',
+        mail: 'addressConfirmation',
+        locale,
+        outcome: 'failed'
+      });
+      throw error;
+    }
+    say(deps, 'mail', {
+      project: request.projectId,
+      event: 'mail',
+      mail: 'addressConfirmation',
+      locale,
+      outcome: 'sent'
+    });
     return 'sent';
   } catch (error) {
     say(deps, 'an address confirmation could not be issued or mailed; its slot is given back', describeFailure(error));

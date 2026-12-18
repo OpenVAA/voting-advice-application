@@ -55,13 +55,18 @@ export async function generateQuestionInfo({
   // THE IDENTIFIER GUARD, AND IT IS FIRST — ahead of the live job and its controller, ahead of the job recorder, and ahead of the writer construction below, so an invalid start does no credential work and makes no outbound call.
   assertValidJobId(jobId);
 
+  // The job acts for the project of the request that started it, and a request that names none starts no job.
+  const { projectId } = source.locals;
+  if (projectId === undefined) throw new Error('Cannot start an admin job: No project for this request.');
+
   // THIS JOB'S OWN CREDENTIAL, RESOLVED ONCE AND FIXED FOR THE WHOLE RUN — after the guard above and ahead of everything else, so an invalid start still does no credential work. `locals.safeGetSession` is this application's ONE verification path: it calls `getSession()` and then the `getUser()` round-trip that checks the token against Supabase Auth, and hands back nothing when that fails. Reading a jar or a header here instead would be a second verification path and a second thing to get wrong. Nothing below resolves it again: resolving mid-run would put the job back on the request's clock.
   const { session } = await source.locals.safeGetSession();
 
   // The job's own source, and it names a CLIENT rather than the request's `locals`. `createSupabaseJobClient` raises if the lookup above found no session, so a job that nobody authorised does not proceed anonymously. The transport is the plain global `fetch` rather than `source.fetch`: the request's `fetch` is scoped to a response this job outlives, and nothing the job does may depend on that response still being there.
   const jobSource: AdapterSource = {
     fetch: globalThis.fetch,
-    client: createSupabaseJobClient({ accessToken: session?.access_token })
+    client: createSupabaseJobClient({ accessToken: session?.access_token }),
+    projectId
   };
 
   // This job's own writer, over this job's own credential, constructed here and held for the whole run, so neither a second admin's job nor the initiating request's lifetime can reach it. The job's client renews no session and has no cookie adapter, so it never emits a `Set-Cookie`: a gateway that times the connection out before the job ends cannot lose a renewed session, and a write after the response has been generated, such as the job's last write after an abort, cannot meet the `cookies.set` that `@sveltejs/kit` makes throw at that point.

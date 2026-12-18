@@ -1,20 +1,21 @@
 # ContactSupport
 
-A block that leads the user to support: an optional lead-in and one button, or a sentence whose own words are the link. The button or the link leads to the support section of the Help page or opens an email to the support address.
+A block that leads the user to support: an optional lead-in and one button, or a sentence whose own words are the control. The button or the control leads to the support section of the Help page or opens the support form.
 
-The block builds no route into the pages of an entity, so it can be rendered on a page whose URL names none. Outside the Contestant App there is no Help page, so the block always leads to an email there.
+The block builds no route into the pages of an entity, so it can be rendered on a page whose URL names none. In the Contestant App, on a page whose route names an entity, the block hands that entity to the support form, and its link to the Help page carries it as `?entityType=&entityId=`. Outside the Contestant App there is no Help page, so the block always opens the support form there.
 
 ### Dynamic component
 
-Accesses `AppContext`. The app it is rendered in decides the Help page's link and the app named in the email's subject.
+Accesses `AppContext`. The app it is rendered in decides whether the Help page can be linked to and whether the route's entity is handed over.
 
 ### Properties
 
 - `children`: Optional lead-in rendered above the button, e.g. a sentence saying when to contact support. Not rendered with `sentence`.
-- `sentence`: The translation key of a sentence holding the placeholder `{contactSupportLink}`. With it the block is that sentence, one paragraph, with the link in place of the placeholder, and no button. The link’s words are `contestantApp.common.contactSupportLink`.
-- `action`: Where the button or the link leads in the Contestant App. Outside it the block always leads to an email. Default: `'help'`
+- `sentence`: The translation key of a sentence holding the placeholder `{contactSupportLink}`. With it the block is that sentence, one paragraph, with the control in place of the placeholder, and no button. The control's words are `contestantApp.common.contactSupportLink`.
+- `action`: Where the button or the control leads in the Contestant App. Outside it the block always opens the support form. Default: `'help'`
   - `'help'`: A link to the support section of the Help page.
-  - `'email'`: An email to the support address. The button opens it in a new tab.
+  - `'email'`: Opens the support form in its dialog.
+- `failure`: The failing screen's code, sent in the support request's context.
 - `variant`: The variant of the button. Default: `'prominent'`
 - `icon`: The icon of the button, or `null` for a button with no icon. Default: `'help'` for the `'help'` action, `'feedback'` for the `'email'` action
 - `iconPos`: The position of the icon in the button. Passed to the `Button`. Default: the `Button`’s own default for its variant
@@ -22,7 +23,7 @@ Accesses `AppContext`. The app it is rendered in decides the Help page's link an
 
 ### Settings
 
-- `admin.email`: The address the `'email'` action writes to.
+None of its own: the support form it opens writes to `admin.email` only in its fallback.
 
 ### Usage
 
@@ -31,8 +32,8 @@ Accesses `AppContext`. The app it is rendered in decides the Help page's link an
 <ContactSupport variant="main" icon={null}>
   <p>Contact support if you cannot find your profile.</p>
 </ContactSupport>
-<ContactSupport action="email" id={SUPPORT_ANCHOR} />
-<ContactSupport sentence="contestantApp.identityProvider.error.retry.support" />
+<ContactSupport action="email" failure="read-failure" variant="normal" />
+<ContactSupport sentence="contestantApp.identityProvider.error.retry.support" action="email" failure="identity-provider" />
 ```
 
 ## Source

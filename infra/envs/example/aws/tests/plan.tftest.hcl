@@ -146,3 +146,22 @@ run "example_root_plans_production_shaped" {
     error_message = "The relay rate rule must be off: with relay_rate_limit unset there is no aws_wafv2_web_acl.relay and the distribution names no web ACL."
   }
 }
+
+# The certificate's validation options are unknown in a plan, so the run needs none for the wildcard name.
+run "example_root_plans_a_tenant_zone" {
+  command = plan
+
+  variables {
+    tenant_zone = "tenants.vaa.example.org"
+  }
+
+  assert {
+    condition     = tolist(module.frontend.viewer_aliases) == tolist(["vaa.example.org", "*.tenants.vaa.example.org"])
+    error_message = "With tenant_zone set the distribution must answer to <domain> and *.<tenant_zone>."
+  }
+
+  assert {
+    condition     = module.frontend.viewer_host_function_name == "openvaa-example-viewer-host"
+    error_message = "With tenant_zone set the module must make the viewer-request function <name_prefix>-<environment>-viewer-host."
+  }
+}

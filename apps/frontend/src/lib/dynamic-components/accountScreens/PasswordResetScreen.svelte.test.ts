@@ -7,7 +7,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 
 // The fake `t` returns the key. Hoisted, since the mock factories are.
-const fakes = vi.hoisted(() => ({ t: (key: string): string => key, goto: vi.fn() }));
+const fakes = vi.hoisted(() => ({
+  t: (key: string): string => key,
+  goto: vi.fn(),
+  openSupport: vi.fn(),
+  appType: 'admin' as 'admin' | 'contestant'
+}));
 
 vi.mock('$app/navigation', async (importOriginal) => ({ ...(await importOriginal<object>()), goto: fakes.goto }));
 
@@ -15,11 +20,16 @@ vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({ t: fakes.t, darkMode: false })
 }));
 
-// The app context is the Admin App's, so the support link leads to an email.
+// The app context is the Admin App's unless a case sets the Contestant App's.
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t: fakes.t,
-    appType: { current: 'admin' },
+    appType: {
+      get current() {
+        return fakes.appType;
+      }
+    },
+    openSupport: { current: fakes.openSupport },
     appSettings: { admin: { email: 'support@example.test' } },
     getRoute: { current: (route: string) => `/route/${route}` }
   })
@@ -62,6 +72,8 @@ afterEach(() => {
   for (const fn of teardown) fn();
   teardown = [];
   fakes.goto.mockReset();
+  fakes.openSupport.mockReset();
+  fakes.appType = 'admin';
   document.body.innerHTML = '';
 });
 
@@ -124,4 +136,21 @@ describe('PasswordResetScreen', () => {
     expect(target.querySelector('[data-testid="password-reset-error"]')).not.toBeNull();
     expect(fakes.goto).not.toHaveBeenCalled();
   });
+
+  it.each(['admin', 'contestant'] as const)(
+    'offers a support button that opens the support form with the password-reset failure (%s)',
+    (appType) => {
+      fakes.appType = appType;
+      const { target } = mountScreen();
+
+      const support = target.querySelectorAll<HTMLElement>('[data-testid="contestant-contact-support"]');
+      expect(support).toHaveLength(1);
+      expect(support[0].tagName).toBe('BUTTON');
+      expect(support[0].hasAttribute('href')).toBe(false);
+      expect(target.querySelector('[href^="mailto:"], [href*="#support"]')).toBeNull();
+      support[0].click();
+      expect(fakes.openSupport).toHaveBeenCalledOnce();
+      expect(fakes.openSupport).toHaveBeenCalledWith({ failure: 'password-reset' });
+    }
+  );
 });

@@ -11,12 +11,10 @@ import type { AdapterSource } from './dataProvider';
  * The last case is the one that matters, and it is written against a deliberately malformed source because a well-typed one cannot express the state under test.
  */
 
-// The adapter built from a configuration resolves the project id at construction, so the public environment record carries one.
 vi.mock('#lib/utils/publicEnv.ts', () => ({
   env: {
     PUBLIC_SUPABASE_URL: 'http://localhost:54321',
-    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
-    PUBLIC_PROJECT_ID: '00000000-0000-0000-0000-000000000001'
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key'
   }
 }));
 
@@ -24,6 +22,9 @@ const browserMocks = vi.hoisted(() => ({ client: { id: 'the-tab-singleton' } }))
 vi.mock('#lib/supabase/browser.ts', () => ({
   createSupabaseBrowserClient: () => browserMocks.client
 }));
+
+/** The project the `locals` arm's cases name. */
+const PROJECT = '00000000-0000-0000-0000-000000000001';
 
 /** A stand-in client. Only its identity is ever asserted, so its shape is irrelevant. */
 function fakeClient(id: string) {
@@ -33,7 +34,7 @@ function fakeClient(id: string) {
 describe('resolveAdapterConfig — every arm is named, and the fourth is a throw', () => {
   it('takes the request-scoped client from the `locals` arm', () => {
     const client = fakeClient('per-request');
-    const config = resolveAdapterConfig({ fetch: globalThis.fetch, locals: { supabase: client } });
+    const config = resolveAdapterConfig({ fetch: globalThis.fetch, locals: { supabase: client, projectId: PROJECT } });
     expect(config.client).toBe(client);
     expect(config.fetch).toBe(globalThis.fetch);
   });
@@ -41,40 +42,49 @@ describe('resolveAdapterConfig — every arm is named, and the fourth is a throw
   it("forwards the request's own verification from the `locals` arm, and no other arm carries one", () => {
     const client = fakeClient('per-request');
     const safeGetSession = vi.fn(async () => ({ session: null, user: null }));
-    const config = resolveAdapterConfig({ fetch: globalThis.fetch, locals: { supabase: client, safeGetSession } });
+    const config = resolveAdapterConfig({
+      fetch: globalThis.fetch,
+      locals: { supabase: client, safeGetSession, projectId: PROJECT }
+    });
     expect(config.verifySession).toBe(safeGetSession);
-    expect(resolveAdapterConfig({ fetch: globalThis.fetch, client }).verifySession).toBeUndefined();
-    expect(resolveAdapterConfig({ fetch: globalThis.fetch, browser: true }).verifySession).toBeUndefined();
+    expect(resolveAdapterConfig({ fetch: globalThis.fetch, client, projectId: PROJECT }).verifySession).toBeUndefined();
+    expect(
+      resolveAdapterConfig({ fetch: globalThis.fetch, browser: true, projectId: PROJECT }).verifySession
+    ).toBeUndefined();
   });
 
   it('takes the finished client from the `client` arm', () => {
     const client = fakeClient('from-parent');
-    const config = resolveAdapterConfig({ fetch: globalThis.fetch, client });
+    const config = resolveAdapterConfig({ fetch: globalThis.fetch, client, projectId: PROJECT });
     expect(config.client).toBe(client);
   });
 
   it('reads the `browser` discriminant rather than falling through to it', () => {
-    const config = resolveAdapterConfig({ fetch: globalThis.fetch, browser: true });
+    const config = resolveAdapterConfig({ fetch: globalThis.fetch, browser: true, projectId: PROJECT });
     expect(config.client).toBe(browserMocks.client);
   });
 
   // `SupabaseAdapterConfig` declares these and the mixin reads them, so every arm must forward them: otherwise `this.locale` is permanently `''` in production and only the provider's own tests can reach the Finnish-extraction path.
   it('forwards the locales on every arm, so the mixin fallback is live rather than dead configuration', () => {
     const client = fakeClient('from-parent');
-    expect(resolveAdapterConfig({ fetch: globalThis.fetch, client, locale: 'fi', defaultLocale: 'sv' })).toMatchObject({
+    expect(
+      resolveAdapterConfig({ fetch: globalThis.fetch, client, projectId: PROJECT, locale: 'fi', defaultLocale: 'sv' })
+    ).toMatchObject({
       locale: 'fi',
       defaultLocale: 'sv'
     });
-    expect(resolveAdapterConfig({ fetch: globalThis.fetch, locals: { supabase: client }, locale: 'fi' })).toMatchObject(
-      { locale: 'fi' }
-    );
-    expect(resolveAdapterConfig({ fetch: globalThis.fetch, browser: true, locale: 'fi' })).toMatchObject({
+    expect(
+      resolveAdapterConfig({ fetch: globalThis.fetch, locals: { supabase: client, projectId: PROJECT }, locale: 'fi' })
+    ).toMatchObject({ locale: 'fi' });
+    expect(
+      resolveAdapterConfig({ fetch: globalThis.fetch, browser: true, projectId: PROJECT, locale: 'fi' })
+    ).toMatchObject({
       locale: 'fi'
     });
   });
 
   it('leaves both locales undefined when the caller names neither, and the adapter built from it falls back to #lib/i18n', () => {
-    const source = { fetch: globalThis.fetch, client: fakeClient('from-parent') };
+    const source = { fetch: globalThis.fetch, client: fakeClient('from-parent'), projectId: PROJECT };
     const config = resolveAdapterConfig(source);
     expect(config.locale).toBeUndefined();
     expect(config.defaultLocale).toBeUndefined();
@@ -94,9 +104,9 @@ describe('resolveAdapterConfig — every arm is named, and the fourth is a throw
       setDefaultLocale(other);
       const client = fakeClient('from-parent');
       const sources: Array<AdapterSource> = [
-        { fetch: globalThis.fetch, client },
-        { fetch: globalThis.fetch, locals: { supabase: client } },
-        { fetch: globalThis.fetch, browser: true }
+        { fetch: globalThis.fetch, client, projectId: PROJECT },
+        { fetch: globalThis.fetch, locals: { supabase: client, projectId: PROJECT } },
+        { fetch: globalThis.fetch, browser: true, projectId: PROJECT }
       ];
       for (const source of sources) {
         expect(resolveAdapterConfig(source).defaultLocale).toBeUndefined();
@@ -108,9 +118,51 @@ describe('resolveAdapterConfig — every arm is named, and the fourth is a throw
       const other = locales.find((locale) => locale !== getDefaultLocale());
       setDefaultLocale(other);
       const own = locales.find((locale) => locale !== other);
-      expect(resolveAdapterConfig({ fetch: globalThis.fetch, browser: true, defaultLocale: own }).defaultLocale).toBe(
-        own
+      expect(
+        resolveAdapterConfig({ fetch: globalThis.fetch, browser: true, projectId: PROJECT, defaultLocale: own })
+          .defaultLocale
+      ).toBe(own);
+    });
+  });
+
+  describe("the request's project", () => {
+    const P = '00000000-0000-0000-0000-0000000000aa';
+
+    it('takes the project from the `locals` arm', () => {
+      const config = resolveAdapterConfig({
+        fetch: globalThis.fetch,
+        locals: { supabase: fakeClient('r'), projectId: P }
+      });
+      expect(config.projectId).toBe(P);
+    });
+
+    it('builds no adapter for a `locals` source with no project', () => {
+      expect(() =>
+        resolveAdapterConfig({ fetch: globalThis.fetch, locals: { supabase: fakeClient('r'), projectId: undefined } })
+      ).toThrow('No project for this request');
+    });
+
+    it('takes the project from the `client` and `browser` arms', () => {
+      expect(resolveAdapterConfig({ fetch: globalThis.fetch, client: fakeClient('c'), projectId: P }).projectId).toBe(
+        P
       );
+      expect(resolveAdapterConfig({ fetch: globalThis.fetch, browser: true, projectId: P }).projectId).toBe(P);
+    });
+
+    it('passes a session-only `null` project on as `null` from the `client` and `browser` arms', () => {
+      expect(
+        resolveAdapterConfig({ fetch: globalThis.fetch, client: fakeClient('c'), projectId: null }).projectId
+      ).toBeNull();
+      expect(resolveAdapterConfig({ fetch: globalThis.fetch, browser: true, projectId: null }).projectId).toBeNull();
+    });
+
+    it('never yields a `null` project from the `locals` arm', () => {
+      expect(() =>
+        resolveAdapterConfig({
+          fetch: globalThis.fetch,
+          locals: { supabase: fakeClient('r'), projectId: null as unknown as undefined }
+        })
+      ).toThrow('No project for this request');
     });
   });
 

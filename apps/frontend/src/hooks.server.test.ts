@@ -1,19 +1,36 @@
 /**
- * The server's hooks: the Supabase session handler and the error hook.
+ * The server's hooks: the Supabase session handler, the error hook and the HTML root's placeholders.
  *
  * `supabaseHandle` reads the request's session before it resolves the request, so a refresh of an expired session writes its cookies on this request's response. The client it builds is the real one from `createSupabaseServerClient`, writing through the real cookie adapter; only the project URL, the publishable key and the global `fetch` are replaced, so no request leaves the test. One case swaps in a client whose session read fails.
  *
  * `handleError` answers the error the error page renders: its `message` is the response's status, which the page replaces with that status's translated message, `error.default` when there is none. A server error is logged through the shared logger and never reaches the page; a missing page is not logged; an error the app throws with `error(...)` is left as it was thrown.
+ *
+ * `renderHtmlRoot` writes the request's locale, project id and the project's locale routing into the HTML root, and writes no locale attribute value that is not a compiled locale.
  *
  * @vitest-environment node
  */
 
 import { log } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { handleError, supabaseHandle } from './hooks.server';
+import { handleError, renderHtmlRoot, supabaseHandle } from './hooks.server';
+import type * as AppShared from '@openvaa/app-shared';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import type { MockInstance } from 'vitest';
+
+/** Every configuration the module under test hands the logger. */
+const loggerConfigurations = vi.hoisted(() => new Array<unknown>());
+
+vi.mock('@openvaa/app-shared', async (importOriginal) => {
+  const actual = await importOriginal<typeof AppShared>();
+  return {
+    ...actual,
+    configureLogger: (next: Parameters<typeof AppShared.configureLogger>[0]) => {
+      loggerConfigurations.push(next);
+      actual.configureLogger(next);
+    }
+  };
+});
 
 const clientOverride = vi.hoisted(() => ({ client: undefined as unknown }));
 
@@ -39,6 +56,12 @@ vi.mock('#lib/utils/constants.ts', async (importOriginal) => {
 });
 
 const event = {} as RequestEvent;
+
+describe('the logger configuration', () => {
+  it('configures the level and the JSON-line sink in one call', () => {
+    expect(loggerConfigurations).toEqual([{ level: expect.any(String), sink: expect.any(Function) }]);
+  });
+});
 
 describe('handleError', () => {
   let logError: MockInstance<typeof log.error>;
@@ -215,5 +238,32 @@ describe('supabaseHandle', () => {
     await supabaseHandle(input);
 
     expect(seen).toEqual({ supabase: expect.anything(), safeGetSession: expect.any(Function) });
+  });
+});
+
+describe('renderHtmlRoot', () => {
+  const template =
+    '<html lang="%lang%" data-default-locale="%defaultLocale%" data-locales="%locales%"><body data-project-id="%projectId%">';
+
+  it("writes the locale, the project id and the project's locale routing", () => {
+    const html = renderHtmlRoot(template, { lang: 'fi', projectId: 'P', defaultLocale: 'fi', locales: ['fi', 'en'] });
+    expect(html).toBe('<html lang="fi" data-default-locale="fi" data-locales="fi,en"><body data-project-id="P">');
+  });
+
+  it('writes the empty string for a request with no project', () => {
+    const html = renderHtmlRoot(template, { lang: 'en', projectId: undefined, defaultLocale: 'en', locales: ['en'] });
+    expect(html).toContain('data-project-id=""');
+  });
+
+  it('writes no value that is not a compiled locale', () => {
+    const html = renderHtmlRoot(template, {
+      lang: 'fi',
+      projectId: 'P',
+      defaultLocale: 'x" onload="',
+      locales: ['fi', 'x" onload="', 'en']
+    });
+    expect(html).toContain('data-default-locale=""');
+    expect(html).toContain('data-locales="fi,en"');
+    expect(html).not.toContain('onload');
   });
 });

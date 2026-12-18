@@ -1,5 +1,5 @@
 <!--
-@component The body of the "email sent" screen: fixed sentences saying that an email was sent, to the address it was asked for, and what to do with it, a sentence whose own words lead to support, the screen's one action when it is given, and a status region for assistive technology.
+@component The body of the "email sent" screen: fixed sentences saying that an email was sent, to the address it was asked for, and what to do with it, a sentence whose own words open the support form with the email-sent code, the screen's one action when it is given, and a status region for assistive technology.
 
 Everything it shows is decided by its properties, and none of them is an answer of the server: the wording says which screen the request was made from, the address is what the user typed, and whether the request was asked again is judged on the page's own clock. The body is therefore the same for an address that was sent an email and for one that was not.
 
@@ -112,7 +112,12 @@ Accesses `AppContext` through the support sentence.
   {#if askedAgain}
     <p class="text-center" data-testid="email-sent-asked-again">{t('common.account.emailSent.askedAgain')}</p>
   {/if}
-  <ContactSupport sentence="common.account.emailSent.support" class="mt-lg" data-testid="email-sent-support" />
+  <ContactSupport
+    sentence="common.account.emailSent.support"
+    action="email"
+    failure="email-sent"
+    class="mt-lg"
+    data-testid="email-sent-support" />
   {#if resend}
     <div class="mt-lg w-full">
       {@render resend()}

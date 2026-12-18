@@ -36,4 +36,9 @@ describe('localizeCustomDataLists', () => {
     localizeCustomDataLists(customData, 'fi', 'fi');
     expect(customData).toEqual({ arguments: { fi: FI } });
   });
+
+  it('leaves out a list stored only in a locale outside the offered ones', () => {
+    expect(localizeCustomDataLists({ arguments: { sv: SV } }, 'en', 'en', ['en', 'fi'])).toEqual({});
+    expect(localizeCustomDataLists({ arguments: { sv: SV } }, 'en', 'en')).toEqual({ arguments: SV });
+  });
 });

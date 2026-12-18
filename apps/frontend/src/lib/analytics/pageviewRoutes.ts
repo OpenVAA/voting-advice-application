@@ -6,7 +6,7 @@
 import { match as isEntityTypePlural } from '#lib/routes/matchers/etPl.ts';
 import { match as isEntityTypeSingular } from '#lib/routes/matchers/etSg.ts';
 import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
-import { ADMIN_PROT, CONTESTANT_PROT, ROUTE } from '#lib/routes/route.ts';
+import { CONTESTANT_PROT, ROUTE } from '#lib/routes/route.ts';
 import { ID_PATTERN } from './constants';
 
 /** A check on the value of one route parameter. */
@@ -33,7 +33,7 @@ const CONTESTANT_ENTITY_PARAMS: Readonly<Record<string, ParamValidator>> = Objec
 /**
  * Every page route of the three apps, mapped to the parameter names its pageview may carry, each with the validator its value must pass.
  *
- * A key is written with its `ROUTE` constant, or with the route-id constant of `#lib/routes/route` for the two protected roots, which `ROUTE` does not hold.
+ * A key is written with its `ROUTE` constant, or with the route-id constant of `#lib/routes/route` for the Contestant App's protected root, which `ROUTE` does not hold. The Admin App's `project` route param is listed on no route: the event carries the request's project already.
  */
 export const PAGEVIEW_ROUTES: Readonly<Record<string, Readonly<Record<string, ParamValidator>>>> = Object.freeze({
   // Voter App
@@ -82,12 +82,13 @@ export const PAGEVIEW_ROUTES: Readonly<Record<string, Readonly<Record<string, Pa
   [ROUTE.ContestantAppIdentityProviderError]: NO_PARAMS,
 
   // Admin App
-  [ADMIN_PROT]: NO_PARAMS,
+  [ROUTE.AdminAppHome]: NO_PARAMS,
   [ROUTE.AdminAppArgumentCondensation]: NO_PARAMS,
   [ROUTE.AdminAppContestants]: NO_PARAMS,
   // The entity type only: the entity id names a contestant.
   [ROUTE.AdminAppContestant]: Object.freeze({ entityType: isServedEntityType }),
   [ROUTE.AdminAppPendingTasks]: NO_PARAMS,
+  [ROUTE.AdminAppSupport]: NO_PARAMS,
   [ROUTE.AdminAppQuestions]: NO_PARAMS,
   [ROUTE.AdminAppQuestionNew]: NO_PARAMS,
   [ROUTE.AdminAppQuestion]: NO_PARAMS,

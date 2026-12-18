@@ -31,7 +31,7 @@ WITH
 --------------------------------------------------------------------------------
 -- storage_config: configuration table for storage cleanup triggers
 --
--- One row per setting: `key` names it, `supabase_url` or `secret_key`, and `value` holds it. The pg_net cleanup triggers read both to call the Storage API. `secret_key` holds a key with the service role's access: a secret key (`sb_secret_...`) or a legacy service-role JWT. seed.sql writes the local stack's two rows, with the local legacy service-role JWT. A deployment's are written by the bootstrap script `infra/scripts/bootstrap.sql`, with the project's own Supabase URL and secret key.
+-- One row per setting: `key` names it, `supabase_url` or `secret_key`, and `value` holds it. The pg_net cleanup triggers read both to call the Storage API, and private.support_notify_enqueue (513-support-ticket-rpcs.sql) to call the support-notify Edge Function. `secret_key` holds a key with the service role's access: a secret key (`sb_secret_...`) or a legacy service-role JWT. seed.sql writes the local stack's two rows, with the local legacy service-role JWT. A deployment's are written by the bootstrap script `infra/scripts/bootstrap.sql`, with the project's own Supabase URL and secret key.
 --------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.storage_config (key text PRIMARY KEY, value text NOT NULL);
 
@@ -80,7 +80,7 @@ ON CONFLICT (id) DO NOTHING;
 --
 -- The row must exist in the table the type segment names, and its own project must be the project the path claims. Without the lookup, a path could claim one entity type while carrying another type's id, and a project-scope caller could write into a path that names their project but carries another project's entity id.
 --
--- An entity-scope write is refused while the project's contestant editing is `locked` (the app setting `access.contestantEditing`, read as `private.project_contestant_editing` reads it); a project-scope write is not, so a project editor and a project admin still store files while contestant editing is locked. A read is not affected.
+-- An entity-scope write is refused while the project's contestant editing is `locked` (the app setting `access.contestantEditing`, read as `private.project_contestant_editing` reads it) and while the project's lifecycle status is not `active`; a project-scope write is not, so a project editor and a project admin still store files while contestant editing is locked. A read is not affected.
 --
 -- SECURITY DEFINER with an empty search_path, so the type/id lookup reads the table itself rather than the rows the caller's row-level security admits; the authority answer still comes from `user_can`, which reads the caller's own rows of public.grants. `%I` quotes a table name the CASE has already restricted to ten literals, so the dynamic name is not caller-controlled.
 --------------------------------------------------------------------------------
@@ -172,6 +172,16 @@ BEGIN
       FROM public.app_settings s
       WHERE s.project_id = v_project_id
         AND private.contestant_editing_in(s.settings) = 'locked'
+    ) THEN
+      RETURN false;
+    END IF;
+
+    -- The lifecycle status: an entity-scope write is refused while the project is not `active`. The status is read inline, like the setting above.
+    IF p_verb = 'write' AND NOT EXISTS (
+      SELECT 1
+      FROM public.projects p
+      WHERE p.id = v_project_id
+        AND p.status = 'active'
     ) THEN
       RETURN false;
     END IF;

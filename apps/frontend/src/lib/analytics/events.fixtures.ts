@@ -167,6 +167,8 @@ export const VALID_EXCEPTION_EVENT: ExceptionEvent = {
   name: '$exception',
   time: 1_792_400_000_000,
   app: 'voter',
+  project: '00000000-0000-0000-0000-0000000000c1',
+  host: 'vaa.example.org',
   attributes: {
     $exception_list: [
       {

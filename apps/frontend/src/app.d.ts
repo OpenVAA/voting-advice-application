@@ -5,6 +5,7 @@ import type { SupabaseDatabase } from '#lib/api/adapters/supabase/supabaseAdapte
 import type { DPReturnType } from '#lib/api/base/dataProvider.type.ts';
 import type { BasicUserData, EntityUserData, UserEntity } from '#lib/api/base/dataWriter.type.ts';
 import type { ActAsState } from '#lib/auth/actAs.ts';
+import type { HostClass } from '#lib/server/project/projectResolutionHandle.ts';
 
 // See https://kit.svelte.dev/docs/types#app for information about these interfaces and what to do when importing types
 declare global {
@@ -17,8 +18,14 @@ declare global {
       }>;
       currentLocale: string;
       preferredLocale?: string;
-      /** The project's default locale the hooks applied to this request, from `projects.default_locale`, or the static fallback while it is unknown. */
+      /** The project's default locale the locale handle applied to this request, from `projects.default_locale`, or the static fallback while it is unknown. */
       defaultLocale: string;
+      /** The locales the request's project offers, in pool order, set by the locale handle; the whole pool while they are unknown. */
+      locales: ReadonlyArray<string>;
+      /** The project this request is served for, set by the project-resolution handle; `undefined` on a deployment host until a project is named, and on a hostless route in host mode. */
+      projectId: string | undefined;
+      /** How the request's host was classified. */
+      hostClass: HostClass;
     }
     interface PageData {
       // Globally used data
@@ -31,6 +38,12 @@ declare global {
       analytics?: AnalyticsProjection;
       /** The project's default locale, from the root server load; the root universal load applies it in the browser. */
       defaultLocale?: string;
+      /** The locales the project offers, from the root server load; the root universal load applies them in the browser. */
+      locales?: ReadonlyArray<string>;
+      /** The request's project, from the root server load; `null` on a deployment-host request that names no project. Every universal load builds its adapters for it. */
+      projectId?: string | null;
+      /** Set by the root universal load when the request names no project: it built no adapter and its data members are empty. */
+      projectless?: boolean;
 
       // Voter App
       nominationData?: DPReturnType['nominations'] | Promise<Error>;

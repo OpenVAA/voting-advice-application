@@ -22,17 +22,27 @@ The data adapters pick the translation. The Supabase data provider reads the loc
 4. the first key that holds a string;
 5. `null`.
 
-An empty string counts as no translation in every tier.
+An empty string counts as no translation in every tier. The adapters and `translate` pass the project's offered locales, `getProjectLocales()`, as `locales`, so a key that is neither one of them nor of the same language family as one of them (`fi-FI` for an offered `fi`, `es` for an offered `es-CO`) is never picked in any tier, the last one included. Called without `locales`, as the packages and the seed tool call them, `pickLocalized` and `getLocalized` consider every key.
 
 The root `routes/+layout.ts` builds its data provider with the current locale, so the voter-facing data arrives in the language of the page. See [Data API and adapters](/developers-guide/frontend/data-api-and-adapters).
 
-The database has a similar SQL function, `get_localized`. It does no soft matching and it tests only whether a locale key is present, so an empty or `null` translation wins. Only the email helpers use it; API responses return all locales and the frontend picks one.
+The database has a similar SQL function, `get_localized`. It does no soft matching and it tests only whether a locale key is present, so an empty or `null` translation wins. It considers every stored key, whatever the project offers. The email helpers use it for a mail's variables, after narrowing each name to the language families of the project's offered locales, as the adapters do, and the Admin App's contestant list to sort organizations by name; API responses return all locales and the frontend picks one.
+
+## A locale the project does not offer
+
+Removing a locale from a project's offered locales hides its translations; it deletes nothing:
+
+- Reads pick only among the offered locales, so a text stored only in the removed locale renders empty.
+- The Admin App's question, category and entity forms show and read only the offered locales. A posted field of another locale is ignored.
+- When such a form saves a localized column, the stored translations of the hidden locales are kept in it.
+
+Adding the locale back shows its stored translations again. Only `get_localized` in SQL still sees them while they are hidden.
 
 ## Editing
 
-The Contestant App works with multi-locale data directly. The data writer's methods that write translations keep the raw locale objects instead of localizing them, and the `Input` component's multilingual text fields show one field per supported locale.
+The Contestant App works with multi-locale data directly. The data writer's methods that write translations keep the raw locale objects instead of localizing them, and the `Input` component's multilingual text fields show one field per locale the project offers.
 
-In components, `translate` from the contexts picks a translation from a `LocalizedString` that has not been localized yet, with the same `pickLocalized` tiers. It uses the current locale by default.
+In components, `translate` from the contexts picks a translation from a `LocalizedString` that has not been localized yet, with the same `pickLocalized` tiers, among the project's offered locales. It uses the current locale by default.
 
 ## The `@openvaa/data` model
 

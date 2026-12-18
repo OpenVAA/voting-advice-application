@@ -75,6 +75,22 @@ export function resolveApiKey(kind: ApiKeyKind, values: ApiKeyValues): ResolvedA
   );
 }
 
+/**
+ * The service-role keys a caller may present: the configured secret key and, when it is set and different, the legacy service-role key the platform also injects. The database's trigger presents whichever of the two its `storage_config` holds, which may be either kind.
+ *
+ * @param values - `secret`, the key {@link resolveApiKey} resolved for the secret kind; `legacyServiceRole`, the legacy variable's value or undefined
+ * @returns The keys, the secret key first, never empty and never holding an empty key
+ */
+export function serviceRoleCandidates(values: {
+  secret: string;
+  legacyServiceRole: string | undefined;
+}): Array<string> {
+  const candidates = [values.secret];
+  if (isKey(values.legacyServiceRole) && values.legacyServiceRole !== values.secret)
+    candidates.push(values.legacyServiceRole);
+  return candidates;
+}
+
 /** The variables one kind of key is read from. */
 export interface ApiKeyVariableNames {
   /** The platform's JSON dictionary of named keys. */

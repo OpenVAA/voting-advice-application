@@ -150,6 +150,12 @@
       "noMatchingOptions": "No matching options found",
       "placeholder": "Select an option below"
     },
+    "sendFallback": {
+      "copied": "Copied to the clipboard.",
+      "copy": "Copy text",
+      "messageLabel": "Your message",
+      "truncated": "Your message was too long for an email link, so the email holds only its beginning. Copy the text above and paste it into the email."
+    },
     "timedModal": {
       "timeLeft": [
         {

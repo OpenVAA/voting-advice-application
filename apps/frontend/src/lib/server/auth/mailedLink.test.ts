@@ -97,7 +97,8 @@ function requestWith({
   heldSession = null,
   claim = NOTHING_CLAIMED,
   refreshError = null,
-  projectGrants = []
+  projectGrants = [],
+  projectless = false
 }: {
   link: Link;
   verifyError?: { message: string; status?: number; code?: string } | null;
@@ -106,6 +107,8 @@ function requestWith({
   claim?: InvitationClaimResult | Error;
   refreshError?: { message: string } | null;
   projectGrants?: Array<GrantClaim> | Error;
+  /** Whether the request has no project, as on the central host before one is named. */
+  projectless?: boolean;
 }) {
   const calls = new Array<string>();
   const verifyArguments = new Array<unknown>();
@@ -142,7 +145,12 @@ function requestWith({
     calls.push('safeGetSession');
     return { session: heldSession, user: null };
   }
-  const locals = { supabase: { auth }, safeGetSession, currentLocale: LOCALE };
+  const locals = {
+    supabase: { auth },
+    safeGetSession,
+    currentLocale: LOCALE,
+    projectId: projectless ? undefined : 'proj-1'
+  };
   const fetch = vi.fn();
   const request = new Request(`http://localhost/${LOCALE}/auth/confirm`, { method: 'POST' });
   const url = new URL(`http://localhost/${LOCALE}/auth/confirm`);
@@ -449,6 +457,25 @@ describe('verifyMailedLink', () => {
 
     expect((await redirectOf(args)).location).toBe(buildRoute({ route: 'AdminAppHome', locale: LOCALE }));
     expect(error).toHaveBeenCalledTimes(1);
+  });
+
+  it('on a request with no project, builds no writer, claims nothing and lands a link where its next names', async () => {
+    writerMocks.createDataWriter.mockImplementation(() => {
+      throw new Error('No project for this request: the request names no project, so no adapter is built for it.');
+    });
+    const signIn = requestWith({ link: { tokenHash: 'hash-1', type: 'magiclink', next: '/admin' }, projectless: true });
+    const recovery = requestWith({
+      link: { tokenHash: 'hash-1', type: 'recovery', next: '/admin' },
+      projectless: true
+    });
+
+    expect((await redirectOf(signIn.args)).location).toBe(buildRoute({ route: 'AdminAppHome', locale: LOCALE }));
+    expect((await redirectOf(recovery.args)).location).toBe(
+      buildRoute({ route: 'AdminAppResetPassword', locale: LOCALE })
+    );
+    expect(signIn.calls).toEqual(['verifyOtp']);
+    expect(recovery.calls).toEqual(['verifyOtp']);
+    expect(writerMocks.createDataWriter).not.toHaveBeenCalled();
   });
 
   it('lands a link that names no app in the Contestant App whatever the grants, without reading them', async () => {

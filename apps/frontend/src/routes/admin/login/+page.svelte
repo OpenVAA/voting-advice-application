@@ -9,6 +9,7 @@
 - Shows login form. Until both an address and a password are typed, the sign-in button is disabled but stays in the Tab order: the sentence above it says what is missing and is its description, and a press of it moves focus to the first empty field
 - Under the form, "Forgot Password?" and "I have not set a password yet" each lead to the forgot-password page, carrying the typed address when there is one. A recovery mail asked for there is one whose link lands in the Admin App
 - The form posts to the login route by its full path, so a sign-in reaches the route's action wherever the page stands, also at another route's address after Back
+- Below the form, a support button opens the support form with the sign-in failure. On the central host the page has no project, so the form says it cannot file and offers only the email to the static `admin.email`
 - Uses 'frontpage' layout
 
 ## Data
@@ -33,6 +34,7 @@
   import { Input } from '#lib/components/input/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
   import { Footer } from '#lib/dynamic-components/footer/index.ts';
   import { applyAction, enhance } from '$app/forms';
   import { goto } from '$app/navigation';
@@ -229,6 +231,8 @@
       {/if}
     </div>
   </form>
+
+  <ContactSupport failure="sign-in" variant="normal" class="mt-lg" />
 
   <Footer />
 </MainContent>

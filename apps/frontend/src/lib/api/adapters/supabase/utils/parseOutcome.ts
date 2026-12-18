@@ -125,20 +125,22 @@ export function reportParseFailure(
  * Three outcomes, never an empty value that means two things:
  * - `absent` — the column held `null`/`undefined`. No record is emitted; absence is not a failure.
  * - `ok` — the whole value parsed. No record is emitted.
- * - `malformed` — it did not. Exactly ONE record is emitted per failing parse, not one per issue, and `value` carries the survivor when there is one.
+ * - `malformed` — it did not. Exactly ONE record is emitted per failing parse, not one per issue, unless the caller asks for none, and `value` carries the survivor when there is one.
  *
  * It never throws: one malformed row must not fail the read that contains it. The retry runs exactly once, never in a loop.
  * @param schema - The schema the stored value must satisfy.
  * @param raw - The unvalidated JSONB value read from the column.
  * @param source - The column and row the value came from, for the failure record.
  * @param message - The event name to report a failure under. A constant, never an interpolation; defaults to the generic one when the caller has no narrower name to give.
+ * @param options - `report: false` leaves the failure unreported, for a caller that reports the outcome's `issues` itself.
  * @returns The three-state parse outcome.
  */
 export function parseWithPartialPreserve<TValue>(
   schema: z.ZodType<TValue>,
   raw: unknown,
   source: ParseSource,
-  message: string = PARSE_FAILURE_MESSAGE
+  message: string = PARSE_FAILURE_MESSAGE,
+  { report = true }: { report?: boolean } = {}
 ): ParseOutcome<TValue> {
   if (raw == null) return parseAbsent<TValue>();
 
@@ -147,7 +149,7 @@ export function parseWithPartialPreserve<TValue>(
 
   const issues = toIssues(parsed.error);
   const value = preservedRemainder<TValue>(schema, raw, parsed.error);
-  reportParseFailure(message, source, issues, value !== undefined);
+  if (report) reportParseFailure(message, source, issues, value !== undefined);
 
   return parseMalformed<TValue>(issues, value);
 }

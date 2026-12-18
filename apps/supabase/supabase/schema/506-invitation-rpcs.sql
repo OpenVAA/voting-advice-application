@@ -614,9 +614,9 @@ EXECUTE ON FUNCTION public.create_invitations (uuid, jsonb, boolean) TO authenti
 service_role;
 
 --------------------------------------------------------------------------------
--- access_throttle: the windowed counters of the invitation, recovery and address-confirmation helpers, the account-access caller limit and the feedback rate limit
+-- access_throttle: the windowed counters of the invitation, recovery and address-confirmation helpers, the account-access caller limit, the feedback rate limit and the support ticket limits
 --
--- One row per key, in one of eight forms:
+-- One row per key, in one of eleven forms:
 -- - `link:<project id>:<sha256 hex of the address>` counts the sign-in and recovery mails to one address in one project, one a minute.
 -- - `link-address:<sha256 hex of the address>` counts the sign-in and recovery mails to one address in every project together, twenty a day.
 -- - `code-bind:<invitation id>` counts the addresses one open code row is bound to, five a day.
@@ -625,10 +625,13 @@ service_role;
 -- - `confirm-address:<sha256 hex of the address>` counts the address-confirmation mails to one address, whatever project their requests name.
 -- - `caller:<project id>:<address, or the /64 of an IPv6 address>` counts the anonymous account-access operations from one caller in one project, `private.deployment_settings.access_caller_max` per ten minutes, taken by `access_caller_take` from the address the Edge Function passes.
 -- - `feedback:<address>` counts the feedback inserts from one client address, five per five minutes, taken by `check_feedback_rate_limit` (107-feedback.sql) from the address private.feedback_client_ip derives from the request headers, or `unknown`.
+-- - `support:<project id>:<address>` counts the support tickets filed from one client address in one project, three per ten minutes, taken by `file_support_ticket` (513-support-ticket-rpcs.sql) from the address private.feedback_client_ip derives from the request headers, or `unknown`.
+-- - `support-project:<project id>` counts the support tickets filed in one project, thirty per hour, taken by `file_support_ticket`.
+-- - `support-mail:<project id>` counts the notifications of new support tickets sent for one project, ten per hour, taken by the notification claim in 513-support-ticket-rpcs.sql.
 --
--- Only a `caller:` or a `feedback:` key holds an address in clear, and each only until the next take of its form after its window has ended: each take of `access_caller_take` deletes the `caller:` rows whose window has ended, and each feedback insert the `feedback:` rows whose window has ended. Every other address is hashed by private.email_hash. A `link:` or `link-address:` key is taken only for an address a mail would go to, a `code-bind:` key only for an open code row, which also bounds how many addresses a code holder can make a mail go to, a `code:` key only for a code that names a claimed row, and a `confirm:` key only for an account the service role read from a signed-in caller's own token that registered in the project the request names, whose count also bounds the `confirm-address:` keys that account's requests can take; so a caller cannot fill the table with keys of its own making. A `caller:` key and a `feedback:` key are the two keys derived from a request header. A `caller:` key is taken only from an address Cloudflare names, which a caller cannot choose, and only for a project that exists. A `feedback:` key is taken from that address behind Cloudflare and otherwise from the `x-forwarded-for` hop the gateway appends, which a caller cannot choose either.
+-- Only a `caller:`, a `feedback:` or a `support:` key holds an address in clear, and each only until the next take of its form after its window has ended: each take of `access_caller_take` deletes the `caller:` rows whose window has ended, each feedback insert the `feedback:` rows and each ticket filing the `support:` rows whose window has ended. Every other address is hashed by private.email_hash. A `link:` or `link-address:` key is taken only for an address a mail would go to, a `code-bind:` key only for an open code row, which also bounds how many addresses a code holder can make a mail go to, a `code:` key only for a code that names a claimed row, and a `confirm:` key only for an account the service role read from a signed-in caller's own token that registered in the project the request names, whose count also bounds the `confirm-address:` keys that account's requests can take; so a caller cannot fill the table with keys of its own making. A `caller:`, a `feedback:` and a `support:` key are the three keys derived from a request header. A `caller:` key is taken only from an address Cloudflare names, which a caller cannot choose, and only for a project that exists. A `feedback:` or a `support:` key is taken from that address behind Cloudflare and otherwise from the `x-forwarded-for` hop the gateway appends, which a caller cannot choose either; a `support:` key only for a project that exists and is not archived.
 --
--- Only the SECURITY DEFINER functions of this file and check_feedback_rate_limit read or write it: row-level security is enabled with no policy and every API role's privileges are revoked.
+-- Only the SECURITY DEFINER functions of this file, check_feedback_rate_limit and those of 513-support-ticket-rpcs.sql read or write it: row-level security is enabled with no policy and every API role's privileges are revoked.
 --------------------------------------------------------------------------------
 CREATE TABLE private.access_throttle (
   key text PRIMARY KEY,
@@ -652,7 +655,7 @@ FROM
 --
 -- Returns true when the key, counting this take, is within p_max takes in its current window of p_window. A first take creates the key; a take after the window has ended starts a new window at 1. A refused take is counted and does not move the window. The advisory lock serialises concurrent takes of one key until the transaction ends.
 --
--- The SECURITY DEFINER functions of this file and check_feedback_rate_limit (107-feedback.sql) call it, as their owner, so no API role holds EXECUTE.
+-- The SECURITY DEFINER functions of this file, check_feedback_rate_limit (107-feedback.sql), and file_support_ticket and support_ticket_claim_notification (513-support-ticket-rpcs.sql) call it, as their owner, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.access_throttle_take (p_key text, p_max integer, p_window interval) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -686,7 +689,7 @@ FROM
 --
 -- Deletes the rows whose key begins with p_prefix and whose window of p_window has ended, except p_keep, the caller's own key. The caller has just taken p_keep and holds its advisory lock until the transaction ends, so the sweep must wait for nothing: it leaves out that key and skips a row another transaction has locked (`FOR UPDATE SKIP LOCKED`) rather than wait for it. A row skipped is deleted by a later sweep. p_prefix is matched with LIKE, so it holds no `%` or `_`.
 --
--- access_caller_take sweeps the `caller:` keys and check_feedback_rate_limit (107-feedback.sql) the `feedback:` keys, each as its owner, so no API role holds EXECUTE.
+-- access_caller_take sweeps the `caller:` keys, check_feedback_rate_limit (107-feedback.sql) the `feedback:` keys and file_support_ticket (513-support-ticket-rpcs.sql) the `support:` and `support-project:` keys and support_ticket_claim_notification the `support-mail:` keys, each as its owner, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.access_throttle_sweep (p_prefix text, p_keep text, p_window interval) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -1664,11 +1667,11 @@ public.email_invitation_hold (uuid, text) TO service_role;
 --
 -- WHAT IT MATCHES. The rows of p_project_id that are open (private.invitation_is_open) and whose `email` is the caller's address, plus the code rows whose pending address is. A code row with no pending address, or with another one, is claimed by nobody. A row whose registration mode is switched off (private.invitation_mode_allowed) is not matched either: it is neither claimed nor skipped, and it stays open.
 --
--- WHAT IT WRITES. One row of public.grants per claimed invitation, copying the invitation's four columns, and on the invitation `claimed_by`, `claimed_at` and a cleared pending address. It confirms no entity and creates nothing else. Whether the invitation's creator still holds the authority to promise the grant is not asked: a row that exists is honoured, and a promise is withdrawn by deleting its row.
+-- WHAT IT WRITES. One row of public.grants per claimed invitation, copying the invitation's four columns, and on the invitation `claimed_by`, `claimed_at` and a cleared pending address. It also writes one row of public.admin_audit_log per grant it writes, `grant.claim`, naming the claimer as actor and subject, with the promised grant's four columns, the invitation's id and the new grant's id in `details` and no address, through the audit writer of 511-access-rpcs.sql; a claimed invitation whose grant the caller already held writes no grant and so no row. It confirms no entity and creates nothing else. Whether the invitation's creator still holds the authority to promise the grant is not asked: a row that exists is honoured, and a promise is withdrawn by deleting its row.
 --
 -- EACH ROW BY ITSELF. Rows are taken in the order they were created, and each is claimed or skipped on its own:
 -- - an entity-scope row whose target is no longer an entity of the row's project is skipped with the reason `target_not_in_project` and stays open (no foreign key holds the target, so it is asked again here);
--- - a grant the caller already holds exactly is left as it is, by `ON CONFLICT` on `grants_user_scope_target_role_key`: the row is marked claimed and no second grant is written;
+-- - a grant the caller already holds exactly is left as it is, by `ON CONFLICT` on `grants_user_scope_target_role_key`: the row is marked claimed, and no second grant and no audit row are written;
 -- - a unique violation on `idx_grants_one_candidate_editor` means another user edits that candidate: the row is skipped with the reason `candidate_has_editor` and stays open;
 -- - any other violation is raised and undoes the call.
 -- The grant's own key is the conflict target, rather than being told apart by the constraint a violation names, because PostgreSQL probes a table's unique indexes in the order of their OIDs: an exact duplicate of a candidate's editor grant violates both indexes, and which one it names would change when one of them is rebuilt.
@@ -1687,6 +1690,7 @@ DECLARE
   v_email text;
   v_row public.invitations%ROWTYPE;
   v_spec jsonb;
+  v_grant_id uuid;
   v_constraint text;
   v_skip_reason text;
   v_claimed jsonb := '[]'::jsonb;
@@ -1722,6 +1726,7 @@ BEGIN
       'role', v_row.role
     );
     v_skip_reason := NULL;
+    v_grant_id := NULL;
 
     IF v_row.scope = 'entity'
        AND private.entity_project_id(v_row.target_type, v_row.target_id) IS DISTINCT FROM v_row.project_id THEN
@@ -1730,7 +1735,8 @@ BEGIN
       BEGIN
         INSERT INTO public.grants (user_id, scope, target_type, target_id, role)
         VALUES (v_uid, v_row.scope, v_row.target_type, v_row.target_id, v_row.role)
-        ON CONFLICT ON CONSTRAINT grants_user_scope_target_role_key DO NOTHING;
+        ON CONFLICT ON CONSTRAINT grants_user_scope_target_role_key DO NOTHING
+        RETURNING id INTO v_grant_id;
       EXCEPTION
         WHEN unique_violation THEN
           GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
@@ -1748,6 +1754,17 @@ BEGIN
       UPDATE public.invitations i
       SET claimed_by = v_uid, claimed_at = now(), pending_email = NULL, pending_email_at = NULL
       WHERE i.id = v_row.id;
+      IF v_grant_id IS NOT NULL THEN
+        PERFORM private.audit_append(
+          v_uid,
+          v_row.project_id,
+          NULL,
+          'grant.claim',
+          '{}',
+          v_spec || jsonb_build_object('invitation_id', v_row.id, 'grant_id', v_grant_id),
+          v_uid
+        );
+      END IF;
       v_claimed := v_claimed || jsonb_build_array(v_spec);
     END IF;
   END LOOP;

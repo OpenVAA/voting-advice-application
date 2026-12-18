@@ -1,0 +1,379 @@
+-- Project settings functions: the settings of a project that only its account's admins or a global admin write, a project's locale subset and default locale, a project admin's own opt-in to the project's support notifications, and the project's published contact
+--
+-- Functions:
+-- - set_project_features() - set or reset a project's feature list
+-- - project_features() - the feature keywords a project has enabled
+-- - set_admin_contact_opt_in() - a project admin opts in to or out of the project's support notifications
+-- - private.project_contact_recipients() - the addresses of the opted-in admins to notify of the project's support requests
+-- - project_admin_contact() - the project's published contact
+-- - end_admin_contact_opt_in() - end a user's opt-in with their last project-admin grant on the project, deleted or updated away (trigger on public.grants)
+-- - project_locale_settings() - a project's default locale and its stored locale subset
+-- - set_project_locales() - set a project's locale subset and its default locale in one write
+--
+-- This file sorts after 301-auth-functions.sql, so the blanket EXECUTE grant on the private schema there does not reach the functions defined here.
+--
+-- Depends on:
+-- - 100-tenancy.sql (public.projects.features, private.feature_keywords_valid, public.projects.locales, projects_locales_check)
+-- - 109-deployment-settings.sql (private.deployment_settings.default_features)
+-- - 112-admin-contact-opt-ins.sql (private.admin_contact_opt_ins)
+-- - 106-app-settings.sql (public.app_settings)
+-- - 300-auth-tables.sql (public.grants)
+-- - 301-auth-functions.sql (public.user_can)
+-- - 305-invitations.sql (private.project_account_id)
+-- - 507-admin-contestant-rpcs.sql (private.is_placeholder_email)
+-- - 511-access-rpcs.sql (record_project_audit, which records each change of the feature list and of the locales; private.audit_append)
+--------------------------------------------------------------------------------
+-- set_project_features: set or reset a project's feature list
+--
+-- The only writer of public.projects.features for an API role: the column is outside every column grant, which is why the function is SECURITY DEFINER. It writes that column and nothing else. A NULL list resets the project to the deployment's `default_features`; a list the column's CHECK refuses raises 23514. Each change is recorded as a `project.features` row by the table's audit trigger.
+--
+-- The caller must hold `account.manage_projects` on the project's account, which an account admin and a global admin do and a project admin does not; any other caller is refused with 42501. Authority is asked before existence: a project that does not exist is reported, with P0002, only to a caller who holds the permission at global scope, and refused with 42501 to everyone else, so the function tells no one which project ids exist. A NULL project id is refused with 22023.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.set_project_features (p_project_id uuid, p_features text[]) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_account_id uuid;
+BEGIN
+  IF p_project_id IS NULL THEN
+    RAISE EXCEPTION 'set_project_features: p_project_id must be stated'
+      USING ERRCODE = '22023';
+  END IF;
+
+  v_account_id := private.project_account_id(p_project_id);
+
+  -- user_can denies a NULL target at account scope for every caller, so a missing project is asked at global scope.
+  IF v_account_id IS NULL THEN
+    IF COALESCE(public.user_can('global', NULL, 'account.manage_projects'), false) THEN
+      RAISE EXCEPTION 'set_project_features: the project does not exist'
+        USING ERRCODE = 'P0002';
+    END IF;
+
+    RAISE EXCEPTION 'set_project_features: the caller does not hold account.manage_projects on the project''s account'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT COALESCE(public.user_can('account', v_account_id, 'account.manage_projects'), false) THEN
+    RAISE EXCEPTION 'set_project_features: the caller does not hold account.manage_projects on the project''s account'
+      USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE public.projects SET features = p_features WHERE id = p_project_id;
+END;
+$$;
+
+-- Default privileges make a new `public` function executable by every API role, so the right is taken from anon and the service role and stated for authenticated.
+REVOKE
+EXECUTE ON FUNCTION public.set_project_features (uuid, text[])
+FROM
+  PUBLIC,
+  anon,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.set_project_features (uuid, text[]) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- project_features: the feature keywords a project has enabled
+--
+-- The project's own list when it has one, else the deployment's `default_features`, else `{llm}`, the column's default, when the deployment has no settings row. The keywords are not checked against a known set: which ones the application acts on is decided outside the database.
+--
+-- The caller must hold `project.read_structure` on the project, which its admins and editors, its account's admins and a global admin do; any other caller is refused with 42501. Authority is asked before existence, so only a global holder, whose grant reaches every project id, is told with P0002 that a project does not exist. A NULL project id is refused with 22023.
+--
+-- SECURITY DEFINER because it reads private.deployment_settings, which no API role reads.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.project_features (p_project_id uuid) RETURNS text[] LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_features text[];
+  v_found boolean;
+BEGIN
+  IF p_project_id IS NULL THEN
+    RAISE EXCEPTION 'project_features: p_project_id must be stated'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.read_structure'), false) THEN
+    RAISE EXCEPTION 'project_features: the caller does not hold project.read_structure on the project'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT p.features, true INTO v_features, v_found FROM public.projects p WHERE p.id = p_project_id;
+
+  IF v_found IS NULL THEN
+    RAISE EXCEPTION 'project_features: the project does not exist'
+      USING ERRCODE = 'P0002';
+  END IF;
+
+  RETURN COALESCE(
+    v_features,
+    (SELECT ds.default_features FROM private.deployment_settings ds),
+    '{llm}'::text[]
+  );
+END;
+$$;
+
+-- Default privileges make a new `public` function executable by every API role, so the right is taken from anon and the service role and stated for authenticated.
+REVOKE
+EXECUTE ON FUNCTION public.project_features (uuid)
+FROM
+  PUBLIC,
+  anon,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.project_features (uuid) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- set_admin_contact_opt_in: a project admin opts in to or out of the project's support notifications
+--
+-- With true, the caller asks to be notified of the support requests filed in the project; with false, they stop. It writes only the caller's own row of private.admin_contact_opt_ins and stores no address: the notification goes to the caller's own address, read when it is sent. A repeated opt-in keeps the first opt-in time, and an opt-out of a caller who is not opted in changes nothing.
+--
+-- The caller must hold a direct project-admin grant on the project. An admin of its account or a global admin reaches the project too, but is not one of its admins to notify, so they are refused with 42501 like every other caller, a project that does not exist included. A NULL argument is refused with 22023. The grant row is locked FOR KEY SHARE until the caller's transaction ends, so an opt-in never outlives a grant deleted while it was written: consent is given per grant.
+--
+-- Each call that changes the state writes one `contact.opt_in` row of the audit log, naming the caller as actor and subject, with `{opted_in}` in its details.
+--
+-- SECURITY DEFINER because the table is out of every API role's reach.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.set_admin_contact_opt_in (p_project_id uuid, p_opt_in boolean) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_changed integer;
+BEGIN
+  IF p_project_id IS NULL OR p_opt_in IS NULL THEN
+    RAISE EXCEPTION 'set_admin_contact_opt_in: p_project_id and p_opt_in must be stated'
+      USING ERRCODE = '22023';
+  END IF;
+
+  -- The grant is locked until this transaction ends, so a concurrent deletion of it waits for the opt-in to commit and its trigger then ends the opt-in; a deletion that came first leaves no row to lock.
+  PERFORM 1
+  FROM public.grants g
+  WHERE g.user_id = (SELECT auth.uid())
+    AND g.scope = 'project'
+    AND g.role = 'admin'
+    AND g.target_id = p_project_id
+  FOR KEY SHARE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'set_admin_contact_opt_in: the caller does not hold a project admin grant on the project'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF p_opt_in THEN
+    INSERT INTO private.admin_contact_opt_ins (project_id, user_id)
+    VALUES (p_project_id, (SELECT auth.uid()))
+    ON CONFLICT (project_id, user_id) DO NOTHING;
+  ELSE
+    DELETE FROM private.admin_contact_opt_ins o
+    WHERE o.project_id = p_project_id
+      AND o.user_id = (SELECT auth.uid());
+  END IF;
+
+  GET DIAGNOSTICS v_changed = ROW_COUNT;
+
+  IF v_changed > 0 THEN
+    PERFORM private.audit_append(
+      (SELECT auth.uid()),
+      p_project_id,
+      NULL,
+      'contact.opt_in',
+      '{}',
+      jsonb_build_object('opted_in', p_opt_in),
+      (SELECT auth.uid())
+    );
+  END IF;
+END;
+$$;
+
+-- Default privileges make a new `public` function executable by every API role, so the right is taken from anon and the service role and stated for authenticated.
+REVOKE
+EXECUTE ON FUNCTION public.set_admin_contact_opt_in (uuid, boolean)
+FROM
+  PUBLIC,
+  anon,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.set_admin_contact_opt_in (uuid, boolean) TO authenticated;
+
+--------------------------------------------------------------------------------
+-- private.project_contact_recipients: the addresses of the opted-in admins to notify of the project's support requests
+--
+-- The addresses, trimmed, of the users who opted in for the project and still hold a direct project-admin grant on it, whose address is confirmed, not blank and not on the identity provider's placeholder domain; ordered by the time they first opted in, then by user id. An empty list when there is none, for a NULL project too.
+--
+-- It is the only function that reads an admin's address for the opt-in. An opted-in admin's address is never shown to a visitor or sent to a client, so no API role may execute it and no public function returns its result: it is for the owner's code that sends the notifications. It runs as its caller, so a caller who was given EXECUTE by mistake would still read neither table.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION private.project_contact_recipients (p_project_id uuid) RETURNS text[] LANGUAGE sql STABLE
+SET
+  search_path = '' AS $$
+  SELECT COALESCE(array_agg(btrim(u.email) ORDER BY o.opted_in_at, o.user_id), '{}'::text[])
+  FROM private.admin_contact_opt_ins o
+  JOIN auth.users u ON u.id = o.user_id
+  WHERE o.project_id = p_project_id
+    AND u.email_confirmed_at IS NOT NULL
+    AND btrim(COALESCE(u.email, '')) <> ''
+    AND NOT private.is_placeholder_email(u.email)
+    AND EXISTS (
+      SELECT 1
+      FROM public.grants g
+      WHERE g.user_id = o.user_id
+        AND g.scope = 'project'
+        AND g.role = 'admin'
+        AND g.target_id = o.project_id
+    );
+$$;
+
+-- PostgreSQL gives PUBLIC EXECUTE on every new function, so every right is taken away by name.
+REVOKE
+EXECUTE ON FUNCTION private.project_contact_recipients (uuid)
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+--------------------------------------------------------------------------------
+-- project_admin_contact: the project's published contact
+--
+-- `{"email": <address>}` when the project's settings hold an explicit `admin.email` that is a string of at most 254 characters passing the address rule below; NULL otherwise. On NULL the caller falls back to the deployment's static `admin.email`, which the database cannot know. A project admin's opt-in never makes their address the contact: this function reads public.app_settings and nothing else, and no address of a user.
+--
+-- The address rule is the one the zod address schema (`z.email()`) applies to the stored settings, written as a POSIX regular expression: a local part of ASCII letters, digits, `_`, `'`, `+` and `-` in dot-separated runs, not ending with a dot, then `@` and one or more domain labels each starting with a letter or digit, ending in a top-level domain of two or more letters. It admits no `?`, `&`, `=`, `%`, `#`, `,`, whitespace, `<`, `>` or `"`, so an answer placed in a `mailto:` link cannot add a parameter, a recipient or a fragment to it. The caller applies this answer last on the settings, so the visible contact follows this function.
+--
+-- It is no existence oracle: an id that names no project, a NULL id and a project with no well-formed explicit contact all answer NULL. SECURITY DEFINER because a closed project's settings row is out of anon's reach.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.project_admin_contact (p_project_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT jsonb_build_object('email', s.settings #>> '{admin,email}')
+  FROM public.app_settings s
+  WHERE s.project_id = p_project_id
+    AND jsonb_typeof(s.settings #> '{admin,email}') = 'string'
+    AND (s.settings #>> '{admin,email}') ~ '^([A-Za-z0-9_''+-]+\.)*[A-Za-z0-9_''+-]*[A-Za-z0-9_+-]@([A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$'
+    AND length(s.settings #>> '{admin,email}') <= 254;
+$$;
+
+-- The frontend's data provider calls it as anon and as authenticated, and the mail functions' settings read as the service role, so the grant is stated for the three.
+REVOKE
+EXECUTE ON FUNCTION public.project_admin_contact (uuid)
+FROM
+  PUBLIC;
+
+GRANT
+EXECUTE ON FUNCTION public.project_admin_contact (uuid) TO anon,
+authenticated,
+service_role;
+
+--------------------------------------------------------------------------------
+-- end_admin_contact_opt_in: end a user's opt-in with their last project-admin grant on the project
+--
+-- After a project-admin grant is deleted, or updated so that its user, scope, role or target changes, the user's opt-in for that project is deleted too unless they still hold such a grant there; an update that leaves the grant a project-admin grant on the same project keeps it. The opt-in is consent given as one of the project's admins, so a user granted admin again is not notified until they opt in again. It writes no audit row and reads no address. A project's or a user's deletion removes the opt-in by its foreign keys anyway. SECURITY DEFINER because the opt-in table is out of every API role's reach.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.end_admin_contact_opt_in () RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF OLD.scope = 'project' AND OLD.role = 'admin' AND NOT EXISTS (
+    SELECT 1
+    FROM public.grants g
+    WHERE g.user_id = OLD.user_id
+      AND g.scope = 'project'
+      AND g.role = 'admin'
+      AND g.target_id = OLD.target_id
+  ) THEN
+    DELETE FROM private.admin_contact_opt_ins o
+    WHERE o.project_id = OLD.target_id
+      AND o.user_id = OLD.user_id;
+  END IF;
+
+  RETURN NULL;
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.end_admin_contact_opt_in ()
+FROM
+  PUBLIC,
+  anon,
+  authenticated,
+  service_role;
+
+CREATE TRIGGER end_admin_contact_opt_in
+AFTER DELETE OR UPDATE OF user_id,
+scope,
+role,
+target_id ON public.grants FOR EACH ROW
+EXECUTE FUNCTION public.end_admin_contact_opt_in ();
+
+--------------------------------------------------------------------------------
+-- project_locale_settings: a project's default locale and its stored locale subset
+--
+-- Answers `{"defaultLocale": <code>, "locales": <list>}` from public.projects, the list in its stored order, or a JSON null when the project stores no subset and so offers every supported locale. Which codes are supported is decided outside the database (see phase 269). An id that names no project answers SQL NULL, as project_default_locale does.
+--
+-- It answers only locale codes, which every page of the project shows anyway, whether or not the project is open to voters. public.projects has RLS enabled and no anon policy, so SECURITY DEFINER is what lets the frontend read these two columns without reading the row.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.project_locale_settings (p_project_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+  SELECT jsonb_build_object('defaultLocale', p.default_locale, 'locales', to_jsonb(p.locales))
+  FROM public.projects p
+  WHERE p.id = p_project_id;
+$$;
+
+-- The frontend server reads it with the anon client, the browser may read it as authenticated, and the mail functions read as the service role, so the grant is stated for the three.
+REVOKE
+EXECUTE ON FUNCTION public.project_locale_settings (uuid)
+FROM
+  PUBLIC;
+
+GRANT
+EXECUTE ON FUNCTION public.project_locale_settings (uuid) TO anon,
+authenticated,
+service_role;
+
+--------------------------------------------------------------------------------
+-- set_project_locales: set a project's locale subset and its default locale in one write
+--
+-- The only writer of public.projects.locales after a project's creation: the column is outside the UPDATE column grant, which is why the function is SECURITY DEFINER. It writes `locales` and `default_locale` together and nothing else, so a localized value stored in a locale the new subset leaves out is kept, hidden, and is offered again when the locale is added back. A NULL list stores no subset, so every supported locale is offered. A list the column's CHECK refuses, an empty one, one with a NULL, a repeat or a malformed code, or one that does not hold the default, raises 23514. Only the shape of a code is checked: whether the application supports it is decided outside the database (see phase 269). Each change is recorded as a `project.locales` row by the table's audit trigger.
+--
+-- The caller must hold `project.edit_project_settings` on the project, which its admins, its account's admins and a global admin do; any other caller is refused with 42501. Authority is asked before existence: only a global holder, whose grant reaches every project id, is told with P0002 that a project does not exist. A NULL project id or a NULL default is refused with 22023.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.set_project_locales (
+  p_project_id uuid,
+  p_locales text[],
+  p_default_locale text
+) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET
+  search_path = '' AS $$
+BEGIN
+  IF p_project_id IS NULL OR p_default_locale IS NULL THEN
+    RAISE EXCEPTION 'set_project_locales: p_project_id and p_default_locale must be stated'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF NOT COALESCE(public.user_can('project', p_project_id, 'project.edit_project_settings'), false) THEN
+    RAISE EXCEPTION 'set_project_locales: the caller does not hold project.edit_project_settings on the project'
+      USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE public.projects SET locales = p_locales, default_locale = p_default_locale WHERE id = p_project_id;
+
+  -- A grant that reaches a project id naming no project is a global one.
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'set_project_locales: the project does not exist'
+      USING ERRCODE = 'P0002';
+  END IF;
+END;
+$$;
+
+-- Default privileges make a new `public` function executable by every API role, so the right is taken from anon and the service role and stated for authenticated.
+REVOKE
+EXECUTE ON FUNCTION public.set_project_locales (uuid, text[], text)
+FROM
+  PUBLIC,
+  anon,
+  service_role;
+
+GRANT
+EXECUTE ON FUNCTION public.set_project_locales (uuid, text[], text) TO authenticated;

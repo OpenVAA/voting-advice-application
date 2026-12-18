@@ -2,7 +2,7 @@
 
 # Contestant app privacy page
 
-Shows a registry and privacy statement
+Shows a registry and privacy statement, and what a support message holds, who reads it and when its personal details are erased.
 
 ### Analytics
 
@@ -37,6 +37,10 @@ Read from `contestantCtx.analyticsPolicy.current`:
 
   <div class="my-lg gap-xl flex flex-col">
     <TermsOfUse />
+    <section>
+      <h2>{t('support.title')}</h2>
+      <p>{t('contestantApp.privacy.supportTickets')}</p>
+    </section>
     {#if shouldShowContestantOptOut(contestantCtx.analyticsPolicy.current)}
       <DataConsent description="inline" class="bg-base-300 p-lg rounded-lg" />
     {/if}

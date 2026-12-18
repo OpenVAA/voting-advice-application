@@ -185,7 +185,7 @@ const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
   {
     // Anchor on a profile info item — one per editable info question, several in the base dataset — rather than on the profile heading, which renders from a static i18n title before any of the candidate's own data mounts.
     // Marker: the identity section, which the protected profile alone renders.
-    // State: the base candidate is confirmed, so its name is locked and the sentence saying so carries the link to the support email the scan reads.
+    // State: the base candidate is confirmed, so its name is locked and the sentence saying so carries the control that opens the support form, which is opened and closed again before the scan.
     name: 'cand-profile',
     fixture: 'raw',
     routeId: 'ContestantAppProfile',
@@ -194,11 +194,17 @@ const CONTESTANT_AXE_ROUTES: ReadonlyArray<ContestantAxeRoute> = [
     reach: async (page) => {
       const identity = page.getByTestId(testIds.contestant.profile.identity);
       await expect(identity).toHaveAttribute('data-name-state', 'locked-confirmed', { timeout: TIMEOUTS.slowPage });
-      const supportLink = identity
-        .getByTestId(testIds.contestant.profile.nameNote)
-        .getByRole('link', { name: 'contact support', exact: true });
-      await expect(supportLink).toHaveCount(1);
-      await expect(supportLink).toHaveAttribute('href', /^mailto:/);
+      const note = identity.getByTestId(testIds.contestant.profile.nameNote);
+      await expect(note.getByRole('link')).toHaveCount(0);
+      const supportControl = note.getByRole('button', { name: 'contact support', exact: true });
+      await expect(supportControl).toHaveCount(1);
+      const supportDialog = page.getByRole('dialog', { name: 'Contact support', exact: true });
+      // The control is server-rendered without its handler, so a press before hydration opens nothing.
+      await waitForNavigationFocusReset(page);
+      await supportControl.click();
+      await expect(supportDialog.getByTestId('support-form')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(supportDialog).toBeHidden();
     }
   },
   {

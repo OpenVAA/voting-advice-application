@@ -1,5 +1,5 @@
 <!--
-@component The view shown in place of a page when the data of the signed-in user could not be read: the error message, a sentence saying that the user is still signed in, a button that tries again, the support block and logout. Trying again reruns every load of the page, and the user stays signed in throughout.
+@component The view shown in place of a page when the data of the signed-in user could not be read: the error message, a sentence saying that the user is still signed in, a button that tries again, the support block, which opens the support form with the read-failure code, and logout. Trying again reruns every load of the page, and the user stays signed in throughout.
 
 While an administrator acts as the entity the view offers no logout: the session is the administrator's, and the act-as banner's Exit is the way out.
 
@@ -88,7 +88,7 @@ Accesses `ContestantContext`.
     icon={null}
     text={t('contestantApp.error.readFailed.tryAgain')}
     data-testid="contestant-read-failure-try-again" />
-  <ContactSupport variant="normal" />
+  <ContactSupport action="email" failure="read-failure" variant="normal" />
   {#if !contestantCtx.actAs}
     <LogoutButton {logout} warning={logoutWarning} data-testid="contestant-read-failure-logout" />
   {/if}

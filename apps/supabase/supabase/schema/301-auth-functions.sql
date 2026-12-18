@@ -359,13 +359,15 @@ $$;
 --
 -- The project-level term of public visibility, carried by every `TO anon` SELECT policy in 302-rls.sql. public.projects has RLS enabled and no anon policy, so an inline `EXISTS (SELECT 1 FROM public.projects ...)` in an anon policy returns no rows for any caller; SECURITY DEFINER is what lets the policy read the flag.
 --
+-- Denies while the project's lifecycle status is not `active`, whatever `open_for_voters` says: a suspended or archived project is closed to the anonymous reader, and a status change never writes the flag.
+--
 -- Denies when the project does not exist: COALESCE over a primary-key probe returns false, never NULL.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.project_open_for_voters (p_project_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET
   search_path = '' AS $$
   SELECT COALESCE(
-    (SELECT p.open_for_voters FROM public.projects p WHERE p.id = p_project_id),
+    (SELECT p.open_for_voters AND p.status = 'active' FROM public.projects p WHERE p.id = p_project_id),
     false
   );
 $$;
@@ -569,7 +571,7 @@ $$;
 --
 -- Grants union: the first grant satisfying both halves answers true, no grant can subtract, and the order of the rows does not matter.
 --
--- It answers "may this role do this verb to this object", not "is the object in a state that admits the verb". The nominations lock, open_for_voters and the confirmation flags are conjuncts of the policies that call it, not members of the matrix.
+-- It answers "may this role do this verb to this object", not "is the object in a state that admits the verb". The nominations lock, open_for_voters, the lifecycle status and the confirmation flags are conjuncts of the policies that call it, not members of the matrix.
 --
 -- It reads the caller's rows of public.grants, keyed on (SELECT auth.uid()), in every branch, and never the token's `grants` claim. So a grant counts from the moment it is written, and a deleted grant is denied at once: the next statement of a session whose token still carries it is refused, for a read and for a write alike. custom_access_token_hook still writes the claim, for the frontend's app-entry gates. A session with no caller id, such as anon, reads no row and is denied. The table's enum columns and its two CHECK constraints hold every row to the declared vocabularies and shapes, so no row needs to be skipped.
 --
@@ -703,7 +705,7 @@ $$;
 --   'locked'            - it writes nothing of the entity: the entity self-update policies of the four entity tables ask for anything but 'locked', the nomination policies for 'open', `upsert_answers` and `set_entity_nominations` refuse an entity's editor with SQLSTATE OV002, a code no other refusal raises, `storage_path_can` (400-storage.sql) refuses an entity-scope write, reading the same key through private.contestant_editing_in, and private.registration_mode_allowed_in allows no registration.
 -- The project-scope policies do not read it, so a project editor and a project admin still write whatever it says.
 --
--- It answers at two levels. The outer one answers 'locked' when the project row is not found, so a missing project never opens anything; project_open_for_voters denies with false because its sense is the other way round. The inner one answers 'open' when the project has no settings row, when the row does not hold the key and when the key holds anything but one of the three words as a JSON string (private.contestant_editing_in, 106-app-settings.sql), which is the shipped default of the setting: a boolean, a number, a JSON null and an `access` member that is not an object all read as 'open'.
+-- It answers at two levels. The outer one answers 'locked' when the project row is not found or the project's lifecycle status is not `active`, so a missing, suspended or archived project never opens anything, whatever its setting; project_open_for_voters denies with false because its sense is the other way round. The inner one answers 'open' when the project has no settings row, when the row does not hold the key and when the key holds anything but one of the three words as a JSON string (private.contestant_editing_in, 106-app-settings.sql), which is the shipped default of the setting: a boolean, a number, a JSON null and an `access` member that is not an object all read as 'open'.
 --
 -- SECURITY DEFINER because public.projects and public.app_settings both have row-level security enabled, and an inline read would also ask whether the caller can see the project and its settings row.
 --------------------------------------------------------------------------------
@@ -720,6 +722,7 @@ SET
       )
       FROM public.projects p
       WHERE p.id = p_project_id
+        AND p.status = 'active'
     ),
     'locked'
   );
@@ -730,7 +733,7 @@ $$;
 --
 -- The switch is the app setting `access.contestantApp`, stored in the project's row of public.app_settings. While it is off, no entity invitation is honoured and no identity-provider registration is made: private.invitation_mode_allowed (506-invitation-rpcs.sql) refuses every entity-scope invitation, and public.identity_provider_entity_types below answers no entity type, so an identity provider registers no one.
 --
--- It reads as project_contestant_editing does, for a key of its own. A missing project reads as closed, so a missing project never opens anything; a project with no settings row, or a row that does not hold the key, reads as open, which is the shipped default of the setting. Only the JSON boolean false closes: the value is compared as jsonb, so the string "false", a number and a JSON null are open.
+-- It reads as project_contestant_editing does, for a key of its own. A missing project and a project whose lifecycle status is not `active` read as closed, so neither ever opens anything; a project with no settings row, or a row that does not hold the key, reads as open, which is the shipped default of the setting. Only the JSON boolean false closes: the value is compared as jsonb, so the string "false", a number and a JSON null are open.
 --
 -- SECURITY DEFINER because public.projects and public.app_settings both have row-level security enabled. Only definer functions call it, as their owner, so no API role holds EXECUTE: the grant on the `private` schema below reaches it, and the REVOKE after that grant takes it away again.
 --------------------------------------------------------------------------------
@@ -747,6 +750,7 @@ SET
       )
       FROM public.projects p
       WHERE p.id = p_project_id
+        AND p.status = 'active'
     ),
     true
   );
@@ -914,10 +918,11 @@ EXECUTE ON ALL FUNCTIONS IN SCHEMA private TO anon,
 authenticated,
 service_role;
 
--- The grant above also reaches `private.feedback_client_ip` (107-feedback.sql) and `private.client_address_bucket` (109-deployment-settings.sql). No policy calls either; only the SECURITY DEFINER trigger `check_feedback_rate_limit` and, for the second, the SECURITY DEFINER function `access_caller_take` do, so the API roles get no EXECUTE on them.
+-- The grant above also reaches `private.feedback_client_ip` (107-feedback.sql), and `private.client_address_bucket` and `private.dns_labels_valid` (109-deployment-settings.sql). No policy calls any of them; only the SECURITY DEFINER trigger `check_feedback_rate_limit` and, for the second, the SECURITY DEFINER function `access_caller_take` call the first two, and the third is the CHECK of a table only the owner writes, so the API roles get no EXECUTE on them.
 REVOKE
 EXECUTE ON FUNCTION private.feedback_client_ip (json, boolean),
-private.client_address_bucket (text)
+private.client_address_bucket (text),
+private.dns_labels_valid (text[])
 FROM
   anon,
   authenticated,

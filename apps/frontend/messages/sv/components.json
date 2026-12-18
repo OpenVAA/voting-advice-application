@@ -150,6 +150,12 @@
       "noMatchingOptions": "Inga alternativ matchade din sökning",
       "placeholder": "Välj ett alternativ nedan"
     },
+    "sendFallback": {
+      "copied": "Kopierad till urklipp.",
+      "copy": "Kopiera texten",
+      "messageLabel": "Ditt meddelande",
+      "truncated": "Ditt meddelande var för långt för en e-postlänk, så e-postmeddelandet innehåller bara början. Kopiera texten ovan och klistra in den i e-postmeddelandet."
+    },
     "timedModal": {
       "timeLeft": [
         {

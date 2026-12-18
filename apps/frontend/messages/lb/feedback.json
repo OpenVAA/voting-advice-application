@@ -1,16 +1,17 @@
 {
   "feedback": {
     "description": {
+      "counter": "Zeechen iwwreg: {remaining}",
       "label": "Weider Bemierkungen",
       "placeholder": "Weider Bemierkungen oder Virschléi"
     },
     "emailIntro": "Wann Dir wëllt, kënnt Dir eis och per E-Mail kontaktéieren op",
     "error": {
-      "emailIntro": "Schéckt wgl. Äre Feedback per E-Mail mam Knäppchen hei drënner. Är bis elo geschriwwe Bemierkunge ginn automatesch dobäigesat.",
+      "emailIntro": "Dir kënnt kopéieren, wat Dir geschriwwen hutt, an et eis amplaz per E-Mail schécken. E laange Message kann an der E-Mail gekierzt ginn, dofir fügt de kopéierten Text do an.",
       "emailSubject": "Feedback: {appName}",
       "message": "Et deet eis leed, et gouf e Feeler beim Schécken vum Feedback."
     },
-    "popupTitle": "Kënnt Dir de Wal-Kompass bewäerten?",
+    "popupTitle": "Kënnt Dir {appName} bewäerten?",
     "rating": {
       "label": "Allgemeng Bewäertung vun der App",
       "valueLabel": [
