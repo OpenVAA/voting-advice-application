@@ -294,6 +294,16 @@ export async function expectProjectThemeCount(page: Page, count: number): Promis
 }
 
 /**
+ * The file of an image the browser shows in a colour scheme: the dark file in the dark scheme when there is one, else the light file.
+ *
+ * @param image - The image's addresses.
+ * @param scheme - The page's colour scheme.
+ */
+export function shownUrl(image: ImageUrls, scheme: BrandScheme): string {
+  return scheme === 'dark' && image.dark ? image.dark : image.light;
+}
+
+/**
  * Assert that a poster offers its dark file for the dark scheme, or no dark source when it has no dark file, that the browser shows the given one of its files, and that its image carries the given alt text.
  *
  * @param page - The page to read.
