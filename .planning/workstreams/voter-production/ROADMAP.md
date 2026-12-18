@@ -310,7 +310,7 @@ Plans:
 
 **Wave 7**
 - [x] 223-11-PLAN.md — editor UI: Partner logos group (list, form, reorder, remove), 7 catalogues
-- [ ] 223-12-PLAN.md — E2E `perm-front-page` triad (12 tests); +14 E2E
+- [x] 223-12-PLAN.md — E2E `perm-front-page` triad (12 tests); +14 E2E
 
 **Wave 8**
 - [ ] 223-13-PLAN.md — E2E editor (admin poster, share image, partner logos) and closed-project login posters; +2 E2E
@@ -404,7 +404,7 @@ Plans:
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 13/13 | Complete | 2026-12-16 |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
 | 222. App-Rendered Captions | v2.20 | 16/16 | Complete | 2026-12-18 |
-| 223. Front Pages and Sharing | v2.20 | 11/15 | In progress | - |
+| 223. Front Pages and Sharing | v2.20 | 12/15 | In progress | - |
 | 224. Content Pages | v2.20 | 0/TBD | Not started | - |
 | 225. Question Weights | v2.20 | 0/TBD | Not started | - |
 | 226. Live Top Results | v2.20 | 0/TBD | Not started | - |
