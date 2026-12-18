@@ -12,6 +12,7 @@
       "other": "Autre chose"
     },
     "close": "Fermer",
+    "contactSupport": "Contacter l’assistance",
     "details": {
       "heading": "Informations envoyées avec votre message",
       "intro": "Ces informations nous aident à trouver le problème. Elles ne contiennent ni l’adresse de la page ni vos réponses.",
@@ -42,6 +43,7 @@
       "throttled": "Trop de messages ont été envoyés d’ici. Veuillez réessayer plus tard ou envoyer votre message par e-mail.",
       "timeout": "L’envoi a pris trop de temps. Veuillez réessayer ou envoyer votre message par e-mail."
     },
+    "errorPageLead": "Si le problème persiste, dites-nous ce que vous faisiez lorsqu’il s’est produit.",
     "intro": "Décrivez le problème et nous l’examinerons. N’écrivez ni mot de passe ni autre secret dans le message.",
     "message": {
       "counter": "Caractères restants : {remaining}",

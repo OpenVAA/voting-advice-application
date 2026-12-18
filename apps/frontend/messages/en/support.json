@@ -12,6 +12,7 @@
       "other": "Something else"
     },
     "close": "Close",
+    "contactSupport": "Contact support",
     "details": {
       "heading": "Details sent with your message",
       "intro": "These details help us find the problem. They hold no address of the page and none of your answers.",
@@ -42,6 +43,7 @@
       "throttled": "Too many messages have been sent from here. Please try again later, or send your message by email.",
       "timeout": "Sending took too long. Please try again, or send your message by email."
     },
+    "errorPageLead": "If the problem continues, tell us what you were doing when it happened.",
     "intro": "Tell us what the problem is and we will look into it. Do not write a password or other secret in the message.",
     "message": {
       "counter": "Characters left: {remaining}",

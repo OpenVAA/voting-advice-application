@@ -121,7 +121,7 @@ const {
   refreshAll: vi.fn()
 }));
 
-/** The address the support link of a locked name sentence writes to. */
+/** The published support address of the fake settings. */
 const SUPPORT_EMAIL = 'support@example.org';
 
 /** The sentences that hold a placeholder, each its key followed by the placeholder. Every other key translates to itself. */
@@ -427,17 +427,18 @@ function rowOf(input: HTMLElement): HTMLElement {
   return row!;
 }
 
-/** Assert that a name note is the start-aligned locked sentence of a key, with one link in place of its placeholder that opens the support email. */
+/** Assert that a name note is the start-aligned locked sentence of a key, with one button in place of its placeholder that opens the support form, and no email link. */
 function expectLockedSentence(note: Element | null, key: string): void {
   expect(note?.tagName).toBe('P');
   expect(note?.textContent).toBe(`${key} contestantApp.common.contactSupportLink`);
   expect(note?.classList.contains('mx-md')).toBe(true);
   expect(note?.classList.contains('text-start')).toBe(true);
   expect(note?.classList.contains('text-center')).toBe(false);
-  const links = note?.querySelectorAll('a') ?? [];
-  expect(links).toHaveLength(1);
-  expect(links[0].textContent).toBe('contestantApp.common.contactSupportLink');
-  expect((links[0].getAttribute('href') ?? '').startsWith(`mailto:${SUPPORT_EMAIL}?subject=`)).toBe(true);
+  expect(note?.querySelectorAll('a')).toHaveLength(0);
+  const controls = note?.querySelectorAll('button') ?? [];
+  expect(controls).toHaveLength(1);
+  expect(controls[0].getAttribute('type')).toBe('button');
+  expect(controls[0].textContent).toBe('contestantApp.common.contactSupportLink');
 }
 
 function submitOf(target: HTMLElement): HTMLButtonElement {
