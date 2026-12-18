@@ -296,6 +296,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { StatusMessage } from '#lib/components/statusMessage/index.ts';`
 
+- [StepSlider](/developers-guide/frontend/components/generated/components/input/StepSlider)
+
+  `import { StepSlider } from '#lib/components/input/index.ts';`
+
 - [SubMatches](/developers-guide/frontend/components/generated/components/subMatches/SubMatches)
 
   `import { SubMatches } from '#lib/components/subMatches/index.ts';`
@@ -638,4 +642,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 156 components
+Total: 157 components
