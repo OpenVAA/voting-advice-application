@@ -152,7 +152,7 @@ Accesses the `AppContext` and the `FeedbackWriter` api.
       subject: t('feedback.error.emailSubject', { appName: t('dynamic.appName') }),
       to: appSettings.admin.email,
       body: description ?? ''
-    });
+    }).href;
   }
 </script>
 

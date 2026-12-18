@@ -92,7 +92,8 @@ describe('ContactSupport', () => {
     const href = buttons[0].getAttribute('href') ?? '';
     expect(href.startsWith(`mailto:${SUPPORT_EMAIL}?subject=`)).toBe(true);
     expect(decodeURIComponent(href)).toContain('Support Request: dynamic.contestantAppName.candidate');
-    expect(buttons[0].getAttribute('target')).toBe('_blank');
+    // A `mailto:` opens the mail client; a new tab would only leave an empty page behind.
+    expect(buttons[0].hasAttribute('target')).toBe(false);
   });
 
   it('renders a lead-in above the button', () => {
@@ -211,7 +212,8 @@ describe('ContactSupport in the Admin App', () => {
       const href = buttons[0].getAttribute('href') ?? '';
       expect(href.startsWith(`mailto:${SUPPORT_EMAIL}?subject=`)).toBe(true);
       expect(decodeURIComponent(href)).toContain('Support Request: adminApp.login.appSubtitle');
-      expect(buttons[0].getAttribute('target')).toBe('_blank');
+      // A `mailto:` opens the mail client; a new tab would only leave an empty page behind.
+      expect(buttons[0].hasAttribute('target')).toBe(false);
     }
   );
 
