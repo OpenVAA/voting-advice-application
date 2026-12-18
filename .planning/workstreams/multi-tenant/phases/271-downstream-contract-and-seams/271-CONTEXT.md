@@ -120,6 +120,16 @@ Where an amendment and a decision above differ, the amendment holds. Rulings by 
 - **Unchanged.** Every other operator-round answer stays at ★; the operator's E2E ruling stands (no targeted runs; the new spec red then green in its own project run; `271-full`, `271-full-downstream` and `271-full-consent-free` at the close, I-01); no plan edits CLAUDE.md or touches the downstream repository.
 </revision_1>
 
+<revision_2>
+## Revision 2 amendments (2026-12-18, the operator's E2E policy)
+
+The operator ruled on 2026-12-18: the full suite runs only at milestone completion, and new features' tests are integrated into the canonical suite only there; at a phase's completion only a targeted existing spec that fits is run, not the full suite, or preferably a throwaway tightly scoped E2E test on the existing fixtures; in single plans only tightly scoped throwaway tests, if needed. Where this and anything above (the E2E ruling of 2026-12-17, D-19, the phase boundary's closing runs, Revision 1's "Unchanged" line) differ, this holds.
+
+- **D-19 (271-10).** The fixture-proving spec is a throwaway scoped test, not a canonical project: `tests/tests/specs/_scratch/downstream-fixture.scratch.spec.ts`, project `scratch-downstream-fixture`, collected only under `PLAYWRIGHT_DOWNSTREAM_FIXTURE=1` and refused without `--project`; no `tests/README.md` inventory row, no `E2E-EXPECTED.json` entry; a `_scratch/README.md` says what the directory is. The wrapper's opt-in (`OPENVAA_INSTANCE_DIR` on the dev-server spawn, `instance=fixture|repo`) stays. Proven red under the planted empty registry, then green, each in one scoped run. Recorded as **to be integrated into the canonical suite at milestone close (Phase 274)**.
+- **The close (271-12).** `271-full`, `271-full-downstream` and `271-full-consent-free` are dropped. The close runs the gates, the fixture build, the listed-count check (1199, `E2E-EXPECTED.json` unchanged) and three scoped runs: `271-close-downstream` (the scratch fixture test on the tip), `271-close-admin-a11y` (existing `admin-a11y-scan`: the Admin nav and protected layout changed) and `271-close-consent-free` (existing `analytics-consent-free`: `PAGEVIEW_ROUTES` gained an entry). The last full run stays `270.1-full-4`; Phase 274's full run judges the milestone, with 271's canonical delta 0.
+- **Plans 05–09 and 11.** They make no E2E run; a reference there to "271-12's full run" reads as 271-12's scoped runs plus Phase 274's full run. A throwaway scoped test, if one is ever needed in such a plan, follows the 271-10 form (under `_scratch/`, joining the canonical suite at Phase 274).
+</revision_2>
+
 ---
 
 *Phase: 271-downstream-contract-and-seams*
