@@ -330,3 +330,9 @@ Unless the PR is trivial (docs only, a one-file fix, or a dependency bump with n
 **Reviewed 2026-12-06** against the stack-slot change:
 
 - **`tests/scripts/e2e-run.sh`** (`63a9474c6`): a checkout with a stack slot (`yarn stack:slot set <N>`) runs against a stack of its own, and the wrapper moves its dev-server, key-server and issuer ports by 10 per slot. Step 5's command, its exit codes and step 4's `yarn db:start` stand; the slot is honoured by the scripts themselves.
+
+**Reviewed 2026-12-18** against `feat/admin-content-editing`'s changes to this skill's targets:
+
+- **`.agents/code-review-checklist.md`**: the Supabase Backend item on publication columns now names the `draft` exception on `questions` and `question_categories`. Step 3 reads the checklist whole, so nothing here changes.
+- **`apps/docs/src/routes`**: the branch adds the question interchange format page and edits the Admin App, environment variable, deployment, routing and publishers' guide pages. The paths this skill cites still exist, and `bash .claude/scripts/audit-skill-links.sh openvaa-pr` reports none dangling.
+- **`tests/scripts`**: the branch changes nothing there.
