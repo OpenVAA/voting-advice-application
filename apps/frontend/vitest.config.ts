@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { configDefaults, defineConfig } from 'vitest/config';
+import { VIRTUAL_MODULES } from './extensionContract.js';
 import { extensionAliases } from './vite.extensionAliases';
 
 // `apps/frontend/package.json` declares `type: module`, so `__dirname` does not exist here and this file only ever saw one because Vite's config bundler injects a definition for it. That shim is an implementation detail of the loader, not a property of the module, so derive the directory from `import.meta.url` instead of depending on it.
@@ -119,7 +120,18 @@ export default defineConfig({
         replacement: path.resolve(here, 'src/lib/testing/__mocks__/app-navigation.ts')
       },
       // The two public import modules of the downstream contract, as `vite.config.ts` resolves them
-      ...extensionAliases(here)
+      ...extensionAliases(here),
+      // The admin-extension plugin's virtual modules, each an empty registry; each id matched exactly, as one is a prefix of the others
+      ...(
+        [
+          [VIRTUAL_MODULES.nav, 'admin-extension-nav.ts'],
+          [VIRTUAL_MODULES.pages, 'admin-extension.ts'],
+          [VIRTUAL_MODULES.server, 'admin-extension-server.ts']
+        ] as const
+      ).map(([id, stub]) => ({
+        find: new RegExp(`^${id}$`),
+        replacement: path.resolve(here, 'src/lib/testing/__mocks__', stub)
+      }))
     ]
   },
   test: {
