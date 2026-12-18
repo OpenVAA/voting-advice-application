@@ -138,7 +138,7 @@ export function serverVerdicts(rows: ReadonlyArray<PlanningRow>, input: PlanQues
 }
 
 /**
- * The categories the import creates because a question names one the project and the file lack (IO-05, D-11): one draft row per id, in the order the questions first name them, each with only its external id and status until the order keys are assigned. Each naming question gets the notice `autoCategory` with the closest stored external id, or `autoCategoryNoMatch`.
+ * The categories the import creates because a question names one the project and the file lack: one draft row per id, in the order the questions first name them, each with only its external id and status until the order keys are assigned. Each naming question gets the notice `autoCategory` with the closest stored external id, or `autoCategoryNoMatch`.
  * @param rows - The planning rows of the file.
  * @param input - The planner's input.
  * @returns The rows of the created categories.
@@ -182,7 +182,7 @@ export function autoCategories(rows: ReadonlyArray<PlanningRow>, input: PlanQues
 }
 
 /**
- * The status of every row (D-01, D-02, D-03, D-05).
+ * The status of every row.
  *
  * - An update keeps its stored status; a `draft` cell that differs is the notice `draftIgnored`.
  * - A new question or category is a draft unless its cell says `false` (the notice `newDraftDefault` when the cell is empty). `false` publishes it only when it passes the readiness checks of publishing, a category's over the questions in it after the import; otherwise the row is the error `not_ready` with the reasons, never a draft instead. A published new question gets `newPublished`, saying whether voters see it at once or once its category is published; a published new category `categoryPublishes` with the number of questions it makes public.
@@ -327,7 +327,7 @@ function readinessItem(item: Item): Pick<AdminQuestionRow, 'name' | 'short_name'
 }
 
 /**
- * The order keys of new rows (D-04). A given `sort_order` is written as given, and an update without one keeps its key. A new category without one goes after the last category, a new question without one last in its category, several in file order, through `keyBetween` over the keys after the import; with the notice `sortOrderAppendedCategory` or `sortOrderAppended`. Auto-created categories come after the file's. When no key fits after the last one, the row is the error `invalid_number` at `sort_order`.
+ * The order keys of new rows. A given `sort_order` is written as given, and an update without one keeps its key. A new category without one goes after the last category, a new question without one last in its category, several in file order, through `keyBetween` over the keys after the import; with the notice `sortOrderAppendedCategory` or `sortOrderAppended`. Auto-created categories come after the file's. When no key fits after the last one, the row is the error `invalid_number` at `sort_order`.
  * @param rows - The planning rows, auto-created categories included.
  * @param input - The planner's input.
  */
@@ -389,7 +389,7 @@ function maxKey(keys: ReadonlyArray<unknown>): number | undefined {
 }
 
 /**
- * The notices of a row's cells (D-06): `emptyOverStored` for each empty cell over a non-empty stored value the clear token could remove, with the token, and `digitsId` for a new external id of digits only that a stored one equals apart from leading zeros.
+ * The notices of a row's cells: `emptyOverStored` for each empty cell over a non-empty stored value the clear token could remove, with the token, and `digitsId` for a new external id of digits only that a stored one equals apart from leading zeros.
  * @param rows - The planning rows.
  * @param input - The planner's input.
  */
@@ -446,7 +446,7 @@ function emptyOverStored(
 }
 
 /**
- * The acknowledgement an update of an answered question needs (D-07): the editor's semantic diff between the stored row and the merged question, filled-in translations not counting, and the answer counts. A question whose answers could not be counted asks too. A row with an error never asks.
+ * The acknowledgement an update of an answered question needs: the editor's semantic diff between the stored row and the merged question, filled-in translations not counting, and the answer counts. A question whose answers could not be counted asks too. A row with an error never asks.
  * @param rows - The planning rows.
  * @param input - The planner's input, with the counts.
  */
