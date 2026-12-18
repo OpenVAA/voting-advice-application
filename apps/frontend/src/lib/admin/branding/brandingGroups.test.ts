@@ -9,6 +9,9 @@ describe('groupOfMember', () => {
     expect(groupOfMember('favicon')).toBe('images');
     expect(groupOfMember('poster')).toBe('images');
     expect(groupOfMember('contestantPoster')).toBe('images');
+    expect(groupOfMember('adminPoster')).toBe('images');
+    expect(groupOfMember('shareImage')).toBe('images');
+    expect(groupOfMember('partnerLogos')).toBe('partnerLogos');
   });
 
   test('a member outside branding belongs to no group', () => {
@@ -40,5 +43,16 @@ describe('issuesOutsideGroup', () => {
 describe('IMAGE_SLOTS', () => {
   test('are the members of the images group', () => {
     expect([...IMAGE_SLOTS]).toEqual([...BRANDING_GROUPS.images]);
+  });
+
+  test('are the six image members in the editor\'s order', () => {
+    expect([...IMAGE_SLOTS]).toEqual([
+      'publisherLogo',
+      'favicon',
+      'poster',
+      'contestantPoster',
+      'adminPoster',
+      'shareImage'
+    ]);
   });
 });

@@ -13,6 +13,8 @@ import {
   describeFontUpload,
   detectFileType,
   IMAGE_SLOT_RULES,
+  PARTNER_LOGO_FORM_MAX_BYTES,
+  PARTNER_LOGO_RULES,
   referencedBrandingPaths
 } from './brandingUpload';
 import type { StoredCustomization } from '@openvaa/app-shared';
@@ -150,6 +152,44 @@ describe('checkImageUpload', () => {
       type: 'refused',
       reason: 'svgUnsafe'
     });
+  });
+
+  test('a share image takes a png or a jpeg up to 2 MiB and refuses webp and svg', () => {
+    expect(checkImageUpload('shareImage', { name: 's.webp', bytes: WEBP })).toEqual({
+      type: 'refused',
+      reason: 'fileType'
+    });
+    expect(checkImageUpload('shareImage', { name: 's.svg', bytes: LOGO_SVG })).toEqual({
+      type: 'refused',
+      reason: 'fileType'
+    });
+    expect(checkImageUpload('shareImage', { name: 's.png', bytes: padded(PNG, 2.5 * MIB) })).toEqual({
+      type: 'refused',
+      reason: 'fileSize'
+    });
+    expect(checkImageUpload('shareImage', { name: 's.jpg', bytes: padded(JPEG, 100 * 1000) }).type).toBe('ok');
+    expect(checkImageUpload('shareImage', { name: 's.png', bytes: asset('share.png') }).type).toBe('ok');
+  });
+
+  test('an admin poster takes the posters\' types and limit', () => {
+    expect(IMAGE_SLOT_RULES.adminPoster).toEqual(IMAGE_SLOT_RULES.poster);
+    expect(checkImageUpload('adminPoster', { name: 'p.svg', bytes: LOGO_SVG })).toEqual({
+      type: 'refused',
+      reason: 'fileType'
+    });
+  });
+
+  test('a partner logo takes rasters up to 512 KiB and a sanitised svg up to 128 KiB', () => {
+    expect(PARTNER_LOGO_RULES).toEqual({ png: 512 * KIB, jpeg: 512 * KIB, webp: 512 * KIB, svg: 128 * KIB });
+    expect(checkImageUpload('partnerLogo', { name: 'p.png', bytes: padded(PNG, 600 * KIB) })).toEqual({
+      type: 'refused',
+      reason: 'fileSize'
+    });
+    const svg = new TextEncoder().encode(
+      `<svg xmlns="http://www.w3.org/2000/svg"><desc>${'x'.repeat(50 * KIB)}</desc><rect width="1" height="1"/></svg>`
+    );
+    expect(checkImageUpload('partnerLogo', { name: 'p.svg', bytes: svg })).toMatchObject({ type: 'ok', ext: 'svg' });
+    expect(checkImageUpload('partnerLogo', { name: 'p.svg', bytes: asset('partner-a.svg') }).type).toBe('ok');
   });
 
   test('the rules accept svg for the logo and the favicon only', () => {
@@ -296,6 +336,29 @@ describe('referencedBrandingPaths', () => {
     expect(referencedBrandingPaths({}, PROJECT_ID).size).toBe(0);
   });
 
+  test('lists every partner logo path: light, dark and each locale\'s light and dark', () => {
+    const withPartners = {
+      partnerLogos: [
+        {
+          id: '3f1c9a52-0000-4000-8000-000000009c01',
+          path: `${prefix}/p1.svg`,
+          pathDark: `${prefix}/p1d.svg`,
+          byLocale: { fi: { path: `${prefix}/p1fi.png`, pathDark: `${prefix}/p1fid.png` } }
+        },
+        {
+          id: '8b2d4e6f-0000-4000-8000-000000003f02',
+          path: `${prefix}/p2.png`,
+          byLocale: { sv: { path: `${OTHER_PROJECT_ID}/project/branding/x.png` } }
+        }
+      ]
+    };
+    expect([...referencedBrandingPaths(withPartners, PROJECT_ID)].sort()).toEqual(
+      ['p1.svg', 'p1d.svg', 'p1fi.png', 'p1fid.png', 'p2.png'].map((name) => `${prefix}/${name}`)
+    );
+    expect(referencedBrandingPaths({ partnerLogos: 'oops' }, PROJECT_ID).size).toBe(0);
+    expect(referencedBrandingPaths({ partnerLogos: [null, { byLocale: 'x' }] }, PROJECT_ID).size).toBe(0);
+  });
+
   test('reads the string paths of a row out of shape and ignores what is not a path', () => {
     const stored: Record<string, unknown> = {
       publisherLogo: { path: `${prefix}/a.svg`, width: 'wide' },
@@ -313,5 +376,11 @@ describe('referencedBrandingPaths', () => {
 describe('BRANDING_FORM_MAX_BYTES', () => {
   test('fits four font faces or a light and a dark poster, plus a 256 KiB margin', () => {
     expect(BRANDING_FORM_MAX_BYTES).toBe(Math.max(4 * WOFF2_MAX_BYTES, 2 * IMAGE_SLOT_RULES.poster.png!) + 256 * KIB);
+  });
+});
+
+describe('PARTNER_LOGO_FORM_MAX_BYTES', () => {
+  test('fits sixteen partner logo files plus a 256 KiB margin', () => {
+    expect(PARTNER_LOGO_FORM_MAX_BYTES).toBe(16 * PARTNER_LOGO_RULES.png! + 256 * KIB);
   });
 });

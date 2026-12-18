@@ -55,6 +55,20 @@ const IMAGES = {
   poster: { path: branding('c1'), pathDark: branding('c2'), alt: { en: 'Poster', fi: 'Juliste' } },
   contestantPoster: { path: branding('d1') }
 };
+const PARTNER_A = '3f1c9a52-0000-4000-8000-000000009c01';
+const PARTNER_B = '8b2d4e6f-0000-4000-8000-000000003f02';
+const PARTNERS = [
+  {
+    id: PARTNER_A,
+    path: branding('p1', 'svg'),
+    pathDark: branding('p2', 'svg'),
+    byLocale: { fi: { path: branding('p3'), pathDark: branding('p4') } },
+    alt: { en: 'Partner A' },
+    href: 'https://example.org/a'
+  },
+  { id: PARTNER_B, path: branding('p5') }
+];
+const PARTNER_PATHS = [branding('p1', 'svg'), branding('p2', 'svg'), branding('p3'), branding('p4'), branding('p5')];
 const IMAGE_PATHS = [
   branding('a1', 'svg'),
   branding('a2', 'svg'),
@@ -133,9 +147,12 @@ describe('loadBranding', () => {
         publisherLogo: { url: null, urlDark: null, alt: null },
         favicon: { url: null, urlDark: null, alt: null },
         poster: { url: null, urlDark: null, alt: null },
-        contestantPoster: { url: null, urlDark: null, alt: null }
+        contestantPoster: { url: null, urlDark: null, alt: null },
+        adminPoster: { url: null, urlDark: null, alt: null },
+        shareImage: { url: null, urlDark: null, alt: null }
       },
-      customized: { colours: false, font: false, images: false },
+      partnerLogos: [],
+      customized: { colours: false, font: false, images: false, partnerLogos: false },
       invalidMembers: []
     });
   });
@@ -157,8 +174,40 @@ describe('loadBranding', () => {
       urlDark: url(branding('c2')),
       alt: { en: 'Poster', fi: 'Juliste' }
     });
-    expect(data.customized).toEqual({ colours: true, font: true, images: true });
+    expect(data.customized).toEqual({ colours: true, font: true, images: true, partnerLogos: false });
     expect(data.invalidMembers).toEqual([]);
+  });
+
+  it('answers the admin poster, the share image and the partner logos with their URLs', async () => {
+    const writer = fakeWriter({
+      adminPoster: { path: branding('e1'), alt: { en: 'Admin' } },
+      shareImage: { path: branding('e2'), alt: { fi: 'Jako' } },
+      partnerLogos: PARTNERS
+    });
+    const data = await loadBranding({ writer, supabaseUrl: SUPABASE_URL });
+    if (!data.mayEdit || data.loadFailed) throw new Error('expected a loaded page');
+    expect(data.images.adminPoster).toEqual({ url: url(branding('e1')), urlDark: null, alt: { en: 'Admin' } });
+    expect(data.images.shareImage).toEqual({ url: url(branding('e2')), urlDark: null, alt: { fi: 'Jako' } });
+    expect(data.partnerLogos).toEqual([
+      {
+        id: PARTNER_A,
+        url: url(branding('p1', 'svg')),
+        urlDark: url(branding('p2', 'svg')),
+        byLocale: { fi: { url: url(branding('p3')), urlDark: url(branding('p4')) } },
+        alt: { en: 'Partner A' },
+        href: 'https://example.org/a'
+      },
+      { id: PARTNER_B, url: url(branding('p5')), urlDark: null, byLocale: {}, alt: null, href: null }
+    ]);
+    expect(data.customized).toEqual({ colours: false, font: false, images: true, partnerLogos: true });
+  });
+
+  it('shows an invalid partner logo list as empty and names it', async () => {
+    const writer = fakeWriter({ partnerLogos: [{ id: 'x', path: 7 }] });
+    const data = await loadBranding({ writer, supabaseUrl: SUPABASE_URL });
+    if (!data.mayEdit || data.loadFailed) throw new Error('expected a loaded page');
+    expect(data.partnerLogos).toEqual([]);
+    expect(data.invalidMembers.map(({ path }) => path.split('.')[0])).toContain('partnerLogos');
   });
 
   it('answers a stylesheet font with its URL', async () => {
@@ -181,6 +230,14 @@ describe('loadBranding', () => {
 });
 
 describe('saveColours', () => {
+  it('keeps the partner logos and removes none of their files', async () => {
+    const writer = fakeWriter({ partnerLogos: PARTNERS });
+    const result = await saveColours({ writer, projectId: PROJECT, form: formOf(colourFields()) });
+    expect(result).toMatchObject({ ok: true });
+    expect(writer.saveBranding).toHaveBeenCalledWith({ partnerLogos: PARTNERS, theme: { light: LIGHT } }, VERSION);
+    expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
+  });
+
   it('merges the theme into the stored row, keeping the other members, and saves at the posted version', async () => {
     const writer = fakeWriter({ translationOverrides: OVERRIDES, contestantAppFAQ: FAQ });
     const result = await saveColours({ writer, projectId: PROJECT, form: formOf(colourFields()) });
@@ -326,6 +383,26 @@ describe('reset', () => {
     });
     expect(result).toEqual({ ok: false, status: 409, data: { type: 'changed' } });
     expect(writer.removeBrandingObjects).not.toHaveBeenCalled();
+  });
+
+  it('removes the partner logos and, once saved, every partner file', async () => {
+    const writer = fakeWriter({ ...IMAGES, partnerLogos: PARTNERS });
+    const result = await reset({
+      writer,
+      projectId: PROJECT,
+      form: formOf({ group: 'partnerLogos', expectedVersion: VERSION })
+    });
+    expect(result).toEqual({ ok: true, data: { type: 'saved', notice: 'resetPartnerLogos', version: NEW_VERSION } });
+    expect(writer.saveBranding).toHaveBeenCalledWith({ ...IMAGES }, VERSION);
+    expect([...writer.removeBrandingObjects.mock.calls[0][0]].sort()).toEqual([...PARTNER_PATHS].sort());
+  });
+
+  it('keeps every partner file when another group is reset', async () => {
+    const writer = fakeWriter({ ...IMAGES, partnerLogos: PARTNERS });
+    await reset({ writer, projectId: PROJECT, form: formOf({ group: 'images', expectedVersion: VERSION }) });
+    expect(writer.saveBranding).toHaveBeenCalledWith({ partnerLogos: PARTNERS }, VERSION);
+    const removed = writer.removeBrandingObjects.mock.calls.flatMap(([paths]) => [...paths]);
+    expect(removed.filter((path) => PARTNER_PATHS.includes(path))).toEqual([]);
   });
 
   it('refuses an unknown group', async () => {
@@ -553,6 +630,53 @@ describe('saveImage', () => {
       poster: { path, pathDark: branding('c2'), alt: { en: 'A', sv: 'C' } }
     });
     expect(removedPaths(writer)).toEqual([branding('c1')]);
+  });
+
+  it('stores an admin poster with its light and dark files and its alt text per locale', async () => {
+    const writer = fakeWriter({});
+    const result = await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({
+        expectedVersion: VERSION,
+        slot: 'adminPoster',
+        light: fileOf('admin-poster.png'),
+        dark: fileOf('admin-poster-dark.png'),
+        'alt.en': 'Admin',
+        'alt.fi': 'Ylläpito'
+      })
+    });
+    expect(result).toMatchObject({ ok: true, data: { notice: 'imageSaved' } });
+    const [path, pathDark] = uploadedPaths(writer);
+    expect(saved(writer)).toEqual({ adminPoster: { path, pathDark, alt: { en: 'Admin', fi: 'Ylläpito' } } });
+  });
+
+  it('stores a share image with its alt text per locale', async () => {
+    const writer = fakeWriter({});
+    const result = await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'shareImage', light: fileOf('share.png'), 'alt.en': 'Share' })
+    });
+    expect(result).toMatchObject({ ok: true });
+    const [path] = uploadedPaths(writer);
+    expect(saved(writer)).toEqual({ shareImage: { path, alt: { en: 'Share' } } });
+  });
+
+  it('refuses a WebP share image as a file type the slot does not accept, and uploads nothing', async () => {
+    const writer = fakeWriter({});
+    const webp = String.fromCharCode(...[...'RIFF'].map((c) => c.charCodeAt(0)), 0x24, 0, 0, 0) + 'WEBPVP8 ';
+    const result = await saveImage({
+      writer,
+      projectId: PROJECT,
+      form: multipart({ expectedVersion: VERSION, slot: 'shareImage', light: fileOf('share.webp', webp) })
+    });
+    expect(result).toEqual({
+      ok: false,
+      status: 400,
+      data: { type: 'file', reason: 'fileType', file: 'light', slot: 'shareImage' }
+    });
+    expect(writer.uploadBrandingObject).not.toHaveBeenCalled();
   });
 
   it('saves the alt text alone and keeps the stored files', async () => {
