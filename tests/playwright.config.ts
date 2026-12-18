@@ -1272,6 +1272,36 @@ const EDGE_HOST_MODE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_EDGE_HOST
     ]
   : [];
 
+/**
+ * DOWNSTREAM-FIXTURE GUARD.
+ *
+ * `PLAYWRIGHT_DOWNSTREAM_FIXTURE` makes the wrapper serve the in-repository downstream fixture as the app's overlay, which adds an Admin navigation entry, a project selection and messages no other spec expects. So when it is set, the command line must name its projects, and none of them by a wildcard; otherwise the run stops here, before any spec, by name. In the runner only, as for the guards above.
+ */
+if (process.env.PLAYWRIGHT_DOWNSTREAM_FIXTURE && process.env.TEST_WORKER_INDEX === undefined) {
+  const projects = projectArguments(process.argv);
+  if (projects.length === 0 || projects.some((name) => name.includes('*'))) {
+    throw new Error(
+      'PLAYWRIGHT_DOWNSTREAM_FIXTURE is set, but the command line does not name its projects ' +
+        `(--project: [${projects.join(', ')}]). With it the app serves the downstream fixture as its overlay, ` +
+        'which no other spec expects, so it may run only as `--project scratch-downstream-fixture`. Unset the variable for any other run.'
+    );
+  }
+}
+
+// scratch-downstream-fixture — OPT-IN (PLAYWRIGHT_DOWNSTREAM_FIXTURE), and refused without `--project` by the guard above. A scratch project outside the canonical suite until it joins it at milestone close (see phase 274): it is listed in no inventory and in no expected-count file, and the default run never collects it. It drives the downstream fixture's Admin page as an admin of its own, so it depends on `data-setup-base` alone and starts with an empty stored session. Its first test fails by name when the served app does not carry the fixture.
+const SCRATCH_DOWNSTREAM_FIXTURE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_DOWNSTREAM_FIXTURE
+  ? [
+      {
+        name: 'scratch-downstream-fixture',
+        testDir: './tests/specs/_scratch',
+        testMatch: /downstream-fixture\.scratch\.spec\.ts$/,
+        fullyParallel: false,
+        use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
+        dependencies: ['data-setup-base']
+      }
+    ]
+  : [];
+
 // Standalone analytics — OPT-IN (PLAYWRIGHT_ANALYTICS_STANDALONE), and refused without `--project` by the guard above.
 //
 // A short stand-alone form of the tail of the perm chain: the same dataset, the four spec files the `voter-prefs-tracking` project runs (the tracking spec, the analytics privacy journey, the Global Privacy Control spec and the Contestant terms-tracking spec) and the spec of `voter-research-hooks`, behind a setup that depends on nothing. The project `analytics-consent-free` runs the two consent-free specs behind the same setup. The research-hooks specs write the settings row the other files read, so each project runs one test at a time. A single-project run therefore seeds one dataset and runs its spec files instead of pulling the whole perm chain, which is what makes it usable for a run repeated until it is understood, and for a run with the dev server in another consent mode.
@@ -1528,6 +1558,7 @@ export default defineConfig({
     ...CLOSED_PROJECT_TRIO,
     LOCALE_SUBSET_PROJECT,
     ...ANALYTICS_STANDALONE_PROJECTS,
-    ...EDGE_HOST_MODE_PROJECTS
+    ...EDGE_HOST_MODE_PROJECTS,
+    ...SCRATCH_DOWNSTREAM_FIXTURE_PROJECTS
   ]
 });

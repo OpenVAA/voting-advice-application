@@ -24,6 +24,8 @@
 #
 # PLAYWRIGHT_EDGE_HOST_MODE (environment, OPT-IN). Set, the run serves the Edge Functions in host mode: the Edge file also carries PROJECT_RESOLUTION=host, ADMIN_ORIGIN=http://admin.localhost:$FRONTEND_PORT and the template's MAIL_REPLY_TO line, and the Playwright config collects the `edge-host-mode` project, which it refuses to run without --project. The links of such a run start with http://<label>.localhost:5173 and http://admin.localhost:5173, which the local redirect entries admit on port 5173 only, so the wrapper refuses the variable with any other FRONTEND_PORT as a usage error, before anything is created or started. The opt-in run installs the test-only definer helper public.test_project_primary_host_set from apps/supabase/supabase/tests/fixtures/edge-host-mode.psql after the link-request witness and drops it in its teardown, before the stack is restored; every other run drops it after the witness, in case an earlier opt-in run left it. Both write their output to edge-host-mode.log. Recorded in env-posture.txt as edge_mode=host (edge_mode=single without the variable). The specs of every run receive the function server's log path in E2E_EDGE_LOG.
 #
+# PLAYWRIGHT_DOWNSTREAM_FIXTURE (environment, OPT-IN). Set, the dev server is started with OPENVAA_INSTANCE_DIR naming tests/downstream-fixture/instance, so the app serves the in-repository downstream fixture as its overlay (its Admin page, navigation entry, project selection, messages and asset), and the Playwright config collects the scratch project `scratch-downstream-fixture`, which it refuses to run without --project. Only the dev server's process gets the variable; without PLAYWRIGHT_DOWNSTREAM_FIXTURE the dev server is started with OPENVAA_INSTANCE_DIR unset, so it serves the repository's own instance/. Refused together with PLAYWRIGHT_EDGE_HOST_MODE as a usage error, before anything is created or started. Recorded in env-posture.txt as instance=fixture (instance=repo without the variable).
+#
 #   --self-test        Instead of an E2E run, exercise the host-suspend heartbeat on its own, in a scratch directory: it must stay silent on an awake host under CPU load, and under a hold shorter than its threshold, and it must end the run as void when it is held with SIGSTOP for longer than the threshold. Then the key server's bind decision: the loopback on macOS, the address a stubbed lookup answers on Linux, and a refusal on Linux when the lookup answers no address or the unspecified one. Needs no database, no dev server and no --run-dir. HEARTBEAT_SELF_TEST_AWAKE_S (default 15) is the length of the loaded leg and HEARTBEAT_SELF_TEST_BUSY_LOOPS (default: one per CPU) the number of busy loops it runs; the leg prints the distribution of the wake-up lateness it observed, which is the measurement the threshold rests on.
 #
 # Prerequisites:
@@ -123,6 +125,9 @@ SELF_TEST=false
 EDGE_HOST_MODE=false
 if [ -n "${PLAYWRIGHT_EDGE_HOST_MODE:-}" ]; then EDGE_HOST_MODE=true; fi
 EDGE_HELPER_INSTALLED=false
+# Whether the dev server serves the downstream fixture as its overlay (PLAYWRIGHT_DOWNSTREAM_FIXTURE).
+DOWNSTREAM_FIXTURE=false
+if [ -n "${PLAYWRIGHT_DOWNSTREAM_FIXTURE:-}" ]; then DOWNSTREAM_FIXTURE=true; fi
 DEV_PID=""
 HEARTBEAT_PID=""
 HOST_STATE_PID=""
@@ -816,6 +821,12 @@ if [ "$EDGE_HOST_MODE" = true ] && [ "$FRONTEND_PORT" != 5173 ]; then
   exit 2
 fi
 
+# The two opt-in runs are each a single-project run of their own and are never combined; refused before anything is created or started.
+if [ "$DOWNSTREAM_FIXTURE" = true ] && [ "$EDGE_HOST_MODE" = true ]; then
+  echo "e2e-run.sh: PLAYWRIGHT_DOWNSTREAM_FIXTURE and PLAYWRIGHT_EDGE_HOST_MODE cannot be set together: each opt-in run is its own single-project run" >&2
+  exit 2
+fi
+
 # Resolve a relative --run-dir against the REPO ROOT (not $PWD) so the script is cwd-independent for relative and absolute paths alike.
 case "$RUN_DIR" in
   /*) : ;;
@@ -1364,6 +1375,7 @@ HOST_AT_START="$(host_snapshot start)"
   if [ "$RESTORE" = true ]; then echo "restore=on"; else echo "restore=skipped"; fi
   echo "no_deps=$( [ "$NO_DEPS" = true ] && echo 1 || echo 0 )"
   echo "edge_mode=$( [ "$EDGE_HOST_MODE" = true ] && echo host || echo single )"
+  echo "instance=$( [ "$DOWNSTREAM_FIXTURE" = true ] && echo fixture || echo repo )"
   echo "expected_retries=0"
   echo "expected_workers=$(expected_workers)"
   echo "heartbeat_interval_s=$HEARTBEAT_INTERVAL_S"
@@ -1556,6 +1568,11 @@ set -m # job control: the background job gets its own process group, so the trap
   # shellcheck source=/dev/null
   . "$IDP_DIR/frontend.env"
   export NODE_EXTRA_CA_CERTS="$MOCK_CERT"
+  if [ "$DOWNSTREAM_FIXTURE" = true ]; then
+    export OPENVAA_INSTANCE_DIR="$REPO_ROOT/tests/downstream-fixture/instance"
+  else
+    unset OPENVAA_INSTANCE_DIR
+  fi
   if [ "$VITE_DEBUG" = true ]; then
     export DEBUG='vite:time,vite:deps'
   fi
