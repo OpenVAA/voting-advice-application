@@ -300,7 +300,7 @@ Plans:
 - [x] 223-07-PLAN.md — Admin App login uses the admin poster pair; login mount tests
 
 **Wave 4**
-- [ ] 223-06-PLAN.md — `PartnerLogoStrip` on the front page (locale replacement, alt, safe links)
+- [x] 223-06-PLAN.md — `PartnerLogoStrip` on the front page (locale replacement, alt, safe links)
 
 **Wave 5**
 - [ ] 223-09-PLAN.md — server-rendered Open Graph and Twitter tags on every voter page; share image fallback chain
@@ -404,7 +404,7 @@ Plans:
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 13/13 | Complete | 2026-12-16 |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
 | 222. App-Rendered Captions | v2.20 | 16/16 | Complete | 2026-12-18 |
-| 223. Front Pages and Sharing | v2.20 | 7/15 | In progress | - |
+| 223. Front Pages and Sharing | v2.20 | 8/15 | In progress | - |
 | 224. Content Pages | v2.20 | 0/TBD | Not started | - |
 | 225. Question Weights | v2.20 | 0/TBD | Not started | - |
 | 226. Live Top Results | v2.20 | 0/TBD | Not started | - |
