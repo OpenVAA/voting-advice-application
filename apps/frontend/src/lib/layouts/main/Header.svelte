@@ -2,7 +2,7 @@
 
 # Header component
 
-Defines the global app header.
+Defines the global app header. When the actions need the room, the logo shrinks, keeping its proportions, so the header never grows wider than the viewport.
 
 ### Dynamic component
 
@@ -77,9 +77,9 @@ Accesses `AppContext` and renders the static `Banner` component with the actions
       aria-controls={menuId}
       aria-label={t('common.openMenu')}
       disabled={navigationSettings.current.hide}
-      class="btn btn-ghost gap-md text-neutral flex cursor-pointer items-center">
+      class="btn btn-ghost gap-md text-neutral flex min-w-0 shrink cursor-pointer items-center">
       <Icon name="menu" class={navigationSettings.current.hide ? 'hidden' : undefined} />
-      <AppLogo inverse={false} aria-hidden="true" />
+      <AppLogo inverse={false} aria-hidden="true" class="min-w-0" />
     </button>
     <Banner {actions} />
   </div>

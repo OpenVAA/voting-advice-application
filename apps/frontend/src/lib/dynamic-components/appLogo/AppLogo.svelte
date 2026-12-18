@@ -64,15 +64,20 @@ The logo is the backend's publisher logo when one is set, otherwise `staticSetti
 
 <div {...concatClass(restProps, classes)}>
   {#if logoSrc && logoSrcDark}
-    <picture>
+    <picture class="block h-full">
       <source media={darkFileMedia} srcset={logoSrcDark} />
-      <img src={logoSrc} alt={effectiveAlt ?? ''} class="h-full" />
+      <img src={logoSrc} alt={effectiveAlt ?? ''} class="h-full max-w-full object-contain object-left" />
     </picture>
   {:else if logoSrc}
-    <img src={logoSrc} alt={effectiveAlt ?? ''} class="h-full" />
+    <img src={logoSrc} alt={effectiveAlt ?? ''} class="h-full max-w-full object-contain object-left" />
   {:else}
     {#await import('#lib/components/openVAALogo/index.ts') then { OpenVAALogo }}
-      <OpenVAALogo title={effectiveAlt ?? t('common.openVAA')} {size} color={inverse ? 'primary-content' : 'neutral'} />
+      <OpenVAALogo
+        title={effectiveAlt ?? t('common.openVAA')}
+        {size}
+        class="max-w-full"
+        preserveAspectRatio="xMinYMid meet"
+        color={inverse ? 'primary-content' : 'neutral'} />
     {/await}
   {/if}
 </div>
