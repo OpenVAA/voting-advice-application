@@ -44,7 +44,7 @@ The operator re-walked on the iPhone after the macOS fixes and found I1-I4; thos
 | CI 50254231058 (`-14`) | 85c3871da6 | all twelve jobs success; webkit-video 594, e2e-tests 1111 + 7 |
 | 222-15-wk-iphone-4 | 88ed88e421 | macOS WebKit 594 passed |
 
-Against 220-full-3 (1085): +25 here (perm-question-video and voter-prefs-tracking growth over the phase, plus the icon-centring test). 88ed88e421 changes only the perm-question-video spec, whose Chromium and WebKit projects each passed 37 of 37 in 222-15-wk-iphone-4.
+Against 220-full-3 (1085): +26 at head, of which +19 is this phase (all in perm-question-video, 18 -> 37: plans 07 +2, 08 +4, 10 +5, 11 +3, 12 +4, 15 +1; voter-prefs-tracking stays 26) and +7 came with the akita-ship-wip base in the restack (see 222-VERIFICATION.md). 88ed88e421 changes only the perm-question-video spec, whose Chromium and WebKit projects each passed 37 of 37 in 222-15-wk-iphone-4.
 
 ## Follow-ups
 

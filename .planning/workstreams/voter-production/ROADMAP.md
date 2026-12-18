@@ -19,7 +19,7 @@ This file is the roadmap of the `voter-production` workstream (branch `feat/vote
 - [x] **Phase 219: Runtime Per-Project Branding** - A project's colours, uploaded fonts, logos, favicon and posters reach the first server-rendered paint, with safe fallback and a branded E2E dataset
 - [x] **Phase 220: Admin Branding Editor and Branded Account Mail** - An administrator edits the project's branding in the Admin App, and account-access mails carry it
 - [x] **Phase 221: Video Audit and Player Rework** - The player is audited, split, sized from the video or its container, and can show a waiting loop with a usable play control
-- [ ] **Phase 222: App-Rendered Captions** - Captions from VTT or SRT per locale, drawn by the app with a remembered user style, walked with keyboard, VoiceOver and touch
+- [x] **Phase 222: App-Rendered Captions** - Captions from VTT or SRT per locale, drawn by the app with a remembered user style, walked with keyboard, VoiceOver and touch
 - [ ] **Phase 223: Front Pages and Sharing** - The Voter, Contestant and Admin front pages are rebuilt on the branding store, and a voter can share the app with per-project Open Graph
 - [ ] **Phase 224: Content Pages** - After a model spike, a project sets the About, Info, Privacy and results-page content per locale, including video blocks
 - [ ] **Phase 225: Question Weights** - Voters weight opinion questions 0.5/1/2, and the weights move overall and category match scores
@@ -265,10 +265,10 @@ Plans:
 - [x] 222-14-PLAN.md — video content docs (formats, `noSpeech`, WCAG 1.2.5), component docs, iPhone checklist, audit closure, bundle weight
 
 **Wave 13**
-- [ ] 222-15-PLAN.md — operator's macOS VoiceOver walk and real-iPhone pass; every finding fixed
+- [x] 222-15-PLAN.md — operator's macOS VoiceOver walk and real-iPhone pass; every finding fixed
 
 **Wave 14**
-- [ ] 222-16-PLAN.md — re-check of fixed device findings, the phase's full E2E run against `220-full-3`, CI `webkit-video` evidence
+- [x] 222-16-PLAN.md — re-check of fixed device findings, the phase's full E2E run against `220-full-3`, CI `webkit-video` evidence
 
 **UI hint**: yes
 
@@ -368,7 +368,7 @@ Plans:
 | 219. Runtime Per-Project Branding | v2.20 | 10/10 | Complete | 2026-12-14 |
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 13/13 | Complete | 2026-12-16 |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
-| 222. App-Rendered Captions | v2.20 | 14/16 | In Progress | - |
+| 222. App-Rendered Captions | v2.20 | 16/16 | Complete | 2026-12-18 |
 | 223. Front Pages and Sharing | v2.20 | 0/TBD | Not started | - |
 | 224. Content Pages | v2.20 | 0/TBD | Not started | - |
 | 225. Question Weights | v2.20 | 0/TBD | Not started | - |
