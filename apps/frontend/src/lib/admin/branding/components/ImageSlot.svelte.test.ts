@@ -202,6 +202,28 @@ describe('a front page image slot', () => {
   });
 });
 
+describe('the admin poster and the share image', () => {
+  it.each(['adminPoster', 'shareImage'] as const)(
+    '%s posts the alt text of every supported locale through the multilingual input',
+    async (slot) => {
+      render(slot, { url: LIGHT_URL, urlDark: null, alt: { en: 'Image' } });
+      expect(target.querySelector('[data-testid="branding-image-alt"]')).not.toBeNull();
+      const values = posted();
+      const codes = staticSettings.supportedLocales.map(({ code }) => code);
+      for (const code of codes) expect(Object.hasOwn(values, `alt.${code}`)).toBe(true);
+      expect(values['alt.en']).toBe('Image');
+      expect(values.slot).toBe(slot);
+      await expectNoAxeViolations(target);
+    }
+  );
+
+  it('states the share image with its info line and takes PNG and JPEG only', () => {
+    render('shareImage', EMPTY);
+    expect(textOf(target)).toContain(`${KEY}.slots.shareImageInfo`);
+    expect(fileInput('light').getAttribute('accept')).toBe('image/png,image/jpeg');
+  });
+});
+
 describe('the logo slot', () => {
   it('also takes SVG, has no alt inputs and says what the mail shows', async () => {
     render('publisherLogo', EMPTY);

@@ -4,7 +4,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { IMAGE_SLOT_RULES } from '#lib/server/branding/brandingUpload.ts';
-import { formatSize, IMAGE_SLOT_LIMITS, imageTypes, imageTypesText } from './imageSlotInfo';
+import { formatSize, IMAGE_SLOT_LIMITS, imageTypes, imageTypesText, SLOT_LABELS } from './imageSlotInfo';
+import en from '../../../../../messages/en/adminApp.branding.json';
 import { IMAGE_SLOTS } from '../brandingGroups';
 
 const BYTES = { kilobyte: 1024, megabyte: 1024 * 1024 } as const;
@@ -21,6 +22,27 @@ describe('the image slot limits', () => {
     );
     expect(limits.raster.amount * BYTES[limits.raster.unit]).toBe(rules.png);
     expect(limits.svg ? limits.svgLimit.amount * BYTES[limits.svgLimit.unit] : undefined).toBe(rules.svg);
+  });
+
+  it('states the admin poster like the posters and the share image as PNG or JPEG up to 2 MB', () => {
+    expect(IMAGE_SLOT_LIMITS.adminPoster).toEqual(IMAGE_SLOT_LIMITS.poster);
+    expect(IMAGE_SLOT_LIMITS.shareImage).toEqual({ svg: false, raster: { amount: 2, unit: 'megabyte' } });
+    expect(imageTypes('shareImage').accept).toBe('image/png,image/jpeg');
+    expect(imageTypesText('shareImage', 'en')).toBe('PNG or JPEG');
+    expect(imageTypes('poster').accept).toBe('image/png,image/jpeg,image/webp');
+  });
+
+  it('labels the new slots, the share image with its recommended size', () => {
+    expect(SLOT_LABELS.adminPoster).toEqual({
+      name: 'adminApp.branding.images.slots.adminPoster',
+      info: 'adminApp.branding.images.slots.adminPosterInfo'
+    });
+    expect(SLOT_LABELS.shareImage).toEqual({
+      name: 'adminApp.branding.images.slots.shareImage',
+      info: 'adminApp.branding.images.slots.shareImageInfo'
+    });
+    const slots = en['adminApp.branding'].images.slots as Record<string, string>;
+    expect(slots.shareImageInfo).toContain('1200 × 630');
   });
 
   it('joins the type names and formats sizes in the locale', () => {
