@@ -1,7 +1,7 @@
 /**
  * `StoredCustomizationSchema` — the stored shape of the `app_settings.customization` JSONB column.
  *
- * Covers the `{}` case both the column default and the provider's `PGRST116` branch produce, the measured stored-vs-application divergences, the branding members (`theme`, `font`, `favicon`), and one unknown-key rejection per nesting level: top level, inside an image, inside a `contestantAppFAQ` entry, and inside each branding member.
+ * Covers the `{}` case both the column default and the provider's `PGRST116` branch produce, the measured stored-vs-application divergences, the branding members (`theme`, `font`, `favicon`), the front-page members (`adminPoster`, `shareImage`, `partnerLogos`), and one unknown-key rejection per nesting level: top level, inside an image, inside a `contestantAppFAQ` entry, and inside each branding and front-page member.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -21,6 +21,32 @@ const THEME = {
     'base-100': '#ffffff',
     warning: '#a82525'
   }
+};
+
+const PARTNER_A = '1b4e28ba-2fa1-41d2-883f-0016d3cca427';
+const PARTNER_B = '6fa459ea-ee8a-4ca4-894e-db77e160355e';
+
+const FRONT_PAGE = {
+  adminPoster: {
+    path: `${PROJECT}/project/branding/admin-poster.png`,
+    pathDark: `${PROJECT}/project/branding/admin-poster-dark.png`,
+    alt: { en: 'The admin poster', fi: 'Ylläpidon juliste' }
+  },
+  shareImage: {
+    path: `${PROJECT}/project/branding/share.png`,
+    pathDark: `${PROJECT}/project/branding/share-dark.png`,
+    alt: { en: 'The share image', fi: 'Jakokuva' }
+  },
+  partnerLogos: [
+    {
+      id: PARTNER_A,
+      path: `${PROJECT}/project/branding/eu-en.png`,
+      byLocale: { fi: { path: `${PROJECT}/project/branding/eu-fi.png` } },
+      alt: { en: 'Co-funded by the European Union', fi: 'Euroopan unionin osarahoittama' },
+      href: 'https://european-union.europa.eu/'
+    },
+    { id: PARTNER_B, path: `${PROJECT}/project/branding/partner.svg` }
+  ]
 };
 
 const FONT = {
@@ -129,6 +155,73 @@ describe('StoredCustomizationSchema', () => {
     const result = StoredCustomizationSchema.safeParse({ font: { ...FONT, faces: [FONT.faces[0]] } });
     expect(result.success).toBe(false);
     expect(result.success === false && result.error.issues.map((issue) => issue.path)).toEqual([['font', 'faces']]);
+  });
+
+  it('accepts the admin poster, the share image and two partner logos unchanged', () => {
+    const result = StoredCustomizationSchema.safeParse(FRONT_PAGE);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(FRONT_PAGE);
+  });
+
+  it('accepts a `null` admin poster and share image, as the other posters do', () => {
+    expect(StoredCustomizationSchema.safeParse({ adminPoster: null, shareImage: null }).success).toBe(true);
+  });
+
+  describe('refuses a malformed front-page member', () => {
+    const [logoA, logoB] = FRONT_PAGE.partnerLogos;
+    it.each([
+      [
+        'a plain-string partner logo `alt`',
+        { partnerLogos: [{ ...logoB, alt: 'Partner' }] },
+        ['partnerLogos', 0, 'alt']
+      ],
+      [
+        'a `javascript:` partner logo `href`',
+        { partnerLogos: [{ ...logoB, href: 'javascript:alert(1)' }] },
+        ['partnerLogos', 0, 'href']
+      ],
+      [
+        'a thirteenth partner logo',
+        {
+          partnerLogos: Array.from({ length: 13 }, (_, index) => ({
+            id: `00000000-0000-4000-8000-${index.toString().padStart(12, '0')}`,
+            path: `p${index}.png`
+          }))
+        },
+        ['partnerLogos']
+      ],
+      [
+        'two partner logos with the same id',
+        { partnerLogos: [logoA, { ...logoB, id: PARTNER_A }] },
+        ['partnerLogos', 1, 'id']
+      ],
+      ['a partner logo without `path`', { partnerLogos: [{ id: PARTNER_B }] }, ['partnerLogos', 0, 'path']],
+      ['a partner logo `id` that is not a UUID', { partnerLogos: [{ ...logoB, id: 'eu' }] }, ['partnerLogos', 0, 'id']]
+    ])('%s', (_case, value, path) => {
+      const result = StoredCustomizationSchema.safeParse(value);
+      expect(result.success).toBe(false);
+      expect(result.success === false && result.error.issues.map((issue) => issue.path)).toContainEqual(path);
+    });
+  });
+
+  describe('rejects an unknown key inside each front-page member', () => {
+    const [logoA] = FRONT_PAGE.partnerLogos;
+    it.each([
+      ['adminPoster', { adminPoster: { ...FRONT_PAGE.adminPoster, bogus: 1 } }, ['adminPoster']],
+      ['shareImage', { shareImage: { ...FRONT_PAGE.shareImage, bogus: 1 } }, ['shareImage']],
+      ['a partner logo', { partnerLogos: [{ ...logoA, bogus: 1 }] }, ['partnerLogos', 0]],
+      [
+        'a partner logo `byLocale` image',
+        { partnerLogos: [{ ...logoA, byLocale: { fi: { path: 'a.png', bogus: 1 } } }] },
+        ['partnerLogos', 0, 'byLocale', 'fi']
+      ]
+    ])('inside %s', (_level, value, path) => {
+      const result = StoredCustomizationSchema.safeParse(value);
+      expect(result.success).toBe(false);
+      expect(result.success === false && result.error.issues.map((issue) => issue.message).join('\n')).toMatch(
+        /Unrecognized key/
+      );
+      expect(result.success === false && result.error.issues.map((issue) => issue.path)).toContainEqual(path);
+    });
   });
 
   describe('rejects an unknown key inside each branding member', () => {

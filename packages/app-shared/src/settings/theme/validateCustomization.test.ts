@@ -69,6 +69,19 @@ function refusalOf(value: unknown): CustomizationValidationError {
 }
 
 describe('validateStoredCustomization', () => {
+  it('refuses a partner logo link that is not an http(s) URL, at `partnerLogos.0.href`', () => {
+    const error = refusalOf({
+      partnerLogos: [
+        {
+          id: '1b4e28ba-2fa1-41d2-883f-0016d3cca427',
+          path: `${PROJECT}/project/branding/partner.png`,
+          href: 'javascript:alert(1)'
+        }
+      ]
+    });
+    expect(error.issues.map(({ path }) => path)).toEqual(['partnerLogos.0.href']);
+  });
+
   it('returns a valid branded customization equal to its input', () => {
     expect(validateStoredCustomization(BRANDED)).toEqual(BRANDED);
   });
