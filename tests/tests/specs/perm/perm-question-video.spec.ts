@@ -41,6 +41,7 @@ import path from 'path';
 import { createContestantQuestionsOverviewPage } from '../../fixtures/contestant/contestantQuestionsOverviewPage.fixture';
 import { createVideoReader, serveVideoMedia } from '../../fixtures/shared/video.fixture';
 import { walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
+import { waitForNavigationFocusReset } from '../../helpers';
 import { assertAxeScan } from '../../utils/axeScan';
 import { buildRoute } from '../../utils/buildRoute';
 import { messageOf } from '../../utils/messages';
@@ -80,6 +81,7 @@ test.describe('perm-question-video (voter visibility matrix — unauthenticated)
     // --- q1: video present. ---
     await expect(answerOption).toBeVisible({ timeout: 15_000 });
     await video.expectVideo(true);
+    await waitForNavigationFocusReset(page);
 
     // --- q2: no video. ---
     await pressNext(page);
@@ -248,6 +250,8 @@ async function walkToQuestion(
   await categoryStart.dispatchEvent('click');
   await expect(page).toHaveURL(/\/questions\/[^/]+(\?|$)/, { timeout: 15_000 });
   await expect(answerOption).toBeVisible({ timeout: 15_000 });
+  // The server renders the question with its Next button, which does nothing until the page has hydrated: the start link may have loaded it as a new document.
+  await waitForNavigationFocusReset(page);
   for (let step = 0; step < QUESTION_STEPS[label]; step++) {
     await pressNext(page);
     await expect(answerOption).toBeVisible({ timeout: 15_000 });
