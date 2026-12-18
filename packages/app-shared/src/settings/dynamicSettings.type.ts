@@ -367,7 +367,18 @@ export type DynamicSettings = {
    * The project's public contact. When the project stores an explicit contact, the data provider sets this member per request and its `email` replaces the static `admin.email`; with no explicit contact the member is absent and the static address applies. A project admin who opted in to support-ticket notifications is never placed here.
    */
   admin?: { email: string };
+  /**
+   * The project's settings of a downstream deployment, an object of arbitrary JSON values the downstream alone defines; absent unless stored. Upstream never reads or writes it and passes it through unchanged. It is as public as the rest of the project's settings, which voters read, so it never holds a secret.
+   *
+   * A downstream writes it by updating `app_settings.settings` through the signed-in caller's own client under RLS, which allows the update to a holder of `project.edit_app_settings` (project editors hold it too): read the row's `settings` and `updated_at`, replace only the `ext` member of the value read, and update with a filter on the `updated_at` read, so a concurrent write of another member is never overwritten; zero updated rows means the row changed meanwhile, so read it again and retry.
+   */
+  ext?: Record<string, JsonValue>;
 };
+
+/**
+ * A JSON value, as a JSONB column holds it.
+ */
+export type JsonValue = string | number | boolean | null | Array<JsonValue> | { [key: string]: JsonValue };
 
 /**
  * The values of `matching.organizationMatching`:

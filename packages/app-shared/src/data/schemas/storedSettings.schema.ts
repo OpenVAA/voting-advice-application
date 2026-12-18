@@ -74,7 +74,7 @@ const ServedEntityTypesSchema = z
  *
  * ## Strict at EVERY level
  *
- * Strictness is a PER-OBJECT setting in zod and does not descend. This column nests objects three deep, as at `settings` -> `notifications` -> `contestantApp`, and four deep at `settings` -> `contestantApp` -> `servedEntityTypes` -> `candidate` and where a `results.cardContents` list holds a question object, so a top-level-only strict schema would parse an unknown key at any inner level with SUCCESS and silently strip it. Every object in this schema is therefore its own `z.strictObject`. `storedSettings.schema.test.ts` holds an unknown-key rejection case for the top level and for `notifications`, `notifications.contestantApp`, `analytics`, `mail`, `admin`, `contestantApp`, `contestantApp.servedEntityTypes` and `contestantApp.servedEntityTypes.candidate`.
+ * Strictness is a PER-OBJECT setting in zod and does not descend. This column nests objects three deep, as at `settings` -> `notifications` -> `contestantApp`, and four deep at `settings` -> `contestantApp` -> `servedEntityTypes` -> `candidate` and where a `results.cardContents` list holds a question object, so a top-level-only strict schema would parse an unknown key at any inner level with SUCCESS and silently strip it. Every object in this schema is therefore its own `z.strictObject`. `storedSettings.schema.test.ts` holds an unknown-key rejection case for the top level and for `notifications`, `notifications.contestantApp`, `analytics`, `mail`, `admin`, `contestantApp`, `contestantApp.servedEntityTypes` and `contestantApp.servedEntityTypes.candidate`. The one deliberate exception is `ext`, a downstream's own object of arbitrary JSON, whose inner keys are open; an unknown key beside it at the top level is still refused.
  */
 export const StoredSettingsSchema = z.strictObject({
   survey: z
@@ -210,7 +210,11 @@ export const StoredSettingsSchema = z.strictObject({
     .strictObject({
       email: z.email().optional()
     })
-    .optional()
+    .optional(),
+  /**
+   * `ext` is the member a downstream deployment owns: any JSON object, whose inner keys are the downstream's own and are not checked. Upstream never reads or writes it. It is as public as the rest of the row (voters read it), so it never holds a secret. The write route is the one `DynamicSettings.ext` names. A value that is not an object fails at the path `ext`, and partial preserve drops `ext` alone.
+   */
+  ext: z.record(z.string(), z.json()).optional()
 });
 
 /**
