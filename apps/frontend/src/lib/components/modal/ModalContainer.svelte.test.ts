@@ -260,4 +260,15 @@ describe('ModalContainer — the initial focus', () => {
     await vi.advanceTimersByTimeAsync(500);
     expect(document.activeElement).toBe(second);
   });
+
+  it('leaves no timer pending once it is unmounted while open', () => {
+    vi.useFakeTimers();
+    teardown.push(() => vi.useRealTimers());
+    const pendingBefore = vi.getTimerCount();
+    mountOpen(false, twoRadios);
+    expect(vi.getTimerCount()).toBeGreaterThan(pendingBefore);
+    const unmountModal = teardown.pop()!;
+    unmountModal();
+    expect(vi.getTimerCount()).toBe(pendingBefore);
+  });
 });

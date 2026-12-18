@@ -124,6 +124,7 @@
   function handleClose(noCallbacks?: boolean) {
     modalContainer?.close();
     removeOpenDialog(modalContainer);
+    clearTimeout(initialFocusTimer);
     inTransition = true;
     isOpen = false;
     if (!noCallbacks) onClose?.();
@@ -139,6 +140,11 @@
     } else handleClose();
   }
 
+  /** The pending initial focus of an open, cleared when the modal closes or is destroyed. */
+  let initialFocusTimer: ReturnType<typeof setTimeout> | undefined;
+
+  $effect(() => () => clearTimeout(initialFocusTimer));
+
   function handleOpen(noCallbacks?: boolean) {
     if (modalContainer) {
       modalContainer.showModal();
@@ -148,7 +154,8 @@
     isOpen = true;
     if (!noCallbacks) onOpen?.();
     const focusedOnOpen = document.activeElement;
-    setTimeout(() => {
+    clearTimeout(initialFocusTimer);
+    initialFocusTimer = setTimeout(() => {
       if (!isOpen) return;
       // Keep a focus the user has already moved inside the dialog.
       const focused = document.activeElement;
