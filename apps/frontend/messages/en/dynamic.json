@@ -73,6 +73,8 @@
     },
     "frontPage": {
       "ingress": "With this application you can compare candidates and parties based on their opinions, parties and other data.",
+      "partnerLink": "Partner: {host}",
+      "partnerLogos": "Partners",
       "startButton": "Find the Best Candidates and Parties!"
     },
     "info": {

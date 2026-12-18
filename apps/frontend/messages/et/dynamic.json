@@ -73,6 +73,8 @@
     },
     "frontPage": {
       "ingress": "Valimiskompassi abil saad otsida kandidaate ja erakondi selle järgi, kui palju nad sinuga nõustuvad.",
+      "partnerLink": "Partner: {host}",
+      "partnerLogos": "Partnerid",
       "startButton": "Leia sobivaimad kandidaadid ja erakonnad!"
     },
     "info": {

@@ -73,6 +73,8 @@
     },
     "frontPage": {
       "ingress": "Vaalikoneen avulla voit etsiä ehdokkaita ja puolueita sen mukaan, miten paljon he ovat samaa mieltä kanssasi.",
+      "partnerLink": "Kumppani: {host}",
+      "partnerLogos": "Kumppanit",
       "startButton": "Löydä sopivimmat ehdokkaat ja puolueet!"
     },
     "info": {

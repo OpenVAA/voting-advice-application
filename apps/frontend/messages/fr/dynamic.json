@@ -73,6 +73,8 @@
     },
     "frontPage": {
       "ingress": "Avec cette application, vous pouvez comparer les partis luxebourgeois selon leurs positions politiques.",
+      "partnerLink": "Partenaire : {host}",
+      "partnerLogos": "Partenaires",
       "startButton": "Trouvez les partis qui partagent vos opinions!"
     },
     "info": {

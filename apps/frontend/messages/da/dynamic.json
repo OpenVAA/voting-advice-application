@@ -73,6 +73,8 @@
     },
     "frontPage": {
       "ingress": "Med denne applikation kan du sammenligne kandidater og partier baseret på deres holdninger, partier og andre oplysninger.",
+      "partnerLink": "Partner: {host}",
+      "partnerLogos": "Partnere",
       "startButton": "Find de bedste kandidater og partier!"
     },
     "info": {

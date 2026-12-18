@@ -73,6 +73,8 @@
     },
     "frontPage": {
       "ingress": "Valkompassen ger kandidater och partier poäng efter hur väl de överensstämmer med dina åsikter.",
+      "partnerLink": "Partner: {host}",
+      "partnerLogos": "Partner",
       "startButton": "Börja!"
     },
     "info": {

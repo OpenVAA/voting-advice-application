@@ -154,6 +154,34 @@ type SameAsBaseLocale = {
  * The strings of the locales other than the base locale allowed to equal the base locale's, each pinned to its value. An entry is a string that is the same word in that language, a proper name or an abbreviation written alike; never an untranslated string, which is translated instead. An entry whose key is gone or whose value has changed in either locale fails, so no exemption outlives its reason.
  */
 const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
+  {
+    locale: 'sv',
+    file: 'dynamic.json',
+    key: 'dynamic.frontPage.partnerLink',
+    value: 'Partner: {host}',
+    reason: 'the same word in Swedish'
+  },
+  {
+    locale: 'da',
+    file: 'dynamic.json',
+    key: 'dynamic.frontPage.partnerLink',
+    value: 'Partner: {host}',
+    reason: 'the same word in Danish'
+  },
+  {
+    locale: 'et',
+    file: 'dynamic.json',
+    key: 'dynamic.frontPage.partnerLink',
+    value: 'Partner: {host}',
+    reason: 'the same word in Estonian'
+  },
+  {
+    locale: 'lb',
+    file: 'dynamic.json',
+    key: 'dynamic.frontPage.partnerLink',
+    value: 'Partner: {host}',
+    reason: 'the same word in Luxembourgish'
+  },
   { locale: 'fr', file: 'about.json', key: 'about.source.sitename', value: 'GitHub', reason: 'a proper name' },
   { locale: 'fr', file: 'common.json', key: 'common.openVAA', value: 'OpenVAA', reason: 'a proper name' },
   {

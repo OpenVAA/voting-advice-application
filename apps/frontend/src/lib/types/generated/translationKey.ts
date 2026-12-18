@@ -1218,6 +1218,8 @@ export type TranslationKey =
   | 'dynamic.elections.ingress.singleElection'
   | 'dynamic.error.heroEmoji'
   | 'dynamic.frontPage.ingress'
+  | 'dynamic.frontPage.partnerLink'
+  | 'dynamic.frontPage.partnerLogos'
   | 'dynamic.frontPage.startButton'
   | 'dynamic.info.content'
   | 'dynamic.info.dateInfo'
