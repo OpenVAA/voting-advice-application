@@ -179,7 +179,8 @@ interface Personas {
   noGrant: Persona;
 }
 
-const client = new SupabaseAdminClient();
+/** The service-role client, made in `beforeAll`: its constructor throws when `SUPABASE_URL` is unset, which at module load would fail `playwright test --list`. */
+let client: SupabaseAdminClient;
 const projectId = resolveE2eProjectId();
 let service: SupabaseClient;
 let personas: Personas;
@@ -527,6 +528,7 @@ async function arrangeEveryGroup(): Promise<{
 
 test.describe('perm-branding-editor: the branding editor and the apps on their next load', () => {
   test.beforeAll(async () => {
+    client = new SupabaseAdminClient();
     service = createServiceRoleClient(supabaseUrl(), supabaseSecretKey());
     await removeEverything();
     personas = await createPersonas();

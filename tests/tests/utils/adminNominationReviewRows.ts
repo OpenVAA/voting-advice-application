@@ -22,14 +22,21 @@ class ReviewClient extends SupabaseAdminClient {
   }
 }
 
-/** The spec's service-role client. */
-export const svc = new ReviewClient();
+let reviewClient: ReviewClient | undefined;
+
+/**
+ * The spec's service-role client, made on first use: its constructor throws when `SUPABASE_URL` is unset, which at module load would fail `playwright test --list`.
+ */
+export function svc(): ReviewClient {
+  reviewClient ??= new ReviewClient();
+  return reviewClient;
+}
 
 /** The storage bucket entity images are kept in. */
-const logos = () => svc.raw.storage.from('public-assets');
+const logos = () => svc().raw.storage.from('public-assets');
 
 /** The storage folder of a party's logo. */
-const logoFolder = (partyId: string) => `${svc.project}/organizations/${partyId}`;
+const logoFolder = (partyId: string) => `${svc().project}/organizations/${partyId}`;
 
 /** The data of an answer, or a thrown error naming `what` failed. */
 export function ok<TData = unknown>(answer: { data: unknown; error: { message: string } | null }, what: string): TData {
@@ -39,12 +46,12 @@ export function ok<TData = unknown>(answer: { data: unknown; error: { message: s
 
 /** The rows of a table of the suite's project whose `column` is one of `values`. */
 export function reviewRows(table: string, column: string, values: ReadonlyArray<string>): Promise<Array<Row>> {
-  return readRows(svc, 'adminNominationReview', table, { [column]: { $in: [...values] } });
+  return readRows(svc(), 'adminNominationReview', table, { [column]: { $in: [...values] } });
 }
 
 /** The id of a reserved candidate or of the reserved party. */
 export function entityIdOf(externalId: string): Promise<string> {
-  return svc.entityId({
+  return svc().entityId({
     entityType: externalId === REVIEW_PARTY.externalId ? 'organization' : 'candidate',
     externalId
   });
@@ -61,7 +68,10 @@ export async function nominationOf(key: ReviewCandidateKey): Promise<Row> {
 export async function createdParties(): Promise<
   Array<{ id: string; name: unknown; confirmed: boolean; image: unknown }>
 > {
-  const q = svc.table('organizations').select('id, name, confirmed, image, external_id').eq('project_id', svc.project);
+  const q = svc()
+    .table('organizations')
+    .select('id, name, confirmed, image, external_id')
+    .eq('project_id', svc().project);
   const rows =
     ok<Array<{ id: string; name: unknown; confirmed: boolean; image: unknown; external_id: unknown }> | null>(
       await q.like('name->>en', `${REVIEW_NAME_PREFIX}%`),
@@ -79,7 +89,7 @@ const removedPartyIds = new Set<string>();
 export async function removeCreatedParties(): Promise<void> {
   const partyId = await entityIdOf(REVIEW_PARTY.externalId);
   ok(
-    await svc.table('nominations').delete().eq('organization_id', partyId),
+    await svc().table('nominations').delete().eq('organization_id', partyId),
     "deleting the reserved party's nominations"
   );
   for (const { id } of await createdParties()) {
@@ -87,7 +97,7 @@ export async function removeCreatedParties(): Promise<void> {
       (f) => `${logoFolder(id)}/${f.name}`
     );
     if (files.length) ok(await logos().remove(files), 'removing a logo');
-    ok(await svc.table('organizations').delete().eq('id', id), 'deleting a created party');
+    ok(await svc().table('organizations').delete().eq('id', id), 'deleting a created party');
     removedPartyIds.add(id);
   }
 }
@@ -103,7 +113,7 @@ export async function insertProvisional(
   editor: { readonly id: string }
 ): Promise<{ name: string; nominationId: string }> {
   const grants = ok(
-    await svc.table('grants').select('scope, role, target_type').eq('user_id', editor.id),
+    await svc().table('grants').select('scope, role, target_type').eq('user_id', editor.id),
     'reading grants'
   );
   expect(grants, 'the maker holds its entity editor grant alone').toEqual([
@@ -111,22 +121,24 @@ export async function insertProvisional(
   ]);
   const [child] = await reviewRows('nominations', 'id', [childNominationId]);
   const name = `${REVIEW_NAME_PREFIX} Provisional ${crypto.randomUUID().slice(0, 8)}`;
-  const entity = { project_id: svc.project, name: { en: name }, confirmed: false };
+  const entity = { project_id: svc().project, name: { en: name }, confirmed: false };
   const party = ok<{ id: string }>(
-    await svc.table(`${parentType}s`).insert(entity).select('id').single(),
+    await svc().table(`${parentType}s`).insert(entity).select('id').single(),
     `inserting an ${parentType}`
   );
   const { election_id, constituency_id, election_round } = child;
   const provisional = {
-    project_id: svc.project,
+    project_id: svc().project,
     organization_id: party.id,
     election_id,
     constituency_id,
     election_round
   };
-  const insert = svc.table('nominations').insert({ ...provisional, confirmed: false, created_by: editor.id });
+  const insert = svc()
+    .table('nominations')
+    .insert({ ...provisional, confirmed: false, created_by: editor.id });
   const nomination = ok<{ id: string }>(await insert.select('id').single(), 'inserting a provisional nomination');
-  await svc.update('nominations', childNominationId, { parent_nomination_id: nomination.id, custom_data: null });
+  await svc().update('nominations', childNominationId, { parent_nomination_id: nomination.id, custom_data: null });
   return { name, nominationId: String(nomination.id) };
 }
 

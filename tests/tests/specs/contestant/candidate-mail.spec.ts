@@ -96,7 +96,8 @@ test.describe('candidate mail in the candidate’s language and the project’s 
   test.describe.configure({ mode: 'serial' });
 
   const projectId = resolveE2eProjectId();
-  const dataset = new SupabaseAdminClient();
+  /** The service-role client, made in `beforeAll`: its constructor throws when `SUPABASE_URL` is unset, which in a describe body would fail `playwright test --list`. */
+  let dataset: SupabaseAdminClient;
   let service: SupabaseClient;
   /** Each role's user id. */
   const userIds = {} as Record<Role, string>;
@@ -187,6 +188,7 @@ test.describe('candidate mail in the candidate’s language and the project’s 
   }
 
   test.beforeAll(async () => {
+    dataset = new SupabaseAdminClient();
     service = createServiceRoleClient(supabaseUrl(), supabaseSecretKey());
     await removeEverything();
     for (const role of ROLES) {

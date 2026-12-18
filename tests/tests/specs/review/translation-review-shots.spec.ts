@@ -70,17 +70,9 @@ const PASSWORD_FAILING_THE_RULES = 'abcdefg';
 /** Letters the glyph width is averaged over: the Latin lowercase alphabet with the letters Finnish and Swedish add. */
 const GLYPH_SAMPLE = 'abcdefghijklmnopqrstuvwxyzåäö';
 
-/** The flow that holds the open code: it names the candidate that code promises. */
-const openCodeFlow = createInvitationFlow(new SupabaseAdminClient(), {
-  addressPrefix: TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX,
-  dedicatedRows: { candidate: ENTRY_SCAN_OPEN_CODE_CANDIDATE_EXTERNAL_ID }
-});
-
-/** The flow that holds the used code: it names the other candidate. */
-const usedCodeFlow = createInvitationFlow(new SupabaseAdminClient(), {
-  addressPrefix: TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX,
-  dedicatedRows: { candidate: ENTRY_SCAN_USED_CODE_CANDIDATE_EXTERNAL_ID }
-});
+/** The flow that holds the open code, naming the candidate that code promises, and the flow that holds the used code, naming the other candidate. Made in `beforeAll`: the admin client's constructor throws when `SUPABASE_URL` is unset, which at module load would fail `playwright test --list`. */
+let openCodeFlow: ReturnType<typeof createInvitationFlow>;
+let usedCodeFlow: ReturnType<typeof createInvitationFlow>;
 
 /** The codes `beforeAll` seeds, held in the memory of the worker that runs this file. */
 const seeded: { open?: string; used?: string } = {};
@@ -302,6 +294,14 @@ async function restoreStoredLocales(): Promise<void> {
 }
 
 test.beforeAll(async () => {
+  openCodeFlow = createInvitationFlow(new SupabaseAdminClient(), {
+    addressPrefix: TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX,
+    dedicatedRows: { candidate: ENTRY_SCAN_OPEN_CODE_CANDIDATE_EXTERNAL_ID }
+  });
+  usedCodeFlow = createInvitationFlow(new SupabaseAdminClient(), {
+    addressPrefix: TRANSLATION_REVIEW_SHOTS_ADDRESS_PREFIX,
+    dedicatedRows: { candidate: ENTRY_SCAN_USED_CODE_CANDIDATE_EXTERNAL_ID }
+  });
   const admin = new SupabaseAdminClient();
   storedLocales.candidate = await admin.getPreferredLocale(TEST_CANDIDATE_EMAIL);
   storedLocales.passwordless = await admin.getPreferredLocale(TEST_PASSWORDLESS_EMAIL);

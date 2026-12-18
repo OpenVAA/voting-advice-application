@@ -141,7 +141,8 @@ function expectPlainHtml(mail: EmailRecord, locale: Locale): void {
 
 test.describe('perm-branding-mail: the account mails in the project’s brand', () => {
   const projectId = resolveE2eProjectId();
-  const dataset = new SupabaseAdminClient();
+  /** The service-role client, made in `beforeAll`: its constructor throws when `SUPABASE_URL` is unset, which in a describe body would fail `playwright test --list`. */
+  let dataset: SupabaseAdminClient;
   let service: SupabaseClient;
   /** The branded customization as `beforeAll` stored it. */
   let branded: StoredCustomization;
@@ -204,6 +205,7 @@ test.describe('perm-branding-mail: the account mails in the project’s brand', 
   }
 
   test.beforeAll(async () => {
+    dataset = new SupabaseAdminClient();
     service = createServiceRoleClient(supabaseUrl(), supabaseSecretKey());
     await removeEverything();
     await dataset.removeBrandingObjects();
