@@ -4,7 +4,7 @@
 
 The dialog that imports categories and questions from a file, one step at a time: choose a file, the server check, the preview of the changes, and the saved result.
 
-- Each step starts with a heading that takes focus when the step is entered; the first step focuses the file field instead, and Check file keeps focus while the check runs, a live status rendered from the start announcing it.
+- Each step starts with a heading that takes focus when the step is entered; the first step focuses the file field instead, and Check file keeps focus while the check runs, announced by a live status that is rendered from the start and takes no room while empty.
 - A file the browser refuses, or one that cannot be read item by item, is the file field's error, and focus returns to the field.
 - A clean file is checked by the server at once and previewed with its results; a file with parse errors is previewed at once, the server check waiting for them to be fixed. A check that failed to run says so, and Check file runs it again; a check refused for want of permission, or because stored rows cannot be read in the file format, says why and offers no retry.
 - The preview offers Choose another file, which returns to the first step with no file chosen.
@@ -228,6 +228,7 @@ The dialog that imports categories and questions from a file, one step at a time
     mode="live"
     tone="info"
     message={session.step === 'checking' && !session.checkRefusal ? t('adminApp.import.import.checking') : ''}
+    class="[&:not(:has(*))]:absolute"
     data-testid="admin-import-checking" />
 
   {#if session.step === 'choose'}

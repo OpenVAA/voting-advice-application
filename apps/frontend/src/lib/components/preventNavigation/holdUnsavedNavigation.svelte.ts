@@ -24,7 +24,7 @@ export interface UnsavedNavigationOptions extends NavigationGuard {
  * The guard {@link holdUnsavedNavigation} installs.
  */
 export interface UnsavedNavigationHold {
-  /** Go on with a held navigation the user agreed to, with the guard asking nothing for it: a Back or Forward with `history.go`, an address of this origin with `goto`, and any other by loading it. */
+  /** Go on with a held navigation the user agreed to, with the guard asking nothing for it: a Back or Forward with `history.go`, once the browser is back on the page's entry, an address of this origin with `goto`, and any other by loading it. */
   follow(leave: HeldLeave): void;
 }
 
@@ -43,6 +43,22 @@ export function holdUnsavedNavigation({
 }: UnsavedNavigationOptions): UnsavedNavigationHold {
   /** Set while a followed navigation is on its way, so the guard lets it through. */
   let following = false;
+  /** Settles once the browser is back on the page's entry after a cancelled Back or Forward, which SvelteKit undoes with a `history.go` of its own; `undefined` when no such undo is pending. A followed Back or Forward waits for it, so that its `delta` counts from the page's entry. */
+  let undoingTraversal: Promise<void> | undefined;
+
+  function awaitUndoneTraversal(): Promise<void> {
+    const undone = new Promise<void>((resolve) => {
+      window.addEventListener(
+        'popstate',
+        () => {
+          if (undoingTraversal === undone) undoingTraversal = undefined;
+          resolve();
+        },
+        { once: true }
+      );
+    });
+    return undone;
+  }
 
   function standsDown(): boolean {
     return isLeavingUnasked() || isNavigationHeld() || !isActive();
@@ -56,6 +72,7 @@ export function holdUnsavedNavigation({
     }
     if (standsDown()) return;
     navigation.cancel();
+    if (navigation.type === 'popstate') undoingTraversal = awaitUndoneTraversal();
     if (!navigation.to) return;
     ask({ url: navigation.to.url, delta: navigation.type === 'popstate' ? navigation.delta : undefined });
   });
@@ -76,8 +93,10 @@ export function holdUnsavedNavigation({
   return {
     follow({ url, delta }) {
       following = true;
-      if (delta !== undefined) history.go(delta);
-      else if (url.origin === window.location.origin)
+      if (delta !== undefined) {
+        if (undoingTraversal) undoingTraversal.then(() => history.go(delta));
+        else history.go(delta);
+      } else if (url.origin === window.location.origin)
         goto(url).catch((e) => log.error(`Error following a navigation: ${(e as Error)?.message}`));
       else window.location.assign(url);
     }

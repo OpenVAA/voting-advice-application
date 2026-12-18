@@ -3177,7 +3177,8 @@ test.describe("the Admin App's question list", () => {
         await importDialog.cancel();
       }
 
-      await page.setViewportSize({ width: 1280, height: 720 });
+      // A desktop window tall enough for the whole one-row preview: its summary, its change table and the three actions.
+      await page.setViewportSize({ width: 1280, height: 800 });
       await previewImport(page, renameImport('short', `Short ${randomToken()}`));
       await expect(importDialog.rows('update')).toHaveCount(1);
       const short = await importDialogLayout(importDialog);

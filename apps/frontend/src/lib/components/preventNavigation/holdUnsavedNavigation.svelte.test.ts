@@ -124,6 +124,18 @@ describe('holdUnsavedNavigation', () => {
     expect(goto).not.toHaveBeenCalled();
   });
 
+  it('follows a Back or Forward agreed while it is being asked only once SvelteKit has undone the cancelled one', () => {
+    const go = vi.spyOn(history, 'go').mockImplementation(() => undefined);
+    const { ask, hold } = install(() => true);
+    ask.mockImplementation((leave) => hold.follow(leave));
+
+    navigate({ type: 'popstate', delta: -1 });
+    expect(go).not.toHaveBeenCalled();
+
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    return vi.waitFor(() => expect(go).toHaveBeenCalledExactlyOnceWith(-1));
+  });
+
   it('registers its guard for the logout until it is torn down', () => {
     install(() => true);
     expect(hasActiveNavigationGuard()).toBe(true);
