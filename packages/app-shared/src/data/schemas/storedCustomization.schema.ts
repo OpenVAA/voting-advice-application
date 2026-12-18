@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { LocalizedStringSchema } from './localizedString.schema';
 import { StoredContentPagesSchema } from './storedContentPages.schema';
 import { StoredFontSchema } from './storedFont.schema';
-import { StoredImageSchema, StoredPosterSchema } from './storedImage.schema';
+import { StoredLocaleImageSchema, StoredLocalizedImageSchema, StoredPosterSchema } from './storedImage.schema';
 import { StoredPartnerLogosSchema } from './storedPartnerLogo.schema';
 import { ThemeInputSchema } from '../../settings/theme/themeInput.schema';
 
@@ -16,14 +16,14 @@ import { ThemeInputSchema } from '../../settings/theme/themeInput.schema';
  * Eleven measured divergences between the two:
  *
  * 1. `publisherName` is a LOCALE OBJECT in storage and a `string` in the type.
- * 2. `publisherLogo`, `poster` and `contestantPoster` are {@link StoredImageSchema}-shaped (the posters through {@link StoredPosterSchema}) — a storage **path** — in storage, and `Image` — a resolved **URL** — in the type.
+ * 2. `publisherLogo` ({@link StoredLocalizedImageSchema}), `poster` and `contestantPoster` ({@link StoredPosterSchema}) hold a storage **path** and optional replacement paths per locale (`byLocale`) in storage, and one `Image` — a resolved **URL** — for the request's locale in the type.
  * 3. `translationOverrides` values are locale objects in storage and plain strings in the type.
  * 4. `contestantAppFAQ[].question` and `.answer` are locale objects in storage and strings in the type.
  * 5. `theme` is the brand INPUT (per-scheme brand colours, optional tint and overrides) in storage, and the derived, contrast-checked `ResolvedTheme` in the type.
  * 6. `font` holds storage **paths** and the regular face's metrics in storage, and resolved **URLs** plus the computed fallback face in the type.
- * 7. `favicon` is a {@link StoredImageSchema}-shaped storage **path** in storage, and an `Image` in the type.
+ * 7. `favicon` is a {@link StoredLocaleImageSchema}-shaped storage **path** in storage, and an `Image` in the type.
  * 8. The `alt` of `poster` and `contestantPoster` ({@link StoredPosterSchema}) is a LOCALE OBJECT in storage and a `string` in the type.
- * 9. `adminPoster` and `shareImage` are poster-shaped ({@link StoredPosterSchema}): storage **paths** and a localized alt in storage, an `Image` with a string alt in the type.
+ * 9. `adminPoster` and `shareImage` are poster-shaped ({@link StoredPosterSchema}): storage **paths**, replacements per locale and a localized alt in storage, an `Image` for the request's locale with a string alt in the type.
  * 10. `partnerLogos` holds storage **paths** with per-locale replacement images and a localized alt in storage ({@link StoredPartnerLogosSchema}), and one resolved `{ url, urlDark, alt, href }` per entry for the request's locale in the type.
  * 11. `pages` holds hero image storage **paths** with per-locale replacements and a localized alt, and videos in their stored form ({@link StoredContentPagesSchema}); the type holds each page's hero resolved for the request's locale.
  *
@@ -40,8 +40,8 @@ import { ThemeInputSchema } from '../../settings/theme/themeInput.schema';
 export const StoredCustomizationSchema = z.strictObject({
   /** The name of the VAA publisher, stored as a locale object. */
   publisherName: LocalizedStringSchema.optional(),
-  /** The publisher logo, stored as a storage path. */
-  publisherLogo: StoredImageSchema.nullable().optional(),
+  /** The publisher logo, stored as a storage path with optional replacements per locale. */
+  publisherLogo: StoredLocalizedImageSchema.nullable().optional(),
   /** The Voter App frontpage poster, stored as a storage path with a localized alt. */
   poster: StoredPosterSchema.nullable().optional(),
   /** The Contestant App frontpage poster, stored as a storage path with a localized alt. */
@@ -62,12 +62,12 @@ export const StoredCustomizationSchema = z.strictObject({
   /** The project's font: uploaded woff2 faces or an https stylesheet. */
   font: StoredFontSchema.optional(),
   /** The favicon, stored as a storage path, with an optional dark-scheme variant. */
-  favicon: StoredImageSchema.nullable().optional(),
+  favicon: StoredLocaleImageSchema.nullable().optional(),
   /** The Admin App login poster, stored as a storage path with a localized alt. */
   adminPoster: StoredPosterSchema.nullable().optional(),
   /** The link preview image, stored as a storage path with a localized alt. */
   shareImage: StoredPosterSchema.nullable().optional(),
-  /** The partner logos of the Voter App front page, in display order. */
+  /** The partner logos of the project, in display order, shown on the voter front page and on the login pages of the Contestant App and the Admin App. */
   partnerLogos: StoredPartnerLogosSchema.optional(),
   /** The hero of each content page (About, Info, Privacy, intro, results). */
   pages: StoredContentPagesSchema.optional()
