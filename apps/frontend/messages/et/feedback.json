@@ -11,7 +11,7 @@
       "emailSubject": "Tagasiside: {appName}",
       "message": "Vabandust, tagasiside saatmisel tekkis viga."
     },
-    "popupTitle": "Mida arvad valimiskompassist?",
+    "popupTitle": "Kuidas hindad rakendust {appName}?",
     "rating": {
       "label": "Üldine hinnang rakendusele",
       "valueLabel": [

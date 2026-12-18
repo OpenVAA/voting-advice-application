@@ -1,5 +1,7 @@
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
+import { safeRouteId } from '#lib/clientErrors/scrub.ts';
 import { browser } from '$app/env';
+import { page } from '$app/state';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
 import type { FeedbackData, FeedbackWriter } from '#lib/api/base/feedbackWriter.type.ts';
@@ -21,7 +23,7 @@ export class SupabaseFeedbackWriter extends supabaseAdapterMixin(UniversalAdapte
   }
 
   /**
-   * Insert one feedback item. A missing `date` is set to now, and in the browser a missing `url` and `userAgent` are read from the page.
+   * Insert one feedback item. A missing `date` is set to now, and in the browser a missing `userAgent` is read from the browser and a missing `url` is the page's route id (`page.route.id`) when it is a page route, never the page's address, which can carry a token.
    * @param data - The feedback to store.
    * @returns A `Promise` resolving to a success.
    * @throws When the insert fails.
@@ -29,7 +31,7 @@ export class SupabaseFeedbackWriter extends supabaseAdapterMixin(UniversalAdapte
   async postFeedback(data: FeedbackData): Promise<DataApiActionResult> {
     data.date ??= new Date().toJSON();
     if (browser) {
-      data.url ??= window?.location?.href;
+      data.url ??= safeRouteId(page.route.id) ?? undefined;
       data.userAgent ??= navigator?.userAgent;
     }
     const { error } = await this.scopedFrom('feedback').insert({

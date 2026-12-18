@@ -11,7 +11,7 @@
       "emailSubject": "Commentaires : {appName}",
       "message": "Nous sommes désolé·es, une erreur s’est produite lors de l’envoi de vos commentaires."
     },
-    "popupTitle": "Pourriez-vous évaluer la Boussole électorale ?",
+    "popupTitle": "Pourriez-vous évaluer {appName} ?",
     "rating": {
       "label": "Évaluation globale de l’application",
       "valueLabel": [

@@ -223,7 +223,7 @@ The description has a visible label, a limit of 4,000 characters and a counter o
   {#if status !== 'error'}
     <!-- Description textarea -->
     <div class="gap-sm grid">
-      <label for="{id}-description" class:sr-only={variant === 'compact'}>{t('feedback.description.label')}</label>
+      <label for="{id}-description">{t('feedback.description.label')}</label>
       <!-- bind: keep — two-way DOM textarea bind:value={description}; description is $state('') -->
       <textarea
         bind:value={description}

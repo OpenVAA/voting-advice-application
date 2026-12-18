@@ -11,7 +11,7 @@
       "emailSubject": "Palaute: {appName}",
       "message": "Anteeksi, palautteen lähettämisessä tapahtui virhe."
     },
-    "popupTitle": "Mitä mieltä olet vaalikoneesta?",
+    "popupTitle": "Mitä mieltä olet palvelusta {appName}?",
     "rating": {
       "label": "Yleisarvio vaalikoneesta",
       "valueLabel": [
