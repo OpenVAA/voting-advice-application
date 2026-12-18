@@ -40,6 +40,12 @@ The player of a question video (`Video`, `VideoControls`, `VideoCaptions`, `Vide
 
 | # | Where | Do | Expected | Found | Fix (commit) |
 | - | ----- | -- | -------- | ----- | ------------ |
+| I1 | `/en`, q1 | Look at the control buttons | Each icon centred in its round button | Every icon sat right of centre (operator's screenshot). Measured in WebKit at an iPhone 15 viewport: 6px right in each 36px button; `Button`'s icon variant packs the icon at the start | a2f2a39b74 (centred; E2E test "phone: each control's icon sits at the centre of its round button", red evidence the 6px probe) |
+| I2 | `/en`, q1, captions at 200 % | Watch the captions with the controls showing | Captions never cover the controls | A large caption painted over the control buttons: the captions were the only layer with a stacking order | a2f2a39b74 (controls drawn over the captions, operator's ruling: no guidance names a winner once captions have risen above the controls) |
+| I3 | `/en`, q1 | Both English cues at once | — | Operator asked whether both cues should show together, and in that order. By design: the fixture's hostile cue has `line:0` (the top stack, 3.1rem from the top) and the first cue is at the bottom; at 200 % on a phone-sized picture the three-line top cue grows down to meet the bottom one | none (answered) |
+| I4 | Video settings | Use the dialog | — | Operator's design changes: playback speed first, as a stepped slider; caption size as a stepped slider; colour and background as square rounded-sm thumbnails side by side | e6c9da57f4 |
+
+Every other row of B3 (1-14) passed as expected (operator, 2026-12-18).
 
 ## CI evidence and the closing runs (plan 222-16)
 
