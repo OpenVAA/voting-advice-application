@@ -40,3 +40,36 @@ The player of a question video (`Video`, `VideoControls`, `VideoCaptions`, `Vide
 
 | # | Where | Do | Expected | Found | Fix (commit) |
 | - | ----- | -- | -------- | ----- | ------------ |
+
+## CI evidence and the closing runs (plan 222-16)
+
+Evidence heads are single commits on `origin/main` holding the feature head's tree without `.planning/`, pushed to `ci-evidence/222-webkit-video-<n>`. Each CI finding was reproduced or measured before it was fixed.
+
+| # | Run (evidence branch, head) | Job | Found | Cause | Fix (commit) |
+| - | --------------------------- | --- | ----- | ----- | ------------ |
+| C1 | 50164087957 (`-2`, 4e5405535f) | secret-scan | One unverified Postgres finding at `apps/supabase/scripts/databaseUrl.test.ts:25` | A placeholder `DATABASE_URL` on `db.example.test`, from the base | 10c0e603c8 (exact-path exclusion with a measured note) |
+| C2 | 50164087957 | frontend-and-shared-module-validation | `yarn format:check` fails on the docs workflows page | The CI jobs table from the base, not formatted by the docs workspace's Prettier | 10c0e603c8 |
+| C3 | 50164087957 | e2e-visual | voter results desktop and mobile, contestant preview desktop: page heights differ | (a) At 1280 px the whole app laid out in a 616 px column: the video wrapper became a query container, so the layout root inside the centred app wrapper lost its width. (b) The base's ScoreGauge wraps category names instead of truncating them (7ddf345a0a, CMP-7), which the baselines predate | (a) cb403b66e8; (b) 70dd1bcfa9 re-baselines the two voter results PNGs from run 50178132095's Linux actuals (the container script has the slot-1 ports hard-coded; nothing regenerated on the Mac) |
+| C4 | 50164087957 | webkit-video | autoplay-policy test: a client error "Importing a module script failed." | Leaving a page before it hydrates cancels its module loads; WebKit rejects each just after `beforeunload` (measured in the Linux Playwright image) | f4e2718562 (the reporter drops what the window raises for 1 s after `beforeunload`) |
+| C5 | 50164087957 | webkit-video | 2x caption test: the checkpoint met a video at its end | Linux WebKit can hold `play()`'s promise and the `playing` event until the media ends while playback runs (bare `<video>`, MP4 and both WebM encodings) | fa17da71b2 (the helpers follow `currentTime`) |
+| C6 | 50164087957, 50178132095 | webkit-video | phone touch test: a side tap seeks nothing | (a) After a seek Linux WebKit keeps `readyState` at 2 while playing, so the player never counted the video as playing; (b) the test tapped within ~250 ms of a restart, while the player's bound time was still 0 (macOS WebKit run 222-16-wk-2) | (a) 4613b9f34f (advancing time counts as playing); (b) 16b4ab4f73 (the tap waits for Pause) |
+| C7 | 50164087957 | e2e-tests | admin-access cold entry still showed Loading after 5 s | CI's parallel workers | cfbe029f29 (slow-page timeout) |
+| C8 | 50178132095, 50185695488, 50186586545 | frontend-and-shared-module-validation | The WebKit wiring guard's listing failed | Four test files built the admin client at module load or in a describe body; it throws without `SUPABASE_URL`, and the validation job has no root `.env` | d7baf8b9a1, c15b3e1729 (the guard prints the cause), e9f4685634 (clients made when the tests run) |
+| C9 | 50188649690 (`-7`, 16b4ab4f73) | frontend-and-shared-module-validation | Four dev-seed unit tests fail without `SUPABASE_URL` | The tests relied on the root `.env`; the first run whose dev-seed tests were not a turbo cache hit | 8f07d2a4c3 |
+| C10 | 50196224329 (`-8`, 8f07d2a4c3) | frontend-and-shared-module-validation | Uncaught `ReferenceError: document is not defined` in the frontend unit run | A modal's initial-focus timer was never cleared, so a modal unmounted while open read `document` after the test's DOM was gone | bd08a67b58 |
+| C11 | 50198126732 (`-9`, bd08a67b58) | frontend-and-shared-module-validation | The account-access client's three unit tests fail without `SUPABASE_URL` | The test relied on the root `.env` | 1bd307f307 |
+| C12 | 50202738145 (`-10`, 1bd307f307) | frontend-and-shared-module-validation | One case of `scripts/tests/hostedSettingsParityGate.test.ts` timed out at 5 s | Its cases run the guard in a subprocess with a 15 s budget under vitest's 5 s default; the file took 16.5 s in CI, 1.2 s locally | 9cfc9be9e3 |
+
+Runs 50188649690 (`-7`), 50196224329 (`-8`), 50198126732 (`-9`) and 50202738145 (`-10`) were green in every job but validation, each failing on the next finding above: e2e-tests (1110 passed), webkit-video, e2e-visual and secret-scan all `success`.
+
+| Local run | Head | Result |
+| --------- | ---- | ------ |
+| 222-16-visual-probe | 4e5405535f | visual-regression red 4/8 (reproduces C3 on the Mac) |
+| 222-16-visual-fix | 10c0e603c8 | visual-regression red 4/8: full width back, wrapped labels remain (C3b) |
+| 222-full-2 | 10c0e603c8 | 1110 passed, not void |
+| 222-16-wk-phone | d7baf8b9a1 | not evidence: `Video.svelte` was edited during the run and Vite swapped it in 7 s before its one failure |
+| 222-16-wk-2 | 4613b9f34f | perm-question-video-webkit (macOS WebKit) 1 failed / 591 passed: C6b |
+| 222-16-wk-3 | 16b4ab4f73 | perm-question-video-webkit (macOS WebKit) 592 passed |
+| 222-full-3 | 16b4ab4f73 | 1110 passed, not void |
+| 222-full-4 | bd08a67b58 | 1110 passed, not void; the final head 1bd307f307 changes only a vitest unit file no Playwright project loads |
+
