@@ -128,6 +128,9 @@ verify_jwt = false
 
 [functions.account-access]
 verify_jwt = false
+
+[functions.support-notify]
+verify_jwt = false
 `;
 
 const CORRECT_SETTINGS = {
