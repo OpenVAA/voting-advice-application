@@ -486,6 +486,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { InfoItem } from '#lib/dynamic-components/entityDetails/index.ts';`
 
+- [IntroSteps](/developers-guide/frontend/components/generated/dynamic-components/introSteps/IntroSteps)
+
+  `import { IntroSteps } from '#lib/dynamic-components/introSteps/index.ts';`
+
 - [LanguageSelection](/developers-guide/frontend/components/generated/dynamic-components/navigation/languages/LanguageSelection)
 
   `import { LanguageSelection } from '#lib/dynamic-components/navigation/languages/index.ts';`
@@ -505,6 +509,14 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [NavItem](/developers-guide/frontend/components/generated/dynamic-components/navigation/NavItem)
 
   `import { NavItem } from '#lib/dynamic-components/navigation/index.ts';`
+
+- [OpenGraphTags](/developers-guide/frontend/components/generated/dynamic-components/openGraph/OpenGraphTags)
+
+  `import { OpenGraphTags } from '#lib/dynamic-components/openGraph/index.ts';`
+
+- [PartnerLogoStrip](/developers-guide/frontend/components/generated/dynamic-components/partnerLogos/PartnerLogoStrip)
+
+  `import { PartnerLogoStrip } from '#lib/dynamic-components/partnerLogos/index.ts';`
 
 - [PasswordResetScreen](/developers-guide/frontend/components/generated/dynamic-components/accountScreens/PasswordResetScreen)
 
@@ -529,6 +541,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 - [SetPasswordGate](/developers-guide/frontend/components/generated/dynamic-components/gates/SetPasswordGate)
 
   `import { SetPasswordGate } from '#lib/dynamic-components/gates/index.ts';`
+
+- [ShareAction](/developers-guide/frontend/components/generated/dynamic-components/topBarActions/ShareAction)
+
+  `import { ShareAction } from '#lib/dynamic-components/topBarActions/index.ts';`
 
 - [SurveyBanner](/developers-guide/frontend/components/generated/dynamic-components/survey/banner/SurveyBanner)
 
@@ -622,4 +638,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 151 components
+Total: 156 components

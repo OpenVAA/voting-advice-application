@@ -2,7 +2,7 @@
 
 # Voter top-bar actions
 
-The Voter App's actions in the header: the video transcript toggle, feedback, help, the link to the results, return and cancel. Each follows the page's top-bar settings.
+The Voter App's actions in the header: the video transcript toggle, feedback, share, help, the link to the results, return and cancel. Each follows the page's top-bar settings.
 
 ### Dynamic component
 
