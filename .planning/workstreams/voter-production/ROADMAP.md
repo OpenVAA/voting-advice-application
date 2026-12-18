@@ -297,7 +297,7 @@ Plans:
 
 **Wave 3**
 - [x] 223-05-PLAN.md — shared `IntroSteps`, steps on the front page, Start skips `/intro` by setting
-- [ ] 223-07-PLAN.md — Admin App login uses the admin poster pair; login mount tests
+- [x] 223-07-PLAN.md — Admin App login uses the admin poster pair; login mount tests
 
 **Wave 4**
 - [ ] 223-06-PLAN.md — `PartnerLogoStrip` on the front page (locale replacement, alt, safe links)
@@ -404,7 +404,7 @@ Plans:
 | 220. Admin Branding Editor and Branded Account Mail | v2.20 | 13/13 | Complete | 2026-12-16 |
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
 | 222. App-Rendered Captions | v2.20 | 16/16 | Complete | 2026-12-18 |
-| 223. Front Pages and Sharing | v2.20 | 6/15 | In progress | - |
+| 223. Front Pages and Sharing | v2.20 | 7/15 | In progress | - |
 | 224. Content Pages | v2.20 | 0/TBD | Not started | - |
 | 225. Question Weights | v2.20 | 0/TBD | Not started | - |
 | 226. Live Top Results | v2.20 | 0/TBD | Not started | - |
