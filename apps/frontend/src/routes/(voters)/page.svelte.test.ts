@@ -1,7 +1,7 @@
 /**
  * The voter app's front page, mounted for real against a fake voter context, with the real `MainContent`, `IntroSteps` and `Button` below it.
  *
- * What this file holds: the front page keeps its test ids, title and ingress in every case; with `frontPage.showSteps` it shows the steps `IntroSteps` lists; and Start goes to `/intro`, or with `frontPage.skipIntro` where `/intro`'s Continue goes.
+ * What this file holds: the front page keeps its test ids, title and ingress in every case; with `frontPage.showSteps` it shows the steps `IntroSteps` lists; Start goes to `/intro`, or with `frontPage.skipIntro` where `/intro`'s Continue goes; and the project's partner logos are listed after the About link and before the footer.
  *
  * The fake context's members are getters over one box, as the real accessors are, and its data root is a real `DataRoot`. Messages are their keys, and a route is the JSON of what it was asked for.
  */
@@ -10,6 +10,7 @@ import { dynamicSettings, staticSettings } from '@openvaa/app-shared';
 import { DataRoot } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { AppCustomization } from '#lib/contexts/app/appCustomization.type.ts';
 
 /** Two elections held by region, so both the elections and the constituency are a choice. */
 function dataRootOf(): DataRoot {
@@ -44,7 +45,11 @@ function settingsWith({
   };
 }
 
-const box = { dataRoot: dataRootOf(), appSettings: settingsWith() };
+const box = {
+  dataRoot: dataRootOf(),
+  appSettings: settingsWith(),
+  customization: {} as AppCustomization
+};
 
 const context = {
   t: (key: string) => key,
@@ -63,7 +68,7 @@ const context = {
   },
   appCustomization: {
     get current() {
-      return {};
+      return box.customization;
     }
   }
 };
@@ -108,6 +113,7 @@ afterEach(() => {
   teardown = [];
   box.dataRoot = dataRootOf();
   box.appSettings = settingsWith();
+  box.customization = {};
 });
 
 function render(appSettings: AppSettings = settingsWith()): HTMLElement {
@@ -170,5 +176,32 @@ describe('the voter front page', () => {
     );
     expectContract(root);
     expect(byTestId(root, 'voter-home-start')!.getAttribute('href')).toBe(JSON.stringify('Constituencies'));
+  });
+
+  it('lists the partner logos after the About link and before the footer', () => {
+    box.customization = {
+      partnerLogos: [
+        { id: 'a', url: 'https://x/a.png', alt: 'Partner A', href: 'https://example.org/a' },
+        { id: 'b', url: 'https://x/b.png', alt: '' }
+      ]
+    };
+    const root = render();
+    expectContract(root);
+    const strip = byTestId(root, 'voter-home-partner-logos');
+    expect(strip).not.toBeNull();
+    expect(strip!.querySelectorAll('[data-testid="voter-home-partner-logo"]')).toHaveLength(2);
+    const about = byTestId(root, 'voter-home-about-link')!;
+    const footer = root.querySelector('footer')!;
+    expect(about.compareDocumentPosition(strip!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(strip!.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it.each([
+    ['absent', {}],
+    ['empty', { partnerLogos: [] }]
+  ])('shows no partner logos when they are %s', (_, customization) => {
+    box.customization = customization;
+    const root = render();
+    expect(byTestId(root, 'voter-home-partner-logos')).toBeNull();
   });
 });
