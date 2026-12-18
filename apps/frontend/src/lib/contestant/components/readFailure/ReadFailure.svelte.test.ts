@@ -9,9 +9,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildRoute } from '#lib/routes/index.ts';
 import type { RouteOptions } from '#lib/routes/index.ts';
 
-const { refreshAll, logout, actAsHolder } = vi.hoisted(() => ({
+const { refreshAll, logout, openSupport, actAsHolder } = vi.hoisted(() => ({
   refreshAll: vi.fn(),
   logout: vi.fn(),
+  openSupport: vi.fn(),
   actAsHolder: { current: undefined as unknown }
 }));
 
@@ -22,6 +23,7 @@ vi.mock('#lib/contexts/contestant/index.ts', () => ({
     t: (key: string) => key,
     getRoute: { current: (options: RouteOptions) => buildRoute(options, { params: {} }) },
     logout,
+    openSupport: { current: openSupport },
     get actAs() {
       return actAsHolder.current;
     },
@@ -147,7 +149,7 @@ describe('ReadFailure — what it shows', () => {
     expect(render({ title: 'Another Title' }).querySelector(`${ERROR} h2`)?.textContent?.trim()).toBe('Another Title');
   });
 
-  it('offers Try again as a button, the support block as a link to the Help page, and logout as a button', () => {
+  it('offers Try again as a button, the support block as a button that opens the support form, and logout as a button', () => {
     const target = render();
 
     const tryAgain = find<HTMLElement>(target, TRY_AGAIN);
@@ -155,9 +157,13 @@ describe('ReadFailure — what it shows', () => {
     expect(tryAgain.textContent).toContain('contestantApp.error.readFailed.tryAgain');
     expect(tryAgain.hasAttribute('disabled')).toBe(false);
 
-    const support = target.querySelectorAll<HTMLAnchorElement>(SUPPORT);
+    const support = target.querySelectorAll<HTMLElement>(SUPPORT);
     expect(support).toHaveLength(1);
-    expect(support[0].getAttribute('href')).toBe('/contestant/help#support');
+    expect(support[0].tagName).toBe('BUTTON');
+    expect(support[0].hasAttribute('href')).toBe(false);
+    support[0].click();
+    expect(openSupport).toHaveBeenCalledOnce();
+    expect(openSupport).toHaveBeenCalledWith({ failure: 'read-failure' });
 
     const logoutButton = find<HTMLElement>(target, LOGOUT);
     expect(logoutButton.tagName).toBe('BUTTON');
