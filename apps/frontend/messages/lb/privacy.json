@@ -49,6 +49,7 @@
       "denied": "Ech wëll meng Donnéeën net deelen",
       "granted": "Jo, ech sinn averstanen meng Donnéeën ze deelen"
     },
+    "supportTickets": "Wann Dir de Support kontaktéiert, gëtt Är Noriicht mat der Äntwertadress gespäichert, déi Dir ugitt, a mat der Informatioun, ob et d’Adress vun Ärem Kont ass, mat den Donnéeën, déi am Formulaire opgelëscht sinn, mat der Identifikatioun vun Ärem Browser an, wann Dir ageloggt sidd, mat Ärem Kont. D’Administrateuren an d’Redaktere vun der Applikatioun liesen se. Hir perséinlech Donnéeë ginn 180 Deeg nodeems d’Noriicht behandelt gouf geläscht.",
     "title": "Dateschutz",
     "trackingOptOut": {
       "label": "Keng Notzungsdaten iwwer meng Notzung vun der Applikatioun sammelen"

@@ -2,7 +2,7 @@
 
 # Contestant app privacy page
 
-Shows a registry and privacy statement
+Shows a registry and privacy statement, and what a support message holds, who reads it and when its personal details are erased.
 
 ### Analytics
 
@@ -42,12 +42,10 @@ Read from `contestantCtx.research`, whether or not a provider is configured:
 
   <div class="my-lg gap-xl flex flex-col">
     <TermsOfUse />
-    {#if contestantCtx.research.testCondition !== undefined}
-      <p data-testid="contestant-privacy-test-condition">{t('contestantApp.privacy.testCondition')}</p>
-    {/if}
-    {#if contestantCtx.research.holdsTrackingId}
-      <p data-testid="contestant-privacy-tracking-id">{t('contestantApp.privacy.trackingId')}</p>
-    {/if}
+    <section>
+      <h2>{t('support.title')}</h2>
+      <p>{t('contestantApp.privacy.supportTickets')}</p>
+    </section>
     {#if shouldShowContestantOptOut(contestantCtx.analyticsPolicy.current)}
       <DataConsent description="inline" class="bg-base-300 p-lg rounded-lg" />
     {/if}

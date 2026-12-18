@@ -2,8 +2,7 @@
   "contestantApp.privacy": {
     "acceptTermsFirst": "Hyväksy käyttöehdot jatkaaksesi.",
     "shortTitle": "Tietosuoja",
-    "testCondition": "Tämä selaimen välilehti on osa tutkimusta, jossa eri käyttäjäryhmät näkevät sovelluksen eri asetuksin. Ryhmäsi nimi liitetään kaikkiin käyttötietoihin, joita kerätään siitä, miten käytät sovellusta, mutta ei sivujen katselukertojen laskentaan. Se säilyy tässä selaimen välilehdessä, kunnes välilehti suljetaan.",
-    "title": "Tietosuoja ja käyttöehdot",
-    "trackingId": "Tämä selaimen välilehti säilyttää tutkimustunnisteen linkistä, jolla sovellus avattiin. Se säilyy, kunnes välilehti suljetaan, ja se liitetään jokaiseen tämän sovelluksen lähettämään käyttötapahtumaan, mutta ei sivujen katselukertojen laskentaan."
+    "supportTickets": "Kun otat yhteyttä tukeen, viestisi tallennetaan yhdessä antamasi vastausosoitteen ja sen tiedon kanssa, onko se tilisi osoite, lomakkeessa lueteltujen tietojen, selaimesi tunnisteen, tilisi (jos olet kirjautunut sisään) sekä muokkaamasi ehdokkaan tai puolueen kanssa. Sovelluksen ylläpitäjät ja toimittajat lukevat sen. Sen henkilötiedot poistetaan 180 päivän kuluttua siitä, kun viesti on käsitelty.",
+    "title": "Tietosuoja ja käyttöehdot"
   }
 }

@@ -2,8 +2,7 @@
   "contestantApp.privacy": {
     "acceptTermsFirst": "Accept the terms of use to continue.",
     "shortTitle": "Privacy",
-    "testCondition": "This browser tab is part of a study in which groups of users see the application with different settings. The name of your group goes with any usage data collected about your use of the application, but not with the page-view count. It is kept in this browser tab until the tab is closed.",
-    "title": "Privacy and terms of use",
-    "trackingId": "This browser tab holds a research identifier from the link that opened the application. It is kept until the tab is closed and goes with every usage event this application sends, but not with the page-view count."
+    "supportTickets": "When you contact support, your message is stored with the reply address you give and whether it is the address of your account, the details listed in the form, your browser’s identification, your account if you are signed in, and the candidate or party you were editing. The administrators and editors of this application read it. Its personal details are erased 180 days after the message has been resolved.",
+    "title": "Privacy and terms of use"
   }
 }

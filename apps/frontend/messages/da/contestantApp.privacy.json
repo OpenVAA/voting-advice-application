@@ -2,8 +2,7 @@
   "contestantApp.privacy": {
     "acceptTermsFirst": "Accepter brugsbetingelserne for at fortsætte.",
     "shortTitle": "Privatliv",
-    "testCondition": "Denne browserfane er en del af en undersøgelse, hvor grupper af brugere ser applikationen med forskellige indstillinger. Navnet på din gruppe følger med alle de brugsdata, der indsamles om din brug af applikationen, men ikke med optællingen af sidevisninger. Det gemmes i denne browserfane, indtil fanen lukkes.",
-    "title": "Privatliv og brugerbetingelser",
-    "trackingId": "Denne browserfane har en forskningsidentifikator fra det link, der åbnede applikationen. Den gemmes, indtil fanen lukkes, og følger med hver brugshændelse, som applikationen sender, men ikke med optællingen af sidevisninger."
+    "supportTickets": "Når du kontakter support, gemmes din besked sammen med den svaradresse, du angiver, og om den er adressen på din konto, de oplysninger, der står i formularen, din browsers identifikation, din konto, hvis du er logget ind, og den kandidat eller det parti, du redigerede. Applikationens administratorer og redaktører læser den. Dens personoplysninger slettes 180 dage efter, at beskeden er behandlet.",
+    "title": "Privatliv og brugerbetingelser"
   }
 }
