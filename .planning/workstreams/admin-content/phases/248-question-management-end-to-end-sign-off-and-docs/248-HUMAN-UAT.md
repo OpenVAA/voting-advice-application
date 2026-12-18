@@ -69,6 +69,8 @@ blocked: 1
 
 The operator passed the re-check of tests 3 and 4 and accepted the recorded deviations (a)-(i) of `evidence/248-gaps-full-run.md` § Human re-check, with the one change to test 3 above (the idle Save reason as a tooltip, f34ff54053).
 
+Full run on that change: `248-tooltip-full-2` at 9ea36761fa, 1169 passed (36.6 min), 0 failed, 0 did not run, not void, stack restore ok; every one of the 144 projects equals `evidence/248-gaps-expected.json` (the counts of `248-gaps-full-4`), so the change adds and removes no test. An earlier attempt, `248-tooltip-full`, was stopped by hand before the operator put the laptop to sleep and is not evidence.
+
 ## Gaps
 
 All ten gaps below were closed by plans 248-08..248-17 and passed the operator's re-check on 2026-12-18.
