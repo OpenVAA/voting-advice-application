@@ -25,7 +25,7 @@
  *  - expectOnQuestion(entity, question) — the URL is the page of that question under that entity and its answer input is shown.
  *  - expectOnPreview(entity)        — the URL is that entity's preview and the preview's container is shown.
  *  - clickHomeProfileEntry()        — click the home's profile entry, a navigation inside the application.
- *  - clickHomeProfileEntryAndSettle() — click the home's profile entry, and wait for the refresh of the entity's data that follows.
+ *  - openProfileFromHomeAndSettle() — click the home's profile entry and wait for the entity refresh the move to the profile makes.
  *  - clickHomePreviewEntry()        — click the home's preview entry, a navigation inside the application.
  *  - draftQuestionIds(entity)       — the ids of the questions the entity's draft holds an unsaved answer to.
  *
@@ -172,10 +172,11 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
     },
 
     /**
-     * Load the home of `entity`, as a new document, and wait for it.
+     * Load the home of `entity`, as a new document, and wait for it. The document hydrates before the home loads its question lists in the browser, so the two waits have a budget each.
      */
     async openHome(entity: ContestantEntity): Promise<void> {
       await this.requestHome(entity);
+      await waitForNavigationFocusReset(page);
       await this.expectOnHome(entity);
     },
 
@@ -317,18 +318,24 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
     },
 
     /**
-     * Click the home's profile entry, as `clickHomeProfileEntry` does, and wait until the server has answered the refresh of the entity's data that follows the move to another section.
-     *
-     * A step that ends the session on the server needs this: a refresh the server answers after the session has ended leads the page to the login screen.
-     *
-     * The wait ends when the response arrives and not when its body has: the loads the refresh runs return no promise, so the server has decided the whole answer before it sends the headers. `Response.finished()` is no substitute, because it never settles, not even with an error, for a request that fails after its headers have arrived.
+     * Click the home's profile entry, as {@link clickHomeProfileEntry}, and return once the profile is settled. A move to another section of the entity refreshes the entity's data after the navigation, so the profile's data is requested twice; the step waits for the second answer and the frames that apply it. A Back or a sign-out pressed while that refresh is still pending would otherwise take the refresh into its own navigation and read the server again.
      */
-    async clickHomeProfileEntryAndSettle(): Promise<void> {
-      const refreshed = page.waitForResponse((response) => isProfileRefresh(response.url()), {
-        timeout: TIMEOUTS.slowPage
-      });
-      await this.clickHomeProfileEntry();
-      await refreshed;
+    async openProfileFromHomeAndSettle(): Promise<void> {
+      await waitForNavigationFocusReset(page);
+      let profileDataAnswers = 0;
+      const refreshAnswered = page.waitForResponse(
+        (response) => {
+          if (!new URL(response.url()).pathname.endsWith('/profile/__data.json')) return false;
+          profileDataAnswers += 1;
+          return profileDataAnswers === 2;
+        },
+        { timeout: 2 * TIMEOUTS.slowPage }
+      );
+      await page.getByTestId(testIds.contestant.home.profile).click({ timeout: TIMEOUTS.slowPage });
+      await refreshAnswered;
+      await page.evaluate(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+      );
     },
 
     /**
