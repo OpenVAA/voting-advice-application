@@ -1666,6 +1666,28 @@ export type Database = {
         Returns: Json;
       };
       admin_revoke_grant: { Args: { p_grant_id: string; p_project_id: string }; Returns: undefined };
+      admin_support_tickets: {
+        Args: {
+          p_category: string;
+          p_limit: number;
+          p_offset: number;
+          p_project_id: string;
+          p_search: string;
+          p_status: string;
+        };
+        Returns: Json;
+      };
+      admin_support_tickets_across: {
+        Args: {
+          p_category: string;
+          p_limit: number;
+          p_offset: number;
+          p_project_ids: string[];
+          p_search: string;
+          p_status: string;
+        };
+        Returns: Json;
+      };
       bulk_delete: { Args: { p_data: Json }; Returns: Json };
       bulk_import: { Args: { p_data: Json }; Returns: Json };
       claim_invitations: { Args: { p_project_id: string }; Returns: Json };
