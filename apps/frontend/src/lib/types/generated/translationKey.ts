@@ -1246,6 +1246,8 @@ export type TranslationKey =
   | 'dynamic.results.ingress.browse'
   | 'dynamic.results.ingress.results'
   | 'dynamic.results.multipleElections'
+  | 'dynamic.share.description'
+  | 'dynamic.share.title'
   | 'dynamic.success.heroEmoji'
   | 'dynamic.survey.button'
   | 'dynamic.survey.info'

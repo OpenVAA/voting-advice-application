@@ -132,6 +132,10 @@
       },
       "multipleElections": "Wielt fir d’éischt hei drënner, vun wéi enger Wahl Dir Kandidat*inne an Parteien wëllt gesinn, a wielt duerno ob Kandidat*inne oder Parteien."
     },
+    "share": {
+      "description": "Vergläicht Är Meenunge mat de Kandidaten a Parteien, déi bei de Wale kandidéieren.",
+      "title": "Fannt Är Kandidaten"
+    },
     "success": {
       "heroEmoji": "🎉"
     },

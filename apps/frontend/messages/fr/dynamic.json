@@ -132,6 +132,10 @@
       },
       "multipleElections": "Sélectionnez d’abord ci‑dessous l’élection dont vous voulez voir les candidat·es et partis, puis choisissez si vous souhaitez voir les candidat·es ou les partis."
     },
+    "share": {
+      "description": "Comparez vos opinions avec celles des candidats et des partis qui se présentent à l’élection.",
+      "title": "Trouvez vos candidats"
+    },
     "success": {
       "heroEmoji": "🎉"
     },

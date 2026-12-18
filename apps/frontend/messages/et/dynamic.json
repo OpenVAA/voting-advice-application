@@ -132,6 +132,10 @@
       },
       "multipleElections": "Vali altpoolt esmalt, milliste valimiste kandidaadid ja erakonnad soovid näha, ja seejärel, kas soovid vaadata kandidaate või erakondi."
     },
+    "share": {
+      "description": "Võrdle oma arvamusi valimistel kandideerivate kandidaatide ja erakondadega.",
+      "title": "Leia oma kandidaadid"
+    },
     "success": {
       "heroEmoji": "🎉"
     },

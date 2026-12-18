@@ -132,6 +132,10 @@
       },
       "multipleElections": "Select below first which election’s candidates and parties you want to see and then whether you want to see candidates or parties ."
     },
+    "share": {
+      "description": "Compare your opinions with the candidates and parties standing in the election.",
+      "title": "Find your candidates"
+    },
     "success": {
       "heroEmoji": "🎉"
     },

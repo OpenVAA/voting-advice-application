@@ -132,6 +132,10 @@
       },
       "multipleElections": "Välj nedan först vilket vals kandidater och partier du vill se och sedan om du vill se kandidater eller partier."
     },
+    "share": {
+      "description": "Jämför dina åsikter med kandidaterna och partierna som ställer upp i valet.",
+      "title": "Hitta dina kandidater"
+    },
     "success": {
       "heroEmoji": "🎉"
     },

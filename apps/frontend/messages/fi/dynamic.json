@@ -132,6 +132,10 @@
       },
       "multipleElections": "Valitse alta ensin, minkä vaalin ehdokkaat ja puolueet haluat nähdä ja sen jälkeen, haluatko katsoa ehdokkaita vai puolueita."
     },
+    "share": {
+      "description": "Vertaa mielipiteitäsi vaaleissa ehdolla olevien ehdokkaiden ja puolueiden kanssa.",
+      "title": "Löydä ehdokkaasi"
+    },
     "success": {
       "heroEmoji": "🎉"
     },
