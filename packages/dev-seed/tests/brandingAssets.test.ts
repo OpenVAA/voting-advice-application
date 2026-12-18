@@ -16,15 +16,35 @@ const BRANDING_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 
 const EXPECTED_FILES = [
   'LICENSE.md',
   'OFL.txt',
+  'admin-poster-dark.png',
+  'admin-poster.png',
   'brand-400.woff2',
   'brand-700.woff2',
+  'contestant-poster.png',
   'favicon-dark.svg',
   'favicon.svg',
   'logo-dark.svg',
   'logo.png',
   'logo.svg',
+  'partner-a-dark.svg',
+  'partner-a.svg',
+  'partner-b-fi.png',
+  'partner-b.png',
   'poster-dark.png',
-  'poster.png'
+  'poster.png',
+  'share.png'
+];
+
+/** The files the front-page dataset added, each named in the licence trail. */
+const FRONT_PAGE_FILES = [
+  'admin-poster-dark.png',
+  'admin-poster.png',
+  'contestant-poster.png',
+  'partner-a-dark.svg',
+  'partner-a.svg',
+  'partner-b-fi.png',
+  'partner-b.png',
+  'share.png'
 ];
 
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -33,7 +53,9 @@ const SVG_VARIANTS: Record<string, 'light' | 'dark'> = {
   'logo.svg': 'light',
   'logo-dark.svg': 'dark',
   'favicon.svg': 'light',
-  'favicon-dark.svg': 'dark'
+  'favicon-dark.svg': 'dark',
+  'partner-a.svg': 'light',
+  'partner-a-dark.svg': 'dark'
 };
 
 function read(file: string): Buffer {
@@ -56,6 +78,48 @@ describe('branding assets', () => {
     expect(read('poster.png').equals(read('poster-dark.png'))).toBe(false);
   });
 
+  it('every front-page poster is a PNG, each different from the voter posters and from each other', () => {
+    const posters = [
+      'admin-poster.png',
+      'admin-poster-dark.png',
+      'contestant-poster.png',
+      'poster.png',
+      'poster-dark.png'
+    ];
+    for (const file of posters) expect(read(file).subarray(0, 8).equals(PNG_MAGIC)).toBe(true);
+    const distinct = new Set(posters.map((file) => read(file).toString('base64')));
+    expect(distinct.size).toBe(posters.length);
+  });
+
+  it('the share image is a PNG of 1200 x 630', () => {
+    const bytes = read('share.png');
+    expect(bytes.subarray(0, 8).equals(PNG_MAGIC)).toBe(true);
+    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
+  });
+
+  it('the two raster partner logos are PNGs and differ', () => {
+    for (const file of ['partner-b.png', 'partner-b-fi.png'])
+      expect(read(file).subarray(0, 8).equals(PNG_MAGIC)).toBe(true);
+    expect(read('partner-b.png').equals(read('partner-b-fi.png'))).toBe(false);
+  });
+
+  it('every front-page PNG is under 200 KB', () => {
+    for (const file of FRONT_PAGE_FILES.filter((name) => name.endsWith('.png')))
+      expect(read(file).byteLength, file).toBeLessThan(200 * 1024);
+  });
+
+  it('no SVG holds a script or an external reference', () => {
+    for (const file of Object.keys(SVG_VARIANTS)) {
+      const text = read(file).toString('utf8');
+      expect(text, file).not.toMatch(/<script|href=|url\(/i);
+    }
+  });
+
+  it('LICENSE.md names every front-page file', () => {
+    const licence = read('LICENSE.md').toString('utf8');
+    for (const file of FRONT_PAGE_FILES) expect(licence, file).toContain(`\`${file}\``);
+  });
+
   it('the raster logo is a PNG 48 px high', () => {
     const bytes = read('logo.png');
     expect(bytes.subarray(0, 8).equals(PNG_MAGIC)).toBe(true);
@@ -73,7 +137,7 @@ describe('branding assets', () => {
   });
 
   it('every logo has a title', () => {
-    for (const file of ['logo.svg', 'logo-dark.svg'])
+    for (const file of ['logo.svg', 'logo-dark.svg', 'partner-a.svg', 'partner-a-dark.svg'])
       expect(read(file).toString('utf8')).toMatch(/<title>[^<]+<\/title>/);
   });
 

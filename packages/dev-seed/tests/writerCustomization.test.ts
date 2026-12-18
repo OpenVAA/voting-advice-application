@@ -8,6 +8,7 @@
 
 import { validateStoredCustomization } from '@openvaa/app-shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { resolveBrandingAssets } from '../src/brandingAssets';
 import { Writer } from '../src/writer';
 import type { TemplateCustomization } from '../src/brandingAssets';
 
@@ -297,5 +298,109 @@ describe('Writer customization passes', () => {
 
     await expect(write).rejects.toThrow(/poster\.png/);
     expect(adminClient().replaceAppCustomization).not.toHaveBeenCalled();
+  });
+});
+
+describe('resolveBrandingAssets: the front-page members', () => {
+  const PARTNER_A = '1b4e28ba-2fa1-41d2-883f-0016d3cca427';
+  const PARTNER_B = '6fa459ea-ee8a-4ca4-894e-db77e160355e';
+
+  /** A `place` that names each file by its asset, counting the calls. */
+  function fakePlace(): {
+    place: (bytes: Uint8Array, ext: string, asset: string) => Promise<string>;
+    calls: Array<string>;
+  } {
+    const calls: Array<string> = [];
+    return {
+      calls,
+      place: async (_bytes, _ext, asset) => {
+        calls.push(asset);
+        return `${PROJECT}/project/branding/${asset}`;
+      }
+    };
+  }
+
+  const FRONT_PAGE: TemplateCustomization = {
+    poster: { asset: 'poster.png', assetDark: 'poster-dark.png' },
+    adminPoster: { asset: 'admin-poster.png', assetDark: 'admin-poster-dark.png', alt: { en: 'Admin poster' } },
+    shareImage: { asset: 'share.png', alt: { en: 'Share image' } },
+    partnerLogos: [
+      {
+        id: PARTNER_A,
+        asset: 'partner-a.svg',
+        assetDark: 'partner-a-dark.svg',
+        alt: { en: 'Partner A' },
+        href: 'https://example.org/partner-a'
+      },
+      {
+        id: PARTNER_B,
+        asset: 'partner-b.png',
+        byLocale: { fi: { asset: 'partner-b-fi.png' } },
+        alt: { en: 'Partner B' }
+      }
+    ]
+  };
+
+  it('places each distinct file once and stores the posters and the partner logos in order', async () => {
+    const { place, calls } = fakePlace();
+    const stored = await resolveBrandingAssets(
+      { ...FRONT_PAGE, contestantPoster: { asset: 'admin-poster.png' } },
+      place
+    );
+    const path = (asset: string): string => `${PROJECT}/project/branding/${asset}`;
+
+    expect([...calls].sort()).toEqual(
+      [
+        'admin-poster-dark.png',
+        'admin-poster.png',
+        'partner-a-dark.svg',
+        'partner-a.svg',
+        'partner-b-fi.png',
+        'partner-b.png',
+        'poster-dark.png',
+        'poster.png',
+        'share.png'
+      ].sort()
+    );
+    expect(stored.adminPoster).toEqual({
+      path: path('admin-poster.png'),
+      pathDark: path('admin-poster-dark.png'),
+      alt: { en: 'Admin poster' }
+    });
+    expect(stored.contestantPoster).toEqual({ path: path('admin-poster.png') });
+    expect(stored.shareImage).toEqual({ path: path('share.png'), alt: { en: 'Share image' } });
+    expect(stored.partnerLogos).toEqual([
+      {
+        id: PARTNER_A,
+        path: path('partner-a.svg'),
+        pathDark: path('partner-a-dark.svg'),
+        alt: { en: 'Partner A' },
+        href: 'https://example.org/partner-a'
+      },
+      {
+        id: PARTNER_B,
+        path: path('partner-b.png'),
+        byLocale: { fi: { path: path('partner-b-fi.png') } },
+        alt: { en: 'Partner B' }
+      }
+    ]);
+    expect(() => validateStoredCustomization(stored)).not.toThrow();
+  });
+
+  it('refuses a partner asset that could leave the assets directory, naming it', async () => {
+    const { place } = fakePlace();
+    await expect(
+      resolveBrandingAssets({ partnerLogos: [{ id: PARTNER_A, asset: '../x.png' }] }, place)
+    ).rejects.toThrow(/'\.\.\/x\.png'/);
+  });
+
+  it('refuses a replacement asset with an unsupported extension, naming it', async () => {
+    const { place } = fakePlace();
+    await expect(
+      resolveBrandingAssets(
+        { partnerLogos: [{ id: PARTNER_A, asset: 'partner-b.png', byLocale: { fi: { asset: 'partner-b-fi.gif' } } }] },
+        place
+      )
+    ).rejects.toThrow(/'partner-b-fi\.gif'/);
   });
 });
