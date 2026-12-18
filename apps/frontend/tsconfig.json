@@ -25,6 +25,8 @@
     "extensionContract.js",
     "vite.extensionAliases.ts",
     "vite.extensionAliases.test.ts",
+    "vite.adminExtension.ts",
+    "vite.adminExtension.test.ts",
     "paraglide.options.ts",
     "scripts/compile-paraglide.ts",
     "../supabase/supabase/functions/_shared/mailTemplates.ts",
