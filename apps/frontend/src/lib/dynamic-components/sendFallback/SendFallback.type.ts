@@ -26,6 +26,14 @@ export type SendFallbackProps = SvelteHTMLElements['div'] & {
    */
   context?: Record<string, string | undefined>;
   /**
+   * The caller's own field holding `text`, when the caller shows the text itself, e.g. a form whose message stays editable. The block then shows no field of its own and selects this one when the clipboard is refused.
+   */
+  textField?: HTMLTextAreaElement;
+  /**
+   * Whether the alert takes focus when the block appears. Pass `false` where the block is shown with the page rather than in answer to the user's action. @default true
+   */
+  focusOnMount?: boolean;
+  /**
    * The visible label of the readonly field holding `text`. @default t('components.sendFallback.messageLabel')
    */
   messageLabel?: string;

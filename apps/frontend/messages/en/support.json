@@ -1,0 +1,61 @@
+{
+  "support": {
+    "category": {
+      "legend": "What is your question about?",
+      "signIn": "Signing in",
+      "registration": "Registering",
+      "profile": "My profile",
+      "nominations": "Nominations",
+      "results": "Results",
+      "technicalError": "A technical error",
+      "accessibility": "Accessibility",
+      "other": "Something else"
+    },
+    "close": "Close",
+    "details": {
+      "heading": "Details sent with your message",
+      "intro": "These details help us find the problem. They hold no address of the page and none of your answers.",
+      "key": {
+        "app": "App",
+        "routeId": "Page",
+        "locale": "Language",
+        "build": "Build",
+        "appVersion": "App version",
+        "viewport": "Screen size",
+        "clientTime": "Time",
+        "electionIds": "Elections",
+        "constituencyIds": "Constituencies",
+        "errorStatus": "Error code",
+        "failure": "Where it failed",
+        "clientErrors": "Error reports",
+        "signedIn": "Signed in",
+        "hasPassword": "Password set"
+      },
+      "no": "No",
+      "yes": "Yes"
+    },
+    "emailSubject": "Support request: {appName}",
+    "error": {
+      "closed": "This service does not take support messages right now. You can send your message by email.",
+      "failure": "Your message could not be sent. Please try again, or send it by email.",
+      "noProject": "Messages cannot be sent from this page. You can send your message by email.",
+      "throttled": "Too many messages have been sent from here. Please try again later, or send your message by email.",
+      "timeout": "Sending took too long. Please try again, or send your message by email."
+    },
+    "intro": "Tell us what the problem is and we will look into it. Do not write a password or other secret in the message.",
+    "message": {
+      "counter": "Characters left: {remaining}",
+      "label": "Your message",
+      "required": "Write a message to send it."
+    },
+    "replyEmail": {
+      "hint": "We use it only to reply to you.",
+      "label": "Your email address (optional)"
+    },
+    "retry": "Try again",
+    "send": "Send",
+    "sending": "Sending…",
+    "sent": "Thank you, your message was received. Its reference is {reference}.",
+    "title": "Contact support"
+  }
+}

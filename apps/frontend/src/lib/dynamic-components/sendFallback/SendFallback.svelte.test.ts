@@ -108,6 +108,28 @@ describe('SendFallback', () => {
     expect(target.querySelector('[data-testid="send-fallback-copy"]')).not.toBeNull();
   });
 
+  it('with the caller field shows none of its own and selects that one when the clipboard is refused', async () => {
+    stubClipboard(() => Promise.reject(new Error('Denied')));
+    const field = document.createElement('textarea');
+    field.value = 'Caller text';
+    document.body.appendChild(field);
+    teardown.push(() => field.remove());
+    const target = render({ text: 'Caller text', textField: field });
+
+    expect(target.querySelector('[data-testid="send-fallback-text"]')).toBeNull();
+    target.querySelector<HTMLButtonElement>('[data-testid="send-fallback-copy"]')!.click();
+    await settle();
+
+    expect(document.activeElement).toBe(field);
+    expect(field.selectionEnd).toBe('Caller text'.length);
+  });
+
+  it('leaves focus where it is when told not to take it', () => {
+    const target = render({ focusOnMount: false });
+
+    expect(document.activeElement).not.toBe(target.querySelector('[role="alert"]'));
+  });
+
   it('has no axe violation', async () => {
     const target = render({ text: 'x'.repeat(3000) });
 
