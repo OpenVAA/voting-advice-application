@@ -346,7 +346,7 @@ Plans:
 - [x] 224-07-PLAN.md — editor server: page hero slots, `pages` group, `savePageHero`/`removePageHero`, poster rule, cleanup paths
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 224-05-PLAN.md — About, Info, Privacy on hero + Markdown; About/Info trim settings; About texts as Markdown in 7 catalogues
+- [x] 224-05-PLAN.md — About, Info, Privacy on hero + Markdown; About/Info trim settings; About texts as Markdown in 7 catalogues
 - [ ] 224-06-PLAN.md — intro hero with video, `intro.showSteps` gate and Markdown ingress; results hero (video kept across in-results navigation) and Markdown ingress (no `(located)` load change)
 - [ ] 224-08-PLAN.md — editor UI: `ImageSlot` for page hero slots, Content pages group, 7 catalogues
 
@@ -429,7 +429,7 @@ Plans:
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
 | 222. App-Rendered Captions | v2.20 | 16/16 | Complete | 2026-12-18 |
 | 223. Front Pages and Sharing | v2.20 | 15/15 | Complete | 2026-12-18 |
-| 224. Content Pages | v2.20 | 5/10 | In progress | - |
+| 224. Content Pages | v2.20 | 6/10 | In progress | - |
 | 225. Question Weights | v2.20 | 0/TBD | Not started | - |
 | 226. Live Top Results | v2.20 | 0/TBD | Not started | - |
 | 227. Small Ports and Settings | v2.20 | 0/TBD | Not started | - |

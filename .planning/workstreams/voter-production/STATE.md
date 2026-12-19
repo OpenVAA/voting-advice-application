@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
-current_plan: 5
+current_plan: 6
 status: executing
-stopped_at: 224-07 complete (editor server for page hero images); next 224-05
-last_updated: "2026-12-19T22:00:00.000Z"
+stopped_at: 224-05 complete (About, Info, Privacy on PageHero and Markdown; About texts as Markdown); next 224-06
+last_updated: "2026-12-19T23:00:00.000Z"
 last_activity: 2026-12-19
 progress:
   total_phases: 13
   completed_phases: 7
   total_plans: 88
-  completed_plans: 83
-  percent: 94
+  completed_plans: 84
+  percent: 95
 ---
 
 # Project State
@@ -22,12 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 224 (Content Pages) executing; 5 of 10 plans done, next 224-05
+**Current focus:** Phase 224 (Content Pages) executing; 6 of 10 plans done, next 224-06
 
 ## Current Position
 
 Phase: 224 (Content Pages) — EXECUTING (10 plans in 6 waves; requirements PAGES-01..05; decisions D-01..D-08 plus planning assumptions A1-A10 in 224-CONTEXT.md; research, UI-SPEC, PATTERNS, VALIDATION written by the plan-phase session)
-Plan: 5 of 10 done. 224-07: page hero slots, pages group, poster rule and cleanup paths (b5eedf3d4), savePageHero/removePageHero, loadBranding pageHeroes, route actions (8b87d66d5), parseContentPages listed in the project-scoped gate (01a15f630). 224-04: provider resolves customization.pages per locale (36c5de5c3), partner logos on pickLocaleImage, PageHero + loadPageHeroVideo (31a8e2ed8), scoped video retention videoNavigationAction/retainWithin with Video endTrackingOnNavigate (5030c432f); full frontend vitest 13899 green. 224-03: marked 18.4.1 exact (8f7d969d6), sanitizeContentHtml (per-call link hook), renderMarkdown (headings shifted, images as alt, raw HTML limited to the allow-list), Markdown component (297a13dc2). 224-02: StoredLocalizedImageSchema/StoredLocalizedPosterSchema, pickLocaleImage, strict customization.pages (one emoji|image|video|none hero union for all five pages), about/info/intro settings default true (db9633c34, 83c2aef9f, 7f3832987). 224-01 verdict (Kalle 2026-12-19): model (a) and marked@18.4.1 confirmed; raw HTML sanitised (A3 overruled); video hero on results too, kept across in-results navigation (A4 partly overruled); new intro.showSteps (A7 overruled); plans 02-06, 09, 10 amended (26aa5a184). Wave 1: 224-01 spike + one operator checkpoint (model (a), `marked@18.4.1` exact, raw HTML escaped, video inside the hero variant and none on results, intro keeps its steps with no new setting). Wave 2: 02 app-shared shapes (`StoredLocalizedImageSchema`, `pickLocaleImage`, `customization.pages`, `about.*`/`info.*` settings), 03 Markdown path. Wave 3: 04 provider + `PageHero`, 07 editor server. Wave 4: 05 About/Info/Privacy, 06 intro/results, 08 editor UI. Wave 5: 09 docs. Wave 6: 10 gates, seven targeted projects, parked throwaway, push. No migration; no full suite (Phase 229); no CI evidence (standing rule 2026-12-18)
+Plan: 6 of 10 done. 224-05: About/Info/Privacy on PageHero + loadPageHeroVideo and Markdown, about.showOrganizationMatching/showSource and info.showElectionDate wired, About texts Markdown in 7 catalogues (857862b0c, a272ce872). 224-07: page hero slots, pages group, poster rule and cleanup paths (b5eedf3d4), savePageHero/removePageHero, loadBranding pageHeroes, route actions (8b87d66d5), parseContentPages listed in the project-scoped gate (01a15f630). 224-04: provider resolves customization.pages per locale (36c5de5c3), partner logos on pickLocaleImage, PageHero + loadPageHeroVideo (31a8e2ed8), scoped video retention videoNavigationAction/retainWithin with Video endTrackingOnNavigate (5030c432f); full frontend vitest 13899 green. 224-03: marked 18.4.1 exact (8f7d969d6), sanitizeContentHtml (per-call link hook), renderMarkdown (headings shifted, images as alt, raw HTML limited to the allow-list), Markdown component (297a13dc2). 224-02: StoredLocalizedImageSchema/StoredLocalizedPosterSchema, pickLocaleImage, strict customization.pages (one emoji|image|video|none hero union for all five pages), about/info/intro settings default true (db9633c34, 83c2aef9f, 7f3832987). 224-01 verdict (Kalle 2026-12-19): model (a) and marked@18.4.1 confirmed; raw HTML sanitised (A3 overruled); video hero on results too, kept across in-results navigation (A4 partly overruled); new intro.showSteps (A7 overruled); plans 02-06, 09, 10 amended (26aa5a184). Wave 1: 224-01 spike + one operator checkpoint (model (a), `marked@18.4.1` exact, raw HTML escaped, video inside the hero variant and none on results, intro keeps its steps with no new setting). Wave 2: 02 app-shared shapes (`StoredLocalizedImageSchema`, `pickLocaleImage`, `customization.pages`, `about.*`/`info.*` settings), 03 Markdown path. Wave 3: 04 provider + `PageHero`, 07 editor server. Wave 4: 05 About/Info/Privacy, 06 intro/results, 08 editor UI. Wave 5: 09 docs. Wave 6: 10 gates, seven targeted projects, parked throwaway, push. No migration; no full suite (Phase 229); no CI evidence (standing rule 2026-12-18)
 Last activity: 2026-12-19
 
 Phase: 223 (Front Pages and Sharing) — COMPLETE (223-VERIFICATION human_needed 5/5) (15 plans in 9 waves; requirements FRONT-01..04, BAR-05; decisions D-01..D-08 plus planning assumptions A1-A12 in 223-CONTEXT.md)
@@ -55,7 +55,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 224-05; Phases 219-223 complete, 5 of 10 plans of 224 done
+**Current Plan:** 224-06; Phases 219-223 complete, 6 of 10 plans of 224 done
 
 ## Performance Metrics
 
@@ -197,4 +197,5 @@ The 2026-12-17 restack replayed the branch with `git rebase --onto`; the ranking
 **2026-12-19 (224-03):** 224-03 done: marked 18.4.1 installed with an exact pin, the content sanitiser, renderMarkdown and the Markdown component; 57 unit tests, frontend check, asserts green; no E2E run, delta 0.
 **2026-12-19 (224-04):** 224-04 done: content page heroes resolved per locale, PageHero and the page video helper, the layout player kept across in-scope navigations; full frontend vitest, check and asserts green; no E2E run, delta 0. Paused before 224-05 by request.
 **2026-12-19 (224-07):** 224-07 done: editor server saves and removes page hero images on the shared save path; branding tests, check, lint chain and test:unit green; no E2E run, delta 0.
-**Resume File:** .planning/workstreams/voter-production/phases/224-content-pages/224-05-PLAN.md
+**2026-12-19 (224-05):** 224-05 done: About, Info and Privacy render the project's hero and Markdown text; trim settings wired; About catalogue texts Markdown (text comparison 0 differences); lint chain and test:unit green; no E2E run, delta 0.
+**Resume File:** .planning/workstreams/voter-production/phases/224-content-pages/224-06-PLAN.md
