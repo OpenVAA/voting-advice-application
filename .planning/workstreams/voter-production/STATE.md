@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
-current_plan: 1
+current_plan: 2
 status: executing
-stopped_at: 224-01 complete (Kalle's verdict recorded, plans amended); next 224-02
-last_updated: "2026-12-19T18:30:00.000Z"
+stopped_at: 224-02 complete (shared per-locale image shape, pickLocaleImage, customization.pages, about/info/intro settings); next 224-03
+last_updated: "2026-12-19T19:00:00.000Z"
 last_activity: 2026-12-19
 progress:
   total_phases: 13
   completed_phases: 7
   total_plans: 88
-  completed_plans: 79
-  percent: 90
+  completed_plans: 80
+  percent: 91
 ---
 
 # Project State
@@ -22,12 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 224 (Content Pages) executing; 224-01 done, next 224-02
+**Current focus:** Phase 224 (Content Pages) executing; 224-01 and 224-02 done, next 224-03
 
 ## Current Position
 
 Phase: 224 (Content Pages) — EXECUTING (10 plans in 6 waves; requirements PAGES-01..05; decisions D-01..D-08 plus planning assumptions A1-A10 in 224-CONTEXT.md; research, UI-SPEC, PATTERNS, VALIDATION written by the plan-phase session)
-Plan: 1 of 10 done. 224-01 verdict (Kalle 2026-12-19): model (a) and marked@18.4.1 confirmed; raw HTML sanitised (A3 overruled); video hero on results too, kept across in-results navigation (A4 partly overruled); new intro.showSteps (A7 overruled); plans 02-06, 09, 10 amended (26aa5a184). Wave 1: 224-01 spike + one operator checkpoint (model (a), `marked@18.4.1` exact, raw HTML escaped, video inside the hero variant and none on results, intro keeps its steps with no new setting). Wave 2: 02 app-shared shapes (`StoredLocalizedImageSchema`, `pickLocaleImage`, `customization.pages`, `about.*`/`info.*` settings), 03 Markdown path. Wave 3: 04 provider + `PageHero`, 07 editor server. Wave 4: 05 About/Info/Privacy, 06 intro/results, 08 editor UI. Wave 5: 09 docs. Wave 6: 10 gates, seven targeted projects, parked throwaway, push. No migration; no full suite (Phase 229); no CI evidence (standing rule 2026-12-18)
+Plan: 2 of 10 done. 224-02: StoredLocalizedImageSchema/StoredLocalizedPosterSchema, pickLocaleImage, strict customization.pages (one emoji|image|video|none hero union for all five pages), about/info/intro settings default true (db9633c34, 83c2aef9f, 7f3832987). 224-01 verdict (Kalle 2026-12-19): model (a) and marked@18.4.1 confirmed; raw HTML sanitised (A3 overruled); video hero on results too, kept across in-results navigation (A4 partly overruled); new intro.showSteps (A7 overruled); plans 02-06, 09, 10 amended (26aa5a184). Wave 1: 224-01 spike + one operator checkpoint (model (a), `marked@18.4.1` exact, raw HTML escaped, video inside the hero variant and none on results, intro keeps its steps with no new setting). Wave 2: 02 app-shared shapes (`StoredLocalizedImageSchema`, `pickLocaleImage`, `customization.pages`, `about.*`/`info.*` settings), 03 Markdown path. Wave 3: 04 provider + `PageHero`, 07 editor server. Wave 4: 05 About/Info/Privacy, 06 intro/results, 08 editor UI. Wave 5: 09 docs. Wave 6: 10 gates, seven targeted projects, parked throwaway, push. No migration; no full suite (Phase 229); no CI evidence (standing rule 2026-12-18)
 Last activity: 2026-12-19
 
 Phase: 223 (Front Pages and Sharing) — COMPLETE (223-VERIFICATION human_needed 5/5) (15 plans in 9 waves; requirements FRONT-01..04, BAR-05; decisions D-01..D-08 plus planning assumptions A1-A12 in 223-CONTEXT.md)
@@ -55,7 +55,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 224-02; Phases 219-223 complete, 224-01 done
+**Current Plan:** 224-03; Phases 219-223 complete, 224-01..02 done
 
 ## Performance Metrics
 
@@ -193,4 +193,5 @@ The 2026-12-17 restack replayed the branch with `git rebase --onto`; the ranking
 **2026-12-18 (223-15):** 223-15 done, phase 223 executed: gates green; operator ruling (full suite and CI evidence at milestone close only); two fixes (7c75cc370 perm-front-page Start test read Continue's path mid-redirect, 93191c052 header logo shrinks so the top bar fits 320 px); 223-close-perm-closed-project green 1127/1127 over 151 projects at 93191c052; voter-results visual baselines to re-capture at Phase 229. Next: verify phase 223.
 **2026-12-19 (224-01):** 224-01 Task 1 done: 224-SPIKE.md (6b0fa759f) measures the five pages' keys, 28 HTML catalogue values (4 keys x 7 locales; 42 plain body values render as Markdown with unchanged text), no seed or fixture override of them, and marked/markdown-it/micromark against the 7-day gate; the scratchpad prototype (marked@18.4.1 fetched by npm pack, nothing installed) leaves 23/23 payloads structurally clean. Recommends model (a) and marked@18.4.1. Stopped at the Task 2 operator checkpoint; no product file changed, no E2E run, delta 0.
 **2026-12-19 (224-01 close):** Kalle's verdict recorded in 224-SPIKE.md and 224-CONTEXT.md (bb198583f); plans 02-06, 09, 10, UI-SPEC and VALIDATION amended (26aa5a184); 224-01-SUMMARY written. No product change, delta 0.
-**Resume File:** .planning/workstreams/voter-production/phases/224-content-pages/224-02-PLAN.md
+**2026-12-19 (224-02):** 224-02 done: shared per-locale image shape and pickLocaleImage, customization.pages, about/info/intro settings; app-shared 714 tests, frontend check and scoped vitest green; no E2E run, delta 0.
+**Resume File:** .planning/workstreams/voter-production/phases/224-content-pages/224-03-PLAN.md
