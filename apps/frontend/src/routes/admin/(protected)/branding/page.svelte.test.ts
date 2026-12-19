@@ -52,6 +52,8 @@ const Page = (await import('./+page.svelte')).default;
 const KEY = 'adminApp.branding';
 const VERSION = '7f2c1d40-0000-4000-8000-000000000010';
 const EMPTY_IMAGE = { url: null, urlDark: null, alt: null };
+const EMPTY_HERO = { ...EMPTY_IMAGE, heroType: undefined };
+const HERO_SLOTS = ['aboutHero', 'infoHero', 'privacyHero', 'introHero', 'resultsHero'];
 
 let restoreDialogs: () => void;
 let teardown: Array<() => void> = [];
@@ -86,7 +88,14 @@ function editorData(overrides: Record<string, unknown> = {}) {
       shareImage: EMPTY_IMAGE
     },
     partnerLogos: [],
-    customized: { colours: false, font: false, images: false, partnerLogos: false },
+    pageHeroes: {
+      aboutHero: EMPTY_HERO,
+      infoHero: EMPTY_HERO,
+      privacyHero: EMPTY_HERO,
+      introHero: EMPTY_HERO,
+      resultsHero: EMPTY_HERO
+    },
+    customized: { colours: false, font: false, images: false, partnerLogos: false, pages: false },
     invalidMembers: [],
     ...overrides
   };
@@ -178,13 +187,14 @@ describe('the page states', () => {
     expect(target.querySelector('h2')).toBeNull();
   });
 
-  it('shows the four groups, each headed by a focusable h2, with their forms', () => {
+  it('shows the five groups, each headed by a focusable h2, with their forms', () => {
     const { target } = render(editorData());
     const headings = [...target.querySelectorAll('h2')];
     expect(headings.map((heading) => textOf(heading))).toEqual([
       `${KEY}.colours.title`,
       `${KEY}.font.title`,
       `${KEY}.images.title`,
+      `${KEY}.pages.title`,
       `${KEY}.partnerLogos.title`
     ]);
     for (const heading of headings) expect(heading.getAttribute('tabindex')).toBe('-1');
@@ -382,6 +392,94 @@ function openAddForm(target: HTMLElement): HTMLFormElement {
   flushSync();
   return byTestId(target, 'branding-partner-logo-form') as HTMLFormElement;
 }
+
+describe('the content pages group', () => {
+  it('follows the images and precedes the partner logos, with five page hero slots in order', () => {
+    const { target } = render(editorData());
+    const pages = byTestId(target, 'branding-pages')!;
+    const images = byTestId(target, 'branding-images')!;
+    const partners = byTestId(target, 'branding-partner-logos')!;
+    expect(images.compareDocumentPosition(pages) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(pages.compareDocumentPosition(partners) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(pages.getAttribute('aria-labelledby')).toBe(pages.querySelector('h2')?.id);
+    expect(textOf(pages)).toContain(`${KEY}.pages.intro`);
+    expect(textOf(byTestId(pages, 'branding-pages-state'))).toBe(`${KEY}.pages.current.default`);
+    const slots = [...pages.querySelectorAll('fieldset[data-testid^="branding-image-slot-"]')];
+    expect(slots.map((slot) => slot.getAttribute('data-testid'))).toEqual(
+      HERO_SLOTS.map((slot) => `branding-image-slot-${slot}`)
+    );
+    expect(pages.querySelectorAll('form[action="?/savePageHero"]').length).toBe(5);
+    expect(byTestId(target, 'branding-reset-pages')).toBeNull();
+  });
+
+  it('notes a hero set to a video, the emoji or none, and none for an image or no hero', () => {
+    const { target } = render(
+      editorData({
+        pageHeroes: {
+          aboutHero: { ...EMPTY_IMAGE, heroType: 'video' },
+          infoHero: { ...EMPTY_IMAGE, heroType: 'emoji' },
+          privacyHero: { ...EMPTY_IMAGE, heroType: 'none' },
+          introHero: { url: 'http://x/i.png', urlDark: null, alt: null, heroType: 'image' },
+          resultsHero: EMPTY_HERO
+        }
+      })
+    );
+    const noteOf = (slot: string) =>
+      textOf(target.querySelector(`[data-testid="branding-image-slot-${slot}"] [data-testid="branding-image-note"]`));
+    expect(noteOf('aboutHero')).toBe(`${KEY}.pages.heroType{"type":"${KEY}.pages.heroTypes.video"}`);
+    expect(noteOf('infoHero')).toBe(`${KEY}.pages.heroType{"type":"${KEY}.pages.heroTypes.emoji"}`);
+    expect(noteOf('privacyHero')).toBe(`${KEY}.pages.heroType{"type":"${KEY}.pages.heroTypes.none"}`);
+    expect(noteOf('introHero')).toBe('');
+    expect(noteOf('resultsHero')).toBe('');
+  });
+
+  it('offers a Reset of the pages when customized, asking with its confirmation', () => {
+    const { target } = render(
+      editorData({ customized: { colours: false, font: false, images: false, partnerLogos: false, pages: true } })
+    );
+    expect(textOf(byTestId(target, 'branding-pages-state'))).toBe(`${KEY}.pages.current.custom`);
+    expect(textOf(byTestId(target, 'branding-reset-pages'))).toContain(`${KEY}.pages.reset`);
+    expect(new FormData(target.querySelector<HTMLFormElement>('form[action="?/reset"]')!).get('group')).toBe('pages');
+  });
+
+  it('names the slot of a saved page hero', async () => {
+    const { target } = render(editorData());
+    await deliver('[data-testid="branding-image-form-resultsHero"]', {
+      type: 'success',
+      status: 200,
+      data: { type: 'saved', notice: 'pageHeroSaved', version: 'v2' }
+    });
+    expect(textOf(byTestId(target, 'branding-status'))).toBe(
+      `${KEY}.notices.pageHeroSaved{"slot":"${KEY}.pages.slots.resultsHero"}`
+    );
+  });
+
+  it("names a refused page hero file with the posters' types", async () => {
+    const { target } = render(editorData());
+    await deliver('[data-testid="branding-image-form-aboutHero"]', {
+      type: 'failure',
+      status: 400,
+      data: { type: 'file', reason: 'fileType', file: 'light', slot: 'aboutHero' }
+    });
+    expect(textOf(byTestId(target, 'branding-status'))).toContain('PNG, JPEG, or WebP');
+  });
+
+  it('has no axe violations with the group customized and a note', async () => {
+    const { target } = render(
+      editorData({
+        customized: { colours: false, font: false, images: false, partnerLogos: false, pages: true },
+        pageHeroes: {
+          aboutHero: { ...EMPTY_IMAGE, heroType: 'video' },
+          infoHero: EMPTY_HERO,
+          privacyHero: EMPTY_HERO,
+          introHero: EMPTY_HERO,
+          resultsHero: EMPTY_HERO
+        }
+      })
+    );
+    await expectNoAxeViolations(byTestId(target, 'branding-pages')!);
+  });
+});
 
 describe('the partner logos group', () => {
   it('follows the images, says there are none and offers no Reset', () => {
