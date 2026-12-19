@@ -1,8 +1,8 @@
 /**
- * The groups of the Admin App's branding editor and the stored customization members each one saves: the colours, the font, the six image slots and the partner logo list.
+ * The groups of the Admin App's branding editor and the stored customization members each one saves: the colours, the font, the six image slots, the five page hero slots and the partner logo list.
  */
 
-import type { CustomizationValidationIssue, StoredCustomization } from '@openvaa/app-shared';
+import type { ContentPage, CustomizationValidationIssue, StoredCustomization } from '@openvaa/app-shared';
 
 /**
  * The customization members each branding group saves. A group's save replaces exactly these members and keeps every other.
@@ -11,7 +11,8 @@ export const BRANDING_GROUPS = {
   colours: ['theme'],
   font: ['font'],
   images: ['publisherLogo', 'favicon', 'poster', 'contestantPoster', 'adminPoster', 'shareImage'],
-  partnerLogos: ['partnerLogos']
+  partnerLogos: ['partnerLogos'],
+  pages: ['pages']
 } as const satisfies Record<string, ReadonlyArray<keyof StoredCustomization>>;
 
 /**
@@ -28,6 +29,33 @@ export const IMAGE_SLOTS = BRANDING_GROUPS.images;
  * An image slot of the editor, see {@link IMAGE_SLOTS}.
  */
 export type ImageSlot = (typeof IMAGE_SLOTS)[number];
+
+/**
+ * The hero image slots of the content pages, one per page, in the editor's order. Each saves `customization.pages.<page>.hero`.
+ */
+export const PAGE_HERO_SLOTS = ['aboutHero', 'infoHero', 'privacyHero', 'introHero', 'resultsHero'] as const;
+
+/**
+ * A content page's hero image slot, see {@link PAGE_HERO_SLOTS}.
+ */
+export type PageHeroSlot = (typeof PAGE_HERO_SLOTS)[number];
+
+/**
+ * The content page a hero image slot belongs to.
+ * @param slot - The slot, e.g. `resultsHero`.
+ * @returns The page, e.g. `results`.
+ */
+export function pageOfHeroSlot(slot: PageHeroSlot): ContentPage {
+  return slot.slice(0, -'Hero'.length) as ContentPage;
+}
+
+/**
+ * Whether a value names a content page's hero image slot.
+ * @param value - Any value, e.g. a posted form field.
+ */
+export function isPageHeroSlot(value: unknown): value is PageHeroSlot {
+  return typeof value === 'string' && (PAGE_HERO_SLOTS as ReadonlyArray<string>).includes(value);
+}
 
 /**
  * The branding group a customization member belongs to.

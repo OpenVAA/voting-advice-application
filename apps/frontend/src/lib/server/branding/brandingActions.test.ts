@@ -152,7 +152,7 @@ describe('loadBranding', () => {
         shareImage: { url: null, urlDark: null, alt: null }
       },
       partnerLogos: [],
-      customized: { colours: false, font: false, images: false, partnerLogos: false },
+      customized: { colours: false, font: false, images: false, partnerLogos: false, pages: false },
       invalidMembers: []
     });
   });
@@ -174,7 +174,7 @@ describe('loadBranding', () => {
       urlDark: url(branding('c2')),
       alt: { en: 'Poster', fi: 'Juliste' }
     });
-    expect(data.customized).toEqual({ colours: true, font: true, images: true, partnerLogos: false });
+    expect(data.customized).toEqual({ colours: true, font: true, images: true, partnerLogos: false, pages: false });
     expect(data.invalidMembers).toEqual([]);
   });
 
@@ -199,7 +199,7 @@ describe('loadBranding', () => {
       },
       { id: PARTNER_B, url: url(branding('p5')), urlDark: null, byLocale: {}, alt: null, href: null }
     ]);
-    expect(data.customized).toEqual({ colours: false, font: false, images: true, partnerLogos: true });
+    expect(data.customized).toEqual({ colours: false, font: false, images: true, partnerLogos: true, pages: false });
   });
 
   it('shows an invalid partner logo list as empty and names it', async () => {

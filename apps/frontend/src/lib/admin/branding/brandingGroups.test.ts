@@ -72,7 +72,7 @@ describe('IMAGE_SLOTS', () => {
 });
 
 describe('PAGE_HERO_SLOTS', () => {
-  test('are the five content page heroes in the editor\'s order', () => {
+  test("are the five content page heroes in the editor's order", () => {
     expect([...PAGE_HERO_SLOTS]).toEqual(['aboutHero', 'infoHero', 'privacyHero', 'introHero', 'resultsHero']);
   });
 

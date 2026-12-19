@@ -44,10 +44,13 @@ export type BrandingNotice =
   | 'partnerLogoSaved'
   | 'partnerLogoMoved'
   | 'partnerLogoRemoved'
+  | 'pageHeroSaved'
+  | 'pageHeroRemoved'
   | 'resetColours'
   | 'resetFont'
   | 'resetImages'
-  | 'resetPartnerLogos';
+  | 'resetPartnerLogos'
+  | 'resetPages';
 
 /**
  * A saved action: the notice to show and the row's new version, which the page's forms carry from then on.

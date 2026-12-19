@@ -83,7 +83,7 @@ The project's colours, font, images and partner logos, in four groups that save 
     }
   };
 
-  const NOTICE_KEYS: Record<BrandingNotice, TranslationKey> = {
+  const NOTICE_KEYS: Partial<Record<BrandingNotice, TranslationKey>> = {
     coloursSaved: 'adminApp.branding.notices.coloursSaved',
     fontSaved: 'adminApp.branding.notices.fontSaved',
     imageSaved: 'adminApp.branding.notices.imageSaved',
@@ -125,7 +125,13 @@ The project's colours, font, images and partner logos, in four groups that save 
   /** The form being submitted: its action, and an image save's slot or a partner logo's id (`new` for a new one). */
   let submitting = $state<string | null>(null);
   /** Counted up to draw a group's forms afresh from the reloaded data. */
-  let generations = $state<Record<BrandingGroup, number>>({ colours: 0, font: 0, images: 0, partnerLogos: 0 });
+  let generations = $state<Record<BrandingGroup, number>>({
+    colours: 0,
+    font: 0,
+    images: 0,
+    partnerLogos: 0,
+    pages: 0
+  });
 
   let changedAlert = $state<HTMLElement | undefined>();
   let resetForms = $state<Partial<Record<BrandingGroup, HTMLFormElement>>>({});
@@ -305,9 +311,10 @@ The project's colours, font, images and partner logos, in four groups that save 
         await invalidateAll();
         if ((name === 'reset' || name === 'savePartnerLogo') && group) generations[group]++;
         const notice = result.data?.notice as BrandingNotice | undefined;
-        if (notice && Object.hasOwn(NOTICE_KEYS, notice))
+        const noticeKey = notice && Object.hasOwn(NOTICE_KEYS, notice) ? NOTICE_KEYS[notice] : undefined;
+        if (noticeKey)
           announce(
-            NOTICE_KEYS[notice],
+            noticeKey,
             false,
             notice === 'imageSaved' && isImageSlot(slot) ? { slot: t(SLOT_LABELS[slot].name) } : undefined
           );

@@ -96,7 +96,8 @@ const RESET_NOTICES: Readonly<Record<BrandingGroup, BrandingNotice>> = {
   colours: 'resetColours',
   font: 'resetFont',
   images: 'resetImages',
-  partnerLogos: 'resetPartnerLogos'
+  partnerLogos: 'resetPartnerLogos',
+  pages: 'resetPages'
 };
 
 /** The poster-shaped slots, whose alt text is stored by locale. */

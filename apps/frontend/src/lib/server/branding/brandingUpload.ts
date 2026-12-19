@@ -6,10 +6,10 @@
 
 import { isPlainObject } from '@openvaa/app-shared';
 import { readWoff2Metrics, WOFF2_MAX_BYTES } from '@openvaa/app-shared/fonts';
-import { IMAGE_SLOTS } from '#lib/admin/branding/brandingGroups.ts';
+import { IMAGE_SLOTS, isPageHeroSlot } from '#lib/admin/branding/brandingGroups.ts';
 import { isSvgDocument, sanitizeSvg } from './sanitizeSvg';
 import type { FontMetrics, StoredCustomization, StoredFontFace } from '@openvaa/app-shared';
-import type { ImageSlot } from '#lib/admin/branding/brandingGroups.ts';
+import type { ImageSlot, PageHeroSlot } from '#lib/admin/branding/brandingGroups.ts';
 
 const KIB = 1024;
 const MIB = 1024 * KIB;
@@ -65,6 +65,11 @@ export const IMAGE_SLOT_RULES: Readonly<Record<ImageSlot, ImageRule>> = {
 };
 
 /**
+ * The image types a content page's hero image accepts and the largest file of each, in bytes: the posters' rule. Every file of a hero, its light and dark images, takes it.
+ */
+export const PAGE_HERO_RULE: ImageRule = { png: POSTER_MAX_BYTES, jpeg: POSTER_MAX_BYTES, webp: POSTER_MAX_BYTES };
+
+/**
  * The image types a partner logo file accepts and the largest file of each, in bytes. Every file of an entry, its light, dark and per-locale images, takes the same rule.
  */
 export const PARTNER_LOGO_RULES: ImageRule = { png: 512 * KIB, jpeg: 512 * KIB, webp: 512 * KIB, svg: 128 * KIB };
@@ -115,13 +120,17 @@ export function detectFileType(bytes: Uint8Array): BrandingFileType {
 }
 
 /**
- * Check an image uploaded for a slot or a partner logo: its type by its bytes, then that type's size limit. An SVG is sanitised, and the sanitised SVG is what is returned to store.
- * @param slot - The image slot, or `partnerLogo` for any file of a partner logo.
+ * Check an image uploaded for a slot, a page hero or a partner logo: its type by its bytes, then that type's size limit. An SVG is sanitised, and the sanitised SVG is what is returned to store.
+ * @param slot - The image slot, a page hero slot, or `partnerLogo` for any file of a partner logo.
  * @param file - The uploaded file.
  * @returns The bytes to store with their extension and content type, or why the file is refused.
  */
-export function checkImageUpload(slot: ImageSlot | 'partnerLogo', file: UploadedFile): ImageUploadResult {
-  const rules = slot === 'partnerLogo' ? PARTNER_LOGO_RULES : IMAGE_SLOT_RULES[slot];
+export function checkImageUpload(
+  slot: ImageSlot | PageHeroSlot | 'partnerLogo',
+  file: UploadedFile
+): ImageUploadResult {
+  const rules =
+    slot === 'partnerLogo' ? PARTNER_LOGO_RULES : isPageHeroSlot(slot) ? PAGE_HERO_RULE : IMAGE_SLOT_RULES[slot];
   if (file.bytes.length > Math.max(...Object.values(rules))) return { type: 'refused', reason: 'fileSize' };
   const fileType = detectFileType(file.bytes);
   if (fileType === 'unknown' || fileType === 'woff2') return { type: 'refused', reason: 'fileType' };
@@ -225,7 +234,7 @@ export function brandingObjectPath(projectId: string, ext: BrandingExtension): s
 }
 
 /**
- * Every branding file a customization references under the project's branding prefix: the light and dark paths of the image slots, of each partner logo and of each of its locale replacements, and the paths of an uploaded font's faces. A path outside the prefix is not the project's branding file and is left out.
+ * Every branding file a customization references under the project's branding prefix: the light and dark paths of the image slots, of each partner logo and of each of its locale replacements, of each content page's image hero and of each of its locale replacements, and the paths of an uploaded font's faces. A path outside the prefix is not the project's branding file and is left out.
  *
  * The customization may be the stored row as read, unvalidated: a member out of shape contributes the string paths it holds where a valid one would hold them, and nothing else.
  * @param customization - The customization, validated or as read.
@@ -250,6 +259,17 @@ export function referencedBrandingPaths(
       if (isPlainObject(logo.byLocale))
         for (const image of Object.values(logo.byLocale))
           if (isPlainObject(image)) paths.push(image.path, image.pathDark);
+    }
+  const pages: unknown = customization.pages;
+  if (isPlainObject(pages))
+    for (const page of Object.values(pages)) {
+      if (!isPlainObject(page) || !isPlainObject(page.hero) || page.hero.type !== 'image') continue;
+      const image = page.hero.image;
+      if (!isPlainObject(image)) continue;
+      paths.push(image.path, image.pathDark);
+      if (isPlainObject(image.byLocale))
+        for (const localeImage of Object.values(image.byLocale))
+          if (isPlainObject(localeImage)) paths.push(localeImage.path, localeImage.pathDark);
     }
   const font: unknown = customization.font;
   if (isPlainObject(font) && font.source === 'upload' && Array.isArray(font.faces))
