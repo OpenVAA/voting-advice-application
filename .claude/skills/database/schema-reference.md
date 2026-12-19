@@ -344,6 +344,9 @@ email address or a code. It is not a content table: no `name`, no `external_id`,
   also when it is a JSON null) and as `"invalid"` otherwise, and no other member of either column is
   reachable (translation overrides, the FAQ and `partnerLogos` stay private);
   `38-get-public-app-settings.test.sql` pins the key set.
+  `customization.pages` holds the heroes of the voter app's content pages (stored shape
+  `StoredContentPagesSchema` in `storedContentPages.schema.ts`, validated by the frontend alone); it is not
+  answered by `get_public_app_settings`.
 
 ### Infrastructure
 

@@ -16,12 +16,13 @@ Below, the dynamic App Settings are explained in detail. For more information ab
 
 ## Branding
 
-Open **Branding** in the Admin App's navigation. Project admins and editors can change it. The page has four parts, each saved on its own:
+Open **Branding** in the Admin App's navigation. Project admins and editors can change it. The page has five parts, each saved on its own:
 
 - **Colours**: the colours of the light and the dark mode. The page shows as you type whether every text stays readable on its background, and a colour theme that would make text hard to read cannot be saved.
 - **Font**: upload the font's files (woff2) or name a font stylesheet. Uploading is the better choice: a font loaded from an outside font service lets that service see every visitor's IP address.
 - **Images**: the logo, the favicon, the voter app's front page image, the Contestant App's front page image, the Admin App's sign-in page image and the link preview image, each with an optional version for dark mode. Give an image a description in each language when it shows something a reader needs, such as text. The link preview image is what messaging apps and social media show when a link to the voter app is shared; upload it as PNG or JPEG, 1200 × 630 pixels, because link previews do not show WebP. Without it, a preview shows the voter app's front page image, unless that is a WebP file, or else the app's default image.
 - **Partner logos**: up to 12 logos of the project's partners, shown at the bottom of the voter app's front page in the order you set. Each has a logo, an optional version for dark mode, an optional different logo for any language, a description in each language and an optional link, which opens in a new tab.
+- **Content pages**: a hero image for each of the About, election information, Privacy, intro and results pages, with an optional version for dark mode and a description in each language. A page's texts are changed with translation overrides, and a video hero is set by your developers; see [Content pages](/developers-guide/configuration/app-customization#content-pages).
 
 A saved change shows in the apps the next time a page is loaded. **Reset to default** returns a part to the app's built-in look and deletes its files.
 
@@ -77,6 +78,27 @@ Settings related to the Voter App's front page.
 
 - `showSteps`: Whether to list the steps the voter will take, the same list as on the intro page, below the front page's text. Default: `false`.
 - `skipIntro`: Whether the front page's start button skips the intro page and leads straight to where the intro page's button leads. The intro page can still be opened by its address. Default: `false`.
+
+### `intro`
+
+Settings related to the Voter App's intro page.
+
+- `showSteps`: Whether the intro page lists the steps the voter will take. Default: `true`.
+
+The intro page shows its steps whether or not it has a video hero, unless `intro.showSteps` is `false`. To skip the intro page altogether, use `frontPage.skipIntro`. The page's hero is set in the app customization; see [Content pages](/developers-guide/configuration/app-customization#content-pages).
+
+### `about`
+
+Settings related to the Voter App's About page.
+
+- `showOrganizationMatching`: Whether to show the section that explains how parties are matched, below the page's text. It is never shown when `matching.organizationMatching` is `none`. Default: `true`.
+- `showSource`: Whether to show the section that links to the application's source code. Default: `true`.
+
+### `info`
+
+Settings related to the Voter App's election information page.
+
+- `showElectionDate`: Whether to show each election's date in its section. Default: `true`.
 
 ### `video`
 

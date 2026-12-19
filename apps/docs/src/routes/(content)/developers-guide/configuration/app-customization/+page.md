@@ -5,6 +5,7 @@ App customization is the publisher's own content, as opposed to settings that ch
 - the publisher's name and logo
 - the poster images of the voter app's front page and of the Contestant app's and the Admin app's sign-in pages
 - the image a link preview shows, and the partner logos of the voter app's front page
+- the heroes of the voter app's content pages: About, election information, Privacy, intro and results
 - the project's branding: its colour theme, font and favicon
 - translation overrides
 - the frequently asked questions shown in the Contestant app
@@ -18,6 +19,7 @@ The stored shape is `StoredCustomizationSchema` in [`storedCustomization.schema.
 - `publisherName`: a localized string, an object keyed by locale.
 - `publisherLogo`, `poster`, `contestantPoster`, `adminPoster`, `shareImage`: images, stored as paths in the `public-assets` storage bucket. The alt text of the posters and of the link preview image is a localized string; see [Poster alt text](#poster-alt-text).
 - `partnerLogos`: the partner logos of the voter app's front page, in display order; see [Partner logos](#partner-logos).
+- `pages`: the hero of each content page; see [Content pages](#content-pages).
 - `translationOverrides`: an object from translation key to localized string.
 - `contestantAppFAQ`: a list of `{ question, answer }` entries, each a localized string.
 - `theme`, `font`, `favicon`: the project's branding, described in [Branding](#branding).
@@ -34,7 +36,7 @@ The root layout loads the customization before anything else, because its transl
 
 The project's branding, its colours, font and images, is edited in the Admin App at `/admin/branding` (Branding in the navigation). Every holder of `project.edit_app_settings` may save it: global, account and project admins, and project editors. The page's actions check the permission, and so do row-level security on `app_settings` and the Storage policies of the branding folder, so a direct write by anyone else is refused too.
 
-- **Groups.** Colours, Font, Images and Partner logos save separately. A save replaces only its group's members and keeps every other member of the customization. A saved change is live on the voters' next page load.
+- **Groups.** Colours, Font, Images, Partner logos and Content pages save separately. A save replaces only its group's members and keeps every other member of the customization. A saved change is live on the voters' next page load.
 - **Contrast.** The Colours group checks every contrast pair of the light and dark schemes as you type, and Save is refused while a pair fails.
 - **Reset to default.** Each group can be reset, which removes its members, so the static branding applies again, and deletes its files.
 - **Uploads.** A file's type is decided by its content, never by its name or the type the browser claims.
@@ -46,6 +48,7 @@ The project's branding, its colours, font and images, is edited in the Admin App
   | Front page, Contestant App and Admin App poster    | PNG, JPEG, WebP         | 5 MiB                |
   | Link preview image (`shareImage`)                  | PNG, JPEG               | 2 MiB                |
   | Partner logo (each light, dark and language image) | PNG, JPEG, WebP; SVG    | 512 KiB; SVG 128 KiB |
+  | Content page hero image                            | PNG, JPEG, WebP         | 5 MiB                |
   | Font                                               | woff2, up to four faces | 2 MiB each           |
 
   The link preview image takes no WebP, because several services that draw link previews do not show it. 1200 × 630 pixels is the recommended size.
@@ -56,6 +59,7 @@ The project's branding, its colours, font and images, is edited in the Admin App
 - **An invalid stored member.** If a member outside the group being saved fails validation, for example a theme written directly that fails contrast, the save is refused and the page names that member. Fix or reset its group first, so that a save never writes an invalid customization.
 - **Poster alt.** The alt text of each poster and of the link preview image is entered per locale; see [Poster alt text](#poster-alt-text).
 - **Partner logos.** Up to 12 entries, each added, edited, moved up or down and removed on its own, with a light image, an optional dark one, a replacement image for any language, alt text per locale and an optional link. Removing an entry or one of its images deletes the files. See [Partner logos](#partner-logos).
+- **Content pages.** One hero image slot for each of the About, election information, Privacy, intro and results pages, with a dark image and alt text per locale. A page whose hero was set by import to a video, an emoji or no hero says so, and saving an image replaces it. Per-locale replacement images, videos and the page texts are not edited here; see [Content pages](#content-pages).
 
 Two saves of the same project do not overwrite each other: a save made on a stale page is refused, and the page reloads the current values.
 
@@ -155,6 +159,103 @@ While a project is closed to voters, an anonymous visitor (on the Contestant app
   If the header is missing, the fallback face renders instead of the font.
 
 - **Content-Security-Policy.** The app sends no Content-Security-Policy today. A policy added later must allow the inline `#project-theme` style with a hash or a nonce, must allow fonts and images from the Storage origin, and, for a stylesheet font, must allow its host in `style-src` and `font-src`.
+
+## Content pages
+
+The About, election information (`/info`), Privacy, intro and results pages of the voter app each have two fixed parts a project sets: a hero at the top and the page's texts. The hero is stored in `customization.pages`; the texts stay on their translation keys (see [Page texts](#page-texts)). There is no block list: a page cannot gain, lose or reorder parts beyond these.
+
+### The `pages` member
+
+The shape is `StoredContentPagesSchema` in [`storedContentPages.schema.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/app-shared/src/data/schemas/storedContentPages.schema.ts). Every level is strict, so an unknown key anywhere is refused.
+
+| Member               | Value                                |
+| -------------------- | ------------------------------------ |
+| `pages.about.hero`   | The About page's hero                |
+| `pages.info.hero`    | The election information page's hero |
+| `pages.privacy.hero` | The Privacy page's hero              |
+| `pages.intro.hero`   | The intro page's hero                |
+| `pages.results.hero` | The results page's hero              |
+
+Each hero is exactly one of four types, chosen by its `type`, the same on every page:
+
+| `type`  | Other members                                                         | Shows                                                                                                                                        |
+| ------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `emoji` | none                                                                  | The page's emoji from its translation key (`dynamic.<page>.heroEmoji`), as an absent hero does                                               |
+| `image` | `image`: a poster with per-locale images and a localized `alt`        | The image, with its dark variant in the dark scheme; see [Per-locale images](#per-locale-images)                                             |
+| `video` | `video`: a video in its stored form, as in a question's `custom_data` | The video in the layout's video player, with its captions and transcript; see [Video content](/developers-guide/configuration/video-content) |
+| `none`  | none                                                                  | No hero                                                                                                                                      |
+
+A page without a stored hero shows its emoji. On the results page a video hero keeps playing while the voter switches between the results' election and entity tabs, pauses when an entity's details open, and stops when the voter leaves the results.
+
+An example with an image hero on the About page and a portrait video on the intro page:
+
+```json
+{
+  "pages": {
+    "about": {
+      "hero": {
+        "type": "image",
+        "image": {
+          "path": "<project id>/project/branding/about.webp",
+          "pathDark": "<project id>/project/branding/about-dark.webp",
+          "alt": { "en": "Our volunteers at the launch", "fi": "Vapaaehtoisemme julkistuksessa" },
+          "byLocale": {
+            "fi": { "path": "<project id>/project/branding/about-fi.webp" }
+          }
+        }
+      }
+    },
+    "intro": {
+      "hero": {
+        "type": "video",
+        "video": {
+          "title": { "en": "How the app works", "fi": "Näin sovellus toimii" },
+          "sources": ["https://example.org/videos/intro.mp4"],
+          "poster": "https://example.org/videos/intro.jpg",
+          "aspectRatio": 0.8,
+          "captions": {
+            "en": "https://example.org/videos/intro.en.vtt",
+            "fi": "https://example.org/videos/intro.fi.vtt"
+          },
+          "transcript": { "en": "In this app you answer statements…", "fi": "Tässä sovelluksessa vastaat väittämiin…" }
+        }
+      }
+    },
+    "privacy": { "hero": { "type": "none" } }
+  }
+}
+```
+
+A stored hero that fails the schema drops the whole `pages` member on the read side, and the pages show their emojis; the rest of the customization still applies. The hero image files live in the `public-assets` bucket like the other branding images.
+
+### Per-locale images
+
+An image hero's `image` is `StoredLocalizedPosterSchema`: a poster (`path`, optional `pathDark`, `width`, `height`, `focalPoint`, and a localized `alt`) with an optional `byLocale` record keyed by locale. Each entry is `StoredLocalizedImageSchema` from [`storedImage.schema.ts`](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/app-shared/src/data/schemas/storedImage.schema.ts): `{ path, pathDark?, width?, height?, focalPoint? }`, strict, with no `alt`. The partner logos use the same entry shape.
+
+`pickLocaleImage(image, locale)` from `@openvaa/app-shared` picks the files a locale shows: the locale's `byLocale` entry, when there is one, replaces the light and dark files, the size and the focal point together; otherwise the default image's own are used. An entry without `pathDark` therefore shows its light file in both schemes. The alt text is resolved separately, from the image's own `alt`, in the current locale with the default locale as fallback, exactly as for a [poster](#poster-alt-text).
+
+### Page texts
+
+The texts of the content pages are translations, changed per locale with [translation overrides](/developers-guide/localization/translations-and-overrides), not members of `pages`:
+
+| Page                 | Keys                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| About                | `about.content`, `about.organizationMatching.content`                                                               |
+| Election information | `dynamic.info.content`                                                                                              |
+| Privacy              | `dynamic.privacy.content` (the analytics, cookie and consent sections below it are generated by the app)            |
+| Intro                | `dynamic.intro.ingress`                                                                                             |
+| Results              | `dynamic.results.ingress.results`, and `dynamic.results.ingress.browse`, whose `{questionsLink}` is a Markdown link |
+
+Each of these is **Markdown**. It is rendered to HTML and then sanitised to a short list of elements:
+
+- headings, paragraphs, bulleted and numbered lists, block quotes, line breaks, bold and italic text, and links;
+- a heading renders one level down, because every page has its own `h1`: `#` becomes `h2`, `##` becomes `h3`, and deeper headings stay `h4`;
+- a link may point to an `http:`, `https:`, `mailto:` or `tel:` address, a path starting with `/` or a fragment; every link gets `rel="noopener noreferrer"`, and an `http(s)` link opens in a new tab;
+- an image shows only its alt text, and tables are not supported.
+
+Raw HTML in a text is allowed, but limited to the same elements: any other element is removed and its text kept, and every attribute except a link's `href` is removed. Markdown inside an HTML block is not parsed, so write a block either in Markdown or in HTML. The shipped texts are Markdown.
+
+The hero emojis (`dynamic.<page>.heroEmoji`) and the page titles are plain translations too. The hero images are set in the Admin App's branding editor, in its Content pages group; see [The branding editor](#the-branding-editor).
 
 ## Adding a customization option
 
