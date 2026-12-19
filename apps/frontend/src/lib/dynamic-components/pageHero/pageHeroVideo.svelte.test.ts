@@ -62,4 +62,33 @@ describe('loadPageHeroVideo', () => {
     harness.set({ type: 'video', video: VIDEO });
     expect(video.load).toHaveBeenCalledTimes(1);
   });
+
+  it('passes `retainWithin` on to the player', () => {
+    render({ type: 'video', video: VIDEO }, '/(voters)/(located)/results');
+    expect(video.load.mock.calls[0][1]).toEqual({ retainWithin: '/(voters)/(located)/results' });
+  });
+
+  it('does not reload an equal video while the player holds content', async () => {
+    const harness = render({ type: 'video', video: VIDEO });
+    await Promise.resolve();
+    video.hasContent = true;
+    harness.set({ type: 'video', video: { ...VIDEO } });
+    expect(video.load).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads an equal video once the player has lost its content', async () => {
+    const harness = render({ type: 'video', video: VIDEO });
+    await Promise.resolve();
+    video.hasContent = false;
+    harness.set({ type: 'video', video: { ...VIDEO } });
+    expect(video.load).toHaveBeenCalledTimes(2);
+  });
+
+  it('loads a different video', async () => {
+    const harness = render({ type: 'video', video: VIDEO });
+    await Promise.resolve();
+    video.hasContent = true;
+    harness.set({ type: 'video', video: OTHER });
+    expect(video.load).toHaveBeenCalledTimes(2);
+  });
 });

@@ -189,4 +189,33 @@ describe('VideoController', () => {
     await video.load(PROPS, { showCaptions: false });
     expect(loadedProps(player).showCaptions).toBe(false);
   });
+
+  it('load() with `retainWithin` records the scope; a later load without it clears the scope', async () => {
+    const video = setup();
+    video.player = makePlayer(true);
+    flushSync();
+    await video.load(PROPS, { retainWithin: '/(voters)/(located)/results' });
+    expect(video.retainWithin).toBe('/(voters)/(located)/results');
+    await video.load(PROPS);
+    expect(video.retainWithin).toBeUndefined();
+  });
+
+  it('load() does not pass `retainWithin` on to the player', async () => {
+    const video = setup();
+    const player = makePlayer(true);
+    video.player = player;
+    flushSync();
+    await video.load(PROPS, { retainWithin: 'x' });
+    expect('retainWithin' in loadedProps(player)).toBe(false);
+  });
+
+  it('a refused value leaves the scope unchanged', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const video = setup();
+    video.player = makePlayer(true);
+    flushSync();
+    await video.load(PROPS, { retainWithin: 'x' });
+    await video.load({ title: 'Bad' } as unknown as StoredVideoContent, { retainWithin: 'y' });
+    expect(video.retainWithin).toBe('x');
+  });
 });
