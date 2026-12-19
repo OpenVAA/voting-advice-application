@@ -248,11 +248,12 @@ Every row derived from `pg_policies`.
 | `questions` | `anon_select_questions` [SELECT TO anon] · `authenticated_select_questions` [SELECT TO authenticated] · `admin_insert_questions` [INSERT TO authenticated] · `admin_update_questions` [UPDATE TO authenticated] · `admin_delete_questions` [DELETE TO authenticated] |
 | `terms_of_use_acceptances` | `authenticated_select_terms_of_use_acceptances` [SELECT TO authenticated] · `authenticated_insert_terms_of_use_acceptances` [INSERT TO authenticated] |
 
-### The two legitimate same-permission tables
+### The legitimate same-permission tables
 
-`admin_jobs` and `invitations` are the only tables whose read-permission set and write-permission set
-intersect. Check **9001** in `apps/supabase/scripts/lint-schema.mjs` carries three same-permission
-exemptions in `SAME_PERMISSION_ALLOW`, each with its reason inline:
+`admin_jobs`, `invitations`, `questions` and `question_categories` are the only tables whose
+read-permission set and write-permission set intersect. Check **9001** in
+`apps/supabase/scripts/lint-schema.mjs` carries five same-permission exemptions in
+`SAME_PERMISSION_ALLOW`, each with its reason inline:
 
 - `admin_jobs` on `project.edit_questions`. § 3.2 enumerates no separate admin-jobs read member, and the
   operator ticked `project.edit_questions` for all three of its policies. The job queue's read and its
@@ -262,6 +263,26 @@ exemptions in `SAME_PERMISSION_ALLOW`, each with its reason inline:
   SELECT, the INSERT and the DELETE policy ask the same member in the project-editor arm and in the
   project-admin arm. The entity arm is NOT an exemption: it keeps its read member
   (`project.read_entities`) apart from its write member (`project.edit_entities`).
+- `questions` and `question_categories` on `project.edit_questions`. A draft category, a draft question
+  and every question of a draft category are read only by whoever may edit the project's questions, and
+  the matrix names no separate draft-read member, so the authenticated SELECT policy's editor arm asks the
+  write member. Published rows keep `project.read_structure` (first in the qual) as their read member:
+
+  | Policy | Predicate |
+  |---|---|
+  | `anon_select_question_categories` | `project_open_for_voters (project_id) AND NOT draft` |
+  | `authenticated_select_question_categories` | `(NOT draft AND (user_can (read_structure) OR project_open_for_voters)) OR user_can (edit_questions)` |
+  | `anon_select_questions` | `project_open_for_voters (project_id) AND NOT private.question_hidden_as_draft (draft, category_id)` |
+  | `authenticated_select_questions` | `(NOT private.question_hidden_as_draft (draft, category_id) AND (user_can (read_structure) OR project_open_for_voters)) OR user_can (edit_questions)` |
+
+  `private.question_hidden_as_draft` (not a definer function) states the draft rule once, asking
+  `private.question_category_is_draft` for the category term. The storage functions follow the same rule: a
+  draft category's, a draft question's and a draft category's question's files are not public, and reading
+  them asks `project.edit_questions`. A draft hides the question, not the answers already stored on the
+  entity rows, which voters read whole.
+
+  `22-content-policies.test.sql` § 6 pins the shape; `80-question-drafts.test.sql` proves the role matrix
+  and the storage reads.
 
 `accounts` is **not** an exemption and must never become one: `authenticated_select_accounts` routes
 through `public.user_has_account_grant(uuid)`, a grant-EXISTENCE predicate, while `admin_update_accounts`
@@ -391,6 +412,10 @@ The Admin App's contestant writes ask the same capability the audit log's policy
 - The functions of `508-admin-contestant-service-rpcs.sql` are executable by `service_role` only. They read `auth.users` and `private.identity_match_values`, and trust their arguments: their one caller, the `contestant-admin` Edge Function, has verified the caller's token and asked `user_can(... 'project.edit_entities')` through the caller's own client before it makes the service-role client. Each refuses an account holding any grant beyond entity editor grants on the project's candidates and organizations as `privileged` (`private.admin_account_privileged`), so no link, address change or reveal reaches an account with more authority than a contestant's. A link for an open invitation its project does not honour (`private.invitation_mode_allowed`) is refused as `suspended`, and the account summary reads such an invitation `suspended`.
 - The contestant's own `upsert_answers` and `update_entity_properties` stay SECURITY INVOKER under the `entity_update_own_*` policies; both carry the row's version and refuse a newer row with `OV007`, after the lock `OV002`.
 - **An administrator acting as a contestant** reaches the same three writers (`upsert_answers`, `update_entity_properties`, `set_entity_nominations`) through the `admin_*` policies and the project grant's `project.edit_entities` / `project.edit_nominations`, which pass `'locked'`, `'nominationsLocked'` and a closed Contestant App for the global, account and project admin and the project editor alike. Each writer records a changing write by a caller not in `private.caller_entity_ids` with `private.audit_record` (`answers.write`, `profile.write`, `nominations.write`), from the caller's grants alone, so no client flag can skip it. The reads are the editor's own, each admitting a second caller: `get_entity_user_data` (INVOKER, `project.edit_entities`, so the caller's own row-level security admits the row too) and `get_entity_nominations` / `get_nomination_parent_options` (DEFINER, `project.edit_nominations` and the entity in the project). A caller without an admin grant reaches no other entity's writer: entity-scope reach in `user_can` is equality, and an entity-scope `admin` grant confers nothing. Pinned in `70-act-as.test.sql`.
+- `admin_question_answer_counts(p_project_id)` is SECURITY INVOKER, EXECUTE authenticated only, gated in its `WHERE` by `(SELECT COALESCE(public.user_can('project', p_project_id, 'project.edit_questions'), false))`, evaluated once per call: a caller without it gets no row, never an error. INVOKER suffices because every holder of `project.edit_questions` also holds `project.read_entities` (the matrix above), whose policies admit every candidate and organization of the project, so the counts are complete for every caller the gate admits. It counts entities holding an answer entry for each question (an empty-array entry counts, unlike the data model's `isAnswered`; A4 open for the operator). Pinned in `81-question-integrity-guards.test.sql`.
+- `admin_reorder_questions(p_project_id, p_order, p_order_keys)` (00036) is SECURITY INVOKER, EXECUTE authenticated only. It asks `COALESCE(public.user_can('project', p_project_id, 'project.edit_questions'), false)` first and raises 42501 to a caller without it, before reading anything; its writes then pass the `admin_update_question_categories` / `admin_update_questions` policies, which ask the same permission. RLS skips a hidden row's UPDATE silently, so each UPDATE's `ROW_COUNT` is compared with the number of rows whose order key changes and a shortfall raises 42501 for the whole call. The gate and the row-count check each refuse a caller without the permission on their own (a candidate, a party editor and another project's admin): with both removed the call is a silent no-op that reports success. Pinned in `83-admin-reorder-questions.test.sql`.
+- `admin_import_questions(p_project_id, p_data, p_versions)` (00037) is SECURITY INVOKER, EXECUTE authenticated only (revoked from PUBLIC and anon). It asks `COALESCE(public.user_can('project', p_project_id, 'project.edit_questions'), false)` first and raises 42501 to a caller without it, before reading anything; its row locks, reads and the one `bulk_import` call then run under the caller's own row-level security, whose question and category policies admit the same permission, and every item is stamped with `p_project_id`, so a reference resolves inside that project alone. Pinned in `84-admin-import-questions.test.sql`.
+- `admin_question_answers_fit(p_project_id, p_questions)` (00037) is SECURITY INVOKER, STABLE, EXECUTE authenticated only (revoked from PUBLIC and anon). A caller without `project.edit_questions` on the project gets no row, never an error. INVOKER suffices for the same reason as `admin_question_answer_counts`: every holder of `project.edit_questions` also holds `project.read_entities`, whose policies admit every candidate and organization of the project, so the answers it tests are complete. Pinned in `84-admin-import-questions.test.sql`.
 
 ### The admin nomination review functions: authority
 
@@ -460,6 +485,8 @@ table policy asks:
 | `get_public_app_settings(uuid)` | **no policy reaches it**; listed here because it is the other anon-executable definer function over a project id. The frontend adapter calls it when the caller can read no `app_settings` row of a closed project, and it answers four stored values (`access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes`, `analytics.trackEvents`), each as stored when its shape is one the frontend's parse accepts and otherwise as the string `"invalid"`, so nothing stored under a refused value is returned, and never the row |
 | `entity_has_confirmed_nomination(entity_type, uuid, uuid)` | the nomination-level anon visibility sub-rule |
 | `nomination_entities_confirmed(uuid)` | both sub-rules asked of a nomination row |
+| `private.question_category_is_draft(uuid)` | "is this question category a draft?" — the category term of the draft rule, asked through `private.question_hidden_as_draft` by the two question SELECT policies, `get_questions` and `storage_path_is_public`; true for an unknown id. Definer so the answer does not depend on the caller's own category read |
+| `private.question_is_draft(uuid, uuid)` | not asked by a policy: `validate_answers_jsonb` asks it before its RLS-scoped lookup, so every writer meets `OV011` for a draft question or a question of a draft category |
 | `storage_path_can(grant_scope_type, text, text, text, storage_verb)` | the storage authority question, over the eleven-segment mapping |
 | `storage_path_is_public(text, text, text)` | § 3.4's public-read question asked of a path |
 | `project_contestant_editing(uuid)` · `nomination_exists_in_contest(...)` · `caller_nominated_in_contest(election, constituency, round, permission, caller types)` · `caller_unconfirmed_originated_count()` | the nomination write guards; `project_contestant_editing` guards the four entity self-update policies too. The fifth argument of `caller_nominated_in_contest` is what pairs a parent's row with the caller that may create it: `entity_insert_parent_nominations` passes `{candidate, faction}` for an organization's row and `{organization}` for an alliance's, so holding `nomination.create_parent` on an entity of another type nominated at the contest does not answer yes. A faction's nomination always stands under its own organization's, so the organization's row a faction's editor can create is another organization's. The count behind the cap is by user (`created_by`) and includes the rows the caller inserted for an organization or an alliance it edits itself |

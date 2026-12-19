@@ -223,6 +223,8 @@ You will naturally need to provide the statement text in all languages your VAA 
 
 If you use response options that are not part of the existing translations, you will also need to create translations for each of them.
 
+The statements, their categories and their translations can be entered in the Admin App, one language beside another, or written in a spreadsheet and imported from it, and the Admin App exports them back to a spreadsheet for review. New statements are drafts, which voters and candidates do not see until they are published. Turning a published statement back into a draft hides the statement, not the answers candidates have already given to it: those stay public with the candidates' other data until the statement is deleted or the answers are removed. A statement, and the category holding it, can only be published once it is translated into every language the VAA supports: its name, and any short name, description or response option written in one language, must be written in all of them. See [Questions in the Admin App](/developers-guide/admin-app#questions).
+
 ### Supporting information in all languages
 
 <ResearchQuote

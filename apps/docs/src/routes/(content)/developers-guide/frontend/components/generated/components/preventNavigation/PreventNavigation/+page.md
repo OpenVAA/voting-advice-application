@@ -1,6 +1,6 @@
 # PreventNavigation
 
-Functional component used to block user navigation with a native question. Something that ends the page's state without navigating first, the logout modal, finds the same guard through `navigationGuards` and asks nothing. While `holdNavigationWhile` holds navigations, during a sign-out, the guard asks nothing and does not stop the tab from closing.
+Functional component used to block user navigation with a native question, built on `holdUnsavedNavigation`: a navigation is cancelled while the question is open and followed once the user agrees. Something that ends the page's state without navigating first, the logout modal, finds the same guard through `navigationGuards` and asks nothing. While `holdNavigationWhile` holds navigations, during a sign-out, the guard asks nothing and does not stop the tab from closing.
 
 ### Properties
 

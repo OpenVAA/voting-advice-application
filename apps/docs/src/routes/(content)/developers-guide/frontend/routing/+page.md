@@ -31,7 +31,7 @@ The `(protected)` group is defined once, as `PROTECTED_GROUP` in `#lib/routes/in
 - `selectionOrder.ts` decides the order of the election and constituency selection: which step an address leads to. The Voter App's two selection pages and the Contestant App's nomination editor ask the same functions with different values; see [Defining nominations](/developers-guide/contestant-app/defining-nominations#the-order-of-the-steps).
 - `buildRoute.ts` builds URLs.
 
-`routeConsistency.test.ts` checks `ROUTE` against the route tree in `yarn test:unit`. When you add a route under a `(protected)` directory, also add a `ROUTE` entry for it. Two keys, `AdminAppJob` and `AdminAppFactorAnalysis`, have no page yet; the test lists them in `KNOWN_UNBUILT_PROTECTED_ROUTES`.
+`routeConsistency.test.ts` checks `ROUTE` against the route tree in `yarn test:unit`. When you add a route under a `(protected)` directory, also add a `ROUTE` entry for it.
 
 ## Parameters
 
