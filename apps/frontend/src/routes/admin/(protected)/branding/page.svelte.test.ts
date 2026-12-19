@@ -424,8 +424,11 @@ describe('the content pages group', () => {
         }
       })
     );
-    const noteOf = (slot: string) =>
-      textOf(target.querySelector(`[data-testid="branding-image-slot-${slot}"] [data-testid="branding-image-note"]`));
+    function noteOf(slot: string): string {
+      return textOf(
+        target.querySelector(`[data-testid="branding-image-slot-${slot}"] [data-testid="branding-image-note"]`)
+      );
+    }
     expect(noteOf('aboutHero')).toBe(`${KEY}.pages.heroType{"type":"${KEY}.pages.heroTypes.video"}`);
     expect(noteOf('infoHero')).toBe(`${KEY}.pages.heroType{"type":"${KEY}.pages.heroTypes.emoji"}`);
     expect(noteOf('privacyHero')).toBe(`${KEY}.pages.heroType{"type":"${KEY}.pages.heroTypes.none"}`);
@@ -482,10 +485,16 @@ describe('the content pages group', () => {
 });
 
 describe('the partner logos group', () => {
-  it('follows the images, says there are none and offers no Reset', () => {
+  it('follows the content pages, says there are none and offers no Reset', () => {
     const { target } = render(editorData());
     const sections = [...target.querySelectorAll('section')].map((section) => section.dataset.testid);
-    expect(sections).toEqual(['branding-colours', 'branding-font', 'branding-images', 'branding-partner-logos']);
+    expect(sections).toEqual([
+      'branding-colours',
+      'branding-font',
+      'branding-images',
+      'branding-pages',
+      'branding-partner-logos'
+    ]);
     expect(textOf(byTestId(target, 'branding-partnerLogos-state'))).toBe(`${KEY}.partnerLogos.current.default`);
     expect(byTestId(target, 'branding-reset-partnerLogos')).toBeNull();
     expect(byTestId(target, 'branding-partner-logos-empty')).not.toBeNull();

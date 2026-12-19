@@ -2,11 +2,12 @@
 
 # Admin branding page
 
-The project's colours, font, images and partner logos, in four groups that save and reset independently: Colours (`ColourForm`), Font (`FontForm`), Images (six `ImageSlot`s) and Partner logos (`PartnerLogoList`). Each group's head says whether the app uses the default or custom values and, while it does not use the default, offers a Reset behind a dialog.
+The project's colours, font, images, content page heroes and partner logos, in five groups that save and reset independently: Colours (`ColourForm`), Font (`FontForm`), Images (six `ImageSlot`s), Content pages (five page hero `ImageSlot`s) and Partner logos (`PartnerLogoList`). Each group's head says whether the app uses the default or custom values and, while it does not use the default, offers a Reset behind a dialog.
 
 - A caller without the permission sees the forbidden notice and no form; a load that failed says so and shows no group.
 - A stored member that does not validate is named in an alert above the groups, and every Save of a group it lies outside of is blocked and described by that alert: saving such a group would write the invalid member back. Saving the group that holds it replaces it.
 - Every form is enhanced: its result is announced in the page's polite status line, and a write that landed reloads the page's data while focus stays where it was. When the focused control is gone, such as a Reset that hid its button or a Remove that removed its image, focus moves to the group's heading.
+- A content page hero slot whose stored hero is an emoji, a video or none (set by import) says so in a note; saving an image replaces it.
 - A partner logo is saved, moved and removed one entry at a time. After a move, focus stays on the moved entry's same move button, or on its other one when the entry reached an end of the list; a refused partner file is named by its chosen name or its input's label, with the partner logo's types and size limits.
 - A refusal over a newer row reloads the data first, so every form then shows the current row and carries its version, and only then shows the changed alert and moves focus to it.
 -->
@@ -15,7 +16,12 @@ The project's colours, font, images and partner logos, in four groups that save 
   import { PARTNER_LOGOS_MAX, staticSettings } from '@openvaa/app-shared';
   import { tick } from 'svelte';
   import { MainContent } from '#layouts/main/index.ts';
-  import { IMAGE_SLOTS, issuesOutsideGroup } from '#lib/admin/branding/brandingGroups.ts';
+  import {
+    IMAGE_SLOTS,
+    isPageHeroSlot,
+    issuesOutsideGroup,
+    PAGE_HERO_SLOTS
+  } from '#lib/admin/branding/brandingGroups.ts';
   import {
     ColourForm,
     FontForm,
@@ -33,7 +39,11 @@ The project's colours, font, images and partner logos, in four groups that save 
   import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
   import { applyAction, enhance } from '$app/forms';
   import { invalidateAll } from '$app/navigation';
-  import type { BrandingActionFailure, BrandingNotice } from '#lib/admin/branding/brandingAction.type.ts';
+  import type {
+    BrandingActionFailure,
+    BrandingNotice,
+    BrandingPageHeroSummary
+  } from '#lib/admin/branding/brandingAction.type.ts';
   import type { BrandingGroup, ImageSlot as ImageSlotName } from '#lib/admin/branding/brandingGroups.ts';
   import type { TranslationKey } from '#types/index.ts';
   import type { SubmitFunction } from '$app/forms';
@@ -48,7 +58,7 @@ The project's colours, font, images and partner logos, in four groups that save 
   const uid = $props.id();
   const invalidStoredId = `${uid}-invalid-stored`;
 
-  const GROUPS = ['colours', 'font', 'images', 'partnerLogos'] as const satisfies ReadonlyArray<BrandingGroup>;
+  const GROUPS = ['colours', 'font', 'images', 'pages', 'partnerLogos'] as const satisfies ReadonlyArray<BrandingGroup>;
 
   /** A group the page shows a section for. */
   type ShownGroup = (typeof GROUPS)[number];
@@ -75,6 +85,12 @@ The project's colours, font, images and partner logos, in four groups that save 
       resetConfirm: 'adminApp.branding.images.resetConfirm',
       resetConfirmLabel: 'adminApp.branding.images.resetConfirmLabel'
     },
+    pages: {
+      title: 'adminApp.branding.pages.title',
+      reset: 'adminApp.branding.pages.reset',
+      resetConfirm: 'adminApp.branding.pages.resetConfirm',
+      resetConfirmLabel: 'adminApp.branding.pages.resetConfirmLabel'
+    },
     partnerLogos: {
       title: 'adminApp.branding.partnerLogos.title',
       reset: 'adminApp.branding.partnerLogos.reset',
@@ -83,7 +99,7 @@ The project's colours, font, images and partner logos, in four groups that save 
     }
   };
 
-  const NOTICE_KEYS: Partial<Record<BrandingNotice, TranslationKey>> = {
+  const NOTICE_KEYS: Record<BrandingNotice, TranslationKey> = {
     coloursSaved: 'adminApp.branding.notices.coloursSaved',
     fontSaved: 'adminApp.branding.notices.fontSaved',
     imageSaved: 'adminApp.branding.notices.imageSaved',
@@ -94,7 +110,16 @@ The project's colours, font, images and partner logos, in four groups that save 
     partnerLogoSaved: 'adminApp.branding.notices.partnerLogoSaved',
     partnerLogoMoved: 'adminApp.branding.notices.partnerLogoMoved',
     partnerLogoRemoved: 'adminApp.branding.notices.partnerLogoRemoved',
-    resetPartnerLogos: 'adminApp.branding.notices.resetPartnerLogos'
+    resetPartnerLogos: 'adminApp.branding.notices.resetPartnerLogos',
+    pageHeroSaved: 'adminApp.branding.notices.pageHeroSaved',
+    pageHeroRemoved: 'adminApp.branding.notices.pageHeroRemoved',
+    resetPages: 'adminApp.branding.notices.resetPages'
+  };
+
+  const HERO_TYPE_KEYS: Record<'emoji' | 'video' | 'none', TranslationKey> = {
+    emoji: 'adminApp.branding.pages.heroTypes.emoji',
+    video: 'adminApp.branding.pages.heroTypes.video',
+    none: 'adminApp.branding.pages.heroTypes.none'
   };
 
   const FONT_FILE_LABELS: Record<string, TranslationKey> = {
@@ -180,6 +205,7 @@ The project's colours, font, images and partner logos, in four groups that save 
     if (action === 'saveColours') return 'colours';
     if (action === 'saveFont') return 'font';
     if (action === 'saveImage' || action === 'removeImage') return 'images';
+    if (action === 'savePageHero' || action === 'removePageHero') return 'pages';
     if (PARTNER_ACTIONS.includes(action)) return 'partnerLogos';
     const group = formData.get('group');
     return GROUPS.find((each) => each === group);
@@ -187,6 +213,12 @@ The project's colours, font, images and partner logos, in four groups that save 
 
   function isImageSlot(value: unknown): value is ImageSlotName {
     return (IMAGE_SLOTS as ReadonlyArray<unknown>).includes(value);
+  }
+
+  /** The note of a page hero slot whose stored hero is not an image, set by import. */
+  function heroNote({ heroType }: BrandingPageHeroSummary): string | undefined {
+    if (!heroType || heroType === 'image') return undefined;
+    return t('adminApp.branding.pages.heroType', { type: t(HERO_TYPE_KEYS[heroType]) });
   }
 
   /** The name of a refused file: the chosen file's own, else its input's label. */
@@ -236,7 +268,7 @@ The project's colours, font, images and partner logos, in four groups that save 
         return announce('adminApp.branding.refusals.invalidStored', true);
       case 'file': {
         const file = fileName(body.file, formData, action);
-        const slot = isImageSlot(body.slot) ? body.slot : undefined;
+        const slot = isImageSlot(body.slot) || isPageHeroSlot(body.slot) ? body.slot : undefined;
         const partner = PARTNER_ACTIONS.includes(action);
         switch (body.reason) {
           case 'fileType':
@@ -288,7 +320,7 @@ The project's colours, font, images and partner logos, in four groups that save 
     const slot = formData.get('slot');
     const partnerId = formData.get('id');
     submitting =
-      name === 'saveImage'
+      name === 'saveImage' || name === 'savePageHero'
         ? `${name}:${slot}`
         : name === 'savePartnerLogo'
           ? `${name}:${typeof partnerId === 'string' && partnerId ? partnerId : 'new'}`
@@ -307,7 +339,8 @@ The project's colours, font, images and partner logos, in four groups that save 
 
       if (result.type === 'success') {
         changed = false;
-        if (name === 'saveFont' || name === 'saveImage') clearFiles(formElement, name === 'saveFont');
+        if (name === 'saveFont' || name === 'saveImage' || name === 'savePageHero')
+          clearFiles(formElement, name === 'saveFont');
         await invalidateAll();
         if ((name === 'reset' || name === 'savePartnerLogo') && group) generations[group]++;
         const notice = result.data?.notice as BrandingNotice | undefined;
@@ -316,7 +349,10 @@ The project's colours, font, images and partner logos, in four groups that save 
           announce(
             noticeKey,
             false,
-            notice === 'imageSaved' && isImageSlot(slot) ? { slot: t(SLOT_LABELS[slot].name) } : undefined
+            (notice === 'imageSaved' && isImageSlot(slot)) ||
+              ((notice === 'pageHeroSaved' || notice === 'pageHeroRemoved') && isPageHeroSlot(slot))
+              ? { slot: t(SLOT_LABELS[slot].name) }
+              : undefined
           );
         await tick();
         if (moved) focusMoved(moved.id, moved.direction);
@@ -476,6 +512,31 @@ The project's colours, font, images and partner logos, in four groups that save 
                 pending={submitting === `saveImage:${imageSlot}`}
                 version={editor.version}
                 blockedReasonId={blockedReasonOf('images')}
+                {submit} />
+            {/each}
+          {/key}
+        </section>
+
+        <section aria-labelledby={headingId('pages')} class="gap-lg flex flex-col" data-testid="branding-pages">
+          {@render groupHead(
+            'pages',
+            t(
+              editor.customized.pages
+                ? 'adminApp.branding.pages.current.custom'
+                : 'adminApp.branding.pages.current.default'
+            ),
+            editor.customized.pages
+          )}
+          <p class="text-secondary text-sm">{t('adminApp.branding.pages.intro')}</p>
+          {#key generations.pages}
+            {#each PAGE_HERO_SLOTS as heroSlot (heroSlot)}
+              <ImageSlot
+                imageSlot={heroSlot}
+                current={editor.pageHeroes[heroSlot]}
+                note={heroNote(editor.pageHeroes[heroSlot])}
+                pending={submitting === `savePageHero:${heroSlot}`}
+                version={editor.version}
+                blockedReasonId={blockedReasonOf('pages')}
                 {submit} />
             {/each}
           {/key}
