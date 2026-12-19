@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { renderMarkdown } from './markdown';
+import { markdownLink, renderMarkdown } from './markdown';
 
 function parse(html: string): HTMLElement {
   return new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body;
@@ -95,5 +95,24 @@ describe('renderMarkdown', () => {
       expect(link.getAttribute('href') ?? '').not.toMatch(/^(?:javascript|data):|^\/\//i);
       expect(link.getAttribute('rel')).toBe('noopener noreferrer');
     }
+  });
+});
+
+describe('markdownLink', () => {
+  it('writes a plain text and a plain path as a Markdown link', () => {
+    expect(markdownLink('12 questions', '/en/questions')).toBe('[12 questions](/en/questions)');
+  });
+
+  it('escapes the text so it cannot break out of the link, and encodes the href', () => {
+    const link = markdownLink('a]b[c\\', '/x y(z)');
+    const anchors = parse(renderMarkdown(`see ${link}`)).querySelectorAll('a');
+    expect(anchors).toHaveLength(1);
+    expect(anchors[0].textContent).toBe('a]b[c\\');
+    expect(anchors[0].getAttribute('href')).toBe('/x%20y%28z%29');
+  });
+
+  it('encodes angle brackets in the href', () => {
+    const anchor = parse(renderMarkdown(markdownLink('x', '/a<b>c'))).querySelector('a');
+    expect(anchor?.getAttribute('href')).toBe('/a%3Cb%3Ec');
   });
 });
