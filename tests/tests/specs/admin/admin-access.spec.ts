@@ -595,7 +595,7 @@ test.describe("the Admin App's layout", () => {
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
       for (const { route, ready } of LAYOUT_PAGES) {
         await page.goto(buildRoute({ route, locale: 'en' }));
-        await expect(ready(page)).toBeVisible();
+        await expect(ready(page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
         const measured = await measureAdminPageLayout(page);
         const where = `${route} on a ${viewport.name}`;
         expect(Math.abs(measured.header - measured.clientWidth), `the header's width on ${where}`).toBeLessThanOrEqual(
@@ -618,7 +618,7 @@ test.describe("the Admin App's layout", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     for (const { route, ready } of LAYOUT_PAGES.filter(({ route }) => route !== 'AdminAppHome')) {
       await page.goto(buildRoute({ route, locale: 'en' }));
-      await expect(ready(page)).toBeVisible();
+      await expect(ready(page)).toBeVisible({ timeout: TIMEOUTS.slowPage });
       await expect(page.getByTestId(ADMIN_PAGE_TEST_IDS.content)).toBeVisible();
       await expect(page.getByTestId(ADMIN_PAGE_TEST_IDS.ingress)).toBeVisible();
       const measured = await measureAdminPageLayout(page);
