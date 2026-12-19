@@ -17,7 +17,7 @@ SET
 DROP TABLE IF EXISTS __tcache__;
 
 SELECT
-  plan (73);
+  plan (74);
 
 SELECT
   create_test_data ();
@@ -45,6 +45,12 @@ SELECT
     'validate_answer_value',
     ARRAY['jsonb', 'question_type', 'jsonb'],
     'RANK: no three-argument validate_answer_value is left'
+  );
+
+SELECT
+  lives_ok (
+    $$SELECT public.validate_answer_value('{"value": ["a", "b"]}'::jsonb, 'preferenceOrder', '[{"id":"a"},{"id":"b"}]'::jsonb, '{"minSelections": 3}'::jsonb)$$,
+    'RANK: a minSelections above the number of choices is clamped to it, as the data model''s effective bounds clamp it'
   );
 
 -- =====================================================================

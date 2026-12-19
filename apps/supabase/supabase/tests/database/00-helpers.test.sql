@@ -1,6 +1,6 @@
 -- 00-helpers.test.sql: Shared test helpers, fixtures, and constants
 --
--- This file runs first (alphabetical ordering) and creates persistent helper functions that subsequent test files depend on. set_test_user() simulates an authenticated or anon user with JWT claims; reset_role() switches back to the postgres superuser for fixture insertion; test_user_id() and test_id() return predictable UUIDs for a named test user or entity; test_user_grants() returns a named user's public.grants rows, the fixture's authority map; test_seed_identity_grants() and test_seed_fixture_grants() write those rows; test_grants_claim() projects them into the JWT `grants` claim; set_test_grants() merges them into the current session's claims; set_test_retired_claim() builds a token carrying a `user_roles` key and no `grants` key, for the assertions that such a token confers nothing; test_rls_digest() digests the caller's view of every row-level-security table; test_entity_version() reads a candidate's or an organization's version as the owner; create_test_data() creates a complete multi-tenant test dataset.
+-- This file runs first (alphabetical ordering) and creates persistent helper functions that subsequent test files depend on. set_test_user() simulates an authenticated or anon user with JWT claims; reset_role() switches back to the postgres superuser for fixture insertion; test_user_id() and test_id() return predictable UUIDs for a named test user or entity; test_user_grants() returns a named user's public.grants rows, the fixture's authority map; test_seed_identity_grants() and test_seed_fixture_grants() write those rows; test_grants_claim() projects them into the JWT `grants` claim; set_test_grants() merges them into the current session's claims; set_test_retired_claim() builds a token carrying a `user_roles` key and no `grants` key, for the assertions that such a token confers nothing; test_rls_digest() digests the caller's view of every row-level-security table; test_entity_version() reads a candidate's or an organization's version as the owner; test_sqlstate_as() answers a statement's SQLSTATE as a named user; test_backdate_version() moves rows' versions an hour back; create_test_data() creates a complete multi-tenant test dataset.
 --
 -- Architecture: Function definitions are COMMITted (persisted for other test files to use). Smoke tests run in a separate BEGIN/ROLLBACK transaction.
 -- The `supabase db reset` between test runs removes these functions.
@@ -389,6 +389,58 @@ SET
     WHEN 'candidate' THEN (SELECT c.updated_at FROM public.candidates c WHERE c.id = p_entity_id)
     WHEN 'organization' THEN (SELECT o.updated_at FROM public.organizations o WHERE o.id = p_entity_id)
   END;
+$$;
+
+--------------------------------------------------------------------------------
+-- test_sqlstate_as: run one statement as a named user and answer its SQLSTATE
+--
+-- '00000' when the statement succeeds, whose write then persists, and the SQLSTATE it raised otherwise. p_user names a fixture user, or 'anon'; the role is back to postgres afterwards either way. A NULL p_user runs the statement as the current role and leaves the role as it is.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION test_sqlstate_as (p_user text, p_sql text) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE
+  v_state text;
+BEGIN
+  IF p_user = 'anon' THEN
+    PERFORM set_test_user('anon');
+  ELSIF p_user IS NOT NULL THEN
+    PERFORM set_test_user('authenticated', test_user_id(p_user), test_user_grants(p_user));
+  END IF;
+  BEGIN
+    EXECUTE p_sql;
+    v_state := '00000';
+  EXCEPTION WHEN OTHERS THEN
+    v_state := SQLSTATE;
+  END;
+  IF p_user IS NOT NULL THEN
+    PERFORM reset_role();
+  END IF;
+  RETURN v_state;
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- test_backdate_version: move rows' versions an hour back
+--
+-- Sets `updated_at` of the listed rows of one public table to an hour before the transaction's start, with `set_updated_at` and every trigger of the version guard disabled, found by function so a renamed guard trigger is disabled too. `updated_at` is otherwise one value for a whole test file, so a backdated row tells a read version from the one a later write stores. Run as postgres.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION test_backdate_version (p_table text, p_ids uuid[]) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE
+  v_triggers text[];
+  v_trigger text;
+BEGIN
+  SELECT COALESCE(array_agg(tgname::text), ARRAY[]::text[]) INTO v_triggers
+  FROM pg_trigger
+  WHERE tgrelid = ('public.' || p_table)::regclass AND NOT tgisinternal AND tgfoid = to_regproc('public.enforce_row_version');
+  v_triggers := v_triggers || 'set_updated_at'::text;
+  FOREACH v_trigger IN ARRAY v_triggers LOOP
+    EXECUTE format('ALTER TABLE public.%I DISABLE TRIGGER %I', p_table, v_trigger);
+  END LOOP;
+  EXECUTE format('UPDATE public.%I SET updated_at = now() - interval ''1 hour'' WHERE id = ANY ($1)', p_table)
+    USING p_ids;
+  FOREACH v_trigger IN ARRAY v_triggers LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE TRIGGER %I', p_table, v_trigger);
+  END LOOP;
+END;
 $$;
 
 --------------------------------------------------------------------------------
