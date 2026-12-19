@@ -55,11 +55,11 @@
 
 ### Content pages (PAGES)
 
-- [ ] **PAGES-01**: A spike compares two content-page models, (a) translation overrides plus typed blocks and (b) a structured block model, and records the chosen one before any content-page code.
-- [ ] **PAGES-02**: A project sets the text and hero image of the About, Info and Privacy pages in every locale, through the chosen model. No arbitrary HTML reaches the page unsanitised.
-- [ ] **PAGES-03**: A project can trim the About page and hide the election date on the Info page by setting (L11, F8).
-- [ ] **PAGES-04**: A project can set a hero image and intro text for the results page (D8).
-- [ ] **PAGES-05**: A content or intro page can carry a per-locale video block with its captions and transcript (D7).
+- [x] **PAGES-01**: A spike compares two content-page models, (a) translation overrides plus typed blocks and (b) a structured block model, and records the chosen one before any content-page code.
+- [x] **PAGES-02**: A project sets the text and hero image of the About, Info and Privacy pages in every locale, through the chosen model. No arbitrary HTML reaches the page unsanitised.
+- [x] **PAGES-03**: A project can trim the About page and hide the election date on the Info page by setting (L11, F8).
+- [x] **PAGES-04**: A project can set a hero image and intro text for the results page (D8).
+- [x] **PAGES-05**: A content or intro page can carry a per-locale video block with its captions and transcript (D7).
 
 ### Video (VIDEO)
 
@@ -153,11 +153,11 @@
 | FRONT-02 | Phase 223 | Complete |
 | FRONT-03 | Phase 223 | Complete |
 | FRONT-04 | Phase 223 | Complete |
-| PAGES-01 | Phase 224 | Pending |
-| PAGES-02 | Phase 224 | Pending |
-| PAGES-03 | Phase 224 | Pending |
-| PAGES-04 | Phase 224 | Pending |
-| PAGES-05 | Phase 224 | Pending |
+| PAGES-01 | Phase 224 | Complete |
+| PAGES-02 | Phase 224 | Complete |
+| PAGES-03 | Phase 224 | Complete |
+| PAGES-04 | Phase 224 | Complete |
+| PAGES-05 | Phase 224 | Complete |
 | VIDEO-01 | Phase 221 | Complete |
 | VIDEO-02 | Phase 221 | Complete |
 | VIDEO-03 | Phase 221 | Complete |
