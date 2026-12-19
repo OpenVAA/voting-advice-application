@@ -2,18 +2,28 @@
 # Argument Condensation Page
 
 Page for controlling the argument condensation feature.
+
+The generate form ends in the kit's save row, `FormActions`, with Generate as its primary button. Whenever Generate is disabled and not busy, a visible reason above it says why and describes it: no election chosen, no question ticked under "selected questions", or a job already running. A start that fails is reported in the save row's status.
 -->
 
 <script lang="ts">
-  import { MainContent } from '#layouts/main/index.ts';
+  import { log } from '@openvaa/app-shared';
+  import { FormActions } from '#lib/admin/components/formActions/index.ts';
+  import { CheckboxGroup, FormField } from '#lib/admin/components/formField/index.ts';
   import { FeatureJobs } from '#lib/admin/components/jobs/index.ts';
-  import { Button } from '#lib/components/button/index.ts';
+  import { LanguageSelector } from '#lib/admin/components/languageFeatures/index.ts';
+  import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
+  import { RadioGroup } from '#lib/components/input/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
-  import { getUUID } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
   import type { AnyQuestionVariant } from '@openvaa/data';
-  import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
+  import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
+  import type { TranslationKey } from '#types/index.ts';
   import type { ActionResult, SubmitFunction } from '$app/forms';
+  import type { PageData } from './$types';
+
+  let { data }: { data: PageData } = $props();
 
   ////////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -36,12 +46,14 @@ Page for controlling the argument condensation feature.
   // Starting the job
   ////////////////////////////////////////////////////////////////////////
 
-  let selectedOption = $state('all');
+  let selectedOption = $state<'all' | 'selectedQuestions'>('all');
   let selectedElectionId = $state('');
-  let status = $state<'idle' | 'loading' | 'success' | 'error' | 'no-selections' | 'no-election'>('idle');
+  let status = $state<'idle' | 'loading' | 'success' | 'error'>('idle');
+  /** Replaced on every result, so that a repeated failure shows again after a dismissal. */
+  let outcome = $state<object>();
 
-  // Generate a unique ID for the radio group
-  const radioGroupName = getUUID();
+  const uid = $props.id();
+  const radioGroupName = `${uid}-question-scope`;
 
   // Options for the radio group
   const options = [
@@ -53,50 +65,57 @@ Page for controlling the argument condensation feature.
       value: 'selectedQuestions',
       label: t('adminApp.argumentCondensation.generate.selectedQuestions')
     }
-  ];
+  ] as const;
 
-  let selectedIds = $state<Array<string>>([]);
+  let selectedQuestionIds = $state<Array<string>>([]);
+
+  /** The first condition that keeps Generate disabled, as the sentence Generate is described by. */
+  const blocker = $derived.by<TranslationKey | undefined>(() => {
+    if (argumentCondensationJob) return 'adminApp.jobs.alreadyRunning';
+    if (!selectedElectionId) return 'adminApp.languageFeatures.generate.reasons.noElection';
+    if (selectedOption === 'selectedQuestions' && selectedQuestionIds.length === 0)
+      return 'adminApp.languageFeatures.generate.reasons.noQuestions';
+    return undefined;
+  });
+
+  const loading = $derived(status === 'loading');
+  const REASON_ID = `${uid}-generate-reason`;
+  const shownReason = $derived(loading ? undefined : blocker);
   let availableQuestions = $state<Array<AnyQuestionVariant>>([]);
-  let questionError = $state<string | null>(null);
+  let questionsFailed = $state(false);
 
   $effect(() => {
     if (selectedElectionId) {
       try {
         const election = ctx.dataRoot.getElection(selectedElectionId);
         availableQuestions = ctx.dataRoot.findQuestions({ type: 'opinion', elections: election });
-        questionError = null;
+        questionsFailed = false;
       } catch (err) {
-        questionError = err instanceof Error ? err.message : 'Unknown error';
+        log.error("[Admin App argument condensation page] The election's questions could not be read.", { err });
+        questionsFailed = true;
         availableQuestions = [];
       }
     } else {
       availableQuestions = [];
-      questionError = null;
+      questionsFailed = false;
     }
   });
 
   async function handleSubmit({ cancel }: Parameters<SubmitFunction>[0]) {
+    // Generate is disabled while a blocker holds; a submission by other means is cancelled the same way.
+    if (blocker) {
+      cancel();
+      return;
+    }
+
     status = 'loading';
-
-    // Check if an election has been selected
-    if (!selectedElectionId) {
-      status = 'no-election';
-      cancel();
-      return;
-    }
-
-    // Check if any questions have been selected
-    if (selectedOption === 'selectedQuestions' && selectedIds.length === 0) {
-      status = 'no-selections';
-      cancel();
-      return;
-    }
 
     // The form will submit to the server action which will:
     // 1. Create a job for tracking progress
     // 2. Run the actual argument condensation
     // 3. Update job progress and messages in real-time
     return async ({ result, update: _update }: { result: ActionResult; update: () => Promise<void> }) => {
+      outcome = {};
       if (result.type === 'error') {
         status = 'error';
       } else if (result.type === 'failure') {
@@ -113,121 +132,93 @@ Page for controlling the argument condensation feature.
   }
 </script>
 
-<MainContent title={t('adminApp.argumentCondensation.title')}>
-  <div class="flex flex-col items-center">
-    <p class="mb-lg max-w-xl text-center">{t('adminApp.argumentCondensation.description')}</p>
+<AdminPage title={t('adminApp.argumentCondensation.title')}>
+  {#snippet ingress()}
+    <p>{t('adminApp.argumentCondensation.description')}</p>
+  {/snippet}
 
-    <form method="POST" class="gap-lg grid w-full max-w-xl" use:enhance={handleSubmit}>
-      {#if status !== 'loading' && !argumentCondensationJob}
-        <!-- Election Selection -->
-        <div class="w-full">
-          <label for="election-select" class="label">
-            <span class="">{t('adminApp.argumentCondensation.generate.selectElection')}</span>
-          </label>
-          <select
-            id="election-select"
-            name="electionId"
-            class="select w-full"
-            bind:value={selectedElectionId}
-            onchange={() => (selectedIds = [])}
-            required>
-            <option value="">{t('adminApp.argumentCondensation.generate.selectElectionPlaceholder')}</option>
-            {#each ctx.dataRoot.elections as election}
-              <option value={election.id}>{election.name}</option>
-            {/each}
-          </select>
-        </div>
+  <form
+    method="POST"
+    class="gap-lg grid w-full"
+    use:enhance={handleSubmit}
+    data-testid="admin-argument-condensation-form">
+    {#if !loading && !argumentCondensationJob}
+      <FormField
+        type="select"
+        id="election-select"
+        name="electionId"
+        label={t('adminApp.argumentCondensation.generate.selectElection')}
+        bind:value={selectedElectionId}
+        onchange={() => (selectedQuestionIds = [])}
+        required>
+        <option value="">{t('adminApp.argumentCondensation.generate.selectElectionPlaceholder')}</option>
+        {#each ctx.dataRoot.elections as election}
+          <option value={election.id}>{election.name}</option>
+        {/each}
+      </FormField>
 
-        <div class="gap-md flex flex-col items-center">
-          <fieldset class="w-full">
-            <legend class="sr-only">{t('adminApp.argumentCondensation.generate.questionType')}</legend>
-            <div class="gap-md flex flex-col">
-              {#each options as option}
-                <label class="label gap-sm cursor-pointer justify-start !p-0">
-                  <input
-                    type="radio"
-                    class="radio-primary radio"
-                    name={radioGroupName}
-                    value={option.value}
-                    bind:group={selectedOption}
-                    disabled={!selectedElectionId} />
-                  <span class="">{option.label}</span>
-                </label>
-              {/each}
-            </div>
-          </fieldset>
+      <RadioGroup
+        legend={t('adminApp.languageFeatures.generate.questionScope')}
+        legendProps={{ class: 'sr-only' }}
+        name={radioGroupName}
+        {options}
+        radioProps={() => ({ disabled: !selectedElectionId })}
+        bind:selected={selectedOption} />
 
-          {#if selectedOption === 'selectedQuestions' && selectedElectionId}
-            {#if questionError}
-              <div class="text-error my-16 text-center">
-                {t('adminApp.argumentCondensation.generate.errorLoadingQuestions', { error: questionError })}
-              </div>
-            {:else if availableQuestions.length === 0}
-              <div class="text-neutral my-16 text-center">
-                {t('adminApp.argumentCondensation.generate.noQuestionsForElection')}
-              </div>
-            {:else}
-              <div class="my-16 flex w-full flex-col space-y-8">
-                <label class="border-base-200 flex items-center space-x-10 border-b pb-8">
-                  <input
-                    type="checkbox"
-                    class="checkbox-primary checkbox"
-                    checked={selectedIds.length === availableQuestions.length}
-                    onchange={() => {
-                      if (selectedIds.length === availableQuestions.length) {
-                        selectedIds = [];
-                      } else {
-                        selectedIds = availableQuestions.map((question) => question.id);
-                      }
-                    }} />
-                  <span
-                    >{selectedIds.length === availableQuestions.length
-                      ? t('adminApp.argumentCondensation.generate.unselectAll')
-                      : t('adminApp.argumentCondensation.generate.selectAll')}</span>
-                </label>
-                {#each availableQuestions as question, i}
-                  <label class="border-base-200 flex items-start space-x-10 border-b pb-8 last:border-0">
-                    <input
-                      type="checkbox"
-                      name="questionIds"
-                      class="checkbox-primary checkbox"
-                      value={question.id}
-                      bind:group={selectedIds} />
-                    <span class="mt-2">{i + 1}: {question.name}</span>
-                  </label>
-                {/each}
-              </div>
-            {/if}
-          {/if}
-        </div>
+      {#if selectedOption === 'selectedQuestions' && selectedElectionId}
+        {#if questionsFailed}
+          <StatusBanner
+            mode="alert"
+            tone="error"
+            message={t('adminApp.languageFeatures.generate.loadingQuestionsFailed')} />
+        {:else if availableQuestions.length === 0}
+          <p class="small-info text-center">
+            {t('adminApp.argumentCondensation.generate.noQuestionsForElection')}
+          </p>
+        {:else}
+          <CheckboxGroup
+            legend={t('adminApp.argumentCondensation.generate.selectedQuestions')}
+            legendClass="sr-only"
+            name="questionIds"
+            selectAll={{
+              label:
+                selectedQuestionIds.length === availableQuestions.length
+                  ? t('adminApp.argumentCondensation.generate.unselectAll')
+                  : t('adminApp.argumentCondensation.generate.selectAll')
+            }}
+            options={availableQuestions.map((question, i) => ({
+              value: question.id,
+              label: `${i + 1}: ${question.name}`
+            }))}
+            bind:selected={selectedQuestionIds} />
+        {/if}
       {/if}
 
-      <div class="gap-sm flex flex-col items-center">
-        <Button
-          text={status === 'loading'
-            ? t('adminApp.argumentCondensation.generate.buttonLoading')
-            : t('adminApp.argumentCondensation.generate.button')}
-          type="submit"
-          variant="main"
-          loading={status === 'loading'}
-          disabled={status === 'loading' ||
-            !!argumentCondensationJob ||
-            !selectedElectionId ||
-            (selectedOption === 'selectedQuestions' && selectedIds.length === 0)} />
+      <LanguageSelector name="language" languages={data.languages} />
+    {/if}
 
-        {#if !!argumentCondensationJob}
-          <p class="text-neutral mt-1 text-xs">{t('adminApp.jobs.alreadyRunning')}</p>
+    <FormActions
+      submitLabel={loading
+        ? t('adminApp.argumentCondensation.generate.buttonLoading')
+        : t('adminApp.argumentCondensation.generate.button')}
+      pending={loading}
+      submitDisabled={loading || !!blocker}
+      submitDisabledReasonId={shownReason ? REASON_ID : undefined}
+      status={status === 'error'
+        ? { message: t('adminApp.argumentCondensation.generate.failed'), tone: 'error', key: outcome }
+        : undefined}>
+      {#snippet messages()}
+        {#if shownReason}
+          <StatusBanner
+            id={REASON_ID}
+            mode="static"
+            tone={shownReason === 'adminApp.jobs.alreadyRunning' ? 'info' : 'warning'}
+            message={t(shownReason)} />
         {/if}
-      </div>
-    </form>
-  </div>
+      {/snippet}
+    </FormActions>
+  </form>
 
   <!-- Both active and past jobs -->
-  {#snippet fullWidth()}
-    <div class="mt-8 w-full">
-      <div class="mx-auto max-w-4xl px-4">
-        <FeatureJobs class="w-full" feature="ArgumentCondensation" showFeatureLink={false} />
-      </div>
-    </div>
-  {/snippet}
-</MainContent>
+  <FeatureJobs class="w-full" feature="ArgumentCondensation" showFeatureLink={false} />
+</AdminPage>

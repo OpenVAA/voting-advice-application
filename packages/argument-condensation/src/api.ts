@@ -12,6 +12,13 @@ import type {
   CondensationRunResult,
   SupportedQuestion
 } from './core/types';
+
+/**
+ * The languages argument condensation has native prompts for.
+ * It loads no prompt in any other language, so a run in one fails.
+ */
+export const CONDENSATION_LANGUAGES = ['en', 'fi'] as const;
+
 /**
  * Main API: Condense arguments for a single question.
  *

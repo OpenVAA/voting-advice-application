@@ -1,5 +1,5 @@
 /**
- * `ButtonWithConfirmation` asking inline, mounted for real against a fake component context whose `t` returns its key.
+ * `ButtonWithConfirmation`, mounted for real against a fake component context whose `t` returns its key.
  *
  * Assertions are on the DOM, never on component state.
  */
@@ -26,14 +26,13 @@ afterEach(() => {
   teardown = [];
 });
 
-/** Mount an inline confirmation and return its container. */
+/** Mount a confirmation and return its container. */
 function render(props: Record<string, unknown>): HTMLElement {
   const target = document.createElement('div');
   document.body.appendChild(target);
   const mounted = mount(ButtonWithConfirmation as Component<never>, {
     target,
     props: {
-      confirmationType: 'inline',
       text: 'Delete',
       modalTitle: 'Delete this?',
       confirmLabel: 'Yes, delete',

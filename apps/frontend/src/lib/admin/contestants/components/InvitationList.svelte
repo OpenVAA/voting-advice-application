@@ -29,6 +29,7 @@ The invitations of a contestant on the Admin App's contestant page, and the form
 -->
 
 <script lang="ts">
+  import { FormField } from '#lib/admin/components/formField/index.ts';
   import { Button } from '#lib/components/button/index.ts';
   import { ButtonWithConfirmation } from '#lib/components/buttonWithConfirmation/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
@@ -134,19 +135,17 @@ The invitations of a contestant on the Admin App's contestant page, and the form
                 class={invitation.kind === 'email' ? 'flex grow flex-col' : 'hidden'}>
                 <input type="hidden" name="invitationId" value={invitation.id} />
                 {#if invitation.kind === 'email'}
-                  <label for={addressId}>{t('adminApp.contestants.dialogs.replaceInvitation.label')}</label>
-                  <input
-                    id={addressId}
+                  <FormField
                     type="email"
+                    id={addressId}
+                    label={t('adminApp.contestants.dialogs.replaceInvitation.label')}
                     name="email"
                     autocomplete="off"
-                    class="input input-bordered w-full"
                     onkeydown={preventImplicitSubmit}
                     data-testid="admin-contestant-replace-invitation-input" />
                 {/if}
               </form>
               <ButtonWithConfirmation
-                confirmationType="inline"
                 text={t('adminApp.contestants.actions.replaceInvitation')}
                 modalTitle={t('adminApp.contestants.dialogs.replaceInvitation.title')}
                 confirmLabel={t('adminApp.contestants.actions.replaceInvitation')}
@@ -184,19 +183,16 @@ The invitations of a contestant on the Admin App's contestant page, and the form
     use:enhance={submit}
     class="gap-sm flex flex-wrap items-end"
     data-testid="admin-contestant-create-invitation-form">
-    <div class="flex grow flex-col">
-      <label for={inviteInputId} class="font-bold">{t('adminApp.contestants.dialogs.createInvitation.label')}</label>
-      <input
-        id={inviteInputId}
-        type="email"
-        name="email"
-        required
-        autocomplete="off"
-        class="input input-bordered w-full"
-        aria-describedby="{inviteInputId}-help"
-        data-testid="admin-contestant-create-invitation-input" />
-      <p id="{inviteInputId}-help" class="text-sm">{t('adminApp.contestants.dialogs.createInvitation.body')}</p>
-    </div>
+    <FormField
+      type="email"
+      id={inviteInputId}
+      label={t('adminApp.contestants.dialogs.createInvitation.label')}
+      hint={t('adminApp.contestants.dialogs.createInvitation.body')}
+      name="email"
+      required
+      autocomplete="off"
+      containerProps={{ class: 'grow' }}
+      data-testid="admin-contestant-create-invitation-input" />
     <Button
       type="submit"
       text={t('adminApp.contestants.actions.createInvitation')}

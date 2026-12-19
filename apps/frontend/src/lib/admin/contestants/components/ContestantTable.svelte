@@ -14,6 +14,8 @@ One page of the Admin App's contestant list as a table: a caption, a column head
 - `rows`: the rows of the page.
 - `columns`: the columns, as `contestantColumns` makes them.
 - `caption`: the table's caption.
+- `pagination`: the properties of the pager below the table.
+- `empty`: rendered in place of the table when there are no rows.
 - Any valid attributes of a `<div>` element, given to the region.
 
 ### Usage
@@ -35,7 +37,7 @@ One page of the Admin App's contestant list as a table: a caption, a column head
   import type { ContestantColumn } from '../columns';
   import type { ContestantTableProps } from './ContestantTable.type';
 
-  let { type, rows, columns, caption, ...restProps }: ContestantTableProps = $props();
+  let { type, rows, columns, caption, pagination, empty, ...restProps }: ContestantTableProps = $props();
 
   // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAppContext();
@@ -151,6 +153,8 @@ One page of the Admin App's contestant list as a table: a caption, a column head
   rowId={(row) => row.id}
   columns={tableColumns}
   {caption}
+  {pagination}
+  {empty}
   regionLabel={t('adminApp.contestants.columns.nominationsRegion')}
   regionTestId="admin-contestants-scroll-region"
   tableTestId="admin-contestants-table"

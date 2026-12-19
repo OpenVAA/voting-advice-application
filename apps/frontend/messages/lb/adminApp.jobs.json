@@ -1,6 +1,6 @@
 {
   "adminApp.jobs": {
-    "title": "Kontrollpanel fir d’Administratioun",
+    "title": "Iwwerwaachung vun den Aufgaben",
     "emergencyCleanup": "Noutfall-Opraumen",
     "features": {
       "ArgumentCondensation": {
@@ -40,7 +40,16 @@
     "aborting": "Gëtt ofgebrach…",
     "hideMessages": "Messagen verstoppen",
     "showMessages": "Messagen weisen",
-    "id": "ID",
+    "jobId": "ID: {id}",
+    "durationValue": "{minutes} Min. {seconds} Sek.",
+    "goToFeature": "Op d’Funktioun goen",
+    "status": {
+      "running": "Leeft",
+      "aborting": "Gëtt ofgebrach",
+      "completed": "Ofgeschloss",
+      "failed": "Feelgeschloen",
+      "aborted": "Ofgebrach"
+    },
     "log": {
       "detail": "{detail}",
       "loadingData": "D’Donnéeë vun de Wahlen an de Froe gi gelueden…",

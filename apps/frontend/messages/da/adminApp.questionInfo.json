@@ -9,7 +9,8 @@
       "button": "Generér spørgsmålsinformation",
       "buttonLoading": "Genererer...",
       "allQuestions": "Alle meningsspørgsmål",
-      "selectedQuestions": "Valgte spørgsmål"
+      "selectedQuestions": "Valgte spørgsmål",
+      "failed": "Jobbet kunne ikke startes. Prøv igen."
     },
     "options": {
       "heading": "Genereringsindstillinger",
@@ -33,8 +34,6 @@
       "placeholder": "Danske kommunalvalg 2025"
     },
     "validation": {
-      "noElection": "Vælg venligst et valg",
-      "noQuestions": "Vælg mindst ét spørgsmål",
       "noOperations": "Vælg mindst én genereringsmulighed"
     }
   }

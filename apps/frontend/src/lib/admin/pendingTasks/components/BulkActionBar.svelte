@@ -28,8 +28,9 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
 -->
 
 <script lang="ts">
+  import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
+  import { FormField } from '#lib/admin/components/formField/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { Modal } from '#lib/components/modal/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { planBulk } from '../bulkPlan';
@@ -56,7 +57,7 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
   const acceptPlan = $derived(planBulk(selectedRows, 'accept'));
   const rejectPlan = $derived(planBulk(selectedRows, 'reject'));
 
-  let modalRef = $state<Modal | undefined>();
+  let dialogRef = $state<ConfirmDialog | undefined>();
   let intent = $state<BulkIntent>('accept');
   let reason = $state('');
 
@@ -81,12 +82,11 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
   function open(next: BulkIntent): void {
     intent = next;
     reason = '';
-    modalRef?.openModal();
+    dialogRef?.openModal();
   }
 
   function confirm(): void {
     const confirmed = planBulk(selectedRows, intent, intent === 'reject' ? reason : undefined);
-    modalRef?.closeModal();
     if (confirmed.actions.length > 0) onApply(confirmed);
   }
 </script>
@@ -101,7 +101,6 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
   </p>
   <Button
     type="button"
-    variant="main"
     text={t('adminApp.pendingTasks.bulk.accept', { count: acceptPlan.actions.length })}
     disabled={pending || acceptPlan.actions.length === 0}
     onclick={() => open('accept')}
@@ -115,58 +114,42 @@ The bar carries the test id `admin-pending-tasks-bulk`, its parts `-count`, `-ac
     data-testid="{TEST_ID}-reject" />
 </div>
 
-<!-- bind: keep — modalRef is a $state single ref; read in event handlers -->
-<Modal
-  bind:this={modalRef}
+<!-- bind: keep — dialogRef is a $state single ref; read in event handlers -->
+<ConfirmDialog
+  bind:this={dialogRef}
+  destructive={intent === 'reject'}
   title={t(intent === 'accept' ? 'adminApp.pendingTasks.bulk.acceptTitle' : 'adminApp.pendingTasks.bulk.rejectTitle')}
-  closeOnBackdropClick={false}
+  confirmLabel={t(
+    intent === 'accept' ? 'adminApp.pendingTasks.bulk.confirmAccept' : 'adminApp.pendingTasks.bulk.confirmReject'
+  )}
+  onConfirm={confirm}
+  confirmTestId="{TEST_ID}-confirm"
+  cancelTestId="{TEST_ID}-cancel"
   data-testid="{TEST_ID}-dialog">
-  <div class="gap-md flex flex-col">
-    <ul class="ps-md list-disc" data-testid="{TEST_ID}-counts">
-      {#each countLines as line (line.effect)}
-        <li>{line.text}</li>
-      {/each}
-    </ul>
-    {#if plan.skipped.length > 0}
-      <div>
-        <p class="font-bold">{t('adminApp.pendingTasks.bulk.skippedHeading', { count: plan.skipped.length })}</p>
-        <ul class="ps-md list-disc" data-testid="{TEST_ID}-skipped">
-          {#each plan.skipped as skip (skip.rowId)}
-            <li>
-              <span class="font-bold">{subjectOf(skip.rowId)}</span> <span>{skipReasonOf(skip.rowId, skip.why)}</span>
-            </li>
-          {/each}
-        </ul>
-      </div>
-    {/if}
-    {#if intent === 'reject'}
-      <div class="gap-xs flex flex-col">
-        <label for={reasonId} class="font-bold">{t('adminApp.pendingTasks.bulk.reason')}</label>
-        <textarea
-          id={reasonId}
-          class="textarea textarea-bordered w-full"
-          maxlength={MAX_REASON_LENGTH}
-          rows="3"
-          bind:value={reason}
-          data-testid="{TEST_ID}-reason"></textarea>
-      </div>
-    {/if}
-  </div>
-  {#snippet actions()}
-    <div class="flex w-full flex-col items-center">
-      <Button
-        type="button"
-        variant="main"
-        text={t(
-          intent === 'accept' ? 'adminApp.pendingTasks.bulk.confirmAccept' : 'adminApp.pendingTasks.bulk.confirmReject'
-        )}
-        onclick={confirm}
-        data-testid="{TEST_ID}-confirm" />
-      <Button
-        type="button"
-        text={t('common.cancel')}
-        onclick={() => modalRef?.closeModal()}
-        data-testid="{TEST_ID}-cancel" />
+  <ul class="ps-md list-disc" data-testid="{TEST_ID}-counts">
+    {#each countLines as line (line.effect)}
+      <li>{line.text}</li>
+    {/each}
+  </ul>
+  {#if plan.skipped.length > 0}
+    <div>
+      <p class="font-bold">{t('adminApp.pendingTasks.bulk.skippedHeading', { count: plan.skipped.length })}</p>
+      <ul class="ps-md list-disc" data-testid="{TEST_ID}-skipped">
+        {#each plan.skipped as skip (skip.rowId)}
+          <li>
+            <span class="font-bold">{subjectOf(skip.rowId)}</span> <span>{skipReasonOf(skip.rowId, skip.why)}</span>
+          </li>
+        {/each}
+      </ul>
     </div>
-  {/snippet}
-</Modal>
+  {/if}
+  {#if intent === 'reject'}
+    <FormField
+      type="textarea"
+      id={reasonId}
+      label={t('adminApp.pendingTasks.bulk.reason')}
+      maxlength={MAX_REASON_LENGTH}
+      bind:value={reason}
+      data-testid="{TEST_ID}-reason" />
+  {/if}
+</ConfirmDialog>

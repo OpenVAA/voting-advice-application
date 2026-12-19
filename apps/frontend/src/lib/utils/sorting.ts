@@ -1,7 +1,6 @@
 import { compareIds } from '@openvaa/core';
-import { order } from '@openvaa/data';
 import { unwrapEntity } from './entities';
-import type { AnyEntityVariant, AnyNominationVariant, AnyQuestionVariant } from '@openvaa/data';
+import type { AnyEntityVariant, AnyNominationVariant } from '@openvaa/data';
 
 /**
  * Compare the election symbols of two `Nomination`s. If they are integer-like they will be compared as numbers else as strings.
@@ -20,18 +19,6 @@ export function compareElectionSymbols(
   return `${aInt}` === a.electionSymbol && `${bInt}` === b.electionSymbol
     ? aInt - bInt
     : a.electionSymbol.localeCompare(b.electionSymbol, locale);
-}
-
-/**
- * Sort `Question`s by their category and own order.
- * TODO: This may deprecated in the future, if we extend `@openvaa/data` a bit.
- */
-export function sortQuestions(questions: Array<AnyQuestionVariant>): Array<AnyQuestionVariant> {
-  return questions.toSorted((a, b) => {
-    const categoryOrder = order(a.category, b.category);
-    if (categoryOrder !== 0) return categoryOrder;
-    return order(a, b);
-  });
 }
 
 /**

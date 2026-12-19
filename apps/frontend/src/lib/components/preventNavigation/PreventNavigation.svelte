@@ -1,5 +1,5 @@
 <!--
-@component Functional component used to block user navigation with a native question. Something that ends the page's state without navigating first, the logout modal, finds the same guard through `navigationGuards` and asks nothing. While `holdNavigationWhile` holds navigations, during a sign-out, the guard asks nothing and does not stop the tab from closing.
+@component Functional component used to block user navigation with a native question, built on `holdUnsavedNavigation`: a navigation is cancelled while the question is open and followed once the user agrees. Something that ends the page's state without navigating first, the logout modal, finds the same guard through `navigationGuards` and asks nothing. While `holdNavigationWhile` holds navigations, during a sign-out, the guard asks nothing and does not stop the tab from closing.
 
 ### Properties
 
@@ -14,11 +14,8 @@
 -->
 
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { browser } from '$app/env';
-  import { beforeNavigate } from '$app/navigation';
-  import { isLeavingUnasked, isNavigationHeld, registerNavigationGuard } from './navigationGuards';
+  import { holdUnsavedNavigation } from './holdUnsavedNavigation.svelte';
   import type { PreventNavigationProps } from './PreventNavigation.type';
 
   let { active, onCancel, onConfirm }: PreventNavigationProps = $props();
@@ -29,28 +26,17 @@
     return active === true || (typeof active === 'function' && active());
   }
 
-  function handleBeforeUnload(e: BeforeUnloadEvent) {
-    if (!isLeavingUnasked() && !isNavigationHeld() && isActive()) e.preventDefault();
-  }
-
-  beforeNavigate((e) => {
-    if (isLeavingUnasked() || isNavigationHeld() || !isActive()) return;
-    if (window.confirm(t('components.preventNavigation.unsavedChanges'))) {
+  const hold = holdUnsavedNavigation({
+    isActive,
+    ask: (leave) => {
+      if (!window.confirm(t('components.preventNavigation.unsavedChanges'))) {
+        onCancel?.();
+        return;
+      }
       onConfirm?.();
-    } else {
-      onCancel?.();
-      e.cancel();
-    }
-  });
-
-  // prevent navigation on mount (browser-only; onMount itself doesn't fire on the server)
-  onMount(() => {
-    addEventListener('beforeunload', handleBeforeUnload);
-    return registerNavigationGuard({ isActive, keep: () => onCancel?.(), discard: () => onConfirm?.() });
-  });
-
-  // remove event handler on unmount (onDestroy fires on both server and client; guard the browser-only API so SSR teardown of this component doesn't throw ReferenceError)
-  onDestroy(() => {
-    if (browser) removeEventListener('beforeunload', handleBeforeUnload);
+      hold.follow(leave);
+    },
+    keep: () => onCancel?.(),
+    discard: () => onConfirm?.()
   });
 </script>

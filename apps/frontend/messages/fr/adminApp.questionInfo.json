@@ -9,7 +9,8 @@
       "button": "Générer les informations sur les questions",
       "buttonLoading": "Génération…",
       "allQuestions": "Toutes les affirmations",
-      "selectedQuestions": "Questions sélectionnées"
+      "selectedQuestions": "Questions sélectionnées",
+      "failed": "La tâche n’a pas pu être lancée. Réessayez."
     },
     "options": {
       "heading": "Options de génération",
@@ -33,8 +34,6 @@
       "placeholder": "Élections municipales finlandaises 2025"
     },
     "validation": {
-      "noElection": "Veuillez sélectionner une élection",
-      "noQuestions": "Veuillez sélectionner au moins une question",
       "noOperations": "Veuillez sélectionner au moins une option de génération"
     }
   }

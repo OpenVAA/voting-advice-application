@@ -39,6 +39,7 @@ vi.mock('#lib/api/adminWriter.ts', () => ({ createAdminWriter: mocks.createAdmin
 vi.mock('#lib/server/admin/requireAdminIdentity.ts', () => ({ requireAdminIdentity: mocks.requireAdminIdentity }));
 
 const { actions, load } = await import('./+page.server');
+const { t } = await import('#lib/i18n/index.ts');
 
 const ENTITY_ID = '11111111-1111-4111-8111-111111111111';
 const NOMINATION = '22222222-2222-4222-8222-222222222222';
@@ -127,6 +128,14 @@ describe('the contestant page load', () => {
       expect(data).toMatchObject({ contestant: { type: 'candidate', entity: ENTITY }, nominations: null });
     }
   );
+
+  it.each([
+    ['the entity', () => mocks.getContestantEntity.mockResolvedValue({ type: 'not-found' })],
+    ['the account', () => mocks.getContestantAccount.mockResolvedValue({ type: 'refused', reason: 'not-found' })]
+  ])('answers 404 with the catalogue message when %s is not found', async (_, notFound) => {
+    notFound();
+    await expect(runLoad()).rejects.toMatchObject({ status: 404, body: { message: t('error.404') } });
+  });
 
   it('makes no call for a user the layout does not admit', async () => {
     expect(await runLoad(false)).toEqual({ contestant: null });

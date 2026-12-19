@@ -3,6 +3,6 @@ import type { AdminFeature } from '#lib/admin/features.ts';
 
 export type FeatureJobsProps = SvelteHTMLElements['section'] & {
   feature: AdminFeature;
-  /** Whether to show the "Go to Feature" link. @default true */
+  /** Whether to show the link to the feature's page. @default true */
   showFeatureLink?: boolean;
 };

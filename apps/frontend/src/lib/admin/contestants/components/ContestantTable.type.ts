@@ -1,5 +1,7 @@
 import type { ContestantListRow, ServedEntityType } from '@openvaa/app-shared';
+import type { Snippet } from 'svelte';
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { PaginationProps } from '#lib/admin/components/table/index.ts';
 import type { ContestantColumn } from '../columns';
 
 export type ContestantTableProps = SvelteHTMLElements['div'] & {
@@ -19,4 +21,12 @@ export type ContestantTableProps = SvelteHTMLElements['div'] & {
    * The table's caption.
    */
   caption: string;
+  /**
+   * The properties of the pager below the table.
+   */
+  pagination?: PaginationProps;
+  /**
+   * Rendered in place of the table when there are no rows.
+   */
+  empty?: Snippet;
 };

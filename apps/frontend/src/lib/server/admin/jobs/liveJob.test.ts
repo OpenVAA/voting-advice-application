@@ -3,7 +3,7 @@ import { AbortError } from '@openvaa/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { JOB_HEARTBEAT_INTERVAL_MS, JOB_STALE_AFTER_MS, LiveJob } from './liveJob';
 import { PipelineController } from './pipelineController';
-import type { JobStatus } from './jobStore.type';
+import type { JobStatus } from './jobInfo.type';
 
 /** A writer whose `updateJobRecord` answers the given status, `undefined` for a row that is no longer live, and records every write. */
 function fakeWriter(status: JobStatus | undefined) {

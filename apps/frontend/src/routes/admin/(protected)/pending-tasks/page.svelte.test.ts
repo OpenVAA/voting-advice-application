@@ -259,6 +259,39 @@ describe('the pending-tasks page', () => {
     expect(mocks.refreshAll).toHaveBeenCalledTimes(1);
   });
 
+  it('removes the report on Dismiss message and moves focus to the queue', async () => {
+    const target = render(true);
+    const form = target.querySelector<HTMLFormElement>('form[method="POST"]');
+    if (!form) throw new Error('No apply form');
+    form.requestSubmit = () => undefined;
+    const unconfirmed = [...target.querySelectorAll<HTMLElement>('[data-testid="admin-pending-tasks-row"]')][2];
+    unconfirmed.querySelector<HTMLElement>('[data-testid="admin-pending-tasks-row-confirm"]')?.click();
+    flushSync();
+    await tick();
+    unconfirmed.querySelector<HTMLElement>('[data-testid="admin-pending-tasks-row-confirm-confirm"]')?.click();
+    flushSync();
+    await tick();
+
+    const { submit } = mocks.enhanced.find((entry) => entry.form === form) ?? {};
+    const callback = (await submit?.({})) as (input: unknown) => Promise<void>;
+    await callback({
+      result: {
+        type: 'success',
+        status: 200,
+        data: { type: 'done', results: [{ index: 0, outcome: 'done' }], noticeFailed: false }
+      }
+    });
+    flushSync();
+    await tick();
+    expect(byTestId(target, 'admin-pending-tasks-result')).not.toBeNull();
+
+    byTestId(target, 'admin-pending-tasks-result-dismiss')!.click();
+    flushSync();
+    await tick();
+    expect(byTestId(target, 'admin-pending-tasks-result')).toBeNull();
+    expect(document.activeElement).toBe(byTestId(target, 'admin-pending-tasks-scroll-region'));
+  });
+
   it('offers the actions of a row only to a user with the right its kind asks', () => {
     const rows = [provisionalRow('p1'), nameChangeRow('r1')];
     const namesOnly = render({ nominations: false, names: true }, rows);

@@ -7,7 +7,7 @@
 import { AbortError, BaseController } from '@openvaa/core';
 import type { Controller } from '@openvaa/core';
 import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
-import type { JobMessage, JobMessageParams } from './jobStore.type';
+import type { JobMessage, JobMessageParams } from './jobInfo.type';
 import type { LiveJob } from './liveJob';
 
 /**
