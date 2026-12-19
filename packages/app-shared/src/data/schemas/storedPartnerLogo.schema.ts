@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { isWebUrl } from '../../settings/cssSafe.schema';
 import { StoredLocalizedImageSchema } from './storedImage.schema';
+import { isWebUrl } from '../../settings/cssSafe.schema';
 
 /**
  * The most partner logos a project's customization may hold.
