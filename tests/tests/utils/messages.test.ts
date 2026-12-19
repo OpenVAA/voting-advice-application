@@ -1,5 +1,6 @@
+import { staticSettings } from '@openvaa/app-shared';
 import { describe, expect, test } from 'vitest';
-import { fillMessage, messageOf, messagesOf, pluralMessageOf } from './messages';
+import { catalogueLocales, fillMessage, messageOf, messagesOf, pluralMessageOf, selectedMessageOf } from './messages';
 
 describe('messagesOf', () => {
   test('returns the namespace under the file’s single top-level key', () => {
@@ -72,5 +73,31 @@ describe('pluralMessageOf', () => {
 
   test('throws for a key that holds no count-varying message', () => {
     expect(() => pluralMessageOf('adminApp.pendingTasks', 'outcomes.done', 1)).toThrow(/outcomes\.done/);
+  });
+});
+
+describe('selectedMessageOf', () => {
+  type Selected = Array<{ match: Record<string, string> }>;
+  const total = (messagesOf('adminApp.questions') as { list: { total: Selected } }).list.total[0].match;
+
+  test('answers the first variant every condition of which names the input or `*`, filled', () => {
+    expect(selectedMessageOf('adminApp.questions', 'list.total', { count: 1, categories: 1 })).toBe(
+      total['count=1, categories=1']
+    );
+    expect(selectedMessageOf('adminApp.questions', 'list.total', { count: 3, categories: 2 })).toBe(
+      fillMessage(total['count=*, categories=*'], { count: 3, categories: 2 })
+    );
+  });
+
+  test('throws for a key that holds no varying message', () => {
+    expect(() => selectedMessageOf('common', 'login', {})).toThrow(/login/);
+  });
+});
+
+describe('catalogueLocales', () => {
+  test('answers a sorted list holding every supported locale', () => {
+    const locales = catalogueLocales();
+    expect([...locales].sort()).toEqual(locales);
+    for (const { code } of staticSettings.supportedLocales) expect(locales).toContain(code);
   });
 });

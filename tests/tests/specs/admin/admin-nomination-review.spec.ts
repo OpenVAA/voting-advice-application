@@ -467,6 +467,22 @@ test.describe("the Admin App's Pending tasks queue", () => {
     }
   });
 
+  test('pending tasks: the result report of an applied action can be dismissed, and focus moves to the queue', async ({
+    page
+  }) => {
+    const queue = createAdminPendingTasksQueue(page);
+    await signInToAdminApp(page, personas.admin);
+    await queue.open({ kind: 'unconfirmed', q: REVIEW_NOMINEE_SEARCH });
+    await expect(queue.rows()).toHaveCount(2);
+    await queue.confirmRow(fullNameOf('d'));
+    await queue.expectAllDone(1);
+    expect((await nominationOf('d')).confirmed).toBe(true);
+
+    await queue.resultDismiss().click();
+    await expect(queue.result()).toHaveCount(0);
+    await expect(queue.tableRegion()).toBeFocused();
+  });
+
   test('queue: a project editor sees the queue read-only, and a candidate and an admin of another project get no queue and are refused the action call', async ({
     browser,
     page
