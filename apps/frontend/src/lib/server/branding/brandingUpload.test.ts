@@ -13,6 +13,7 @@ import {
   describeFontUpload,
   detectFileType,
   IMAGE_SLOT_RULES,
+  PAGE_HERO_RULE,
   PARTNER_LOGO_FORM_MAX_BYTES,
   PARTNER_LOGO_RULES,
   referencedBrandingPaths
@@ -192,6 +193,21 @@ describe('checkImageUpload', () => {
     expect(checkImageUpload('partnerLogo', { name: 'p.svg', bytes: asset('partner-a.svg') }).type).toBe('ok');
   });
 
+  test("a page hero takes the posters' types and limit and refuses an svg", () => {
+    expect(checkImageUpload('aboutHero', { name: 'hero.png', bytes: PNG }).type).toBe('ok');
+    expect(checkImageUpload('resultsHero', { name: 'h.webp', bytes: padded(WEBP, 5 * MIB) }).type).toBe('ok');
+    expect(checkImageUpload('introHero', { name: 'h.jpg', bytes: padded(JPEG, 5 * MIB) }).type).toBe('ok');
+    expect(checkImageUpload('aboutHero', { name: 'hero.svg', bytes: LOGO_SVG })).toEqual({
+      type: 'refused',
+      reason: 'fileType'
+    });
+    expect(checkImageUpload('infoHero', { name: 'h.png', bytes: padded(PNG, 5 * MIB + 1) })).toEqual({
+      type: 'refused',
+      reason: 'fileSize'
+    });
+    expect(PAGE_HERO_RULE).toEqual(IMAGE_SLOT_RULES.poster);
+  });
+
   test('the rules accept svg for the logo and the favicon only', () => {
     expect(Object.keys(IMAGE_SLOT_RULES.publisherLogo)).toContain('svg');
     expect(Object.keys(IMAGE_SLOT_RULES.favicon)).toContain('svg');
@@ -357,6 +373,41 @@ describe('referencedBrandingPaths', () => {
     );
     expect(referencedBrandingPaths({ partnerLogos: 'oops' }, PROJECT_ID).size).toBe(0);
     expect(referencedBrandingPaths({ partnerLogos: [null, { byLocale: 'x' }] }, PROJECT_ID).size).toBe(0);
+  });
+
+  test("lists every image page hero's light, dark and per-locale paths and nothing of a video hero", () => {
+    const withHeroes = {
+      pages: {
+        about: {
+          hero: {
+            type: 'image',
+            image: {
+              path: `${prefix}/h1.png`,
+              pathDark: `${prefix}/h1d.png`,
+              byLocale: {
+                fi: { path: `${prefix}/h1fi.png`, pathDark: `${prefix}/h1fid.png` },
+                sv: { path: `${OTHER_PROJECT_ID}/project/branding/x.png` }
+              }
+            }
+          }
+        },
+        intro: {
+          hero: {
+            type: 'video',
+            video: { path: `${prefix}/v.mp4`, poster: `${prefix}/vp.png` }
+          }
+        },
+        results: { hero: { type: 'none' } }
+      }
+    };
+    expect([...referencedBrandingPaths(withHeroes, PROJECT_ID)].sort()).toEqual(
+      ['h1.png', 'h1d.png', 'h1fi.png', 'h1fid.png'].map((name) => `${prefix}/${name}`)
+    );
+    expect(referencedBrandingPaths({ pages: 'oops' }, PROJECT_ID).size).toBe(0);
+    expect(
+      referencedBrandingPaths({ pages: { about: null, info: { hero: { type: 'image', image: 'x' } } } }, PROJECT_ID)
+        .size
+    ).toBe(0);
   });
 
   test('reads the string paths of a row out of shape and ignores what is not a path', () => {
