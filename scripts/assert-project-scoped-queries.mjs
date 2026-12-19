@@ -385,6 +385,7 @@ const GUARDED_SOURCES = [
   `${ADAPTER_DIR}/utils/localizeRow.ts`,
   `${ADAPTER_DIR}/utils/mapRow.ts`,
   `${ADAPTER_DIR}/utils/nominationParentOptions.ts`,
+  `${ADAPTER_DIR}/utils/parseContentPages.ts`,
   `${ADAPTER_DIR}/utils/parseFailureMessages.ts`,
   `${ADAPTER_DIR}/utils/parseJsonbColumn.ts`,
   `${ADAPTER_DIR}/utils/parseOutcome.ts`,
