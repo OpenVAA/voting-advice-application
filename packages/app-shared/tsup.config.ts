@@ -6,7 +6,9 @@ import { resolveStaticSettings } from './src/settings/resolveStaticSettings';
 import type { Options } from 'tsup';
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  // Every source module is an entry and shared code goes into chunks, so a bundler sees the package as separate modules and can leave the ones a consumer does not import out of its output.
+  entry: ['src/**/*.ts', '!src/**/*.test.ts'],
+  splitting: true,
   format: ['esm'],
   outDir: 'dist',
   clean: true,

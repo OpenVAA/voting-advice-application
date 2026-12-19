@@ -56,7 +56,7 @@ export const illegalCandidatesRow: CandidatesFixedRow = {
 /**
  * **legality case** — `_elections` on a `questions` row. It carries **no** directive and MUST compile clean. A red here is a stop, not a catch: it would mean a shipped resolution path had been deleted.
  *
- * The pair is a first-class, resolved feature, not an oversight: the `_elections` rule of `LINK_SENTINELS` declares **both** tables, so `linkQuestionScopes` writes `election_ids` JSONB scoping on `questions` as well as on `question_categories`.
+ * The pair is a first-class, resolved feature, not an oversight: the `_elections` rule of `LINK_SENTINELS` declares **both** tables, so `bulkImport` sends it as the `elections` scope key on `questions` as well as on `question_categories`.
  *
  * It lives in this file, beside the two exemplars, so it cannot rot: if `questions._elections` ever stopped compiling, this gate goes red.
  */
@@ -123,4 +123,34 @@ export const legalQuestionsTypeListRows: Array<QuestionsFixedRow> = [
 export const legalQuestionCategoriesTypeListRow: QuestionCategoriesFixedRow = {
   external_id: 'negctl144-qc-2',
   entity_type: ['candidate']
+};
+
+/**
+ * **The `bulk_import` scope keys, held at the TYPE layer.**
+ *
+ * `elections` and `constituencies` on a `questions` or `question_categories` row are arrays of `{ external_id }` references, which `bulk_import` resolves into `election_ids` / `constituency_ids`. The legality rows carry no directive and must compile clean; the directive on a bare string is the control, as above.
+ */
+export const legalQuestionsScopeRow: QuestionsFixedRow = {
+  external_id: 'negctl244-qu-1',
+  elections: [{ external_id: 'e' }],
+  constituencies: []
+};
+
+export const legalQuestionCategoriesScopeRow: QuestionCategoriesFixedRow = {
+  external_id: 'negctl244-qc-1',
+  constituencies: [{ external_id: 'c' }]
+};
+
+export const illegalQuestionsBareScopeRow: QuestionsFixedRow = {
+  external_id: 'negctl244-qu-2',
+  // @ts-expect-error TS2322 — a scope key is an array of `{ external_id }` references, never a bare string.
+  elections: 'e'
+};
+
+export const illegalCandidatesScopeRow: CandidatesFixedRow = {
+  external_id: 'negctl244-ca-1',
+  first_name: 'Negative',
+  last_name: 'Control',
+  // @ts-expect-error TS2353 — the scope keys are permitted on the two question collections only.
+  elections: [{ external_id: 'e' }]
 };

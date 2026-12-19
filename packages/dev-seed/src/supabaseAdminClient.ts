@@ -12,7 +12,7 @@ import { fetchAllRows, SETTINGS_REPLACED_WHOLE, STORED_IMAGE_CACHE_CONTROL } fro
 import { createClient } from '@supabase/supabase-js';
 import { planImportCalls, sumImportResults } from './bulkCalls';
 import { assertLocalSupabaseUrl } from './localSupabaseUrl';
-import { importLinkFor, planLinks } from './template/linkSentinels';
+import { importLinksFor } from './template/linkSentinels';
 import {
   ANSWERS_BY_EXTERNAL_ID_KEY,
   COLLECTION_NON_COLUMNS,
@@ -25,7 +25,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BulkDeleteCollections, TeardownRow } from './bulkCalls';
 import type { TeardownTable } from './cli/teardown';
 import type { LocalityGuardOptions } from './localSupabaseUrl';
-import type { JsonbRefTable, LinkPlanEntry } from './template/linkSentinels';
 
 /**
  * Stable UUID for the default test project, from seed.sql.
@@ -311,21 +310,12 @@ function readAnswersByExternalId(row: Record<string, unknown>): Record<string, u
   return row[ANSWERS_BY_EXTERNAL_ID_KEY] as Record<string, unknown> | undefined;
 }
 
-/**
- * The two `external_id`-lookup failure messages, verbatim.
- *
- * These are the operator-facing contract: triage greps for `linkQuestionScopes: failed to find <noun>`. Held as separate literals — rather than one interpolated `${noun}` — so each stays greppable in the source. Changing a word here changes nothing functionally and breaks triage.
- */
-const LINK_LOOKUP_ERRORS: Record<JsonbRefTable, (id: string, m: string) => string> = {
-  elections: (id, m) => `linkQuestionScopes: failed to find election ${id}: ${m}`,
-  constituencies: (id, m) => `linkQuestionScopes: failed to find constituency ${id}: ${m}`
-};
-
 /** A table {@link SupabaseAdminClient.resolveExternalId} reads a row id from. */
-type ExternalIdTable = JsonbRefTable | 'candidates' | 'organizations';
+type ExternalIdTable =
+  'elections' | 'constituencies' | 'candidates' | 'organizations' | 'questions' | 'question_categories';
 
 /**
- * The failure message of an `external_id` lookup: prefixed by the caller when one is named, else the table's `LINK_LOOKUP_ERRORS` message.
+ * The failure message of an `external_id` lookup, prefixed by the caller when one is named.
  */
 function lookupErrorMessage({
   table,
@@ -339,7 +329,6 @@ function lookupErrorMessage({
   message: string;
 }): string {
   if (caller !== undefined) return `${caller}: failed to find ${table} row ${externalId}: ${message}`;
-  if (table === 'elections' || table === 'constituencies') return LINK_LOOKUP_ERRORS[table](externalId, message);
   return `resolveExternalId: failed to find ${table} row ${externalId}: ${message}`;
 }
 
@@ -370,7 +359,7 @@ export function createServiceRoleClient(
 /**
  * Admin-client base for the dev-seed package.
  *
- * Narrow bulk-write surface: bulkImport, bulkDelete, createInvitations, importAnswers, linkQuestionScopes, updateAppSettings; and the Auth-user primitives: listAuthUsers, registerEntityEditor, deleteAuthUser, with the protected helpers behind them. The email and E2E query helpers live in the tests/ subclass.
+ * Narrow bulk-write surface: bulkImport, bulkDelete, createInvitations, importAnswers, updateAppSettings; and the Auth-user primitives: listAuthUsers, registerEntityEditor, deleteAuthUser, with the protected helpers behind them. The email and E2E query helpers live in the tests/ subclass.
  *
  * `client` and `projectId` are `protected` (not `private`) so the tests/subclass can reuse the Supabase REST client for its auth helpers without re-creating a second client.
  */
@@ -425,7 +414,7 @@ export class SupabaseAdminClient {
     //
     // ⚠ `elections.constituencyGroups` / `.constituency_groups` and `constituency_groups.constituencies` are stripped here, but `LINK_SENTINELS` is the authority for whether they are PERMITTED. See the note on `COLLECTION_NON_COLUMN_LIST` in `./template/permittedKeys`.
     //
-    // An election's constituency groups and a constituency group's constituencies, under any key form `LINK_SENTINELS` accepts, are sent as the item's `bulk_import` link key (`importLinkFor`), so `bulk_import` writes both join tables before it writes a nomination.
+    // Every sentinel `LINK_SENTINELS` declares, under any key form it accepts, is sent as the item's `bulk_import` link key (`importLinksFor`): an election's constituency groups and a constituency group's constituencies, which `bulk_import` writes to the join tables before any nomination, and a question category's or question's elections and constituencies, which it resolves into `election_ids` / `constituency_ids`.
 
     // The four entity tables and `nominations` carry `confirmed boolean NOT NULL DEFAULT false`, and `confirmed` is a term of public read, so a seeded row that states nothing is given `confirmed: true`; an explicit value from a template is kept, so a template can seed an unconfirmed control.
     //
@@ -469,8 +458,7 @@ export class SupabaseAdminClient {
         if (isConfirmable && !('confirmed' in stripped)) {
           stripped.confirmed = true;
         }
-        const link = importLinkFor(tableName, record);
-        if (link) stripped[link.key] = link.refs;
+        for (const link of importLinksFor(tableName, record)) stripped[link.key] = link.refs;
         return stripped;
       });
     }
@@ -662,33 +650,12 @@ export class SupabaseAdminClient {
     return map;
   }
 
-  // ---------------------------------------------------------------------------
-  // Question scoping
-  // ---------------------------------------------------------------------------
-
-  /**
-   * Populate the JSONB scoping columns (`election_ids`, `constituency_ids`) of question categories and questions after bulk_import.
-   *
-   * The two constituency join tables are not written here: `bulk_import` writes them from the link keys `bulkImport` sends, before any nomination.
-   *
-   * ⚠ **The resolution set is NOT declared here.** It is the `jsonb` rules of `LINK_SENTINELS` in `./template/linkSentinels`, and this method ITERATES them via that module's pure `planLinks`, so adding a `jsonb` pair to the const cannot leave it unresolved — and the const cannot grow silently, because `tests/template/linkSentinels.test.ts` holds it to a hand-enumerated expectation. To add a scoping link, edit `LINK_SENTINELS` — not this method.
-   *
-   * This method owns only the I/O: `external_id` → UUID lookups and the JSONB column update.
-   *
-   * @param data - The same dataset passed to bulkImport
-   */
-  async linkQuestionScopes(data: Record<string, Array<unknown>>): Promise<void> {
-    for (const entry of planLinks(data as Record<string, Array<Record<string, unknown>>>)) {
-      await this.updateJsonbRefs(entry);
-    }
-  }
-
   /**
    * Resolve one `external_id` to its row UUID within this project.
    *
    * @param table - The table to look in.
    * @param externalId - The `external_id` to resolve.
-   * @param caller - Name of the public method making the call; it prefixes the error text. Without one, a scoping-link table's error is its greppable `LINK_LOOKUP_ERRORS` message.
+   * @param caller - Name of the public method making the call; it prefixes the error text.
    * @returns The row's UUID.
    * @throws Error if the lookup fails.
    */
@@ -701,32 +668,6 @@ export class SupabaseAdminClient {
       .single();
     if (error) throw new Error(lookupErrorMessage({ table, externalId, caller, message: error.message }));
     return row.id;
-  }
-
-  /**
-   * Overwrite a scoping column on the declaring row.
-   *
-   * `planLinks` never emits an entry with an empty id list, so this cannot clear a column that meant "all".
-   *
-   * @param entry - The planned link.
-   */
-  private async updateJsonbRefs(entry: LinkPlanEntry): Promise<void> {
-    const { target } = entry;
-    const ids: Array<string> = [];
-    for (const refExternalId of entry.refExternalIds) {
-      ids.push(await this.resolveExternalId(entry.refTable, refExternalId));
-    }
-    // No cast: the entry's collection type is `JsonbParentCollection` — the two tables that carry a scoping column.
-    const { error: updateError } = await this.client
-      .from(entry.collection)
-      .update({ [target.column]: ids })
-      .eq('external_id', entry.parentExternalId)
-      .eq('project_id', this.projectId);
-    if (updateError) {
-      throw new Error(
-        `linkQuestionScopes: failed to update ${entry.collection} ${entry.parentExternalId} ${target.column}: ${updateError.message}`
-      );
-    }
   }
 
   // ---------------------------------------------------------------------------

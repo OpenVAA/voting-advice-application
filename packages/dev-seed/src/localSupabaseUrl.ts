@@ -19,8 +19,14 @@ export interface LocalityGuardOptions {
   allowRemote?: boolean;
 }
 
-/** Host names a local stack is reached by: the host itself, the Docker host alias, and the in-network gateway name. */
-const LOCAL_HOSTNAMES: ReadonlySet<string> = new Set(['localhost', '[::1]', 'host.docker.internal', 'kong']);
+/** Host names a local stack is reached by: the host itself, the Docker host alias, the compose file's `supabase.localhost` and the in-network gateway name. */
+const LOCAL_HOSTNAMES: ReadonlySet<string> = new Set([
+  'localhost',
+  '[::1]',
+  'host.docker.internal',
+  'supabase.localhost',
+  'kong'
+]);
 
 /** 127.0.0.0/8, matched on the WHATWG-normalised dotted form. */
 const IPV4_LOOPBACK = /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
@@ -30,7 +36,7 @@ const SUPABASE_CLI_GATEWAY = /^supabase_kong_[a-z0-9_-]+$/;
 
 /** Human-readable allowlist, used in the refusal message. */
 const ALLOWED_HOSTS_DESCRIPTION =
-  'localhost, 127.0.0.0/8, [::1], host.docker.internal, kong and supabase_kong_<project>';
+  'localhost, 127.0.0.0/8, [::1], host.docker.internal, supabase.localhost, kong and supabase_kong_<project>';
 
 function parseUrl(url: string): URL | undefined {
   try {
@@ -43,7 +49,7 @@ function parseUrl(url: string): URL | undefined {
 /**
  * Whether `url` points at a local Supabase stack.
  *
- * The URL is parsed with the WHATWG parser and its normalised `hostname` is matched exactly against the allowlist: `localhost`, any 127.0.0.0/8 address, `[::1]`, `host.docker.internal`, `kong` and `supabase_kong_<project>`. There is no substring or suffix matching, so look-alikes such as `localhost.evil.example` or `127.0.0.1.nip.io` are not local.
+ * The URL is parsed with the WHATWG parser and its normalised `hostname` is matched exactly against the allowlist: `localhost`, any 127.0.0.0/8 address, `[::1]`, `host.docker.internal`, `supabase.localhost`, `kong` and `supabase_kong_<project>`. There is no substring or suffix matching, so look-alikes such as `localhost.evil.example` or `127.0.0.1.nip.io` are not local.
  *
  * @param url - the Supabase URL to classify.
  * @returns `true` for an allowlisted host, `false` for any other host or an unparseable value.

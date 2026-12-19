@@ -3,7 +3,7 @@
  *
  * ## Why this is its own module
  *
- * `COLLECTION_MAP` / `resolveCollectionName` were moved out of `supabaseAdminClient.ts` into `permittedKeys.ts` so there would be exactly one copy. `linkSentinels.ts` then needed the same primitive (for `pickCollection`) — but `permittedKeys.ts` already imports `LINK_SENTINELS` from `linkSentinels.ts` **and consumes it at module-evaluation time**, so an import in the other direction is a genuine ESM cycle: entering through `linkSentinels.ts` (which every unit spec and the golden-capture script does) would evaluate `permittedKeys.ts` against a still-uninitialised `LINK_SENTINELS` and throw a TDZ `ReferenceError`.
+ * `permittedKeys.ts` imports `LINK_SENTINELS` from `linkSentinels.ts` **and consumes it at module-evaluation time**, so a value import of this primitive from `permittedKeys.ts` into `linkSentinels.ts`, or any module it imports, would be a genuine ESM cycle: entering through `linkSentinels.ts` would evaluate `permittedKeys.ts` against a still-uninitialised `LINK_SENTINELS` and throw a TDZ `ReferenceError`.
  *
  * Extracting the primitive to a leaf module — this file imports nothing local — breaks the cycle without duplicating anything. `permittedKeys.ts` re-exports both symbols, so every existing import path (`supabaseAdminClient.ts`, `src/index.ts`, `src/template/index.ts`, the specs) is unchanged.
  */
