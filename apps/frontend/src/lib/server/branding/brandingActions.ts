@@ -7,16 +7,24 @@
 import {
   CustomizationValidationError,
   evaluateTheme,
+  isPlainObject,
   log,
   staticSettings,
   StoredFontSchema,
   StoredImageSchema,
+  StoredPageHeroSchema,
   StoredPartnerLogosSchema,
   StoredPosterSchema,
   ThemeInputSchema,
   validateStoredCustomization
 } from '@openvaa/app-shared';
-import { BRANDING_GROUPS, IMAGE_SLOTS, issuesOutsideGroup } from '#lib/admin/branding/brandingGroups.ts';
+import {
+  BRANDING_GROUPS,
+  IMAGE_SLOTS,
+  issuesOutsideGroup,
+  PAGE_HERO_SLOTS,
+  pageOfHeroSlot
+} from '#lib/admin/branding/brandingGroups.ts';
 import { themeFormValues, themeInputFromFields } from '#lib/admin/branding/themeForm.ts';
 import { toPublicAssetUrl } from '#lib/api/adminWriter.ts';
 import {
@@ -34,9 +42,10 @@ import type {
   BrandingFontSummary,
   BrandingImageSummary,
   BrandingNotice,
+  BrandingPageHeroSummary,
   BrandingPartnerLogoSummary
 } from '#lib/admin/branding/brandingAction.type.ts';
-import type { BrandingGroup, ImageSlot } from '#lib/admin/branding/brandingGroups.ts';
+import type { BrandingGroup, ImageSlot, PageHeroSlot } from '#lib/admin/branding/brandingGroups.ts';
 import type { ThemeFormValues } from '#lib/admin/branding/themeForm.ts';
 import type { createAdminWriter } from '#lib/api/adminWriter.ts';
 import type { FontSlot, UploadedFile } from './brandingUpload';
@@ -44,7 +53,7 @@ import type { FontSlot, UploadedFile } from './brandingUpload';
 /** The prefix of every record this module logs. */
 const LOG_PREFIX = '[Admin App branding]';
 
-export type { BrandingFontSummary, BrandingImageSummary, BrandingPartnerLogoSummary };
+export type { BrandingFontSummary, BrandingImageSummary, BrandingPageHeroSummary, BrandingPartnerLogoSummary };
 
 /**
  * The admin writer methods the branding page uses.
@@ -74,7 +83,7 @@ export type BrandingActionResult =
  *
  * - `mayEdit` false: the caller may not edit the project's settings, and nothing was read
  * - `loadFailed`: the row could not be read
- * - otherwise the row's version, the colour form's values, the font, images and partner logos as stored, whether each group holds anything, and every issue of the stored row; a member that does not validate is shown as absent
+ * - otherwise the row's version, the colour form's values, the font, images, partner logos and page heroes as stored, whether each group holds anything, and every issue of the stored row; a member that does not validate is shown as absent
  */
 export type BrandingPageData =
   | { mayEdit: false; loadFailed: false }
@@ -87,6 +96,7 @@ export type BrandingPageData =
       font: BrandingFontSummary | null;
       images: Record<ImageSlot, BrandingImageSummary>;
       partnerLogos: Array<BrandingPartnerLogoSummary>;
+      pageHeroes: Record<PageHeroSlot, BrandingPageHeroSummary>;
       customized: Record<BrandingGroup, boolean>;
       invalidMembers: Array<CustomizationValidationIssue>;
     };
@@ -141,6 +151,7 @@ export async function loadBranding({
     font: fontSummary(customization.font),
     images,
     partnerLogos: partnerLogoSummaries(customization.partnerLogos, supabaseUrl),
+    pageHeroes: pageHeroSummaries(customization.pages, supabaseUrl),
     customized,
     invalidMembers: issuesOf(customization)
   };
@@ -509,6 +520,30 @@ function imageSummary(slot: ImageSlot, stored: unknown, supabaseUrl: string): Br
     urlDark: image.data.pathDark ? toPublicAssetUrl(image.data.pathDark, supabaseUrl) : null,
     alt: null
   };
+}
+
+/** Each content page's stored hero, summarised for its slot; a hero out of shape is shown as absent. */
+function pageHeroSummaries(stored: unknown, supabaseUrl: string): Record<PageHeroSlot, BrandingPageHeroSummary> {
+  const pages = isPlainObject(stored) ? stored : {};
+  return Object.fromEntries(
+    PAGE_HERO_SLOTS.map((slot) => {
+      const page = pages[pageOfHeroSlot(slot)];
+      const hero = StoredPageHeroSchema.safeParse(isPlainObject(page) ? page.hero : undefined);
+      const empty = { url: null, urlDark: null, alt: null };
+      if (!hero.success) return [slot, { ...empty, heroType: undefined }];
+      if (hero.data.type !== 'image') return [slot, { ...empty, heroType: hero.data.type }];
+      const { path, pathDark, alt } = hero.data.image;
+      return [
+        slot,
+        {
+          url: toPublicAssetUrl(path, supabaseUrl),
+          urlDark: pathDark ? toPublicAssetUrl(pathDark, supabaseUrl) : null,
+          alt: alt ?? null,
+          heroType: 'image'
+        }
+      ];
+    })
+  ) as Record<PageHeroSlot, BrandingPageHeroSummary>;
 }
 
 /** The stored partner logos, summarised in their order; a list out of shape is shown as empty. */

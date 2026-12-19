@@ -226,7 +226,12 @@ describe('loadBranding', () => {
         intro: {
           hero: {
             type: 'video',
-            video: { title: { en: 'Intro' }, sources: ['/media/i.webm'], poster: '/media/i.jpg', noSpeech: true }
+            video: {
+              title: { en: 'Intro' },
+              sources: ['/media/i.webm'],
+              poster: '/media/i.jpg',
+              captions: { en: '/media/i.en.vtt' }
+            }
           }
         },
         privacy: { hero: { type: 'none' } },

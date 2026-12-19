@@ -22,6 +22,13 @@ export type BrandingImageSummary = {
 };
 
 /**
+ * One content page's hero for its image slot: the image's URLs and alt text when the hero is an image, and the stored hero's type, `undefined` when the page has no hero or it does not validate. An emoji, video or no hero is shown as a note; saving an image replaces it.
+ */
+export type BrandingPageHeroSummary = BrandingImageSummary & {
+  heroType: 'emoji' | 'image' | 'video' | 'none' | undefined;
+};
+
+/**
  * One stored partner logo for the page: its id, the public URLs of its light and dark images and of each locale's replacements, its alt text by locale and its link.
  */
 export type BrandingPartnerLogoSummary = {
