@@ -1,6 +1,6 @@
-import { filtersApplyTo } from './filter';
+import { filtersApplyTo, filtersApplyToIds } from './filter';
 import { FILTER_NONE_APPLICABLE, isFilterNoneApplicable } from '../core/filter';
-import type { FilterTargets, FilterValue, QuestionFilters } from '../internal';
+import type { FilterTargetIds, FilterTargets, FilterValue, QuestionFilters } from '../internal';
 
 /**
  * Intersects two filter values, combining restrictions from parent and child.
@@ -34,15 +34,42 @@ export function intersectFilters<TValue>(
 
 /**
  * Check whether a question applies to the given targets under its effective filters: in each dimension, the intersection of its category's filter and its own (see `intersectFilters`). This is the rule the `get_questions` RPC applies. Ids are intersected as given, so an id that no object in the `DataRoot` has simply matches nothing. A dimension in which the two filters share no value makes the question apply to nothing.
- * @param category - The filters of the question's category.
- * @param question - The question's own filters.
+ * @param filters - The filters of the question's category and the question's own.
  * @param targets - The targets to check for.
  * @returns True if the question applies to the targets.
  */
 export function effectiveFiltersApplyTo(
-  { category, question }: { category: QuestionFilters; question: QuestionFilters },
+  filters: { category: QuestionFilters; question: QuestionFilters },
   targets: FilterTargets
 ): boolean {
+  const effective = effectiveFilters(filters);
+  return effective != null && filtersApplyTo(effective, targets);
+}
+
+/**
+ * `effectiveFiltersApplyTo` with elections and constituencies given by id.
+ * @param filters - The filters of the question's category and the question's own.
+ * @param targets - The targets to check for, by id.
+ * @returns True if the question applies to the targets.
+ */
+export function effectiveFiltersApplyToIds(
+  filters: { category: QuestionFilters; question: QuestionFilters },
+  targets: FilterTargetIds
+): boolean {
+  const effective = effectiveFilters(filters);
+  return effective != null && filtersApplyToIds(effective, targets);
+}
+
+/**
+ * The effective filters of a question, or `undefined` when a dimension's filters share no value.
+ */
+function effectiveFilters({
+  category,
+  question
+}: {
+  category: QuestionFilters;
+  question: QuestionFilters;
+}): QuestionFilters | undefined {
   const electionIds = intersectFilters(question.electionIds, category.electionIds);
   const electionRounds = intersectFilters(question.electionRounds, category.electionRounds);
   const constituencyIds = intersectFilters(question.constituencyIds, category.constituencyIds);
@@ -53,6 +80,6 @@ export function effectiveFiltersApplyTo(
     isFilterNoneApplicable(constituencyIds) ||
     isFilterNoneApplicable(entityType)
   )
-    return false;
-  return filtersApplyTo({ electionIds, electionRounds, constituencyIds, entityType }, targets);
+    return undefined;
+  return { electionIds, electionRounds, constituencyIds, entityType };
 }

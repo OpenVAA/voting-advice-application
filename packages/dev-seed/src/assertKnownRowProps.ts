@@ -17,14 +17,20 @@
  *
  * ## First offence, not an aggregate
  *
- * `bulkImport`'s and `linkQuestionScopes`' failures are all first-failure, and an aggregate over the rows a built-in run emits would bury the signal under its own volume. The guard's spec pins this.
+ * `bulkImport`'s failures are all first-failure, and an aggregate over the rows a built-in run emits would bury the signal under its own volume. The guard's spec pins this.
  *
  * ## The `external_id` it does NOT require
  *
  * `feedback`, `accounts` and `projects` have no `external_id` column at all, and the writer's own spec passes rows without one. The guard therefore never reports a missing `external_id` — the RPC hard-requires it for the ten bulk-import tables and raises by name three passes later, and pre-empting that with a worse message would change the failure mode for every such row. When a row has none, the message falls back to the row's index within its collection.
  */
 
-import { deniedKeys, permittedKeys, resolveCollectionName, SKIP_COLUMNS_SOURCE } from './template/permittedKeys';
+import {
+  deniedKeys,
+  permittedKeys,
+  resolveCollectionName,
+  SCOPE_KEY_CONFLICTS,
+  SKIP_COLUMNS_SOURCE
+} from './template/permittedKeys';
 
 /** The file an author edits to make an intentionally-new key legal. */
 const DECLARATION_MODULE = 'packages/dev-seed/src/template/permittedKeys.ts';
@@ -68,11 +74,30 @@ function deniedPropertyMessage(key: string, collection: string, table: string, r
   );
 }
 
+function scopeConflictMessage(
+  scopeKey: string,
+  column: string,
+  collection: string,
+  table: string,
+  rowLabel: string
+): string {
+  return (
+    `assertKnownRowProps: properties '${scopeKey}' and '${column}' on collection '${collection}' ` +
+    `(${rowLabel}; resolved table '${table}') both state the same scope: '${scopeKey}' is resolved into ` +
+    `'${column}'. Name the scope once.`
+  );
+}
+
+/** A row key counts as given when it is present and not `undefined`. */
+function hasKey(row: Record<string, unknown>, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(row, key) && row[key] !== undefined;
+}
+
 /**
  * Assert that every property of every row is one the pipeline actually reads.
  *
  * @param data collection → rows, as `runPipeline` emits it. `Writer.write()` passes its **pre-deletion** `data` parameter, not `bulkData`: by the time Pass 1 runs, `accounts`, `projects`, `feedback` and `app_settings` have been removed from `bulkData`, and `app_settings` is a template-authorable fragment that every built-in emits a row of.
- * @throws on the FIRST offending property: an unknown key, a key that is a real column the RPC discards, or a collection this module does not model. An unrecognised collection is loud even when it carries zero rows, because returning quietly would let a keying confusion permit every key on every row.
+ * @throws on the FIRST offending property: an unknown key, a key that is a real column the RPC discards, a scope key beside its own id column ({@link SCOPE_KEY_CONFLICTS}), or a collection this module does not model. An unrecognised collection is loud even when it carries zero rows, because returning quietly would let a keying confusion permit every key on every row.
  */
 export function assertKnownRowProps(data: Record<string, Array<Record<string, unknown>>>): void {
   for (const [collection, rows] of Object.entries(data)) {
@@ -83,6 +108,12 @@ export function assertKnownRowProps(data: Record<string, Array<Record<string, un
     // `permittedKeys` throws here, and its message names both the raw key and the table it resolved to.
     const permitted = permittedKeys(collection);
     const denied = deniedKeys(collection);
+    const scopeConflicts: (typeof SCOPE_KEY_CONFLICTS)[keyof typeof SCOPE_KEY_CONFLICTS] = Object.hasOwn(
+      SCOPE_KEY_CONFLICTS,
+      table
+    )
+      ? SCOPE_KEY_CONFLICTS[table as keyof typeof SCOPE_KEY_CONFLICTS]
+      : [];
 
     for (const [index, row] of rows.entries()) {
       if (row === null || typeof row !== 'object') continue;
@@ -91,6 +122,13 @@ export function assertKnownRowProps(data: Record<string, Array<Record<string, un
         // Denied first: a denied key IS a permitted column, so the allow-list would wave it through and the author would never learn it is dropped.
         if (denied.has(key)) throw new Error(deniedPropertyMessage(key, collection, table, rowLabel));
         if (!permitted.has(key)) throw new Error(unknownPropertyMessage(key, collection, table, rowLabel, permitted));
+      }
+      for (const { scopeKeys, columns } of scopeConflicts) {
+        const scopeKey = scopeKeys.find((key) => hasKey(row, key));
+        const column = columns.find((key) => hasKey(row, key));
+        if (scopeKey !== undefined && column !== undefined) {
+          throw new Error(scopeConflictMessage(scopeKey, column, collection, table, rowLabel));
+        }
       }
     }
   }

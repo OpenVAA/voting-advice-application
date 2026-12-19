@@ -1,11 +1,13 @@
-import { COORDINATE, isMissingValue, MISSING_VALUE, MultipleChoiceQuestion, OBJECT_TYPE } from '../../../internal';
-import type {
-  AnswerValue,
-  CoordinateOrMissing,
-  MissingValue,
+import {
+  COORDINATE,
+  isMissingValue,
+  MISSING_VALUE,
+  MultipleChoiceQuestion,
+  OBJECT_TYPE,
   QUESTION_TYPE,
-  SelectionBoundsRules
+  selectionBoundsRulesFor
 } from '../../../internal';
+import type { AnswerValue, CoordinateOrMissing, MissingValue, SelectionBoundsRules } from '../../../internal';
 
 /**
  * Used for all questions which allow choosing multiple answering choices and whose values [cannot be ordered numerically](https://en.wikipedia.org/wiki/Nominal_category), i.e. the data is categorical or nominal. The answers selected may form an ordered or unordered list.
@@ -56,7 +58,7 @@ export class MultipleChoiceCategoricalQuestion extends MultipleChoiceQuestion<
    * A set `minSelections` of 0 is valid, and a set bound above the choice count is clamped to it rather than invalid.
    */
   protected get selectionBoundsRules(): SelectionBoundsRules {
-    return { lowestMinSelections: 0 };
+    return selectionBoundsRulesFor(QUESTION_TYPE.MultipleChoiceCategorical, this.choices.length);
   }
 
   get isMatchable(): boolean {

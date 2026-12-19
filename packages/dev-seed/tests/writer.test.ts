@@ -4,8 +4,7 @@
  * Covers:
  *   - the constructor throws when `SUPABASE_URL` is missing.
  *   - the constructor throws when `SUPABASE_SECRET_KEY` is missing, also when only the retired `SUPABASE_SERVICE_ROLE_KEY` is set. Error messages are descriptive (mention the env var AND point at `supabase start` / `yarn workspace @openvaa/supabase supabase status -o env` remediation).
- *   - `write()` calls `bulkImport` → `importAnswers` → `linkQuestionScopes`
- *     in that order (single-transaction atomicity + post-pass enrichment).
+ *   - `write()` calls `bulkImport` → `importAnswers` in that order (single-transaction atomicity + post-pass enrichment).
  *   - routing: `accounts`, `projects`, `feedback`, `app_settings` are STRIPPED from the `bulk_import` payload. Each is routed elsewhere or skipped.
  *   - `app_settings` routes through `updateAppSettings` (the `merge_jsonb_column` RPC), NOT `bulk_import` (which fails on the `UNIQUE(project_id)` constraint pre-inserted by seed.sql).
  *   - Feedback-skip logger warning: when `feedback` rows are supplied, the writer emits a descriptive warning via the injected logger and does NOT call any write method for feedback.
@@ -66,9 +65,6 @@ vi.mock('../src/supabaseAdminClient', async (importOriginal) => {
         importAnswers: vi.fn().mockImplementation(async () => {
           callOrder.push('importAnswers');
         }),
-        linkQuestionScopes: vi.fn().mockImplementation(async () => {
-          callOrder.push('linkQuestionScopes');
-        }),
         updateAppSettings: vi.fn().mockImplementation(async () => {
           callOrder.push('updateAppSettings');
         }),
@@ -107,8 +103,6 @@ async function getMockedAdminClient(): Promise<{
   bulkImport: any;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   importAnswers: any;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  linkQuestionScopes: any;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   updateAppSettings: any;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -199,12 +193,12 @@ describe('Writer', () => {
       process.env.SUPABASE_SECRET_KEY = 'test-secret-key';
     });
 
-    it('calls bulkImport → importAnswers → linkQuestionScopes in order (NF-01)', async () => {
+    it('calls bulkImport → importAnswers in order (NF-01)', async () => {
       const writer = new Writer();
       await writer.write({ elections: [{ external_id: 'seed_e1', project_id: 'p' }] });
 
       const instance = await getMockedAdminClient();
-      expect(instance.callOrder.slice(0, 3)).toEqual(['bulkImport', 'importAnswers', 'linkQuestionScopes']);
+      expect(instance.callOrder.slice(0, 2)).toEqual(['bulkImport', 'importAnswers']);
     });
 
     // ---------------------------------------------------------------------
@@ -224,7 +218,6 @@ describe('Writer', () => {
         // A guard that ran after bulkImport would leave rows committed.
         expect(instance.bulkImport).not.toHaveBeenCalled();
         expect(instance.importAnswers).not.toHaveBeenCalled();
-        expect(instance.linkQuestionScopes).not.toHaveBeenCalled();
       });
 
       it('names the key, the collection and the row external_id in the rejection', async () => {
@@ -372,7 +365,7 @@ describe('Writer', () => {
     // ---------------------------------------------------------------------
 
     describe('uploadPortraits pass (GEN-09)', () => {
-      it('invokes selectCandidatesForPortraitUpload AFTER linkQuestionScopes and BEFORE updateAppSettings (sequence order)', async () => {
+      it('invokes selectCandidatesForPortraitUpload AFTER importAnswers and BEFORE updateAppSettings (sequence order)', async () => {
         const writer = new Writer();
         // With default mock (returns [] candidates), uploadPortrait is never called but selectCandidatesForPortraitUpload still runs — that's the assertion point.
         await writer.write({
@@ -382,7 +375,7 @@ describe('Writer', () => {
 
         const instance = await getMockedAdminClient();
         const order = instance.callOrder;
-        const idxLink = order.indexOf('linkQuestionScopes');
+        const idxLink = order.indexOf('importAnswers');
         const idxSelect = order.indexOf('selectCandidatesForPortraitUpload');
         const idxAppSettings = order.indexOf('updateAppSettings');
 

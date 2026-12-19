@@ -1,9 +1,9 @@
 /**
- * `planLinks` and `importLinkFor` — the pure halves of the link-sentinel resolver.
+ * `importLinksFor` — the pure reader of `LINK_SENTINELS`.
  *
  * ## What this file is for
  *
- * `LINK_SENTINELS` is read by two pure readers: `importLinkFor` turns the two `join` rules into the `bulk_import` link key `SupabaseAdminClient.bulkImport` sends, and `planLinks` turns the two `jsonb` rules into the scoping writes of `SupabaseAdminClient.linkQuestionScopes`. Both exist so the resolution rules can be exercised with no database at all, and so `LINK_SENTINELS` is the array the resolvers **iterate** rather than a list maintained beside hand-written blocks.
+ * `importLinksFor` turns every rule of `LINK_SENTINELS` into the `bulk_import` link key `SupabaseAdminClient.bulkImport` sends: the join keys of an election and a constituency group, and the scope keys of a question category and a question. It exists so the resolution rules can be exercised with no database at all, and so `LINK_SENTINELS` is the array the resolver **iterates** rather than a list maintained beside hand-written blocks.
  *
  * ## The behaviour-preservation properties
  *
@@ -11,15 +11,20 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { importLinkFor, JSONB_PARENT_COLLECTIONS, LINK_SENTINELS, planLinks } from '../../src/template/linkSentinels';
-import type { LinkPlanEntry, LinkSentinelRule } from '../../src/template/linkSentinels';
+import { importLinksFor, LINK_SENTINELS } from '../../src/template/linkSentinels';
+import type { LinkSentinelRule } from '../../src/template/linkSentinels';
 
-/** Convenience: the `collection/key` pair strings a plan dispatched. */
-function pairs(plan: ReadonlyArray<LinkPlanEntry>): Array<string> {
-  return plan.map((entry) => `${entry.collection}/${entry.key}`);
+/** The one link a row is sent with, or `undefined` when it is sent with none; fails when there are several. */
+function importLinkFor(
+  collection: string,
+  row: Record<string, unknown>
+): ReturnType<typeof importLinksFor>[number] | undefined {
+  const links = importLinksFor(collection, row);
+  expect(links.length).toBeLessThanOrEqual(1);
+  return links[0];
 }
 
-describe('importLinkFor and planLinks — behaviour preservation', () => {
+describe('importLinksFor — behaviour preservation', () => {
   it('1. first-non-nullish key precedence: the sentinel form wins over the bare form', () => {
     const link = importLinkFor('elections', {
       external_id: 'el-1',
@@ -59,22 +64,16 @@ describe('importLinkFor and planLinks — behaviour preservation', () => {
     expect(link?.refs).toEqual([{ external_id: 'co-1' }]);
   });
 
-  it('3. a malformed payload is SKIPPED, not thrown on — join sites and jsonb sites alike', () => {
+  it('3. a malformed payload is SKIPPED, not thrown on — join and scope rules alike', () => {
     expect(importLinkFor('elections', { external_id: 'el-1', constituency_groups: 'not-an-array' })).toBeUndefined();
-    expect(planLinks({ questions: [{ external_id: 'qu-1', _elections: 'not-an-object' }] })).toEqual([]);
+    expect(importLinkFor('questions', { external_id: 'qu-1', _elections: 'not-an-object' })).toBeUndefined();
   });
 
-  it('4. a row with neither externalId nor external_id is skipped, not defaulted and not thrown on', () => {
-    const plan = planLinks({ questions: [{ _elections: { externalId: ['el-1'] } }] });
-    expect(plan).toEqual([]);
-  });
-
-  it('5. an empty array is a no-op on a jsonb site — never a column clear', () => {
-    const plan = planLinks({
-      questions: [{ external_id: 'qu-1', _elections: { externalId: [] } }],
-      question_categories: [{ external_id: 'qc-1', _constituencies: { external_id: [] } }]
-    });
-    expect(plan).toEqual([]);
+  it('5. an empty sentinel on a scope rule sends no scope key — never `[]`, which would mean every election', () => {
+    expect(importLinkFor('questions', { external_id: 'qu-1', _elections: { externalId: [] } })).toBeUndefined();
+    expect(
+      importLinkFor('question_categories', { external_id: 'qc-1', _constituencies: { external_id: [] } })
+    ).toBeUndefined();
   });
 
   it('5b. an empty array on a join site sends no link key', () => {
@@ -83,80 +82,32 @@ describe('importLinkFor and planLinks — behaviour preservation', () => {
     ).toBeUndefined();
   });
 
-  it('6. rule dispatch order is preserved: _elections(cat, qu) → _constituencies(cat, qu)', () => {
-    const plan = planLinks({
-      questions: [
-        { external_id: 'qu-1', _elections: { externalId: ['el-1'] }, _constituencies: { externalId: ['co-1'] } }
-      ],
-      question_categories: [
-        { external_id: 'qc-1', _elections: { externalId: ['el-1'] }, _constituencies: { externalId: ['co-1'] } }
-      ]
-    });
-    expect(pairs(plan)).toEqual([
-      'question_categories/_elections',
-      'questions/_elections',
-      'question_categories/_constituencies',
-      'questions/_constituencies'
+  it('6. a row covered by two rules is sent both link keys, in LINK_SENTINELS order', () => {
+    expect(
+      importLinksFor('questions', {
+        external_id: 'qu-1',
+        _constituencies: { externalId: ['co-1'] },
+        _elections: { externalId: ['el-1', 'el-2'] }
+      })
+    ).toEqual([
+      { key: 'elections', refs: [{ external_id: 'el-1' }, { external_id: 'el-2' }] },
+      { key: 'constituencies', refs: [{ external_id: 'co-1' }] }
     ]);
   });
 
-  it('6b. plan order follows LINK_SENTINELS array order — reordering the const is observable', () => {
-    const ruleTargets = LINK_SENTINELS.map((rule) => JSON.stringify(rule.target));
-    const plan = planLinks({
-      questions: [
-        { external_id: 'qu-1', _constituencies: { externalId: ['co-1'] }, _elections: { externalId: ['el-1'] } }
-      ]
-    });
-    const observedTargets = plan.map((entry) => JSON.stringify(entry.target));
-    // Every emitted target appears in the const's own order.
-    expect(observedTargets).toEqual(
-      observedTargets.slice().sort((a, b) => ruleTargets.indexOf(a) - ruleTargets.indexOf(b))
-    );
-  });
-
-  it('collection-key aliasing survives: camelCase and snake_case maps produce the same entries', () => {
-    const row = { external_id: 'qc-1', _elections: { externalId: ['el-1'] } };
-    const fromCamel = planLinks({ questionCategories: [{ ...row }] });
-    const fromSnake = planLinks({ question_categories: [{ ...row }] });
-    expect(fromCamel).toEqual(fromSnake);
-    expect(fromCamel[0].collection).toBe('question_categories');
-  });
-
-  it('a collection supplied under BOTH forms is read once, camelCase winning', () => {
-    const plan = planLinks({
-      questionCategories: [{ external_id: 'qc-camel', _elections: { externalId: ['el-1'] } }],
-      question_categories: [{ external_id: 'qc-snake', _elections: { externalId: ['el-1'] } }]
-    });
-    expect(plan).toHaveLength(1);
-    expect(plan[0].parentExternalId).toBe('qc-camel');
-  });
-
-  it('carries the rule refTable and target through to the entry', () => {
-    const plan = planLinks({
-      question_categories: [{ external_id: 'qc-1', _constituencies: { externalId: ['co-1'] } }]
-    });
-    expect(plan[0]).toMatchObject({
-      collection: 'question_categories',
-      refTable: 'constituencies',
-      target: { kind: 'jsonb', column: 'constituency_ids' }
-    });
-  });
-
-  it('names the bulk_import link key each join rule is sent under', () => {
+  it('names the bulk_import link key each rule is sent under', () => {
     expect(
       importLinkFor('elections', { external_id: 'el-1', _constituencyGroups: { externalId: ['cg-1'] } })?.key
     ).toBe('constituency_groups');
     expect(
       importLinkFor('constituency_groups', { external_id: 'cg-1', _constituencies: { externalId: ['co-1'] } })?.key
     ).toBe('constituencies');
-  });
-
-  it('plans no join rule: the constituency links reach the database through importLinkFor only', () => {
-    const plan = planLinks({
-      elections: [{ external_id: 'el-1', _constituencyGroups: { externalId: ['cg-1'] } }],
-      constituency_groups: [{ external_id: 'cg-1', _constituencies: { externalId: ['co-1'] } }]
-    });
-    expect(plan).toEqual([]);
+    expect(
+      importLinkFor('question_categories', { external_id: 'qc-1', _elections: { externalId: ['el-1'] } })?.key
+    ).toBe('elections');
+    expect(importLinkFor('questions', { external_id: 'qu-1', _constituencies: { externalId: ['co-1'] } })?.key).toBe(
+      'constituencies'
+    );
   });
 });
 
@@ -173,7 +124,7 @@ describe('importLinkFor and planLinks — behaviour preservation', () => {
  * ## The guarantee's honest scope, stated rather than implied
  *
  * The obvious phrasing — "adding a sentinel to the types without handling it in the pipeline fails a test" — describes a PARALLEL-LIST world.
- * The shape chosen makes that world impossible: `planLinks` ITERATES `LINK_SENTINELS`, so **adding a pair to the const cannot leave it unhandled — the resolver will handle it.** There is no test to write for that direction, because the failure mode is structurally impossible.
+ * The shape chosen makes that world impossible: `importLinksFor` ITERATES `LINK_SENTINELS`, so **adding a pair to the const cannot leave it unhandled — the resolver will handle it.** There is no test to write for that direction, because the failure mode is structurally impossible.
  *
  * What these cases catch is the OTHER direction: **the const growing (or shrinking) silently.** That is a real and reachable regression, and the hand-enumerated expectation is the only thing standing between it and a green suite. Read the cases as policing the declaration, not the dispatch.
  *
@@ -213,73 +164,31 @@ describe('LINK_SENTINELS is the array the resolver iterates', () => {
     expect(flattened).toHaveLength(10);
   });
 
-  it('importLinkFor and planLinks between them dispatch exactly the hand-enumerated pairs — no more, no fewer', () => {
+  it('importLinksFor dispatches exactly the hand-enumerated pairs — no more, no fewer', () => {
     // One row per declared pair, each declaring ONLY its own key. Built FROM the const so a pair added there shows up in `observed`; compared AGAINST the hand-written list so it shows up as a FAILURE.
-    const data: Record<string, Array<Record<string, unknown>>> = {};
     const observed: Array<string> = [];
     for (const rule of LINK_SENTINELS as ReadonlyArray<LinkSentinelRule>) {
       for (const collection of rule.collections) {
         for (const key of rule.keys) {
           const row = { external_id: `${collection}~${key}`, [key]: payloadFor(key) };
-          (data[collection] ??= []).push(row);
           if (importLinkFor(collection, row)) observed.push(`${collection}/${key}`);
         }
       }
     }
-    observed.push(...pairs(planLinks(data)));
     expect(observed.sort()).toEqual([...EXPECTED_PAIRS].sort());
   });
 
-  it('a pair the resolver does NOT read produces no plan entry — the must-NOT-fire control', () => {
-    // The two exemplars, in executable form. `_constituencies` is read on constituency_groups and (via the jsonb rule) on question_categories / questions — never on elections. `_elections` is read on question_categories / questions — never on candidates.
+  it('a pair the resolver does NOT read sends no link key — the must-NOT-fire control', () => {
+    // `_constituencies` is read on constituency_groups, question_categories and questions — never on elections. `_elections` is read on question_categories and questions — never on candidates.
     expect(
       importLinkFor('elections', { external_id: 'el-1', _constituencies: { externalId: ['co-1'] } })
     ).toBeUndefined();
-    expect(planLinks({ elections: [{ external_id: 'el-1', _constituencies: { externalId: ['co-1'] } }] })).toEqual([]);
-    expect(planLinks({ candidates: [{ external_id: 'ca-1', _elections: { externalId: ['el-1'] } }] })).toEqual([]);
+    expect(importLinkFor('candidates', { external_id: 'ca-1', _elections: { externalId: ['el-1'] } })).toBeUndefined();
   });
 
-  it('questions._elections IS still read, and targets the election_ids jsonb column', () => {
-    // This pair is a first-class feature, not an accident: `electionResolve` is dispatched for `questions` as well as `question_categories`.
-    const plan = planLinks({ questions: [{ external_id: 'qu-1', _elections: { externalId: ['el-1'] } }] });
-    expect(plan).toHaveLength(1);
-    expect(plan[0]).toMatchObject({
-      collection: 'questions',
-      key: '_elections',
-      parentExternalId: 'qu-1',
-      refExternalIds: ['el-1'],
-      refTable: 'elections',
-      target: { kind: 'jsonb', column: 'election_ids' }
-    });
-  });
-});
-
-// -----------------------------------------------------------------------------
-// The collection is paired with the target kind
-// -----------------------------------------------------------------------------
-
-/**
- * `linkQuestionScopes` updates `entry.collection` with no cast, so every plan entry must name a table that carries a scoping column.
- *
- * The compile-time half is `linkSentinelRules.type-test.ts`. This is the runtime half.
- */
-describe('planLinks — every entry names a collection that carries a scoping column', () => {
-  /** One dataset exercising all four rules. */
-  const plan = planLinks({
-    elections: [{ external_id: 'el-1', _constituencyGroups: { externalId: ['cg-1'] } }],
-    constituency_groups: [{ external_id: 'cg-1', _constituencies: { externalId: ['co-1'] } }],
-    question_categories: [{ external_id: 'qc-1', _elections: { externalId: ['el-1'] } }],
-    questions: [{ external_id: 'qu-1', _constituencies: { externalId: ['co-1'] } }]
-  });
-
-  it('plans the two jsonb links and no join link — a green below cannot come from an empty plan', () => {
-    expect(plan).toHaveLength(2);
-    for (const entry of plan) expect(entry.target.kind).toBe('jsonb');
-  });
-
-  it('never emits an entry for a collection that carries no scoping column', () => {
-    for (const entry of plan) {
-      expect(JSONB_PARENT_COLLECTIONS).toContain(entry.collection);
-    }
+  it('questions._elections IS read, and is sent as the elections scope key', () => {
+    expect(importLinksFor('questions', { external_id: 'qu-1', _elections: { externalId: ['el-1'] } })).toEqual([
+      { key: 'elections', refs: [{ external_id: 'el-1' }] }
+    ]);
   });
 });
