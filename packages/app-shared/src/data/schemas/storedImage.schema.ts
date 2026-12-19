@@ -56,3 +56,39 @@ export const StoredPosterSchema = StoredImageSchema.extend({
  * The stored shape of a poster JSONB value.
  */
 export type StoredPoster = z.infer<typeof StoredPosterSchema>;
+
+/**
+ * The per-locale replacement of a stored image: the files, size and focal point one locale shows instead of the default image's.
+ *
+ * It is the shared shape of every image that has per-locale files (the partner logos and the content-page heroes), keyed by locale in a `byLocale` record beside the default image. The alt text is not part of it: an image's alt is resolved separately, from its own localized `alt`. Strict at both levels, because strictness does not descend into `focalPoint`.
+ */
+export const StoredLocalizedImageSchema = z.strictObject({
+  /** The storage path of the locale's image, relative to the `public-assets` bucket. */
+  path: z.string(),
+  /** The storage path of the locale's dark-mode variant. */
+  pathDark: z.string().optional(),
+  /** The intrinsic width in pixels. */
+  width: z.number().optional(),
+  /** The intrinsic height in pixels. */
+  height: z.number().optional(),
+  /** The focal point used when the image is cropped. */
+  focalPoint: z.strictObject({ x: z.number(), y: z.number() }).optional()
+});
+
+/**
+ * The stored shape of one locale's replacement image.
+ */
+export type StoredLocalizedImage = z.infer<typeof StoredLocalizedImageSchema>;
+
+/**
+ * A poster with per-locale replacement images: {@link StoredPosterSchema} plus `byLocale`, a record of {@link StoredLocalizedImageSchema} keyed by locale. The alt stays the poster's localized `alt`.
+ */
+export const StoredLocalizedPosterSchema = StoredPosterSchema.extend({
+  /** Replacement images keyed by locale. */
+  byLocale: z.record(z.string(), StoredLocalizedImageSchema).optional()
+});
+
+/**
+ * The stored shape of a poster with per-locale replacement images.
+ */
+export type StoredLocalizedPoster = z.infer<typeof StoredLocalizedPosterSchema>;

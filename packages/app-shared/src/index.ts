@@ -13,6 +13,7 @@ export * from './data/requestedParentName';
 export * from './data/resolveVideoContent';
 export * from './data/schemas';
 export * from './data/utils/isPlainObject';
+export * from './data/utils/pickLocaleImage';
 export * from './logging/logger';
 export * from './logging/logger.type';
 export * from './settings/contestantAppSettings';
