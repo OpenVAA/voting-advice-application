@@ -1,5 +1,5 @@
 <!--
-@component A host calling `loadPageHeroVideo` with the hero it is given, for the helper's tests.
+  Test-only harness: calls `loadPageHeroVideo` with the hero it is given, for the helper's tests.
 -->
 
 <script lang="ts">
