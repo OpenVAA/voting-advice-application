@@ -51,7 +51,6 @@ Displays information about the application.
 <MainContent
   title={t('about.title')}
   hero={pageHeroInFigure(ctx.appCustomization.current.pages?.about?.hero) ? pageHero : undefined}>
-
   {#snippet heading()}
     <HeadingGroup>
       <PreHeading class="text-primary">{t('dynamic.appName')}</PreHeading>
