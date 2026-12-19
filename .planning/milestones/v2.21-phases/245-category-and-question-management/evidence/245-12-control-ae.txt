@@ -1,0 +1,28 @@
+Target: local stack (127.0.0.1:54322)
+psql:/home/user/wt-245/apps/supabase/supabase/tests/database/00-helpers.test.sql:14: NOTICE:  extension "pgtap" already exists, skipping
+psql:/home/user/wt-245/apps/supabase/supabase/tests/database/00-helpers.test.sql:275: NOTICE:  function set_test_user(text,uuid,jsonb) does not exist, skipping
+/home/user/wt-245/apps/supabase/supabase/tests/database/00-helpers.test.sql .................. ok
+psql:/home/user/wt-245/apps/supabase/supabase/tests/database/83-admin-reorder-questions.test.sql:20: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/wt-245/apps/supabase/supabase/tests/database/83-admin-reorder-questions.test.sql .. 
+# Failed test 2: "REORDER: a candidate of the project is refused with 42501 and nothing moves"
+#         have: {00000,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {42501,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 3: "REORDER: a party editor of the project is refused with 42501 and nothing moves"
+#         have: {00000,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {42501,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 4: "REORDER: another project's admin is refused with 42501 and nothing moves"
+#         have: {00000,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {42501,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 20: "REORDER: an order whose UPDATE row-level security narrows is refused with 42501 and nothing moves"
+#         have: {00000,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=1,QA2=3"}
+#         want: {42501,"C2=1,C3=0,CA=2,Q2A=0,Q2B=1,QA=2,QA2=3"}
+# Looks like you failed 4 tests of 25
+Failed 4/25 subtests 
+
+Test Summary Report
+-------------------
+/home/user/wt-245/apps/supabase/supabase/tests/database/83-admin-reorder-questions.test.sql (Wstat: 0 Tests: 25 Failed: 4)
+  Failed tests:  2-4, 20
+Files=2, Tests=34,  0 wallclock secs ( 0.02 usr  0.01 sys +  0.01 cusr  0.01 csys =  0.05 CPU)
+Result: FAIL
+error running container: exit 1

@@ -1,0 +1,91 @@
+Target: local stack (127.0.0.1:54322)
+psql:/home/user/wt-244/apps/supabase/supabase/tests/database/00-helpers.test.sql:14: NOTICE:  extension "pgtap" already exists, skipping
+psql:/home/user/wt-244/apps/supabase/supabase/tests/database/00-helpers.test.sql:275: NOTICE:  function set_test_user(text,uuid,jsonb) does not exist, skipping
+/home/user/wt-244/apps/supabase/supabase/tests/database/00-helpers.test.sql ........................... ok
+psql:/home/user/wt-244/apps/supabase/supabase/tests/database/80-bulk-import-question-scope-links.test.sql:18: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/wt-244/apps/supabase/supabase/tests/database/80-bulk-import-question-scope-links.test.sql .. 
+# Failed test 1: "SCOPE: one import of elections, constituencies, a category and questions with scope keys answers the counts of the same payload without them"
+#         have: {"raised": "42703", "message": "column \"elections\" of relation \"question_categories\" does not exist"}
+#         want: {"elections": {"created": 2, "updated": 0}, "questions": {"created": 2, "updated": 0}, "constituencies": {"created": 2, "updated": 0}, "question_categories": {"created": 1, "updated": 0}}
+# Failed test 2: "SCOPE: the category's elections [E2, E1] are stored as election_ids holding their ids as text, in the references' order"
+#         have: NULL
+#         want: [null, null]
+# Failed test 3: "SCOPE: a question's elections and constituencies are stored as election_ids and constituency_ids"
+#         have: NULL
+#         want: {"election_ids": [null], "constituency_ids": [null]}
+# Failed test 4: "SCOPE: a question referencing an election stored by an earlier import, not in its payload, is imported"
+#         have: {"raised": "P0001", "message": "External reference not found: external_id \"bqs-1-cat\" in table \"question_categories\""}
+#         want: {"questions": {"created": 1, "updated": 0}}
+# Failed test 5: "SCOPE: and its reference to the stored election resolves to that election's id"
+#         have: NULL
+#         want: [null]
+# Failed test 6: "SCOPE: a question imported with elections [E1] is stored as the same question imported with election_ids [E1's id]"
+#         have: {"row": null, "election_ids": null}
+#         want: {"row": null, "election_ids": [null]}
+# Failed test 7: "SCOPE: elections [] is stored as election_ids []"
+#         have: NULL
+#         want: []
+# Failed test 8: "SCOPE: re-importing a scoped question without the scope keys updates it"
+#         have: {"raised": "P0001", "message": "External reference not found: external_id \"bqs-1-cat\" in table \"question_categories\""}
+#         want: {"questions": {"created": 0, "updated": 1}}
+# Failed test 9: "SCOPE: and leaves its stored election_ids and constituency_ids as they were"
+#         have: NULL
+#         want: {"election_ids": [null], "constituency_ids": [null]}
+# Failed test 10: "SCOPE: re-importing the question with elections [E1] updates it"
+#         have: {"raised": "P0001", "message": "External reference not found: external_id \"bqs-1-cat\" in table \"question_categories\""}
+#         want: {"questions": {"created": 0, "updated": 1}}
+# Failed test 11: "SCOPE: and replaces its election_ids, leaving the constituency_ids it did not name"
+#         have: NULL
+#         want: {"election_ids": [null], "constituency_ids": [null]}
+# Failed test 12: "SCOPE: a category's elections that is a string is refused, naming the collection, the item and the key"
+#       caught: 42703: column "elections" of relation "question_categories" does not exist
+#       wanted: P0001: Collection "question_categories" item bqs-string-cat: elections must be a JSON array of references
+# Failed test 13: "SCOPE: a question's elections that is JSON null is refused as not an array"
+#       caught: P0001: External reference not found: external_id "bqs-1-cat" in table "question_categories"
+#       wanted: P0001: Collection "questions" item bqs-null-q: elections must be a JSON array of references
+# Failed test 14: "SCOPE: a question's constituencies naming another project's constituency by its bare uuid is refused"
+#       caught: P0001: External reference not found: external_id "bqs-1-cat" in table "question_categories"
+#       wanted: P0001: Collection "questions" item bqs-cross-q: constituencies names a row that is not one of the item's project's constituencies
+# Failed test 15: "SCOPE: a category's elections naming another project's election by its bare uuid is refused"
+#       caught: 42703: column "elections" of relation "question_categories" does not exist
+#       wanted: P0001: Collection "question_categories" item bqs-cross-cat: elections names a row that is not one of the item's project's elections
+# Failed test 16: "SCOPE: an item giving elections together with election_ids is refused"
+#       caught: 42703: column "elections" of relation "question_categories" does not exist
+#       wanted: P0001: Collection "question_categories" item bqs-both-cat: elections and election_ids are given together
+# Failed test 17: "SCOPE: an item giving constituencies together with constituency_ids is refused"
+#       caught: P0001: External reference not found: external_id "bqs-1-cat" in table "question_categories"
+#       wanted: P0001: Collection "questions" item bqs-both-q: constituencies and constituency_ids are given together
+# Failed test 18: "SCOPE: a reference to an external id the project does not have raises as resolve_external_ref raises"
+#       caught: P0001: External reference not found: external_id "bqs-1-cat" in table "question_categories"
+#       wanted: P0001: External reference not found: external_id "nope" in table "elections"
+# Failed test 19: "SCOPE: a payload whose second question carries a refused scope is refused"
+#       caught: 42703: column "elections" of relation "question_categories" does not exist
+#       wanted: P0001: Collection "questions" item bqs-rb-q2: elections must be a JSON array of references
+# Failed test 20: "SCOPE: and wrote nothing, its valid category and first question included"
+#         have: {"stored_category_scope": null, "rows_of_refused_payload": 0}
+#         want: {"stored_category_scope": [null, null], "rows_of_refused_payload": 0}
+# Failed test 21: "SCOPE: constituencies on a constituency_groups item still writes constituency_group_constituencies, while on a question it is a scope"
+#         have: {"join_rows": 0, "question_scope": null}
+#         want: {"join_rows": 1, "question_scope": [null]}
+# Failed test 22: "SCOPE: elections on an organizations item is still an unknown column (42703), while on a category it is a scope"
+#         have: {"raised": "42703", "category_scope": null}
+#         want: {"raised": "42703", "category_scope": [null, null]}
+# Failed test 23: "SCOPE: a project admin's import with scope keys answers the counts of the same payload without them"
+#         have: {"raised": "42703", "message": "column \"elections\" of relation \"question_categories\" does not exist"}
+#         want: {"elections": {"created": 2, "updated": 0}, "questions": {"created": 2, "updated": 0}, "constituencies": {"created": 2, "updated": 0}, "question_categories": {"created": 1, "updated": 0}}
+# Failed test 24: "SCOPE: a project admin's reference to another project's election is refused"
+#       caught: P0001: External reference not found: external_id "bqs-adm-cat" in table "question_categories"
+#       wanted: P0001: Collection "questions" item bqs-adm-cross-q: elections names a row that is not one of the item's project's elections
+# Failed test 25: "SCOPE: the project admin's import stored the resolved ids in election_ids and constituency_ids"
+#         have: {"category": null, "question": null}
+#         want: {"category": [null, null], "question": {"election_ids": [null], "constituency_ids": [null]}}
+# Looks like you failed 25 tests of 25
+Failed 25/25 subtests 
+
+Test Summary Report
+-------------------
+/home/user/wt-244/apps/supabase/supabase/tests/database/80-bulk-import-question-scope-links.test.sql (Wstat: 0 Tests: 25 Failed: 25)
+  Failed tests:  1-25
+Files=2, Tests=34,  1 wallclock secs ( 0.01 usr  0.01 sys +  0.01 cusr  0.00 csys =  0.03 CPU)
+Result: FAIL
+error running container: exit 1
