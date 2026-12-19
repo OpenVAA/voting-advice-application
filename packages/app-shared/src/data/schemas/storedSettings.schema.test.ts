@@ -489,3 +489,32 @@ describe('StoredSettingsSchema — header.showShare and frontPage', () => {
     expect(dynamicSettings.frontPage).toEqual({ showSteps: false, skipIntro: false });
   });
 });
+
+describe('StoredSettingsSchema — about, info and intro page settings', () => {
+  it.each([
+    [{ about: { showOrganizationMatching: false, showSource: false } }],
+    [{ info: { showElectionDate: false } }],
+    [{ intro: { showSteps: false } }]
+  ])('accepts %j unchanged', (value) => {
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it.each([
+    ['an unknown key in `about`', { about: { showSource: true, bogus: 1 } }, ['about']],
+    ['a string `info.showElectionDate`', { info: { showElectionDate: 'no' } }, ['info', 'showElectionDate']],
+    ['an unknown key in `info`', { info: { bogus: true } }, ['info']],
+    ['a string `intro.showSteps`', { intro: { showSteps: 'no' } }, ['intro', 'showSteps']],
+    ['an unknown key in `intro`', { intro: { bogus: true } }, ['intro']]
+  ])('rejects %s', (_case, value, path) => {
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(path);
+  });
+
+  it('ships every About, Info and intro section shown', () => {
+    expect(dynamicSettings.about).toEqual({ showOrganizationMatching: true, showSource: true });
+    expect(dynamicSettings.info).toEqual({ showElectionDate: true });
+    expect(dynamicSettings.intro).toEqual({ showSteps: true });
+  });
+});
