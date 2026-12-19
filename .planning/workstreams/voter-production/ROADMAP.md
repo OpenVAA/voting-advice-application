@@ -330,7 +330,31 @@ Plans:
   3. A project can trim the About page and hide the election date on the Info page by setting (L11, F8)
   4. A project can set a hero image and intro text for the results page (D8)
   5. A content or intro page can carry a per-locale video block with its captions and transcript, played by the reworked player (D7)
-**Plans**: TBD
+**Plans**: 10 plans
+
+Plans:
+
+**Wave 1**
+- [ ] 224-01-PLAN.md — content-model spike (PAGES-01): measurements, comparison, scratchpad prototype of the safe Markdown path; one operator checkpoint for the model, `marked@18.4.1`, raw-HTML policy, hero storage and intro steps
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 224-02-PLAN.md — app-shared: `StoredLocalizedImageSchema`, `StoredLocalizedPosterSchema`, `pickLocaleImage`, strict `customization.pages`, `about.*`/`info.*` settings (no served change)
+- [ ] 224-03-PLAN.md — `marked` install (exact pin), `renderMarkdown`, `sanitizeContentHtml` on its own DOMPurify instance, `Markdown` component (no served change)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 224-04-PLAN.md — provider resolves `pages` per locale, partner logos on `pickLocaleImage`, `PageHero` and `loadPageHeroVideo`
+- [ ] 224-07-PLAN.md — editor server: page hero slots, `pages` group, `savePageHero`/`removePageHero`, poster rule, cleanup paths
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 224-05-PLAN.md — About, Info, Privacy on hero + Markdown; About/Info trim settings; About texts as Markdown in 7 catalogues
+- [ ] 224-06-PLAN.md — intro hero with video (steps kept) and Markdown ingress; results hero and Markdown ingress (no `(located)` load change)
+- [ ] 224-08-PLAN.md — editor UI: `ImageSlot` for page hero slots, Content pages group, 7 catalogues
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 224-09-PLAN.md — docs: `pages`, per-locale images, Markdown texts, settings; regenerated component pages
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 224-10-PLAN.md — quality passes, local gates, seven targeted existing projects, one parked throwaway spec on `perm-front-page`, push, notice to Kalle (no full suite, no CI evidence)
 **UI hint**: yes
 
 ### Phase 225: Question Weights
