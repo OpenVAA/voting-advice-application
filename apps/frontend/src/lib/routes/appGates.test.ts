@@ -43,7 +43,7 @@ describe('isAdminRoute — segment-exact membership of the Admin App (D10-C09)',
     ['the admin app root', ROUTE.AdminAppHome],
     ['the admin login page', ROUTE.AdminAppLogin],
     ['a protected admin page', ROUTE.AdminAppJobs],
-    ['a protected admin page with a dynamic segment', ROUTE.AdminAppJob]
+    ['a protected admin page with a dynamic segment', ROUTE.AdminAppContestant]
   ])('answers true for %s', (_what, routeId) => {
     expect(
       isAdminRoute(routeId),

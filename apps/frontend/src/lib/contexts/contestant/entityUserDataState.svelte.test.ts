@@ -207,14 +207,15 @@ describe('entityUserDataState.save()', () => {
   /**
    * Create the store inside an `$effect.root` so its `$state`/`$derived`/`$effect` settle, returning the store handle plus the writer spies.
    */
-  function setup(userData: EntityUserData<true>) {
+  function setup(userData: EntityUserData<true>, questionIds?: ReadonlySet<string>) {
     const fake = makeFakeWriter();
     let store!: EntityUserDataState;
     cleanup = $effect.root(() => {
       store = entityUserDataState({
         answersLocked: () => false,
         dataWriter: () => fake.writer,
-        locale: () => 'en'
+        locale: () => 'en',
+        questionIds: () => questionIds
       });
     });
     store.init(userData, USER_A);
@@ -300,6 +301,56 @@ describe('entityUserDataState.save()', () => {
     const lastAnswersCall = updateAnswers.mock.calls.at(-1)?.[0];
     expect(lastAnswersCall?.target.id).toBe('cand-1');
     expect(store.savedEntityData?.id).toBe('cand-1');
+  });
+
+  it('does not send or count as unsaved a persisted answer to a question the loaded data no longer holds', async () => {
+    const { store, updateAnswers } = setup(makeUserData(), new Set(['q1']));
+
+    store.setAnswer('q1', { value: 3 });
+    store.setAnswer('q-hidden', { value: 2 });
+    flushSync();
+
+    expect(store.unsavedQuestionIds).toEqual(['q1']);
+    await store.save();
+    flushSync();
+
+    expect(updateAnswers).toHaveBeenCalledTimes(1);
+    expect(updateAnswers.mock.calls[0][0].answers).toEqual({ q1: { value: 3 } });
+    expect(store.hasUnsaved).toBe(false);
+  });
+
+  it('after a write refused for a question made a draft, reloads the questions and saves the other answers without it', async () => {
+    const fake = makeFakeWriter();
+    let questionIds: ReadonlySet<string> = new Set(['q1', 'q-drafted']);
+    const reloadQuestions = vi.fn(async () => {
+      questionIds = new Set(['q1']);
+    });
+    let store!: EntityUserDataState;
+    cleanup = $effect.root(() => {
+      store = entityUserDataState({
+        answersLocked: () => false,
+        dataWriter: () => fake.writer,
+        locale: () => 'en',
+        questionIds: () => questionIds,
+        reloadQuestions
+      });
+    });
+    store.init(makeUserData(), USER_A);
+    flushSync();
+    fake.updateAnswers.mockResolvedValueOnce({ type: 'questionsChanged' });
+    store.setAnswer('q1', { value: 3 });
+    store.setAnswer('q-drafted', { value: 2 });
+    flushSync();
+
+    expect(await store.save()).toEqual({ type: 'changed' });
+    expect(reloadQuestions).toHaveBeenCalledTimes(1);
+    expect(fake.updateAnswers.mock.calls[0][0].answers).toEqual({ q1: { value: 3 }, 'q-drafted': { value: 2 } });
+
+    expect(await store.save()).toMatchObject({ type: 'success' });
+    flushSync();
+    expect(fake.updateAnswers).toHaveBeenCalledTimes(2);
+    expect(fake.updateAnswers.mock.calls[1][0].answers).toEqual({ q1: { value: 3 } });
+    expect(store.hasUnsaved).toBe(false);
   });
 
   /**
