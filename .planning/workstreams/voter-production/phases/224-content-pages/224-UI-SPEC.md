@@ -26,10 +26,10 @@ Emoji keys: `dynamic.about.heroEmoji`, `dynamic.info.heroEmoji`, `dynamic.privac
 ## Body text (Markdown)
 
 - Rendered by a base `Markdown` component (`lib/components/markdown/`): `<div>{@html renderMarkdown(text)}</div>` with no class of its own, so each page keeps its current look (the global `a` styles of `app.css` apply). `class` and `data-testid` pass through; a caller may pass the existing `.prose` class (`app.css:362`) but the five pages do not, so nothing shifts.
-- Allowed output: `h2`-`h4`, `p`, `ul`, `ol`, `li`, `a` (every one `rel="noopener noreferrer"`; absolute http(s) links also `target="_blank"`), `strong`, `em`, `b`, `i`, `br`, `blockquote`. Raw HTML in a text is shown as text; an image in Markdown shows its alt text.
+- Allowed output: `h2`-`h4`, `p`, `ul`, `ol`, `li`, `a` (every one `rel="noopener noreferrer"`; absolute http(s) links also `target="_blank"`), `strong`, `em`, `b`, `i`, `br`, `blockquote`. Raw HTML in a text is allowed and limited to the same elements (Kalle's verdict, 2026-12-19); a Markdown `#` heading renders as `h2` (levels shift down one, clamped at `h4`); an image in Markdown shows its alt text.
 - Existing test ids keep their elements: `voter-about-content`, `voter-about-organization-matching`, `voter-info-content`, `voter-privacy-content`, `voter-results-ingress`.
 - Results ingress stays centred (`mb-xl text-center`); its Markdown paragraphs inherit the centring. The browse ingress's `questionsLink` becomes a Markdown link to the Questions route.
-- Intro ingress keeps `text-center` and stays above the steps list.
+- Intro ingress keeps `text-center` and stays above the steps list; the steps list renders when `intro.showSteps` is true (default).
 
 ## About page
 
@@ -49,7 +49,7 @@ Hero (a video hero plays in the layout player) → ingress (Markdown) → `Intro
 
 ## Results (election-tab layout)
 
-Hero (`emoji`, `image` or `none`; no video) → ingress (Markdown) → multiple-elections line → election picker → list. Nothing in any `(located)` `load` changes.
+Hero (`emoji`, `image`, `video` or `none`; a video plays in the layout player above the content, keeps playing on election and entity tab switches, pauses but stays shown when the entity drawer opens, and is hidden on leaving results) → ingress (Markdown) → multiple-elections line → election picker → list. Nothing in any `(located)` `load` changes.
 
 ## Branding editor: Content pages group
 

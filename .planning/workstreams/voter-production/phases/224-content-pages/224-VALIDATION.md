@@ -48,7 +48,8 @@ created: 2026-12-19
 | 224-03-02 | 03 | 2 | PAGES-02 | T-224-01/05/06 | XSS table, forced rel, sanitizeHtml unchanged | unit + mount + axe | `yarn workspace @openvaa/frontend vitest run src/lib/utils/sanitize.test.ts src/lib/utils/markdown.test.ts src/lib/components/markdown` | ❌ created in task | ⬜ pending |
 | 224-04-01 | 04 | 3 | PAGES-02/04/05 | T-224-07 | storage paths only | unit | `yarn workspace @openvaa/frontend vitest run src/lib/api/adapters/supabase` | ❌/✅ | ⬜ pending |
 | 224-04-02 | 04 | 3 | PAGES-02/05 | T-224-04 | N/A | mount + axe | `yarn workspace @openvaa/frontend vitest run src/lib/dynamic-components/pageHero` | ❌ created in task | ⬜ pending |
-| 224-05-01 | 05 | 4 | PAGES-02/03/05 | T-224-01 | HTML in override shown as text | mount | `yarn workspace @openvaa/frontend vitest run "src/routes/(voters)/about" src/lib/i18n` | ❌ created in task | ⬜ pending |
+| 224-04-03 | 04 | 3 | PAGES-04/05 | T-224-11 | retained video: keep / pause / clear per navigation | unit | `yarn workspace @openvaa/frontend vitest run src/lib/contexts/layout src/lib/dynamic-components/pageHero` | ❌ created in task | ⬜ pending |
+| 224-05-01 | 05 | 4 | PAGES-02/03/05 | T-224-01 | HTML in override limited to the allow-list | mount | `yarn workspace @openvaa/frontend vitest run "src/routes/(voters)/about" src/lib/i18n` | ❌ created in task | ⬜ pending |
 | 224-05-02 | 05 | 4 | PAGES-02/03 | — | N/A | mount | `yarn workspace @openvaa/frontend vitest run "src/routes/(voters)/info" "src/routes/(voters)/privacy"` | ❌/✅ | ⬜ pending |
 | 224-06-01 | 06 | 4 | PAGES-05 | — | N/A | mount | `yarn workspace @openvaa/frontend vitest run "src/routes/(voters)/intro"` | ❌ created in task | ⬜ pending |
 | 224-06-02 | 06 | 4 | PAGES-04 | T-224-09/10 | link text cannot break out; load untouched | unit + guard | `yarn workspace @openvaa/frontend vitest run src/lib/utils/markdown.test.ts "src/routes/(voters)/(located)"` | ✅ extend | ⬜ pending |
