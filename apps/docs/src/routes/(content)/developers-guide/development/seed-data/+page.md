@@ -47,7 +47,7 @@ The `seed` command takes these options:
 
 | Option                            | Meaning                                                                                                                                                                                                                                                     |
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-t`, `--template <name-or-path>` | a built-in template name, or a path ending in `.ts`, `.js` or `.json` to a custom template; default `default`                                                                                                                                               |
+| `-t`, `--template <name-or-path>` | a built-in template name, or a path ending in `.ts`, `.js` or `.json` to a custom template, or a question interchange file (`.json` with `format` `openvaa-questions`, or `.csv`); default `default`                                                        |
 | `--seed <integer>`                | overrides the template's random seed                                                                                                                                                                                                                        |
 | `--external-id-prefix <str>`      | overrides the prefix of the generated records' `external_id`s                                                                                                                                                                                               |
 | `--project-id <uuid>`             | seeds into this project instead of the template's; required for a Supabase URL that is not local                                                                                                                                                            |
@@ -70,6 +70,8 @@ The built-in templates are the keys of `BUILT_IN_TEMPLATES` in [`packages/dev-se
 ### Custom templates
 
 Pass a path to `--template` to use a template of your own. The package README explains how to write one: [Authoring custom templates](https://github.com/OpenVAA/voting-advice-application/blob/main/packages/dev-seed/README.md#authoring-custom-templates).
+
+A question interchange file seeds exactly its categories and questions: see [Question interchange format § Loading a file with dev-seed](/developers-guide/backend/question-interchange-format#loading-a-file-with-dev-seed).
 
 A template's app settings are checked against `StoredSettingsSchema`, the schema the application reads them with (see [App settings](/developers-guide/configuration/app-settings)), before they are written. A setting the schema refuses, such as a misspelt key or a registration mode that does not exist, stops the command with an error naming the template and the path of the setting, and no settings row is written.
 

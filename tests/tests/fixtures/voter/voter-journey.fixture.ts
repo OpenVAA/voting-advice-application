@@ -116,8 +116,14 @@ async function walkUntilQuestionsIntro(page: Page): Promise<void> {
  *   - Ranking (preferenceOrder): presses the pool's first button until the delete button enables, the smallest valid ranking; does not auto-advance — Next clicked explicitly.
  *
  * The choice families share the question-choice testid + name=questionChoices-{id} scoping contract; the slider and the ranking list do not (they have no question-choice options — detected by a scoped choice count of 0). Both branches are inert against a seed that surfaces no number or multi-choice OPINION question.
+ *
+ * @returns The heading text of each question answered, in order, read once the question's answer surface has rendered. A question skipped on a capped walk is left out.
  */
-async function answerAndAdvanceToResults(page: Page, answerMode: AnswerMode, answerCount?: number): Promise<void> {
+async function answerAndAdvanceToResults(
+  page: Page,
+  answerMode: AnswerMode,
+  answerCount?: number
+): Promise<Array<string>> {
   // 5b. Leave the questions intro, if it is the page showing, for the first category intro or question.
   await walkVoterStages(page, ['category-intro', 'question']);
 
@@ -132,6 +138,7 @@ async function answerAndAdvanceToResults(page: Page, answerMode: AnswerMode, ans
   const heading = page.getByTestId(testIds.voter.questions.heading);
   const terminal = /\/results/;
   let answered = 0;
+  const answeredHeadings = new Array<string>();
   // The heading text of the question the PREVIOUS iteration answered through a surface not scoped to its question id (a number slider or a ranking list), or `undefined` otherwise. Read by the loop's answer-surface wait below; see the note there.
   let answeredUnscopedHeading: string | undefined;
   const cap = answerCount ?? Number.POSITIVE_INFINITY;
@@ -199,6 +206,8 @@ async function answerAndAdvanceToResults(page: Page, answerMode: AnswerMode, ans
       });
     }
     const choiceCount = await currentChoices.count();
+    const questionHeading = (await heading.allInnerTexts()).join('\n');
+    answeredHeadings.push(questionHeading);
     if (choiceCount === 0) {
       // Slider branch: a matchable NUMBER opinion question renders a native range (question-number-slider) and carries NO question-choice options, so the scoped choice count is 0. The surface wait above has already resolved, so a question with neither choices nor a visible slider fails here: skipping it would silently change the answer set. Number questions do NOT auto-advance (the questions layout's `handleAnswer` jumps only for single-choice and boolean inputs), so drive the answer by keyboard — native range Home/End land the EXACT min/max value per answerMode (the keyboard contract) — then click Next explicitly and settle the URL like the radio path.
       // A ranking question carries no choices either; like a slider it does not auto-advance and stays mounted until the next question renders.
@@ -217,7 +226,7 @@ async function answerAndAdvanceToResults(page: Page, answerMode: AnswerMode, ans
       }
       answered++;
       // The next iteration's answer-surface wait must NOT race an unscoped slider or ranking list — this one stays mounted through the page-reuse DOM lag.
-      answeredUnscopedHeading = (await heading.allInnerTexts()).join('\n');
+      answeredUnscopedHeading = questionHeading;
       await nextButton.waitFor({ state: 'visible', timeout: TIMEOUTS.page });
       await nextButton.click();
       await requireNavigation(page, urlBefore, `clicking Next on a ${isRanking ? 'ranking' : 'number-scale'} question`);
@@ -279,6 +288,7 @@ async function answerAndAdvanceToResults(page: Page, answerMode: AnswerMode, ans
 
   // 8. Wait for the results list, which renders after the matching compute; the same budget as the landing above.
   await resultsList.waitFor({ state: 'visible', timeout: STAGE_BUDGET });
+  return answeredHeadings;
 }
 
 /**

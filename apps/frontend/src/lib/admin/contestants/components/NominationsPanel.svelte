@@ -28,6 +28,10 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
 -->
 
 <script lang="ts">
+  import { ConfirmDialog } from '#lib/admin/components/dialog/index.ts';
+  import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
+  import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { NOMINATION_PARENT_LABEL } from '#lib/admin/contestants/columns.ts';
   import { parentName } from '#lib/admin/contestants/nominationParent.ts';
   import { Button } from '#lib/components/button/index.ts';
@@ -73,6 +77,7 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
   /** The hidden confirm form of each row, by nomination. */
   const confirmForms = $state<Record<string, HTMLFormElement>>({});
   let confirmAllForm = $state<HTMLFormElement | undefined>();
+  let confirmAllDialog: ConfirmDialog | undefined = $state();
 
   /** The election and the constituency, as the confirmations name them. */
   function placeParams(nomination: NominationPanelElement): Record<string, string> {
@@ -91,17 +96,23 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
   <h2 id="{uid}-title">{t('adminApp.contestants.nominations.title')}</h2>
 
   {#if changed}
-    <div class="alert alert-warning" data-testid="admin-contestant-nominations-changed">
-      {t('adminApp.contestants.nominations.changed')}
-    </div>
+    <StatusBanner
+      mode="static"
+      tone="warning"
+      message={t('adminApp.contestants.nominations.changed')}
+      data-testid="admin-contestant-nominations-changed" />
   {/if}
 
   {#if nominations === null}
-    <p class="text-error" role="alert" data-testid="admin-contestant-nominations-load-failed">
-      {t('adminApp.contestants.nominations.loadFailed')}
-    </p>
+    <StatusBanner
+      mode="alert"
+      tone="error"
+      message={t('adminApp.contestants.nominations.loadFailed')}
+      data-testid="admin-contestant-nominations-load-failed" />
   {:else if nominations.length === 0}
-    <p data-testid="admin-contestant-nominations-empty">{t('adminApp.contestants.nominations.empty')}</p>
+    <EmptyState
+      message={t('adminApp.contestants.nominations.empty')}
+      data-testid="admin-contestant-nominations-empty" />
   {:else}
     {#if !mayConfirm}
       <p data-testid="admin-contestant-nominations-read-only">{t('adminApp.contestants.nominations.readOnly')}</p>
@@ -141,18 +152,14 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
               data-testid="admin-contestant-nomination-symbol">
               <input type="hidden" name="nominationId" value={nomination.id} />
               <input type="hidden" name="version" value={nomination.updated_at} />
-              <div class="flex flex-col">
-                <label for="{uid}-symbol-{nomination.id}" class="font-bold"
-                  >{t('adminApp.contestants.nominations.fields.symbol')}</label>
-                <input
-                  id="{uid}-symbol-{nomination.id}"
-                  type="text"
-                  name="symbol"
-                  maxlength="50"
-                  value={nomination.election_symbol ?? ''}
-                  class="input input-bordered"
-                  data-testid="admin-contestant-nomination-symbol-input" />
-              </div>
+              <FormField
+                type="text"
+                id="{uid}-symbol-{nomination.id}"
+                label={t('adminApp.contestants.nominations.fields.symbol')}
+                name="symbol"
+                maxlength={50}
+                value={nomination.election_symbol ?? ''}
+                data-testid="admin-contestant-nomination-symbol-input" />
               <Button
                 type="submit"
                 text={t('adminApp.contestants.nominations.actions.saveSymbol')}
@@ -180,7 +187,6 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
               </form>
               <div class="flex flex-wrap">
                 <ButtonWithConfirmation
-                  confirmationType="inline"
                   text={t(
                     nomination.confirmed
                       ? 'adminApp.contestants.nominations.actions.unconfirm'
@@ -229,22 +235,28 @@ A contestant's nominations on the Admin App's contestant page: each one's electi
           value={JSON.stringify(confirmable.map(({ id, updated_at }) => ({ id, version: updated_at })))} />
       </form>
       <div class="flex flex-wrap">
-        <ButtonWithConfirmation
+        <Button
+          type="button"
           text={t('adminApp.contestants.nominations.actions.confirmAll')}
-          modalTitle={t('adminApp.contestants.nominations.dialogs.confirmAll.title')}
-          confirmLabel={t('adminApp.contestants.nominations.actions.confirmAll')}
-          onConfirm={() => confirmAllForm?.requestSubmit()}
-          data-testid="admin-contestant-nominations-confirm-all">
-          <p data-testid="admin-contestant-nominations-confirm-all-body">
-            {t(
-              entityConfirmed
-                ? `adminApp.contestants.nominations.dialogs.confirmAll.bodyVisible.${entityType}`
-                : `adminApp.contestants.nominations.dialogs.confirmAll.bodyHidden.${entityType}`,
-              { contestant: contestantName, count: confirmable.length }
-            )}
-          </p>
-        </ButtonWithConfirmation>
+          class="w-auto"
+          onclick={() => confirmAllDialog?.openModal()}
+          data-testid="admin-contestant-nominations-confirm-all" />
       </div>
+      <!-- bind: keep — confirmAllDialog is a $state single ref; read in the trigger's handler -->
+      <ConfirmDialog
+        bind:this={confirmAllDialog}
+        title={t('adminApp.contestants.nominations.dialogs.confirmAll.title')}
+        confirmLabel={t('adminApp.contestants.nominations.actions.confirmAll')}
+        onConfirm={() => confirmAllForm?.requestSubmit()}>
+        <p data-testid="admin-contestant-nominations-confirm-all-body">
+          {t(
+            entityConfirmed
+              ? `adminApp.contestants.nominations.dialogs.confirmAll.bodyVisible.${entityType}`
+              : `adminApp.contestants.nominations.dialogs.confirmAll.bodyHidden.${entityType}`,
+            { contestant: contestantName, count: confirmable.length }
+          )}
+        </p>
+      </ConfirmDialog>
     {/if}
   {/if}
 </section>

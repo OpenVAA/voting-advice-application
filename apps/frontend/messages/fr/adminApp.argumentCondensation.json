@@ -10,10 +10,9 @@
       "selectElection": "Sélectionner une élection",
       "selectElectionPlaceholder": "Choisissez une élection…",
       "selectedQuestions": "Générer des arguments uniquement pour les questions sélectionnées",
-      "questionType": "Sélection des questions",
       "selectAll": "Tout sélectionner",
       "unselectAll": "Tout désélectionner",
-      "errorLoadingQuestions": "Erreur lors du chargement des questions : {error}"
+      "failed": "La tâche n’a pas pu être lancée. Réessayez."
     }
   }
 }

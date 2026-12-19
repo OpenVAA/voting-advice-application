@@ -30,7 +30,8 @@ Options:
       --allow-remote                Permit a non-local Supabase host for this
                                     invocation. Without it the service-role
                                     client only accepts localhost, 127.0.0.0/8,
-                                    [::1], host.docker.internal, kong and
+                                    [::1], host.docker.internal,
+                                    supabase.localhost, kong and
                                     supabase_kong_<project>.
       --project-id <uuid>           Clear this project's rows instead of the
                                     default project's, and never reopen a

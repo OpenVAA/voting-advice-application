@@ -17,9 +17,10 @@ import PreventNavigation from './PreventNavigation.svelte';
 import type { MockInstance } from 'vitest';
 
 /** A navigation as far as the guard reads one. */
-type FakeNavigation = { cancel: () => void };
+type FakeNavigation = { cancel: () => void; to: { url: URL } };
 
-const { navigationCallbacks } = vi.hoisted(() => ({
+const { goto, navigationCallbacks } = vi.hoisted(() => ({
+  goto: vi.fn(async (_url: URL) => undefined),
   navigationCallbacks: [] as Array<(navigation: FakeNavigation) => void>
 }));
 
@@ -27,8 +28,12 @@ vi.mock('$app/navigation', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   beforeNavigate: (callback: (navigation: FakeNavigation) => void) => {
     navigationCallbacks.push(callback);
-  }
+  },
+  goto
 }));
+
+/** Where the tests' navigations lead. */
+const NEXT = new URL('/next', window.location.href);
 
 // The guard removes its `beforeunload` listener only in the browser, and the tests' stub of this module reads as the server.
 vi.mock('$app/env', () => ({ browser: true }));
@@ -50,6 +55,7 @@ afterEach(() => {
   for (const fn of teardown.reverse()) fn();
   teardown = [];
   navigationCallbacks.length = 0;
+  goto.mockClear();
   vi.restoreAllMocks();
 });
 
@@ -81,7 +87,8 @@ function navigate(): { cancelled: boolean } {
     callback({
       cancel: () => {
         result.cancelled = true;
-      }
+      },
+      to: { url: NEXT }
     });
   }
   return result;
@@ -110,7 +117,7 @@ describe('PreventNavigation — a navigation', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  it('with the guard active it asks once, and OK runs `onConfirm` and cancels nothing', () => {
+  it('with the guard active it asks once, and OK runs `onConfirm` and follows the navigation, which it then lets through', () => {
     confirm.mockReturnValue(true);
     const onCancel = vi.fn();
     const onConfirm = vi.fn();
@@ -119,9 +126,13 @@ describe('PreventNavigation — a navigation', () => {
     const { cancelled } = navigate();
 
     expect(confirm).toHaveBeenCalledTimes(1);
-    expect(cancelled).toBe(false);
+    expect(cancelled).toBe(true);
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onCancel).not.toHaveBeenCalled();
+    expect(goto).toHaveBeenCalledWith(NEXT);
+
+    expect(navigate().cancelled).toBe(false);
+    expect(confirm).toHaveBeenCalledTimes(1);
   });
 
   it('with the guard inactive it asks nothing and cancels nothing', () => {

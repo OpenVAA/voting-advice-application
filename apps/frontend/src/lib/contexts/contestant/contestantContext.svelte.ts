@@ -11,9 +11,11 @@ import {
   taskStateOf,
   unansweredQuestionsOf
 } from '#lib/contestant/tasks/index.ts';
+import { CONTESTANT_ENTITY_DEPENDENCY } from '#lib/contestant/utils/entityDependency.ts';
 import { entityDescriptorOf } from '#lib/contestant/utils/entityDescriptor.ts';
 import { isNameEditable, isRequiredNameMissing } from '#lib/contestant/utils/nameRule.ts';
 import { contestantHomeRoute } from '#lib/routes/index.ts';
+import { invalidate } from '$app/navigation';
 import { page } from '$app/state';
 import { entityUserDataState } from './entityUserDataState.svelte';
 import { getAppContext } from '../app';
@@ -27,6 +29,7 @@ import type { EntityNames, EntityNotices } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, NominationShape, QuestionCategory } from '@openvaa/data';
 import type { DataApiActionResult } from '#lib/api/base/actionResult.type.ts';
+import type { DPDataType } from '#lib/api/base/dataTypes.ts';
 import type {
   DataWriter,
   DesiredNomination,
@@ -203,11 +206,21 @@ export class ContestantContextProvider implements ContestantContext {
   // Follows the route params alone, not `selectedEntity`: a URL that names an entity keeps its own home link whether or not the list holds that entity.
   #homeRoute = $derived(this.#getRoute.current(contestantHomeRoute(page.params)));
 
+  // The ids of the questions the entity load last served, which a reload replaces. The data root keeps every question it was once given, so it still holds one made a draft since; the store and the question lists both keep to this set. A served list with no question gives an empty set, so nothing is kept; `undefined`, which keeps every question, only when the page holds no question data and the data root holds no question.
+  #servedQuestionIds = $derived.by<ReadonlySet<Id> | undefined>(() => {
+    const served = page.data.questionData as DPDataType['questions'] | Error | undefined;
+    if (served && !(served instanceof Error)) return new Set(served.questions.map(({ id }) => id));
+    const questions = this.#dataRoot.questions;
+    return questions.length > 0 ? new Set(questions.map(({ id }) => id)) : undefined;
+  });
+
   // userData composite producer — declared AFTER #answersLocked + #locale because the getter-thunks read them. The thunks are lazy, so this is safe.
   #userData = entityUserDataState({
     answersLocked: () => this.#answersLocked,
     dataWriter: prepareDataWriter,
-    locale: () => this.#locale
+    locale: () => this.#locale,
+    questionIds: () => this.#servedQuestionIds,
+    reloadQuestions: () => invalidate(CONTESTANT_ENTITY_DEPENDENCY)
   });
 
   // The type of the entity the store holds, which is the scope of the questions that entity is asked. `undefined` while the store holds none.
@@ -412,6 +425,7 @@ export class ContestantContextProvider implements ContestantContext {
       const elections = this.#selectedElections;
       const constituencies = this.#selectedConstituencies;
       const entityType = this.#loadedEntityType;
+      const served = this.#servedQuestionIds;
       // The lists and the fact that they were rolled up are written together in every run, on every path.
       if (!entityType) {
         this.#writeNoQuestions();
@@ -422,17 +436,30 @@ export class ContestantContextProvider implements ContestantContext {
         this.#writeNoQuestions(this.#nominationsNameNoElection);
         return;
       }
+      const targets = { elections, constituencies, entityType };
+      function isServed(question: AnyQuestionVariant): boolean {
+        return !served || served.has(question.id);
+      }
+      function servedQuestionsOf(category: QuestionCategory): Array<AnyQuestionVariant> {
+        return category.getApplicableQuestions(targets).filter(isServed);
+      }
       // `dr` was read above, inside this effect's tracking scope, and is handed to the shared rollup BY VALUE — never as a `$derived` alias and never as a thunk. See `../utils/questionRollup` for why either shape goes stale on cold entry.
       const {
-        infoCategories: nextInfoCats,
-        opinionCategories: nextOpinionCats,
+        infoCategories,
+        opinionCategories,
         infoQuestions: nextInfoQuestions,
         opinionQuestions: nextOpinionQuestions
-      } = rollUpQuestionCategories({ dataRoot: dr, elections, constituencies, entityType });
+      } = rollUpQuestionCategories({ dataRoot: dr, elections, constituencies, entityType, questionFilter: isServed });
+      const nextInfoCats = infoCategories.filter((c) => servedQuestionsOf(c).length > 0);
       // The contestant app builds its blocks from every opinion category, the voter app from a filtered and reordered subset, so each chooses its own blocks and both wrap them with `toQuestionBlocks`.
-      const nextBlocks = nextOpinionCats
-        .map((c) => c.getApplicableQuestions({ elections, constituencies, entityType }))
-        .filter((b) => b.length > 0);
+      const nextOpinionCats: Array<QuestionCategory> = [];
+      const nextBlocks: Array<Array<AnyQuestionVariant>> = [];
+      for (const category of opinionCategories) {
+        const block = servedQuestionsOf(category);
+        if (block.length === 0) continue;
+        nextOpinionCats.push(category);
+        nextBlocks.push(block);
+      }
 
       this.#infoQuestionCategories = nextInfoCats;
       this.#opinionQuestionCategories = nextOpinionCats;

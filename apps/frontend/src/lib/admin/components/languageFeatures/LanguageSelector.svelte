@@ -1,13 +1,13 @@
 <!--
-@component Reusable component for selecting target language for language-based features (question info, argument condensation, etc.). Automatically selected if only one language is available.
+@component The target-language select of the language-based features (question info, argument condensation): the kit's `FormField` select with one option per offered language, by default every supported locale, named in the interface's language, starting on the current locale.
 
 ### Properties
 
-- `selected`: The selected language value.
+- `languages`: The languages to offer. Default: every supported locale
+- `selected`: The selected language, bindable. Default: the current locale, or the first of `languages` when it is not among them
 - `name`: The name of the form element. Default: `'language'`
-- `id`: The id of the select element.
-- `options`: The available language options.
-- Any valid attributes of a `Select` component
+- `id`: The id of the select element. Default: the field's `$props.id()`
+- Any attribute a `FormField` passes on to its control
 
 ### Usage
 
@@ -17,9 +17,9 @@
 -->
 
 <script lang="ts">
-  import { Select } from '#lib/components/select/index.ts';
+  import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { localeName } from '#lib/admin/utils/localeNames.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
-  import { assertTranslationKey } from '#lib/i18n/utils/index.ts';
   import type { LanguageSelectorProps } from './LanguageSelector.type';
 
   // `locale` here is the i18n plain-string locale from ComponentContext, not the AppContext reactive accessor of the same name; read it off `ctx` either way.
@@ -27,26 +27,22 @@
   const { locales, t } = ctx;
   const locale = ctx.locale;
 
-  let { selected = $bindable(locale), name = 'language', id, ..._restProps }: LanguageSelectorProps = $props();
-
-  const uid = $props.id();
-  const effectiveId = $derived(id ?? uid);
-
-  const options = $derived(
-    locales.map((l) => ({
-      id: l,
-      label: t(assertTranslationKey(`lang.${l}`))
-    }))
-  );
+  let {
+    languages,
+    selected = $bindable(!languages || languages.includes(locale) ? locale : languages[0]),
+    name = 'language',
+    ...restProps
+  }: LanguageSelectorProps = $props();
 </script>
 
-<div class="w-full">
-  <label for={effectiveId} class="label">
-    {t('adminApp.languageFeatures.targetLanguage.label')}
-  </label>
-  <!-- bind: keep — Select.selected is $bindable('') -->
-  <Select id={effectiveId} {name} bind:selected {options} class="max-w-none" autocomplete="off" />
-  <div class="mt-md text-secondary text-sm">
-    {t('adminApp.languageFeatures.targetLanguage.help')}
-  </div>
-</div>
+<FormField
+  {...restProps}
+  type="select"
+  label={t('adminApp.languageFeatures.targetLanguage.label')}
+  hint={t('adminApp.languageFeatures.targetLanguage.help')}
+  {name}
+  bind:value={selected}>
+  {#each languages ?? locales as l (l)}
+    <option value={l}>{localeName(l, ctx.locale)}</option>
+  {/each}
+</FormField>

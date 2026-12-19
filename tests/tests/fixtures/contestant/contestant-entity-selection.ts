@@ -169,7 +169,7 @@ export const test = base.extend<ContestantEntitySelectionFixtures>({
   },
 
   selectionEntities: async ({ adminClient }, use) => {
-    const candidate = (externalId: string) => rowId(adminClient, 'candidates', externalId);
+    const candidate = (externalId: string) => adminClient.idByExternalId('candidates', externalId);
     await use({
       candidateA: {
         entityType: 'candidate',
@@ -183,16 +183,16 @@ export const test = base.extend<ContestantEntitySelectionFixtures>({
       },
       organization: {
         entityType: 'organization',
-        id: await rowId(adminClient, 'organizations', TEST_SELECTION_ORGANIZATION_EXTERNAL_ID),
+        id: await adminClient.idByExternalId('organizations', TEST_SELECTION_ORGANIZATION_EXTERNAL_ID),
         name: SELECTION_ORGANIZATION_NAME
       },
       // The name is not read: the user who edits several entities never reaches this candidate.
       baseCandidate: { entityType: 'candidate', id: await candidate(TEST_CANDIDATE_EXTERNAL_ID), name: '' },
-      differingQuestionId: await rowId(adminClient, 'questions', DIFFERING_QUESTION_EXTERNAL_ID),
+      differingQuestionId: await adminClient.idByExternalId('questions', DIFFERING_QUESTION_EXTERNAL_ID),
       differingQuestionLabel: DIFFERING_QUESTION_LABEL,
-      exactOneQuestionId: await rowId(adminClient, 'questions', EXACT_ONE_QUESTION_EXTERNAL_ID),
+      exactOneQuestionId: await adminClient.idByExternalId('questions', EXACT_ONE_QUESTION_EXTERNAL_ID),
       exactOneQuestionLabel: EXACT_ONE_QUESTION_LABEL,
-      linkQuestionId: await rowId(adminClient, 'questions', LINK_QUESTION_EXTERNAL_ID),
+      linkQuestionId: await adminClient.idByExternalId('questions', LINK_QUESTION_EXTERNAL_ID),
       linkQuestionLabel: LINK_QUESTION_LABEL,
       async savedAnswerValue(entity: SelectionEntity, questionId: string): Promise<unknown> {
         return (await storedAnswers(adminClient, entity))?.[questionId]?.value;
@@ -273,19 +273,6 @@ async function storedAnswers(
   const result = await client.findData('candidates', { id: { $eq: entity.id } });
   return (result.type === 'success' ? result.data?.[0]?.answers : undefined) as
     Record<string, { value?: unknown } | undefined> | undefined;
-}
-
-/**
- * The id of the row with that `external_id` in the suite's project.
- * @throws Error if the lookup fails or finds no row.
- */
-async function rowId(client: SupabaseAdminClient, collection: string, externalId: string): Promise<string> {
-  const result = await client.findData(collection, { externalId: { $eq: externalId } });
-  const id: unknown = result.type === 'success' ? result.data?.[0]?.id : undefined;
-  if (typeof id !== 'string') {
-    throw new Error(`contestant-entity-selection: no ${collection} row with external_id ${externalId} was found.`);
-  }
-  return id;
 }
 
 /**

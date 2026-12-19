@@ -7,15 +7,14 @@
  *   - `feedback` — SKIPPED with a `ctx.logger` warning. Writer uses ONLY the public `SupabaseAdminClient` methods, and no `feedback` helper exists on the admin client. Feedback has no `external_id`, so it is not teardown-friendly either way; a narrow `insertFeedback` helper could be added if demand surfaces.
  *   - `app_settings` — routed through `updateAppSettings` (merge_jsonb_column RPC). Direct `bulk_import` of `app_settings` fails with duplicate-key on the `UNIQUE(project_id)` constraint because `seed.sql` pre-inserts a row. Every row is parsed with the shared `StoredSettingsSchema`, the schema the application reads the stored settings with, before the writer writes anything at all; a row the schema refuses is a defect of the template, and the write stops with the database untouched.
  *   - 10 other tables (elections, constituency_groups, constituencies, organizations, alliances, factions, question_categories, questions,
- *     candidates, nominations) — flow through `bulkImport` → `importAnswers`
- *     → `linkQuestionScopes`, the three-pass sequence.
+ *     candidates, nominations) — flow through `bulkImport` → `importAnswers`, the two-pass sequence.
  *
  * Env enforcement: the constructor reads `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from `process.env` and THROWS with a descriptive error if either is missing. The admin client it then builds refuses a non-local `SUPABASE_URL` unless `WriterOptions.allowRemote` or `DEV_SEED_ALLOW_REMOTE=1` opts out. Env enforcement is intentionally at construction (not at module import) so pure generators remain env-free — `yarn test:unit` can exercise them without an env fixture. Callers that need the write path (the CLI, and the tests/ subclass integration tests) see a loud, actionable error before any admin client is created.
  *
  * Rollback semantics:
  *   - A dataset of at most `BULK_CALL_MAX_ROWS` (1,000) rows, which is every E2E template and the `default` template, goes to `bulk_import` in ONE call, a single PL/pgSQL transaction (SECURITY INVOKER). A mid-collection FK / constraint violation aborts the RPC and nothing commits — the 10 bulk-import tables roll back atomically.
  *   - A larger dataset, such as the `load` template's election-scale candidate list, goes in several calls of at most that many rows (`planImportCalls` in `./bulkCalls`), because one call would outlast a hosted project's `statement_timeout`. Each call is its own transaction: a failed call leaves the calls before it committed, and its error names the call. Re-running the seed completes the write, since `bulk_import` upserts by external id; `seed:teardown` removes it.
- *   - `importAnswers` and `linkQuestionScopes` run in SEPARATE transactions. A failure there leaves `bulk_import` rows committed. That is acceptable because generators pre-validate refs in memory, so most orphan-FK cases are caught client-side before the RPC fires.
+ *   - `importAnswers` runs in a SEPARATE transaction. A failure there leaves `bulk_import` rows committed. That is acceptable because generators pre-validate refs in memory, so most orphan-FK cases are caught client-side before the RPC fires.
  *   - `updateAppSettings` runs one `merge_jsonb_column` RPC per row, or two for a row that names a `SETTINGS_REPLACED_WHOLE` member: first a merge that sets that path to `null`, then the row. Each RPC is its own transaction, so a failure between the two leaves that member `null`.
  *   - The settings are parsed before Pass 1, so a refused settings row writes nothing. A question reference that names no question is found only at Pass 5, once the questions are written, so it fails the write after the entity rows are committed.
  *
@@ -91,10 +90,9 @@ export class Writer {
    *   2b. **Pass 0** — `assertKnownRowProps`, called on the pre-deletion `data` Throws on the first row property the pipeline does not read, or that the RPC's `skip_columns` would discard, naming the key, the collection and the row's `external_id`. Runs on the PRE-DELETION `data`, so `app_settings`, `feedback`, `accounts` and `projects` are guarded rather than silently exempt — see the call site.
    *   2c. **Pass 0b** — every `app_settings` row is parsed with `StoredSettingsSchema`, its question references stood in for by a placeholder id, since the questions are not written yet. A refused row throws, naming the template and each refused path, before anything is written.
    *   3. `bulkImport` — the write of 10 tables: one transaction for a dataset of at most `BULK_CALL_MAX_ROWS` rows, so any collection-level failure rolls back the entire batch; for a larger dataset one transaction per call, as stated under the rollback semantics above.
-   *      `bulk_import`'s internal `processing_order` resolves ref sentinels between collections. An election's constituency groups and a constituency group's constituencies travel as the items' link keys, and `bulk_import` writes `election_constituency_groups` and `constituency_group_constituencies` after the constituencies and before the first nomination, in the same transaction.
+   *      `bulk_import`'s internal `processing_order` resolves ref sentinels between collections. An election's constituency groups and a constituency group's constituencies travel as the items' link keys, and `bulk_import` writes `election_constituency_groups` and `constituency_group_constituencies` after the constituencies and before the first nomination, in the same transaction. The `_elections` / `_constituencies` sentinels of question categories and questions travel as their scope keys, which `bulk_import` resolves into `election_ids` / `constituency_ids`.
    *   4. `importAnswers` — stitches `candidate.answersByExternalId` → `candidate.answers` JSONB by resolving question external_ids to UUIDs (separate transaction).
-   *   5. `linkQuestionScopes` — processes the `_elections` / `_constituencies` sentinels of question categories and questions: updates their `election_ids` / `constituency_ids` JSONB (separate transaction). The constituency join tables are already written by step 3.
-   *   5b. **Pass 4** — candidate portraits, skipped when `options.portraits` is `false`.
+   *   5. **Pass 4** — candidate portraits, skipped when `options.portraits` is `false`.
    *   6. **Pass 5** — the question references of every `app_settings` row are resolved to the ids of the questions written by step 3, and `updateAppSettings` writes each row (`merge_jsonb_column` RPC) — routes around the `UNIQUE(project_id)` conflict that `bulk_import` cannot handle for this table. The rows are written as the template states them, not as the schema's parse normalises them.
    *   7. `feedback` rows are SKIPPED with a logger warning.
    *   8. **Pass 7** — project openness: `setProjectOpenForVoters(options.openForVoters)`, ONLY when the caller passes the template's `openForVoters`. Absent, no `projects` write is issued. Runs last, so a closed project is closed only after every row is in place.
@@ -146,11 +144,8 @@ export class Writer {
     // Pass 2: candidate answers — stitches answersByExternalId → answers JSONB.
     await this.client.importAnswers(bulkData);
 
-    // Pass 3: question category and question → election and constituency refs. The constituency join tables were written by Pass 1.
-    await this.client.linkQuestionScopes(bulkData);
-
     // Pass 4: portrait upload, unless the template turns portraits off.
-    // Runs AFTER linkQuestionScopes (candidates have UUIDs assigned by bulk_import) and BEFORE updateAppSettings. Skips silently if no candidates present; throws on upload/update errors to keep the run atomic.
+    // Runs AFTER bulkImport (candidates have UUIDs assigned by bulk_import) and BEFORE updateAppSettings. Skips silently if no candidates present; throws on upload/update errors to keep the run atomic.
     const portraits =
       options.portraits === false
         ? 0
@@ -215,7 +210,7 @@ export class Writer {
    *   - Portrait filenames sorted alphabetically (`fs.readdirSync` order is platform-specific).
    *   - Cycling is simple `i % N` — reproducible. The object NAMES are random by design; which portrait a candidate gets is not.
    *
-   * Runs AFTER `linkQuestionScopes` (candidates have UUIDs assigned by `bulk_import`) and BEFORE `updateAppSettings`.
+   * Runs AFTER `bulkImport` (candidates have UUIDs assigned by `bulk_import`) and BEFORE `updateAppSettings`.
    *
    * @param externalIdPrefix - the prefix the write's external ids carry; it narrows the selection query.
    * @param written - the `external_id`s of the candidates this write sent; only these get a portrait.

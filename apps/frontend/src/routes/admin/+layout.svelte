@@ -3,7 +3,7 @@
 
 - Inits AdminContext
 - Sets top bar settings
-- Renders the `Layout` component for the Admin App
+- Renders the `Layout` component for the Admin App, inside a wrapper that makes the app fill the window's width
 - Shows the message that a sign-out could not be confirmed, while the context holds a failed one, and withdraws it on an entry route or when the session reads as gone
 -->
 
@@ -50,12 +50,14 @@
   let isDrawerOpen = $state(false);
 </script>
 
-<Layout {menuId} bind:isDrawerOpen>
-  {#snippet menu()}
-    <AdminNav onKeyboardFocusOut={() => navigation.close?.()} id={menuId} hidden={!isDrawerOpen} />
-  {/snippet}
-  {@render children?.()}
-</Layout>
+<div class="flex min-h-dvh w-full flex-col" data-testid="admin-shell">
+  <Layout {menuId} bind:isDrawerOpen>
+    {#snippet menu()}
+      <AdminNav onKeyboardFocusOut={() => navigation.close?.()} id={menuId} hidden={!isDrawerOpen} />
+    {/snippet}
+    {@render children?.()}
+  </Layout>
+</div>
 {#if ctx.logoutFailed}
   <Alert title={t('error.general')} icon="warning" onClose={ctx.clearLogoutFailure}>
     {t('common.logoutFailed')}

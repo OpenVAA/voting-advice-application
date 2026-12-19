@@ -38,6 +38,7 @@ import { permNotLocated2e2cgTemplate } from './e2e/perm/perm-not-located-2e2cg';
 import { permOrgMatchingTemplate } from './e2e/perm/perm-org-matching';
 import { permOrganizationEditingTemplate } from './e2e/perm/perm-organization-editing';
 import { permPerAppNotificationsTemplate } from './e2e/perm/perm-per-app-notifications';
+import { permQuestionDraftsTemplate } from './e2e/perm/perm-question-drafts';
 import { permQuestionVideoTemplate } from './e2e/perm/perm-question-video';
 import { permStartfromcgTemplate } from './e2e/perm/perm-startfromcg';
 import { permUnnominatedEntitiesTemplate } from './e2e/perm/perm-unnominated-entities';
@@ -105,6 +106,9 @@ export const BUILT_IN_TEMPLATES: Record<string, Template> = {
   // Candidate-editing perm. One candidate with one independent nomination and no answers; two info and two opinion categories, a long-text and a multiple-choice info question, an open-answer opinion question. Distinct externalIdPrefix 'e2e-perm-candidate-editing-'.
   'perm-candidate-editing': permCandidateEditingTemplate,
 
+  // Question-drafts perm. One candidate answering six questions, all seeded published; its setup turns a question, an info question and a category into drafts. Distinct externalIdPrefix 'e2e-perm-qdrafts-'.
+  'perm-question-drafts': permQuestionDraftsTemplate,
+
   // Access-gating perm. Serves both access modes, access.contestantApp and access.underMaintenance, through a per-mode singleton re-seed in its spec, so no dataset of a single mode is registered. Distinct externalIdPrefix 'e2e-perm-access-disable-'.
   'perm-access-disable': permAccessDisableTemplate,
 
@@ -166,6 +170,7 @@ export { permNotLocated2e2cgTemplate } from './e2e/perm/perm-not-located-2e2cg';
 export { permOrgMatchingTemplate } from './e2e/perm/perm-org-matching';
 export { permOrganizationEditingTemplate } from './e2e/perm/perm-organization-editing';
 export { permPerAppNotificationsTemplate } from './e2e/perm/perm-per-app-notifications';
+export { permQuestionDraftsTemplate } from './e2e/perm/perm-question-drafts';
 export { permQuestionVideoTemplate } from './e2e/perm/perm-question-video';
 export { permStartfromcgTemplate } from './e2e/perm/perm-startfromcg';
 export { permUnnominatedEntitiesTemplate } from './e2e/perm/perm-unnominated-entities';

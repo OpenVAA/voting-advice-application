@@ -48,6 +48,7 @@ describe('isLocalSupabaseUrl', () => {
     'http://[::1]:54321',
     'http://[0:0:0:0:0:0:0:1]:54321',
     'http://host.docker.internal:54321',
+    'http://supabase.localhost:54321',
     'http://kong:8000',
     'http://supabase_kong_openvaa-local:8000'
   ])('accepts %s', (url) => {
@@ -65,6 +66,7 @@ describe('isLocalSupabaseUrl', () => {
     'http://10.0.0.5:54321',
     'http://192.168.1.10:54321',
     'http://kong.example.com:8000',
+    'http://api.supabase.localhost:54321',
     'not a url',
     ''
   ])('refuses %j', (url) => {

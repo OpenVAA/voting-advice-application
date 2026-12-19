@@ -7,7 +7,7 @@ TODO[Svelte 5]: Count subscriptions to stores (or $states) and automatically sta
 
 ```tsx
 <WithPolling>
-  <FeatureJobs feature={ADMIN_FEATURE.FactorAnalysis} />
+  <FeatureJobs feature="ArgumentCondensation" />
 </WithPolling>
 ```
 -->

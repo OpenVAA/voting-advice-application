@@ -1,0 +1,65 @@
+import { staticSettings } from '@openvaa/app-shared';
+import { getDefaultLocale } from '#lib/i18n/index.ts';
+
+/**
+ * The names of languages in the UI locale, as `localeName` gives them.
+ * @param codes - The languages' locale codes.
+ * @param uiLocale - The locale the names are written in.
+ * @returns Each code mapped to its name.
+ */
+export function localeNames(codes: ReadonlyArray<string>, uiLocale: string): Record<string, string> {
+  return Object.fromEntries(codes.map((code) => [code, localeName(code, uiLocale)]));
+}
+
+/**
+ * The project's locales, the default first, which readiness requires every name to be written in.
+ * @returns The locale codes of `staticSettings.supportedLocales`, the project's default locale (`getDefaultLocale()`) first.
+ */
+export function projectLocales(): Array<string> {
+  const codes = staticSettings.supportedLocales.map(({ code }) => code);
+  const defaultCode = getDefaultLocale();
+  return codes.includes(defaultCode) ? [defaultCode, ...codes.filter((code) => code !== defaultCode)] : codes;
+}
+
+/**
+ * The name of each project locale in the UI locale, such as `Finnish` for `fi` in `en` and `suomi` in `fi`.
+ * @param uiLocale - The locale the names are written in.
+ * @returns The names by locale code, the default first, as {@link localeNames} gives them.
+ */
+export function projectLocaleNames(uiLocale: string): Record<string, string> {
+  return localeNames(projectLocales(), uiLocale);
+}
+
+/**
+ * The name of a language in the UI locale, such as `Finnish` for `fi` in `en` and `suomi` in `fi`. The name is not capitalised: the UI locale's own convention applies.
+ * @param code - The language's locale code.
+ * @param uiLocale - The locale the name is written in.
+ * @returns The name from `Intl.DisplayNames`; when it cannot name the code, the name of the supported locale with that code; else the code.
+ */
+export function localeName(code: string, uiLocale: string): string {
+  let name: string | undefined;
+  try {
+    name = displayNamesOf(uiLocale)?.of(code);
+  } catch {
+    name = undefined;
+  }
+  if (name && name !== code) return name;
+  return staticSettings.supportedLocales.find((locale) => locale.code === code)?.name || code;
+}
+
+/** The language-name formatter of the UI locale, made once. */
+function displayNamesOf(uiLocale: string): Intl.DisplayNames | null {
+  if (!displayNames.has(uiLocale)) {
+    let names: Intl.DisplayNames | null;
+    try {
+      names = new Intl.DisplayNames([uiLocale], { type: 'language', fallback: 'code' });
+    } catch {
+      names = null;
+    }
+    displayNames.set(uiLocale, names);
+  }
+  return displayNames.get(uiLocale) ?? null;
+}
+
+/** One `Intl.DisplayNames` per UI locale, or `null` for a UI locale it cannot be made for. */
+const displayNames = new Map<string, Intl.DisplayNames | null>();

@@ -1,0 +1,29 @@
+Target: local stack (127.0.0.1:54322)
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/00-helpers.test.sql:14: NOTICE:  extension "pgtap" already exists, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/00-helpers.test.sql ........... ok
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/07-rpc-security.test.sql:25: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/07-rpc-security.test.sql ...... 
+# Failed test 26: "private.question_is_draft is SECURITY DEFINER with an empty search_path, and the API roles keep EXECUTE for the answer trigger"
+#     (test result was NULL)
+# Failed test 33: "the eleven policy-only helpers live in private (not public) and stay executable by anon and authenticated for policy evaluation"
+#         have: 10/0/10
+#         want: 11/0/11
+# Looks like you failed 2 tests of 51
+Failed 2/51 subtests 
+psql:/home/user/voting-advice-application/apps/supabase/supabase/tests/database/22-content-policies.test.sql:23: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/22-content-policies.test.sql .. 
+# Failed test 35: "the four question and category read policies test the draft state, and only the two authenticated ones admit project.edit_questions"
+#         have: 0/
+#         want: 4/authenticated_select_question_categories,authenticated_select_questions
+# Looks like you failed 1 test of 73
+Failed 1/73 subtests 
+
+Test Summary Report
+-------------------
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/07-rpc-security.test.sql    (Wstat: 0 Tests: 51 Failed: 2)
+  Failed tests:  26, 33
+/home/user/voting-advice-application/apps/supabase/supabase/tests/database/22-content-policies.test.sql (Wstat: 0 Tests: 73 Failed: 1)
+  Failed test:  35
+Files=3, Tests=133,  1 wallclock secs ( 0.02 usr  0.01 sys +  0.02 cusr  0.01 csys =  0.06 CPU)
+Result: FAIL
+error running container: exit 1

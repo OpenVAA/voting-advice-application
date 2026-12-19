@@ -17,7 +17,7 @@
  *
  * `ctx.refs[table]` carries the FULL emitted rows after each step. The public `Ctx` type in `ctx.ts` narrows each ref to `Array<{ external_id: string }>` as a MINIMAL contract — generators that need more (CandidatesGenerator's answer emitter reads `question.type` / `question.choices`) cast up explicitly. The narrower public type keeps consumers untyped-accident-free while the pipeline uses a wider internal view.
  *
- * Post-topo sentinel enrichment pass: after every generator runs, this file attaches `_constituencyGroups` onto elections, `_constituencies` onto constituency_groups, and `_elections` onto question_categories. Sentinel emission is deliberately deferred to this pass so generators themselves stay simple and each sentinel is computed from the FINAL ref graph — not the partial mid-topo state. `bulkImport` strips these `_`-prefixed fields as written and sends the first two as the items' `bulk_import` link keys, which `bulk_import` writes before any nomination; `linkQuestionScopes` re-reads `_elections` from the same dataset in a second pass.
+ * Post-topo sentinel enrichment pass: after every generator runs, this file attaches `_constituencyGroups` onto elections, `_constituencies` onto constituency_groups, and `_elections` onto question_categories. Sentinel emission is deliberately deferred to this pass so generators themselves stay simple and each sentinel is computed from the FINAL ref graph — not the partial mid-topo state. `bulkImport` strips these `_`-prefixed fields as written and sends each as the item's `bulk_import` link key: the first two `bulk_import` writes to the join tables before any nomination, and `_elections` it resolves into the category's `election_ids`.
  */
 
 import { buildCtx } from './ctx';
@@ -124,7 +124,7 @@ const GENERATOR_CLASSES: Record<TableName, GeneratorClass> = {
  *   - `_constituencies` on every constituency_group row
  *   - `_elections` on every question_category row
  *
- * `bulkImport` strips these `_`-prefixed fields as written and sends the first two as the items' `bulk_import` link keys, which `bulk_import` writes before any nomination; `linkQuestionScopes` re-reads `_elections` from the same dataset in a second pass.
+ * `bulkImport` strips these `_`-prefixed fields as written and sends each as the item's `bulk_import` link key: the first two `bulk_import` writes to the join tables before any nomination, and `_elections` it resolves into the category's `election_ids`.
  */
 export function runPipeline(
   template: Template,
@@ -200,14 +200,14 @@ function assignNominationSortOrder(output: Record<string, Array<Record<string, u
 /**
  * Attach `_`-prefixed sentinel fields to the rows that need them.
  *
- * `bulkImport` strips these as written and sends the first two as the items' `bulk_import` link keys; `linkQuestionScopes` re-reads `_elections` from the SAME input dataset in a second pass.
+ * `bulkImport` strips these as written and sends each as the item's `bulk_import` link key.
  *
  * Sentinels:
  *   - `election._constituencyGroups = { externalId: [...constituency_group extIds] }`
  *   - `constituency_group._constituencies = { externalId: [...constituency extIds] }`
  *   - `question_category._elections = { externalId: [...election extIds] }`
  *
- * Per-row scoping: a row that already declares scoping — via `_<sentinel>`, `<sentinel>`, or `<snake_case_sentinel>` (the key forms `LINK_SENTINELS` declares) — is left untouched. Only rows that lack any declaration receive the full-fanout default. Templates that want a realistic election→cg→constituency hierarchy declare the relationships inline on the relevant fixed[] rows; templates that want everything wired to everything (the default) omit the declarations and inherit fanout.
+ * Per-row scoping: a row that already declares scoping — via `_<sentinel>`, `<sentinel>`, or `<snake_case_sentinel>` (the key forms `LINK_SENTINELS` declares), or on a question category the bare scope key `elections` — is left untouched. Only rows that lack any declaration receive the full-fanout default. Templates that want a realistic election→cg→constituency hierarchy declare the relationships inline on the relevant fixed[] rows; templates that want everything wired to everything (the default) omit the declarations and inherit fanout.
  */
 function attachSentinels(output: Record<string, Array<Record<string, unknown>>>): void {
   const allGroupExtIds = (output.constituency_groups ?? [])
@@ -220,13 +220,11 @@ function attachSentinels(output: Record<string, Array<Record<string, unknown>>>)
     .map((e) => e.external_id)
     .filter((id): id is string => typeof id === 'string' && id.length > 0);
 
-  // ⚠ Read this before treating the next three lines as redundant.
+  // ⚠ Read this before treating the key lists below as redundant.
   //
-  // The key lists below are DERIVED from `LINK_SENTINELS`, the same array `bulkImport` and `linkQuestionScopes` read, instead of being hand-written here. That makes the set of keys which SUPPRESSES the fanout byte-identical to the set the resolver READS, for all time, because both read one declaration. It also closes two latent defects that a hand-written list reopens:
+  // The key lists below are DERIVED from `LINK_SENTINELS`, the same array `bulkImport` reads, instead of being hand-written here. That makes the set of keys which SUPPRESSES the fanout byte-identical to the set the resolver READS, for all time, because both read one declaration. It also closes a latent defect that a hand-written list reopens:
   //
-  //   1. The `_constituency_groups` override hole. `bulkImport` reads that key on an election row; the hand-written list here did NOT check it. An author scoping an election with `_constituency_groups` was therefore not recognised as having declared scope, got overwritten with a full-fanout `_constituencyGroups`, and the resolver's `??` chain then preferred the fanout because `_constituencyGroups` comes first — the author's explicit scoping silently replaced by everything-wired-to-everything.
-  //   2. The bare-`elections` phantom. The hand-written list treated a bare `elections` array on a question-category row as declared scope and suppressed the fanout, but no resolver reads that key on any collection, so the row ended with `election_ids = null = "all"` anyway.
-  //      The two agreed only because the fanout would have listed every election; change the election set and they diverge.
+  //   1. The `_constituency_groups` override hole. `bulkImport` reads that key on an election row. A list that omits it does not recognise an election scoped with `_constituency_groups` as declared, gives it a full-fanout `_constituencyGroups`, and the resolver's `??` chain prefers the fanout because `_constituencyGroups` comes first — the author's explicit scoping silently replaced by everything-wired-to-everything.
   //
   // ⚠ What this does NOT derive: the fanout POLICY — which collections get a default at all — is the hand-written table below and stays hand-written.
   // Only three of the collection/key combinations get a default, and that asymmetry belongs to the open "remove the fan-out" todo, not here.
@@ -235,6 +233,9 @@ function attachSentinels(output: Record<string, Array<Record<string, unknown>>>)
     constituency_groups: sentinelKeysFor('constituency_groups', '_constituencies'),
     question_categories: sentinelKeysFor('question_categories', '_elections')
   };
+  // `elections` on a question-category row is `bulk_import`'s own scope key, which the `_elections` sentinel is sent as. Its PRESENCE is declared scope, `[]` included: `[]` stores "every election, later ones too", and a fanout beside it would freeze that into today's list.
+  const categoryPresenceKeys: ReadonlyArray<string> = ['elections'];
+  const categoryScopeKeys: ReadonlyArray<string> = [...fanoutKeys.question_categories, ...categoryPresenceKeys];
 
   if (allGroupExtIds.length > 0) {
     for (const el of output.elections ?? []) {
@@ -250,7 +251,7 @@ function attachSentinels(output: Record<string, Array<Record<string, unknown>>>)
   }
   if (allElectionExtIds.length > 0) {
     for (const qc of output.question_categories ?? []) {
-      if (hasDeclaredScope(qc, fanoutKeys.question_categories)) continue;
+      if (hasDeclaredScope(qc, categoryScopeKeys, categoryPresenceKeys)) continue;
       qc._elections = { externalId: allElectionExtIds };
     }
   }
@@ -259,16 +260,24 @@ function attachSentinels(output: Record<string, Array<Record<string, unknown>>>)
 /**
  * Does this row already declare its own scoping under any of `keys`?
  *
- * `keys` is a `LINK_SENTINELS` rule's own key list (see `attachSentinels`), not a hand-written argument list — the rest signature it used to have made it too easy to pass a set that had drifted from the resolver's.
+ * `keys` is derived from a `LINK_SENTINELS` rule's own key list (see `attachSentinels`), so it cannot drift from the resolver's.
+ *
+ * A key in `presenceKeys` declares scope by its presence, `[]` included. Any other key declares scope only when it names at least one reference, so an empty join list, bare or sentinel, still gets the fanout.
  *
  * @param row - The generated row.
  * @param keys - The rule's key forms.
- * @returns `true` when one key carries a non-empty declaration.
+ * @param presenceKeys - The keys whose presence alone is declared scope.
+ * @returns `true` when one key declares scope.
  */
-function hasDeclaredScope(row: Record<string, unknown>, keys: ReadonlyArray<string>): boolean {
+function hasDeclaredScope(
+  row: Record<string, unknown>,
+  keys: ReadonlyArray<string>,
+  presenceKeys: ReadonlyArray<string> = []
+): boolean {
   return keys.some((k) => {
     const v = row[k];
     if (v == null) return false;
+    if (presenceKeys.includes(k)) return true;
     if (Array.isArray(v)) return v.length > 0;
     if (typeof v === 'object') {
       const anyV = v as { externalId?: Array<string>; external_id?: Array<string> };

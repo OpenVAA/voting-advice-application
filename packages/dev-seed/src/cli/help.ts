@@ -13,7 +13,9 @@ Seeds the active local Supabase with template-driven synthetic data
 
 Options:
   -t, --template <name-or-path>    Template to apply. Built-in names resolve first;
-                                    paths ending in .ts/.js/.json load from filesystem.
+                                    paths ending in .ts/.js/.json/.csv load from filesystem;
+                                    a question interchange file (.json or .csv)
+                                    seeds exactly its categories and questions.
                                     [default: default]
       --seed <integer>              Override template.seed for deterministic RNG.
       --external-id-prefix <str>    Override generator's external_id prefix
@@ -30,8 +32,8 @@ Options:
                                     invocation; requires --project-id. Without
                                     it the service-role client only accepts
                                     localhost, 127.0.0.0/8, [::1],
-                                    host.docker.internal, kong and
-                                    supabase_kong_<project>.
+                                    host.docker.internal, supabase.localhost,
+                                    kong and supabase_kong_<project>.
       --confirm-ref <ref>           Required to seed the load or load-served
                                     template into a non-local host: the URL
                                     must be https://<ref>.supabase.co and <ref>

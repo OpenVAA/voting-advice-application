@@ -3,6 +3,14 @@
     "targetLanguage": {
       "label": "Kohdekieli",
       "help": "Kieli, jolla sisältö luodaan. Kysymykset käsitellään ja tulokset tallennetaan tällä kielellä."
+    },
+    "generate": {
+      "questionScope": "Kysymysten valinta",
+      "loadingQuestionsFailed": "Vaalin kysymyksiä ei voitu ladata. Yritä uudelleen lataamalla sivu uudelleen.",
+      "reasons": {
+        "noElection": "Valitse ensin vaalit.",
+        "noQuestions": "Valitse vähintään yksi kysymys."
+      }
     }
   }
 }

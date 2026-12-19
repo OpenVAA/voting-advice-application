@@ -20,6 +20,7 @@ import { error, fail } from '@sveltejs/kit';
 import { mergeLocalizedField } from '#lib/admin/contestants/localizedField.ts';
 import { isAcceptedImage } from '#lib/admin/imageUpload.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
+import { t } from '#lib/i18n/index.ts';
 import { match as isServedEntityType } from '#lib/routes/matchers/servedEntityType.ts';
 import { badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
 import { versionOf } from '#lib/server/admin/formFields.ts';
@@ -73,7 +74,7 @@ export async function load({ fetch, locals, params, parent }) {
     writer.callerMayOnProject('nomination.confirm')
   ]);
   if (entity.type === 'not-found' || (account.type === 'refused' && account.reason === 'not-found'))
-    error(404, 'Not found');
+    error(404, t('error.404'));
   if (entity.type !== 'success' || account.type !== 'success') {
     log.error(`${LOG_PREFIX} The contestant could not be read.`, { entity: entity.type, account: account.type });
     return { contestant: null, failed: true as const };
@@ -323,7 +324,7 @@ function refused(reason: ContestantPageRefusal) {
 
 /** The entity type param, which the route's matcher has already admitted. */
 function entityTypeOf(param: string): ServedEntityType {
-  if (!isServedEntityType(param)) error(404, 'Not found');
+  if (!isServedEntityType(param)) error(404, t('error.404'));
   return param;
 }
 

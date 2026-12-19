@@ -245,20 +245,10 @@ describe.skipIf(!hasSupabase)('default template integration (DX-03)', () => {
     // Elapsed is reported for the record and deliberately NOT asserted on. The log line is the whole of the wall-clock treatment now: a number a human can watch drift, never a condition the suite passes or fails on.
     console.info(`[NF-01] seed step elapsed: ${elapsedMs} ms (observability only — not asserted)`);
 
-    // 1a. Row writes stay BATCHED: three fixed passes (bulk_import →
-    //     importAnswers → linkQuestionScopes) no matter how many rows the template
-    //     produced. Splitting a pass per-table or per-row fails here.
+    // 1a. Row writes stay BATCHED: two fixed passes (bulk_import →
+    //     importAnswers) no matter how many rows the template produced. The constituency join tables and the question scopes cost nothing beyond them: `bulk_import` writes both from the items' link keys. Splitting a pass per-table or per-row fails here.
     expect(ops.bulkImport).toBe(1);
     expect(ops.importAnswers).toBe(1);
-    expect(ops.linkQuestionScopes).toBe(1);
-
-    // 1a-ii. The link pass's OWN round-trips, newly visible at this boundary.
-    //     `linkQuestionScopes` is a pure planner (`planLinks`, no I/O) plus two prototype helpers, so calls a monolithic version would make INSIDE itself are counted here by name. They are budgeted rather than allow-listed, because every one of them is a function of the template alone. The constituency join tables cost the link pass nothing: `bulk_import` writes them in Pass 1.
-    //       - one `updateJsonbRefs` per JSONB plan entry (one per scoped question_category — the default template scopes every one);
-    //       - one `resolveExternalId` per external_id actually looked up: one per category→election reference.
-    //     An N+1 introduced into the link pass now fails HERE, at the pass that owns it, instead of hiding inside a single `linkQuestionScopes` tick.
-    expect(ops.updateJsonbRefs).toBe(rows.question_categories.length);
-    expect(ops.resolveExternalId).toBe(rows.question_categories.length);
 
     // 1b. Portraits cost exactly ONE candidate lookup for the whole run, plus
     //     TWO round-trips per candidate (upload the object, write the image JSONB). An N+1 lookup, or a third per-candidate call, fails here — and this is the term that dominates the wall clock, so a real performance regression lands precisely on this assertion.
@@ -466,10 +456,6 @@ describe.skipIf(!hasSupabase)('default template integration (DX-03)', () => {
 const BUDGETED_WRITE_OPS = new Set([
   'bulkImport',
   'importAnswers',
-  'linkQuestionScopes',
-  // The link pass's two I/O helpers. Each carries its own explicit count assertion in 1a-ii above — present here because they are budgeted, not because they are exempt.
-  'resolveExternalId',
-  'updateJsonbRefs',
   'selectQuestionExternalIds',
   'selectCandidatesForPortraitUpload',
   'uploadPortrait',

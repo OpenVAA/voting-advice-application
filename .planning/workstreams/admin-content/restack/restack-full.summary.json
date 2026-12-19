@@ -1,0 +1,1281 @@
+{
+  "runDir": "tests/e2e-runs/restack-full",
+  "void": null,
+  "failedBeforeGap": null,
+  "wrapperExit": 0,
+  "identityProvider": {
+    "prepare": "prepare: ok",
+    "restore": "restore: ok"
+  },
+  "counts": {
+    "total": 1044,
+    "passed": 1044,
+    "failed": 0,
+    "flaky": 0,
+    "skipped": 0,
+    "didNotRun": 0
+  },
+  "playwrightStats": {
+    "expected": 1044,
+    "unexpected": 0,
+    "flaky": 0,
+    "skipped": 0,
+    "durationMs": 3255653.7739999997,
+    "startTime": "2026-12-13T21:30:57.203Z"
+  },
+  "wallClockMs": 3255654,
+  "wallClockHuman": "54.3 min",
+  "byProject": {
+    "a11y-smoke": {
+      "total": 26,
+      "passed": 26,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 451625
+    },
+    "admin-a11y-scan": {
+      "total": 14,
+      "passed": 14,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 103938
+    },
+    "admin-access": {
+      "total": 17,
+      "passed": 17,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 83571
+    },
+    "admin-account-flows": {
+      "total": 25,
+      "passed": 25,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 188155
+    },
+    "admin-contestants": {
+      "total": 47,
+      "passed": 47,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 463084
+    },
+    "admin-nomination-review": {
+      "total": 47,
+      "passed": 47,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 436501
+    },
+    "auth-service-contract": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 240
+    },
+    "auth-setup": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 12304
+    },
+    "bank-auth": {
+      "total": 14,
+      "passed": 14,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 1667
+    },
+    "candidate-mail": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 9753
+    },
+    "client-error-reporting": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 19219
+    },
+    "cold-entry-dataroot": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 15315
+    },
+    "cold-entry-dataroot-contestant": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 3913
+    },
+    "contestant-a11y-scan": {
+      "total": 46,
+      "passed": 46,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 246421
+    },
+    "contestant-code-registration": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 41135
+    },
+    "contestant-email-registration": {
+      "total": 17,
+      "passed": 17,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 120129
+    },
+    "contestant-entity-selection": {
+      "total": 48,
+      "passed": 48,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 314759
+    },
+    "contestant-entry-phone": {
+      "total": 67,
+      "passed": 67,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 201221
+    },
+    "contestant-entry-scan": {
+      "total": 45,
+      "passed": 45,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 182157
+    },
+    "contestant-identity-provider": {
+      "total": 48,
+      "passed": 48,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 298607
+    },
+    "contestant-journey": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 176226
+    },
+    "contestant-password-recovery": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 56234
+    },
+    "contestant-terms-gate-phone": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 7894
+    },
+    "data-setup-admin-auth": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 2633
+    },
+    "data-setup-base": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 2351
+    },
+    "data-setup-contestant-journey": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 101
+    },
+    "data-setup-entity-selection": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 7531
+    },
+    "data-setup-identity-provider": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 214
+    },
+    "data-setup-passwordless-session": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 4576
+    },
+    "data-setup-perm-1e1cg1co": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 881
+    },
+    "data-setup-perm-2e-asymmetric": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 384
+    },
+    "data-setup-perm-2e-shared": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 359
+    },
+    "data-setup-perm-access-disable": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 414
+    },
+    "data-setup-perm-analytics-tracking": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 315
+    },
+    "data-setup-perm-answers-locked": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 1734
+    },
+    "data-setup-perm-candidate-editing": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 5024
+    },
+    "data-setup-perm-closed-project": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 309
+    },
+    "data-setup-perm-contestant-nominations": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 9161
+    },
+    "data-setup-perm-disable-allow-open": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 1814
+    },
+    "data-setup-perm-disable-election-1co": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 416
+    },
+    "data-setup-perm-disable-election-2co": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 380
+    },
+    "data-setup-perm-disjoint-1co": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 517
+    },
+    "data-setup-perm-header-show-help": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 234
+    },
+    "data-setup-perm-hide-all-nominations": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 254
+    },
+    "data-setup-perm-hide-category-tags": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 267
+    },
+    "data-setup-perm-hide-election-tags": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 267
+    },
+    "data-setup-perm-hide-hero": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 1645
+    },
+    "data-setup-perm-hide-if-missing-answers": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 295
+    },
+    "data-setup-perm-interactive-info": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 296
+    },
+    "data-setup-perm-localisation-positive": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 279
+    },
+    "data-setup-perm-missing-nominations": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 324
+    },
+    "data-setup-perm-not-located-2e2cg": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 594
+    },
+    "data-setup-perm-org-matching": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 313
+    },
+    "data-setup-perm-organization-editing": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 7690
+    },
+    "data-setup-perm-per-app-notifications": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 359
+    },
+    "data-setup-perm-question-video": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 1683
+    },
+    "data-setup-perm-show-feedback-survey": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 277
+    },
+    "data-setup-perm-startfromcg": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 3163
+    },
+    "data-setup-perm-unnominated-entities": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 6455
+    },
+    "data-teardown-admin-access": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 81
+    },
+    "data-teardown-base": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 183
+    },
+    "data-teardown-contestant-journey": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 91
+    },
+    "data-teardown-entity-selection": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 158
+    },
+    "data-teardown-identity-provider": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 1823
+    },
+    "data-teardown-passwordless-session": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 81
+    },
+    "data-teardown-perm-1e1cg1co": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 125
+    },
+    "data-teardown-perm-2e-asymmetric": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 152
+    },
+    "data-teardown-perm-2e-shared": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 157
+    },
+    "data-teardown-perm-access-disable": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 144
+    },
+    "data-teardown-perm-analytics-tracking": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 231
+    },
+    "data-teardown-perm-answers-locked": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 167
+    },
+    "data-teardown-perm-candidate-editing": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 244
+    },
+    "data-teardown-perm-closed-project": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 224
+    },
+    "data-teardown-perm-contestant-nominations": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 275
+    },
+    "data-teardown-perm-disable-allow-open": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 151
+    },
+    "data-teardown-perm-disable-election-1co": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 130
+    },
+    "data-teardown-perm-disable-election-2co": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 152
+    },
+    "data-teardown-perm-disjoint-1co": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 128
+    },
+    "data-teardown-perm-header-show-help": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 137
+    },
+    "data-teardown-perm-hide-all-nominations": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 146
+    },
+    "data-teardown-perm-hide-category-tags": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 127
+    },
+    "data-teardown-perm-hide-election-tags": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 128
+    },
+    "data-teardown-perm-hide-hero": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 168
+    },
+    "data-teardown-perm-hide-if-missing-answers": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 147
+    },
+    "data-teardown-perm-interactive-info": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 150
+    },
+    "data-teardown-perm-localisation-positive": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 187
+    },
+    "data-teardown-perm-missing-nominations": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 135
+    },
+    "data-teardown-perm-not-located-2e2cg": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 128
+    },
+    "data-teardown-perm-org-matching": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 150
+    },
+    "data-teardown-perm-organization-editing": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 237
+    },
+    "data-teardown-perm-per-app-notifications": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 166
+    },
+    "data-teardown-perm-question-video": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 160
+    },
+    "data-teardown-perm-show-feedback-survey": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 156
+    },
+    "data-teardown-perm-startfromcg": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 154
+    },
+    "data-teardown-perm-unnominated-entities": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 221
+    },
+    "eperm07-term-trigger": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 9242
+    },
+    "invitation-contract": {
+      "total": 16,
+      "passed": 16,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 5113
+    },
+    "invitation-landing": {
+      "total": 8,
+      "passed": 8,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 42431
+    },
+    "performance": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 31970
+    },
+    "perm-1e1cg1co": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 2951
+    },
+    "perm-2e-asymmetric": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 3074
+    },
+    "perm-2e-shared": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 5053
+    },
+    "perm-access-disable": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 2224
+    },
+    "perm-answers-locked": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 11259
+    },
+    "perm-candidate-editing": {
+      "total": 37,
+      "passed": 37,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 161260
+    },
+    "perm-closed-project": {
+      "total": 22,
+      "passed": 22,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 41921
+    },
+    "perm-contestant-nominations": {
+      "total": 164,
+      "passed": 164,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 571603
+    },
+    "perm-disable-allow-open": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 10053
+    },
+    "perm-disable-election-1co": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 2926
+    },
+    "perm-disable-election-2co": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 2921
+    },
+    "perm-disjoint-1co": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 5719
+    },
+    "perm-header-show-help": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 1998
+    },
+    "perm-hide-all-nominations": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 280
+    },
+    "perm-hide-category-tags": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 3516
+    },
+    "perm-hide-election-tags": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 6389
+    },
+    "perm-hide-hero": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 2358
+    },
+    "perm-hide-if-missing-answers": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 4733
+    },
+    "perm-interactive-info": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 17157
+    },
+    "perm-localisation-positive": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 25627
+    },
+    "perm-missing-nominations": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 3066
+    },
+    "perm-not-located-2e2cg": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 13389
+    },
+    "perm-org-matching": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 21690
+    },
+    "perm-organization-editing": {
+      "total": 47,
+      "passed": 47,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 187374
+    },
+    "perm-per-app-notifications": {
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 3934
+    },
+    "perm-question-video": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 17535
+    },
+    "perm-show-feedback-survey": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 27496
+    },
+    "perm-startfromcg": {
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 16367
+    },
+    "perm-unnominated-entities": {
+      "total": 76,
+      "passed": 76,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 177440
+    },
+    "storage-cleanup": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 2487
+    },
+    "voter-alliance": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 35591
+    },
+    "voter-dark-mode": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 1302
+    },
+    "voter-journey": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 159955
+    },
+    "voter-journey-mobile": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 37283
+    },
+    "voter-locale-prefix": {
+      "total": 3,
+      "passed": 3,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 5680
+    },
+    "voter-nominations": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 3436
+    },
+    "voter-pageview-only": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 11646
+    },
+    "voter-portrait-cache": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 40710
+    },
+    "voter-prefs-tracking": {
+      "total": 26,
+      "passed": 26,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 136786
+    },
+    "voter-results-redraw": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0,
+      "flaky": 0,
+      "skipped": 0,
+      "didNotRun": 0,
+      "durationMs": 187890
+    }
+  }
+}

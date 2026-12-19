@@ -44,6 +44,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 import { expect, test as base } from '@playwright/test';
+import { kitDismissButton, kitSaveRow } from './adminKit.fixture';
 import { createAdminLoginPage } from './adminLoginPage.fixture';
 import { createNominationsPanel } from './adminNominationsPanel.fixture';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
@@ -636,9 +637,14 @@ export function createAdminContestantPage(page: Page) {
       return page.getByTestId(PAGE_TEST_IDS.openInContestantApp);
     },
 
-    /** The status line that announces the latest result. */
+    /** The banner at the top of the page that shows the latest result of every action but a fields save. */
     status(): Locator {
       return status;
+    },
+
+    /** The page's always-mounted live region, which announces the latest result of every action. */
+    announcer(): Locator {
+      return page.getByTestId(PAGE_TEST_IDS.announcer);
     },
 
     /** An input of the fields form: a person name, or one locale of a localized name. Another locale's input than the displayed one exists only once its translations are open. */
@@ -661,6 +667,26 @@ export function createAdminContestantPage(page: Page) {
     /** Press the fields form's save button. */
     async saveFields(): Promise<void> {
       await page.getByTestId(PAGE_TEST_IDS.fieldsSave).click();
+    },
+
+    /** The fields form's save row, which holds Save and the messages above it. */
+    fieldsRow(): Locator {
+      return kitSaveRow(page.getByTestId(PAGE_TEST_IDS.fieldsForm));
+    },
+
+    /** The fields form's Save button. */
+    fieldsSaveButton(): Locator {
+      return page.getByTestId(PAGE_TEST_IDS.fieldsSave);
+    },
+
+    /** The latest result of a fields save, shown above the fields' Save. */
+    fieldsStatus(): Locator {
+      return page.getByTestId(PAGE_TEST_IDS.fieldsStatus);
+    },
+
+    /** The Dismiss message button of the latest result of a fields save. */
+    fieldsStatusDismiss(): Locator {
+      return kitDismissButton(page, PAGE_TEST_IDS.fieldsStatus);
     },
 
     /** The message the fields form shows after a save over a newer row. */

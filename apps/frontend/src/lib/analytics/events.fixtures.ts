@@ -24,6 +24,18 @@ export const VALID_EVENTS = {
       duration: 12_300
     }
   },
+  adminQuestions_exported: {
+    name: 'adminQuestions_exported',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { format: 'xlsx' }
+  },
+  adminQuestions_imported: {
+    name: 'adminQuestions_imported',
+    ago: 200,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { created: 3, updated: 12 }
+  },
   answer: {
     name: 'answer',
     ago: 1_500,

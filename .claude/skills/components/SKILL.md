@@ -105,7 +105,7 @@ The split is a dependency rule, not a filing convention: a base component that r
      A ranking is shown read-only by `RankingDisplay` (an ordered list and the unranked choices) and
      compared by `RankingCompare` (the entity's and the voter's rankings as a captioned table), both
      base components over `options` and `Array<Id>`, with their accessibility checked in jsdom through
-     `lib/testing/axe.ts`.
+     `apps/frontend/src/lib/testing/axe.ts`.
    - **A label that holds text of any length wraps.** DaisyUI's `label` class forbids a line break,
      and a label that cannot wrap makes its container, and so the page, wider than a phone viewport
      (WCAG 1.4.10); where the container is centred, the control at the label's start is pushed beyond
@@ -148,16 +148,19 @@ The split is a dependency rule, not a filing convention: a base component that r
      `disabled` (and not `loading`) it renders a `<button>` with `aria-disabled="true"`, described by
      the sentence, that swallows every press, a form's submission included, and calls
      `onDisabledPress`, which moves focus to the field to fix. Playwright's `toBeDisabled()` still
-     holds. Keep the plain `disabled` for in-flight states. A field whose `Input` refuses an entry
+     holds. In place of the id (the types allow one or the other), `disabledReason` takes the sentence
+     itself: a hidden copy describes the button and a DaisyUI `tooltip` shows it on hover and keyboard
+     focus, never on touch, so a reason a phone user must read stays on the page. Keep the plain
+     `disabled` for in-flight states. A field whose `Input` refuses an entry
      (`QuestionInput`'s bindable `error`, `EntityProfileFields`' `color.onErrorChange`) blocks its
      page's save this way, so the refused entry is never dropped unsaid.
    - **A destructive action on one item among several confirms inline.**
-     `ButtonWithConfirmation` takes `confirmationType: 'dialog' | 'inline'` (default `'dialog'`) and a
-     bindable `open`. Inline, the button is replaced by a warning asking `modalTitle` with Confirm
-     (focused on open, described by the question, loading while `onConfirm`'s promise is pending) and
-     Cancel (disabled while pending, returns focus to the button); a `data-testid` on the button yields
-     `-prompt`, `-confirm` and `-cancel`. An action on the page or the whole of its data keeps the
-     modal. The nominations view's delete is the inline user.
+     `ButtonWithConfirmation` confirms inline only, with a bindable `open`: the button is replaced by a
+     warning asking `modalTitle` with Confirm (focused on open, described by the question, loading while
+     `onConfirm`'s promise is pending) and Cancel (disabled while pending, returns focus to the button);
+     a `data-testid` on the button yields `-prompt`, `-confirm` and `-cancel`. An action on the page or
+     the whole of its data confirms in the Admin kit's `ConfirmDialog`. The nominations view's delete
+     and the Admin App's row actions are its users.
 
 7. **Accepted Svelte compiler warnings are annotated, never silently tolerated.** Use
    `// svelte-warning: accepted — <one-sentence-rationale>` immediately above the offending line.
@@ -219,7 +222,8 @@ App, so neither app grows a second copy:
   (`AdminTableSelection<TRow>`), held by the caller: `selected` ids (which may include other pages'
   rows), a labelled native checkbox per row, a page select-all with `indeterminate` and disabled on an
   empty page, and `onChange(nextSet)`; an optional `isSelectable(row)` leaves a row with no checkbox
-  and out of the select-all, which counts and toggles only the selectable rows. The contestant list (`ContestantTable`) and the Pending tasks
+  and out of the select-all, which counts and toggles only the selectable rows. `pagination` renders the kit's `Pagination` below it, and the
+  `empty` snippet replaces the body when `rows` is empty. The contestant list (`ContestantTable`) and the Pending tasks
   queue both render through it; a new admin list does too, rather than writing `<table>`.
 - **`EntityProfileFields`** (`#lib/dynamic-components/entityProfileFields`): a candidate's or
   organization's name, image and colour fields, prop-driven, reading **no** context (its test mocks
@@ -254,6 +258,19 @@ App, so neither app grows a second copy:
   failure). `parentNoticeOf(notices, nominationId)` (`#lib/contestant/nominations`, `parentNotice.ts`)
   picks a nomination's newest parent notice, and `parentNoticeSentence` its message key and values
   for the nominations page's card.
+
+## Admin kit
+
+The Admin App's own kit (`apps/frontend/src/lib/admin/components/`), what each kit component replaces,
+the decision not to adopt `bits-ui` and the bundle and CSS baseline it was made against are in
+[admin-kit.md](admin-kit.md). The delivered kit is `FormField`, `CheckboxGroup`, `LocalizedField`,
+`ErrorSummary`, `AdminDialog`, `ConfirmDialog`, `StatusBanner` (success and error banners
+dismissible), `EmptyState`, `AdminTable`, `Pagination`, the page frame `AdminPage` and the sticky save
+row `FormActions`; `admin-kit.md` gives each one's import path and props and the rules the markup guard,
+the `admin-a11y-scan` project and the page, save-row and message-placement conventions hold them to. Read it before adding an Admin control or any UI library.
+It also lists the question-management components (`apps/frontend/src/lib/admin/questions/components/`
+and `apps/frontend/src/lib/admin/questions/import/components/`) with the error-summary id-base convention and the import and
+export dialogs' `postAction` + `deserialize` pattern.
 
 ## The component listing — linked, never copied
 
@@ -312,3 +329,10 @@ Re-measured on this date: convention 1's 122 `$props()` files and 122 `*.type.ts
 **Reviewed 2026-12-06.** The audit reported `DRIFT 1 commits, 1 files` since `2b1729e37`: `849b8e038`
 narrows the `onNavigate` mock of `LogoutButton.svelte.test.ts` in the dynamic library to a callback with
 no argument. It is a test-only change: no component, convention or count in this skill moves.
+
+**Reviewed 2026-12-17** (Admin UAT gap closure). Re-checked the Admin kit section and `admin-kit.md`
+against `apps/frontend/src/lib/admin/components/`: `AdminPage` and `FormActions` added to the kit
+list and table; `StatusBanner`'s `dismissible`, `dismissKey`, `onDismiss`, `focusAfterDismiss` and
+`messageId`; `AdminDialog`'s column layout and `boxClass`; the rules for `AdminPage`, the save row, where
+messages go and language names in the UI locale. The markup guard's seven exempt kit directories are
+unchanged. No count in this file or in `context-reactivity.md` moved.

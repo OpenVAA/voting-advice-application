@@ -4,6 +4,7 @@ import {
   ensureArray,
   ensureUnique,
   isMissingValue,
+  MULTIPLE_CHOICE_QUESTION_TYPE,
   removeDuplicates
 } from '../../../internal';
 import type {
@@ -162,11 +163,11 @@ export function getEffectiveSelectionBounds(
 }
 
 /**
- * The rules `assertValidSelectionBounds` checks the bounds against, beyond those it always applies.
+ * The rules `selectionBoundsIssues` checks the bounds against, beyond those it always applies.
  */
 export interface SelectionBoundsRules {
   /**
-   * The prefix of the error message, naming whose bounds these are. @defaultValue 'Selection bounds'
+   * The prefix of the error message `assertValidSelectionBounds` throws, naming whose bounds these are. @defaultValue 'Selection bounds'
    */
   context?: string;
   /**
@@ -174,9 +175,58 @@ export interface SelectionBoundsRules {
    */
   choiceCount?: number;
   /**
-   * The least valid set `minSelections`. @defaultValue 1
+   * The least valid set `minSelections`. @defaultValue `LOWEST_SELECTIONS`
    */
   lowestMinSelections?: number;
+}
+
+/**
+ * The least valid set `maxSelections`, and the least valid set `minSelections` unless `SelectionBoundsRules.lowestMinSelections` says otherwise.
+ */
+export const LOWEST_SELECTIONS = 1;
+
+/**
+ * The rules the bounds of a multiple-choice question type are checked against: a categorical question admits a set `minSelections` of 0 and clamps a bound above the choice count, a ranking refuses a bound above the choice count.
+ * @param type - The multiple-choice question type.
+ * @param choiceCount - The number of the question's choices.
+ */
+export function selectionBoundsRulesFor(type: MultipleChoiceQuestionType, choiceCount: number): SelectionBoundsRules {
+  return type === MULTIPLE_CHOICE_QUESTION_TYPE.PreferenceOrder ? { choiceCount } : { lowestMinSelections: 0 };
+}
+
+/**
+ * One reason the selection bounds set in the data are invalid, on the bound it concerns. `minAboveMax` is on `minSelections`.
+ */
+export interface SelectionBoundsIssue {
+  code: 'notInteger' | 'belowLowest' | 'aboveChoiceCount' | 'minAboveMax';
+  key: 'minSelections' | 'maxSelections';
+}
+
+/**
+ * The reasons the bounds on the number of choices a valid answer selects, as set in the data, are invalid. An absent bound is not checked.
+ * @param minSelections - The optional least number of selected choices.
+ * @param maxSelections - The optional most number of selected choices.
+ * @param rules - The `SelectionBoundsRules` beyond those always applied.
+ * @returns For each set bound, `notInteger` if it is not an integer, else `belowLowest` if it is below its lowest (`lowestMinSelections` for `minSelections`, `LOWEST_SELECTIONS` for `maxSelections`), else `aboveChoiceCount` if `choiceCount` is given and it exceeds it; and when both bounds are set and neither has an issue, `minAboveMax` if `minSelections` exceeds `maxSelections`. Empty when the bounds are valid.
+ */
+export function selectionBoundsIssues(
+  minSelections?: number | null,
+  maxSelections?: number | null,
+  { choiceCount, lowestMinSelections = LOWEST_SELECTIONS }: SelectionBoundsRules = {}
+): Array<SelectionBoundsIssue> {
+  const issues: Array<SelectionBoundsIssue> = [];
+  for (const [key, bound, lowest] of [
+    ['minSelections', minSelections, lowestMinSelections],
+    ['maxSelections', maxSelections, LOWEST_SELECTIONS]
+  ] as const) {
+    if (bound == null) continue;
+    if (!Number.isInteger(bound)) issues.push({ code: 'notInteger', key });
+    else if (bound < lowest) issues.push({ code: 'belowLowest', key });
+    else if (choiceCount != null && bound > choiceCount) issues.push({ code: 'aboveChoiceCount', key });
+  }
+  if (!issues.length && minSelections != null && maxSelections != null && minSelections > maxSelections)
+    issues.push({ code: 'minAboveMax', key: 'minSelections' });
+  return issues;
 }
 
 /**
@@ -184,27 +234,25 @@ export interface SelectionBoundsRules {
  * @param minSelections - The optional least number of selected choices.
  * @param maxSelections - The optional most number of selected choices.
  * @param rules - The `SelectionBoundsRules` beyond those always applied.
- * @throws `DataProvisionError` if a set bound is not an integer, if `minSelections` is below `lowestMinSelections` or `maxSelections` below 1, if `minSelections` exceeds `maxSelections`, or if `choiceCount` is given and a set bound exceeds it.
+ * @throws `DataProvisionError` on the first issue `selectionBoundsIssues` finds.
  */
 export function assertValidSelectionBounds(
   minSelections?: number | null,
   maxSelections?: number | null,
-  { context = 'Selection bounds', choiceCount, lowestMinSelections = 1 }: SelectionBoundsRules = {}
+  rules: SelectionBoundsRules = {}
 ): void {
-  for (const [name, bound, lowest] of [
-    ['minSelections', minSelections, lowestMinSelections],
-    ['maxSelections', maxSelections, 1]
-  ] as const) {
-    if (bound == null) continue;
-    if (!Number.isInteger(bound) || bound < lowest)
-      throw new DataProvisionError(`${context}: ${name} must be an integer of at least ${lowest}, got ${bound}.`);
-    if (choiceCount != null && bound > choiceCount)
-      throw new DataProvisionError(`${context}: ${name} (${bound}) exceeds the number of choices (${choiceCount}).`);
-  }
-  if (minSelections != null && maxSelections != null && minSelections > maxSelections)
-    throw new DataProvisionError(
-      `${context}: minSelections (${minSelections}) exceeds maxSelections (${maxSelections}).`
-    );
+  const [issue] = selectionBoundsIssues(minSelections, maxSelections, rules);
+  if (!issue) return;
+  const { context = 'Selection bounds', choiceCount, lowestMinSelections = LOWEST_SELECTIONS } = rules;
+  const bound = issue.key === 'minSelections' ? minSelections : maxSelections;
+  const lowest = issue.key === 'minSelections' ? lowestMinSelections : LOWEST_SELECTIONS;
+  const message = {
+    notInteger: `${issue.key} must be an integer of at least ${lowest}, got ${bound}.`,
+    belowLowest: `${issue.key} must be an integer of at least ${lowest}, got ${bound}.`,
+    aboveChoiceCount: `${issue.key} (${bound}) exceeds the number of choices (${choiceCount}).`,
+    minAboveMax: `minSelections (${minSelections}) exceeds maxSelections (${maxSelections}).`
+  }[issue.code];
+  throw new DataProvisionError(`${context}: ${message}`);
 }
 
 /**

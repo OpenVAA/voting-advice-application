@@ -1,0 +1,116 @@
+Target: local stack (127.0.0.1:54322)
+psql:/home/user/wt-243/apps/supabase/supabase/tests/database/00-helpers.test.sql:14: NOTICE:  extension "pgtap" already exists, skipping
+psql:/home/user/wt-243/apps/supabase/supabase/tests/database/00-helpers.test.sql:275: NOTICE:  function set_test_user(text,uuid,jsonb) does not exist, skipping
+/home/user/wt-243/apps/supabase/supabase/tests/database/00-helpers.test.sql .................... ok
+psql:/home/user/wt-243/apps/supabase/supabase/tests/database/79-question-integrity-guards.test.sql:21: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/wt-243/apps/supabase/supabase/tests/database/79-question-integrity-guards.test.sql .. 
+# Failed test 1: "GUARD: multiple_choice_selection_fits agrees with the data model's effective selection bounds"
+#         have: {NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL}
+#         want: {f,t,t,t,t,t,f,t,t,f,f,f}
+# Failed test 2: "GUARD: lowering maxSelections below a stored candidate answer that fitted is refused with OV012"
+#       caught: no exception
+#       wanted: OV012
+# Failed test 3: "GUARD: the maxSelections refusal names the candidate and the reason"
+#     no exception thrown
+# Failed test 4: "GUARD: raising minSelections above a stored organization answer that fitted is refused with OV012"
+#       caught: no exception
+#       wanted: OV012
+# Failed test 5: "GUARD: the minSelections refusal names the organization and the reason"
+#     no exception thrown
+# Failed test 6: "GUARD: loosening maxSelections is accepted, and tightening it again past a stored answer is refused"
+#         have: {00000,00000}
+#         want: {00000,OV012}
+# Failed test 7: "GUARD: a tightening that breaks only answers already outside the old bounds is accepted"
+#         have: {00000,00000}
+#         want: {00000,OV012}
+# Failed test 8: "GUARD: a stored empty-array answer never refuses a tightening"
+#         have: {00000,00000}
+#         want: {00000,OV012}
+# Failed test 9: "GUARD: removing a choice a stored answer selects is refused with OV012"
+#       caught: P0001: Cannot change question eeeeeeee-eeee-eeee-eeee-000000007905 type, choices or bounds: existing answer for candidate dddddddd-dddd-dddd-dddd-000000000005 would be invalid: Answer choice ID "c3" not in valid choices
+#       wanted: OV012
+# Failed test 10: "GUARD: lowering a ranking's maxSelections below a stored ranking is refused with OV012"
+#       caught: P0001: Cannot change question eeeeeeee-eeee-eeee-eeee-000000007907 type, choices or bounds: existing answer for candidate dddddddd-dddd-dddd-dddd-000000000005 would be invalid: Ranking answer ranks more choices than the question allows
+#       wanted: OV012
+# Failed test 11: "GUARD: an admin's insert of a question naming another project's category is refused"
+#       caught: no exception
+#       wanted: 23514
+# Failed test 12: "GUARD: an admin's update moving a question to another project's category is refused"
+#       caught: no exception
+#       wanted: 23514
+# Failed test 13: "GUARD: an admin can neither move a question to another project nor insert one naming another project's category"
+#         have: {true,00000}
+#         want: {true,23514}
+# Failed test 14: "GUARD: an admin's insert and update naming a category of the question's own project are accepted"
+#         have: {00000,00000,00000}
+#         want: {00000,00000,23514}
+# Failed test 15: "GUARD: the service role's insert of a question naming another project's category is refused"
+#       caught: no exception
+#       wanted: 23514
+# Failed test 16: "GUARD: the service role's move of a question to another project than its category's is refused"
+#       caught: no exception
+#       wanted: 23514
+# Failed test 17: "GUARD: the service role's insert naming a category of the question's own project is accepted"
+#         have: {00000,00000}
+#         want: {00000,23514}
+# Failed test 18: "GUARD: bulk_import refuses a category external id only another project holds, and a bare UUID of another project's category"
+#         have: {"External reference not found: external_id \"guard_cat_b_only\" in table \"question_categories\"",00000}
+#         want: {"External reference not found: external_id \"guard_cat_b_only\" in table \"question_categories\"",23514}
+# Failed test 19: "GUARD: bulk_import resolves an external id both projects hold to the item's own project's category"
+#         have: {00000,eeeeeeee-eeee-eeee-eeee-000000007901,00000}
+#         want: {00000,eeeeeeee-eeee-eeee-eeee-000000007901,23514}
+# Failed test 20: "GUARD: moving a category that holds questions to another project is refused"
+#       caught: 23505: duplicate key value violates unique constraint "idx_question_categories_external_id"
+#       wanted: 23514
+# Failed test 21: "GUARD: moving a category that holds no question is accepted"
+#         have: {00000,00000}
+#         want: {00000,23514}
+# Failed test 22: "GUARD: validate_question_category_project is not executable by authenticated"
+# Failed test 23: "GUARD: admin_question_answer_counts answers admin_a each question's candidate and organization counts, drafts included"
+#         have: NULL
+#         want: {"eeeeeeee-eeee-eeee-eeee-000000007905": [2, 1], "eeeeeeee-eeee-eeee-eeee-000000007906": [1, 1], "eeeeeeee-eeee-eeee-eeee-000000007907": [1, 0], "eeeeeeee-eeee-eeee-eeee-000000007908": [2, 1], "eeeeeeee-eeee-eeee-eeee-000000007909": [0, 0]}
+# Failed test 24: "GUARD: admin_question_answer_counts answers a project editor the same counts"
+#         have: NULL
+#         want: {"eeeeeeee-eeee-eeee-eeee-000000007905": [2, 1], "eeeeeeee-eeee-eeee-eeee-000000007906": [1, 1], "eeeeeeee-eeee-eeee-eeee-000000007907": [1, 0], "eeeeeeee-eeee-eeee-eeee-000000007908": [2, 1], "eeeeeeee-eeee-eeee-eeee-000000007909": [0, 0]}
+# Failed test 25: "GUARD: admin_question_answer_counts answers candidate_a no row"
+#         have: NULL
+#         want: {}
+# Failed test 26: "GUARD: admin_question_answer_counts answers another project's admin no row"
+#         have: NULL
+#         want: {}
+# Failed test 27: "GUARD: admin_question_answer_counts is not executable by anon"
+# Failed test 28: "GUARD: admin_question_answer_counts is executable by authenticated"
+# Failed test 29: "GUARD: a question update naming a stale version is refused with OV007"
+#       caught: no exception
+#       wanted: OV007
+# Failed test 30: "GUARD: a category update naming a stale version is refused with OV007"
+#       caught: no exception
+#       wanted: OV007
+# Failed test 31: "GUARD: a question update naming the stored version is accepted and stores a newer one"
+#         have: {00000,00000,NULL}
+#         want: {OV007,00000,true}
+# Failed test 32: "GUARD: a category update naming the stored version is accepted"
+#         have: {00000,00000}
+#         want: {OV007,00000}
+# Failed test 33: "GUARD: a question update that does not name the version is not checked"
+#         have: {00000,00000}
+#         want: {00000,OV007}
+# Failed test 34: "GUARD: a question update naming a NULL version is refused"
+#       caught: no exception
+#       wanted: 22023
+# Failed test 35: "GUARD: merge_question_custom_data is not checked by the version guard"
+#         have: {P0001,00000}
+#         want: {00000,OV007}
+# Failed test 36: "GUARD: a bulk_import re-upsert of a question is not checked by the version guard"
+#         have: {00000,00000}
+#         want: {00000,OV007}
+# Looks like you failed 36 tests of 36
+Failed 36/36 subtests 
+
+Test Summary Report
+-------------------
+/home/user/wt-243/apps/supabase/supabase/tests/database/79-question-integrity-guards.test.sql (Wstat: 0 Tests: 36 Failed: 36)
+  Failed tests:  1-36
+Files=2, Tests=45,  1 wallclock secs ( 0.02 usr  0.02 sys +  0.01 cusr  0.01 csys =  0.06 CPU)
+Result: FAIL
+error running container: exit 1

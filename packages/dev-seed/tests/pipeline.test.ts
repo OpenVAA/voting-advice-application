@@ -140,6 +140,28 @@ describe('runPipeline', () => {
     expect(sentinel.externalId).toEqual(['cg_a', 'cg_b']);
   });
 
+  it('post-topo: an empty constituency_groups join list on an election still gets the full fanout, like the empty sentinel', () => {
+    const out = runPipeline({
+      externalIdPrefix: '',
+      elections: {
+        count: 0,
+        fixed: [
+          { external_id: 'el_bare', constituency_groups: [] },
+          { external_id: 'el_sentinel', _constituencyGroups: { externalId: [] } }
+        ]
+      },
+      constituency_groups: {
+        count: 0,
+        fixed: [{ external_id: 'cg_a' }, { external_id: 'cg_b' }]
+      }
+    });
+
+    for (const id of ['el_bare', 'el_sentinel']) {
+      const el = out.elections.find((e) => e.external_id === id) as Record<string, unknown>;
+      expect((el._constituencyGroups as { externalId: Array<string> }).externalId).toEqual(['cg_a', 'cg_b']);
+    }
+  });
+
   it('post-topo: per-row constituencies declaration on a fixed[] constituency_group overrides full-fanout', () => {
     const out = runPipeline({
       externalIdPrefix: '',
@@ -161,6 +183,35 @@ describe('runPipeline', () => {
 
     const sentinel = cgB._constituencies as { externalId: Array<string> };
     expect(sentinel.externalId).toEqual(['c_a', 'c_b']);
+  });
+
+  it('post-topo: a bare elections link key on a fixed[] category is declared scope, [] included', () => {
+    const out = runPipeline({
+      externalIdPrefix: '',
+      elections: { count: 0, fixed: [{ external_id: 'el_a' }, { external_id: 'el_b' }] },
+      question_categories: {
+        count: 0,
+        fixed: [
+          { external_id: 'qc_scoped', elections: [{ external_id: 'el_a' }] },
+          { external_id: 'qc_all', elections: [] },
+          { external_id: 'qc_none' }
+        ]
+      }
+    });
+    function byId(id: string): Record<string, unknown> {
+      return out.question_categories.find((c) => c.external_id === id) as Record<string, unknown>;
+    }
+
+    // A bare link key is bulk_import's own scope reference: the fanout must not add a second writer of election_ids.
+    expect(byId('qc_scoped')._elections).toBeUndefined();
+    expect(byId('qc_scoped').elections).toEqual([{ external_id: 'el_a' }]);
+
+    // `[]` means every election, later ones included; a fanout would freeze it into today's list.
+    expect(byId('qc_all')._elections).toBeUndefined();
+    expect(byId('qc_all').elections).toEqual([]);
+
+    const sentinel = byId('qc_none')._elections as { externalId: Array<string> };
+    expect(sentinel.externalId).toEqual(['el_a', 'el_b']);
   });
 
   it('topo refinement: questions run before candidates (answersByExternalId populated)', () => {

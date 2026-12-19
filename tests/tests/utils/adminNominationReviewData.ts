@@ -127,6 +127,7 @@ export const EDITOR_LOCALES: Readonly<Record<ReviewCandidateKey, 'en' | 'fi'>> =
 /** The data-testids of the Pending tasks page and the contestant's nominations page that the spec reads. */
 export const QUEUE_TEST_IDS = Object.freeze({
   table: 'admin-pending-tasks-table',
+  scrollRegion: 'admin-pending-tasks-scroll-region',
   row: 'admin-pending-tasks-row',
   subject: 'admin-pending-tasks-cell-subject',
   details: 'admin-pending-tasks-cell-details',
@@ -147,6 +148,7 @@ export const QUEUE_TEST_IDS = Object.freeze({
   result: 'admin-pending-tasks-result',
   resultHeading: 'admin-pending-tasks-result-heading',
   resultRow: 'admin-pending-tasks-result-row',
+  resultDismiss: 'admin-pending-tasks-result-dismiss',
   resolve: 'admin-pending-tasks-row-resolve',
   rowConfirm: 'admin-pending-tasks-row-confirm',
   rowMerge: 'admin-pending-tasks-row-merge',

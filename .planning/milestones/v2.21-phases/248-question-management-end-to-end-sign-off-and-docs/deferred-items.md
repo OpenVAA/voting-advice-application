@@ -1,0 +1,3 @@
+# Phase 248 — deferred items (out of scope, found during execution)
+
+- **248-07 (gates):** `packages/dev-seed/tests/cli/localityGuard.test.ts` — the teardown-CLI cases that are refused before any network (`refuses a remote host by name …`, `refuses a non-local host with no opt-out`, and their siblings) spawn the CLI under `tsx` with vitest's default 5 s timeout, while the file gives the seed-CLI cases 60 s (`SPAWNS_SEED_CLI`) for the same start-up cost. On a loaded 4-CPU host (here: `yarn lint:check` running beside `yarn test:unit`) one of them timed out; alone the suite is green. Fix for the file's owner: give those cases the same bound as `SPAWNS_SEED_CLI`. Not this phase's file; not changed here.

@@ -46,7 +46,9 @@ describe('buildRoute', () => {
 
   it('fills a required param', () => {
     expect(buildRoute({ route: 'Question', locale: 'en', params: { questionId: 'q-1' } })).toBe('/questions/q-1');
-    expect(buildRoute({ route: 'AdminAppJob', locale: 'en', params: { jobId: '42' } })).toBe('/admin/jobs/42');
+    expect(
+      buildRoute({ route: 'AdminAppContestant', locale: 'en', params: { entityType: 'candidate', entityId: '42' } })
+    ).toBe('/admin/contestants/candidate/42');
   });
 
   it('throws on an unfilled required param, naming the route and the param', () => {

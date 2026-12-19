@@ -172,7 +172,7 @@ const setEntityNominations =
 const getNominationParentOptions = vi.fn<(contests: ReadonlyArray<NominationContest>) => Promise<Array<never>>>();
 
 /** The guards the page registered for a navigation away from it. */
-const guards: Array<(navigation: { cancel: () => void }) => void> = [];
+const guards: Array<(navigation: { cancel: () => void; to: { url: URL } }) => void> = [];
 
 const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
   t: (key: string, payload?: Record<string, unknown>) => (payload ? `${key} ${JSON.stringify(payload)}` : key),
@@ -186,7 +186,7 @@ const { context, box } = fakeContestantContext(EMPTY_BOX, (held) => ({
 vi.mock('$app/navigation', () => ({
   goto: (address: string) => goto(address),
   refreshAll: () => refreshAll(),
-  beforeNavigate: (guard: (navigation: { cancel: () => void }) => void) => {
+  beforeNavigate: (guard: (navigation: { cancel: () => void; to: { url: URL } }) => void) => {
     guards.push(guard);
   }
 }));
@@ -1364,11 +1364,14 @@ describe('leaving with changes that are not saved', () => {
     constituencies: ['region-1']
   };
 
+  /** Where the navigations away lead. */
+  const AWAY = new URL('/away', window.location.href);
+
   /** Run the page's navigation guards as a navigation away does, with the user's answer standing by, and say whether the user was asked and whether the navigation was cancelled. */
   function tryToLeave(answer: boolean): { asked: number; cancelled: boolean } {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(answer);
     const cancel = vi.fn();
-    for (const guard of guards) guard({ cancel });
+    for (const guard of guards) guard({ cancel, to: { url: AWAY } });
     const asked = confirm.mock.calls.length;
     confirm.mockRestore();
     return { asked, cancelled: cancel.mock.calls.length > 0 };
@@ -1381,14 +1384,15 @@ describe('leaving with changes that are not saved', () => {
     expect(tryToLeave(false)).toEqual({ asked: 0, cancelled: false });
   });
 
-  it('asks while a field differs from what is stored, cancels the navigation on "stay" and lets it through on "leave"', async () => {
+  it('asks while a field differs from what is stored, cancels the navigation on "stay" and follows it on "leave"', async () => {
     const root = await render(STORED);
     const symbol = one<HTMLInputElement>(cardsOf(root)[1], SYMBOL);
     commit(symbol, '22');
 
     expect(tryToLeave(false)).toEqual({ asked: 1, cancelled: true });
     expect(symbol.value).toBe('22');
-    expect(tryToLeave(true)).toEqual({ asked: 1, cancelled: false });
+    expect(tryToLeave(true)).toEqual({ asked: 1, cancelled: true });
+    expect(String(goto.mock.calls.at(-1)?.[0])).toBe(AWAY.href);
 
     // The stored value typed back is nothing to ask about.
     commit(symbol, '21');

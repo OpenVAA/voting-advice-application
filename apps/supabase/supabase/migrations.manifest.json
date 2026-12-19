@@ -132,6 +132,26 @@
     {
       "file": "00032_merge_question_custom_data_locale.sql",
       "sha256": "84201adbca3cec9084ca5d0b29dcd62996199e531d8059261bcf57315708a366"
+    },
+    {
+      "file": "00033_question_drafts.sql",
+      "sha256": "9011b7da7d774d60d8c5c837348a622c77e7fef811d61dadad4b2daa969494ca"
+    },
+    {
+      "file": "00034_question_integrity_guards.sql",
+      "sha256": "8e870014ad893e1cd702d7aff6a371dbe87321d7e32d87731cdaf5bea477646e"
+    },
+    {
+      "file": "00035_bulk_import_question_scope_links.sql",
+      "sha256": "f7af4511830ef42fd0e05256125d5ecb0e8859dff6a63919c0814ea31d8b9c40"
+    },
+    {
+      "file": "00036_question_order_keys.sql",
+      "sha256": "e4b5b62c86116cafacdd02c190afddd4ad82029e1c15b6c6ae2311e4ff313e2a"
+    },
+    {
+      "file": "00037_admin_import_questions.sql",
+      "sha256": "e57eb085b1dbd1801870a31b0586929e910d02ddae2fbb17d20040e665d112cf"
     }
   ]
 }
