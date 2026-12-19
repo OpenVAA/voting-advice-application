@@ -19,6 +19,7 @@ import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { convertFilterValue } from '../utils/convertFilterValue';
 import { localizeCustomDataLists } from '../utils/localizeCustomDataLists';
+import { parseStoredContentPages } from '../utils/parseContentPages';
 import {
   SETTINGS_PARSE_FAILURE_MESSAGE,
   THEME_CONTRAST_FAILURE_MESSAGE,
@@ -368,7 +369,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
   /**
    * Validate a stored customization and derive its application shape.
    *
-   * The value is validated by {@link parseStoredCustomization}, which drops only the members the schema rejects. String fields, translation overrides and FAQ entries are then localized, storage image and font paths become absolute URLs, and the theme is derived in both schemes. A theme that fails its contrast check, or that `deriveTheme` cannot derive for any other reason, is dropped alone and reported once, so the build-time theme applies and every other member still loads.
+   * The value is validated by {@link parseStoredCustomization}, which drops only the members the schema rejects. String fields, translation overrides and FAQ entries are then localized, storage image and font paths become absolute URLs (the content page heroes' through their per-locale files), and the theme is derived in both schemes. A theme that fails its contrast check, or that `deriveTheme` cannot derive for any other reason, is dropped alone and reported once, so the build-time theme applies and every other member still loads.
    * @param raw - The unvalidated stored customization.
    * @param options - The locale to localize into.
    * @returns The application customization.
@@ -393,6 +394,7 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
     result.adminPoster = parseStoredPoster(stored.adminPoster, supabaseUrl, locale, this.defaultLocale);
     result.shareImage = parseStoredPoster(stored.shareImage, supabaseUrl, locale, this.defaultLocale);
     result.partnerLogos = parseStoredPartnerLogos(stored.partnerLogos, supabaseUrl, locale, this.defaultLocale);
+    result.pages = parseStoredContentPages(stored.pages, supabaseUrl, locale, this.defaultLocale);
     result.favicon = parseStoredImage(stored.favicon, supabaseUrl);
     result.font = parseStoredFont(stored.font, supabaseUrl);
     if (stored.theme) result.theme = deriveStoredTheme(stored.theme);

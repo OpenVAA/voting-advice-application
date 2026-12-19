@@ -1,4 +1,4 @@
-import type { FontFallbackFace, FontStyle, ResolvedTheme } from '@openvaa/app-shared';
+import type { ContentPage, FontFallbackFace, FontStyle, ResolvedTheme, StoredVideoField } from '@openvaa/app-shared';
 import type { Image } from '@openvaa/data';
 import type { TranslationKey } from '#types/index.ts';
 
@@ -54,7 +54,19 @@ export type AppCustomization = {
    * The partner logos of the Voter App front page, in their order, resolved for the current locale.
    */
   partnerLogos?: Array<PartnerLogo>;
+  /**
+   * The hero of each content page (About, Info, Privacy, intro, results), resolved for the current locale. A page without a hero is left out.
+   */
+  pages?: Partial<Record<ContentPage, { hero?: ResolvedPageHero }>>;
 };
+
+/**
+ * The hero of a content page, resolved for the current locale: the page's emoji, an image, a video or none.
+ *
+ * An image carries its public URLs and its alt in the current locale. A video stays in its stored form, because the layout's video player resolves it per locale when it loads it.
+ */
+export type ResolvedPageHero =
+  { type: 'emoji' } | { type: 'image'; image: Image } | { type: 'video'; video: StoredVideoField } | { type: 'none' };
 
 /**
  * One partner logo of the Voter App front page, resolved for the current locale.

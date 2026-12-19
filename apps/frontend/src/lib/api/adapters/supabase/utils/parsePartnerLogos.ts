@@ -1,4 +1,4 @@
-import { getLocalized } from '@openvaa/app-shared';
+import { getLocalized, pickLocaleImage } from '@openvaa/app-shared';
 import { toPublicAssetUrl } from './storageUrl';
 import type { StoredPartnerLogo } from '@openvaa/app-shared';
 import type { PartnerLogo } from '#lib/contexts/app/appCustomization.type.ts';
@@ -20,8 +20,9 @@ export function parseStoredPartnerLogos(
   defaultLocale: string
 ): Array<PartnerLogo> | undefined {
   if (!stored?.length) return undefined;
-  return stored.map(({ id, path, pathDark, byLocale, alt, href }) => {
-    const image = byLocale?.[locale] ?? { path, pathDark };
+  return stored.map((entry) => {
+    const { id, alt, href } = entry;
+    const image = pickLocaleImage(entry, locale);
     const logo: PartnerLogo = {
       id,
       url: toPublicAssetUrl(image.path, supabaseUrl),
