@@ -3,10 +3,13 @@
  */
 
 import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
-import { PageHero } from './index';
 import type { ResolvedPageHero } from '#lib/contexts/app/appCustomization.type.ts';
+
+vi.mock('#lib/contexts/layout/index.ts', () => ({ getLayoutContext: () => ({}) }));
+
+const { PageHero } = await import('./index');
 
 let teardown: (() => void) | undefined;
 

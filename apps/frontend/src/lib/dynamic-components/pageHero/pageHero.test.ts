@@ -3,7 +3,7 @@ import { pageHeroInFigure, pageHeroVideo } from './pageHero';
 import type { StoredVideoField } from '@openvaa/app-shared';
 import type { ResolvedPageHero } from '#lib/contexts/app/appCustomization.type.ts';
 
-const VIDEO: StoredVideoField = { title: 'T', sources: ['/v.webm'], captions: '/c.vtt' };
+const VIDEO: StoredVideoField = { title: 'T', sources: ['/v.webm'], poster: '/p.jpg', captions: '/c.vtt' };
 const IMAGE: ResolvedPageHero = { type: 'image', image: { url: '/i.png' } };
 
 describe('pageHeroInFigure', () => {

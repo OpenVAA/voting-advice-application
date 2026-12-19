@@ -7,6 +7,7 @@ const SUPABASE_URL = 'http://localhost:54321';
 const VIDEO = {
   title: { en: 'Title' },
   sources: ['/media/intro.webm'],
+  poster: '/media/intro.jpg',
   captions: { en: '/media/intro.en.vtt' }
 };
 
