@@ -75,6 +75,8 @@ All collections available on `DataRoot` (source: `packages/data/src/root/dataRoo
 | `factionNominations`      | `FactionNomination[]`      | `getFactionNomination(id)`      | `provideNominationData()`   |
 | `allianceNominations`     | `AllianceNomination[]`     | `getAllianceNomination(id)`     | `provideNominationData()`   |
 
+Every collection is sorted by `order` (missing last), then by id. `questions` is the exception: it is sorted by category position first, then question position, so per-category `order` values never interleave the flat list, and `QuestionCategory.questions` keeps that order.
+
 Additional cross-cutting getters:
 
 - `getEntity(type, id)` -- generic entity getter by `EntityType` and `Id`
