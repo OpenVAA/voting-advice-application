@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
-current_plan: 0
-status: ready_to_execute
-stopped_at: Phase 224 planned (10 plans in 6 waves; plan 01 ends in the operator checkpoint for the content model and the Markdown library)
-last_updated: "2026-12-19T15:00:00.000Z"
+current_plan: 1
+status: executing
+stopped_at: 224-01 Task 2 operator checkpoint (content model, Markdown library and version, A3/A4/A7); 224-SPIKE.md committed with the verdict pending Kalle
+last_updated: "2026-12-19T16:05:00.000Z"
 last_activity: 2026-12-19
 progress:
   total_phases: 13
@@ -22,12 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 224 (Content Pages) planned; next execute 224-01 (spike and operator checkpoint)
+**Current focus:** Phase 224 (Content Pages) executing; 224-01 waits at its operator checkpoint (Task 2)
 
 ## Current Position
 
-Phase: 224 (Content Pages) — PLANNED (10 plans in 6 waves; requirements PAGES-01..05; decisions D-01..D-08 plus planning assumptions A1-A10 in 224-CONTEXT.md; research, UI-SPEC, PATTERNS, VALIDATION written by the plan-phase session)
-Plan: 0 of 10. Wave 1: 224-01 spike + one operator checkpoint (model (a), `marked@18.4.1` exact, raw HTML escaped, video inside the hero variant and none on results, intro keeps its steps with no new setting). Wave 2: 02 app-shared shapes (`StoredLocalizedImageSchema`, `pickLocaleImage`, `customization.pages`, `about.*`/`info.*` settings), 03 Markdown path. Wave 3: 04 provider + `PageHero`, 07 editor server. Wave 4: 05 About/Info/Privacy, 06 intro/results, 08 editor UI. Wave 5: 09 docs. Wave 6: 10 gates, seven targeted projects, parked throwaway, push. No migration; no full suite (Phase 229); no CI evidence (standing rule 2026-12-18)
+Phase: 224 (Content Pages) — EXECUTING, 224-01 at its operator checkpoint (10 plans in 6 waves; requirements PAGES-01..05; decisions D-01..D-08 plus planning assumptions A1-A10 in 224-CONTEXT.md; research, UI-SPEC, PATTERNS, VALIDATION written by the plan-phase session)
+Plan: 0 of 10 done; 224-01 Task 1 done (224-SPIKE.md, 6b0fa759f), Task 2 checkpoint:decision open (Kalle answers questions 1-5; verdict pending). Wave 1: 224-01 spike + one operator checkpoint (model (a), `marked@18.4.1` exact, raw HTML escaped, video inside the hero variant and none on results, intro keeps its steps with no new setting). Wave 2: 02 app-shared shapes (`StoredLocalizedImageSchema`, `pickLocaleImage`, `customization.pages`, `about.*`/`info.*` settings), 03 Markdown path. Wave 3: 04 provider + `PageHero`, 07 editor server. Wave 4: 05 About/Info/Privacy, 06 intro/results, 08 editor UI. Wave 5: 09 docs. Wave 6: 10 gates, seven targeted projects, parked throwaway, push. No migration; no full suite (Phase 229); no CI evidence (standing rule 2026-12-18)
 Last activity: 2026-12-19
 
 Phase: 223 (Front Pages and Sharing) — COMPLETE (223-VERIFICATION human_needed 5/5) (15 plans in 9 waves; requirements FRONT-01..04, BAR-05; decisions D-01..D-08 plus planning assumptions A1-A12 in 223-CONTEXT.md)
@@ -55,7 +55,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 224-01 (not started); Phases 219-223 complete, 224 planned
+**Current Plan:** 224-01 (Task 2 checkpoint open); Phases 219-223 complete
 
 ## Performance Metrics
 
@@ -191,4 +191,5 @@ The 2026-12-17 restack replayed the branch with `git rebase --onto`; the ranking
 **2026-12-18 (223-13):** 223-13 done: two perm-branding-editor tests (admin poster and preview image with a WebP refusal; partner logos add, move, localise, remove) and the open partner form in the axe scan; closed-project logins assert both posters; list shows 1127 tests (+2); lint, typecheck, asserts and test:unit green; no E2E run.
 **2026-12-18 (223-14):** 223-14 done: docs for the new customization members, link previews, partner logos, the front-page and share settings and the branding editor's four groups; component pages regenerated, links validated; lint, typecheck, asserts and test:unit green; delta 0.
 **2026-12-18 (223-15):** 223-15 done, phase 223 executed: gates green; operator ruling (full suite and CI evidence at milestone close only); two fixes (7c75cc370 perm-front-page Start test read Continue's path mid-redirect, 93191c052 header logo shrinks so the top bar fits 320 px); 223-close-perm-closed-project green 1127/1127 over 151 projects at 93191c052; voter-results visual baselines to re-capture at Phase 229. Next: verify phase 223.
-**Resume File:** None
+**2026-12-19 (224-01):** 224-01 Task 1 done: 224-SPIKE.md (6b0fa759f) measures the five pages' keys, 28 HTML catalogue values (4 keys x 7 locales; 42 plain body values render as Markdown with unchanged text), no seed or fixture override of them, and marked/markdown-it/micromark against the 7-day gate; the scratchpad prototype (marked@18.4.1 fetched by npm pack, nothing installed) leaves 23/23 payloads structurally clean. Recommends model (a) and marked@18.4.1. Stopped at the Task 2 operator checkpoint; no product file changed, no E2E run, delta 0.
+**Resume File:** .planning/workstreams/voter-production/phases/224-content-pages/224-01-PLAN.md (Task 2 checkpoint: record Kalle's answers in 224-SPIKE.md ## Verdict and 224-CONTEXT.md A1-A4, A7)
