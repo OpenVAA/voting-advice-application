@@ -8,32 +8,45 @@ Shown after the front page in the voter app, unless `frontPage.skipIntro` sends 
 
 - `elections.disallowSelection`: Affects whether the select elections step is shown.
 - `elections.startFromConstituencyGroup`: Affects the order of the steps shown and the continue button’s behavior.
+- `intro.showSteps`: Whether the steps list is shown, with or without a video hero. A project that wants no intro page at all uses `frontPage.skipIntro`.
+
+### Customization
+
+- `pages.intro.hero`: The page's hero: the emoji, an image, a video or none. A video plays in the layout's video player with its captions and transcript.
+- The ingress, `dynamic.intro.ingress`, renders as Markdown.
 -->
 
 <script lang="ts">
   import { MainContent } from '#layouts/main/index.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { Markdown } from '#lib/components/markdown/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
   import { IntroSteps } from '#lib/dynamic-components/introSteps/index.ts';
+  import { loadPageHeroVideo, PageHero, pageHeroInFigure } from '#lib/dynamic-components/pageHero/index.ts';
   import { introContinueRoute } from '#lib/routes/index.ts';
 
-  // `getRoute` and `t` are stable references; `appSettings` and `dataRoot` are reactive accessors and are read as `voterCtx.X`.
+  // `getRoute` and `t` are stable references; `appSettings`, `appCustomization` and `dataRoot` are reactive accessors and are read as `voterCtx.X`.
   const voterCtx = getVoterContext();
   const { getRoute, t } = voterCtx;
+
+  loadPageHeroVideo(() => voterCtx.appCustomization.current.pages?.intro?.hero);
 </script>
 
-<MainContent title={t('dynamic.intro.title')} data-testid="voter-intro">
-  {#snippet hero()}
-    <figure role="presentation">
-      <HeroEmoji emoji={t('dynamic.intro.heroEmoji')} />
-    </figure>
-  {/snippet}
+{#snippet pageHero()}
+  <PageHero
+    hero={voterCtx.appCustomization.current.pages?.intro?.hero}
+    emoji={t('dynamic.intro.heroEmoji')}
+    data-testid="voter-intro-hero" />
+{/snippet}
 
-  <p class="text-center">
-    {t('dynamic.intro.ingress')}
-  </p>
-  <IntroSteps data-testid="voter-intro-steps" />
+<MainContent
+  title={t('dynamic.intro.title')}
+  hero={pageHeroInFigure(voterCtx.appCustomization.current.pages?.intro?.hero) ? pageHero : undefined}
+  data-testid="voter-intro">
+  <Markdown text={t('dynamic.intro.ingress')} class="text-center" />
+  {#if voterCtx.appSettings.intro.showSteps}
+    <IntroSteps data-testid="voter-intro-steps" />
+  {/if}
 
   {#snippet primaryActions()}
     <Button
