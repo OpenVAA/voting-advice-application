@@ -206,13 +206,45 @@
       "fontSaved": "La police a été enregistrée. Les électeurs la voient la prochaine fois qu’ils ouvrent l’application.",
       "imageRemoved": "L’image a été supprimée.",
       "imageSaved": "Enregistré : {slot}.",
+      "pageHeroRemoved": "Supprimé : {slot}.",
+      "pageHeroSaved": "Enregistré : {slot}.",
       "partnerLogoMoved": "Le logo partenaire a été déplacé.",
       "partnerLogoRemoved": "Le logo partenaire a été supprimé.",
       "partnerLogoSaved": "Le logo partenaire a été enregistré.",
       "resetColours": "Les couleurs par défaut ont été rétablies.",
       "resetFont": "La police par défaut a été rétablie.",
       "resetImages": "Les images par défaut ont été rétablies.",
+      "resetPages": "Les images d’en-tête des pages de contenu ont été rétablies.",
       "resetPartnerLogos": "Tous les logos partenaires ont été supprimés."
+    },
+    "pages": {
+      "current": {
+        "custom": "Certaines pages utilisent des images d’en-tête personnalisées.",
+        "default": "Les pages utilisent leurs images d’en-tête par défaut."
+      },
+      "heroType": "L’en-tête de cette page est actuellement défini sur {type} par import. Enregistrer une image le remplace.",
+      "heroTypes": {
+        "emoji": "l’émoji",
+        "none": "aucun en-tête",
+        "video": "une vidéo"
+      },
+      "intro": "Images d’en-tête des pages À propos, Informations sur l’élection, Confidentialité, Introduction et Résultats. Les textes se définissent par des remplacements de traduction.",
+      "reset": "Rétablir les images d’en-tête par défaut",
+      "resetConfirm": "Rétablir l’image d’en-tête par défaut de chaque page ? Les images d’en-tête téléversées sont supprimées, et celles définies par import sont retirées aussi.",
+      "resetConfirmLabel": "Rétablir les images d’en-tête",
+      "slots": {
+        "aboutHero": "Image d’en-tête de la page À propos",
+        "aboutHeroInfo": "Affichée en haut de la page À propos. PNG, JPEG ou WebP.",
+        "infoHero": "Image d’en-tête de la page Informations sur l’élection",
+        "infoHeroInfo": "Affichée en haut de la page Informations sur l’élection. PNG, JPEG ou WebP.",
+        "introHero": "Image d’en-tête de la page d’introduction",
+        "introHeroInfo": "Affichée en haut de la page d’introduction. PNG, JPEG ou WebP.",
+        "privacyHero": "Image d’en-tête de la page Confidentialité",
+        "privacyHeroInfo": "Affichée en haut de la page Confidentialité. PNG, JPEG ou WebP.",
+        "resultsHero": "Image d’en-tête de la page des résultats",
+        "resultsHeroInfo": "Affichée en haut de la page des résultats. PNG, JPEG ou WebP."
+      },
+      "title": "Pages de contenu"
     },
     "partnerLogos": {
       "add": "Ajouter un logo de partenaire",

@@ -206,13 +206,45 @@
       "fontSaved": "Skrifttypen blev gemt. Vælgerne ser den, næste gang de åbner appen.",
       "imageRemoved": "Billedet blev fjernet.",
       "imageSaved": "Gemt: {slot}.",
+      "pageHeroRemoved": "Fjernet: {slot}.",
+      "pageHeroSaved": "Gemt: {slot}.",
       "partnerLogoMoved": "Partnerlogoet blev flyttet.",
       "partnerLogoRemoved": "Partnerlogoet blev fjernet.",
       "partnerLogoSaved": "Partnerlogoet blev gemt.",
       "resetColours": "Standardfarverne blev gendannet.",
       "resetFont": "Standardskrifttypen blev gendannet.",
       "resetImages": "Standardbillederne blev gendannet.",
+      "resetPages": "Indholdssidernes standardtopbilleder blev gendannet.",
       "resetPartnerLogos": "Alle partnerlogoer blev fjernet."
+    },
+    "pages": {
+      "current": {
+        "custom": "Nogle sider bruger egne topbilleder.",
+        "default": "Siderne bruger deres standardtopbilleder."
+      },
+      "heroType": "Denne sides topbillede er i øjeblikket sat til {type} ved import. Hvis du gemmer et billede, erstattes det.",
+      "heroTypes": {
+        "emoji": "emojien",
+        "none": "intet topbillede",
+        "video": "en video"
+      },
+      "intro": "Topbillederne på siderne Om, Valginformation, Privatliv, Introduktion og Resultater. Teksterne indstilles med oversættelsestilsidesættelser.",
+      "reset": "Gendan sidernes standardtopbilleder",
+      "resetConfirm": "Gendan alle siders topbilleder til standard? De uploadede topbilleder slettes, og topbilleder angivet ved import fjernes også.",
+      "resetConfirmLabel": "Gendan topbillederne",
+      "slots": {
+        "aboutHero": "Topbillede på siden Om",
+        "aboutHeroInfo": "Vises øverst på siden Om. PNG, JPEG eller WebP.",
+        "infoHero": "Topbillede på siden Valginformation",
+        "infoHeroInfo": "Vises øverst på siden Valginformation. PNG, JPEG eller WebP.",
+        "introHero": "Topbillede på introduktionssiden",
+        "introHeroInfo": "Vises øverst på introduktionssiden. PNG, JPEG eller WebP.",
+        "privacyHero": "Topbillede på siden Privatliv",
+        "privacyHeroInfo": "Vises øverst på siden Privatliv. PNG, JPEG eller WebP.",
+        "resultsHero": "Topbillede på resultatsiden",
+        "resultsHeroInfo": "Vises øverst på resultatsiden. PNG, JPEG eller WebP."
+      },
+      "title": "Indholdssider"
     },
     "partnerLogos": {
       "add": "Tilføj et partnerlogo",

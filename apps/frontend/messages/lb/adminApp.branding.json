@@ -206,13 +206,45 @@
       "fontSaved": "D’Schrëft gouf gespäichert. D’Wieler gesinn se, wann se d’App déi nächst Kéier opmaachen.",
       "imageRemoved": "D’Bild gouf geläscht.",
       "imageSaved": "Gespäichert: {slot}.",
+      "pageHeroRemoved": "Ewechgeholl: {slot}.",
+      "pageHeroSaved": "Gespäichert: {slot}.",
       "partnerLogoMoved": "De Partnerlogo gouf verréckelt.",
       "partnerLogoRemoved": "De Partnerlogo gouf geläscht.",
       "partnerLogoSaved": "De Partnerlogo gouf gespäichert.",
       "resetColours": "D’Standardfaarwe goufen zréckgesat.",
       "resetFont": "D’Standardschrëft gouf zréckgesat.",
       "resetImages": "D’Standardbiller goufen zréckgesat.",
+      "resetPages": "D’Standard-Kappbiller vun den Inhaltssäite goufen zréckgesat.",
       "resetPartnerLogos": "All d'Partnerlogoe goufe geläscht."
+    },
+    "pages": {
+      "current": {
+        "custom": "E puer Säite benotzen eege Kappbiller.",
+        "default": "D’Säite benotzen hir Standard-Kappbiller."
+      },
+      "heroType": "D’Kappbild vun dëser Säit ass am Moment per Import op {type} gesat. Wann Dir e Bild späichert, gëtt et ersat.",
+      "heroTypes": {
+        "emoji": "den Emoji",
+        "none": "kee Kappbild",
+        "video": "e Video"
+      },
+      "intro": "D’Kappbiller vun de Säiten Iwwer, Walinformatioun, Dateschutz, Aféierung a Resultater. D’Texter gi mat Iwwersetzungsersatzer agestallt.",
+      "reset": "Standard-Kappbiller vun de Säiten zrécksetzen",
+      "resetConfirm": "D’Kappbild vun all Säit op de Standard zrécksetzen? Déi eropgeluede Kappbiller ginn geläscht, an d’Kappbiller, déi per Import gesat goufen, ginn och ewechgeholl.",
+      "resetConfirmLabel": "Kappbiller zrécksetzen",
+      "slots": {
+        "aboutHero": "Kappbild vun der Säit Iwwer",
+        "aboutHeroInfo": "Gëtt uewen op der Säit Iwwer gewisen. PNG, JPEG oder WebP.",
+        "infoHero": "Kappbild vun der Säit Walinformatioun",
+        "infoHeroInfo": "Gëtt uewen op der Säit Walinformatioun gewisen. PNG, JPEG oder WebP.",
+        "introHero": "Kappbild vun der Aféierungssäit",
+        "introHeroInfo": "Gëtt uewen op der Aféierungssäit gewisen. PNG, JPEG oder WebP.",
+        "privacyHero": "Kappbild vun der Säit Dateschutz",
+        "privacyHeroInfo": "Gëtt uewen op der Säit Dateschutz gewisen. PNG, JPEG oder WebP.",
+        "resultsHero": "Kappbild vun der Resultatsäit",
+        "resultsHeroInfo": "Gëtt uewen op der Resultatsäit gewisen. PNG, JPEG oder WebP."
+      },
+      "title": "Inhaltssäiten"
     },
     "partnerLogos": {
       "add": "E Partnerlogo derbäisetzen",

@@ -206,13 +206,45 @@
       "fontSaved": "Fontti tallennettiin. Äänestäjät näkevät sen, kun he seuraavan kerran avaavat sovelluksen.",
       "imageRemoved": "Kuva poistettiin.",
       "imageSaved": "Tallennettiin: {slot}.",
+      "pageHeroRemoved": "Poistettiin: {slot}.",
+      "pageHeroSaved": "Tallennettiin: {slot}.",
       "partnerLogoMoved": "Kumppanilogo siirrettiin.",
       "partnerLogoRemoved": "Kumppanilogo poistettiin.",
       "partnerLogoSaved": "Kumppanilogo tallennettiin.",
       "resetColours": "Oletusvärit palautettiin.",
       "resetFont": "Oletusfontti palautettiin.",
       "resetImages": "Oletuskuvat palautettiin.",
+      "resetPages": "Sisältösivujen oletuskärkikuvat palautettiin.",
       "resetPartnerLogos": "Kaikki kumppanilogot poistettiin."
+    },
+    "pages": {
+      "current": {
+        "custom": "Osa sivuista käyttää omia kärkikuvia.",
+        "default": "Sivut käyttävät oletuskärkikuviaan."
+      },
+      "heroType": "Tämän sivun kärkikuvaksi on tuonnilla asetettu {type}. Kuvan tallentaminen korvaa sen.",
+      "heroTypes": {
+        "emoji": "emoji",
+        "none": "ei kärkikuvaa",
+        "video": "video"
+      },
+      "intro": "Tietoa-, Vaalitietoa-, Yksityisyys-, Johdanto- ja Tulokset-sivujen kärkikuvat. Tekstit asetetaan käännösten korvauksilla.",
+      "reset": "Palauta sivujen oletuskärkikuvat",
+      "resetConfirm": "Palautetaanko kaikkien sivujen kärkikuvat oletuksiin? Ladatut kärkikuvat poistetaan, samoin tuonnilla asetetut kärkikuvat.",
+      "resetConfirmLabel": "Palauta kärkikuvat",
+      "slots": {
+        "aboutHero": "Tietoa-sivun kärkikuva",
+        "aboutHeroInfo": "Näytetään Tietoa-sivun yläosassa. PNG, JPEG tai WebP.",
+        "infoHero": "Vaalitietoa-sivun kärkikuva",
+        "infoHeroInfo": "Näytetään Vaalitietoa-sivun yläosassa. PNG, JPEG tai WebP.",
+        "introHero": "Johdantosivun kärkikuva",
+        "introHeroInfo": "Näytetään johdantosivun yläosassa. PNG, JPEG tai WebP.",
+        "privacyHero": "Yksityisyys-sivun kärkikuva",
+        "privacyHeroInfo": "Näytetään Yksityisyys-sivun yläosassa. PNG, JPEG tai WebP.",
+        "resultsHero": "Tulossivun kärkikuva",
+        "resultsHeroInfo": "Näytetään tulossivun yläosassa. PNG, JPEG tai WebP."
+      },
+      "title": "Sisältösivut"
     },
     "partnerLogos": {
       "add": "Lisää kumppanin logo",

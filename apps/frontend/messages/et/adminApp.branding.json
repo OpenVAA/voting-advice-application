@@ -206,13 +206,45 @@
       "fontSaved": "Font salvestati. Valijad näevad seda järgmisel korral, kui nad rakenduse avavad.",
       "imageRemoved": "Pilt eemaldati.",
       "imageSaved": "Salvestatud: {slot}.",
+      "pageHeroRemoved": "Eemaldatud: {slot}.",
+      "pageHeroSaved": "Salvestatud: {slot}.",
       "partnerLogoMoved": "Partneri logo teisaldati.",
       "partnerLogoRemoved": "Partneri logo eemaldati.",
       "partnerLogoSaved": "Partneri logo salvestati.",
       "resetColours": "Vaikevärvid taastati.",
       "resetFont": "Vaikefont taastati.",
       "resetImages": "Vaikepildid taastati.",
+      "resetPages": "Sisulehtede vaikimisi päisepildid taastati.",
       "resetPartnerLogos": "Kõik partnerite logod eemaldati."
+    },
+    "pages": {
+      "current": {
+        "custom": "Mõni leht kasutab kohandatud päisepilti.",
+        "default": "Lehed kasutavad oma vaikimisi päisepilte."
+      },
+      "heroType": "Selle lehe päisepildiks on impordiga määratud {type}. Pildi salvestamine asendab selle.",
+      "heroTypes": {
+        "emoji": "emoji",
+        "none": "päisepilt puudub",
+        "video": "video"
+      },
+      "intro": "Lehtede Teave, Valimisteave, Privaatsus, Sissejuhatus ja Tulemused päisepildid. Tekstid määratakse tõlgete asendustega.",
+      "reset": "Taasta lehtede vaikimisi päisepildid",
+      "resetConfirm": "Kas taastada kõigi lehtede päisepildid vaikimisi? Üles laaditud päisepildid kustutatakse ja impordiga määratud päisepildid eemaldatakse samuti.",
+      "resetConfirmLabel": "Taasta päisepildid",
+      "slots": {
+        "aboutHero": "Lehe Teave päisepilt",
+        "aboutHeroInfo": "Kuvatakse lehe Teave ülaosas. PNG, JPEG või WebP.",
+        "infoHero": "Lehe Valimisteave päisepilt",
+        "infoHeroInfo": "Kuvatakse lehe Valimisteave ülaosas. PNG, JPEG või WebP.",
+        "introHero": "Sissejuhatuse lehe päisepilt",
+        "introHeroInfo": "Kuvatakse sissejuhatuse lehe ülaosas. PNG, JPEG või WebP.",
+        "privacyHero": "Lehe Privaatsus päisepilt",
+        "privacyHeroInfo": "Kuvatakse lehe Privaatsus ülaosas. PNG, JPEG või WebP.",
+        "resultsHero": "Tulemuste lehe päisepilt",
+        "resultsHeroInfo": "Kuvatakse tulemuste lehe ülaosas. PNG, JPEG või WebP."
+      },
+      "title": "Sisulehed"
     },
     "partnerLogos": {
       "add": "Lisa partneri logo",

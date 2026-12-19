@@ -206,13 +206,45 @@
       "fontSaved": "The font was saved. Voters see it the next time they open the app.",
       "imageRemoved": "The image was removed.",
       "imageSaved": "The {slot} was saved.",
+      "pageHeroRemoved": "{slot} removed.",
+      "pageHeroSaved": "{slot} saved.",
       "partnerLogoMoved": "Partner logo moved.",
       "partnerLogoRemoved": "Partner logo removed.",
       "partnerLogoSaved": "Partner logo saved.",
       "resetColours": "The colours were reset to the default.",
       "resetFont": "The font was reset to the default.",
       "resetImages": "The images were reset to the default.",
+      "resetPages": "Content page hero images reset to default.",
       "resetPartnerLogos": "All partner logos removed."
+    },
+    "pages": {
+      "current": {
+        "custom": "Some pages use custom heroes.",
+        "default": "The pages use their default heroes."
+      },
+      "heroType": "This page's hero is currently set to {type} by import. Saving an image replaces it.",
+      "heroTypes": {
+        "emoji": "the emoji",
+        "none": "no hero",
+        "video": "a video"
+      },
+      "intro": "Hero images of the About, Election information, Privacy, Introduction and Results pages. Texts are set with translation overrides.",
+      "reset": "Reset page heroes to default",
+      "resetConfirm": "Reset every page's hero to its default? Uploaded hero images are deleted, and heroes set by import are removed too.",
+      "resetConfirmLabel": "Reset page heroes",
+      "slots": {
+        "aboutHero": "About page hero",
+        "aboutHeroInfo": "Shown at the top of the About page. PNG, JPEG or WebP.",
+        "infoHero": "Election information page hero",
+        "infoHeroInfo": "Shown at the top of the Election information page. PNG, JPEG or WebP.",
+        "introHero": "Introduction page hero",
+        "introHeroInfo": "Shown at the top of the Introduction page. PNG, JPEG or WebP.",
+        "privacyHero": "Privacy page hero",
+        "privacyHeroInfo": "Shown at the top of the Privacy page. PNG, JPEG or WebP.",
+        "resultsHero": "Results page hero",
+        "resultsHeroInfo": "Shown at the top of the Results page. PNG, JPEG or WebP."
+      },
+      "title": "Content pages"
     },
     "partnerLogos": {
       "add": "Add a partner logo",

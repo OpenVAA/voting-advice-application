@@ -1,15 +1,15 @@
 import type { HTMLFieldsetAttributes } from 'svelte/elements';
 import type { SubmitFunction } from '$app/forms';
 import type { BrandingImageSummary } from '../brandingAction.type';
-import type { ImageSlot } from '../brandingGroups';
+import type { ImageSlot, PageHeroSlot } from '../brandingGroups';
 
 export type ImageSlotProps = HTMLFieldsetAttributes & {
   /**
-   * The image slot the component edits.
+   * The image slot or content page hero slot the component edits.
    */
-  imageSlot: ImageSlot;
+  imageSlot: ImageSlot | PageHeroSlot;
   /**
-   * The slot as stored: its light and dark image URLs and, for a poster or the link preview image, its alt text by locale.
+   * The slot as stored: its light and dark image URLs and, for a poster, the link preview image or a page hero, its alt text by locale.
    */
   current: BrandingImageSummary;
   /**
@@ -28,4 +28,8 @@ export type ImageSlotProps = HTMLFieldsetAttributes & {
    * The enhance callback of the slot's save and removal forms.
    */
   submit: SubmitFunction;
+  /**
+   * A note shown before the inputs and describing the slot, e.g. that a page's hero is currently set to a video by import. @default undefined
+   */
+  note?: string;
 };
