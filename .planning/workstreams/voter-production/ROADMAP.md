@@ -342,7 +342,7 @@ Plans:
 - [x] 224-03-PLAN.md — `marked` install (exact pin), `renderMarkdown`, `sanitizeContentHtml` on its own DOMPurify instance, `Markdown` component (no served change)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 224-04-PLAN.md — provider resolves `pages` per locale, partner logos on `pickLocaleImage`, `PageHero` and `loadPageHeroVideo`, the layout player kept across in-scope navigations (`retainWithin`)
+- [x] 224-04-PLAN.md — provider resolves `pages` per locale, partner logos on `pickLocaleImage`, `PageHero` and `loadPageHeroVideo`, the layout player kept across in-scope navigations (`retainWithin`)
 - [ ] 224-07-PLAN.md — editor server: page hero slots, `pages` group, `savePageHero`/`removePageHero`, poster rule, cleanup paths
 
 **Wave 4** *(blocked on Wave 3 completion)*
@@ -429,7 +429,7 @@ Plans:
 | 221. Video Audit and Player Rework | v2.20 | 15/15 | Complete | 2026-12-14 |
 | 222. App-Rendered Captions | v2.20 | 16/16 | Complete | 2026-12-18 |
 | 223. Front Pages and Sharing | v2.20 | 15/15 | Complete | 2026-12-18 |
-| 224. Content Pages | v2.20 | 3/10 | In progress | - |
+| 224. Content Pages | v2.20 | 4/10 | In progress | - |
 | 225. Question Weights | v2.20 | 0/TBD | Not started | - |
 | 226. Live Top Results | v2.20 | 0/TBD | Not started | - |
 | 227. Small Ports and Settings | v2.20 | 0/TBD | Not started | - |
