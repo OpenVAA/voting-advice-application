@@ -1,0 +1,20 @@
+run-dir:        /home/user/wt-restack/tests/e2e-runs/restack-full
+note:           (none)
+started-utc:    2026-12-13T21:30:41Z
+head:           5c6f6f70bb3d01d7f80df48ef1c41084472cea73
+head-short:     5c6f6f70b
+branch:         (not recorded by the wrapper)
+project:        <full default suite>
+db-reset:       no
+--- git status --porcelain (tracked working tree at run start) ---
+
+--- end git status ---
+command:        (not recorded)
+playwright-exit: 0
+ended-utc:      2026-12-13T22:25:41Z
+preflight-ok:   1
+preflight-fail: 0
+void:           no
+wrapper-exit:   0
+idp-prepare:    prepare: ok
+restore:        restore: ok

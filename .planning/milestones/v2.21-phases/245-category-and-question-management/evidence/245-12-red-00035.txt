@@ -1,0 +1,76 @@
+Target: local stack (127.0.0.1:54322)
+psql:/home/user/wt-245/apps/supabase/supabase/tests/database/00-helpers.test.sql:14: NOTICE:  extension "pgtap" already exists, skipping
+psql:/home/user/wt-245/apps/supabase/supabase/tests/database/00-helpers.test.sql:275: NOTICE:  function set_test_user(text,uuid,jsonb) does not exist, skipping
+/home/user/wt-245/apps/supabase/supabase/tests/database/00-helpers.test.sql .................. ok
+psql:/home/user/wt-245/apps/supabase/supabase/tests/database/83-admin-reorder-questions.test.sql:20: NOTICE:  table "__tcache__" does not exist, skipping
+/home/user/wt-245/apps/supabase/supabase/tests/database/83-admin-reorder-questions.test.sql .. 
+# Failed test 1: "REORDER: anon has no EXECUTE on admin_reorder_questions and authenticated has"
+#         have: NULL
+#         want: {f,t}
+# Failed test 2: "REORDER: a candidate of the project is refused with 42501 and nothing moves"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {42501,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 3: "REORDER: a party editor of the project is refused with 42501 and nothing moves"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {42501,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 4: "REORDER: another project's admin is refused with 42501 and nothing moves"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {42501,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 5: "REORDER: an order that is a JSON object is refused with 22023"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {22023,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 6: "REORDER: an element without question_ids is refused with 22023"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {22023,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 7: "REORDER: an id that is not a uuid is refused with 22023"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {22023,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 8: "REORDER: an order missing a question is refused with OV013"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 9: "REORDER: an order with a question the project does not have is refused with OV013"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 10: "REORDER: an order naming a question twice is refused with OV013"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 11: "REORDER: an order listing a question under another category of the project is refused with OV013"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 12: "REORDER: an order with another project's question is refused with OV013"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 13: "REORDER: an order missing a category is refused with OV013"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 14: "REORDER: an order with another project's category is refused with OV013"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {OV013,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Failed test 15: "REORDER: an admin who edits the project's questions stores a new order"
+#         have: missing
+#         want: 00000
+# Failed test 16: "REORDER: category sort_order is the 0-based position in the new order"
+#         have: {2,1,0}
+#         want: {0,1,2}
+# Failed test 17: "REORDER: question sort_order runs 0-based across the project in the new category order"
+#         have: {3,2,0,1}
+#         want: {0,1,2,3}
+# Failed test 18: "REORDER: the voter read path returns the categories and questions in the new order"
+#         have: CA,C2,C3 | QA,QA2,Q2A,Q2B
+#         want: C3,C2,CA | Q2B,Q2A,QA,QA2
+# Failed test 19: "REORDER: only the rows whose position changes are written"
+#         have: {missing,NULL}
+#         want: {00000,"Q2A,Q2B"}
+# Failed test 20: "REORDER: an order whose UPDATE skips a row is refused with 42501 and nothing moves"
+#         have: {missing,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+#         want: {42501,"C2=1,C3=2,CA=0,Q2A=2,Q2B=3,QA=0,QA2=1"}
+# Looks like you failed 20 tests of 25
+Failed 20/25 subtests 
+
+Test Summary Report
+-------------------
+/home/user/wt-245/apps/supabase/supabase/tests/database/83-admin-reorder-questions.test.sql (Wstat: 0 Tests: 25 Failed: 20)
+  Failed tests:  1-20
+Files=2, Tests=34,  0 wallclock secs ( 0.03 usr  0.00 sys +  0.01 cusr  0.01 csys =  0.05 CPU)
+Result: FAIL
+error running container: exit 1

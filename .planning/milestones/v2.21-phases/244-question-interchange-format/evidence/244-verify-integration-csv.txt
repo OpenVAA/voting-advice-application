@@ -1,0 +1,9 @@
+
+ RUN  v5.1.1 /home/user/wt-244/packages/dev-seed
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  16:26:23
+   Duration  780ms (import 53%, transform 28%, tests 18%, worker 1%)
+
