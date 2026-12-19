@@ -9,7 +9,7 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { BrandingImageSummary } from '../brandingAction.type';
-import type { ImageSlot as ImageSlotName } from '../brandingGroups';
+import type { ImageSlot as ImageSlotName, PageHeroSlot } from '../brandingGroups';
 import type { ImageSlotProps } from './ImageSlot.type';
 
 function t(key: string, params?: Record<string, unknown>): string {
@@ -67,7 +67,11 @@ afterEach(() => {
   document.removeEventListener('submit', captureSubmit, true);
 });
 
-function render(imageSlot: ImageSlotName, current: BrandingImageSummary, props: Partial<ImageSlotProps> = {}) {
+function render(
+  imageSlot: ImageSlotName | PageHeroSlot,
+  current: BrandingImageSummary,
+  props: Partial<ImageSlotProps> = {}
+) {
   target = document.body.appendChild(document.createElement('div'));
   submissions = [];
   document.addEventListener('submit', captureSubmit, true);
@@ -85,15 +89,17 @@ function render(imageSlot: ImageSlotName, current: BrandingImageSummary, props: 
   flushSync();
 }
 
-function saveForm(): HTMLFormElement {
-  const form = target.querySelector<HTMLFormElement>('form[action="?/saveImage"]');
+function saveForm(action = '?/saveImage'): HTMLFormElement {
+  const form = target.querySelector<HTMLFormElement>(`form[action="${action}"]`);
   if (!form) throw new Error('The save form is not rendered');
   return form;
 }
 
-function posted(): Record<string, string> {
+function posted(action = '?/saveImage'): Record<string, string> {
   return Object.fromEntries(
-    [...new FormData(saveForm())].filter(([, value]) => typeof value === 'string').map(([name, value]) => [name, value])
+    [...new FormData(saveForm(action))]
+      .filter(([, value]) => typeof value === 'string')
+      .map(([name, value]) => [name, value])
   ) as Record<string, string>;
 }
 
@@ -275,5 +281,48 @@ describe('Save', () => {
     expect(textOf(save)).toContain(`${KEY}.save`);
     expect(save.getAttribute('aria-disabled')).toBe('true');
     expect(save.getAttribute('aria-describedby')).toContain('invalid-stored');
+  });
+});
+
+describe('a page hero slot', () => {
+  it("takes the posters' types, posts its light, dark and alt fields to savePageHero with its slot", async () => {
+    render('aboutHero', { url: LIGHT_URL, urlDark: null, alt: { en: 'Our team' } });
+    expect(target.querySelector('form[action="?/saveImage"]')).toBeNull();
+    const form = saveForm('?/savePageHero');
+    for (const variant of ['light', 'dark'] as const) {
+      expect(fileInput(variant).getAttribute('accept')).toBe('image/png,image/jpeg,image/webp');
+      expect(fileInput(variant).form).toBe(form);
+    }
+    expect(target.querySelector('[data-testid="branding-image-alt"]')).not.toBeNull();
+    const values = posted('?/savePageHero');
+    expect(values.slot).toBe('aboutHero');
+    expect(values['alt.en']).toBe('Our team');
+    const hidden = [...target.querySelectorAll<HTMLInputElement>('input[type="hidden"][name^="alt."]')];
+    expect(hidden).toHaveLength(staticSettings.supportedLocales.length);
+    expect(textOf(target.querySelector('legend'))).toBe('adminApp.branding.pages.slots.aboutHero');
+    await expectNoAxeViolations(target);
+  });
+
+  it('posts its removals to removePageHero', async () => {
+    render('resultsHero', { url: LIGHT_URL, urlDark: DARK_URL, alt: null });
+    const removals = [...target.querySelectorAll<HTMLFormElement>('form[action="?/removePageHero"]')];
+    expect(removals).toHaveLength(2);
+    expect(target.querySelector('form[action="?/removeImage"]')).toBeNull();
+    for (const form of removals) expect(new FormData(form).get('slot')).toBe('resultsHero');
+  });
+
+  it('shows a note before its inputs, described by the fieldset', async () => {
+    render('introHero', EMPTY, { note: 'This page has a video.' });
+    const fieldset = target.querySelector('fieldset')!;
+    const note = [...fieldset.querySelectorAll('p')].find((p) => textOf(p) === 'This page has a video.');
+    expect(note).toBeDefined();
+    expect(note!.compareDocumentPosition(fileInput('light')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(describedText(fieldset)).toContain('This page has a video.');
+    await expectNoAxeViolations(target);
+  });
+
+  it('shows no note without one', () => {
+    render('introHero', EMPTY);
+    expect(describedText(target.querySelector('fieldset')!)).not.toContain('video');
   });
 });
