@@ -152,6 +152,13 @@ describe('loadBranding', () => {
         shareImage: { url: null, urlDark: null, alt: null }
       },
       partnerLogos: [],
+      pageHeroes: {
+        aboutHero: { url: null, urlDark: null, alt: null, heroType: undefined },
+        infoHero: { url: null, urlDark: null, alt: null, heroType: undefined },
+        privacyHero: { url: null, urlDark: null, alt: null, heroType: undefined },
+        introHero: { url: null, urlDark: null, alt: null, heroType: undefined },
+        resultsHero: { url: null, urlDark: null, alt: null, heroType: undefined }
+      },
       customized: { colours: false, font: false, images: false, partnerLogos: false, pages: false },
       invalidMembers: []
     });
@@ -200,6 +207,51 @@ describe('loadBranding', () => {
       { id: PARTNER_B, url: url(branding('p5')), urlDark: null, byLocale: {}, alt: null, href: null }
     ]);
     expect(data.customized).toEqual({ colours: false, font: false, images: true, partnerLogos: true, pages: false });
+  });
+
+  it('answers each page hero: an image with its URLs and alt, another type with its type and no URL', async () => {
+    const writer = fakeWriter({
+      pages: {
+        about: {
+          hero: {
+            type: 'image',
+            image: {
+              path: branding('h1'),
+              pathDark: branding('h2'),
+              alt: { en: 'About' },
+              byLocale: { fi: { path: branding('h3') } }
+            }
+          }
+        },
+        intro: {
+          hero: {
+            type: 'video',
+            video: { title: { en: 'Intro' }, sources: ['/media/i.webm'], poster: '/media/i.jpg', noSpeech: true }
+          }
+        },
+        privacy: { hero: { type: 'none' } },
+        results: { hero: { type: 'emoji' } }
+      }
+    });
+    const data = await loadBranding({ writer, supabaseUrl: SUPABASE_URL });
+    if (!data.mayEdit || data.loadFailed) throw new Error('expected a loaded page');
+    expect(data.invalidMembers).toEqual([]);
+    expect(data.pageHeroes).toEqual({
+      aboutHero: { url: url(branding('h1')), urlDark: url(branding('h2')), alt: { en: 'About' }, heroType: 'image' },
+      infoHero: { url: null, urlDark: null, alt: null, heroType: undefined },
+      privacyHero: { url: null, urlDark: null, alt: null, heroType: 'none' },
+      introHero: { url: null, urlDark: null, alt: null, heroType: 'video' },
+      resultsHero: { url: null, urlDark: null, alt: null, heroType: 'emoji' }
+    });
+    expect(data.customized.pages).toBe(true);
+  });
+
+  it('shows an invalid page hero as absent and names it', async () => {
+    const writer = fakeWriter({ pages: { about: { hero: { type: 'image', image: { path: 7 } } } } });
+    const data = await loadBranding({ writer, supabaseUrl: SUPABASE_URL });
+    if (!data.mayEdit || data.loadFailed) throw new Error('expected a loaded page');
+    expect(data.pageHeroes.aboutHero).toEqual({ url: null, urlDark: null, alt: null, heroType: undefined });
+    expect(data.invalidMembers.map(({ path }) => path.split('.')[0])).toContain('pages');
   });
 
   it('shows an invalid partner logo list as empty and names it', async () => {
@@ -395,6 +447,39 @@ describe('reset', () => {
     expect(result).toEqual({ ok: true, data: { type: 'saved', notice: 'resetPartnerLogos', version: NEW_VERSION } });
     expect(writer.saveBranding).toHaveBeenCalledWith({ ...IMAGES }, VERSION);
     expect([...writer.removeBrandingObjects.mock.calls[0][0]].sort()).toEqual([...PARTNER_PATHS].sort());
+  });
+
+  it('removes the pages and, once saved, every page hero file', async () => {
+    const pages = {
+      about: {
+        hero: {
+          type: 'image',
+          image: { path: branding('h1'), pathDark: branding('h2'), byLocale: { fi: { path: branding('h3') } } }
+        }
+      },
+      results: { hero: { type: 'none' } }
+    };
+    const writer = fakeWriter({ ...IMAGES, pages });
+    const result = await reset({
+      writer,
+      projectId: PROJECT,
+      form: formOf({ group: 'pages', expectedVersion: VERSION })
+    });
+    expect(result).toEqual({ ok: true, data: { type: 'saved', notice: 'resetPages', version: NEW_VERSION } });
+    expect(writer.saveBranding).toHaveBeenCalledWith({ ...IMAGES }, VERSION);
+    expect([...writer.removeBrandingObjects.mock.calls[0][0]].sort()).toEqual(
+      [branding('h1'), branding('h2'), branding('h3')].sort()
+    );
+  });
+
+  it('keeps every page hero file when another group is reset', async () => {
+    const pages = { about: { hero: { type: 'image', image: { path: branding('h1'), pathDark: branding('h2') } } } };
+    const writer = fakeWriter({ ...IMAGES, pages });
+    await reset({ writer, projectId: PROJECT, form: formOf({ group: 'images', expectedVersion: VERSION }) });
+    expect(writer.saveBranding).toHaveBeenCalledWith({ pages }, VERSION);
+    const removed = writer.removeBrandingObjects.mock.calls.flatMap(([paths]) => [...paths]);
+    expect(removed).not.toContain(branding('h1'));
+    expect(removed).not.toContain(branding('h2'));
   });
 
   it('keeps every partner file when another group is reset', async () => {

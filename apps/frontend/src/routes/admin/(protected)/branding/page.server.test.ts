@@ -20,7 +20,9 @@ const mocks = vi.hoisted(() => {
     savePartnerLogo: vi.fn(),
     movePartnerLogo: vi.fn(),
     removePartnerLogo: vi.fn(),
-    removePartnerLogoImage: vi.fn()
+    removePartnerLogoImage: vi.fn(),
+    savePageHero: vi.fn(),
+    removePageHero: vi.fn()
   };
 });
 
@@ -42,6 +44,10 @@ vi.mock('#lib/server/branding/partnerLogoActions.ts', () => ({
   removePartnerLogo: mocks.removePartnerLogo,
   removePartnerLogoImage: mocks.removePartnerLogoImage
 }));
+vi.mock('#lib/server/branding/pageHeroActions.ts', () => ({
+  savePageHero: mocks.savePageHero,
+  removePageHero: mocks.removePageHero
+}));
 
 const { actions, load } = await import('./+page.server');
 
@@ -60,7 +66,9 @@ const NAMES = [
   'savePartnerLogo',
   'movePartnerLogo',
   'removePartnerLogo',
-  'removePartnerLogoImage'
+  'removePartnerLogoImage',
+  'savePageHero',
+  'removePageHero'
 ] as const;
 
 /** Run an action with a form, recording when the form is read. */
