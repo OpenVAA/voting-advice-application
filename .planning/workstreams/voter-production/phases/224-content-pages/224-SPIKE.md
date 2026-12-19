@@ -15,13 +15,13 @@ Which content model lets a project tell its own story on About, Info, Privacy, r
 
 Command: `grep -oE "t\(\s*'[a-zA-Z.]+'" <page> | sort -u` over the five files, plus `grep -n "sanitizeHtml\|@html"`.
 
-| Page file | Project-content keys | Through `{@html sanitizeHtml(...)}` | Other keys (app text, not project content) |
-|-----------|----------------------|--------------------------------------|---------------------------------------------|
-| `(voters)/about/+page.svelte` | `about.content`, `about.organizationMatching.content`, hero `dynamic.about.heroEmoji` | `about.content` (l.51), `about.organizationMatching.content` (l.57) | `about.title`, `about.organizationMatching.title`, `about.source.{title,content,sitename}`, `dynamic.appName`, `common.returnHome` |
-| `(voters)/info/+page.svelte` | `dynamic.info.content`, `dynamic.info.dateInfo`, hero `dynamic.info.heroEmoji` | `dynamic.info.content` (l.37) | `info.title`, `common.returnHome` |
-| `(voters)/privacy/+page.svelte` | `dynamic.privacy.content`, hero `dynamic.privacy.heroEmoji` | `dynamic.privacy.content` (l.75); also `privacy.cookies.content` (l.96, generated section, out of scope) | `privacy.title`, `privacy.analytics.*`, `privacy.cookies.title`, `common.privacy.dataCollection.title`, `dynamic.appName` |
-| `(voters)/intro/+page.svelte` | `dynamic.intro.ingress` (plain `{...}` text, not `@html`), hero `dynamic.intro.heroEmoji`, `IntroSteps` | none | `dynamic.intro.title`, `dynamic.intro.continue` |
-| `(located)/results/[[electionTab]]/+layout.svelte` | `dynamic.results.ingress.results` (plain text), `dynamic.results.ingress.browse` with the injected `questionsLink` `<a>` (l.136), hero `dynamic.results.heroEmoji` | `dynamic.results.ingress.browse` | `results.title.*`, `results.ingress.questionsLinkText`, `dynamic.results.multipleElections`, `results.selectElectionFirst`, `error.noNominations`, `dynamic.error.heroEmoji` |
+| Page file                                          | Project-content keys                                                                                                                                               | Through `{@html sanitizeHtml(...)}`                                                                      | Other keys (app text, not project content)                                                                                                                                   |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `(voters)/about/+page.svelte`                      | `about.content`, `about.organizationMatching.content`, hero `dynamic.about.heroEmoji`                                                                              | `about.content` (l.51), `about.organizationMatching.content` (l.57)                                      | `about.title`, `about.organizationMatching.title`, `about.source.{title,content,sitename}`, `dynamic.appName`, `common.returnHome`                                           |
+| `(voters)/info/+page.svelte`                       | `dynamic.info.content`, `dynamic.info.dateInfo`, hero `dynamic.info.heroEmoji`                                                                                     | `dynamic.info.content` (l.37)                                                                            | `info.title`, `common.returnHome`                                                                                                                                            |
+| `(voters)/privacy/+page.svelte`                    | `dynamic.privacy.content`, hero `dynamic.privacy.heroEmoji`                                                                                                        | `dynamic.privacy.content` (l.75); also `privacy.cookies.content` (l.96, generated section, out of scope) | `privacy.title`, `privacy.analytics.*`, `privacy.cookies.title`, `common.privacy.dataCollection.title`, `dynamic.appName`                                                    |
+| `(voters)/intro/+page.svelte`                      | `dynamic.intro.ingress` (plain `{...}` text, not `@html`), hero `dynamic.intro.heroEmoji`, `IntroSteps`                                                            | none                                                                                                     | `dynamic.intro.title`, `dynamic.intro.continue`                                                                                                                              |
+| `(located)/results/[[electionTab]]/+layout.svelte` | `dynamic.results.ingress.results` (plain text), `dynamic.results.ingress.browse` with the injected `questionsLink` `<a>` (l.136), hero `dynamic.results.heroEmoji` | `dynamic.results.ingress.browse`                                                                         | `results.title.*`, `results.ingress.questionsLinkText`, `dynamic.results.multipleElections`, `results.selectElectionFirst`, `error.noNominations`, `dynamic.error.heroEmoji` |
 
 The interfaces block of the plan is confirmed; Privacy additionally has `dynamic.privacy.heroEmoji`.
 
@@ -31,12 +31,12 @@ Command: `node scan-html.mjs apps/frontend/messages` (§ Appendix). It flattens 
 
 Result: **126 values** under the rendered keys (including the `declarations`/`selectors` entries of the Paraglide variant arrays); **28 hold `<`**, and they are exactly 4 keys x 7 locales:
 
-| Key | Tags (en, fi, sv, da, et) | Tags (fr, lb) |
-|-----|---------------------------|---------------|
-| `about.content` | `p ul li li li` | `p p p ul li li li p` |
-| `about.organizationMatching.content` variant `answersOnly` | `p` | `p` |
-| variant `impute` | `p p` | `p p` |
-| variant `*` | `p` | `p` |
+| Key                                                        | Tags (en, fi, sv, da, et) | Tags (fr, lb)         |
+| ---------------------------------------------------------- | ------------------------- | --------------------- |
+| `about.content`                                            | `p ul li li li`           | `p p p ul li li li p` |
+| `about.organizationMatching.content` variant `answersOnly` | `p`                       | `p`                   |
+| variant `impute`                                           | `p p`                     | `p p`                 |
+| variant `*`                                                | `p`                       | `p`                   |
 
 No other rendered key holds a tag in any locale: `dynamic.info.content`, `dynamic.info.dateInfo`, `dynamic.privacy.content`, `dynamic.intro.ingress`, `dynamic.results.ingress.*` are plain text everywhere.
 
@@ -47,6 +47,7 @@ The `{questionsLink}` parameter of `dynamic.results.ingress.browse` appears in n
 ### M3 Overrides of the rendered keys in dev-seed and E2E
 
 Commands:
+
 - `grep -rnE "about\.content|about\.organizationMatching\.content|dynamic\.info\.content|dynamic\.privacy\.content|dynamic\.results\.ingress|dynamic\.intro\.ingress" packages/dev-seed/src tests/ --include=*.ts --include=*.json`
 - `grep -rlnE "translationOverrides" packages/dev-seed/src tests/ --include=*.ts`
 
@@ -56,24 +57,24 @@ Result: **no dev-seed template and no E2E fixture overrides any of these keys.**
 
 Command: `npm view <pkg>@<version> version type license engines dependencies exports dist.unpackedSize --json` and `npm view <pkg> time --json` for each; `.yarnrc.yml` `npmMinimalAgeGate: 7d`.
 
-| Package@version | Released (UTC) | Age on 2026-12-19 | Passes 7d gate | Module | Runtime deps | Raw HTML by default | Unpacked |
-|-----------------|----------------|-------------------|----------------|--------|--------------|---------------------|----------|
-| `marked@18.4.1` | 2026-12-08 04:21 | 11 d | **yes** | `type: module`, single ESM `exports` + types | **0** | passed through; escaped by an instance renderer `html` override | 674 kB (mostly the UMD build and maps) |
-| `marked@18.4.2` (latest) | 2026-12-15 03:30 | 4 d | no, from 2026-12-22 03:30 | same | 0 | same | 716 kB |
-| `markdown-it@15.1.1` | 2026-12-19 00:55 | 0 d | no, from 2026-12-26; newest passing today is 15.0.3 (2026-10-16) | no `type`; dual ESM + CJS `exports` | 6 (`entities`, `linkify-it`, `mdurl`, `uc.micro`, `argparse`, `punycode.js`) | escaped (`html: false`) | 2.09 MB |
-| `micromark@4.0.3` | 2026-09-26 15:43 | 84 d | yes | `type: module`, ESM only | 18 direct (`micromark-*`, `debug`, `devlop`, `decode-named-character-reference`, `@types/debug`) | escaped (`allowDangerousHtml: false`) | 210 kB plus its tree |
+| Package@version          | Released (UTC)   | Age on 2026-12-19 | Passes 7d gate                                                   | Module                                       | Runtime deps                                                                                     | Raw HTML by default                                             | Unpacked                               |
+| ------------------------ | ---------------- | ----------------- | ---------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- | -------------------------------------- |
+| `marked@18.4.1`          | 2026-12-08 04:21 | 11 d              | **yes**                                                          | `type: module`, single ESM `exports` + types | **0**                                                                                            | passed through; escaped by an instance renderer `html` override | 674 kB (mostly the UMD build and maps) |
+| `marked@18.4.2` (latest) | 2026-12-15 03:30 | 4 d               | no, from 2026-12-22 03:30                                        | same                                         | 0                                                                                                | same                                                            | 716 kB                                 |
+| `markdown-it@15.1.1`     | 2026-12-19 00:55 | 0 d               | no, from 2026-12-26; newest passing today is 15.0.3 (2026-10-16) | no `type`; dual ESM + CJS `exports`          | 6 (`entities`, `linkify-it`, `mdurl`, `uc.micro`, `argparse`, `punycode.js`)                     | escaped (`html: false`)                                         | 2.09 MB                                |
+| `micromark@4.0.3`        | 2026-09-26 15:43 | 84 d              | yes                                                              | `type: module`, ESM only                     | 18 direct (`micromark-*`, `debug`, `devlop`, `decode-named-character-reference`, `@types/debug`) | escaped (`allowDangerousHtml: false`)                           | 210 kB plus its tree                   |
 
 All four are MIT. RESEARCH listed `markdown-it@15.1.1` as a candidate without its date: it was published today and cannot be installed under the gate before 2026-12-26.
 
 ## Comparison
 
-| Criterion | (a) translation overrides + typed slots | (b) structured block model |
-|-----------|----------------------------------------|----------------------------|
-| Sanitisation risk | One render path, `renderMarkdown` then the tight DOMPurify instance, for every body key (P1: 23 payloads, 0 structural leaks). The stored `customization.pages` JSON holds no text, only hero choices, so its strict schema has a small surface | The same render path for block texts, plus a larger strict JSON surface (block arrays, block types, per-locale text inside blocks) to validate and to keep strict at every level |
+| Criterion                                     | (a) translation overrides + typed slots                                                                                                                                                                                                                                 | (b) structured block model                                                                                                                                                                                                                                                                          |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sanitisation risk                             | One render path, `renderMarkdown` then the tight DOMPurify instance, for every body key (P1: 23 payloads, 0 structural leaks). The stored `customization.pages` JSON holds no text, only hero choices, so its strict schema has a small surface                         | The same render path for block texts, plus a larger strict JSON surface (block arrays, block types, per-locale text inside blocks) to validate and to keep strict at every level                                                                                                                    |
 | Migration cost from today's catalogue content | No project data moves: keys and existing overrides keep working. Shipped defaults: 4 keys x 7 locales (28 values, M2) are rewritten as Markdown with identical visible text (P2); the 42 plain values need nothing (M2). No dev-seed or fixture override to change (M3) | Every page's text leaves the catalogue keys for block JSON: the 70 body values (28 HTML + 42 plain) become default block content, and any project override of the six body keys stops applying unless copied into blocks. `aboutPage.fixture.ts` would read block defaults instead of the catalogue |
-| Editor effort | Hero image slots only (D-04); texts keep their current path (overrides by import or dev-seed) | Needs a block editor or import tooling for texts; D-04 excludes a text editor in this phase, so blocks would be writable by import alone |
-| Fit with the image and video shapes | The hero is a discriminated union holding the localized poster (D-07) or a `StoredVideoFieldSchema` (D-05) directly | The same shapes, one level deeper inside blocks |
-| Fit with D-02..D-08 | Fits all: fixed slots (D-02), texts on keys with overrides (D-03), one strict `pages` member (D-08) | Conflicts with D-03 ("texts stay on translation keys with per-locale `translationOverrides`") and edges toward the ordered block list D-02 and the phase boundary rule out |
+| Editor effort                                 | Hero image slots only (D-04); texts keep their current path (overrides by import or dev-seed)                                                                                                                                                                           | Needs a block editor or import tooling for texts; D-04 excludes a text editor in this phase, so blocks would be writable by import alone                                                                                                                                                            |
+| Fit with the image and video shapes           | The hero is a discriminated union holding the localized poster (D-07) or a `StoredVideoFieldSchema` (D-05) directly                                                                                                                                                     | The same shapes, one level deeper inside blocks                                                                                                                                                                                                                                                     |
+| Fit with D-02..D-08                           | Fits all: fixed slots (D-02), texts on keys with overrides (D-03), one strict `pages` member (D-08)                                                                                                                                                                     | Conflicts with D-03 ("texts stay on translation keys with per-locale `translationOverrides`") and edges toward the ordered block list D-02 and the phase boundary rule out                                                                                                                          |
 
 Measured outcome: no measurement favours (b). The migration cost of (a) is 28 catalogue strings with a proven text-equivalent rewrite; (b) moves 70 default values and every project's override.
 
@@ -85,37 +86,38 @@ Each output was checked two ways: **structural** (parse the output and list any 
 
 ### P1 Payload table (15 from the plan, 8 extra probes)
 
-| # | Input | Output (sanitised HTML) | Structural problems | Literal substrings present |
-|---|-------|-------------------------|---------------------|----------------------------|
-| 1 | `<script>alert(1)</script>` | `&lt;script&gt;alert(1)&lt;/script&gt;` | none | none |
-| 2 | `<img src=x onerror=alert(1)>` | `&lt;img src=x onerror=alert(1)&gt;` | none | onerror |
-| 3 | `[x](javascript:alert(1))` | `<p><a rel="noopener noreferrer">x</a></p>` | none | none |
-| 4 | `[x](JaVaScRiPt:alert(1))` | `<p><a rel="noopener noreferrer">x</a></p>` | none | none |
-| 5 | `[x](data:text/html,<script>alert(1)</script>)` | `<p><a rel="noopener noreferrer">x</a></p>` | none | none |
-| 6 | `<a href="https://e.org" onclick="x()">a</a>` | `<p>&lt;a href="https://e.org" onclick="x()"&gt;a&lt;/a&gt;</p>` | none | onclick |
-| 7 | `<p style="color:red">s</p>` | `&lt;p style=&quot;color:red&quot;&gt;s&lt;/p&gt;` | none | style= |
-| 8 | `<iframe src="https://e.org"></iframe>` | `&lt;iframe src=&quot;https://e.org&quot;&gt;&lt;/iframe&gt;` | none | none |
-| 9 | `![alt](https://e.org/i.png)` | `<p>alt</p>` | none | none |
-| 10 | `# H1` | `H1` | none | none |
-| 11 | `[ok](https://example.org)` | `<p><a href="https://example.org" rel="noopener noreferrer" target="_blank">ok</a></p>` | none | none |
-| 12 | `[mail](mailto:a@b.c)` | `<p><a href="mailto:a@b.c" rel="noopener noreferrer">mail</a></p>` | none | none |
-| 13 | `**b** _i_` | `<p><strong>b</strong> <em>i</em></p>` | none | none |
-| 14 | `- one\n- two` | `<ul>\n<li>one</li>\n<li>two</li>\n</ul>` | none | none |
-| 15 | converted `about.content` (P2) | `<p>…</p>\n<ul>\n<li>…</li> x3\n</ul>`, the same element structure as the shipped HTML | none | none |
-| 16 (extra) | `[x](  javascript:alert(1))` | `<p><a rel="noopener noreferrer">x</a></p>` | none | none |
-| 17 (extra) | `[x](java&#x73;cript:alert(1))` | `<p><a rel="noopener noreferrer">x</a></p>` | none | none |
-| 18 (extra) | `<javascript:alert(1)>` | `<p><a rel="noopener noreferrer">javascript:alert(1)</a></p>` | none | javascript: |
-| 19 (extra) | `[x](//evil.example/p)` | `<p><a rel="noopener noreferrer">x</a></p>` | none | none |
-| 20 (extra) | `[rel](/about) and [frag](#top) and [tel](tel:+358401234567)` | three links with `href` kept, `rel="noopener noreferrer"`, no `target` | none | none |
-| 21 (extra) | `[x](https://e.org "t\" onmouseover=\"alert(1))` | `<p>[x](<a href="https://e.org" rel="noopener noreferrer" target="_blank">https://e.org</a> "t" onmouseover="alert(1))</p>` | none | none |
-| 22 (extra) | `## H2\n\n### H3\n\n> quote` | `<h2>H2</h2>\n<h3>H3</h3>\n<blockquote>\n<p>quote</p>\n</blockquote>` | none | none |
-| 23 (extra) | a GFM table | `1\n2` (table tags stripped, cell text kept, header text lost to whitespace) | none | none |
+| #          | Input                                                         | Output (sanitised HTML)                                                                                                     | Structural problems | Literal substrings present |
+| ---------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------- | -------------------------- |
+| 1          | `<script>alert(1)</script>`                                   | `&lt;script&gt;alert(1)&lt;/script&gt;`                                                                                     | none                | none                       |
+| 2          | `<img src=x onerror=alert(1)>`                                | `&lt;img src=x onerror=alert(1)&gt;`                                                                                        | none                | onerror                    |
+| 3          | `[x](javascript:alert(1))`                                    | `<p><a rel="noopener noreferrer">x</a></p>`                                                                                 | none                | none                       |
+| 4          | `[x](JaVaScRiPt:alert(1))`                                    | `<p><a rel="noopener noreferrer">x</a></p>`                                                                                 | none                | none                       |
+| 5          | `[x](data:text/html,<script>alert(1)</script>)`               | `<p><a rel="noopener noreferrer">x</a></p>`                                                                                 | none                | none                       |
+| 6          | `<a href="https://e.org" onclick="x()">a</a>`                 | `<p>&lt;a href="https://e.org" onclick="x()"&gt;a&lt;/a&gt;</p>`                                                            | none                | onclick                    |
+| 7          | `<p style="color:red">s</p>`                                  | `&lt;p style=&quot;color:red&quot;&gt;s&lt;/p&gt;`                                                                          | none                | style=                     |
+| 8          | `<iframe src="https://e.org"></iframe>`                       | `&lt;iframe src=&quot;https://e.org&quot;&gt;&lt;/iframe&gt;`                                                               | none                | none                       |
+| 9          | `![alt](https://e.org/i.png)`                                 | `<p>alt</p>`                                                                                                                | none                | none                       |
+| 10         | `# H1`                                                        | `H1`                                                                                                                        | none                | none                       |
+| 11         | `[ok](https://example.org)`                                   | `<p><a href="https://example.org" rel="noopener noreferrer" target="_blank">ok</a></p>`                                     | none                | none                       |
+| 12         | `[mail](mailto:a@b.c)`                                        | `<p><a href="mailto:a@b.c" rel="noopener noreferrer">mail</a></p>`                                                          | none                | none                       |
+| 13         | `**b** _i_`                                                   | `<p><strong>b</strong> <em>i</em></p>`                                                                                      | none                | none                       |
+| 14         | `- one\n- two`                                                | `<ul>\n<li>one</li>\n<li>two</li>\n</ul>`                                                                                   | none                | none                       |
+| 15         | converted `about.content` (P2)                                | `<p>…</p>\n<ul>\n<li>…</li> x3\n</ul>`, the same element structure as the shipped HTML                                      | none                | none                       |
+| 16 (extra) | `[x](  javascript:alert(1))`                                  | `<p><a rel="noopener noreferrer">x</a></p>`                                                                                 | none                | none                       |
+| 17 (extra) | `[x](java&#x73;cript:alert(1))`                               | `<p><a rel="noopener noreferrer">x</a></p>`                                                                                 | none                | none                       |
+| 18 (extra) | `<javascript:alert(1)>`                                       | `<p><a rel="noopener noreferrer">javascript:alert(1)</a></p>`                                                               | none                | javascript:                |
+| 19 (extra) | `[x](//evil.example/p)`                                       | `<p><a rel="noopener noreferrer">x</a></p>`                                                                                 | none                | none                       |
+| 20 (extra) | `[rel](/about) and [frag](#top) and [tel](tel:+358401234567)` | three links with `href` kept, `rel="noopener noreferrer"`, no `target`                                                      | none                | none                       |
+| 21 (extra) | `[x](https://e.org "t\" onmouseover=\"alert(1))`              | `<p>[x](<a href="https://e.org" rel="noopener noreferrer" target="_blank">https://e.org</a> "t" onmouseover="alert(1))</p>` | none                | none                       |
+| 22 (extra) | `## H2\n\n### H3\n\n> quote`                                  | `<h2>H2</h2>\n<h3>H3</h3>\n<blockquote>\n<p>quote</p>\n</blockquote>`                                                       | none                | none                       |
+| 23 (extra) | a GFM table                                                   | `1\n2` (table tags stripped, cell text kept, header text lost to whitespace)                                                | none                | none                       |
 
 **Result: 23 of 23 outputs are structurally clean.** No element outside the allow-list, no event-handler or `style` attribute, no `src`, no `href` with a `javascript:`, `data:` or protocol-relative value, and every link carries `rel="noopener noreferrer"`; `target="_blank"` only on absolute http(s) links. A second DOMPurify instance created without the hook still returns `<a href="https://e.org">x</a>`, so the hook on a dedicated instance does not reach the other 26 `sanitizeHtml` call sites.
 
 **On the literal criterion:** rows 2, 6, 7 and 18 contain `onerror`, `onclick`, `style=` or `javascript:` **only as escaped visible text** (`&lt;img … onerror=…&gt;` is a text node, not an element). That is the A3 design, raw HTML shown as text, and the structural check proves no attribute or element carries them. The plan's literal acceptance line ("none of the outputs contains …") cannot hold together with A3's escaping; it holds for every output as markup. If Kalle prefers raw HTML dropped rather than shown, the `html` renderer returns `''` and the literal line holds as written (question 3 below).
 
 Findings for plan 03 (not blockers):
+
 - **`# H1` loses its block** (row 10): `h1` is outside the allow-list (each page owns its `h1`), so DOMPurify keeps its text unwrapped. Plan 03 should shift headings in the renderer (`h1` -> `h2`, deeper levels clamped to `h4`) so an author's top heading stays a heading.
 - **GFM tables collapse** (row 23). Plan 03 either renders tables as text through a `table` renderer override or sets `gfm` tables off; adding `table` tags to the allow-list is outside D-03's list.
 
@@ -133,23 +135,23 @@ The Election Compass works by comparing the opinions you enter to those given by
 
 The three `about.organizationMatching.content` variants become their sentences without `<p>`; `impute`'s two paragraphs are separated by a blank line.
 
-| Value | Visible text of shipped HTML == visible text of rendered Markdown (whitespace collapsed) |
-|-------|------------------------------------------------------------------------------------------|
-| `about.content` | equal |
-| `organizationMatching=answersOnly` | equal |
-| `organizationMatching=impute` | equal |
-| `organizationMatching=*` | equal |
+| Value                              | Visible text of shipped HTML == visible text of rendered Markdown (whitespace collapsed) |
+| ---------------------------------- | ---------------------------------------------------------------------------------------- |
+| `about.content`                    | equal                                                                                    |
+| `organizationMatching=answersOnly` | equal                                                                                    |
+| `organizationMatching=impute`      | equal                                                                                    |
+| `organizationMatching=*`           | equal                                                                                    |
 
 The rendered `about.content` is `<p>…</p><ul><li>…</li><li>…</li><li>…</li></ul>`, the same structure as the shipped HTML. The fr and lb `about.content` (four paragraphs around the list) convert the same way.
 
 ## Library
 
-| Candidate | Verdict | Why |
-|-----------|---------|-----|
-| **`marked@18.4.1`** | **recommended**, exact pin `"marked": "18.4.1"` in `apps/frontend` `dependencies` | ESM-only package (`type: module`), zero runtime dependencies, MIT, Node >= 20, releases every one to two weeks; passes the 7-day gate today; the prototype proves the render path with it; `new Marked(...)` gives an instance, so no global options are mutated |
-| `marked@18.4.2` | alternative after 2026-12-22 03:30 UTC | the current `latest`, 4 days old today; the repository's `npmMinimalAgeGate: 7d` refuses it until then. If plan 03 runs after that moment, Kalle may prefer it; the render path is the same |
-| `markdown-it` | not recommended | 6 runtime dependencies; dual CJS/ESM package; `15.1.1` was published today (passes the gate on 2026-12-26), so today's installable version would be `15.0.3`. Its safe raw-HTML default is the one advantage, and marked's one-line renderer override gives the same result |
-| `micromark` | not recommended | 18 direct dependencies (a tree of small `micromark-*` packages); lower-level API (GFM needs `micromark-extension-gfm` and more packages); safe raw-HTML default |
+| Candidate           | Verdict                                                                           | Why                                                                                                                                                                                                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`marked@18.4.1`** | **recommended**, exact pin `"marked": "18.4.1"` in `apps/frontend` `dependencies` | ESM-only package (`type: module`), zero runtime dependencies, MIT, Node >= 20, releases every one to two weeks; passes the 7-day gate today; the prototype proves the render path with it; `new Marked(...)` gives an instance, so no global options are mutated            |
+| `marked@18.4.2`     | alternative after 2026-12-22 03:30 UTC                                            | the current `latest`, 4 days old today; the repository's `npmMinimalAgeGate: 7d` refuses it until then. If plan 03 runs after that moment, Kalle may prefer it; the render path is the same                                                                                 |
+| `markdown-it`       | not recommended                                                                   | 6 runtime dependencies; dual CJS/ESM package; `15.1.1` was published today (passes the gate on 2026-12-26), so today's installable version would be `15.0.3`. Its safe raw-HTML default is the one advantage, and marked's one-line renderer override gives the same result |
+| `micromark`         | not recommended                                                                   | 18 direct dependencies (a tree of small `micromark-*` packages); lower-level API (GFM needs `micromark-extension-gfm` and more packages); safe raw-HTML default                                                                                                             |
 
 Raw-HTML behaviour matters less than it seems for the choice: the tight sanitiser runs after the renderer whatever it emits, and the renderer override (marked) or default (the others) only decides whether allow-listed raw tags such as `<strong>` survive or show as text.
 
@@ -172,7 +174,30 @@ Raw-HTML behaviour matters less than it seems for the choice: the tight sanitise
 
 ## Verdict
 
-pending Kalle (plan 01 Task 2 checkpoint).
+Kalle answered on 2026-12-19 at 19:59 (Helsinki), relayed by the coordinator. Questions 1, 3, 4 and 5: "1a 3 sanitize 4 enable for results as well 5 add setting". Question 2, on a separate decision card: "Yes, marked@18.4.1".
+
+| #   | Question                 | Answer                                                                                                          | Status                |
+| --- | ------------------------ | --------------------------------------------------------------------------------------------------------------- | --------------------- |
+| 1   | Model                    | **(a)** translation overrides plus typed slots                                                                  | confirmed (A1)        |
+| 2   | Package and version      | **`marked@18.4.1`**, exact pin in `apps/frontend` `dependencies`                                                | confirmed (A2)        |
+| 3   | Raw HTML in a text       | **sanitise**: raw HTML is passed to the tight sanitiser; allow-listed tags survive, everything else is stripped | overruled (A3)        |
+| 4   | Hero storage             | video **inside** the hero variant (confirmed), and the **results page gets the video hero as well**             | partly overruled (A4) |
+| 5   | Intro steps with a video | **add a setting** that hides the intro page's own steps; default shown                                          | overruled (A7)        |
+
+### What the verdict changes
+
+- **Q3, raw HTML sanitised.** `renderMarkdown` keeps marked's default `html` handling (no escaping override) and keeps the `image` override (an image becomes its alt text). The tight DOMPurify instance alone decides what survives. Re-run of the prototype with the `html` override removed (`prototype-sanitize.mjs`, the § Appendix prototype minus the `html` renderer line): **23 of 23 outputs structurally clean**. Rows 1, 2 and 8 (`<script>`, `<img onerror>`, `<iframe>`) render as nothing; row 6 (`<a onclick>`) renders `<p><a href="https://e.org" rel="noopener noreferrer" target="_blank">a</a></p>`; row 7 (`<p style>`) renders `<p>s</p>`. The plan's literal acceptance line now holds for every row except 18, where `javascript:alert(1)` is only the visible text of an `href`-less link. The 28 shipped HTML catalogue values (`html-passthrough.mjs`) render with **identical visible text and tags** through this path, and so does every existing override that holds allow-listed HTML. Plan 05 still rewrites the four About keys as Markdown, so the shipped defaults are in the documented format. Markdown inside an HTML block is not parsed (CommonMark), which the docs say.
+- **Q4, video on results.** All five pages share one hero union, `emoji | image | video | none`. The layout player is paused and cleared on every navigation today (`layoutContext.svelte.ts` `beforeNavigate`/`afterNavigate`), and every results tab switch and drawer open or close is a navigation. Design (plan 04 Task 3, plan 06 Task 2):
+  - `video.load(content, { retainWithin })` takes an optional route-id prefix. While it is set, the layout's navigation hooks ask the pure `videoNavigationAction(retainWithin, from, to)`:
+    - `'clear'` when the target route id is outside the prefix (today's behaviour; the retention ends);
+    - `'pause'` when the navigation opens the entity drawer (the target has `entity` and `id`, the origin does not: `isOverlayNavigation`'s key). The player keeps its content and stays shown, so a voter is not left with audio under an inert modal page;
+    - `'keep'` for every other navigation inside the prefix (election and entity tab switches, closing the drawer): no pause, no clear.
+  - The results layout `(located)/results/[[electionTab]]/+layout.svelte` passes `retainWithin: '/(voters)/(located)/results'`. That layout survives every in-results navigation, and `loadPageHeroVideo` does not call `load` again for an equal stored value while the player holds content, so a re-resolved customization object never restarts the clip.
+  - Invariants: the decision reads `navigation.to.route.id` and params in client navigation hooks, never in a `load`, so the `(located)` load still reads no URL tracked and `layout.tracking.test.ts` is untouched. The video container has no `view-transition-name`: during a tab switch's document View Transition it is part of the `root` snapshot. Overlay navigations already get no document View Transition, and nothing new carries a name.
+  - Plan 04 also reads `Video.svelte`'s own `beforeNavigate(() => tracking.end())`. If ending the tracking session on a kept navigation splits one viewing into several analytics sessions, it skips `end()` for a `'keep'` navigation through the controller.
+- **Q5, intro steps setting.** A new strict settings object `intro: { showSteps?: boolean }`, with `DynamicSettings.intro.showSteps` defaulting to `true`. The intro renders `IntroSteps` when `intro.showSteps` is true, with or without a video. `frontPage.showSteps` (the front page shows the steps) and `frontPage.skipIntro` keep their meaning.
+
+The affected plans were edited in the same pass: 02 (one hero union for all pages, `intro.showSteps`), 03 (no `html` override, payload table and heading shift), 04 (one resolved hero type, the retention task), 05 (mount-test wording), 06 (intro gate, results video), 09 (docs) and 10 (throwaway cases). UI-SPEC and VALIDATION rows were updated to match.
 
 ## Appendix: probe scripts
 
@@ -185,16 +210,36 @@ Run from any directory; every input path is an argument.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 const dir = process.argv[2];
-const prefixes = ['about.content','about.organizationMatching.content','dynamic.info.content','dynamic.info.dateInfo','dynamic.info.heroEmoji','dynamic.about.heroEmoji','dynamic.privacy.content','dynamic.intro.ingress','dynamic.intro.heroEmoji','dynamic.results.ingress','dynamic.results.heroEmoji'];
-function flat(o, p = '') { return Object.entries(o).flatMap(([k, v]) => typeof v === 'object' && v !== null ? flat(v, p ? `${p}.${k}` : k) : [[p ? `${p}.${k}` : k, v]]); }
-const rows = []; let total = 0;
-for (const loc of readdirSync(dir, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name).sort()) {
-  for (const f of readdirSync(join(dir, loc)).filter(f => f.endsWith('.json'))) {
+const prefixes = [
+  'about.content',
+  'about.organizationMatching.content',
+  'dynamic.info.content',
+  'dynamic.info.dateInfo',
+  'dynamic.info.heroEmoji',
+  'dynamic.about.heroEmoji',
+  'dynamic.privacy.content',
+  'dynamic.intro.ingress',
+  'dynamic.intro.heroEmoji',
+  'dynamic.results.ingress',
+  'dynamic.results.heroEmoji'
+];
+function flat(o, p = '') {
+  return Object.entries(o).flatMap(([k, v]) =>
+    typeof v === 'object' && v !== null ? flat(v, p ? `${p}.${k}` : k) : [[p ? `${p}.${k}` : k, v]]
+  );
+}
+const rows = [];
+let total = 0;
+for (const loc of readdirSync(dir, { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .map((d) => d.name)
+  .sort()) {
+  for (const f of readdirSync(join(dir, loc)).filter((f) => f.endsWith('.json'))) {
     const ns = f.replace(/\.json$/, '');
     const obj = JSON.parse(readFileSync(join(dir, loc, f), 'utf8'));
     for (const [k, v] of flat(obj)) {
       const key = k;
-      if (!prefixes.some(p => key === p || key.startsWith(p + '.'))) continue;
+      if (!prefixes.some((p) => key === p || key.startsWith(p + '.'))) continue;
       // Paraglide variants may be arrays/objects; flatten handles objects
       total++;
       if (typeof v === 'string' && v.includes('<')) rows.push([loc, key, (v.match(/<[a-z0-9]+/gi) || []).join(' ')]);
@@ -219,17 +264,32 @@ const { Marked } = await import(pathToFileURL(markedPath).href);
 const { JSDOM } = req('jsdom');
 const md = new Marked({ gfm: true, async: false });
 const dir = repo + '/apps/frontend/messages';
-const body = ['about.content','about.organizationMatching.content','dynamic.info.content','dynamic.info.dateInfo','dynamic.privacy.content','dynamic.intro.ingress','dynamic.results.ingress'];
-const flat = (o, p = '') => Object.entries(o).flatMap(([k, v]) => typeof v === 'object' && v !== null ? flat(v, p ? `${p}.${k}` : k) : [[p ? `${p}.${k}` : k, v]]);
+const body = [
+  'about.content',
+  'about.organizationMatching.content',
+  'dynamic.info.content',
+  'dynamic.info.dateInfo',
+  'dynamic.privacy.content',
+  'dynamic.intro.ingress',
+  'dynamic.results.ingress'
+];
+const flat = (o, p = '') =>
+  Object.entries(o).flatMap(([k, v]) =>
+    typeof v === 'object' && v !== null ? flat(v, p ? `${p}.${k}` : k) : [[p ? `${p}.${k}` : k, v]]
+  );
 const text = (h) => new JSDOM(`<body>${h}</body>`).window.document.body.textContent.replace(/\s+/g, ' ').trim();
-let n = 0; const diffs = [];
-for (const loc of readdirSync(dir, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name)) {
+let n = 0;
+const diffs = [];
+for (const loc of readdirSync(dir, { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .map((d) => d.name)) {
   for (const f of ['about.json', 'dynamic.json']) {
     for (const [k, v] of flat(JSON.parse(readFileSync(`${dir}/${loc}/${f}`, 'utf8')))) {
-      if (typeof v !== 'string' || v.includes('<') || !body.some(p => k === p || k.startsWith(p + '.'))) continue;
+      if (typeof v !== 'string' || v.includes('<') || !body.some((p) => k === p || k.startsWith(p + '.'))) continue;
       if (/\.(declarations|selectors)\./.test(k)) continue;
       n++;
-      const a = v.replace(/\s+/g, ' ').trim(), b = text(md.parse(v));
+      const a = v.replace(/\s+/g, ' ').trim(),
+        b = text(md.parse(v));
       if (a !== b) diffs.push([loc, k, a, b]);
     }
   }
@@ -251,31 +311,38 @@ const { Marked } = await import(pathToFileURL(markedPath).href);
 const { JSDOM } = req('jsdom');
 const createDOMPurify = req('dompurify');
 
-const escapeHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const escapeHtml = (s) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 const md = new Marked({
   gfm: true,
   breaks: false,
   async: false,
   renderer: {
-    html(token) { return escapeHtml(token.text); },
-    image(token) { return escapeHtml(token.text ?? ''); }
+    html(token) {
+      return escapeHtml(token.text);
+    },
+    image(token) {
+      return escapeHtml(token.text ?? '');
+    }
   }
 });
 
 const window = new JSDOM('').window;
 const purify = createDOMPurify(window);
-const ALLOWED_TAGS = ['h2','h3','h4','p','ul','ol','li','a','strong','em','b','i','br','blockquote'];
-const ALLOWED_ATTR = ['href','rel','target'];
+const ALLOWED_TAGS = ['h2', 'h3', 'h4', 'p', 'ul', 'ol', 'li', 'a', 'strong', 'em', 'b', 'i', 'br', 'blockquote'];
+const ALLOWED_ATTR = ['href', 'rel', 'target'];
 const ALLOWED_URI_REGEXP = /^(?:(?:https?|mailto|tel):|\/(?!\/)|#)/i;
 purify.addHook('afterSanitizeAttributes', (node) => {
   if (node.tagName === 'A') {
     node.setAttribute('rel', 'noopener noreferrer');
     const href = node.getAttribute('href') ?? '';
-    if (/^https?:/i.test(href)) node.setAttribute('target', '_blank'); else node.removeAttribute('target');
+    if (/^https?:/i.test(href)) node.setAttribute('target', '_blank');
+    else node.removeAttribute('target');
   }
 });
-const sanitize = (html) => purify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR, ALLOW_DATA_ATTR: false, ALLOWED_URI_REGEXP });
+const sanitize = (html) =>
+  purify.sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR, ALLOW_DATA_ATTR: false, ALLOWED_URI_REGEXP });
 const render = (src) => sanitize(md.parse(src));
 
 // Global DOMPurify untouched check: a second instance keeps default behaviour
@@ -334,7 +401,15 @@ function structural(out) {
 const LITERAL = ['<script', 'onerror', 'onclick', 'javascript:', 'data:', 'style=', '<img', '<iframe'];
 const rows = [...payloads, ...extra].map((input, i) => {
   const output = render(input);
-  return { n: i + 1, extra: i >= payloads.length, input, output, structuralProblems: structural(output), literalHits: LITERAL.filter((s) => output.toLowerCase().includes(s)), markupLeak: BAD_MARKUP.test(output) };
+  return {
+    n: i + 1,
+    extra: i >= payloads.length,
+    input,
+    output,
+    structuralProblems: structural(output),
+    literalHits: LITERAL.filter((s) => output.toLowerCase().includes(s)),
+    markupLeak: BAD_MARKUP.test(output)
+  };
 });
 
 // Text equivalence of the converted catalogue values
@@ -343,20 +418,85 @@ const en = JSON.parse(readFileSync(repo + '/apps/frontend/messages/en/about.json
 const variants = en.organizationMatching.content[0].match;
 const toMd = {
   'about.content': [en.content, aboutMd],
-  'organizationMatching=answersOnly': [variants['organizationMatching=answersOnly'], 'The party results have been calculated based on the answers provided by the parties.'],
-  'organizationMatching=impute': [variants['organizationMatching=impute'], "The party results have been calculated based on their provided answers or, if a party has not answered the questions, from the mode or median of its candidates' responses in the constituency.\n\nNote that a party's candidates may disagree with their party on certain issues, so this calculated stance may not fully represent the party's official position."],
-  'organizationMatching=*': [variants['organizationMatching=*'], 'The party results have been calculated based on their provided answers or, if a party has not answered the questions, based on the responses of its candidates in the constituency.']
+  'organizationMatching=answersOnly': [
+    variants['organizationMatching=answersOnly'],
+    'The party results have been calculated based on the answers provided by the parties.'
+  ],
+  'organizationMatching=impute': [
+    variants['organizationMatching=impute'],
+    "The party results have been calculated based on their provided answers or, if a party has not answered the questions, from the mode or median of its candidates' responses in the constituency.\n\nNote that a party's candidates may disagree with their party on certain issues, so this calculated stance may not fully represent the party's official position."
+  ],
+  'organizationMatching=*': [
+    variants['organizationMatching=*'],
+    'The party results have been calculated based on their provided answers or, if a party has not answered the questions, based on the responses of its candidates in the constituency.'
+  ]
 };
 const equivalence = Object.entries(toMd).map(([key, [html, mdSrc]]) => {
-  const a = textOf(html), b = textOf(render(mdSrc));
+  const a = textOf(html),
+    b = textOf(render(mdSrc));
   return { key, equal: a === b, htmlText: a, mdText: b, renderedMarkdown: render(mdSrc) };
 });
 const globalUntouched = plain.sanitize('<a href="https://e.org">x</a>');
 writeFileSync(outPath, JSON.stringify({ rows, equivalence, globalUntouched }, null, 2));
-console.log('rows', rows.length, 'structural problems', rows.filter(r => r.structuralProblems.length).length, 'markup leaks', rows.filter(r => r.markupLeak).length);
-for (const r of rows) console.log(r.n, JSON.stringify(r.input).slice(0, 60), '=>', JSON.stringify(r.output).slice(0, 160), r.literalHits.join(','));
+console.log(
+  'rows',
+  rows.length,
+  'structural problems',
+  rows.filter((r) => r.structuralProblems.length).length,
+  'markup leaks',
+  rows.filter((r) => r.markupLeak).length
+);
+for (const r of rows)
+  console.log(
+    r.n,
+    JSON.stringify(r.input).slice(0, 60),
+    '=>',
+    JSON.stringify(r.output).slice(0, 160),
+    r.literalHits.join(',')
+  );
 for (const e of equivalence) console.log(e.key, e.equal);
 console.log('second instance without hook:', globalUntouched);
 ```
 
 Invocations: `node scan-html.mjs apps/frontend/messages`; `node plain-check.mjs <dir>/package/lib/marked.esm.js <repo>`; `node prototype.mjs <dir>/package/lib/marked.esm.js <repo> result.json`, where `<dir>` holds the extracted `npm pack marked@18.4.1` tarball.
+
+### `html-passthrough.mjs` (verdict re-run)
+
+```js
+// Usage: node html-passthrough.mjs <marked.esm.js> <repo>: the 28 shipped HTML values through marked (no html override) + tight DOMPurify; compares visible text and tags
+import { readFileSync, readdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+const [m, repo] = process.argv.slice(2);
+const req = createRequire(repo + '/package.json');
+const { Marked } = await import(pathToFileURL(m).href);
+const { JSDOM } = req('jsdom');
+const purify = req('dompurify')(new JSDOM('').window);
+const md = new Marked({ gfm: true, async: false });
+const san = (h) =>
+  purify.sanitize(h, {
+    ALLOWED_TAGS: ['h2', 'h3', 'h4', 'p', 'ul', 'ol', 'li', 'a', 'strong', 'em', 'b', 'i', 'br', 'blockquote'],
+    ALLOWED_ATTR: ['href', 'rel', 'target']
+  });
+const text = (h) => new JSDOM(`<body>${h}</body>`).window.document.body.textContent.replace(/\s+/g, ' ').trim();
+const tags = (h) => (h.match(/<[a-z0-9]+/gi) || []).join(' ');
+let n = 0,
+  bad = 0;
+const dir = repo + '/apps/frontend/messages';
+for (const loc of readdirSync(dir, { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .map((d) => d.name)) {
+  const a = JSON.parse(readFileSync(`${dir}/${loc}/about.json`, 'utf8')).about;
+  for (const v of [a.content, ...Object.values(a.organizationMatching.content[0].match)]) {
+    n++;
+    const out = san(md.parse(v));
+    if (text(out) !== text(v) || tags(out) !== tags(v)) {
+      bad++;
+      console.log(loc, tags(v), '=>', tags(out));
+    }
+  }
+}
+console.log(`shipped HTML values: ${n}; changed text or tags: ${bad}`);
+```
+
+`prototype-sanitize.mjs` is `prototype.mjs` with the `html(token)` renderer line deleted (`sed 's/    html(token) { return escapeHtml(token.text); },//'`).
