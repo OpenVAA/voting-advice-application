@@ -11,6 +11,10 @@ The outermost of the three results route levels. It owns the page chrome — the
 - `{@render children()}` is rendered INSIDE the `fullWidth` snippet, so the descendant-owned list stays inside `MainContent`'s full-width region. Rendering it outside that snippet would take the list out of its container.
 - Chooser instead of children: when no election can be implied, this layout renders the select-an-election prompt INSTEAD of its children. The entity-tab layout below applies the same rule to its own param.
 
+Content concerns:
+- `customization.pages.results.hero`: the hero, through `PageHero`. A video hero plays in the layout's video player, loaded once from this layout with `retainWithin` set to the results routes: it keeps playing on tab switches, pauses without vanishing when the entity drawer opens, and is cleared when the voter leaves the results.
+- The ingress, `dynamic.results.ingress.results` or `.browse`, renders as Markdown; the browse ingress's `{questionsLink}` is a Markdown link to the Questions route.
+
 Sibling tracking concerns:
 - `startFeedbackPopupCountdown` via `appSettings.results.showFeedbackPopup`
 - `startSurveyPopupCountdown` via `appSettings.survey.showIn`
@@ -24,9 +28,11 @@ Sibling tracking concerns:
   import AccordionSelect from '#lib/components/accordionSelect/AccordionSelect.svelte';
   import { Button } from '#lib/components/button/index.ts';
   import { HeroEmoji } from '#lib/components/heroEmoji/index.ts';
+  import { Markdown } from '#lib/components/markdown/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { loadPageHeroVideo, PageHero, pageHeroInFigure } from '#lib/dynamic-components/pageHero/index.ts';
   import { buildListRoute, narrowEntityPlural, pluralForEntityType } from '#lib/routes/index.ts';
-  import { sanitizeHtml } from '#lib/utils/sanitize.ts';
+  import { markdownLink } from '#lib/utils/markdown.ts';
   import { DELAY } from '#lib/utils/timing.ts';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -80,6 +86,19 @@ Sibling tracking concerns:
   const activeEntityType = $derived(voterCtx.currentResultsEntityType);
 
   ////////////////////////////////////////////////////////////////////
+  // Page hero
+  ////////////////////////////////////////////////////////////////////
+
+  /**
+   * The route-id prefix of every results route. A video hero is kept in the layout's player through navigations inside it.
+   */
+  const RESULTS_ROUTE_SCOPE = '/(voters)/(located)/results';
+
+  loadPageHeroVideo(() => voterCtx.appCustomization.current.pages?.results?.hero, {
+    retainWithin: RESULTS_ROUTE_SCOPE
+  });
+
+  ////////////////////////////////////////////////////////////////////
   // Start countdowns and track events
   ////////////////////////////////////////////////////////////////////
 
@@ -120,27 +139,28 @@ Sibling tracking concerns:
   }
 </script>
 
-{#if Object.values(voterCtx.nominationsAvailable).some(Boolean)}
-  <MainContent title={voterCtx.resultsAvailable ? t('results.title.results') : t('results.title.browse')}>
-    {#snippet hero()}
-      <figure role="presentation">
-        <HeroEmoji emoji={t('dynamic.results.heroEmoji')} />
-      </figure>
-    {/snippet}
+{#snippet pageHero()}
+  <PageHero
+    hero={voterCtx.appCustomization.current.pages?.results?.hero}
+    emoji={t('dynamic.results.heroEmoji')}
+    data-testid="voter-results-hero" />
+{/snippet}
 
+{#if Object.values(voterCtx.nominationsAvailable).some(Boolean)}
+  <MainContent
+    title={voterCtx.resultsAvailable ? t('results.title.results') : t('results.title.browse')}
+    hero={pageHeroInFigure(voterCtx.appCustomization.current.pages?.results?.hero) ? pageHero : undefined}>
     <div class="mb-xl text-center" data-testid="voter-results-ingress">
       {#if voterCtx.resultsAvailable}
-        <p>{t('dynamic.results.ingress.results')}</p>
+        <Markdown text={t('dynamic.results.ingress.results')} />
       {:else}
-        <p>
-          {@html sanitizeHtml(
-            t('dynamic.results.ingress.browse', {
-              questionsLink: `<a href="${getRoute.current('Questions')}">${t('results.ingress.questionsLinkText', {
-                numQuestions: appSettings.matching.minimumAnswers
-              })}</a>`
-            })
-          )}
-        </p>
+        <Markdown
+          text={t('dynamic.results.ingress.browse', {
+            questionsLink: markdownLink(
+              t('results.ingress.questionsLinkText', { numQuestions: appSettings.matching.minimumAnswers }),
+              getRoute.current('Questions')
+            )
+          })} />
       {/if}
       {#if elections.length > 1}
         <p>{t('dynamic.results.multipleElections')}</p>

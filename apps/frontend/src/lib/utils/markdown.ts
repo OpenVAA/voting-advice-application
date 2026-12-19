@@ -33,3 +33,19 @@ export function renderMarkdown(text?: string): string {
   if (!text) return '';
   return sanitizeContentHtml(marked.parse(text, { async: false }) as string);
 }
+
+const HREF_ESCAPES: Record<string, string> = { ' ': '%20', '(': '%28', ')': '%29', '<': '%3C', '>': '%3E' };
+
+/**
+ * Write a Markdown link whose text and target come from elsewhere, such as a translation and a route, so that neither can break out of the link syntax.
+ *
+ * The text's `\`, `[` and `]` are escaped with a backslash, and the href's spaces, parentheses and angle brackets are percent-encoded. The link still goes through {@link renderMarkdown} and its sanitiser when rendered.
+ * @param text - The link text.
+ * @param href - The link target.
+ * @returns `[text](href)`.
+ */
+export function markdownLink(text: string, href: string): string {
+  const escapedText = text.replace(/[\\[\]]/g, (character) => `\\${character}`);
+  const encodedHref = href.replace(/[ ()<>]/g, (character) => HREF_ESCAPES[character]);
+  return `[${escapedText}](${encodedHref})`;
+}
