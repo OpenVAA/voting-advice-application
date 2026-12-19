@@ -61,6 +61,7 @@ Pressing the play button starts the main video from the beginning with sound and
 ### Callbacks
 
 - `onTrack`: A callback triggered when the video tracking event should be sent. Send to `TrackingService.track` to track.
+- `endTrackingOnNavigate`: Whether a navigation ends the open tracking event. Default: every navigation does.
 - `onEnded`: Forwarded from the `<video>` element.
 
 ### Bindable properties

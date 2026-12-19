@@ -152,6 +152,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { Loading } from '#lib/components/loading/index.ts';`
 
+- [Markdown](/developers-guide/frontend/components/generated/components/markdown/Markdown)
+
+  `import { Markdown } from '#lib/components/markdown/index.ts';`
+
 - [MatchScore](/developers-guide/frontend/components/generated/components/matchScore/MatchScore)
 
   `import { MatchScore } from '#lib/components/matchScore/index.ts';`
@@ -518,6 +522,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { OpenGraphTags } from '#lib/dynamic-components/openGraph/index.ts';`
 
+- [PageHero](/developers-guide/frontend/components/generated/dynamic-components/pageHero/PageHero)
+
+  `import { PageHero } from '#lib/dynamic-components/pageHero/index.ts';`
+
 - [PartnerLogoStrip](/developers-guide/frontend/components/generated/dynamic-components/partnerLogos/PartnerLogoStrip)
 
   `import { PartnerLogoStrip } from '#lib/dynamic-components/partnerLogos/index.ts';`
@@ -642,4 +650,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 157 components
+Total: 159 components
