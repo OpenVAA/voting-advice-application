@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 10
-status: verifying
-stopped_at: 224-10 complete (phase 224 executed); next verification of phase 224
-last_updated: "2026-12-19T23:05:00.000Z"
+status: ready_to_plan
+stopped_at: Phase 224 complete (224-VERIFICATION human_needed 5/5: device checks of page heroes, page video and the Content pages editor group); next Phase 225
+last_updated: "2026-12-20T00:00:00.000Z"
 last_activity: 2026-12-19
 progress:
   total_phases: 13
-  completed_phases: 8
+  completed_phases: 9
   total_plans: 88
   completed_plans: 88
   percent: 100
@@ -22,11 +22,11 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 224 (Content Pages) executed (10/10); next its verification
+**Current focus:** Phase 224 complete; next Phase 225
 
 ## Current Position
 
-Phase: 224 (Content Pages) — EXECUTED, verification next (10 plans in 6 waves; requirements PAGES-01..05; decisions D-01..D-08 plus planning assumptions A1-A10 in 224-CONTEXT.md; research, UI-SPEC, PATTERNS, VALIDATION written by the plan-phase session)
+Phase: 224 (Content Pages) — COMPLETE (224-VERIFICATION human_needed 5/5)
 Plan: 10 of 10 done. 224-10: gates green (fixes 01f58e7e7 test comment, 46676615f whole-editor axe timeout); targeted runs 224-close-cold-entry-dataroot 7/7, 224-close-voter-results-redraw 7/7, 224-close-a11y-smoke 28/28, 224-close-perm-org-matching 584/584 (covers perm-branding-editor, perm-front-page, voter-journey), counts equal to 223-full, delta 0; throwaway green in 224-throwaway-5 (454/454) and parked under the phase directory (7671af926). 224-09: docs for pages, per-locale images, Markdown texts and settings (8a8b726fe); component pages for Markdown and PageHero (445ceda49). 224-08: ImageSlot for page hero slots with note, slot limits/labels, catalogues (37d5713a4); Content pages group on the branding page (1645d67ac). 224-06: intro PageHero + video + Markdown ingress, IntroSteps gated by intro.showSteps (f8e98dddf); results PageHero with video retained within the results routes, Markdown ingress via markdownLink, no (located) load change (cd605eca0). 224-05: About/Info/Privacy on PageHero + loadPageHeroVideo and Markdown, about.showOrganizationMatching/showSource and info.showElectionDate wired, About texts Markdown in 7 catalogues (857862b0c, a272ce872). 224-07: page hero slots, pages group, poster rule and cleanup paths (b5eedf3d4), savePageHero/removePageHero, loadBranding pageHeroes, route actions (8b87d66d5), parseContentPages listed in the project-scoped gate (01a15f630). 224-04: provider resolves customization.pages per locale (36c5de5c3), partner logos on pickLocaleImage, PageHero + loadPageHeroVideo (31a8e2ed8), scoped video retention videoNavigationAction/retainWithin with Video endTrackingOnNavigate (5030c432f); full frontend vitest 13899 green. 224-03: marked 18.4.1 exact (8f7d969d6), sanitizeContentHtml (per-call link hook), renderMarkdown (headings shifted, images as alt, raw HTML limited to the allow-list), Markdown component (297a13dc2). 224-02: StoredLocalizedImageSchema/StoredLocalizedPosterSchema, pickLocaleImage, strict customization.pages (one emoji|image|video|none hero union for all five pages), about/info/intro settings default true (db9633c34, 83c2aef9f, 7f3832987). 224-01 verdict (Kalle 2026-12-19): model (a) and marked@18.4.1 confirmed; raw HTML sanitised (A3 overruled); video hero on results too, kept across in-results navigation (A4 partly overruled); new intro.showSteps (A7 overruled); plans 02-06, 09, 10 amended (26aa5a184). Wave 1: 224-01 spike + one operator checkpoint (model (a), `marked@18.4.1` exact, raw HTML escaped, video inside the hero variant and none on results, intro keeps its steps with no new setting). Wave 2: 02 app-shared shapes (`StoredLocalizedImageSchema`, `pickLocaleImage`, `customization.pages`, `about.*`/`info.*` settings), 03 Markdown path. Wave 3: 04 provider + `PageHero`, 07 editor server. Wave 4: 05 About/Info/Privacy, 06 intro/results, 08 editor UI. Wave 5: 09 docs. Wave 6: 10 gates, seven targeted projects, parked throwaway, push. No migration; no full suite (Phase 229); no CI evidence (standing rule 2026-12-18)
 Last activity: 2026-12-19
 
@@ -55,7 +55,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** none; Phases 219-224 executed, verification of 224 next
+**Current Plan:** none (next Phase 225); Phases 219-224 complete
 
 ## Performance Metrics
 
