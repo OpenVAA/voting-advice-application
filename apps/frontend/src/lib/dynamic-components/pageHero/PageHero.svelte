@@ -1,6 +1,5 @@
 <!--
-@component
-The hero of a content page (About, Info, Privacy, intro, results) in a `<figure>`: the page's emoji, or the project's image hero.
+@component The hero of a content page (About, Info, Privacy, intro, results) in a `<figure>`: the page's emoji, or the project's image hero.
 
 - An absent or `emoji` hero shows the emoji, and the figure is presentational.
 - An `image` hero shows a `PosterImage` with its light and dark URLs and its alt; without alt text it is decorative and the figure is presentational.
