@@ -79,6 +79,8 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   // A getter, not an instance: the store builds a writer for each backend call and holds none between them.
   #dataWriter: () => UniversalDataWriter;
   #locale: () => string;
+  #questionIds: () => ReadonlySet<Id> | undefined;
+  #reloadQuestions: (() => Promise<void>) | undefined;
 
   ////////////////////////////////////////////////////////////////////
   // Internals
@@ -140,10 +142,18 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     ) as EntityUserData<true>;
   });
 
-  constructor({ answersLocked, dataWriter, locale }: EntityUserDataStateOptions) {
+  constructor({
+    answersLocked,
+    dataWriter,
+    locale,
+    questionIds = () => undefined,
+    reloadQuestions
+  }: EntityUserDataStateOptions) {
     this.#answersLocked = answersLocked;
     this.#dataWriter = dataWriter;
     this.#locale = locale;
+    this.#questionIds = questionIds;
+    this.#reloadQuestions = reloadQuestions;
 
     // While answers are locked nothing unsaved is kept: the drafted answers of the loaded entity are emptied and its staged properties discarded. Each is written only when it holds something, because a write of an empty value over an empty one would still replace `current` with an equal copy.
     $effect(() => {
@@ -200,6 +210,17 @@ class EntityUserDataStateImpl implements EntityUserDataState {
       await this.reloadEntityData();
     } catch (e) {
       log.warn(`Reload after a changed entity failed: ${e instanceof Error ? e.message : 'unknown error'}`);
+    }
+  }
+
+  /**
+   * Read the questions again after a write was refused for an answer to a question made a draft since they were read, so that the next write leaves that answer out. A failed read keeps the questions held, and the next write that carries the answer is refused again.
+   */
+  async #reloadQuestionsAfterChange(): Promise<void> {
+    try {
+      await this.#reloadQuestions?.();
+    } catch (e) {
+      log.warn(`Reload after a changed question failed: ${e instanceof Error ? e.message : 'unknown error'}`);
     }
   }
 
@@ -286,6 +307,15 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   }
 
   /**
+   * The drafted answers to the questions the loaded data holds. An answer to a question hidden since it was drafted, such as one made a draft, would have the whole write refused, so it is left out.
+   */
+  #toLoadedQuestions(answers: LocalizedAnswers): LocalizedAnswers {
+    const questionIds = this.#questionIds();
+    if (!questionIds) return answers;
+    return Object.fromEntries(Object.entries(answers).filter(([questionId]) => questionIds.has(questionId)));
+  }
+
+  /**
    * Whether the entity whose draft is stored under `key` is the loaded one. Asked after an await: another entity may have been loaded, or this one left, while the backend call was in flight, and its result must not be written into another entity's data.
    */
   #isLoaded(key: string): boolean {
@@ -302,7 +332,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
 
   #unsavedQuestionIds = $derived.by(() => {
     const editedAnswers = this.#draft?.answers.current;
-    return editedAnswers ? Object.keys(editedAnswers) : [];
+    return editedAnswers ? Object.keys(this.#toLoadedQuestions(editedAnswers)) : [];
   });
 
   #unsavedProperties = $derived(givenProperties(this.#staged));
@@ -469,7 +499,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     draft: EntityDraft | undefined,
     questionIds: ReadonlyArray<Id>
   ): Promise<SaveAnswersResult> => {
-    const drafted = untrack(() => draft?.answers.current) ?? {};
+    const drafted = this.#toLoadedQuestions(untrack(() => draft?.answers.current) ?? {});
     const sent: LocalizedAnswers = JSON.parse(
       JSON.stringify(
         Object.fromEntries(Object.entries(drafted).filter(([questionId]) => questionIds.includes(questionId)))
@@ -488,7 +518,7 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   /**
    * Write answers of an entity over the version given and take in what the write answered.
    *
-   * A write refused because the row changed since it was read reads the entity again. A write whose read-back could not be validated holds the version it answered and stores nothing else: the caller keeps its draft, since clearing it on the strength of an unverified read-back would discard the editor's typing. A stored write holds its version and, while the entity is the loaded one, applies its reply with `#applyWrite`, which lays the updated answers over the entity's, removes those it deleted, and records them as written.
+   * A write refused because the row changed since it was read reads the entity again, and one refused for an answer to a question made a draft since the questions were read reads the questions again. A write whose read-back could not be validated holds the version it answered and stores nothing else: the caller keeps its draft, since clearing it on the strength of an unverified read-back would discard the editor's typing. A stored write holds its version and, while the entity is the loaded one, applies its reply with `#applyWrite`, which lays the updated answers over the entity's, removes those it deleted, and records them as written.
    * @param key - The key the entity's draft is stored under.
    * @param target - The entity written.
    * @param sent - The answers sent, a copy the caller compares its draft with once they are stored.
@@ -504,6 +534,10 @@ class EntityUserDataStateImpl implements EntityUserDataState {
     const result = await this.#dataWriter().updateAnswers({ target, answers: sent, expectedVersion });
     if (result?.type === 'changed') {
       await this.#reloadAfterChange(key);
+      return { type: 'changed' };
+    }
+    if (result?.type === 'questionsChanged') {
+      await this.#reloadQuestionsAfterChange();
       return { type: 'changed' };
     }
     if (!result || result.type === 'unverified') {
@@ -537,7 +571,8 @@ class EntityUserDataStateImpl implements EntityUserDataState {
   }): Promise<SaveUserDataResult> => {
     const drafted = untrack(() => draft?.answers.current);
     // A copy of what is sent, against which the draft is compared once the write is stored.
-    const answers: LocalizedAnswers | undefined = drafted && JSON.parse(JSON.stringify(drafted));
+    const answers: LocalizedAnswers | undefined =
+      drafted && JSON.parse(JSON.stringify(this.#toLoadedQuestions(drafted)));
     // The target is the entity the save was asked for, by its own type and id.
     const { type, id } = saved.entity;
     const key = editedAnswersKey({ type, id }, this.#userId ?? '');

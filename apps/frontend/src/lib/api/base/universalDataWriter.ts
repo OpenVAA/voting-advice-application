@@ -4,7 +4,7 @@ import { UniversalAdapter } from './universalAdapter';
 import { UNIVERSAL_API_ROUTES } from './universalApiRoutes';
 import type { EntityNotices } from '@openvaa/app-shared';
 import type { GrantClaim } from '#lib/auth/roles.ts';
-import type { JobInfo } from '#lib/server/admin/jobs/jobStore.type.ts';
+import type { JobInfo } from '#lib/server/admin/jobs/jobInfo.type.ts';
 import type { IdentityProviderRegistrationResult } from '#lib/server/contestant/identityProviderRegistration.ts';
 import type { DataApiActionResult } from './actionResult.type';
 import type {

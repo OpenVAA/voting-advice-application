@@ -105,6 +105,31 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
       path: 'attributes.params'
     }
   ],
+  adminQuestions_exported: [
+    { why: 'no format', input: withoutAttribute('adminQuestions_exported', 'format'), path: 'attributes.format' },
+    {
+      why: 'a format outside xlsx, csv and json',
+      input: withAttributes('adminQuestions_exported', { format: 'pdf' }),
+      path: 'attributes.format'
+    }
+  ],
+  adminQuestions_imported: [
+    {
+      why: 'a negative count',
+      input: withAttributes('adminQuestions_imported', { created: -1 }),
+      path: 'attributes.created'
+    },
+    {
+      why: 'a fractional count',
+      input: withAttributes('adminQuestions_imported', { updated: 1.5 }),
+      path: 'attributes.updated'
+    },
+    {
+      why: 'a question name',
+      input: withAttributes('adminQuestions_imported', { name: 'Taxes' }),
+      path: 'attributes.name'
+    }
+  ],
   answer: [
     {
       why: 'a value with a space',

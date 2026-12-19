@@ -140,6 +140,21 @@ export const EventSchema = z.discriminatedUnion('name', [
       duration: z.number().int().min(0)
     })
   }),
+  /** An administrator downloaded the project's questions, in one of the export formats. */
+  z.strictObject({
+    name: z.literal('adminQuestions_exported'),
+    ...COMMON,
+    attributes: z.strictObject({ format: z.enum(['xlsx', 'csv', 'json']) })
+  }),
+  /** An administrator's question import landed: how many categories and questions it created and how many it updated. */
+  z.strictObject({
+    name: z.literal('adminQuestions_imported'),
+    ...COMMON,
+    attributes: z.strictObject({
+      created: z.number().int().min(0).max(10_000),
+      updated: z.number().int().min(0).max(10_000)
+    })
+  }),
   z.strictObject({
     name: z.literal('answer'),
     ...COMMON,
@@ -307,7 +322,7 @@ export const EVENT_NAMES: ReadonlyArray<EventName> = Object.freeze(
 /**
  * The events that reveal a visitor's answer or political leaning.
  *
- * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, which entity they looked at in the results and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason.
+ * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, which entity they looked at in the results and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason. Nor are the administrator's question export and import (`adminQuestions_exported`, `adminQuestions_imported`), which carry a file format or two counts and no question text, answer or user id.
  */
 export const SENSITIVE_EVENTS: ReadonlySet<EventName> = new Set<EventName>([
   'answer',
