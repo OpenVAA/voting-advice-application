@@ -1708,6 +1708,7 @@ __metadata:
     isomorphic-dompurify: "npm:^4.4.0"
     jose: "catalog:"
     jsdom: "npm:^30.1.1"
+    marked: "npm:18.4.1"
     prettier: "catalog:"
     prettier-plugin-svelte: "catalog:"
     prettier-plugin-tailwindcss: "catalog:"
@@ -5835,6 +5836,15 @@ __metadata:
   dependencies:
     "@jridgewell/sourcemap-codec": "npm:^1.6.0"
   checksum: 10c0/79295b85e19f2e18bb01b81671d27ae192546e88534dfcef2e36f2c04f45b39db497ce85a62efda0336356308cdc037a1c73fc0f1bd0945d12ae1e794163b247
+  languageName: node
+  linkType: hard
+
+"marked@npm:18.4.1":
+  version: 18.4.1
+  resolution: "marked@npm:18.4.1"
+  bin:
+    marked: bin/marked.js
+  checksum: 10c0/83952c7edf1c3673e314cecdada4f63953053afcc50fee1f55cddb1afabb03f73b8d4b5ae61dbbc19c40fd80023abdb78d6a22a1565fc87432356c0928d19c1a
   languageName: node
   linkType: hard
 
