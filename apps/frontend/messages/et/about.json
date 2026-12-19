@@ -1,6 +1,6 @@
 {
   "about": {
-    "content": "<p>Valimiskompass võrdleb sinu arvamusi nendega, mida kandidaadid ja erakonnad on samadele küsimustele esitanud. Pärast vastamist arvutatakse sobivustulemus, mis näitab, kui palju te nõustute.</p> <ul> <li>Tulemus 100 tähendab, et olete täielikult nõus küsimustes, millele oled vastanud.</li> <li>Tulemus 0 tähendab, et olete kõigis küsimustes, millele oled vastanud, täiesti eri meelt.</li> <li>Tulemused nende vahel tähendavad, et mõnes küsimuses olete nõus, mõnes mitte.</li> </ul>",
+    "content": "Valimiskompass võrdleb sinu arvamusi nendega, mida kandidaadid ja erakonnad on samadele küsimustele esitanud. Pärast vastamist arvutatakse sobivustulemus, mis näitab, kui palju te nõustute.\n\n- Tulemus 100 tähendab, et olete täielikult nõus küsimustes, millele oled vastanud.\n- Tulemus 0 tähendab, et olete kõigis küsimustes, millele oled vastanud, täiesti eri meelt.\n- Tulemused nende vahel tähendavad, et mõnes küsimuses olete nõus, mõnes mitte.",
     "feedback": {
       "title": "Tagasiside"
     },
@@ -10,9 +10,9 @@
           "declarations": ["input organizationMatching"],
           "selectors": ["organizationMatching"],
           "match": {
-            "organizationMatching=answersOnly": "<p>Erakondade tulemused on arvutatud erakondade antud vastuste põhjal.</p> ",
-            "organizationMatching=impute": "<p>Erakondade tulemused on arvutatud nende antud vastuste põhjal või, kui erakond ei ole küsimustele vastanud, selle kandidaatide valimisringkonna vastuste mediaani või moodi põhjal.</p> <p>Pane tähele, et erakonna kandidaadid võivad küsimustes oma erakonnaga eriarvamusel olla, seega ei pruugi nii arvutatud seisukoht vastata erakonna seisukohale.</p>",
-            "organizationMatching=*": "<p>Erakondade tulemused on arvutatud nende antud vastuste põhjal või, kui erakond ei ole küsimustele vastanud, selle kandidaatide valimisringkonna vastuste põhjal.</p>"
+            "organizationMatching=answersOnly": "Erakondade tulemused on arvutatud erakondade antud vastuste põhjal.",
+            "organizationMatching=impute": "Erakondade tulemused on arvutatud nende antud vastuste põhjal või, kui erakond ei ole küsimustele vastanud, selle kandidaatide valimisringkonna vastuste mediaani või moodi põhjal.\n\nPane tähele, et erakonna kandidaadid võivad küsimustes oma erakonnaga eriarvamusel olla, seega ei pruugi nii arvutatud seisukoht vastata erakonna seisukohale.",
+            "organizationMatching=*": "Erakondade tulemused on arvutatud nende antud vastuste põhjal või, kui erakond ei ole küsimustele vastanud, selle kandidaatide valimisringkonna vastuste põhjal."
           }
         }
       ],
