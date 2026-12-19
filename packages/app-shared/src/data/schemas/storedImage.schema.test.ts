@@ -5,7 +5,12 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { StoredImageSchema, StoredPosterSchema } from './storedImage.schema';
+import {
+  StoredImageSchema,
+  StoredLocalizedImageSchema,
+  StoredLocalizedPosterSchema,
+  StoredPosterSchema
+} from './storedImage.schema';
 
 describe('StoredImageSchema', () => {
   it('accepts the minimum stored payload — a bare `path`', () => {
@@ -85,5 +90,63 @@ describe('StoredPosterSchema', () => {
     const result = StoredPosterSchema.safeParse({ path: 'a/poster.png', focalPoint: { x: 1, y: 2, bogus: 3 } });
     expect(result.success).toBe(false);
     expect(result.success === false && result.error.issues[0]?.path).toEqual(['focalPoint']);
+  });
+});
+
+describe('StoredLocalizedImageSchema', () => {
+  const FULL = { path: 'p/fi.png', pathDark: 'p/fi-dark.png', width: 10, height: 5, focalPoint: { x: 0.5, y: 0.5 } };
+
+  it('accepts every member and keeps them unchanged', () => {
+    const result = StoredLocalizedImageSchema.safeParse(FULL);
+    expect(result.success && result.data).toEqual(FULL);
+  });
+
+  it('LEVEL 1: rejects an unknown key at the top level', () => {
+    const result = StoredLocalizedImageSchema.safeParse({ ...FULL, bogus: 1 });
+    expect(result.success).toBe(false);
+  });
+
+  it('LEVEL 2: rejects an unknown key INSIDE `focalPoint`', () => {
+    const result = StoredLocalizedImageSchema.safeParse({ ...FULL, focalPoint: { x: 0, y: 0, bogus: 1 } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['focalPoint']);
+  });
+
+  it('rejects a missing `path`', () => {
+    const result = StoredLocalizedImageSchema.safeParse({ pathDark: 'p/d.png' });
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['path']);
+  });
+
+  it('rejects an `alt`: the alt is not part of a locale entry', () => {
+    expect(StoredLocalizedImageSchema.safeParse({ path: 'p/a.png', alt: 'x' }).success).toBe(false);
+  });
+});
+
+describe('StoredLocalizedPosterSchema', () => {
+  it('accepts a localized alt and per-locale replacements', () => {
+    const input = {
+      path: 'p/en.png',
+      alt: { en: 'A', fi: 'B' },
+      byLocale: { fi: { path: 'p/fi.png' }, sv: { path: 'p/sv.png', pathDark: 'p/sv-dark.png' } }
+    };
+    const result = StoredLocalizedPosterSchema.safeParse(input);
+    expect(result.success && result.data).toEqual(input);
+  });
+
+  it('rejects an unknown key inside a `byLocale` entry', () => {
+    const result = StoredLocalizedPosterSchema.safeParse({
+      path: 'p/en.png',
+      byLocale: { fi: { path: 'p/fi.png', bogus: 1 } }
+    });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['byLocale', 'fi']);
+  });
+
+  it('refuses a plain-string `alt`', () => {
+    expect(StoredLocalizedPosterSchema.safeParse({ path: 'p/en.png', alt: 'x' }).success).toBe(false);
+  });
+
+  it('rejects an unknown key at the top level', () => {
+    expect(StoredLocalizedPosterSchema.safeParse({ path: 'p/en.png', bogus: 1 }).success).toBe(false);
   });
 });

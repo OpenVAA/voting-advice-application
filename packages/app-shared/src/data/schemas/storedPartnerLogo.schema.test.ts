@@ -5,7 +5,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { PARTNER_LOGOS_MAX, StoredPartnerLogoSchema, StoredPartnerLogosSchema } from './storedPartnerLogo.schema';
+import { StoredLocalizedImageSchema } from './storedImage.schema';
+import {
+  PARTNER_LOGOS_MAX,
+  StoredPartnerLogoImageSchema,
+  StoredPartnerLogoSchema,
+  StoredPartnerLogosSchema
+} from './storedPartnerLogo.schema';
 
 const PROJECT = '00000000-0000-0000-0000-000000000001';
 const ID_A = '1b4e28ba-2fa1-41d2-883f-0016d3cca427';
@@ -92,5 +98,19 @@ describe('StoredPartnerLogosSchema', () => {
     const result = StoredPartnerLogosSchema.safeParse([BARE, { ...FULL, id: ID_B }]);
     expect(result.success).toBe(false);
     expect(result.success === false && result.error.issues.map((issue) => issue.path)).toEqual([[1, 'id']]);
+  });
+});
+
+describe('StoredPartnerLogoImageSchema', () => {
+  it('is the shared per-locale image shape', () => {
+    expect(StoredPartnerLogoImageSchema).toBe(StoredLocalizedImageSchema);
+  });
+
+  it('accepts a `byLocale` entry with a size and a focal point', () => {
+    const result = StoredPartnerLogoSchema.safeParse({
+      ...FULL,
+      byLocale: { fi: { path: brandingPath('eu-fi.png'), width: 120, height: 40, focalPoint: { x: 0.5, y: 0.5 } } }
+    });
+    expect(result.success).toBe(true);
   });
 });
