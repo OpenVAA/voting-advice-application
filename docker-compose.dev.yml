@@ -2,6 +2,8 @@
 # Purpose: verify the frontend production Dockerfile builds and runs correctly
 # Usage: docker compose -f docker-compose.dev.yml up --build
 # Prerequisites: supabase start (for backend services)
+# Supabase: the default host, supabase.localhost, is one name both the container (through the host-gateway
+# mapping below) and a host browser (which resolves *.localhost to the loopback address) reach.
 services:
   frontend:
     build:
@@ -10,8 +12,10 @@ services:
       target: production
     ports:
       - "3000:3000"
+    extra_hosts:
+      - "supabase.localhost:host-gateway"
     environment:
-      PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-http://host.docker.internal:54321}
+      PUBLIC_SUPABASE_URL: ${PUBLIC_SUPABASE_URL:-http://supabase.localhost:54321}
       PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${PUBLIC_SUPABASE_PUBLISHABLE_KEY}
       PUBLIC_PROJECT_ID: ${PUBLIC_PROJECT_ID:-00000000-0000-0000-0000-000000000001}
       PUBLIC_DEBUG: ${PUBLIC_DEBUG:-false}
@@ -25,3 +29,4 @@ services:
       ORIGIN: ${ORIGIN:-http://localhost:3000}
       ADDRESS_HEADER: ${ADDRESS_HEADER:-}
       XFF_DEPTH: ${XFF_DEPTH:-1}
+      BODY_SIZE_LIMIT: ${BODY_SIZE_LIMIT:-16M}

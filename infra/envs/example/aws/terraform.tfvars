@@ -45,6 +45,7 @@ environment_values = {
   XFF_DEPTH                   = "2"
   KEEP_ALIVE_TIMEOUT          = "65"
   HEADERS_TIMEOUT             = "66"
+  BODY_SIZE_LIMIT             = "16M"
   SHUTDOWN_TIMEOUT            = "25"
   PUBLIC_LOG_LEVEL            = "warn"
   ANALYTICS_PROVIDER          = "none"
