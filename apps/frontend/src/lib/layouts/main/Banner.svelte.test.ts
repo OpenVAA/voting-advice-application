@@ -91,7 +91,7 @@ vi.mock('#lib/contexts/contestant/index.ts', () => ({
   })
 }));
 
-vi.mock('#lib/contexts/admin/index.ts', () => ({
+vi.mock('#lib/contexts/admin/getAdminContext.ts', () => ({
   getAdminContext: () => ({
     logout: adminLogout,
     getRoute: { current: (route: string) => `/route/${route}` },

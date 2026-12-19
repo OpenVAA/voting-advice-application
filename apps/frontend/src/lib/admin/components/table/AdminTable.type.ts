@@ -1,5 +1,6 @@
 import type { Snippet } from 'svelte';
 import type { SvelteHTMLElements } from 'svelte/elements';
+import type { PaginationProps } from './Pagination.type';
 
 /**
  * One column of an `AdminTable`.
@@ -102,4 +103,12 @@ export type AdminTableProps<TRow> = SvelteHTMLElements['div'] & {
    * The row selection. Without it, the table has no checkboxes.
    */
   selection?: AdminTableSelection<TRow>;
+  /**
+   * The pagination rendered below the table.
+   */
+  pagination?: PaginationProps;
+  /**
+   * Rendered in place of the table when there are no rows.
+   */
+  empty?: Snippet;
 };

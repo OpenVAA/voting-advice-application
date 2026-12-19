@@ -31,7 +31,7 @@ function render(props: Record<string, unknown>): HTMLElement {
     unmount(mounted);
     target.remove();
   });
-  return target.firstElementChild as HTMLElement;
+  return target.querySelector<HTMLElement>('button, a') ?? (target.firstElementChild as HTMLElement);
 }
 
 /** The text of an element with its runs of white space read as one space. */
@@ -293,5 +293,80 @@ describe('Button — its role per element', () => {
 
     expect(button.tagName).toBe('A');
     expect(button.getAttribute('role')).toBe('button');
+  });
+});
+
+describe('Button — disabled with a tooltip reason', () => {
+  /** The element the button's description starts with. */
+  function reasonOf(button: HTMLElement): HTMLElement | null {
+    return document.getElementById(button.getAttribute('aria-describedby')?.split(' ')[0] ?? '');
+  }
+
+  /** The DaisyUI tooltip wrapping the button, shown on hover and keyboard focus. */
+  function tooltipOf(button: HTMLElement): HTMLElement | null {
+    return button.parentElement?.classList.contains('tooltip') ? button.parentElement : null;
+  }
+
+  it('stays focusable, shows the reason as its tooltip and is described by a hidden copy of it', () => {
+    const button = render({ text: 'Save', disabled: true, disabledReason: 'No changes to save' });
+
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.hasAttribute('disabled')).toBe(false);
+    expect(button.getAttribute('tabindex')).toBe('0');
+    expect(tooltipOf(button)?.dataset.tip).toBe('No changes to save');
+    expect(button.hasAttribute('title')).toBe(false);
+    const reason = reasonOf(button);
+    expect(reason?.textContent).toBe('No changes to save');
+    expect(reason?.hidden).toBe(true);
+  });
+
+  it('calls onDisabledPress and not onclick when pressed', () => {
+    const onclick = vi.fn();
+    const onDisabledPress = vi.fn();
+    const button = render({
+      text: 'Save',
+      disabled: true,
+      disabledReason: 'No changes to save',
+      onclick,
+      onDisabledPress
+    });
+
+    button.click();
+
+    expect(onclick).not.toHaveBeenCalled();
+    expect(onDisabledPress).toHaveBeenCalledOnce();
+  });
+
+  it('has no tooltip, no reason and calls onclick once enabled', () => {
+    const onclick = vi.fn();
+    const button = render({ text: 'Save', disabled: false, disabledReason: 'No changes to save', onclick });
+
+    expect(tooltipOf(button)).toBeNull();
+    expect(button.hasAttribute('aria-describedby')).toBe(false);
+    expect(document.body.textContent).not.toContain('No changes to save');
+    button.click();
+    expect(onclick).toHaveBeenCalledOnce();
+  });
+
+  it('keeps its element, and so its focus, when it is disabled and enabled again', () => {
+    const props = $state({ text: 'Save', disabled: false, disabledReason: 'No changes to save' });
+    const button = render(props);
+    button.focus();
+    props.disabled = true;
+    flushSync();
+    expect(tooltipOf(button)?.dataset.tip).toBe('No changes to save');
+    props.disabled = false;
+    flushSync();
+    expect(button.isConnected).toBe(true);
+    expect(document.activeElement).toBe(button);
+    expect(tooltipOf(button)).toBeNull();
+  });
+
+  it('is described by the visible sentence, with no tooltip, given disabledReasonId', () => {
+    const button = render({ text: 'Save', disabled: true, disabledReasonId: 'the-reason' });
+
+    expect(button.getAttribute('aria-describedby')).toBe('the-reason');
+    expect(tooltipOf(button)).toBeNull();
+    expect(button.hasAttribute('title')).toBe(false);
   });
 });

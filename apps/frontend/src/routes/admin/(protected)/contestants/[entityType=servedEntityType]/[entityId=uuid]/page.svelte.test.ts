@@ -1,5 +1,5 @@
 /**
- * The contestant page's reissue of a code invitation, mounted for real: once the reissue's answer carries a registration code and the page's data is reloaded, focus is on the field that shows the code.
+ * The contestant page mounted for real: focus on the issued code after a reissue that made one, and where each outcome goes. Every outcome is announced from one always-mounted live region that survives a reload of the contestant's data; a fields save's outcome is shown above the fields' Save, every other outcome in the dismissible banner at the top of the page.
  */
 
 import { flushSync, mount, tick, unmount } from 'svelte';
@@ -67,8 +67,10 @@ afterEach(() => {
   mocks.enhanced.length = 0;
 });
 
-function render(): HTMLElement {
-  const data = {
+const NEXT_VERSION = '2026-12-01T10:05:00.654321+00:00';
+
+function pageData(version = '2026-12-01T10:00:00.123456+00:00') {
+  return {
     contestant: {
       type: 'candidate',
       entity: {
@@ -81,7 +83,7 @@ function render(): HTMLElement {
         imageUrl: null,
         confirmed: false,
         externalId: null,
-        version: '2026-12-01T10:00:00.123456+00:00'
+        version
       },
       summary: {
         accounts: [],
@@ -101,19 +103,46 @@ function render(): HTMLElement {
     nominations: [],
     mayConfirm: false
   };
+}
+
+/** Mount the page with reactive props, so a test can reload its data. */
+function render(): { target: HTMLElement; props: { data: ReturnType<typeof pageData> } } {
+  const props = $state({ data: pageData() });
   const target = document.body.appendChild(document.createElement('div'));
-  const mounted = mount(Page as Component<never>, { target, props: { data } as never });
+  const mounted = mount(Page as Component<never>, { target, props: props as never });
   flushSync();
   teardown.push(() => {
     unmount(mounted);
     target.remove();
   });
-  return target;
+  return { target, props };
+}
+
+type Callback = (input: { result: unknown; update: () => Promise<void> }) => Promise<void>;
+
+/** Submit the enhanced form of an action and answer it with `result`, running `reload` as the data reload. */
+async function answer(action: string, result: unknown, reload: () => void = () => undefined): Promise<void> {
+  const form = mocks.enhanced.findLast(({ form }) => form.getAttribute('action') === `?/${action}`);
+  expect(form, action).toBeDefined();
+  const callback = (await form!.submit({ action: new URL(`http://localhost/?/${action}`) })) as Callback;
+  await callback({
+    result,
+    update: async () => {
+      reload();
+      flushSync();
+    }
+  });
+  await tick();
+  flushSync();
+}
+
+function byTestId(target: HTMLElement, testId: string): HTMLElement | null {
+  return target.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
 }
 
 describe('the contestant page', () => {
   it('moves focus to the issued code once a reissue that made one has reloaded the page', async () => {
-    const target = render();
+    const { target } = render();
     const reissue = mocks.enhanced.find(({ form }) => form.getAttribute('action') === '?/replaceInvitation');
     expect(reissue).toBeDefined();
 
@@ -131,5 +160,71 @@ describe('the contestant page', () => {
     const field = target.querySelector<HTMLInputElement>('[data-testid="admin-contestant-issued-code-value"]');
     expect(field?.value).toBe('ABCD-1234');
     expect(document.activeElement).toBe(field);
+  });
+
+  describe('outcomes', () => {
+    it('announces a fields save from a live region that is the same element after the reload, and shows it above Save, not at the top', async () => {
+      const { target, props } = render();
+      const announcer = byTestId(target, 'admin-contestant-announcer')!;
+      expect(announcer).not.toBeNull();
+      expect(announcer.getAttribute('role')).toBe('status');
+      expect(announcer.getAttribute('aria-live')).toBe('polite');
+      const formBefore = byTestId(target, 'admin-contestant-fields-form');
+
+      await answer('saveFields', { type: 'success', status: 200, data: { type: 'saved' } }, () => {
+        props.data = pageData(NEXT_VERSION);
+      });
+
+      expect(byTestId(target, 'admin-contestant-fields-form')).not.toBe(formBefore);
+      expect(byTestId(target, 'admin-contestant-announcer')).toBe(announcer);
+      expect(announcer.textContent).toContain('adminApp.contestants.notices.saved');
+      expect(byTestId(target, 'admin-contestant-fields-status')!.textContent).toContain(
+        'adminApp.contestants.notices.saved'
+      );
+      expect(byTestId(target, 'admin-contestant-status')!.textContent?.trim()).toBe('');
+    });
+
+    it('shows a fields refusal above Save', async () => {
+      const { target } = render();
+      await answer('saveFields', { type: 'failure', status: 400, data: { type: 'invalid' } });
+      expect(byTestId(target, 'admin-contestant-announcer')!.textContent).toContain(
+        'adminApp.contestants.refusals.invalid'
+      );
+      expect(byTestId(target, 'admin-contestant-fields-status')!.textContent).toContain(
+        'adminApp.contestants.refusals.invalid'
+      );
+      expect(byTestId(target, 'admin-contestant-status')!.textContent?.trim()).toBe('');
+    });
+
+    it('says a fields save over a newer row once, in the static message above Save, and announces it', async () => {
+      const { target } = render();
+      await answer('saveFields', { type: 'failure', status: 409, data: { type: 'changed' } });
+      expect(byTestId(target, 'admin-contestant-announcer')!.textContent).toContain('adminApp.contestants.changed');
+      expect(byTestId(target, 'admin-contestant-fields-changed')!.textContent).toContain(
+        'adminApp.contestants.changed'
+      );
+      expect(byTestId(target, 'admin-contestant-fields-status')!.textContent?.trim()).toBe('');
+      expect(byTestId(target, 'admin-contestant-status')!.textContent?.trim()).toBe('');
+    });
+
+    it("shows another action's outcome at the top of the page in a dismissible banner that is not a live region", async () => {
+      const { target } = render();
+      await answer('replaceInvitation', {
+        type: 'success',
+        status: 200,
+        data: { type: 'done', notice: 'invitationReplaced' }
+      });
+      const banner = byTestId(target, 'admin-contestant-status')!;
+      expect(banner.textContent).toContain('adminApp.contestants.notices.invitationReplaced');
+      expect(banner.getAttribute('role')).toBeNull();
+      expect(byTestId(target, 'admin-contestant-announcer')!.textContent).toContain(
+        'adminApp.contestants.notices.invitationReplaced'
+      );
+      expect(byTestId(target, 'admin-contestant-fields-status')!.textContent?.trim()).toBe('');
+
+      byTestId(target, 'admin-contestant-status-dismiss')!.click();
+      flushSync();
+      expect(banner.textContent?.trim()).toBe('');
+    });
   });
 });

@@ -71,7 +71,7 @@ Each endpoint is gated by `requireVerifiedAdmin` and reaches the table through a
 - `POST /api/admin/jobs/single/[jobId]/abort` — ask a running job to stop; `404` when the project has no running job with the id
 - `POST /api/admin/jobs/abort-all` — ask every running job of the project to stop
 
-Each answers jobs as `JobInfo` (`jobStore.type.ts`). Jobs are started by the features' form actions, not through these endpoints.
+Each answers jobs as `JobInfo` (`jobInfo.type.ts`). Jobs are started by the features' form actions, not through these endpoints.
 
 ## Messages
 

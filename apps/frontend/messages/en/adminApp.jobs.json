@@ -1,6 +1,6 @@
 {
   "adminApp.jobs": {
-    "title": "Admin Control Panel",
+    "title": "Jobs Monitoring",
     "emergencyCleanup": "Emergency cleanup",
     "features": {
       "ArgumentCondensation": {
@@ -40,7 +40,16 @@
     "aborting": "Aborting…",
     "hideMessages": "Hide messages",
     "showMessages": "Show messages",
-    "id": "ID",
+    "jobId": "ID: {id}",
+    "durationValue": "{minutes} min {seconds} s",
+    "goToFeature": "Go to feature",
+    "status": {
+      "running": "Running",
+      "aborting": "Aborting",
+      "completed": "Completed",
+      "failed": "Failed",
+      "aborted": "Aborted"
+    },
     "log": {
       "detail": "{detail}",
       "loadingData": "Loading the election and question data…",

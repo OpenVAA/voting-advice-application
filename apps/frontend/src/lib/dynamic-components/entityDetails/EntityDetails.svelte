@@ -38,7 +38,6 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
   import { unwrapEntity } from '#lib/utils/entities.ts';
   import { getAllianceSummary } from '#lib/utils/getAllianceSummary.ts';
   import { findCandidateNominations, findOrganizationNominations } from '#lib/utils/matches.ts';
-  import { sortQuestions } from '#lib/utils/sorting.ts';
   import { EntityChildren, EntityInfo, EntityOpinions } from './';
   import type { EntityDetailsContent, ParentEntityDetailsContent } from '@openvaa/app-shared';
   import type { AnyQuestionVariant } from '@openvaa/data';
@@ -120,13 +119,9 @@ This is a dynamic component, because it accesses the `dataRoot` and other proper
     return questions.filter((q) => !getCustomData(q).hidden);
   });
 
-  let infoQuestions: Array<AnyQuestionVariant> = $derived(
-    sortQuestions(shownQuestions.filter((q) => q.category.isInfo))
-  );
+  let infoQuestions: Array<AnyQuestionVariant> = $derived(shownQuestions.filter((q) => q.category.isInfo));
 
-  let opinionQuestions: Array<AnyQuestionVariant> = $derived(
-    sortQuestions(shownQuestions.filter((q) => q.category.isOpinion))
-  );
+  let opinionQuestions: Array<AnyQuestionVariant> = $derived(shownQuestions.filter((q) => q.category.isOpinion));
 
   function handleContentTabChange(tab: ContentTab): void {
     track('entityDetails_changeTab', { section: tab.id });

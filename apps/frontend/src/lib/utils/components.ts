@@ -93,11 +93,6 @@ export function cn(...inputs: Array<ClassValue>): string {
   return twMerge(clsx(inputs));
 }
 
-/** Create a unique identifier for use as an element ID. */
-export function getUUID(): string {
-  return crypto?.randomUUID ? crypto.randomUUID() : (Math.random() * 10e15).toString(16);
-}
-
 /**
  * Join element ids into the value of an id-reference attribute such as `aria-describedby`, skipping the ids that are absent.
  * @param ids - The ids in their order; a falsy entry stands for an id that is not rendered.

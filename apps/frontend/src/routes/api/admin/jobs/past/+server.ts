@@ -3,7 +3,7 @@ import qs from 'qs';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { requireVerifiedAdmin } from '#lib/server/admin/requireVerifiedAdmin.ts';
 import type { AdminFeature } from '#lib/admin/features.ts';
-import type { JobInfo, PastJobStatus } from '#lib/server/admin/jobs/jobStore.type.ts';
+import type { JobInfo, PastJobStatus } from '#lib/server/admin/jobs/jobInfo.type.ts';
 
 type PastJobsResponse = Array<JobInfo> | { error: string };
 

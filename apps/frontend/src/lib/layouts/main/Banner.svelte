@@ -16,7 +16,7 @@ Accesses `AppContext`, and `VoterContext`, `ContestantContext` or `AdminContext`
 <script lang="ts">
   import { contestantLogoutWarning } from '#contestant/utils/logoutWarning.ts';
   import { Button } from '#lib/components/button/index.ts';
-  import { getAdminContext } from '#lib/contexts/admin/index.ts';
+  import { getAdminContext } from '#lib/contexts/admin/getAdminContext.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';

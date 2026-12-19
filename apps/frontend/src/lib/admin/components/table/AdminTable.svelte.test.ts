@@ -1,11 +1,26 @@
 /**
- * `AdminTable.svelte`: a captioned table of typed columns in a labelled, focusable scroll region, with row headers, a sticky column and an optional row selection whose state the caller holds.
+ * `AdminTable.svelte`: a captioned table of typed columns in a labelled, focusable scroll region, with row headers, a sticky column, an optional row selection whose state the caller holds, pagination and an empty state.
  */
 
-import { createRawSnippet, flushSync, mount, unmount } from 'svelte';
-import { afterEach, describe, expect, it } from 'vitest';
-import { AdminTable } from '.';
-import type { AdminColumn, AdminTableSelection } from '.';
+import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectNoAxeViolations } from '#lib/testing/axe.ts';
+import type { Snippet } from 'svelte';
+import type { AdminColumn, AdminTableSelection, PaginationProps } from '.';
+
+function t(key: string, params?: Record<string, unknown>): string {
+  return params ? `${key}${JSON.stringify(params)}` : key;
+}
+
+vi.mock('#lib/contexts/app/index.ts', () => ({
+  getAppContext: () => ({ t })
+}));
+
+vi.mock('#lib/contexts/component/index.ts', () => ({
+  getComponentContext: () => ({ t })
+}));
+
+const { AdminTable } = await import('.');
 
 type Row = { id: string; name: string; note: string };
 
@@ -48,6 +63,9 @@ function render(
     selection?: boolean;
     selected?: Array<string>;
     rows?: Array<Row>;
+    columns?: Array<AdminColumn<Row>>;
+    pagination?: PaginationProps;
+    empty?: Snippet;
     isSelectable?: AdminTableSelection<Row>['isSelectable'];
   } = {}
 ) {
@@ -73,13 +91,15 @@ function render(
     props: {
       rows: options.rows ?? ROWS,
       rowId: (row: Row) => row.id,
-      columns: COLUMNS,
+      columns: options.columns ?? COLUMNS,
       caption: 'The rows',
       regionLabel: 'Scroll the rows',
       regionTestId: 'test-region',
       tableTestId: 'test-table',
       rowTestId: 'test-row',
-      selection
+      selection,
+      pagination: options.pagination,
+      empty: options.empty
     }
   });
   flushSync();
@@ -245,5 +265,49 @@ describe('AdminTable', () => {
       expect(rowCheckboxes()).toHaveLength(0);
       expect(selectAll().disabled).toBe(true);
     });
+  });
+});
+
+const PAGINATION: PaginationProps = {
+  page: 2,
+  pageCount: 3,
+  href: (page) => `/list?page=${page}`,
+  navTestId: 'test-pager',
+  previousTestId: 'test-previous',
+  nextTestId: 'test-next'
+};
+
+const EMPTY = createRawSnippet(() => ({ render: () => '<p data-testid="test-empty">Nothing here.</p>' }));
+
+describe('AdminTable pagination and empty state', () => {
+  it('renders the pagination below the scroll region', async () => {
+    render({ pagination: PAGINATION });
+    await tick();
+    const region = target.querySelector('[data-testid="test-region"]')!;
+    const pager = target.querySelector('[data-testid="test-pager"]')!;
+    expect(region.compareDocumentPosition(pager) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(region.contains(pager)).toBe(false);
+    expect(target.querySelector('[data-testid="test-previous"]')?.getAttribute('href')).toBe('/list?page=1');
+    expect(target.querySelector('[data-testid="test-next"]')?.getAttribute('href')).toBe('/list?page=3');
+    await expectNoAxeViolations(target);
+  });
+
+  it('renders the empty snippet in place of the region, and still the pagination', async () => {
+    render({ rows: [], empty: EMPTY, pagination: { ...PAGINATION, page: 4, pageCount: 3 } });
+    await tick();
+    expect(target.querySelector('[role="region"]')).toBeNull();
+    expect(target.querySelector('table')).toBeNull();
+    const empty = target.querySelector('[data-testid="test-empty"]')!;
+    const pager = target.querySelector('[data-testid="test-pager"]')!;
+    expect(empty.compareDocumentPosition(pager) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(target.querySelector('[data-testid="test-previous"]')?.getAttribute('href')).toBe('/list?page=3');
+    expect(target.querySelector('[data-testid="test-next"]')).toBeNull();
+    await expectNoAxeViolations(target);
+  });
+
+  it('keeps the table when there are rows, even with an empty snippet', () => {
+    render({ empty: EMPTY });
+    expect(target.querySelector('[data-testid="test-empty"]')).toBeNull();
+    expect(target.querySelectorAll('[data-testid="test-row"]')).toHaveLength(3);
   });
 });

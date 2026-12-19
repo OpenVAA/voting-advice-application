@@ -10,10 +10,9 @@
       "selectElection": "Vali valimised",
       "selectElectionPlaceholder": "Vali valimised...",
       "selectedQuestions": "Loo argumendid ainult valitud küsimustele",
-      "questionType": "Küsimuste valik",
       "selectAll": "Vali kõik",
       "unselectAll": "Tühista kõik valikud",
-      "errorLoadingQuestions": "Viga küsimuste laadimisel: {error}"
+      "failed": "Tööd ei õnnestunud käivitada. Proovige uuesti."
     }
   }
 }

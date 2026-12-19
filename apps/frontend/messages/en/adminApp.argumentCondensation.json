@@ -10,10 +10,9 @@
       "selectElection": "Select Election",
       "selectElectionPlaceholder": "Choose an election...",
       "selectedQuestions": "Generate arguments for selected questions only",
-      "questionType": "Question Selection",
       "selectAll": "Select all",
       "unselectAll": "Unselect all",
-      "errorLoadingQuestions": "Error loading questions: {error}"
+      "failed": "The job could not be started. Try again."
     }
   }
 }

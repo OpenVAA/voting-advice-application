@@ -7,12 +7,6 @@
       "content": "Admin-appen er i øjeblikket konfigureret som utilgængelig.",
       "title": "Beklager, admin-appen er ikke tilgængelig"
     },
-    "pager": {
-      "label": "Sider",
-      "next": "Næste side",
-      "previous": "Forrige side",
-      "pageOf": "Side {page} af {pages}"
-    },
     "search": {
       "label": "Søg",
       "submit": "Søg"

@@ -19,6 +19,7 @@
 -->
 
 <script lang="ts">
+  import { ADMIN_FEATURE_PAGES } from '#lib/admin/features.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { NavGroup, Navigation, NavItem } from '#lib/dynamic-components/navigation/index.ts';
@@ -40,20 +41,10 @@
 
   {#if isAuthenticated}
     <NavGroup>
-      <!-- TODO: i18n the Jobs Monitoring text -->
       <NavItem href={getRoute.current('AdminAppHome')} icon="home" text={t('adminApp.common.home')} />
-      <NavItem href={getRoute.current('AdminAppContestants')} icon="list" text={t('adminApp.contestants.title')} />
-      <NavItem href={getRoute.current('AdminAppPendingTasks')} icon="list" text={t('adminApp.pendingTasks.title')} />
-      <NavItem href={getRoute.current('AdminAppJobs')} icon="list" text="Jobs Monitoring" />
-      <NavItem
-        href={getRoute.current('AdminAppFactorAnalysis')}
-        icon="create"
-        text={t('adminApp.factorAnalysis.title')} />
-      <NavItem href={getRoute.current('AdminAppQuestionInfo')} icon="create" text={t('adminApp.questionInfo.title')} />
-      <NavItem
-        href={getRoute.current('AdminAppArgumentCondensation')}
-        icon="create"
-        text={t('adminApp.argumentCondensation.title')} />
+      {#each ADMIN_FEATURE_PAGES as feature (feature.route)}
+        <NavItem href={getRoute.current(feature.route)} icon={feature.icon} text={t(feature.titleKey)} />
+      {/each}
     </NavGroup>
   {:else}
     <NavGroup>

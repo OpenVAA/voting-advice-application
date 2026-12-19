@@ -13,8 +13,10 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 
 <script lang="ts">
   import { CONTESTANT_ACCOUNT_STATES } from '@openvaa/app-shared';
-  import { MainContent } from '#layouts/main/index.ts';
-  import { AdminPager } from '#lib/admin/components/pager/index.ts';
+  import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
+  import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { contestantColumns } from '#lib/admin/contestants/columns.ts';
   import { ContestantTable } from '#lib/admin/contestants/components/index.ts';
   import { ACCOUNT_STATE_KEYS } from '#lib/admin/contestants/labels.ts';
@@ -42,7 +44,6 @@ The project's candidates and parties, one tab each, searched, filtered and paged
 
   const uid = $props.id();
   const tabsId = `${uid}-tabs`;
-  const searchId = `${uid}-search`;
 
   type TypeTab = { id: ServedEntityType; label: string };
   const tabs = $derived<Array<TypeTab>>([
@@ -72,6 +73,15 @@ The project's candidates and parties, one tab each, searched, filtered and paged
       (constituency) => electionChoice === '' || constituency.election_ids.includes(electionChoice)
     )
   );
+  // The applied constituency while the chosen election still offers it, otherwise any.
+  const constituencyChoice = $derived(
+    constituencies.some((constituency) => constituency.id === data.query.filters.constituency)
+      ? (data.query.filters.constituency ?? '')
+      : ''
+  );
+  const confirmedChoice = $derived(
+    data.query.filters.confirmed === true ? 'yes' : data.query.filters.confirmed === false ? 'no' : ''
+  );
 
   /** The address of the list for `query`. */
   function listHref(query: ContestantListQuery): string {
@@ -99,8 +109,10 @@ The project's candidates and parties, one tab each, searched, filtered and paged
   }
 </script>
 
-<MainContent title={t('adminApp.contestants.title')}>
-  <p class="mb-md text-center">{t('adminApp.contestants.intro')}</p>
+<AdminPage title={t('adminApp.contestants.title')}>
+  {#snippet ingress()}
+    <p>{t('adminApp.contestants.intro')}</p>
+  {/snippet}
 
   <div class="gap-md flex w-full flex-col">
     <Tabs
@@ -116,22 +128,19 @@ The project's candidates and parties, one tab each, searched, filtered and paged
         {#each keptParams(['q']) as [name, value] (name)}
           <input type="hidden" {name} {value} />
         {/each}
-        <div class="flex grow flex-col">
-          <label for={searchId} class="font-bold">{t('adminApp.common.search.label')}</label>
-          <input
-            id={searchId}
-            type="search"
-            name="q"
-            class="input input-bordered w-full"
-            value={data.query.q ?? ''}
-            placeholder={t('adminApp.contestants.search.placeholder')}
-            data-testid="admin-contestants-search-input" />
-        </div>
+        <FormField
+          type="search"
+          label={t('adminApp.common.search.label')}
+          name="q"
+          value={data.query.q ?? ''}
+          placeholder={t('adminApp.contestants.search.placeholder')}
+          containerProps={{ class: 'grow' }}
+          data-testid="admin-contestants-search-input" />
         <Button
           type="submit"
           variant="prominent"
-          text={t('adminApp.common.search.submit')}
           class="w-auto"
+          text={t('adminApp.common.search.submit')}
           data-testid="admin-contestants-search-submit" />
       </form>
 
@@ -141,58 +150,55 @@ The project's candidates and parties, one tab each, searched, filtered and paged
           {#each keptParams(['state', 'confirmed', 'election', 'constituency']) as [name, value] (name)}
             <input type="hidden" {name} {value} />
           {/each}
-          <label class="flex flex-col">
-            <span>{t('adminApp.contestants.filters.state')}</span>
-            <select name="state" class="select select-bordered" data-testid="admin-contestants-filter-state">
-              <option value="">{t('adminApp.contestants.filters.any')}</option>
-              {#each CONTESTANT_ACCOUNT_STATES as state (state)}
-                <option value={state} selected={state === data.query.filters.state}
-                  >{t(ACCOUNT_STATE_KEYS[state])}</option>
-              {/each}
-            </select>
-          </label>
-          <label class="flex flex-col">
-            <span>{t('adminApp.contestants.filters.confirmed')}</span>
-            <select name="confirmed" class="select select-bordered" data-testid="admin-contestants-filter-confirmed">
-              <option value="">{t('adminApp.contestants.filters.any')}</option>
-              <option value="yes" selected={data.query.filters.confirmed === true}
-                >{t('adminApp.contestants.confirmed.yes')}</option>
-              <option value="no" selected={data.query.filters.confirmed === false}
-                >{t('adminApp.contestants.confirmed.no')}</option>
-            </select>
-          </label>
-          <label class="flex flex-col">
-            <span>{t('adminApp.common.filters.election')}</span>
-            <select
-              name="election"
-              class="select select-bordered"
-              onchange={(event) => (electionChoice = event.currentTarget.value)}
-              data-testid="admin-contestants-filter-election">
-              <option value="">{t('adminApp.contestants.filters.any')}</option>
-              {#each listPage?.elections ?? [] as election (election.id)}
-                <option value={election.id} selected={election.id === data.query.filters.election}
-                  >{translate(election.name, ctx.locale)}</option>
-              {/each}
-            </select>
-          </label>
-          <label class="flex flex-col">
-            <span>{t('adminApp.contestants.filters.constituency')}</span>
-            <select
-              name="constituency"
-              class="select select-bordered"
-              data-testid="admin-contestants-filter-constituency">
-              <option value="">{t('adminApp.contestants.filters.any')}</option>
-              {#each constituencies as constituency (constituency.id)}
-                <option value={constituency.id} selected={constituency.id === data.query.filters.constituency}
-                  >{translate(constituency.name, ctx.locale)}</option>
-              {/each}
-            </select>
-          </label>
+          <FormField
+            type="select"
+            label={t('adminApp.contestants.filters.state')}
+            name="state"
+            value={data.query.filters.state ?? ''}
+            data-testid="admin-contestants-filter-state">
+            <option value="">{t('adminApp.contestants.filters.any')}</option>
+            {#each CONTESTANT_ACCOUNT_STATES as state (state)}
+              <option value={state}>{t(ACCOUNT_STATE_KEYS[state])}</option>
+            {/each}
+          </FormField>
+          <FormField
+            type="select"
+            label={t('adminApp.contestants.filters.confirmed')}
+            name="confirmed"
+            value={confirmedChoice}
+            data-testid="admin-contestants-filter-confirmed">
+            <option value="">{t('adminApp.contestants.filters.any')}</option>
+            <option value="yes">{t('adminApp.contestants.confirmed.yes')}</option>
+            <option value="no">{t('adminApp.contestants.confirmed.no')}</option>
+          </FormField>
+          <FormField
+            type="select"
+            label={t('adminApp.common.filters.election')}
+            name="election"
+            value={data.query.filters.election ?? ''}
+            onchange={(event) => (electionChoice = event.currentTarget.value)}
+            data-testid="admin-contestants-filter-election">
+            <option value="">{t('adminApp.contestants.filters.any')}</option>
+            {#each listPage?.elections ?? [] as election (election.id)}
+              <option value={election.id}>{translate(election.name, ctx.locale)}</option>
+            {/each}
+          </FormField>
+          <FormField
+            type="select"
+            label={t('adminApp.contestants.filters.constituency')}
+            name="constituency"
+            value={constituencyChoice}
+            data-testid="admin-contestants-filter-constituency">
+            <option value="">{t('adminApp.contestants.filters.any')}</option>
+            {#each constituencies as constituency (constituency.id)}
+              <option value={constituency.id}>{translate(constituency.name, ctx.locale)}</option>
+            {/each}
+          </FormField>
           <Button
             type="submit"
             variant="prominent"
-            text={t('adminApp.contestants.filters.apply')}
             class="w-auto"
+            text={t('adminApp.contestants.filters.apply')}
             data-testid="admin-contestants-filters-apply" />
           {#if Object.keys(data.query.filters).length > 0}
             <Button
@@ -205,26 +211,37 @@ The project's candidates and parties, one tab each, searched, filtered and paged
       </form>
 
       {#if data.error}
-        <p class="text-error text-center" role="alert" data-testid="admin-contestants-load-failed">
-          {t('adminApp.contestants.loadFailed')}
-        </p>
+        <StatusBanner
+          mode="alert"
+          tone="error"
+          message={t('adminApp.contestants.loadFailed')}
+          data-testid="admin-contestants-load-failed" />
       {:else if listPage}
         <p aria-live="polite" data-testid="admin-contestants-total">
           {t('adminApp.contestants.pager.total', { total: listPage.total })}
         </p>
-        {#if listPage.rows.length > 0}
-          <ContestantTable type={data.query.tab} rows={listPage.rows} {columns} caption={activeTab.label} />
-        {:else if narrowed || listPage.total > 0}
-          <p class="text-center" data-testid="admin-contestants-no-result">{t('adminApp.contestants.noResults')}</p>
-        {:else}
-          <p class="text-center" data-testid="admin-contestants-empty">{t('adminApp.contestants.empty')}</p>
-        {/if}
-        <AdminPager
-          page={data.query.page}
-          {pageCount}
-          href={(page) => listHref({ ...data.query, page })}
-          testIdPrefix="admin-contestants" />
+        <ContestantTable
+          type={data.query.tab}
+          rows={listPage.rows}
+          {columns}
+          caption={activeTab.label}
+          pagination={{
+            page: data.query.page,
+            pageCount,
+            href: (pageNumber) => listHref({ ...data.query, page: pageNumber }),
+            navTestId: 'admin-contestants-pager',
+            previousTestId: 'admin-contestants-previous',
+            nextTestId: 'admin-contestants-next'
+          }}>
+          {#snippet empty()}
+            {#if narrowed || listPage.total > 0}
+              <EmptyState message={t('adminApp.contestants.noResults')} data-testid="admin-contestants-no-result" />
+            {:else}
+              <EmptyState message={t('adminApp.contestants.empty')} data-testid="admin-contestants-empty" />
+            {/if}
+          {/snippet}
+        </ContestantTable>
       {/if}
     </div>
   </div>
-</MainContent>
+</AdminPage>

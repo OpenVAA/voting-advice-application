@@ -9,7 +9,8 @@
       "button": "Luo kysymystiedot",
       "buttonLoading": "Luodaan...",
       "allQuestions": "Kaikki mielipidekysymykset",
-      "selectedQuestions": "Valitut kysymykset"
+      "selectedQuestions": "Valitut kysymykset",
+      "failed": "Tehtävää ei voitu käynnistää. Yritä uudelleen."
     },
     "options": {
       "heading": "Luomisasetukset",
@@ -33,8 +34,6 @@
       "placeholder": "Suomen kuntavaalit 2025"
     },
     "validation": {
-      "noElection": "Valitse vaali",
-      "noQuestions": "Valitse vähintään yksi kysymys",
       "noOperations": "Valitse vähintään yksi luomisvaihtoehto"
     }
   }

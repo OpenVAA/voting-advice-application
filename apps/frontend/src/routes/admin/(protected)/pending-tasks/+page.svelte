@@ -7,7 +7,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
 - The URL holds the kind, the election, the search and the page, so a view can be reloaded, bookmarked and shared, and every change is a navigation the server load answers.
 - The filters and the search are one GET form, which works without JavaScript; with it, it navigates without reloading and keeps focus where it is. A new search or filter starts at the first page.
 - A requested-parent group names the requested party, the election and how many ask for it, lists them with their constituencies and says what accepting would do.
-- A user who may resolve tasks selects rows with their checkboxes, or every row of the page with the header's, and accepts or rejects them together from the bar above the table, which says what each will do before it is done. The page then reports what became of each row, moves focus to the report and reloads the queue. The selection is dropped when the kind, the election, the search or the page changes.
+- A user who may resolve tasks selects rows with their checkboxes, or every row of the page with the header's, and accepts or rejects them together from the bar above the table, which says what each will do before it is done. The page then reports what became of each row, moves focus to the report and reloads the queue. Dismiss message removes the report and moves focus to the queue's table, or to the page's heading when no table is shown. The selection is dropped when the kind, the election, the search or the page changes.
 - The same user resolves a row on its own from its Actions cell: a group in the resolve dialog, which links it to a chosen party, creates one or rejects it; an unconfirmed party by confirming, merging or removing it; a nomination by confirming it; a name change by approving or rejecting it. One row's action is posted through the same form and reported in the same way.
 - The resolve dialog is the page's, not the row's, so that a dialog still open after the queue reloads, such as one reporting a logo that was not saved, outlives its row. A created party's logo is posted to `?/uploadPartyImage` after the create.
 - The nomination rows ask the right to resolve nominations and the name changes the right to decide names: a user with only one sees the actions and the checkboxes of only those rows, and the bulk actions leave the other rows out. A user who may read the queue but resolve none of it, or none of the kind the view is narrowed to, is told so, and sees no checkbox and no action.
@@ -19,8 +19,10 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   import { PENDING_TASK_KINDS } from '@openvaa/app-shared';
   import { tick, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
-  import { MainContent } from '#layouts/main/index.ts';
-  import { AdminPager } from '#lib/admin/components/pager/index.ts';
+  import { EmptyState } from '#lib/admin/components/emptyState/index.ts';
+  import { FormField } from '#lib/admin/components/formField/index.ts';
+  import { AdminPage } from '#lib/admin/components/page/index.ts';
+  import { StatusBanner } from '#lib/admin/components/statusBanner/index.ts';
   import { AdminTable } from '#lib/admin/components/table/index.ts';
   import { queueColumns } from '#lib/admin/pendingTasks/columns.ts';
   import {
@@ -64,9 +66,6 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   // `t` and `getRoute` are stable references; `locale` is a reactive accessor and is read as `ctx.locale`.
   const ctx = getAdminContext();
   const { t, getRoute } = ctx;
-
-  const uid = $props.id();
-  const searchId = `${uid}-search`;
 
   type GroupRow = Extract<PendingTask, { kind: 'requested-party' | 'requested-alliance' }>;
   type ProvisionalRow = Extract<PendingTask, { kind: 'provisional' }>;
@@ -178,7 +177,7 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     noticeFailed: boolean;
   } | null>(null);
   let reportRef = $state<ActionResultReport | undefined>();
-  /** The latest refusal of a whole call, as the status line announces it. */
+  /** The latest refusal of a whole call, as the status line announces it; every value is a failure, so the line's tone is `error`. */
   let status = $state<TranslationKey | null>(null);
 
   /**
@@ -251,6 +250,17 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     } catch {
       return false;
     }
+  }
+
+  /** Remove the report and move focus to the queue's table, or to the page's heading when the queue shows no table. */
+  async function dismissReport(): Promise<void> {
+    report = null;
+    await tick();
+    const region = document.querySelector<HTMLElement>('[data-testid="admin-pending-tasks-scroll-region"]');
+    if (region) return region.focus();
+    const heading = document.querySelector<HTMLElement>('h1');
+    if (heading && !heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+    heading?.focus();
   }
 
   /** The enhance callback of the apply form. */
@@ -429,17 +439,21 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
   <time datetime={row.sort_at}>{new Date(row.sort_at).toLocaleString(ctx.locale)}</time>
 {/snippet}
 
-<MainContent title={t('adminApp.pendingTasks.title')}>
-  <p class="mb-md text-center">{t('adminApp.pendingTasks.description')}</p>
+<AdminPage title={t('adminApp.pendingTasks.title')}>
+  {#snippet ingress()}
+    <p>{t('adminApp.pendingTasks.description')}</p>
+  {/snippet}
 
   <div class="gap-md flex w-full flex-col">
     {#if queuePage && !mayResolveSome}
       <p class="text-center" data-testid="admin-pending-tasks-read-only">{t('adminApp.pendingTasks.readOnly')}</p>
     {/if}
 
-    <p role="status" aria-live="polite" class="text-error" data-testid="admin-pending-tasks-status">
-      {status ? t(status) : ''}
-    </p>
+    <StatusBanner
+      mode="live"
+      tone="error"
+      message={status ? t(status) : undefined}
+      data-testid="admin-pending-tasks-status" />
 
     {#if report}
       {#key report.key}
@@ -450,7 +464,8 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
           rowIdOfAction={report.plan.rowIdOfAction}
           skipped={report.plan.skipped}
           rows={report.rows}
-          noticeFailed={report.noticeFailed} />
+          noticeFailed={report.noticeFailed}
+          onDismiss={dismissReport} />
       {/key}
     {/if}
 
@@ -471,40 +486,41 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     {/if}
 
     <form method="GET" role="search" class="gap-sm flex flex-wrap items-end" onsubmit={handleSubmit}>
-      <label class="flex flex-col">
-        <span>{t('adminApp.pendingTasks.filters.kind')}</span>
-        <select name="kind" class="select select-bordered" data-testid="admin-pending-tasks-filter-kind">
-          <option value="">{t('adminApp.pendingTasks.filters.all')}</option>
-          {#each PENDING_TASK_KINDS as kind (kind)}
-            <option value={kind} selected={kind === data.query.kind}>{t(QUEUE_KIND_KEYS[kind])}</option>
-          {/each}
-        </select>
-      </label>
-      <label class="flex flex-col">
-        <span>{t('adminApp.common.filters.election')}</span>
-        <select name="election" class="select select-bordered" data-testid="admin-pending-tasks-filter-election">
-          <option value="">{t('adminApp.pendingTasks.filters.all')}</option>
-          {#each queuePage?.elections ?? [] as election (election.id)}
-            <option value={election.id} selected={election.id === data.query.election}>{textOf(election.name)}</option>
-          {/each}
-        </select>
-      </label>
-      <div class="flex grow flex-col">
-        <label for={searchId}>{t('adminApp.common.search.label')}</label>
-        <input
-          id={searchId}
-          type="search"
-          name="q"
-          class="input input-bordered w-full"
-          value={data.query.q ?? ''}
-          placeholder={t('adminApp.pendingTasks.search.placeholder')}
-          data-testid="admin-pending-tasks-search-input" />
-      </div>
+      <FormField
+        type="select"
+        label={t('adminApp.pendingTasks.filters.kind')}
+        name="kind"
+        value={data.query.kind ?? ''}
+        data-testid="admin-pending-tasks-filter-kind">
+        <option value="">{t('adminApp.pendingTasks.filters.all')}</option>
+        {#each PENDING_TASK_KINDS as kind (kind)}
+          <option value={kind}>{t(QUEUE_KIND_KEYS[kind])}</option>
+        {/each}
+      </FormField>
+      <FormField
+        type="select"
+        label={t('adminApp.common.filters.election')}
+        name="election"
+        value={data.query.election ?? ''}
+        data-testid="admin-pending-tasks-filter-election">
+        <option value="">{t('adminApp.pendingTasks.filters.all')}</option>
+        {#each queuePage?.elections ?? [] as election (election.id)}
+          <option value={election.id}>{textOf(election.name)}</option>
+        {/each}
+      </FormField>
+      <FormField
+        type="search"
+        label={t('adminApp.common.search.label')}
+        name="q"
+        value={data.query.q ?? ''}
+        placeholder={t('adminApp.pendingTasks.search.placeholder')}
+        containerProps={{ class: 'grow' }}
+        data-testid="admin-pending-tasks-search-input" />
       <Button
         type="submit"
         variant="prominent"
-        text={t('adminApp.pendingTasks.filters.apply')}
         class="w-auto"
+        text={t('adminApp.pendingTasks.filters.apply')}
         data-testid="admin-pending-tasks-apply" />
       {#if narrowedByFilter || data.query.q}
         <Button
@@ -516,42 +532,49 @@ The tasks that wait for an administrator, oldest first, in one table: groups of 
     </form>
 
     {#if data.error}
-      <p class="text-error text-center" role="alert" data-testid="admin-pending-tasks-load-failed">
-        {t('adminApp.pendingTasks.loadFailed')}
-      </p>
+      <StatusBanner
+        mode="alert"
+        tone="error"
+        message={t('adminApp.pendingTasks.loadFailed')}
+        data-testid="admin-pending-tasks-load-failed" />
     {:else if queuePage}
       <p aria-live="polite" data-testid="admin-pending-tasks-total">
         {t('adminApp.pendingTasks.pager.total', { total: queuePage.total })}
       </p>
-      {#if queuePage.rows.length > 0}
-        {#if mayResolveSome}
-          <BulkActionBar
-            rows={queuePage.rows}
-            {selected}
-            mayResolve={data.mayResolve}
-            onApply={(plan) => void apply(plan)}
-            pending={applying} />
-        {/if}
-        <AdminTable
+      {#if mayResolveSome && queuePage.rows.length > 0}
+        <BulkActionBar
           rows={queuePage.rows}
-          rowId={(row) => row.id}
-          columns={tableColumns}
-          caption={t('adminApp.pendingTasks.title')}
-          regionLabel={t('adminApp.pendingTasks.regionLabel')}
-          regionTestId="admin-pending-tasks-scroll-region"
-          tableTestId="admin-pending-tasks-table"
-          rowTestId="admin-pending-tasks-row"
-          {selection} />
-      {:else if narrowed || queuePage.total > 0}
-        <p class="text-center" data-testid="admin-pending-tasks-no-result">{t('adminApp.pendingTasks.noResults')}</p>
-      {:else}
-        <p class="text-center" data-testid="admin-pending-tasks-empty">{t('adminApp.pendingTasks.empty')}</p>
+          {selected}
+          mayResolve={data.mayResolve}
+          onApply={(plan) => void apply(plan)}
+          pending={applying} />
       {/if}
-      <AdminPager
-        page={data.query.page}
-        {pageCount}
-        href={(page) => queueHref({ ...data.query, page })}
-        testIdPrefix="admin-pending-tasks" />
+      <AdminTable
+        rows={queuePage.rows}
+        rowId={(row) => row.id}
+        columns={tableColumns}
+        caption={t('adminApp.pendingTasks.title')}
+        regionLabel={t('adminApp.pendingTasks.regionLabel')}
+        regionTestId="admin-pending-tasks-scroll-region"
+        tableTestId="admin-pending-tasks-table"
+        rowTestId="admin-pending-tasks-row"
+        {selection}
+        pagination={{
+          page: data.query.page,
+          pageCount,
+          href: (pageNumber) => queueHref({ ...data.query, page: pageNumber }),
+          navTestId: 'admin-pending-tasks-pager',
+          previousTestId: 'admin-pending-tasks-previous',
+          nextTestId: 'admin-pending-tasks-next'
+        }}>
+        {#snippet empty()}
+          {#if narrowed || queuePage.total > 0}
+            <EmptyState message={t('adminApp.pendingTasks.noResults')} data-testid="admin-pending-tasks-no-result" />
+          {:else}
+            <EmptyState message={t('adminApp.pendingTasks.empty')} data-testid="admin-pending-tasks-empty" />
+          {/if}
+        {/snippet}
+      </AdminTable>
     {/if}
   </div>
-</MainContent>
+</AdminPage>

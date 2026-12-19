@@ -22,7 +22,7 @@ import { parsePendingTasksQuery } from '#lib/admin/pendingTasks/listQuery.ts';
 import { NO_RESOLVE_RIGHTS, resolveRightsOf } from '#lib/admin/pendingTasks/resolveRights.ts';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
 import { badInput, forbidden, internalError } from '#lib/server/admin/actionFailures.ts';
-import { versionOf } from '#lib/server/admin/formFields.ts';
+import { jsonFieldOf, versionOf } from '#lib/server/admin/formFields.ts';
 import { mailNominationOutcome } from '#lib/server/admin/mailNominationOutcome.ts';
 import { adminFormAction } from '#lib/server/admin/requireAdminAction.ts';
 import { isCanonicalUuid } from '#lib/utils/uuid.ts';
@@ -50,10 +50,10 @@ export const actions = {
   apply: adminFormAction(async (_event, form, writer) => {
     const field = form.get('actions');
     if (typeof field !== 'string' || field.length > MAX_ACTIONS_LENGTH) return badInput();
-    const parsed = NominationActionsSchema.safeParse(jsonOf(field));
-    if (!parsed.success) return badInput();
+    const actions = jsonFieldOf(field, NominationActionsSchema);
+    if (!actions) return badInput();
 
-    const outcome = await writer.nominationActions(parsed.data);
+    const outcome = await writer.nominationActions(actions);
     switch (outcome.type) {
       case 'forbidden':
         return forbidden();
@@ -89,12 +89,3 @@ export const actions = {
     }
   })
 } satisfies Actions;
-
-/** The parsed JSON of a field, or undefined when it is none. */
-function jsonOf(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}

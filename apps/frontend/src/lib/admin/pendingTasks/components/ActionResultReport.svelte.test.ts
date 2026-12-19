@@ -120,4 +120,26 @@ describe('ActionResultReport', () => {
       'adminApp.pendingTasks.noName adminApp.pendingTasks.outcomes.failed'
     );
   });
+
+  describe('dismissal', () => {
+    const props = { results: [{ index: 0, outcome: 'done' }], rowIdOfAction: ['r1'], rows, noticeFailed: false };
+
+    it('has no Dismiss message without onDismiss', () => {
+      const target = render(ActionResultReport, props);
+      expect(target.querySelector(`[data-testid="${REPORT}-dismiss"]`)).toBeNull();
+    });
+
+    it('ends its heading row with a plain Dismiss message button that calls onDismiss', () => {
+      const onDismiss = vi.fn();
+      const target = render(ActionResultReport, { ...props, onDismiss });
+      const button = one(target, `${REPORT}-dismiss`);
+      expect(button.tagName).toBe('BUTTON');
+      expect(button.getAttribute('type')).toBe('button');
+      expect(button.getAttribute('aria-label')).toBe('adminApp.components.statusBanner.dismiss');
+      expect(button.parentElement?.contains(one(target, `${REPORT}-heading`))).toBe(true);
+      button.click();
+      flushSync();
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+    });
+  });
 });
