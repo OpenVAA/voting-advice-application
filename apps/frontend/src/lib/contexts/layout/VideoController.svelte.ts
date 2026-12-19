@@ -11,6 +11,8 @@ import type { VideoController as VideoControllerApi } from './layoutContext.type
  *
  * The reactive core is the four PUBLIC `$state` FIELDS — `show` / `hasContent` / `mode` / `player` (a reassigned/assigned `$state` field read as `instance.show` tracks via the field accessor, so no private-field-plus-getter indirection is needed to keep the read+write API byte-identical to the old ref).
  *
+ * `retainWithin` (an option of `load`, kept in the field of the same name) names a route-id prefix inside which the host's navigation hooks keep the video, through `videoNavigationAction`.
+ *
  * `load` is an ARROW-FUNCTION FIELD so it survives `const { load } = video` detach (it captures `this`). It takes the stored `custom_data.video` value and resolves it with `resolveVideoContent` for the current locale and the project default locale: the locale's video, texts and caption file, with the caption file's own language. It returns `false` when there is no `player` ref, and when the stored value is refused, which it logs and reports with `reportClientError` without touching the player. Otherwise it awaits `player.load` with the resolved content and the optional props; on a truthy result it clears `shouldClearContent`, sets `hasContent = true`, and (default `autoshow:true`) sets `show = true`.
  *
  * There is NO `$effect` here: the navigation-driven auto-hide stays in the host's `beforeNavigate` / `afterNavigate` hooks in `initLayoutContext()`, which toggle the public `shouldClearContent` field and drive the instance. That field is NOT part of the public `VideoController` interface, so it is kept off the typed surface (the class still satisfies `implements VideoControllerApi`).
@@ -26,9 +28,18 @@ export class VideoController implements VideoControllerApi {
    */
   shouldClearContent = false;
 
+  /**
+   * The route-id prefix inside which the loaded video is kept through navigations, set by a successful `load` and cleared by one without it or by a navigation out of it. Read by the host's navigation hooks through `videoNavigationAction`; written only here and by the host's `beforeNavigate`.
+   */
+  retainWithin: string | undefined = undefined;
+
   load = async (
     content: StoredVideoField | null | undefined,
-    { autoshow = true, ...optionalProps }: { autoshow?: boolean } & OptionalVideoProps = {}
+    {
+      autoshow = true,
+      retainWithin,
+      ...optionalProps
+    }: { autoshow?: boolean; retainWithin?: string } & OptionalVideoProps = {}
   ): Promise<boolean> => {
     const player = this.player;
     if (!player) return false;
@@ -41,6 +52,7 @@ export class VideoController implements VideoControllerApi {
     const result = await player.load({ ...resolved.video, ...optionalProps });
     if (!result) return false;
     this.shouldClearContent = false;
+    this.retainWithin = retainWithin;
     this.hasContent = true;
     if (autoshow) this.show = true;
     return true;

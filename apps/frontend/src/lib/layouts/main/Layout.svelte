@@ -25,7 +25,7 @@ Defines the outer layout for the application, including the header and menu.
   import { ModalContainer } from '#lib/components/modal/index.ts';
   import { Video } from '#lib/components/video/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
-  import { getLayoutContext } from '#lib/contexts/layout/index.ts';
+  import { getLayoutContext, videoNavigationAction } from '#lib/contexts/layout/index.ts';
   import Header from './Header.svelte';
   import type { LayoutProps } from './Layout.type';
 
@@ -88,6 +88,7 @@ Defines the outer layout for the application, including the header and menu.
         bind:this={video.player}
         bind:mode={video.mode}
         onTrack={({ data }) => track('video', data)}
+        endTrackingOnNavigate={({ from, to }) => videoNavigationAction(video.retainWithin, from, to) === 'clear'}
         hideControls={['transcript']}
         startMode={appCtx.appSettings.video.startMode}
         waitingLoop={appCtx.appSettings.video.waitingLoop}

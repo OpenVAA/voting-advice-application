@@ -1,6 +1,7 @@
 import type { ResolvedVideoContent, VideoStartMode } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { TrackingEvent, TrackingEventData } from '#lib/contexts/app/tracking/index.ts';
+import type { BeforeNavigate } from '$app/navigation';
 
 /**
  * If the `ResolvedVideoContent` properties are not provided, the `video` element will be hidden until these properties are provided.
@@ -23,6 +24,10 @@ export type VideoSettingsProps = {
    * Whether a video's waiting loop may play. When `false`, videos behave as if they had no `waitingSources`. @default true
    */
   waitingLoop?: boolean;
+  /**
+   * Whether a navigation ends the open video tracking event. A host that keeps the video playing through some navigations returns `false` for them, so one viewing stays one event. @default every navigation ends it
+   */
+  endTrackingOnNavigate?: (navigation: BeforeNavigate) => boolean;
 };
 
 /**

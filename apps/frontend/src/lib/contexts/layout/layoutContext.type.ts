@@ -113,12 +113,13 @@ export interface VideoController {
    * Change the video contents, i.e. sources, captions, poster and transcript. The stored value is resolved for the current locale, falling back to the project default locale; a refused value is reported and leaves the player untouched.
    * @param content - The stored `custom_data.video` value.
    * @param options.autoshow - If `true`, the video will be shown automatically. @default true
+   * @param options.retainWithin - A route-id prefix inside which navigations keep the video: playing on a tab switch, paused but shown when the results entity drawer opens. A navigation out of it, or a later load without it, ends the retention. @default undefined
    * @param options - Also any optional player properties, passed on to the player.
    * @returns A `Promise` that resolves to `true` if the `video` element was present and the content was valid.
    */
   load: (
     content: StoredVideoField | null | undefined,
-    options?: { autoshow?: boolean } & OptionalVideoProps
+    options?: { autoshow?: boolean; retainWithin?: string } & OptionalVideoProps
   ) => Promise<boolean>;
   /**
    * Whether to show the video player. @default false Will be automatically set to `true` when `load` is called.
@@ -128,6 +129,10 @@ export interface VideoController {
    * Whether the video player has content. @default false NB. You do not usually need to set this manually. It will instead be automatically set to `true` when `load` is called and `false` on `afterNavigate`.
    */
   hasContent: boolean;
+  /**
+   * The route-id prefix the loaded video is kept within, from the last successful `load`. Read by the layout's navigation hooks through `videoNavigationAction`. @default undefined
+   */
+  readonly retainWithin?: string;
   /**
    * Whether the player is in `text` or `video` mode. This will be set internally, so it should only be read under normal circumstances. @default 'video'
    */

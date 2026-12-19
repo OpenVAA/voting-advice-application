@@ -16,18 +16,24 @@ export interface PageHeroVideoOptions {
 /**
  * Load a content page's video hero into the layout's video player. Call during component initialisation.
  *
- * Creates one effect that loads the hero's video whenever the getter returns a video hero; any other hero loads nothing.
+ * Creates one effect that loads the hero's video whenever the getter returns a video hero; any other hero loads nothing. A video equal to the one last loaded is not loaded again while the player still holds content, so a re-resolved customization object does not restart the clip.
  * @param getHero - Returns the page's resolved hero. Read inside the effect, so a reactive source is tracked.
- * @param _options - See {@link PageHeroVideoOptions}.
+ * @param options - See {@link PageHeroVideoOptions}.
  */
 export function loadPageHeroVideo(
   getHero: () => ResolvedPageHero | undefined,
-  _options: PageHeroVideoOptions = {}
+  { retainWithin }: PageHeroVideoOptions = {}
 ): void {
   const { video } = getLayoutContext();
+  let loadedKey: string | undefined;
   $effect(() => {
     const stored = pageHeroVideo(getHero());
     if (!stored) return;
-    untrack(() => void video.load(stored));
+    const key = JSON.stringify(stored);
+    untrack(() => {
+      if (key === loadedKey && video.hasContent) return;
+      loadedKey = key;
+      void video.load(stored, retainWithin ? { retainWithin } : undefined);
+    });
   });
 }

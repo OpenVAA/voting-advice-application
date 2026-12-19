@@ -60,6 +60,7 @@ Pressing the play button starts the main video from the beginning with sound and
 ### Callbacks
 
 - `onTrack`: A callback triggered when the video tracking event should be sent. Send to `TrackingService.track` to track.
+- `endTrackingOnNavigate`: Whether a navigation ends the open tracking event. Default: every navigation does.
 - `onEnded`: Forwarded from the `<video>` element.
 
 ### Bindable properties
@@ -188,6 +189,7 @@ Pressing the play button starts the main video from the beginning with sound and
     showTranscript = $bindable(false),
     skipByCue = $bindable(true),
     skipAmount = $bindable(DEFAULT_SKIP_AMOUNT),
+    endTrackingOnNavigate = () => true,
     onTrack = undefined,
     onEnded = undefined,
     mode = $bindable(undefined),
@@ -520,7 +522,9 @@ Pressing the play button starts the main video from the beginning with sound and
     () => onTrack
   );
 
-  beforeNavigate(() => tracking.end());
+  beforeNavigate((navigation) => {
+    if (endTrackingOnNavigate(navigation)) tracking.end();
+  });
   onMount(() => tracking.start());
 
   ////////////////////////////////////////////////////////////////////////////////
