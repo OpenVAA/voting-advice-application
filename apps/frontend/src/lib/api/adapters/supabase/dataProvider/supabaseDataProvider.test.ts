@@ -1012,6 +1012,64 @@ describe('SupabaseDataProvider', () => {
       expect(issues.every((issue) => issue.split('.')[0] === 'partnerLogos')).toBe(true);
     });
 
+    it('resolves the content page heroes in the requested locale', async () => {
+      mockSupabase._mockResponses['app_settings'] = {
+        data: {
+          customization: {
+            pages: {
+              about: {
+                hero: {
+                  type: 'image',
+                  image: {
+                    path: 'proj/about-en.png',
+                    alt: { en: 'About EN', fi: 'About FI' },
+                    byLocale: { fi: { path: 'proj/about-fi.png' } }
+                  }
+                }
+              },
+              info: { hero: { type: 'none' } }
+            }
+          }
+        },
+        error: null
+      };
+      const fiProvider = new SupabaseDataProvider({
+        fetch: vi.fn(),
+        client: asSupabaseMock(mockSupabase),
+        locale: 'fi',
+        defaultLocale: 'en'
+      });
+
+      const result = await fiProvider.getAppCustomization();
+
+      const hero = result.pages?.about?.hero;
+      expect(hero?.type === 'image' && hero.image.url).toBe(
+        'http://localhost:54321/storage/v1/object/public/public-assets/proj/about-fi.png'
+      );
+      expect(hero?.type === 'image' && hero.image.alt).toBe('About FI');
+      expect(result.pages?.info).toEqual({ hero: { type: 'none' } });
+    });
+
+    it('drops a malformed `pages` member alone, with one parse-failure record', async () => {
+      mockSupabase._mockResponses['app_settings'] = {
+        data: {
+          customization: {
+            poster: { path: 'proj/poster.jpg' },
+            pages: { about: { hero: { type: 'gallery' } } }
+          }
+        },
+        error: null
+      };
+
+      const { result, records } = await withCapturedLogs(() => provider.getAppCustomization());
+
+      expect(result.pages).toBeUndefined();
+      expect(result.poster?.url).toBe('http://localhost:54321/storage/v1/object/public/public-assets/proj/poster.jpg');
+      expect(records).toHaveLength(1);
+      const issues = records[0].attributes?.issues as Array<string>;
+      expect(issues.every((issue) => issue.split('.')[0] === 'pages')).toBe(true);
+    });
+
     it('localizes translationOverrides (each override value is a LocalizedString)', async () => {
       mockSupabase._mockResponses['app_settings'] = {
         data: {
