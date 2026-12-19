@@ -74,7 +74,7 @@ const ServedEntityTypesSchema = z
  *
  * ## Strict at EVERY level
  *
- * Strictness is a PER-OBJECT setting in zod and does not descend. This column nests objects three deep, as at `settings` -> `notifications` -> `contestantApp`, and four deep at `settings` -> `contestantApp` -> `servedEntityTypes` -> `candidate` and where a `results.cardContents` list holds a question object, so a top-level-only strict schema would parse an unknown key at any inner level with SUCCESS and silently strip it. Every object in this schema is therefore its own `z.strictObject`. `storedSettings.schema.test.ts` holds an unknown-key rejection case for the top level and for `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate`, `video` and `frontPage`.
+ * Strictness is a PER-OBJECT setting in zod and does not descend. This column nests objects three deep, as at `settings` -> `notifications` -> `contestantApp`, and four deep at `settings` -> `contestantApp` -> `servedEntityTypes` -> `candidate` and where a `results.cardContents` list holds a question object, so a top-level-only strict schema would parse an unknown key at any inner level with SUCCESS and silently strip it. Every object in this schema is therefore its own `z.strictObject`. `storedSettings.schema.test.ts` holds an unknown-key rejection case for the top level and for `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate`, `video`, `frontPage`, `about`, `info` and `intro`.
  */
 export const StoredSettingsSchema = z.strictObject({
   survey: z
@@ -114,6 +114,22 @@ export const StoredSettingsSchema = z.strictObject({
     .strictObject({
       showSteps: z.boolean().optional(),
       skipIntro: z.boolean().optional()
+    })
+    .optional(),
+  about: z
+    .strictObject({
+      showOrganizationMatching: z.boolean().optional(),
+      showSource: z.boolean().optional()
+    })
+    .optional(),
+  info: z
+    .strictObject({
+      showElectionDate: z.boolean().optional()
+    })
+    .optional(),
+  intro: z
+    .strictObject({
+      showSteps: z.boolean().optional()
     })
     .optional(),
   /**

@@ -26,6 +26,16 @@ export const dynamicSettings: DynamicSettings = {
     showSteps: false,
     skipIntro: false
   },
+  about: {
+    showOrganizationMatching: true,
+    showSource: true
+  },
+  info: {
+    showElectionDate: true
+  },
+  intro: {
+    showSteps: true
+  },
   video: {
     waitingLoop: true,
     startMode: 'autoplay'

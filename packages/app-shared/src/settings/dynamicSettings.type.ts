@@ -88,6 +88,37 @@ export type DynamicSettings = {
     skipIntro: boolean;
   };
   /**
+   * Settings of the Voter App About page.
+   */
+  about: {
+    /**
+     * Whether the About page shows the party-matching section when party matching is on.
+     */
+    showOrganizationMatching: boolean;
+    /**
+     * Whether the About page links to the source code when `appVersion.source` is set.
+     */
+    showSource: boolean;
+  };
+  /**
+   * Settings of the Voter App election information page.
+   */
+  info: {
+    /**
+     * Whether the election information page shows each election's date.
+     */
+    showElectionDate: boolean;
+  };
+  /**
+   * Settings of the Voter App intro page.
+   */
+  intro: {
+    /**
+     * Whether the intro page shows its list of steps; the front page's own steps are `frontPage.showSteps`.
+     */
+    showSteps: boolean;
+  };
+  /**
    * Settings for the videos shown with questions and categories.
    */
   video: {
