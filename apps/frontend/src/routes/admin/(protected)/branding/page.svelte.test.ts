@@ -13,6 +13,9 @@ function t(key: string, params?: Record<string, unknown>): string {
   return params ? `${key}${JSON.stringify(params)}` : key;
 }
 
+/** The timeout of a test that runs axe over the whole editor, whose every group and slot is mounted: the scan takes over two seconds alone and more under the parallel unit run. */
+const AXE_TIMEOUT_MS = 20_000;
+
 const context = {
   t,
   getRoute: { current: () => '/admin' },
@@ -208,15 +211,19 @@ describe('the page states', () => {
     expect(byTestId(target, 'branding-status')?.getAttribute('aria-live')).toBe('polite');
   });
 
-  it('has no axe violations with every group customized and an invalid member', async () => {
-    const { target } = render(
-      editorData({
-        customized: { colours: true, font: true, images: true, partnerLogos: false },
-        invalidMembers: [{ path: 'favicon', message: 'Expected an object' }]
-      })
-    );
-    await expectNoAxeViolations(target);
-  });
+  it(
+    'has no axe violations with every group customized and an invalid member',
+    { timeout: AXE_TIMEOUT_MS },
+    async () => {
+      const { target } = render(
+        editorData({
+          customized: { colours: true, font: true, images: true, partnerLogos: false },
+          invalidMembers: [{ path: 'favicon', message: 'Expected an object' }]
+        })
+      );
+      await expectNoAxeViolations(target);
+    }
+  );
 
   it('offers a Reset for each customized group and says what the font is', () => {
     const { target } = render(
