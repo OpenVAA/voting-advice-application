@@ -40,8 +40,8 @@ One image slot of the branding editor (the logo, the favicon, one of the three a
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { concatClass } from '#lib/utils/components.ts';
   import { enhance } from '$app/forms';
-  import { isPageHeroSlot } from '../brandingGroups';
   import { imageMaxBytes, imageSizeText, imageTypes, SLOT_LABELS } from './imageSlotInfo';
+  import { isPageHeroSlot } from '../brandingGroups';
   import type { TranslationKey } from '#types/generated/translationKey.ts';
   import type { ImageSlotProps } from './ImageSlot.type';
 

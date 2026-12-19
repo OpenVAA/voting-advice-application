@@ -7,8 +7,8 @@ import { IMAGE_SLOT_RULES, PAGE_HERO_RULE, PARTNER_LOGO_RULES } from '#lib/serve
 import {
   formatSize,
   IMAGE_SLOT_LIMITS,
-  imageTypes,
   imageSizeText,
+  imageTypes,
   imageTypesText,
   PARTNER_LOGO_LIMITS,
   PARTNER_LOGO_MAX_BYTES,
