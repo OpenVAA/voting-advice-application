@@ -75,6 +75,11 @@ export type { FindDataResult };
  */
 const TEST_ADMIN_GRANT: (typeof ADMIN_GRANTS)[number] = { scope: 'project', role: 'admin' };
 
+/**
+ * The project editor grant shape `forceRegisterProjectEditor` mints, typed as `ADMIN_GRANTS`'s element type for the same compile-time membership check as {@link TEST_ADMIN_GRANT}.
+ */
+const TEST_PROJECT_EDITOR_GRANT: (typeof ADMIN_GRANTS)[number] = { scope: 'project', role: 'editor' };
+
 /** How often {@link SupabaseAdminClient.awaitLinkWitness} reads a witness. */
 const LINK_WITNESS_POLL_INTERVAL_MS = 250;
 
@@ -1267,6 +1272,30 @@ export class SupabaseAdminClient extends DevSeedAdminClient {
         userId,
         { scope: TEST_ADMIN_GRANT.scope, target_type: null, target_id: this.projectId, role: TEST_ADMIN_GRANT.role },
         'forceRegisterAdmin'
+      )
+    );
+  }
+
+  /**
+   * Force-register a PROJECT EDITOR: create the auth user, then write one project-scoped editor grant row on this client's project.
+   *
+   * The sibling of {@link forceRegisterAdmin} with `TEST_PROJECT_EDITOR_GRANT`, a member of the application's own `ADMIN_GRANTS`: the user enters the Admin App and holds the project's editor permissions, not its admin ones.
+   *
+   * @param email - Email address for the new auth user.
+   * @param password - Password for the new auth user.
+   * @throws Error if account creation or the grant insert fails. On a grant-insert failure the account is rolled back and the original cause is re-thrown.
+   */
+  async forceRegisterProjectEditor(email: string, password: string): Promise<void> {
+    await this.registerWithGrants('forceRegisterProjectEditor', email, password, (userId) =>
+      this.insertGrant(
+        userId,
+        {
+          scope: TEST_PROJECT_EDITOR_GRANT.scope,
+          target_type: null,
+          target_id: this.projectId,
+          role: TEST_PROJECT_EDITOR_GRANT.role
+        },
+        'forceRegisterProjectEditor'
       )
     );
   }

@@ -1,8 +1,8 @@
-import { staticSettings } from '@openvaa/app-shared';
+import { calcContrast, parseColorString } from '@openvaa/app-shared';
 import { describe, expect, it } from 'vitest';
-import { calcContrast } from './adjustContrast.ts';
-import { ensureColors } from './ensureColors.ts';
-import { parseColorString } from './parseColorString.ts';
+import { contrastBackgroundsOf, ensureColors, recolorForTheme } from './ensureColors.ts';
+import { STATIC_THEME } from './staticTheme.ts';
+import type { ResolvedTheme } from '@openvaa/app-shared';
 import type { Colors } from '@openvaa/data';
 
 /** What a returned member is when it holds a colour. */
@@ -11,8 +11,8 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/;
 /** The contrast a returned colour must reach on its background. The util aims a little higher, so this is the WCAG AA floor itself. */
 const MIN_CONTRAST = 4.5;
 
-const LIGHT_BACKGROUND = staticSettings.colors?.light?.['base-300'] ?? 'd1ebee';
-const DARK_BACKGROUND = staticSettings.colors?.dark?.['base-300'] ?? '1f2324';
+const LIGHT_BACKGROUND = STATIC_THEME.light['base-300'];
+const DARK_BACKGROUND = STATIC_THEME.dark['base-300'];
 
 /** Values that are not a colour the parser reads: names, a hex code followed by further CSS, CSS functions, a hex code of the wrong length, and nothing. */
 const UNPARSABLE: ReadonlyArray<string> = [
@@ -133,5 +133,60 @@ describe('ensureColors', () => {
           expect(result.dark).toBe('');
       }
     }
+  });
+});
+
+describe('ensureColors against given backgrounds', () => {
+  /** Legible on the static light background, which keeps it as it is, but not on a black one. */
+  const BLACK = '#000000';
+  const BLACK_AND_WHITE = { light: '#000000', dark: '#ffffff' };
+
+  it('adjusts each member against the given background of its scheme', () => {
+    expect(ensureColors({ normal: BLACK }).normal).toBe(BLACK);
+
+    const { normal, dark } = ensureColors({ normal: BLACK }, BLACK_AND_WHITE);
+
+    expect(normal).toMatch(HEX_COLOR);
+    expect(dark).toMatch(HEX_COLOR);
+    expect(normal).not.toBe(BLACK);
+    expect(contrastOn(normal, BLACK_AND_WHITE.light)).toBeGreaterThanOrEqual(MIN_CONTRAST);
+    expect(contrastOn(dark, BLACK_AND_WHITE.dark)).toBeGreaterThanOrEqual(MIN_CONTRAST);
+  });
+
+  it('still returns nothing for a value that is not a colour', () => {
+    expect(ensureColors({ normal: UNPARSABLE[2] }, BLACK_AND_WHITE)).toEqual({ normal: '', dark: '' });
+  });
+});
+
+/** A theme whose base-300 is black in the light scheme and white in the dark one; the other members do not matter here. */
+const INVERTED_THEME = {
+  light: { ...STATIC_THEME.light, 'base-300': '#000000' },
+  dark: { ...STATIC_THEME.dark, 'base-300': '#ffffff' }
+} as ResolvedTheme;
+
+describe('contrastBackgroundsOf', () => {
+  it('is nothing without a theme', () => {
+    expect(contrastBackgroundsOf(undefined)).toBeUndefined();
+  });
+
+  it('is the base-300 of each scheme of a theme', () => {
+    expect(contrastBackgroundsOf(INVERTED_THEME)).toEqual({ light: '#000000', dark: '#ffffff' });
+  });
+});
+
+describe('recolorForTheme', () => {
+  it('returns the same array without a theme', () => {
+    const objects = [{ id: 'a', color: { normal: '#000000' } }];
+    expect(recolorForTheme(objects, undefined)).toBe(objects);
+  });
+
+  it("re-ensures each colour against the theme's backgrounds and leaves an object without a colour as it is", () => {
+    const uncoloured: { id: string; color?: Partial<Colors> } = { id: 'b' };
+    const [coloured, plain] = recolorForTheme([{ id: 'a', color: { normal: '#000000' } }, uncoloured], INVERTED_THEME);
+
+    expect(coloured.color).toEqual(ensureColors({ normal: '#000000' }, { light: '#000000', dark: '#ffffff' }));
+    expect(coloured.color?.normal).not.toBe('#000000');
+    expect(contrastOn(coloured.color?.normal, '#000000')).toBeGreaterThanOrEqual(MIN_CONTRAST);
+    expect(plain).toBe(uncoloured);
   });
 });

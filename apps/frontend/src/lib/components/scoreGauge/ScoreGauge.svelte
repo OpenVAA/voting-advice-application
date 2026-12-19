@@ -21,6 +21,7 @@ Show a radial or a linear score gauge for a sub-match.
 <script lang="ts">
   import { parseColors } from '#lib/utils/color/parseColors.ts';
   import { concatClass } from '#lib/utils/components.ts';
+  import { RADIAL_GAUGE_LG_SCALE, radialGaugeSize } from './radialGaugeSize';
   import type { ScoreGaugeProps } from './ScoreGauge.type';
 
   let {
@@ -49,9 +50,8 @@ Show a radial or a linear score gauge for a sub-match.
         classes += ' grid-cols-[fit-content(100%)_minmax(0,_1fr)] items-center';
     }
     let styles = `--meter-color: ${normal}; --meter-color-dark: ${dark ?? normal};`;
-    // Set the radial size based on the contents
-    const radSize = (showScore ? Math.max(`${max}${unit}`.length, 3) : 3) * 0.7;
-    styles += `--radial-size: ${radSize.toFixed(3)}rem; --radial-size-lg: ${(radSize * 1.25).toFixed(3)}rem;`;
+    const radSize = radialGaugeSize({ max, unit, showScore });
+    styles += `--radial-size: ${radSize.toFixed(3)}rem; --radial-size-lg: ${(radSize * RADIAL_GAUGE_LG_SCALE).toFixed(3)}rem;`;
 
     return { classes, styles };
   });
@@ -81,7 +81,8 @@ Show a radial or a linear score gauge for a sub-match.
     </div>
   {/if}
   <div class="gap-sm grid grid-cols-[minmax(0,_1fr)_fit-content(100%)] justify-self-stretch">
-    <span id={labelId} class="small-info min-w-0 break-words hyphens-auto" aria-hidden="true">{label}</span>
+    <span id={labelId} class="small-info line-clamp-3 min-w-0 break-words hyphens-auto" title={label} aria-hidden="true"
+      >{label}</span>
     {#if variant === 'linear' && showScore}
       <div class="small-info shrink-0" aria-hidden="true">
         {score}{unit}

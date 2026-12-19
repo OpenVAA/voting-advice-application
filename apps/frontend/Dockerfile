@@ -46,6 +46,9 @@ ENV BUILD_SHA=${BUILD_SHA}
 
 RUN yarn workspace @openvaa/frontend build
 
+# The largest request body the server accepts, above adapter-node's 512K default so the Admin App's largest branding form, a light and a dark poster, fits.
+ENV BODY_SIZE_LIMIT=11M
+
 EXPOSE 3000
 # Exec form, so that Node is the container's first process and receives its signals.
 CMD ["node", "./apps/frontend/build/index.js"]

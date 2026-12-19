@@ -3,6 +3,8 @@ import type { Id } from '@openvaa/core';
 import type { EntityType } from '@openvaa/data';
 import type { LocalizedString } from '../data/localized.type';
 import type { ContestantEditing, RegistrationMode, ServedEntityType } from './contestantAppSettings';
+import type { HeaderBackground } from './headerSettings';
+import type { VideoStartMode } from './videoSettings';
 
 /**
  * These settings can be set either by editing the `dynamicSettings.ts` file or overwritten with settings loaded by the `DataProvider`.
@@ -63,45 +65,40 @@ export type DynamicSettings = {
      * Whether to show the help icon by default in the header.
      */
     showHelp: boolean;
+    /**
+     * Whether to show the share icon in the Voter App's header.
+     */
+    showShare: boolean;
+    /**
+     * The base shade of the theme painted behind the header, the same in both colour schemes through the theme's variables. Only base shades are offered, because the theme guarantees the header's text and icons against them.
+     */
+    background: HeaderBackground;
   };
   /**
-   * Settings related to app header styling. TODO: Move these to App Customization.
+   * Settings of the Voter App front page.
    */
-  headerStyle: {
+  frontPage: {
     /**
-     * Background colors for the header in dark mode.
+     * Whether the front page shows the steps list of `/intro`.
      */
-    dark: {
-      /**
-       * Default background color of the header.
-       */
-      bgColor?: string;
-      /**
-       * Background color of the header’s top bar on a page that sets a header image. The image is drawn below the top bar, in the header.
-       */
-      overImgBgColor?: string;
-    };
+    showSteps: boolean;
     /**
-     * Background colors for the header in light mode.
+     * Whether Start goes where Intro's Continue would, past `/intro`. `/intro` stays reachable by its URL.
      */
-    light: {
-      /**
-       * Default background color of the header.
-       */
-      bgColor?: string;
-      /**
-       * Background color of the header’s top bar on a page that sets a header image. The image is drawn below the top bar, in the header.
-       */
-      overImgBgColor?: string;
-    };
+    skipIntro: boolean;
+  };
+  /**
+   * Settings for the videos shown with questions and categories.
+   */
+  video: {
     /**
-     * The size of the background image in the header. E.g. `cover`, `contain`, or specific sizes like `100% 50%`.
+     * Whether a video's waiting loop plays before the voter presses play. When false, every video behaves as if it had no waiting loop.
      */
-    imgSize?: string;
+    waitingLoop: boolean;
     /**
-     * The positioning of the background image in the header. E.g. `center`, `top`, `bottom`, `left`, `right`, or specific positions like `50% 25%`.
+     * How a video without a waiting loop starts: muted autoplay or the poster with a play button.
      */
-    imgPosition?: string;
+    startMode: VideoStartMode;
   };
   /**
    * Settings controlling which entities are shown in the app.

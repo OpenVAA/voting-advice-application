@@ -154,6 +154,14 @@ seen against it is caused by the closure.
 > serves. `yarn db:seed:teardown --prefix e2e-perm-closed-project-` deletes its
 > rows and reopens the project (`open_for_voters = true`).
 
+**`perm-branding`** (prefix `e2e-perm-branding-`) is the branded dataset: a
+minimal open project whose `app_settings` row declares a `customization` with a
+non-default light and dark theme, the committed Inter faces under the family
+`E2E Brand Sans`, and a logo, favicon and voter poster with dark variants. The
+writer uploads the assets and replaces the project's `customization` column, so
+seeding it by hand brands the **default** project until a template declaring
+`customization: {}` (such as `e2e/base`) is seeded over it.
+
 **`perm-contestant-nominations`** (prefix `e2e-perm-contestant-nominations-`) is the
 dataset on which an entity's editor defines, changes and removes the entity's
 nominations: three elections of three nomination shapes (`organization_list`,
@@ -464,6 +472,15 @@ in your IDE to see field-level docs. Key top-level fields:
   `open_for_voters` to this value as its last pass; when absent, openness is
   untouched. dev-seed never creates a project row. Only `perm-closed-project`
   sets it (`false`).
+- `app_settings.fixed[0].customization` — the project's branding. Images
+  and font faces are named by their files in `src/assets/branding/`
+  (`{ asset: 'logo.svg', assetDark: 'logo-dark.svg' }`,
+  `{ asset: 'brand-400.woff2', weight: 400 }`); the font's metrics are read
+  from its regular face. The writer validates the whole customization with
+  `validateStoredCustomization` before anything is written, then removes the
+  project's old branding objects, uploads the assets under
+  `<project>/project/branding/` and replaces the column whole. A row without
+  the key leaves the column and the branding objects as they are.
 - `portraits: boolean` — when `false`, the writer uploads no candidate
   portrait; absent means `true`. The `load` and `load-served` templates turn
   it off.

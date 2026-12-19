@@ -10,7 +10,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
 - A notice under the title says why a visitor was sent here, for the reasons `#contestant/utils/loginError` knows: the user was signed out because their account's information could not be read, a mailed link could not be used, a link that confirms a new address was opened after another account took that address, a logout count ran out with no one to cancel it, or the user logged out in another tab or window. The reason is read from `errorMessage`, else from the page's load, which answers the automatic logout when the request hook has just ended the session at a count's end. Any other value shows nothing, and no text from the address bar is rendered.
 - While the notice is shown, the heading names it as its description, so a screen reader that lands on the heading after a navigation is given the sentence with it.
 - While answers are locked the sentence that says so is shown, and nothing lists a registration mode, so there is no "Register". "Sign in with Bank ID" is still offered.
-- Uses the shaded frame with the contestant poster in the top bar.
+- Uses the shaded frame. The hero is the project's contestant poster pair (the dark one by `prefers-color-scheme`) with its alt, or `/images/hero-contestant.png` when the project has none; the top bar shows the project's logo.
 
 ## Params
 
@@ -39,6 +39,7 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
   import { Button } from '#lib/components/button/index.ts';
   import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeadingGroup } from '#lib/components/headingGroup/index.ts';
+  import { PosterImage } from '#lib/components/posterImage/index.ts';
   import { leaveByFullLoad } from '#lib/components/preventNavigation/navigationGuards.ts';
   import { TextDivider } from '#lib/components/textDivider/index.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
@@ -56,11 +57,11 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
 
   // Stable references are destructured. The settings, dark mode and the answers lock are reactive accessors, read as `contestantCtx.X` inside each tracking scope: see CLAUDE.md "Context Destructuring Rule".
   const contestantCtx = getContestantContext();
-  const { appCustomization, getRoute, t } = contestantCtx;
+  const { getRoute, t } = contestantCtx;
   const contestantAppName = $derived(getContestantAppName({ appSettings: contestantCtx.appSettings, t }));
   const registerOffered = $derived(listedRegistrationModes(contestantCtx.appSettings).length > 0);
   const providerSignInOffered = $derived(identityProviderSignInOffered(contestantCtx.appSettings));
-  const { pageStyles, topBarSettings } = getLayoutContext();
+  const { pageStyles } = getLayoutContext();
 
   ////////////////////////////////////////////////////////////////////
   // The notice and the entries
@@ -128,17 +129,10 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
   }
 
   ////////////////////////////////////////////////////////////////////
-  // Top bar and styling
+  // Styling
   ////////////////////////////////////////////////////////////////////
 
   pageStyles.use({ drawer: { background: 'bg-base-300' } });
-  topBarSettings.use({
-    imageSrc: contestantCtx.darkMode
-      ? (appCustomization.current.contestantPoster?.urlDark ??
-        appCustomization.current.contestantPoster?.url ??
-        '/images/hero-contestant.png')
-      : (appCustomization.current.contestantPoster?.url ?? '/images/hero-contestant.png')
-  });
 </script>
 
 <svelte:window onpageshow={handlePageShow} />
@@ -148,6 +142,13 @@ The Contestant App's entry screen. It offers the ways into the app and holds no 
   data-testid="contestant-login"
   data-register-offered={String(registerOffered)}
   data-answers-locked={String(contestantCtx.answersLocked)}>
+  {#snippet hero()}
+    <PosterImage
+      src={contestantCtx.appCustomization.current.contestantPoster?.url ?? '/images/hero-contestant.png'}
+      srcDark={contestantCtx.appCustomization.current.contestantPoster?.urlDark}
+      alt={contestantCtx.appCustomization.current.contestantPoster?.alt} />
+  {/snippet}
+
   {#snippet heading()}
     <HeadingGroup>
       <h1 tabindex="-1" aria-describedby={notice ? noticeId : undefined}>{contestantAppName}</h1>

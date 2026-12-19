@@ -5,7 +5,7 @@
  *
  * The target may render after the first frame (the voter question heading waits for lazily imported modules), so when the first lookup finds nothing this waits for the target to appear, bounded by a timeout and cancelled by the next navigation.
  *
- * It never takes focus from the user: a focus move or a pointer press while the target is pending cancels the wait.
+ * It never takes focus from the user: a focus move or a pointer press after the call, whether before the first lookup or while the target is pending, cancels it. The first lookup can come well after the call, because a document View Transition holds back animation frames until it has captured the new page.
  *
  * Focus on a tab inside a tablist is left where it is, because a tab's activation changes its panel in place.
  */
@@ -65,20 +65,26 @@ export function focusNavigationTarget({
     return true;
   }
 
+  const focusedAtCall = doc.activeElement;
+
+  /** Whether focus moved to another element since the call, which cancels. Focus that fell back to the body, because the focused element left the page, is not a move. */
+  function focusMoved(): boolean {
+    const active = doc.activeElement;
+    if (active === focusedAtCall || active === null || active === doc.body) return false;
+    cancel();
+    return true;
+  }
+
+  // Passive and never stops propagation, so the press reaches every other listener unchanged.
+  doc.addEventListener('pointerdown', cancel, { capture: true, passive: true, once: true });
+
   schedule(() => {
-    if (cancelled || focusIfPresent()) return;
-    const focusedWhenWaitBegan = doc.activeElement;
+    if (cancelled || focusMoved() || focusIfPresent()) return;
     observer = new MutationObserver(() => {
-      if (cancelled) return;
-      if (doc.activeElement !== focusedWhenWaitBegan) {
-        cancel();
-        return;
-      }
+      if (cancelled || focusMoved()) return;
       focusIfPresent();
     });
     observer.observe(doc.documentElement, { childList: true, subtree: true });
-    // Passive and never stops propagation, so the press reaches every other listener unchanged.
-    doc.addEventListener('pointerdown', cancel, { capture: true, passive: true, once: true });
     timer = setTimeout(cancel, timeoutMs);
   });
 

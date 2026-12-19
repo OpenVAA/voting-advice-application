@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { E2E_PROJECT_ID, resolveE2eProjectId, SupabaseAdminClient, supabaseSecretKey, TEST_PROJECT_ID } from '../src';
 import { E2E_ACCOUNT_ID } from '../src/supabaseAdminClient';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -130,6 +130,14 @@ describe('resolveE2eProjectId', () => {
 });
 
 describe('project-id defaults at the two construction sites', () => {
+  beforeEach(() => {
+    vi.stubEnv('SUPABASE_URL', 'http://127.0.0.1:54321');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it('the dev-seed base class still defaults to the default project', () => {
     expect(new ProbeClient(undefined, 'unit-test-key').configuredProjectId).toBe(TEST_PROJECT_ID);
   });

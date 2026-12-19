@@ -1,5 +1,6 @@
 import { createServiceRoleClient } from '@openvaa/dev-seed';
 import { expect, test } from '@playwright/test';
+import { load } from 'cheerio';
 import { createContestantLoginPage } from '../../fixtures/contestant/contestantLoginPage.fixture';
 import { createEmailBucket } from '../../fixtures/shared/emailBucket.fixture';
 import { serverAnswersTimeout, SIGN_IN_TO_TARGET_TIMEOUT } from '../../helpers';
@@ -12,6 +13,7 @@ import { supabasePublishableKey } from '../../utils/supabasePublishableKey';
 import { supabaseSecretKey } from '../../utils/supabaseSecretKey';
 import { supabaseUrl } from '../../utils/supabaseUrl';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
+import type { EmailRecord } from '../../fixtures/shared/emailBucket.fixture';
 
 /**
  * # A candidate's mail in the candidate's language and the project's name
@@ -20,7 +22,7 @@ import type { SupabaseClient, User } from '@supabase/supabase-js';
  *
  * 1. The Contestant App stores the language a signed-in candidate uses as the account's `preferred_locale`, once per change: signing in under `/sv/` stores `sv`, a second load in the same language writes nothing, and opening the app under `/fi/` stores `fi`.
  * 2. `send-email` sends each candidate the template in their stored language, and a candidate whose stored language has no template, or who has none stored, the template in the project's default locale.
- * 3. The `account-access` recovery mail carries the project's app name and its translation overrides in the mail's locale, inserted as text, while a mail in another locale keeps the shipped Finnish subject.
+ * 3. The `account-access` recovery mail carries the project's app name and its translation overrides in the mail's locale, inserted as text, while a mail in another locale keeps the shipped Finnish subject. The project has no branding, so both mails' html is the plain shape: no image, no button, the link alone in its own paragraph.
  *
  * ## What it writes
  *
@@ -67,11 +69,35 @@ type PriorValue = { present: true; value: unknown } | { present: false };
 /** How long a poll of a stored value or of a mail waits: the sign-in or the request, the load or the background work, and the read. */
 const STORED_VALUE_TIMEOUT = serverAnswersTimeout(4);
 
+/**
+ * Assert that an account-access mail's html part is the plain shape of an unbranded project: one element whose `lang` is the mail's locale, holding four paragraphs, the second holding only the link the text part carries, with no image, no button table and no background colour.
+ *
+ * @param mail - The mail as the mail catcher holds it
+ * @param locale - The locale the mail was requested in
+ */
+function expectPlainHtml(mail: EmailRecord, locale: string): void {
+  expect(mail.html).not.toContain('<img');
+  expect(mail.html).not.toContain('<table');
+  expect(mail.html).not.toContain('bgcolor');
+  expect(mail.html.startsWith(`<div lang="${locale}"><p>`)).toBe(true);
+  const $ = load(mail.html);
+  const root = $('body').children();
+  expect(root).toHaveLength(1);
+  expect(root.attr('lang')).toBe(locale);
+  const paragraphs = root.children();
+  expect(paragraphs.toArray().map((element) => element.tagName)).toEqual(['p', 'p', 'p', 'p']);
+  const link = paragraphs.eq(1).children();
+  expect(link).toHaveLength(1);
+  expect(link.is('a[href]')).toBe(true);
+  expect(link.attr('href')).toBe(mail.text.split(/\r?\n/)[1]);
+}
+
 test.describe('candidate mail in the candidate’s language and the project’s name', () => {
   test.describe.configure({ mode: 'serial' });
 
   const projectId = resolveE2eProjectId();
-  const dataset = new SupabaseAdminClient();
+  /** The service-role client, made in `beforeAll`: its constructor throws when `SUPABASE_URL` is unset, which in a describe body would fail `playwright test --list`. */
+  let dataset: SupabaseAdminClient;
   let service: SupabaseClient;
   /** Each role's user id. */
   const userIds = {} as Record<Role, string>;
@@ -162,6 +188,7 @@ test.describe('candidate mail in the candidate’s language and the project’s 
   }
 
   test.beforeAll(async () => {
+    dataset = new SupabaseAdminClient();
     service = createServiceRoleClient(supabaseUrl(), supabaseSecretKey());
     await removeEverything();
     for (const role of ROLES) {
@@ -274,6 +301,7 @@ test.describe('candidate mail in the candidate’s language and the project’s 
       expect(branded.html).toContain('&lt;i&gt;Hej&lt;/i&gt;');
       expect(branded.html).not.toContain('<i>Hej');
       expect(branded.text.split('/sv/auth/confirm?').length - 1).toBe(1);
+      expectPlainHtml(branded, 'sv');
 
       expect(await requestRecovery({ projectId, email: addressOf('c'), locale: 'fi' })).toEqual({
         status: 200,
@@ -281,6 +309,7 @@ test.describe('candidate mail in the candidate’s language and the project’s 
       });
       const shipped = await createEmailBucket(null, addressOf('c')).getEmail(/^Vaalikone: /);
       expect(shipped.subject).toBe('Vaalikone: Salasanan palautus');
+      expectPlainHtml(shipped, 'fi');
     } finally {
       await restoreOverrides();
     }

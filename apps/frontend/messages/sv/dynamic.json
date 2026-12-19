@@ -73,6 +73,8 @@
     },
     "frontPage": {
       "ingress": "Valkompassen ger kandidater och partier poäng efter hur väl de överensstämmer med dina åsikter.",
+      "partnerLink": "Partner: {host}",
+      "partnerLogos": "Partner",
       "startButton": "Börja!"
     },
     "info": {
@@ -129,6 +131,10 @@
         "results": "Detta är de kandidaterna och partierna som ställer upp i dessa val. De bästa matchningarna är först på listan. För att begränsa resultaten kan du också använda filtren."
       },
       "multipleElections": "Välj nedan först vilket vals kandidater och partier du vill se och sedan om du vill se kandidater eller partier."
+    },
+    "share": {
+      "description": "Jämför dina åsikter med kandidaterna och partierna som ställer upp i valet.",
+      "title": "Hitta dina kandidater"
     },
     "success": {
       "heroEmoji": "🎉"

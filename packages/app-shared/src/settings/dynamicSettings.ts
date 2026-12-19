@@ -18,19 +18,17 @@ export const dynamicSettings: DynamicSettings = {
   },
   header: {
     showFeedback: true,
-    showHelp: true
+    showHelp: true,
+    showShare: true,
+    background: 'base-300'
   },
-  headerStyle: {
-    dark: {
-      bgColor: 'var(--color-base-300)',
-      overImgBgColor: 'transparent'
-    },
-    light: {
-      bgColor: 'var(--color-base-300)',
-      overImgBgColor: 'transparent'
-    },
-    imgSize: 'cover',
-    imgPosition: 'center'
+  frontPage: {
+    showSteps: false,
+    skipIntro: false
+  },
+  video: {
+    waitingLoop: true,
+    startMode: 'autoplay'
   },
   entities: {
     hideIfMissingAnswers: {

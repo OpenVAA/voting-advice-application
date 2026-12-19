@@ -10,7 +10,24 @@ The application's functionality is affected by different types of settings:
 
 In addition to these, the application's text contents and appearance can be changed with [App customization](/developers-guide/configuration/app-customization).
 
+The app's look can also be branded per project, without a new build; see [Branding](#branding) below.
+
 Below, the dynamic App Settings are explained in detail. For more information about the environment variables and static settings, see [Configuration](/developers-guide/configuration/intro) in the Developers' Guide.
+
+## Branding
+
+Open **Branding** in the Admin App's navigation. Project admins and editors can change it. The page has four parts, each saved on its own:
+
+- **Colours**: the colours of the light and the dark mode. The page shows as you type whether every text stays readable on its background, and a colour theme that would make text hard to read cannot be saved.
+- **Font**: upload the font's files (woff2) or name a font stylesheet. Uploading is the better choice: a font loaded from an outside font service lets that service see every visitor's IP address.
+- **Images**: the logo, the favicon, the voter app's front page image, the Contestant App's front page image, the Admin App's sign-in page image and the link preview image, each with an optional version for dark mode. Give an image a description in each language when it shows something a reader needs, such as text. The link preview image is what messaging apps and social media show when a link to the voter app is shared; upload it as PNG or JPEG, 1200 × 630 pixels, because link previews do not show WebP. Without it, a preview shows the voter app's front page image, unless that is a WebP file, or else the app's default image.
+- **Partner logos**: up to 12 logos of the project's partners, shown at the bottom of the voter app's front page in the order you set. Each has a logo, an optional version for dark mode, an optional different logo for any language, a description in each language and an optional link, which opens in a new tab.
+
+A saved change shows in the apps the next time a page is loaded. **Reset to default** returns a part to the app's built-in look and deletes its files.
+
+The sign-in and password-reset e-mails sent to candidates and administrators show your logo and a button in your primary colour. E-mail programs do not reliably show SVG images, so upload the logo as PNG, JPEG or WebP if you want it in the e-mails; with an SVG logo the e-mails show the app's name instead.
+
+Your developers can find the technical details in [Branding](/developers-guide/configuration/app-customization#branding).
 
 ## App Settings
 
@@ -51,19 +68,24 @@ Settings related to the actions in the app header.
 
 - `showFeedback`: Whether to show the feedback icon by default in the header. Default: `true`.
 - `showHelp`: Whether to show the help icon by default in the header. Default: `true`.
+- `showShare`: Whether to show the share icon in the Voter App's header. Pressing it opens the device's share menu with the address of the front page, or, where the browser has none, copies the address and says so. Default: `true`.
+- `background`: The base shade of the theme painted behind the header: `base-100`, `base-200` or `base-300`. It follows the light and dark colour schemes by itself. Default: `base-300`.
 
-### `headerStyle`
+### `frontPage`
 
-> These will be moved to App customization in the future.
+Settings related to the Voter App's front page.
 
-Settings related to app header styling.
+- `showSteps`: Whether to list the steps the voter will take, the same list as on the intro page, below the front page's text. Default: `false`.
+- `skipIntro`: Whether the front page's start button skips the intro page and leads straight to where the intro page's button leads. The intro page can still be opened by its address. Default: `false`.
 
-- `dark`: Background colors for the header in dark mode.
-  - `bgColor`: Default background color of the header. Default: the theme's `base-300` colour.
-  - `overImgBgColor`: Background color of the header's top bar on a page that sets a header image. The image is drawn below the top bar, in the header. Default: `transparent`.
-- `light`: Background colors for the header in light mode, with the same two settings and defaults.
-- `imgSize`: The size of the background image in the header. E.g. `cover`, `contain`, or specific sizes like `100% 50%`. Default: `cover`.
-- `imgPosition`: The positioning of the background image in the header. E.g. `center`, `top`, `bottom`, `left`, `right`, or specific positions like `50% 25%`. Default: `center`.
+### `video`
+
+Settings for the videos shown with questions and categories.
+
+- `waitingLoop`: Whether a video's waiting loop plays before the voter presses play. When off, every video behaves as if it had no waiting loop. Default: `true`.
+- `startMode`: How a video without a waiting loop starts: `autoplay` (muted autoplay) or `click` (the poster with a play button). Default: `autoplay`.
+
+Regardless of these settings, a voter who prefers reduced motion, has data saving on, or whose browser blocks autoplay sees the poster and a play button instead of the loop.
 
 ### `entities`
 

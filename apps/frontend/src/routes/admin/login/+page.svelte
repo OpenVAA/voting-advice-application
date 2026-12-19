@@ -9,6 +9,7 @@
 - Shows login form. Until both an address and a password are typed, the sign-in button is disabled but stays in the Tab order: the sentence above it says what is missing and is its description, and a press of it moves focus to the first empty field
 - Under the form, "Forgot Password?" and "I have not set a password yet" each lead to the forgot-password page, carrying the typed address when there is one. A recovery mail asked for there is one whose link lands in the Admin App
 - The form posts to the login route by its full path, so a sign-in reaches the route's action wherever the page stands, also at another route's address after Back
+- The hero is the project's admin poster pair (the dark one by `prefers-color-scheme`) with its alt, or the default admin poster when the project has none; the top bar shows the project's logo
 - Uses 'frontpage' layout
 
 ## Data
@@ -31,6 +32,7 @@
   import { LiveErrorMessage } from '#lib/components/errorMessage/index.ts';
   import { HeadingGroup } from '#lib/components/headingGroup/index.ts';
   import { Input } from '#lib/components/input/index.ts';
+  import { PosterImage } from '#lib/components/posterImage/index.ts';
   import { getAdminContext } from '#lib/contexts/admin/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { Footer } from '#lib/dynamic-components/footer/index.ts';
@@ -47,11 +49,11 @@
   ////////////////////////////////////////////////////////////////////
 
   // `getRoute` is a stable rune-native `{ readonly current }` handle from AdminContext (inherited from AppContext); read `.current` directly.
-  // `appSettings` and `darkMode` are reactive accessors — read via `ctx.X`, never destructure (the alias below tracks `appSettings`).
+  // `appSettings` is a reactive accessor — read via `ctx.appSettings`, never destructure (the alias below tracks it).
   const ctx = getAdminContext();
   const { getRoute, t } = ctx;
   const appSettings = $derived(ctx.appSettings);
-  const { pageStyles, topBarSettings } = getLayoutContext();
+  const { pageStyles } = getLayoutContext();
 
   ////////////////////////////////////////////////////////////////////
   // Handle form and error messages
@@ -116,16 +118,20 @@
   }
 
   ///////////////////////////////////////////////////////////////////
-  // Top bar and styling
+  // Styling
   ////////////////////////////////////////////////////////////////////
 
   pageStyles.use({ drawer: { background: 'bg-base-300' } });
-  topBarSettings.use({
-    imageSrc: ctx.darkMode ? '/images/hero-admin.png' : '/images/hero-admin.png'
-  });
 </script>
 
 <MainContent title={t('adminApp.login.title')}>
+  {#snippet hero()}
+    <PosterImage
+      src={ctx.appCustomization.current.adminPoster?.url ?? '/images/hero-admin.png'}
+      srcDark={ctx.appCustomization.current.adminPoster?.urlDark}
+      alt={ctx.appCustomization.current.adminPoster?.alt} />
+  {/snippet}
+
   {#snippet heading()}
     <HeadingGroup>
       <h1 class="text-primary" tabindex="-1" aria-describedby={status === 'error' ? messageId : undefined}>

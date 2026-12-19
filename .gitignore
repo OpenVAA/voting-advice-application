@@ -151,3 +151,6 @@ infra/modules/**/.terraform.lock.hcl
 # Load-test accounts files: kept outside the repository; never committed.
 *.accounts.json
 infra/scripts/load-check/*.accounts.*
+
+# Device-walk media copied by tests/scripts/device-walk-media.sh; never committed.
+apps/frontend/static/e2e-placeholder/

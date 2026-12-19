@@ -1,7 +1,7 @@
-import { configureLogger } from '@openvaa/app-shared';
+import { configureLogger, STORED_IMAGE_CACHE_CONTROL } from '@openvaa/app-shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SupabaseAdminWriter } from './supabaseAdminWriter';
-import type { LogRecord, NominationAction } from '@openvaa/app-shared';
+import type { LogRecord, NominationAction, StoredCustomization } from '@openvaa/app-shared';
 import type { Database } from '@openvaa/supabase-types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { TemporarySetQuestionData } from '#lib/api/base/dataWriter.type.ts';
@@ -25,26 +25,42 @@ const PROJECT_ID = '00000000-0000-0000-0000-000000000001';
 function createMockSupabaseClient() {
   const mockResponses: Record<string, { data: unknown; error: unknown }> = {};
 
+  /**
+   * The builder an `insert` or `update` answers: chainable filters and a returning `select`, settling with the response configured under `key` whether it is awaited directly or through a terminal method.
+   * @param key - The `_mockResponses` key, `<table>_insert` or `<table>_update`.
+   * @returns The write builder.
+   */
+  function createWriteChain(key: string) {
+    function settle() {
+      return Promise.resolve(mockResponses[key] ?? { data: null, error: null });
+    }
+    const writeChain = {
+      eq: vi.fn().mockReturnThis(),
+      select: vi.fn().mockReturnThis(),
+      single: vi.fn().mockImplementation(settle),
+      then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
+        settle().then(resolve, reject)
+    };
+    return writeChain;
+  }
+
   function createChain(table: string) {
+    const insertChain = createWriteChain(`${table}_insert`);
+    const updateChain = createWriteChain(`${table}_update`);
     const chain = {
+      insertChain,
+      updateChain,
       select: vi.fn().mockReturnThis(),
       eq: vi.fn().mockReturnThis(),
       single: vi.fn().mockImplementation(() => Promise.resolve(mockResponses[table] ?? { data: null, error: null })),
       maybeSingle: vi
         .fn()
         .mockImplementation(() => Promise.resolve(mockResponses[table] ?? { data: null, error: null })),
-      // An insert settles with the table's `_insert` response, whether awaited directly or through `.select(…).single()`.
-      insert: vi.fn().mockImplementation(() => {
-        function settled(): Promise<unknown> {
-          return Promise.resolve(mockResponses[`${table}_insert`] ?? { data: null, error: null });
-        }
-        return {
-          select: () => ({ single: settled }),
-          then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) =>
-            settled().then(resolve, reject)
-        };
+      insert: vi.fn().mockImplementation(() => insertChain),
+      // An update with a configured `_update` response answers its own chain; any other stays on this one and settles with the table's response.
+      update: vi.fn().mockImplementation(function (this: unknown) {
+        return `${table}_update` in mockResponses ? updateChain : this;
       }),
-      update: vi.fn().mockReturnThis(),
       in: vi.fn().mockReturnThis(),
       not: vi.fn().mockReturnThis(),
       order: vi.fn().mockReturnThis(),
@@ -140,6 +156,31 @@ function asSuccess(
   if (result.type !== 'success') throw new Error(`Expected a success result but sendEmail returned: ${result.type}`);
   return result;
 }
+
+/** The error `functions.invoke` gives for an answer of `status` with `body`, keeping the response as its `context`. */
+function httpError(status: number, body: unknown) {
+  return {
+    data: null,
+    error: {
+      name: 'FunctionsHttpError',
+      message: 'Edge Function returned a non-2xx status code',
+      context: new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+    }
+  };
+}
+
+/** The edge runtime's answer for a request it could hand to no worker, as when the worker had retired. */
+const RUNTIME_REFUSAL = httpError(500, {
+  code: 'Internal Server Error',
+  message: 'Request failed due to an internal server error'
+});
+
+/** Failure answers that come after the function ran, or from the function itself: none is a refusal. */
+const NOT_REFUSALS: Array<[string, number, unknown]> = [
+  ["the function's own internal error", 500, { error: 'internal' }],
+  ['a function that failed while it ran', 500, { code: 'WORKER_ERROR', message: 'Function exited due to an error' }],
+  ['a function stopped at a resource limit', 546, { code: 'WORKER_LIMIT', message: 'Worker failed to respond' }]
+];
 
 describe('SupabaseAdminWriter', () => {
   let writer: SupabaseAdminWriter;
@@ -592,6 +633,42 @@ describe('SupabaseAdminWriter', () => {
     });
   });
 
+  describe('send-email, when the edge runtime refused the request before the function ran', () => {
+    const SENT = { data: { success: true, sent: 1, failed: 0, dry_run: false, results: [] }, error: null };
+    const ARGS = { templates: { default: { subject: 's', body: 'b' } }, recipientUserIds: ['u1'] };
+
+    it('sends the request again once, and resolves to the answer of the second', async () => {
+      mockSupabase.functions.invoke.mockResolvedValueOnce(RUNTIME_REFUSAL).mockResolvedValueOnce(SENT);
+      const result = await writer.sendEmail(ARGS);
+      expect(result).toMatchObject({ type: 'success', sent: 1, failed: 0 });
+      expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
+      const [first, second] = mockSupabase.functions.invoke.mock.calls;
+      expect(second).toStrictEqual(first);
+    });
+
+    it('sends the request again once after a worker that failed to boot', async () => {
+      mockSupabase.functions.invoke
+        .mockResolvedValueOnce(
+          httpError(503, { code: 'BOOT_ERROR', message: 'Worker failed to boot (please check logs)' })
+        )
+        .mockResolvedValueOnce(SENT);
+      await expect(writer.sendEmail(ARGS)).resolves.toMatchObject({ type: 'success' });
+      expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
+    });
+
+    it('throws the plain error when the second request is refused too, and sends no third', async () => {
+      mockSupabase.functions.invoke.mockResolvedValue(RUNTIME_REFUSAL);
+      await expect(writer.sendEmail(ARGS)).rejects.toThrow('send-email: Edge Function returned a non-2xx status code');
+      expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
+    });
+
+    it.each(NOT_REFUSALS)('sends nothing again after %s', async (_name, status, body) => {
+      mockSupabase.functions.invoke.mockResolvedValue(httpError(status, body));
+      await expect(writer.sendEmail(ARGS)).rejects.toThrow('send-email: Edge Function returned a non-2xx status code');
+      expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('contestant-admin operations', () => {
     const ENTITY = '11111111-1111-4111-8111-111111111111';
     const USER = '22222222-2222-4222-8222-222222222222';
@@ -697,6 +774,48 @@ describe('SupabaseAdminWriter', () => {
       );
       expect(result).toEqual({ type: 'failure', status: 403 });
       expect(JSON.stringify(records)).not.toContain('sentinel-address');
+    });
+
+    describe('a request the edge runtime refused before the function ran', () => {
+      it('sends the operation again once, and maps the answer of the second', async () => {
+        mockSupabase.functions.invoke
+          .mockResolvedValueOnce(RUNTIME_REFUSAL)
+          .mockResolvedValueOnce({ data: { ok: true, result: { mail: 'recovery' } }, error: null });
+        await expect(writer.sendSignInLink('candidate', ENTITY, { userId: USER })).resolves.toEqual({
+          type: 'success',
+          mail: 'recovery'
+        });
+        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
+        const [first, second] = mockSupabase.functions.invoke.mock.calls;
+        expect(second).toStrictEqual(first);
+      });
+
+      it('sends the operation again once after a worker that failed to boot', async () => {
+        mockSupabase.functions.invoke
+          .mockResolvedValueOnce(
+            httpError(503, { code: 'BOOT_ERROR', message: 'Worker failed to boot (please check logs)' })
+          )
+          .mockResolvedValueOnce({ data: { ok: true, result: PAGE }, error: null });
+        await expect(writer.listContestants({ tab: 'candidate', page: 1, filters: {} })).resolves.toEqual({
+          type: 'success',
+          page: PAGE
+        });
+        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
+      });
+
+      it('maps a second refusal to a failure with its status, and sends no third', async () => {
+        mockSupabase.functions.invoke.mockResolvedValue(RUNTIME_REFUSAL);
+        const { result } = await withCapturedLogs(() => writer.sendSignInLink('candidate', ENTITY, { userId: USER }));
+        expect(result).toEqual({ type: 'failure', status: 500 });
+        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(2);
+      });
+
+      it.each(NOT_REFUSALS)('sends nothing again after %s', async (_name, status, body) => {
+        mockSupabase.functions.invoke.mockResolvedValue(httpError(status, body));
+        const { result } = await withCapturedLogs(() => writer.sendSignInLink('candidate', ENTITY, { userId: USER }));
+        expect(result).toEqual({ type: 'failure', status });
+        expect(mockSupabase.functions.invoke).toHaveBeenCalledTimes(1);
+      });
     });
 
     it('maps an answer that fails its schema to a failure', async () => {
@@ -1156,6 +1275,198 @@ describe('SupabaseAdminWriter', () => {
         await expect(writer.listParentEntities('alliance')).resolves.toEqual({ type: 'failure' });
         mockSupabase._mockResponses.alliances = { data: [{ id: 'a1' }], error: null };
         await expect(writer.listParentEntities('alliance')).resolves.toEqual({ type: 'failure' });
+      });
+    });
+  });
+
+  describe('branding', () => {
+    const VERSION = '2026-12-01T10:00:00.123456+00:00';
+    const NEXT_VERSION = '2026-12-01T10:05:00.654321+00:00';
+    const CUSTOMIZATION: StoredCustomization = { publisherName: { en: 'Election Office 2546a8' } };
+
+    /** The one `app_settings` chain the call under test reached. */
+    function settingsChain() {
+      expect(tablesReached(mockSupabase)).toEqual(['app_settings']);
+      return mockSupabase._chains[0].chain;
+    }
+
+    describe('getBranding', () => {
+      it("reads the project's customization with the row's updated_at as its version", async () => {
+        mockSupabase._mockResponses.app_settings = {
+          data: { customization: CUSTOMIZATION, updated_at: VERSION },
+          error: null
+        };
+        await expect(writer.getBranding()).resolves.toEqual({
+          type: 'ok',
+          customization: CUSTOMIZATION,
+          version: VERSION
+        });
+        const chain = settingsChain();
+        expect(chain.select).toHaveBeenCalledWith('customization, updated_at');
+        expect(chain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
+        expect(chain.maybeSingle).toHaveBeenCalled();
+      });
+
+      it('answers an empty customization with no version when the project has no row', async () => {
+        mockSupabase._mockResponses.app_settings = { data: null, error: null };
+        await expect(writer.getBranding()).resolves.toEqual({ type: 'ok', customization: {}, version: null });
+      });
+
+      it('answers a null or non-object column as an empty customization, keeping the version', async () => {
+        for (const customization of [null, 'x', ['a']]) {
+          mockSupabase._mockResponses.app_settings = { data: { customization, updated_at: VERSION }, error: null };
+          await expect(writer.getBranding()).resolves.toEqual({ type: 'ok', customization: {}, version: VERSION });
+        }
+      });
+
+      it('returns an invalid member unvalidated, so the editor can show it', async () => {
+        const invalid = { theme: { light: { primary: 'not-a-colour' } }, unknown: 1 };
+        mockSupabase._mockResponses.app_settings = {
+          data: { customization: invalid, updated_at: VERSION },
+          error: null
+        };
+        await expect(writer.getBranding()).resolves.toEqual({ type: 'ok', customization: invalid, version: VERSION });
+      });
+
+      it('answers failure on a read error', async () => {
+        mockSupabase._mockResponses.app_settings = { data: null, error: { code: '42501', message: 'x' } };
+        await expect(writer.getBranding()).resolves.toEqual({ type: 'failure' });
+      });
+    });
+
+    describe('saveBranding', () => {
+      it('writes the column only while the row holds the expected version and answers saved with the new one', async () => {
+        mockSupabase._mockResponses.app_settings_update = { data: [{ updated_at: NEXT_VERSION }], error: null };
+        await expect(writer.saveBranding(CUSTOMIZATION, VERSION)).resolves.toEqual({
+          type: 'saved',
+          version: NEXT_VERSION
+        });
+        const chain = settingsChain();
+        expect(chain.update).toHaveBeenCalledWith({ customization: CUSTOMIZATION });
+        expect(chain.updateChain.eq).toHaveBeenCalledWith('project_id', PROJECT_ID);
+        expect(chain.updateChain.eq).toHaveBeenCalledWith('updated_at', VERSION);
+        expect(chain.updateChain.select).toHaveBeenCalledWith('updated_at');
+        expect(chain.insert).not.toHaveBeenCalled();
+        expect(mockSupabase.rpc).not.toHaveBeenCalled();
+      });
+
+      it('answers changed when no row matched and the caller may edit the settings', async () => {
+        mockSupabase._mockResponses.app_settings_update = { data: [], error: null };
+        mockSupabase.rpc.mockResolvedValue({ data: true, error: null });
+        await expect(writer.saveBranding(CUSTOMIZATION, VERSION)).resolves.toEqual({ type: 'changed' });
+        expect(mockSupabase.rpc).toHaveBeenCalledWith('user_can', {
+          p_scope: 'project',
+          p_target_id: PROJECT_ID,
+          p_permission: 'project.edit_app_settings'
+        });
+      });
+
+      it('answers forbidden when no row matched and the caller may not edit the settings', async () => {
+        mockSupabase._mockResponses.app_settings_update = { data: [], error: null };
+        mockSupabase.rpc.mockResolvedValue({ data: false, error: null });
+        await expect(writer.saveBranding(CUSTOMIZATION, VERSION)).resolves.toEqual({ type: 'forbidden' });
+      });
+
+      it('answers failure on an update error, logging the call and code but never the customization', async () => {
+        mockSupabase._mockResponses.app_settings_update = { data: null, error: { code: 'XX000', message: 'boom' } };
+        const { result, records } = await withCapturedLogs(() => writer.saveBranding(CUSTOMIZATION, VERSION));
+        expect(result).toEqual({ type: 'failure' });
+        expect(records).toHaveLength(1);
+        expect(records[0].attributes).toEqual({ call: 'app_settings.update', code: 'XX000' });
+        expect(JSON.stringify(records)).not.toContain('2546a8');
+      });
+
+      it('inserts the row when the project has none and answers saved with its version', async () => {
+        mockSupabase._mockResponses.app_settings_insert = { data: { updated_at: NEXT_VERSION }, error: null };
+        await expect(writer.saveBranding(CUSTOMIZATION, null)).resolves.toEqual({
+          type: 'saved',
+          version: NEXT_VERSION
+        });
+        const chain = settingsChain();
+        expect(chain.insert).toHaveBeenCalledWith({ customization: CUSTOMIZATION, project_id: PROJECT_ID });
+        expect(chain.insertChain.select).toHaveBeenCalledWith('updated_at');
+        expect(chain.update).not.toHaveBeenCalled();
+      });
+
+      it('answers changed for a duplicate insert, forbidden for a refused one and failure otherwise', async () => {
+        mockSupabase._mockResponses.app_settings_insert = { data: null, error: { code: '23505', message: 'dup' } };
+        await expect(writer.saveBranding(CUSTOMIZATION, null)).resolves.toEqual({ type: 'changed' });
+        mockSupabase._mockResponses.app_settings_insert = { data: null, error: { code: '42501', message: 'rls' } };
+        await expect(writer.saveBranding(CUSTOMIZATION, null)).resolves.toEqual({ type: 'forbidden' });
+        mockSupabase._mockResponses.app_settings_insert = { data: null, error: { code: 'XX000', message: 'x' } };
+        await expect(writer.saveBranding(CUSTOMIZATION, null)).resolves.toEqual({ type: 'failure' });
+      });
+
+      it('answers failure for a reply carrying no version', async () => {
+        mockSupabase._mockResponses.app_settings_update = { data: [{}], error: null };
+        await expect(writer.saveBranding(CUSTOMIZATION, VERSION)).resolves.toEqual({ type: 'failure' });
+        mockSupabase._mockResponses.app_settings_insert = { data: { updated_at: 5 }, error: null };
+        await expect(writer.saveBranding(CUSTOMIZATION, null)).resolves.toEqual({ type: 'failure' });
+      });
+    });
+
+    describe('branding objects', () => {
+      const OTHER_PROJECT = '00000000-0000-0000-0000-000000000002';
+      const OWN = `${PROJECT_ID}/project/branding/0b7e1c2a-5d1f-4a7e-9c4b-1f2e3d4c5b6a.png`;
+      const BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+      const OUTSIDE = [
+        `${OTHER_PROJECT}/project/branding/a.png`,
+        `${PROJECT_ID}/candidates/x/y.jpg`,
+        `${PROJECT_ID}/project/branding/`,
+        `${PROJECT_ID}/project/branding/../candidates/x/y.jpg`,
+        `${PROJECT_ID}/project/branding/nested/a.png`
+      ];
+
+      it('uploads the bytes at the given path without overwriting, with the content type and the stored cache control', async () => {
+        await expect(
+          writer.uploadBrandingObject({ path: OWN, bytes: BYTES, contentType: 'image/png' })
+        ).resolves.toEqual({ type: 'ok', path: OWN });
+        expect(mockSupabase.storage.from).toHaveBeenCalledWith('public-assets');
+        expect(mockSupabase._bucket.upload).toHaveBeenCalledWith(OWN, BYTES, {
+          contentType: 'image/png',
+          upsert: false,
+          cacheControl: STORED_IMAGE_CACHE_CONTROL
+        });
+      });
+
+      it('answers failure when Storage refuses the upload, logging no path', async () => {
+        mockSupabase._bucket.upload.mockResolvedValue({ data: null, error: { message: 'exists' } });
+        const { result, records } = await withCapturedLogs(() =>
+          writer.uploadBrandingObject({ path: OWN, bytes: BYTES, contentType: 'image/png' })
+        );
+        expect(result).toEqual({ type: 'failure' });
+        expect(JSON.stringify(records)).not.toContain('/project/branding/');
+      });
+
+      it("throws before any call for a path outside the project's branding prefix", async () => {
+        for (const path of OUTSIDE) {
+          await expect(writer.uploadBrandingObject({ path, bytes: BYTES, contentType: 'image/png' })).rejects.toThrow();
+        }
+        expect(mockSupabase._bucket.upload).not.toHaveBeenCalled();
+      });
+
+      it("removes only the paths under the project's branding prefix, in one call", async () => {
+        await writer.removeBrandingObjects([OWN, ...OUTSIDE]);
+        expect(mockSupabase._bucket.remove).toHaveBeenCalledTimes(1);
+        expect(mockSupabase._bucket.remove).toHaveBeenCalledWith([OWN]);
+      });
+
+      it('makes no call for an empty list or a list with no branding path of the project', async () => {
+        await writer.removeBrandingObjects([]);
+        await writer.removeBrandingObjects(OUTSIDE);
+        expect(mockSupabase._bucket.remove).not.toHaveBeenCalled();
+      });
+
+      it('logs a refused or thrown removal by its step alone and does not throw', async () => {
+        mockSupabase._bucket.remove.mockResolvedValueOnce({ data: null, error: { message: 'denied' } });
+        mockSupabase._bucket.remove.mockRejectedValueOnce(new Error('network'));
+        const { records } = await withCapturedLogs(async () => {
+          await writer.removeBrandingObjects([OWN]);
+          await writer.removeBrandingObjects([OWN]);
+        });
+        expect(records).toHaveLength(2);
+        for (const record of records) expect(record.attributes).toEqual({ step: 'remove-branding' });
+        expect(JSON.stringify(records)).not.toContain('/project/branding/');
       });
     });
   });

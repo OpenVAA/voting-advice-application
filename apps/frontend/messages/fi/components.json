@@ -150,6 +150,11 @@
       "noMatchingOptions": "Ei hakuasi vastaavia vaihtoehtoja",
       "placeholder": "Valitse vaihtoehto alta"
     },
+    "share": {
+      "button": "Jaa",
+      "copyFailed": "Linkkiä ei voitu kopioida",
+      "linkCopied": "Linkki kopioitu"
+    },
     "timedModal": {
       "timeLeft": [
         {
@@ -163,17 +168,39 @@
       ]
     },
     "video": {
+      "captionBackground": "Tekstityksen tausta",
+      "captionBackgrounds": {
+        "none": "Ei taustaa, ääriviivoitettu teksti",
+        "solid": "Peittävä",
+        "translucent": "Läpikuultava"
+      },
+      "captionColour": "Tekstityksen väri",
+      "captionColours": {
+        "black": "Musta valkoisella",
+        "white": "Valkoinen mustalla",
+        "yellow": "Keltainen mustalla"
+      },
+      "captionSample": "Tältä tekstitykset näyttävät.",
+      "captionSize": "Tekstityksen koko",
       "captions": "Kuvailevat tekstitykset",
       "error": "Anteeksi, videon lataamisessa näyttää olevan hankaluuksia. Voit kokeilla ladata sivun uudelleen tai vaihtaa alta tekstinäkymään videon sijaan.",
+      "exitFullscreen": "Poistu koko näytöstä",
+      "fullscreen": "Koko näyttö",
       "hideCaptions": "Piilota tekstitykset",
       "jumpBack": "Hyppää taaksepäin",
       "jumpForward": "Hyppää eteenpäin",
       "mute": "Äänet pois",
+      "normalSpeed": "Normaali",
       "pause": "Tauota",
+      "pauseLoop": "Tauota taustavideo",
       "play": "Toista",
+      "playVideo": "Toista video",
+      "playbackSpeed": "Toistonopeus",
       "progressLabel": "Videon edistyminen",
-      "progressValue": "{elapsed}, kesto {total}",
+      "progressValue": "{current}, kesto {total}",
       "replay": "Toista uudelleen",
+      "resumeLoop": "Toista taustavideo",
+      "settings": "Videon asetukset",
       "showCaptions": "Näytä tekstitykset",
       "showTranscript": "Näytä video tekstinä",
       "showVideo": "Näytä video",

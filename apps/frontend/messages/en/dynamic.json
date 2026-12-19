@@ -73,6 +73,8 @@
     },
     "frontPage": {
       "ingress": "With this application you can compare candidates and parties based on their opinions, parties and other data.",
+      "partnerLink": "Partner: {host}",
+      "partnerLogos": "Partners",
       "startButton": "Find the Best Candidates and Parties!"
     },
     "info": {
@@ -129,6 +131,10 @@
         "results": "These are the candidates and parties standing in these elections. The best matches are first on the list. To narrow down the results, you can also use the filters."
       },
       "multipleElections": "Select below first which election’s candidates and parties you want to see and then whether you want to see candidates or parties ."
+    },
+    "share": {
+      "description": "Compare your opinions with the candidates and parties standing in the election.",
+      "title": "Find your candidates"
     },
     "success": {
       "heroEmoji": "🎉"

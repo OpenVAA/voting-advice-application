@@ -419,6 +419,58 @@ export const testIds = {
     setPasswordGate: {
       // The Admin App's set-password view's root. Carries data-set-password-state="idle" | "saving" | "failed".
       container: 'admin-set-password-gate'
+    },
+    branding: {
+      // The branding page's polite status line, which announces each save's notice or refusal.
+      status: 'branding-status',
+      // The Colours group's section, rendered once the editor's data has loaded.
+      colours: 'branding-colours',
+      // The alert naming the stored members that do not validate, which blocks the Save of every group they lie outside of.
+      invalidStored: 'branding-invalid-stored',
+      // The alert shown when a save was refused because the branding changed elsewhere since the page loaded.
+      changed: 'branding-changed',
+      // The font form's family name, its Regular and Bold file inputs and its stylesheet address.
+      fontFamily: 'branding-font-family',
+      fontFileRegular: 'branding-font-file-regular',
+      fontFileBold: 'branding-font-file-bold',
+      fontStylesheet: 'branding-font-stylesheet',
+      // An image slot's image input of each variant, on the input's container.
+      imageFile: { light: 'branding-image-file-light', dark: 'branding-image-file-dark' },
+      // A poster slot's multilingual alt-text input, on the input's container.
+      imageAlt: 'branding-image-alt',
+      // The Partner logos group (PartnerLogoList.svelte, PartnerLogoForm.svelte).
+      partnerLogos: {
+        // The group's section.
+        section: 'branding-partner-logos',
+        // The ordered list of the stored entries, and the note shown instead when there is none.
+        list: 'branding-partner-logos-list',
+        empty: 'branding-partner-logos-empty',
+        // One entry's `<li>`. Carries data-partner-id, the stored entry's id.
+        entry: 'branding-partner-logo',
+        // An entry's Edit, Move up, Move down and Remove buttons; Move up is absent on the first entry and Move down on the last. Remove asks inline, its confirm carrying `-confirm`.
+        edit: 'branding-partner-logo-edit',
+        up: 'branding-partner-logo-up',
+        down: 'branding-partner-logo-down',
+        remove: 'branding-partner-logo-remove',
+        removeConfirm: 'branding-partner-logo-remove-confirm',
+        // Add a partner logo, below the list; disabled at the limit.
+        add: 'branding-partner-logo-add',
+        // The open form's save `<form>` and its Save and Cancel buttons.
+        form: 'branding-partner-logo-form',
+        save: 'branding-partner-logo-save',
+        cancel: 'branding-partner-logo-cancel',
+        // The open form's image inputs, on each input's container: the light and dark logo and a Finnish replacement inside the locale disclosure.
+        file: {
+          light: 'branding-partner-logo-file-light',
+          dark: 'branding-partner-logo-file-dark',
+          fiLight: 'branding-partner-logo-file-locale-fi-light'
+        },
+        // The `<details>` disclosure holding the per-locale replacement images.
+        locales: 'branding-partner-logo-locales',
+        // The open form's multilingual alt text and its link, on each input's container.
+        alt: 'branding-partner-logo-alt',
+        href: 'branding-partner-logo-href'
+      }
     }
   },
   auth: {
@@ -439,7 +491,15 @@ export const testIds = {
     home: {
       startButton: 'voter-home-start',
       // stable page-content load anchor on the home `MainContent` root <div> (apps/frontend/src/routes/(voters)/+page.svelte). Unlike `startButton` (an action that is HIDDEN on the maintenance page of a closed project), this anchor confirms "the home page content loaded" so `voterHomePage.expectPageVisible()` checks page-load, not action presence.
-      page: 'voter-home'
+      page: 'voter-home',
+      // The front page's links to Info and About, below the steps.
+      infoLink: 'voter-home-info-link',
+      aboutLink: 'voter-home-about-link',
+      // The `<ol>` of the steps the voter will take (IntroSteps), shown with `frontPage.showSteps` once election data has loaded.
+      steps: 'voter-home-steps',
+      // The partner logo strip's `<ul>` (PartnerLogoStrip.svelte) and each of its `<li>` items.
+      partnerLogos: 'voter-home-partner-logos',
+      partnerLogo: 'voter-home-partner-logo'
     },
     elections: {
       list: 'voter-elections-list',
@@ -459,7 +519,9 @@ export const testIds = {
     intro: {
       startButton: 'voter-intro-start',
       // stable page-content load anchor on the intro `MainContent` root <div> (apps/frontend/src/routes/(voters)/intro/+page.svelte). Confirms the intro page content loaded, independent of the action button.
-      page: 'voter-intro'
+      page: 'voter-intro',
+      // The `<ol>` of the steps on /intro (IntroSteps), the same list the front page shows.
+      steps: 'voter-intro-steps'
     },
     questions: {
       answerOption: 'question-choice',
@@ -717,7 +779,10 @@ export const testIds = {
       feedback: 'header-feedback',
       help: 'header-help',
       // The Log out button in Banner.svelte, shown to a signed-in user of the Contestant App or the Admin App. Consumed by the headerLogout fixture.
-      logout: 'header-logout'
+      logout: 'header-logout',
+      // The share button of ShareAction.svelte, shown on Voter App pages while `header.showShare` is on, and the polite status beside it that announces a copied link.
+      share: 'header-share',
+      shareStatus: 'header-share-status'
     },
     entitySelector: {
       // The group. Carries data-selected-kind="entity" | "none" | "other" | "unlisted" | "".
@@ -734,8 +799,28 @@ export const testIds = {
     },
     // Used in image-type Hero and necessary because the img tag cannot be located by role due to empty alt text
     image: 'image-img',
-    // Generic Video component root <div> testid (Video.svelte). Shared between the voter + contestant apps. The element is class:hidden-not-destroyed (hidden when !hasContent), so expectVideo(true) asserts toBeVisible() and expectVideo(false) asserts not.toBeVisible() — NOT mount/unmount churn.
+    // Generic Video component root <div> testid (Video.svelte). Shared between the voter + contestant apps. The element stays attached across questions: its `hidden` class applies only before the first load().
     video: 'video',
+    // The main Layout's `@container` wrapper around the Video. It hides the player by collapsing to `max-height: 0` and turning `inert`, so expectVideo(false) asserts on it rather than on the Video root.
+    videoContainer: 'video-container',
+    // The play control over the video (VideoPlayButton).
+    videoPlayButton: 'video-play-button',
+    // The control that pauses and resumes the waiting loop (VideoLoopToggle).
+    videoLoopToggle: 'video-loop-toggle',
+    // The waiting-loop <video> element in Video.
+    videoLoop: 'video-loop',
+    // The app-drawn caption overlay (VideoCaptions), its top and bottom stacks and each cue block in them.
+    videoCaptions: 'video-captions',
+    videoCaptionsTop: 'video-captions-top',
+    videoCaptionsBottom: 'video-captions-bottom',
+    videoCaptionCue: 'video-caption-cue',
+    // The settings button in the video controls (VideoControls) and the settings dialog it opens (VideoSettings).
+    videoSettingsButton: 'video-settings-button',
+    videoSettings: 'video-settings',
+    // The fullscreen button in the video controls (VideoControls).
+    videoFullscreenButton: 'video-fullscreen-button',
+    // The seek slider in the video controls (VideoControls).
+    videoSeek: 'video-seek',
     // Distinct root testids on the results feedback + survey popups (FeedbackPopup / SurveyPopup Alert roots). Distinct so the dismiss-and-reload helper can assert each popup's dismiss-persistence independently.
     feedbackPopup: 'feedback-popup',
     surveyPopup: 'survey-popup',

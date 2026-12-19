@@ -19,6 +19,10 @@ export type LayoutProps = {
    */
   menu?: Snippet;
   /**
+   * The app's top-bar actions, rendered in the header's `Banner`, normally a `VoterTopBarActions`, `ContestantTopBarActions` or `AdminTopBarActions` component.
+   */
+  actions?: Snippet;
+  /**
    * The main content of the page, normally a `MainContent` component.
    */
   children?: Snippet;

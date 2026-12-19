@@ -88,15 +88,15 @@ FROM
   service_role;
 
 --------------------------------------------------------------------------------
--- get_public_app_settings: what may any visitor know about a project's Contestant app?
+-- get_public_app_settings: what may any visitor know about a project's Contestant app and its branding?
 --
--- The entry screens of the Contestant app need four stored values before anyone has signed in: whether the app is accessible, how far contestants may edit their entities, which entity types it serves with the registration modes each allows, and whether usage events are tracked, so that the sign-in screen follows the stored tracking setting rather than the shipped default. A project is normally closed for voters while its contestants register, and a caller who can read no settings row of a closed project (anon, or a signed-in caller holding no grant there) gets those four values from this function. SECURITY DEFINER is what lets it read past the row-level security of public.app_settings.
+-- The entry screens of the Contestant app need four stored settings values before anyone has signed in: whether the app is accessible, how far contestants may edit their entities, which entity types it serves with the registration modes each allows, and whether usage events are tracked, so that the sign-in screen follows the stored tracking setting rather than the shipped default. The entry screens of the Contestant app and the Admin app are also drawn in the project's branding: its theme, its font, its favicon, and its publisher logo with the publisher name that is the logo's accessible name. They also show the project's posters (the Voter App's, the Contestant App's and the Admin App's), and a link to the project previews with its share image. A project is normally closed for voters while its contestants register, and a caller who can read no settings row of a closed project (anon, or a signed-in caller holding no grant there) gets those values from this function. SECURITY DEFINER is what lets it read past the row-level security of public.app_settings.
 --
--- Returns one object with exactly four values, placed at their storage paths: `access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes` and `analytics.trackEvents`. Null where unset. It never returns the row, and no other member of `settings` is reachable through it.
+-- Returns one object with exactly four settings values, placed at their storage paths: `access.contestantApp`, `access.contestantEditing`, `contestantApp.servedEntityTypes` and `analytics.trackEvents`; and a `customization` object with exactly nine branding members of the `customization` column: `theme`, `font`, `favicon`, `publisherLogo`, `publisherName`, `poster`, `contestantPoster`, `adminPoster` and `shareImage`. Null where unset. It never returns the row, and no other member of either column is reachable through it: the translation overrides, the FAQ and the partner logos may hold content not yet published.
 --
--- The caller validates the values: it removes repeats, puts each list in canonical order and refuses a value of another shape. So a value is returned as stored when its shape is one the caller can accept: a boolean or a JSON null for the app's gate and the tracking switch, one of the words private.contestant_editing_in accepts or a JSON null for contestant editing, and for the served entity types a value private.contestant_app_served_entity_types_valid accepts, which it does not beside a `contestantApp` member the schema does not know, so that case is answered "invalid" just as the read of an open project's row drops the member. Any other value is answered as the JSON string "invalid", which the caller refuses as it would refuse the stored value, so nothing stored under it leaves the database. Nothing validates the column on write, so a stored value may hold anything.
+-- The caller validates the values: it removes repeats, puts each list in canonical order and refuses a value of another shape, and it validates the branding members exactly as it validates those of a readable row, the schema first and then the theme's contrast. So a value is returned as stored when its shape is one the caller can accept: a boolean or a JSON null for the app's gate and the tracking switch, one of the words private.contestant_editing_in accepts or a JSON null for contestant editing, and for the served entity types a value private.contestant_app_served_entity_types_valid accepts, which it does not beside a `contestantApp` member the schema does not know, so that case is answered "invalid" just as the read of an open project's row drops the member. A branding member is returned as stored when it is an object, and the favicon, the publisher logo and the four poster images, which the schema lets be null, also when it is a JSON null. Any other value is answered as the JSON string "invalid", which the caller refuses as it would refuse the stored value, so nothing stored under it leaves the database. Nothing validates the columns on write, so a stored value may hold anything.
 --
--- It is no existence oracle: a project with no settings row, a project that declares none of the four values and an id that names no project all answer the same all-null object.
+-- It is no existence oracle: a project with no settings row, a project that declares none of the four values and none of the nine branding members, and an id that names no project all answer the same all-null object.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.get_public_app_settings (p_project_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER
 SET
@@ -109,8 +109,21 @@ SET
         private.contestant_editing_in(v.settings) AS contestant_editing_word,
         v.settings #> '{analytics,trackEvents}' AS track_events,
         v.settings #> '{contestantApp,servedEntityTypes}' AS served_entity_types,
-        private.contestant_app_served_entity_types_valid(v.settings) AS served_entity_types_valid
-      FROM (SELECT (SELECT s.settings FROM public.app_settings s WHERE s.project_id = p_project_id) AS settings) v
+        private.contestant_app_served_entity_types_valid(v.settings) AS served_entity_types_valid,
+        CASE WHEN jsonb_typeof(v.customization) = 'object' THEN v.customization -> 'theme' END AS theme,
+        CASE WHEN jsonb_typeof(v.customization) = 'object' THEN v.customization -> 'font' END AS font,
+        CASE WHEN jsonb_typeof(v.customization) = 'object' THEN v.customization -> 'favicon' END AS favicon,
+        CASE WHEN jsonb_typeof(v.customization) = 'object' THEN v.customization -> 'publisherLogo' END AS publisher_logo,
+        CASE WHEN jsonb_typeof(v.customization) = 'object' THEN v.customization -> 'publisherName' END AS publisher_name,
+        CASE WHEN jsonb_typeof(v.customization) = 'object' THEN v.customization -> 'poster' END AS poster,
+        CASE WHEN jsonb_typeof(v.customization) = 'object' THEN v.customization -> 'contestantPoster' END AS contestant_poster,
+        CASE WHEN jsonb_typeof(v.customization) = 'object' THEN v.customization -> 'adminPoster' END AS admin_poster,
+        CASE WHEN jsonb_typeof(v.customization) = 'object' THEN v.customization -> 'shareImage' END AS share_image
+      FROM (
+        SELECT
+          (SELECT s.settings FROM public.app_settings s WHERE s.project_id = p_project_id) AS settings,
+          (SELECT s.customization FROM public.app_settings s WHERE s.project_id = p_project_id) AS customization
+      ) v
     )
   SELECT jsonb_build_object(
     'access', jsonb_build_object(
@@ -122,6 +135,17 @@ SET
     ),
     'contestantApp', jsonb_build_object(
       'servedEntityTypes', CASE WHEN a.served_entity_types_valid THEN a.served_entity_types ELSE '"invalid"'::jsonb END
+    ),
+    'customization', jsonb_build_object(
+      'adminPoster', CASE WHEN a.admin_poster IS NULL OR jsonb_typeof(a.admin_poster) IN ('object', 'null') THEN a.admin_poster ELSE '"invalid"'::jsonb END,
+      'contestantPoster', CASE WHEN a.contestant_poster IS NULL OR jsonb_typeof(a.contestant_poster) IN ('object', 'null') THEN a.contestant_poster ELSE '"invalid"'::jsonb END,
+      'favicon', CASE WHEN a.favicon IS NULL OR jsonb_typeof(a.favicon) IN ('object', 'null') THEN a.favicon ELSE '"invalid"'::jsonb END,
+      'font', CASE WHEN a.font IS NULL OR jsonb_typeof(a.font) = 'object' THEN a.font ELSE '"invalid"'::jsonb END,
+      'poster', CASE WHEN a.poster IS NULL OR jsonb_typeof(a.poster) IN ('object', 'null') THEN a.poster ELSE '"invalid"'::jsonb END,
+      'publisherLogo', CASE WHEN a.publisher_logo IS NULL OR jsonb_typeof(a.publisher_logo) IN ('object', 'null') THEN a.publisher_logo ELSE '"invalid"'::jsonb END,
+      'publisherName', CASE WHEN a.publisher_name IS NULL OR jsonb_typeof(a.publisher_name) = 'object' THEN a.publisher_name ELSE '"invalid"'::jsonb END,
+      'shareImage', CASE WHEN a.share_image IS NULL OR jsonb_typeof(a.share_image) IN ('object', 'null') THEN a.share_image ELSE '"invalid"'::jsonb END,
+      'theme', CASE WHEN a.theme IS NULL OR jsonb_typeof(a.theme) = 'object' THEN a.theme ELSE '"invalid"'::jsonb END
     )
   )
   FROM stored a;

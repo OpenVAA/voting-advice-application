@@ -24,6 +24,7 @@ import { constants } from '#lib/utils/constants.ts';
 import { normalizeLocalizedName } from '#lib/utils/localizedText.ts';
 import { isSessionGone } from '../sessionGone';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
+import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
 import { removeUploadedEntityImages, uploadEntityImage } from '../utils/entityImageUpload';
 import { parseEntityNominations } from '../utils/entityNominations';
 import {
@@ -291,6 +292,8 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
    * Call one operation of the `account-access` Edge Function for this adapter's project.
    *
    * The one site that invokes the function, so every operation names its project the same way. `operation` and `project_id` are written after the operation's own fields, so no field can replace either.
+   *
+   * A request the edge runtime refused before any worker ran it, as it does when the worker it chose has just retired, is sent once more after a short wait: the function did no work for it, so the second request is the only one it sees.
    * @param operation - The operation to call.
    * @param fields - The operation's own fields.
    * @returns The function's answer, not yet validated.
@@ -301,9 +304,11 @@ export class SupabaseDataWriter extends supabaseAdapterMixin(UniversalDataWriter
     operation: 'check-code' | 'request-link' | 'code-sign-in' | 'request-recovery' | 'confirm-address',
     fields: Record<string, string>
   ): Promise<unknown> {
-    const { data, error } = await this.supabase.functions.invoke('account-access', {
-      body: { ...fields, operation, project_id: this.projectId }
-    });
+    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions.invoke('account-access', {
+        body: { ...fields, operation, project_id: this.projectId }
+      })
+    );
     if (error) {
       const context = (error as { context?: unknown }).context;
       if (context instanceof Response && context.status === 429)

@@ -1,11 +1,29 @@
-import type { VideoContent } from '@openvaa/app-shared';
+import type { ResolvedVideoContent, VideoStartMode } from '@openvaa/app-shared';
 import type { SvelteHTMLElements } from 'svelte/elements';
 import type { TrackingEvent, TrackingEventData } from '#lib/contexts/app/tracking/index.ts';
 
 /**
- * If `VideoContent` are not provided, the `video` element will be hidden until these properties are provided.
+ * If the `ResolvedVideoContent` properties are not provided, the `video` element will be hidden until these properties are provided.
  */
-export type VideoProps = SvelteHTMLElements['div'] & Partial<VideoContent> & OptionalVideoProps & BindableVideoProps;
+export type VideoProps = SvelteHTMLElements['div'] &
+  Partial<ResolvedVideoContent> &
+  OptionalVideoProps &
+  VideoSettingsProps &
+  BindableVideoProps;
+
+/**
+ * The project's settings for how videos start, which apply to every video the player loads.
+ */
+export type VideoSettingsProps = {
+  /**
+   * How the main video of content without a waiting loop starts: `'autoplay'` starts it muted, `'click'` shows its poster and a play button. @default 'autoplay'
+   */
+  startMode?: VideoStartMode;
+  /**
+   * Whether a video's waiting loop may play. When `false`, videos behave as if they had no `waitingSources`. @default true
+   */
+  waitingLoop?: boolean;
+};
 
 /**
  * Optional video properties.
@@ -15,10 +33,6 @@ export type OptionalVideoProps = {
    * The controls to hide. All are shown if the list is not defined. @default undefined
    */
   hideControls?: Array<VideoControl>;
-  /**
-   * Whether to autoplay the video (when content is provided). @default true
-   */
-  autoPlay?: boolean;
   /**
    * Whether to automatically try to unmute the video when the user interacts with it. @default true
    */
@@ -74,9 +88,9 @@ export type PlayButtonAction = 'play' | 'pause' | 'replay';
 export type VideoMode = 'video' | 'text';
 
 /**
- * The types of video controls to show or hide.
+ * The types of video controls to show or hide. `settings` is the button that opens the caption and playback speed settings.
  */
-export type VideoControl = 'pause' | 'mute' | 'skip' | 'captions' | 'transcript';
+export type VideoControl = 'pause' | 'mute' | 'skip' | 'captions' | 'settings' | 'transcript' | 'fullscreen';
 
 /**
  * The analytics data for a video event: the attributes of the `video` event of the vocabulary, all optional. `duration` is in seconds, `endAt` is a fraction of the duration in [0, 1] or `'end'`, `ended` tells whether the end was reached at any point, `jump` lists the jump steps as `'1,-1,1,'` and `toggleTranscript` the toggle values as `'true,false,true,'`.

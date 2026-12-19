@@ -73,6 +73,8 @@
     },
     "frontPage": {
       "ingress": "Med denne applikation kan du sammenligne kandidater og partier baseret på deres holdninger, partier og andre oplysninger.",
+      "partnerLink": "Partner: {host}",
+      "partnerLogos": "Partnere",
       "startButton": "Find de bedste kandidater og partier!"
     },
     "info": {
@@ -129,6 +131,10 @@
         "results": "Dette er de kandidater og partier, der stiller op til disse valg. De bedste match vises øverst. Du kan bruge filtrene til at indsnævre resultaterne."
       },
       "multipleElections": "Vælg først nedenfor, hvilket valgs kandidater og partier du vil se, og derefter om du vil se kandidater eller partier."
+    },
+    "share": {
+      "description": "Sammenlign dine holdninger med de kandidater og partier, der stiller op til valget.",
+      "title": "Find dine kandidater"
     },
     "success": {
       "heroEmoji": "🎉"

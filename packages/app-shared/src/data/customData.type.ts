@@ -6,6 +6,7 @@ import type {
   LocalizedQuestionInfoSections,
   LocalizedTermDefinitions
 } from './localized.type';
+import type { StoredVideoField } from './schemas/storedVideo.schema';
 
 /**
  * Custom data properties for different `DataObject`s.
@@ -108,7 +109,7 @@ export type CustomData = {
     /**
      * Properties for optional video content for the question.
      */
-    video?: VideoContent;
+    video?: StoredVideoField;
   };
   /**
    * Typing of `customData` for `QuestionCategory` objects.
@@ -121,7 +122,7 @@ export type CustomData = {
     /**
      * Properties for optional video content for the question category, displayed on the category into page.
      */
-    video?: VideoContent;
+    video?: StoredVideoField;
   };
 };
 
@@ -212,34 +213,4 @@ export type TermDefinition = {
    * Term explanation
    */
   content: string;
-};
-
-/**
- * The properties for defining video content in customData. See the `Video` component for more details.
- */
-export type VideoContent = {
-  /**
-   * The title of the video for labelling.
-   */
-  title: string;
-  /**
-   * The source URLs of the video.
-   */
-  sources: Array<string>;
-  /**
-   * The source URL for the video's captions.
-   */
-  captions: string;
-  /**
-   * The poster image URL for the video.
-   */
-  poster: string;
-  /**
-   * The aspect ratio of the video. This is needed so that the component can be sized correctly even before the data is loaded.
-   */
-  aspectRatio: number;
-  /**
-   * Optional transcript text for the video as a HTML string. If empty, `captions` will be used instead.
-   */
-  transcript?: string;
 };

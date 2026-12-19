@@ -16,11 +16,13 @@ import {
   NotifyReplySchema,
   ParentEntityListSchema,
   PendingTasksPageSchema,
-  SendEmailResultSchema
+  SendEmailResultSchema,
+  STORED_IMAGE_CACHE_CONTROL
 } from '@openvaa/app-shared';
 import { UniversalAdapter } from '#lib/api/base/universalAdapter.ts';
 import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
+import { invokeWithEdgeRuntimeRetry } from '../utils/edgeRuntimeRefusal';
 import { removeUploadedEntityImages, uploadEntityImage as uploadEntityImageFile } from '../utils/entityImageUpload';
 import { mapRowToDb } from '../utils/mapRow';
 import { parseWithPartialPreserve, reportParseFailure } from '../utils/parseOutcome';
@@ -45,6 +47,7 @@ import type {
   PendingTasksPage,
   SendEmailResult,
   ServedEntityType,
+  StoredCustomization,
   StoredImage
 } from '@openvaa/app-shared';
 import type { Enums, Json } from '@openvaa/supabase-types';
@@ -95,6 +98,9 @@ const ADMIN_ANSWER_PARSE_FAILURE_MESSAGE = 'An admin contestant answer did not m
 
 /** The event name of an admin write RPC that failed or replied out of shape. The RPC and the SQLSTATE go in the attributes. */
 const ADMIN_RPC_FAILURE_MESSAGE = 'An admin contestant write did not complete.';
+
+/** The event name of replaced branding files that could not be removed. */
+const ORPHAN_BRANDING_MESSAGE = 'Replaced branding files could not be removed.';
 
 /** The table of each entity type the admin pages serve, which is also the folder segment of its image uploads. */
 const ADMIN_ENTITY_TABLES = {
@@ -150,6 +156,16 @@ export type AdminEntityChanges = {
 
 /** The outcome of an admin entity write: saved with the row's new version, refused because the row changed since it was read, refused for the caller, or failed. */
 export type AdminEntityUpdateOutcome =
+  { type: 'saved'; version: string } | { type: 'changed' } | { type: 'forbidden' } | { type: 'failure' };
+
+/**
+ * The outcome of reading the project's branding: the stored `customization` as it is, unvalidated, so the editor can show a member that no longer passes, with the row's `updated_at` as the version a save carries. `version` is null when the project has no settings row yet.
+ */
+export type BrandingReadOutcome =
+  { type: 'ok'; customization: Record<string, unknown>; version: string | null } | { type: 'failure' };
+
+/** The outcome of saving the project's branding: saved with the row's new version, refused because the row changed since it was read, refused for the caller, or failed. */
+export type BrandingSaveOutcome =
   { type: 'saved'; version: string } | { type: 'changed' } | { type: 'forbidden' } | { type: 'failure' };
 
 /** An entity as the admin page edits it, with `version` the exact `updated_at` string every write of it carries. */
@@ -428,6 +444,8 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
    * The response is validated before `sent`, `failed` and `results` are read. `sent` and `failed` are absent from the dry-run branch, which sends nothing, so both default to zero.
    *
    * A response that fails validation, or an invocation that answers with no body at all, returns the failure arm of {@link SendEmailOutcome} and emits one structured record. A transport error throws instead, because it signals that nothing was attempted.
+   *
+   * A request the edge runtime refused before any worker ran it is sent once more after a short wait; the function did no work for it, so no mail goes out twice.
    */
   async sendEmail({
     templates,
@@ -440,16 +458,18 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     from?: string;
     dryRun?: boolean;
   }): Promise<SendEmailOutcome> {
-    const { data, error } = await this.supabase.functions.invoke('send-email', {
-      body: {
-        templates,
-        recipient_user_ids: recipientUserIds,
-        // The Edge Function refuses an invocation naming a project other than the one its deployment serves, so the names rendered into these messages can only come from this project.
-        project_id: this.projectId,
-        from,
-        dry_run: dryRun
-      }
-    });
+    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions.invoke('send-email', {
+        body: {
+          templates,
+          recipient_user_ids: recipientUserIds,
+          // The Edge Function refuses an invocation naming a project other than the one its deployment serves, so the names rendered into these messages can only come from this project.
+          project_id: this.projectId,
+          from,
+          dry_run: dryRun
+        }
+      })
+    );
 
     if (error) throw new Error(`send-email: ${error.message}`);
 
@@ -910,6 +930,8 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
    * The project is set after the operation's own fields, so no field can name another one; the function refuses a project other than the one its deployment serves.
    *
    * The envelope is validated first, then the result by the operation's own schema, so a refusal never needs a result and a result is never read unvalidated.
+   *
+   * A request the edge runtime refused before any worker ran it is sent once more after a short wait; the function did no work for it.
    * @param operation - The operation.
    * @param resultSchema - The schema of the operation's result.
    * @param fields - The operation's fields, under the function's keys.
@@ -924,9 +946,11 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     | { type: 'refused'; reason: ContestantAdminRefusal }
     | { type: 'failure'; status?: number }
   > {
-    const { data, error } = await this.supabase.functions.invoke('contestant-admin', {
-      body: { ...fields, operation, project_id: this.projectId }
-    });
+    const { data, error } = await invokeWithEdgeRuntimeRetry(() =>
+      this.supabase.functions.invoke('contestant-admin', {
+        body: { ...fields, operation, project_id: this.projectId }
+      })
+    );
     if (error) {
       const status = httpStatusOf(error);
       log.warn(CONTESTANT_ADMIN_FAILURE_MESSAGE, { operation, status });
@@ -938,6 +962,125 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     const result = resultSchema.safeParse(envelope.data.result);
     if (!result.success) return reportAnswerFailure(`contestant-admin.${operation}`, result.error);
     return { type: 'success', result: result.data };
+  }
+
+  /**
+   * Read the project's branding: its settings row's `customization` and `updated_at`, through the caller's own client.
+   *
+   * The column is returned unvalidated: a member the read side would drop is still shown to the editor, who can then correct or reset it. A column that is not an object is answered as an empty customization.
+   * @returns The customization and its version, null when the project has no settings row, or a failure.
+   */
+  async getBranding(): Promise<BrandingReadOutcome> {
+    const { data, error } = await this.scopedFrom('app_settings').select('customization, updated_at').maybeSingle();
+    if (error) {
+      reportRpcFailure('app_settings.select', error.code);
+      return { type: 'failure' };
+    }
+    if (!data) return { type: 'ok', customization: {}, version: null };
+    const { customization } = data;
+    return {
+      type: 'ok',
+      customization:
+        typeof customization === 'object' && customization !== null && !Array.isArray(customization)
+          ? customization
+          : {},
+      version: data.updated_at
+    };
+  }
+
+  /**
+   * Write the project's branding, while its settings row still holds the version the edit was made on.
+   *
+   * The update is filtered by the project and by `updated_at`, so a row written since it was read matches nothing and is never overwritten. Row-level security refuses an update silently as well, by matching no row, so when nothing matched the caller's `project.edit_app_settings` is asked through `user_can` to tell a concurrent edit (`changed`) from a refusal (`forbidden`). With no version the project has no row yet and one is inserted: a row inserted meanwhile answers `changed`, a refusal `forbidden`.
+   *
+   * A failure is logged by the call and its SQLSTATE alone, never the customization.
+   * @param customization - The whole customization to store, already validated.
+   * @param expectedVersion - The `updated_at` the branding was read with, or null when it was read with no row.
+   * @returns The outcome, `saved` carrying the row's new version.
+   */
+  async saveBranding(customization: StoredCustomization, expectedVersion: string | null): Promise<BrandingSaveOutcome> {
+    if (expectedVersion === null) {
+      const { data, error } = await this.scopedFrom('app_settings')
+        .insert({ customization })
+        .select('updated_at')
+        .single();
+      if (error) {
+        if (isRefusal(error, 'duplicate')) return { type: 'changed' };
+        reportRpcFailure('app_settings.insert', error.code);
+        return isRefusal(error, 'forbidden') ? { type: 'forbidden' } : { type: 'failure' };
+      }
+      return savedBranding('app_settings.insert', data);
+    }
+    const { data, error } = await this.scopedFrom('app_settings')
+      .update({ customization })
+      .eq('updated_at', expectedVersion)
+      .select('updated_at');
+    if (error) {
+      reportRpcFailure('app_settings.update', error.code);
+      return { type: 'failure' };
+    }
+    const [row] = data ?? [];
+    if (!row)
+      return (await this.callerMayOnProject('project.edit_app_settings')) ? { type: 'changed' } : { type: 'forbidden' };
+    return savedBranding('app_settings.update', row);
+  }
+
+  /**
+   * Store one branding file in `public-assets`, never overwriting an object already there.
+   *
+   * The path is built by the caller; this method only refuses one that is not a file directly under this project's branding prefix, `<project>/project/branding/`.
+   * @param object.path - The object path, `<project>/project/branding/<uuid>.<ext>`.
+   * @param object.bytes - The file's bytes.
+   * @param object.contentType - The content type the file is served with.
+   * @returns The stored path, or a failure, logged by kind alone, when Storage refuses the upload.
+   * @throws When the path is not a file directly under this project's branding prefix.
+   */
+  async uploadBrandingObject({
+    path,
+    bytes,
+    contentType
+  }: {
+    path: string;
+    bytes: Uint8Array;
+    contentType: string;
+  }): Promise<{ type: 'ok'; path: string } | { type: 'failure' }> {
+    if (!this.#isBrandingPath(path))
+      throw new Error("uploadBrandingObject: the path is not under the project's branding prefix");
+    try {
+      const { error } = await this.supabase.storage
+        .from('public-assets')
+        .upload(path, bytes, { contentType, upsert: false, cacheControl: STORED_IMAGE_CACHE_CONTROL });
+      if (!error) return { type: 'ok', path };
+    } catch {
+      // A transport failure is answered as a refusal is.
+    }
+    reportRpcFailure('storage.upload', undefined);
+    return { type: 'failure' };
+  }
+
+  /**
+   * Remove branding files no longer referenced, best effort, in one call.
+   *
+   * Only the paths of files directly under this project's branding prefix are removed; any other path is ignored. A failure is logged by its step alone and never thrown: the save it follows has already landed.
+   * @param paths - The object paths to remove.
+   */
+  async removeBrandingObjects(paths: ReadonlyArray<string>): Promise<void> {
+    const removable = paths.filter((path) => this.#isBrandingPath(path));
+    if (removable.length === 0) return;
+    try {
+      const { error } = await this.supabase.storage.from('public-assets').remove(removable);
+      if (error) log.warn(ORPHAN_BRANDING_MESSAGE, { step: 'remove-branding' });
+    } catch {
+      log.warn(ORPHAN_BRANDING_MESSAGE, { step: 'remove-branding' });
+    }
+  }
+
+  /** Whether a path names a file directly under this project's branding prefix. */
+  #isBrandingPath(path: string): boolean {
+    const prefix = `${this.projectId}/project/branding/`;
+    if (!path.startsWith(prefix)) return false;
+    const name = path.slice(prefix.length);
+    return name !== '' && !name.includes('/');
   }
 
   /** Map an entity read to its outcome; `toEntity` answers undefined for a row out of shape. */
@@ -998,6 +1141,18 @@ function httpStatusOf(error: unknown): number | undefined {
 /** Log a failed admin write by the call and the SQLSTATE alone, never a value it carried. */
 function reportRpcFailure(call: string, code: string | undefined): void {
   log.warn(ADMIN_RPC_FAILURE_MESSAGE, { call, code });
+}
+
+/**
+ * The saved outcome of a branding write's returned row, or a failure, logged by the call, when the row carries no version.
+ * @param call - The write, for the failure record.
+ * @param row - The row the write returned.
+ * @returns The outcome.
+ */
+function savedBranding(call: string, row: { updated_at: unknown } | null): BrandingSaveOutcome {
+  if (typeof row?.updated_at === 'string') return { type: 'saved', version: row.updated_at };
+  reportRpcFailure(call, 'reply');
+  return { type: 'failure' };
 }
 
 /** The refusal an admin write RPC's SQLSTATE means, failure for any code that is not one. */

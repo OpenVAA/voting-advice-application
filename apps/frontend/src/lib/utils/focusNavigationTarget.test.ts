@@ -96,6 +96,38 @@ describe('focusNavigationTarget', () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it('does not take focus when focus moved between the navigation and the first frame', () => {
+    const next = document.body.appendChild(document.createElement('button'));
+    const choice = document.body.appendChild(document.createElement('button'));
+    appendHeading({ 'data-focus-on-nav': '' });
+    next.focus();
+    const frame = manualFrame();
+    focusNavigationTarget({ schedule: frame.schedule });
+    choice.focus();
+    frame.runFrame();
+    expect(document.activeElement).toBe(choice);
+  });
+
+  it('still focuses the target when the focused element was removed between the navigation and the first frame', () => {
+    const next = document.body.appendChild(document.createElement('button'));
+    const target = appendHeading({ 'data-focus-on-nav': '' });
+    next.focus();
+    const frame = manualFrame();
+    focusNavigationTarget({ schedule: frame.schedule });
+    next.remove();
+    frame.runFrame();
+    expect(document.activeElement).toBe(target);
+  });
+
+  it('does not take focus when a pointer was pressed between the navigation and the first frame', () => {
+    appendHeading({ 'data-focus-on-nav': '' });
+    const frame = manualFrame();
+    focusNavigationTarget({ schedule: frame.schedule });
+    pointerDown(document.body);
+    frame.runFrame();
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('does nothing once cancelled by a newer navigation, before or after the first frame', async () => {
     const early = manualFrame();
     focusNavigationTarget({ schedule: early.schedule })();

@@ -73,6 +73,8 @@
     },
     "frontPage": {
       "ingress": "Valimiskompassi abil saad otsida kandidaate ja erakondi selle järgi, kui palju nad sinuga nõustuvad.",
+      "partnerLink": "Partner: {host}",
+      "partnerLogos": "Partnerid",
       "startButton": "Leia sobivaimad kandidaadid ja erakonnad!"
     },
     "info": {
@@ -129,6 +131,10 @@
         "results": "Allpool on nende valimiste kandidaadid ja erakonnad. Sinuga kõige enam nõustuvad on nimekirjas esimesed. Tulemuste kitsendamiseks saad kasutada ka filtreid."
       },
       "multipleElections": "Vali altpoolt esmalt, milliste valimiste kandidaadid ja erakonnad soovid näha, ja seejärel, kas soovid vaadata kandidaate või erakondi."
+    },
+    "share": {
+      "description": "Võrdle oma arvamusi valimistel kandideerivate kandidaatide ja erakondadega.",
+      "title": "Leia oma kandidaadid"
     },
     "success": {
       "heroEmoji": "🎉"

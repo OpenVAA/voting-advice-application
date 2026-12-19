@@ -578,10 +578,16 @@ describe('the teardown target', () => {
   });
 
   it('builds the client for the named project, and for the default project without one', () => {
-    const scoped = createTeardownClient({}, LOAD_PROJECT) as unknown as { projectId: string };
-    const unscoped = createTeardownClient() as unknown as { projectId: string };
-    expect(scoped.projectId).toBe(LOAD_PROJECT);
-    expect(unscoped.projectId).toBe('00000000-0000-0000-0000-000000000001');
+    vi.stubEnv('SUPABASE_URL', 'http://127.0.0.1:54321');
+    vi.stubEnv('SUPABASE_SECRET_KEY', 'unit-test-key');
+    try {
+      const scoped = createTeardownClient({}, LOAD_PROJECT) as unknown as { projectId: string };
+      const unscoped = createTeardownClient() as unknown as { projectId: string };
+      expect(scoped.projectId).toBe(LOAD_PROJECT);
+      expect(unscoped.projectId).toBe('00000000-0000-0000-0000-000000000001');
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

@@ -69,14 +69,14 @@ const candidateIds = () => Promise.all(KEYS.map((key) => entityIdOf(REVIEW_CANDI
 async function register(role: string, entityExternalId?: string): Promise<ReviewPersona> {
   const persona = { email: freshInvitationAddress(`${PREFIX}${role}-`), password: freshPassword() };
   const entityGrants = entityExternalId ? [{ entityType: 'candidate' as const, externalId: entityExternalId }] : [];
-  if (role === 'admin') await svc.forceRegisterAdmin(persona.email, persona.password);
+  if (role === 'admin') await svc().forceRegisterAdmin(persona.email, persona.password);
   else if (role === 'other-admin')
     await new SupabaseAdminClient(undefined, undefined, OTHER_PROJECT_ID).forceRegisterAdmin(
       persona.email,
       persona.password
     );
-  else await svc.forceRegisterUser(persona.email, persona.password, { entityGrants });
-  const user = await svc.getAuthUserByEmail(persona.email);
+  else await svc().forceRegisterUser(persona.email, persona.password, { entityGrants });
+  const user = await svc().getAuthUserByEmail(persona.email);
   if (!user) throw new Error(`adminNominationReview: no user ${persona.email}`);
   return { ...persona, id: user.id };
 }
@@ -89,7 +89,12 @@ export async function createReviewPersonas(): Promise<ReviewPersonas> {
   await removeReviewPersonas();
   const projectEditor = await register('project-editor');
   const grant = { user_id: projectEditor.id, scope: 'project', target_type: null, role: 'editor' };
-  ok(await svc.table('grants').insert({ ...grant, target_id: svc.project }), 'granting the project editor');
+  ok(
+    await svc()
+      .table('grants')
+      .insert({ ...grant, target_id: svc().project }),
+    'granting the project editor'
+  );
   const editors = {} as Record<ReviewCandidateKey, ReviewPersona>;
   for (const key of KEYS) editors[key] = await register(`editor-${key}`, REVIEW_CANDIDATES[key].externalId);
   const personas = {
@@ -104,11 +109,11 @@ export async function createReviewPersonas(): Promise<ReviewPersonas> {
 
 /** Remove every user of the spec: every user whose address begins with the spec's prefix. */
 export async function removeReviewPersonas(): Promise<void> {
-  await svc.removeUsersByEmailPrefix(PREFIX);
+  await svc().removeUsersByEmailPrefix(PREFIX);
 }
 
 async function restoreLocales({ editors }: ReviewPersonas): Promise<void> {
-  for (const key of KEYS) await svc.setPreferredLocale(editors[key].email, EDITOR_LOCALES[key]);
+  for (const key of KEYS) await svc().setPreferredLocale(editors[key].email, EDITOR_LOCALES[key]);
 }
 
 /**
@@ -119,19 +124,24 @@ export async function restoreReviewRows(personas?: ReviewPersonas): Promise<void
   const ids = await candidateIds();
   for (const [index, key] of KEYS.entries()) {
     const { firstName, lastName, confirmed } = REVIEW_CANDIDATES[key];
-    await svc.update('candidates', ids[index], { first_name: firstName, last_name: lastName, confirmed, image: null });
+    await svc().update('candidates', ids[index], {
+      first_name: firstName,
+      last_name: lastName,
+      confirmed,
+      image: null
+    });
     const seeded = await nominationOf(key);
-    await svc.update('nominations', String(seeded.id), seededNominationOf(key));
+    await svc().update('nominations', String(seeded.id), seededNominationOf(key));
     const added = (await reviewRows('nominations', 'candidate_id', [ids[index]])).filter((n) => n.id !== seeded.id);
     for (const { id } of added)
-      ok(await svc.table('nominations').delete().eq('id', String(id)), 'deleting a nomination');
+      ok(await svc().table('nominations').delete().eq('id', String(id)), 'deleting a nomination');
   }
   const partyId = await entityIdOf(REVIEW_PARTY.externalId);
   const party = { name: { en: REVIEW_PARTY.name }, short_name: null, confirmed: false, image: null };
-  await svc.update('organizations', partyId, party);
+  await svc().update('organizations', partyId, party);
   for (const column of ['candidate_id', 'organization_id'])
     ok(
-      await svc
+      await svc()
         .table('contestant_requests')
         .delete()
         .in(column, [...ids, partyId]),
@@ -143,7 +153,7 @@ export async function restoreReviewRows(personas?: ReviewPersonas): Promise<void
 
 /** Assert what {@link assertRowsRestored} asserts, and that no user of the spec is left. */
 export async function assertNothingLeft(): Promise<void> {
-  expect(await svc.countUsersByEmailPrefix(PREFIX)).toBe(0);
+  expect(await svc().countUsersByEmailPrefix(PREFIX)).toBe(0);
   await assertRowsRestored();
 }
 

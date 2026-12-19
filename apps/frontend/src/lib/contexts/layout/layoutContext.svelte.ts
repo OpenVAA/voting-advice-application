@@ -30,7 +30,8 @@ export const DEFAULT_TOP_BAR_SETTINGS: TopBarSettings = {
     logout: 'hide',
     results: 'hide',
     return: 'hide',
-    returnButtonLabel: ''
+    returnButtonLabel: '',
+    share: 'hide'
   }
 };
 

@@ -5,6 +5,8 @@
  *
  * Every close path is covered: `LayoutContext.navigation.close()`, which the nav menus' close buttons and links call, the dialog's backdrop, and the Escape key. Escape is left alone when the menu is closed, when another handler has already taken the key, and while a modal dialog above the menu is open.
  *
+ * `Layout` also hands the project's `video` settings to the player it mounts.
+ *
  * The component is mounted for real against fake contexts, following `routes/contestant/(protected)/termsOfUseLayout.svelte.test.ts`, with the `<dialog>` platform of `dialogPlatform.testUtils.ts`. The assertion is on `document.activeElement`, because where focus lands is the behaviour under test.
  */
 
@@ -12,6 +14,7 @@ import { createRawSnippet, flushSync, mount, tick, unmount } from 'svelte';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { polyfillDialogs, pressEscape } from '#lib/components/modal/dialogPlatform.testUtils.ts';
 import { pushOpenDialog, removeOpenDialog } from '#lib/components/modal/openDialogs.ts';
+import { stubMediaPlayback } from '#lib/testing/media.ts';
 import { DELAY } from '#lib/utils/timing.ts';
 
 /** The layout context's `navigation` object. `Layout` assigns its `closeDrawer` to `close`. */
@@ -25,6 +28,12 @@ const video = $state<{ show: boolean; hasContent: boolean; player: unknown; mode
   mode: undefined
 });
 
+/** The app context's `appSettings`. A test may change `video` before it mounts its own `Layout`. */
+const appSettings = vi.hoisted(() => ({
+  header: { background: 'base-200' },
+  video: { waitingLoop: true, startMode: 'autoplay' as 'autoplay' | 'click' }
+}));
+
 vi.mock('#lib/contexts/app/index.ts', () => ({
   getAppContext: () => ({
     t: (key: string) => key,
@@ -32,14 +41,7 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
     darkMode: false,
     appType: { current: 'admin' },
     appCustomization: { current: {} },
-    appSettings: {
-      headerStyle: {
-        dark: { bgColor: '', overImgBgColor: '' },
-        light: { bgColor: '', overImgBgColor: '' },
-        imgSize: '',
-        imgPosition: ''
-      }
-    },
+    appSettings,
     getRoute: { current: () => '' },
     openFeedbackModal: { current: () => undefined }
   })
@@ -56,7 +58,7 @@ vi.mock('#lib/contexts/layout/index.ts', () => ({
     navigation,
     navigationSettings: { current: { hide: false } },
     progress: { current: { current: 0 }, max: 1 },
-    topBarSettings: { current: { imageSrc: undefined, progress: 'hide', actions: {} } },
+    topBarSettings: { current: { progress: 'hide', actions: {} } },
     video
   })
 }));
@@ -84,24 +86,18 @@ if (typeof window.matchMedia !== 'function') {
 
 const Layout = (await import('./Layout.svelte')).default;
 
-/** jsdom implements no media playback: `play()` returns `undefined` instead of a promise, and the layout's `Video` chains `.catch()` on it. */
-const media = HTMLMediaElement.prototype;
-const originalMedia = { play: media.play, pause: media.pause, load: media.load };
+let restoreMedia: () => void;
 
 let restoreDialogs: () => void;
 
 beforeAll(() => {
   restoreDialogs = polyfillDialogs();
-  media.play = () => Promise.resolve();
-  media.pause = () => undefined;
-  media.load = () => undefined;
+  restoreMedia = stubMediaPlayback();
 });
 
 afterAll(() => {
   restoreDialogs();
-  media.play = originalMedia.play;
-  media.pause = originalMedia.pause;
-  media.load = originalMedia.load;
+  restoreMedia();
 });
 
 /** Stands in for `VoterNav` / `ContestantNav`: the element opening the menu moves focus to. */
@@ -123,6 +119,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  appSettings.video = { waitingLoop: true, startMode: 'autoplay' };
   if (component) unmount(component);
   component = undefined;
   target.remove();
@@ -272,5 +269,34 @@ describe('Layout menu Escape', () => {
     await tick();
     expect(button.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(button);
+  });
+});
+
+describe('Layout header', () => {
+  it('paints the top bar in the base shade the settings name, and carries no image', () => {
+    const header = target.querySelector('header')!;
+    const bar = target.querySelector<HTMLElement>('[data-testid="nav-menu-toggle"]')!.parentElement!;
+    expect(bar.classList.contains('bg-base-200')).toBe(true);
+    expect(header.querySelector('img')).toBeNull();
+  });
+});
+
+describe('Layout video settings', () => {
+  it('passes the project’s video start mode to the player: in click mode a loaded video waits for the play button', async () => {
+    unmount(component!);
+    appSettings.video = { waitingLoop: true, startMode: 'click' };
+    component = mount(Layout, { target, props: { menuId: 'testMenu', menu } });
+    flushSync();
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play');
+
+    const player = video.player as { load: (content: Record<string, unknown>) => Promise<boolean> };
+    const loaded = player.load({ title: 'Introduction', sources: ['/a.webm'], poster: '/p.jpg' });
+    await vi.advanceTimersByTimeAsync(300);
+    await expect(loaded).resolves.toBe(true);
+    flushSync();
+
+    expect(target.querySelector('[data-testid="video-play-button"]')).not.toBeNull();
+    expect(play).not.toHaveBeenCalled();
+    play.mockRestore();
   });
 });

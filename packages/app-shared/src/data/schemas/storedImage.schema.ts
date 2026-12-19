@@ -41,3 +41,18 @@ export const StoredImageSchema = z.strictObject({
  * This type used to be a hand-written interface in the Supabase adapter (`apps/frontend/src/lib/api/adapters/supabase/utils/storageUrl.ts`). It lives here now so the schema and the type it describes cannot drift.
  */
 export type StoredImage = z.infer<typeof StoredImageSchema>;
+
+/**
+ * The stored shape of a poster: the Voter App's `poster` and the Contestant App's `contestantPoster` in the project's customization.
+ *
+ * It is {@link StoredImageSchema} with one difference: `alt` is a localized object keyed by locale, because a poster may carry content that has to be described in the reader's language. Every other image, including the publisher logo, the favicon and the content-table images, keeps a string `alt`. `.extend` keeps the top level strict, and `focalPoint` keeps its own strict setting.
+ */
+export const StoredPosterSchema = StoredImageSchema.extend({
+  /** The alt text per locale. An absent or empty text makes the poster decorative. */
+  alt: z.record(z.string(), z.string()).optional()
+});
+
+/**
+ * The stored shape of a poster JSONB value.
+ */
+export type StoredPoster = z.infer<typeof StoredPosterSchema>;

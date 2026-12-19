@@ -73,6 +73,8 @@
     },
     "frontPage": {
       "ingress": "Mat dëser Applikatioun kënnt Dir lëtzebuergesch  Parteien no hire politesche Positiounen vergläichen. ",
+      "partnerLink": "Partner: {host}",
+      "partnerLogos": "Partner",
       "startButton": "Fannt Parteien déi Är Meenungen deelen!"
     },
     "info": {
@@ -129,6 +131,10 @@
         "results": "Hei sinn Är Resultater mat lëtzebuergesche politesche Parteien. Déi bescht Resultater erschéngen als éischt. Klickt op den Numm vun der Partei fir méi detailléiert Vergläicher an fir Zougang zu de Kommentarer vun de politesche Parteien zu all Fro ze kréien. "
       },
       "multipleElections": "Wielt fir d’éischt hei drënner, vun wéi enger Wahl Dir Kandidat*inne an Parteien wëllt gesinn, a wielt duerno ob Kandidat*inne oder Parteien."
+    },
+    "share": {
+      "description": "Vergläicht Är Meenunge mat de Kandidaten a Parteien, déi bei de Wale kandidéieren.",
+      "title": "Fannt Är Kandidaten"
     },
     "success": {
       "heroEmoji": "🎉"

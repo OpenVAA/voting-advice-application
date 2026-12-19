@@ -378,12 +378,26 @@ describe('account-access flow conformance', () => {
   });
 
   describe('the project', () => {
-    it('reads nothing from its environment but the deployment’s project, the site, the mail transport and the platform’s address', () => {
+    it('reads nothing from its environment but the deployment’s project, the site, the assets origin, the mail transport and the platform’s address', () => {
       const literalReads = Array.from(CODE.matchAll(/Deno\.env\.get\(\s*'([A-Z0-9_]+)'\s*\)/g)).map(
         (match) => match[1]
       );
       expect(literalReads.length).toBe(count(CODE, 'Deno.env.get('));
-      expect([...new Set(literalReads)].sort()).toEqual(['PUBLIC_PROJECT_ID', 'SITE_URL', 'SUPABASE_URL']);
+      expect([...new Set(literalReads)].sort()).toEqual([
+        'PUBLIC_ASSETS_URL',
+        'PUBLIC_PROJECT_ID',
+        'SITE_URL',
+        'SUPABASE_URL'
+      ]);
+    });
+
+    it('requires the assets origin for the sign-in and recovery mails and not for the address-confirmation mail', () => {
+      expect(functionBody('configuredAssetsOrigin')).toContain(
+        "parseAssetsOrigin(requireEnv('PUBLIC_ASSETS_URL', Deno.env.get('PUBLIC_ASSETS_URL')))"
+      );
+      expect(functionBody('linkIssueDeps')).toContain('configuredAssetsOrigin()');
+      expect(functionBody('addressConfirmationDeps')).not.toContain('configuredAssetsOrigin');
+      expect(functionBody('addressConfirmationDeps')).not.toContain('parseMailBranding');
     });
 
     it('takes its keys from the shared key helper and its clients from the shared client factory: the visitor clients the publishable key, the admin client the secret key', () => {

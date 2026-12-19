@@ -17,6 +17,9 @@ import { perm2eSharedTemplate } from './e2e/perm/perm-2e-shared';
 import { permAccessDisableTemplate } from './e2e/perm/perm-access-disable';
 import { permAnalyticsTrackingTemplate } from './e2e/perm/perm-analytics-tracking';
 import { permAnswersLockedTemplate } from './e2e/perm/perm-answers-locked';
+import { permBrandingTemplate } from './e2e/perm/perm-branding';
+import { permBrandingEditorTemplate } from './e2e/perm/perm-branding-editor';
+import { permBrandingMailTemplate } from './e2e/perm/perm-branding-mail';
 import { permCandidateEditingTemplate } from './e2e/perm/perm-candidate-editing';
 import { permClosedProjectTemplate } from './e2e/perm/perm-closed-project';
 import { permContestantNominationsTemplate } from './e2e/perm/perm-contestant-nominations';
@@ -24,6 +27,7 @@ import { permDisableAllowOpenTemplate } from './e2e/perm/perm-disable-allow-open
 import { permDisableElection1coTemplate } from './e2e/perm/perm-disable-election-1co';
 import { permDisableElection2coTemplate } from './e2e/perm/perm-disable-election-2co';
 import { permDisjoint1coTemplate } from './e2e/perm/perm-disjoint-1co';
+import { permFrontPageTemplate } from './e2e/perm/perm-front-page';
 import { permHeaderShowHelpTemplate } from './e2e/perm/perm-header-show-help';
 import { permHideAllNominationsTemplate } from './e2e/perm/perm-hide-all-nominations';
 import { permHideCategoryTagsTemplate } from './e2e/perm/perm-hide-category-tags';
@@ -115,6 +119,18 @@ export const BUILT_IN_TEMPLATES: Record<string, Template> = {
   // Closed-project perm: leaves its project with open_for_voters = false. Distinct externalIdPrefix 'e2e-perm-closed-project-'.
   'perm-closed-project': permClosedProjectTemplate,
 
+  // Branded perm: a non-default theme, an uploaded font, logo, favicon and poster with dark variants, written to the project's customization. Distinct externalIdPrefix 'e2e-perm-branding-'.
+  'perm-branding': permBrandingTemplate,
+
+  // The dataset the branding editor's spec brands through the Admin App; it declares no customization, so its setup empties the column. Distinct externalIdPrefix 'e2e-perm-brand-editor-'.
+  'perm-branding-editor': permBrandingEditorTemplate,
+
+  // Branded with a raster light logo, the perm-branding theme and an app name per locale, for the account mails' branding. Distinct externalIdPrefix 'e2e-perm-brand-mail-'.
+  'perm-branding-mail': permBrandingMailTemplate,
+
+  // The front pages and sharing: steps and skip on, the share action, posters, a share image, partner logos and text overrides. Distinct externalIdPrefix 'e2e-perm-front-page-'.
+  'perm-front-page': permFrontPageTemplate,
+
   // Hosted-project smoke dataset: 1001 candidates and 1001 nominations in one project, no auth user. Prefix 'smoke_'.
   smoke: smokeTemplate,
 
@@ -145,6 +161,21 @@ export { perm2eSharedTemplate } from './e2e/perm/perm-2e-shared';
 export { permAccessDisableTemplate } from './e2e/perm/perm-access-disable';
 export { permAnalyticsTrackingTemplate } from './e2e/perm/perm-analytics-tracking';
 export { permAnswersLockedTemplate } from './e2e/perm/perm-answers-locked';
+export {
+  PERM_BRANDING_ADMIN_POSTER_ALT,
+  PERM_BRANDING_CONTESTANT_POSTER_ALT,
+  PERM_BRANDING_CUSTOMIZATION,
+  PERM_BRANDING_FONT_FAMILY,
+  PERM_BRANDING_POSTER_ALT,
+  PERM_BRANDING_THEME,
+  permBrandingTemplate
+} from './e2e/perm/perm-branding';
+export { permBrandingEditorTemplate } from './e2e/perm/perm-branding-editor';
+export {
+  PERM_BRANDING_MAIL_APP_NAMES,
+  PERM_BRANDING_MAIL_CUSTOMIZATION,
+  permBrandingMailTemplate
+} from './e2e/perm/perm-branding-mail';
 export { permCandidateEditingTemplate } from './e2e/perm/perm-candidate-editing';
 export { permClosedProjectTemplate } from './e2e/perm/perm-closed-project';
 export { permContestantNominationsTemplate } from './e2e/perm/perm-contestant-nominations';
@@ -152,6 +183,14 @@ export { permDisableAllowOpenTemplate } from './e2e/perm/perm-disable-allow-open
 export { permDisableElection1coTemplate } from './e2e/perm/perm-disable-election-1co';
 export { permDisableElection2coTemplate } from './e2e/perm/perm-disable-election-2co';
 export { permDisjoint1coTemplate } from './e2e/perm/perm-disjoint-1co';
+export {
+  PERM_FRONT_PAGE_CUSTOMIZATION,
+  PERM_FRONT_PAGE_OVERRIDES,
+  PERM_FRONT_PAGE_PARTNERS,
+  PERM_FRONT_PAGE_PREFIX,
+  PERM_FRONT_PAGE_SHARE_ALT,
+  permFrontPageTemplate
+} from './e2e/perm/perm-front-page';
 export { permHeaderShowHelpTemplate } from './e2e/perm/perm-header-show-help';
 export { permHideAllNominationsTemplate } from './e2e/perm/perm-hide-all-nominations';
 export { permHideCategoryTagsTemplate } from './e2e/perm/perm-hide-category-tags';
