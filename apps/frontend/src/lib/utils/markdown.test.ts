@@ -68,7 +68,7 @@ describe('renderMarkdown', () => {
     expect(link?.getAttribute('target')).toBe('_blank');
   });
 
-  // The payload table of the content-model spike, with raw HTML sanitised.
+  // Injection payloads: raw HTML is sanitised, and only allow-listed tags and link schemes survive.
   it.each([
     '<script>alert(1)</script>',
     '<img src=x onerror=alert(1)>',
