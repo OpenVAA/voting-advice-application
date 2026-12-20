@@ -15,15 +15,14 @@ import { countAnswers } from './countAnswers';
 import { matchState } from './matchState.svelte';
 import { fixtureAlgorithm, fixtureQuestions, fixtureTree, referenceMatchTree } from './matchState.testUtils';
 import type { HasAnswers, Id } from '@openvaa/core';
-import type { Answer, Answers, AnyNominationVariant, AnyQuestionVariant } from '@openvaa/data';
-import type { MatchTree } from './matchState.svelte';
+import type { Answer, Answers, AnyNominationVariant, AnyQuestionVariant, EntityType } from '@openvaa/data';
+import type * as MatchingUtils from '#lib/utils/matching/index.ts';
 import type { AnswerState } from './answerState.type';
-import type { EntityType } from '@openvaa/data';
-import type { MatchStateDeps } from './matchState.svelte';
+import type { MatchStateDeps, MatchTree } from './matchState.svelte';
 import type { NominationAndQuestionTree } from './nominationAndQuestionState.svelte';
 
 vi.mock('#lib/utils/matching/index.ts', async (importOriginal) => {
-  const original = await importOriginal<typeof import('#lib/utils/matching/index.ts')>();
+  const original = await importOriginal<typeof MatchingUtils>();
   return { ...original, imputeParentAnswers: vi.fn(original.imputeParentAnswers) };
 });
 
@@ -311,7 +310,11 @@ describe('matchState question weights', () => {
 
 describe('matchState lazy cells', () => {
   const METHODS: Array<Method> = ['impute', 'answersOnly', 'none'];
-  const SUBMATCHES: Array<Array<EntityType>> = [[], [ENTITY_TYPE.Candidate], [ENTITY_TYPE.Candidate, ENTITY_TYPE.Organization]];
+  const SUBMATCHES: Array<Array<EntityType>> = [
+    [],
+    [ENTITY_TYPE.Candidate],
+    [ENTITY_TYPE.Candidate, ENTITY_TYPE.Organization]
+  ];
   const ANSWER_SETS: Record<string, Record<Id, { value: unknown }>> = {
     below: { q1: { value: 'l2' } },
     above: { q1: { value: 'l2' }, q2: { value: 'l4' }, q3: { value: 'l1' } }
@@ -452,8 +455,8 @@ describe('matchState lazy cells', () => {
         countAnswers({ questions: fixtureQuestions, answers: source.answers as unknown as Answers })
       );
     }
-    expect(seen.at(-1)!.types).toEqual(Object.keys(referenceMatchTree(d).e1!));
     expect(match).not.toHaveBeenCalled();
+    expect(seen.at(-1)!.types).toEqual(Object.keys(referenceMatchTree(d).e1!));
     cleanup();
   });
 
