@@ -681,6 +681,236 @@ function isDnsName(value: string): boolean {
   return value.length <= 253 && value.split('.').every((label) => label.length <= 63 && DNS_LABEL_PATTERN.test(label));
 }
 
+/**
+ * Runs the per-host gate over the hosts {@link readSmokeHosts} admitted.
+ *
+ * Every host is requested over https. A tenant host is checked for its origin, its build and its project: the `data-project-id` of its `/` must equal what `project_for_host(<host>)` answers when asked anonymously, with the publishable key the page publishes, of the Supabase project the committed tfvars names, never of a URL the page names. The host of `public_origin` is checked the same way against the tfvars' `public_project_id`, as the base gate checks it. The central host is checked for its origin, its build and a 404 on `/`, where it serves no voter route. A refused connection or a timed-out request fails each check that needed it. No request carries a credential but the publishable key, and that only to the committed ref.
+ *
+ * @param options - `env`, the environment to read; `hosts`, the hosts to check; `repoRoot`, the repository root; `deployment`, the deployment key, by default the one `SMOKE_DEPLOYMENT` of `env` names; `fetchImpl`, the fetch to use; `timeoutMs`, the timeout of each request.
+ * @returns The checks in host order, their lines and the number of failures.
+ * @throws When the deployment key is invalid, or when its tfvars cannot be read or does not name a valid identity.
+ */
+export async function runHostGates({
+  env,
+  hosts,
+  repoRoot,
+  deployment = readSmokeDeployment(env),
+  fetchImpl = globalThis.fetch,
+  timeoutMs = 30_000
+}: {
+  env: GateEnv;
+  hosts: ReadonlyArray<SmokeHost>;
+  repoRoot: string;
+  deployment?: string;
+  fetchImpl?: typeof fetch;
+  timeoutMs?: number;
+}): Promise<HostGateResult> {
+  const tfvarsPath = dedicatedSupabaseTfvars(deployment);
+  const dedicated = readDedicatedTarget(readDeploymentTfvars(repoRoot, tfvarsPath), tfvarsPath);
+  const checks: Array<HostGateCheck> = [];
+  for (const host of hosts) {
+    checks.push(...(await checkHost({ env, host, dedicated, fetchImpl, timeoutMs })));
+  }
+  return { checks, lines: checks.map(formatHostGateLine), failed: checks.filter((check) => !check.pass).length };
+}
+
+/** The outcome of one per-host gate run. */
+export type HostGateResult = {
+  /** Every check, host by host in the order listed. */
+  checks: Array<HostGateCheck>;
+  /** One line per check, as {@link formatHostGateLine} writes it. */
+  lines: Array<string>;
+  /** The number of failed checks. */
+  failed: number;
+};
+
+/** One evaluated check of one listed host. */
+export type HostGateCheck = {
+  host: string;
+  name: 'origin' | 'sha' | 'project' | 'voter-404';
+  pass: boolean;
+  observed: string;
+  expected: string;
+};
+
+/**
+ * Writes one host check as a line.
+ *
+ * @param check - The evaluated check.
+ * @returns `host=<host> <name> PASS` or `host=<host> <name> FAIL: observed <observed>, expected <expected>`.
+ */
+export function formatHostGateLine(check: HostGateCheck): string {
+  const head = `host=${check.host} ${check.name}`;
+  return check.pass ? `${head} PASS` : `${head} FAIL: observed ${check.observed}, expected ${check.expected}`;
+}
+
+/**
+ * Writes the message a failed per-host gate run throws.
+ *
+ * @param result - The per-host gate run.
+ * @returns The headline with the failure count, each FAIL line indented by two spaces, and a pointer to the runbook.
+ */
+export function hostGateFailureMessage(result: HostGateResult): string {
+  const failLines = result.checks.filter((check) => !check.pass).map((check) => `  ${formatHostGateLine(check)}`);
+  return [
+    `${DEPLOYED_GATE_HEADLINE} — ${result.failed} of ${result.checks.length} host checks failed`,
+    ...failLines,
+    'See tests/README.md § Deployed smoke run.'
+  ].join('\n');
+}
+
+async function checkHost({
+  env,
+  host,
+  dedicated,
+  fetchImpl,
+  timeoutMs
+}: {
+  env: GateEnv;
+  host: SmokeHost;
+  dedicated: DedicatedTarget;
+  fetchImpl: typeof fetch;
+  timeoutMs: number;
+}): Promise<Array<HostGateCheck>> {
+  const url = new URL(`https://${host.host}`);
+  const target: TargetReading = { url, refusal: null };
+  const [health, page] = await Promise.all([
+    fetchDocument(fetchImpl, new URL('/api/health', url), timeoutMs),
+    fetchDocument(fetchImpl, new URL('/', url), timeoutMs)
+  ]);
+  const targetPage = fromTarget(page, target);
+  const named = (check: Omit<HostGateCheck, 'host'>): HostGateCheck => ({ host: host.host, ...check });
+  const sha = shaCheck(env, fromTarget(health, target));
+  return [
+    named(hostOriginCheck(target, health, page)),
+    named({ ...sha, name: 'sha' }),
+    named(
+      host.kind === 'central'
+        ? voterNotServedCheck(targetPage)
+        : host.kind === 'public'
+          ? committedProjectCheck(targetPage, dedicated)
+          : await resolvedProjectCheck({ host: host.host, page: targetPage, dedicated, fetchImpl, timeoutMs })
+    )
+  ];
+}
+
+function hostOriginCheck(
+  target: TargetReading,
+  health: FetchedDocument,
+  page: FetchedDocument
+): Omit<HostGateCheck, 'host'> {
+  const strays = (
+    [
+      ['/api/health', health],
+      ['/', page]
+    ] as const
+  ).flatMap(([requested, document]) => {
+    if ('error' in document) return [`request to ${requested} failed: ${document.error}`];
+    const answered = foreignOrigin(document, target);
+    return answered === null ? [] : [`${requested} answered from ${answered}`];
+  });
+  return {
+    name: 'origin',
+    pass: strays.length === 0,
+    observed: [target.url?.origin ?? '(no URL)', ...strays].join('; '),
+    expected: 'the host answers /api/health and / itself'
+  };
+}
+
+function voterNotServedCheck(page: FetchedDocument): Omit<HostGateCheck, 'host'> {
+  const expected = 'status 404, the central host serves no voter route';
+  if ('error' in page)
+    return { name: 'voter-404', pass: false, observed: `(request to / failed: ${page.error})`, expected };
+  return { name: 'voter-404', pass: page.status === 404, observed: `status ${page.status}`, expected };
+}
+
+function committedProjectCheck(page: FetchedDocument, dedicated: DedicatedTarget): Omit<HostGateCheck, 'host'> {
+  const { name: _name, ...check } = projectIdCheck(page, dedicated);
+  return { name: 'project', ...check };
+}
+
+async function resolvedProjectCheck({
+  host,
+  page,
+  dedicated,
+  fetchImpl,
+  timeoutMs
+}: {
+  host: string;
+  page: FetchedDocument;
+  dedicated: DedicatedTarget;
+  fetchImpl: typeof fetch;
+  timeoutMs: number;
+}): Promise<Omit<HostGateCheck, 'host'>> {
+  const supabaseOrigin = `https://${dedicated.projectRef}${SUPABASE_HOST_SUFFIX}`;
+  const asked = `project_for_host(${host}) at ${supabaseOrigin}`;
+  const fail = (observed: string, expected = `the project ${asked} answers`): Omit<HostGateCheck, 'host'> => ({
+    name: 'project',
+    pass: false,
+    observed,
+    expected
+  });
+  if ('error' in page) return fail(`(request to / failed: ${page.error})`);
+  const reading = describeServedProject(page.body);
+  if (reading.kind === 'absent') return fail('(attribute absent)');
+  if (reading.kind === 'placeholder') return fail(`(unsubstituted ${SERVED_PROJECT_PLACEHOLDER} placeholder)`);
+  const key = extractServedEnv(page.body)?.PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (typeof key !== 'string' || !PUBLISHABLE_KEY_PATTERN.test(key)) {
+    return fail('(the page publishes no usable PUBLIC_SUPABASE_PUBLISHABLE_KEY)');
+  }
+  const answer = await askProjectForHost({ fetchImpl, supabaseOrigin, key, host, timeoutMs });
+  if ('error' in answer) return fail(`(project_for_host ${answer.error})`);
+  if (answer.projectId === null) return fail(reading.projectId, `a project, but ${asked} answers no project`);
+  return {
+    name: 'project',
+    pass: reading.projectId.toLowerCase() === answer.projectId,
+    observed: reading.projectId,
+    expected: `${answer.projectId} (${asked})`
+  };
+}
+
+/** Asks `project_for_host` over the public API with the publishable key alone, following no redirect. */
+async function askProjectForHost({
+  fetchImpl,
+  supabaseOrigin,
+  key,
+  host,
+  timeoutMs
+}: {
+  fetchImpl: typeof fetch;
+  supabaseOrigin: string;
+  key: string;
+  host: string;
+  timeoutMs: number;
+}): Promise<{ projectId: string | null } | { error: string }> {
+  let response: Response;
+  let body: string;
+  try {
+    response = await fetchImpl(new URL('/rest/v1/rpc/project_for_host', supabaseOrigin), {
+      method: 'POST',
+      redirect: 'error',
+      headers: { apikey: key, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ p_host: host }),
+      signal: AbortSignal.timeout(timeoutMs)
+    });
+    body = await response.text();
+  } catch (error) {
+    return { error: `failed: ${describeRequestError(error)}` };
+  }
+  if (response.status !== 200) return { error: `answered status ${response.status}` };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return { error: 'answered a body that is not JSON' };
+  }
+  if (parsed === null) return { projectId: null };
+  if (typeof parsed === 'string' && CANONICAL_UUID_PATTERN.test(parsed.toLowerCase())) {
+    return { projectId: parsed.toLowerCase() };
+  }
+  return { error: 'answered neither a project id nor null' };
+}
+
 /** The single double-quoted value of `key` in the tfvars text, read by `scripts/lib/tfvars.mjs`, or a thrown Error naming the key and the file. */
 function readTfvarsOnce(tfvarsText: string, key: string, tfvarsPath: string): string {
   const read = readTfvarsString(tfvarsText, key);
@@ -778,6 +1008,7 @@ const ENV_KEYWORD_VALUES = new Map<string, unknown>([
   ['true', true],
   ['false', false]
 ]);
+const PUBLISHABLE_KEY_PATTERN = /^[A-Za-z0-9._-]+$/;
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 const PUBLIC_ORIGIN_PATTERN = /^https:\/\/[^/?#\s]+$/;
 const ORIGIN_EXPECTED =
