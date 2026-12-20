@@ -127,11 +127,19 @@ Settings related to the matching algorithm.
   - `none`: parties, factions and alliances are listed without a match score
   - `answersOnly`: they are matched on their own explicit answers only
   - `impute`: a party's or faction's missing answers are substituted with an answer imputed from its candidates' answers, and an alliance's from its member parties' answers. This is the default.
+- `questionWeights`: Whether voters can say how important each statement is to them, and with which options. While weights are on, each statement page shows an Importance control above the answer options, the intro steps mention it and a candidate's or party's page shows the voter's importance on a statement they did not leave at normal. A weight multiplies the statement's effect on both the overall and the category match scores. Weights never count as answers, so they do not help reach `minimumAnswers`. Deleting an answer clears its weight, and starting over clears all weights. The options are:
+  - `none`: no weights. This is the default.
+  - `half-normal-double`: the weights 0.5×, 1× and 2×.
+  - `normal-double`: the weights 1× and 2×.
+  - a list of your own options, each `{ "weight": <number>, "label": <optional text in each language> }`, such as `[{ "weight": 1 }, { "weight": 3, "label": { "en": "Very important" } }]`. The list needs at least two options, every weight must be a positive number and different from the others, and exactly one option must have the weight 1, which is the one selected by default.
+
+  An option without a label is labelled with its weight written in the language's number format followed by ×, e.g. `0,5×` in Finnish. Each option also has a tooltip, read out by screen readers, naming its weight. A value that breaks any of these rules is ignored and weights stay off. There is no Admin App control for this setting yet.
 
 ### `questions`
 
 Settings related to the question view.
 
+- `autoAdvance`: Whether answering a single-choice or yes/no statement moves on to the next statement by itself. When it is not set, it is on while `matching.questionWeights` is `none` and off while weights are on, so that the voter can set the importance after answering; the voter then moves on with the Next button. Choosing an answer with the arrow keys never moves on: pressing Enter or Space, or clicking or tapping an answer, does. Default: not set.
 - `categoryIntros`: Settings related to the optional category intro pages.
   - `allowSkip`: Whether to allow the user to skip the whole category. Default: `true`.
   - `show`: Whether to show category intro pages before the first question of each category. Default: `true`.

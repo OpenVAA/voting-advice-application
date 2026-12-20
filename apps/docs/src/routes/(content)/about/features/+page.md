@@ -104,7 +104,7 @@ A non-exhaustive list of the application features.
   - Euclidean
 - Sub-category matching, e.g., by Question category
 - Optional real-time display of top results while answering statements (not yet available in the application)
-- Optional statement weighting with configurable weights (supported by the matching algorithm; the application does not yet offer it to voters)
+- Optional statement weighting by voters, with preset or configurable weight options that apply to both the overall and the category match scores
 
 ### Contestant application
 

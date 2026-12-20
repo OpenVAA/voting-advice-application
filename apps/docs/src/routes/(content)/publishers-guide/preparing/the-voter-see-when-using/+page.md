@@ -27,7 +27,7 @@ When voters use the VAA, the process they go through includes the steps below, s
       - answer the statement
       - clear answer if already answered
       - optional: jump directly to results if available
-      - optional (not yet available): set statement weight
+      - optional: set statement weight
       - optional (not yet available): see real-time results for the top candidates or parties when answering
 3. Results
    1. Optional introductory content at the start of the results page
@@ -118,9 +118,9 @@ Before enabling user weights, it is important to verify that the VAA’s matchin
 
 Voters may be given the option to mark some statements more or less important than others so that a statement affects the results, for example, twice or half as much as the others.
 
-Currently, however, this will mean that answering the statements is a little bit slower for the user, so enabling this option must be considered with that in mind.
+Setting weights makes answering the statements a little bit slower for the user, so enabling this option must be considered with that in mind.
 
-The matching algorithm supports statement weights, but the application does not yet offer voters a way to set them.
+Weights are switched on with the `matching.questionWeights` setting, which offers the preset options 0.5×, 1× and 2× or 1× and 2×, or options of your own; see [Application settings](/publishers-guide/app-settings#matching). The voter sets the weight on each statement page, above the answer options. While weights are on, choosing an answer no longer moves on to the next statement by itself, unless `questions.autoAdvance` says otherwise. An overview of all answers after the statements, where the weights could be adjusted, is not offered.
 
 ## Should the voter be able to jump into results?
 

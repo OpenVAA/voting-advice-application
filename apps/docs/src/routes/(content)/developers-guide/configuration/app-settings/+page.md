@@ -67,6 +67,8 @@ The table lists every key path of `DynamicSettings` with its default in `dynamic
 | `entities.showAllNominations`                              | `true`                                     | boolean                                                                                |
 | `matching.minimumAnswers`                                  | `5`                                        | number                                                                                 |
 | `matching.organizationMatching`                            | `'impute'`                                 | `none`, `answersOnly` or `impute`                                                      |
+| `matching.questionWeights`                                 | `'none'`                                   | `none`, `half-normal-double`, `normal-double` or a list of `{ weight, label? }`        |
+| `questions.autoAdvance`                                    | none                                       | boolean; unset follows `matching.questionWeights`                                      |
 | `questions.categoryIntros.allowSkip`                       | `true`                                     | boolean                                                                                |
 | `questions.categoryIntros.show`                            | `true`                                     | boolean                                                                                |
 | `questions.interactiveInfo.enabled`                        | `false`                                    | boolean                                                                                |
