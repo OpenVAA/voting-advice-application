@@ -1,4 +1,4 @@
-import { ADMIN, CONTESTANT, VOTER } from './route';
+import { ADMIN, CONTESTANT, ROUTE, VOTER } from './route';
 import { API_ROOT } from '../api/base/universalApiRoutes';
 
 /**
@@ -25,6 +25,8 @@ const HOST_ROUTES: ReadonlyArray<HostRouteEntry> = Object.freeze([
   { routeId: VOTER, below: true, hostClass: 'tenant' },
   { routeId: CONTESTANT, below: true, hostClass: 'tenant' },
   { routeId: `${API_ROOT}/contestant`, below: true, hostClass: 'tenant' },
+  // Before the `/api/oidc` entry, which would otherwise match it: the first matching entry wins.
+  { routeId: ROUTE.ContestantAppIdentityProviderCentralCallback, below: false, hostClass: 'central' },
   { routeId: `${API_ROOT}/oidc`, below: true, hostClass: 'tenant' },
   { routeId: `${API_ROOT}/usage`, below: false, hostClass: 'tenant' },
   { routeId: ADMIN, below: true, hostClass: 'central' },
