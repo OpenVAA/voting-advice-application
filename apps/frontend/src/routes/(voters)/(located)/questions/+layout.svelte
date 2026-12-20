@@ -15,6 +15,8 @@
 ## Settings
 
 - `questions.interactiveInfo.enabled`: Whether to display interactive information popup or just a basic info expander.
+- `matching.questionWeights`: When it offers weight options, the importance control is shown above the answer options.
+- `questions.autoAdvance`: Whether confirming a single-choice or boolean answer moves on to the next question. Unset, it is on when weights are off and off when weights are on.
 -->
 
 <script lang="ts">
@@ -31,7 +33,8 @@
     OpinionQuestionInput,
     QuestionActions,
     QuestionBasicInfo,
-    QuestionExtendedInfoButton
+    QuestionExtendedInfoButton,
+    QuestionWeightInput
   } from '#lib/components/questions/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
@@ -173,6 +176,7 @@
     // (slider) and multipleChoiceCategorical (checkbox) inputs must NOT auto-jump: a per-keystep or per-toggle jump breaks the keyboard exact-value contract and multi-select entirely — the voter proceeds via Next/Skip.
     if (!isSingleChoiceQuestion(question) && !isBooleanQuestion(question)) return;
     if (answers.answers[question.id]?.value == null) return;
+    if (!voterCtx.autoAdvance) return;
     disabled = true;
     setTimeout(handleJump, DELAY.md);
   }
@@ -180,6 +184,7 @@
   function handleDelete() {
     if (!question) return;
     answers.deleteAnswer(question.id);
+    voterCtx.questionWeights.resetWeight(question.id);
     // Bump the remount epoch so QuestionChoices re-seeds from the now-absent answer and the rendered selection visually clears.
     deleteEpoch += 1;
   }
@@ -266,6 +271,15 @@
       {/if}
 
       {#snippet primaryActions()}
+        {#if voterCtx.questionWeights.enabled}
+          <QuestionWeightInput
+            options={voterCtx.questionWeights.options}
+            selected={voterCtx.questionWeights.getWeight(question!.id)}
+            name="questionWeight-{question!.id}"
+            onChange={(weight) => voterCtx.questionWeights.setWeight(question!.id, weight)}
+            data-testid="voter-questions-weight"
+            class="mb-md" />
+        {/if}
         <!-- {#key `${question.type}-${deleteEpoch}`}: remount the variant input at
              a question-type boundary (Likert↔open-text↔slider), NOT per question id — AND on explicit answer deletion (deleteEpoch bump) so QuestionChoices' question-keyed seed re-reads the now-absent answer and visually clears the boxes. A same-type Q→Q run keeps the input mounted (deleteEpoch only bumps on the delete
              button); layout-owned `disabled` $state + voterCtx.answers survive. -->
