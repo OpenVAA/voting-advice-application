@@ -84,10 +84,10 @@
 
 ### Live results (LIVE)
 
-- [ ] **LIVE-01**: When a project enables it, the question flow shows the voter's top N matches with ranks and percentages. It appears once the voter meets the minimum number of answers, and is off by default.
-- [ ] **LIVE-02**: The live results reflect each new answer and weight change, without delaying the move to the next question. A measurement on the largest E2E dataset shows this.
-- [ ] **LIVE-03**: Each chip has an accessible name and opens the entity drawer. Re-ranking is not announced on every answer, and it does not animate under reduced motion.
-- [ ] **LIVE-04**: The live results do not break the results-navigation invariants. The `(located)` load is not rerun, and no named view transition runs with a modal open.
+- [x] **LIVE-01**: When a project enables it, the question flow shows the voter's top N matches with ranks and percentages. It appears once the voter meets the minimum number of answers, and is off by default.
+- [x] **LIVE-02**: The live results reflect each new answer and weight change, without delaying the move to the next question. A measurement on the largest E2E dataset shows this.
+- [x] **LIVE-03**: Each chip has an accessible name and opens the entity drawer. Re-ranking is not announced on every answer, and it does not animate under reduced motion.
+- [x] **LIVE-04**: The live results do not break the results-navigation invariants. The `(located)` load is not rerun, and no named view transition runs with a modal open.
 
 ### Small ports and settings (PORT)
 
@@ -173,10 +173,10 @@
 | WEIGHT-05 | Phase 225 | Complete |
 | WEIGHT-06 | Phase 225 | Complete |
 | WEIGHT-07 | Phase 225 | Complete |
-| LIVE-01 | Phase 226 | Pending |
-| LIVE-02 | Phase 226 | Pending |
-| LIVE-03 | Phase 226 | Pending |
-| LIVE-04 | Phase 226 | Pending |
+| LIVE-01 | Phase 226 | Complete |
+| LIVE-02 | Phase 226 | Complete |
+| LIVE-03 | Phase 226 | Complete |
+| LIVE-04 | Phase 226 | Complete |
 | PORT-01 | Phase 227 | Pending |
 | PORT-02 | Phase 227 | Pending |
 | PORT-03 | Phase 227 | Pending |
