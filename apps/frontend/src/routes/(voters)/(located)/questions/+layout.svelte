@@ -163,12 +163,18 @@
       return;
     }
     answers.setAnswer(question.id, value);
-    // Auto-advance is instant only for single-choice / boolean inputs. Number
+  }
+
+  /**
+   * Move to the next question when the voter confirms a single-choice or boolean answer by a pointer selection, Enter or Space. The arrow keys only select, so they never advance.
+   */
+  function handleConfirm({ question }: { question: AnyQuestionVariant }): void {
+    // Auto-advance is only for single-choice / boolean inputs. Number
     // (slider) and multipleChoiceCategorical (checkbox) inputs must NOT auto-jump: a per-keystep or per-toggle jump breaks the keyboard exact-value contract and multi-select entirely — the voter proceeds via Next/Skip.
-    if (isSingleChoiceQuestion(question) || isBooleanQuestion(question)) {
-      disabled = true;
-      setTimeout(handleJump, DELAY.md);
-    }
+    if (!isSingleChoiceQuestion(question) && !isBooleanQuestion(question)) return;
+    if (answers.answers[question.id]?.value == null) return;
+    disabled = true;
+    setTimeout(handleJump, DELAY.md);
   }
 
   function handleDelete() {
@@ -269,6 +275,7 @@
             answer={answers.answers[question!.id]}
             bind:valid={opinionInputValid}
             onChange={handleAnswer}
+            onConfirm={handleConfirm}
             data-testid="voter-questions-input" />
         {/key}
 
