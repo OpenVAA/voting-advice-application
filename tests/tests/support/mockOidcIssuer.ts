@@ -16,6 +16,10 @@
  *
  * **Single use.** The token endpoint is called server to server and carries no browser cookie, so it reads only the code. A random code is removed from memory on its first exchange; a second exchange of it, or a code never issued, is refused with 400 `invalid_grant`. Two tests therefore cannot receive each other's identity.
  *
+ * **Registered redirect URIs.** A real provider, Idura among them, holds a client to the redirect URIs registered for it, compared exactly. The option {@link MockOidcIssuerOptions.redirectUris}, which the entry reads from `MOCK_OIDC_REDIRECT_URIS` and the host-mode run sets, makes this server do the same; it is opt-in, and without it both endpoints accept any URI. With the list:
+ *   - the authorize endpoint answers 400 `{ error: 'invalid_request' }`, and redirects nowhere, to a request object whose `redirect_uri` is not exactly one of the list;
+ *   - each issued code remembers the `redirect_uri` it was issued for, and the token endpoint answers 400 `invalid_grant` to an exchange that posts another one or none. The check follows the single-use rule: a random code refused for its `redirect_uri` is spent all the same. The fixed code, which is not single-use, remembers every URI it was issued for and is refused for any other.
+ *
  * **TLS.** The application builds `https://` URLs for the provider, so the server uses the committed self-signed certificate under this directory (subject alternative names `127.0.0.1` and `localhost`). That certificate is installed into no trust store. The dev server trusts it through `NODE_EXTRA_CA_CERTS`, which `tests/scripts/e2e-run.sh` sets for that process alone, and the browser through `ignoreHTTPSErrors` on the projects that navigate here. Certificate verification is disabled nowhere.
  *
  * **Security.** It listens on `127.0.0.1` alone. It signs with the committed test key pair (`tests/tests/utils/testKeys.ts`) and no other key; no deployment trusts that pair.
@@ -153,6 +157,20 @@ function selectorOf(req: IncomingMessage): MockScenario | null {
   return null;
 }
 
+/**
+ * Read a registered redirect URI list from its environment form, a comma list.
+ *
+ * @param value - The value of `MOCK_OIDC_REDIRECT_URIS`.
+ * @returns The trimmed, non-empty entries, or undefined when there are none, which leaves the issuer accepting any URI.
+ */
+export function parseRedirectUris(value: string | undefined): ReadonlyArray<string> | undefined {
+  const uris = (value ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+  return uris.length > 0 ? uris : undefined;
+}
+
 /** Options for {@link createMockOidcIssuer}. */
 export interface MockOidcIssuerOptions {
   /** Port to bind on 127.0.0.1; 0 for any free port. */
@@ -162,6 +180,10 @@ export interface MockOidcIssuerOptions {
    */
   certPath?: string;
   keyPath?: string;
+  /**
+   * The redirect URIs registered for the client, compared exactly. When given, the authorize endpoint refuses any other and the token endpoint refuses an exchange whose `redirect_uri` is not the one its code was issued for. Absent, both accept any URI.
+   */
+  redirectUris?: ReadonlyArray<string>;
 }
 
 /** Handle returned by {@link createMockOidcIssuer}. */
@@ -217,8 +239,13 @@ export function createMockOidcIssuer(opts: MockOidcIssuerOptions): MockOidcIssue
   const tlsCert = readFileSync(certPath);
   const tlsKey = readFileSync(keyPath);
 
-  /** Codes issued for a selector, each removed on its first exchange. */
-  const issuedCodes = new Map<string, { claims: Record<string, string>; outcome: MockOutcome }>();
+  const registeredUris = opts.redirectUris ? new Set(opts.redirectUris) : undefined;
+
+  /** Codes issued for a selector, each removed on its first exchange, with the redirect URI each was issued for. */
+  const issuedCodes = new Map<string, { claims: Record<string, string>; outcome: MockOutcome; redirectUri: string }>();
+
+  /** The redirect URIs the fixed code was issued for; read only with a registered list. */
+  const fixedCodeUris = new Set<string>();
 
   const server = https.createServer({ cert: tlsCert, key: tlsKey }, (req, res) => {
     void handle(req, res);
@@ -242,10 +269,15 @@ export function createMockOidcIssuer(opts: MockOidcIssuerOptions): MockOidcIssue
           sendJson(res, 400, { error: 'JAR missing redirect_uri' });
           return;
         }
+        if (registeredUris && !registeredUris.has(redirectUri)) {
+          sendJson(res, 400, { error: 'invalid_request' });
+          return;
+        }
 
         const scenario = selectorOf(req);
         let location: string;
         if (!scenario) {
+          fixedCodeUris.add(redirectUri);
           location = redirectTo(redirectUri, [
             ['code', FIXED_CODE],
             ['state', state]
@@ -257,7 +289,7 @@ export function createMockOidcIssuer(opts: MockOidcIssuerOptions): MockOidcIssue
           ]);
         } else {
           const code = randomBytes(24).toString('base64url');
-          issuedCodes.set(code, { claims: mockIdentityClaims(scenario), outcome: scenario.outcome });
+          issuedCodes.set(code, { claims: mockIdentityClaims(scenario), outcome: scenario.outcome, redirectUri });
           location = redirectTo(redirectUri, [
             ['code', code],
             ['state', state]
@@ -269,14 +301,21 @@ export function createMockOidcIssuer(opts: MockOidcIssuerOptions): MockOidcIssue
       }
 
       if (u.pathname === '/oauth2/token' && req.method === 'POST') {
-        const code = new URLSearchParams(await readBody(req)).get('code') ?? '';
+        const form = new URLSearchParams(await readBody(req));
+        const code = form.get('code') ?? '';
+        const postedUri = form.get('redirect_uri');
         let claims: Record<string, string>;
         if (code === FIXED_CODE) {
+          if (registeredUris && (postedUri === null || !fixedCodeUris.has(postedUri))) {
+            sendJson(res, 400, { error: 'invalid_grant' });
+            return;
+          }
           claims = IDURA_CLAIMS;
         } else {
           const issued = issuedCodes.get(code);
           issuedCodes.delete(code);
-          if (!issued || issued.outcome !== 'success') {
+          const uriMismatch = registeredUris !== undefined && issued?.redirectUri !== postedUri;
+          if (!issued || issued.outcome !== 'success' || uriMismatch) {
             sendJson(res, 400, { error: 'invalid_grant' });
             return;
           }

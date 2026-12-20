@@ -5,14 +5,19 @@
  *
  * The issuer serves authorize/token/JWKS over HTTPS with the committed self-signed localhost cert (see `mockOidcIssuer.ts` for the full security/HTTPS rationale).
  *
+ * Redirect URIs: unset by default, so the issuer accepts any. `MOCK_OIDC_REDIRECT_URIS`, a comma list the host-mode run sets, registers those URIs alone (see `parseRedirectUris` and the issuer's `redirectUris` option).
+ *
  * Port: defaults to 9443; override with MOCK_OIDC_PORT. The SvelteKit server's `IDURA_DOMAIN` / `IDENTITY_PROVIDER_JWKS_URI` must point at this host:port; `tests/scripts/e2e-run.sh` gives the dev server that environment.
  */
-import { createMockOidcIssuer } from './mockOidcIssuer';
+import { createMockOidcIssuer, parseRedirectUris } from './mockOidcIssuer';
 
 const PORT = process.env.MOCK_OIDC_PORT ? Number(process.env.MOCK_OIDC_PORT) : 9443;
 
 async function main(): Promise<void> {
-  const issuer = createMockOidcIssuer({ port: PORT });
+  const issuer = createMockOidcIssuer({
+    port: PORT,
+    redirectUris: parseRedirectUris(process.env.MOCK_OIDC_REDIRECT_URIS)
+  });
 
   function shutdown(): void {
     void issuer.stop().finally(() => process.exit(0));

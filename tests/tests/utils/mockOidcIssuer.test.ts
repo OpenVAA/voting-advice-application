@@ -1,5 +1,5 @@
 /**
- * Unit tests for the mock OIDC issuer: what its authorize and token endpoints answer with and without the selector cookie, that a code is good once, and that the server listens on the loopback address alone.
+ * Unit tests for the mock OIDC issuer: what its authorize and token endpoints answer with and without the selector cookie, that a code is good once, that the server listens on the loopback address alone, and how a registered redirect URI list holds both endpoints to exact URIs.
  *
  * The issuer is started on an ephemeral port with its committed certificate, and every request trusts that certificate for its own connection only.
  *
@@ -19,7 +19,8 @@ import {
   MOCK_AUDIENCE,
   MOCK_ISSUER,
   MOCK_SCENARIO_COOKIE,
-  mockIdentityClaims
+  mockIdentityClaims,
+  parseRedirectUris
 } from '../support/mockOidcIssuer';
 import type { MockOidcIssuerHandle, MockScenario } from '../support/mockOidcIssuer';
 
@@ -40,7 +41,12 @@ let issuer: MockOidcIssuerHandle;
 /** Make one request to the issuer, trusting its certificate for this connection alone. */
 function request(
   path: string,
-  options: { method?: 'GET' | 'POST'; cookie?: string; form?: Record<string, string> } = {}
+  options: {
+    method?: 'GET' | 'POST';
+    cookie?: string;
+    form?: Record<string, string>;
+    on?: MockOidcIssuerHandle;
+  } = {}
 ): Promise<Answer> {
   const body = options.form ? new URLSearchParams(options.form).toString() : undefined;
   const headers: Record<string, string> = {};
@@ -48,7 +54,7 @@ function request(
   if (body !== undefined) headers['content-type'] = 'application/x-www-form-urlencoded';
   return new Promise((resolve, reject) => {
     const req = https.request(
-      new URL(path, issuer.url),
+      new URL(path, (options.on ?? issuer).url),
       { method: options.method ?? 'GET', headers, ca: CERT },
       (res) => {
         const chunks: Array<Buffer> = [];
@@ -70,16 +76,22 @@ function request(
 }
 
 /** A request object of the shape the application sends: a signed JWT carrying `redirect_uri` and `state`. */
-async function requestObject(): Promise<string> {
+async function requestObject(redirectUri = REDIRECT_URI): Promise<string> {
   const { sigPriv } = await getTestKeys();
-  return new jose.SignJWT({ redirect_uri: REDIRECT_URI, state: STATE })
+  return new jose.SignJWT({ redirect_uri: redirectUri, state: STATE })
     .setProtectedHeader({ alg: 'RS256', kid: 'test-sig-1' })
     .sign(sigPriv);
 }
 
 /** Call the authorize endpoint, with a selector cookie when one is given. */
-async function authorize(cookie?: string): Promise<Answer> {
-  return request(`/oauth2/authorize?request=${encodeURIComponent(await requestObject())}`, { cookie });
+async function authorize(
+  cookie?: string,
+  options: { redirectUri?: string; on?: MockOidcIssuerHandle } = {}
+): Promise<Answer> {
+  return request(`/oauth2/authorize?request=${encodeURIComponent(await requestObject(options.redirectUri))}`, {
+    cookie,
+    on: options.on
+  });
 }
 
 /** The cookie header a browser holding the selector for a scenario sends, beside a cookie of another name. */
@@ -88,19 +100,22 @@ function selectorCookie(scenario: MockScenario): string {
 }
 
 /** The query of an authorize answer's redirect, with the redirect's target checked. */
-function redirectQuery(answer: Answer): URLSearchParams {
+function redirectQuery(answer: Answer, redirectUri = REDIRECT_URI): URLSearchParams {
   expect(answer.status).toBe(302);
   const location = new URL(answer.location ?? '');
-  expect(`${location.origin}${location.pathname}`).toBe(REDIRECT_URI);
+  expect(`${location.origin}${location.pathname}`).toBe(redirectUri);
   return location.searchParams;
 }
 
 /** Exchange a code at the token endpoint as the application's server does. */
-function exchange(code: string): Promise<Answer> {
-  return request('/oauth2/token', {
-    method: 'POST',
-    form: { grant_type: 'authorization_code', code, redirect_uri: REDIRECT_URI, client_assertion: 'unchecked' }
-  });
+function exchange(
+  code: string,
+  options: { redirectUri?: string | null; on?: MockOidcIssuerHandle } = {}
+): Promise<Answer> {
+  const form: Record<string, string> = { grant_type: 'authorization_code', code, client_assertion: 'unchecked' };
+  const redirectUri = options.redirectUri === undefined ? REDIRECT_URI : options.redirectUri;
+  if (redirectUri !== null) form.redirect_uri = redirectUri;
+  return request('/oauth2/token', { method: 'POST', form, on: options.on });
 }
 
 /** Decrypt a token answer's id_token, verify its signature and return the claims. */
@@ -215,6 +230,97 @@ describe('the mock issuer with a selector', () => {
     const answer = await exchange('never-issued');
     expect(answer.status).toBe(400);
     expect(JSON.parse(answer.body)).toEqual({ error: 'invalid_grant' });
+  });
+});
+
+describe('the mock issuer without a registered list', () => {
+  it('redirects to any redirect_uri the request object names', async () => {
+    const elsewhere = 'http://e2e.localhost:5173/api/oidc/callback';
+    const query = redirectQuery(await authorize(undefined, { redirectUri: elsewhere }), elsewhere);
+    expect(query.get('code')).toBe('test-code');
+  });
+
+  it('exchanges a code with another redirect_uri, or none', async () => {
+    expect((await claimsOf(await exchange('test-code', { redirectUri: 'http://other.example/cb' }))).sub).toBe(
+      IDURA_CLAIMS.sub
+    );
+    expect((await claimsOf(await exchange('test-code', { redirectUri: null }))).sub).toBe(IDURA_CLAIMS.sub);
+    const code = redirectQuery(await authorize(selectorCookie(SCENARIO))).get('code') ?? '';
+    expect((await claimsOf(await exchange(code, { redirectUri: 'http://other.example/cb' }))).sub).toBe(SCENARIO.sub);
+  });
+});
+
+describe('the mock issuer with a registered list', () => {
+  const CENTRAL = 'http://admin.localhost:5173/api/oidc/central-callback';
+  const TENANT = 'http://e2e.localhost:5173/api/oidc/callback';
+  let registered: MockOidcIssuerHandle;
+
+  beforeAll(async () => {
+    registered = createMockOidcIssuer({ port: 0, redirectUris: [CENTRAL] });
+    await registered.start();
+    return () => registered.stop();
+  });
+
+  /** Authorize at the registered issuer, naming a redirect_uri. */
+  function authorizeAt(redirectUri: string, cookie?: string): Promise<Answer> {
+    return authorize(cookie, { redirectUri, on: registered });
+  }
+
+  it('redirects to a registered redirect_uri with a code and the same state', async () => {
+    const query = redirectQuery(await authorizeAt(CENTRAL), CENTRAL);
+    expect(query.get('code')).toBe('test-code');
+    expect(query.get('state')).toBe(STATE);
+  });
+
+  it('answers 400 invalid_request, with no redirect, to a redirect_uri not registered exactly', async () => {
+    for (const redirectUri of [TENANT, `${CENTRAL}/`, CENTRAL.replace(':5173', ':5174'), REDIRECT_URI]) {
+      const answer = await authorizeAt(redirectUri, selectorCookie(SCENARIO));
+      expect(answer.status).toBe(400);
+      expect(answer.location).toBeUndefined();
+      expect(JSON.parse(answer.body)).toEqual({ error: 'invalid_request' });
+    }
+  });
+
+  it('exchanges a code with the redirect_uri it was issued for', async () => {
+    const code = redirectQuery(await authorizeAt(CENTRAL, selectorCookie(SCENARIO)), CENTRAL).get('code') ?? '';
+    const claims = await claimsOf(await exchange(code, { redirectUri: CENTRAL, on: registered }));
+    expect(claims.sub).toBe(SCENARIO.sub);
+    expect((await claimsOf(await exchange('test-code', { redirectUri: CENTRAL, on: registered }))).sub).toBe(
+      IDURA_CLAIMS.sub
+    );
+  });
+
+  it('refuses with invalid_grant an exchange whose redirect_uri differs, and the refused code is spent', async () => {
+    const code = redirectQuery(await authorizeAt(CENTRAL, selectorCookie(SCENARIO)), CENTRAL).get('code') ?? '';
+    for (const redirectUri of [TENANT, null]) {
+      const answer = await exchange(code, { redirectUri, on: registered });
+      expect(answer.status).toBe(400);
+      expect(JSON.parse(answer.body)).toEqual({ error: 'invalid_grant' });
+    }
+    const retry = await exchange(code, { redirectUri: CENTRAL, on: registered });
+    expect(retry.status).toBe(400);
+    expect(JSON.parse(retry.body)).toEqual({ error: 'invalid_grant' });
+  });
+
+  it('refuses the fixed code with a redirect_uri it was not issued for', async () => {
+    for (const redirectUri of [TENANT, null]) {
+      const answer = await exchange('test-code', { redirectUri, on: registered });
+      expect(answer.status).toBe(400);
+      expect(JSON.parse(answer.body)).toEqual({ error: 'invalid_grant' });
+    }
+  });
+});
+
+describe('the registered list read from the environment', () => {
+  it('splits a comma list, trimming each entry and dropping empty ones', () => {
+    expect(parseRedirectUris('a,b')).toEqual(['a', 'b']);
+    expect(parseRedirectUris(' a , ,b ,')).toEqual(['a', 'b']);
+  });
+
+  it('reads an unset, empty or blank value as no list', () => {
+    expect(parseRedirectUris(undefined)).toBeUndefined();
+    expect(parseRedirectUris('')).toBeUndefined();
+    expect(parseRedirectUris(' , ')).toBeUndefined();
   });
 });
 
