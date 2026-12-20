@@ -90,6 +90,23 @@
       "label": "{weight}×",
       "legend": "Tärkeys",
       "yourWeight": "Sinun painotuksesi: {weight}"
+    },
+    "resultsPreview": {
+      "answerMore": [
+        {
+          "declarations": ["input numQuestions"],
+          "selectors": ["numQuestions"],
+          "match": {
+            "numQuestions=1": "Vastaa vielä 1 kysymykseen nähdäksesi tulostesi esikatselun",
+            "numQuestions=*": "Vastaa vielä {numQuestions} kysymykseen nähdäksesi tulostesi esikatselun"
+          }
+        }
+      ],
+      "chipLabel": "{rank}. {name}",
+      "chipLabelWithScore": "{rank}. {name}, sopivuus {score}",
+      "empty": "Esikatseltavia tuloksia ei ole.",
+      "rank": "{rank}.",
+      "title": "Parhaat vastineesi tähän mennessä"
     }
   }
 }

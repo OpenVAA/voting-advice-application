@@ -90,6 +90,23 @@
       "label": "{weight}×",
       "legend": "Olulisus",
       "yourWeight": "Sinu kaal: {weight}"
+    },
+    "resultsPreview": {
+      "answerMore": [
+        {
+          "declarations": ["input numQuestions"],
+          "selectors": ["numQuestions"],
+          "match": {
+            "numQuestions=1": "Vasta veel 1 küsimusele, et näha oma tulemuste eelvaadet",
+            "numQuestions=*": "Vasta veel {numQuestions} küsimusele, et näha oma tulemuste eelvaadet"
+          }
+        }
+      ],
+      "chipLabel": "{rank}. {name}",
+      "chipLabelWithScore": "{rank}. {name}, sobivus {score}",
+      "empty": "Eelvaates pole ühtegi vastet.",
+      "rank": "{rank}.",
+      "title": "Sinu parimad vasted seni"
     }
   }
 }

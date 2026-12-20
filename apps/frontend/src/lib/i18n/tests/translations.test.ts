@@ -602,6 +602,13 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   },
   {
     locale: 'da',
+    file: 'questions.json',
+    key: 'questions.resultsPreview.chipLabelWithScore',
+    value: '{rank}. {name}, {score} match',
+    reason: 'the same words in Danish'
+  },
+  {
+    locale: 'da',
     file: 'results.json',
     key: 'results.alliance.numShown#0/numShown=1',
     value: '1 alliance',

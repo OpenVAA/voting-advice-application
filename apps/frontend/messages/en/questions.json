@@ -90,6 +90,23 @@
       "label": "{weight}×",
       "legend": "Importance",
       "yourWeight": "Your importance: {weight}"
+    },
+    "resultsPreview": {
+      "answerMore": [
+        {
+          "declarations": ["input numQuestions"],
+          "selectors": ["numQuestions"],
+          "match": {
+            "numQuestions=1": "Answer 1 more question to preview your results",
+            "numQuestions=*": "Answer {numQuestions} more questions to preview your results"
+          }
+        }
+      ],
+      "chipLabel": "{rank}. {name}",
+      "chipLabelWithScore": "{rank}. {name}, {score} match",
+      "empty": "There are no matches to preview.",
+      "rank": "{rank}.",
+      "title": "Your top matches so far"
     }
   }
 }

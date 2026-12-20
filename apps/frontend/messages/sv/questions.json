@@ -90,6 +90,23 @@
       "label": "{weight}×",
       "legend": "Betydelse",
       "yourWeight": "Din viktning: {weight}"
+    },
+    "resultsPreview": {
+      "answerMore": [
+        {
+          "declarations": ["input numQuestions"],
+          "selectors": ["numQuestions"],
+          "match": {
+            "numQuestions=1": "Svara på 1 fråga till för att förhandsgranska dina resultat",
+            "numQuestions=*": "Svara på {numQuestions} frågor till för att förhandsgranska dina resultat"
+          }
+        }
+      ],
+      "chipLabel": "{rank}. {name}",
+      "chipLabelWithScore": "{rank}. {name}, {score} matchning",
+      "empty": "Det finns inga matchningar att förhandsgranska.",
+      "rank": "{rank}.",
+      "title": "Dina bästa matchningar hittills"
     }
   }
 }
