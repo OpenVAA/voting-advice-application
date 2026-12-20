@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
-status: planned
-stopped_at: "Phase 271 plans revised after the independent check (12 plans, every operator-round item at ★, Q19 added); next: execute 271-01"
-last_updated: "2026-12-18T18:00:00.000Z"
-last_activity: 2026-12-18
+status: paused
+stopped_at: "Paused after 271-10; branch moved onto akita-ship-wip 1fe3f8ec2 (2026-12-20); next: 271-11"
+last_updated: "2026-12-20T18:30:00.000Z"
+last_activity: 2026-12-20
 progress:
   total_phases: 16
   completed_phases: 11
   total_plans: 97
-  completed_plans: 85
+  completed_plans: 95
   percent: 69
 ---
 
@@ -25,9 +25,9 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 
 ## Current Position
 
-Phase: 271 (Downstream Contract and Seams) — PLANNED
-Plan: 0 of 12 (`phases/271-downstream-contract-and-seams/`; phase start `70e97aeac`). No migration, pgTAP or Edge Function change (next numbers stay `00048` and `99a-`). Closing runs planned: `271-full` (judged against `270.1-full-4`, 1199, delta 0), `271-full-downstream` (new opt-in `downstream-fixture` project), `271-full-consent-free`.
-Status: Planned at every ★ of `271-OPERATOR-ROUND.md` while the operator was away; stop alternatives listed there. Revision 1 (2026-12-18) fixed the independent check's 2 blockers, 14 warnings and 6 info items (`271-PLAN-CHECK-INDEPENDENT.md` § Revision 1). Next: execute 271-01.
+Phase: 271 (Downstream Contract and Seams) — IN PROGRESS, PAUSED
+Plan: 10 of 12 complete (`271-01`..`271-10-SUMMARY.md`). Paused at the operator's request after 271-10. Handoff: `phases/271-downstream-contract-and-seams/.continue-here.md`.
+Status: 2026-12-20 the branch was rebuilt on `akita-ship-wip` `1fe3f8ec2` (v2.21 merged there), PR #960 retargeted; v2.22 migrations now `00038`–`00045` (next `00046`, pgTAP `99a-`). Close under the 2026-12-18 E2E policy: targeted runs only, no full suite. Next: 271-11, 271-12, verification.
 
 Previous phase:
 Phase: 270.1 (Support Tickets) — COMPLETE
@@ -167,6 +167,10 @@ Progress: [██████████] 100%
 - Operator touchpoints: 260 (confirm CFG-01 priorities), 261 (review IDP-01), 264 (Terraform/AWS and hosted Supabase applies), 272 (provider registration of the central callback), 274 (CLOSE-03 upgrade proof on scratch or hosted staging).
 
 ## Session Continuity
+
+Last session: 2026-12-20T18:30:00.000Z
+Stopped at: Paused after 271-10; rebuilt on akita-ship-wip; next: 271-11
+Resume file: phases/271-downstream-contract-and-seams/.continue-here.md
 
 Last session: 2026-12-18T13:40:00.000Z
 Stopped at: Completed 270.1-14 (Phase 270.1 complete); next: phase verification of 270.1
