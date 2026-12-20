@@ -24,6 +24,7 @@ import type { SelectionTree } from './selectionTree.type';
  * @param minAnswers - A getter returning the minimum number of answers required to perform matching, default `1`
  * @param calcSubmatches - A getter returning the `entityType`s for which to calculate submatches, default `[]`
  * @param organizationMatchingMethod - A getter returning `matching.organizationMatching`. `'impute'` preimputes answers for `Nomination`s with children, `'answersOnly'` matches parents on their own answers, and `'none'` leaves organizations, factions and alliances unmatched: they are returned as plain nominations, without a score.
+ * @param questionWeights - A getter returning the voter's validated question weights by question id, which weight the overall and the category distances. Empty or omitted, every question has weight 1.
  * @returns A reactive match tree value.
  */
 type MatchStateDeps = {
@@ -33,6 +34,7 @@ type MatchStateDeps = {
   minAnswers: () => number;
   calcSubmatches: () => Array<EntityType>;
   organizationMatchingMethod: () => AppSettings['matching']['organizationMatching'];
+  questionWeights?: () => Readonly<Record<Id, number>>;
 };
 
 class MatchStateImpl {
@@ -48,6 +50,8 @@ class MatchStateImpl {
     const minAns = this.#deps.minAnswers() ?? 1;
     const submatches = this.#deps.calcSubmatches() ?? [];
     const organizationMatching = this.#deps.organizationMatchingMethod();
+    const weights = this.#deps.questionWeights?.() ?? {};
+    const questionWeights = Object.keys(weights).length ? { ...weights } : undefined;
 
     const voter = new Voter(currentAnswers);
     const tree: Partial<MatchTree> = {};
@@ -130,7 +134,7 @@ class MatchStateImpl {
           reference: voter,
           // Use proxies in matching if available
           targets: proxies ?? nominations,
-          options: { questionGroups }
+          options: { questionGroups, ...(questionWeights ? { questionWeights } : {}) }
         });
 
         // If we used proxies, unwrap them

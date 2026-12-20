@@ -1,4 +1,4 @@
-import { getCustomData, log } from '@openvaa/app-shared';
+import { getCustomData, getQuestionWeightOptions, log, resolveAutoAdvance } from '@openvaa/app-shared';
 import { DISTANCE_METRIC, MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
 import { untrack } from 'svelte';
 import { getImpliedConstituencyIds, getImpliedElectionIds } from '#lib/routes/index.ts';
@@ -8,6 +8,7 @@ import { countAnswers } from './countAnswers';
 import { filterState } from './filters/filterState.svelte';
 import { matchState } from './matchState.svelte';
 import { nominationAndQuestionState } from './nominationAndQuestionState.svelte';
+import { questionWeightState } from './questionWeightState.svelte';
 import { getAppContext } from '../../contexts/app';
 import { getFilterContext, initFilterContext } from '../filter';
 import { defineContext } from '../utils/defineContext';
@@ -94,6 +95,11 @@ export class VoterContextProvider implements VoterContext {
 
   #answers = answerState({ track: this.#appContext.track });
 
+  #questionWeights = questionWeightState({
+    track: this.#appContext.track,
+    options: () => getQuestionWeightOptions(this.#appSettings.matching.questionWeights)
+  });
+
   // Matching and filtering depend on the available nominations and questions, for which we use a utility store
   #nominationsAndQuestions = nominationAndQuestionState({
     constituencies: () => this.#selectedConstituencies,
@@ -109,7 +115,8 @@ export class VoterContextProvider implements VoterContext {
     nominationsAndQuestions: () => this.#nominationsAndQuestions.value,
     minAnswers: () => this.#minAnswers,
     calcSubmatches: () => this.#calcSubmatches,
-    organizationMatchingMethod: () => this.#organizationMatchingMethod
+    organizationMatchingMethod: () => this.#organizationMatchingMethod,
+    questionWeights: () => this.#questionWeights.weights
   });
 
   #entityFilters = filterState({
@@ -125,6 +132,13 @@ export class VoterContextProvider implements VoterContext {
   // Stores related to selection pages
   #electionsSelectable = $derived(
     !this.#appSettings.elections.disallowSelection && this.#dataRoot.elections?.length !== 1
+  );
+
+  #autoAdvance = $derived(
+    resolveAutoAdvance({
+      autoAdvance: this.#appSettings.questions.autoAdvance,
+      questionWeights: this.#appSettings.matching.questionWeights
+    })
   );
 
   #constituenciesSelectable = $derived(this.#dataRoot.elections?.some((e) => !e.singleConstituency));
@@ -398,6 +412,7 @@ export class VoterContextProvider implements VoterContext {
 
   resetVoterData = (): void => {
     this.#answers.reset();
+    this.#questionWeights.reset();
     this.#firstQuestionId.set(null);
     // Clearing the seed guard makes the seeding effect select every category again.
     this.#selectedQuestionCategoryIds = [];
@@ -410,6 +425,9 @@ export class VoterContextProvider implements VoterContext {
 
   get answers() {
     return this.#answers;
+  }
+  get autoAdvance() {
+    return this.#autoAdvance;
   }
   get constituenciesSelectable() {
     return this.#constituenciesSelectable;
@@ -449,6 +467,9 @@ export class VoterContextProvider implements VoterContext {
   }
   get opinionQuestions() {
     return this.#opinionQuestions;
+  }
+  get questionWeights() {
+    return this.#questionWeights;
   }
   get resultsAvailable() {
     return this.#resultsAvailable;

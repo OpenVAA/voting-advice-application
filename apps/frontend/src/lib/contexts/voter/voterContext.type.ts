@@ -6,12 +6,25 @@ import type { QuestionBlocks } from '../utils/questionBlocks';
 import type { AnswerState } from './answerState.type';
 import type { FilterTree } from './filters/filterState.svelte';
 import type { MatchTree } from './matchState.svelte';
+import type { QuestionWeightState } from './questionWeightState.type';
 
 export type VoterContext = AppContext & {
   /**
    * The voters `Answer`s to the `Question`s.
    */
   answers: AnswerState;
+  /**
+   * The voter's question weights, persisted apart from the answers and validated against the weight options of `matching.questionWeights`. They weight the overall and the category match scores but never count as answers.
+   *
+   * A reactive accessor: read it as `ctx.questionWeights` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
+   */
+  questionWeights: QuestionWeightState;
+  /**
+   * Whether confirming a single-choice or boolean answer moves to the next question: `questions.autoAdvance` when set, otherwise on when weights are off and off when they are on.
+   *
+   * A reactive accessor: read it as `ctx.autoAdvance` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
+   */
+  autoAdvance: boolean;
   /**
    * Whether `Election`s can be selected.
    */

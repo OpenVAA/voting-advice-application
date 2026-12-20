@@ -3,14 +3,16 @@ import {
   ENTITY_TYPE,
   OBJECT_TYPE,
   PreferenceOrderQuestion,
+  QUESTION_CATEGORY_TYPE,
   QUESTION_TYPE,
   SingleChoiceOrdinalQuestion
 } from '@openvaa/data';
 import { DISTANCE_METRIC, Match, MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
 import { describe, expect, it, vi } from 'vitest';
+import { countAnswers } from './countAnswers';
 import { matchState } from './matchState.svelte';
 import type { HasAnswers, Id } from '@openvaa/core';
-import type { Answer, AnyNominationVariant, AnyQuestionVariant } from '@openvaa/data';
+import type { Answer, Answers, AnyNominationVariant, AnyQuestionVariant } from '@openvaa/data';
 import type { AnswerState } from './answerState.type';
 import type { NominationAndQuestionTree } from './nominationAndQuestionState.svelte';
 
@@ -184,5 +186,114 @@ describe('matchState with ranking questions', () => {
       ENTITY_TYPE.Organization
     );
     expect(result.P1).toBeGreaterThan(result.P2);
+  });
+});
+
+describe('matchState question weights', () => {
+  it('passes no questionWeights to the algorithm when there are no weights', () => {
+    const tree = {
+      e1: {
+        [ENTITY_TYPE.Candidate]: { infoQuestions: [], opinionQuestions: [question], nominations: nominations('ca') }
+      }
+    } as unknown as NominationAndQuestionTree;
+    const match = vi.fn(({ targets }: { targets: Array<unknown> }) =>
+      targets.map((target) => ({ target, score: 50, matched: true }))
+    );
+    const state = matchState({
+      answers: { answers: { q1: { value: 1 } } } as unknown as AnswerState,
+      nominationsAndQuestions: () => tree,
+      algorithm: { match } as unknown as MatchingAlgorithm,
+      minAnswers: () => 1,
+      calcSubmatches: () => [],
+      organizationMatchingMethod: () => 'answersOnly',
+      questionWeights: () => ({})
+    });
+    expect(state.value.e1![ENTITY_TYPE.Candidate]).toHaveLength(2);
+    expect(match).toHaveBeenCalledTimes(1);
+    const { options } = match.mock.calls[0]![0] as unknown as { options: object };
+    expect(options).toBeDefined();
+    expect('questionWeights' in options).toBe(false);
+  });
+
+  const root = new DataRoot();
+  root.provideQuestionData({
+    categories: [{ id: 'category', name: 'Category', type: QUESTION_CATEGORY_TYPE.Opinion }],
+    questions: ['q1', 'q2'].map((id) => ({
+      id,
+      type: QUESTION_TYPE.SingleChoiceOrdinal,
+      name: id,
+      categoryId: 'category',
+      choices: [1, 2, 3, 4, 5].map((n) => ({ id: `l${n}`, label: String(n), normalizableValue: n }))
+    }))
+  });
+  const questions = [root.getQuestion('q1'), root.getQuestion('q2')] as Array<AnyQuestionVariant>;
+  // The voter and the candidate agree on q1 and differ on q2.
+  const voterAnswers = { q1: { value: 'l3' }, q2: { value: 'l5' } };
+  const candidateAnswers: Record<string, Answer> = { q1: { value: 'l3' }, q2: { value: 'l3' } };
+  const candidate = {
+    id: 'X',
+    answers: candidateAnswers,
+    entity: { getAnswer: (q: AnyQuestionVariant) => q.ensureAnswer(candidateAnswers[q.id] as Answer) }
+  };
+
+  /**
+   * Build a match state over one candidate with a real algorithm, reading the weights and the answers from `source`.
+   */
+  function weightedState(
+    source: { weights: Record<Id, number>; answers: Record<Id, { value: unknown }> },
+    minAnswers = 1
+  ) {
+    const tree = {
+      e1: { [ENTITY_TYPE.Candidate]: { infoQuestions: [], opinionQuestions: questions, nominations: [candidate] } }
+    } as unknown as NominationAndQuestionTree;
+    return matchState({
+      answers: {
+        get answers() {
+          return source.answers;
+        }
+      } as unknown as AnswerState,
+      nominationsAndQuestions: () => tree,
+      algorithm: new MatchingAlgorithm({
+        distanceMetric: DISTANCE_METRIC.Manhattan,
+        missingValueOptions: { method: MISSING_VALUE_METHOD.RelativeMaximum }
+      }),
+      minAnswers: () => minAnswers,
+      calcSubmatches: () => [ENTITY_TYPE.Candidate],
+      organizationMatchingMethod: () => 'impute',
+      questionWeights: () => source.weights
+    });
+  }
+
+  /** The candidate's match in `state`. */
+  function candidateMatch(state: ReturnType<typeof weightedState>): Match<HasAnswers & { id: Id }> {
+    const match = state.value.e1![ENTITY_TYPE.Candidate]![0];
+    expect(match).toBeInstanceOf(Match);
+    return match as unknown as Match<HasAnswers & { id: Id }>;
+  }
+
+  it('weights the overall and the category distance', () => {
+    const unweighted = candidateMatch(weightedState({ weights: {}, answers: voterAnswers }));
+    const weighted = candidateMatch(weightedState({ weights: { q2: 2 }, answers: voterAnswers }));
+    expect(weighted.distance).toBeGreaterThan(unweighted.distance);
+    expect(weighted.subMatches).toHaveLength(1);
+    expect(weighted.subMatches![0]!.distance).toBeCloseTo(weighted.distance);
+  });
+
+  it('recomputes the matches when the weights change', () => {
+    const source = $state({ weights: {} as Record<Id, number>, answers: voterAnswers });
+    let state!: ReturnType<typeof weightedState>;
+    const cleanup = $effect.root(() => {
+      state = weightedState(source);
+    });
+    const before = candidateMatch(state).distance;
+    source.weights = { q2: 0.5 };
+    expect(candidateMatch(state).distance).toBeLessThan(before);
+    cleanup();
+  });
+
+  it('does not count a weight on an unanswered question as an answer', () => {
+    const state = weightedState({ weights: { q2: 2 }, answers: { q1: { value: 'l3' } } }, 2);
+    expect(state.value.e1![ENTITY_TYPE.Candidate]![0]).not.toBeInstanceOf(Match);
+    expect(countAnswers({ questions, answers: { q1: { value: 'l3' } } as Answers })).toBe(1);
   });
 });
