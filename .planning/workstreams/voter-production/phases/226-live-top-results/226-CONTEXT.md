@@ -1,7 +1,7 @@
 # Phase 226: Live Top Results - Context
 
 **Gathered:** 2026-12-20
-**Status:** Ready for research (perf measurement first), then planning
+**Status:** Ready for research (perf measurement first), then planning; A1-A5 accepted
 **Source:** discussion with Kalle (2026-12-20, four questions); questions prepared from the code at 5b64437c4, research/ARCHITECTURE.md § 5 (Live results integration), research/PITFALLS.md Pitfall 7, research/FEATURES.md § L2
 
 <domain>
@@ -39,7 +39,7 @@ Standing rule 2026-12-18: no full suite until Phase 229. New feature tests are t
 ### Claude's Discretion
 Component and file names (`ResultsPreview` under `lib/dynamic-components/`), the chip component and whether it reuses `Avatar`/`MatchScore`, setting member names, translation keys, the seeded fixture for the throwaway tests, and the large dataset used for the measurement (if no E2E template is large enough, a seeded scale template from dev-seed).
 
-### Assumptions for Kalle to confirm or overrule (defaults taken unless he says otherwise)
+### Assumptions (accepted by Kalle 2026-12-20, "Yes")
 - **A1** `initiallyOpen` defaults to `true` (auto-open at the threshold), the first behaviour Kalle listed.
 - **A2** The voter's own open or closed choice is remembered for the session (sessionStorage). Once a voter has collapsed an auto-opened strip, it does not open by itself again.
 - **A3** Election: `voterCtx.currentResultsElection`, else the first selected election. With several elections, only that one is shown. There is no election switcher in the strip.
