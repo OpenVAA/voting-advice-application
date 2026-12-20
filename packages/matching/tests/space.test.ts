@@ -67,4 +67,12 @@ test('createSubspace', () => {
     createSubspace({ questions, subset: questions.slice(1) }).weights,
     'weights outside subset to be zero'
   ).toEqual([0, 1, 1]);
+  expect(
+    createSubspace({ questions, subset: questions.slice(1), questionWeights: { [questions[1].id]: 2 } }).weights,
+    'subset questions to keep their base weights'
+  ).toEqual([0, 2, 1]);
+  expect(
+    createSubspace({ questions, subset: questions.slice(1), questionWeights: { [questions[0].id]: 3 } }).weights,
+    'base weights outside subset to be ignored'
+  ).toEqual([0, 1, 1]);
 });
