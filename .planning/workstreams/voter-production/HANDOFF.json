@@ -1,0 +1,34 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-20T18:20:24Z",
+  "workstream": "voter-production",
+  "phase": "226",
+  "phase_name": "Live Top Results",
+  "phase_dir": null,
+  "plan": null,
+  "task": null,
+  "total_tasks": null,
+  "status": "paused",
+  "completed_tasks": [
+    {"id": 225, "name": "Phase 225 Question Weights", "status": "done", "commit": "59af81ec1"}
+  ],
+  "remaining_tasks": [
+    {"id": 226, "name": "Phase 226 Live Top Results (discuss with Kalle first)", "status": "not_started"},
+    {"id": 227, "name": "Phase 227", "status": "not_started"},
+    {"id": 228, "name": "Phase 228 Analytics", "status": "not_started"},
+    {"id": 229, "name": "Phase 229 milestone close", "status": "not_started"}
+  ],
+  "blockers": [
+    {"description": "Rebase onto akita-ship-wip after v2.21 merge (migration renumbering, AdminNav, bodySizeHandle exemptions)", "type": "human_action", "workaround": "Wait for Kalle to ask; use --onto origin/akita-ship-wip 77965c408"}
+  ],
+  "human_actions_pending": [
+    {"action": "Human checks in 222-225 VERIFICATION.md files", "context": "device, screen-reader and visual checks", "blocking": false},
+    {"action": "Discuss Phase 226", "context": "per-phase discussion before planning", "blocking": true}
+  ],
+  "decisions": [
+    {"decision": "Weights always apply to category scores; customisable weights and labels", "rationale": "Kalle 2026-12-20", "phase": "225"}
+  ],
+  "uncommitted_files": [],
+  "next_action": "Prepare Phase 226 discussion questions and put them to Kalle",
+  "context_notes": "Push only to feat/voter-production-readiness. E2E: throwaway + targeted only until 229. See .continue-here.md in this workstream."
+}
