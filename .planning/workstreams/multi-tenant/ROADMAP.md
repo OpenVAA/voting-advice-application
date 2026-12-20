@@ -356,7 +356,23 @@ Plans:
   2. A `state` naming a host that is not a verified `project_domains` host, a tampered `state` and a `state` from another browser are each refused, so the callback is no open redirect; each check is seen failing when disabled.
   3. A third subdomain project signs in by bank ID with no change to provider or Supabase settings (operator touchpoint: the one-time provider registration of the central callback).
   4. The deployed probe, the smoke run and the load check accept a list of hosts, and the load check has a multi-project scenario. The phase closes on a green full E2E run, `bank-auth` and `contestant-identity-provider` projects included.
-**Plans**: TBD
+**Plans**: 16 plans (operator answers of 2026-12-20: S1 (b) tenant exchange, S2 both, S3 the 270 Q8 recovery gap fixed here, O-1 272 builds the host-mode harness; `272-OPERATOR-ROUND.md`)
+- [ ] 272-01-PLAN.md — operator round; the signed, expiring OIDC state (HS256, HKDF subkey); the central host and the `redirect_uri` per mode
+- [ ] 272-02-PLAN.md — the central relay route `/api/oidc/central-callback` (class `central`), its five checks each seen failing when disabled
+- [ ] 272-03-PLAN.md — the tenant's authorize signs the state and names the registered URI; the callback checks the signed claims after the browser binding and redeems with the registered URI
+- [ ] 272-04-PLAN.md — the mock issuer registers redirect URIs (opt-in)
+- [ ] 272-05-PLAN.md — the host-mode E2E wrapper (`PLAYWRIGHT_FRONTEND_HOST_MODE`, run-local `tenant_zone`, tenant mapping and restore)
+- [ ] 272-06-PLAN.md — the host-mode Playwright side (guard, scratch projects, tenant and central origins, Node-side `*.localhost`), its first scratch proof red then green
+- [ ] 272-07-PLAN.md — scratch `scratch-central-bank-id`: round trips, a third project with no provider change, the three refusals; red then green
+- [ ] 272-08-PLAN.md — migration `00046` and pgTAP `99a-`: the deployment-scope Admin recovery's eligibility, slots and caller limit
+- [ ] 272-09-PLAN.md — `account-access` serves a project-less Admin recovery in host mode
+- [ ] 272-10-PLAN.md — the projectless writer's Admin recovery; scratch `scratch-central-recovery` red then green
+- [ ] 272-11-PLAN.md — the deployed smoke gate over `SMOKE_HOSTS`
+- [ ] 272-12-PLAN.md — `smoke_hosts` in the deployment map, the resolver's line, `deploy.yml`'s smoke and re-read per host
+- [ ] 272-13-PLAN.md — `probe-hosted.mjs --host`
+- [ ] 272-14-PLAN.md — the multi-project load check (repeated journeys and bases, per-host figures, local dry run)
+- [ ] 272-15-PLAN.md — guides, test and infra READMEs, the database skill; the CLAUDE.md proposal handed back
+- [ ] 272-16-PLAN.md — close: gates, `yarn db:reset`, seven scoped runs (no full run, operator E2E policy 2026-12-18), records
 
 ### Phase 273: Two-Project Isolation Proof
 **Goal**: It is proven, not assumed, that one process serving two projects at once never shows one project's anything to the other.
