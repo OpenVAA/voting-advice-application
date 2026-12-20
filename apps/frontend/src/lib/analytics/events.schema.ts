@@ -151,6 +151,18 @@ export const EventSchema = z.discriminatedUnion('name', [
     attributes: z.strictObject({ questionId: IdSchema })
   }),
   z.strictObject({ name: z.literal('answer_resetAll'), ...COMMON, attributes: NO_ATTRIBUTES }),
+  /** The voter gave a question a weight other than the default. */
+  z.strictObject({
+    name: z.literal('answer_setWeight'),
+    ...COMMON,
+    attributes: z.strictObject({ questionId: IdSchema, weight: z.number().positive() })
+  }),
+  /** The voter put a question's weight back to the default, or deleted the answer of a question that had a weight. */
+  z.strictObject({
+    name: z.literal('answer_resetWeight'),
+    ...COMMON,
+    attributes: z.strictObject({ questionId: IdSchema })
+  }),
   /** A contestant's answer stored, on the questions list or on the question's own page. It carries no answer value. */
   z.strictObject({
     name: z.literal('contestantAnswer_saved'),
@@ -307,11 +319,13 @@ export const EVENT_NAMES: ReadonlyArray<EventName> = Object.freeze(
 /**
  * The events that reveal a visitor's answer or political leaning.
  *
- * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, which entity they looked at in the results and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason.
+ * An event in this set is sensitive: it says how the visitor answered, which answer they removed or skipped, how much a question matters to them, which entity they looked at in the results and how well it matched them, or that they narrowed the results by filters. A deployment that collects without consent never links such an event to the visit; the pageview is never in this set. The events of signing up, signing in and logging out (`registration_modeChosen`, `emailSent_resend`, `logout_warned`) say how an account was reached or left and nothing of an opinion, so they are not in it. Nor are the contestant's own edits (`contestantAnswer_saved`, `nameChange_requested`, `notice_dismissed`), which say where an answer was stored or that a request or dismissal happened, and carry no answer, name or reason.
  */
 export const SENSITIVE_EVENTS: ReadonlySet<EventName> = new Set<EventName>([
   'answer',
   'answer_delete',
+  'answer_setWeight',
+  'answer_resetWeight',
   'question_skip',
   'results_ranked_entity',
   'results_browse_entity',

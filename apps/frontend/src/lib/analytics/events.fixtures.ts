@@ -37,6 +37,18 @@ export const VALID_EVENTS = {
     attributes: { questionId: SAMPLE_ID }
   },
   answer_resetAll: { name: 'answer_resetAll', ago: 900, visitId: SAMPLE_VISIT_ID, attributes: {} },
+  answer_setWeight: {
+    name: 'answer_setWeight',
+    ago: 850,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { questionId: SAMPLE_ID, weight: 2 }
+  },
+  answer_resetWeight: {
+    name: 'answer_resetWeight',
+    ago: 800,
+    visitId: SAMPLE_VISIT_ID,
+    attributes: { questionId: SAMPLE_ID }
+  },
   contestantAnswer_saved: {
     name: 'contestantAnswer_saved',
     ago: 300,

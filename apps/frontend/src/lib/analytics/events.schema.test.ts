@@ -141,6 +141,38 @@ const REJECTED_TWINS: Record<EventName, Array<{ why: string; input: unknown; pat
   answer_resetAll: [
     { why: 'an attribute', input: withAttributes('answer_resetAll', { count: 1 }), path: 'attributes.count' }
   ],
+  answer_setWeight: [
+    { why: 'a weight of 0', input: withAttributes('answer_setWeight', { weight: 0 }), path: 'attributes.weight' },
+    { why: 'a negative weight', input: withAttributes('answer_setWeight', { weight: -1 }), path: 'attributes.weight' },
+    {
+      why: 'a weight that is a word',
+      input: withAttributes('answer_setWeight', { weight: 'high' }),
+      path: 'attributes.weight'
+    },
+    {
+      why: 'an answer value',
+      input: withAttributes('answer_setWeight', { value: 'choice_1' }),
+      path: 'attributes.value'
+    },
+    {
+      why: 'a question id of 65 characters',
+      input: withAttributes('answer_setWeight', { questionId: overLong(64) }),
+      path: 'attributes.questionId'
+    },
+    {
+      why: 'a question id with a slash',
+      input: withAttributes('answer_setWeight', { questionId: 'a/b' }),
+      path: 'attributes.questionId'
+    }
+  ],
+  answer_resetWeight: [
+    { why: 'a weight', input: withAttributes('answer_resetWeight', { weight: 2 }), path: 'attributes.weight' },
+    {
+      why: 'a question id with a slash',
+      input: withAttributes('answer_resetWeight', { questionId: 'a/b' }),
+      path: 'attributes.questionId'
+    }
+  ],
   contestantAnswer_saved: [
     { why: 'no origin', input: withoutAttribute('contestantAnswer_saved', 'from'), path: 'attributes.from' },
     {
@@ -659,6 +691,8 @@ describe('SENSITIVE_EVENTS', () => {
       [
         'answer',
         'answer_delete',
+        'answer_resetWeight',
+        'answer_setWeight',
         'filters_active',
         'question_skip',
         'results_browse_entity',
