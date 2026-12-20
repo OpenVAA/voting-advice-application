@@ -72,13 +72,13 @@ References: `272-RESEARCH.md` (F1–F13, D1–D9, Q-SCOPE, O-1–O-4, A1–A8, P
 
 - [ ] ★ **Opt-in `MOCK_OIDC_REDIRECT_URIS`**, set only by the host-mode run; default runs unchanged (D-11).
 - [ ] **Always on** (the mock registers `http://localhost:<port>/api/oidc/callback` in every run, plus the central URI in host mode).
-  - Change: 272-04 Task 1 makes the check unconditional and the wrapper (272-05) sets the list in every run; the close then also runs `bank-auth` in case its direct token calls post another `redirect_uri`. Not stop.
+  - Change: 272-04 Task 1 makes the check unconditional and the wrapper (272-05) sets the list in every run; `bank-auth`, already in the close (Q18 ★), then also guards its direct token calls. Not stop.
 
 ### Q7. Comparing the id_token's nonce (research D6)
 
 - [ ] ★ **Not in this phase**; a recorded follow-up with PKCE (D-10).
 - [ ] **Here**, as one more plan.
-  - Change: a new plan after 272-03: the callback compares `claims.nonce` with the `oidc_nonce` cookie (`invalid_token` when it differs); the mock echoes the JAR's nonce; unit cases and a planted control; the close runs `bank-auth` too. Not stop.
+  - Change: a new plan after 272-03: the callback compares `claims.nonce` with the `oidc_nonce` cookie (`invalid_token` when it differs); the mock echoes the JAR's nonce; unit cases and a planted control; `bank-auth` is already in the close (Q18 ★). Not stop.
 
 ### Q8. How local tenant hosts are made (research O-2)
 
@@ -144,9 +144,11 @@ Today a recovery asked on `https://admin.<zone>/admin/forgot-password` names no 
 
 ### Q18. The closing runs (272-16)
 
-- [ ] ★ **Scoped runs on the tip**: `scratch-central-bank-id`, `scratch-central-recovery`, `contestant-identity-provider`, `contestant-identity-provider-matrix`, `edge-host-mode`, `admin-account-flows`, `contestant-password-recovery`; `bank-auth` not run (`identity-callback` unchanged); no full run (Phase 274) (D-22).
-- [ ] **Also every project 270-04 named for `account-access`** (`invitation-contract`, `invitation-landing`, `contestant-email-registration`, `contestant-code-registration`, `candidate-mail`).
-  - Change: 272-16 Task 2 adds five runs. Not stop.
+- [ ] ★ **Nine scoped runs on the tip**, cheapest first: `edge-host-mode`, `contestant-password-recovery`, `scratch-central-recovery`, `scratch-central-bank-id`, `invitation-landing`, `bank-auth`, `invitation-contract`, `admin-account-flows`, `contestant-identity-provider-matrix` (its closure contains `contestant-identity-provider`); no full run (Phase 274, noted on ROADMAP SC4 by 272-16) (D-22). `bank-auth` runs because it imports the changed mock issuer and SC4 names it; the invitation projects because they drive the changed `account-access` and `mailedLink.ts` outside the identity-provider chain.
+- [ ] **Also a separate `contestant-identity-provider` run** (1040 tests, a second near-full-length run that repeats what run 9 already contains).
+  - Change: 272-16 Task 2 adds the run before the matrix run. Not stop.
+- [ ] **Also `contestant-email-registration`, `contestant-code-registration` and `candidate-mail` as their own runs** (already inside run 9's chain).
+  - Change: 272-16 Task 2 adds three runs. Not stop.
 
 ### Q19. A third subdomain's proof on hosted staging (SC3)
 

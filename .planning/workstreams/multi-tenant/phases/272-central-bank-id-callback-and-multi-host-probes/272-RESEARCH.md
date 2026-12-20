@@ -501,12 +501,16 @@ Everything else (D2–D7, D9, D6) is reversible.
 | A7 | Idura accepts a `state` of about 250–300 characters inside the JAR | D2 | Shorten the claims (flow id only, origin as host label) | a staging bank-ID run |
 | A8 | RFC 9700 guidance as summarised | State of the Art | None for the design | — (source unreachable here) |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 - **O-1 Host-mode E2E harness ownership (272 vs 273).** Both need a frontend dev server in `host` mode; 273 owns the preflight. Recommendation: one opt-in wrapper flag, built by whichever phase executes first, with 272's scratch spec depending on the pre-created tenant mapping (A4). If 273 is planned in parallel, its harness plan runs before 272's E2E plan.
+  - RESOLVED: 272 builds the harness (operator answer O-1, 2026-12-20; `272-CONTEXT.md` locked O-1 and D-12; 272-05, 272-06).
 - **O-2 Local tenant hosts.** Custom verified hosts through the 270 definer helper (installed under the new flag too), or a run-local `tenant_zone = 'localhost'` so `create_project` can be used for SC3's third project (more realistic, but it writes `private.deployment_settings` for the run and must be restored in teardown). ★ The run-local zone, restored in the wrapper's teardown.
+  - RESOLVED: the run-local `tenant_zone = 'localhost'` (`272-OPERATOR-ROUND.md` Q8 ★; `272-CONTEXT.md` D-12; 272-05).
 - **O-3 Nonce (D6).** In or out.
+  - RESOLVED: out of this phase, a recorded follow-up with PKCE (`272-OPERATOR-ROUND.md` Q7 ★; `272-CONTEXT.md` D-10).
 - **O-4 Smoke host list source** for `deploy.yml` (the deployment entry or the job env).
+  - RESOLVED: the deployment map's optional `smoke_hosts` field, read by `resolve-deployment.sh` (`272-OPERATOR-ROUND.md` Q11 ★; 272-12).
 
 ## Sources
 

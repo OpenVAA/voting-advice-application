@@ -372,7 +372,7 @@ Plans:
 - [ ] 272-13-PLAN.md — `probe-hosted.mjs --host`
 - [ ] 272-14-PLAN.md — the multi-project load check (repeated journeys and bases, per-host figures, local dry run)
 - [ ] 272-15-PLAN.md — guides, test and infra READMEs, the database skill; the CLAUDE.md proposal handed back
-- [ ] 272-16-PLAN.md — close: gates, `yarn db:reset`, seven scoped runs (no full run, operator E2E policy 2026-12-18), records
+- [ ] 272-16-PLAN.md — close: gates, `yarn db:reset`, nine scoped runs incl. `bank-auth` (no full run, operator E2E policy 2026-12-18), records
 
 ### Phase 273: Two-Project Isolation Proof
 **Goal**: It is proven, not assumed, that one process serving two projects at once never shows one project's anything to the other.
