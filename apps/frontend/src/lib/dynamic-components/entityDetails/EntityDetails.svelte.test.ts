@@ -5,9 +5,12 @@
  *
  * The third group pins how a ranking question reads: on the opinions tab, through the opinion question input like every other question, the Contestant App's preview shows the candidate's own ranking, and the voter app the candidate's ranking beside the voter's as a table, or the one ranking there is, headed by whose it is, under the notice naming the missing side; on the info tab a ranking is an ordered list in a vertical info item.
  *
- * The component is mounted for real, with the real card, tab bar and tab contents below it, against a fake app and voter context and a data root that holds one organization and one candidate with no answers, one candidate who answers an info and two opinion questions, and one nominated candidate who answers one opinion question. An entity shown without a nomination lists only the questions it has answered, so the candidate who has not ranked is shown through its nomination. A message is its key.
+ * The fourth group pins the voter's weights on the opinions tab: in the voter app with weights on, a question the voter has given a non-default weight shows that weight, labelled and explained, under its heading; nothing shows with weights off or in the Contestant App's preview.
+ *
+ * The component is mounted for real, with the real card, tab bar and tab contents below it, against a fake app and voter context and a data root that holds one organization and one candidate with no answers, one candidate who answers an info and two opinion questions, and one nominated candidate who answers one opinion question. An entity shown without a nomination lists only the questions it has answered, so the candidate who has not ranked is shown through its nomination. A message is its key, except the weight messages, which fill in their weight.
  */
 
+import { getQuestionWeightOptions } from '@openvaa/app-shared';
 import { DataRoot, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -22,7 +25,10 @@ const fake = vi.hoisted(() => ({
   /** The app the component is rendered in: the Contestant App's preview, or the voter app with `voterAnswers`. */
   appType: 'contestant' as 'contestant' | 'voter',
   /** The voter's answers, by question id, that the faked voter context answers with in the voter app. */
-  voterAnswers: {} as Record<string, { value: unknown }>
+  voterAnswers: {} as Record<string, { value: unknown }>,
+  /** The voter's non-default question weights, by question id, and whether weights are on, for the faked voter context. */
+  voterWeights: {} as Record<string, number>,
+  weightsEnabled: false
 }));
 
 const dataRoot = new DataRoot();
@@ -130,14 +136,37 @@ vi.mock('#lib/contexts/app/index.ts', () => ({
 
 vi.mock('#lib/contexts/voter/index.ts', () => ({
   getVoterContext: () =>
-    fake.appType === 'voter' ? { answers: { answers: fake.voterAnswers }, matches: undefined } : undefined
+    fake.appType === 'voter'
+      ? {
+          answers: { answers: fake.voterAnswers },
+          matches: undefined,
+          questionWeights: {
+            get enabled() {
+              return fake.weightsEnabled;
+            },
+            get options() {
+              return fake.weightsEnabled ? getQuestionWeightOptions('half-normal-double') : [];
+            },
+            getWeight: (id: string) => (fake.weightsEnabled ? (fake.voterWeights[id] ?? 1) : 1)
+          }
+        }
+      : undefined
+}));
+
+/** The weight messages, with their `weight` parameter filled in; every other message is its key. */
+const { WEIGHT_MESSAGES } = vi.hoisted(() => ({
+  WEIGHT_MESSAGES: {
+    'questions.weights.label': (weight: string) => `${weight}×`,
+    'questions.weights.yourWeight': (weight: string) => `Your importance: ${weight}`,
+    'questions.weights.description': (weight: string) => `Weight ${weight}`
+  } as Record<string, (weight: string) => string>
 }));
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
   getComponentContext: () => ({
     locale: 'en',
     locales: ['en'],
-    t: (key: string) => key,
+    t: (key: string, params?: { weight?: string }) => WEIGHT_MESSAGES[key]?.(params?.weight ?? '') ?? key,
     translate: (value: unknown) => (typeof value === 'string' ? value : ''),
     darkMode: false
   })
@@ -167,6 +196,8 @@ afterEach(() => {
   fake.contents = {};
   fake.appType = 'contestant';
   fake.voterAnswers = {};
+  fake.voterWeights = {};
+  fake.weightsEnabled = false;
 });
 
 /** Mount the details of an entity of the data root under a setting, and return the element they were mounted into. */
@@ -416,6 +447,64 @@ describe('EntityDetails with ranking questions', () => {
       appType: 'voter',
       voterAnswers: { 'question-ranking': { value: ['a', 'b', 'c'] }, 'question-likert': { value: 'no' } }
     });
+    await expectNoAxeViolations(target.querySelector('[data-testid="voter-entity-detail-opinions"]')!);
+  });
+});
+
+describe('EntityDetails with question weights', () => {
+  /** Mount the ranked candidate's opinions tab in one app, with weights on or off and the voter's weights. */
+  function renderOpinions({
+    appType,
+    weightsEnabled,
+    voterWeights = {}
+  }: {
+    appType: 'contestant' | 'voter';
+    weightsEnabled: boolean;
+    voterWeights?: Record<string, number>;
+  }): HTMLElement {
+    fake.contents = { candidate: ['opinions'] };
+    fake.appType = appType;
+    fake.weightsEnabled = weightsEnabled;
+    fake.voterWeights = voterWeights;
+    fake.voterAnswers = { 'question-likert': { value: 'no' } };
+    const target = document.createElement('div');
+    document.body.appendChild(target);
+    teardown.push(() => target.remove());
+    const component = mount(EntityDetails, {
+      target,
+      props: { entity: dataRoot.getEntity('candidate', 'candidate-ranked') } as never
+    });
+    flushSync();
+    teardown.push(() => unmount(component));
+    return target;
+  }
+
+  const WEIGHT = '[data-testid="entity-opinion-weight"]';
+
+  it("shows the voter's non-default weight under that question's heading only", () => {
+    const target = renderOpinions({ appType: 'voter', weightsEnabled: true, voterWeights: { 'question-likert': 2 } });
+    const lines = target.querySelectorAll<HTMLElement>(WEIGHT);
+    expect(lines).toHaveLength(1);
+    const block = lines[0].closest('[data-testid="entity-opinion-question"]')!;
+    expect(block.querySelector('h3')?.textContent?.trim()).toBe('Agree?');
+    expect(lines[0].textContent).toContain('2×');
+    const described = lines[0].querySelector<HTMLElement>('[aria-describedby]')!;
+    const description = document.getElementById(described.getAttribute('aria-describedby')!);
+    expect(description?.textContent?.trim()).toBe('Weight 2');
+  });
+
+  it('shows no weight line while weights are off', () => {
+    const target = renderOpinions({ appType: 'voter', weightsEnabled: false, voterWeights: { 'question-likert': 2 } });
+    expect(target.querySelector(WEIGHT)).toBeNull();
+  });
+
+  it("shows no weight line in the Contestant App's preview", () => {
+    const target = renderOpinions({ appType: 'contestant', weightsEnabled: true });
+    expect(target.querySelector(WEIGHT)).toBeNull();
+  });
+
+  it('has no WCAG 2.1 A or AA violation on the opinions tab with a weight line', async () => {
+    const target = renderOpinions({ appType: 'voter', weightsEnabled: true, voterWeights: { 'question-likert': 2 } });
     await expectNoAxeViolations(target.querySelector('[data-testid="voter-entity-detail-opinions"]')!);
   });
 });
