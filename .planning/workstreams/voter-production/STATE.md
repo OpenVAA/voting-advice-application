@@ -4,8 +4,8 @@ milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
 current_plan: 10
 status: ready_to_plan
-stopped_at: Phase 225 complete (225-VERIFICATION human_needed 5/5: screen-reader pass of both radiogroups, visual check of the Importance control and entity-page weight); next Phase 226
-last_updated: "2026-12-20T18:30:00Z"
+stopped_at: Phase 226 plans 01-08 complete (226-08 phase close pushed); next 226 verification
+last_updated: "2026-12-20T23:40:00Z"
 last_activity: 2026-12-20
 progress:
   total_phases: 13
@@ -22,11 +22,11 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 225 complete; next Phase 226
+**Current focus:** Phase 226 executed (8/8 plans); verification next
 
 ## Current Position
 
-Phase: 226 (Live Top Results) — EXECUTING (Kalle accepted A1-A5 2026-12-20 and asked for autonomous work overnight). Research, UI-SPEC, PATTERNS, VALIDATION, 8 plans in 5 waves (plan check: 1 blocker + 9 warnings fixed, 1e046c14c). Wave 1 done: 226-01 resultsPreview setting/resolver/schema (973c3aa03, 7c17894d2); 226-02 lazy matchState cells, imputation cache, getMatches/getMatchAnswerCount, keys-only currentResultsEntityType (08803487b, 647b01550; 72 equality cases; frontend vitest 14202 green); 226-03 openEntityDrawer options and the six preview messages in 7 catalogues (b662c4f06, f8d56e492). Env note: node_modules was stale after the branch reset (marked missing); yarn install fixed svelte-check.
+Phase: 226 (Live Top Results) — EXECUTED, verification pending (Kalle accepted A1-A5 2026-12-20 and asked for autonomous work overnight). Plan: 8 of 8 done. 226-01: resultsPreview setting/resolver/schema (973c3aa03, 7c17894d2). 226-02: lazy matchState cells, imputation cache, getMatches/getMatchAnswerCount, keys-only currentResultsEntityType (08803487b, 647b01550). 226-03: openEntityDrawer options and the six preview messages in 7 catalogues (b662c4f06, f8d56e492). 226-04: voter context resultsPreview/resultsPreviewOpen (session key voterContext-resultsPreviewOpen, start over clears it), ResultsPreview component (c9193095e, bac606a8d). 226-05: the strip in the question layout's note, unrouted preview drawer closed in beforeNavigate (52772ce64). 226-06: docs, component pages, context-reactivity reference. 226-07: hygiene, checklist, all local gates green; LIVE-02 after split 1.45 ms per answer on e2e/base, 0 match calls without the preview, no read deferral. 226-08: phase close; throwaway (11 tests) red in 226-throwaway-red-2 with the note wiring disabled (226-throwaway-red was void as evidence: local DB at migration 00028, fixed by yarn db:reset), green in 226-throwaway 595/595 (perm-org-matching 14 = 3 + 11, every other project at 224-close counts) and parked under phases/226-live-top-results/throwaway/ (a9ac1db09); 226-close-voter-results-redraw 7/7, -cold-entry-dataroot 7/7, -a11y-smoke 28/28, -voter-journey-mobile 3/3, -voter-alliance 3/3, -performance 3/3, -voter-nominations 3/3, -analytics-default-standalone-2 28/28, -analytics-consent-free 7/7, delta 0; fix 24829dd64 adds VoterContext-questionWeights and voterContext-resultsPreviewOpen to the E2E device-state allowlist (missing since 225 for the weights). For Kalle: the auto-open latch at question change (deviation from D-04's letter), native review of fr/lb/et/da copy, screen-reader and reduced-motion manual checks. LIVE-01..04 evidenced; next: 226 verification.
 Last activity: 2026-12-20
 
 Phase: 225 (Question Weights) — COMPLETE (225-VERIFICATION human_needed 5/5)

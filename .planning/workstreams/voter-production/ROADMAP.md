@@ -412,22 +412,22 @@ Cross-cutting constraints:
 Plans:
 
 **Wave 1**
-- [ ] 226-01-PLAN.md — `questions.resultsPreview` setting: vocabulary, `resolveResultsPreview`, shipped default (off), strict stored member with rejection tests
-- [ ] 226-02-PLAN.md — `matchState` split into lazy per-cell deriveds with cached imputation (equality, spy and tracking tests); voter context `getMatches`, `getMatchAnswerCount`, keys-only `currentResultsEntityType`
-- [ ] 226-03-PLAN.md — `openEntityDrawer` options (`testId`, `excludeTabs`); the preview copy in seven catalogues
+- [x] 226-01-PLAN.md — `questions.resultsPreview` setting: vocabulary, `resolveResultsPreview`, shipped default (off), strict stored member with rejection tests
+- [x] 226-02-PLAN.md — `matchState` split into lazy per-cell deriveds with cached imputation (equality, spy and tracking tests); voter context `getMatches`, `getMatchAnswerCount`, keys-only `currentResultsEntityType`
+- [x] 226-03-PLAN.md — `openEntityDrawer` options (`testId`, `excludeTabs`); the preview copy in seven catalogues
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 226-04-PLAN.md — voter context `resultsPreview` / `resultsPreviewOpen` (start over clears it); `ResultsPreview` component with mount and axe tests
+- [x] 226-04-PLAN.md — voter context `resultsPreview` / `resultsPreviewOpen` (start over clears it); `ResultsPreview` component with mount and axe tests
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 226-05-PLAN.md — the strip in the question layout's `note` snippet, unrouted preview drawer closed in `beforeNavigate`
-- [ ] 226-06-PLAN.md — publishers' (neutrality note) and developers' docs, feature pages corrected, component pages regenerated, context-reactivity reference
+- [x] 226-05-PLAN.md — the strip in the question layout's `note` snippet, unrouted preview drawer closed in `beforeNavigate`
+- [x] 226-06-PLAN.md — publishers' (neutrality note) and developers' docs, feature pages corrected, component pages regenerated, context-reactivity reference
 
 **Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 226-07-PLAN.md — hygiene, checklist and local gates; the LIVE-02 measurement after the split
+- [x] 226-07-PLAN.md — hygiene, checklist and local gates; the LIVE-02 measurement after the split
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 226-08-PLAN.md — throwaway on `perm-org-matching` (red, green, parked); targeted `voter-results-redraw`, `cold-entry-dataroot`, `a11y-smoke`, `voter-journey-mobile`, `voter-alliance`, `performance`, `voter-nominations`, `analytics-default-standalone`; verification inputs, commit, push
+- [x] 226-08-PLAN.md — throwaway on `perm-org-matching` (red, green, parked); targeted `voter-results-redraw`, `cold-entry-dataroot`, `a11y-smoke`, `voter-journey-mobile`, `voter-alliance`, `performance`, `voter-nominations`, `analytics-default-standalone`; verification inputs, commit, push
 
 ### Phase 227: Small Ports and Settings
 **Goal**: The remaining field-proven DUF and Luxembourg behaviours are per-project settings any deployment can turn on
@@ -478,7 +478,7 @@ Plans:
 | 223. Front Pages and Sharing | v2.20 | 15/15 | Complete | 2026-12-18 |
 | 224. Content Pages | v2.20 | 10/10 | Complete | 2026-12-19 |
 | 225. Question Weights | v2.20 | 10/10 | Complete | 2026-12-20 |
-| 226. Live Top Results | v2.20 | 0/TBD | Not started | - |
+| 226. Live Top Results | v2.20 | 8/8 | Executed, verification pending | - |
 | 227. Small Ports and Settings | v2.20 | 0/TBD | Not started | - |
 | 228. Analytics and Research Hooks | v2.20 | 0/TBD | Not started | - |
 | 229. Milestone Close | v2.20 | 0/TBD | Not started | - |
