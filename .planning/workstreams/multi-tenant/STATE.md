@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Completed 271-12 (Phase 271 complete); next: phase verification of 271"
+stopped_at: "Phase 271 verified human_needed; awaiting operator approval of 271-HUMAN-UAT.md, then Phase 272/273"
 last_updated: "2026-12-20T19:30:00.000Z"
 last_activity: 2026-12-20
 progress:
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`
 
 Phase: 271 (Downstream Contract and Seams) — COMPLETE
 Plan: 12 of 12 complete (`271-12-SUMMARY.md`, the phase close). 271-11's CLAUDE.md text applied by the orchestrator (`aee7de343`). Two test defects found by the close's gates, fixed at the root: `96ef43754` (the Edge Function pins read under a setup timeout) and `a88ddaa02` (`scripts/turbo.json` orders `@openvaa/repo-gates` `test:unit` after the package builds the contract guard type-checks against). Phase start re-derived after the rebase: `b0588d202`. Gates green on `a88ddaa02` (build, unit 27/27 forced, lint with the contract guard, format, three typechecks, docs build); the fixture build recorded; `--list --grep-invert @probe` 1199, every project equal to `E2E-EXPECTED.json` (unchanged). No migration, no full run.
-Status: Phase 271 complete. SEAM-01..03 complete. Last full run is still `tests/e2e-runs/270.1-full-4`, 1199/1199. Scoped closing runs, each exit 0, not void, titles equal to `--list` on the tip: `271-close-downstream-2` 11/11 (`instance=fixture`), `271-close-admin-a11y-2` 24/24, `271-close-admin-account-flows-2` 27/27, `271-close-consent-free-2` 7/7. The first batch (`271-close-downstream`, `271-close-admin-a11y`, a stopped `271-close-admin-account-flows`) ran on a stale local database (migrations to `00041`) and is not evidence. Hand-overs and the consolidated pending operator review are in `271-12-SUMMARY.md`. Next: phase verification.
+Status: Phase 271 complete and verified human_needed (`271-VERIFICATION.md` 6/6, no gaps; three operator items in `271-HUMAN-UAT.md`). SEAM-01..03 complete. Last full run is still `tests/e2e-runs/270.1-full-4`, 1199/1199. Scoped closing runs, each exit 0, not void, titles equal to `--list` on the tip: `271-close-downstream-2` 11/11 (`instance=fixture`), `271-close-admin-a11y-2` 24/24, `271-close-admin-account-flows-2` 27/27, `271-close-consent-free-2` 7/7. The first batch (`271-close-downstream`, `271-close-admin-a11y`, a stopped `271-close-admin-account-flows`) ran on a stale local database (migrations to `00041`) and is not evidence. Hand-overs and the consolidated pending operator review are in `271-12-SUMMARY.md`. Next: phase verification.
 
 Previous phase:
 Phase: 270.1 (Support Tickets) — COMPLETE
