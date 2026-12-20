@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: 225-02 done (app-shared question weights and auto-advance settings); next 225-03
-last_updated: "2026-12-20T11:25:00.000Z"
+stopped_at: 225-03 done (weight events in the analytics vocabulary); next 225-04
+last_updated: "2026-12-20T11:55:00.000Z"
 last_activity: 2026-12-20
 progress:
   total_phases: 13
   completed_phases: 9
   total_plans: 98
-  completed_plans: 90
-  percent: 92
+  completed_plans: 91
+  percent: 93
 ---
 
 # Project State
@@ -22,12 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 225 (Question Weights) executing; 2 of 10 plans done, next 225-03
+**Current focus:** Phase 225 (Question Weights) executing; 3 of 10 plans done, next 225-04
 
 ## Current Position
 
 Phase: 225 (Question Weights) — EXECUTING (10 plans in 5 waves; requirements WEIGHT-01..07; decisions D-01..D-10 plus planning assumptions A1-A11 in 225-CONTEXT.md; no checkpoint)
-Plan: 2 of 10 done. 225-01: @openvaa/matching weights category submatches with golden test. 225-02: app-shared QUESTION_WEIGHT_PRESETS (half-normal-double, normal-double), strict QuestionWeightsSettingSchema, getQuestionWeightOptions, resolveAutoAdvance, matching.questionWeights (shipped 'none', stored value caught) and questions.autoAdvance. Wave 1 next: 03 weight events, 04 QuestionChoices radiogroup; wave 2: 05, 06; wave 3: 07, 08; wave 4: 09; wave 5: 10.
+Plan: 3 of 10 done. 225-01: matching weights category submatches. 225-02: app-shared weights setting, presets, schema, resolveAutoAdvance, questions.autoAdvance. 225-03: answer_setWeight / answer_resetWeight events (strict, sensitive), fixtures, docs rows, posthog-read.sh list. Wave 1 next: 04 QuestionChoices radiogroup and select/confirm split; wave 2: 05, 06; wave 3: 07, 08; wave 4: 09; wave 5: 10.
 Last activity: 2026-12-20
 
 Phase: 224 (Content Pages) — COMPLETE (224-VERIFICATION human_needed 5/5)
@@ -59,7 +59,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 225-03; Phases 219-224 complete, 2 of 10 plans of 225 done
+**Current Plan:** 225-04; Phases 219-224 complete, 3 of 10 plans of 225 done
 
 ## Performance Metrics
 
@@ -208,4 +208,5 @@ The 2026-12-17 restack replayed the branch with `git rebase --onto`; the ranking
 **2026-12-19 (224-10):** 224-10 done, phase 224 executed: gates green after two test-only fixes; four targeted runs green at 223-full counts; six-test throwaway green once (224-throwaway-5) and parked for Phase 229; flag list and note for Kalle in 224-10-SUMMARY.md; no full suite, no CI evidence (standing rule).
 **2026-12-20 (225-01):** 225-01 done: category submatches weighted in @openvaa/matching with golden and category tests; matching 72 tests, lint chain and test:unit green; no E2E run, delta 0.
 **2026-12-20 (225-02):** 225-02 done: question weight presets, schema, option resolution and auto-advance rule; matching.questionWeights and questions.autoAdvance settings; app-shared 738 tests, frontend check, lint chain and test:unit green; no E2E run, delta 0.
-**Resume File:** .planning/workstreams/voter-production/phases/225-question-weights/225-03-PLAN.md
+**2026-12-20 (225-03):** 225-03 done: answer_setWeight and answer_resetWeight in the event vocabulary, sensitive; docs rows; posthog-read.sh sensitive list (test:unit:infra caught it); lint chain and test:unit green; no E2E run, delta 0.
+**Resume File:** .planning/workstreams/voter-production/phases/225-question-weights/225-04-PLAN.md
