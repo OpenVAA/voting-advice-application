@@ -2,6 +2,7 @@ import { untrack } from 'svelte';
 import { drawerHost } from '#lib/components/modal/drawerHost/index.ts';
 import { unwrapEntity } from '#lib/utils/entities.ts';
 import EntityDetails from './EntityDetails.svelte';
+import type { EntityDetailsProps } from './EntityDetails.type';
 
 /**
  * Opens `EntityDetails` for the entity `getEntity` returns in the app's `DrawerHost` while it returns one, and closes it when it returns `undefined` or when the calling component is destroyed.
@@ -12,8 +13,15 @@ import EntityDetails from './EntityDetails.svelte';
  *
  * @param getEntity - Returns the possibly ranked entity to show, or `undefined` while the drawer should be closed.
  * @param onClose - Called when the user dismisses the drawer (close button, backdrop, Escape). A routed caller navigates back here, which makes `getEntity` return `undefined` and closes the drawer.
+ * @param options - Optional drawer settings.
+ * @param options.testId - The drawer's test id. An unrouted caller passes its own, so specs can tell its drawer from the results drawer. @default 'voter-results-drawer'
+ * @param options.excludeTabs - Tabs `EntityDetails` leaves out, e.g. `['children']` where the child cards' links would leave the current flow.
  */
-export function openEntityDrawer(getEntity: () => MaybeWrappedEntityVariant | undefined, onClose: () => void): void {
+export function openEntityDrawer(
+  getEntity: () => MaybeWrappedEntityVariant | undefined,
+  onClose: () => void,
+  options: { testId?: string; excludeTabs?: EntityDetailsProps['excludeTabs'] } = {}
+): void {
   let latched = $state.raw<MaybeWrappedEntityVariant | undefined>();
   $effect.pre(() => {
     const entity = getEntity();
@@ -35,10 +43,14 @@ export function openEntityDrawer(getEntity: () => MaybeWrappedEntityVariant | un
         key,
         title: () => unwrapEntity(shownEntity()).entity.name,
         component: EntityDetails,
-        props: () => ({ entity: shownEntity(), class: 'min-h-full' }),
+        props: () => ({
+          entity: shownEntity(),
+          class: 'min-h-full',
+          ...(options.excludeTabs ? { excludeTabs: options.excludeTabs } : {})
+        }),
         onDismiss: onClose,
-        // The results specs locate the drawer by this id.
-        testId: 'voter-results-drawer'
+        // The results specs locate the drawer by the default id.
+        testId: options.testId ?? 'voter-results-drawer'
       })
     );
     return () => drawerHost.close(key);
