@@ -1,0 +1,29 @@
+# Phase 225: Question Weights - Pattern Map
+
+Each new or changed file with its closest analog in the tree. Executors read the analog before writing.
+
+| New / changed file | Role | Analog (read first) | What to copy |
+|--------------------|------|---------------------|--------------|
+| `packages/matching/src/space/createSubspace.ts` | weighted subspace | `packages/matching/src/space/matchingSpace.ts` `fromQuestions` | `questionWeights?.[q.id] ?? 1` default; TSDoc style |
+| `packages/matching/tests/algorithms.test.ts` (extend) | golden + category tests | its own `describe('submatches')` and `test('question weights')` | fixtures from `tests/utils.ts`, `MatchingAlgorithm` construction |
+| `packages/app-shared/src/settings/questionWeights.ts` (new) | presets, option resolution, auto-advance rule | `packages/app-shared/src/settings/dynamicSettings.type.ts` `ORGANIZATION_MATCHING_METHODS` (const tuple + derived type) and `settings/videoSettings.ts` (a small settings helper module with its own test) | `as const` vocabulary, TSDoc on every export, barrel export |
+| `packages/app-shared/src/data/schemas/storedSettings.schema.ts` (extend) | strict member, caught | the `contestantApp.questions` member (`.optional().catch(undefined)`) and `matching.organizationMatching` (`z.enum(TUPLE)`) | placement, doc comment naming the exception |
+| `packages/app-shared/src/data/schemas/storedSettings.schema.test.ts` (extend) | rejection tests | `describe('StoredSettingsSchema — the members with a closed set of values')` | `safeParse` + issue path assertions |
+| `apps/frontend/src/lib/analytics/events.schema.ts` (extend) | two strict members | `answer_delete` member and `SENSITIVE_EVENTS` | `z.strictObject({ name: z.literal(...), ...COMMON, attributes })` |
+| `apps/frontend/src/lib/analytics/events.fixtures.ts`, `events.schema.test.ts` (extend) | samples + rejection rows | the `answer_delete` entries | one valid sample; over-long id, wrong type, extra key rows |
+| `apps/docs/.../developers-guide/configuration/analytics/+page.md` (extend) | event table rows | the `answer_delete` row | column order, "No; sensitive" wording |
+| `apps/frontend/src/lib/contexts/voter/questionWeightState.svelte.ts` (new) | persisted voter state | `contexts/voter/answerState.svelte.ts` | class with `#store = localStorageState(...)`, arrow-field methods, `#track`, `log.debug`, factory function |
+| `apps/frontend/src/lib/contexts/voter/questionWeightState.svelte.test.ts` (new) | state tests | `contexts/voter/answerState.svelte.test.ts` | localStorage setup/teardown, `$effect.root` harness, tracking spy |
+| `apps/frontend/src/lib/contexts/voter/matchState.svelte.ts` (extend) | pass weights | its own `options: { questionGroups }` call and thunk deps | thunk dep `questionWeights: () => Record<Id, number>` |
+| `apps/frontend/src/lib/contexts/voter/voterContext.svelte.ts` / `.type.ts` (extend) | surface | `#answers` producer, `answers` getter, `#minAnswers` derived | producer declared with thunks, prototype getter, type doc with the destructuring note |
+| `apps/frontend/src/lib/components/questions/QuestionChoices.svelte` (change) | keyboard + radiogroup | `components/input/RadioGroup.svelte` + `radioGroupKeys.ts` (`handleRadioGroupKeydown`), `components/video/VideoSettings.svelte` (fieldset `onkeydown` with the svelte-warning acceptance comment) | key handling, the accepted-warning comment format |
+| `apps/frontend/src/lib/components/questions/QuestionChoices.svelte.test.ts` (extend) | keyboard tests | `components/input/RadioGroup.svelte.test.ts` | dispatching `KeyboardEvent`s on radios, `flushSync` |
+| `apps/frontend/src/lib/components/questions/QuestionWeightInput.svelte` + `.type.ts` (new) | segmented radiogroup + tooltip | `components/video/VideoSettings.svelte` (native radios in a fieldset with legend), `components/term/Term.svelte` (tooltip described by `aria-describedby`, 1.4.13 handling) | `$props()` from a co-located `.type.ts`, `concatClass`, docblock with Properties / Accessibility / Usage |
+| `apps/frontend/src/lib/components/questions/QuestionWeightInput.svelte.test.ts` (new) | mount + axe | `components/input/StepSlider.svelte.test.ts` | `mount`, `flushSync`, `expectNoAxeViolations` |
+| `apps/frontend/src/lib/utils/questionWeights.ts` + test (new) | label / description formatting | `lib/utils/` small pure helpers with a sibling `.test.ts` (e.g. `utils/components.ts`) | pure functions, TSDoc |
+| `apps/frontend/messages/{da,en,et,fi,fr,lb,sv}/questions.json`, `dynamic.json` (extend) | catalogues | existing `questions.*` / `dynamic.intro.list.*` keys | nesting, ICU-free `{param}` placeholders |
+| `apps/frontend/src/routes/(voters)/(located)/questions/+layout.svelte` (change) | flow | its own `handleAnswer`, `handleDelete`, `primaryActions` snippet | layout-owned `$state`, the `{#key}` comment style |
+| `apps/frontend/src/lib/dynamic-components/introSteps/IntroSteps.svelte` + test (extend) | intro step | its own `<li>` list and test cases | `ctx.appSettings` read through the context |
+| `apps/frontend/src/lib/dynamic-components/entityDetails/EntityDetails.svelte`, `EntityOpinions.svelte` + `.type.ts` (extend) | entity weight | `answers` prop path (`EntityDetails` lines 58-64 → `EntityOpinions` prop) | optional prop, voter-app-only branch |
+| `apps/frontend/src/lib/dynamic-components/entityDetails/EntityDetails.svelte.test.ts` (extend) | entity weight test | its own voter-context stubs | context stub shape |
+| Throwaway `225-question-weights.throwaway.spec.ts` (parked) | browser proof | `.planning/workstreams/voter-production/phases/224-content-pages/throwaway/224-content-pages.throwaway.spec.ts`, `tests/tests/specs/perm/perm-branding.spec.ts`, `tests/tests/fixtures/voter/voter-journey.fixture.ts` | `SupabaseAdminClient.updateAppSettings` write + `finally` restore, `testIds`, `buildRoute` |

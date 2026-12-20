@@ -53,6 +53,19 @@ Standing rule 2026-12-18: no full suite (that is Phase 229); new feature tests a
 ### Claude's Discretion
 Component names and boundaries, the tooltip mechanism (the shared DaisyUI tooltip pattern, hover and focus), event names, translation keys, fixture shape, whether the weight control reuses the answer-choice component styles.
 
+### Decisions after research (planner, 2026-12-20; defaults taken without an operator gate, none contradicts D-01..D-10)
+- **A1 Bad stored value parses as absent.** Inside `StoredSettingsSchema`, `matching.questionWeights` is wrapped `.optional().catch(undefined)` (the `contestantApp.questions` precedent), so a rejected value turns weights off and never drops `matching.minimumAnswers` / `organizationMatching` under partial preserve. The exported strict `QuestionWeightsSettingSchema` carries the D-05 rejection tests.
+- **A2 Extra preset `'normal-double'`** (weights 1, 2), Wahl-O-Mat style; one enum value and one test.
+- **A3 A custom list's weights are unique** (two options of one weight could not be told apart).
+- **A4 One number formatter** for the default label and the tooltip: `Intl.NumberFormat(locale, { maximumSignificantDigits: 3 })`. The default label is the message `questions.weights.label` (`{weight}×`) in each catalogue; a configured `label` is resolved at render with `translate`, so the data provider is unchanged.
+- **A5 Confirm is its own callback.** `QuestionChoices` and `OpinionQuestionInput` gain `onConfirm`, fired after a pointer selection (also on the already-saved choice) and on Enter/Space; arrow keys (via the shared `handleRadioGroupKeydown`) fire only `onChange`; the keyboard focus-out dispatch is removed. The voter layout advances only from `onConfirm` (auto-advance on, single-choice/boolean question). Clicking the already-chosen answer therefore advances when auto-advance is on (it did nothing before). The Contestant App passes no `onConfirm`; arrows there stage the answer per step.
+- **A6 Radiogroup role** only on the answer-mode, single-choice fieldset (`role="radiogroup"` + `aria-labelledby` its legend); display mode and the multi-choice checkboxes keep the plain group.
+- **A7 Only the explicit delete clears a weight** (the question's delete button). The layout's implicit deletes of an emptied or invalid multi-choice selection keep it, because a weight may precede the answer (D-04).
+- **A8 Event mapping.** `answer_setWeight` when the voter picks a non-default weight; `answer_resetWeight` when they pick the default, or an explicit delete removes a stored weight. Start over clears weights under the existing `answer_resetAll`, with no extra event. Both new events are in `SENSITIVE_EVENTS` (an issue's importance hints at a political leaning); Phase 228's review (ANLT-01) may reclassify.
+- **A9 Scope of the control and context surface.** The control shows on every opinion question type (all are matched). The voter context exposes `questionWeights` (the state) and `autoAdvance` (resolved by `resolveAutoAdvance` in app-shared) as reactive accessors.
+- **A10 No schema change.** Settings are JSONB, voters read only open projects' rows, `get_public_app_settings` is unchanged; no migration, pgTAP or `db:types`; no new Supabase-querying file.
+- **A11 Throwaway on `perm-branding`** (2 Likert-5 questions, one category, chain entry 2), run once through an uncommitted `specMatch` widening with `workers: 1`. Expected candidate score with the voter at Q1=3, Q2=5 (candidates at the median): 75 % unweighted, 67 % with Q2 at 2×, 83 % with Q2 at 0.5×; its one category submatch equals the overall score.
+
 </decisions>
 
 <canonical_refs>
