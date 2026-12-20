@@ -49,6 +49,33 @@ const SECRET_KEY = 'sb_secret_' + 'stubsecretvaluedonotprint';
 /** A value of the JWT's shape whose payload is not JSON, so its role cannot be read. */
 const UNREADABLE_JWT = `${Buffer.from('{"alg":"HS256"}').toString('base64url')}.bm90LWpzb24.c3R1Yi1zaWc`;
 
+/** The names of the checks that run once against the root's project, in registry order: every line a run without `--host` prints. */
+const PROJECT_CHECKS = [
+  'api.max-rows',
+  'auth.access-token-hook',
+  'auth.send-email-hook',
+  'auth.site-url',
+  'auth.redirects',
+  'auth.signup-closed',
+  'auth.email-confirm',
+  'auth.smtp',
+  'auth.oauth-server',
+  'auth.other-settings',
+  'api.schemas',
+  'functions.deployed',
+  'functions.verify-jwt',
+  'auth.public-settings',
+  'rows.read-whole',
+  'functions.served',
+  'functions.identity-callback-unverified',
+  'storage.buckets',
+  'storage.policies',
+  'db.hook-functions',
+  'db.anon-timeout',
+  'db.postgres-major',
+  'no-seed'
+];
+
 /** The nominations a conforming project serves to the whole read: more than the hosted default page of 1000. */
 const WHOLE_ROWS = 1510;
 
@@ -765,8 +792,8 @@ describe('api.max-rows', () => {
 });
 
 describe('the registry', () => {
-  it('runs in order, one result per check', () => {
-    expect(results(correctResponses(fixtureExpected)).map((r) => r.name)).toEqual(CHECKS.map((c) => c.name));
+  it('runs in order, one result per check that does not read a host', () => {
+    expect(results(correctResponses(fixtureExpected)).map((r) => r.name)).toEqual(PROJECT_CHECKS);
   });
 
   it('passes every check for the correct responses', () => {
@@ -1233,7 +1260,7 @@ describe('the catalog checks', () => {
 describe('the batched break', () => {
   it('fails every check but auth.smtp, each finding holding its own planted marker', () => {
     const responses = batchedBreak();
-    const allButSmtp = CHECKS.map((c) => c.name).filter((name) => name !== 'auth.smtp');
+    const allButSmtp = PROJECT_CHECKS.filter((name) => name !== 'auth.smtp');
     expect(failing(responses)).toEqual(allButSmtp);
     expect(BATCHED_BREAK.map((b) => b.check)).toEqual(allButSmtp);
     for (const { check, marker } of BATCHED_BREAK) expect(finding(responses, check), check).toContain(marker);
@@ -1259,6 +1286,8 @@ interface StubState {
   keysStatus: number;
   legacyStatus: number;
   legacyEnabled: unknown;
+  hostProjects: Record<string, string | null | number>;
+  hostRows: Record<string, Responses['public']['rows']>;
   requests: Array<string>;
   authorizations: Array<string | undefined>;
   log: Array<StubRequest>;
@@ -1272,6 +1301,8 @@ const stub: StubState = {
   keysStatus: 200,
   legacyStatus: 200,
   legacyEnabled: true,
+  hostProjects: {},
+  hostRows: {},
   requests: [],
   authorizations: [],
   log: []
@@ -1293,8 +1324,8 @@ function answerBody(kind: Answer['kind']): string {
   return JSON.stringify({ code: 'NOT_FOUND', message: 'Requested function was not found' });
 }
 
-/** The project's own API: the auth settings, the nominations read and the three functions. */
-function handlePublic(req: IncomingMessage, res: ServerResponse, path: string): void {
+/** The project's own API: the auth settings, the nominations reads, the host lookup and the three functions. */
+function handlePublic(req: IncomingMessage, res: ServerResponse, path: string, body: string): void {
   const served = stub.responses.public;
   function answer({ status, kind }: Answer): void {
     res.writeHead(status, { 'content-type': 'application/json' });
@@ -1305,8 +1336,26 @@ function handlePublic(req: IncomingMessage, res: ServerResponse, path: string): 
     res.end(JSON.stringify({ external: { email: true }, saml_enabled: false, ...served.settings }));
     return;
   }
-  if (req.method === 'GET' && path === `/rest/v1/nominations?select=id&project_id=eq.${FIXTURE_PROJECT_ID}`) {
-    const { status, contentRange, rows } = served.rows;
+  if (req.method === 'POST' && path === '/rest/v1/rpc/project_for_host') {
+    const answered = stub.hostProjects[String(JSON.parse(body || '{}').p_host)];
+    if (typeof answered === 'number') {
+      res.writeHead(answered, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ message: 'refused' }));
+      return;
+    }
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(answered ?? null));
+    return;
+  }
+  const nominations = /^\/rest\/v1\/nominations\?select=id&project_id=eq\.([0-9a-f-]+)$/.exec(path);
+  const servedRows =
+    nominations === null
+      ? undefined
+      : nominations[1] === FIXTURE_PROJECT_ID
+        ? served.rows
+        : stub.hostRows[nominations[1]];
+  if (req.method === 'GET' && servedRows !== undefined) {
+    const { status, contentRange, rows } = servedRows;
     const headers: Record<string, string> = { 'content-type': 'application/json' };
     // PostgREST gives the total only when the count is asked for.
     if (contentRange !== null)
@@ -1346,7 +1395,7 @@ function handle(req: IncomingMessage, res: ServerResponse): void {
       body
     });
     if ((req.url ?? '').startsWith(`${PROJECT_PREFIX}/`))
-      return handlePublic(req, res, (req.url ?? '').slice(PROJECT_PREFIX.length));
+      return handlePublic(req, res, (req.url ?? '').slice(PROJECT_PREFIX.length), body);
     handleManagement(req, res);
   });
 }
@@ -1565,6 +1614,8 @@ describe('probe-hosted.mjs', () => {
     stub.keysStatus = 200;
     stub.legacyStatus = 200;
     stub.legacyEnabled = true;
+    stub.hostProjects = {};
+    stub.hostRows = {};
     stub.requests = [];
     stub.authorizations = [];
     stub.log = [];
@@ -1799,7 +1850,7 @@ describe('probe-hosted.mjs', () => {
   it('exits 0 with one PASS line per check, in registry order, sending the bearer token', async () => {
     const run = await runProbe(['--root', fixtureRoot], withToken);
     expect(run.code).toBe(0);
-    expect(checkLines(run.stdout)).toEqual(CHECKS.map((c) => `PASS ${c.name}`));
+    expect(checkLines(run.stdout)).toEqual(PROJECT_CHECKS.map((name) => `PASS ${name}`));
     expect(stub.requests).toContain(`/v1/projects/${REF}/config/auth`);
     expect(stub.requests).toContain(`/v1/projects/${REF}/functions`);
     expect(
@@ -1903,7 +1954,7 @@ describe('probe-hosted.mjs', () => {
     const run = await runProbe(['--root', fixtureRoot], withToken);
     expect(run.code).toBe(1);
     const lines = checkLines(run.stdout);
-    expect(lines).toHaveLength(CHECKS.length);
+    expect(lines).toHaveLength(PROJECT_CHECKS.length);
     expect(lines.filter((l) => !l.startsWith('FAIL '))).toEqual(['PASS auth.smtp']);
     for (const { check, marker } of BATCHED_BREAK)
       expect(
@@ -2037,5 +2088,245 @@ describe('probe-hosted.mjs', () => {
       expect(run.stdout).toBe('');
     }
     expect(stub.authorizations).toEqual([]);
+  });
+
+  describe('--host', () => {
+    const T1 = 't1.vaa.example.org';
+    const T2 = 't2.vaa.example.org';
+    const T1_PROJECT = '6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b';
+    const T1_PROJECT_HEX = T1_PROJECT.replaceAll('-', '');
+    function hostArgs(): Array<string> {
+      return ['--root', fixtureRoot, '--host', T1, '--host', T2];
+    }
+
+    function rpcRequests(): Array<StubRequest> {
+      return stub.log.filter((r) => r.url === `${PROJECT_PREFIX}/rest/v1/rpc/project_for_host`);
+    }
+
+    function expectNoProjectId(run: Run): void {
+      for (const id of [T1_PROJECT, T1_PROJECT_HEX]) {
+        expect(run.stdout).not.toContain(id);
+        expect(run.stderr).not.toContain(id);
+      }
+    }
+
+    beforeEach(() => {
+      stub.hostProjects = { [T1]: T1_PROJECT, [T2]: T1_PROJECT };
+      stub.hostRows = {
+        [T1_PROJECT]: { status: 200, contentRange: `0-${WHOLE_ROWS - 1}/${WHOLE_ROWS}`, rows: WHOLE_ROWS }
+      };
+    });
+
+    it('prints exactly the lines of a run without --host when none is given, and asks for no host', async () => {
+      const run = await runProbe(['--root', fixtureRoot], withToken);
+      expect(run.code).toBe(0);
+      expect(run.stdout).toBe(
+        [
+          ...PROJECT_CHECKS.map((name) => `PASS ${name}`),
+          'NOTE key-model: issued legacy/anon, legacy/service_role, publishable/default, secret/default; legacy keys enabled',
+          ''
+        ].join('\n')
+      );
+      expect(rpcRequests()).toEqual([]);
+    });
+
+    it('checks each listed host after auth.public-settings and reads the whole rows of its project after the root project', async () => {
+      const run = await runProbe(hostArgs(), withToken);
+      expect(run.code).toBe(0);
+      const lines = checkLines(run.stdout);
+      const at = lines.indexOf('PASS auth.public-settings');
+      expect(lines.slice(at, at + 6)).toEqual([
+        'PASS auth.public-settings',
+        `PASS hosts.project ${T1}`,
+        `PASS hosts.project ${T2}`,
+        'PASS rows.read-whole',
+        `PASS rows.read-whole ${T1}`,
+        `PASS rows.read-whole ${T2}`
+      ]);
+      expect(lines).toHaveLength(PROJECT_CHECKS.length + 4);
+      expectNoProjectId(run);
+      expectNoSecret(run);
+    });
+
+    it('asks project_for_host once per host with the publishable key alone, and reads each project it answers', async () => {
+      const run = await runProbe(hostArgs(), { ...withToken, SUPABASE_PUBLISHABLE_KEY: PUBLISHABLE_KEY });
+      expect(run.code).toBe(0);
+      const asked = rpcRequests();
+      expect(asked.map((r) => r.method)).toEqual(['POST', 'POST']);
+      expect(asked.map((r) => JSON.parse(r.body))).toEqual([{ p_host: T1 }, { p_host: T2 }]);
+      expect(asked.every((r) => r.apikey === PUBLISHABLE_KEY && r.authorization === `Bearer ${PUBLISHABLE_KEY}`)).toBe(
+        true
+      );
+      const read = stub.log.filter((r) => r.url.endsWith(`project_id=eq.${T1_PROJECT}`));
+      expect(read).toHaveLength(2);
+      expect(read.every((r) => r.apikey === PUBLISHABLE_KEY && /count=exact/.test(String(r.prefer)))).toBe(true);
+    });
+
+    it('fails hosts.project for a host that answers no project, reads no rows for it and exits 1', async () => {
+      stub.hostProjects[T2] = null;
+      const run = await runProbe(hostArgs(), withToken);
+      expect(run.code).toBe(1);
+      const lines = checkLines(run.stdout);
+      expect(lines).toContain(`PASS hosts.project ${T1}`);
+      expect(lines).toContain(`FAIL hosts.project ${T2}: answers no project`);
+      expect(lines).toContain(`PASS rows.read-whole ${T1}`);
+      expect(lines.filter((l) => l.includes(T2))).toEqual([`FAIL hosts.project ${T2}: answers no project`]);
+      expect(lines.filter((l) => l.startsWith('FAIL '))).toHaveLength(1);
+      expectNoProjectId(run);
+      expectNoSecret(run);
+    });
+
+    it('fails hosts.project as not read for a host whose lookup is refused or answers no project id, and exits 1', async () => {
+      for (const answered of [500, 'not-a-project-id', T1_PROJECT.toUpperCase()]) {
+        stub.hostProjects[T2] = answered;
+        const run = await runProbe(hostArgs(), withToken);
+        expect(run.code, String(answered)).toBe(1);
+        const lines = checkLines(run.stdout);
+        expect(lines).toContain(`PASS hosts.project ${T1}`);
+        const failed = lines.filter((l) => l.startsWith('FAIL '));
+        expect(failed, String(answered)).toHaveLength(1);
+        expect(failed[0]).toMatch(new RegExp(`^FAIL hosts\\.project ${T2.replaceAll('.', '\\.')}: not read`));
+        expect(run.stdout).not.toMatch(/^COULD NOT RUN/m);
+        expectNoProjectId(run);
+        expectNoSecret(run);
+      }
+    });
+
+    it("fails rows.read-whole for a host whose project's read is truncated, naming the host and never the project id", async () => {
+      stub.hostRows[T1_PROJECT] = { status: 206, contentRange: '0-499/1510', rows: 500 };
+      const run = await runProbe(['--root', fixtureRoot, '--host', T1], withToken);
+      expect(run.code).toBe(1);
+      const failed = checkLines(run.stdout).filter((l) => l.startsWith('FAIL '));
+      expect(failed).toHaveLength(1);
+      expect(failed[0]).toMatch(new RegExp(`^FAIL rows\\.read-whole ${T1.replaceAll('.', '\\.')}: .*500.*1510`));
+      expectNoProjectId(run);
+      expectNoSecret(run);
+    });
+
+    it("fails rows.read-whole for a host whose project serves no readable row, naming the host's project", async () => {
+      stub.hostRows[T1_PROJECT] = { status: 200, contentRange: '*/0', rows: 0 };
+      const run = await runProbe(['--root', fixtureRoot, '--host', T1], withToken);
+      expect(run.code).toBe(1);
+      const failed = checkLines(run.stdout).filter((l) => l.startsWith('FAIL '));
+      expect(failed).toHaveLength(1);
+      expect(failed[0]).toMatch(
+        new RegExp(`^FAIL rows\\.read-whole ${T1.replaceAll('.', '\\.')}: .*the host's project`)
+      );
+      expect(failed[0]).not.toContain('public_project_id');
+      expectNoProjectId(run);
+    });
+
+    it('runs --check hosts.project from the public source alone, printing only the host lines', async () => {
+      stub.hostProjects[T2] = null;
+      const run = await runProbe([...hostArgs(), '--check', 'hosts.project'], {
+        SUPABASE_PUBLISHABLE_KEY: PUBLISHABLE_KEY
+      });
+      expect(run.code).toBe(1);
+      expect(checkLines(run.stdout)).toEqual([
+        `PASS hosts.project ${T1}`,
+        `FAIL hosts.project ${T2}: answers no project`
+      ]);
+      expect(run.stdout).not.toMatch(/^NOTE /m);
+      expect(stub.requests).toEqual([]);
+      expect(psqlCalls()).toEqual([]);
+      expect(rpcRequests()).toHaveLength(2);
+      expectNoSecret(run);
+    });
+
+    it('exits 2 with COULD NOT RUN public and no request when the key under --host is a secret or service-role key', async () => {
+      for (const key of [SECRET_KEY, SERVICE_ROLE_JWT]) {
+        stub.log = [];
+        const run = await runProbe([...hostArgs(), '--check', 'hosts.project'], { SUPABASE_PUBLISHABLE_KEY: key });
+        expect(run.code).toBe(2);
+        expect(run.stdout).toMatch(/^COULD NOT RUN public: .*never takes the service-role key/m);
+        expect(run.stdout).not.toMatch(/^(PASS|FAIL) /m);
+        expect(stub.log).toEqual([]);
+        expectNoSecret(run);
+      }
+    });
+
+    it('exits 2 when the auth settings preflight fails under --host, printing no host line', async () => {
+      stub.publicPreflightStatus = 503;
+      const run = await runProbe(hostArgs(), withToken);
+      expect(run.code).toBe(2);
+      expect(run.stdout).toMatch(/^COULD NOT RUN public: /m);
+      expect(run.stdout).not.toMatch(/^(PASS|FAIL) /m);
+      expect(rpcRequests()).toEqual([]);
+    });
+
+    it('exits 2 with the usage, naming the value, for a host that is not a bare lower-case host or is given twice', async () => {
+      const refused: Array<[Array<string>, string]> = [
+        [['--host', 'https://x.vaa.example.org'], "'https://x.vaa.example.org'"],
+        [['--host', 'x.vaa.example.org:443'], "'x.vaa.example.org:443'"],
+        [['--host', 'x.vaa.example.org/path'], "'x.vaa.example.org/path'"],
+        [['--host', 'user@x.vaa.example.org'], "'user@x.vaa.example.org'"],
+        [['--host', 'X.example'], "'X.example'"],
+        [['--host', 'x.vaa.example.org.'], "'x.vaa.example.org.'"],
+        [['--host', 'x..example.org'], "'x..example.org'"],
+        [['--host', '-x.example.org'], "'-x.example.org'"],
+        [['--host', ''], "''"],
+        [['--host', `${'a'.repeat(32)}.vaa.example.org`], `'${'a'.repeat(32)}.vaa.example.org'`],
+        [['--host', T1, '--host', T1], `'${T1}'`]
+      ];
+      for (const [args, named] of refused) {
+        const run = await runProbe(['--root', fixtureRoot, ...args], withToken);
+        expect(run.code, args.join(' ')).toBe(2);
+        expect(run.stderr, args.join(' ')).toContain(named);
+        expect(run.stderr).toContain('usage:');
+        expect(run.stdout).toBe('');
+      }
+      const missing = await runProbe(['--root', fixtureRoot, '--host'], withToken);
+      expect(missing.code).toBe(2);
+      expect(missing.stderr).toContain('--host requires a host');
+      expect(stub.log).toEqual([]);
+    });
+
+    it('exits 2 with the usage when --check hosts.project has no --host, or --host has no named check that reads a host', async () => {
+      for (const [args, reason] of [
+        [['--root', fixtureRoot, '--check', 'hosts.project'], 'hosts.project needs at least one --host'],
+        [
+          ['--root', fixtureRoot, '--host', T1, '--check', 'functions.deployed'],
+          'none of the named checks reads a host'
+        ]
+      ] as Array<[Array<string>, string]>) {
+        const run = await runProbe(args, withToken);
+        expect(run.code, args.join(' ')).toBe(2);
+        expect(run.stderr).toContain(reason);
+        expect(run.stderr).toContain('usage:');
+        expect(run.stdout).toBe('');
+      }
+      expect(stub.log).toEqual([]);
+    });
+
+    it('keeps of each host only whether it answers a project and the rows read, never the project id', async () => {
+      stub.hostProjects[T2] = null;
+      const responses = await collect({
+        sources: ['public'],
+        expected: fixtureExpected,
+        hosts: [T1, T2],
+        env: { SUPABASE_PUBLISHABLE_KEY: PUBLISHABLE_KEY, PROBE_PROJECT_URL: `${stubUrl}${PROJECT_PREFIX}` }
+      });
+      expect(responses.public.hosts).toEqual([
+        {
+          host: T1,
+          answer: 'project',
+          rows: { status: 200, contentRange: `0-${WHOLE_ROWS - 1}/${WHOLE_ROWS}`, rows: WHOLE_ROWS }
+        },
+        { host: T2, answer: 'none' }
+      ]);
+      expect(JSON.stringify(responses)).not.toContain(T1_PROJECT);
+    });
+
+    it('prints paste-safe lines for every host outcome', async () => {
+      stub.hostProjects = { [T1]: T1_PROJECT, [T2]: 503 };
+      stub.hostRows[T1_PROJECT] = { status: 401, contentRange: null, rows: null };
+      const run = await runProbe(hostArgs(), withToken);
+      expect(run.code).toBe(1);
+      const hostLines = checkLines(run.stdout).filter((l) => l.includes(T1) || l.includes(T2));
+      expect(hostLines).toHaveLength(3);
+      for (const line of hostLines) expect(pasteSafe(line), line).toBe(true);
+      expectPasteSafe(run.stdout);
+      expectNoProjectId(run);
+    });
   });
 });

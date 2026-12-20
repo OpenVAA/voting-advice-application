@@ -1,6 +1,8 @@
 /**
  * The probe's check registry. Each check has a stable name, names the one source it reads, and compares what that source served with the expected values read from tracked files. `run` returns `{ pass: true }` or `{ pass: false, finding }`.
  *
+ * A check may also hold `runHost`, which runs once for each host the public source was given, in the order given, and returns a verdict of the same shape, or `null` when it has nothing to say of that host. A check with `runHost` and no `run` is a host check alone: it gives no result when no host is given. Each host's result is named by the check and the host, and its line follows the check's own.
+ *
  * A finding is one line of prose an operator can paste into a tracked record, so it passes `pasteSafe`: no `=`, no `@`, no run of 32 or more hexadecimal digits and no secret word directly followed by `:` or `=`. A finding names a number or a boolean as it is, a string in quotes when it is short, is written in a plain alphabet of letters, digits, spaces and `._:/*,+-` and passes the screen, and any other value by its JSON type alone. Of a field that holds an address, a user name or a credential a finding names the field and never a value. Every comparison is aware of the JSON type: a string `"true"` served for the boolean `true` is a finding.
  *
  * The checks run, and their lines print, in the order of `CHECKS`. `keyModelNote` formats the key model the management source reads; that note is not a check and never changes a verdict.
@@ -8,7 +10,7 @@
  * This module has no side effect on import.
  */
 
-/** @type {Array<{ name: string, source: string, run: (expected: object, responses: object) => { pass: true } | { pass: false, finding: string } }>} */
+/** @type {Array<{ name: string, source: string, run?: (expected: object, responses: object) => { pass: true } | { pass: false, finding: string }, runHost?: (expected: object, responses: object, host: object) => { pass: true } | { pass: false, finding: string } | null }>} */
 export const CHECKS = [
   /** The served `max_rows` is a number equal to `api.max_rows` of the JSON and to the frontend's `SUPABASE_PAGE_SIZE`. */
   {
@@ -176,12 +178,27 @@ export const CHECKS = [
       return verdict(AUTH_KEYS_CHECKED_ALONE.map((key) => compare(key, served[key], expected.auth[key], JSON_FILE)));
     }
   },
-  /** One anon read of the nominations of the root's `public_project_id` returns them all: `Content-Range` is `0-(N-1)/N`, the body holds N rows, and N is more than 1000, the hosted default page. A range that stops short is a truncation; an unsatisfied range with a total of 0 means no row is readable, so the project may be closed for voters or hold no nominations. */
+  /** Each host given answers a project through `project_for_host`, asked with the publishable key. A host that answers `null` fails as answering no project, and a lookup that is refused or answers neither a project id nor `null` fails as not read. The line names the host and never the project. */
+  {
+    name: 'hosts.project',
+    source: 'public',
+    runHost(expected, responses, host) {
+      if (host.answer === 'project') return { pass: true };
+      if (host.answer === 'none') return { pass: false, finding: 'answers no project' };
+      return { pass: false, finding: `not read (${host.reason})` };
+    }
+  },
+  /** One anon read of the nominations of the root's `public_project_id` returns them all: `Content-Range` is `0-(N-1)/N`, the body holds N rows, and N is more than 1000, the hosted default page. A range that stops short is a truncation; an unsatisfied range with a total of 0 means no row is readable, so the project may be closed for voters or hold no nominations. The same read is made of the project of each host given that answers one, and judged the same way; a host that answers no project gets no line here. */
   {
     name: 'rows.read-whole',
     source: 'public',
     run(expected, responses) {
-      return readWholeCheck(responses.public.rows);
+      return readWholeCheck(responses.public.rows, "the root's public_project_id");
+    },
+    runHost(expected, responses, host) {
+      if (host.answer !== 'project') return null;
+      if (host.rows.error !== undefined) return { pass: false, finding: `not read (${host.rows.error})` };
+      return readWholeCheck(host.rows, "the host's project");
     }
   },
   /** `account-access` answers a `check-code` with 200 and a status, and `send-email` answers a GET with 405 and its own method-not-allowed body: each function, not the gateway, answered. */
@@ -289,17 +306,41 @@ const AUTH_KEYS_CHECKED_ALONE = ['disable_signup', 'mailer_autoconfirm'];
  * @param expected - The expected values `readExpected` read.
  * @param responses - What the sources served, by source name; it must hold every source the checks read.
  * @param checks - The entries of `CHECKS` to run, in registry order.
- * @returns `[{ name, pass, finding }]` in registry order; `finding` is `null` for a check that passes. A finding that
- *   does not pass `pasteSafe` is replaced by a fixed line that does.
+ * @returns `[{ name, host?, pass, finding }]` in registry order, each check's own result first and then one per host its `runHost` judges, in the order of `responses.public.hosts`; `host` names that host. `finding` is `null` for a check that passes. A finding that does not pass `pasteSafe` is replaced by a fixed line that does.
  */
 export function runChecks(expected, responses, checks = CHECKS) {
-  return checks.map(({ name, run }) => {
-    const result = run(expected, responses);
-    if (result.pass) return { name, pass: true, finding: null };
-    const finding = typeof result.finding === 'string' && pasteSafe(result.finding) ? result.finding : WITHHELD;
-    return { name, pass: false, finding };
+  const hosts = responses.public?.hosts ?? [];
+  return checks.flatMap(({ name, run, runHost }) => {
+    const results = run === undefined ? [] : [result(name, undefined, run(expected, responses))];
+    if (runHost !== undefined)
+      for (const host of hosts) {
+        const judged = runHost(expected, responses, host);
+        if (judged !== null) results.push(result(name, host.host, judged));
+      }
+    return results;
   });
 }
+
+/** One check's result, with its finding screened. */
+function result(name, host, judged) {
+  const named = host === undefined ? { name } : { name, host };
+  if (judged.pass) return { ...named, pass: true, finding: null };
+  const finding = typeof judged.finding === 'string' && pasteSafe(judged.finding) ? judged.finding : WITHHELD;
+  return { ...named, pass: false, finding };
+}
+
+/**
+ * The line a result prints: `PASS <name>` or `FAIL <name>: <finding>`, with the host after the name for a host's result. A line that fails `pasteSafe` is replaced by a fixed line that names the check alone.
+ *
+ * @param result - One result of `runChecks`.
+ */
+export function checkLine({ name, host, pass, finding }) {
+  const subject = host === undefined ? name : `${name} ${host}`;
+  const line = pass ? `PASS ${subject}` : `FAIL ${subject}: ${finding}`;
+  return pasteSafe(line) ? line : `FAIL ${name}: ${LINE_WITHHELD}`;
+}
+
+const LINE_WITHHELD = 'the line was withheld because it fails the paste screen';
 
 const WITHHELD = 'the finding was withheld because it fails the paste screen';
 
@@ -517,8 +558,8 @@ const HOSTED_DEFAULT_PAGE_LIMIT = 1000;
 const CONTENT_RANGE = /^(\d+)-(\d+)\/(\d+)$/;
 const UNSATISFIED_RANGE = /^\*\/(\d+)$/;
 
-/** The nominations read against the whole of the project's nominations, which must number more than a default page. */
-function readWholeCheck(served) {
+/** The nominations read against the whole of the project's nominations, which must number more than a default page. `subject` names the project as a finding names it. */
+function readWholeCheck(served, subject) {
   const { status, contentRange, rows } = served;
   if (status !== 200 && status !== 206)
     return { pass: false, finding: `the nominations read answered ${status}, so no row was read` };
@@ -527,8 +568,7 @@ function readWholeCheck(served) {
   if (empty !== null && Number(empty[1]) === 0)
     return {
       pass: false,
-      finding:
-        "no nominations of the root's public_project_id are readable with the publishable key (Content-Range */0): the project may be closed for voters, or hold no nominations"
+      finding: `no nominations of ${subject} are readable with the publishable key (Content-Range */0): the project may be closed for voters, or hold no nominations`
     };
   if (range === null)
     return {
