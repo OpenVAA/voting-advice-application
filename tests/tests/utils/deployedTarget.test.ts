@@ -1,30 +1,44 @@
 import fs from 'fs';
 import { createServer } from 'http';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   assertSmokeProjects,
   dedicatedSupabaseTfvars,
+  DEFAULT_CENTRAL_HOST_LABEL,
   DEFAULT_SMOKE_DEPLOYMENT,
   evaluateGate,
   extractServedEnv,
   GATE_CHECK_ORDER,
   gateFailureMessage,
   gateTargetLine,
+  readCentralHostLabel,
+  readCommittedTenantZone,
   readDedicatedTarget,
   readPublicOrigin,
   readSmokeAccessCallerMax,
   readSmokeDeployment,
+  readSmokeHostAllowance,
+  readSmokeHosts,
   requireCredentialOrigin,
   requireSmokeInputs,
   runDeployedGate,
   servedSupabaseRef,
-  smokeBaseUrl
+  smokeBaseUrl,
+  smokeHostsFor
 } from './deployedTarget';
 import type { IncomingMessage, Server, ServerResponse } from 'http';
 import type { AddressInfo } from 'net';
-import type { DedicatedTarget, FetchedDocument, GateCheckName, GateEnv, GateResult } from './deployedTarget';
+import type {
+  DedicatedTarget,
+  FetchedDocument,
+  GateCheckName,
+  GateEnv,
+  GateResult,
+  SmokeHostAllowance
+} from './deployedTarget';
 
 /**
  * Unit tests for the deployed-target gate.
@@ -63,6 +77,8 @@ function httpsWithUserInfo(userInfo: string, rest: string): string {
 type StubAnswer = { status: number; body: string } | 'hang';
 
 let server: Server | null = null;
+/** The temporary repository roots a test wrote, removed after it. */
+const hostTrees: Array<string> = [];
 
 /**
  * Writes a flat environment the way SvelteKit 3 inlines it, through devalue's `uneval`: identifier keys bare, strings double-quoted with `<` escaped, `undefined` as `void 0`.
@@ -198,6 +214,7 @@ function recordingFetch(): { fetchImpl: typeof fetch; requested: Array<string> }
 }
 
 afterEach(async () => {
+  for (const dir of hostTrees.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
   const current = server;
   server = null;
   for (const open of [...(current ? [current] : []), ...redirectors.splice(0)]) {
@@ -947,5 +964,228 @@ describe('runDeployedGate with SMOKE_DEPLOYMENT', () => {
     await expect(
       runDeployedGate({ env: { SMOKE_DEPLOYMENT: 'nosuchkey' }, baseURL: STAGING_ORIGIN, repoRoot: REPO_ROOT })
     ).rejects.toThrow('infra/envs/nosuchkey/supabase/terraform.tfvars');
+  });
+});
+
+/** The committed deployment map, relative to the repository root. */
+const DEPLOYMENT_MAP = 'infra/bootstrap/deployments.auto.tfvars.json';
+/** A tenant zone and the allowance it gives, as a deployment that commits one would read. */
+const ZONE = 'zone.example';
+const ZONED: SmokeHostAllowance = { tenantZone: ZONE, publicOriginHost: 'staging.openvaa.org', centralLabel: 'admin' };
+const UNZONED: SmokeHostAllowance = { ...ZONED, tenantZone: null };
+
+/** Writes `files` into a new temporary repository root and returns it. */
+function writeRepoTree(files: Record<string, string>): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'deployed-target-'));
+  hostTrees.push(dir);
+  for (const [name, content] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
+    fs.writeFileSync(path.join(dir, name), content);
+  }
+  return dir;
+}
+
+/** A repository root whose `zoned` deployment commits `ZONE` and the staging Supabase tfvars. */
+function zonedRepo(extra: Record<string, string> = {}): string {
+  return writeRepoTree({
+    [DEPLOYMENT_MAP]: JSON.stringify({ deployments: { zoned: { domain: 'staging.openvaa.org', tenant_zone: ZONE } } }),
+    'infra/envs/zoned/supabase/terraform.tfvars': fs.readFileSync(path.join(REPO_ROOT, STAGING_TFVARS), 'utf8'),
+    ...extra
+  });
+}
+
+describe('readSmokeHosts', () => {
+  it.each([
+    ['unset', {}],
+    ['empty', { SMOKE_HOSTS: '' }],
+    ['blank', { SMOKE_HOSTS: '  ' }]
+  ])('reads no host when SMOKE_HOSTS is %s', (_label, env) => {
+    expect(readSmokeHosts(env, ZONED)).toEqual([]);
+  });
+
+  it('reads a tenant host and the central host of the zone', () => {
+    expect(readSmokeHosts({ SMOKE_HOSTS: 't1.zone.example,admin.zone.example' }, ZONED)).toEqual([
+      { host: 't1.zone.example', kind: 'tenant' },
+      { host: 'admin.zone.example', kind: 'central' }
+    ]);
+  });
+
+  it('reads the host of public_origin as public, with and without a zone', () => {
+    expect(readSmokeHosts({ SMOKE_HOSTS: 'staging.openvaa.org' }, ZONED)).toEqual([
+      { host: 'staging.openvaa.org', kind: 'public' }
+    ]);
+    expect(readSmokeHosts({ SMOKE_HOSTS: 'staging.openvaa.org' }, UNZONED)).toEqual([
+      { host: 'staging.openvaa.org', kind: 'public' }
+    ]);
+  });
+
+  it('reads the central label the allowance names', () => {
+    expect(
+      readSmokeHosts({ SMOKE_HOSTS: 'central.zone.example,admin.zone.example' }, { ...ZONED, centralLabel: 'central' })
+    ).toEqual([
+      { host: 'central.zone.example', kind: 'central' },
+      { host: 'admin.zone.example', kind: 'tenant' }
+    ]);
+  });
+
+  it('normalises upper case, a trailing dot and the space around an entry', () => {
+    expect(readSmokeHosts({ SMOKE_HOSTS: ' T1.Zone.Example. , STAGING.OPENVAA.ORG.' }, ZONED)).toEqual([
+      { host: 't1.zone.example', kind: 'tenant' },
+      { host: 'staging.openvaa.org', kind: 'public' }
+    ]);
+  });
+
+  it.each([
+    'https://t1.zone.example',
+    't1.zone.example:443',
+    't1.zone.example/x',
+    'user@t1.zone.example',
+    't1..zone.example',
+    '-t1.zone.example',
+    't_1.zone.example'
+  ])('refuses %j as not a bare host, naming it', (entry) => {
+    expect(() => readSmokeHosts({ SMOKE_HOSTS: `t2.zone.example,${entry}` }, ZONED)).toThrow(
+      `SMOKE INPUT INVALID: SMOKE_HOSTS entry ${JSON.stringify(entry)} is not a bare host`
+    );
+  });
+
+  it.each(['a.b.zone.example', 'evil.example', 'zone.example', 'xzone.example', 'staging.openvaa.org.evil.example'])(
+    'refuses %j outside the zone and public_origin, naming it',
+    (host) => {
+      expect(() => readSmokeHosts({ SMOKE_HOSTS: host }, ZONED)).toThrow(
+        `SMOKE TARGET REFUSED: SMOKE_HOSTS names ${host}, which is neither a one-label subdomain of the committed tenant_zone zone.example nor staging.openvaa.org, the host of public_origin`
+      );
+    }
+  );
+
+  it('refuses every tenant host when no zone is committed, naming it', () => {
+    expect(() => readSmokeHosts({ SMOKE_HOSTS: 'staging.openvaa.org,t1.zone.example' }, UNZONED)).toThrow(
+      'SMOKE TARGET REFUSED: SMOKE_HOSTS names t1.zone.example, which is not staging.openvaa.org, the host of public_origin, and no tenant_zone is committed'
+    );
+    expect(() => readSmokeHosts({ SMOKE_HOSTS: 'admin.zone.example' }, UNZONED)).toThrow(
+      'SMOKE_HOSTS names admin.zone.example'
+    );
+  });
+
+  it('refuses a duplicate, after normalising, naming it', () => {
+    expect(() => readSmokeHosts({ SMOKE_HOSTS: 't1.zone.example,T1.zone.example.' }, ZONED)).toThrow(
+      'SMOKE INPUT INVALID: SMOKE_HOSTS names t1.zone.example more than once'
+    );
+  });
+
+  it('refuses an empty entry', () => {
+    expect(() => readSmokeHosts({ SMOKE_HOSTS: 't1.zone.example,,t2.zone.example' }, ZONED)).toThrow(
+      'SMOKE INPUT INVALID: SMOKE_HOSTS holds an empty entry'
+    );
+  });
+});
+
+describe('readCommittedTenantZone', () => {
+  const map = (entry: Record<string, unknown>): string => JSON.stringify({ deployments: { zoned: entry } });
+
+  it('reads the zone of the deployment entry', () => {
+    expect(readCommittedTenantZone(map({ domain: 'd.example', tenant_zone: ZONE }), DEPLOYMENT_MAP, 'zoned')).toBe(
+      ZONE
+    );
+  });
+
+  it('reads no zone for an entry without one, with a null one, and for a deployment the map lacks', () => {
+    expect(readCommittedTenantZone(map({ domain: 'd.example' }), DEPLOYMENT_MAP, 'zoned')).toBeNull();
+    expect(
+      readCommittedTenantZone(map({ domain: 'd.example', tenant_zone: null }), DEPLOYMENT_MAP, 'zoned')
+    ).toBeNull();
+    expect(
+      readCommittedTenantZone(map({ domain: 'd.example', tenant_zone: ZONE }), DEPLOYMENT_MAP, 'other')
+    ).toBeNull();
+  });
+
+  it('reads no zone for the committed staging entry', () => {
+    const text = fs.readFileSync(path.join(REPO_ROOT, DEPLOYMENT_MAP), 'utf8');
+    expect(readCommittedTenantZone(text, DEPLOYMENT_MAP, 'staging')).toBeNull();
+  });
+
+  it.each([['Zone.Example'], ['example'], ['zone..example'], [7], ['https://zone.example']])(
+    'refuses a zone %j that is not a lower-case name of two labels or more, naming the file',
+    (zone) => {
+      expect(() => readCommittedTenantZone(map({ tenant_zone: zone }), DEPLOYMENT_MAP, 'zoned')).toThrow(
+        `tenant_zone of zoned in ${DEPLOYMENT_MAP} is not a lower-case DNS name`
+      );
+    }
+  );
+
+  it('refuses a map that is not JSON, naming the file', () => {
+    expect(() => readCommittedTenantZone('{', DEPLOYMENT_MAP, 'zoned')).toThrow(
+      `${DEPLOYMENT_MAP} is not a deployment map`
+    );
+    expect(() => readCommittedTenantZone('[]', DEPLOYMENT_MAP, 'zoned')).toThrow(
+      `${DEPLOYMENT_MAP} is not a deployment map`
+    );
+  });
+});
+
+describe('readCentralHostLabel', () => {
+  it('reads the default label when no AWS tfvars, or no assignment, is committed', () => {
+    expect(DEFAULT_CENTRAL_HOST_LABEL).toBe('admin');
+    expect(readCentralHostLabel(null, 'a.tfvars')).toBe('admin');
+    expect(readCentralHostLabel('domain = "d.example"\n', 'a.tfvars')).toBe('admin');
+  });
+
+  it('reads an assigned label', () => {
+    expect(readCentralHostLabel('central_host_label = "central"\n', 'a.tfvars')).toBe('central');
+  });
+
+  it.each(['Central', 'a.b', '-a', ''])('refuses %j, naming the file', (label) => {
+    expect(() => readCentralHostLabel(`central_host_label = "${label}"\n`, 'a.tfvars')).toThrow(
+      'central_host_label in a.tfvars is not one lower-case DNS label'
+    );
+  });
+});
+
+describe('readSmokeHostAllowance', () => {
+  it('reads the committed staging deployment: no zone, its public_origin host, the default label', () => {
+    expect(readSmokeHostAllowance(REPO_ROOT, 'staging')).toEqual(UNZONED);
+  });
+
+  it("reads a deployment's committed zone and its AWS root's label", () => {
+    expect(readSmokeHostAllowance(zonedRepo(), 'zoned')).toEqual(ZONED);
+    const labelled = zonedRepo({ 'infra/envs/zoned/aws/terraform.tfvars': 'central_host_label = "central"\n' });
+    expect(readSmokeHostAllowance(labelled, 'zoned')).toEqual({ ...ZONED, centralLabel: 'central' });
+  });
+
+  it('names the missing Supabase tfvars of an unknown deployment', () => {
+    expect(() => readSmokeHostAllowance(REPO_ROOT, 'nosuchkey')).toThrow(
+      'infra/envs/nosuchkey/supabase/terraform.tfvars'
+    );
+  });
+
+  it('names a missing deployment map', () => {
+    const root = writeRepoTree({
+      'infra/envs/zoned/supabase/terraform.tfvars': fs.readFileSync(path.join(REPO_ROOT, STAGING_TFVARS), 'utf8')
+    });
+    expect(() => readSmokeHostAllowance(root, 'zoned')).toThrow(`the deployment map ${DEPLOYMENT_MAP} cannot be read`);
+  });
+});
+
+describe('smokeHostsFor', () => {
+  it('reads no file when SMOKE_HOSTS is unset or blank', () => {
+    const missingRoot = path.join(os.tmpdir(), 'deployed-target-no-such-root');
+    expect(smokeHostsFor({}, missingRoot, 'staging')).toEqual([]);
+    expect(smokeHostsFor({ SMOKE_HOSTS: ' ' }, missingRoot, 'staging')).toEqual([]);
+  });
+
+  it("admits hosts against the deployment's committed files", () => {
+    expect(smokeHostsFor({ SMOKE_HOSTS: 't1.zone.example,admin.zone.example' }, zonedRepo(), 'zoned')).toEqual([
+      { host: 't1.zone.example', kind: 'tenant' },
+      { host: 'admin.zone.example', kind: 'central' }
+    ]);
+    expect(smokeHostsFor({ SMOKE_HOSTS: 'staging.openvaa.org' }, REPO_ROOT, 'staging')).toEqual([
+      { host: 'staging.openvaa.org', kind: 'public' }
+    ]);
+  });
+
+  it('refuses a tenant host of the committed staging deployment, which commits no zone', () => {
+    expect(() => smokeHostsFor({ SMOKE_HOSTS: 't1.staging.openvaa.org' }, REPO_ROOT, 'staging')).toThrow(
+      'SMOKE TARGET REFUSED: SMOKE_HOSTS names t1.staging.openvaa.org'
+    );
   });
 });

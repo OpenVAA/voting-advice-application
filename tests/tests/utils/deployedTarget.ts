@@ -9,7 +9,7 @@ export { extractServedProjectId } from '../support/servedProject';
 /**
  * The deployed-target gate: the identity checks a smoke run against a deployed application must pass before any spec runs.
  *
- * The module is pure. It reads no process environment of its own and has no top-level side effect: the caller passes the environment, the target address and the repository root in. The deployment is chosen by its key, `SMOKE_DEPLOYMENT`, which defaults to `staging`. The expected Supabase ref and project id, the one origin the contestant's credentials may be sent to, and the target when `SMOKE_BASE_URL` is unset, are read only from the committed Supabase tfvars of that deployment, so no input can name a target its tfvars does not.
+ * The module is pure. It reads no process environment of its own and has no top-level side effect: the caller passes the environment, the target address and the repository root in. The deployment is chosen by its key, `SMOKE_DEPLOYMENT`, which defaults to `staging`. The expected Supabase ref and project id, the one origin the contestant's credentials may be sent to, and the target when `SMOKE_BASE_URL` is unset, are read only from the committed Supabase tfvars of that deployment, so no input can name a target its tfvars does not. The further hosts `SMOKE_HOSTS` may list are admitted only when the deployment's committed files already name them: the host of its `public_origin`, or one label under the `tenant_zone` of its entry in the deployment map.
  */
 
 /**
@@ -511,6 +511,176 @@ export function readSmokeAccessCallerMax(env: GateEnv): number {
   return Number(value);
 }
 
+/** The hosts a deployment's committed files let `SMOKE_HOSTS` name. */
+export type SmokeHostAllowance = {
+  /** The `tenant_zone` of the deployment's entry in the deployment map, or `null` when it commits none. */
+  tenantZone: string | null;
+  /** The host of the `public_origin` of the deployment's Supabase tfvars. */
+  publicOriginHost: string;
+  /** The label of the central host under the tenant zone. */
+  centralLabel: string;
+};
+
+/** What a listed host is: a tenant host under the zone, the central host under the zone, or the host of `public_origin`. */
+export type SmokeHostKind = 'tenant' | 'central' | 'public';
+
+/** One host `SMOKE_HOSTS` lists, normalised, and what it is. */
+export type SmokeHost = { host: string; kind: SmokeHostKind };
+
+/** The central host's label under the tenant zone when the deployment's AWS root assigns none, the frontend-service module's default. */
+export const DEFAULT_CENTRAL_HOST_LABEL = 'admin';
+
+/** The deployment map, relative to the repository root. */
+const DEPLOYMENT_MAP = 'infra/bootstrap/deployments.auto.tfvars.json';
+
+/**
+ * Reads the hosts a smoke run checks besides its base URL, `SMOKE_HOSTS`, a comma list of bare hosts.
+ *
+ * Each entry is trimmed, lower-cased and stripped of one trailing dot. It is admitted only as the host of `public_origin` (`public`), as the central label under the committed tenant zone (`central`) or as any other single label under it (`tenant`), so the list can name no target the deployment's committed files do not.
+ *
+ * @param env - The environment to read.
+ * @param allowed - What the deployment's committed files allow, as {@link readSmokeHostAllowance} reads it.
+ * @returns The hosts in the order listed, empty when the variable is unset or blank.
+ * @throws `SMOKE INPUT INVALID: …` for an empty entry, an entry that is not a bare host (a scheme, port, path or user info included) and a host listed twice; `SMOKE TARGET REFUSED: …`, naming the host, for a host the committed files do not name. Every refusal comes before any request.
+ */
+export function readSmokeHosts(env: GateEnv, allowed: SmokeHostAllowance): Array<SmokeHost> {
+  const value = env.SMOKE_HOSTS ?? '';
+  if (value.trim() === '') return [];
+  const hosts: Array<SmokeHost> = [];
+  for (const entry of value.split(',')) {
+    const trimmed = entry.trim();
+    if (trimmed === '') throw new Error('SMOKE INPUT INVALID: SMOKE_HOSTS holds an empty entry');
+    const host = trimmed.toLowerCase().replace(/\.$/, '');
+    if (!isDnsName(host)) {
+      throw new Error(
+        `SMOKE INPUT INVALID: SMOKE_HOSTS entry ${JSON.stringify(trimmed)} is not a bare host: one or more lower-case DNS labels joined by dots, with no scheme, port, path or user info`
+      );
+    }
+    if (hosts.some((listed) => listed.host === host)) {
+      throw new Error(`SMOKE INPUT INVALID: SMOKE_HOSTS names ${host} more than once`);
+    }
+    hosts.push({ host, kind: admitSmokeHost(host, allowed) });
+  }
+  return hosts;
+}
+
+function admitSmokeHost(
+  host: string,
+  { tenantZone, publicOriginHost, centralLabel }: SmokeHostAllowance
+): SmokeHostKind {
+  if (host === publicOriginHost) return 'public';
+  if (tenantZone === null) {
+    throw new Error(
+      `SMOKE TARGET REFUSED: SMOKE_HOSTS names ${host}, which is not ${publicOriginHost}, the host of public_origin, and no tenant_zone is committed for the deployment in ${DEPLOYMENT_MAP}`
+    );
+  }
+  const label = host.endsWith(`.${tenantZone}`) ? host.slice(0, -tenantZone.length - 1) : null;
+  if (label === null || !DNS_LABEL_PATTERN.test(label)) {
+    throw new Error(
+      `SMOKE TARGET REFUSED: SMOKE_HOSTS names ${host}, which is neither a one-label subdomain of the committed tenant_zone ${tenantZone} nor ${publicOriginHost}, the host of public_origin`
+    );
+  }
+  return label === centralLabel ? 'central' : 'tenant';
+}
+
+/**
+ * Reads what `SMOKE_HOSTS` may name for a deployment from its committed files.
+ *
+ * @param repoRoot - The repository root.
+ * @param deployment - The deployment key, as {@link readSmokeDeployment} returns it.
+ * @returns The `tenant_zone` of the deployment's entry in the deployment map, the host of the `public_origin` of its Supabase tfvars, and the `central_host_label` of its AWS root's tfvars, else {@link DEFAULT_CENTRAL_HOST_LABEL}.
+ * @throws When the Supabase tfvars or the deployment map cannot be read, or when a value they hold is malformed.
+ */
+export function readSmokeHostAllowance(repoRoot: string, deployment: string): SmokeHostAllowance {
+  const supabaseTfvars = dedicatedSupabaseTfvars(deployment);
+  const publicOrigin = readPublicOrigin(readDeploymentTfvars(repoRoot, supabaseTfvars), supabaseTfvars);
+  const awsTfvars = `infra/envs/${deployment}/aws/terraform.tfvars`;
+  const awsPath = path.join(repoRoot, awsTfvars);
+  return {
+    tenantZone: readCommittedTenantZone(
+      readDeploymentTfvars(repoRoot, DEPLOYMENT_MAP, 'the deployment map'),
+      DEPLOYMENT_MAP,
+      deployment
+    ),
+    publicOriginHost: new URL(publicOrigin).hostname,
+    centralLabel: readCentralHostLabel(fs.existsSync(awsPath) ? fs.readFileSync(awsPath, 'utf8') : null, awsTfvars)
+  };
+}
+
+/**
+ * The hosts a smoke run checks besides its base URL.
+ *
+ * @param env - The environment to read.
+ * @param repoRoot - The repository root.
+ * @param deployment - The deployment key, as {@link readSmokeDeployment} returns it.
+ * @returns The hosts {@link readSmokeHosts} admits against {@link readSmokeHostAllowance}; empty, with no file read, when `SMOKE_HOSTS` is unset or blank.
+ * @throws As {@link readSmokeHosts} and {@link readSmokeHostAllowance} do.
+ */
+export function smokeHostsFor(env: GateEnv, repoRoot: string, deployment: string): Array<SmokeHost> {
+  if ((env.SMOKE_HOSTS ?? '').trim() === '') return [];
+  return readSmokeHosts(env, readSmokeHostAllowance(repoRoot, deployment));
+}
+
+/**
+ * Reads a deployment's committed tenant zone from the text of the deployment map.
+ *
+ * @param mapText - The text of `infra/bootstrap/deployments.auto.tfvars.json`.
+ * @param mapPath - The file's path relative to the repository root, named in every error.
+ * @param deployment - The deployment key.
+ * @returns The entry's `tenant_zone`, or `null` when the entry sets none or the map has no entry for the key.
+ * @throws When the text is not a deployment map, or when the zone is not a lower-case DNS name of two labels or more.
+ */
+export function readCommittedTenantZone(mapText: string, mapPath: string, deployment: string): string | null {
+  let map: unknown;
+  try {
+    map = JSON.parse(mapText);
+  } catch {
+    map = null;
+  }
+  const deployments = isRecord(map) ? map.deployments : undefined;
+  if (!isRecord(deployments)) throw new Error(`${mapPath} is not a deployment map: no deployments object`);
+  const entry = Object.hasOwn(deployments, deployment) ? deployments[deployment] : undefined;
+  const zone = isRecord(entry) ? entry.tenant_zone : undefined;
+  if (zone === undefined || zone === null) return null;
+  if (typeof zone !== 'string' || !isDnsName(zone) || !zone.includes('.')) {
+    throw new Error(
+      `tenant_zone of ${deployment} in ${mapPath} is not a lower-case DNS name of two labels or more: ${JSON.stringify(zone)}`
+    );
+  }
+  return zone;
+}
+
+/**
+ * Reads the central host's label from the text of a deployment's AWS root tfvars.
+ *
+ * @param tfvarsText - The text of the tfvars file, or `null` when the deployment commits none.
+ * @param tfvarsPath - The file's path relative to the repository root, named in every error.
+ * @returns `central_host_label`, or {@link DEFAULT_CENTRAL_HOST_LABEL} when there is no file or no assignment.
+ * @throws When the assignment is repeated or unreadable, or its value is not one lower-case DNS label.
+ */
+export function readCentralHostLabel(tfvarsText: string | null, tfvarsPath: string): string {
+  if (tfvarsText === null) return DEFAULT_CENTRAL_HOST_LABEL;
+  const read = readTfvarsString(tfvarsText, 'central_host_label');
+  if (!read.ok)
+    throw new Error(`central_host_label must occur at most once in ${tfvarsPath} as a quoted string: ${read.what}`);
+  if (read.value === null) return DEFAULT_CENTRAL_HOST_LABEL;
+  if (!DNS_LABEL_PATTERN.test(read.value)) {
+    throw new Error(
+      `central_host_label in ${tfvarsPath} is not one lower-case DNS label: ${JSON.stringify(read.value)}`
+    );
+  }
+  return read.value;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Whether `value` is one or more lower-case DNS labels joined by dots. */
+function isDnsName(value: string): boolean {
+  return value.length <= 253 && value.split('.').every((label) => label.length <= 63 && DNS_LABEL_PATTERN.test(label));
+}
+
 /** The single double-quoted value of `key` in the tfvars text, read by `scripts/lib/tfvars.mjs`, or a thrown Error naming the key and the file. */
 function readTfvarsOnce(tfvarsText: string, key: string, tfvarsPath: string): string {
   const read = readTfvarsString(tfvarsText, key);
@@ -519,12 +689,12 @@ function readTfvarsOnce(tfvarsText: string, key: string, tfvarsPath: string): st
   return read.value;
 }
 
-/** The text of a deployment's tfvars under `repoRoot`, or a thrown Error naming its path. */
-function readDeploymentTfvars(repoRoot: string, tfvarsPath: string): string {
+/** The text of a committed file under `repoRoot`, by default a deployment's Supabase tfvars, or a thrown Error naming what it is and its path. */
+function readDeploymentTfvars(repoRoot: string, tfvarsPath: string, what = "the deployment's Supabase tfvars"): string {
   try {
     return fs.readFileSync(path.join(repoRoot, tfvarsPath), 'utf8');
   } catch (error) {
-    throw new Error(`the deployment's Supabase tfvars ${tfvarsPath} cannot be read: ${describeRequestError(error)}`, {
+    throw new Error(`${what} ${tfvarsPath} cannot be read: ${describeRequestError(error)}`, {
       cause: error
     });
   }
