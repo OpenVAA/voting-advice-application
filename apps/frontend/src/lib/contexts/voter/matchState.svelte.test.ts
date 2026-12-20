@@ -8,13 +8,24 @@ import {
   SingleChoiceOrdinalQuestion
 } from '@openvaa/data';
 import { DISTANCE_METRIC, Match, MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
+import { flushSync } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
+import { imputeParentAnswers } from '#lib/utils/matching/index.ts';
 import { countAnswers } from './countAnswers';
 import { matchState } from './matchState.svelte';
+import { fixtureAlgorithm, fixtureQuestions, fixtureTree, referenceMatchTree } from './matchState.testUtils';
 import type { HasAnswers, Id } from '@openvaa/core';
 import type { Answer, Answers, AnyNominationVariant, AnyQuestionVariant } from '@openvaa/data';
+import type { MatchTree } from './matchState.svelte';
 import type { AnswerState } from './answerState.type';
+import type { EntityType } from '@openvaa/data';
+import type { MatchStateDeps } from './matchState.svelte';
 import type { NominationAndQuestionTree } from './nominationAndQuestionState.svelte';
+
+vi.mock('#lib/utils/matching/index.ts', async (importOriginal) => {
+  const original = await importOriginal<typeof import('#lib/utils/matching/index.ts')>();
+  return { ...original, imputeParentAnswers: vi.fn(original.imputeParentAnswers) };
+});
 
 type Method = AppSettings['matching']['organizationMatching'];
 
@@ -295,5 +306,184 @@ describe('matchState question weights', () => {
     const state = weightedState({ weights: { q2: 2 }, answers: { q1: { value: 'l3' } } }, 2);
     expect(state.value.e1![ENTITY_TYPE.Candidate]![0]).not.toBeInstanceOf(Match);
     expect(countAnswers({ questions, answers: { q1: { value: 'l3' } } as Answers })).toBe(1);
+  });
+});
+
+describe('matchState lazy cells', () => {
+  const METHODS: Array<Method> = ['impute', 'answersOnly', 'none'];
+  const SUBMATCHES: Array<Array<EntityType>> = [[], [ENTITY_TYPE.Candidate], [ENTITY_TYPE.Candidate, ENTITY_TYPE.Organization]];
+  const ANSWER_SETS: Record<string, Record<Id, { value: unknown }>> = {
+    below: { q1: { value: 'l2' } },
+    above: { q1: { value: 'l2' }, q2: { value: 'l4' }, q3: { value: 'l1' } }
+  };
+  const WEIGHTS: Array<Record<Id, number>> = [{}, { q2: 2 }];
+  const ORDERS: Array<Array<EntityType>> = [
+    [ENTITY_TYPE.Candidate, ENTITY_TYPE.Organization, ENTITY_TYPE.Alliance],
+    [ENTITY_TYPE.Alliance, ENTITY_TYPE.Organization]
+  ];
+
+  function deps({
+    tree = fixtureTree(),
+    answers = ANSWER_SETS.above!,
+    method = 'impute',
+    submatches = [],
+    weights = {},
+    algorithm = fixtureAlgorithm()
+  }: {
+    tree?: NominationAndQuestionTree;
+    answers?: Record<Id, { value: unknown }>;
+    method?: Method;
+    submatches?: Array<EntityType>;
+    weights?: Record<Id, number>;
+    algorithm?: MatchingAlgorithm;
+  } = {}): MatchStateDeps {
+    return {
+      answers: { answers } as unknown as AnswerState,
+      nominationsAndQuestions: () => tree,
+      algorithm,
+      minAnswers: () => 2,
+      calcSubmatches: () => submatches,
+      organizationMatchingMethod: () => method,
+      questionWeights: () => weights
+    };
+  }
+
+  /** Assert that `state.value` equals the reference tree, key order included. */
+  function expectReference(value: MatchTree, d: MatchStateDeps): void {
+    const reference = referenceMatchTree(d);
+    expect(value).toStrictEqual(reference);
+    expect(Object.keys(value)).toEqual(Object.keys(reference));
+    for (const electionId of Object.keys(reference)) {
+      expect(Object.keys(value[electionId]!)).toEqual(Object.keys(reference[electionId]!));
+    }
+  }
+
+  /** A match state over reactive answers and weights, with a spied algorithm. */
+  function reactiveState(method: Method = 'impute') {
+    const source = $state({
+      answers: { ...ANSWER_SETS.above! } as Record<Id, { value: unknown }>,
+      weights: {} as Record<Id, number>
+    });
+    const algorithm = fixtureAlgorithm();
+    const match = vi.spyOn(algorithm, 'match');
+    const d: MatchStateDeps = {
+      ...deps({ method, algorithm }),
+      answers: {
+        get answers() {
+          return source.answers;
+        }
+      } as unknown as AnswerState,
+      questionWeights: () => source.weights
+    };
+    return { source, match, d };
+  }
+
+  const ANSWER_CHANGES: Array<Record<Id, { value: unknown }>> = [
+    { q4: { value: 'l5' } },
+    { q1: { value: 'l5' } },
+    { q2: { value: 'l1' } }
+  ];
+
+  describe('equals the whole-tree computation', () => {
+    for (const method of METHODS)
+      for (const submatches of SUBMATCHES)
+        for (const [answerSet, answers] of Object.entries(ANSWER_SETS))
+          for (const weights of WEIGHTS)
+            for (const order of ORDERS)
+              it(`${method}, submatches [${submatches}], ${answerSet} minAnswers, weights ${JSON.stringify(weights)}, order [${order}]`, () => {
+                const d = deps({ tree: fixtureTree({ order }), answers, method, submatches, weights });
+                expectReference(matchState(d).value, d);
+              });
+
+    it('uses no organization imputation for alliances when the organizations are below the answer threshold', () => {
+      const tree = fixtureTree({ questionsByType: { [ENTITY_TYPE.Organization]: [fixtureQuestions[3]!] } });
+      const d = deps({ tree });
+      const value = matchState(d).value;
+      expect(value.e1![ENTITY_TYPE.Organization]!.some((m) => m instanceof Match)).toBe(false);
+      expect(value.e1![ENTITY_TYPE.Alliance]!.every((m) => m instanceof Match)).toBe(true);
+      expectReference(value, d);
+    });
+
+    it('uses no organization imputation for alliances when there are no organization nominations', () => {
+      const d = deps({ tree: fixtureTree({ emptyTypes: [ENTITY_TYPE.Organization] }) });
+      expectReference(matchState(d).value, d);
+    });
+  });
+
+  it('computes only the cell an effect reads, tracked from its first read', () => {
+    const { source, match, d } = reactiveState();
+    const seen: Array<unknown> = [];
+    const cleanup = $effect.root(() => {
+      const state = matchState(d);
+      $effect(() => {
+        seen.push(state.get('e1', ENTITY_TYPE.Candidate));
+      });
+    });
+    flushSync();
+    expect(seen).toHaveLength(1);
+    expect(match).toHaveBeenCalledTimes(1);
+    for (const change of ANSWER_CHANGES) {
+      source.answers = { ...source.answers, ...change };
+      flushSync();
+    }
+    source.weights = { q2: 2 };
+    flushSync();
+    expect(match).toHaveBeenCalledTimes(5);
+    expect(seen).toHaveLength(5);
+    expect(new Set(seen).size).toBe(5);
+    expect(seen.at(-1)).toStrictEqual(referenceMatchTree(d).e1![ENTITY_TYPE.Candidate]);
+    cleanup();
+  });
+
+  it('reads the entity types and the answer count without matching', () => {
+    const { source, match, d } = reactiveState();
+    const seen: Array<{ types: Array<EntityType> | undefined; count: number | undefined }> = [];
+    const cleanup = $effect.root(() => {
+      const state = matchState(d);
+      $effect(() => {
+        seen.push({ types: state.entityTypes('e1'), count: state.answerCount('e1', ENTITY_TYPE.Candidate) });
+      });
+    });
+    flushSync();
+    for (const change of ANSWER_CHANGES) {
+      source.answers = { ...source.answers, ...change };
+      flushSync();
+      expect(seen.at(-1)!.count).toBe(
+        countAnswers({ questions: fixtureQuestions, answers: source.answers as unknown as Answers })
+      );
+    }
+    expect(seen.at(-1)!.types).toEqual(Object.keys(referenceMatchTree(d).e1!));
+    expect(match).not.toHaveBeenCalled();
+    cleanup();
+  });
+
+  it('returns undefined for an unknown election', () => {
+    const state = matchState(deps());
+    expect(state.get('nope', ENTITY_TYPE.Candidate)).toBeUndefined();
+    expect(state.entityTypes('nope')).toBeUndefined();
+    expect(state.answerCount('nope', ENTITY_TYPE.Candidate)).toBeUndefined();
+  });
+
+  it('imputes the parent answers once per section across answer changes', () => {
+    const { source, d } = reactiveState('impute');
+    referenceMatchTree(d);
+    const impute = vi.mocked(imputeParentAnswers);
+    impute.mockClear();
+    let value: MatchTree | undefined;
+    const cleanup = $effect.root(() => {
+      const state = matchState(d);
+      $effect(() => {
+        value = state.value;
+      });
+    });
+    flushSync();
+    for (const change of ANSWER_CHANGES) {
+      source.answers = { ...source.answers, ...change };
+      flushSync();
+    }
+    // One organization section and one alliance section in `e1`.
+    expect(impute).toHaveBeenCalledTimes(2);
+    expectReference(value!, d);
+    cleanup();
   });
 });
