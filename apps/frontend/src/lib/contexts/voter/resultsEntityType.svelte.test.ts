@@ -59,7 +59,12 @@ describe('resolveResultsEntityType', () => {
       });
     });
     flushSync();
-    for (const change of [{ q3: { value: 'l1' } }, { q4: { value: 'l5' } }, { q1: { value: 'l5' } }]) {
+    const changes: Array<Record<Id, { value: unknown }>> = [
+      { q3: { value: 'l1' } },
+      { q4: { value: 'l5' } },
+      { q1: { value: 'l5' } }
+    ];
+    for (const change of changes) {
       source.answers = { ...source.answers, ...change };
       flushSync();
     }

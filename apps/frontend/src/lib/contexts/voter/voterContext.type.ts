@@ -47,8 +47,8 @@ export type VoterContext = AppContext & {
    */
   currentResultsElection: Election | undefined;
   /**
-   * The singular `EntityType` implied for the currently active results election. URL-first: when `page.params.entityTab` names a plural (`candidates` / `organizations` / `alliances`) that is available for `currentResultsElection`, the mapped singular wins; otherwise this default-picks the first available entity type from the matches tree.
-   * Returns `undefined` when there is no active election OR matches haven't been built yet for that election.
+   * The singular `EntityType` implied for the currently active results election. URL-first: when `page.params.entityTab` names a plural (`candidates` / `organizations` / `alliances`) that is available for `currentResultsElection`, the mapped singular wins; otherwise this default-picks the first available entity type of the election. It reads the election's entity types only and computes no matches.
+   * Returns `undefined` when there is no active election OR the election has no entity types.
    *
    * This exists to break a route-shape redirect loop: force-filling `/candidates` into the results URL whenever `entityTab` was absent (`+layout.ts` GUARD 2 / GUARD 4 + the leaf coupling-guard + `buildListRoute`) makes those force-fills bounce navigation when consumers re-emit same-shape URLs without the segment. Keeping the implied-tab semantics on voterContext means the URL can carry `entityTab` ONLY when the user has explicitly selected one, and consumers (filterContext, layout.svelte's `activeEntityType`) read the implied value uniformly.
    *
@@ -71,6 +71,18 @@ export type VoterContext = AppContext & {
    * The matched `Nomination`s for each `Election` and `EntityType`.
    */
   matches: MatchTree;
+  /**
+   * The ranked matches of one `Election` and `EntityType`, computing only that list, or `undefined` when the selection has no such section. Below the minimum number of answers, and for organizations, factions and alliances when organization matching is off, the plain nominations.
+   *
+   * A stable function that may be destructured, but call it inside a tracking scope (`$derived.by`, a template) and never capture its result at component-init.
+   */
+  getMatches: (electionId: Id, entityType: EntityType) => Array<MaybeWrappedEntityVariant> | undefined;
+  /**
+   * How many of the opinion `Question`s of one `Election` and `EntityType` the voter has answered: the set whose count the minimum-answers gate of `getMatches` checks. `undefined` when the selection has no such section. Computes no matches.
+   *
+   * A stable function that may be destructured, but call it inside a tracking scope.
+   */
+  getMatchAnswerCount: (electionId: Id, entityType: EntityType) => number | undefined;
   /**
    * The currently active `EntityFilter`s for each `Election` and `EntityType`.
    */

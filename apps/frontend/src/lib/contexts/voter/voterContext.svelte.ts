@@ -9,6 +9,7 @@ import { filterState } from './filters/filterState.svelte';
 import { matchState } from './matchState.svelte';
 import { nominationAndQuestionState } from './nominationAndQuestionState.svelte';
 import { questionWeightState } from './questionWeightState.svelte';
+import { resolveResultsEntityType } from './resultsEntityType';
 import { getAppContext } from '../../contexts/app';
 import { getFilterContext, initFilterContext } from '../filter';
 import { defineContext } from '../utils/defineContext';
@@ -22,6 +23,7 @@ import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, EntityType, QuestionCategory } from '@openvaa/data';
 import type { AppContext } from '../app';
 import type { QuestionBlocks } from '../utils/questionBlocks';
+import type { MatchState } from './matchState.svelte';
 import type { VoterContext } from './voterContext.type';
 
 const context = defineContext<VoterContext>('Voter');
@@ -109,7 +111,7 @@ export class VoterContextProvider implements VoterContext {
     hideIfMissingAnswers: () => this.#hideIfMissingAnswers
   });
 
-  #matches = matchState({
+  #matches: MatchState = matchState({
     algorithm: this.#algorithm,
     answers: this.#answers,
     nominationsAndQuestions: () => this.#nominationsAndQuestions.value,
@@ -204,28 +206,17 @@ export class VoterContextProvider implements VoterContext {
   /** The method with which organizations, factions and alliances are matched. */
   #organizationMatchingMethod = $derived(this.#appSettings.matching.organizationMatching);
 
-  // The entity type shown for `currentResultsElection`: the type named by `page.params.entityTab` when the election has matches for it, otherwise the first type with matches. `undefined` when there is no election or its matches are not built yet.
+  // The entity type shown for `currentResultsElection`: the type named by `page.params.entityTab` when the election has it, otherwise the election's first type. `undefined` when there is no election or it has no entity types. It reads the election's entity types only, so it never computes matches.
   //
   // It lives here rather than in the route layout so the URL need not carry `entityTab`: filling it in would redirect `/results/{e}` to `/results/{e}/candidates`, which loops with consumers that emit URLs of the same shape. `filterContext` resolves its scope from this value for the same reason.
   //
   // Read it as `ctx.currentResultsEntityType`; never destructure it (CLAUDE.md, Context Destructuring Rule).
   #currentResultsEntityType = $derived.by<EntityType | undefined>(() => {
     if (!this.#currentResultsElection) return undefined;
-    const matchesForElection = this.#matches.value[this.#currentResultsElection.id];
-    if (!matchesForElection) return undefined;
-    const availableTypes = Object.keys(matchesForElection) as Array<EntityType>;
-    if (availableTypes.length === 0) return undefined;
-    const tab = page.params.entityTab;
-    const fromUrl: EntityType | undefined =
-      tab === 'candidates'
-        ? 'candidate'
-        : tab === 'organizations'
-          ? 'organization'
-          : tab === 'alliances'
-            ? 'alliance'
-            : undefined;
-    if (fromUrl && availableTypes.includes(fromUrl)) return fromUrl;
-    return availableTypes[0];
+    return resolveResultsEntityType({
+      availableTypes: this.#matches.entityTypes(this.#currentResultsElection.id),
+      entityTab: page.params.entityTab
+    });
   });
 
   ////////////////////////////////////////////////////////////
@@ -418,6 +409,16 @@ export class VoterContextProvider implements VoterContext {
     this.#selectedQuestionCategoryIds = [];
     this.#hasSeededCategorySelection = false;
   };
+
+  ////////////////////////////////////////////////////////////
+  // Single-cell match reads (arrow fields — stable when destructured)
+  ////////////////////////////////////////////////////////////
+
+  getMatches = (electionId: Id, entityType: EntityType): Array<MaybeWrappedEntityVariant> | undefined =>
+    this.#matches.get(electionId, entityType);
+
+  getMatchAnswerCount = (electionId: Id, entityType: EntityType): number | undefined =>
+    this.#matches.answerCount(electionId, entityType);
 
   ////////////////////////////////////////////////////////////
   // Surface members (prototype accessors)
