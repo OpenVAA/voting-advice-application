@@ -4,7 +4,7 @@ Used to show an entity's details, possibly including their answers to `info` que
 
 If the provided entity is a (possibly matched) nomination, the questions to include will be those applicable to the election and constituency of the nomination.
 
-If `AppContext.appType` is `voter`, the voter's possible answers are included in the `opinions` tab.
+If `AppContext.appType` is `voter`, the voter's possible answers are included in the `opinions` tab, as are their non-default question weights while weights are on.
 
 ### Dynamic component
 

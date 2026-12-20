@@ -256,6 +256,10 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { QuestionOpenAnswer } from '#lib/components/questions/index.ts';`
 
+- [QuestionWeightInput](/developers-guide/frontend/components/generated/components/questions/QuestionWeightInput)
+
+  `import { QuestionWeightInput } from '#lib/components/questions/index.ts';`
+
 - [Radio](/developers-guide/frontend/components/generated/components/input/Radio)
 
   `import { Radio } from '#lib/components/input/index.ts';`
@@ -650,4 +654,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 159 components
+Total: 160 components

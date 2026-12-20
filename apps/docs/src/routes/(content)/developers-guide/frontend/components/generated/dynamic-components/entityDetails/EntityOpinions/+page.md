@@ -11,6 +11,7 @@ An answer the question does not accept, such as a ranking of choices the questio
 - `entity`: A possibly wrapped entity, e.g. a candidate or a party, or its `Match`.
 - `questions`: An array of `opinion` questions.
 - `answers`: An optional `AnswerState` with the Voter's answers to the questions.
+- `questionWeights`: The voter's optional `QuestionWeightState`. While weights are enabled, a question the voter has given a weight other than the default shows it under its heading, with the same label and explanation as the importance control.
 - Any valid attributes of a `<div>` element
 
 ### Usage
