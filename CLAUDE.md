@@ -203,6 +203,7 @@ When adding interdependencies:
 
 - `StaticSettings` - hardcoded in `packages/app-shared/src/settings/staticSettings.ts`, five keys: `admin.email` (a default a project's own contact replaces) and the deployment-wide `appVersion`, `colors`, `font` and `supportedLocales` (the pool every project's locales are drawn from): the upstream defaults. A deployment overrides them without editing upstream files through `instance/staticSettings.json` at the repository root, which the `@openvaa/app-shared` build merges over them and validates with `resolveStaticSettings` (see `instance/README.md`)
 - `DynamicSettings` - loaded from the backend (election data, feature flags)
+- **Downstream additions** - a deployment's own repository adds Admin App pages (`instance/admin/pages/<page>/`, with modules the pages share under `instance/admin/lib/`), navigation entries (`instance/admin/nav.json`), `ext.` message namespaces (`instance/messages/<locale>.json`), the `ext` member of the stored settings (public, never a secret), static assets under `instance/static/ext/` (served at `/ext/`) and the Admin App's project selection (`instance/admin/ProjectSelection.svelte`) by adding files under `instance/` only, never by editing an upstream file. The rules are the downstream contract page, `apps/docs/src/routes/(content)/developers-guide/configuration/downstream-contract/+page.md`, held to the code by `yarn assert:downstream-contract` (in `lint:check`); `tests/downstream-fixture/instance/` uses every seam
 
 ## Development Environment
 
@@ -234,6 +235,7 @@ The development stack uses Supabase CLI for backend services:
 - No locale route param, so no `ROUTE` constant carries a locale segment: the locale is decided per project at run time by Paraglide's `custom-project` strategy (`strategy: ['custom-project', 'baseLocale']`, `apps/frontend/src/lib/i18n/strategy.ts`). The project's default locale is served without a prefix, every other locale the project offers under its own, and a prefix the project does not serve (its default's, or a locale it does not offer) redirects (307) to the unprefixed URL. Build same-origin hrefs with `localizeHref` from `#lib/i18n/routing.ts` (or `buildRoute`), never with Paraglide's URL functions; read the offered list with `getProjectLocales()`
 - Voters app: `apps/frontend/src/routes/(voters)/`
 - Contestant app: `apps/frontend/src/routes/contestant/`, protected routes under `apps/frontend/src/routes/contestant/(protected)/`
+- Downstream Admin pages: one dispatcher route, `apps/frontend/src/routes/admin/[[project=uuid]]/(protected)/ext/[extPage=extPage]/[...extRest]/` (`ROUTE.AdminAppExtension`), serves every page of the overlay's `admin/pages/`; the Admin route segment `ext` is reserved for it
 - Route constants, the route builder and the app gates live in `apps/frontend/src/lib/routes/` and are imported as `#lib/routes/index.ts`; the param matchers are declared in `apps/frontend/src/params.ts`
 
 **Styling**: Tailwind CSS + DaisyUI components. Theme colors defined in `packages/app-shared/src/settings/staticSettings.ts`; a deployment sets its own colours in `instance/staticSettings.json`.
@@ -243,6 +245,8 @@ The development stack uses Supabase CLI for backend services:
 - `#types/*` -> `apps/frontend/src/lib/types`
 - `#contestant/*` -> `apps/frontend/src/lib/contestant`
 - `#layouts/*` -> `apps/frontend/src/lib/layouts`
+
+**Downstream import surface** — two further names, `$extension` (`apps/frontend/src/lib/extension/index.ts`, client-safe) and `$extension-server` (`apps/frontend/src/lib/server/extension/index.ts`, server-only), are Vite aliases defined in `apps/frontend/vite.extensionAliases.ts`. They are the only upstream modules a downstream's overlay files import, and both only re-export; upstream code does not import them, and uses the `#` aliases above. Changing what they export is a contract change: see the [downstream contract](</apps/docs/src/routes/(content)/developers-guide/configuration/downstream-contract/+page.md>).
 
 **Key directories**:
 
