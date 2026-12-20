@@ -616,20 +616,22 @@ service_role;
 --------------------------------------------------------------------------------
 -- access_throttle: the windowed counters of the invitation, recovery and address-confirmation helpers, the account-access caller limit, the feedback rate limit and the support ticket limits
 --
--- One row per key, in one of eleven forms:
+-- One row per key, in one of thirteen forms:
 -- - `link:<project id>:<sha256 hex of the address>` counts the sign-in and recovery mails to one address in one project, one a minute.
--- - `link-address:<sha256 hex of the address>` counts the sign-in and recovery mails to one address in every project together, twenty a day.
+-- - `link-address:<sha256 hex of the address>` counts the sign-in and recovery mails to one address in every project together, the deployment-scope Admin App recoveries included, twenty a day.
+-- - `link-central:<sha256 hex of the address>` counts the deployment-scope Admin App recovery mails to one address, one a minute, taken by `admin_recovery_link_request`.
 -- - `code-bind:<invitation id>` counts the addresses one open code row is bound to, five a day.
 -- - `code:<project id>:<code hash>` counts claimant look-ups of one used code, which are password attempts.
 -- - `confirm:<user id>` counts one signed-in account's address-confirmation requests, whatever project they name.
 -- - `confirm-address:<sha256 hex of the address>` counts the address-confirmation mails to one address, whatever project their requests name.
 -- - `caller:<project id>:<address, or the /64 of an IPv6 address>` counts the anonymous account-access operations from one caller in one project, `private.deployment_settings.access_caller_max` per ten minutes, taken by `access_caller_take` from the address the Edge Function passes.
+-- - `caller:central:<address, or the /64 of an IPv6 address>` counts the project-less account-access operations from one caller, with the same limit, taken by `access_caller_take_central`.
 -- - `feedback:<address>` counts the feedback inserts from one client address, five per five minutes, taken by `check_feedback_rate_limit` (107-feedback.sql) from the address private.feedback_client_ip derives from the request headers, or `unknown`.
 -- - `support:<project id>:<address>` counts the support tickets filed from one client address in one project, three per ten minutes, taken by `file_support_ticket` (513-support-ticket-rpcs.sql) from the address private.feedback_client_ip derives from the request headers, or `unknown`.
 -- - `support-project:<project id>` counts the support tickets filed in one project, thirty per hour, taken by `file_support_ticket`.
 -- - `support-mail:<project id>` counts the notifications of new support tickets sent for one project, ten per hour, taken by the notification claim in 513-support-ticket-rpcs.sql.
 --
--- Only a `caller:`, a `feedback:` or a `support:` key holds an address in clear, and each only until the next take of its form after its window has ended: each take of `access_caller_take` deletes the `caller:` rows whose window has ended, each feedback insert the `feedback:` rows and each ticket filing the `support:` rows whose window has ended. Every other address is hashed by private.email_hash. A `link:` or `link-address:` key is taken only for an address a mail would go to, a `code-bind:` key only for an open code row, which also bounds how many addresses a code holder can make a mail go to, a `code:` key only for a code that names a claimed row, and a `confirm:` key only for an account the service role read from a signed-in caller's own token that registered in the project the request names, whose count also bounds the `confirm-address:` keys that account's requests can take; so a caller cannot fill the table with keys of its own making. A `caller:`, a `feedback:` and a `support:` key are the three keys derived from a request header. A `caller:` key is taken only from an address Cloudflare names, which a caller cannot choose, and only for a project that exists. A `feedback:` or a `support:` key is taken from that address behind Cloudflare and otherwise from the `x-forwarded-for` hop the gateway appends, which a caller cannot choose either; a `support:` key only for a project that exists and is not archived.
+-- Only a `caller:`, a `feedback:` or a `support:` key holds an address in clear, and each only until the next take of its form after its window has ended: each take of `access_caller_take` or `access_caller_take_central` deletes the `caller:` rows whose window has ended, each feedback insert the `feedback:` rows and each ticket filing the `support:` rows whose window has ended. Every other address is hashed by private.email_hash. A `link:`, `link-address:` or `link-central:` key is taken only for an address a mail would go to, a `code-bind:` key only for an open code row, which also bounds how many addresses a code holder can make a mail go to, a `code:` key only for a code that names a claimed row, and a `confirm:` key only for an account the service role read from a signed-in caller's own token that registered in the project the request names, whose count also bounds the `confirm-address:` keys that account's requests can take; so a caller cannot fill the table with keys of its own making. A `caller:`, a `feedback:` and a `support:` key are the three keys derived from a request header. A `caller:` key is taken only from an address Cloudflare names, which a caller cannot choose, and, unless it is a `caller:central:` key, only for a project that exists. A `feedback:` or a `support:` key is taken from that address behind Cloudflare and otherwise from the `x-forwarded-for` hop the gateway appends, which a caller cannot choose either; a `support:` key only for a project that exists and is not archived.
 --
 -- Only the SECURITY DEFINER functions of this file, check_feedback_rate_limit and those of 513-support-ticket-rpcs.sql read or write it: row-level security is enabled with no policy and every API role's privileges are revoked.
 --------------------------------------------------------------------------------
@@ -689,7 +691,7 @@ FROM
 --
 -- Deletes the rows whose key begins with p_prefix and whose window of p_window has ended, except p_keep, the caller's own key. The caller has just taken p_keep and holds its advisory lock until the transaction ends, so the sweep must wait for nothing: it leaves out that key and skips a row another transaction has locked (`FOR UPDATE SKIP LOCKED`) rather than wait for it. A row skipped is deleted by a later sweep. p_prefix is matched with LIKE, so it holds no `%` or `_`.
 --
--- access_caller_take sweeps the `caller:` keys, check_feedback_rate_limit (107-feedback.sql) the `feedback:` keys and file_support_ticket (513-support-ticket-rpcs.sql) the `support:` and `support-project:` keys and support_ticket_claim_notification the `support-mail:` keys, each as its owner, so no API role holds EXECUTE.
+-- access_caller_take and access_caller_take_central sweep the `caller:` keys, check_feedback_rate_limit (107-feedback.sql) the `feedback:` keys and file_support_ticket (513-support-ticket-rpcs.sql) the `support:` and `support-project:` keys and support_ticket_claim_notification the `support-mail:` keys, each as its owner, so no API role holds EXECUTE.
 --------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION private.access_throttle_sweep (p_prefix text, p_keep text, p_window interval) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
 SET
@@ -825,6 +827,62 @@ FROM
 
 GRANT
 EXECUTE ON FUNCTION public.access_caller_take (uuid, text) TO service_role;
+
+--------------------------------------------------------------------------------
+-- access_caller_take_central: count one project-less account-access operation against the caller's limit
+--
+-- access_caller_take for a request that names no project: the deployment-scope Admin App recovery asked on the central host. The same answer (0 when admitted, else the whole seconds until the caller's window ends, at least 1), the same `private.deployment_settings.access_caller_max` per ten minutes, the same bucket and the same trust rule: an untrusted, absent, blank or unparseable address is admitted with no row written. The key is `caller:central:<caller>`, which no project's key can equal, so a caller's project-less takes are limited on their own and spend nothing of its takes in any project.
+--
+-- After its own take, each take deletes the other `caller:` rows whose window has ended, as access_caller_take does.
+--
+-- SECURITY DEFINER because the throttle table and the deployment settings are the owner's alone. It checks nothing about its caller, so only the service role may execute it.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.access_caller_take_central (p_address text) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_window constant interval := interval '10 minutes';
+  v_trusted boolean;
+  v_max integer;
+  v_caller text;
+  v_key text;
+  v_admitted boolean;
+  v_start timestamptz;
+BEGIN
+  SELECT s.behind_cloudflare, s.access_caller_max INTO v_trusted, v_max FROM private.deployment_settings s;
+
+  -- A missing settings row reads as false, so the address is then not trusted.
+  IF NOT COALESCE(v_trusted, false) THEN
+    RETURN 0;
+  END IF;
+
+  v_caller := private.client_address_bucket(p_address);
+  IF v_caller IS NULL THEN
+    RETURN 0;
+  END IF;
+
+  v_key := 'caller:central:' || v_caller;
+  v_admitted := private.access_throttle_take(v_key, v_max, v_window);
+  PERFORM private.access_throttle_sweep('caller:', v_key, v_window);
+
+  IF v_admitted THEN
+    RETURN 0;
+  END IF;
+
+  SELECT t.window_start INTO v_start FROM private.access_throttle t WHERE t.key = v_key;
+  RETURN GREATEST(1, ceil(extract(epoch FROM (v_start + v_window - now())))::integer);
+END;
+$$;
+
+REVOKE
+EXECUTE ON FUNCTION public.access_caller_take_central (text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+GRANT
+EXECUTE ON FUNCTION public.access_caller_take_central (text) TO service_role;
 
 --------------------------------------------------------------------------------
 -- cleanup_access_throttle_on_delete: a deleted invitation leaves no throttle key
@@ -1179,6 +1237,106 @@ BEGIN
   RETURN jsonb_build_object('email', v_email, 'mail', v_mail);
 END;
 $$;
+
+--------------------------------------------------------------------------------
+-- admin_recovery_link_request: may a deployment-scope Admin App recovery be mailed to an address
+--
+-- For an Admin App recovery asked on the central host, a page that names no project. Returns `{"email": <the address, trimmed and lower-cased>, "mail": "recovery"}`, or null for "do nothing". The caller sends exactly one recovery mail to a non-null answer, or gives its slot back through admin_recovery_link_release.
+--
+-- - `recovery` when a user with that confirmed address holds an Admin App grant shape: a `global` admin grant, an `account` admin grant, or a `project` admin or editor grant on a project whose status is not `archived`. These are the shapes that open the Admin App (the frontend's `ADMIN_GRANTS`). A mail that names no project goes only to someone the Admin App admits somewhere, so an entity editor (a candidate or an organization) is not mailed, and neither is the holder of a project grant on an archived project only, which no host serves.
+-- - null for everything else: an address with no account, an unconfirmed address, an account holding no such grant, a null and a blank address, and a request inside a slot already taken.
+--
+-- It never answers `sign-in`: an invitation belongs to a project, and recovery_link_request answers an invited address in the project that invited it.
+--
+-- A non-null candidate then takes two slots, and the answer is null when either is taken: `link-central:<email_hash>`, one per address per 60 seconds, and then the address's `link-address:<email_hash>`, twenty a day, the key the project sign-in and recovery mails take, so the central and the project mails to one address share one day. The minute slot is taken first, so a request inside the minute spends nothing of the day. No slot is taken for an address no mail would go to.
+--
+-- It writes nothing but the slots and returns no user id, grant, project or reason. Which answer an address got is known only to whoever can execute it, which is the service role alone.
+--
+-- SECURITY DEFINER because it reads auth.users and the grants of accounts that are not the caller's.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_recovery_link_request (p_email text) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_email text := NULLIF(lower(btrim(p_email)), '');
+BEGIN
+  IF v_email IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM auth.users u
+    WHERE u.id IN (SELECT private.account_ids_with_email(v_email))
+      AND u.email_confirmed_at IS NOT NULL
+      AND EXISTS (
+        SELECT 1
+        FROM public.grants g
+        WHERE g.user_id = u.id
+          AND (
+            (g.scope IN ('global', 'account') AND g.role = 'admin')
+            OR (
+              g.scope = 'project'
+              AND g.role IN ('admin', 'editor')
+              AND EXISTS (
+                SELECT 1
+                FROM public.projects p
+                WHERE p.id = g.target_id
+                  AND p.status <> 'archived'
+              )
+            )
+          )
+      )
+  ) THEN
+    RETURN NULL;
+  END IF;
+
+  IF NOT private.access_throttle_take('link-central:' || private.email_hash(v_email), 1, interval '60 seconds') THEN
+    RETURN NULL;
+  END IF;
+
+  IF NOT private.access_throttle_take('link-address:' || private.email_hash(v_email), 20, interval '1 day') THEN
+    RETURN NULL;
+  END IF;
+
+  RETURN jsonb_build_object('email', v_email, 'mail', 'recovery');
+END;
+$$;
+
+--------------------------------------------------------------------------------
+-- admin_recovery_link_release: give back the minute slot of a deployment-scope recovery that mailed nothing
+--
+-- For an admin_recovery_link_request that answered with an address to which no mail was then handed over. It deletes that address's `link-central:` slot, so the address can be asked for again at once, and nothing else: the address's `link-address:` day slot is not given back, and no other address's slot is touched.
+--
+-- It does nothing for a null or blank address or for an address that holds no slot.
+--------------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.admin_recovery_link_release (p_email text) RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET
+  search_path = '' AS $$
+DECLARE
+  v_email text := NULLIF(lower(btrim(p_email)), '');
+BEGIN
+  IF v_email IS NULL THEN
+    RETURN;
+  END IF;
+
+  DELETE FROM private.access_throttle t
+  WHERE t.key = 'link-central:' || private.email_hash(v_email);
+END;
+$$;
+
+-- service_role only. Both are SECURITY DEFINER and check nothing about their caller: published to an API role, the request would be an account oracle that also writes, and the release would give back any address's slot. Supabase's default privileges grant EXECUTE on every new public function to anon and authenticated, so the REVOKE names them as well as PUBLIC.
+REVOKE
+EXECUTE ON FUNCTION public.admin_recovery_link_request (text),
+public.admin_recovery_link_release (text)
+FROM
+  PUBLIC,
+  anon,
+  authenticated;
+
+GRANT
+EXECUTE ON FUNCTION public.admin_recovery_link_request (text),
+public.admin_recovery_link_release (text) TO service_role;
 
 --------------------------------------------------------------------------------
 -- email_confirmation_request: may one confirmation mail go to an address for a signed-in account

@@ -1028,7 +1028,7 @@ EXECUTE ON FUNCTION private.caller_password_set () TO authenticated;
 --------------------------------------------------------------------------------
 -- account_ids_with_email: the accounts whose address is this address
 --
--- The ids of the rows of auth.users whose address, lower-cased, equals p_email trimmed and lower-cased, under the nil instance id: the form the auth service itself looks addresses up in, so its index on `(instance_id, lower(email))` serves the lookup. No row for a null address; a caller that must not match a blank one passes it as null. Stated once for every lookup of an account by its address: private.caller_pending_email_taken, private.email_holds_grant_in_project, identity_account_find, admin_link_request and admin_address_change_check.
+-- The ids of the rows of auth.users whose address, lower-cased, equals p_email trimmed and lower-cased, under the nil instance id: the form the auth service itself looks addresses up in, so its index on `(instance_id, lower(email))` serves the lookup. No row for a null address; a caller that must not match a blank one passes it as null. Stated once for every lookup of an account by its address: private.caller_pending_email_taken, private.email_holds_grant_in_project, identity_account_find, admin_link_request, admin_address_change_check and admin_recovery_link_request.
 --
 -- SECURITY DEFINER because it reads auth.users. It is called only by definer functions, as their owner, so no role holds EXECUTE. ROWS 1 tells the planner that an address names one account, so a caller's `IN` over it probes by primary key rather than scanning.
 --------------------------------------------------------------------------------

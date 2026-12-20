@@ -454,13 +454,16 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
      `admin_revoke_grant`, `claim_invitations`, `create_project`, `dismiss_contestant_notice`,
      `get_entity_basic_data`, `get_entity_nominations`, `get_nomination_parent_options`,
      `get_user_project_grants`, `get_user_projects`, `project_features`, `request_entity_name_change`,
-     `set_admin_contact_opt_in`, `set_project_features`, `set_project_locales` and `set_project_status`; and twenty-three that `service_role` can
-     execute and neither API role can (`access_caller_take`, `admin_address_change_check`, `admin_audit_record`,
+     `set_admin_contact_opt_in`, `set_project_features`, `set_project_locales` and `set_project_status`; and thirty that `service_role` can
+     execute and neither API role can (`access_caller_take`, `access_caller_take_central`,
+     `admin_address_change_check`, `admin_audit_record`,
      `admin_contestant_account`, `admin_contestant_page`, `admin_identifier_reveal`, `admin_link_request`,
+     `admin_recovery_link_release`, `admin_recovery_link_request`,
      `admin_request_notice_claim`, `delete_storage_object`, `email_confirmation_release`,
      `email_confirmation_request`, `email_invitation_hold`, `identity_account_find`,
-     `identity_entity_find_or_create`, `identity_provider_entity_types`, the seven `invitation_*` helpers,
-     `recovery_link_request`, `resolve_email_variables`). Two of the seven `invitation_*` helpers,
+     `identity_entity_find_or_create`, `identity_provider_entity_types`, the six `invitation_*` helpers,
+     `purge_support_tickets`, `recovery_link_request`, `resolve_email_variables` and the three
+     `support_ticket_*` notification functions). Two of the six `invitation_*` helpers,
      `invitation_link_witness_open` and `invitation_link_witness`, are not in `schema/` or the migration:
      `apps/supabase/supabase/tests/fixtures/invitation-link-witness.psql` installs them, with their table
      `private.invitation_link_witness`, into a test database only (`00z-invitation-link-witness.test.sql`
@@ -958,6 +961,15 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       the two requests are limited together and a later link of either kind stops an earlier unopened one; the caller sends
       exactly one mail of that kind or gives the slot back with `invitation_link_release`. It creates
       no account and binds no address.
+    - **`admin_recovery_link_request(p_email)`** is the deployment-scope Admin App recovery, asked on
+      the central host with no project: `{email, mail: 'recovery'}` for a confirmed address holding an
+      Admin App grant shape (a `global` or `account` admin grant, or a `project` admin or editor grant
+      on a project not `archived`), null otherwise and never `sign-in`. A non-null answer takes
+      `link-central:<email_hash>` (one per 60 s) and the shared `link-address:` day slot;
+      `admin_recovery_link_release(p_email)` deletes the `link-central:` slot of an address no mail went
+      to. `access_caller_take_central(p_address)` is `access_caller_take` for a project-less request,
+      keyed `caller:central:<bucket>`. Service role only; `99a-central-admin-recovery.test.sql` pins
+      all three.
     - **Limits live in `private.access_throttle`**, taken through `private.access_throttle_take` (an
       advisory lock per key serialises concurrent takes), and are keyed on what a request is about: one
       mail per address per project per 60 s (`link:`), twenty mails per address per day in every

@@ -184,6 +184,10 @@
     {
       "file": "00045_support_tickets.sql",
       "sha256": "e4f6c66d04e20b26b5a5fd7bbb666854cb520f0a4514b253a9812615f59eac15"
+    },
+    {
+      "file": "00046_central_admin_recovery.sql",
+      "sha256": "7480ade39d144a875611f48e6e73e45760ad5947b190e037244f80e63a1c48ea"
     }
   ]
 }
