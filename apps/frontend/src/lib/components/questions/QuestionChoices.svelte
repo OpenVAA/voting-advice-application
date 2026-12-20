@@ -5,17 +5,16 @@ The buttons are rendered as `<input type="radio">` elements contained inside a `
 
 The buttons for ordinal questions are by default displayed horizontally and with a line connecting them, while categorical ones are displayed vertically using a larger text size and without a line. These can be overridden by setting the relevant properties. The vertical layout should always be used for choices with long labels.
 
-The radio buttons' behaviour is as follows when using a pointer or touch device:
+In answer mode, the radio buttons form a radiogroup named by the question. Their behaviour is as follows when using a pointer or touch device:
 
-1. Selecting an option triggers the `onChange` callback
-2. Clicking on the selected radio button triggers the `onReselect` callback
+1. Selecting an option triggers the `onChange` callback and then `onConfirm`
+2. Clicking on the selected radio button triggers the `onReselect` callback and then `onConfirm`
 
 Keyboard navigation works in the following way:
 
-1. `Tab` focuses the whole radio group
-2. The arrow keys change the focused radio button and *select* it at the same time
-3. When the keyboard focus leaves the radio group, either of the callbacks is triggered, depending on whether value has been changed or not
-4. The event is also dispatched when the user presses the `Space` or `Enter` key
+1. `Tab` focuses the whole radio group, and leaving it with `Tab` triggers no callback
+2. The arrow keys, `Home` and `End` change the focused radio button and *select* it at the same time, triggering `onChange` (or `onReselect` when moving back to the initially selected option) but never `onConfirm`
+3. `Space` or `Enter` selects the focused radio button if it is not yet selected, triggering `onChange`, and then triggers `onConfirm`
 
 ### Display mode
 
@@ -46,6 +45,7 @@ The same component can also be used to display the answers of the voter and anot
 
 - `onReselect`: Triggered when user has clicked on the same radio button that was initially selected.
 - `onChange`: Triggered when the user has clicked on a different radio button than which was initially selected or there was no selected value initially.
+- `onConfirm`: Triggered after a pointer selection and when `Space` or `Enter` is pressed on a choice. The arrow keys select without confirming.
 
 ### Usage
 
@@ -74,9 +74,9 @@ The same component can also be used to display the answers of the voter and anot
   } from '@openvaa/app-shared';
   import { isMultipleChoiceCategoricalQuestion, isObjectType, OBJECT_TYPE } from '@openvaa/data';
   import { untrack } from 'svelte';
+  import { handleRadioGroupKeydown } from '#lib/components/input/radioGroupKeys.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
-  import { onKeyboardFocusOut } from '#lib/utils/onKeyboardFocusOut.ts';
   import type { Id } from '@openvaa/core';
   import type { QuestionChoicesProps } from './QuestionChoices.type';
 
@@ -96,6 +96,7 @@ The same component can also be used to display the answers of the voter and anot
     warnUnmetConstraint = false,
     onReselect = undefined,
     onChange = undefined,
+    onConfirm = undefined,
     'aria-describedby': callerDescribedBy = undefined,
     ...restProps
   }: QuestionChoicesProps = $props();
@@ -103,6 +104,8 @@ The same component can also be used to display the answers of the voter and anot
   const uid = $props.id();
   /** The id of the sentence stating how many choices a multiple-choice question takes. */
   const constraintId = `${uid}-constraint`;
+  /** The id of the legend, which names the radiogroup. */
+  const legendId = `${uid}-legend`;
 
   ////////////////////////////////////////////////////////////////////
   // Display-mode styling
@@ -188,10 +191,18 @@ The same component can also be used to display the answers of the voter and anot
   /** Holds the currently selected value and is initialized with the value of `selectedId` */
   let selected: Id | null | undefined = $state(undefined);
   const inputs: Record<string, HTMLInputElement> = $state({});
+  /** The value last passed to `onChange` or `onReselect`, so that a confirming key does not dispatch it again. */
+  let lastDispatched: Id | null | undefined = undefined;
+  // Only `selectedId` and the inputs are tracked, so that a selection made here is not reset before the caller stores it.
   $effect(() => {
-    selected = selectedId;
+    const id = selectedId;
+    const element = id ? inputs[id] : undefined;
+    untrack(() => {
+      selected = id;
+      lastDispatched = undefined;
+    });
     // We need to explicitly set the selected value, because group binding does not consistently update the input states themeselves
-    if (selected && inputs[selected]) inputs[selected].checked = true;
+    if (element) element.checked = true;
   });
 
   ////////////////////////////////////////////////////////////////////
@@ -243,29 +254,42 @@ The same component can also be used to display the answers of the voter and anot
   /** The fieldset's description: the caller's, then the constraint sentence while it is rendered. */
   const describedBy = $derived(idRefs(callerDescribedBy, showConstraint ? constraintId : undefined));
 
+  /** The radios' shared name, which `handleRadioGroupKeydown` finds them by. */
+  let radioName = $derived(`questionChoices-${question.id}`);
+
+  /** Whether the choices are an answerable radiogroup. */
+  let isRadioGroup = $derived(mode === 'answer' && !multiMode);
+
   // To behave correctly for mouse, touch and keyboard users on different browsers, we listen to several events. The radio inputs' events are fired in this order:
   //
   // 1. `keydown` (keyboard only) or `pointerdown` (mouse/touch only; Chrome also fires this when `disabled`)
   // 2. `pointerup`: mouse/touch only (Chrome also fires this when `disabled`)
-  // 3. `click`: both mouse/touch and keyboard users, but Safari does not fire this if the `<label>` is clicked even though that selects the radio button
+  // 3. `click`: both mouse/touch and keyboard users (`Space` checks the radio through a click), but Safari does not fire this if the `<label>` is clicked even though that selects the radio button
   // 4. `change`: the group value is only updated at this point
   // 5. `keyup`: keyboard only
   //
-  // In addition, a custom `onFocusOut` event is fired when the user leaves the radio group.
-  //
   // The behaviour is therefore implemented as follows:
   //
-  // 1. Listen to `click` events of the `<label>`
-  //    - If the source is keyboard, do nothing
-  //    - If the source is mouse/touch, dispatch an event using the value passed to the event handler, because the radio group's value is not yet updated
-  // 2. Listen to `onFocusOut` of the `<fieldset>` containing the radio group
-  //    - Dispatch the `change`/`reselect` event using the value of the radio group
-  //    - This only fires when the user leaves the radio group using the keyboard, because a pointer click has already been handled by the click handler
-  // 3. Listen to `keyup` events of the `<input>` elements
-  //    - For a nicer keyboard UX, also listen to the `space` and `enter` keys and submit the answer if they are pressed inside the radio group
+  // 1. Listen to `keydown` on the `<fieldset>`: the arrow keys, `Home` and `End` move to a radio and select it through `handleRadioGroupKeydown`, which dispatches `change`/`reselect` but not `confirm`; `Enter` selects the focused radio the same way
+  // 2. Listen to `click` events of the `<label>`
+  //    - If the source is keyboard, do nothing, because the `keyup` handler covers it
+  //    - If the source is mouse/touch, dispatch `change`/`reselect` using the value passed to the event handler, because the radio group's value is not yet updated, and then `confirm`
+  // 3. Listen to `keyup` events of the `<input>` elements: on `Space` or `Enter`, dispatch `change`/`reselect` unless the value was already dispatched, and then `confirm`
 
   /**
-   * Used to check for changes to the radio buttons or clicks on them. These include keyboard interactions using the arrow keys as well.
+   * Select a radio chosen with the keyboard and dispatch the change.
+   */
+  function handleKeydown(event: KeyboardEvent): void {
+    if (disabled || !isRadioGroup) return;
+    handleRadioGroupKeydown(event, radioName, (radio) => {
+      selected = radio.value;
+      radio.checked = true;
+      triggerCallback(radio.value);
+    });
+  }
+
+  /**
+   * Used to check for pointer selections of the radio buttons. Clicks the keyboard causes are left to the key handlers.
    */
   function handleClick(event: MouseEvent, value: Id) {
     if (disabled) return;
@@ -277,29 +301,22 @@ The same component can also be used to display the answers of the voter and anot
       // Safari and Firefox, however, use the old `MouseEvent` type instead, which does not include `pointerType`. In them, we have to check the `detail` property.
       keyboard = event.detail === 0;
     }
-    // If the user is using the keyboard, we do not fire any events now, but only when they move focus away from the radio buttons, which is covered by `onRadioGroupFocusOut`
     if (!keyboard) {
       triggerCallback(value);
+      onConfirm?.({ question, value });
     }
   }
 
   /**
-   * Select the option if the user presses the space or enter key when in the radio group
+   * Select the option, if it is not yet selected, and confirm it when the user presses the space or enter key in the radio group.
    */
   function handleKeyUp(event: KeyboardEvent, value: Id) {
     if (disabled) return;
     if (event.key === ' ' || event.key === 'Spacebar' || event.key === 'Enter') {
       selected = value;
-      triggerCallback(value);
+      if (value != selectedId && value !== lastDispatched) triggerCallback(value);
+      onConfirm?.({ question, value });
     }
-  }
-
-  /**
-   * Trigger a callback using the value of the radio group when the user leaves the radio group using the keyboard.
-   */
-  function handleGroupFocusOut() {
-    if (disabled) return;
-    triggerCallback();
   }
 
   ////////////////////////////////////////////////////////////////////
@@ -319,6 +336,7 @@ The same component can also be used to display the answers of the voter and anot
     // Only dispatch the event if the value is defined
     if (value == null) return;
     const details = { question, value };
+    lastDispatched = value;
     if (selectedId != null && value == selectedId) {
       onReselect?.(details);
     } else {
@@ -327,8 +345,12 @@ The same component can also be used to display the answers of the voter and anot
   }
 </script>
 
+<!-- svelte-warning: accepted — the keydown handler serves the arrow keys of the radios inside, whose events bubble to the fieldset; the radios stay the interactive elements. -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <fieldset
-  use:onKeyboardFocusOut={handleGroupFocusOut}
+  onkeydown={handleKeydown}
+  role={isRadioGroup ? 'radiogroup' : undefined}
+  aria-labelledby={isRadioGroup ? legendId : undefined}
   style:--radio-bg={onShadedBg ? 'var(--color-base-200)' : 'var(--color-base-100)'}
   style:--line-bg={onShadedBg ? 'var(--color-base-100)' : 'var(--color-base-200)'}
   style:--num-choices={choices?.length ?? 0}
@@ -336,7 +358,7 @@ The same component can also be used to display the answers of the voter and anot
   aria-describedby={describedBy}
   {...concatClass(restProps, fieldsetClass)}>
   <!-- Add a label for screen readers -->
-  <legend class="sr-only">{text}</legend>
+  <legend id={legendId} class="sr-only">{text}</legend>
 
   <!-- The line behind the choices -->
   {#if doShowLine}
@@ -431,9 +453,9 @@ The same component can also be used to display the answers of the voter and anot
       {/if}
 
       <!-- The button -->
-      <!-- svelte-warning: accepted — the label wraps the interactive radio, and its listeners only widen the click and key target to the whole label. -->
-      <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-      <label class={labelClass} onclick={(e) => handleClick(e, id)} onkeyup={(e) => handleKeyUp(e, id)}>
+      <!-- svelte-warning: accepted — the label wraps the interactive radio, and its click listener only widens the click target to the whole label. -->
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+      <label class={labelClass} onclick={(e) => handleClick(e, id)}>
         <!-- bind: keep — $state target for bind:this; inputs is $state({}) per the declaration above; two-way DOM radio group bind:group={selected}, selected is $state. Directive order is immaterial for these shapes under Svelte 5 semantics. -->
         <input
           type="radio"
@@ -442,7 +464,7 @@ The same component can also be used to display the answers of the voter and anot
             unpicked && UNPICKED_RADIO,
             otherSelected == id && ENTITY_PICKED
           )}
-          name="questionChoices-{question.id}"
+          name={radioName}
           disabled={mode !== 'answer'}
           value={id}
           data-testid="question-choice"

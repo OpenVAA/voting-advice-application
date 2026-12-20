@@ -11,6 +11,7 @@
 import { DataRoot, MultipleChoiceCategoricalQuestion, OBJECT_TYPE, QUESTION_TYPE } from '@openvaa/data';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { expectNoAxeViolations } from '#lib/testing/axe.ts';
 import type { QuestionChoicesProps } from './QuestionChoices.type';
 
 vi.mock('#lib/contexts/component/index.ts', () => ({
@@ -233,5 +234,155 @@ describe('QuestionChoices — the constraint of a multiple-choice question', () 
     toggle('A');
     expect(helper().classList).not.toContain('text-warning');
     expect(helper().classList).toContain('text-secondary');
+  });
+});
+
+describe('QuestionChoices — the radiogroup and its callbacks', () => {
+  /** A four-choice ordinal question. */
+  function fourChoices(): QuestionChoicesProps['question'] {
+    return {
+      objectType: OBJECT_TYPE.SingleChoiceOrdinalQuestion,
+      id: 'q4',
+      text: 'A question with four choices',
+      choices: [
+        { id: 'A', label: 'Choice A' },
+        { id: 'B', label: 'Choice B' },
+        { id: 'C', label: 'Choice C' },
+        { id: 'D', label: 'Choice D' }
+      ],
+      customData: {}
+    } as unknown as QuestionChoicesProps['question'];
+  }
+
+  /** Mount the four-choice question in answer mode with spies on every callback. */
+  function mountWithSpies(props: Partial<QuestionChoicesProps> = {}) {
+    const calls = new Array<string>();
+    const onChange = vi.fn((d: { value?: unknown }) => calls.push(`change:${d.value}`));
+    const onReselect = vi.fn((d: { value?: unknown }) => calls.push(`reselect:${d.value}`));
+    const onConfirm = vi.fn((d: { value?: unknown }) => calls.push(`confirm:${d.value}`));
+    mountSubject({ question: fourChoices(), mode: 'answer', onChange, onReselect, onConfirm, ...props });
+    return { calls, onChange, onReselect, onConfirm };
+  }
+
+  /** Dispatch a key event on a radio, as the browser does on the focused one. */
+  function key(radio: HTMLInputElement, type: 'keydown' | 'keyup', name: string): KeyboardEvent {
+    const event = new KeyboardEvent(type, { key: name, bubbles: true, cancelable: true });
+    radio.dispatchEvent(event);
+    flushSync();
+    return event;
+  }
+
+  /** Press and release a key on a radio. */
+  function press(radio: HTMLInputElement, name: string): void {
+    radio.focus();
+    key(radio, 'keydown', name);
+    key(document.activeElement as HTMLInputElement, 'keyup', name);
+  }
+
+  /** A pointer click on a radio, which carries a non-zero `detail`. */
+  function click(radio: HTMLInputElement): void {
+    radio.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    flushSync();
+  }
+
+  it('is a radiogroup named by the question in answer mode', () => {
+    mountWithSpies();
+    const group = target.querySelector('fieldset');
+    expect(group?.getAttribute('role')).toBe('radiogroup');
+    const labelId = group?.getAttribute('aria-labelledby');
+    expect(labelId).toBeTruthy();
+    expect(document.getElementById(labelId!)?.textContent).toBe('A question with four choices');
+  });
+
+  it('is a plain group in display mode', () => {
+    mountSubject({ question: fourChoices(), mode: 'display', selectedId: 'A', otherSelected: 'B', otherLabel: 'X' });
+    expect(target.querySelector('fieldset')?.hasAttribute('role')).toBe(false);
+  });
+
+  it('is a plain group of checkboxes for a multiple-choice question', () => {
+    mountSubject({ question: question(OBJECT_TYPE.MultipleChoiceCategoricalQuestion), mode: 'answer' });
+    expect(target.querySelector('fieldset')?.hasAttribute('role')).toBe(false);
+  });
+
+  it('selects with the arrow keys, calling onChange once per move and never onConfirm', () => {
+    const { onChange, onConfirm } = mountWithSpies({ selectedId: 'A' });
+    input('A').focus();
+    expect(key(input('A'), 'keydown', 'ArrowRight').defaultPrevented).toBe(true);
+    expect(input('B').checked).toBe(true);
+    expect(document.activeElement).toBe(input('B'));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ value: 'B' }));
+    key(input('B'), 'keyup', 'ArrowRight');
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('wraps with the arrow keys and jumps with Home and End', () => {
+    const { onChange, onReselect, onConfirm } = mountWithSpies();
+    input('A').focus();
+    key(input('A'), 'keydown', 'ArrowLeft');
+    expect(input('D').checked).toBe(true);
+    key(input('D'), 'keydown', 'Home');
+    expect(input('A').checked).toBe(true);
+    key(input('A'), 'keydown', 'End');
+    expect(input('D').checked).toBe(true);
+    expect(onChange.mock.calls.map(([d]) => d.value)).toEqual(['D', 'A', 'D']);
+    expect(onReselect).not.toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('confirms the chosen answer with Enter without changing it', () => {
+    const { onChange, onReselect, onConfirm } = mountWithSpies({ selectedId: 'B' });
+    press(input('B'), 'Enter');
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onConfirm).toHaveBeenLastCalledWith(expect.objectContaining({ value: 'B' }));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onReselect).not.toHaveBeenCalled();
+  });
+
+  it('selects and then confirms an unchosen answer with Enter, changing it once', () => {
+    const { calls } = mountWithSpies({ selectedId: 'A' });
+    press(input('C'), 'Enter');
+    expect(calls).toEqual(['change:C', 'confirm:C']);
+  });
+
+  it('selects and then confirms an unchosen answer with Space', () => {
+    const { calls } = mountWithSpies({ selectedId: 'A' });
+    input('C').focus();
+    key(input('C'), 'keyup', ' ');
+    expect(calls).toEqual(['change:C', 'confirm:C']);
+  });
+
+  it('confirms an answer chosen with the arrow keys with Space without changing it again', () => {
+    const { calls } = mountWithSpies({ selectedId: 'A' });
+    input('A').focus();
+    key(input('A'), 'keydown', 'ArrowRight');
+    key(input('B'), 'keyup', ' ');
+    expect(calls).toEqual(['change:B', 'confirm:B']);
+  });
+
+  it('changes and confirms on a pointer click, and reselects and confirms on the chosen answer', () => {
+    const { calls } = mountWithSpies({ selectedId: 'A' });
+    click(input('D'));
+    expect(calls).toEqual(['change:D', 'confirm:D']);
+    calls.length = 0;
+    click(input('A'));
+    expect(calls).toEqual(['reselect:A', 'confirm:A']);
+  });
+
+  it('calls nothing more when the keyboard focus leaves the group after an arrow move', async () => {
+    const { calls } = mountWithSpies({ selectedId: 'A' });
+    input('A').focus();
+    key(input('A'), 'keydown', 'ArrowRight');
+    key(input('B'), 'keydown', 'Tab');
+    input('B').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    input('B').blur();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    flushSync();
+    expect(calls).toEqual(['change:B']);
+  });
+
+  it('has no axe violations in answer mode', async () => {
+    mountWithSpies({ selectedId: 'B' });
+    await expectNoAxeViolations(target);
   });
 });
