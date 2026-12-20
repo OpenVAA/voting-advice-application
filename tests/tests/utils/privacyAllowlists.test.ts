@@ -28,10 +28,12 @@ function allowedState(): DeviceState {
     localStorage: [
       'appContext-userPreferences',
       'VoterContext-answerStore',
+      'VoterContext-questionWeights',
       'contestantContext-userData-editedAnswers-candidate-3f2a8c1e'
     ],
     sessionStorage: [
       'voterContext-firstQuestionId',
+      'voterContext-resultsPreviewOpen',
       'video-loopPaused',
       'sveltekit:snapshot',
       'sveltekit:navigation-snapshot',

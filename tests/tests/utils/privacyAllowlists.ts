@@ -50,6 +50,8 @@ export const ALLOWED_DEVICE_STATE: Readonly<Record<DeviceStore, StoreAllowlist>>
     exact: [
       'appContext-userPreferences',
       'VoterContext-answerStore',
+      // The weights the voter gave the questions.
+      'VoterContext-questionWeights',
       // The viewer's caption style and playback speed in the video player.
       'video-viewerPreferences'
     ],
@@ -60,6 +62,8 @@ export const ALLOWED_DEVICE_STATE: Readonly<Record<DeviceStore, StoreAllowlist>>
   sessionStorage: {
     exact: [
       'voterContext-firstQuestionId',
+      // Whether the voter opened or closed the preview of their top matches on the question pages.
+      'voterContext-resultsPreviewOpen',
       // Whether the voter paused the video player's waiting loop.
       'video-loopPaused',
       // SvelteKit's own navigation state.
