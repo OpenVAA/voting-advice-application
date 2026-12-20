@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-product
 
 ## Current Position
 
-Phase: 226 (Live Top Results) — DISCUSSED (226-CONTEXT.md D-01..D-04, A1-A5 for Kalle to confirm). Next: research (measure matchState cost on the largest E2E dataset before and after the lazy split), then plan.
+Phase: 226 (Live Top Results) — EXECUTING (Kalle accepted A1-A5 2026-12-20 and asked for autonomous work overnight). Research, UI-SPEC, PATTERNS, VALIDATION, 8 plans in 5 waves (plan check: 1 blocker + 9 warnings fixed, 1e046c14c). Wave 1 done: 226-01 resultsPreview setting/resolver/schema (973c3aa03, 7c17894d2); 226-02 lazy matchState cells, imputation cache, getMatches/getMatchAnswerCount, keys-only currentResultsEntityType (08803487b, 647b01550; 72 equality cases; frontend vitest 14202 green); 226-03 openEntityDrawer options and the six preview messages in 7 catalogues (b662c4f06, f8d56e492). Env note: node_modules was stale after the branch reset (marked missing); yarn install fixed svelte-check.
 Last activity: 2026-12-20
 
 Phase: 225 (Question Weights) — COMPLETE (225-VERIFICATION human_needed 5/5)
