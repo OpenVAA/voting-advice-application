@@ -11,6 +11,7 @@ import {
   SURVEY_PLACEMENTS
 } from '../../settings/dynamicSettings.type';
 import { HEADER_BACKGROUNDS } from '../../settings/headerSettings';
+import { QuestionWeightsSettingSchema } from '../../settings/questionWeights';
 import { VIDEO_START_MODES } from '../../settings/videoSettings';
 
 /**
@@ -67,7 +68,7 @@ const ServedEntityTypesSchema = z
  *
  * 1. **Every field is optional here.** The column is `NOT NULL DEFAULT '{}'::jsonb` (`apps/supabase/supabase/schema/106-app-settings.sql`), and `SupabaseDataProvider._getAppSettings` reads the row with `maybeSingle`, so `{}` MUST parse. The provider merges the parsed value over the shipped `dynamicSettings` defaults, which is where the required members come from.
  *
- *    The claim is load-bearing rather than decorative, so it is stated as a rule the schema is checked against: a required INNER member that is missing fails its whole top-level member, because the provider parses with `parseWithPartialPreserve`, which drops the top-level member a failed parse at any depth lies under and keeps the other members. One rejected value inside `contestantApp.servedEntityTypes`, for example, drops the whole stored `contestantApp` root, and the shipped default applies to all of it. `contestantApp.questions` is the exception: an invalid one parses as absent, so it never resets the served entity types beside it. Two members stay required. `survey.linkTemplate` is required because a survey without a link has nowhere to send the voter: a stored `survey` without one fails at `survey`, and partial preserve drops only that member. `CardContentSchema`'s `question` is not a settings field but the identifier of that union arm — optional there would make the arm match `{}`.
+ *    The claim is load-bearing rather than decorative, so it is stated as a rule the schema is checked against: a required INNER member that is missing fails its whole top-level member, because the provider parses with `parseWithPartialPreserve`, which drops the top-level member a failed parse at any depth lies under and keeps the other members. One rejected value inside `contestantApp.servedEntityTypes`, for example, drops the whole stored `contestantApp` root, and the shipped default applies to all of it. `contestantApp.questions` and `matching.questionWeights` are the exceptions: an invalid one parses as absent, so it never resets the served entity types, or `matching.minimumAnswers` and `matching.organizationMatching`, beside it. An absent `matching.questionWeights` offers no weights. Two members stay required. `survey.linkTemplate` is required because a survey without a link has nowhere to send the voter: a stored `survey` without one fails at `survey`, and partial preserve drops only that member. `CardContentSchema`'s `question` is not a settings field but the identifier of that union arm — optional there would make the arm match `{}`.
  *
  *    A member being optional does NOT mean an unknown member is tolerated; see the strictness note below. Optionality is about members this schema KNOWS and a writer may omit.
  * 2. **`notifications.*.title` and `.content` stay locale objects.** See {@link StoredNotificationSchema}.
@@ -150,7 +151,8 @@ export const StoredSettingsSchema = z.strictObject({
   matching: z
     .strictObject({
       minimumAnswers: z.number().optional(),
-      organizationMatching: z.enum(ORGANIZATION_MATCHING_METHODS).optional()
+      organizationMatching: z.enum(ORGANIZATION_MATCHING_METHODS).optional(),
+      questionWeights: QuestionWeightsSettingSchema.optional().catch(undefined)
     })
     .optional(),
   questions: z
@@ -161,7 +163,8 @@ export const StoredSettingsSchema = z.strictObject({
         .strictObject({ allowCategorySelection: z.boolean().optional(), show: z.boolean().optional() })
         .optional(),
       showCategoryTags: z.boolean().optional(),
-      showResultsLink: z.boolean().optional()
+      showResultsLink: z.boolean().optional(),
+      autoAdvance: z.boolean().optional()
     })
     .optional(),
   results: z

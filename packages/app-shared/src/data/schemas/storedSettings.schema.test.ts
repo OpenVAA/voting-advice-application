@@ -1,7 +1,7 @@
 /**
  * `StoredSettingsSchema` — the stored shape of the `app_settings.settings` JSONB column.
  *
- * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate` and `video`), the one member of `analytics` and the stored provider member it rejects, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, `header.background`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, the retired keys `access.voterApp` and `access.adminApp`, the discarded `headerStyle` member older rows hold, and `video` and its two members.
+ * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate` and `video`), the one member of `analytics` and the stored provider member it rejects, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, `header.background`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, the retired keys `access.voterApp` and `access.adminApp`, the discarded `headerStyle` member older rows hold, `video` and its two members, `matching.questionWeights` (a rejected value parses as absent) and `questions.autoAdvance`.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -516,5 +516,36 @@ describe('StoredSettingsSchema — about, info and intro page settings', () => {
     expect(dynamicSettings.about).toEqual({ showOrganizationMatching: true, showSource: true });
     expect(dynamicSettings.info).toEqual({ showElectionDate: true });
     expect(dynamicSettings.intro).toEqual({ showSteps: true });
+  });
+});
+
+describe('StoredSettingsSchema — matching.questionWeights and questions.autoAdvance', () => {
+  it('ships `matching.questionWeights` as `none`', () => {
+    expect(dynamicSettings.matching.questionWeights).toBe('none');
+  });
+
+  it('parses a rejected `matching.questionWeights` as absent and keeps `minimumAnswers` beside it', () => {
+    const result = StoredSettingsSchema.safeParse({
+      matching: { minimumAnswers: 3, questionWeights: [{ weight: 2 }, { weight: 3 }] }
+    });
+    expect(result.success === false ? result.error.issues : result.data).toEqual({ matching: { minimumAnswers: 3 } });
+  });
+
+  it('accepts a preset name unchanged', () => {
+    const value = { matching: { questionWeights: 'half-normal-double' } };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it('accepts a boolean `questions.autoAdvance`', () => {
+    const value = { questions: { autoAdvance: false } };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it('rejects a string `questions.autoAdvance` at its path', () => {
+    const result = StoredSettingsSchema.safeParse({ questions: { autoAdvance: 'no' } });
+    expect(result.success).toBe(false);
+    expect(result.success === false && result.error.issues[0]?.path).toEqual(['questions', 'autoAdvance']);
   });
 });

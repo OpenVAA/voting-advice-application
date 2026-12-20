@@ -4,6 +4,7 @@ import type { EntityType } from '@openvaa/data';
 import type { LocalizedString } from '../data/localized.type';
 import type { ContestantEditing, RegistrationMode, ServedEntityType } from './contestantAppSettings';
 import type { HeaderBackground } from './headerSettings';
+import type { QuestionWeightsSetting } from './questionWeights';
 import type { VideoStartMode } from './videoSettings';
 
 /**
@@ -165,6 +166,10 @@ export type DynamicSettings = {
      * The method with which organizations are matched, and through them factions and alliances, whose answers are derived the same way.
      */
     organizationMatching: OrganizationMatchingMethod;
+    /**
+     * The options the voter has to say how much each opinion question matters to them, shown above the answer options on each question page. Their overall and category match scores weight each question accordingly. `'none'` shows no control; a preset name offers that preset's options (see `QUESTION_WEIGHT_PRESETS`); a list offers its own options, of which exactly one has weight 1, the default. Read the options with `getQuestionWeightOptions`.
+     */
+    questionWeights: QuestionWeightsSetting;
   };
   /**
    * Settings related to the question view.
@@ -214,6 +219,10 @@ export type DynamicSettings = {
      * Whether to the link to results in the header when answering questions if enough answers are provided.
      */
     showResultsLink?: boolean;
+    /**
+     * Whether answering a single-choice or boolean question moves to the next question. When unset, it is on when `matching.questionWeights` offers no options and off when it does. Read it with `resolveAutoAdvance`.
+     */
+    autoAdvance?: boolean;
   };
   /**
    * Settings related to the results view.
