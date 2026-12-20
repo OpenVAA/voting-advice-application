@@ -31,6 +31,10 @@ each is a stable arrow function that reads the selected entity when it is called
 copy acts on the entity the route names at that moment. And the five functions of the entry flow:
 `checkInvitationCode`, which forwards to the data writer, and `holdEntryCode`, `sendEntryLink`,
 `resendEntryLink` and `clearEntryFlow`, which write the flow state (see `entryFlow` below).
+On the voter context also the three results preview functions: `getMatches(electionId, entityType)`,
+`getMatchAnswerCount(electionId, entityType)` and `setResultsPreviewOpen(open)`. `getMatches` and
+`getMatchAnswerCount` read reactively when called, so call them inside a `$derived.by` or the
+template, never once at init.
 
 ```ts
 const { t, getRoute } = getVoterContext();
@@ -46,7 +50,8 @@ colour-scheme preference. Plus: `selectedElections`,
 `opinionQuestionCategories`, `questionBlocks`, `unansweredOpinionQuestions`,
 `unansweredRequiredInfoQuestions`, `requiredInfoQuestions`, `answersLocked`,
 `electionsSelectable`, `constituenciesSelectable`, `matches`, `nominationsAvailable`,
-`resultsAvailable`, `idTokenClaims`, `isPreregistered`, `isAuthenticated`, `preregistrationElections`,
+`resultsAvailable`, `resultsPreview`, `resultsPreviewOpen`, `idTokenClaims`, `isPreregistered`,
+`isAuthenticated`, `preregistrationElections`,
 `preregistrationNominations`. On the contestant context also `entryFlow`, what the entry screens
 share — a checked registration code, the one link request that can be repeated, both, or nothing — a
 private `$state.raw` field replaced whole on every write and written only through the four functions
