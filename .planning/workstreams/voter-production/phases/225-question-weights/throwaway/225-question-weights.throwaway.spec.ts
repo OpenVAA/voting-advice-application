@@ -1,0 +1,347 @@
+/**
+ * @file 225-question-weights.throwaway.spec.ts — a throwaway browser proof of question weights and the answer radiogroup's keyboard model, run once on the `perm-branding` dataset and parked for Phase 229 to adopt or discard.
+ *
+ * Runs under `perm-branding` through an uncommitted widening of that project's `specMatch`, with `workers: 1` on its chain entry: this file and `perm-branding.spec.ts` share the project's one settings row. Each test writes the settings with the service client and restores the row `beforeAll` read in `finally`. Each test has a fresh browser context, so its `localStorage` starts empty.
+ *
+ * The dataset has two Likert-5 opinion questions in one category and two candidates who both answer the median `3`. With the voter at Q1 = 3 and Q2 = 5 a candidate matches 75 % at default weights, 67 % with Q2 at 2× and 83 % with Q2 at 0.5×, and its one category submatch equals the overall score.
+ *
+ * What it proves:
+ * 1. With weights off the answer choices are a radiogroup named by the question; ArrowRight checks the next choice and saves it without leaving the question; Enter then advances.
+ * 2. With `half-normal-double` the intro lists the importance step; the weight control is a group named Importance whose radios are `0.5×`, `1×` and `2×`, each described by its weight; ArrowRight changes the weight without leaving the question; neither a click nor Enter on a choice advances, Next does.
+ * 3. The candidate's overall score and its category submatch follow Q2's weight: 75 %, 67 %, 83 %.
+ * 4. The entity page shows `2×` under Q2 and no weight under Q1.
+ * 5. Deleting Q2's answer resets its weight to 1×; clearing the answers from the menu clears every weight.
+ * 6. A tampered stored weight 3 is shown as 1× and scored as the default.
+ * 7. With `questions.autoAdvance: true` a click on a choice advances even with weights on.
+ *
+ * Rigidity contract: every assertion is HARD.
+ */
+
+import { expect, test } from '@playwright/test';
+import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
+import { createEntityDetails } from '../../fixtures/voter/entityDetails.fixture';
+import { createResultsPage } from '../../fixtures/voter/resultsPage.fixture';
+import { buildRoute } from '../../utils/buildRoute';
+import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
+import { testIds } from '../../utils/testIds';
+import { navigateToFirstQuestion } from '../../utils/voterNavigation';
+import type { Locator, Page } from '@playwright/test';
+
+/** One and a half times the layout's auto-advance delay (`DELAY.md`, 350 ms). */
+const PAST_ADVANCE_DELAY = 525;
+const WEIGHTS_KEY = 'VoterContext-questionWeights';
+const ANSWERS_KEY = 'VoterContext-answerStore';
+const Q1_NAME = /\[QU-OPIN-L5-1\]/;
+const Q2_NAME = /\[QU-OPIN-L5-2\]/;
+const WEIGHTS_STEP = 'You can also say how important each question is to you';
+const WEIGHTS_ON = { matching: { questionWeights: 'half-normal-double' } };
+
+/** The answer radiogroup of the question named `name`. */
+function answerGroup(page: Page, name: RegExp): Locator {
+  return page.getByRole('radiogroup', { name });
+}
+
+/** The choices of the current question, in scale order: index 2 is `3`, index 4 is `5`. */
+function choices(page: Page): Locator {
+  return page.getByTestId(testIds.voter.questions.answerInput).getByTestId(testIds.voter.questions.answerOption);
+}
+
+/** The weight control of the current question. */
+function importance(page: Page): Locator {
+  return page.getByRole('group', { name: 'Importance' });
+}
+
+/** The weight radio labelled `label`. */
+function weightRadio(page: Page, label: string): Locator {
+  return importance(page).getByRole('radio', { name: label, exact: true });
+}
+
+/** Pick a weight with the pointer, through the label that wraps its visually hidden radio. */
+async function pickWeight(page: Page, label: string): Promise<void> {
+  // eslint-disable-next-line playwright/no-restricted-locators
+  await importance(page).getByText(label, { exact: true }).click();
+  await expect(weightRadio(page, label)).toBeChecked();
+}
+
+/** The voter's stored weights, or `null` when nothing is stored. */
+function storedWeights(page: Page): Promise<Record<string, unknown> | null> {
+  return page.evaluate((key) => {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw).data as Record<string, unknown>) : null;
+  }, WEIGHTS_KEY);
+}
+
+/** The ids of the questions the voter has answered. */
+function answeredIds(page: Page): Promise<Array<string>> {
+  return page.evaluate((key) => Object.keys(JSON.parse(localStorage.getItem(key) ?? '{}').data ?? {}), ANSWERS_KEY);
+}
+
+/** The question id at the end of a question URL. The first question's URL carries a placeholder instead, so read its id from storage. */
+function questionIdOf(url: string): string {
+  const id = new URL(url).pathname.split('/').pop();
+  if (!id) throw new Error(`225 throwaway: no question id in ${url}`);
+  return id;
+}
+
+/** Wait past the auto-advance delay and assert the page is still on `url`. */
+async function expectStillOn(page: Page, url: string): Promise<void> {
+  // eslint-disable-next-line playwright/no-wait-for-timeout
+  await page.waitForTimeout(PAST_ADVANCE_DELAY);
+  expect(page.url()).toBe(url);
+}
+
+/** Wait until the page has left `url` for the question named `name`. */
+async function expectOnQuestion(page: Page, name: RegExp): Promise<void> {
+  await expect(answerGroup(page, name)).toBeVisible();
+}
+
+/**
+ * With weights on, answer Q1 = 3 and Q2 = 5 through Next, calling `onQ2` on Q2 before it is answered, and land on the results. Returns the URLs of both questions and of the results.
+ */
+async function answerToResults(
+  page: Page,
+  onQ2: () => Promise<void> = async () => {}
+): Promise<{ q1Url: string; q2Url: string; resultsUrl: string }> {
+  await navigateToFirstQuestion(page);
+  await expectOnQuestion(page, Q1_NAME);
+  const q1Url = page.url();
+  await choices(page).nth(2).click();
+  await expect(choices(page).nth(2)).toBeChecked();
+  await page.getByTestId(testIds.voter.questions.nextButton).click();
+  await expectOnQuestion(page, Q2_NAME);
+  const q2Url = page.url();
+  await onQ2();
+  await choices(page).nth(4).click();
+  await expect(choices(page).nth(4)).toBeChecked();
+  await page.getByTestId(testIds.voter.questions.nextButton).click();
+  await expect(page.getByTestId(testIds.voter.results.list)).toBeVisible();
+  return { q1Url, q2Url, resultsUrl: page.url() };
+}
+
+/** Assert the first candidate's overall score and its one category submatch. */
+async function expectCandidateScore(page: Page, score: number): Promise<void> {
+  await createResultsPage(page).selectEntityTab('cands');
+  const card = page.getByTestId(testIds.voter.results.candidateSection).getByTestId(testIds.voter.results.card).first();
+  await expect(card.getByTestId(testIds.voter.results.matchScore)).toHaveText(`${score}%`);
+  const meters = card.getByTestId(testIds.voter.results.subMatches).getByRole('meter');
+  await expect(meters).toHaveCount(1);
+  await expect(meters).toHaveAttribute('aria-valuenow', String(score));
+}
+
+test.describe.configure({ mode: 'serial' });
+
+test.describe('225 throwaway: question weights', () => {
+  let client: SupabaseAdminClient;
+  let seededSettings: Record<string, unknown>;
+
+  test.beforeAll(async () => {
+    client = new SupabaseAdminClient();
+    const settings = await client.getAppSettings();
+    if (!settings) throw new Error('225 throwaway: the project has no settings row');
+    seededSettings = settings;
+  });
+
+  test.beforeEach(async ({ page }) => {
+    page.on('dialog', (dialog) => {
+      throw new Error(`a dialog opened: ${dialog.message()}`);
+    });
+  });
+
+  /** Put back the settings `beforeAll` read. */
+  async function restore(): Promise<void> {
+    await client.replaceAppSettings(seededSettings);
+  }
+
+  test('1. weights off: the arrow keys select and save without advancing, Enter advances', async ({ page }) => {
+    try {
+      await navigateToFirstQuestion(page);
+      const group = answerGroup(page, Q1_NAME);
+      await expect(group).toBeVisible();
+      await expect(page.getByTestId('voter-questions-weight')).toHaveCount(0);
+      const q1Url = page.url();
+      const radios = group.getByRole('radio');
+
+      await radios.first().focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(radios.nth(1)).toBeChecked();
+      await expect(radios.nth(1)).toBeFocused();
+      await expectStillOn(page, q1Url);
+
+      await page.reload();
+      await expect(radios.nth(1)).toBeChecked();
+      await expect(radios.first()).not.toBeChecked();
+
+      await radios.nth(1).focus();
+      await page.keyboard.press('Enter');
+      await expectOnQuestion(page, Q2_NAME);
+      expect(page.url()).not.toBe(q1Url);
+    } finally {
+      await restore();
+    }
+  });
+
+  test('2. weights on: the intro step, the Importance group and no auto-advance', async ({ page }) => {
+    try {
+      await client.updateAppSettings(WEIGHTS_ON);
+      await page.goto(buildRoute({ route: 'Intro', locale: 'en' }));
+      await expect(page.getByTestId(testIds.voter.intro.steps)).toContainText(WEIGHTS_STEP);
+
+      await navigateToFirstQuestion(page);
+      await expectOnQuestion(page, Q1_NAME);
+      const q1Url = page.url();
+      await expect(importance(page)).toHaveAttribute('data-testid', 'voter-questions-weight');
+      const weightRadios = importance(page).getByRole('radio');
+      await expect(weightRadios).toHaveCount(3);
+      for (const [i, label] of ['0.5×', '1×', '2×'].entries()) {
+        await expect(weightRadios.nth(i)).toHaveAccessibleName(label);
+      }
+      await expect(weightRadio(page, '1×')).toBeChecked();
+      await expect(weightRadio(page, '2×')).toHaveAccessibleDescription(/Weight 2\b/);
+      await expect(weightRadio(page, '0.5×')).toHaveAccessibleDescription(/Weight 0\.5\b/);
+
+      await weightRadio(page, '1×').focus();
+      await page.keyboard.press('ArrowRight');
+      await expect(weightRadio(page, '2×')).toBeChecked();
+      await expectStillOn(page, q1Url);
+      const afterArrow = await storedWeights(page);
+      expect(Object.values(afterArrow ?? {})).toEqual([2]);
+
+      await choices(page).nth(2).click();
+      await expect(choices(page).nth(2)).toBeChecked();
+      await expectStillOn(page, q1Url);
+      expect(Object.keys(afterArrow ?? {})).toEqual(await answeredIds(page));
+
+      await choices(page).nth(2).focus();
+      await page.keyboard.press('Enter');
+      await expectStillOn(page, q1Url);
+
+      await page.getByTestId(testIds.voter.questions.nextButton).click();
+      await expectOnQuestion(page, Q2_NAME);
+    } finally {
+      await restore();
+    }
+  });
+
+  test('3. the overall score and the category submatch follow the weight', async ({ page }) => {
+    try {
+      await client.updateAppSettings(WEIGHTS_ON);
+      const { q2Url, resultsUrl } = await answerToResults(page);
+      await expectCandidateScore(page, 75);
+
+      await page.goto(q2Url);
+      await expectOnQuestion(page, Q2_NAME);
+      await pickWeight(page, '2×');
+      await page.goto(resultsUrl);
+      await expectCandidateScore(page, 67);
+
+      await page.goto(q2Url);
+      await expectOnQuestion(page, Q2_NAME);
+      await pickWeight(page, '0.5×');
+      await page.goto(resultsUrl);
+      await expectCandidateScore(page, 83);
+    } finally {
+      await restore();
+    }
+  });
+
+  test('4. the entity page shows the non-default weight only', async ({ page }) => {
+    try {
+      await client.updateAppSettings(WEIGHTS_ON);
+      await answerToResults(page, () => pickWeight(page, '2×'));
+      const results = createResultsPage(page);
+      await results.selectEntityTab('cands');
+      await results.openEntityDetailsForCard(() => 0);
+      await createEntityDetails(page).selectTab('opinions');
+
+      const opinions = page.getByTestId(testIds.voter.entityDetail.opinionsTab);
+      await expect(opinions.getByTestId('entity-opinion-weight')).toHaveCount(1);
+      const blocks = opinions.getByTestId(testIds.voter.entityDetail.opinionQuestion);
+      await expect(blocks).toHaveCount(2);
+      await expect(blocks.nth(0)).toContainText(Q1_NAME);
+      await expect(blocks.nth(0).getByTestId('entity-opinion-weight')).toHaveCount(0);
+      await expect(blocks.nth(1)).toContainText(Q2_NAME);
+      await expect(blocks.nth(1).getByTestId('entity-opinion-weight')).toContainText('2×');
+    } finally {
+      await restore();
+    }
+  });
+
+  test('5. deleting an answer resets its weight, clearing the answers clears every weight', async ({ page }) => {
+    try {
+      await client.updateAppSettings(WEIGHTS_ON);
+      await navigateToFirstQuestion(page);
+      await expectOnQuestion(page, Q1_NAME);
+      const q1Url = page.url();
+      await page.getByTestId(testIds.voter.questions.nextButton).click();
+      await expectOnQuestion(page, Q2_NAME);
+      const q2Id = questionIdOf(page.url());
+
+      await pickWeight(page, '2×');
+      await choices(page).nth(4).click();
+      await expect(choices(page).nth(4)).toBeChecked();
+      expect(await storedWeights(page)).toEqual({ [q2Id]: 2 });
+      await page.getByTestId('question-delete').click();
+      await expect(weightRadio(page, '1×')).toBeChecked();
+      await expect(choices(page).nth(4)).not.toBeChecked();
+      expect(await storedWeights(page)).toEqual({});
+
+      await page.goto(q1Url);
+      await expectOnQuestion(page, Q1_NAME);
+      await pickWeight(page, '2×');
+      const q1Weights = await storedWeights(page);
+      expect(Object.values(q1Weights ?? {})).toEqual([2]);
+      expect(Object.keys(q1Weights ?? {})).not.toContain(q2Id);
+
+      const navMenu = createNavMenu(page);
+      await navMenu.openMobileNav();
+      await navMenu.items().filter({ hasText: 'Clear your answers' }).click();
+      await expect.poll(() => storedWeights(page)).toEqual({});
+
+      await page.goto(q1Url);
+      await expectOnQuestion(page, Q1_NAME);
+      await expect(weightRadio(page, '1×')).toBeChecked();
+    } finally {
+      await restore();
+    }
+  });
+
+  test('6. a tampered stored weight is shown as the default and scored as the default', async ({ page }) => {
+    try {
+      await client.updateAppSettings(WEIGHTS_ON);
+      const { q1Url, q2Url, resultsUrl } = await answerToResults(page);
+      await expectCandidateScore(page, 75);
+      const q1Ids = (await answeredIds(page)).filter((id) => id !== questionIdOf(q2Url));
+      expect(q1Ids).toHaveLength(1);
+      await page.evaluate(
+        ({ answersKey, weightsKey, questionId }) => {
+          const version = JSON.parse(localStorage.getItem(answersKey) ?? '{}').version;
+          if (typeof version !== 'number') throw new Error('no stored answers version');
+          localStorage.setItem(weightsKey, JSON.stringify({ version, data: { [questionId]: 3 } }));
+        },
+        { answersKey: ANSWERS_KEY, weightsKey: WEIGHTS_KEY, questionId: q1Ids[0] }
+      );
+
+      await page.goto(resultsUrl);
+      await expectCandidateScore(page, 75);
+      await page.goto(q1Url);
+      await expectOnQuestion(page, Q1_NAME);
+      await expect(weightRadio(page, '1×')).toBeChecked();
+      await expect(importance(page).getByRole('radio', { checked: true })).toHaveCount(1);
+    } finally {
+      await restore();
+    }
+  });
+
+  test('7. questions.autoAdvance true advances on a click even with weights on', async ({ page }) => {
+    try {
+      await client.updateAppSettings({ ...WEIGHTS_ON, questions: { autoAdvance: true } });
+      await navigateToFirstQuestion(page);
+      await expectOnQuestion(page, Q1_NAME);
+      await expect(importance(page)).toBeVisible();
+      await choices(page).nth(2).click();
+      await expectOnQuestion(page, Q2_NAME);
+    } finally {
+      await restore();
+    }
+  });
+});
