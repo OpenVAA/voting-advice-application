@@ -34,7 +34,7 @@ The module uses [`tsup`](https://tsup.egoist.dev/) for building ESM output with 
 4. Call the algorithm’s [`match`](./src/algorithms/matchingAlgorithm.ts) method with an object holding the `questions` to match for, the `reference` (the voter), the `targets` (the candidates) and optional [`MatchingOptions`](./src/algorithms/matchingAlgorithm.type.ts) as `options`. The algorithm returns an array of [`Match`](./src/match/match.ts) objects for each candidate ordered by ascending distance
    1. The `Match` objects contain a reference to the `target` they match
    2. You can get submatches for question categories by supplying `questionGroups` in the options. These are objects implementing [`MatchableQuestionGroup`](./src/question/matchableQuestionGroup.ts). The submatches are contained in the [`subMatches`](./src/match/subMatch.ts) array of the [`Match`](./src/match/match.ts) objects
-   3. You can weight the questions by supplying `questionWeights` in the options
+   3. You can weight the questions by supplying `questionWeights` in the options. The weights apply to the overall match and to every question group’s submatch
    4. Only those questions that the voter has answered will be considered in the matching
 
 ```ts
@@ -115,7 +115,7 @@ When both sides rank only their top `k` of `n` choices, the largest distance the
 | 5   | 0.400   | 0.700   | 0.900   | 1.000       |
 | 10  | 0.200   | 0.378   | 0.533   | 1.000       |
 
-For `k = 1` the maximum is `2/n`, the same range as a categorical question with `n` choices. The distance is deliberately not renormalised per question, which would break the reading of distance as a share of the maximum disagreement. The remedy is a larger weight for the question through the `questionWeights` option of [`MatchingAlgorithm.match`](./src/algorithms/matchingAlgorithm.ts), about `n/2` for `k = 1`, as for categorical questions. The OpenVAA frontend sets no per-question weights.
+For `k = 1` the maximum is `2/n`, the same range as a categorical question with `n` choices. The distance is deliberately not renormalised per question, which would break the reading of distance as a share of the maximum disagreement. The remedy is a larger weight for the question through the `questionWeights` option of [`MatchingAlgorithm.match`](./src/algorithms/matchingAlgorithm.ts), about `n/2` for `k = 1`, as for categorical questions. The OpenVAA Voter App passes the voter’s own weights when a project enables them (`matching.questionWeights`); the application sets no per-question publisher weights.
 
 ## Future developments
 
