@@ -61,7 +61,7 @@ div.results-preview            data-testid="voter-questions-preview"   style="vi
 
 | Input | Value |
 |-------|-------|
-| `choice` | `sessionStorageState<boolean \| null>('VoterContext-resultsPreviewOpen', null)` (A2). Set to `!open` by the toggle. Cleared by `resetVoterData` (start over; research open question 1, recommended). |
+| `choice` | `sessionStorageState<boolean \| null>('voterContext-resultsPreviewOpen', null)` in the voter context (A2; the key follows the voter context's sessionStorage casing, decided at planning), read as `voterCtx.resultsPreviewOpen`. Set to `!open` by the toggle through `voterCtx.setResultsPreviewOpen`. Cleared by `resetVoterData` (start over; research open question 1, recommended). |
 | `reachedAtQuestionStart` | `answeredCount >= threshold`, evaluated when the strip mounts and again on each `question.id` change, not on each answer (the latch, research § 6). |
 | `open` | `choice.current ?? (initiallyOpen && reachedAtQuestionStart)`. |
 
@@ -178,7 +178,7 @@ Keys live in `apps/frontend/messages/<locale>/questions.json` under `questions.r
 
 ## Test ids
 
-Added to `tests/tests/utils/testIds.ts` under `voter.questions` (component-side values in parentheses):
+Fixed in the component. Under the standing test rule the phase adds no canonical test, so `tests/tests/utils/testIds.ts` is not changed in this phase; the keys below are registered under `voter.questions` when Phase 229 adopts the throwaway (decided at planning):
 
 | Key | Value | Element |
 |-----|-------|---------|

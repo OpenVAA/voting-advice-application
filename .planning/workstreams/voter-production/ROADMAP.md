@@ -406,8 +406,28 @@ Cross-cutting constraints:
   2. Each new answer and weight change updates the live results without delaying the move to the next question, as a measurement on the largest E2E dataset shows
   3. Each chip has an accessible name and opens the entity drawer; re-ranking is not announced on every answer and does not animate under reduced motion
   4. Using the live results neither reruns the `(located)` load nor runs a named view transition while a modal is open, as the existing invariant guards prove
-**Plans**: TBD
+**Plans**: 8 plans
 **UI hint**: yes
+
+Plans:
+
+**Wave 1**
+- [ ] 226-01-PLAN.md — `questions.resultsPreview` setting: vocabulary, `resolveResultsPreview`, shipped default (off), strict stored member with rejection tests
+- [ ] 226-02-PLAN.md — `matchState` split into lazy per-cell deriveds with cached imputation (equality, spy and tracking tests); voter context `getMatches`, `getMatchAnswerCount`, keys-only `currentResultsEntityType`
+- [ ] 226-03-PLAN.md — `openEntityDrawer` options (`testId`, `excludeTabs`); the preview copy in seven catalogues
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 226-04-PLAN.md — voter context `resultsPreview` / `resultsPreviewOpen` (start over clears it); `ResultsPreview` component with mount and axe tests
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 226-05-PLAN.md — the strip in the question layout's `note` snippet, unrouted preview drawer closed in `beforeNavigate`
+- [ ] 226-06-PLAN.md — publishers' (neutrality note) and developers' docs, feature pages corrected, component pages regenerated, context-reactivity reference
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 226-07-PLAN.md — hygiene, checklist and local gates; the LIVE-02 measurement after the split
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 226-08-PLAN.md — throwaway on `perm-org-matching` (red, green, parked); targeted `voter-results-redraw`, `cold-entry-dataroot`, `a11y-smoke`, `voter-journey-mobile`, `voter-alliance`, `performance`; push and verification inputs
 
 ### Phase 227: Small Ports and Settings
 **Goal**: The remaining field-proven DUF and Luxembourg behaviours are per-project settings any deployment can turn on
