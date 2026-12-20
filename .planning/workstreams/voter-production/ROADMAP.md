@@ -382,7 +382,7 @@ Plans:
 - [x] 225-06-PLAN.md — `QuestionWeightInput` (answer radiogroup + display line, label `{w}×` via `Intl.NumberFormat`, tooltip = description), label helpers, all messages in 7 catalogues
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 225-07-PLAN.md — question page: weight control above the input, auto-advance gate, delete clears the weight; weights intro step
+- [x] 225-07-PLAN.md — question page: weight control above the input, auto-advance gate, delete clears the weight; weights intro step
 - [ ] 225-08-PLAN.md — entity page shows the voter's non-default weight
 
 **Wave 4** *(blocked on Wave 3 completion)*
@@ -457,7 +457,7 @@ Cross-cutting constraints:
 | 222. App-Rendered Captions | v2.20 | 16/16 | Complete | 2026-12-18 |
 | 223. Front Pages and Sharing | v2.20 | 15/15 | Complete | 2026-12-18 |
 | 224. Content Pages | v2.20 | 10/10 | Complete | 2026-12-19 |
-| 225. Question Weights | v2.20 | 6/10 | In progress | - |
+| 225. Question Weights | v2.20 | 7/10 | In progress | - |
 | 226. Live Top Results | v2.20 | 0/TBD | Not started | - |
 | 227. Small Ports and Settings | v2.20 | 0/TBD | Not started | - |
 | 228. Analytics and Research Hooks | v2.20 | 0/TBD | Not started | - |
