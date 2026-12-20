@@ -1,3 +1,4 @@
+import type { ResolvedResultsPreview } from '@openvaa/app-shared';
 import type { Id } from '@openvaa/core';
 import type { AnyQuestionVariant, Constituency, Election, EntityType, QuestionCategory } from '@openvaa/data';
 import type { AppContext } from '../app';
@@ -63,6 +64,24 @@ export type VoterContext = AppContext & {
    * Whether there are enough `Answer`s to compute matches.
    */
   resultsAvailable: boolean;
+  /**
+   * The resolved `questions.resultsPreview` setting, or `undefined` when the preview is off or its entity type is not one of `results.sections`.
+   *
+   * A reactive accessor: read it as `ctx.resultsPreview` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
+   */
+  resultsPreview: ResolvedResultsPreview | undefined;
+  /**
+   * The voter's own choice for the results preview in this session: `true` when they opened it, `false` when they closed it, `null` when they have not chosen. `resetVoterData` clears it.
+   *
+   * A reactive accessor: read it as `ctx.resultsPreviewOpen` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
+   */
+  resultsPreviewOpen: boolean | null;
+  /**
+   * Store the voter's open (`true`) or closed (`false`) choice for the results preview for the rest of the session.
+   *
+   * A stable function that may be destructured.
+   */
+  setResultsPreviewOpen: (open: boolean) => void;
   /**
    * A utility value detailing whether any nominations are available for the selected `Election`s.
    */

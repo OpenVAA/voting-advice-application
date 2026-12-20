@@ -1,4 +1,10 @@
-import { getCustomData, getQuestionWeightOptions, log, resolveAutoAdvance } from '@openvaa/app-shared';
+import {
+  getCustomData,
+  getQuestionWeightOptions,
+  log,
+  resolveAutoAdvance,
+  resolveResultsPreview
+} from '@openvaa/app-shared';
 import { DISTANCE_METRIC, MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
 import { untrack } from 'svelte';
 import { getImpliedConstituencyIds, getImpliedElectionIds } from '#lib/routes/index.ts';
@@ -10,6 +16,7 @@ import { matchState } from './matchState.svelte';
 import { nominationAndQuestionState } from './nominationAndQuestionState.svelte';
 import { questionWeightState } from './questionWeightState.svelte';
 import { resolveResultsEntityType } from './resultsEntityType';
+import { resultsPreviewChoice } from './resultsPreviewChoice.svelte';
 import { getAppContext } from '../../contexts/app';
 import { getFilterContext, initFilterContext } from '../filter';
 import { defineContext } from '../utils/defineContext';
@@ -58,6 +65,7 @@ export class VoterContextProvider implements VoterContext {
   #hasSeededCategorySelection = $state(false);
 
   #firstQuestionId = sessionStorageState('voterContext-firstQuestionId', null as Id | null);
+  #resultsPreviewOpen = resultsPreviewChoice();
 
   // Param-based collection stores (class instances; read via `.value`).
   #electionId = paramState('electionId');
@@ -142,6 +150,15 @@ export class VoterContextProvider implements VoterContext {
       questionWeights: this.#appSettings.matching.questionWeights
     })
   );
+
+  // `undefined` also when the preview's entity type is not a results section, as no match cell exists for it.
+  #resultsPreview = $derived.by(() => {
+    const resolved = resolveResultsPreview({
+      resultsPreview: this.#appSettings.questions.resultsPreview,
+      minimumAnswers: this.#appSettings.matching.minimumAnswers
+    });
+    return resolved && this.#appSettings.results.sections.includes(resolved.entityType) ? resolved : undefined;
+  });
 
   #constituenciesSelectable = $derived(this.#dataRoot.elections?.some((e) => !e.singleConstituency));
 
@@ -405,6 +422,7 @@ export class VoterContextProvider implements VoterContext {
     this.#answers.reset();
     this.#questionWeights.reset();
     this.#firstQuestionId.set(null);
+    this.#resultsPreviewOpen.reset();
     // Clearing the seed guard makes the seeding effect select every category again.
     this.#selectedQuestionCategoryIds = [];
     this.#hasSeededCategorySelection = false;
@@ -419,6 +437,8 @@ export class VoterContextProvider implements VoterContext {
 
   getMatchAnswerCount = (electionId: Id, entityType: EntityType): number | undefined =>
     this.#matches.answerCount(electionId, entityType);
+
+  setResultsPreviewOpen = (open: boolean): void => this.#resultsPreviewOpen.set(open);
 
   ////////////////////////////////////////////////////////////
   // Surface members (prototype accessors)
@@ -471,6 +491,12 @@ export class VoterContextProvider implements VoterContext {
   }
   get questionWeights() {
     return this.#questionWeights;
+  }
+  get resultsPreview() {
+    return this.#resultsPreview;
+  }
+  get resultsPreviewOpen() {
+    return this.#resultsPreviewOpen.current;
   }
   get resultsAvailable() {
     return this.#resultsAvailable;
