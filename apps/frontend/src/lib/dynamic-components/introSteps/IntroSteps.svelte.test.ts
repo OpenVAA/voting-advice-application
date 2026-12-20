@@ -1,5 +1,5 @@
 /**
- * `IntroSteps`, mounted against a fake voter context, for which steps it lists and in which order: choosing the elections and the constituency when each is a choice, the elections after the constituency while a constituency group comes first, then the opinions, the results and the details. It renders nothing until the data root holds elections, and renders the list once they are provided.
+ * `IntroSteps`, mounted against a fake voter context, for which steps it lists and in which order: choosing the elections and the constituency when each is a choice, the elections after the constituency while a constituency group comes first, then the opinions, the importance of each question while weights are on, the results and the details. It renders nothing until the data root holds elections, and renders the list once they are provided.
  *
  * The fake context's members are getters over one box, as the real accessors are; its data root is a real `DataRoot` whose updates bump a `$state` version, as the data context's does. Messages are their keys.
  */
@@ -136,6 +136,23 @@ describe('IntroSteps', () => {
     flushSync();
     expect(target.querySelector('[data-testid="steps"]')).not.toBeNull();
     expect(items()).toHaveLength(5);
+  });
+
+  it('lists the importance step right after the opinions while weights are on', () => {
+    box.appSettings = {
+      ...settingsWith(),
+      matching: { ...dynamicSettings.matching, questionWeights: 'half-normal-double' }
+    };
+    provide(freshRoot(), [ELECTIONS.national]);
+    render();
+    expect(items()).toEqual([`${KEY}.opinions`, `${KEY}.questionWeights`, `${KEY}.results`, `${KEY}.details`]);
+  });
+
+  it('lists no importance step while weights are off', () => {
+    box.appSettings = { ...settingsWith(), matching: { ...dynamicSettings.matching, questionWeights: 'none' } };
+    provide(freshRoot(), [ELECTIONS.national]);
+    render();
+    expect(items()).not.toContain(`${KEY}.questionWeights`);
   });
 
   it('merges a given class with its own', () => {
