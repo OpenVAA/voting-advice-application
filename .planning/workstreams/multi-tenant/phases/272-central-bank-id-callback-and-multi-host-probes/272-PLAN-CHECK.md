@@ -125,3 +125,55 @@ Every finding was checked against the code on `af14e34de` before it was applied.
 | I4 | Recorded as an accepted consequence in 272-09's SUMMARY requirement. | 272-09 Task 2 acceptance |
 
 Nothing was rejected. One deviation from the check's literal fix: under B2 the close does not add a separate `contestant-identity-provider` run, because the matrix run's closure already contains it (measured), and repeating it would be a second near-full-length run. The separate run is offered as a non-★ box in Q18.
+
+---
+
+## § Re-check (iteration 2)
+
+**Checked:** 2026-12-20, tip `0fe1704f5` (revision 1 on top of `af14e34de`). Every claimed resolution was read in the plan text itself, not only in the § Revision 1 table, and the load-bearing ones were checked against the code.
+
+### Verdict: PASS (0 blockers, 1 warning, 1 info)
+
+Both blockers and all nine warnings are resolved in the plans. The four info items are addressed. The revision broke nothing structural:
+- Waves and `depends_on` are unchanged.
+- The only `files_modified` change is `infra/README.md` added to 272-15, and no other wave-5 plan touches it.
+- Every new acceptance criterion is mechanical (a grep, a count or a run-directory check).
+
+### Findings, as resolved
+
+| Finding | Status | Evidence in the plans |
+|---|---|---|
+| B1 | **Resolved** | 272-06 Task 1: `dependencies: ['data-setup-base']`, with an explicit "not `data-setup-identity-provider`". New must-have: `--list` closure ≤ 10 / ≤ 8, listing only `data-setup-base`, `data-teardown-base` and the project, with a `grep -c "perm\|identity-provider\]"` = 0 gate, re-recorded in 07, 10 and 16. Task 2: the spec's own `beforeAll`/`afterAll` reuse `setupFromTemplate('perm-identity-provider', …)`, `removeIdentityProviderUsersAndEntities` and `runTeardownAsserted('e2e-bankauth-idp-', client)`. All three exist (`tests/setup/contestant/identity-provider.teardown.ts`, `tests/setup/shared/assertTeardown.ts:39`). Test (0) POSTs `{ intent: 'sign_in' }`, which skips the settings read (confirmed in `authorize/+server.ts`). |
+| B2 | **Resolved** | 272-16 Task 2 has nine runs, including `bank-auth`, `invitation-contract` and `invitation-landing`, each with its closure and its reason. The verify loop names all nine directories. 272-04 and 272-09 SUMMARY requirements name the deferred projects. |
+| B2 deviation (no separate `contestant-identity-provider` run) | **Accepted** | `contestant-identity-provider-matrix` has `dependencies: ['contestant-identity-provider']` (`tests/playwright.config.ts:592`). A `--project` run therefore executes the 1040-test closure in full and reports it, and the plan checks both project names in the run's JSON report with every test passed. A separate run would repeat about 40 minutes of the same tests on the same tip and prove nothing new. |
+| W1 | Resolved | 07 and 10: "ordered but independent, never `test.describe.serial`", with each test starting its own flow and using its own identity or admin. Red runs require 0 "did not run", with a `grep -c describe.serial` = 0 gate. The R2a/R2b split is allowed. |
+| W2 | Resolved | 272-02 states the outcome per check, with fakes under which the remaining checks pass: four of them relay, and `host-lookup` off gives `host-project`'s 400 instead of 503, asserted by name. |
+| W3 | Resolved | 01: signing throws and verifying fails closed on an empty or whitespace secret, including a forgery under `hkdf('')`. 02: the route answers 404 with an empty secret, before the state is read. 03: authorize sets no cookie (existing 500 path), and the callback answers `invalid_state`. |
+| W4 | Resolved | 06: the dispatcher replaces the env-proxy agent and delegates non-`.localhost` hosts to it. The `Symbol.for('undici.globalDispatcher.1')` slot is preferred. The unit test asserts `NODE_USE_ENV_PROXY === '1'` and has a delegation case. 05: the wrapper appends `,.localhost` to Playwright's `NO_PROXY`/`no_proxy`. |
+| W5 | Resolved, with W10 below | 16 Task 1 step 4 lists the base at `2b0fb8252` and the tip, and checks counts against `E2E-EXPECTED.json`. |
+| W6 | Resolved | 12: `served_build_after_smoke=` stays byte-identical, with a gate requiring no removed line in the `git diff`; per-host lines are `served_build_after_smoke_host=`. 15: `infra/README.md` is in its files, with a grep gate. |
+| W7 | Resolved | 14 Task 3: `yarn workspace @openvaa/frontend dev --host 0.0.0.0` with `ss -ltnp` recorded, `ANALYTICS_PROVIDER=log`, and the fallback's `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS`. |
+| W8 | Resolved | 16 Task 3 writes a dated SC4 note, gated by `grep -n "moved to Phase 274"`. |
+| W9 | Resolved | RESEARCH now has `## Open Questions (RESOLVED)` with four `RESOLVED:` lines. |
+| I1 | Resolved | 05 places the mapping after `E2E_PROJECT_ID_RESOLVED` (≈1535) and before Playwright. |
+| I2 | Resolved | 05 teardown deletes non-primary rows first, then primaries, and the dry setup gains a two-host case. |
+| I3 | Resolved | 06, 07, 10: `see phase 274` is the only phase reference. |
+| I4 | Resolved | 09 records it as an accepted consequence in its SUMMARY. |
+
+### Remaining
+
+**W10 (warning; 272-16 Task 1 step 4): the worktree for the base listing has no dependencies, so the step fails as written.**
+- `git worktree add ../vaa-272-base 2b0fb8252` puts a checkout at `/home/user/vaa-272-base`. It has no `node_modules`, and no parent directory has one.
+- `npx playwright test --list` there cannot resolve `@playwright/test` or `dotenv`, which `tests/playwright.config.ts` imports, nor the built workspace packages the specs import.
+- `yarn install` plus `yarn build` in a second tree would take tens of minutes on this host.
+- **Fix, either of:**
+  - Extract the base `tests/` inside the repository, so Node resolves the root `node_modules`: `mkdir -p tmp/272-base && git archive 2b0fb8252 tests | tar -x -C tmp/272-base`, then `cd tmp/272-base/tests && npx playwright test --list --project <p>`. `tmp/` is gitignored. Confirm the preflight-free `--list` loads there.
+  - Or replace the base listing with `git diff --name-only 2b0fb8252..HEAD -- tests/tests/specs ':!tests/tests/specs/_scratch'` = empty, plus the tip's per-project counts equal to `E2E-EXPECTED.json`. With no canonical spec changed, the titles are then equal by construction.
+
+  Either way, name the method in the SUMMARY.
+
+**I5 (info):** the bank-ID scratch spec's `beforeAll` replaces the suite project's `app_settings` row with the identity-provider template's. Close run 4 is followed by single-mode runs 5–9, and each starts with `data-setup-base`, which re-seeds the base settings. Make sure the spec's `afterAll` and run 5's base setup leave no identity-provider registration modes behind. If run 5 shows a settings-dependent failure, look here first.
+
+### Recommendation
+
+Proceed to execution. Apply W10's one-line fix to 272-16 before the close; it does not affect plans 01–15.
