@@ -12,6 +12,7 @@ import {
 } from '../../settings/dynamicSettings.type';
 import { HEADER_BACKGROUNDS } from '../../settings/headerSettings';
 import { QuestionWeightsSettingSchema } from '../../settings/questionWeights';
+import { RESULTS_PREVIEW_ENTITY_TYPES } from '../../settings/resultsPreview';
 import { VIDEO_START_MODES } from '../../settings/videoSettings';
 
 /**
@@ -68,7 +69,7 @@ const ServedEntityTypesSchema = z
  *
  * 1. **Every field is optional here.** The column is `NOT NULL DEFAULT '{}'::jsonb` (`apps/supabase/supabase/schema/106-app-settings.sql`), and `SupabaseDataProvider._getAppSettings` reads the row with `maybeSingle`, so `{}` MUST parse. The provider merges the parsed value over the shipped `dynamicSettings` defaults, which is where the required members come from.
  *
- *    The claim is load-bearing rather than decorative, so it is stated as a rule the schema is checked against: a required INNER member that is missing fails its whole top-level member, because the provider parses with `parseWithPartialPreserve`, which drops the top-level member a failed parse at any depth lies under and keeps the other members. One rejected value inside `contestantApp.servedEntityTypes`, for example, drops the whole stored `contestantApp` root, and the shipped default applies to all of it. `contestantApp.questions` and `matching.questionWeights` are the exceptions: an invalid one parses as absent, so it never resets the served entity types, or `matching.minimumAnswers` and `matching.organizationMatching`, beside it. An absent `matching.questionWeights` offers no weights. Two members stay required. `survey.linkTemplate` is required because a survey without a link has nowhere to send the voter: a stored `survey` without one fails at `survey`, and partial preserve drops only that member. `CardContentSchema`'s `question` is not a settings field but the identifier of that union arm — optional there would make the arm match `{}`.
+ *    The claim is load-bearing rather than decorative, so it is stated as a rule the schema is checked against: a required INNER member that is missing fails its whole top-level member, because the provider parses with `parseWithPartialPreserve`, which drops the top-level member a failed parse at any depth lies under and keeps the other members. One rejected value inside `contestantApp.servedEntityTypes`, for example, drops the whole stored `contestantApp` root, and the shipped default applies to all of it. `contestantApp.questions`, `matching.questionWeights` and `questions.resultsPreview` are the exceptions: an invalid one parses as absent, so it never resets the served entity types, `matching.minimumAnswers` and `matching.organizationMatching`, or the other `questions` members, beside it. An absent `matching.questionWeights` offers no weights, and an absent `questions.resultsPreview` takes the shipped `enabled: false`. Its `contents` are plain strings for the same reason as `CardContentSchema`'s. Two members stay required. `survey.linkTemplate` is required because a survey without a link has nowhere to send the voter: a stored `survey` without one fails at `survey`, and partial preserve drops only that member. `CardContentSchema`'s `question` is not a settings field but the identifier of that union arm — optional there would make the arm match `{}`.
  *
  *    A member being optional does NOT mean an unknown member is tolerated; see the strictness note below. Optionality is about members this schema KNOWS and a writer may omit.
  * 2. **`notifications.*.title` and `.content` stay locale objects.** See {@link StoredNotificationSchema}.
@@ -164,7 +165,18 @@ export const StoredSettingsSchema = z.strictObject({
         .optional(),
       showCategoryTags: z.boolean().optional(),
       showResultsLink: z.boolean().optional(),
-      autoAdvance: z.boolean().optional()
+      autoAdvance: z.boolean().optional(),
+      resultsPreview: z
+        .strictObject({
+          enabled: z.boolean().optional(),
+          entityType: z.enum(RESULTS_PREVIEW_ENTITY_TYPES).optional(),
+          numResults: z.number().int().min(1).optional(),
+          minAnswers: z.number().int().min(0).optional(),
+          contents: z.array(z.string()).optional(),
+          initiallyOpen: z.boolean().optional()
+        })
+        .optional()
+        .catch(undefined)
     })
     .optional(),
   results: z

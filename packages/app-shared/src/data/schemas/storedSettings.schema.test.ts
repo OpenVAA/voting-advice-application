@@ -1,7 +1,7 @@
 /**
  * `StoredSettingsSchema` — the stored shape of the `app_settings.settings` JSONB column.
  *
- * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate` and `video`), the one member of `analytics` and the stored provider member it rejects, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, `header.background`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, the retired keys `access.voterApp` and `access.adminApp`, the discarded `headerStyle` member older rows hold, `video` and its two members, `matching.questionWeights` (a rejected value parses as absent) and `questions.autoAdvance`.
+ * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate` and `video`), the one member of `analytics` and the stored provider member it rejects, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, `header.background`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, the retired keys `access.voterApp` and `access.adminApp`, the discarded `headerStyle` member older rows hold, `video` and its two members, `matching.questionWeights` (a rejected value parses as absent), `questions.autoAdvance` and `questions.resultsPreview` (a rejected value parses as absent).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -547,5 +547,49 @@ describe('StoredSettingsSchema — matching.questionWeights and questions.autoAd
     const result = StoredSettingsSchema.safeParse({ questions: { autoAdvance: 'no' } });
     expect(result.success).toBe(false);
     expect(result.success === false && result.error.issues[0]?.path).toEqual(['questions', 'autoAdvance']);
+  });
+});
+
+describe('StoredSettingsSchema — questions.resultsPreview', () => {
+  it('ships the preview off', () => {
+    expect(dynamicSettings.questions.resultsPreview).toEqual({
+      enabled: false,
+      entityType: 'candidate',
+      numResults: 3,
+      contents: ['score'],
+      initiallyOpen: true
+    });
+  });
+
+  it.each([
+    [
+      'a full value',
+      {
+        enabled: true,
+        entityType: 'organization',
+        numResults: 5,
+        minAnswers: 3,
+        contents: [],
+        initiallyOpen: false
+      }
+    ],
+    ['a partial value', { enabled: true }],
+    ['an unknown content part', { contents: ['score', 'party'] }]
+  ])('accepts %s unchanged', (_case, resultsPreview) => {
+    const value = { questions: { resultsPreview } };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it.each([
+    ['an unknown member', { enabled: true, color: 'red' }],
+    ['an unknown entity type', { entityType: 'party' }],
+    ['zero results', { numResults: 0 }],
+    ['a fractional number of results', { numResults: 2.5 }],
+    ['a negative threshold', { minAnswers: -1 }],
+    ['a non-object', 'on']
+  ])('parses %s as absent and keeps `autoAdvance` beside it', (_case, resultsPreview) => {
+    const result = StoredSettingsSchema.safeParse({ questions: { autoAdvance: false, resultsPreview } });
+    expect(result.success === false ? result.error.issues : result.data).toEqual({ questions: { autoAdvance: false } });
   });
 });

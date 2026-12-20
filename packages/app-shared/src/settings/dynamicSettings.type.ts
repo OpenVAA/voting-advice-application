@@ -5,6 +5,7 @@ import type { LocalizedString } from '../data/localized.type';
 import type { ContestantEditing, RegistrationMode, ServedEntityType } from './contestantAppSettings';
 import type { HeaderBackground } from './headerSettings';
 import type { QuestionWeightsSetting } from './questionWeights';
+import type { ResultsPreviewSettings } from './resultsPreview';
 import type { VideoStartMode } from './videoSettings';
 
 /**
@@ -223,6 +224,10 @@ export type DynamicSettings = {
      * Whether answering a single-choice or boolean question moves to the next question. When unset, it is on when `matching.questionWeights` offers no options and off when it does. Read it with `resolveAutoAdvance`.
      */
     autoAdvance?: boolean;
+    /**
+     * A short list of the voter's best-matching entities shown on the question pages while they answer, off by default. It lists entities once the voter has given as many answers as the larger of `minAnswers` and `matching.minimumAnswers`. Read it with `resolveResultsPreview`. Match percentages shown after only a few answers can anchor or steer the voter, which is why the preview is off by default and `contents: []` lists the entities without their scores.
+     */
+    resultsPreview: ResultsPreviewSettings;
   };
   /**
    * Settings related to the results view.
