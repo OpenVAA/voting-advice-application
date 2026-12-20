@@ -227,13 +227,13 @@ AUDIT § 11.
 
 ### Extension seams for the downstream (SEAM)
 
-- [ ] **SEAM-01**: A documented upstream/downstream contract states what a downstream repository adds and what it must never patch:
+- [x] **SEAM-01**: A documented upstream/downstream contract states what a downstream repository adds and what it must never patch:
   - adds: routes under a reserved prefix, admin navigation entries, message namespaces, settings keys, static assets;
   - never patches: upstream files.
 
   A guard fails when a contract surface changes shape without its documentation.
-- [ ] **SEAM-02**: A downstream registers Admin App routes and navigation entries, and the Admin App's project selection, without editing upstream files.
-- [ ] **SEAM-03**: A minimal downstream fixture in this repository's tests uses every seam: an admin page, a navigation entry, a message namespace, and a call to ACC-01 and ACC-04 through the admin writer. It builds and passes its own E2E.
+- [x] **SEAM-02**: A downstream registers Admin App routes and navigation entries, and the Admin App's project selection, without editing upstream files.
+- [x] **SEAM-03**: A minimal downstream fixture in this repository's tests uses every seam: an admin page, a navigation entry, a message namespace, and a call to ACC-01 and ACC-04 through the admin writer. It builds and passes its own E2E.
 
 ### Global contestant users, audit only (IDP)
 
@@ -430,9 +430,9 @@ Filled in by the roadmap (2026-12-13), and extended by the verification review o
 | INFRA-03 | Phase 264 | Built and tested; hosted apply pending |
 | INFRA-04 | Phase 272 | Pending |
 | INFRA-05 | Phase 272 | Pending |
-| SEAM-01 | Phase 271 | Pending |
-| SEAM-02 | Phase 271 | Pending |
-| SEAM-03 | Phase 271 | Pending |
+| SEAM-01 | Phase 271 | Complete |
+| SEAM-02 | Phase 271 | Complete |
+| SEAM-03 | Phase 271 | Complete |
 | IDP-01 | Phase 261 | Complete |
 | SUP-01 | Phase 270.1 | Complete |
 | SUP-02 | Phase 270.1 | Complete |
