@@ -362,12 +362,39 @@ Plans:
 **Depends on**: Phase 218 (for a stable shell). Research flags: what #827 requires, and how weights count toward `minimumAnswers`
 **Requirements**: WEIGHT-01, WEIGHT-02, WEIGHT-03, WEIGHT-04, WEIGHT-05, WEIGHT-06, WEIGHT-07
 **Success Criteria** (what must be TRUE):
-  1. With weights enabled, a voter sets each opinion question's weight to 0.5, 1 or 2 with translated labels, changes it later, and sees the weight they gave each question on the entity page
+  1. With weights enabled, a voter sets each opinion question's weight to one of the options the project configures (preset 0.5, 1 or 2) with translated labels, changes it later, and sees the weight they gave each question on the entity page
   2. Weights are stored apart from answers, and answers saved before this release load unchanged after an upgrade
   3. Changing a weight changes the voter's match scores and category scores consistently (#827); a golden test proves all-default weights give exactly the unweighted result, and unit tests in `@openvaa/matching` cover the category change
   4. Auto-advance after answering is its own setting, off by default when weights are on
   5. With weights on, arrow keys move between answer choices without submitting them, and the choices are a radiogroup, as an E2E proves (L23)
-**Plans**: TBD
+**Plans**: 10 plans
+
+Plans:
+
+**Wave 1**
+- [ ] 225-01-PLAN.md — `@openvaa/matching`: category submatches weighted unconditionally (#827), golden all-default test, category tests, README and skill reference (`[package]`)
+- [ ] 225-02-PLAN.md — app-shared: `matching.questionWeights` (`'none'` / `'half-normal-double'` / `'normal-double'` / custom list), presets, `getQuestionWeightOptions`, `resolveAutoAdvance`, `questions.autoAdvance`, strict stored schema (caught member) with rejection tests (no served change)
+- [ ] 225-03-PLAN.md — analytics: `answer_setWeight` / `answer_resetWeight` in `events.schema.ts` (the relay's vocabulary), sensitive set, fixtures, tests, docs table rows
+- [ ] 225-04-PLAN.md — `QuestionChoices` radiogroup and select/confirm split (arrows save, Enter/Space and pointer confirm), `OpinionQuestionInput.onConfirm`, voter layout advances on confirm only (L23)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 225-05-PLAN.md — `questionWeightState` (own localStorage key, validated on read), `matchState` passes weights, voter context `questionWeights` / `autoAdvance`, start over clears weights
+- [ ] 225-06-PLAN.md — `QuestionWeightInput` (answer radiogroup + display line, label `{w}×` via `Intl.NumberFormat`, tooltip = description), label helpers, all messages in 7 catalogues
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 225-07-PLAN.md — question page: weight control above the input, auto-advance gate, delete clears the weight; weights intro step
+- [ ] 225-08-PLAN.md — entity page shows the voter's non-default weight
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 225-09-PLAN.md — docs: settings for publishers and developers, feature pages corrected, regenerated component pages
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 225-10-PLAN.md — quality passes, local gates, one parked throwaway spec on `perm-branding` (incl. the L23 keyboard E2E), five targeted existing projects, push (no full suite, no CI evidence)
+
+Cross-cutting constraints:
+- No `(located)` load change and no new `view-transition-name`; `voterCtx.questionWeights` / `voterCtx.autoAdvance` never destructured
+- Answers' stored shape unchanged; weights in their own store, validated on read
+- No migration (settings are JSONB); no new canonical E2E (standing rule 2026-12-18)
 **UI hint**: yes
 
 ### Phase 226: Live Top Results
@@ -430,7 +457,7 @@ Plans:
 | 222. App-Rendered Captions | v2.20 | 16/16 | Complete | 2026-12-18 |
 | 223. Front Pages and Sharing | v2.20 | 15/15 | Complete | 2026-12-18 |
 | 224. Content Pages | v2.20 | 10/10 | Complete | 2026-12-19 |
-| 225. Question Weights | v2.20 | 0/TBD | Not started | - |
+| 225. Question Weights | v2.20 | 0/10 | Planned | - |
 | 226. Live Top Results | v2.20 | 0/TBD | Not started | - |
 | 227. Small Ports and Settings | v2.20 | 0/TBD | Not started | - |
 | 228. Analytics and Research Hooks | v2.20 | 0/TBD | Not started | - |
