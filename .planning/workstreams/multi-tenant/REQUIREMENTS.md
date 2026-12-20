@@ -219,8 +219,8 @@ AUDIT § 11.
   - A sign-in link to a new subdomain needs no settings change.
 - [ ] **INFRA-04**: Bank-ID sign-in uses one central callback host registered once with the identity provider:
   - the tenant host's authorize step carries the tenant in a signed, browser-bound `state`;
-  - the central callback verifies the token and registers the identity in the named project;
-  - it returns the browser to the tenant host, which establishes the session on its own origin;
+  - the central callback verifies the signed `state` and the return host and returns the browser to the tenant host (operator, 2026-12-20: the code exchange stays on the tenant host);
+  - the tenant host verifies the token, registers the identity in its project and establishes the session on its own origin;
   - the return host is checked against `project_domains`, so the callback is no open redirect;
   - the central host is a reserved name inside the tenant zone. Today's state, nonce and PKCE cookies are bound to the host that set them, so the design either scopes them to the zone or keeps the code exchange on the tenant host; the phase decides which and proves the browser binding.
 - [ ] **INFRA-05**: The deployed probe, the smoke run and the load check accept a list of hosts, and the load check has a multi-project scenario.
