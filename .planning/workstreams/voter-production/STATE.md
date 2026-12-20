@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
-current_plan: 7
+current_plan: 8
 status: executing
-stopped_at: 225-07 done (weight control in the question flow, auto-advance gate, delete clears weight, intro step); next 225-08
-last_updated: "2026-12-20T15:33:47Z"
+stopped_at: 225-08 done (voter's non-default weight on the entity page); next 225-09
+last_updated: "2026-12-20T15:41:53Z"
 last_activity: 2026-12-20
 progress:
   total_phases: 13
   completed_phases: 9
   total_plans: 98
-  completed_plans: 95
-  percent: 97
+  completed_plans: 96
+  percent: 98
 ---
 
 # Project State
@@ -22,12 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 225 (Question Weights) executing; 7 of 10 plans done, next 225-08
+**Current focus:** Phase 225 (Question Weights) executing; 8 of 10 plans done, next 225-09
 
 ## Current Position
 
 Phase: 225 (Question Weights) — EXECUTING (10 plans in 5 waves; requirements WEIGHT-01..07; decisions D-01..D-10 plus planning assumptions A1-A11 in 225-CONTEXT.md; no checkpoint)
-Plan: 7 of 10 done. 225-01: matching weights category submatches. 225-02: app-shared weights setting, presets, schema, resolveAutoAdvance, questions.autoAdvance. 225-03: answer_setWeight / answer_resetWeight events (strict, sensitive), fixtures, docs rows, posthog-read.sh list. 225-04: QuestionChoices radiogroup (arrows select and save, Enter/Space and pointer confirm), OpinionQuestionInput.onConfirm, voter layout advances in handleConfirm only. 225-05: questionWeightState (VoterContext-questionWeights, validated on read), matchState passes questionWeights, voter context questionWeights / autoAdvance, start over clears weights. 225-06: QuestionWeightInput (answer fieldset + radios + tooltips, display line), formatQuestionWeight / questionWeightLabel / questionWeightDescription, five messages in 7 catalogues. 225-07: QuestionWeightInput above the answer input, handleConfirm gated on voterCtx.autoAdvance, delete clears the weight, IntroSteps weights step. Wave 3 rest: 08 entity page weight; wave 4: 09 docs; wave 5: 10.
+Plan: 8 of 10 done. 225-01: matching weights category submatches. 225-02: app-shared weights setting, presets, schema, resolveAutoAdvance, questions.autoAdvance. 225-03: answer_setWeight / answer_resetWeight events (strict, sensitive), fixtures, docs rows, posthog-read.sh list. 225-04: QuestionChoices radiogroup (arrows select and save, Enter/Space and pointer confirm), OpinionQuestionInput.onConfirm, voter layout advances in handleConfirm only. 225-05: questionWeightState (VoterContext-questionWeights, validated on read), matchState passes questionWeights, voter context questionWeights / autoAdvance, start over clears weights. 225-06: QuestionWeightInput (answer fieldset + radios + tooltips, display line), formatQuestionWeight / questionWeightLabel / questionWeightDescription, five messages in 7 catalogues. 225-07: QuestionWeightInput above the answer input, handleConfirm gated on voterCtx.autoAdvance, delete clears the weight, IntroSteps weights step. 225-08: EntityOpinions shows the voter's non-default weight (display-mode control). Wave 4 next: 09 docs; wave 5: 10.
 Last activity: 2026-12-20
 
 Phase: 224 (Content Pages) — COMPLETE (224-VERIFICATION human_needed 5/5)
@@ -59,7 +59,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 225-08; Phases 219-224 complete, 7 of 10 plans of 225 done
+**Current Plan:** 225-09; Phases 219-224 complete, 8 of 10 plans of 225 done
 
 ## Performance Metrics
 
@@ -213,4 +213,5 @@ The 2026-12-17 restack replayed the branch with `git rebase --onto`; the ranking
 **2026-12-20 (225-05):** 225-05 done: questionWeightState validated and persisted apart from answers, weights passed to matching, voter context questionWeights and autoAdvance, resetVoterData clears weights; contexts 848 tests (red first), frontend check, lint chain and test:unit green; no E2E run, delta 0.
 **2026-12-20 (225-06):** 225-06 done: QuestionWeightInput in answer and display modes, weight label/description helpers, five messages in all seven catalogues (fr legend allowlisted); questions/utils/i18n 3650 tests (red first), frontend check, lint chain and test:unit green; no E2E run, delta 0.
 **2026-12-20 (225-07):** 225-07 done: question flow weight control, auto-advance gate, delete clears weight, intro step; introSteps 7 tests (red first), routes 82, frontend check, lint chain and test:unit green; no E2E run, delta 0.
-**Resume File:** .planning/workstreams/voter-production/phases/225-question-weights/225-08-PLAN.md
+**2026-12-20 (225-08):** 225-08 done: entity page shows the voter's non-default weight (display-mode control, voter app, weights on); entityDetails 25 tests (red first), frontend check, lint chain and test:unit green; no E2E run, delta 0.
+**Resume File:** .planning/workstreams/voter-production/phases/225-question-weights/225-09-PLAN.md
