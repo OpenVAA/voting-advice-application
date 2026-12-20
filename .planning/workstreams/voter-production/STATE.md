@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
-current_plan: 0
-status: ready_to_execute
-stopped_at: Phase 225 planned (10 plans in 5 waves; decisions D-01..D-10 plus planning assumptions A1-A11 in 225-CONTEXT.md); next execute Phase 225
-last_updated: "2026-12-20T00:00:00.000Z"
+current_plan: 1
+status: executing
+stopped_at: 225-01 done (matching: weighted category submatches); next 225-02
+last_updated: "2026-12-20T10:45:00.000Z"
 last_activity: 2026-12-20
 progress:
   total_phases: 13
   completed_phases: 9
   total_plans: 98
-  completed_plans: 88
-  percent: 90
+  completed_plans: 89
+  percent: 91
 ---
 
 # Project State
@@ -22,12 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 225 planned; next execute Phase 225
+**Current focus:** Phase 225 (Question Weights) executing; 1 of 10 plans done, next 225-02
 
 ## Current Position
 
-Phase: 225 (Question Weights) — PLANNED (10 plans in 5 waves; requirements WEIGHT-01..07; decisions D-01..D-10 plus planning assumptions A1-A11 in 225-CONTEXT.md; no checkpoint)
-Plan: 0 of 10 done. Wave 1: 01 matching (category submatches weighted, golden), 02 app-shared settings and schema, 03 weight events, 04 QuestionChoices radiogroup and select/confirm split; wave 2: 05 weight state and matching, 06 QuestionWeightInput and 7 catalogues; wave 3: 07 question page and intro step, 08 entity page; wave 4: 09 docs; wave 5: 10 gates, throwaway on perm-branding (incl. L23 keyboard E2E), five targeted projects, push
+Phase: 225 (Question Weights) — EXECUTING (10 plans in 5 waves; requirements WEIGHT-01..07; decisions D-01..D-10 plus planning assumptions A1-A11 in 225-CONTEXT.md; no checkpoint)
+Plan: 1 of 10 done. 225-01: @openvaa/matching weights category submatches (createSubspace keeps base weights, match passes questionWeights), golden all-default test and category tests, README and skill reference. Wave 1 next: 02 app-shared settings and schema, 03 weight events, 04 QuestionChoices radiogroup; wave 2: 05, 06; wave 3: 07, 08; wave 4: 09; wave 5: 10.
 Last activity: 2026-12-20
 
 Phase: 224 (Content Pages) — COMPLETE (224-VERIFICATION human_needed 5/5)
@@ -59,7 +59,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** Phase 225 plan 01 (planned, not started); Phases 219-224 complete
+**Current Plan:** 225-02; Phases 219-224 complete, 1 of 10 plans of 225 done
 
 ## Performance Metrics
 
@@ -206,4 +206,5 @@ The 2026-12-17 restack replayed the branch with `git rebase --onto`; the ranking
 **2026-12-19 (224-08):** 224-08 done: branding editor Content pages group with five page hero slots in 7 languages; lint chain and test:unit green; no E2E run, delta 0.
 **2026-12-19 (224-09):** 224-09 done: content page, Markdown and settings docs; component pages regenerated; format, generate:docs and validate:links green; no E2E run, delta 0.
 **2026-12-19 (224-10):** 224-10 done, phase 224 executed: gates green after two test-only fixes; four targeted runs green at 223-full counts; six-test throwaway green once (224-throwaway-5) and parked for Phase 229; flag list and note for Kalle in 224-10-SUMMARY.md; no full suite, no CI evidence (standing rule).
-**Resume File:** None
+**2026-12-20 (225-01):** 225-01 done: category submatches weighted in @openvaa/matching with golden and category tests; matching 72 tests, lint chain and test:unit green; no E2E run, delta 0.
+**Resume File:** .planning/workstreams/voter-production/phases/225-question-weights/225-02-PLAN.md
