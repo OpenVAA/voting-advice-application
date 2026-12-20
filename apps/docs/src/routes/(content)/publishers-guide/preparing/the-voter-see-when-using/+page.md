@@ -28,7 +28,7 @@ When voters use the VAA, the process they go through includes the steps below, s
       - clear answer if already answered
       - optional: jump directly to results if available
       - optional: set statement weight
-      - optional (not yet available): see real-time results for the top candidates or parties when answering
+      - optional: see real-time results for the top candidates or parties when answering
 3. Results
    1. Optional introductory content at the start of the results page
    2. Selection of the election for which to show results if the VAA has multiple elections
@@ -163,7 +163,7 @@ To this date, there is no research on the potentially biasing effects of this fe
 
 A list of the top 5 or so candidates or parties can be shown to the user when they are answering the statements. This may heighten user engagement but may also have an adverse effect on how the VAA is used.
 
-This feature is not yet available in the application.
+The preview is switched on with the `questions.resultsPreview` setting and is off by default. See [Application settings](/publishers-guide/app-settings#questions). The preview is a disclosure the voter can open or close, so the recommendation above, hidden by default with the voter enabling it, is met with `initiallyOpen: false`.
 
 ## Should the voter see candidates, parties or both in the results and in which order?
 

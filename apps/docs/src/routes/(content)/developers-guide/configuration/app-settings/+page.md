@@ -74,6 +74,12 @@ The table lists every key path of `DynamicSettings` with its default in `dynamic
 | `questions.interactiveInfo.enabled`                        | `false`                                    | boolean                                                                                |
 | `questions.questionsIntro.allowCategorySelection`          | `true`                                     | boolean                                                                                |
 | `questions.questionsIntro.show`                            | `true`                                     | boolean                                                                                |
+| `questions.resultsPreview.contents`                        | `['score']`                                | array of `score`; `[]` hides the percentages                                           |
+| `questions.resultsPreview.enabled`                         | `false`                                    | boolean                                                                                |
+| `questions.resultsPreview.entityType`                      | `'candidate'`                              | `candidate` or `organization`; must be one of `results.sections`                       |
+| `questions.resultsPreview.initiallyOpen`                   | `true`                                     | boolean; `true` opens by itself once `minAnswers` is reached                           |
+| `questions.resultsPreview.minAnswers`                      | none                                       | number; unset or lower uses `matching.minimumAnswers`                                  |
+| `questions.resultsPreview.numResults`                      | `3`                                        | number, 1 to 10                                                                        |
 | `questions.showCategoryTags`                               | `true`                                     | boolean                                                                                |
 | `questions.showResultsLink`                                | `true`                                     | boolean                                                                                |
 | `results.cardContents.candidate`                           | `['submatches']`                           | array of `submatches` or a question object                                             |

@@ -148,6 +148,18 @@ Settings related to the question view.
 - `questionsIntro`: Settings related to the optional questions intro page, shown before going to questions.
   - `allowCategorySelection`: Whether to allow the user to select which categories to answer if there are more than one. NB. If the app has multiple elections with different questions applicable to each, category selection may result in cases where the user does not select enough questions to get any results for one or more elections, regardless of the minimum number of answers required. In such cases, consider setting this to `false`. Default: `true`.
   - `show`: Whether to show the questions intro page. Default: `true`.
+- `resultsPreview`: Settings for the live top results, a short list of the voter's best matches so far shown above each statement while the voter answers.
+  - `enabled`: Whether the preview is shown. Default: `false`.
+  - `entityType`: Whether the preview lists candidates or parties, `candidate` or `organization`. Default: `candidate`.
+  - `numResults`: How many top matches are listed, at most 10. Default: `3`.
+  - `minAnswers`: How many statements the voter must answer before the matches are shown. It is never lower than `matching.minimumAnswers`. Default: `matching.minimumAnswers`.
+  - `contents`: What is shown for each match besides its rank, picture and name. `['score']` adds the match percentage, and `[]` shows the rank, picture and name without percentages. Default: `['score']`.
+  - `initiallyOpen`: Whether the preview opens by itself. With `true`, it opens on the statement after the voter reaches `minAnswers`. With `false`, it never opens by itself, and the voter opens it when they want to. Default: `true`.
+
+  The `entityType` must be one of `results.sections`, or the preview is not shown. A value that breaks any of these rules turns the preview off. If the voter opens the preview before reaching `minAnswers`, it says how many more answers are needed. The voter's own choice to open or close it lasts until they start over.
+
+  Showing match percentages after only a few answers can anchor the voter to an early favourite or steer their answers toward that candidate or party. This is why the preview is off by default. Setting `contents` to `[]` hides the percentages, and a higher `minAnswers` reduces the noise of the early matches. There is no Admin App control for this setting yet.
+
 - `showCategoryTags`: Whether to show the category tag along the question text. Default: `true`.
 - `showResultsLink`: Whether to show the link to results in the header when answering questions if enough answers are provided. Default: `true`.
 

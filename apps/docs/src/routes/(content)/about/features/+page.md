@@ -103,7 +103,7 @@ A non-exhaustive list of the application features.
   - Directional
   - Euclidean
 - Sub-category matching, e.g., by Question category
-- Optional real-time display of top results while answering statements (not yet available in the application)
+- Optional real-time display of top results while answering statements
 - Optional statement weighting by voters, with preset or configurable weight options that apply to both the overall and the category match scores
 
 ### Contestant application
