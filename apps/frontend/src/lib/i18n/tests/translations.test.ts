@@ -280,6 +280,13 @@ const SAME_AS_BASE_LOCALE: ReadonlyArray<SameAsBaseLocale> = [
   },
   {
     locale: 'fr',
+    file: 'questions.json',
+    key: 'questions.weights.legend',
+    value: 'Importance',
+    reason: 'the same word in French'
+  },
+  {
+    locale: 'fr',
     file: 'entityFilters.json',
     key: 'entityFilters.numeric.maxLabel',
     value: 'Maximum',

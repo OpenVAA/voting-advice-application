@@ -84,6 +84,12 @@
     "remove": "Supprimer la réponse",
     "skip": "Passer",
     "skipToResults": "Passer aux résultats",
-    "title": "Opinions"
+    "title": "Opinions",
+    "weights": {
+      "description": "Poids {weight} : cette question compte {weight} fois autant qu’une question d’importance normale.",
+      "label": "{weight}×",
+      "legend": "Importance",
+      "yourWeight": "Votre importance : {weight}"
+    }
   }
 }

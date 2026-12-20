@@ -101,6 +101,7 @@
         "details": "Study them in detail",
         "elections": "Select an election",
         "opinions": "Enter your opinions",
+        "questionWeights": "You can also say how important each question is to you",
         "results": "See the candidates and parties that best agree with you"
       },
       "title": "Let’s start!"

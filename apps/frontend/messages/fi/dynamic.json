@@ -101,6 +101,7 @@
         "details": "Tarkastele ehdokkaita ja puolueita tarkemmin",
         "elections": "Valitse vaalit",
         "opinions": "Kerro mielipiteesi",
+        "questionWeights": "Voit myös kertoa, kuinka tärkeä kukin kysymys sinulle on",
         "results": "Näe kanssasi eniten samaa mieltä olevat ehdokkaat ja puolueet"
       },
       "title": "Aloitetaan!"

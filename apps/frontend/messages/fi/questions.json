@@ -84,6 +84,12 @@
     "remove": "Poista vastaus",
     "skip": "Ohita",
     "skipToResults": "Hyppää tuloksiin",
-    "title": "Mielipiteesi"
+    "title": "Mielipiteesi",
+    "weights": {
+      "description": "Paino {weight}: tämä kysymys painaa {weight} kertaa niin paljon kuin tavallisen tärkeä kysymys.",
+      "label": "{weight}×",
+      "legend": "Tärkeys",
+      "yourWeight": "Sinun painotuksesi: {weight}"
+    }
   }
 }

@@ -84,6 +84,12 @@
     "remove": "Slet svar",
     "skip": "Spring over",
     "skipToResults": "Gå direkte til resultater",
-    "title": "Holdninger"
+    "title": "Holdninger",
+    "weights": {
+      "description": "Vægt {weight}: dette spørgsmål tæller {weight} gange så meget som et spørgsmål af normal betydning.",
+      "label": "{weight}×",
+      "legend": "Betydning",
+      "yourWeight": "Din vægtning: {weight}"
+    }
   }
 }

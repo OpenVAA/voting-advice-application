@@ -84,6 +84,12 @@
     "remove": "Radera svar",
     "skip": "Hoppa över",
     "skipToResults": "Hoppa till resultat",
-    "title": "Yttranden"
+    "title": "Yttranden",
+    "weights": {
+      "description": "Vikt {weight}: den här frågan väger {weight} gånger så mycket som en fråga av normal betydelse.",
+      "label": "{weight}×",
+      "legend": "Betydelse",
+      "yourWeight": "Din viktning: {weight}"
+    }
   }
 }

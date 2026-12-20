@@ -84,6 +84,12 @@
     "remove": "Äntwert läschen",
     "skip": "Iwwersprangen",
     "skipToResults": "Direkt zu de Resultater goen",
-    "title": "Meenungen"
+    "title": "Meenungen",
+    "weights": {
+      "description": "Gewiicht {weight}: dës Fro zielt {weight} Mol esou vill wéi eng Fro vun normaler Wichtegkeet.",
+      "label": "{weight}×",
+      "legend": "Wichtegkeet",
+      "yourWeight": "Är Wichtegkeet: {weight}"
+    }
   }
 }
