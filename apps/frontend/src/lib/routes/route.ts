@@ -161,6 +161,8 @@ export const ROUTE = {
   ContestantAppIdentityProviderAuthorize: `${API_ROOT}/oidc/authorize`,
   /** The identity provider's callback, where the provider sends the browser back after identification. The authorize endpoint gives the provider this path on its own origin. */
   ContestantAppIdentityProviderCallback: `${API_ROOT}/oidc/callback`,
+  /** The identity provider's one callback in `host` mode, on the central host: it checks the signed state and sends the browser on to the callback of the tenant host the flow started on. */
+  ContestantAppIdentityProviderCentralCallback: `${API_ROOT}/oidc/central-callback`,
   ContestantAppLogin: `${CONTESTANT}/login`,
   /** The sign-in screen: the email and password form, and the request for a mailed sign-in link. */
   ContestantAppLoginEmail: `${CONTESTANT}/login/email`,

@@ -77,6 +77,16 @@ export function projectResolution(): ProjectResolutionConfig | ProjectResolution
 }
 
 /**
+ * The central host of a `host`-mode deployment: the first `DEPLOYMENT_HOSTS` entry, normalised. It serves the Admin App and the identity provider's one registered callback, and is the label `reserved_subdomains` lists first.
+ * @param config - A `host`-mode configuration.
+ * @returns The central host.
+ */
+export function centralHostOf(config: Extract<ProjectResolutionConfig, { mode: 'host' }>): string {
+  const [first] = config.deploymentHosts;
+  return first;
+}
+
+/**
  * The start-up rule over project resolution. In `single` mode it requires a usable `PUBLIC_PROJECT_ID` and `ORIGIN`. In `host` mode it requires `HOST_HEADER` and well-formed `DEPLOYMENT_HOSTS`, and requires `ORIGIN` to be unset, because the Node adapter would otherwise give every host that one origin.
  * @param env - The environment to check.
  * @returns The names of the variables at fault, never a value.

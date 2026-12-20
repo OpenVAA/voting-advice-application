@@ -2,7 +2,12 @@
  * @vitest-environment node
  */
 import { describe, expect, it, vi } from 'vitest';
-import { projectResolution, projectResolutionStartupProblems, readProjectResolution } from './resolution';
+import {
+  centralHostOf,
+  projectResolution,
+  projectResolutionStartupProblems,
+  readProjectResolution
+} from './resolution';
 import type { StartupEnv } from '#lib/server/startup/requiredEnv.ts';
 
 vi.mock('#lib/server/privateEnv.ts', () => ({
@@ -147,5 +152,23 @@ describe('projectResolutionStartupProblems', () => {
     };
     const problems = projectResolutionStartupProblems(env);
     for (const value of Object.values(env)) expect(problems).not.toContain(value);
+  });
+});
+
+describe('centralHostOf', () => {
+  /** The host-mode configuration an environment's `DEPLOYMENT_HOSTS` gives. */
+  function hostConfig(deploymentHosts: string) {
+    const resolution = readProjectResolution({ PROJECT_RESOLUTION: 'host', DEPLOYMENT_HOSTS: deploymentHosts });
+    if (resolution.mode !== 'host') throw new Error('expected host mode');
+    return resolution;
+  }
+
+  it('answers the first DEPLOYMENT_HOSTS entry', () => {
+    expect(centralHostOf(hostConfig('admin.example.org,ops.example.org'))).toBe('admin.example.org');
+    expect(centralHostOf(hostConfig('ops.example.org,admin.example.org'))).toBe('ops.example.org');
+  });
+
+  it('answers the entry normalised', () => {
+    expect(centralHostOf(hostConfig(' Admin.Example.ORG. '))).toBe('admin.example.org');
   });
 });
