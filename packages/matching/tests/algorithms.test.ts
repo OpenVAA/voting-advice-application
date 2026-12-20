@@ -300,12 +300,13 @@ describe('matchingAlgorithm', () => {
         targets: candidates,
         options: { questionGroups: [groupA, groupB], questionWeights }
       });
-      const summarize = (matches: typeof weighted) =>
-        matches.map((m) => ({
+      function summarize(matches: typeof weighted) {
+        return matches.map((m) => ({
           target: m.target,
           distance: m.distance,
           subMatches: m.subMatches?.map((s) => s.distance)
         }));
+      }
       expect(summarize(weighted)).toEqual(summarize(unweighted));
     });
 
