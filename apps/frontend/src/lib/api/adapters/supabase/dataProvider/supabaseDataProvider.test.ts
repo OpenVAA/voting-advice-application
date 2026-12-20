@@ -1447,11 +1447,13 @@ describe('SupabaseDataProvider', () => {
     });
 
     it('resolves the publisher logo and every poster to the replacement of the requested locale', async () => {
-      const replaced = (name: string) => ({
-        path: `proj/${name}.png`,
-        pathDark: `proj/${name}-dark.png`,
-        byLocale: { fi: { path: `proj/${name}-fi.png` }, sv: { path: `proj/${name}-sv.png` } }
-      });
+      function replaced(name: string) {
+        return {
+          path: `proj/${name}.png`,
+          pathDark: `proj/${name}-dark.png`,
+          byLocale: { fi: { path: `proj/${name}-fi.png` }, sv: { path: `proj/${name}-sv.png` } }
+        };
+      }
       mockSupabase._mockResponses['app_settings'] = {
         data: {
           customization: {
@@ -1465,14 +1467,15 @@ describe('SupabaseDataProvider', () => {
         error: null
       };
       const storage = 'http://localhost:54321/storage/v1/object/public/public-assets';
-      const providerIn = (locale: string) =>
-        new SupabaseDataProvider({
+      function providerIn(locale: string): SupabaseDataProvider {
+        return new SupabaseDataProvider({
           fetch: vi.fn(),
           client: asSupabaseMock(mockSupabase),
           locale,
           defaultLocale: 'en',
           projectId: TEST_PROJECT_ID
         });
+      }
 
       const fi = await providerIn('fi').getAppCustomization();
       const en = await providerIn('en').getAppCustomization();
