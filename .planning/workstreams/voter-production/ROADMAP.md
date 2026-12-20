@@ -427,7 +427,7 @@ Plans:
 - [ ] 226-07-PLAN.md — hygiene, checklist and local gates; the LIVE-02 measurement after the split
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 226-08-PLAN.md — throwaway on `perm-org-matching` (red, green, parked); targeted `voter-results-redraw`, `cold-entry-dataroot`, `a11y-smoke`, `voter-journey-mobile`, `voter-alliance`, `performance`; push and verification inputs
+- [ ] 226-08-PLAN.md — throwaway on `perm-org-matching` (red, green, parked); targeted `voter-results-redraw`, `cold-entry-dataroot`, `a11y-smoke`, `voter-journey-mobile`, `voter-alliance`, `performance`, `voter-nominations`, `analytics-default-standalone`; verification inputs, commit, push
 
 ### Phase 227: Small Ports and Settings
 **Goal**: The remaining field-proven DUF and Luxembourg behaviours are per-project settings any deployment can turn on

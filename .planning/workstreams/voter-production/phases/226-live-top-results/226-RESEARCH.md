@@ -291,13 +291,16 @@ function toggle() { choice.set(!open); }
 | A2 | The perm-org-matching scores (100/50, 50/50, 33/50) follow from the Manhattan arithmetic as computed by hand | § 8 | The throwaway's expected numbers need adjusting. Confirm in the first red run |
 | A3 | Latching the auto-open condition at question change is acceptable UX under A1 of CONTEXT ("opens by itself once the threshold is reached") | § 6 | If Kalle wants an immediate open, drop the latch. The cost is a layout shift |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should starting over (`resetVoterData`) clear the remembered open/closed choice?**
    - What we know: A2 says the choice is remembered for the session, and `resetVoterData` clears answers, weights and `firstQuestionId`.
    - Recommendation: clear it too, since start over means a fresh voter. Low risk.
+   - RESOLVED: yes. `resetVoterData` sets the stored choice back to `null` (226-04 Task 1).
 2. **Which accessor gives the preview its cell's question list** (§ 5)? The planner's choice. It must equal the cell's gate set.
+   - RESOLVED: `matchState.answerCount(electionId, entityType)` over the cell's own `opinionQuestions`, exposed as `voterCtx.getMatchAnswerCount` (226-02 Task 2).
 3. **Should `EntityCard` and `EntityDetails` (`children`) and the results drawer move to per-cell reads?** It is not required by any LIVE requirement, and results-page cost after the split equals today's minus the imputation cache. Leave it for later.
+   - RESOLVED: no. The results page stays on `voterCtx.matches`, whose output the equality tests pin unchanged (226-02 Task 2).
 
 ## Environment Availability
 

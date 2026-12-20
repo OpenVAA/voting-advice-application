@@ -2,7 +2,7 @@
 phase: 226
 slug: live-top-results
 status: draft
-nyquist_compliant: false
+nyquist_compliant: true
 wave_0_complete: true
 created: 2026-12-20
 ---
@@ -66,9 +66,9 @@ Existing infrastructure covers all phase requirements. Each task creates its new
 
 ## Validation Sign-Off
 
-- [ ] All tasks have an `<automated>` verify
-- [ ] Sampling continuity: no 3 consecutive tasks without an automated verify
-- [ ] No watch-mode flags
-- [ ] `nyquist_compliant: true` set in the frontmatter
+- [x] All tasks have an `<automated>` verify
+- [x] Sampling continuity: no 3 consecutive tasks without an automated verify
+- [x] No watch-mode flags
+- [x] `nyquist_compliant: true` set in the frontmatter
 
-**Approval:** pending
+**Approval:** planner sign-off 2026-12-20 (every task of 226-01..08 has an automated verify)

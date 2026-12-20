@@ -51,6 +51,7 @@ div.results-preview            data-testid="voter-questions-preview"   style="vi
   {/if}
 ```
 
+- Chip markup (decided at planning, see 226-04): `Avatar` renders a `<figure>` and `MatchScore` a `<div>`, which a `<button>` may not contain. The chip is therefore a stretched button: the `li` holds the aria-hidden rank, `Avatar` and `MatchScore` and a `button` holding only the name `span`, whose `::after` covers the row; the `li` draws the hover background and the focus ring (`has-[:focus-visible]:…`). Accessible name, test ids, sizes and order are as below.
 - The disclosure follows `Expander`'s ARIA exactly (native `button type="button"`, `aria-expanded`, `aria-controls` only while open, panel not rendered while closed), but it is written in `ResultsPreview` itself because its open state is derived (below), not owned. Enter and Space toggle natively.
 - The panel is a `<section>` named by the toggle (`aria-labelledby`), so assistive technology lists it as the region "Your top matches so far". No heading element: an `h2` above the page's `h1` would break heading order.
 - **No `aria-live`, `role="status"`, `role="alert"` or `aria-busy` anywhere in the strip.** A re-rank or a score change is never announced; the voter reads it by moving to it. The route announcer already announces each new question.
