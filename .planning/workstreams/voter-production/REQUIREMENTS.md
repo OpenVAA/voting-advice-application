@@ -74,7 +74,7 @@
 
 ### Question weights (WEIGHT)
 
-- [ ] **WEIGHT-01**: When a project enables weights, a voter can set each opinion question's weight to 0.5, 1 or 2 (labels translated) and change it later.
+- [ ] **WEIGHT-01**: When a project enables weights, a voter can set each opinion question's weight to one of the options the project configures (preset 0.5, 1 or 2; labels default to the localised `{w}×`, with a tooltip naming the weight) and change it later.
 - [ ] **WEIGHT-02**: Weights are stored apart from answers. Answers saved before this release still load unchanged.
 - [ ] **WEIGHT-03**: The voter's weights change their match scores. A golden test proves that all-default weights give exactly the unweighted result.
 - [ ] **WEIGHT-04**: Weights also apply to category submatches, so category scores agree with the overall score (#827). Unit tests cover the change in `@openvaa/matching`.
