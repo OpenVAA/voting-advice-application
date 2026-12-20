@@ -48,4 +48,6 @@ The display name of each locale, such as "suomi" for `fi`, comes from the `lang`
 
 A deployment changes the wording of single messages for its own instance with `instance/messages/<locale>.json`, without editing the catalogues; see [Static settings](/developers-guide/configuration/static-settings#instance-overlay).
 
+The same files hold a downstream's own texts under the reserved prefix `ext.`. A top-level key beginning `ext.` starts a new namespace, `ext.<namespace>`, rather than overriding a message: it must not shadow an upstream namespace, it must be in the static default locale's file, and every other locale's file that holds it must have the same keys with the same placeholders. A compiled locale without the namespace gets the default locale's texts. Upstream's own catalogue uses no namespace beginning `ext.`. See [Downstream contract](/developers-guide/configuration/downstream-contract#messages).
+
 The rules translators follow are in the [`messages` README](https://github.com/OpenVAA/voting-advice-application/blob/main/apps/frontend/messages/README.md). See also [Translations and overrides](/developers-guide/localization/translations-and-overrides).

@@ -110,6 +110,88 @@ Upstream adds none of the paths a downstream keeps for its own files:
 
 Nor does it use the reserved names: no Admin route segment `ext` other than the dispatcher's, no other route directory named `ext`, no message namespace beginning `ext.`, and no `apps/frontend/static/ext/`. In upstream, the guard fails when any of these is present. `infra/envs/<name>/**` and `.planning/workstreams/<name>/**` are also per-downstream names; upstream does not guard them, so choose a name upstream does not use.
 
+## A worked example
+
+[`tests/downstream-fixture/instance/`](https://github.com/OpenVAA/voting-advice-application/tree/main/tests/downstream-fixture) is a minimal downstream overlay kept in this repository. It uses every surface above once, and its [README](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/downstream-fixture/README.md) lists which file uses which:
+
+```text
+tests/downstream-fixture/instance/
+├── admin/
+│   ├── pages/
+│   │   └── overview/
+│   │       ├── Page.svelte          # the page, served at /admin/[<project>/]ext/overview
+│   │       └── page.server.ts       # its load and the named action `ping`
+│   ├── lib/
+│   │   ├── ProjectsTable.svelte     # a shared component
+│   │   └── queue.server.ts          # a shared server-only helper
+│   ├── nav.json                     # one navigation entry
+│   └── ProjectSelection.svelte      # the project selection
+├── messages/<locale>.json           # the namespace ext.fixture, in every compiled locale
+└── static/ext/fixture-mark.svg      # served at /ext/fixture-mark.svg
+```
+
+The navigation entry names the page, a label of the page's own namespace and an icon:
+
+```json
+[{ "page": "overview", "label": "ext.fixture.nav", "icon": "list" }]
+```
+
+The page's `load` reads through the request's admin writer from `$extension-server`. The shared helper is reached by a relative path, as every module of the overlay is:
+
+```ts
+import { createAdminWriter } from '$extension-server';
+import { readQueueSummary } from '../../lib/queue.server';
+import type { RequestEvent } from '@sveltejs/kit';
+
+export async function load(event: RequestEvent) {
+  const writer = createAdminWriter({ fetch: event.fetch, locals: event.locals });
+  const [projects, queue] = await Promise.all([writer.listMyProjects(), readQueueSummary(writer)]);
+  // … maps both outcomes to what Page.svelte renders
+}
+
+export const actions = {
+  ping: async () => ({ pong: true })
+};
+```
+
+`Page.svelte` takes `AdminExtensionPageProps`, builds the page from the admin kit and translates with `t`, all from `$extension`:
+
+```svelte
+<script lang="ts">
+  import { AdminPage, AdminTable, Button, EmptyState, StatusBanner, t } from '$extension';
+  import type { AdminColumn, AdminExtensionPageProps } from '$extension';
+
+  let { data, form }: AdminExtensionPageProps<OverviewData, { pong?: boolean }> = $props();
+</script>
+
+<AdminPage title={t('ext.fixture.title')}>
+  <!-- … -->
+  <form method="POST" action="?/ping">
+    <!-- … -->
+  </form>
+</AdminPage>
+```
+
+`ProjectSelection.svelte` draws each project as a link to `hrefFor(project.id)` carrying `data-sveltekit-reload`, the current one marked with `aria-current`. The message files spell their keys nested, dotted and under an `ext.fixture` key, because the three spellings are the same messages.
+
+To check the fixture and build the frontend with it as the overlay, directly rather than through Turborepo:
+
+```bash
+cd apps/frontend && yarn vitest run scripts/extension/fixture
+cd apps/frontend && npx svelte-check --tsconfig ../../tests/downstream-fixture/tsconfig.json
+OPENVAA_INSTANCE_DIR="$PWD/tests/downstream-fixture/instance" yarn workspace @openvaa/frontend build
+```
+
+Rebuild without the variable before using the build output for anything else. The fixture's own E2E project is opt-in: the wrapper serves the fixture as the overlay only when `PLAYWRIGHT_DOWNSTREAM_FIXTURE` is set, and the Playwright config collects the project only then, refusing a run that does not name it:
+
+```bash
+PLAYWRIGHT_DOWNSTREAM_FIXTURE=1 tests/scripts/e2e-run.sh \
+  --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch \
+  --project scratch-downstream-fixture
+```
+
+It opens the page from its navigation entry, compares the projects and pending tasks the page shows with the ones the same RPCs answer the admin, checks the Finnish texts, the project selection's links, the named action signed in and signed out, a 404 for an unknown page and the static asset, and scans the page with axe in the light and dark themes.
+
 ## How the contract changes
 
 `yarn assert:downstream-contract` (part of `yarn lint:check`, after `yarn typecheck`) generates the lines below from the code. These are the reserved names of `apps/frontend/extensionContract.js` and the exports and guarded types of the two public modules, printed by the TypeScript compiler. The guard fails, naming the surface and the line, when a generated line is missing from the block or the block holds a line that is not generated. It needs the TypeScript configuration `svelte-kit sync` generates, and it names it when it is missing.

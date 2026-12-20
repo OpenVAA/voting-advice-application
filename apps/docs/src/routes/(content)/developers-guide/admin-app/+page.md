@@ -192,6 +192,16 @@ Both generation tools run as jobs. Starting one records a job, runs it on the se
 
 `/admin/jobs` shows the running and finished jobs with their progress and messages, and lets the admin abort one job or all of them. Each job is a row of the `admin_jobs` table from its start to its end, so every server instance shows the same jobs and the finished ones survive a restart. A project runs at most one job of each tool at a time. The server instance running a job writes its row about once a second; a running job whose row has not been written for 30 seconds, because its instance stopped, is shown as failed.
 
+## Downstream pages
+
+A deployment that keeps its own repository adds Admin App pages, navigation entries and a project selection without editing an upstream file, by adding files under its overlay directory, `instance/`:
+
+- **Pages.** Each directory `instance/admin/pages/<page>/` is a page, served at `/admin/[<project>/]ext/<page>` by one upstream route. Its `Page.svelte` renders it, and its optional `page.server.ts` adds a `load` and named actions. The page runs behind the same protected layout and admin gate as every other Admin App page. Modules the pages share go under `instance/admin/lib/`.
+- **Navigation entries.** `instance/admin/nav.json` lists entries drawn after the Admin App's own, each linking to a page in the current project.
+- **Project selection.** `instance/admin/ProjectSelection.svelte`, when present, is drawn at the top of the signed-in part of the menu with the caller's admin projects. Upstream ships no project selection of its own.
+
+A page translates its own `ext.` messages, builds its screens from the Admin App's kit components and reads through the admin writer, importing only the two public modules `$extension` and `$extension-server`. Every rule, the public imports and the guard that holds them, `yarn assert:downstream-contract`, are in the [Downstream contract](/developers-guide/configuration/downstream-contract), with a worked example drawn from the fixture in `tests/downstream-fixture/`.
+
 ## Packages
 
 - [`@openvaa/llm`](https://github.com/OpenVAA/voting-advice-application/tree/main/packages/llm): the language-model wrapper both tools use.
