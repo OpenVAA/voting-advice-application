@@ -182,7 +182,7 @@ The split is a dependency rule, not a filing convention: a base component that r
      the `locales` of the i18n/app context, which is that list taken once at context init: a plain
      array, safe to destructure. A localized href is built with `localizeHref` from
      `#lib/i18n/routing.ts` (or `buildRoute`/`getRoute`), never with Paraglide's URL functions, which
-     answer against the compile-time base locale; `src/lib/i18n/routingImports.test.ts` fails on an
+     answer against the compile-time base locale; `apps/frontend/src/lib/i18n/routingImports.test.ts` fails on an
      import of them.
 
 ## Context reactivity — read this before wiring any data into a component
@@ -329,6 +329,41 @@ It also lists the question-management components (`apps/frontend/src/lib/admin/q
 and `apps/frontend/src/lib/admin/questions/import/components/`) with the error-summary id-base convention and the import and
 export dialogs' `postAction` + `deserialize` pattern.
 
+## Downstream seams in the Admin App (phase 271)
+
+A downstream adds Admin pages, navigation entries and a project selection as files under its overlay
+(`instance/admin/`), never by editing upstream. <!-- skill-link-allow: instance/admin/ --> The contract is
+`apps/docs/src/routes/(content)/developers-guide/configuration/downstream-contract/+page.md`; the
+fixture that uses every seam is `tests/downstream-fixture/instance/`. Three upstream places render them:
+
+- **`AdminNav`** (`apps/frontend/src/lib/dynamic-components/navigation/admin/AdminNav.svelte`) draws the
+  downstream entries and the `ProjectSelection` slot from `virtual:openvaa/admin-extension-nav` — the
+  only registry module it may import, <!-- skill-link-allow: virtual:openvaa/admin-extension-nav --> so no downstream page lands in the navigation's bundle. The
+  entries and the component are **module imports, not context values**: NEVER move them into a
+  context, and NEVER destructure them (or the `projectChoices` beside them) out of one. The project
+  list is `page.data.projectChoices`, which the protected layout's server load answers only when a
+  `ProjectSelection` is registered; read it through `$derived(page.data.…)`. An entry's label is an
+  `ext.` key, translated with `#lib/extension/translate.ts`'s `t` (the same function `$extension`
+  re-exports). Every link a downstream selection draws must carry `data-sveltekit-reload`.
+- **The dispatcher page**,
+  `apps/frontend/src/routes/admin/[[project=uuid]]/(protected)/ext/[extPage=extPage]/[...extRest]/+page.svelte`,
+  takes the page from `virtual:openvaa/admin-extension` (`pages`, <!-- skill-link-allow: virtual:openvaa/admin-extension --> a frozen null-prototype registry,
+  looked up with `Object.hasOwn`) and renders it with `data.ext`, `form` and `rest`. <!-- skill-link-allow: data.ext --> Its server module
+  reads `virtual:openvaa/admin-extension-server`. <!-- skill-link-allow: virtual:openvaa/admin-extension-server --> Nothing else imports the pages module.
+- **The two public modules** a downstream imports, `$extension`
+  (`apps/frontend/src/lib/extension/index.ts`) and `$extension-server`
+  (`apps/frontend/src/lib/server/extension/index.ts`), re-export only. Upstream code imports neither alias.
+
+**An upstream edit here is a contract change.** `$extension` re-exports the admin kit (`AdminPage`,
+`AdminTable`, `Pagination`, `StatusBanner`, `EmptyState`, `FormField`, `AdminDialog`, `ConfirmDialog`)
+and `Button`, `Input`, `Select`, `Icon`, `Loading`, each with its `*Props` type. Renaming, removing or
+retyping one of those exports or a member of its `*Props` — or of `AdminExtensionPageProps`,
+`ProjectSelectionProps`, `ProjectChoice`, `AdminNavEntry` — fails `yarn assert:downstream-contract`
+(in `lint:check`). Run `node scripts/assert-downstream-contract.mjs --print`, replace the contract
+page's marked block with it and describe the change in that page's prose, in the same commit. Vitest
+resolves the three virtual modules to the stubs under `apps/frontend/src/lib/testing/__mocks__/`
+(`admin-extension*.ts`); a new registry export needs its stub and `virtual.d.ts` entry too.
+
 ## The component listing — linked, never copied
 
 The enumeration of every component lives in exactly one place, and it is generated:
@@ -401,9 +436,7 @@ list and table; `StatusBanner`'s `dismissible`, `dismissKey`, `onDismiss`, `focu
 messages go and language names in the UI locale. The markup guard's seven exempt kit directories are
 unchanged. No count in this file or in `context-reactivity.md` moved.
 
-**Reviewed 2026-12-23.** The audit reported `DRIFT 8 commits, 7 files`. The section on the voter components
-a project turns on is new; `QuestionWeightInput`'s chosen option keeps its fill (`357198e41`), which that
-section states as a rule. `ShareAction` sends a `share` event (`b49f6eb58`), recorded in its docstring and the
-event catalogue. The other six commits are layout and focus-ring fixes at 320 px in `QuestionChoices`,
-`RankingInput`, `EntityCard`, `Tabs` and the weight tooltips, and move no convention here. Convention 1's
-and convention 3's counts were re-measured.
+**Reviewed 2026-12-20** (downstream seams). Added § Downstream seams in the Admin App for the
+registry-fed entries and `ProjectSelection` slot in `AdminNav`, the `ext` dispatcher page and the two
+public modules `$extension` and `$extension-server`. No convention or count in this file or in
+`context-reactivity.md` moved.
