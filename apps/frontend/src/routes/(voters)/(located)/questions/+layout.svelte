@@ -17,6 +17,7 @@
 - `questions.interactiveInfo.enabled`: Whether to display interactive information popup or just a basic info expander.
 - `matching.questionWeights`: When it offers weight options, the importance control is shown above the answer options.
 - `questions.autoAdvance`: Whether confirming a single-choice or boolean answer moves on to the next question. Unset, it is on when weights are off and off when weights are on.
+- `questions.resultsPreview`: When enabled, the voter's top matches so far are shown above the question, and a match opens its details in a drawer without leaving the question.
 -->
 
 <script lang="ts">
@@ -38,11 +39,13 @@
   } from '#lib/components/questions/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { getVoterContext } from '#lib/contexts/voter/index.ts';
+  import { openEntityDrawer } from '#lib/dynamic-components/entityDetails/index.ts';
   import { QuestionHeading } from '#lib/dynamic-components/questionHeading/index.ts';
+  import { ResultsPreview } from '#lib/dynamic-components/resultsPreview/index.ts';
   import { FIRST_QUESTION_ID, parseParams } from '#lib/routes/index.ts';
   import { hasExtendedInfo } from '#lib/utils/questions/index.ts';
   import { DELAY } from '#lib/utils/timing.ts';
-  import { goto } from '$app/navigation';
+  import { beforeNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { AnyQuestionVariant } from '@openvaa/data';
   import type { Snippet } from 'svelte';
@@ -132,6 +135,24 @@
       voterCtx.firstQuestionId = question.id;
       track('question_startFrom', { questionId: question.id });
     }
+  });
+
+  ////////////////////////////////////////////////////////////////////
+  // Results preview drawer
+  ////////////////////////////////////////////////////////////////////
+
+  /** The entity whose details the preview drawer shows, or `undefined` while it is closed. */
+  let previewEntity = $state.raw<MaybeWrappedEntityVariant>();
+
+  openEntityDrawer(
+    () => previewEntity,
+    () => (previewEntity = undefined),
+    { testId: 'voter-questions-preview-drawer', excludeTabs: ['children'] }
+  );
+
+  // The preview drawer is unrouted, so it closes before any navigation and before that navigation's view transition.
+  beforeNavigate(() => {
+    previewEntity = undefined;
   });
 
   ////////////////////////////////////////////////////////////////////
@@ -227,13 +248,23 @@
   }
 </script>
 
+{#snippet resultsPreviewNote()}
+  {#if question}
+    <ResultsPreview questionId={question.id} onOpenEntity={(entity) => (previewEntity = entity)} />
+  {/if}
+{/snippet}
+
 {#if voterCtx.opinionQuestions.length > 0}
   {#if question && questionBlock}
     {@const { info, text } = question}
     {@const customData = getCustomData(question)}
     {@const questions = voterCtx.selectedQuestionBlocks.questions}
 
-    <MainContent title={text}>
+    <MainContent
+      title={text}
+      note={voterCtx.resultsPreview ? resultsPreviewNote : undefined}
+      noteRole="none"
+      noteClass="w-full max-w-xl">
       {#snippet hero()}
         <figure role="presentation" data-testid="voter-questions-hero" style="view-transition-name: question-hero">
           {#if customData?.hero}
