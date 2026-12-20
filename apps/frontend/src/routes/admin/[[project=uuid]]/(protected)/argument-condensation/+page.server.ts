@@ -1,32 +1,32 @@
 import { log } from '@openvaa/app-shared';
+import { CONDENSATION_LANGUAGES } from '@openvaa/argument-condensation';
 import { error, fail } from '@sveltejs/kit';
 import { createAdminWriter } from '#lib/api/adminWriter.ts';
-import { t } from '#lib/i18n/index.ts';
+import { getProjectLocales, t } from '#lib/i18n/index.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { condenseArguments } from '#lib/server/admin/features/condenseArguments.ts';
 import { requireAdminAction } from '#lib/server/admin/requireAdminAction.ts';
 import { featureEnabled, requireFeatureAction } from '#lib/server/admin/requireFeature.ts';
 import type { Actions } from '@sveltejs/kit';
 
-/** The supported locales argument condensation has prompts for. */
-const LANGUAGES: Array<string> = staticSettings.supportedLocales
-  .map(({ code }) => code)
-  .filter((code) => (CONDENSATION_LANGUAGES as ReadonlyArray<string>).includes(code));
-
-export function load() {
-  return { languages: LANGUAGES };
+/**
+ * The project's locales argument condensation has prompts for, read per call so a server answers the requesting project's list.
+ * @returns The locale codes, in the project's order.
+ */
+function condensationLanguages(): Array<string> {
+  return getProjectLocales().filter((code) => (CONDENSATION_LANGUAGES as ReadonlyArray<string>).includes(code));
 }
 
 /**
- * Answer 404 when the project's enabled features lack `llm`, so the page is not offered.
+ * Answer 404 when the project's enabled features lack `llm`, so the page is not offered; otherwise answer the languages condensation is offered in.
  *
  * It awaits its parent first: SvelteKit runs a page's server load in parallel with its layouts' loads unless it awaits the parent, and awaiting it puts the `(protected)` layout's admin gate before the feature read. A caller that layout does not admit is answered with nothing read. A list that cannot be read leaves the page to that gate; the action still refuses.
  */
 export async function load({ fetch, locals, parent }) {
   const { admitted } = await parent();
-  if (!admitted) return {};
+  if (!admitted) return { languages: [] };
   if ((await featureEnabled({ fetch, locals }, 'llm')) === 'disabled') error(404, t('error.404'));
-  return {};
+  return { languages: condensationLanguages() };
 }
 
 /**
@@ -43,7 +43,8 @@ export const actions = {
 
       const formData = await request.formData();
       const language = formData.get('language')?.toString() || getLocale();
-      if (!LANGUAGES.includes(language)) return fail(400, { type: 'error', error: 'Unsupported language' });
+      if (!condensationLanguages().includes(language))
+        return fail(400, { type: 'error', error: 'Unsupported language' });
       const electionId = formData.get('electionId')?.toString();
       const questionIds = formData.getAll('questionIds').map((id) => id.toString());
 

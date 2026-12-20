@@ -534,21 +534,9 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
   `import { QuestionHeading } from '#lib/dynamic-components/questionHeading/index.ts';`
 
-- [SendFallback](/developers-guide/frontend/components/generated/dynamic-components/sendFallback/SendFallback)
-
-  `import { SendFallback } from '#lib/dynamic-components/sendFallback/index.ts';`
-
 - [SetPasswordGate](/developers-guide/frontend/components/generated/dynamic-components/gates/SetPasswordGate)
 
   `import { SetPasswordGate } from '#lib/dynamic-components/gates/index.ts';`
-
-- [SupportForm](/developers-guide/frontend/components/generated/dynamic-components/support/SupportForm)
-
-  `import { SupportForm } from '#lib/dynamic-components/support/index.ts';`
-
-- [SupportModal](/developers-guide/frontend/components/generated/dynamic-components/support/SupportModal)
-
-  `import { SupportModal } from '#lib/dynamic-components/support/index.ts';`
 
 - [SurveyBanner](/developers-guide/frontend/components/generated/dynamic-components/survey/banner/SurveyBanner)
 
@@ -642,4 +630,4 @@ It lists every component with such a docstring in `apps/frontend/src/lib/compone
 
 ---
 
-Total: 136 components
+Total: 132 components

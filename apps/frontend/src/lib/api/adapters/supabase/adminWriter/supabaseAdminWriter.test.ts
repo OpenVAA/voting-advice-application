@@ -11,7 +11,7 @@ import { Constants } from '@openvaa/supabase-types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CATEGORY_EXTERNAL_ID_PATTERN, QUESTION_EXTERNAL_ID_PATTERN } from '#lib/admin/questions/externalId.ts';
 import { TEST_PROJECT_ID } from '#lib/testing/testProject.ts';
-import { pickQuestionFields, QUESTION_FIELD_KEYS, SupabaseAdminWriter } from './supabaseAdminWriter';
+import { QUESTION_FIELD_KEYS, SupabaseAdminWriter } from './supabaseAdminWriter';
 import type {
   AdminQuestionCategoryRow,
   AdminQuestionEditorRow,

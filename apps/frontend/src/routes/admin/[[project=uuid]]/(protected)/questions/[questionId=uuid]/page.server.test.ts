@@ -9,9 +9,9 @@ import type * as QuestionEditor from '#lib/server/admin/questionEditor.ts';
 
 const mocks = vi.hoisted(() => {
   const writer = {
-    getQuestionForEditor: vi.fn(),
+    getQuestion: vi.fn(),
     listQuestionCategories: vi.fn(),
-    questionAnswerCounts: vi.fn(),
+    getQuestionAnswerCounts: vi.fn(),
     saveQuestion: vi.fn()
   };
   return {
@@ -226,18 +226,18 @@ describe('question editor save', () => {
     await inProject('fi', ['fi', 'en'], () => save());
     await inProject('en', null, () => save());
     const [[subset], [pool]] = mocks.saveQuestionEdit.mock.calls;
-    expect(subset).toMatchObject({ locales: ['fi', 'en'], defaultLocale: 'fi' });
-    expect(pool).toMatchObject({ locales: ['en', 'fi', 'sv'], defaultLocale: 'en' });
+    expect(subset).toMatchObject({ locales: ['fi', 'en'] });
+    expect(pool).toMatchObject({ locales: ['en', 'fi', 'sv'] });
   });
 
   it("keeps a stored name in a locale outside the project's when saving the others", async () => {
     mocks.saveQuestionEdit.mockImplementation(editor.saveQuestionEdit);
-    mocks.writer.getQuestionForEditor.mockResolvedValue({
+    mocks.writer.getQuestion.mockResolvedValue({
       type: 'success',
       question: { ...QUESTION, name: { en: 'Taxes', fi: 'Verot', sv: 'Skatter' } }
     });
     mocks.writer.listQuestionCategories.mockResolvedValue({ type: 'success', categories: CATEGORIES });
-    mocks.writer.questionAnswerCounts.mockResolvedValue({ type: 'failure' });
+    mocks.writer.getQuestionAnswerCounts.mockResolvedValue({ type: 'failure' });
     mocks.writer.saveQuestion.mockResolvedValue({ type: 'saved', version: NEW_VERSION });
     const entries = {
       'name.fi': 'Verot nousevat',

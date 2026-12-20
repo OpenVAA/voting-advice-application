@@ -20,7 +20,6 @@ import {
   ContestantLinkCopySchema,
   ContestantLinkSentSchema,
   ContestantListPageSchema,
-  diffToMoves,
   FeatureListSchema,
   fetchAllRows,
   isPlainObject,
@@ -115,6 +114,7 @@ import type { TranslationKey } from '#lib/types/generated/translationKey.ts';
 import type { SupabaseAdapterConfig } from '../supabaseAdapter.type';
 import type { EntityImageTable } from '../utils/entityImageUpload';
 import type { ParseSource } from '../utils/parseOutcome.type';
+import type { RefusalKey } from '../utils/refusalCodes';
 import type { UserProjectsOutcome } from '../utils/userProjects';
 
 /**
@@ -612,7 +612,7 @@ export type DeleteSupportTicketsOutcome = { type: 'success'; deleted: number } |
  * - Contestant management: the `contestant-admin` Edge Function, the admin write RPCs and the entity read
  * - Nomination review: the pending-tasks queue, the nomination actions and their outcome mail, the nomination panel and the parent list
  * - Question management: the draft-inclusive category and question reads, the answer counts, the version-guarded draft and category writes, category creation and the question and category deletes, and the reorder, which writes only the order keys of the rows that move; and for export and import, the full-column reads of every category and question, the external ids of the elections and constituencies, the project's name, the read-only answer-fit check and the one-transaction import
- * - The question editor: the editor's question read, the category list, the last order key of a category, question creation and the version-guarded question save
+ * - The question editor: the question read with the editor's columns, the category list, the order key that places a new row last, question creation and the version-guarded question save
  * - Project administration: projects, people, grants and the combined queue
  *
  * TODO: Rename to something more descriptive (future requirement).
@@ -1280,25 +1280,9 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     let categories: QuestionCategoriesOutcome;
     let questionRows: Array<unknown>;
     try {
-      [categoryRows, questionRows] = await Promise.all([
-        fetchAllRows<unknown>(
-          (from, to) =>
-            this.scopedFrom('question_categories')
-              .select(ADMIN_QUESTION_CATEGORY_COLUMNS)
-              .order('sort_order', { nullsFirst: false })
-              .order('id')
-              .range(from, to),
-          { pageSize: SUPABASE_PAGE_SIZE, label: 'readQuestionManagement' }
-        ),
-        fetchAllRows<unknown>(
-          (from, to) =>
-            this.scopedFrom('questions')
-              .select(ADMIN_QUESTION_COLUMNS)
-              .order('sort_order', { nullsFirst: false })
-              .order('id')
-              .range(from, to),
-          { pageSize: SUPABASE_PAGE_SIZE, label: 'readQuestionManagement' }
-        )
+      [categories, questionRows] = await Promise.all([
+        this.listQuestionCategories(),
+        this.#readInStoredOrder('questions', ADMIN_QUESTION_COLUMNS, 'listQuestionsAndCategories')
       ]);
     } catch {
       reportRpcFailure('questions.select', 'read');
@@ -1339,24 +1323,12 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     let questionRows: Array<unknown>;
     try {
       [categoryRows, questionRows] = await Promise.all([
-        fetchAllRows<unknown>(
-          (from, to) =>
-            this.scopedFrom('question_categories')
-              .select(ADMIN_QUESTION_CATEGORY_INTERCHANGE_COLUMNS)
-              .order('sort_order', { nullsFirst: false })
-              .order('id')
-              .range(from, to),
-          { pageSize: SUPABASE_PAGE_SIZE, label: 'readQuestionInterchangeRows' }
+        this.#readInStoredOrder(
+          'question_categories',
+          ADMIN_QUESTION_CATEGORY_INTERCHANGE_COLUMNS,
+          'listQuestionInterchangeRows'
         ),
-        fetchAllRows<unknown>(
-          (from, to) =>
-            this.scopedFrom('questions')
-              .select(ADMIN_QUESTION_INTERCHANGE_COLUMNS)
-              .order('sort_order', { nullsFirst: false })
-              .order('id')
-              .range(from, to),
-          { pageSize: SUPABASE_PAGE_SIZE, label: 'readQuestionInterchangeRows' }
-        )
+        this.#readInStoredOrder('questions', ADMIN_QUESTION_INTERCHANGE_COLUMNS, 'listQuestionInterchangeRows')
       ]);
     } catch {
       reportRpcFailure('question_categories.select', 'read');
@@ -1386,11 +1358,11 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
       [electionRows, constituencyRows] = await Promise.all([
         fetchAllRows<unknown>(
           (from, to) => this.scopedFrom('elections').select('id, external_id').order('id').range(from, to),
-          { pageSize: SUPABASE_PAGE_SIZE, label: 'readScopeExternalIds' }
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'listScopeExternalIds' }
         ),
         fetchAllRows<unknown>(
           (from, to) => this.scopedFrom('constituencies').select('id, external_id').order('id').range(from, to),
-          { pageSize: SUPABASE_PAGE_SIZE, label: 'readScopeExternalIds' }
+          { pageSize: SUPABASE_PAGE_SIZE, label: 'listScopeExternalIds' }
         )
       ]);
     } catch {
@@ -1533,16 +1505,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     if (category.type !== 'success') return category;
     let rows: Array<unknown>;
     try {
-      rows = await fetchAllRows<unknown>(
-        (from, to) =>
-          this.scopedFrom('questions')
-            .select(ADMIN_QUESTION_COLUMNS)
-            .eq('category_id', id)
-            .order('sort_order', { nullsFirst: false })
-            .order('id')
-            .range(from, to),
-        { pageSize: SUPABASE_PAGE_SIZE, label: 'getQuestionCategory' }
-      );
+      rows = await this.#readInStoredOrder('questions', ADMIN_QUESTION_COLUMNS, 'getQuestionCategory', id);
     } catch {
       reportRpcFailure('questions.select', 'read');
       return { type: 'failure' };
@@ -1637,14 +1600,10 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   async listQuestionCategories(): Promise<QuestionCategoriesOutcome> {
     let rows: Array<unknown>;
     try {
-      rows = await fetchAllRows<unknown>(
-        (from, to) =>
-          this.scopedFrom('question_categories')
-            .select(ADMIN_QUESTION_CATEGORY_COLUMNS)
-            .order('sort_order', { nullsFirst: false })
-            .order('id')
-            .range(from, to),
-        { pageSize: SUPABASE_PAGE_SIZE, label: 'listQuestionCategories' }
+      rows = await this.#readInStoredOrder(
+        'question_categories',
+        ADMIN_QUESTION_CATEGORY_COLUMNS,
+        'listQuestionCategories'
       );
     } catch {
       reportRpcFailure('question_categories.select', 'read');
@@ -1846,23 +1805,11 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
   async #readOrderKeys(): Promise<StoredOrderKeys | undefined> {
     try {
       const [categories, questions] = await Promise.all([
-        fetchAllRows<KeyedRow>(
-          (from, to) =>
-            this.scopedFrom('question_categories')
-              .select('id, sort_order')
-              .order('sort_order', { nullsFirst: false })
-              .order('id')
-              .range(from, to),
-          { pageSize: SUPABASE_PAGE_SIZE, label: 'readOrderKeys' }
-        ),
-        fetchAllRows<KeyedRow & { category_id: string }>(
-          (from, to) =>
-            this.scopedFrom('questions')
-              .select('id, category_id, sort_order')
-              .order('sort_order', { nullsFirst: false })
-              .order('id')
-              .range(from, to),
-          { pageSize: SUPABASE_PAGE_SIZE, label: 'readOrderKeys' }
+        this.#readInStoredOrder<OrderKeyedRow>('question_categories', 'id, sort_order', 'readOrderKeys'),
+        this.#readInStoredOrder<OrderKeyedRow & { category_id: string }>(
+          'questions',
+          'id, category_id, sort_order',
+          'readOrderKeys'
         )
       ]);
       return { categories, questions };
@@ -1898,7 +1845,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
           error: { message: string } | null;
         }>;
       },
-      { pageSize: staticSettings.dataAdapter.pageSize, label }
+      { pageSize: SUPABASE_PAGE_SIZE, label }
     );
   }
 
@@ -2123,7 +2070,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
         case REFUSAL_CODES.checkViolation:
           return namesConstraint(error, LOCALES_CHECK) ? { type: 'invalid-locales' } : { type: 'invalid' };
         default:
-          return rpcRefusalOf(error);
+          return rpcRefusalOf(error, ['forbidden', 'invalid']);
       }
     }
     if (typeof data !== 'string') {
@@ -2144,7 +2091,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     if (!error) return { type: 'ok' };
     reportRpcFailure('set_project_status', error.code);
     if (isRefusal(error, 'notFound')) return { type: 'not-found' };
-    return rpcRefusalOf(error);
+    return rpcRefusalOf(error, ['forbidden', 'invalid']);
   }
 
   /**
@@ -2169,7 +2116,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (error) {
       reportRpcFailure('admin_project_people', error.code);
-      return rpcRefusalOf(error);
+      return rpcRefusalOf(error, ['forbidden', 'invalid']);
     }
     const parsed = ProjectPeoplePageSchema.safeParse(data);
     if (!parsed.success) return reportAnswerFailure('admin_project_people', parsed.error);
@@ -2190,7 +2137,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     reportRpcFailure('admin_revoke_grant', error.code);
     if (isRefusal(error, 'notFound')) return { type: 'not-found' };
     if (isRefusal(error, 'ownAuthority')) return { type: 'own-authority' };
-    return rpcRefusalOf(error);
+    return rpcRefusalOf(error, ['forbidden', 'invalid']);
   }
 
   /**
@@ -2250,7 +2197,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     if (error) {
       reportRpcFailure('create_invitations', error.code);
       if (isRefusal(error, 'duplicate')) return { type: 'duplicate' };
-      return rpcRefusalOf(error);
+      return rpcRefusalOf(error, ['forbidden', 'invalid']);
     }
     const reply = ProjectInvitationReplySchema.safeParse(data);
     if (!reply.success) return reportAnswerFailure('create_invitations', reply.error);
@@ -2296,7 +2243,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     reportRpcFailure('set_project_features', error.code);
     if (isRefusal(error, 'notFound')) return { type: 'not-found' };
     if (isRefusal(error, 'checkViolation') || isRefusal(error, 'invalid')) return { type: 'invalid' };
-    return rpcRefusalOf(error);
+    return rpcRefusalOf(error, ['forbidden', 'invalid']);
   }
 
   /**
@@ -2324,7 +2271,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     reportRpcFailure('set_project_locales', error.code);
     if (isRefusal(error, 'notFound')) return { type: 'not-found' };
     if (isRefusal(error, 'checkViolation') || isRefusal(error, 'invalid')) return { type: 'invalid' };
-    return rpcRefusalOf(error);
+    return rpcRefusalOf(error, ['forbidden', 'invalid']);
   }
 
   /**
@@ -2354,7 +2301,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (!error) return { type: 'ok' };
     reportRpcFailure('set_admin_contact_opt_in', error.code);
-    return rpcRefusalOf(error);
+    return rpcRefusalOf(error, ['forbidden', 'invalid']);
   }
 
   /**
@@ -2376,7 +2323,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (error) {
       reportRpcFailure('admin_support_tickets', error.code);
-      return rpcRefusalOf(error);
+      return rpcRefusalOf(error, ['forbidden', 'invalid']);
     }
     const parsed = SupportTicketsPageSchema.safeParse(data);
     if (!parsed.success) return reportAnswerFailure('admin_support_tickets', parsed.error);
@@ -2439,7 +2386,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (error) {
       reportRpcFailure('admin_resolve_support_tickets', error.code);
-      return rpcRefusalOf(error);
+      return rpcRefusalOf(error, ['forbidden', 'invalid']);
     }
     const parsed = SupportResolveReplySchema.safeParse(data);
     if (!parsed.success) return reportAnswerFailure('admin_resolve_support_tickets', parsed.error);
@@ -2459,7 +2406,7 @@ export class SupabaseAdminWriter extends supabaseAdapterMixin(UniversalAdapter) 
     });
     if (error) {
       reportRpcFailure('admin_delete_support_tickets', error.code);
-      return rpcRefusalOf(error);
+      return rpcRefusalOf(error, ['forbidden', 'invalid']);
     }
     const parsed = z.number().int().nonnegative().safeParse(data);
     if (!parsed.success) return reportAnswerFailure('admin_delete_support_tickets', parsed.error);

@@ -37,6 +37,7 @@ export const ADMIN_FEATURES = Object.keys(ADMIN_FEATURE) as ReadonlyArray<AdminF
 export const ADMIN_FEATURE_PAGES: ReadonlyArray<{ route: Route; titleKey: TranslationKey; icon: IconName }> = [
   { route: 'AdminAppContestants', titleKey: 'adminApp.contestants.title', icon: 'list' },
   { route: 'AdminAppPendingTasks', titleKey: 'adminApp.pendingTasks.title', icon: 'list' },
+  { route: 'AdminAppSupport', titleKey: 'adminApp.support.title', icon: 'feedback' },
   { route: 'AdminAppQuestions', titleKey: 'adminApp.questions.title', icon: 'list' },
   { route: 'AdminAppBranding', titleKey: 'adminApp.branding.title', icon: 'settings' },
   { route: 'AdminAppJobs', titleKey: 'adminApp.jobs.title', icon: 'list' },

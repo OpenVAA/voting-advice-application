@@ -43,10 +43,6 @@ import type {
   DeleteOutcome,
   VersionedWriteOutcome
 } from '#lib/api/adminWriter.ts';
-import type { QuestionListConstituency, QuestionListElection } from './scopeChoices.server';
-
-/** The prefix of every record this page logs. */
-const LOG_PREFIX = '[Admin App questions]';
 
 /** How many times a write refused as `changed` is made in all, each after a fresh read. */
 const WRITE_ATTEMPTS = 2;
@@ -68,14 +64,7 @@ export async function load({ fetch, locals, parent }) {
   const [rows, counts] = await Promise.all([writer.listQuestionsAndCategories(), writer.getQuestionAnswerCounts()]);
   if (rows.type !== 'success') return { ...empty, error: true };
 
-  return {
-    ...empty,
-    categories: rows.categories,
-    questions: rows.questions,
-    counts: countsOf(counts),
-    ...choices,
-    created: createdOf(url.searchParams.get('created'), rows.categories, projectLocales()[0])
-  };
+  return { categories: rows.categories, questions: rows.questions, counts: countsOf(counts), error: false };
 }
 
 export const actions = {
@@ -89,7 +78,7 @@ export const actions = {
       if (stored.type === 'not-found') return notFound();
       if (stored.type !== 'success') return internalError(LOG_PREFIX, 'setQuestionDraft.read');
       if (!draft) {
-        const reasons = questionReadiness(stored.question, projectLocales());
+        const reasons = questionReadiness(stored.question, locales);
         if (reasons.length > 0) return notReady(reasons);
       }
       const outcome = await writer.setQuestionDraft(id, draft, stored.question.updated_at);
@@ -114,7 +103,7 @@ export const actions = {
       if (stored.type === 'not-found') return notFound();
       if (stored.type !== 'success') return internalError(LOG_PREFIX, 'setCategoryDraft.read');
       if (!draft) {
-        const reasons = categoryReadiness(stored.category, stored.questions, projectLocales());
+        const reasons = categoryReadiness(stored.category, stored.questions, locales);
         if (reasons.length > 0) return notReady(reasons);
       }
       const outcome = await writer.setCategoryDraft(id, draft, stored.category.updated_at);
@@ -211,15 +200,4 @@ function uuidOf(value: FormDataEntryValue | null): string | null {
 /** The counts as a plain object, which the load's serialization carries, or null when they could not be read. */
 function countsOf(outcome: AnswerCountsOutcome): QuestionListCounts | null {
   return outcome.type === 'success' ? Object.fromEntries(outcome.counts) : null;
-}
-
-/** The category `?created=` names, when it is one of the loaded categories, with its name in the project's default locale. */
-function createdOf(
-  id: string | null,
-  categories: ReadonlyArray<AdminQuestionCategoryRow>,
-  defaultLocale: string
-): { id: string; name: string } | null {
-  if (!isCanonicalUuid(id)) return null;
-  const category = categories.find((candidate) => candidate.id === id);
-  return category ? { id: category.id, name: category.name?.[defaultLocale] ?? '' } : null;
 }

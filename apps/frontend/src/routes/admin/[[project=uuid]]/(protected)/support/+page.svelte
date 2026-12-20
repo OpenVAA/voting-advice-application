@@ -370,7 +370,7 @@ The project's support tickets, oldest first, in one table: each ticket's referen
         <input type="hidden" name="optIn" value={optInField} />
       </form>
       <FormField
-        kind="checkbox"
+        type="checkbox"
         role="switch"
         label={t('adminApp.support.optIn.label')}
         hint={t('adminApp.support.optIn.hint')}
@@ -394,7 +394,7 @@ The project's support tickets, oldest first, in one table: each ticket's referen
       <!-- bind: keep — deleteDialog is a $state single ref; opened from the bar -->
       <ConfirmDialog
         bind:this={deleteDialog}
-        tone="danger"
+        destructive
         title={t('adminApp.support.bulk.deleteTitle')}
         confirmLabel={t('adminApp.support.bulk.deleteConfirm')}
         onConfirm={() => void removeSelected()}
@@ -407,7 +407,7 @@ The project's support tickets, oldest first, in one table: each ticket's referen
 
     <form method="GET" role="search" class="gap-sm flex flex-wrap items-end" onsubmit={handleSubmit}>
       <FormField
-        kind="select"
+        type="select"
         label={t('adminApp.support.filters.status')}
         name="status"
         value={data.query.status}
@@ -417,7 +417,7 @@ The project's support tickets, oldest first, in one table: each ticket's referen
         {/each}
       </FormField>
       <FormField
-        kind="select"
+        type="select"
         label={t('adminApp.support.filters.category')}
         name="category"
         value={data.query.category ?? ''}
@@ -428,7 +428,7 @@ The project's support tickets, oldest first, in one table: each ticket's referen
         {/each}
       </FormField>
       <FormField
-        kind="search"
+        type="search"
         label={t('adminApp.common.search.label')}
         name="q"
         value={data.query.q ?? ''}
@@ -470,7 +470,7 @@ The project's support tickets, oldest first, in one table: each ticket's referen
             {t('adminApp.support.bulk.selected', { count: selectedRows.length })}
           </p>
           <FormField
-            kind="textarea"
+            type="textarea"
             label={t('adminApp.support.bulk.note')}
             hint={t('adminApp.support.bulk.noteHint')}
             maxlength={NOTE_MAX_LENGTH}

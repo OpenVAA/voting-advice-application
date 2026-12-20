@@ -29,8 +29,7 @@ vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
   getLocale: () => 'en'
 }));
 
-const { actions, load } = await import('./+page.server');
-const { t } = await import('#lib/i18n/index.ts');
+const { actions } = await import('./+page.server');
 const { setDefaultLocale, setProjectLocales } = await import('#lib/i18n/init.ts');
 const { runInI18nScope } = await import('#lib/server/i18n/requestScope.ts');
 

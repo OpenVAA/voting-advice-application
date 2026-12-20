@@ -37,6 +37,7 @@ export type {
   QuestionInterchangeRow,
   QuestionInterchangeRowsOutcome,
   QuestionReadOutcome,
+  QuestionsAndCategoriesOutcome,
   ResolveSupportTicketsOutcome,
   SaveQuestionOutcome,
   ScopeExternalIdRow,
@@ -46,7 +47,8 @@ export type {
   SupportTicketsAcrossQuery,
   SupportTicketsOutcome,
   SupportTicketsQuery,
-  UserProjectsOutcome
+  UserProjectsOutcome,
+  VersionedWriteOutcome
 } from './adapters/supabase/adminWriter/supabaseAdminWriter';
 export {
   PENDING_TASKS_PAGE_SIZE,

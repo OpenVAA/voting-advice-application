@@ -51,19 +51,13 @@ export async function load({ fetch, locals, params, parent }) {
 
 export const actions = {
   save: adminFormAction(async ({ fetch, locals, params }, form, writer) => {
-    const choices = await readScopeChoices({ fetch, locals });
-    if (!choices) {
-      log.error(`${LOG_PREFIX} An action did not complete.`, { call: 'save.scopeChoices' });
-      return fail(500, { type: 'refused' as const, reason: 'failure' as const });
-    }
     const locales = projectLocales();
     const reply = await saveQuestionEdit({
       writer,
       id: params.questionId,
       form,
       locales,
-      defaultLocale: locales[0],
-      scope: choices
+      scope: await readScopeChoices({ fetch, locals })
     });
     return reply.status === 200 ? reply.body : fail(reply.status, reply.body);
   })

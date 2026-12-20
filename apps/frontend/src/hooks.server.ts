@@ -15,6 +15,7 @@ import {
   resolveAppGate
 } from '#lib/routes/index.ts';
 import { analyticsConfigProblems } from '#lib/server/analytics/env.ts';
+import { bodySizeHandle } from '#lib/server/http/bodySizeHandle.ts';
 import { localePrefixRedirectHandle } from '#lib/server/i18n/localePrefixRedirect.ts';
 import { createProjectLocalesReader, projectLocales, projectLocalesHandle } from '#lib/server/i18n/projectLocales.ts';
 import { registerServerProjectStrategy } from '#lib/server/i18n/serverStrategy.ts';

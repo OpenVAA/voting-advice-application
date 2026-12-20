@@ -4,7 +4,7 @@
 
 One row of the question import's preview, as a card in a list.
 
-- The title is the row's name in the UI locale, else the file's name in the default locale, else the stored name, else the external id, else, for an item the parse refused before its external id was read, its place in the file.
+- The title is the file's name in the UI locale as the project's locales resolve it, else its text in any locale, else the stored name likewise, else the external id, else, for an item the parse refused before its external id was read, its place in the file.
 - The meta line names the row's kind, its external id and where it is in the file: its row in a table file, its item and collection in a JSON file. An updated question adds its category. A category the import creates has no place in the file.
 - Each error has a warning icon and a visually hidden "Error:" prefix, each notice an info icon and a visually hidden "Notice:" prefix, so neither is told by colour alone.
 - A row whose changes alter what a question's stored answers mean shows the answer counts and those changes, worded as the question editor's confirmation words them.
@@ -36,6 +36,7 @@ One row of the question import's preview, as a card in a list.
   import { concatClass } from '#lib/utils/components.ts';
   import ImportChangeTable from './ImportChangeTable.svelte';
   import { issueMessage, noticeMessage, sourceLocation } from '../importMessages';
+  import type { LocalizedString } from '@openvaa/app-shared';
   import type { TranslationKey } from '#types/index.ts';
   import type { ImportMessageContext } from '../importMessages';
   import type { ImportPlanRowKind } from '../importPlan.type';
@@ -68,12 +69,24 @@ One row of the question import's preview, as a card in a list.
 
   const location = $derived(row.source ? sourceLocation(row.source, itemKind, messageContext) : undefined);
 
+  /**
+   * A name in the UI locale as `translate` resolves it among the project's locales, else its text in any locale: a file may name a row only in a locale the project does not serve.
+   * @param name - The localized name.
+   * @returns The name's text, or an empty string.
+   */
+  function nameText(name: LocalizedString | undefined): string {
+    if (!name) return '';
+    return (
+      translate(name, ctx.locale).trim() ||
+      Object.values(name)
+        .find((text) => typeof text === 'string' && text.trim() !== '')
+        ?.trim() ||
+      ''
+    );
+  }
+
   const title = $derived(
-    translate(row.names.file ?? null, ctx.locale).trim() ||
-      translate(row.names.stored ?? null, ctx.locale).trim() ||
-      row.externalId ||
-      location ||
-      t(KIND_KEYS[row.kind])
+    nameText(row.names.file) || nameText(row.names.stored) || row.externalId || location || t(KIND_KEYS[row.kind])
   );
 
   const meta = $derived.by(() => {

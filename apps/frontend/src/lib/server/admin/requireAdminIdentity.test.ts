@@ -483,7 +483,8 @@ describe('the two admin form actions refuse an authenticated non-admin THEMSELVE
   });
 
   it('argument-condensation refuses a language it has no prompts for with 400 and never starts a job', async () => {
-    const { actions } = await import('../../../routes/admin/(protected)/argument-condensation/+page.server');
+    const { actions } =
+      await import('../../../routes/admin/[[project=uuid]]/(protected)/argument-condensation/+page.server');
     const result = await post(actions.default, verifiedLocals({ grants: [ADMIN_GRANTS[0]] }), {
       electionId: 'election-1',
       questionIds: 'q1',
@@ -720,6 +721,12 @@ describe('the two feature pages hide themselves when `llm` is not enabled', () =
 
   const PAGES = ['argument-condensation', 'question-info'] as const;
 
+  /** What each page's load answers an admitted caller: argument condensation also answers the project's locales it has prompts for. */
+  const ADMITTED_DATA = { 'argument-condensation': { languages: ['en', 'fi'] }, 'question-info': {} } as const;
+
+  /** What each page's load answers a caller the layout does not admit: nothing beyond an empty language list. */
+  const UNADMITTED_DATA = { 'argument-condensation': { languages: [] }, 'question-info': {} } as const;
+
   it.each(PAGES)('%s answers 404 for a project without `llm`', async (which) => {
     const locals = verifiedLocals({ grants: [ADMIN_GRANTS[0]], features: { data: [], error: null } });
     await expect(runLoad(which, locals)).rejects.toMatchObject({ status: 404 });
@@ -727,7 +734,7 @@ describe('the two feature pages hide themselves when `llm` is not enabled', () =
 
   it.each(PAGES)('%s resolves for a project with `llm`', async (which) => {
     const locals = verifiedLocals({ grants: [ADMIN_GRANTS[0]] });
-    await expect(runLoad(which, locals)).resolves.toEqual({});
+    await expect(runLoad(which, locals)).resolves.toEqual(ADMITTED_DATA[which]);
     expect(rpcNamesOf(locals)).toContain('project_features');
   });
 
@@ -736,12 +743,12 @@ describe('the two feature pages hide themselves when `llm` is not enabled', () =
       grants: [ADMIN_GRANTS[0]],
       features: { data: null, error: { code: '42501', message: 'x' } }
     });
-    await expect(runLoad(which, locals)).resolves.toEqual({});
+    await expect(runLoad(which, locals)).resolves.toEqual(ADMITTED_DATA[which]);
   });
 
   it.each(PAGES)('%s answers nothing and reads no features for a caller the layout does not admit', async (which) => {
     const locals = verifiedLocals({ grants: [CONTESTANT_GRANTS[0]], features: { data: [], error: null } });
-    await expect(runLoad(which, locals, async () => ({ admitted: false }))).resolves.toEqual({});
+    await expect(runLoad(which, locals, async () => ({ admitted: false }))).resolves.toEqual(UNADMITTED_DATA[which]);
     expect(rpcNamesOf(locals)).not.toContain('project_features');
   });
 

@@ -3,10 +3,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { projectLocaleNames, projectLocales } from '#lib/admin/utils/localeNames.ts';
 import { setDefaultLocale, setProjectLocales } from '#lib/i18n/init.ts';
 import { runInI18nScope } from '#lib/server/i18n/requestScope.ts';
 import { questionReadiness } from './readiness';
-import { projectLocaleNames, projectLocales, readinessMessage, readinessReasonList } from './readinessMessages';
+import { readinessMessage, readinessReasonList } from './readinessMessages';
 import type { ReadinessReason } from './readiness';
 
 function t(key: string, params?: Record<string, unknown>): string {

@@ -195,15 +195,12 @@ props AdminDialogProps.boxClass?: string | undefined
 props AdminDialogProps.cancelId?: string | undefined
 props AdminDialogProps.cancelTestId?: string | undefined
 props AdminDialogProps.children?: Snippet<[]> | undefined
-props AdminDialogProps.closeOnBackdropClick?: boolean | undefined
 props AdminDialogProps.confirmColor?: "warning" | undefined
 props AdminDialogProps.confirmDisabled?: boolean | undefined
 props AdminDialogProps.confirmDisabledReasonId?: string | undefined
-props AdminDialogProps.confirmForm?: string | undefined
 props AdminDialogProps.confirmId?: string | undefined
 props AdminDialogProps.confirmLabel?: string | undefined
 props AdminDialogProps.confirmTestId?: string | undefined
-props AdminDialogProps.confirmType?: "button" | "submit" | undefined
 props AdminDialogProps.error?: string | undefined
 props AdminDialogProps.isOpen?: boolean | undefined
 props AdminDialogProps.onClose?: (() => unknown) | undefined
@@ -231,7 +228,6 @@ props AdminTableProps.rowId: (row: TRow) => string
 props AdminTableProps.rowTestId?: string | undefined
 props AdminTableProps.rows: readonly TRow[]
 props AdminTableProps.selection?: AdminTableSelection<TRow> | undefined
-props AdminTableProps.sort?: AdminTableSort | undefined
 props AdminTableProps.tableTestId?: string | undefined
 props ButtonProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes
 props ButtonProps.badge?: Snippet<[]> | undefined
@@ -261,9 +257,9 @@ props ConfirmDialogProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes
 props ConfirmDialogProps.boxClass?: string | undefined
 props ConfirmDialogProps.cancelTestId?: string | undefined
 props ConfirmDialogProps.children?: Snippet<[]> | undefined
-props ConfirmDialogProps.closeOnBackdropClick?: boolean | undefined
 props ConfirmDialogProps.confirmLabel: string
 props ConfirmDialogProps.confirmTestId?: string | undefined
+props ConfirmDialogProps.destructive?: boolean | undefined
 props ConfirmDialogProps.error?: string | undefined
 props ConfirmDialogProps.isOpen?: boolean | undefined
 props ConfirmDialogProps.onClose?: (() => unknown) | undefined
@@ -271,7 +267,6 @@ props ConfirmDialogProps.onConfirm: () => AdminDialogConfirmResult
 props ConfirmDialogProps.onOpen?: (() => unknown) | undefined
 props ConfirmDialogProps.pending?: boolean | undefined
 props ConfirmDialogProps.title: string
-props ConfirmDialogProps.tone?: "danger" | "default" | undefined
 props ConfirmDialogProps.typeToConfirm?: string | undefined
 props EmptyStateProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes
 props EmptyStateProps.action?: Snippet<[]> | undefined
@@ -285,11 +280,11 @@ props FormFieldProps.containerProps?: HTMLAttributes<HTMLDivElement> | undefined
 props FormFieldProps.error?: string | undefined
 props FormFieldProps.hint?: string | undefined
 props FormFieldProps.id?: string | undefined
-props FormFieldProps.kind: FormFieldKind
 props FormFieldProps.label: string
 props FormFieldProps.labelClass?: string | undefined
 props FormFieldProps.required?: boolean | undefined
 props FormFieldProps.selectOnFocus?: boolean | undefined
+props FormFieldProps.type: FormFieldType
 props FormFieldProps.value?: null | number | string | undefined
 props IconProps inherits: AriaAttributes, DOMAttributes, SVGAttributes
 props IconProps.color?: "accent" | "accent-content" | "base-100" | "base-200" | "base-300" | "base-content" | "current" | "error" | "error-content" | "info" | "info-content" | "neutral" | "primary" | "primary-content" | "secondary" | "secondary-content" | "success" | "success-content" | "warning" | "warning-content" | "white" | null | undefined
@@ -330,10 +325,9 @@ props LoadingProps.label?: string | undefined
 props LoadingProps.showLabel?: boolean | undefined
 props LoadingProps.size?: "lg" | "md" | "sm" | "xs" | undefined
 props PaginationProps inherits: AriaAttributes, DOMAttributes, HTMLAttributes
-props PaginationProps.href?: ((page: number) => string) | undefined
+props PaginationProps.href: (page: number) => string
 props PaginationProps.navTestId?: string | undefined
 props PaginationProps.nextTestId?: string | undefined
-props PaginationProps.onPage?: ((page: number) => void) | undefined
 props PaginationProps.page: number
 props PaginationProps.pageCount: number
 props PaginationProps.previousTestId?: string | undefined

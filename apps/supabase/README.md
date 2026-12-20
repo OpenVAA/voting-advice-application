@@ -406,7 +406,7 @@ the like; the notices land in Mailpit.
 `PROJECT_RESOLUTION` (the mode variables are it, `PUBLIC_PROJECT_ID` and `ADMIN_ORIGIN`). Unset,
 empty or `single`, they serve the one project `PUBLIC_PROJECT_ID` names and build every link on
 `SITE_URL`; the local stack runs this way. `host`, they serve every non-archived project with a
-verified primary host, read through `public.project_primary_host` (migration `00046`), build its
+verified primary host, read through `public.project_primary_host` (migration `00044`), build its
 Contestant App links on that host under `SITE_URL`'s scheme and port and its Admin App links on
 `ADMIN_ORIGIN`, and refuse every other project with their bad-request answer (`support-notify` releases the
 claim of another project's ticket and sends nothing). Each mail is sent from `SMTP_FROM`'s address

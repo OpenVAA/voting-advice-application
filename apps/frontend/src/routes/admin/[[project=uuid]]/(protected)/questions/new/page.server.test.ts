@@ -31,16 +31,16 @@ vi.mock('@openvaa/app-shared', async (importOriginal) => {
 });
 
 const { actions, load } = await import('./+page.server');
-const { projectLocales } = await import('#lib/admin/questions/readinessMessages.ts');
+const { projectLocales } = await import('#lib/admin/utils/localeNames.ts');
 const { t } = await import('#lib/i18n/index.ts');
 const { setDefaultLocale, setProjectLocales } = await import('#lib/i18n/init.ts');
 const { runInI18nScope } = await import('#lib/server/i18n/requestScope.ts');
 
 /** Run a callback inside an i18n scope holding a project's default and offered locales. */
-function inProject<TResult>(defaultLocale: string, locales: Array<string> | null, callback: () => TResult): TResult {
+function inProject<TResult>(defaultLocale: string, offered: Array<string> | null, callback: () => TResult): TResult {
   return runInI18nScope({ overrides: {} }, () => {
     setDefaultLocale(defaultLocale);
-    setProjectLocales(locales);
+    setProjectLocales(offered);
     return callback();
   });
 }
@@ -227,6 +227,24 @@ describe('new question save', () => {
     const [[subset], [pool]] = mocks.writer.createQuestion.mock.calls;
     expect(subset.name).toEqual({ fi: 'Taxes fi', en: 'Taxes en' });
     expect(pool.name).toEqual({ en: 'Taxes en', fi: 'Taxes fi', sv: 'Taxes sv' });
+  });
+
+  it('requires the name in the default locale of each request, not of the first one', async () => {
+    function onlyIn(locale: string): Record<string, string> {
+      return validForm(
+        Object.fromEntries(POOL_LOCALES.filter((code) => code !== locale).map((code) => [`name.${code}`, '']))
+      );
+    }
+
+    expect(await inProject('fi', null, () => save(onlyIn('en')))).toMatchObject({
+      status: 422,
+      data: { errors: [{ field: 'name', code: 'nameMissing', params: { language: 'fi' } }] }
+    });
+    expect(await inProject('en', null, () => save(onlyIn('fi')))).toMatchObject({
+      status: 422,
+      data: { errors: [{ field: 'name', code: 'nameMissing', params: { language: 'en' } }] }
+    });
+    expect(isRedirect(await inProject('fi', null, () => save(onlyIn('fi'))))).toBe(true);
   });
 
   it('never passes an external id, draft flag or order from the form', async () => {

@@ -1,5 +1,3 @@
-import { localeNames } from '#lib/admin/utils/localeNames.ts';
-import { getDefaultLocale, getProjectLocales } from '#lib/i18n/index.ts';
 import type { TranslationKey } from '#types/index.ts';
 import type { ReadinessReason } from './readiness.ts';
 
@@ -22,22 +20,13 @@ export interface ReadinessMessageOptions {
 }
 
 /**
- * The locales the project offers, the project's default first and the others in pool order: the locales readiness requires every name to be written in and the question and category forms show.
- * Read per call, so on a server it answers the requesting project's list.
- * @returns The offered locale codes, the project's default first.
+ * The readiness sentence: "Not ready to publish: …" with every reason.
+ * @param reasons - The reasons, as `questionReadiness` or `categoryReadiness` give them.
+ * @param options - The translation function, the UI locale, the locale names and the question names.
+ * @returns The sentence.
  */
-export function projectLocales(): Array<string> {
-  const defaultLocale = getDefaultLocale();
-  return [defaultLocale, ...getProjectLocales().filter((locale) => locale !== defaultLocale)];
-}
-
-/**
- * The name of each project locale in the UI locale, such as `Finnish` for `fi` in `en` and `suomi` in `fi`.
- * @param uiLocale - The locale the names are written in.
- * @returns The names by locale code, the default first, as `localeNames` gives them.
- */
-export function projectLocaleNames(uiLocale: string): Record<string, string> {
-  return localeNames(projectLocales(), uiLocale);
+export function readinessMessage(reasons: ReadonlyArray<ReadinessReason>, options: ReadinessMessageOptions): string {
+  return options.t('adminApp.questions.readiness.notReady', { reasons: readinessReasonList(reasons, options) });
 }
 
 /**

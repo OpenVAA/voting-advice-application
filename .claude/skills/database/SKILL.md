@@ -1188,7 +1188,7 @@ Full inventory: `.claude/skills/database/rls-policy-map.md`, derived from the ap
       `07-rpc-security.test.sql` lists the new DEFINER functions in its census.
 
 13. **The audit log: two kinds of row, one writer for each** (`110-admin-audit-log.sql`, the policy in
-    `302-rls.sql`, the writer and its triggers in `511-access-rpcs.sql`; migration `00042`, see phase 266).
+    `302-rls.sql`, the writer and its triggers in `511-access-rpcs.sql`; migration `00040`, see phase 266).
     - **An entity row** (`entity_type` and `entity_id` set, a project always) records an administrator's
       action on a contestant, one of the 23 actions of `admin_audit_log_action_check`. Its writers are
       `private.audit_record` (the caller as actor) and `private.audit_record_as` (a named actor), in

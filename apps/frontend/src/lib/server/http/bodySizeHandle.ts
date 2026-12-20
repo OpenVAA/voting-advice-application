@@ -6,10 +6,11 @@ export const BODY_SIZE_CAP = 512 * 1024;
 
 /** The Admin App's actions held only to `BODY_SIZE_LIMIT`, by route id: the branding uploads, the question import and the image uploads. */
 const UNCAPPED_ACTIONS: Readonly<Record<string, ReadonlySet<string>>> = {
-  [ROUTE.AdminAppBranding]: new Set(['?/saveFont', '?/saveImage', '?/savePartnerLogo', '?/savePageHero']),
-  [ROUTE.AdminAppQuestions]: new Set(['?/exportQuestions', '?/checkImport', '?/commitImport']),
-  [ROUTE.AdminAppContestant]: new Set(['?/uploadImage']),
-  [ROUTE.AdminAppPendingTasks]: new Set(['?/uploadPartyImage'])
+  '/admin/[[project=uuid]]/(protected)/questions': new Set(['?/exportQuestions', '?/checkImport', '?/commitImport']),
+  '/admin/[[project=uuid]]/(protected)/contestants/[entityType=servedEntityType]/[entityId=uuid]': new Set([
+    '?/uploadImage'
+  ]),
+  '/admin/[[project=uuid]]/(protected)/pending-tasks': new Set(['?/uploadPartyImage'])
 };
 const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
 
