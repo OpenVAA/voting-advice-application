@@ -232,8 +232,14 @@ AUDIT § 11.
   - never patches: upstream files.
 
   A guard fails when a contract surface changes shape without its documentation.
+
+  Complete (Phase 271: 271-01, 271-02, 271-08, 271-11; all operator-round answers at ★): the contract page and `yarn assert:downstream-contract` in `lint:check`.
 - [x] **SEAM-02**: A downstream registers Admin App routes and navigation entries, and the Admin App's project selection, without editing upstream files.
+
+  Complete (Phase 271: 271-02..07; all at ★): the `ext` dispatcher route, `nav.json` entries and the optional `ProjectSelection.svelte`, `ext.` messages, the `ext` settings member and `/ext/` assets.
 - [x] **SEAM-03**: A minimal downstream fixture in this repository's tests uses every seam: an admin page, a navigation entry, a message namespace, and a call to ACC-01 and ACC-04 through the admin writer. It builds and passes its own E2E.
+
+  Complete (Phase 271: 271-09, 271-10, 271-12; all at ★): `tests/downstream-fixture/instance/` builds, and `scratch-downstream-fixture` passed 11/11 in `271-close-downstream-2`; it joins the canonical suite at Phase 274.
 
 ### Global contestant users, audit only (IDP)
 

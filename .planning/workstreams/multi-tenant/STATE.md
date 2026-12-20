@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.22
 milestone_name: Multi-Tenant Foundations
 status: executing
-stopped_at: "Completed 271-11-PLAN.md; next: 271-12 (phase close)"
-last_updated: "2026-12-20T18:38:59.048Z"
+stopped_at: "Completed 271-12 (Phase 271 complete); next: phase verification of 271"
+last_updated: "2026-12-20T19:30:00.000Z"
 last_activity: 2026-12-20
 progress:
   total_phases: 16
-  completed_phases: 11
+  completed_phases: 12
   total_plans: 97
-  completed_plans: 96
+  completed_plans: 97
   percent: 75
 ---
 
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `multi-tenant`): v2.22 …", updated 2026-12-13) and `.planning/workstreams/multi-tenant/ROADMAP.md`
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 271 (Downstream Contract and Seams) planned, 12 plans (revised after the independent check), not started. Phase 270.1 (Support Tickets) complete (14/14, closed on `270.1-full-4` 1199/1199); next: its verification, then the next wave-C phase (271, 272 or 273). Phase 270 complete. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
+**Current focus:** Phase 271 (Downstream Contract and Seams) complete (12/12, closed on scoped runs, 2026-12-20); next: its verification, then Phase 272 or 273, and 274 (canonical suite and the full run). Phase 270.1 (Support Tickets) complete (14/14, closed on `270.1-full-4` 1199/1199); next: its verification, then the next wave-C phase (271, 272 or 273). Phase 270 complete. Phase 269 round 1 complete (STATIC-02/03/06); STATIC-04/05 wait for v2.20 BRAND-01/02
 
 ## Current Position
 
-Phase: 271 (Downstream Contract and Seams) — IN PROGRESS
-Plan: 11 of 12 complete (`271-01`..`271-11-SUMMARY.md`). 271-11 (2026-12-20): docs and the components skill for the downstream seams, `a87e184ad`, `30bcea040`; the proposed CLAUDE.md text is in `271-11-SUMMARY.md` for the main session to apply. Handoff for the close: `phases/271-downstream-contract-and-seams/.continue-here.md`.
-Status: 2026-12-20 the branch was rebuilt on `akita-ship-wip` `1fe3f8ec2` (v2.21 merged there), PR #960 retargeted; v2.22 migrations now `00038`–`00045` (next `00046`, pgTAP `99a-`). Close under the 2026-12-18 E2E policy: targeted runs only, no full suite. Next: 271-12, verification.
+Phase: 271 (Downstream Contract and Seams) — COMPLETE
+Plan: 12 of 12 complete (`271-12-SUMMARY.md`, the phase close). 271-11's CLAUDE.md text applied by the orchestrator (`aee7de343`). Two test defects found by the close's gates, fixed at the root: `96ef43754` (the Edge Function pins read under a setup timeout) and `a88ddaa02` (`scripts/turbo.json` orders `@openvaa/repo-gates` `test:unit` after the package builds the contract guard type-checks against). Phase start re-derived after the rebase: `b0588d202`. Gates green on `a88ddaa02` (build, unit 27/27 forced, lint with the contract guard, format, three typechecks, docs build); the fixture build recorded; `--list --grep-invert @probe` 1199, every project equal to `E2E-EXPECTED.json` (unchanged). No migration, no full run.
+Status: Phase 271 complete. SEAM-01..03 complete. Last full run is still `tests/e2e-runs/270.1-full-4`, 1199/1199. Scoped closing runs, each exit 0, not void, titles equal to `--list` on the tip: `271-close-downstream-2` 11/11 (`instance=fixture`), `271-close-admin-a11y-2` 24/24, `271-close-admin-account-flows-2` 27/27, `271-close-consent-free-2` 7/7. The first batch (`271-close-downstream`, `271-close-admin-a11y`, a stopped `271-close-admin-account-flows`) ran on a stale local database (migrations to `00041`) and is not evidence. Hand-overs and the consolidated pending operator review are in `271-12-SUMMARY.md`. Next: phase verification.
 
 Previous phase:
 Phase: 270.1 (Support Tickets) — COMPLETE
@@ -53,6 +53,8 @@ Last activity: 2026-12-20
 Progress: [██████████] 99%
 
 ## Accumulated Context
+
+- 2026-12-20: Phase 271 complete (`271-12-SUMMARY.md`). Closed under the operator E2E policy of 2026-12-18 on four scoped runs (fixture, admin-a11y-scan, admin-account-flows for the protected-layout change, analytics-consent-free); no full run. Cloud lesson: after a migration renumbering, an existing Supabase volume keeps the old schema, so `yarn db:reset` once before `--no-db-reset` runs. Hand-overs: to 274, `scratch-downstream-fixture` joins the canonical suite (and the contract page's run command follows the rename); to 272/273, deep links on the central host keep sub-paths; to 273, a two-project host-mode `projectChoices` check.
 
 - 2026-12-18: Phase 271 plans revised after an independent plan check (2 blockers, 14 warnings, 6 info; `271-PLAN-CHECK-INDEPENDENT.md` § Revision 1), decided by the orchestrator while the operator was away (all reversible). The contract guard's reservations run only in upstream (skipped when `.github/upstream.conf` is tracked, which `deploy-nuortenvaalikone` does), so upstream's `lint:check` stays green in a downstream; operator-round Q19 answered at ★: pages may compose shared modules under `instance/admin/lib/**` and their own directory (stop alternative: monolithic `Page.svelte` only); the plugin refuses every server-only overlay module in the client build (SvelteKit never treats a module outside the app root as server-only); null-prototype page registries; a separate nav virtual module; `ext.` messages by flattened key; the old 271-01 split in three, so 12 plans (old 02..10 are now 04..12). No known unit failure remains; phase start `70e97aeac`.
 - 2026-12-18: Phase 271 planned (10 plans, `phases/271-downstream-contract-and-seams/`), written at the ★ of `271-OPERATOR-ROUND.md`. Seams live in the overlay directory (`instance/`, or `OPENVAA_INSTANCE_DIR` for the in-repo fixture `tests/downstream-fixture/instance/`): Admin pages under `instance/admin/pages/<page>/` served by one dispatcher route at `/admin/[[project]]/ext/<page>` (load after the layout's admission, named actions behind the admin gate), `instance/admin/nav.json`, an optional `ProjectSelection.svelte`, `ext.` message namespaces, the `ext` settings member, `/ext/` assets; imports only through `$extension` and `$extension-server`. A guard (`assert:downstream-contract`, in `lint:check`) holds the code's surfaces to the contract page's marked block and keeps upstream off the names a downstream may add. The 265 deferrals WR-03, WR-08, IN-02..05 are fixed here. The downstream repository needs no change.
@@ -168,9 +170,9 @@ Progress: [██████████] 99%
 
 ## Session Continuity
 
-Last session: 2026-12-20T18:38:59.029Z
-Stopped at: Completed 271-11-PLAN.md; next: 271-12 (phase close)
-Resume file: phases/271-downstream-contract-and-seams/.continue-here.md
+Last session: 2026-12-20T19:30:00.000Z
+Stopped at: Completed 271-12 (Phase 271 complete); next: phase verification of 271
+Resume file: None
 
 Last session: 2026-12-18T13:40:00.000Z
 Stopped at: Completed 270.1-14 (Phase 270.1 complete); next: phase verification of 270.1

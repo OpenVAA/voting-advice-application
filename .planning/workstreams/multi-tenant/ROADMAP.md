@@ -64,7 +64,7 @@ This file is the roadmap of the `multi-tenant` workstream (branch `feat/multi-te
 - [ ] **Phase 269: StaticSettings Pruned** - `StaticSettings` holds exactly five keys; page size is one checked constant; colours, font and locales are only defaults or the pool a project draws from (STATIC-02, STATIC-03, STATIC-04, STATIC-05, STATIC-06)
 - [x] **Phase 270: Edge Functions per Project** - `account-access`, `send-email` and `contestant-admin` serve every served project, build links from its primary origin and send as it (EDGE-01, EDGE-02, EDGE-03)
 - [x] **Phase 270.1: Support Tickets** (INSERTED 2026-12-14) - Contact support becomes an in-app form that files a ticket admins work like pending tasks; opted-in admins are notified without their address reaching a user; a typed message is never lost when the app is failing (SUP-01 to SUP-10)
-- [ ] **Phase 271: Downstream Contract and Seams** - A documented, guarded contract and seams through which a downstream adds Admin routes, navigation, messages and project selection, proven by an in-repo fixture (SEAM-01, SEAM-02, SEAM-03)
+- [x] **Phase 271: Downstream Contract and Seams** - A documented, guarded contract and seams through which a downstream adds Admin routes, navigation, messages and project selection, proven by an in-repo fixture (SEAM-01, SEAM-02, SEAM-03)
 - [ ] **Phase 272: Central Bank-ID Callback and Multi-Host Probes** - Bank-ID sign-in on any tenant host goes through one registered callback with no open redirect; probes, smoke and load check take a host list (INFRA-04, INFRA-05)
 - [ ] **Phase 273: Two-Project Isolation Proof** - A `host`-mode E2E spec with two projects under concurrent requests proves nothing crosses between them, seen failing against a planted leak (RES-05)
 - [ ] **Phase 274: Multi-Tenant Sign-off, Upgrade Proof and Docs** - The deployment guide and skills describe the milestone, the full suite is green in `single` mode with the two-project spec green, and a v2.21 single-project deployment upgrades with no change (CLOSE-01, CLOSE-02, CLOSE-03)
@@ -344,7 +344,7 @@ Plans:
 - [x] 271-09-PLAN.md — a minimal downstream fixture that uses every seam, shared modules included, and builds
 - [x] 271-10-PLAN.md — the fixture's opt-in E2E project, red then green
 - [x] 271-11-PLAN.md — guides and the components skill; the CLAUDE.md proposal handed back
-- [ ] 271-12-PLAN.md — close: gates, fixture build, `271-full`, `271-full-downstream`, `271-full-consent-free`, records
+- [x] 271-12-PLAN.md — close: gates, fixture build, scoped runs `271-close-downstream-2`, `271-close-admin-a11y-2`, `271-close-admin-account-flows-2`, `271-close-consent-free-2` (no full run, operator E2E policy 2026-12-18), records
 **UI hint**: yes
 
 ### Phase 272: Central Bank-ID Callback and Multi-Host Probes
@@ -432,7 +432,7 @@ Plans:
 | 269. StaticSettings Pruned | v2.22 | 5/TBD | Round 1 complete (STATIC-02/03/06); STATIC-04/05 held on v2.20 BRAND-01/02 | - |
 | 270. Edge Functions per Project | v2.22 | 10/10 | Complete | 2026-12-18 |
 | 270.1. Support Tickets | v2.22 | 14/14 | Complete | 2026-12-18 |
-| 271. Downstream Contract and Seams | v2.22 | 11/12 | In Progress|  |
+| 271. Downstream Contract and Seams | v2.22 | 12/12 | Complete | 2026-12-20 |
 | 272. Central Bank-ID Callback and Multi-Host Probes | v2.22 | 0/TBD | Not started | - |
 | 273. Two-Project Isolation Proof | v2.22 | 0/TBD | Not started | - |
 | 274. Multi-Tenant Sign-off, Upgrade Proof and Docs | v2.22 | 0/TBD | Not started | - |
