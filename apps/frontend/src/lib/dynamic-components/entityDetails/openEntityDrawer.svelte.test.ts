@@ -46,11 +46,14 @@ afterEach(() => {
 /**
  * Call `openEntityDrawer` inside an `$effect.root`, driven by a test-owned entity cell.
  */
-function setup(): { set: (entity: MaybeWrappedEntityVariant | undefined) => void; onClose: () => void } {
+function setup(options?: Parameters<typeof openEntityDrawer>[2]): {
+  set: (entity: MaybeWrappedEntityVariant | undefined) => void;
+  onClose: () => void;
+} {
   let current = $state.raw<MaybeWrappedEntityVariant | undefined>(undefined);
   const onClose = vi.fn();
   cleanup = $effect.root(() => {
-    openEntityDrawer(() => current, onClose);
+    openEntityDrawer(() => current, onClose, options);
   });
   flushSync();
   return {
@@ -131,5 +134,21 @@ describe('openEntityDrawer', () => {
     cleanup = undefined;
     expect(mocks.close).toHaveBeenCalledOnce();
     expect(mocks.close).toHaveBeenCalledWith(payload.key);
+  });
+
+  it('passes a given test id and excluded tabs into the payload', () => {
+    const { set } = setup({ testId: 'voter-questions-preview-drawer', excludeTabs: ['children'] });
+    set(A);
+    const payload = openedPayload(0);
+    expect(payload.testId).toBe('voter-questions-preview-drawer');
+    expect(payload.props()).toEqual({ entity: A, class: 'min-h-full', excludeTabs: ['children'] });
+  });
+
+  it('keeps the default test id when only excluded tabs are given', () => {
+    const { set } = setup({ excludeTabs: ['children'] });
+    set(A);
+    const payload = openedPayload(0);
+    expect(payload.testId).toBe('voter-results-drawer');
+    expect(payload.props()).toEqual({ entity: A, class: 'min-h-full', excludeTabs: ['children'] });
   });
 });
