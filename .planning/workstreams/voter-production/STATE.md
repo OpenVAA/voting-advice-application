@@ -2,17 +2,17 @@
 gsd_state_version: 1.0
 milestone: v2.20
 milestone_name: Voter App — Readiness for Production Release
-current_plan: 9
+current_plan: 10
 status: executing
-stopped_at: 225-09 done (question weights and auto-advance docs, feature pages, regenerated component pages); next 225-10
-last_updated: "2026-12-20T15:52:55Z"
+stopped_at: 225-10 done (phase close: gates green, throwaway 225-throwaway-2 413/413 parked, five targeted runs green at 223-full counts, pushed); Phase 225 plans complete, awaiting verification
+last_updated: "2026-12-20T17:15:00Z"
 last_activity: 2026-12-20
 progress:
   total_phases: 13
   completed_phases: 9
   total_plans: 98
-  completed_plans: 97
-  percent: 99
+  completed_plans: 98
+  percent: 100
 ---
 
 # Project State
@@ -22,12 +22,12 @@ progress:
 See: .planning/PROJECT.md (section "Current Milestone (workstream `voter-production`)")
 
 **Core value:** A reliable, well-tested VAA framework that developers can confidently extend, customize, and deploy for real elections.
-**Current focus:** Phase 225 (Question Weights) executing; 9 of 10 plans done, next 225-10
+**Current focus:** Phase 225 (Question Weights) plans complete (10 of 10), awaiting verification; next Phase 226
 
 ## Current Position
 
-Phase: 225 (Question Weights) — EXECUTING (10 plans in 5 waves; requirements WEIGHT-01..07; decisions D-01..D-10 plus planning assumptions A1-A11 in 225-CONTEXT.md; no checkpoint)
-Plan: 9 of 10 done. 225-01: matching weights category submatches. 225-02: app-shared weights setting, presets, schema, resolveAutoAdvance, questions.autoAdvance. 225-03: answer_setWeight / answer_resetWeight events (strict, sensitive), fixtures, docs rows, posthog-read.sh list. 225-04: QuestionChoices radiogroup (arrows select and save, Enter/Space and pointer confirm), OpinionQuestionInput.onConfirm, voter layout advances in handleConfirm only. 225-05: questionWeightState (VoterContext-questionWeights, validated on read), matchState passes questionWeights, voter context questionWeights / autoAdvance, start over clears weights. 225-06: QuestionWeightInput (answer fieldset + radios + tooltips, display line), formatQuestionWeight / questionWeightLabel / questionWeightDescription, five messages in 7 catalogues. 225-07: QuestionWeightInput above the answer input, handleConfirm gated on voterCtx.autoAdvance, delete clears the weight, IntroSteps weights step. 225-08: EntityOpinions shows the voter's non-default weight (display-mode control). 225-09: publishers'/developers' docs for matching.questionWeights and questions.autoAdvance, feature pages corrected, component pages regenerated. Wave 5 next: 10 (throwaway E2E, targeted runs, requirements).
+Phase: 225 (Question Weights) — PLANS COMPLETE, awaiting verification (10 plans in 5 waves; requirements WEIGHT-01..07; decisions D-01..D-10 plus planning assumptions A1-A11 in 225-CONTEXT.md; no checkpoint)
+Plan: 10 of 10 done. 225-01: matching weights category submatches. 225-02: app-shared weights setting, presets, schema, resolveAutoAdvance, questions.autoAdvance. 225-03: answer_setWeight / answer_resetWeight events (strict, sensitive), fixtures, docs rows, posthog-read.sh list. 225-04: QuestionChoices radiogroup (arrows select and save, Enter/Space and pointer confirm), OpinionQuestionInput.onConfirm, voter layout advances in handleConfirm only. 225-05: questionWeightState (VoterContext-questionWeights, validated on read), matchState passes questionWeights, voter context questionWeights / autoAdvance, start over clears weights. 225-06: QuestionWeightInput (answer fieldset + radios + tooltips, display line), formatQuestionWeight / questionWeightLabel / questionWeightDescription, five messages in 7 catalogues. 225-07: QuestionWeightInput above the answer input, handleConfirm gated on voterCtx.autoAdvance, delete clears the weight, IntroSteps weights step. 225-08: EntityOpinions shows the voter's non-default weight (display-mode control). 225-09: publishers'/developers' docs for matching.questionWeights and questions.autoAdvance, feature pages corrected, component pages regenerated. Wave 5 next: 10 (throwaway E2E, targeted runs, requirements). 225-10: phase close, no product fix needed; hygiene clean (hygiene report TSV identical to the phase base), checklist applied, build/lint/format/check/test:unit/26 asserts green; throwaway (7 tests, L23 keyboard E2E incl.) red once in 225-throwaway on a spec defect (first question URL holds the __first__ placeholder), green in 225-throwaway-2 413/413 (perm-branding 21 = 14 + 7, every other project at 223-full counts) and parked under phases/225-question-weights/throwaway/ (219014783); 225-close-a11y-smoke 28/28, -voter-journey-mobile 3/3, -voter-results-redraw 7/7, -cold-entry-dataroot 7/7, -voter-alliance 3/3, counts equal 223-full, delta 0; WEIGHT-01..07 complete
 Last activity: 2026-12-20
 
 Phase: 224 (Content Pages) — COMPLETE (224-VERIFICATION human_needed 5/5)
@@ -59,7 +59,7 @@ Progress: [██████████] 100%
 ## Progress
 
 **Phases Complete:** 2 of 13
-**Current Plan:** 225-10; Phases 219-224 complete, 9 of 10 plans of 225 done
+**Current Plan:** none; Phases 219-224 complete, 10 of 10 plans of 225 done (awaiting verification)
 
 ## Performance Metrics
 
@@ -215,4 +215,5 @@ The 2026-12-17 restack replayed the branch with `git rebase --onto`; the ranking
 **2026-12-20 (225-07):** 225-07 done: question flow weight control, auto-advance gate, delete clears weight, intro step; introSteps 7 tests (red first), routes 82, frontend check, lint chain and test:unit green; no E2E run, delta 0.
 **2026-12-20 (225-08):** 225-08 done: entity page shows the voter's non-default weight (display-mode control, voter app, weights on); entityDetails 25 tests (red first), frontend check, lint chain and test:unit green; no E2E run, delta 0.
 **2026-12-20 (225-09):** 225-09 done: publishers' and developers' docs for matching.questionWeights and questions.autoAdvance, feature pages describe voter weights, component pages regenerated (QuestionWeightInput new); generate:docs, validate:links, format:check, lint chain and test:unit green; no E2E run, delta 0.
-**Resume File:** .planning/workstreams/voter-production/phases/225-question-weights/225-10-PLAN.md
+**2026-12-20 (225-10):** 225-10 done: phase close; gates green with no fix, throwaway green in 225-throwaway-2 (413/413) and parked, five targeted runs green at 223-full counts, delta 0; WEIGHT-01..07 marked complete; pushed. Next: verify Phase 225, then Phase 226.
+**Resume File:** .planning/workstreams/voter-production/phases/225-question-weights/225-10-SUMMARY.md

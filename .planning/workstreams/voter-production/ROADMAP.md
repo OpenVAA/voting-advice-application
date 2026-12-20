@@ -389,7 +389,7 @@ Plans:
 - [x] 225-09-PLAN.md — docs: settings for publishers and developers, feature pages corrected, regenerated component pages
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 225-10-PLAN.md — quality passes, local gates, one parked throwaway spec on `perm-branding` (incl. the L23 keyboard E2E), five targeted existing projects, push (no full suite, no CI evidence)
+- [x] 225-10-PLAN.md — quality passes, local gates, one parked throwaway spec on `perm-branding` (incl. the L23 keyboard E2E), five targeted existing projects, push (no full suite, no CI evidence)
 
 Cross-cutting constraints:
 - No `(located)` load change and no new `view-transition-name`; `voterCtx.questionWeights` / `voterCtx.autoAdvance` never destructured
@@ -457,7 +457,7 @@ Cross-cutting constraints:
 | 222. App-Rendered Captions | v2.20 | 16/16 | Complete | 2026-12-18 |
 | 223. Front Pages and Sharing | v2.20 | 15/15 | Complete | 2026-12-18 |
 | 224. Content Pages | v2.20 | 10/10 | Complete | 2026-12-19 |
-| 225. Question Weights | v2.20 | 9/10 | In progress | - |
+| 225. Question Weights | v2.20 | 10/10 | Plans complete | - |
 | 226. Live Top Results | v2.20 | 0/TBD | Not started | - |
 | 227. Small Ports and Settings | v2.20 | 0/TBD | Not started | - |
 | 228. Analytics and Research Hooks | v2.20 | 0/TBD | Not started | - |
