@@ -26,6 +26,7 @@ const RESOLVE_OUTPUTS = [
   'github_destroy_environment',
   'domain',
   'smoke',
+  'smoke_hosts',
   'aws_account_id',
   'aws_region',
   'state_bucket',
@@ -780,7 +781,8 @@ describe('the stages of the plan and deploy jobs', () => {
       SMOKE_EXPECTED_SHA: '${{ github.sha }}',
       SMOKE_CONTESTANT_EMAIL: '${{ secrets.SMOKE_CONTESTANT_EMAIL }}',
       SMOKE_CONTESTANT_PASSWORD: '${{ secrets.SMOKE_CONTESTANT_PASSWORD }}',
-      SMOKE_ACCESS_CALLER_MAX: '${{ steps.settings.outputs.access_caller_max }}'
+      SMOKE_ACCESS_CALLER_MAX: '${{ steps.settings.outputs.access_caller_max }}',
+      SMOKE_HOSTS: '${{ needs.resolve.outputs.smoke_hosts }}'
     });
     expect(Object.keys(env).filter((key) => key.startsWith('SUPABASE_') || key.startsWith('PG'))).toEqual([]);
     const script = runOf(smoke);
@@ -803,10 +805,27 @@ describe('the stages of the plan and deploy jobs', () => {
 
   it("fails after the smoke run when the resolved domain's /api/health no longer serves the commit", () => {
     const served = stepWithId(steps, 'served-build');
-    expect(envOf(served)).toEqual({ DOMAIN: '${{ needs.resolve.outputs.domain }}' });
+    expect(envOf(served)).toEqual({
+      DOMAIN: '${{ needs.resolve.outputs.domain }}',
+      SMOKE_HOSTS: '${{ needs.resolve.outputs.smoke_hosts }}'
+    });
     const script = runOf(served);
     expect(script).toContain('curl -fsS --max-time 20 -o "$RUNNER_TEMP/health.json" "https://$DOMAIN/api/health"');
     expect(script).toContain('[ "$served" != "$GITHUB_SHA" ]');
+    expect(script).toContain('echo "served_build_after_smoke=$served"');
+    expect(script).toContain('curl -fsS --max-time 20 -o "$RUNNER_TEMP/health.json" "https://$host/api/health"');
+  });
+
+  it('reads the host list only from the resolve job, through the environment of the two steps that use it', () => {
+    const holders = jobSteps(jobOf(doc, 'deploy'))
+      .filter((step) => Object.values(envOf(step)).includes('${{ needs.resolve.outputs.smoke_hosts }}'))
+      .map((step) => step.id);
+    expect(holders).toEqual(['smoke', 'served-build']);
+    expect(text.match(/smoke_hosts \}\}/g)?.length).toBe(3);
+    for (const step of jobSteps(jobOf(doc, 'deploy'))) {
+      if (typeof step.run === 'string') expect(step.run).not.toMatch(/\$\{\{[^}]*smoke_hosts/i);
+    }
+    expect(text).not.toMatch(/vars\.SMOKE_HOSTS/);
   });
 
   it.each([

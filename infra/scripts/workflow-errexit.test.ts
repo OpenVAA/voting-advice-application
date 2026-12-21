@@ -1167,3 +1167,127 @@ describe('the stable step of deploy.yml under bash -e', () => {
     expect(run.status).toBe(1);
   });
 });
+
+describe('the served-build step of deploy.yml under bash -e', () => {
+  const { script } = pipelineStep('deploy.yml', 'deploy', 'Read the served build again');
+  const sha = 'a'.repeat(40);
+  const other = 'b'.repeat(40);
+  const domain = 'staging.openvaa.org';
+
+  /**
+   * A `curl` stub that writes `{"build": …}` to its `-o` file for the host of its URL, as `builds` gives it, and exits 7 for a host whose build is `unreachable`. Each call prints `stub curl <url>` to standard error.
+   */
+  function curlStub(builds: Record<string, string>): string {
+    return [
+      'out=',
+      'url=',
+      'while [ "$#" -gt 0 ]; do',
+      '  case "$1" in',
+      '    -o) out="$2"; shift ;;',
+      '    https://*) url="$1" ;;',
+      '  esac',
+      '  shift',
+      'done',
+      'echo "stub curl $url" >&2',
+      'host="${url#https://}"',
+      'host="${host%%/*}"',
+      'case "$host" in',
+      ...Object.entries(builds).map(([host, build]) =>
+        build === 'unreachable'
+          ? `  '${host}') exit 7 ;;`
+          : `  '${host}') printf '{"build":"%s"}' '${build}' > "$out" ;;`
+      ),
+      '  *) exit 6 ;;',
+      'esac'
+    ].join('\n');
+  }
+
+  function run(smokeHosts: string, builds: Record<string, string>): RunnerShellResult {
+    return runUnderRunnerShell(script, {
+      stubs: { curl: curlStub(builds) },
+      env: { DOMAIN: domain, SMOKE_HOSTS: smokeHosts, GITHUB_SHA: sha }
+    });
+  }
+
+  /** The URLs the step asked for, in order. */
+  function requested(result: RunnerShellResult): Array<string> {
+    return lines(result.stderr)
+      .filter((line) => line.startsWith('stub curl '))
+      .map((line) => line.slice('stub curl '.length));
+  }
+
+  it('reads the domain alone and prints only its line when no host is listed', () => {
+    const result = run('', { [domain]: sha });
+    expect(result.stdout).toBe(`served_build_after_smoke=${sha}\n`);
+    expect(requested(result)).toEqual([`https://${domain}/api/health`]);
+    expect(result.status).toBe(0);
+  });
+
+  it('reads the domain and then each listed host, printing one line per host', () => {
+    const result = run('t1.vaa.example.org,t2.vaa.example.org', {
+      [domain]: sha,
+      't1.vaa.example.org': sha,
+      't2.vaa.example.org': sha
+    });
+    expect(result.stdout).toBe(
+      [
+        `served_build_after_smoke=${sha}`,
+        `served_build_after_smoke_host=t1.vaa.example.org ${sha}`,
+        `served_build_after_smoke_host=t2.vaa.example.org ${sha}`,
+        ''
+      ].join('\n')
+    );
+    expect(requested(result)).toEqual([
+      `https://${domain}/api/health`,
+      'https://t1.vaa.example.org/api/health',
+      'https://t2.vaa.example.org/api/health'
+    ]);
+    expect(result.status).toBe(0);
+  });
+
+  it('fails on the first host whose build is not the commit, naming it, and reads no host after it', () => {
+    const result = run('t1.vaa.example.org,t2.vaa.example.org,t3.vaa.example.org', {
+      [domain]: sha,
+      't1.vaa.example.org': sha,
+      't2.vaa.example.org': other,
+      't3.vaa.example.org': sha
+    });
+    expect(lines(result.stdout)).toContain(`served_build_after_smoke_host=t2.vaa.example.org ${other}`);
+    expect(lines(result.stdout)).toContain(
+      `::error::t2.vaa.example.org serves build '${other}' at /api/health, not ${sha}.`
+    );
+    expect(requested(result)).not.toContain('https://t3.vaa.example.org/api/health');
+    expect(result.status).toBe(1);
+  });
+
+  it('fails naming a listed host it cannot read', () => {
+    const result = run('t1.vaa.example.org', { [domain]: sha, 't1.vaa.example.org': 'unreachable' });
+    expect(lines(result.stdout)).toContain('served_build_after_smoke_host=t1.vaa.example.org');
+    expect(lines(result.stdout)).toContain('::error::Reading /api/health on t1.vaa.example.org exited 7.');
+    expect(result.status).toBe(1);
+  });
+
+  it('fails on the domain as before, without reading any listed host', () => {
+    const result = run('t1.vaa.example.org', { [domain]: other, 't1.vaa.example.org': sha });
+    expect(result.stdout).toBe(
+      `served_build_after_smoke=${other}\n::error::/api/health serves build '${other}', not ${sha}.\n`
+    );
+    expect(requested(result)).toEqual([`https://${domain}/api/health`]);
+    expect(result.status).toBe(1);
+  });
+
+  it.each([
+    ['a scheme', 'https://t1.vaa.example.org'],
+    ['a path', 't1.vaa.example.org/x#'],
+    ['an empty entry', 't1.vaa.example.org,,t2.vaa.example.org'],
+    ['a trailing comma', 't1.vaa.example.org,'],
+    ['a space', 't1.vaa.example.org t2.vaa.example.org'],
+    ['a newline', 't1.vaa.example.org\nevil.example'],
+    ['an upper-case letter', 'T1.vaa.example.org']
+  ])('refuses a host list holding %s before reading any listed host', (_title, smokeHosts) => {
+    const result = run(smokeHosts, { [domain]: sha, 't1.vaa.example.org': sha, 't2.vaa.example.org': sha });
+    expect(lines(result.stdout).some((line) => line.startsWith('::error::SMOKE_HOSTS'))).toBe(true);
+    expect(requested(result).filter((url) => !url.startsWith(`https://${domain}/`))).toEqual([]);
+    expect(result.status).toBe(1);
+  });
+});

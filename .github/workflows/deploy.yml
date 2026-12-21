@@ -69,6 +69,7 @@ jobs:
       github_destroy_environment: ${{ steps.resolve.outputs.github_destroy_environment }}
       domain: ${{ steps.resolve.outputs.domain }}
       smoke: ${{ steps.resolve.outputs.smoke }}
+      smoke_hosts: ${{ steps.resolve.outputs.smoke_hosts }}
       aws_account_id: ${{ steps.resolve.outputs.aws_account_id }}
       aws_region: ${{ steps.resolve.outputs.aws_region }}
       state_bucket: ${{ steps.resolve.outputs.state_bucket }}
@@ -874,6 +875,7 @@ jobs:
           SMOKE_CONTESTANT_EMAIL: ${{ secrets.SMOKE_CONTESTANT_EMAIL }}
           SMOKE_CONTESTANT_PASSWORD: ${{ secrets.SMOKE_CONTESTANT_PASSWORD }}
           SMOKE_ACCESS_CALLER_MAX: ${{ steps.settings.outputs.access_caller_max }}
+          SMOKE_HOSTS: ${{ needs.resolve.outputs.smoke_hosts }}
         run: |
           set -uo pipefail
           smoke_exit=0
@@ -885,12 +887,14 @@ jobs:
             exit 1
           fi
 
-      # The smoke gate read the served build before the specs ran. Reading it again closes the window in which
-      # another apply could have landed while they ran.
+      # The smoke gate read the served build before the specs ran. Reading it again, on the domain and then on each
+      # host the deployment's entry lists in smoke_hosts, closes the window in which another apply could have landed
+      # while they ran.
       - name: "Read the served build again"
         id: served-build
         env:
           DOMAIN: ${{ needs.resolve.outputs.domain }}
+          SMOKE_HOSTS: ${{ needs.resolve.outputs.smoke_hosts }}
         run: |
           set -uo pipefail
           curl_exit=0
@@ -906,6 +910,28 @@ jobs:
             echo "::error::/api/health serves build '$served', not $GITHUB_SHA."
             exit 1
           fi
+          [ -n "$SMOKE_HOSTS" ] || exit 0
+          host_name='[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+'
+          if ! [[ "$SMOKE_HOSTS" =~ ^$host_name(,$host_name)*$ ]]; then
+            echo "::error::SMOKE_HOSTS is not a comma list of bare lower-case host names."
+            exit 1
+          fi
+          IFS=, read -r -a hosts <<< "$SMOKE_HOSTS"
+          for host in "${hosts[@]}"; do
+            curl_exit=0
+            curl -fsS --max-time 20 -o "$RUNNER_TEMP/health.json" "https://$host/api/health" || curl_exit=$?
+            if [ "$curl_exit" -ne 0 ]; then
+              echo "served_build_after_smoke_host=$host"
+              echo "::error::Reading /api/health on $host exited $curl_exit."
+              exit 1
+            fi
+            served=$(jq -r '.build // ""' "$RUNNER_TEMP/health.json")
+            echo "served_build_after_smoke_host=$host $served"
+            if [ "$served" != "$GITHUB_SHA" ]; then
+              echo "::error::$host serves build '$served' at /api/health, not $GITHUB_SHA."
+              exit 1
+            fi
+          done
 
       # The push's log directory holds the CLI's unredacted debug output, which names the database's address.
       - name: "Remove the plan, the smoke output and the step files"
