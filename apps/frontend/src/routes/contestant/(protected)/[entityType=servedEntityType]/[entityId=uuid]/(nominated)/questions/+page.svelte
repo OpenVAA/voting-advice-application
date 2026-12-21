@@ -12,6 +12,7 @@ A write refused because the entity was changed elsewhere since it was read says 
 
 - `entities.hideIfMissingAnswers`: Affects message shown. The key read is that of the selected entity's type.
 - `elections.showElectionTags`: Whether a question shows the elections it is asked in.
+- `questions.interactiveInfo.enabled`: Whether a question with extended info shows the extended-info button instead of the basic info expander.
 
 ### Tracking events
 
@@ -36,7 +37,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   import { HeadingGroup, PreHeading } from '#lib/components/headingGroup/index.ts';
   import { Icon } from '#lib/components/icon/index.ts';
   import { PreventNavigation } from '#lib/components/preventNavigation/index.ts';
-  import { OpinionQuestionInput, QuestionBasicInfo, QuestionOpenAnswer } from '#lib/components/questions/index.ts';
+  import { OpinionQuestionInput, QuestionOpenAnswer } from '#lib/components/questions/index.ts';
   import { SuccessMessage } from '#lib/components/successMessage/index.ts';
   import { TextDivider } from '#lib/components/textDivider/index.ts';
   import { questionsResumeRoute } from '#lib/contestant/tasks/index.ts';
@@ -44,6 +45,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   import { isHiddenIfMissingAnswers } from '#lib/contestant/utils/hideIfMissingAnswers.ts';
   import { lockedAfterRefusedSave } from '#lib/contestant/utils/rereadPageData.ts';
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
+  import { QuestionInfo } from '#lib/dynamic-components/questionInfo/index.ts';
   import { getElectionsToShow } from '#lib/utils/questions/index.ts';
   import type { Id } from '@openvaa/core';
   import type { Answer, AnyQuestionVariant } from '@openvaa/data';
@@ -231,10 +233,7 @@ A write refused because the entity was changed elsewhere since it was read says 
           {#each questions as question (question.id)}
             {@const elections = getElectionsToShow({ question, elections: contestantCtx.selectedElections })}
             {@const customData = getCustomData(question)}
-            {@const showInfo =
-              !(appSettings.contestantApp.questions.hideVideo && customData.video) &&
-              !!question.info &&
-              question.info !== ''}
+            {@const showInfo = !(appSettings.contestantApp.questions.hideVideo && customData.video)}
 
             <div
               class="gap-lg before:border-md relative grid before:absolute before:top-[-1.8rem] before:right-0 before:left-0 before:content-[''] first:before:content-none"
@@ -260,7 +259,7 @@ A write refused because the entity was changed elsewhere since it was read says 
                 {#if answer != null}
                   <OpinionQuestionInput {question} mode="display" {answer} />
                   {#if showInfo}
-                    <QuestionBasicInfo info={question.info} />
+                    <QuestionInfo {question} />
                   {/if}
                   {#if answer.info}
                     <QuestionOpenAnswer content={answer.info} />
@@ -276,7 +275,7 @@ A write refused because the entity was changed elsewhere since it was read says 
                   onChange={handleValueChange}
                   data-testid="contestant-questions-card-answer" />
                 {#if showInfo}
-                  <QuestionBasicInfo info={question.info} />
+                  <QuestionInfo {question} />
                 {/if}
                 {#if customData.allowOpen}
                   <OpenAnswerField

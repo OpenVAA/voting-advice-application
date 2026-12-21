@@ -84,38 +84,9 @@
     "remove": "Äntwert läschen",
     "skip": "Iwwersprangen",
     "skipToResults": "Direkt zu de Resultater goen",
-    "title": "Meenungen",
-    "weights": {
-      "description": [
-        {
-          "declarations": ["input weight"],
-          "selectors": ["weight"],
-          "match": {
-            "weight=1": "Gewiicht 1: dës Fro huet normal Wichtegkeet.",
-            "weight=*": "Gewiicht {weight}: dës Fro zielt {weight} Mol esou vill wéi eng Fro vun normaler Wichtegkeet."
-          }
-        }
-      ],
-      "label": "{weight}×",
-      "legend": "Wichtegkeet",
-      "yourWeight": "Är Wichtegkeet: {weight}"
+    "terms": {
+      "title": "Begrëffsdefinitiounen"
     },
-    "resultsPreview": {
-      "answerMore": [
-        {
-          "declarations": ["input numQuestions"],
-          "selectors": ["numQuestions"],
-          "match": {
-            "numQuestions=1": "Beäntwert nach 1 Fro, fir Är Resultater am Viraus ze gesinn",
-            "numQuestions=*": "Beäntwert nach {numQuestions} Froen, fir Är Resultater am Viraus ze gesinn"
-          }
-        }
-      ],
-      "chipLabel": "{rank}. {name}",
-      "chipLabelWithScore": "{rank}. {name}, {score} Iwwereneestëmmung",
-      "empty": "Et gëtt keng Iwwereneestëmmunge fir d’Virschau.",
-      "rank": "{rank}.",
-      "title": "Är bescht Iwwereneestëmmunge bis elo"
-    }
+    "title": "Meenungen"
   }
 }

@@ -1,5 +1,5 @@
 <!--
-@component Display the question's expandable information content.
+@component Display the question's expandable information content: its info text, then its info sections, its arguments and, last, its terms as a list of each term and its explanation.
 
 ### Properties
 
@@ -41,6 +41,7 @@
 
   const info = $derived(question.info);
   const infoSections = $derived(getCustomData(question).infoSections);
+  const terms = $derived(getCustomData(question).terms);
 </script>
 
 <div {...concatClass(restProps, 'flex flex-col gap-lg justify-stretch')}>
@@ -48,7 +49,7 @@
   <div class="prose">
     {@html sanitizeHtml(info)}
   </div>
-  {#if infoSections?.length || hasArguments(question)}
+  {#if infoSections?.length || args?.length || terms?.length}
     <div class="prose">
       {#each infoSections ?? [] as { title, content }, index}
         {#if title}
@@ -79,6 +80,23 @@
           onCollapse={() => onSectionCollapse?.(title)}
           onExpand={() => onSectionExpand?.(title)}>
           <QuestionArguments {question} />
+        </Expander>
+      {/if}
+      {#if terms?.length}
+        {@const title = t('questions.terms.title')}
+        <Expander
+          {title}
+          titleClass="flex justify-between font-bold"
+          contentClass="!text-left"
+          data-testid="voter-questions-terms"
+          onCollapse={() => onSectionCollapse?.(title)}
+          onExpand={() => onSectionExpand?.(title)}>
+          <dl>
+            {#each terms as term, index (index)}
+              <dt>{term.title || term.triggers[0]}</dt>
+              <dd>{@html sanitizeHtml(term.content)}</dd>
+            {/each}
+          </dl>
         </Expander>
       {/if}
     </div>

@@ -116,3 +116,35 @@ describe('QuestionExtendedInfo — info sections and arguments', () => {
     expect(lastSection!.compareDocumentPosition(expander!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
+
+describe('QuestionExtendedInfo — terms', () => {
+  const TERMS = [
+    { triggers: ['GDP'], title: 'Gross domestic product', content: 'The value of all goods and services produced.' },
+    { triggers: ['VAT'], content: 'Value added tax.' }
+  ];
+
+  it('lists the terms last, each as a term and its explanation, titled by the trigger when it has no title', () => {
+    mountSubject(question({ infoSections: SECTIONS, arguments: ARGUMENTS, terms: TERMS }));
+    const expander = byTestId('voter-questions-terms');
+    expect(expander).not.toBeNull();
+    expect(
+      byTestId('voter-questions-arguments')!.compareDocumentPosition(expander!) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    expander!.querySelector<HTMLButtonElement>('button[aria-expanded]')!.click();
+    flushSync();
+    expect([...expander!.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual([
+      'Gross domestic product',
+      'VAT'
+    ]);
+    expect([...expander!.querySelectorAll('dd')].map((dd) => dd.textContent)).toEqual([
+      'The value of all goods and services produced.',
+      'Value added tax.'
+    ]);
+  });
+
+  it('renders no terms section for an empty terms array', () => {
+    mountSubject(question({ terms: [] }));
+    expect(byTestId('voter-questions-terms')).toBeNull();
+  });
+});

@@ -84,38 +84,9 @@
     "remove": "Delete answer",
     "skip": "Skip",
     "skipToResults": "Skip to Results",
-    "title": "Opinions",
-    "weights": {
-      "description": [
-        {
-          "declarations": ["input weight"],
-          "selectors": ["weight"],
-          "match": {
-            "weight=1": "Weight 1: this question has normal importance.",
-            "weight=*": "Weight {weight}: this question counts {weight} times as much as a question of normal importance."
-          }
-        }
-      ],
-      "label": "{weight}×",
-      "legend": "Importance",
-      "yourWeight": "Your importance: {weight}"
+    "terms": {
+      "title": "Term definitions"
     },
-    "resultsPreview": {
-      "answerMore": [
-        {
-          "declarations": ["input numQuestions"],
-          "selectors": ["numQuestions"],
-          "match": {
-            "numQuestions=1": "Answer 1 more question to preview your results",
-            "numQuestions=*": "Answer {numQuestions} more questions to preview your results"
-          }
-        }
-      ],
-      "chipLabel": "{rank}. {name}",
-      "chipLabelWithScore": "{rank}. {name}, {score} match",
-      "empty": "There are no matches to preview.",
-      "rank": "{rank}.",
-      "title": "Your top matches so far"
-    }
+    "title": "Opinions"
   }
 }

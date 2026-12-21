@@ -1994,6 +1994,7 @@ export type TranslationKey =
   | 'questions.resultsPreview.title'
   | 'questions.skip'
   | 'questions.skipToResults'
+  | 'questions.terms.title'
   | 'questions.title'
   | 'questions.weights.description'
   | 'questions.weights.label'

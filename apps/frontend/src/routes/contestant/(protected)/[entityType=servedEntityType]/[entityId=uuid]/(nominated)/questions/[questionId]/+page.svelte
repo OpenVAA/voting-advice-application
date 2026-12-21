@@ -21,7 +21,7 @@ A write refused because the entity was changed elsewhere since it was read says 
 ## Settings
 
 - `questions.showCategoryTags`: Whether to show category tags for questions.
-- `questions.interactiveInfo.enabled`: Whether a question with extended info (info text, info sections or arguments) shows the extended-info button instead of the basic info expander.
+- `questions.interactiveInfo.enabled`: Whether a question with extended info (info text, info sections, arguments or terms) shows the extended-info button instead of the basic info expander.
 - `contestantApp.questions.hideVideo`: Whether to hide video content for questions.
 - `contestantApp.questions.hideHero`: Whether to hide hero content for questions.
 
@@ -49,11 +49,7 @@ A write refused because the entity was changed elsewhere since it was read says 
   import { Input } from '#lib/components/input/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
   import { PreventNavigation } from '#lib/components/preventNavigation/index.ts';
-  import {
-    OpinionQuestionInput,
-    QuestionBasicInfo,
-    QuestionExtendedInfoButton
-  } from '#lib/components/questions/index.ts';
+  import { OpinionQuestionInput } from '#lib/components/questions/index.ts';
   import { questionContinueTarget } from '#lib/contestant/tasks/index.ts';
   import { createAnswerAutosave, createOpinionAnswerStager } from '#lib/contestant/utils/answerAutosave.svelte.ts';
   import { getEntityRefresh } from '#lib/contestant/utils/entityRefresh.ts';
@@ -61,8 +57,8 @@ A write refused because the entity was changed elsewhere since it was read says 
   import { getContestantContext } from '#lib/contexts/contestant/index.ts';
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { QuestionHeading } from '#lib/dynamic-components/questionHeading/index.ts';
+  import { QuestionInfo } from '#lib/dynamic-components/questionInfo/index.ts';
   import { parseParams } from '#lib/routes/index.ts';
-  import { hasExtendedInfo } from '#lib/utils/questions/index.ts';
   import { beforeNavigate, goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { Id } from '@openvaa/core';
@@ -355,7 +351,7 @@ A write refused because the entity was changed elsewhere since it was read says 
 </script>
 
 {#if question}
-  {@const { info, text } = question}
+  {@const { text } = question}
   {@const customData = getCustomData(question)}
   {@const answer = userData.current?.entity.answers?.[question.id]}
 
@@ -385,13 +381,7 @@ A write refused because the entity was changed elsewhere since it was read says 
       {/snippet}
 
       {#if !(appSettings.contestantApp.questions.hideVideo && customData.video)}
-        {#if appSettings.questions.interactiveInfo?.enabled && hasExtendedInfo(question)}
-          <div class="flex items-center justify-center">
-            <QuestionExtendedInfoButton {question} />
-          </div>
-        {:else if info && info !== ''}
-          <QuestionBasicInfo {info} />
-        {/if}
+        <QuestionInfo {question} />
       {/if}
 
       {#snippet primaryActions()}
