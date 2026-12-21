@@ -382,7 +382,13 @@ Plans:
   1. The E2E preflight holds in both modes: in `host` mode it proves the host resolves to the seeded project, and it aborts naming both ids when it does not.
   2. A two-project spec in `host` mode, under concurrent requests, shows that data, settings, translation overrides, the default locale, the locale subset and the admin gates never cross between the projects, and a support ticket filed in one project is invisible in the other's queue and notifies only its own admins (Phase 270.1).
   3. The spec is seen failing against a planted leak (for example an unkeyed module cache), and is green without it. The phase closes on a green full E2E run in `single` mode with the two-project spec green.
-**Plans**: TBD
+**Plans**: 6 plans (operator answers of 2026-12-21: S1 the closing full run moves to Phase 274, S2 all five planted leaks as patch files, S3 (b) a `projectChoices` unit test plus browser checks; `273-OPERATOR-ROUND.md`)
+- [ ] 273-01-PLAN.md — operator round; the host-mode preflight (database mapping, served project, resolution by host; single mode unchanged), unit-tested, its aborts seen on a real server (W1–W3)
+- [ ] 273-02-PLAN.md — scratch `scratch-two-project-isolation` (both host-mode flags): two projects of its own on `e2e-273-a`/`e2e-273-b.localhost`, test (0) red then green
+- [ ] 273-03-PLAN.md — data, settings, overrides, default locale and subset under concurrent bursts and in parallel contexts; plants P1–P3 red, then green
+- [ ] 273-04-PLAN.md — `projectChoices` of three admins in host mode (unit); the Admin App gates on the central host; plant P4 red, then green
+- [ ] 273-05-PLAN.md — support tickets between two projects (project, queue, notices on the central origin); plant P5 red, then green
+- [ ] 273-06-PLAN.md — close: gates, `yarn db:reset`, four scoped runs (no full run, S1), records
 
 ### Phase 274: Multi-Tenant Sign-off, Upgrade Proof and Docs
 **Goal**: The milestone is documented, proven green, and proven harmless to an existing single-project deployment.
