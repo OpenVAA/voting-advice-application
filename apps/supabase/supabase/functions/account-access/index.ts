@@ -52,6 +52,7 @@ import {
   CORS_HEADERS,
   INTERNAL_ERROR_BODY,
   INVALID_CREDENTIALS_BODY,
+  isDeploymentRecovery,
   METHOD_NOT_ALLOWED_BODY,
   parseAccountAccessRequest,
   signedInBody,
@@ -113,7 +114,7 @@ async function handleRequest(req: Request): Promise<Response> {
     return answer(BAD_REQUEST_BODY, 400);
   }
   const parsed = parseAccountAccessRequest(body);
-  if (parsed === null) return answer(BAD_REQUEST_BODY, 400);
+  if (parsed === null || isDeploymentRecovery(parsed)) return answer(BAD_REQUEST_BODY, 400);
   let served: ServedProject;
   try {
     served = await servedProject(parsed.projectId, secretClient());

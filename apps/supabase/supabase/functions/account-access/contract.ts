@@ -55,6 +55,25 @@ export interface RequestRecoveryRequest {
   app: LinkApp;
 }
 
+/**
+ * A parsed `request-recovery` request for the Admin App that names no project: a recovery the deployment serves, asked on the central host, where a page names no project.
+ *
+ * Only this request may omit the project, and only the function's host mode serves it; in single mode it is the bad-request answer. Every other operation, and a recovery for the Contestant App, names its project.
+ */
+export interface DeploymentRecoveryRequest {
+  operation: 'request-recovery';
+  /** What the request is served as: the deployment, not a project. */
+  scope: 'deployment';
+  /** The address, trimmed and lower-cased. */
+  email: string;
+  /** The locale as sent. It is resolved against the supported set where the mail is rendered. */
+  locale: string | undefined;
+  /** The id of a completion record the service role opened, lower-cased, or null. Kept only for a request whose bearer is the function's own secret key (see {@link admitWitness}). */
+  witness: string | null;
+  /** The Admin App, the one app a request without a project may be made in. */
+  app: 'admin';
+}
+
 /** A parsed `code-sign-in` request. */
 export interface CodeSignInRequest {
   operation: 'code-sign-in';
@@ -75,9 +94,22 @@ export interface ConfirmAddressRequest {
   locale: string | undefined;
 }
 
-/** Any well-formed request. */
+/** Any well-formed request that names a project. */
 export type AccountAccessRequest =
   CheckCodeRequest | RequestLinkRequest | RequestRecoveryRequest | CodeSignInRequest | ConfirmAddressRequest;
+
+/** Any well-formed request: one that names a project, or the Admin App recovery that names none. */
+export type ParsedRequest = AccountAccessRequest | DeploymentRecoveryRequest;
+
+/**
+ * Whether a parsed request is the Admin App recovery that names no project.
+ *
+ * @param request - Any parsed request
+ * @returns True for a {@link DeploymentRecoveryRequest}
+ */
+export function isDeploymentRecovery(request: ParsedRequest): request is DeploymentRecoveryRequest {
+  return 'scope' in request && request.scope === 'deployment';
+}
 
 /** The five outcomes of an address confirmation. */
 export type AddressConfirmationOutcome = 'sent' | 'in-use' | 'invited' | 'refused' | 'unauthenticated';
@@ -177,12 +209,15 @@ export function signedInBody(tokens: SessionTokens): { result: 'signed-in' } & S
  *
  * Unknown keys are ignored, and so is a key another operation reads: a recovery request's `code` and a link request's `app` are not looked at. A `witness` that is not a uuid is dropped and the request still parses, because the field changes no answer. An optional field that is present with the wrong type or length makes the whole body malformed.
  *
+ * A body without a `project_id` key is a request only when it is a `request-recovery` naming `app: 'admin'`: the {@link DeploymentRecoveryRequest}. A `project_id` that is present is a uuid, whatever the operation.
+ *
  * @param body - The decoded JSON body, of any shape
- * @returns The parsed request, or null when the body is not an object, names no known operation, carries no uuid as `project_id`, lacks a field its operation requires or exceeds a length bound
+ * @returns The parsed request, or null when the body is not an object, names no known operation, carries no uuid as `project_id` (or no `project_id` outside the Admin App recovery), lacks a field its operation requires or exceeds a length bound
  */
-export function parseAccountAccessRequest(body: unknown): AccountAccessRequest | null {
+export function parseAccountAccessRequest(body: unknown): ParsedRequest | null {
   if (!isPlainObject(body)) return null;
   const { operation, project_id: project } = body;
+  if (!Object.hasOwn(body, 'project_id')) return parseDeploymentRecovery(body);
   if (!isUuid(project)) return null;
   const projectId = project.toLowerCase();
 
@@ -233,6 +268,23 @@ export function parseAccountAccessRequest(body: unknown): AccountAccessRequest |
   return null;
 }
 
+/** A body without a `project_id`: the Admin App recovery, or null for anything else. */
+function parseDeploymentRecovery(body: Record<string, unknown>): DeploymentRecoveryRequest | null {
+  if (body.operation !== 'request-recovery' || body.app !== 'admin') return null;
+  const email = normalizedEmail(body.email);
+  if (email === null) return null;
+  const locale = optional(body.locale, isString);
+  if (locale === MALFORMED) return null;
+  return {
+    operation: 'request-recovery',
+    scope: 'deployment',
+    email,
+    locale: locale ?? undefined,
+    witness: witnessOf(body.witness),
+    app: 'admin'
+  };
+}
+
 function isCode(value: unknown): value is string {
   return isStringOfLength(value, 1, CODE_MAX_LENGTH);
 }
@@ -276,7 +328,7 @@ export function isLinkApp(value: unknown): value is LinkApp {
  * @returns The request unchanged when it carries no witness or its witness is admitted, and otherwise a copy whose witness is null.
  * @throws Whatever `readSecretKey` throws, on a request that carries a witness.
  */
-export function admitWitness<TRequest extends AccountAccessRequest>(
+export function admitWitness<TRequest extends ParsedRequest>(
   request: TRequest,
   authorization: string | null,
   readSecretKey: () => string
