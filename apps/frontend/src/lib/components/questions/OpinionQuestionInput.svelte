@@ -13,7 +13,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
 - `otherAnswer`:The `Answer` of the other entity in `display` mode. @default undefined
 - `otherLabel`: The label for the entity's answer. Be sure to supply this if `otherSelected` is supplied.
 - `valid`: Bindable: whether the current selection is a saveable answer. The multiple-choice and ranking branches compute it with `isMultiChoiceCountValid` from `@openvaa/app-shared`, which checks the number chosen against the question's effective bounds, and assign it synchronously before the bubbled `onChange`. Every other type leaves it `true`. @default `true`
-- `onConfirm`: Called with the question when a single-choice or boolean answer is confirmed by a pointer selection, `Enter` or `Space`; never by the arrow keys or by the other input types. @default undefined
+- `fillingInfo`: Instructions for filling in the answer, shown in answer mode only: for a preference-order question after the ranking's hint while nothing is ranked, for any other type below the input. Pass it only where a contestant answers, such as a question's `customData.fillingInfo`. @default undefined
 - `warnUnmetConstraint`: Whether a multiple-choice question's sentence stating how many choices it takes, or a ranking question's sentence stating how many choices to rank, is drawn in the warning colour while the number chosen is outside it. @default `false`
 - Any properties of `QuestionInput`.
 
@@ -65,6 +65,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
     otherLabel = undefined,
     valid = $bindable(true),
     warnUnmetConstraint = false,
+    fillingInfo,
     onChange,
     onConfirm = undefined,
     ...restProps
@@ -204,6 +205,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
           rangeLabels={getCustomData(question).rangeLabels}
           disabled={restProps.disabled}
           onShadedBg={restProps.onShadedBg}
+          hint={fillingInfo}
           class={cn('mx-auto', restProps.class)}
           describedBy={restProps['aria-describedby'] ?? undefined}
           data-testid={restProps['data-testid']}
@@ -268,5 +270,8 @@ A preference-order question renders `RankingInput` with its choices and effectiv
       {...restProps} />
   {:else}
     <ErrorMessage inline message={t('error.unsupportedQuestion')} class="text-center" />
+  {/if}
+  {#if mode === 'answer' && fillingInfo && !isPreferenceOrderQuestion(question)}
+    <p class="small-info text-secondary mt-md text-center" data-testid="opinion-question-filling-info">{fillingInfo}</p>
   {/if}
 </div>

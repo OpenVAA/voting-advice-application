@@ -4,11 +4,12 @@ import { isPlainObject } from '../utils/isPlainObject';
  * The walk over the localized records of a question's `custom_data`.
  */
 
-/** The paths, within a question's `custom_data`, of the values that are records keyed by locale. */
+/** The paths, within a question's `custom_data`, of the values that are records keyed by locale; `fillingInfo` and the range labels may also be stored as a plain string. */
 export const LOCALIZED_CUSTOM_DATA_PATHS = [
   ['infoSections'],
   ['terms'],
   ['arguments'],
+  ['fillingInfo'],
   ['rangeLabels', 'top'],
   ['rangeLabels', 'bottom']
 ] as const;

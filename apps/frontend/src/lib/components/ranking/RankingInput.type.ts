@@ -52,4 +52,8 @@ export type RankingInputProps = SvelteHTMLElements['div'] & {
    * Whether the ranking is shown on a shaded (`base-300`) background, where its cards are drawn in `base-100`. @default false
    */
   onShadedBg?: boolean;
+  /**
+   * A text appended to the hint shown while nothing is ranked, such as the question's filling info. @default undefined
+   */
+  hint?: string;
 };

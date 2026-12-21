@@ -272,6 +272,7 @@ A write refused because the entity was changed elsewhere since it was read says 
                   {answer}
                   mode="answer"
                   warnUnmetConstraint
+                  fillingInfo={customData.fillingInfo}
                   onChange={handleValueChange}
                   data-testid="contestant-questions-card-answer" />
                 {#if showInfo}

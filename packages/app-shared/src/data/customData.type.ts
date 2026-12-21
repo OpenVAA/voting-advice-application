@@ -39,7 +39,7 @@ export type CustomData = {
      */
     disableMultilingual?: boolean;
     /**
-     * Optional information shown to the candidate when filling out the question, but not the voters.
+     * Optional instructions shown to the candidate when filling out any question, info or opinion, but not to the voters. Stored as a plain string, shown in every locale, or as a `LocalizedString`; this is the text of the locale the data was read in.
      */
     fillingInfo?: string;
     /**

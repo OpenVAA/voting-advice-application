@@ -5,7 +5,8 @@ How many choices must be ranked follows the effective bounds of `minSelections` 
 
 - Where a partial ranking is allowed each ranked row has a Remove button. Where every choice must be ranked a ranked choice cannot be removed, and a Start over button empties the ranking while anything is ranked.
 - At the effective maximum the pool is hidden and a sentence names the cap and how to rank another choice.
-- A sentence below the input states how many choices to rank. With `warnUnmetConstraint` it is drawn in the warning colour while the number ranked is outside the bounds.
+- A sentence below the input states how many choices to rank, until every choice is ranked. With `warnUnmetConstraint` it is drawn in the warning colour while the number ranked is outside the bounds.
+- While nothing is ranked a hint says to pick the choices in order of preference, followed by `hint` when it is given.
 - `locked` shows the ranking as `RankingDisplay` does, with no control. `disabled` renders every control disabled.
 - `rangeLabels`, when given and not blank, are shown above and below the ranking, outside the area a drag drops on.
 
@@ -63,6 +64,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
     'aria-describedby': ariaDescribedBy,
     warnUnmetConstraint = false,
     onShadedBg = false,
+    hint,
     ...restProps
   }: RankingInputProps = $props();
 
@@ -113,18 +115,11 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
 
   const countId = $derived(`${baseId}-count`);
   const capId = $derived(`${baseId}-cap`);
-  const rangeTopId = $derived(`${baseId}-range-top`);
-  const rangeBottomId = $derived(`${baseId}-range-bottom`);
-  const poolDescription = $derived(idRefs(describedBy, countId));
+  /** Whether the count sentence is shown: until every choice is ranked. */
+  const showCount = $derived(!selection.complete);
+  const poolDescription = $derived(joinIds(describedBy, countId));
   const groupDescription = $derived(
-    idRefs(
-      ariaDescribedBy,
-      describedBy,
-      !locked && !!range.top && rangeTopId,
-      !locked && !!range.bottom && rangeBottomId,
-      !locked && countId,
-      !locked && capReached && capId
-    )
+    joinIds(ariaDescribedBy ?? undefined, describedBy, !locked && showCount && countId, !locked && capReached && capId)
   );
 
   /** The sentence stating how many choices to rank. */
@@ -345,7 +340,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
         </ol>
       {:else}
         <p class="p-sm text-secondary relative">
-          {t('components.ranking.emptyHint')}
+          {t('components.ranking.emptyHint')}{#if hint}{' '}{hint}{/if}
           {#if sortable.gap === 0}
             {@render dropCue('bottom-0')}
           {/if}
@@ -404,13 +399,15 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
       </p>
     {/if}
 
-    <p
-      id={countId}
-      class="small-label mt-md {constraintUnmet ? 'text-warning' : 'text-secondary'}"
-      data-unmet={constraintUnmet ? 'true' : undefined}
-      data-testid="ranking-count">
-      {countText}
-    </p>
+    {#if showCount}
+      <p
+        id={countId}
+        class="small-label mt-md {constraintUnmet ? 'text-warning' : 'text-secondary'}"
+        data-unmet={constraintUnmet ? 'true' : undefined}
+        data-testid="ranking-count">
+        {countText}
+      </p>
+    {/if}
   {/if}
 
   <div aria-live="assertive" aria-atomic="true" class="sr-only" data-testid="ranking-status">{announcer.message}</div>
