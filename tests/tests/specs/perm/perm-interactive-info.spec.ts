@@ -5,18 +5,22 @@
  *
  * Coverage:
  *   1. POPUP mode (shipped default `interactiveInfo.enabled=true`): on qu-popup the info affordance opens a MODAL dialog (dismissable, NOT inline), and its customData.infoSections render (title + html). Per-type arguments render for the Likert / Boolean / Categorical carriers separately (categorical grouped by choiceId).
- *   2. EXPANDER mode (re-seeded `interactiveInfo.enabled=false`): on qu-default the info affordance reveals the body INLINE (no modal), collapsible. Both modes coexist per the SAME seed (the flag is app-level; the spec re-seeds the singleton per mode and restores it in afterAll).
+ *   2. AXE SCANS of the open drawer in popup mode, in the light and the dark theme (`voter-question-info-drawer`): on qu-popup, with the first info section and the terms list expanded.
+ *   3. EXPANDER mode (re-seeded `interactiveInfo.enabled=false`): on qu-default the info affordance reveals the body INLINE (no modal), collapsible. Both modes coexist per the SAME seed (the flag is app-level; the spec re-seeds the singleton per mode and restores it in afterAll).
  *
- * The seed (`perm-interactive-info.ts`) ships ONE category (qc-opin) with five opinion questions in sort order: qu-popup (0, popup carrier + infoSections), qu-default (1, expander carrier), qu-likert (2), qu-boolean (3), qu-categorical (4). With MINIMAL_BASE_APP_SETTINGS both questionsIntro.show and categoryIntros.show are false, so walkUntilQuestionsIntro lands straight on the first question (qu-popup); intra-category advances use `question-next`.
+ * The seed (`perm-interactive-info.ts`) ships ONE category (qc-opin) with five opinion questions in sort order: qu-popup (0, popup carrier + infoSections + terms), qu-default (1, expander carrier), qu-likert (2), qu-boolean (3), qu-categorical (4). With MINIMAL_BASE_APP_SETTINGS both questionsIntro.show and categoryIntros.show are false, so walkUntilQuestionsIntro lands straight on the first question (qu-popup); intra-category advances use `question-next`.
  *
  * Rigidity contract: HARD assertions only (no expect.soft / try-catch / .catch); testid-only via `testIds` (getByRole permitted for the modal dialog body).
  */
 
+import { createQuestionInfo } from '../../fixtures/voter/questionInfo.fixture';
 import { expect, test } from '../../fixtures/voter/views';
 import { walkUntilQuestionsIntro } from '../../fixtures/voter/voter-journey.fixture';
+import { expandDisclosure } from '../../utils/disclosure';
 import { COMMON_PHONE, phoneUse } from '../../utils/phoneViewports';
 import { SupabaseAdminClient } from '../../utils/supabaseAdminClient';
 import { testIds } from '../../utils/testIds';
+import { declareLightAndDarkScans } from '../../utils/themedAxeScans';
 import type { Locator, Page } from '@playwright/test';
 
 /**
@@ -120,6 +124,30 @@ test.describe('perm-interactive-info (EPERM-07)', () => {
     // Belt and braces: the previous question's body must not be left on screen either, which is the user-visible form of the same failure.
     await expect(infoBody).toBeHidden({ timeout: 15_000 });
   });
+
+  // Declared before the expander describe, whose `beforeAll` turns the drawer off, and through this file's `test`, so that the scans run in the same worker.
+  declareLightAndDarkScans(
+    {
+      name: 'voter-question-info-drawer',
+      routeId: 'Question',
+      contentTestId: testIds.voter.questions.popupInfoModal,
+      reach: async (page) => {
+        await walkUntilQuestionsIntro(page);
+        await expect(page.getByTestId(testIds.voter.questions.heading)).toHaveText(HEADINGS.popup, { timeout: 15_000 });
+        await createQuestionInfo(page).expectInfoMode(undefined, 'popup');
+        const drawer = page.getByTestId(testIds.voter.questions.popupInfoModal);
+        await expandDisclosure(drawer.getByTestId(`${testIds.voter.questions.infoSection}-0`));
+        await expandDisclosure(drawer.getByTestId(testIds.voter.questions.termsExpander));
+      },
+      proveReach: async (page) => {
+        await expect(
+          page.getByTestId(testIds.voter.questions.termsExpander).getByRole('definition'),
+          "the term's definition, in the open drawer"
+        ).toContainText('[TERM-1-CONTENT]');
+      }
+    },
+    test
+  );
 
   test.describe('expander mode (interactiveInfo.enabled=false re-seed)', () => {
     let client: SupabaseAdminClient;

@@ -9,6 +9,7 @@
  *
  * Advanced info content (NOTE, all shapes per `packages/app-shared/src/data/customData.type.ts`):
  *   - `customData.infoSections` (`{ en: Array<{title, content(html)}> }`, a list for each locale) on `qu-popup` (≥1 question).
+ *   - `customData.terms` (`{ en: Array<TermDefinition> }`) on `qu-popup`, one term whose trigger does not occur in the question's text, so the term is shown in the drawer's terms list alone.
  *   - `customData.arguments` (`{ en: Array<QuestionArguments> }`) on THREE separate questions, one per opinion type — Likert (`qu-likert`, LikertPros/Cons), Boolean (`qu-boolean`, BooleanPros/Cons), Categorical (`qu-categorical`, CategoricalPros with a per-`choiceId` group) — because argument rendering is type-dependent and the categorical layout groups by `choiceId`.
  *
  * Prefix discipline: `externalIdPrefix: 'e2e-perm-iinfo-'`. Row external_ids bare; nested refs prefixed. Its own namespaced dataset; does NOT touch `e2e/base`.
@@ -149,7 +150,7 @@ export const permInteractiveInfoTemplate: Template = {
   questions: {
     count: 0,
     fixed: [
-      // Popup-mode carrier — carries info text + infoSections (>=1 question).
+      // Popup-mode carrier — carries info text + infoSections + terms (>=1 question).
       {
         external_id: 'qu-popup',
         type: 'singleChoiceOrdinal',
@@ -167,6 +168,15 @@ export const permInteractiveInfoTemplate: Template = {
               {
                 title: '[INFOSEC-2-TITLE] Details',
                 content: '<p>[INFOSEC-2-CONTENT] Second info section html body.</p>'
+              }
+            ]
+          },
+          terms: {
+            en: [
+              {
+                triggers: ['subsidiarity'],
+                title: '[TERM-1-TITLE] Subsidiarity',
+                content: '[TERM-1-CONTENT] Decisions are taken as close to the citizens as possible.'
               }
             ]
           }

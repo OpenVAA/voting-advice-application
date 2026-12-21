@@ -5,6 +5,7 @@
 - Inits ContestantContext
 - Sets top bar settings: Log out is shown, except while an administrator acts as an entity
 - Render the `Layout` component for the Contestant App
+- Mounts the Contestant App's `DrawerHost`
 - Queues the possible Contestant App notification
 - Shows a maintenance page if the Contestant App is not accessible yet, except to an administrator acting as an entity, and except for the sign-in pages an administrator's link to a contestant leads through where the Admin App is served on another host
 - Shows the message that a sign-out could not be confirmed, while the context holds a failed one, and withdraws it on an entry route or when the session reads as gone
@@ -19,6 +20,7 @@
   import { getContestantAppName } from '#contestant/utils/contestantAppName.ts';
   import { Layout, MaintenancePage } from '#layouts/main/index.ts';
   import { Alert } from '#lib/components/alert/index.ts';
+  import { DrawerHost } from '#lib/components/modal/drawerHost/index.ts';
   import { Notification } from '#lib/components/notification/index.ts';
   import { getAppContext } from '#lib/contexts/app/index.ts';
   import { initContestantContext } from '#lib/contexts/contestant/index.ts';
@@ -114,6 +116,9 @@
     {/snippet}
     {@render children?.()}
   </Layout>
+
+  <!-- The Contestant App's single drawer. Mounted below `initContestantContext()`, so hosted content resolves the contestant context itself. -->
+  <DrawerHost />
   {#if contestantCtx.logoutFailed}
     <Alert title={t('error.general')} icon="warning" onClose={contestantCtx.clearLogoutFailure}>
       {t('common.logoutFailed')}
