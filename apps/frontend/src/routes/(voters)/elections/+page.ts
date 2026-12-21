@@ -14,16 +14,34 @@
  * Not implied = Set or not set as long as not implied. `startFromConstituencyGroup` names a group when `usesSingleConstituencyGroup` finds it among the constituency groups.
  * If `startFromConstituencyGroup` is not set and both ids can be implied, the Constituency selector route will redirect to Questions, but we leave the decision to that route.
  *
+ * An election is implied when it is the only one on offer, or when `elections.disallowSelection` implies every election on offer. The elections on offer are decided by their confirmed nominations (see `electionsOnOfferByNominations` of `#lib/routes`): an election held in the chosen constituency, or any election while none is chosen, that has no nomination of the entity types the results show is left out, so exactly one election with nominations is implied and the selector is skipped. When none has nominations, or the counts cannot be read, every election is on offer.
+ *
+ * When the selector is shown, the load returns the ids of the elections left out of the offer, which the page lists as unavailable, and, when the few-candidates warning is shown on the picker, the entity types each election has few nominations of in the constituency the choice resolves it to.
+ *
  * The rows are decided by `electionsStepOutcome` of `#lib/routes`, the shared module for the order of the selection; this load maps its outcome to the Voter App's routes.
  */
 
+import { fewNominationsWarningOn, log } from '@openvaa/app-shared';
 import { error, redirect } from '@sveltejs/kit';
+import { createDataProvider } from '#lib/api/dataProvider.ts';
 import { t } from '#lib/i18n/index.ts';
-import { buildRoute, electionsStepOutcome, parseParams, selectionDataOf } from '#lib/routes/index.ts';
+import {
+  buildRoute,
+  electionsOnOfferByNominations,
+  electionsStepOutcome,
+  fewNominationTypesOf,
+  nominationScopeOf,
+  parseParams,
+  selectionDataOf
+} from '#lib/routes/index.ts';
+import type { FewNominationsEntityType } from '@openvaa/app-shared';
+import type { Id } from '@openvaa/core';
+import type { Constituency } from '@openvaa/data';
+import type { NominationCount } from '#lib/api/base/dataTypes.ts';
 import type { Route } from '#lib/routes/index.ts';
 
-export async function load({ parent, params, route, url }) {
-  const { appSettingsData, constituencyData, electionData } = await parent();
+export async function load({ fetch, parent, params, route, url }) {
+  const { appSettingsData, constituencyData, electionData, supabaseClient } = await parent();
   // A temporary data root we use for implication
   const selectionData = selectionDataOf({
     appSettingsData: await appSettingsData,
@@ -33,22 +51,48 @@ export async function load({ parent, params, route, url }) {
   if (!selectionData) error(500, t('error.default'));
   const { appSettings, dataRoot } = selectionData;
 
-  // Every election is on offer and `elections.disallowSelection` is honoured. A single election held in the selected constituencies is not treated as implied: the election selector is shown for it, so that the voter of a multi-election app learns that only that election is held there. A constituency is never implied here either: if `startFromConstituencyGroup` is set, the constituency must be selected.
+  // `elections.disallowSelection` is honoured. A single election held in the selected constituencies is not treated as implied: the election selector is shown for it, so that the voter of a multi-election app learns that only that election is held there. A constituency is never implied here either: if `startFromConstituencyGroup` is set, the constituency must be selected.
   const { constituencyId } = parseParams({ params, url });
+  const constituencyIds = constituencyId ? [constituencyId].flat() : undefined;
+  const constituencies = (constituencyIds ?? [])
+    .map((id) => dataRoot.constituencies.find((c) => c.id === id))
+    .filter((c): c is Constituency => c !== undefined);
+  const fewSetting = appSettings.elections.fewNominationsWarning;
+  const warnOnPicker = fewNominationsWarningOn({ setting: fewSetting, place: 'picker' });
+  const entityTypes = appSettings.results.sections;
+
+  // The counts are read only when they can change the outcome or the page.
+  let counts: Array<NominationCount> | undefined;
+  if (dataRoot.elections.length > 1 || warnOnPicker) {
+    try {
+      counts = await createDataProvider({ fetch, client: supabaseClient }).getNominationCounts();
+    } catch (e) {
+      log.error('Could not read the nomination counts; every election stays on offer.', { err: e });
+    }
+  }
+  const offered = electionsOnOfferByNominations({ dataRoot, counts, constituencies, entityTypes });
+
   const outcome = electionsStepOutcome({
     dataRoot,
+    elections: offered,
     appSettings,
     honourDisallowSelection: true,
     implyWithinChosenConstituencies: false,
     skipWhenFullyImplied: false,
-    constituencyIds: constituencyId ? [constituencyId].flat() : undefined
+    constituencyIds
   });
 
   // Deferred-target handling: a `?next=` target from `(voters)/(located)/+layout.ts` is NOT a persistent search param, so it gets dropped by buildRoute's `filterPersistent` pass. Forward it explicitly so an auto-implied election still chains the deferred target through to /constituencies.
   const nextSearch = url.searchParams.get('next');
   const nextForward: { next?: string } = nextSearch ? { next: nextSearch } : {};
 
-  if (outcome.action === 'done') _redirect('Questions', nextForward);
+  // When the offer leaves elections out, the implied ones are named, because the Questions route would otherwise imply them from every election.
+  const narrowed = offered.length < dataRoot.elections.length;
+  if (outcome.action === 'done')
+    _redirect('Questions', {
+      ...(narrowed && outcome.electionIds ? { electionId: outcome.electionIds } : {}),
+      ...nextForward
+    });
   // The implied `electionId` is passed forward so that /constituencies and the voter context's `selectedElections` see it without implying it again.
   if (outcome.action === 'goto')
     _redirect('Constituencies', {
@@ -56,7 +100,20 @@ export async function load({ parent, params, route, url }) {
       ...nextForward
     });
   // Show election selector
-  return;
+  const offeredIds = new Set(offered.map((e) => e.id));
+  const fewTypesByElection: Record<Id, Array<FewNominationsEntityType>> = {};
+  if (counts && warnOnPicker) {
+    for (const election of offered) {
+      const constituency = nominationScopeOf(election, constituencies);
+      if (!constituency) continue;
+      const types = fewNominationTypesOf({ counts, election, constituency, setting: fewSetting, entityTypes });
+      if (types.length) fewTypesByElection[election.id] = types;
+    }
+  }
+  return {
+    unavailableElectionIds: dataRoot.elections.filter((e) => !offeredIds.has(e.id)).map((e) => e.id),
+    fewTypesByElection
+  };
 
   function _redirect(target: Route, extraParams?: Record<string, string | Array<string> | undefined>): never {
     redirect(307, buildRoute({ route: target, ...(extraParams ?? {}) }, { params, route, url }));
