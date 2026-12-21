@@ -247,6 +247,36 @@ describe('toPostHogBatchItem', () => {
     expect(JSON.stringify(item)).not.toContain(VISIT_ID);
   });
 
+  it('carries the test condition and the tracking id as properties of an event other than the pageview', () => {
+    const item = toPostHogBatchItem({ ...EVENTS[2], testCondition: 'B', trackingId: 'r_123' }, () => 'fresh-random-id');
+    expect(item.properties['openvaa.testCondition']).toBe('B');
+    expect(item.properties['openvaa.trackingId']).toBe('r_123');
+  });
+
+  it('never makes the tracking id the person id, and keeps no person profile', () => {
+    const withVisit = toPostHogBatchItem({ ...EVENTS[1], trackingId: 'r_123' }, () => 'fresh-random-id');
+    const withoutVisit = toPostHogBatchItem({ ...EVENTS[2], trackingId: 'r_123' }, () => 'fresh-random-id');
+    expect(withVisit.distinct_id).toBe(VISIT_ID);
+    expect(withoutVisit.distinct_id).toBe('fresh-random-id');
+    for (const item of [withVisit, withoutVisit]) {
+      expect(item.properties.distinct_id).not.toBe('r_123');
+      expect(item.properties.$process_person_profile).toBe(false);
+    }
+  });
+
+  it('never gives a pageview the research fields, even when they reach it', () => {
+    const item = toPostHogBatchItem({ ...EVENTS[0], testCondition: 'B', trackingId: 'r_123' }, () => 'fresh-random-id');
+    expect(item.properties).not.toHaveProperty(['openvaa.testCondition']);
+    expect(item.properties).not.toHaveProperty(['openvaa.trackingId']);
+    expect(JSON.stringify(item)).not.toContain('r_123');
+  });
+
+  it('adds no research property to an event without the fields', () => {
+    const item = toPostHogBatchItem(EVENTS[2], () => 'fresh-random-id');
+    expect(item.properties).not.toHaveProperty(['openvaa.testCondition']);
+    expect(item.properties).not.toHaveProperty(['openvaa.trackingId']);
+  });
+
   it('does not change the event it maps', () => {
     const event = structuredClone(EVENTS[1]);
     toPostHogBatchItem(event, () => 'x');

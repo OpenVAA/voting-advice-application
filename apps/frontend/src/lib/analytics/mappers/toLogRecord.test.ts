@@ -48,6 +48,22 @@ describe('toLogRecord', () => {
     expect(record.attributes).not.toHaveProperty(['session.id']);
   });
 
+  it('carries the test condition and the tracking id under namespaced keys when the event has them', () => {
+    const record = toLogRecord({ ...eventOf('menu_open'), testCondition: 'B', trackingId: 'r_123' });
+    expect(record.attributes).toEqual({
+      'openvaa.app': 'voter',
+      'session.id': SAMPLE_VISIT_ID,
+      'openvaa.testCondition': 'B',
+      'openvaa.trackingId': 'r_123'
+    });
+  });
+
+  it('adds no research key to an event without the fields', () => {
+    const record = toLogRecord(eventOf('menu_open'));
+    expect(record.attributes).not.toHaveProperty(['openvaa.testCondition']);
+    expect(record.attributes).not.toHaveProperty(['openvaa.trackingId']);
+  });
+
   it('does not change the event it maps', () => {
     const event = eventOf('answer');
     const before = structuredClone(event);

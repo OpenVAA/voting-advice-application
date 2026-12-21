@@ -9,7 +9,7 @@
  *
  * ## What it keeps
  *
- * Only events rebuilt from the fields the closed vocabulary admits. The pageview is built here from the batch's route id and locale, its allowed parameters and a coarsened duration, and it never has a visit id. Every other event keeps its visit id only when the deployment's modes allow it and the visit id is a current UUIDv7, whatever the browser sent.
+ * Only events rebuilt from the fields the closed vocabulary admits. The pageview is built here from the batch's route id and locale, its allowed parameters and a coarsened duration, and it never has a visit id. Every other event keeps its visit id only when the deployment's modes allow it and the visit id is a current UUIDv7, whatever the browser sent. Every other event also carries the batch's test condition and research tracking id when the batch has them, whatever the event's sensitivity and the visit-id mode; the pageview never does.
  *
  * ## When it answers
  *
@@ -84,7 +84,15 @@ export async function relay(
   if (batch.events.length === 0) return 204;
 
   const receivedAt = now();
-  const context: BuildContext = { config, app, routeId: batch.routeId, locale: batch.locale, receivedAt };
+  const context: BuildContext = {
+    config,
+    app,
+    routeId: batch.routeId,
+    locale: batch.locale,
+    testCondition: batch.testCondition,
+    trackingId: batch.trackingId,
+    receivedAt
+  };
   enqueue(batch.events.map((event) => buildEvent(event, context)));
   return 204;
 }
@@ -95,6 +103,8 @@ type BuildContext = {
   app: AnalyticsApp;
   routeId: string;
   locale: string;
+  testCondition?: string;
+  trackingId?: string;
   receivedAt: number;
 };
 
@@ -102,9 +112,12 @@ type BuildContext = {
  * Rebuild one parsed event as the event the relay keeps.
  *
  * @param event - An event that passed the vocabulary.
- * @param context - The batch's configuration, app, route id, locale and receive time.
+ * @param context - The batch's configuration, app, route id, locale, research fields and receive time.
  */
-function buildEvent(event: WireEvent, { config, app, routeId, locale, receivedAt }: BuildContext): AnalyticsEvent {
+function buildEvent(
+  event: WireEvent,
+  { config, app, routeId, locale, testCondition, trackingId, receivedAt }: BuildContext
+): AnalyticsEvent {
   const time = receivedAt - event.ago;
   if (event.name === 'pageview') {
     return {
@@ -122,6 +135,9 @@ function buildEvent(event: WireEvent, { config, app, routeId, locale, receivedAt
   const built: AnalyticsEvent = { name: event.name, time, app, attributes: { ...event.attributes } };
   const visitId = keptVisitId(event, config, receivedAt);
   if (visitId !== undefined) built.visitId = visitId;
+  // Unlike the visit id, the research fields go on sensitive events and in visit-id mode none too; see phase 228.
+  if (testCondition !== undefined) built.testCondition = testCondition;
+  if (trackingId !== undefined) built.trackingId = trackingId;
   return built;
 }
 
