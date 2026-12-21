@@ -1,7 +1,7 @@
 <!--
 @component The options combobox and selected-chips region `Input` renders for its `select-multiple` kind. The combobox (`Select` with autocomplete) offers only the not-yet-selected options; each selected one gets a row with a Remove button and, while `ordered` with two or more selected, a Move up and a Move down button.
 
-The combobox is named by the input's label, names the current selection and `describedBy` in its `aria-describedby`, is marked `aria-required` when `required` and is marked `aria-invalid` while `invalid`.
+The combobox is named by the input's label, which `Input` shows above the field together with the required and locked badges, names the current selection and `describedBy` in its `aria-describedby`, is marked `aria-required` when `required` and is marked `aria-invalid` while `invalid`.
 
 Internal to the `input` package — not exported from its barrel. See `./README.md`.
 
@@ -31,20 +31,12 @@ See `SelectMultiplePart.type.ts`.
   import { tick } from 'svelte';
   import { Button } from '#lib/components/button/index.ts';
   import { ErrorMessage } from '#lib/components/errorMessage/index.ts';
-  import { Icon } from '#lib/components/icon/index.ts';
   import { Select } from '#lib/components/select/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import { focusMoveButton, itemPosition } from './reorder';
   import { createLiveAnnouncer } from '../liveAnnouncer.svelte';
-  import {
-    iconBadgeClass,
-    inputAndIconContainerClass,
-    inputContainerClass,
-    inputLabelClass,
-    joinGap,
-    selectClass
-  } from '../shared';
+  import { inputAndIconContainerClass, inputContainerClass, inputLabelClass, joinGap, selectClass } from '../shared';
   import type { AnyChoice } from '@openvaa/data';
   import type { MoveDirection } from './reorder';
   import type { SelectMultiplePartProps } from './SelectMultiplePart.type';
@@ -55,7 +47,6 @@ See `SelectMultiplePart.type.ts`.
     placeholder,
     disabled,
     locked,
-    showRequired,
     required,
     describedBy,
     invalid,
@@ -177,8 +168,8 @@ See `SelectMultiplePart.type.ts`.
 <div class="join join-vertical items-stretch {joinGap}" bind:this={root}>
   <!-- The row lets the combobox's list of options extend beyond it -->
   <div class={cn(inputContainerClass, 'join-item overflow-visible')}>
-    <label id="{id}-label" class={inputLabelClass} for={id}>{label}</label>
-    <div class={inputAndIconContainerClass}>
+    <!-- With no label beside it, the combobox fills the row, past the maximum width `Select` gives itself -->
+    <div class="{inputAndIconContainerClass} *:max-w-none">
       {#if options?.length}
         <!-- bind: keep — `selectedId` is emptied after each selection, which empties the combobox for the next one -->
         <Select
@@ -189,7 +180,7 @@ See `SelectMultiplePart.type.ts`.
           aria-describedby={idRefs(selectionId, describedBy)}
           aria-invalid={invalid ? 'true' : undefined}
           aria-required={required ? 'true' : undefined}
-          {...concatClass(restProps ?? {}, selectClass)}
+          {...concatClass(restProps ?? {}, `${selectClass} max-w-none ps-md`)}
           placeholder={placeholder ||
             (selectedOptions.length > 0
               ? selectedOptions.length === options.length
@@ -206,23 +197,13 @@ See `SelectMultiplePart.type.ts`.
       {:else}
         <ErrorMessage inline message={t('error.general')} />
       {/if}
-      {#if showRequired}
-        <div class="text-warning">
-          <Icon name="required" class={iconBadgeClass} /><span class="sr-only">{t('common.required')}</span>
-        </div>
-      {/if}
-      {#if locked}
-        <div class="text-secondary">
-          <Icon name="locked" class={iconBadgeClass} /><span class="sr-only">{t('common.locked')}</span>
-        </div>
-      {/if}
     </div>
   </div>
 
   <!-- Selected options, rendered by position so that a move or a removal moves no focused button -->
   {#each selectedOptions as option, index}
     {@const name = { option: option.label, position: positionOf(index), field: label }}
-    <div class="{inputContainerClass} join-item !justify-end">
+    <div class="{inputContainerClass} join-item">
       <span class={inputLabelClass} data-testid="input-option-selected">{option.label}</span>
       <div class="{inputAndIconContainerClass} grow-0">
         {#if canMove}

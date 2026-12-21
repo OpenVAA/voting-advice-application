@@ -25,15 +25,11 @@ export type SelectMultiplePartProps = {
    */
   disabled?: boolean;
   /**
-   * If `locked`, a lock badge is shown and the per-option Remove buttons are withheld. @default false
+   * If `locked`, the per-option Remove buttons are withheld; `Input` shows the lock badge beside its label. @default false
    */
   locked?: boolean;
   /**
-   * Whether to show the required badge. @default false
-   */
-  showRequired?: boolean;
-  /**
-   * Whether the input is required, which marks the combobox `aria-required` whether or not the badge is showing. @default false
+   * Whether the input is required, which marks the combobox `aria-required` whether or not `Input` shows the badge. @default false
    */
   required?: boolean;
   /**

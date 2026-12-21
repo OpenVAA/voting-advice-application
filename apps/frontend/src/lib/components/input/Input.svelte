@@ -209,7 +209,9 @@ Multilingual features are only available if the `locales` store contains more th
   /** Whether the multi-text row list is rendered instead of a single field. */
   const isMultipleText = $derived(type.startsWith('multiple-text'));
   /** Whether the label is above the field or inside it */
-  const isLabelOutside = $derived(multilingual || isMultipleText || type.startsWith('textarea') || type === 'ranking');
+  const isLabelOutside = $derived(
+    multilingual || isMultipleText || type.startsWith('textarea') || type === 'ranking' || type === 'select-multiple'
+  );
 
   /** The locale the `required` rule is judged on, when the per-locale rule is in effect: a `required` input of a multilingual text kind whose `requiredLocale` is an offered locale. */
   const effectiveRequiredLocale = $derived(
@@ -685,9 +687,8 @@ Multilingual features are only available if the `locales` store contains more th
   <!-- The label in small caps above the input -->
   {#if isLabelOutside}
     <div class="{outsideLabelClass} me-8 flex flex-row items-center justify-between">
-      <!-- svelte-warning: accepted — the label names its control through the control's aria-labelledby rather than through `for`. -->
-      <!-- svelte-ignore a11y_label_has_associated_control -->
-      <label id="{effectiveId}-label">{label}</label>
+      <!-- The `select-multiple` label names and focuses its combobox; every other kind is named through the control's `aria-labelledby`. -->
+      <label id="{effectiveId}-label" for={type === 'select-multiple' ? effectiveId : undefined}>{label}</label>
       {#if showRequired}
         <div class="text-warning"><Icon name="required" /><span class="sr-only">{t('common.required')}</span></div>
       {/if}
@@ -759,7 +760,6 @@ Multilingual features are only available if the `locales` store contains more th
       {placeholder}
       disabled={isDisabled}
       {locked}
-      {showRequired}
       {required}
       {describedBy}
       invalid={!!error}
@@ -788,6 +788,7 @@ Multilingual features are only available if the `locales` store contains more th
       {describedBy}
       {warnUnmetConstraint}
       {rangeLabels}
+      {onShadedBg}
       aria-labelledby="{effectiveId}-label"
       onChange={handleRankingChange} />
 

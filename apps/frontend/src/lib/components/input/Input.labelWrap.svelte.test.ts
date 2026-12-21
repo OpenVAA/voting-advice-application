@@ -55,8 +55,8 @@ const KINDS: Array<{ type: InputType; props: Record<string, unknown>; labels: nu
   { type: 'color', props: { value: '#2546a8' }, labels: 1 },
   { type: 'image', props: { value: null }, labels: 1 },
   { type: 'select', props: { value: 'a', options: OPTIONS }, labels: 1 },
-  // The row of the dropdown, and one row for the selected option.
-  { type: 'select-multiple', props: { value: ['a'], options: OPTIONS }, labels: 2 },
+  // The label is above the field; the one row for the selected option.
+  { type: 'select-multiple', props: { value: ['a'], options: OPTIONS }, labels: 1 },
   // The language label of the displayed locale's field.
   { type: 'text-multilingual', props: { value: { en: 'x' } }, labels: 1 },
   { type: 'multiple-text-multilingual', props: { value: [{ en: 'x' }] }, labels: 1 }
