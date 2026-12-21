@@ -8,7 +8,7 @@
 --
 -- `support-notify` also files one ticket into a second project it makes and deletes, `00000000-0000-0000-0000-0000270e2b01`; that project's windows outlive it too and are cleared with the suite's.
 --
--- The scratch spec `two-project-isolation` files tickets into the two projects it makes and deletes, `00000000-0000-0000-0000-000000273a01` and `00000000-0000-0000-0000-000000273b01`; their windows are cleared here too, before each run of `scratch-two-project-isolation`.
+-- The opt-in spec `two-project-isolation` files tickets into the two projects it makes and deletes, `00000000-0000-0000-0000-000000273a01` and `00000000-0000-0000-0000-000000273b01`; their windows are cleared here too, before each run of `two-project-isolation`.
 DELETE FROM private.access_throttle
 WHERE
   key LIKE 'support:00000000-0000-0000-0000-0000000000e2:%'
