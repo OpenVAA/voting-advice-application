@@ -1,7 +1,7 @@
 /**
  * `StoredSettingsSchema` — the stored shape of the `app_settings.settings` JSONB column.
  *
- * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate` and `video`), the one member of `analytics` and the stored provider member it rejects, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, `header.background`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, the retired keys `access.voterApp` and `access.adminApp`, the discarded `headerStyle` member older rows hold, `video` and its two members, `matching.questionWeights` (a rejected value parses as absent), `questions.autoAdvance` and `questions.resultsPreview` (a rejected value parses as absent), `matching.distanceMetric` and `elections.fewNominationsWarning` (a rejected value parses as absent), and the booleans `questions.showQuestionNumber` and `questions.showArgumentsInBasicInfo`.
+ * Covers the `{}` case the column's `'{}'::jsonb` default and the provider's `PGRST116` branch both produce, a representative real payload (the package's own shipped `dynamicSettings`), the locale-object notification fields, one unknown-key rejection per nesting level (top level, `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate` and `video`), the one member of `analytics` and the stored provider member it rejects, `contestantApp.servedEntityTypes` — what parses, what it parses to, and the path each rejection names — the key `access.contestantEditing` with the values it accepts and refuses, the key `entities.hideIfMissingAnswers.organization`, `header.background`, the members with a closed set of values (`matching.organizationMatching`, `results.sections`, `survey.showIn`) and the required `survey.linkTemplate`, the retired keys `access.voterApp` and `access.adminApp`, the discarded `headerStyle` member older rows hold, `video` and its two members, `matching.questionWeights` (a rejected value parses as absent), `questions.autoAdvance` and `questions.resultsPreview` (a rejected value parses as absent), `matching.distanceMetric` and `elections.fewNominationsWarning` (a rejected value parses as absent), the booleans `questions.showQuestionNumber` and `questions.showArgumentsInBasicInfo`, and `testConditions` (a rejected variant drops only itself, a rejected name or map drops the map).
  */
 
 import { describe, expect, it } from 'vitest';
@@ -662,5 +662,66 @@ describe('StoredSettingsSchema — questions.showQuestionNumber and showArgument
     const result = StoredSettingsSchema.safeParse({ questions: { showQuestionNumber: 'yes' } });
     expect(result.success).toBe(false);
     expect(result.success === false && result.error.issues[0]?.path).toEqual(['questions', 'showQuestionNumber']);
+  });
+});
+
+describe('StoredSettingsSchema — testConditions', () => {
+  it('ships no conditions', () => {
+    expect('testConditions' in dynamicSettings).toBe(false);
+  });
+
+  it.each([
+    [
+      'two variants, one with a list',
+      {
+        A: { questions: { resultsPreview: { enabled: true } } },
+        B: { results: { sections: ['organization'] } }
+      }
+    ],
+    ['an empty map', {}]
+  ])('accepts %s unchanged', (_case, testConditions) => {
+    const value = { testConditions };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it.each([
+    ['an unknown key', { colour: 'red' }],
+    ['a nested testConditions', { testConditions: {} }],
+    ['an inner member that fails', { survey: { showIn: ['results'] } }]
+  ])(
+    'drops only a variant with %s and keeps the other condition and `matching.minimumAnswers`',
+    (_case, variant) => {
+      const result = StoredSettingsSchema.safeParse({
+        matching: { minimumAnswers: 3 },
+        testConditions: { A: { matching: { minimumAnswers: 2 } }, bad: variant }
+      });
+      expect(result.success === false ? result.error.issues : result.data).toEqual({
+        matching: { minimumAnswers: 3 },
+        testConditions: { A: { matching: { minimumAnswers: 2 } } }
+      });
+    }
+  );
+
+  it.each([
+    ['a name with a space', { A: {}, 'a b': {} }],
+    ['an empty name', { A: {}, '': {} }],
+    ['a 65-character name', { A: {}, ['x'.repeat(65)]: {} }],
+    ['a string map', 'x'],
+    ['a list map', []]
+  ])('drops the whole map for %s and keeps `matching.minimumAnswers`', (_case, testConditions) => {
+    const result = StoredSettingsSchema.safeParse({ matching: { minimumAnswers: 3 }, testConditions });
+    expect(result.success === false ? result.error.issues : result.data).toEqual({ matching: { minimumAnswers: 3 } });
+  });
+
+  it('accepts a 64-character name', () => {
+    const value = { testConditions: { ['x'.repeat(64)]: {} } };
+    const result = StoredSettingsSchema.safeParse(value);
+    expect(result.success === false ? result.error.issues : result.data).toEqual(value);
+  });
+
+  it('still rejects an unknown top-level key beside the conditions', () => {
+    const result = StoredSettingsSchema.safeParse({ testConditions: { A: {} }, colour: 'red' });
+    expect(result.success).toBe(false);
   });
 });
