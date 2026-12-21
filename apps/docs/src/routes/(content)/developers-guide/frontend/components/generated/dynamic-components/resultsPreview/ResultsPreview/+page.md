@@ -17,6 +17,13 @@ The preview is off unless the project enables it. Below the minimum number of an
 - `questions.resultsPreview`: Whether the preview is shown, for which entity type, how many matches, whether with the score, from how many answers and whether it opens by itself.
 - `matching.minimumAnswers`: The lowest number of answers from which the preview lists matches.
 
+### Tracking events
+
+- `resultsPreview_open`: Dispatched with `trigger: 'voter'` when the voter opens the preview, and with `trigger: 'auto'` the first time in the page life it opens by itself.
+- `resultsPreview_close`: Dispatched when the voter closes the preview.
+- `resultsPreview_shown`: Dispatched the first time in the page life the open preview lists matches, with the number of answers then.
+- `resultsPreview_entity`: Dispatched when a chip opens an entity, with the entity type and the match score, also when the score is not shown.
+
 ### Accessibility
 
 - The toggle is a disclosure button with `aria-expanded`, controlling a region it names.

@@ -35,6 +35,8 @@ On the voter context also the three results preview functions: `getMatches(elect
 `getMatchAnswerCount(electionId, entityType)` and `setResultsPreviewOpen(open)`. `getMatches` and
 `getMatchAnswerCount` read reactively when called, so call them inside a `$derived.by` or the
 template, never once at init.
+On the app context (and so every context) also `applyResearchParams(url)`, which the root layout calls
+after each navigation to take `?testCondition=` and `?trackingId=` into the tab's research session.
 
 ```ts
 const { t, getRoute } = getVoterContext();
@@ -55,7 +57,11 @@ voter's most specific constituency; read `ctx.nominationCounts[electionId]?.[typ
 `electionsWithNominations` (voter: the selected elections that have nominations, empty until
 nominations settle), `resultsAvailable`, `resultsPreview`, `resultsPreviewOpen`, `idTokenClaims`,
 `isPreregistered`, `isAuthenticated`, `preregistrationElections`,
-`preregistrationNominations`. On the contestant context also `entryFlow`, what the entry screens
+`preregistrationNominations`, and on the app context (so every context) `research`, the tab's research
+state, read as `ctx.research.testCondition` (the active test condition's name or `undefined`) and
+`ctx.research.holdsTrackingId` — a handle whose getters are reactive, so never destructure `research` or
+its members; both read `undefined`/`false` until the first post-hydration `applyResearchParams`, except
+a condition named in the URL, active from the server render. On the contestant context also `entryFlow`, what the entry screens
 share — a checked registration code, the one link request that can be repeated, both, or nothing — a
 private `$state.raw` field replaced whole on every write and written only through the four functions
 above. On the contestant and admin contexts also `logoutFailed`, true after a sign-out that failed,

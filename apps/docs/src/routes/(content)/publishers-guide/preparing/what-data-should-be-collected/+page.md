@@ -6,7 +6,9 @@ Data collection is enabled in two places. The analytics provider is part of the 
 
 When detailed events are collected, voters are by default shown a banner asking for permission when they start the VAA, and their detailed events are collected only if they grant it. A deployment can also be configured to collect without asking; whether that is permitted is for you, as the publisher, to determine.
 
-The events go through the application's own address, so the voter's browser loads no third-party analytics script, and nothing is stored on the voter's device for analytics except their consent choice. Some content blockers block this address as well, so the counts are a lower bound; this is not worked around.
+The events go through the application's own address, so the voter's browser loads no third-party analytics script, and nothing is stored on the voter's device for analytics except their consent choice and, for a research study, the two values described below. Some content blockers block this address as well, so the counts are a lower bound; this is not worked around.
+
+For a research study, two more tools are available. [Test conditions](/publishers-guide/app-settings#testconditions) show groups of voters the app with different settings, chosen by the link each group opens, and mark their usage events with the group's name. A `trackingId` in the link a respondent opens, such as `?trackingId=r_1042`, goes with every usage event of that browser tab, the answers included, and can be added to the survey link, so that a panel survey's answers can be joined to the respondent's use of the app. Both are kept in the browser tab until it is closed, and the voter's privacy page says when either applies.
 
 The font and the logo set in the deployment's static settings can be addresses on another host, such as Google Fonts or a CDN. If they are, every voter's browser sends its IP address and user agent to that host on every page load, before any consent is asked. Serving both from the deployment itself, as files under `instance/static/`, avoids this.
 

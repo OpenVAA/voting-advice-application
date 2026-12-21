@@ -42,7 +42,7 @@ The settings and their types are documented in [dynamicSettings.type.ts](https:/
 
 Settings related to a user survey. If not defined, no survey will be shown. Not defined by default.
 
-- `linkTemplate`: The link to the survey, required when `survey` is set: a `survey` without it is ignored. This is passed to the translation function, which will replace `{sessionId}` with the URL-encoded session id if available or an empty string otherwise.
+- `linkTemplate`: The link to the survey, required when `survey` is set: a `survey` without it is ignored. This is passed to the translation function, which will replace `{sessionId}` with the URL-encoded session id if available, and `{trackingId}` with the research tracking id the voter's link carried (see [`testConditions`](#testconditions)), each with an empty string otherwise.
 - `showIn`: Where the survey prompt should be shown: any of `frontpage`, `entityDetails`, `navigation` and `resultsPopup`. The `resultsPopup` option means that the survey will be shown in a popup after a timeout starting when the user reaches the results page. Use `results.showSurveyPopup` to set the delay.
 
 ### `entityDetails`
@@ -275,3 +275,28 @@ What the login page offers follows the `registrationModes` of the served types:
 Settings related to collecting data about how voters use the app. See [What data should be collected from voters’ use of the VAA?](/publishers-guide/preparing/what-data-should-be-collected).
 
 - `trackEvents`: Whether usage events other than the anonymous page-view count are collected. By default, voters are asked for their consent first, and their events are collected only if they grant it. The analytics provider is chosen by the server configuration, not by this setting, and without a provider nothing is collected. Default: `false`.
+
+### `testConditions`
+
+Test conditions for a research study in which groups of visitors see the app with different settings. Not defined by default, and no condition applies then.
+
+`testConditions` maps each condition's name to its variant: the settings that differ for that group, written like the settings on this page. A visitor who opens the app with a link such as `https://vaa.example.org/?testCondition=B&trackingId=<respondent id>` sees the app with condition `B`'s variant merged over the project's settings, in every part of the app, for as long as the browser tab is open, reloads included. A later link with another valid condition name replaces it. A name the project does not define is ignored: a tab without a condition stays without one, and a tab that already has one keeps it. Nobody is assigned to a group at random; the link decides. The optional `trackingId` is a respondent id of your research panel: it goes with the visitor's usage events and fills the `{trackingId}` placeholder of `survey.linkTemplate`. See [Research hooks](/developers-guide/configuration/analytics#research-hooks) in the Developers' Guide for what is sent and when.
+
+For example, to show group `B` the live top results and group `C` only candidates in the results:
+
+```json
+{
+  "testConditions": {
+    "B": { "questions": { "resultsPreview": { "enabled": true } } },
+    "C": { "results": { "sections": ["candidate"] } }
+  }
+}
+```
+
+- **Names.** A name has 1 to 64 letters, digits, underscores or hyphens, such as `B` or `short_intro`. A name that breaks this rule, or a `testConditions` that is not a map, makes the app ignore all the conditions; the project's other settings are still read.
+- **Variants.** A variant may change any setting on this page except `testConditions` itself. It is merged like the stored settings: it changes only the values it names, and a list, such as `results.sections`, replaces the list whole. A variant with an invalid value is ignored on its own, and the other conditions still apply. A variant is checked like the stored settings, so one that sets `survey` must include `linkTemplate`, or the condition is ignored.
+- **Where it applies.** The variant changes what the pages show. The election and constituency selection and the check whether the all-nominations page is open follow the project's own settings, so a variant that changes `elections` or `entities.showAllNominations` does not change them.
+- **On a reload.** When a voter reloads a page whose address no longer carries `testCondition`, the page shows the project's own settings for a moment before the condition's settings apply. A link that carries the parameter shows the condition's settings from the start.
+- **Analytics and access.** A variant can change any setting, including those that are not about what the group sees: `analytics.trackEvents: false` in a variant means no usage events are collected from that group at all, and `access.underMaintenance: true` closes the app for that group. Check each variant before you send its links.
+- **Closed projects.** While the project is closed for voters, the app reads no conditions for them.
+- **Privacy.** The voter's privacy page says when the tab is in a test condition and when it holds a tracking id. The tracking id stays in the address bar, so a respondent who forwards their link forwards their id with it; send each respondent their own link.
