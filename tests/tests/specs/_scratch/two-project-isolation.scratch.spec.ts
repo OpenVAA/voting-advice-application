@@ -10,8 +10,13 @@ import {
 import { expect, test } from '@playwright/test';
 import { createAdminLoginPage } from '../../fixtures/admin/adminLoginPage.fixture';
 import { createNavMenu } from '../../fixtures/shared/navMenu.fixture';
-import { TIMEOUTS } from '../../helpers';
+import { createSupportForm, routeSupportFilings } from '../../fixtures/support/supportForm.fixture';
+import { expectNotifyState, noticesFor, NOTIFY_TIMEOUT } from '../../fixtures/support/supportNotify.fixture';
+import { rpcAs, setContactOptIn, ticketsByMarker } from '../../fixtures/support/supportQueue.fixture';
+import { createVoterNav } from '../../fixtures/voter/voterNavFixture.fixture';
+import { TIMEOUTS, waitForNavigationFocusReset } from '../../helpers';
 import { extractServedProjectId } from '../../support/servedProject';
+import { signInWithPassword } from '../../utils/authApi';
 import { freshPassword } from '../../utils/invitationConstants';
 import { messageOf } from '../../utils/messages';
 import { centralOriginFromEnv, runOriginFromEnv } from '../../utils/runOrigin';
@@ -37,6 +42,7 @@ import type { Browser, BrowserContext, Page } from '@playwright/test';
  * 4. Under bursts, each project publishes its own offered locales, a prefix it does not serve answers 307 to the unprefixed path, and a prefix it offers is served in that locale.
  * 5. Two browser contexts opening the two hosts at once each show their own title, language and language switcher.
  * 6. On the central host, α, β and γ signed in in contexts of their own each land in their own first project, γ reaches both, and a project the admin holds no Admin App grant in answers a bare 404, its page and its API alike; a tenant host's `/admin` answers 404.
+ * 7. A support ticket filed through the form on each tenant host, in two contexts at once, lands in its own project, is listed in its own admin's queue and not the other's, and is mailed to its own opted-in admin alone, with a link to the ticket in the Admin App on the central host.
  *
  * A burst is one sequential request per host, to warm the server, and then rounds of requests all made at once; every answer is checked on its own, and a failure says how many of how many answers crossed.
  *
@@ -44,7 +50,7 @@ import type { Browser, BrowserContext, Page } from '@playwright/test';
  *
  * ## What it writes
  *
- * Two projects of fixed ids under the default account, each with the `perm-1e1cg1co` dataset and its settings row, made distinct by three tokens, each read by the checks of its own kind alone: a data tag in each election's name in every locale, a contact token in the project's published contact, and an override token in its `dynamic.appName` translation override per offered locale. A is offered in `en` and `fi` with `en` its default, B in `fi` and `sv` with `fi` its default. Three admins under the address prefix `e2e-273-`: α of A, β of B and γ of both, through two project-scope admin grants and no account or global grant, since both projects share the default account with the default project. Each tenant host is mapped last, so nothing reaches a tenant host before every value it serves is written, and nothing writes a served value afterwards.
+ * Two projects of fixed ids under the default account, each with the `perm-1e1cg1co` dataset and its settings row, made distinct by three tokens, each read by the checks of its own kind alone: a data tag in each election's name in every locale, a contact token in the project's published contact, and an override token in its `dynamic.appName` translation override per offered locale. A is offered in `en` and `fi` with `en` its default, B in `fi` and `sv` with `fi` its default. Three admins under the address prefix `e2e-273-`: α of A, β of B and γ of both, through two project-scope admin grants and no account or global grant, since both projects share the default account with the default project. α opts in to A's ticket notifications and β to B's, each with their own session. Each tenant host is mapped last, so nothing reaches a tenant host before every value it serves is written, and nothing writes a served value afterwards. Test (7) files one ticket in each project, marked with this run's tag, and mails each project's opted-in admin and its published contact; the tickets and the opt-ins go with the projects.
  *
  * `beforeAll` first removes both projects, with every row in them, and every user under the prefix, whatever run left them; `afterAll` removes them again and asserts that nothing is left. The wrapper's teardown removes every subdomain host under `localhost`.
  */
@@ -248,6 +254,8 @@ test.beforeAll(async () => {
   await createProject(A);
   await createProject(B);
   await createAdmins();
+  await setContactOptIn((await signInWithPassword(ADMIN.alpha)).accessToken, A.id, true);
+  await setContactOptIn((await signInWithPassword(ADMIN.beta)).accessToken, B.id, true);
   await mapHost(A);
   await mapHost(B);
 });
@@ -805,5 +813,144 @@ test('two-project isolation: the Admin App admits each admin to their own projec
     ]);
   } finally {
     await Promise.all(contexts.map((context) => context.close()));
+  }
+});
+
+/** This run's tag, in each ticket's marker. */
+const RUN_TAG = crypto.randomUUID().slice(0, 8);
+
+/** The text both tickets of this run hold, which a queue search finds them by. */
+const TICKET_TAG = `273-${RUN_TAG}`;
+
+/** A project's ticket of this run: its project, the admin opted in to its notifications and the marker its message holds. */
+interface OwnTicket {
+  project: OwnProject;
+  admin: Admin;
+  marker: string;
+}
+
+const TICKETS: ReadonlyArray<OwnTicket> = [
+  { project: A, admin: { name: 'α', ...ADMIN.alpha }, marker: `TICKET-A-${TICKET_TAG}` },
+  { project: B, admin: { name: 'β', ...ADMIN.beta }, marker: `TICKET-B-${TICKET_TAG}` }
+];
+
+/**
+ * Open a project's front page on its tenant host in a context of its own, open the support form from the menu, file a ticket holding the marker, and answer the reference the form shows.
+ *
+ * @param browser - The browser.
+ * @param ticket - The ticket.
+ * @param contexts - Where the opened context is recorded, to be closed by the caller.
+ */
+async function fileOnTenantHost(
+  browser: Browser,
+  { project, marker }: OwnTicket,
+  contexts: Array<BrowserContext>
+): Promise<string> {
+  const context = await freshContext(browser);
+  contexts.push(context);
+  const page = await context.newPage();
+  await routeSupportFilings(page);
+  const locale = project.defaultLocale;
+  const response = await page.goto(`${tenantOrigin(project.label)}/`, { waitUntil: 'domcontentloaded' });
+  expect(response?.status(), `the status of ${project.label}/`).toBe(200);
+  await waitForNavigationFocusReset(page);
+  await createVoterNav(page).open();
+  await page
+    .getByTestId(testIds.shared.navigation.menu)
+    .getByRole('button', { name: messageOf('support', 'contactSupport', locale), exact: true })
+    .click();
+  const form = createSupportForm(page.getByRole('dialog', { name: messageOf('support', 'title', locale) }));
+  await form.expectShown();
+  await form.chooseCategory('results');
+  await form.fillMessage(`${marker}\nfiled on ${project.label}.localhost`);
+  await form.send();
+  return form.expectSent();
+}
+
+/**
+ * The references an admin's queue of a project lists for a search, read through `admin_support_tickets` with the admin's session.
+ *
+ * @param accessToken - The admin's access token.
+ * @param projectId - The project.
+ * @param search - The search.
+ */
+async function queueOf(accessToken: string, projectId: string, search: string): Promise<Array<string>> {
+  const answer = await rpcAs(
+    'admin_support_tickets',
+    { p_project_id: projectId, p_status: null, p_category: null, p_search: search, p_offset: 0, p_limit: 50 },
+    accessToken
+  );
+  expect(answer.status, `the status of admin_support_tickets for ${projectId}`).toBe(200);
+  return ((answer.body as { rows: Array<{ reference: string }> }).rows ?? []).map(({ reference }) => reference);
+}
+
+/**
+ * Wait until an admin has a notice of a ticket, and answer the admin's notices of it.
+ *
+ * @param admin - The admin.
+ * @param reference - The ticket's reference.
+ */
+async function arrivedNotices(admin: Admin, reference: string) {
+  await expect
+    .poll(async () => (await noticesFor(admin.email, reference)).length, {
+      message: `${admin.name}'s notice of ticket ${reference} arrives`,
+      timeout: NOTIFY_TIMEOUT
+    })
+    .toBeGreaterThan(0);
+  return noticesFor(admin.email, reference);
+}
+
+test('two-project isolation: a support ticket lands in its own project and notifies only its own admins', async ({
+  browser
+}) => {
+  const contexts: Array<BrowserContext> = [];
+  let references: Array<string>;
+  try {
+    references = await Promise.all(TICKETS.map((ticket) => fileOnTenantHost(browser, ticket, contexts)));
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
+  }
+
+  const service = serviceClient();
+  const ids: Array<string> = [];
+  for (const [i, { project, marker }] of TICKETS.entries()) {
+    const own = await ticketsByMarker(service, project.id, marker);
+    expect(
+      own.map(({ reference }) => reference),
+      `the ticket filed on ${project.label}.localhost lands in its own project`
+    ).toEqual([references[i]]);
+    ids.push(own[0].id);
+    const other = otherOf(project);
+    expect(
+      await ticketsByMarker(service, other.id, marker),
+      `the ticket filed on ${project.label}.localhost is not in ${other.label}`
+    ).toHaveLength(0);
+  }
+
+  for (const [i, { project, admin }] of TICKETS.entries()) {
+    const { accessToken } = await signInWithPassword(admin);
+    expect(
+      await queueOf(accessToken, project.id, TICKET_TAG),
+      `${admin.name}'s queue of ${project.label} lists its own ticket and not the other's`
+    ).toEqual([references[i]]);
+  }
+
+  for (const id of ids) await expectNotifyState(service, id, 'sent');
+
+  for (const [i, { project, admin }] of TICKETS.entries()) {
+    const notices = await arrivedNotices(admin, references[i]);
+    expect(notices, `${admin.name}'s notices of ticket ${references[i]}`).toHaveLength(1);
+    const link = `${centralOrigin}/admin/${project.id}/support?ticket=${ids[i]}`;
+    expect(
+      new RegExp(`${link.replace(/[.?]/g, '\\$&')}\\b`).test(notices[0].Text),
+      `${admin.name}'s notice links to the ticket in ${project.label}'s Admin App on the central host`
+    ).toBe(true);
+  }
+  for (const [i, { admin }] of TICKETS.entries()) {
+    const other = TICKETS[1 - i];
+    expect(
+      await noticesFor(admin.email, references[1 - i]),
+      `${admin.name} has no notice of ${other.project.label}'s ticket ${references[1 - i]}`
+    ).toHaveLength(0);
   }
 });

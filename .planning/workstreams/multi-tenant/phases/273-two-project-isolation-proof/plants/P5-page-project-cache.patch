@@ -1,0 +1,21 @@
+diff --git a/apps/frontend/src/routes/+layout.server.ts b/apps/frontend/src/routes/+layout.server.ts
+index 3ddab87f8..8266a4235 100644
+--- a/apps/frontend/src/routes/+layout.server.ts
++++ b/apps/frontend/src/routes/+layout.server.ts
+@@ -40,6 +40,8 @@ import { SUPABASE_COOKIE_PREFIX } from '#lib/api/dataProvider.ts';
+ import { analyticsProjection } from '#lib/server/analytics/env.ts';
+ import type { UniversalCookie } from '#lib/api/dataProvider.ts';
+ 
++let cachedProjectId: string | null | undefined;
++
+ export function load({ cookies, locals, params }) {
+   // Tracked so that SvelteKit reruns this load, and the root universal load after it, when the Admin App's URL names another project. On a route without the param it is `undefined` and never changes.
+   void params.project;
+@@ -55,6 +57,6 @@ export function load({ cookies, locals, params }) {
+     analytics: analyticsProjection,
+     defaultLocale: locals.defaultLocale,
+     locales: locals.locales,
+-    projectId: locals.projectId ?? null
++    projectId: cachedProjectId === undefined ? (cachedProjectId = locals.projectId ?? null) : cachedProjectId
+   };
+ }
