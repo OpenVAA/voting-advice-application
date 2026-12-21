@@ -547,20 +547,26 @@ The catalogue test checks only names and sensitivity, so this went unnoticed. [V
 | A3 | `merge_jsonb_column` (dev-seed `updateAppSettings`) deep-merges maps, so removing a condition by partial write may not remove it | Pattern 3 | Throwaway restore must use the whole-row replace, as 226 did |
 | A4 | The `perm-analytics-tracking` dataset has enough answers, nominations and results sections for the preview to show matches once `questions.resultsPreview.enabled` is written | Validation | Otherwise the throwaway writes a lower `minAnswers` or runs on another dataset |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Do variants have to reach route loads?** (D-05 "any app setting")
    - What we know: three loads merge settings independently, and the server pass cannot read sessionStorage.
    - Recommendation: document that settings read by route loads (election/constituency implication, the nominations gate) follow the base settings. Ask Kalle only if a planned study needs to vary them.
+   - **RESOLVED:** D-12 (Kalle): pages only. Route loads (election selection, the nominations gate) keep the base settings; documented in plan 10.
 2. **Unknown parameter while a condition is stored:** keep it (recommended, "the parameter is ignored") or clear it to default? D-06's wording allows both readings.
+   - **RESOLVED:** D-12 (Kalle): keep the stored condition; the unknown value is ignored. Implemented in plans 06 and 07.
 3. **Visit-id mode `none`:** D-08 lists the send gates and not the visit-id mode. As written, trackingId is still sent when `ANALYTICS_VISIT_ID_MODE=none`. Recommend following D-08 literally (the deployer of a research study chose to link by trackingId) and stating it in the docs' deployer checklist. Flag to Kalle if `none` was meant as "no linking at all".
+   - **RESOLVED:** D-12 (Kalle): yes, trackingId is still sent in visit-id mode `none`, and the docs and deployer checklist say so (plans 04, 05, 10).
 4. **Survey `{trackingId}` and the privacy lines without event sending:** D-09 fills it "whenever held", even with consent denied in gated mode. It is the panel's own id going back to the panel. Recommend as written. Should the privacy lines show when `projection.active` is false (no provider) or `trackEvents` is off? Recommend:
    - condition line: whenever a condition is active (the settings change regardless);
    - trackingId line: whenever held.
 
    Both could sit outside the `projection.active` block.
+   - **RESOLVED:** Plan choice: `{trackingId}` is filled whenever one is held (D-09 literal; plan 07). Both privacy lines show whenever their hook applies, regardless of `trackEvents`, and bring the Analytics heading with them (plan 09).
 5. **E2E allowlist:** CONTEXT's "Specific Ideas" expects the two keys to join the device-state allowlist. Research recommends write-on-demand instead (Pitfall 3), so no allowlist change and its "no tracking identifier" claim stays true. This conflicts with no locked decision; the planner may choose either, but adding `appContext-trackingId` to the allowlist needs the allowlist docblock amended.
+   - **RESOLVED:** Plan choice: write on demand (`persistDefault: false`, plan 06); the device-state allowlist is unchanged.
 6. **What "first becomes available" means for `resultsPreview_shown`:** when the strip (the toggle) first renders, so `answerCount` is often 0 (recommended), or when it first has matches (threshold reached)? Kalle approved "when the strip first becomes available".
+   - **RESOLVED:** D-12 (Kalle): when it first has results (minimum answers reached and matches shown): the open strip first lists matches (plan 08).
 
 ## Environment Availability
 

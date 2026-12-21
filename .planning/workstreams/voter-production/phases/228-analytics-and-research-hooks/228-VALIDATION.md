@@ -29,7 +29,7 @@ created: 2026-12-21
 
 - **After every task commit:** the task's vitest files, red first, then green
 - **After every plan:** the touched vitest folders and, for frontend plans, `yarn workspace @openvaa/frontend check`; `(located)/layout.tracking.test.ts` in plans 07 and 11
-- **Phase gate:** plan 11's build, lint, format, check, asserts and `test:unit`; plan 12's two throwaways red (designed sets) → green on `analytics-default-standalone` and `analytics-consent-free`; plan 13's seven targeted runs at their 227-close baselines; every red and green run judged from `results.json` by `227-small-ports-and-settings/scripts/e2e_check.py`
+- **Phase gate:** plan 11's build, lint, format, check, asserts and `test:unit`; plan 12's two throwaways red (designed sets) → green on `analytics-default-standalone` and `analytics-consent-free`; plan 13's eight targeted runs at their 227-close baselines; every red and green run judged from `results.json` by `227-small-ports-and-settings/scripts/e2e_check.py`
 - **Max feedback latency:** 60 s per task (E2E only in plans 12 and 13)
 - **Execution:** sequential, one executor at a time, in one working tree
 
@@ -43,12 +43,12 @@ created: 2026-12-21
 | ANLT-01 | Fixtures for every name; mapper and relay sweeps over `EVENT_NAMES` | unit | `yarn workspace @openvaa/frontend vitest run src/lib/analytics src/lib/server/analytics` | 02 | ✅ extend |
 | ANLT-01 | Catalogue rows and the sensitive cell; PostHog read script's sensitive list equals `SENSITIVE_EVENTS` | unit | `yarn workspace @openvaa/frontend vitest run src/lib/analytics/eventCatalogue.test.ts && yarn vitest run --config infra/vitest.config.ts infra/scripts/posthog-read.test.ts` | 02 | ✅ (rows/list needed) |
 | ANLT-01 | Page-life latches | unit | `yarn workspace @openvaa/frontend vitest run src/lib/dynamic-components/resultsPreview/previewEvents.test.ts` | 08 | ❌ W-new |
-| ANLT-01 | Toggle open/close by voter, auto once, shown once at the first reach of the threshold open or closed without match computation, entity with exactly `{entityType, score}` | component | `yarn workspace @openvaa/frontend vitest run src/lib/dynamic-components/resultsPreview` | 08 | ✅ extend |
+| ANLT-01 | Toggle open/close by voter, auto once, shown once when the open strip first lists matches (none while closed, no match computation then), entity with exactly `{entityType, score}` | component | `yarn workspace @openvaa/frontend vitest run src/lib/dynamic-components/resultsPreview` | 08 | ✅ extend |
 | ANLT-01 | Preview events in a browser (gated and consent-free) | throwaway E2E | `--project analytics-default-standalone` / `analytics-consent-free` (widened) | 12 | ❌ throwaway |
 | ANLT-01 | Privacy review recorded (D-10) | document | `grep` checks in plan 01 | 01 | ❌ W-new |
 | ANLT-02 | `readTestConditionParam`, `testConditionVariant`, name pattern | unit | `yarn workspace @openvaa/app-shared vitest run src/settings/testConditions.test.ts` | 03 | ❌ W-new |
 | ANLT-02 | Stored `testConditions`: accept, drop one variant, drop the map, siblings survive, strictness | unit | `yarn workspace @openvaa/app-shared vitest run src/data/schemas/storedSettings.schema.test.ts` | 03 | ✅ extend |
-| ANLT-02 | Condition-aware merge (lists whole, unknown/Error ignored, loads untouched); per-variant notification localisation | unit | `yarn workspace @openvaa/frontend vitest run src/lib/utils/settings.test.ts src/lib/api/adapters/supabase/dataProvider` | 06 | ✅ extend |
+| ANLT-02 | Condition-aware merge (lists whole, unknown/Error ignored, merged stored layer validated with `StoredSettingsSchema` else no condition, loads untouched); per-variant notification localisation | unit | `yarn workspace @openvaa/frontend vitest run src/lib/utils/settings.test.ts src/lib/api/adapters/supabase/dataProvider` | 06 | ✅ extend |
 | ANLT-02/03 | Research session: write on demand, valid replaces, invalid/unknown keeps, gated until first apply, stale name reads none | unit | `yarn workspace @openvaa/frontend vitest run src/lib/contexts/app/researchSession.svelte.test.ts src/lib/contexts/utils/persistedState.svelte.test.ts` | 06 | ❌ W-new / ✅ extend |
 | ANLT-02/03 | Envelope fields accepted/refused; `parseBatch` returns them | unit | `yarn workspace @openvaa/frontend vitest run src/lib/analytics/batch.schema.test.ts` | 04 | ✅ extend |
 | ANLT-02/03 | Relay stamps both on every kept non-pageview event (sensitive in free mode, visit-id `none`), never the pageview; 400 on a malformed token; log and PostHog mappers; no `distinct_id` from trackingId | unit | `yarn workspace @openvaa/frontend vitest run src/lib/server/analytics src/lib/analytics/mappers` | 04 | ✅ extend |
@@ -59,7 +59,7 @@ created: 2026-12-21
 | ANLT-02/03 | Privacy lines conditional, independent of `trackEvents`, axe | component | `yarn workspace @openvaa/frontend vitest run "src/routes/(voters)/privacy"` | 09 | ✅ extend |
 | ANLT-02/03 | Variant applied and stored, fields on event batches and not on a pre-consent pageview batch, reload keeps both, unknown/malformed ignored, survey href, privacy lines + axe, device state | throwaway E2E | `PLAYWRIGHT_ANALYTICS_STANDALONE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/228-throwaway --no-db-reset --no-watch --project analytics-default-standalone` (widened) | 12 | ❌ throwaway |
 | ANLT-03 | trackingId on a sensitive event without visit id in consent-free mode | throwaway E2E | `PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/228-throwaway-free --no-db-reset --no-watch --project analytics-consent-free` (widened) | 12 | ❌ throwaway |
-| all | No regression in the projects the phase serves | targeted E2E | `--project` `analytics-default-standalone`, `analytics-consent-free`, `a11y-smoke`, `voter-results-redraw`, `cold-entry-dataroot`, `voter-journey-mobile`, `perm-show-feedback-survey` (chain), each checked with `e2e_check.py green` against `227-close-*` | 13 | ✅ existing |
+| all | No regression in the projects the phase serves | targeted E2E | `--project` `analytics-default-standalone`, `analytics-consent-free`, `a11y-smoke`, `voter-results-redraw`, `cold-entry-dataroot`, `voter-journey-mobile`, `voter-nominations`, `perm-show-feedback-survey` (chain), each checked with `e2e_check.py green` against `227-close-*` | 13 | ✅ existing |
 
 *Status: ⬜ pending · ✅ green · ❌ red*
 
