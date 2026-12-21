@@ -50,8 +50,11 @@ colour-scheme preference. Plus: `selectedElections`,
 `opinionQuestionCategories`, `questionBlocks`, `unansweredOpinionQuestions`,
 `unansweredRequiredInfoQuestions`, `requiredInfoQuestions`, `answersLocked`,
 `electionsSelectable`, `constituenciesSelectable`, `matches`, `nominationsAvailable`,
-`resultsAvailable`, `resultsPreview`, `resultsPreviewOpen`, `idTokenClaims`, `isPreregistered`,
-`isAuthenticated`, `preregistrationElections`,
+`nominationCounts` (voter: the nomination counts per selected election and entity type, at the
+voter's most specific constituency; read `ctx.nominationCounts[electionId]?.[type]`),
+`electionsWithNominations` (voter: the selected elections that have nominations, empty until
+nominations settle), `resultsAvailable`, `resultsPreview`, `resultsPreviewOpen`, `idTokenClaims`,
+`isPreregistered`, `isAuthenticated`, `preregistrationElections`,
 `preregistrationNominations`. On the contestant context also `entryFlow`, what the entry screens
 share — a checked registration code, the one link request that can be repeated, both, or nothing — a
 private `$state.raw` field replaced whole on every write and written only through the four functions

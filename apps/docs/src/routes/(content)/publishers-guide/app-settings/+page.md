@@ -168,7 +168,7 @@ Settings related to the question view.
 
 - `showArgumentsInBasicInfo`: Whether a statement's pros and cons are also shown inside the basic "Read more" info on the voter's statement page, after the info text. A statement with pros and cons but no info text then gets the "Read more" button too. The extended info dialog shows the pros and cons either way. Only applies to the Voter App. Default: `false`.
 - `showCategoryTags`: Whether to show the category tag along the question text. Default: `true`.
-- `showQuestionNumber`: Whether the statement heading shows the statement's overall number, such as "Question 3/20". With `showCategoryTags` on, the overall number follows the category tag in place of the number within the category; with category tags off, the overall number is shown on its own. Applies in both the Voter App and the Contestant App. Default: `false`.
+- `showQuestionNumber`: Whether the statement heading shows the statement's overall number, such as "Question 3/20", after the category tag, in place of the statement's number within its category. While `showCategoryTags` is off, the heading shows the overall number whatever this setting is. Applies in both the Voter App and the Contestant App. Default: `false`.
 - `showResultsLink`: Whether to show the link to results in the header when answering questions if enough answers are provided. Default: `true`.
 
 ### `results`

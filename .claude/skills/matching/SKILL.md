@@ -110,6 +110,11 @@ walkthrough.
 - Formula: `0.5 * Extent - (2 * (a - Neutral) * (b - Neutral)) / Extent` (Mendez 2017, p. 51).
 - Treats neutral as "uncertain": two identical neutral answers yield 50% agreement, NOT 100%. Use
   Manhattan for standard matching; Directional only when "uncertain neutral" semantics are desired.
+- The Voter App picks Manhattan or Euclidean from the `matching.distanceMetric` app setting
+  (`'manhattan'` default, `'euclidean'`; `DISTANCE_METRIC_NAMES` in `@openvaa/app-shared`). The
+  name is mapped to `DISTANCE_METRIC` in `apps/frontend/src/lib/utils/matching/distanceMetric.ts`
+  and the voter context rebuilds the algorithm when it changes. Directional is not offered as a
+  setting.
 
 **Score conversion:**
 

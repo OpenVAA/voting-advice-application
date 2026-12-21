@@ -48,6 +48,8 @@ A non-exhaustive list of the application features.
 
 - Multiple simultaneous elections
   - Users may be given the option to select which elections they want to get recommendations for or all can be automatically included
+  - Elections without any nominations are shown but cannot be selected, and the only election with nominations is selected automatically
+- Optional warning where an election has few candidates or parties, on the election and constituency pickers and above the results, with a configurable threshold per entity type
 - Multiple election rounds
 - Different constituency groups for elections
 - Hierarchical constituencies, e.g. regions containing municipalities
@@ -62,7 +64,7 @@ A non-exhaustive list of the application features.
   - Ordinal questions, e.g. Likert with full configurability (number of options, their labels and distances)
   - Categorical questions
   - Boolean
-  - Preference order (ranking), complete or partial, e.g. ‘rank your top 3’
+  - Preference order (ranking), complete or partial, e.g. ‘rank your top 3’, with optional labels for the top and the bottom of the ranking
   - Number
 - Info question types
   - Text
@@ -86,6 +88,8 @@ A non-exhaustive list of the application features.
   - Video content
   - Term definitions
   - AI-generated information (Experimental)
+  - Optionally, the pros and cons inside the basic info as well as in the extended info
+- Optional overall question number, e.g. ‘Question 3/20’, in the question heading
 
 ### Entities
 
@@ -102,6 +106,7 @@ A non-exhaustive list of the application features.
   - Manhattan
   - Directional
   - Euclidean
+- Manhattan or Euclidean distance chosen per project with a setting
 - Sub-category matching, e.g., by Question category
 - Optional real-time display of top results while answering statements
 - Optional statement weighting by voters, with preset or configurable weight options that apply to both the overall and the category match scores

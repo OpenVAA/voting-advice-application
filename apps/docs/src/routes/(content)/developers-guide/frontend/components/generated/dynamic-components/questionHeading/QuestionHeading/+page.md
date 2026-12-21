@@ -16,6 +16,7 @@ This is a dynamic component, because it accesses the settings via `AppContext` a
 ### Settings
 
 - `questions.showCategoryTags`: Whether to show the category tags.
+- `questions.showQuestionNumber`: With category tags shown, whether to show the overall question number "Question n/N" after the tag instead of the tag's in-category suffix. Without category tags the overall number is always shown. The heading is shared, so this applies in both the Voter and the Contestant App.
 
 ### Usage
 

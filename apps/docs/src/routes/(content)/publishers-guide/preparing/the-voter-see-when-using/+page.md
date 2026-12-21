@@ -15,7 +15,7 @@ When voters use the VAA, the process they go through includes the steps below, s
 1. Introductory
    1. Front page
    2. Optional introduction about the next steps in using the VAA
-   3. Optional selection of elections if the VAA has multiple elections and you have allowed voters to choose from them
+   3. Optional selection of elections if the VAA has multiple elections and you have allowed voters to choose from them. An election without any nominations yet is shown but cannot be selected, with a note such as ‘No candidates yet’. If only one election has nominations, it is selected automatically and the selection is skipped. A link that names an election without nominations still works: the voter is told that no candidates or parties are available for it.
    4. Constituency selection if applicable
 2. Answering statements
    1. Optional introduction to statements and statement categories with possible category selection
