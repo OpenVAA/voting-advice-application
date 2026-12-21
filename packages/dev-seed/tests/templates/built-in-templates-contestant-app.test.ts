@@ -16,6 +16,7 @@ import { MINIMAL_BASE_APP_SETTINGS } from '../../src/templates/e2e/perm/shared';
 type FragmentView = { fixed?: Array<Record<string, unknown>> };
 type ContestantAppRoot = {
   questions?: Record<string, unknown>;
+  nominations?: Record<string, unknown>;
   servedEntityTypes?: Record<string, unknown>;
 };
 
