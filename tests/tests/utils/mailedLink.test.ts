@@ -4,7 +4,13 @@
  * Run: yarn vitest run --config tests/vitest.config.ts mailedLink
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { assertSignInLinkShape, openMailedLink, runOriginFromEnv, toRunOrigin } from './mailedLink';
+import {
+  assertSignInLinkShape,
+  centralOriginFromEnv,
+  openMailedLink,
+  runOriginFromEnv,
+  toRunOrigin
+} from './mailedLink';
 import { testIds } from './testIds';
 import type { Page } from '@playwright/test';
 import type { MailedLinkType } from './mailedLink';
@@ -303,6 +309,51 @@ describe('runOriginFromEnv', () => {
     vi.stubEnv('FRONTEND_PORT', '');
     vi.stubEnv('OPENVAA_STACK_SLOT', '2');
     expect(runOriginFromEnv()).toBe('http://localhost:5193');
+  });
+
+  it("names the suite project's tenant host on FRONTEND_PORT when the run serves the frontend in host mode", () => {
+    vi.stubEnv('E2E_FRONTEND_HOST_MODE', '1');
+    vi.stubEnv('FRONTEND_PORT', '5173');
+    expect(runOriginFromEnv()).toBe('http://e2e.localhost:5173');
+  });
+
+  it("moves the tenant host's fallback port by 10 per stack slot in host mode", () => {
+    vi.stubEnv('E2E_FRONTEND_HOST_MODE', '1');
+    vi.stubEnv('FRONTEND_PORT', '');
+    vi.stubEnv('OPENVAA_STACK_SLOT', '2');
+    expect(runOriginFromEnv()).toBe('http://e2e.localhost:5193');
+  });
+
+  it('names localhost when the host-mode flag is empty', () => {
+    vi.stubEnv('E2E_FRONTEND_HOST_MODE', '');
+    vi.stubEnv('FRONTEND_PORT', '5273');
+    expect(runOriginFromEnv()).toBe('http://localhost:5273');
+  });
+});
+
+describe('centralOriginFromEnv', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('names the central host on FRONTEND_PORT when the run serves the frontend in host mode', () => {
+    vi.stubEnv('E2E_FRONTEND_HOST_MODE', '1');
+    vi.stubEnv('FRONTEND_PORT', '5173');
+    expect(centralOriginFromEnv()).toBe('http://admin.localhost:5173');
+  });
+
+  it("moves the central host's fallback port by 10 per stack slot in host mode", () => {
+    vi.stubEnv('E2E_FRONTEND_HOST_MODE', '1');
+    vi.stubEnv('FRONTEND_PORT', '');
+    vi.stubEnv('OPENVAA_STACK_SLOT', '1');
+    expect(centralOriginFromEnv()).toBe('http://admin.localhost:5183');
+  });
+
+  it('names the run origin when the run serves the frontend in single mode', () => {
+    vi.stubEnv('E2E_FRONTEND_HOST_MODE', '');
+    vi.stubEnv('FRONTEND_PORT', '5273');
+    expect(centralOriginFromEnv()).toBe(runOriginFromEnv());
+    expect(centralOriginFromEnv()).toBe('http://localhost:5273');
   });
 });
 

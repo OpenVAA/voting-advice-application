@@ -5,6 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { ON_SLOW_HOST, TIMEOUTS } from './tests/helpers/timeouts';
 import { ADMIN_STORAGE_STATE } from './tests/utils/adminCredentials';
+import { installLocalhostResolution } from './tests/support/localhostResolution';
 import { MULTI_ENTITY_STORAGE_STATE, TERMS_PENDING_STORAGE_STATE } from './tests/utils/testCredentials';
 // The runner loads this configuration before it starts a worker, so the run tag this import writes to the environment is the one every worker inherits.
 import './tests/utils/runAddressTag';
@@ -1302,6 +1303,53 @@ const SCRATCH_DOWNSTREAM_FIXTURE_PROJECTS: Array<Project> = process.env.PLAYWRIG
     ]
   : [];
 
+/**
+ * FRONTEND-HOST-MODE GUARD.
+ *
+ * `PLAYWRIGHT_FRONTEND_HOST_MODE` makes the wrapper serve the frontend in host mode on `*.localhost`, where the suite project is served on its tenant host `e2e.localhost` and the Admin App only on the central host `admin.localhost`, which no other spec expects. So when it is set, the command line must name its projects, and none of them by a wildcard; otherwise the run stops here, before any spec, by name. In the runner only, as for the guards above.
+ */
+if (process.env.PLAYWRIGHT_FRONTEND_HOST_MODE && process.env.TEST_WORKER_INDEX === undefined) {
+  const projects = projectArguments(process.argv);
+  if (projects.length === 0 || projects.some((name) => name.includes('*'))) {
+    throw new Error(
+      'PLAYWRIGHT_FRONTEND_HOST_MODE is set, but the command line does not name its projects ' +
+        `(--project: [${projects.join(', ')}]). With it the frontend runs in host mode, which no other spec expects, ` +
+        'so it may run only as `--project scratch-central-bank-id` or `--project scratch-central-recovery`. Unset the variable for any other run.'
+    );
+  }
+}
+
+// In a host-mode run Node's fetch must reach `e2e.localhost` and `admin.localhost` as the browser does: the preflight in global setup and the setup projects call them. This file loads in the runner and in every worker, so each process installs it.
+if (process.env.PLAYWRIGHT_FRONTEND_HOST_MODE || process.env.E2E_FRONTEND_HOST_MODE) installLocalhostResolution();
+
+// scratch-central-bank-id, scratch-central-recovery — OPT-IN (PLAYWRIGHT_FRONTEND_HOST_MODE), and refused without `--project` by the guard above. Scratch projects outside the canonical suite until they join it at milestone close (see phase 274): they are listed in no inventory and in no expected-count file, and the default run never collects them. Each depends on `data-setup-base` alone, so a scoped run seeds only the base dataset, and starts with an empty stored session. The bank-ID spec seeds its own identity-provider settings in its hooks; the recovery spec also needs `PLAYWRIGHT_EDGE_HOST_MODE`. Each spec's first test fails by name when the frontend is not served in host mode.
+const SCRATCH_FRONTEND_HOST_MODE_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_FRONTEND_HOST_MODE
+  ? [
+      {
+        name: 'scratch-central-bank-id',
+        testDir: './tests/specs/_scratch',
+        testMatch: /central-bank-id\.scratch\.spec\.ts$/,
+        fullyParallel: false,
+        workers: 1,
+        use: {
+          ...devices['Desktop Chrome'],
+          storageState: { cookies: [], origins: [] },
+          ignoreHTTPSErrors: true
+        },
+        dependencies: ['data-setup-base']
+      },
+      {
+        name: 'scratch-central-recovery',
+        testDir: './tests/specs/_scratch',
+        testMatch: /central-recovery\.scratch\.spec\.ts$/,
+        fullyParallel: false,
+        workers: 1,
+        use: { ...devices['Desktop Chrome'], storageState: { cookies: [], origins: [] } },
+        dependencies: ['data-setup-base']
+      }
+    ]
+  : [];
+
 // Standalone analytics — OPT-IN (PLAYWRIGHT_ANALYTICS_STANDALONE), and refused without `--project` by the guard above.
 //
 // A short stand-alone form of the tail of the perm chain: the same dataset, the four spec files the `voter-prefs-tracking` project runs (the tracking spec, the analytics privacy journey, the Global Privacy Control spec and the Contestant terms-tracking spec) and the spec of `voter-research-hooks`, behind a setup that depends on nothing. The project `analytics-consent-free` runs the two consent-free specs behind the same setup. The research-hooks specs write the settings row the other files read, so each project runs one test at a time. A single-project run therefore seeds one dataset and runs its spec files instead of pulling the whole perm chain, which is what makes it usable for a run repeated until it is understood, and for a run with the dev server in another consent mode.
@@ -1468,6 +1516,7 @@ const WEBKIT_PROJECTS: Array<Project> = process.env.PLAYWRIGHT_WEBKIT
  *       · data-setup-perm-question-video-webkit, data-teardown-perm-question-video-webkit, perm-question-video-webkit (PLAYWRIGHT_WEBKIT) — WebKit evidence for the video player: the `perm-question-video` spec in Desktop Safari, on a dataset seeded without the perm chain. CI only, because WebKit cannot be installed in every development environment; the `e2e-video-webkit` job in .github/workflows/main.yaml runs it with `--project perm-question-video-webkit`, and it blocks. The config refuses them in a run that does not name exactly one project.
  *       · data-setup-analytics-standalone, data-teardown-analytics-standalone, analytics-default-standalone (PLAYWRIGHT_ANALYTICS_STANDALONE) — a short stand-alone form of the tail of the perm chain, for runs that must be repeated quickly and for runs in another consent mode; the config refuses them in a run that does not name its projects.
  *       · edge-host-mode (PLAYWRIGHT_EDGE_HOST_MODE) — the Edge Functions in host mode for two projects of the spec's own, checked in Mailpit and in the edge log; run alone with the functions in host mode, which the wrapper serves from the same variable: `FRONTEND_PORT=5173 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch --project edge-host-mode`. The config refuses it in a run that does not name its projects.
+ *       · scratch-central-bank-id, scratch-central-recovery (PLAYWRIGHT_FRONTEND_HOST_MODE) — scratch specs of the frontend in host mode, the suite project on `e2e.localhost` and the central host `admin.localhost`; run one alone with the frontend in host mode, which the wrapper serves from the same variable: `FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch --project scratch-central-bank-id` (the recovery one with `PLAYWRIGHT_EDGE_HOST_MODE=1` too). The config refuses them in a run that does not name its projects.
  *       · analytics-consent-free (PLAYWRIGHT_ANALYTICS_STANDALONE) — the consent-free spec, run alone with the dev server in consent-free mode, which the wrapper starts from the same environment: `PLAYWRIGHT_ANALYTICS_STANDALONE=1 ANALYTICS_PROVIDER=log ANALYTICS_CONSENT_MODE=free tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/<new run name> --project analytics-consent-free`. The wrapper resets the database first, as it does by default.
  *   - the identity-provider projects, in the default run: bank-auth (depending on `data-setup-base`) calls `identity-callback` directly; data-setup-identity-provider -> contestant-identity-provider (with data-teardown-identity-provider) walks the browser through the mock OIDC issuer, at the tail of the perm chain. `tests/scripts/e2e-run.sh` starts that issuer, serves `identity-callback` with the identity provider's test environment, gives the dev server the same environment and restores the shared stack afterwards; a server started without that environment fails these specs.
  *   - auth-service-contract: an API-only project in the default run, with no dependency and no stored session. It observes the running auth service refuse to create a user for an unauthenticated caller. It also observes the service's redirect check for a tenant subdomain.
@@ -1559,6 +1608,7 @@ export default defineConfig({
     LOCALE_SUBSET_PROJECT,
     ...ANALYTICS_STANDALONE_PROJECTS,
     ...EDGE_HOST_MODE_PROJECTS,
-    ...SCRATCH_DOWNSTREAM_FIXTURE_PROJECTS
+    ...SCRATCH_DOWNSTREAM_FIXTURE_PROJECTS,
+    ...SCRATCH_FRONTEND_HOST_MODE_PROJECTS
   ]
 });

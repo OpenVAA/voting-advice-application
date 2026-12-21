@@ -12,9 +12,11 @@ Each spec here joins the canonical suite at milestone close (Phase 274): it is r
 
 ## The specs
 
-| Spec                                 | Project                      | What it proves                                                                                                                                                                                                                                                |
-| ------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `downstream-fixture.scratch.spec.ts` | `scratch-downstream-fixture` | The downstream fixture (`tests/downstream-fixture/instance/`) served as the app's overlay: its Admin page, navigation entry, messages, project selection, named action and asset, and its reads of the caller's projects and of the pending tasks across them |
+| Spec                                 | Project                      | What it proves                                                                                                                                                                                                                                                                                         |
+| ------------------------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `downstream-fixture.scratch.spec.ts` | `scratch-downstream-fixture` | The downstream fixture (`tests/downstream-fixture/instance/`) served as the app's overlay: its Admin page, navigation entry, messages, project selection, named action and asset, and its reads of the caller's projects and of the pending tasks across them                                          |
+| `central-bank-id.scratch.spec.ts`    | `scratch-central-bank-id`    | The frontend served in host mode: the suite project on its tenant host `e2e.localhost`, the central host `admin.localhost` serving the Admin App and no voter page, bare `localhost` serving nothing, the flow cookie kept on the tenant host; and the bank-ID round trip through the central callback |
+| `central-recovery.scratch.spec.ts`   | `scratch-central-recovery`   | The Admin App's recovery asked from the central host, which names no project                                                                                                                                                                                                                           |
 
 Run it with the wrapper, which then starts the dev server with the fixture as its overlay and records `instance=fixture` in `env-posture.txt`:
 
@@ -22,4 +24,16 @@ Run it with the wrapper, which then starts the dev server with the fixture as it
 PLAYWRIGHT_DOWNSTREAM_FIXTURE=1 tests/scripts/e2e-run.sh \
   --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch \
   --project scratch-downstream-fixture
+```
+
+Run the two host-mode specs with the wrapper, which then serves the frontend in host mode on `*.localhost:5173`, maps `e2e.localhost` to the suite project for the run and records `frontend_mode=host` in `env-posture.txt`. Port 5173 must be free:
+
+```bash
+FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 tests/scripts/e2e-run.sh \
+  --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch \
+  --project scratch-central-bank-id
+
+FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1 PLAYWRIGHT_EDGE_HOST_MODE=1 tests/scripts/e2e-run.sh \
+  --run-dir tests/e2e-runs/<new run name> --no-db-reset --no-watch \
+  --project scratch-central-recovery
 ```
