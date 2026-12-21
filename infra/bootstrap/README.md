@@ -1609,6 +1609,22 @@ updates that entry's deploy role policies in place, and `check-bootstrap-plan.sh
 does in the other roots, and what the first apply observes, are in
 [`../README.md` § Tenant zone](../README.md#tenant-zone).
 
+## A deployment's smoke hosts
+
+An entry may also hold `smoke_hosts`, a list of bare lower-case host names, empty when left out. The
+deploy pipeline passes them, joined by commas, to the deployed smoke run as `SMOKE_HOSTS`, and its
+re-read of `/api/health`, which runs after the smoke run's place whether or not the entry sets
+`smoke`, reads each of them after the domain, printing
+`served_build_after_smoke_host=<host> <build>` for each. Each host must be the host of the
+deployment's `public_origin` or a one-label subdomain of its `tenant_zone`; an entry without a
+`tenant_zone` can list only its `public_origin` host. This root's validation and
+`resolve-deployment.sh` check only the form of each name; the smoke run's gate checks the rule and
+refuses any other host by name
+([`../../tests/README.md` § More than one host](../../tests/README.md#more-than-one-host)).
+
+No resource of this root reads the field, so adding or changing it needs a pull request and no apply:
+a plan afterwards shows no change. No tracked entry sets it.
+
 ## Observations
 
 ← guide: [Deployment § The account-level root](https://openvaa.org/developers-guide/deployment#the-account-level-root)

@@ -15,9 +15,9 @@ candidate session.
 
 ```
 /contestant/register  →  POST /api/oidc/authorize   (entity type checked; server signs a JAR with your signing key)
-   →  redirect to https://{IDURA_DOMAIN}/oauth2/authorize   (state, nonce + entity type stored in httpOnly cookies)
+   →  redirect to https://{IDURA_DOMAIN}/oauth2/authorize   (signed state, nonce + entity type stored in httpOnly cookies)
    →  (user authenticates)  →  GET /api/oidc/callback?code=…&state=…
-        (server checks state, exchanges the code at https://{IDURA_DOMAIN}/oauth2/token using
+        (server checks the state against its cookie, then its signature, origin and project, exchanges the code at https://{IDURA_DOMAIN}/oauth2/token using
          private_key_jwt, decrypts and verifies the id_token, checks the entity type again)
    →  identity-callback Edge Function, with the server's secret in x-identity-callback-secret
         (verifies the id_token again, finds or creates the account and the candidate or party,
@@ -168,9 +168,16 @@ JWKS.
 
 - **Redirect URI** (exact match): `http://localhost:5173/api/oidc/callback`
   (`apps/frontend/src/lib/routes/route.ts` maps
-  `ContestantAppIdentityProviderCallback` here). The authorize endpoint builds
-  the redirect URI from the origin it is reached on and that path; nothing the
-  browser sends changes it. ⚠️ Use one host consistently — `localhost` vs
+  `ContestantAppIdentityProviderCallback` here). In single mode, the local
+  default, the authorize endpoint builds the redirect URI from the origin it is
+  reached on and that path; nothing the browser sends changes it.
+- **Host mode** (`PROJECT_RESOLUTION=host`): every tenant host names the one
+  central callback instead, `<scheme>://<central host><:port>/api/oidc/central-callback`
+  (`ContestantAppIdentityProviderCentralCallback`), the central host being the
+  first `DEPLOYMENT_HOSTS` entry: locally `http://admin.localhost:5173/api/oidc/central-callback`,
+  on a hosted deployment `https://<central_host_label>.<tenant_zone>/api/oidc/central-callback`.
+  Register it, exact match, beside the single-mode URI for as long as both are used. A new
+  tenant then needs no change here. See the guide's Deployment § Bank-ID sign-in in host mode. ⚠️ Use one host consistently — `localhost` vs
   `127.0.0.1` must match what you browse with (state cookie + redirect-URI check).
 - Ensure the application URN matches `PUBLIC_IDENTITY_PROVIDER_CLIENT_ID`.
 
@@ -246,7 +253,7 @@ cookie `mock_oidc_ui_locales` on its own origin to the request object's `ui_loca
   | `cancelled`             | `cancelled` | The user cancelled at the provider (the provider answered `access_denied`).                                                                                                                                                                    |
   | `provider_error`        | `retry`     | The provider answered any other error value.                                                                                                                                                                                                   |
   | `missing_code`          | `retry`     | The callback arrived with neither a code nor an error.                                                                                                                                                                                         |
-  | `invalid_state`         | `retry`     | The state cookie was missing or did not match: don't switch host mid-flow; the flow cookies live 10 minutes.                                                                                                                                   |
+  | `invalid_state`         | `retry`     | The state cookie was missing or did not match, or the signed state is expired or names another origin or project: don't switch host mid-flow; the flow cookies and the state live 10 minutes.                                                  |
   | `token_exchange_failed` | `retry`     | The code could not be exchanged: the `private_key_jwt` assertion was rejected (wrong `IDURA_SIGNING_JWKS` / `IDURA_SIGNING_KEY_KID`, the **signing** public key not registered in Idura, or `IDURA_DOMAIN` off), or the token endpoint failed. |
   | `registration_failed`   | `retry`     | `identity-callback` was unavailable or gave no usable answer.                                                                                                                                                                                  |
   | `invalid_token`         | `noRetry`   | The id_token was rejected: issuer, audience or JWKS mismatch (`IDENTITY_PROVIDER_ISSUER`, `client_id`, `IDENTITY_PROVIDER_JWKS_URI`), or decryption failed.                                                                                    |
@@ -369,7 +376,10 @@ Node `https` server serving exactly three routes:
 
 - `GET  /oauth2/authorize` — decodes the signed JAR `request` param (decode, NOT verify) and
   302-redirects to the request's `redirect_uri` with a code and the same `state` (so the
-  callback's `returnedState === oidc_state cookie` check passes). A test chooses the identity
+  callback's `returnedState === oidc_state cookie` check passes, and the state, which the
+  server signed with a key derived from `IDENTITY_CALLBACK_SERVER_SECRET`, still verifies).
+  With `MOCK_OIDC_REDIRECT_URIS` set, as the host-mode run sets it, it refuses a
+  `redirect_uri` that is not listed, and the token endpoint one that differs from the code's. A test chooses the identity
   and the outcome — a cancel, a provider error, a refused exchange — with a cookie of its own
   browser context; see the module's docblock.
 - `POST /oauth2/token` — returns `{ id_token }` built by the shared `buildTestIdToken`
