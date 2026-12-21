@@ -29,8 +29,9 @@ created: 2026-12-21
 
 - **After every task commit:** the task's vitest files, red first, then green
 - **After every plan:** the workspace's vitest and, for frontend plans, `yarn workspace @openvaa/frontend check`; `layout.tracking.test.ts` in every plan that touches voter routes or the voter context (03, 06, 07)
-- **Phase gate:** plan 10's build, lint, format, check, asserts and `test:unit`; plan 08's canonical red → green on `perm-missing-nominations`; plan 11's throwaway red → green on `voter-alliance` and the eight targeted runs at the 226-close counts (chain +1)
+- **Phase gate:** plan 10's build, lint, format, check, asserts and `test:unit`; plan 08's canonical red → green on `perm-missing-nominations`; plan 11's throwaway red → green on `voter-alliance` and nine targeted runs at their baselines (chain +1); every red and green run is judged from `results.json` by `scripts/e2e_check.py` (exact failing titles for a red run, per-project passed counts against the baseline runs for a green run)
 - **Max feedback latency:** 60 s per task (E2E only at plan 08 and plan 11)
+- **Execution:** waves run sequentially in one working tree, as in phases 223-226. From plan 06 to plan 08 the canonical `perm-missing-nominations` spec is known red (no E2E runs in that window); plan 08 runs right after plan 07 and closes it
 
 ---
 
@@ -39,7 +40,7 @@ created: 2026-12-21
 | Requirement | Behaviour | Test type | Automated command | Plan | File exists |
 |-------------|-----------|-----------|-------------------|------|-------------|
 | PORT-01 | Stored `distanceMetric` accepted; `'directional'`/`'Euclidean'`/`1` parse as absent, siblings survive; default `'manhattan'` | unit | `yarn workspace @openvaa/app-shared vitest run src/data/schemas/storedSettings.schema.test.ts` | 01 | ✅ extend |
-| PORT-01 | `toDistanceMetric` mapping; Manhattan 50/50 vs Euclidean 29/50; a metric switch recomputes the same cell | unit | `yarn workspace @openvaa/frontend vitest run src/lib/utils/matching/distanceMetric.test.ts src/lib/contexts/voter/` | 03 | ✅ extend / ❌ W-new |
+| PORT-01 | `toDistanceMetric` mapping; Manhattan 50/50 vs Euclidean 29/50; a metric switch recomputes the same cell, an equal metric does not | unit | `yarn workspace @openvaa/frontend vitest run src/lib/utils/matching/distanceMetric.test.ts src/lib/contexts/voter/` | 03 | ✅ extend / ❌ W-new |
 | PORT-01 | Different card percentage under Euclidean; `'directional'` gives Manhattan | throwaway E2E | `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/227-throwaway --no-db-reset --no-watch --project voter-alliance` (widened) | 11 | ❌ throwaway |
 | PORT-02 | `isFewNominations`, `fewNominationTypes`, `fewNominationsWarningOn`; stored member accept/reject; default off; merge keeps `showIn` | unit | `yarn workspace @openvaa/app-shared vitest run src/settings/fewNominationsWarning.test.ts src/data/schemas/storedSettings.schema.test.ts` | 01 | ❌ W-new / ✅ extend |
 | PORT-02 | `getNominationCounts` aggregation, `confirmed` filter, paging | unit | `yarn workspace @openvaa/frontend vitest run src/lib/api/adapters/supabase/dataProvider/supabaseDataProvider.test.ts` | 02 | ✅ extend |
@@ -49,18 +50,18 @@ created: 2026-12-21
 | PORT-03 | Offer rule (held vs empty, whole election vs constituency, all-empty and failed-read fallbacks) | unit | `yarn workspace @openvaa/frontend vitest run src/lib/routes/electionsOnOffer.test.ts` | 06 | ❌ W-new |
 | PORT-03 | Load: one offered → 307 past the picker; three with one empty → disabled id returned; read failure degrades | unit | `yarn workspace @openvaa/frontend vitest run "src/routes/(voters)/elections/"` | 06 | ❌ W-new |
 | PORT-03 | Disabled option, note outside the label, selectable-count rules, byte-identical default, axe | component | `yarn workspace @openvaa/frontend vitest run src/lib/components/electionSelector/` | 06 | ❌ W-new |
-| PORT-03 | `nominationCounts`, `electionsWithNominations`, `currentResultsElection` rule 2; results tabs leave out empty elections | unit + component | `yarn workspace @openvaa/frontend vitest run src/lib/contexts/voter/ "src/routes/(voters)/(located)/results/"` | 03, 07 | ❌ W-new / ✅ extend |
+| PORT-03 | `nominationCounts`, `electionsWithNominations`, `currentResultsElection` rule 2; results tabs leave out empty elections; accordion gate (`dataRoot.elections.length > 1 && electionsWithNominations.length > 1`) | unit + component | `yarn workspace @openvaa/frontend vitest run src/lib/contexts/voter/ "src/routes/(voters)/(located)/results/"` | 03, 07 | ❌ W-new / ✅ extend |
 | PORT-03 | `(located)` load still reads no URL tracked | unit (guard) | `yarn workspace @openvaa/frontend vitest run "src/routes/(voters)/(located)/layout.tracking.test.ts"` | 03, 06, 07, 10 | ✅ must stay green |
 | PORT-03 | Canonical: empty election disabled with note, axe, no modal after Continue; deep link keeps the 'some' modal and shows no tabs — red against the old picker and results files, then green | canonical E2E | `tests/scripts/e2e-run.sh --run-dir tests/e2e-runs/227-pmn --no-db-reset --no-watch --project perm-missing-nominations` | 08 | ✅ rewritten |
 | PORT-03 | Auto-skip when one election has nominations | throwaway E2E | same run, widened | 08 | ❌ throwaway |
-| PORT-04 | Tag × setting matrix, axe | component | `yarn workspace @openvaa/frontend vitest run src/lib/dynamic-components/questionHeading/` | 04 | ❌ W-new |
+| PORT-04 | Tag × setting matrix (tags-off markup equals today's apart from the number span's test id), axe | component | `yarn workspace @openvaa/frontend vitest run src/lib/dynamic-components/questionHeading/` | 04 | ❌ W-new |
 | PORT-04 | Number beside the tag in a browser | throwaway E2E | `--project voter-alliance` (widened) | 11 | ❌ throwaway |
 | PORT-05 | Basic info with/without question and arguments, byte-identical default, axe | component | `yarn workspace @openvaa/frontend vitest run src/lib/components/questions/` | 04 | ❌ W-new |
 | PORT-05 | Arguments inside Read more in a browser | throwaway E2E | `--project voter-alliance` (widened) | 11 | ❌ throwaway |
 | PORT-06 | `localizeRangeLabels` per locale, blanks and non-strings dropped; provider applies it to ranking rows | unit | `yarn workspace @openvaa/frontend vitest run src/lib/api/adapters/supabase/utils/localizeRangeLabels.test.ts` | 02 | ❌ W-new |
 | PORT-06 | Labels in Input/Display/Compare, order, describedby, locked mode once, absent → identical markup, literal text, axe; threaded from `OpinionQuestionInput` | component | `yarn workspace @openvaa/frontend vitest run src/lib/components/ranking/ src/lib/components/questions/OpinionQuestionInput.svelte.test.ts` | 05 | ✅ extend |
 | PORT-06 | Labels in answer mode and the drawer comparison in a browser | throwaway E2E | `--project voter-alliance` (widened) | 11 | ❌ throwaway |
-| all | No regression in the projects the phase serves | targeted E2E | `--project` `a11y-smoke`, `voter-results-redraw`, `cold-entry-dataroot`, `voter-journey-mobile`, `voter-nominations`, `performance`, `analytics-default-standalone`, `perm-org-matching` | 11 | ✅ existing |
+| all | No regression in the projects the phase serves | targeted E2E | `--project` `a11y-smoke`, `voter-results-redraw`, `cold-entry-dataroot`, `voter-journey-mobile`, `voter-nominations`, `performance`, `analytics-default-standalone`, `analytics-consent-free`, `perm-contestant-nominations` (chain), each checked with `scripts/e2e_check.py green` | 11 | ✅ existing |
 
 *Status: ⬜ pending · ✅ green · ❌ red*
 

@@ -459,13 +459,15 @@ Plans:
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 227-08-PLAN.md — canonical `perm-missing-nominations` rewrite (red against the old picker, then green) and the auto-skip throwaway, parked
-- [ ] 227-09-PLAN.md — publishers' and developers' settings docs, matching and feature pages, regenerated component pages, skills
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 227-10-PLAN.md — comment hygiene, invariants, review checklist and all local gates
+- [ ] 227-09-PLAN.md — publishers' and developers' settings docs, matching and feature pages, regenerated component pages, skills
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 227-11-PLAN.md — base-dataset throwaway (red, green, parked); targeted runs of eight projects against the 226-close counts; verification inputs; push
+- [ ] 227-10-PLAN.md — comment hygiene, invariants, review checklist and all local gates
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 227-11-PLAN.md — base-dataset throwaway (red, green, parked); targeted runs of nine projects, including the `perm-contestant-nominations` chain and `analytics-consent-free`, checked against their baselines; verification inputs; push
 
 ### Phase 228: Analytics and Research Hooks
 **Goal**: Research deployments can measure how voters use weights and live results, run test conditions and link surveys to sessions, with every new event privacy-reviewed
