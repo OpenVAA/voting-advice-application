@@ -64,18 +64,28 @@ function inputs(
     trackEvents?: boolean;
     consent?: ConsentStatus;
     projection?: { current: AnalyticsProjection };
+    testCondition?: () => string | undefined;
+    trackingId?: () => string | undefined;
   } = {}
 ) {
   return {
     appSettings: appSettingsHandle(overrides.trackEvents ?? true),
     userPreferences: userPrefsHandle(overrides.consent),
     projection: overrides.projection ?? activeProjection(),
-    locale: () => 'en'
+    locale: () => 'en',
+    testCondition: overrides.testCondition,
+    trackingId: overrides.trackingId
   };
 }
 
 type SentEvent = { name: string; ago: number; visitId?: string; attributes: Record<string, unknown> };
-type SentBody = { routeId: string; locale: string; events: Array<SentEvent> };
+type SentBody = {
+  routeId: string;
+  locale: string;
+  testCondition?: string;
+  trackingId?: string;
+  events: Array<SentEvent>;
+};
 
 /** The parsed bodies handed to the transport. */
 function bodies(): Array<SentBody> {
@@ -215,6 +225,82 @@ describe('trackingService (pure-rune producer)', () => {
       expect(sentBodies).toHaveLength(0);
     });
     cleanup();
+  });
+
+  describe('the research fields', () => {
+    const research = { testCondition: () => 'B', trackingId: () => 'r_1' };
+
+    /** Track one event on a fresh view and flush, under the given inputs. */
+    async function flushOnce(overrides: Parameters<typeof inputs>[0]) {
+      const { trackingService } = await importTracking(true);
+      const cleanup = $effect.root(() => {
+        const svc = trackingService(inputs({ ...research, ...overrides }));
+        svc.startPageview(HOME, {});
+        svc.track('menu_open');
+        svc.submitAllEvents();
+      });
+      cleanup();
+    }
+
+    it('go on the batch in gated mode with consent', async () => {
+      await flushOnce({ consent: 'granted' });
+      const [body] = bodies();
+      expect(body.testCondition).toBe('B');
+      expect(body.trackingId).toBe('r_1');
+    });
+
+    it('stay off the pageview-only batch in gated mode without consent', async () => {
+      await flushOnce({});
+      expect(namesPerBody()).toEqual([['pageview']]);
+      const [body] = bodies();
+      expect(Object.hasOwn(body, 'testCondition')).toBe(false);
+      expect(Object.hasOwn(body, 'trackingId')).toBe(false);
+    });
+
+    it('stay off when trackEvents is off', async () => {
+      await flushOnce({ consent: 'granted', trackEvents: false });
+      expect(namesPerBody()).toEqual([['pageview']]);
+      const [body] = bodies();
+      expect(Object.hasOwn(body, 'testCondition')).toBe(false);
+      expect(Object.hasOwn(body, 'trackingId')).toBe(false);
+    });
+
+    it('go on the batch in consent-free mode', async () => {
+      await flushOnce({ projection: activeProjection('free') });
+      const [body] = bodies();
+      expect(body.testCondition).toBe('B');
+      expect(body.trackingId).toBe('r_1');
+    });
+
+    it('go on the batch in visit-id mode none, which carries no visit id', async () => {
+      await flushOnce({ consent: 'granted', projection: activeProjection('gated', 'none') });
+      const [body] = bodies();
+      expect(body.testCondition).toBe('B');
+      expect(body.trackingId).toBe('r_1');
+      for (const event of body.events) expect(event.visitId).toBeUndefined();
+    });
+
+    it('are not sent under Global Privacy Control', async () => {
+      Object.defineProperty(navigator, 'globalPrivacyControl', { value: true, configurable: true });
+      await flushOnce({ consent: 'granted', projection: activeProjection('free') });
+      expect(sentBodies).toHaveLength(0);
+    });
+
+    it('are read at the flush', async () => {
+      const { trackingService } = await importTracking(true);
+      let trackingId: string | undefined = undefined;
+      const cleanup = $effect.root(() => {
+        const svc = trackingService(inputs({ consent: 'granted', trackingId: () => trackingId }));
+        svc.startPageview(HOME, {});
+        svc.track('menu_open');
+        trackingId = 'later';
+        svc.submitAllEvents();
+      });
+      cleanup();
+      const [body] = bodies();
+      expect(body.trackingId).toBe('later');
+      expect(Object.hasOwn(body, 'testCondition')).toBe(false);
+    });
   });
 
   it('puts the pageview of a view in the first flush only', async () => {

@@ -5,7 +5,7 @@
  *
  * ## Capture seam
  *
- * Every batch is one `POST` to `RELAY_PATH` on the app's origin with a JSON body `{ routeId, locale, events }`. The fixture listens on the BROWSER CONTEXT's `request` event, not on a page's, so that a batch a page sends at a client navigation is seen whichever page object it belongs to. The body is read from the request itself, so the capture does not depend on a response arriving.
+ * Every batch is one `POST` to `RELAY_PATH` on the app's origin with a JSON body `{ routeId, locale, testCondition?, trackingId?, events }`; the two research fields are present only when the batch holds an event other than the pageview and the tab holds them. The fixture listens on the BROWSER CONTEXT's `request` event, not on a page's, so that a batch a page sends at a client navigation is seen whichever page object it belongs to. The body is read from the request itself, so the capture does not depend on a response arriving.
  *
  * ## What it does not see
  *
@@ -98,6 +98,10 @@ export async function flushUntil(page: Page, arrived: () => boolean, message: st
 export interface RelayBatch {
   routeId: string;
   locale: string;
+  /** The test condition of the visitor's tab, when it is in one and the batch holds an event other than the pageview. */
+  testCondition?: string;
+  /** The research tracking id the visitor's tab holds, when it holds one and the batch holds an event other than the pageview. */
+  trackingId?: string;
   events: Array<RelayEvent>;
 }
 
