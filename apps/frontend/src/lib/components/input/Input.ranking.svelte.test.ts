@@ -139,6 +139,19 @@ describe('Input of the ranking kind', () => {
     expect(target.querySelector('[data-testid="input-error"]')).toBeNull();
   });
 
+  it.each([
+    { onShadedBg: true, shown: 'bg-base-100', other: 'bg-base-200' },
+    { onShadedBg: false, shown: 'bg-base-200', other: 'bg-base-100' }
+  ])('draws every card in $shown when onShadedBg is $onShadedBg', ({ onShadedBg, shown, other }) => {
+    mountRanking({ value: ['a'], onShadedBg });
+    const cards = [...target.querySelectorAll('[data-ranked-item], [data-pool-item]')];
+    expect(cards).toHaveLength(3);
+    for (const card of cards) {
+      expect(card.classList.contains(shown)).toBe(true);
+      expect(card.classList.contains(other)).toBe(false);
+    }
+  });
+
   it('focuses the first pool row on focus()', () => {
     const input = mountRanking({ value: ['a'] });
     input.focus();

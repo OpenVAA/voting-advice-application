@@ -74,6 +74,18 @@ describe('the image kind’s action', () => {
   });
 });
 
+describe('the upload button’s text', () => {
+  it.each([
+    { what: 'to add an image', disabled: false, text: 'components.input.addImage' },
+    { what: 'of a disabled input with no image', disabled: true, text: 'components.input.noImage' }
+  ])('stays on one line, $what', ({ disabled, text }) => {
+    render({ type: 'image', label: 'Image for the dark scheme', value: null, disabled });
+
+    const line = target.querySelector(`${UPLOAD} .whitespace-nowrap`);
+    expect(line?.textContent?.trim()).toBe(text);
+  });
+});
+
 describe('the upload button’s test id', () => {
   it.each([
     { what: 'with an image', value: IMAGE },

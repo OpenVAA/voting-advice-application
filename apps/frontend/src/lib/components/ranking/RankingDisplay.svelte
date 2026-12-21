@@ -21,12 +21,11 @@
 <script lang="ts">
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { cn, concatClass } from '#lib/utils/components.ts';
-  import { shownRangeLabels } from './rangeLabels';
-  import { RANGE_LABEL_CLASS, RANK_CARD_CLASS, RANK_LIST_CLASS, RANK_ROW_CLASS } from './rankingClasses';
+  import { RANK_LIST_CLASS, RANK_ROW_CLASS, rankCardClass } from './rankingClasses';
   import RankNumber from './RankNumber.svelte';
   import type { RankingDisplayProps } from './RankingDisplay.type';
 
-  let { options, ranked, rangeLabels, ...restProps }: RankingDisplayProps = $props();
+  let { options, ranked, onShadedBg = false, ...restProps }: RankingDisplayProps = $props();
 
   const { t } = getComponentContext();
 
@@ -44,7 +43,7 @@
     {#each ranked as choice, index (choice.id)}
       <li class={RANK_ROW_CLASS}>
         <RankNumber rank={index + 1} max={options.length} />
-        <div class={cn(RANK_CARD_CLASS, 'wrap-anywhere')}>
+        <div class={cn(rankCardClass(onShadedBg), 'wrap-anywhere')}>
           <span class="sr-only">{index + 1}</span>
           <span data-testid="ranking-display-label">{choice.label}</span>
         </div>

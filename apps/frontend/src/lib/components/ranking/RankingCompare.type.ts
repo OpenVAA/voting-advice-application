@@ -24,7 +24,7 @@ export type RankingCompareProps = SvelteHTMLElements['table'] & {
    */
   caption: string;
   /**
-   * The labels of the two ends of the ranking, e.g. `{ top: 'Most important', bottom: 'Least important' }`, already localized. Each is shown as plain text, only when given and not blank. @default undefined
+   * Whether the ranking is shown on a shaded (`base-300`) background, where its cards are drawn in `base-100`. @default false
    */
-  rangeLabels?: RankingRangeLabels;
+  onShadedBg?: boolean;
 };

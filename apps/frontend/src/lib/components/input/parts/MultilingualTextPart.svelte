@@ -143,15 +143,12 @@ See `MultilingualTextPart.type.ts`.
       </div>
     {:else if type === 'text-multilingual'}
       <div class="{inputContainerClass} join-item">
-        <!-- The language label inside the field -->
+        <!-- The language label inside the field. While it is not shown it takes no space but still names the field. -->
         <!-- svelte-warning: accepted — the label names its field through the field's aria-labelledby rather than through `for`. -->
         <!-- svelte-ignore a11y_label_has_associated_control -->
-        <label
-          id="{id}-label-{locale}"
-          lang={locale}
-          class="{inputLabelClass} transition-opacity"
-          class:opacity-0={!showLanguageLabels}>{t(assertTranslationKey(`lang.${locale}`))}</label>
-        <div class={inputAndIconContainerClass}>
+        <label id="{id}-label-{locale}" lang={locale} class={inputLabelClass} class:sr-only={!showLanguageLabels}
+          >{t(assertTranslationKey(`lang.${locale}`))}</label>
+        <div class={inputAndIconContainerClass} class:ps-md={!showLanguageLabels}>
           <!-- The actual text input -->
           <input
             type="text"

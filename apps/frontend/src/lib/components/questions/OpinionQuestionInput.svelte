@@ -3,7 +3,7 @@
 
 NB. The layout differs from the `QuestionInput` component, which is used for info questions.
 
-A preference-order question renders `RankingInput` with its choices and effective bounds. In answer mode the input keeps its in-progress ranking per question, so a parent that clears an incomplete answer does not take the picks with it. In display mode both rankings are shown side by side with `RankingCompare` when `answer` and `otherAnswer` both hold one, and otherwise the one there is with `RankingDisplay`. When `otherLabel` is given, that one ranking is headed by whose it is: `questions.answers.yourAnswer` for `answer`, `otherLabel` for `otherAnswer`.
+A preference-order question renders `RankingInput` with its choices and effective bounds, centred, and passes it `onShadedBg`. In answer mode the input keeps its in-progress ranking per question, so a parent that clears an incomplete answer does not take the picks with it. In display mode both rankings are shown side by side with `RankingCompare` when `answer` and `otherAnswer` both hold one, and otherwise the one there is with `RankingDisplay`. When `otherLabel` is given, that one ranking is headed by whose it is: `questions.answers.yourAnswer` for `answer`, `otherLabel` for `otherAnswer`.
 
 ### Properties
 
@@ -49,6 +49,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
   import { untrack } from 'svelte';
   import { RankingCompare, RankingDisplay, RankingInput } from '#lib/components/ranking/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { cn } from '#lib/utils/components.ts';
   import NumberScaleInput from './NumberScaleInput.svelte';
   import QuestionChoices from './QuestionChoices.svelte';
   import ErrorMessage from '../errorMessage/ErrorMessage.svelte';
@@ -202,7 +203,8 @@ A preference-order question renders `RankingInput` with its choices and effectiv
           {warnUnmetConstraint}
           rangeLabels={getCustomData(question).rangeLabels}
           disabled={restProps.disabled}
-          class={restProps.class}
+          onShadedBg={restProps.onShadedBg}
+          class={cn('mx-auto', restProps.class)}
           describedBy={restProps['aria-describedby'] ?? undefined}
           data-testid={restProps['data-testid']}
           onChange={(ids) => {
@@ -222,7 +224,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
           otherRanked={question.getChoices(otherRanking)}
           otherLabel={otherLabel ?? ''}
           caption={question.text}
-          rangeLabels={getCustomData(question).rangeLabels}
+          onShadedBg={restProps.onShadedBg}
           class={restProps.class} />
       {:else if Array.isArray(shown)}
         <!-- Headed by whose it is when `otherLabel` says the other side could be shown too -->
@@ -234,7 +236,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
         <RankingDisplay
           options={question.choices}
           ranked={question.getChoices(shown)}
-          rangeLabels={getCustomData(question).rangeLabels}
+          onShadedBg={restProps.onShadedBg}
           class={restProps.class}
           data-testid={restProps['data-testid']} />
       {/if}

@@ -93,8 +93,8 @@
           onExpand={() => onSectionExpand?.(title)}>
           <dl>
             {#each terms as term, index (index)}
-              <dt>{term.title || term.triggers[0]}</dt>
-              <dd>{@html sanitizeHtml(term.content)}</dd>
+              <dt class="font-bold">{term.title || term.triggers[0]}</dt>
+              <dd class="ps-lg">{@html sanitizeHtml(term.content)}</dd>
             {/each}
           </dl>
         </Expander>

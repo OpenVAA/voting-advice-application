@@ -365,7 +365,7 @@ The component follows the [WGAI Combobox pattern](https://www.w3.org/WAI/ARIA/ap
         <ul
           id="menu-{id}"
           role="listbox"
-          class="menu mb-xl absolute top-6 left-0 z-10 w-full max-w-md place-self-center rounded-lg border-none {onShadedBg
+          class="menu mb-xl absolute top-6 left-0 z-10 w-full rounded-lg border-none {onShadedBg
             ? 'bg-base-100'
             : 'bg-base-300'}">
           {#each filteredOptions as option, optionIndex}

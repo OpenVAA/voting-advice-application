@@ -42,8 +42,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { cn, concatClass, idRefs } from '#lib/utils/components.ts';
   import { MultiSelection } from '#lib/utils/multiSelection.svelte.ts';
-  import { shownRangeLabels } from './rangeLabels';
-  import { RANGE_LABEL_CLASS, RANK_CARD_CLASS, RANK_LIST_CLASS, RANK_ROW_CLASS } from './rankingClasses';
+  import { RANK_LIST_CLASS, RANK_ROW_CLASS, rankCardClass } from './rankingClasses';
   import RankingDisplay from './RankingDisplay.svelte';
   import RankNumber from './RankNumber.svelte';
   import { createPointerSortable } from './sortable.svelte';
@@ -63,7 +62,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
     describedBy,
     'aria-describedby': ariaDescribedBy,
     warnUnmetConstraint = false,
-    rangeLabels,
+    onShadedBg = false,
     ...restProps
   }: RankingInputProps = $props();
 
@@ -268,7 +267,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
   aria-describedby={groupDescription}
   {...concatClass(restProps, 'max-w-md')}>
   {#if locked}
-    <RankingDisplay {options} ranked={selection.selected} {rangeLabels} />
+    <RankingDisplay {options} ranked={selection.selected} {onShadedBg} />
   {:else}
     {#if range.top}
       <p id={rangeTopId} class={cn(RANGE_LABEL_CLASS, 'mb-sm')} data-testid="ranking-range-top">
@@ -284,7 +283,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
             <li class={RANK_ROW_CLASS}>
               <RankNumber rank={index + 1} max={rankCount} />
               <div
-                class={cn(RANK_CARD_CLASS, 'gap-x-sm relative flex min-h-32 grow items-center')}
+                class={cn(rankCardClass(onShadedBg), 'gap-sm relative flex min-h-32 grow items-center')}
                 class:opacity-40={sortable.draggingId === choice.id}
                 data-ranked-item
                 data-drag-source
@@ -379,7 +378,7 @@ See `RankingInput.type.ts`. Any valid attributes of a `<div>` element are passed
               <button
                 type="button"
                 class={cn(
-                  RANK_CARD_CLASS,
+                  rankCardClass(onShadedBg),
                   'gap-sm focus-visible:outline-primary flex min-h-32 grow cursor-pointer items-center text-start focus-visible:outline-2 focus-visible:outline-offset-2'
                 )}
                 aria-label={poolRowName(choice)}

@@ -1,7 +1,7 @@
 <!--
 @component A horizontal rule with a short text in its middle, such as "or" between two ways of doing the same thing.
 
-The text takes the `.divider` style. The lines are decorative; the text is read as ordinary text.
+The text takes the `.divider` style. The lines are decorative; the text is read as ordinary text. It has a small margin above and below, which a caller's `class` can override.
 
 ### Properties
 
@@ -22,4 +22,4 @@ The text takes the `.divider` style. The lines are decorative; the text is read 
   let { text, ...restProps }: TextDividerProps = $props();
 </script>
 
-<div data-testid="text-divider" {...concatClass(restProps, 'divider my-0 w-full')}>{text}</div>
+<div data-testid="text-divider" {...concatClass(restProps, 'divider my-sm w-full')}>{text}</div>

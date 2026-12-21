@@ -36,13 +36,20 @@
 <script lang="ts">
   import { getComponentContext } from '#lib/contexts/component/index.ts';
   import { cn, concatClass } from '#lib/utils/components.ts';
-  import { shownRangeLabels } from './rangeLabels';
-  import { RANGE_LABEL_CLASS, RANK_CARD_CLASS } from './rankingClasses';
+  import { rankCardClass } from './rankingClasses';
   import RankNumber from './RankNumber.svelte';
   import type { AnyChoice } from '@openvaa/data';
   import type { RankingCompareProps } from './RankingCompare.type';
 
-  let { options, ranked, otherRanked, otherLabel, caption, rangeLabels, ...restProps }: RankingCompareProps = $props();
+  let {
+    options,
+    ranked,
+    otherRanked,
+    otherLabel,
+    caption,
+    onShadedBg = false,
+    ...restProps
+  }: RankingCompareProps = $props();
 
   const { t } = getComponentContext();
 
@@ -81,7 +88,7 @@
 
 {#snippet card(choice: AnyChoice | undefined, hiddenPrefix?: string)}
   {#if choice}
-    <div class={cn(RANK_CARD_CLASS, 'break-words')} data-testid="ranking-compare-item">
+    <div class={cn(rankCardClass(onShadedBg), 'break-words')} data-testid="ranking-compare-item">
       {#if hiddenPrefix}<span class="sr-only">{hiddenPrefix}</span>{/if}<span data-testid="ranking-compare-label"
         >{choice.label}</span>
     </div>

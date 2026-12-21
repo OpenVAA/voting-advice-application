@@ -172,3 +172,20 @@ describe('RankingDisplay', () => {
     });
   });
 });
+
+describe('RankingDisplay on a shaded background', () => {
+  /** The card of each ranked item: the element holding its label. */
+  function cards(target: HTMLElement): Array<HTMLElement> {
+    return items(target).map(
+      (li) => li.querySelector<HTMLElement>('[data-testid="ranking-display-label"]')!.parentElement!
+    );
+  }
+
+  it('draws the cards in base-200 by default and in base-100 on a shaded background', () => {
+    expect(cards(render(['a'])).every((card) => card.classList.contains('bg-base-200'))).toBe(true);
+    cleanup?.();
+    expect(cards(render(['a'], { onShadedBg: true })).every((card) => card.classList.contains('bg-base-100'))).toBe(
+      true
+    );
+  });
+});

@@ -17,6 +17,7 @@ See `ImagePart.type.ts`.
   import { Icon } from '#lib/components/icon/index.ts';
   import { Loading } from '#lib/components/loading/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
+  import { cn } from '#lib/utils/components.ts';
   import { iconBadgeClass, inputAndIconContainerClass, inputContainerClass, inputLabelClass } from '../shared';
   import type { ImagePartProps } from './ImagePart.type';
 
@@ -66,11 +67,12 @@ See `ImagePart.type.ts`.
   }
 </script>
 
-<div class="{inputContainerClass} vaa-group-join-item">
+<!-- The button's text stays on one line and the label wraps beside it. Where the label at its minimum width does not fit beside the button, the button goes to a line below the label. -->
+<div class="{inputContainerClass} vaa-group-join-item flex-wrap">
   <!-- svelte-warning: accepted — the label names the upload button through the button's aria-labelledby rather than through `for`. -->
   <!-- svelte-ignore a11y_label_has_associated_control -->
-  <label id="{id}-label" class={inputLabelClass}>{label}</label>
-  <div class={inputAndIconContainerClass}>
+  <label id="{id}-label" class="{inputLabelClass} flex-[1_1_4rem]">{label}</label>
+  <div class={cn(inputAndIconContainerClass, 'ms-auto flex-none')}>
     {@render action?.()}
     <button
       type="button"
@@ -98,12 +100,12 @@ See `ImagePart.type.ts`.
         </div>
         <span class="sr-only">{t('components.input.changeImage')}</span>
       {:else if !disabled}
-        <div class="gap-sm flex items-center">
+        <div class="gap-sm flex items-center whitespace-nowrap">
           {t('components.input.addImage')}
           <Icon name="photo" />
         </div>
       {:else}
-        <div class="text-secondary me-8 flex items-center">
+        <div class="text-secondary me-8 flex items-center whitespace-nowrap">
           {t('components.input.noImage')}
         </div>
       {/if}
