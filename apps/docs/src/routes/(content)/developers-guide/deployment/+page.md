@@ -225,7 +225,7 @@ Bank authentication is off on the AWS path until a deployment turns it on; stagi
 Idura is the one provider implemented; Signicat or another provider must be configured separately (see [Bank authentication](/developers-guide/contestant-app/bank-authentication)). To turn it on:
 
 1. Generate the key pairs with `keygen` ([`docs/key-generation.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/docs/key-generation.md), Step 1), and save each output to a file outside the checkout or to your password manager. Each run prints two blocks: the private JWK, already wrapped in `[...]`, which becomes the variable's value, and the public JWK, under `# Public JWK — register in the provider dashboard`.
-2. At the provider, register `https://<your-domain>/api/oidc/callback`, the deployment's `ORIGIN` followed by `/api/oidc/callback`, as the client's redirect URI, and register both public JWKs as one `{ "keys": [...] }` document under Application > OpenID Connect > Client JWKS ([`docs/key-generation.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/docs/key-generation.md), Step 3). The public JWKs go nowhere else.
+2. At the provider, register `https://<your-domain>/api/oidc/callback`, the deployment's `ORIGIN` followed by `/api/oidc/callback`, as the client's redirect URI (a deployment with a `tenant_zone` registers the central callback as well, as [Bank-ID sign-in in host mode](#bank-id-sign-in-in-host-mode) describes), and register both public JWKs as one `{ "keys": [...] }` document under Application > OpenID Connect > Client JWKS ([`docs/key-generation.md`](https://github.com/OpenVAA/voting-advice-application/blob/main/docs/key-generation.md), Step 3). The public JWKs go nowhere else.
 3. Generate the callback secret once and create the secret parameters under the AWS root's `parameter_path`. The frontend server sends the callback secret to `identity-callback`, which refuses every call without it, so both sides must hold the same value, and no root reads the other's. A standard parameter holds at most 4 KB; a larger key set needs `--tier Advanced`. With the private JWK arrays in `idura-decryption-jwks.json` and `idura-signing-jwks.json`:
 
    ```bash
@@ -301,6 +301,16 @@ yarn test:e2e:deployed; echo "smoke_exit=$?"
 
 The run reads `project_ref`, `public_project_id` and `public_origin` from `infra/envs/<key>/supabase/terraform.tfvars`, where `<key>` is the deployment `SMOKE_DEPLOYMENT` names, `staging` when it is unset, so export `SMOKE_DEPLOYMENT=<your-environment>` beside the variables above; without `SMOKE_BASE_URL` the run targets that file's `public_origin`. [`tests/README.md` § Deployed smoke run](https://github.com/OpenVAA/voting-advice-application/blob/main/tests/README.md#deployed-smoke-run) gives every input and refusal.
 
+**More than one host.** A deployment with a `tenant_zone` serves several hosts, and both checks can look at each. `SMOKE_HOSTS`, a comma list of bare lower-case hosts, makes the smoke run's gate also check each listed host before any spec runs: its build, that it answers `/api/health` and `/` itself, and the project it serves, which must be the one `project_for_host` answers for it (the central host instead must answer 404 on `/`). A host is admitted only when it is the host of `public_origin` or one label under the deployment's committed `tenant_zone`; any other is refused by name before any request. The specs themselves still run on the base URL alone. For the probe, `--host <host>`, repeatable, asks which project each host serves and reads that project's nominations as it reads the root project's:
+
+```bash
+node infra/scripts/probe-hosted.mjs --root infra/envs/<your-environment>/supabase \
+  --host <label>.<tenant_zone> --check hosts.project
+echo "probe_exit=$?"
+```
+
+`--check hosts.project` alone reads the public API only, so it needs `SUPABASE_PUBLISHABLE_KEY` and no access token or database connection. [Operations § Several hosts](/developers-guide/deployment/operations#several-hosts) gives the lines both print.
+
 ### The deploy pipeline
 
 Once the stack stands, `deploy.yml` deploys every later commit. A push to `deploy/<your-environment>` starts it, `deploy/staging` for upstream's staging; a push to `main` deploys nothing. A job without credentials first resolves the deployment from the map by the repository's id and the pushed ref, and ends the run when no entry the repository owns deploys from it. A second checks the Terraform and runs the infrastructure unit tests. The plan job then waits for the reviewer of the deployment's GitHub environment; once approved it builds the image by digest, plans the AWS root with it and prints the plan in the run's summary. The deploy job waits for the reviewer again; once approved it plans the AWS root again from the same commit and digest and stops, before the migrations, unless that plan matches the one shown section by section. It then pushes the migrations, checks the deployment settings, deploys the functions, applies its saved plan, which Terraform refuses when the state moved after the plan, waits for the service to be stable, runs the deployed smoke run when the entry sets `smoke`, and reads `/api/health` once more ([§ The gated job and its order](https://github.com/OpenVAA/voting-advice-application/blob/main/infra/README.md#the-gated-job-and-its-order)). On a project whose bootstrap has not run, the run stops at stage `settings`, after its migrations are pushed, because the bootstrap of [The Supabase project](#the-supabase-project) is what writes `behind_cloudflare` ([§ Feedback rate limit and Cloudflare](#feedback-rate-limit-and-cloudflare)).
@@ -366,9 +376,31 @@ The module input `central_host_label`, `admin` by default, is the label of the c
 
 **Admins sign in on the central host with a grant they already hold.** A sign-in there claims no invitation, because the request names no project yet. An administrator whose only way to an admin grant is an invitation they have not yet claimed cannot get in on the central host, so have each administrator claim their invitation before you set `tenant_zone`.
 
+**Admins recover a password on the central host too.** The Admin App's "Forgot password" page on the central host names no project. In host mode its request is served as the deployment: `account-access` mails a recovery link, starting with `ADMIN_ORIGIN`, to a confirmed address that holds an Admin App grant anywhere the deployment serves (a global or account admin grant, or a project admin or editor grant on a project that is not archived), in the shipped texts of the request's locale, from `SMTP_FROM` with `MAIL_REPLY_TO` as its Reply-To when it is set and no project's name. Any other address is mailed nothing, and the page answers the same. Such a request is limited per caller on its own bucket, apart from every project's. In `single` mode a request that names no project is refused, as before.
+
 **Shared between projects.** The rate limit of client error reports and the analytics queue are one per task, shared by every project the task serves; neither carries project data.
 
 A deployment that leaves `tenant_zone` unset is unchanged: its task carries `ORIGIN` and `PUBLIC_PROJECT_ID` as before, and the server runs in `single` mode on that one project.
+
+### Bank-ID sign-in in host mode
+
+In host mode every tenant host sends the identity provider one and the same `redirect_uri`, the central callback on the central host:
+
+```
+https://<central_host_label>.<tenant_zone>/api/oidc/central-callback
+```
+
+So the provider holds one registration for every project of the deployment, and a new tenant needs no change at the provider and no change in Supabase. The central host checks the signed `state` and sends the browser on to the tenant host the state names, where the code is exchanged and the session is set on the tenant's own origin. [Bank authentication § Host mode](/developers-guide/contestant-app/bank-authentication#host-mode) describes the flow and its refusals.
+
+**The one-time registration.** At the provider, add that URI, exactly as written and with your zone and label put in, as a redirect URI of the client, beside the single-domain URI of [Identity provider settings](#identity-provider-settings), step 2. The provider compares redirect URIs by exact match, so a trailing slash, another scheme or a port makes a different URI. Keep both registered for as long as both are used: the single-domain URI serves the deployment until its `tenant_zone` is applied, and the central URI from then on.
+
+**The central host.** The central host is the first entry of `DEPLOYMENT_HOSTS`, which the module sets to `<central_host_label>.<tenant_zone>` (`admin` by default). No other variable names it, and the scheme and port of the request are kept. Its label must be reserved, so that no project can take it as its subdomain: `admin` is one of the built-in reserved labels, and a deployment that sets another `central_host_label` lists that label first in `BOOTSTRAP_RESERVED_SUBDOMAINS` ([The Supabase project](#the-supabase-project)). The central host signs nobody in itself: its Contestant App routes answer 404. In `single` mode the central callback answers 404 on every host.
+
+**No new resource.** The wildcard certificate, the distribution alias and the DNS record of [Serving a tenant zone](#serving-a-tenant-zone) already cover the central host, and the state's key is derived from `IDENTITY_CALLBACK_SERVER_SECRET`, which every deployment with bank authentication already holds. No Terraform input, secret or variable is added.
+
+**The hosted proof.** After the tenant zone's applies and the registration, give a third project a subdomain under the zone and register a test identity on that subdomain's Contestant App, changing nothing at the provider: the sign-in should land on the new subdomain, signed in there. Until it has, the central callback has been run only against the local mock issuer.
+
+A deployment in `single` mode is unchanged: the redirect URI stays the request's own origin followed by `/api/oidc/callback`, so its registration needs nothing new.
 
 ## Auth settings of a hosted project
 
