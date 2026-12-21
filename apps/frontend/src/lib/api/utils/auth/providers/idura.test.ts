@@ -69,6 +69,9 @@ vi.mock('jose', async (importOriginal) => {
   };
 });
 
+/** The state a caller passes; the provider puts it in the JAR as it is. */
+const STATE = 'caller-signed-state';
+
 describe('Idura provider', () => {
   let keys: TestKeySet;
   let otherKeys: TestKeySet;
@@ -135,7 +138,8 @@ describe('Idura provider', () => {
   describe('getAuthorizeUrl (JAR-based)', () => {
     it('returns a URL pointing to the Idura authorize endpoint', async () => {
       const result = await iduraProvider.getAuthorizeUrl({
-        redirectUri: 'http://localhost:5173/callback'
+        redirectUri: 'http://localhost:5173/callback',
+        state: STATE
       });
 
       expect(result.authorizeUrl).toMatch(/^https:\/\/test\.idura\.broker\/oauth2\/authorize\?/);
@@ -143,24 +147,51 @@ describe('Idura provider', () => {
 
     it('returns clientSideRedirect=false (Idura uses server-side JAR)', async () => {
       const result = await iduraProvider.getAuthorizeUrl({
-        redirectUri: 'http://localhost:5173/callback'
+        redirectUri: 'http://localhost:5173/callback',
+        state: STATE
       });
 
       expect(result.clientSideRedirect).toBe(false);
     });
 
-    it('includes a state parameter for CSRF protection', async () => {
+    it('puts the state its caller passes in the JAR and returns that same state', async () => {
       const result = await iduraProvider.getAuthorizeUrl({
-        redirectUri: 'http://localhost:5173/callback'
+        redirectUri: 'http://localhost:5173/callback',
+        state: STATE
       });
 
-      // ONE non-blind assertion rather than a toBeDefined + typeof + length triple: a triple is null-blind, and a future edit dropping a follow-up line can silently restore that blindness.
-      expect(result.state, 'getAuthorizeUrl returned no CSRF state').toEqual(expect.stringMatching(/.+/));
+      expect(jose.decodeJwt(new URL(result.authorizeUrl).searchParams.get('request')!).state).toBe(STATE);
+      expect(result.state).toBe(STATE);
+    });
+
+    it('produces no state of its own: two calls with one state carry that state, and only the nonce differs', async () => {
+      const first = await iduraProvider.getAuthorizeUrl({
+        redirectUri: 'http://localhost:5173/callback',
+        state: STATE
+      });
+      const second = await iduraProvider.getAuthorizeUrl({
+        redirectUri: 'http://localhost:5173/callback',
+        state: STATE
+      });
+
+      const payloads = [first, second].map(({ authorizeUrl }) =>
+        jose.decodeJwt(new URL(authorizeUrl).searchParams.get('request')!)
+      );
+      expect(payloads.map(({ state }) => state)).toEqual([STATE, STATE]);
+      expect([first.state, second.state]).toEqual([STATE, STATE]);
+      expect(payloads[0].nonce).not.toBe(payloads[1].nonce);
+    });
+
+    it('refuses an empty state rather than starting a flow nothing binds', async () => {
+      await expect(
+        iduraProvider.getAuthorizeUrl({ redirectUri: 'http://localhost:5173/callback', state: '' })
+      ).rejects.toThrow(/state/);
     });
 
     it('includes a nonce parameter for replay protection', async () => {
       const result = await iduraProvider.getAuthorizeUrl({
-        redirectUri: 'http://localhost:5173/callback'
+        redirectUri: 'http://localhost:5173/callback',
+        state: STATE
       });
 
       expect(result.nonce, 'getAuthorizeUrl returned no replay nonce').toEqual(expect.stringMatching(/.+/));
@@ -168,7 +199,8 @@ describe('Idura provider', () => {
 
     it('includes a signed JWT request parameter in the URL', async () => {
       const result = await iduraProvider.getAuthorizeUrl({
-        redirectUri: 'http://localhost:5173/callback'
+        redirectUri: 'http://localhost:5173/callback',
+        state: STATE
       });
 
       // Extract the request parameter from the URL
@@ -181,7 +213,8 @@ describe('Idura provider', () => {
 
     it('includes client_id in the URL query parameters', async () => {
       const result = await iduraProvider.getAuthorizeUrl({
-        redirectUri: 'http://localhost:5173/callback'
+        redirectUri: 'http://localhost:5173/callback',
+        state: STATE
       });
 
       const url = new URL(result.authorizeUrl);
@@ -192,7 +225,8 @@ describe('Idura provider', () => {
       const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
       await iduraProvider.getAuthorizeUrl({
-        redirectUri: 'http://localhost:5173/callback'
+        redirectUri: 'http://localhost:5173/callback',
+        state: STATE
       });
 
       expect(fetchSpy).not.toHaveBeenCalled();
@@ -200,7 +234,8 @@ describe('Idura provider', () => {
 
     it('signed request object contains correct claims', async () => {
       const result = await iduraProvider.getAuthorizeUrl({
-        redirectUri: 'http://localhost:5173/callback'
+        redirectUri: 'http://localhost:5173/callback',
+        state: STATE
       });
 
       // Extract and decode the JWT request object
@@ -221,6 +256,7 @@ describe('Idura provider', () => {
     it('asks the provider for the given locale as ui_locales in the signed request object', async () => {
       const result = await iduraProvider.getAuthorizeUrl({
         redirectUri: 'http://localhost:5173/callback',
+        state: STATE,
         locale: 'fi'
       });
 
@@ -231,6 +267,7 @@ describe('Idura provider', () => {
     it('sends the language subtag alone of a locale with a region', async () => {
       const result = await iduraProvider.getAuthorizeUrl({
         redirectUri: 'http://localhost:5173/callback',
+        state: STATE,
         locale: 'sv-FI'
       });
 
@@ -240,7 +277,8 @@ describe('Idura provider', () => {
 
     it('sends no ui_locales when no locale is given', async () => {
       const result = await iduraProvider.getAuthorizeUrl({
-        redirectUri: 'http://localhost:5173/callback'
+        redirectUri: 'http://localhost:5173/callback',
+        state: STATE
       });
 
       const url = new URL(result.authorizeUrl);

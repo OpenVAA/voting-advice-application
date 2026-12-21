@@ -64,6 +64,11 @@ export interface AuthorizeParams {
   redirectUri: string;
 
   /**
+   * The flow's `state`, signed by the caller. The provider passes it to the identity provider as it is and generates none of its own.
+   */
+  state: string;
+
+  /**
    * The application's locale, sent to the provider as `ui_locales` so that its screens open in it, where the provider honours the parameter.
    *
    * Only the language subtag is sent (see `uiLocalesFor`). Idura receives it inside the signed request object.
@@ -87,7 +92,7 @@ export interface AuthorizeResult {
   clientSideRedirect: boolean;
 
   /**
-   * CSRF protection state parameter, stored in a cookie and compared with the callback's `state`.
+   * The `state` the caller passed, returned as it is. The caller stores it in a cookie and compares it with the callback's `state`.
    *
    * For Idura it is included in the JAR.
    */
