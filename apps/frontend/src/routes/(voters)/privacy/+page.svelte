@@ -16,12 +16,13 @@ Displays information about the privacy policy of the app as well as the possible
 
 ### Analytics
 
-Read from `ctx.analyticsPolicy.current`:
+Read from `ctx.analyticsPolicy.current` and `ctx.research`:
 
-- `projection.active`: Whether the analytics section is shown. The page-view count and the Global Privacy Control rule are always shown in it.
+- `projection.active`: Whether the analytics section describes the analytics provider's data collection: with it, the page-view count and the Global Privacy Control rule are always shown.
 - `trackEvents`: Whether the section describes the usage events at all. With it off only the page view is sent, so the section describes only the page-view count.
 - `projection.consentMode`: Which description of the usage events is shown, `privacy.analytics.content.gated` or `privacy.analytics.content.free`.
 - `projection.visitIdMode`: With `memory`, `trackEvents` on and a `survey.linkTemplate` that holds the `{sessionId}` placeholder, the section says that the visit id is added to the survey link (`privacy.analytics.survey`). With `trackEvents` off no visit id is filled into the link, so the notice is not shown.
+- The research lines follow `ctx.research`, whether or not the provider is active: `testCondition` set shows that the visit is part of a study and that its group's name goes with the usage data (`privacy.analytics.testCondition`), and `holdsTrackingId` shows that the tab holds a research identifier that goes with every usage event and the survey link (`privacy.analytics.trackingId`). The Analytics heading is shown when the provider is active or either line is.
 - The `DataConsent` component is shown only when the visitor has a choice to make: the relay is usable (`relayUsable`, so not under Global Privacy Control), `trackEvents` is on and the consent mode is `gated`.
 -->
 
@@ -53,6 +54,9 @@ Read from `ctx.analyticsPolicy.current`:
       linkTemplateCarriesVisitId(ctx.appSettings.survey?.linkTemplate)
   );
 
+  // research is a reactive handle — read via ctx.research.testCondition and ctx.research.holdsTrackingId, never destructure. The settings variant and the survey fill apply whether or not events are tracked, so the lines do not depend on the policy.
+  const showResearchNotice = $derived(ctx.research.testCondition !== undefined || ctx.research.holdsTrackingId);
+
   loadPageHeroVideo(() => ctx.appCustomization.current.pages?.privacy?.hero);
 
   const { topBarSettings } = getLayoutContext();
@@ -83,21 +87,29 @@ Read from `ctx.analyticsPolicy.current`:
 
   <div class="grid" data-testid="voter-privacy-content">
     <Markdown text={t('dynamic.privacy.content')} />
-    {#if policy.projection.active}
+    {#if policy.projection.active || showResearchNotice}
       <h2 class="mt-lg mb-md">{t('privacy.analytics.title')}</h2>
       <div>
-        {#if policy.trackEvents}
+        {#if policy.projection.active && policy.trackEvents}
           <p>
             {policy.projection.consentMode === 'gated'
               ? t('privacy.analytics.content.gated')
               : t('privacy.analytics.content.free')}
           </p>
         {/if}
-        {#if showSurveyNotice}
+        {#if policy.projection.active && showSurveyNotice}
           <p>{t('privacy.analytics.survey')}</p>
         {/if}
-        <p>{t('privacy.analytics.pageviews')}</p>
-        <p>{t('privacy.analytics.gpc')}</p>
+        {#if ctx.research.testCondition !== undefined}
+          <p data-testid="voter-privacy-test-condition">{t('privacy.analytics.testCondition')}</p>
+        {/if}
+        {#if ctx.research.holdsTrackingId}
+          <p data-testid="voter-privacy-tracking-id">{t('privacy.analytics.trackingId')}</p>
+        {/if}
+        {#if policy.projection.active}
+          <p>{t('privacy.analytics.pageviews')}</p>
+          <p>{t('privacy.analytics.gpc')}</p>
+        {/if}
       </div>
     {/if}
     <h2 class="mt-lg mb-md">{t('privacy.cookies.title')}</h2>
