@@ -2,6 +2,7 @@ export * from './appGates';
 export * from './buildRoute';
 export * from './contestantEntityPage';
 export * from './contestantHomeRoute';
+export * from './electionsOnOffer';
 export * from './impliedParams';
 export * from './loginRedirectTarget';
 export * from './params';
