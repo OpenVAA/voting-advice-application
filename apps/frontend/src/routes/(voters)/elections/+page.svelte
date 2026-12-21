@@ -2,13 +2,15 @@
 
 # Election selection page
 
-Display an election selection input. Until an election is selected, Continue is disabled but stays in the Tab order: the sentence above it says that one must be selected and is its description, and a press of it moves focus to the first election.
+Display an election selection input. An election the load finds without nominations is listed as unavailable and cannot be selected, and, when the few-candidates warning is shown on the picker, an election with few nominations in the voter's constituency carries a warning. Until an election is selected, Continue is disabled but stays in the Tab order: the sentence above it says that one must be selected and is its description, and a press of it moves focus to the first election.
 
 See `+page.ts` for possible redirects.
 
 ### Settings
 
 - `elections.startFromConstituencyGroup`: If set, the elections shown for selection are dependent on the selected constituency. Also affects the route and its parameters onto which the Continue button directs to.
+- `elections.fewNominationsWarning`: The warnings beside the elections, when it shows the warning on the picker.
+- `results.sections`: Whether an unavailable election is said to have no candidates or no parties.
 -->
 
 <script lang="ts">
@@ -21,6 +23,9 @@ See `+page.ts` for possible redirects.
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { Id } from '@openvaa/core';
+  import type { PageData } from './$types';
+
+  let { data }: { data: PageData } = $props();
 
   ////////////////////////////////////////////////////////////////////
   // Get contexts
@@ -47,8 +52,30 @@ See `+page.ts` for possible redirects.
     listedElections({ appSettings, dataRoot: voterCtx.dataRoot, constituencies: voterCtx.selectedConstituencies })
   );
 
+  /** The elections listed as unavailable, because they have no nominations. */
+  const disabledIds = $derived(data.unavailableElectionIds);
+  /** The listed elections that can be selected. */
+  const selectable = $derived(elections.filter((e) => !disabledIds.includes(e.id)));
+
+  /** The unavailable note of each unavailable election and the few-candidates warnings of each election. */
+  const optionNotes = $derived.by(() => {
+    const unavailable = t(
+      appSettings.results.sections.includes('candidate')
+        ? 'elections.noNominations.candidate'
+        : 'elections.noNominations.organization'
+    );
+    const notes: { [electionId: Id]: { unavailable?: string; warnings?: Array<string> } } = {};
+    for (const id of disabledIds) notes[id] = { unavailable };
+    for (const [id, types] of Object.entries(data.fewTypesByElection)) {
+      notes[id] = { ...notes[id], warnings: types.map((type) => t(`elections.fewNominations.${type}`)) };
+    }
+    return notes;
+  });
+
+  // The elections chosen earlier stay selected, less any unavailable one; with none of them left, every selectable election is.
   $effect(() => {
-    selected = (voterCtx.selectedElections.length ? voterCtx.selectedElections : elections).map((e) => e.id);
+    const chosen = voterCtx.selectedElections.map((e) => e.id).filter((id) => !disabledIds.includes(id));
+    selected = chosen.length ? chosen : selectable.map((e) => e.id);
   });
 
   ////////////////////////////////////////////////////////////////////
@@ -86,12 +113,12 @@ See `+page.ts` for possible redirects.
 
   {#if elections.length}
     <p class="text-center">
-      {elections.length === 1
+      {selectable.length === 1
         ? t('dynamic.elections.ingress.singleElection')
         : t('dynamic.elections.ingress.multipleElections')}
     </p>
 
-    <ElectionSelector {elections} bind:selected data-testid="voter-elections-list" />
+    <ElectionSelector {elections} bind:selected {disabledIds} {optionNotes} data-testid="voter-elections-list" />
   {/if}
 
   {#snippet primaryActions()}
