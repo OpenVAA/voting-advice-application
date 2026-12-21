@@ -52,6 +52,22 @@ export function parseSteps(text, maxRate) {
 }
 
 /**
+ * The Supabase origin a journey `journeyProblem` has accepted asks, or `null` when it asks none: the origin of its first request off the base origin.
+ *
+ * @param {{ requests: Array<{ url: string }> }} journey - The accepted journey.
+ * @param {string} baseUrl - The origin of the journey's run, without a trailing `/`.
+ * @returns {string | null}
+ */
+export function journeySupabaseOrigin(journey, baseUrl) {
+  const base = parseUrl(baseUrl);
+  for (const entry of journey.requests) {
+    const url = parseUrl(entry.url);
+    if (url !== null && base !== null && url.origin !== base.origin) return url.origin;
+  }
+  return null;
+}
+
+/**
  * The first reason a journey is refused for a run against `baseUrl`, or `null` when it is accepted. A journey is accepted when its base is `baseUrl`, it names a route id and a locale, and each of its requests is a GET, HEAD or POST of kind page, asset or data, to none of `REFUSED_PATHS`, a page or asset on the base origin and a data request on one Supabase host, the same for every data request, with a key present. The Supabase host is `admittedOrigin` when one is given, and otherwise any one `<ref>.supabase.co` host.
  *
  * @param {unknown} journey - The parsed journey file.

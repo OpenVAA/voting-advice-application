@@ -159,6 +159,81 @@ describe('load-check.sh', () => {
     expect(status).toBe(0);
   }, 60_000);
 
+  it('admits several journeys on several hosts only when every journey and base passes, and refuses the rest with exit 2', () => {
+    const { status, stdout } = run('bash', [WRAPPER, '--self-test']);
+    const cases = stdout.split('\n').filter((line) => /^self_test \S+ (PASS|FAIL)$/.test(line));
+    for (const name of [
+      'multi-journey-base-not-a-base-url-is-refused',
+      'multi-journeys-on-two-supabase-hosts-are-refused',
+      'multi-second-https-base-without-confirm-is-refused',
+      'multi-confirm-of-another-https-base-is-refused',
+      'multi-extra-confirm-is-refused',
+      'multi-repeated-base-url-is-refused',
+      'multi-zero-weight-is-refused',
+      'multi-fractional-weight-is-refused',
+      'multi-word-weight-is-refused',
+      'two-label-localhost-base-is-refused',
+      'upper-case-localhost-base-is-refused',
+      'multi-second-base-malformed-is-refused',
+      'multi-second-journey-refusal-applies',
+      'multi-two-localhost-tenants-run',
+      'multi-add-host-per-localhost-base',
+      'multi-journeys-and-weights-passed-to-k6',
+      'multi-command-line-holds-no-journey-text-or-key',
+      'multi-journeys-mounted-in-order',
+      'multi-https-base-with-confirm-and-local-base-run',
+      'single-localhost-base-runs-with-its-add-host',
+      'single-weighted-journey-runs-as-today'
+    ]) {
+      expect(cases).toContain(`self_test ${name} PASS`);
+    }
+    expect(status).toBe(0);
+  }, 60_000);
+
+  it.each([
+    ['a weight of 0', ['@0'], '--journey weight must be a positive whole number'],
+    ['a fractional weight', ['@2.5'], '--journey weight must be a positive whole number'],
+    ['a negative weight', ['@-1'], '--journey weight must be a positive whole number']
+  ])('exits 2 on %s', (_name, [suffix], reason) => {
+    const journey = join(HERE, 'load-check', 'local-journey.json');
+    const result = run('bash', [
+      WRAPPER,
+      '--base-url',
+      'http://host.docker.internal:5275',
+      '--journey',
+      `${journey}${suffix}`,
+      '--steps',
+      '1',
+      '--max-rate',
+      '5',
+      '--out',
+      join(scratch, 'never-created-weight')
+    ]);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain(reason);
+  });
+
+  it.each(['http://a.b.localhost:5173', 'http://T-a.localhost:5173', 'http://-a.localhost:5173', 'http://a.localhost'])(
+    'refuses the local tenant base %s',
+    (base) => {
+      const result = run('bash', [
+        WRAPPER,
+        '--base-url',
+        base,
+        '--journey',
+        join(HERE, 'load-check', 'local-journey.json'),
+        '--steps',
+        '1',
+        '--max-rate',
+        '5',
+        '--out',
+        join(scratch, 'never-created-tenant')
+      ]);
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain('--base-url must be');
+    }
+  );
+
   it('takes the pinned k6 image from common.sh alone', () => {
     const common = readFileSync(COMMON, 'utf8');
     const wrapper = readFileSync(WRAPPER, 'utf8');
