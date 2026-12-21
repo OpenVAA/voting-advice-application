@@ -3083,6 +3083,50 @@ describe('SupabaseDataProvider', () => {
       });
     });
 
+    describe('ranking range labels', () => {
+      const categories = [{ id: 'cat1', name: { en: 'C' }, sort_order: 1, category_type: 'opinion' }];
+      const storedRangeLabels = { top: { en: 'Most important', fi: 'Tärkein' }, bottom: { en: 'Least important' } };
+
+      /**
+       * Read the question of `type` whose stored custom data carries `storedRangeLabels`, in Finnish.
+       * @param type - The question type of the row.
+       * @returns The resolved custom data of the question.
+       */
+      async function customDataOf(type: string): Promise<Record<string, unknown>> {
+        mockSupabase._mockRpcResponses['get_questions'] = rpcPayload({
+          categories,
+          questions: [
+            {
+              id: 'q1',
+              name: { en: 'Q1' },
+              sort_order: 1,
+              type,
+              category_id: 'cat1',
+              choices: [
+                { id: 'a', label: { en: 'A' }, normalizableValue: 1 },
+                { id: 'b', label: { en: 'B' }, normalizableValue: 2 }
+              ],
+              custom_data: { rangeLabels: storedRangeLabels },
+              allow_open: false
+            }
+          ]
+        });
+        const result = await provider.getQuestionData({ locale: 'fi' });
+        return (result.questions[0] as { customData: Record<string, unknown> }).customData;
+      }
+
+      it('resolves the range labels of a preferenceOrder question to the requested locale', async () => {
+        expect((await customDataOf('preferenceOrder')).rangeLabels).toEqual({
+          top: 'Tärkein',
+          bottom: 'Least important'
+        });
+      });
+
+      it('passes a rangeLabels key on a question of another type through unresolved, like any other key', async () => {
+        expect((await customDataOf('singleChoiceOrdinal')).rangeLabels).toEqual(storedRangeLabels);
+      });
+    });
+
     it('bridges the allow_open column into customData.allowOpen', async () => {
       mockSupabase._mockRpcResponses['get_questions'] = rpcPayload({
         categories: [{ id: 'cat1', name: { en: 'C' }, sort_order: 1, category_type: 'opinion' }],

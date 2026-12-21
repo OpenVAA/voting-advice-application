@@ -19,6 +19,7 @@ import { constants } from '#lib/utils/constants.ts';
 import { supabaseAdapterMixin } from '../supabaseAdapter';
 import { convertFilterValue } from '../utils/convertFilterValue';
 import { localizeCustomDataLists } from '../utils/localizeCustomDataLists';
+import { localizeRangeLabels } from '../utils/localizeRangeLabels';
 import { parseStoredContentPages } from '../utils/parseContentPages';
 import {
   SETTINGS_PARSE_FAILURE_MESSAGE,
@@ -870,14 +871,17 @@ export class SupabaseDataProvider extends supabaseAdapterMixin(UniversalAdapter)
 
         // `allow_open` maps to a top-level `allowOpen`, but frontend consumers (the candidate question editor, EntityOpinions) read `customData.allowOpen`, so the column is bridged into customData. An explicit `custom_data.allowOpen` value takes precedence over the column.
         // The annotation keeps the passthrough keys (min, max, minSelections and others) indexable as `unknown`; the inferred spread type would be only `{ allowOpen: boolean }`.
-        // The generated arguments, info sections and terms are stored as a list for each locale; the list of the requested locale is resolved here.
+        // The generated arguments, info sections and terms are stored as a list for each locale; the list of the requested locale is resolved here, and so are a ranking question's range labels.
+        const localizedLists = localizeCustomDataLists(
+          (obj.customData as Record<string, unknown> | undefined) ?? {},
+          locale,
+          this.defaultLocale
+        );
         const customData: { allowOpen: boolean } & Record<string, unknown> = {
           allowOpen: (row.allow_open as boolean | null) ?? true,
-          ...localizeCustomDataLists(
-            (obj.customData as Record<string, unknown> | undefined) ?? {},
-            locale,
-            this.defaultLocale
-          )
+          ...(row.type === 'preferenceOrder'
+            ? localizeRangeLabels(localizedLists, locale, this.defaultLocale)
+            : localizedLists)
         };
 
         // The bounds have no column: a number question's value range is authored in `custom_data.{ min, max }`, and the fewest and most choices a multiple-choice answer selects or ranks in `custom_data.{ minSelections, maxSelections }`. The `NumberQuestion` getters read the range, which gates `isMatchable`, and the `MultipleChoiceQuestion` getters read the selection bounds. They are lifted to top-level fields for number and multiple-choice rows only, and only when they are numbers, so the zero-range check never fires on an absent key and a ranking question with neither bound requires a complete ranking.
