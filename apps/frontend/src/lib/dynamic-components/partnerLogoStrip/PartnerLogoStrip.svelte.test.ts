@@ -30,7 +30,7 @@ const DECORATIVE: PartnerLogo = { id: 'c', url: 'https://x/c.png', alt: '' };
 let target: HTMLElement;
 let component: ReturnType<typeof mount> | undefined;
 
-function render(logos: Array<PartnerLogo>, props: Record<string, unknown> = {}): void {
+function render(logos: Array<PartnerLogo> | undefined, props: Record<string, unknown> = {}): void {
   target = document.body.appendChild(document.createElement('div'));
   component = mount(PartnerLogoStrip, { target, props: { logos, ...props } });
   flushSync();
@@ -93,8 +93,11 @@ describe('PartnerLogoStrip', () => {
     expect(items()[0].querySelector('a')).toBeNull();
   });
 
-  it('renders nothing for no logos', () => {
-    render([]);
+  it.each([
+    ['an empty list', []],
+    ['an absent list', undefined]
+  ])('renders nothing for %s', (_case, logos) => {
+    render(logos);
     expect(target.querySelector('ul')).toBeNull();
   });
 

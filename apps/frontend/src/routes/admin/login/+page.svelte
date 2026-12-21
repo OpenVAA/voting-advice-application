@@ -11,8 +11,7 @@
 - The form posts to the login route by its full path, so a sign-in reaches the route's action wherever the page stands, also at another route's address after Back
 - The hero is the project's admin poster pair (the dark one by `prefers-color-scheme`) with its alt, or the default admin poster when the project has none; the top bar shows the project's logo
 - Below the form, a support button opens the support form with the sign-in failure. On the central host the page has no project, so the form says it cannot file and offers only the email to the static `admin.email`
-- The link to the Voter App is shown only on a host that serves a project, so not on the central host, and only while the project is open
-- A sign-in on a page with no project leaves by a full load, so the contexts of the page it leads to start with that project's locales
+- Below the support button, the project's partner logos, as on the Voter App's front page, when it has any; on the central host there are none
 - Uses 'frontpage' layout
 
 ## Data
@@ -41,6 +40,7 @@
   import { getLayoutContext } from '#lib/contexts/layout/index.ts';
   import { ContactSupport } from '#lib/dynamic-components/contactSupport/index.ts';
   import { Footer } from '#lib/dynamic-components/footer/index.ts';
+  import { PartnerLogoStrip } from '#lib/dynamic-components/partnerLogos/index.ts';
   import { applyAction, enhance } from '$app/forms';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -247,6 +247,10 @@
   </form>
 
   <ContactSupport failure="sign-in" variant="normal" class="mt-lg" />
+
+  {#if ctx.appCustomization.current.partnerLogos?.length}
+    <PartnerLogoStrip logos={ctx.appCustomization.current.partnerLogos} class="mt-xl" />
+  {/if}
 
   <Footer />
 </MainContent>

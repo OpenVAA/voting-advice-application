@@ -286,6 +286,17 @@ describe('the frame', () => {
     const plain = render();
     expect(plain.querySelector('picture source')).toBeNull();
   });
+
+  it("shows the project's partner logos when it has any, and no list when it has none", () => {
+    customization.current = { partnerLogos: [{ id: 'eu', url: '/eu.png', alt: 'Co-funded by the European Union' }] };
+    const target = render();
+    expect(target.querySelectorAll('[data-testid="voter-home-partner-logo"]')).toHaveLength(1);
+    expect(target.querySelector('[data-testid="voter-home-partner-logo"] img')?.getAttribute('alt')).toBe(
+      'Co-funded by the European Union'
+    );
+    customization.current = {};
+    expect(render().querySelector('[data-testid="voter-home-partner-logos"]')).toBeNull();
+  });
 });
 
 describe('the entries', () => {
