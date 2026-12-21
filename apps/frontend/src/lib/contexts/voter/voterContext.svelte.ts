@@ -14,7 +14,12 @@ import { answerState } from './answerState.svelte';
 import { countAnswers } from './countAnswers';
 import { filterState } from './filters/filterState.svelte';
 import { matchState } from './matchState.svelte';
-import { nominationAndQuestionState } from './nominationAndQuestionState.svelte';
+import {
+  currentResultsElectionOf,
+  electionsWithNominationsOf,
+  nominationAndQuestionState,
+  nominationCountsOf
+} from './nominationAndQuestionState.svelte';
 import { questionWeightState } from './questionWeightState.svelte';
 import { resolveResultsEntityType } from './resultsEntityType';
 import { resultsPreviewChoice } from './resultsPreviewChoice.svelte';
@@ -178,14 +183,15 @@ export class VoterContextProvider implements VoterContext {
   //
   // Resolution:
   //   1. The route segment is present and found in `selectedElections`: that election.
-  //   2. The route segment is absent and exactly one election is selected: that election, as in the results `+layout.svelte`.
+  //   2. The route segment is absent and exactly one selected election has nominations: that election.
   //   3. Otherwise `undefined`. When the segment is stale, `(voters)/(located)/results/[[electionTab]]/+layout.ts` normally redirects first; this covers late updates.
-  #currentResultsElection = $derived.by<Election | undefined>(() => {
-    const tab = page.params.electionTab;
-    if (tab) return this.#selectedElections.find((e) => e.id === tab);
-    if (this.#selectedElections.length === 1) return this.#selectedElections[0];
-    return undefined;
-  });
+  #currentResultsElection = $derived.by<Election | undefined>(() =>
+    currentResultsElectionOf({
+      tab: page.params.electionTab,
+      selectedElections: this.#selectedElections,
+      electionsWithNominations: this.#electionsWithNominations
+    })
+  );
 
   #resultsAvailable = $derived.by(() => {
     const settings = this.#appSettings;
@@ -216,6 +222,12 @@ export class VoterContextProvider implements VoterContext {
       ])
     );
   });
+
+  /** The shown nominations of each selected election and entity type, read from the nomination tree without computing matches. */
+  #nominationCounts = $derived(nominationCountsOf(this.#nominationsAndQuestions.value));
+
+  /** The selected elections that have nominations, in the order of `selectedElections`. */
+  #electionsWithNominations = $derived(electionsWithNominationsOf(this.#selectedElections, this.#nominationsAvailable));
 
   #minAnswers = $derived(this.#appSettings.matching.minimumAnswers);
 
@@ -468,6 +480,9 @@ export class VoterContextProvider implements VoterContext {
   get electionsSelectable() {
     return this.#electionsSelectable;
   }
+  get electionsWithNominations() {
+    return this.#electionsWithNominations;
+  }
   get entityFilters() {
     return this.#entityFilters.value;
   }
@@ -485,6 +500,9 @@ export class VoterContextProvider implements VoterContext {
   }
   get matches() {
     return this.#matches.value;
+  }
+  get nominationCounts() {
+    return this.#nominationCounts;
   }
   get nominationsAvailable() {
     return this.#nominationsAvailable;

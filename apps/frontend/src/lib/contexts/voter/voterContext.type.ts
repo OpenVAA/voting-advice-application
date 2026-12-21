@@ -87,6 +87,18 @@ export type VoterContext = AppContext & {
    */
   nominationsAvailable: { [selectedElectionId: Id]: boolean };
   /**
+   * The number of shown nominations of each selected `Election` and served `EntityType`, after `entities.hideIfMissingAnswers`. A type with no nominations may be absent. Computes no matches.
+   *
+   * A reactive accessor: read it as `ctx.nominationCounts` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
+   */
+  nominationCounts: { [selectedElectionId: Id]: Partial<Record<EntityType, number>> };
+  /**
+   * The selected `Election`s that have nominations, in the order of `selectedElections`. Computes no matches.
+   *
+   * A reactive accessor: read it as `ctx.electionsWithNominations` and never destructure it from the context (CLAUDE.md Context Destructuring Rule).
+   */
+  electionsWithNominations: Array<Election>;
+  /**
    * The matched `Nomination`s for each `Election` and `EntityType`.
    */
   matches: MatchTree;

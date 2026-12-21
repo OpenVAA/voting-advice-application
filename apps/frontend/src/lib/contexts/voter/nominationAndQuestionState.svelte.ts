@@ -140,3 +140,54 @@ export type NominationAndQuestionTree = SelectionTree<{
   opinionQuestions: Array<AnyQuestionVariant>;
   nominations: Array<AnyNominationVariant>;
 }>;
+
+/**
+ * The number of nominations of each election and entity type in a nomination and question tree, after the tree has left out the hidden ones. Computes no matches.
+ * @param tree - The nomination and question tree.
+ * @returns The counts by election id and entity type.
+ */
+export function nominationCountsOf(tree: NominationAndQuestionTree): {
+  [electionId: Id]: Partial<Record<EntityType, number>>;
+} {
+  return Object.fromEntries(
+    Object.entries(tree).map(([id, contents]) => [
+      id,
+      Object.fromEntries(Object.entries(contents).map(([type, { nominations }]) => [type, nominations.length]))
+    ])
+  );
+}
+
+/**
+ * The elections that have nominations, in the order of `elections`.
+ * @param elections - The selected elections.
+ * @param available - Whether each election has nominations, by election id. A missing election has none.
+ */
+export function electionsWithNominationsOf(
+  elections: Array<Election>,
+  available: { [electionId: Id]: boolean }
+): Array<Election> {
+  return elections.filter((e) => available[e.id]);
+}
+
+/**
+ * The election whose results are shown:
+ *   1. the election the `electionTab` route segment names, when it is selected;
+ *   2. without the segment, the only election with nominations, when exactly one has them;
+ *   3. otherwise `undefined`.
+ * @param tab - The `electionTab` route segment, if any.
+ * @param selectedElections - The selected elections.
+ * @param electionsWithNominations - The selected elections that have nominations.
+ */
+export function currentResultsElectionOf({
+  tab,
+  selectedElections,
+  electionsWithNominations
+}: {
+  tab: string | undefined;
+  selectedElections: Array<Election>;
+  electionsWithNominations: Array<Election>;
+}): Election | undefined {
+  if (tab) return selectedElections.find((e) => e.id === tab);
+  if (electionsWithNominations.length === 1) return electionsWithNominations[0];
+  return undefined;
+}
