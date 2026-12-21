@@ -1,14 +1,13 @@
+import { randomBytes } from 'node:crypto';
 import { staticSettings } from '@openvaa/app-shared';
 import path from 'path';
-import { assertServedApp, FAILURE_HEADLINE } from './tests/support/preflight';
-import {
-  describeServedProject,
-  SERVED_PROJECT_ATTRIBUTE,
-  SERVED_PROJECT_PLACEHOLDER
-} from './tests/support/servedProject';
-import { runOriginFromEnv } from './tests/utils/runOrigin';
+import { assertServedApp } from './tests/support/preflight';
+import { assertServedProject, assertServedProjectByHost } from './tests/support/servedProject';
+import { centralOriginFromEnv, runOriginFromEnv } from './tests/utils/runOrigin';
 import { awaitServedLocales } from './tests/utils/servedLocales';
 import { resolveE2eProjectId, SupabaseAdminClient } from './tests/utils/supabaseAdminClient';
+import { supabasePublishableKey } from './tests/utils/supabasePublishableKey';
+import { supabaseUrl } from './tests/utils/supabaseUrl';
 import { TESTS_DIR } from './tests/utils/testsDir';
 import type { FullConfig } from '@playwright/test';
 
@@ -20,55 +19,9 @@ import type { FullConfig } from '@playwright/test';
  * This hook was measured to run on every invocation shape that executes specs — a full run, `--project=X`, `--grep` (including a `--grep` that matches nothing), and `--shard`. It deliberately does NOT run on `--list`, which `tests/README.md` advertises as usable without a dev server; the config-load orphan-probe guard in `playwright.config.ts` covers that path instead.
  *
  * There is no bypass here by design: no environment variable skips the gate and there is no CI early return. `FRONTEND_PORT` is the legitimate escape hatch — it points the suite at the operator's OWN server on another port, which the gate then verifies rather than trusts.
+ *
+ * In a run that serves the frontend in host mode (`E2E_FRONTEND_HOST_MODE`), the served-project gate is `assertServedProjectByHost`, which also proves that the host decides the project; this file supplies its reads of the server and the database.
  */
-/**
- * SERVED-PROJECT GATE — asserts the application under test queries the project this suite seeds.
- *
- * Separate from {@link assertServedApp} on purpose, and deliberately AFTER it. That function's contract is the served CHECKOUT, it has its own drift guard in `tests/scripts/e2e-run.sh` keyed to its headline literals, and a run that is against the wrong checkout should be diagnosed as that first — the project it happens to serve is then beside the point.
- *
- * What it prevents: the harness creates and seeds its own project, while a dev server started without an explicit project serves the DEFAULT one. Those two facts are individually correct and jointly produce an application with no elections, no questions and no nominations — every spec then fails on an assertion about missing content, and not one line of the output names the cause. This gate converts that wall of failures into a single abort before any spec body runs.
- *
- * It reuses {@link FAILURE_HEADLINE} rather than minting a second one, so the wrapper's preflight verdict counts this failure too: a run whose served project disagrees with its seeded project is not evidence, in exactly the sense the wrapper already means by that word.
- */
-async function assertServedProject(args: { baseURL: string; expectedProjectId: string }): Promise<void> {
-  const { baseURL, expectedProjectId } = args;
-  const port = new URL(baseURL).port;
-
-  const res = await fetch(baseURL, { redirect: 'follow' });
-  const html = await res.text();
-  const reading = describeServedProject(html);
-  const served =
-    reading.kind === 'served' ? reading.projectId : reading.kind === 'placeholder' ? SERVED_PROJECT_PLACEHOLDER : null;
-
-  const reason =
-    reading.kind === 'absent'
-      ? `the served document carries no ${SERVED_PROJECT_ATTRIBUTE} attribute, so the project it queries cannot be established`
-      : reading.kind === 'placeholder'
-        ? `the served document still carries the literal ${SERVED_PROJECT_PLACEHOLDER} placeholder, so the server never substituted its configured project id`
-        : reading.projectId === expectedProjectId
-          ? null
-          : 'the served application queries a different project than this suite seeds';
-
-  if (reason === null) {
-    console.log(`E2E SERVED PROJECT OK ${expectedProjectId}`);
-    return;
-  }
-
-  // Field-by-field, in the same shape the served-checkout failure uses, and front-loaded for the same reason: Playwright appends a code frame and a stack trace immediately after this text, so the remedy has to be inside the block rather than trailing it.
-  throw new Error(
-    [
-      `${FAILURE_HEADLINE} — the server on port ${port} serves a different project than this suite seeds.`,
-      `  reason:            ${reason}`,
-      `  observed project:  ${served ?? '(attribute absent)'}`,
-      `  expected project:  ${expectedProjectId}`,
-      `  expected port:     ${port} (${baseURL})`,
-      '  remedies:',
-      '    - run the suite through `tests/scripts/e2e-run.sh`, which spawns a dev server on the project the suite seeds; or',
-      '    - if you are driving your own server, start it with PUBLIC_PROJECT_ID set to the expected project above'
-    ].join('\n')
-  );
-}
-
 export default async function globalSetup(config: FullConfig): Promise<void> {
   // READ the target; never recompute it. A second copy of the `use.baseURL` expression in playwright.config.ts is a second thing that can drift, and drift is the bug class this gate exists to eliminate. The fallback is the same `runOriginFromEnv()` call only so the preflight can never probe the literal string `undefined`; today all projects inherit the single top-level `baseURL`.
   const baseURL = config.projects[0]?.use?.baseURL ?? runOriginFromEnv();
@@ -83,7 +36,19 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   await assertServedApp({ baseURL, repoRoot, deadlineMs });
 
   // ORDERING: the checkout is established above, the project immediately after it, and only then is anything written. Both are questions about the server the specs are about to drive, and both have to be answered before a row exists anywhere.
-  await assertServedProject({ baseURL, expectedProjectId: resolveE2eProjectId() });
+  if (process.env.E2E_FRONTEND_HOST_MODE)
+    await assertServedProjectByHost({
+      baseURL,
+      centralOrigin: centralOriginFromEnv(),
+      expectedProjectId: resolveE2eProjectId(),
+      getHtml: async (url, redirect) => {
+        const res = await fetch(url, { redirect });
+        return { status: res.status, html: await res.text() };
+      },
+      projectForHost,
+      freshLabel: () => `preflight-${randomBytes(4).toString('hex')}`
+    });
+  else await assertServedProject({ baseURL, expectedProjectId: resolveE2eProjectId() });
 
   // ORDERING: the served-application assertion above runs FIRST and stays first. A run against the wrong checkout has to be reported as that; creating rows before the identity is confirmed would report it as a database problem instead, in a database the run had no business writing to.
   //
@@ -97,4 +62,22 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
     read: async () => (await fetch(baseURL, { redirect: 'follow' })).text(),
     expected: { defaultLocale: 'en', locales: staticSettings.supportedLocales.map(({ code }) => code) }
   });
+}
+
+/**
+ * The database's project for a host, read as an anonymous caller through `project_for_host`.
+ *
+ * @param host - The host to look up.
+ * @returns The project id, or `null` when the database maps no project to the host.
+ * @throws Error naming the status when the database does not answer 2xx, so a failed read is never taken for an unmapped host.
+ */
+async function projectForHost(host: string): Promise<string | null> {
+  const key = supabasePublishableKey();
+  const res = await fetch(`${supabaseUrl()}/rest/v1/rpc/project_for_host`, {
+    method: 'POST',
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_host: host })
+  });
+  if (!res.ok) throw new Error(`project_for_host(${host}) answered ${res.status}: ${await res.text()}`);
+  return (await res.json()) as string | null;
 }
