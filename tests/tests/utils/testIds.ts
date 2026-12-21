@@ -740,8 +740,8 @@ export const testIds = {
     support: {
       // The support form, in its dialog, on the Help page and on the error page.
       form: 'support-form',
-      // A category's radio, as `support-category-<category>`.
-      categoryPrefix: 'support-category',
+      // The category select.
+      category: 'support-category',
       message: 'support-message',
       replyEmail: 'support-reply-email',
       submit: 'support-submit',

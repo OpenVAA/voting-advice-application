@@ -132,7 +132,9 @@ function type(field: HTMLInputElement | HTMLTextAreaElement, text: string): void
 
 /** Choose a category and type a message. */
 function fill(target: HTMLElement, message = 'The results page is empty.'): void {
-  byTestId<HTMLInputElement>(target, 'support-category-results').click();
+  const category = byTestId<HTMLSelectElement>(target, 'support-category');
+  category.value = 'results';
+  category.dispatchEvent(new Event('change', { bubbles: true }));
   flushSync();
   type(byTestId<HTMLTextAreaElement>(target, 'support-message'), message);
 }

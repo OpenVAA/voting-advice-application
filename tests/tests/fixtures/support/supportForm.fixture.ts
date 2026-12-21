@@ -61,10 +61,10 @@ export function createSupportForm(scope: Page | Locator) {
 
     /**
      * Choose a category.
-     * @param category - The category's value, as `support-category-<value>` names its radio.
+     * @param category - The category's value.
      */
     async chooseCategory(category: string): Promise<void> {
-      await form.getByTestId(`${ids.categoryPrefix}-${category}`).check();
+      await form.getByTestId(ids.category).selectOption(category);
     },
 
     /**
@@ -92,6 +92,11 @@ export function createSupportForm(scope: Page | Locator) {
     /** Assert what the reply field holds. */
     async expectReplyEmail(address: string): Promise<void> {
       await expect(form.getByTestId(ids.replyEmail)).toHaveValue(address);
+    },
+
+    /** Assert which category is chosen. */
+    async expectCategory(category: string): Promise<void> {
+      await expect(form.getByTestId(ids.category)).toHaveValue(category);
     },
 
     /** Press Send once the minimum fill time has passed since the form was shown. */
