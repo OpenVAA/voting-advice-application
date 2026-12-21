@@ -3,6 +3,8 @@
  *
  * A ranking is not a set of checkbox selections: the ranking branch renders the ranking input with the question's choices and effective bounds, keeps the in-progress ranking per question across an answer the parent clears, and sets the bound `valid` from the class's `isAnswered` before every `onChange`, which the voter layout reads in the same call stack. Its `focus` moves to the ranking input. In display mode the two rankings are compared side by side, or the one there is shown, headed by whose it is when `otherLabel` is given.
  *
+ * A ranking question's range labels, from its custom data, reach the ranking views in both modes.
+ *
  * A multiple-choice question sets the bound `valid` from the class's `isAnswered` too.
  *
  * A single-choice or boolean question forwards `onConfirm` after `onChange` on a pointer selection or Enter.
@@ -310,6 +312,63 @@ describe('OpinionQuestionInput with a ranking question', () => {
 
     expect(h.records.length).toBeGreaterThan(0);
     for (const record of h.records) expect(record).toEqual({ value: 'yes', valid: true });
+  });
+});
+
+describe('OpinionQuestionInput with a ranking question with range labels', () => {
+  const RANGE = { top: 'Most important', bottom: 'Least important' };
+
+  function labelledQuestion(): PreferenceOrderQuestion {
+    return new PreferenceOrderQuestion({
+      data: {
+        id: 'question-labelled',
+        type: QUESTION_TYPE.PreferenceOrder,
+        name: 'Ranking',
+        categoryId: 'X',
+        choices: CHOICES,
+        customData: { rangeLabels: RANGE }
+      },
+      root
+    });
+  }
+
+  function text(testId: string): string | undefined {
+    return target.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim();
+  }
+
+  it('shows the question’s range labels around the ranking input in answer mode', () => {
+    component = mount(OpinionQuestionInput, {
+      target: mountTarget(),
+      props: { question: labelledQuestion(), mode: 'answer' }
+    });
+    flushSync();
+    expect(text('ranking-range-top')).toBe(RANGE.top);
+    expect(text('ranking-range-bottom')).toBe(RANGE.bottom);
+  });
+
+  it('shows them in display mode on one ranking and on two compared', () => {
+    component = mount(OpinionQuestionInput, {
+      target: mountTarget(),
+      props: { question: labelledQuestion(), mode: 'display', answer: { value: ['a', 'b'] } }
+    });
+    flushSync();
+    expect(text('ranking-display-range-top')).toBe(RANGE.top);
+    expect(text('ranking-display-range-bottom')).toBe(RANGE.bottom);
+    unmount(component);
+    target.remove();
+    component = mount(OpinionQuestionInput, {
+      target: mountTarget(),
+      props: {
+        question: labelledQuestion(),
+        mode: 'display',
+        answer: { value: ['a', 'b'] },
+        otherAnswer: { value: ['b'] },
+        otherLabel: 'TP'
+      }
+    });
+    flushSync();
+    expect(text('ranking-compare-range-top')).toBe(RANGE.top);
+    expect(text('ranking-compare-range-bottom')).toBe(RANGE.bottom);
   });
 });
 

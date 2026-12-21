@@ -47,7 +47,7 @@ function rowsWith(categories: Array<{ external_id: string; category_type: string
   return questionsOverride({}, makeCtx({ refs: { ...makeCtx().refs, question_categories: categories } })) as Array<{
     type?: string;
     choices?: Array<{ id: string }>;
-    custom_data?: { minSelections?: unknown; maxSelections?: unknown };
+    custom_data?: { minSelections?: unknown; maxSelections?: unknown; rangeLabels?: unknown };
     category?: { external_id: string };
     required?: boolean;
     allow_open?: boolean;
@@ -281,6 +281,19 @@ describe('questionsOverride — type mix', () => {
     const opinionIds = new Set(fourCategories().map((c) => c.external_id));
     for (const row of rows.filter((r) => r.category?.external_id !== 'seed_cat_info'))
       expect(opinionIds.has(row.category!.external_id)).toBe(true);
+  });
+
+  it('Test 16e: the complete opinion ranking labels the two ends of its list in en, fi and sv, and no other ranking does', () => {
+    const rankings = rowsWith().filter((r) => r.type === 'preferenceOrder');
+    const labelled = rankings.filter((r) => r.custom_data?.rangeLabels !== undefined);
+    expect(labelled).toHaveLength(1);
+    const [row] = labelled;
+    expect(row.category?.external_id).not.toBe('seed_cat_info');
+    expect(row.custom_data?.maxSelections).toBeUndefined();
+    expect(row.custom_data?.rangeLabels).toEqual({
+      top: { en: 'Most important', fi: 'Tärkein', sv: 'Viktigast' },
+      bottom: { en: 'Least important', fi: 'Vähiten tärkeä', sv: 'Minst viktig' }
+    });
   });
 
   it('Test 16d: throws when there is no opinion category, or no info category for the info ranking', () => {

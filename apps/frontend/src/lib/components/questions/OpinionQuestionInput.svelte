@@ -38,7 +38,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
 -->
 
 <script lang="ts">
-  import { isMultiChoiceCountValid, log } from '@openvaa/app-shared';
+  import { getCustomData, isMultiChoiceCountValid, log } from '@openvaa/app-shared';
   import {
     isBooleanQuestion,
     isMultipleChoiceCategoricalQuestion,
@@ -200,6 +200,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
           maxSelections={question.effectiveMaxSelections}
           bind:value={currentSelection}
           {warnUnmetConstraint}
+          rangeLabels={getCustomData(question).rangeLabels}
           disabled={restProps.disabled}
           class={restProps.class}
           describedBy={restProps['aria-describedby'] ?? undefined}
@@ -221,6 +222,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
           otherRanked={question.getChoices(otherRanking)}
           otherLabel={otherLabel ?? ''}
           caption={question.text}
+          rangeLabels={getCustomData(question).rangeLabels}
           class={restProps.class} />
       {:else if Array.isArray(shown)}
         <!-- Headed by whose it is when `otherLabel` says the other side could be shown too -->
@@ -232,6 +234,7 @@ A preference-order question renders `RankingInput` with its choices and effectiv
         <RankingDisplay
           options={question.choices}
           ranked={question.getChoices(shown)}
+          rangeLabels={getCustomData(question).rangeLabels}
           class={restProps.class}
           data-testid={restProps['data-testid']} />
       {/if}

@@ -18,6 +18,7 @@
 -->
 
 <script lang="ts">
+  import { getCustomData } from '@openvaa/app-shared';
   import { isPreferenceOrderQuestion } from '@openvaa/data';
   import { RankingDisplay } from '#lib/components/ranking/index.ts';
   import { getComponentContext } from '#lib/contexts/component/index.ts';
@@ -115,7 +116,11 @@
   {:else if asTag}
     {@render tags()}
   {:else}
-    <RankingDisplay options={question.choices} ranked={question.getChoices(ranking)} {...restProps} />
+    <RankingDisplay
+      options={question.choices}
+      ranked={question.getChoices(ranking)}
+      rangeLabels={getCustomData(question).rangeLabels}
+      {...restProps} />
   {/if}
 {:else if question.type === 'image'}
   <figure class:vaa-tag={asTag} {...restProps}>
