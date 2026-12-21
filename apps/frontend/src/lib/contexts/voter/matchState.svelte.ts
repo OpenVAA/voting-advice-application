@@ -21,7 +21,7 @@ import type { SelectionTree } from './selectionTree.type';
  * Create a reactive value that contains `Match`es for each `Election` and each `EntityType` included in `entityTypes`.
  * @param answers - The answer store (reactive via getter)
  * @param nominationsAndQuestions - A getter returning `Nomination`s, info and opinion `Question`s for each `Election` and each `EntityType`
- * @param algorithm - The matching algorithm
+ * @param algorithm - A getter returning the matching algorithm. Each cell reads it while computing, so a new algorithm, such as one with another distance metric, recomputes the cells that have been read.
  * @param minAnswers - A getter returning the minimum number of answers required to perform matching, default `1`
  * @param calcSubmatches - A getter returning the `entityType`s for which to calculate submatches, default `[]`
  * @param organizationMatchingMethod - A getter returning `matching.organizationMatching`. `'impute'` preimputes answers for `Nomination`s with children, `'answersOnly'` matches parents on their own answers, and `'none'` leaves organizations, factions and alliances unmatched: they are returned as plain nominations, without a score.
@@ -31,7 +31,7 @@ import type { SelectionTree } from './selectionTree.type';
 export type MatchStateDeps = {
   answers: AnswerState;
   nominationsAndQuestions: () => NominationAndQuestionTree;
-  algorithm: MatchingAlgorithm;
+  algorithm: () => MatchingAlgorithm;
   minAnswers: () => number;
   calcSubmatches: () => Array<EntityType>;
   organizationMatchingMethod: () => AppSettings['matching']['organizationMatching'];
@@ -143,7 +143,7 @@ class MatchCell {
     const weights = this.#deps.questionWeights?.() ?? {};
     const questionWeights = Object.keys(weights).length ? { ...weights } : undefined;
 
-    const matches = this.#deps.algorithm.match<AnyNominationVariant | MatchingProxy<AnyNominationVariant>>({
+    const matches = this.#deps.algorithm().match<AnyNominationVariant | MatchingProxy<AnyNominationVariant>>({
       questions,
       reference: new Voter(currentAnswers),
       // Use proxies in matching if available

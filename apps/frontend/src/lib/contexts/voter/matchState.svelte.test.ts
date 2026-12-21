@@ -7,13 +7,14 @@ import {
   QUESTION_TYPE,
   SingleChoiceOrdinalQuestion
 } from '@openvaa/data';
-import { DISTANCE_METRIC, Match, MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
+import { Match, MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
 import { flushSync } from 'svelte';
 import { describe, expect, it, vi } from 'vitest';
-import { imputeParentAnswers } from '#lib/utils/matching/index.ts';
+import { imputeParentAnswers, toDistanceMetric } from '#lib/utils/matching/index.ts';
 import { countAnswers } from './countAnswers';
 import { matchState } from './matchState.svelte';
 import { fixtureAlgorithm, fixtureQuestions, fixtureTree, referenceMatchTree } from './matchState.testUtils';
+import type { DistanceMetricName } from '@openvaa/app-shared';
 import type { HasAnswers, Id } from '@openvaa/core';
 import type { Answer, Answers, AnyNominationVariant, AnyQuestionVariant, EntityType } from '@openvaa/data';
 import type * as MatchingUtils from '#lib/utils/matching/index.ts';
@@ -52,7 +53,7 @@ function setup(method: Method) {
   const state = matchState({
     answers: { answers: { q1: { value: 1 } } } as unknown as AnswerState,
     nominationsAndQuestions: () => tree,
-    algorithm: { match } as unknown as MatchingAlgorithm,
+    algorithm: () => ({ match }) as unknown as MatchingAlgorithm,
     minAnswers: () => 1,
     calcSubmatches: () => [],
     organizationMatchingMethod: () => method
@@ -154,15 +155,13 @@ describe('matchState with ranking questions', () => {
         ])
       )
     } as unknown as NominationAndQuestionTree;
+    const algorithm = fixtureAlgorithm();
     const state = matchState({
       answers: {
         answers: { likert: { value: 'l4' }, ranking: { value: VOTER_RANKING } }
       } as unknown as AnswerState,
       nominationsAndQuestions: () => tree,
-      algorithm: new MatchingAlgorithm({
-        distanceMetric: DISTANCE_METRIC.Manhattan,
-        missingValueOptions: { method: MISSING_VALUE_METHOD.RelativeMaximum }
-      }),
+      algorithm: () => algorithm,
       minAnswers: () => 1,
       calcSubmatches: () => [],
       organizationMatchingMethod: () => 'impute'
@@ -212,7 +211,7 @@ describe('matchState question weights', () => {
     const state = matchState({
       answers: { answers: { q1: { value: 1 } } } as unknown as AnswerState,
       nominationsAndQuestions: () => tree,
-      algorithm: { match } as unknown as MatchingAlgorithm,
+      algorithm: () => ({ match }) as unknown as MatchingAlgorithm,
       minAnswers: () => 1,
       calcSubmatches: () => [],
       organizationMatchingMethod: () => 'answersOnly',
@@ -256,6 +255,7 @@ describe('matchState question weights', () => {
     const tree = {
       e1: { [ENTITY_TYPE.Candidate]: { infoQuestions: [], opinionQuestions: questions, nominations: [candidate] } }
     } as unknown as NominationAndQuestionTree;
+    const algorithm = fixtureAlgorithm();
     return matchState({
       answers: {
         get answers() {
@@ -263,10 +263,7 @@ describe('matchState question weights', () => {
         }
       } as unknown as AnswerState,
       nominationsAndQuestions: () => tree,
-      algorithm: new MatchingAlgorithm({
-        distanceMetric: DISTANCE_METRIC.Manhattan,
-        missingValueOptions: { method: MISSING_VALUE_METHOD.RelativeMaximum }
-      }),
+      algorithm: () => algorithm,
       minAnswers: () => minAnswers,
       calcSubmatches: () => [ENTITY_TYPE.Candidate],
       organizationMatchingMethod: () => 'impute',
@@ -343,7 +340,7 @@ describe('matchState lazy cells', () => {
     return {
       answers: { answers } as unknown as AnswerState,
       nominationsAndQuestions: () => tree,
-      algorithm,
+      algorithm: () => algorithm,
       minAnswers: () => 2,
       calcSubmatches: () => submatches,
       organizationMatchingMethod: () => method,
@@ -488,5 +485,123 @@ describe('matchState lazy cells', () => {
     expect(impute).toHaveBeenCalledTimes(2);
     expectReference(value!, d);
     cleanup();
+  });
+});
+
+describe('matchState distance metric', () => {
+  const root = new DataRoot();
+  root.provideQuestionData({
+    categories: [{ id: 'category', name: 'Category', type: QUESTION_CATEGORY_TYPE.Opinion }],
+    questions: ['q1', 'q2'].map((id) => ({
+      id,
+      type: QUESTION_TYPE.SingleChoiceOrdinal,
+      name: id,
+      categoryId: 'category',
+      choices: [1, 2, 3, 4, 5].map((n) => ({ id: `l${n}`, label: String(n), normalizableValue: n }))
+    }))
+  });
+  const questions = [root.getQuestion('q1'), root.getQuestion('q2')] as Array<AnyQuestionVariant>;
+  const voterAnswers = { q1: { value: 'l5' }, q2: { value: 'l5' } };
+
+  /** A candidate nomination answering `q1` and `q2` with the choices `l<values[i]>`. */
+  function candidate(id: Id, values: [number, number]) {
+    const answers: Record<string, Answer> = { q1: { value: `l${values[0]}` }, q2: { value: `l${values[1]}` } };
+    return {
+      id,
+      answers,
+      entity: { getAnswer: (q: AnyQuestionVariant) => q.ensureAnswer(answers[q.id] as Answer) }
+    };
+  }
+
+  const tree = {
+    e1: {
+      [ENTITY_TYPE.Candidate]: {
+        infoQuestions: [],
+        opinionQuestions: questions,
+        nominations: [candidate('A', [5, 1]), candidate('B', [3, 3])]
+      }
+    }
+  } as unknown as NominationAndQuestionTree;
+
+  /** The algorithm the voter context builds for the metric `name`. */
+  function algorithmFor(name: DistanceMetricName): MatchingAlgorithm {
+    return new MatchingAlgorithm({
+      distanceMetric: toDistanceMetric(name),
+      missingValueOptions: { method: MISSING_VALUE_METHOD.RelativeMaximum }
+    });
+  }
+
+  function stateWith(algorithm: () => MatchingAlgorithm) {
+    return matchState({
+      answers: { answers: voterAnswers } as unknown as AnswerState,
+      nominationsAndQuestions: () => tree,
+      algorithm,
+      minAnswers: () => 1,
+      calcSubmatches: () => [],
+      organizationMatchingMethod: () => 'impute'
+    });
+  }
+
+  /** The rounded scores of the cell's matches by nomination id. */
+  function scores(cell: Array<MaybeWrappedEntityVariant> | undefined): Record<Id, number> {
+    return Object.fromEntries(
+      (cell ?? []).map((m) => {
+        expect(m).toBeInstanceOf(Match);
+        const match = m as unknown as Match<HasAnswers & { id: Id }>;
+        return [match.target.id, match.score];
+      })
+    );
+  }
+
+  it('scores the two candidates evenly under Manhattan', () => {
+    const algorithm = algorithmFor('manhattan');
+    expect(scores(stateWith(() => algorithm).get('e1', ENTITY_TYPE.Candidate))).toEqual({ A: 50, B: 50 });
+  });
+
+  it('scores the one large disagreement lower under Euclidean', () => {
+    const algorithm = algorithmFor('euclidean');
+    expect(scores(stateWith(() => algorithm).get('e1', ENTITY_TYPE.Candidate))).toEqual({ A: 29, B: 50 });
+  });
+
+  it('recomputes the same cell when the metric changes', () => {
+    const setting = $state({ name: 'manhattan' as DistanceMetricName });
+    const seen: Array<Record<Id, number>> = [];
+    const cleanup = $effect.root(() => {
+      const name = $derived(setting.name);
+      const algorithm = $derived(algorithmFor(name));
+      const state = stateWith(() => algorithm);
+      $effect(() => {
+        seen.push(scores(state.get('e1', ENTITY_TYPE.Candidate)));
+      });
+    });
+    flushSync();
+    setting.name = 'euclidean';
+    flushSync();
+    expect(seen).toEqual([
+      { A: 50, B: 50 },
+      { A: 29, B: 50 }
+    ]);
+    cleanup();
+  });
+
+  it('does not recompute a cell when the metric is set to the same name', () => {
+    const match = vi.spyOn(MatchingAlgorithm.prototype, 'match');
+    const setting = $state({ name: 'euclidean' as DistanceMetricName, other: 1 });
+    const cleanup = $effect.root(() => {
+      const name = $derived(setting.name);
+      const algorithm = $derived(algorithmFor(name));
+      const state = stateWith(() => algorithm);
+      $effect(() => {
+        state.get('e1', ENTITY_TYPE.Candidate);
+      });
+    });
+    flushSync();
+    expect(match).toHaveBeenCalledTimes(1);
+    setting.name = 'euclidean';
+    setting.other = 2;
+    flushSync();
+    expect(match).toHaveBeenCalledTimes(1);
+    cleanup();
+    match.mockRestore();
   });
 });

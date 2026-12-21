@@ -43,7 +43,7 @@ describe('resolveResultsEntityType', () => {
         }
       } as unknown as AnswerState,
       nominationsAndQuestions: () => fixtureTree(),
-      algorithm,
+      algorithm: () => algorithm,
       minAnswers: () => 2,
       calcSubmatches: () => [],
       organizationMatchingMethod: () => 'impute'

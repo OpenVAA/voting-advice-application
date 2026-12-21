@@ -5,9 +5,10 @@ import {
   resolveAutoAdvance,
   resolveResultsPreview
 } from '@openvaa/app-shared';
-import { DISTANCE_METRIC, MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
+import { MatchingAlgorithm, MISSING_VALUE_METHOD } from '@openvaa/matching';
 import { untrack } from 'svelte';
 import { getImpliedConstituencyIds, getImpliedElectionIds } from '#lib/routes/index.ts';
+import { toDistanceMetric } from '#lib/utils/matching/index.ts';
 import { page } from '$app/state';
 import { answerState } from './answerState.svelte';
 import { countAnswers } from './countAnswers';
@@ -71,16 +72,6 @@ export class VoterContextProvider implements VoterContext {
   #electionId = paramState('electionId');
   #constituencyId = paramState('constituencyId');
 
-  /**
-   * The matching algorithm handed to `#matches`.
-   */
-  #algorithm = new MatchingAlgorithm({
-    distanceMetric: DISTANCE_METRIC.Manhattan,
-    missingValueOptions: {
-      method: MISSING_VALUE_METHOD.RelativeMaximum
-    }
-  });
-
   ////////////////////////////////////////////////////////////
   // The app context and its stable references, declared before the producers and projections below that read them.
   ////////////////////////////////////////////////////////////
@@ -98,6 +89,21 @@ export class VoterContextProvider implements VoterContext {
     return this.#appContext.dataRoot;
   }
   #t = this.#appContext.t;
+
+  // The metric's name as a primitive, so a settings change that keeps the same metric leaves `#algorithm` and every match cell as they are.
+  #distanceMetricName = $derived(this.#appSettings.matching.distanceMetric);
+
+  /**
+   * The matching algorithm `#matches` reads through a getter, built with the `matching.distanceMetric` setting. A change of metric recomputes the match cells that have been read.
+   */
+  #algorithm = $derived(
+    new MatchingAlgorithm({
+      distanceMetric: toDistanceMetric(this.#distanceMetricName),
+      missingValueOptions: {
+        method: MISSING_VALUE_METHOD.RelativeMaximum
+      }
+    })
+  );
 
   ////////////////////////////////////////////////////////////
   // Sub-state producers. Their arguments are thunks, evaluated on first read, so they may reference fields declared later.
@@ -120,7 +126,7 @@ export class VoterContextProvider implements VoterContext {
   });
 
   #matches: MatchState = matchState({
-    algorithm: this.#algorithm,
+    algorithm: () => this.#algorithm,
     answers: this.#answers,
     nominationsAndQuestions: () => this.#nominationsAndQuestions.value,
     minAnswers: () => this.#minAnswers,

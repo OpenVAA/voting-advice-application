@@ -103,7 +103,7 @@ export function referenceMatchTree(deps: MatchStateDeps): MatchTree {
         }
       }
 
-      const matches = deps.algorithm.match<AnyNominationVariant | MatchingProxy<AnyNominationVariant>>({
+      const matches = deps.algorithm().match<AnyNominationVariant | MatchingProxy<AnyNominationVariant>>({
         questions,
         reference: voter,
         targets: proxies ?? nominations,
