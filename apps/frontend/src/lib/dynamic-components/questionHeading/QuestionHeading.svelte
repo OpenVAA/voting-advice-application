@@ -15,6 +15,7 @@ This is a dynamic component, because it accesses the settings via `AppContext` a
 ### Settings
 
 - `questions.showCategoryTags`: Whether to show the category tags.
+- `questions.showQuestionNumber`: With category tags shown, whether to show the overall question number "Question n/N" after the tag instead of the tag's in-category suffix. Without category tags the overall number is always shown. The heading is shared, so this applies in both the Voter and the Contestant App.
 
 ### Usage
 
@@ -82,11 +83,19 @@ This is a dynamic component, because it accesses the settings via `AppContext` a
     {#if appSettings.questions.showCategoryTags}
       <CategoryTag
         category={question.category}
-        suffix={blockWithStats ? `${blockWithStats.indexInBlock + 1}/${blockWithStats.block.length}` : undefined}
+        suffix={blockWithStats && !appSettings.questions.showQuestionNumber
+          ? `${blockWithStats.indexInBlock + 1}/${blockWithStats.block.length}`
+          : undefined}
         {onShadedBg} />
+      {#if appSettings.questions.showQuestionNumber && blockWithStats}
+        {t('common.question')}
+        <span class="text-secondary" data-testid="question-heading-number"
+          >{blockWithStats.index + 1}/{numQuestions}</span>
+      {/if}
     {:else if blockWithStats}
       {t('common.question')}
-      <span class="text-secondary">{blockWithStats.index + 1}/{numQuestions}</span>
+      <span class="text-secondary" data-testid="question-heading-number"
+        >{blockWithStats.index + 1}/{numQuestions}</span>
     {/if}
   </PreHeading>
   <h1>
