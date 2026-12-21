@@ -20,6 +20,7 @@ export * from './settings/contestantAppSettings';
 export * from './settings/defaultLocaleCode';
 export * from './settings/dynamicSettings';
 export * from './settings/dynamicSettings.type';
+export * from './settings/fewNominationsWarning';
 export * from './settings/headerSettings';
 export * from './settings/questionWeights';
 export * from './settings/resultsPreview';
