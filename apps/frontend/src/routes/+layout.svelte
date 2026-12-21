@@ -53,7 +53,16 @@
   initComponentContext();
   initDataContext();
   const appCtx = initAppContext();
-  const { setDataRoot, openFeedbackModal, popupQueue, setPageVisible, startPageview, submitAllEvents, t } = appCtx;
+  const {
+    applyResearchParams,
+    setDataRoot,
+    openFeedbackModal,
+    popupQueue,
+    setPageVisible,
+    startPageview,
+    submitAllEvents,
+    t
+  } = appCtx;
   // appSettings is a bare reactive accessor whose own declaration in `appContext.type.ts` states it MUST be read off the context. Destructuring it would bind the value once at init, so the maintenance and validity reads below would never see a settings re-merge.
   const appSettings = $derived(appCtx.appSettings);
   const layoutCtx = initLayoutContext();
@@ -167,12 +176,14 @@
     });
   });
   onDestroy(() => submitAllEvents());
-  // One hook starts the analytics view and then resets focus.
+  // One hook applies the research parameters, starts the analytics view and then resets focus.
   // The view's route id and parameters are read from `page`, which SvelteKit has already set to the new page when it calls this hook, and not from the navigation's `to`, so the first page of a document is counted whatever the enter navigation's `to` carries. A view started from a `to` with no route id would leave that page uncounted, and the events buffered on it would be dropped at its first flush.
   // The focus reset waits for a target that renders after the first frame (the voter question heading does, on a slow host) and is cancelled by the next navigation, so a stale wait never moves focus on a newer page. See `focusNavigationTarget`.
   let cancelPendingFocus: (() => void) | undefined;
 
   afterNavigate(() => {
+    // The research parameters are applied after hydration, so the server render and the first client render agree; the `onNavigate` flush has already sent the previous page's events under the previous values.
+    applyResearchParams(page.url);
     startPageview(page.route.id, page.params); // start the analytics view
     settleLogoutDeadline(discardContestantDrafts, 'navigation');
     if (typeof document === 'undefined') return;

@@ -48,9 +48,9 @@ export type AppContext = ComponentContext &
     };
     /**
      * Take the research parameters (`?testCondition=`, `?trackingId=`) of a URL into the tab's research session, and apply the active test condition's settings variant when its name changes. The root layout calls it after each navigation, so the server render and the first client render agree.
-     * @param url - The page URL.
+     * @param url - The page URL; only its search part is read.
      */
-    applyResearchParams: (url: URL) => void;
+    applyResearchParams: (url: Pick<URL, 'search'>) => void;
     /**
      * Rune-native route-builder handle. Read via `getRoute.current(opts)`.
      */

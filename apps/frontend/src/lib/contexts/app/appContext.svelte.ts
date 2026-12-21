@@ -330,9 +330,9 @@ export class AppContextProvider implements AppContext {
   ////////////////////////////////////////////////////////////////////
 
   // The settings are re-merged only when the active condition's name changes: assigning a new settings object is a state change even when nothing in it differs (see the re-merge `$effect` above).
-  applyResearchParams = (url: URL): void => {
+  applyResearchParams = (url: Pick<URL, 'search'>): void => {
     const data = storedSettings(untrack(() => page.data?.appSettingsData));
-    this.#research.applyParams({ searchParams: url.searchParams, conditions: data?.testConditions });
+    this.#research.applyParams({ searchParams: new URLSearchParams(url.search), conditions: data?.testConditions });
     const name = untrack(() => this.#research.testCondition);
     if (name === untrack(() => this.#activeCondition)) return;
     this.#activeCondition = name;

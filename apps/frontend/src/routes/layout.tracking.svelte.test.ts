@@ -87,6 +87,9 @@ let fetchSpy: Mock<RelayFetch>;
 let service: ReturnType<typeof trackingService>;
 let teardown: (() => void) | undefined;
 
+/** The order in which the layout's `afterNavigate` hook applied the research parameters and started the view. */
+let hookCalls: Array<string> = [];
+
 /** The bodies of the requests made to the relay, in order. */
 function relayBodies(): Array<SentBody> {
   return fetchSpy.mock.calls
@@ -144,6 +147,7 @@ function hide(): void {
 }
 
 beforeEach(() => {
+  hookCalls = [];
   afterNavigateCallbacks.length = 0;
   onNavigateCallbacks.length = 0;
   page.data = {};
@@ -163,7 +167,13 @@ beforeEach(() => {
     setDataRoot: () => undefined,
     openFeedbackModal: { set: () => undefined },
     popupQueue: { current: undefined, shift: () => undefined },
-    startPageview: service.startPageview,
+    startPageview: (...args: Parameters<typeof service.startPageview>) => {
+      hookCalls.push('startPageview');
+      service.startPageview(...args);
+    },
+    applyResearchParams: (url: URL) => {
+      hookCalls.push(`applyResearchParams ${url.pathname}${url.search}`);
+    },
     track: service.track,
     submitAllEvents: service.submitAllEvents,
     resetAllEvents: service.resetAllEvents,
@@ -226,5 +236,20 @@ describe('the root layout starts a view after every navigation', () => {
     const [body] = relayBodies();
     expect(body?.routeId).toBe(ROUTE.Question);
     expect(body?.events[0]).toMatchObject({ name: 'pageview', attributes: { params: { questionId: 'question-1' } } });
+  });
+});
+
+describe('the root layout applies the research parameters after every navigation', () => {
+  it('applies the page URL before starting the view, on enter and on a client navigation', () => {
+    setPage(ROUTE.Home, {}, '/en/?testCondition=B&trackingId=r_1');
+    enter();
+    navigate(ROUTE.Intro, {}, '/en/intro');
+
+    expect(hookCalls).toStrictEqual([
+      'applyResearchParams /en/?testCondition=B&trackingId=r_1',
+      'startPageview',
+      'applyResearchParams /en/intro',
+      'startPageview'
+    ]);
   });
 });
