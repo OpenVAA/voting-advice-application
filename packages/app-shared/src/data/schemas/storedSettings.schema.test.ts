@@ -689,19 +689,16 @@ describe('StoredSettingsSchema — testConditions', () => {
     ['an unknown key', { colour: 'red' }],
     ['a nested testConditions', { testConditions: {} }],
     ['an inner member that fails', { survey: { showIn: ['results'] } }]
-  ])(
-    'drops only a variant with %s and keeps the other condition and `matching.minimumAnswers`',
-    (_case, variant) => {
-      const result = StoredSettingsSchema.safeParse({
-        matching: { minimumAnswers: 3 },
-        testConditions: { A: { matching: { minimumAnswers: 2 } }, bad: variant }
-      });
-      expect(result.success === false ? result.error.issues : result.data).toEqual({
-        matching: { minimumAnswers: 3 },
-        testConditions: { A: { matching: { minimumAnswers: 2 } } }
-      });
-    }
-  );
+  ])('drops only a variant with %s and keeps the other condition and `matching.minimumAnswers`', (_case, variant) => {
+    const result = StoredSettingsSchema.safeParse({
+      matching: { minimumAnswers: 3 },
+      testConditions: { A: { matching: { minimumAnswers: 2 } }, bad: variant }
+    });
+    expect(result.success === false ? result.error.issues : result.data).toEqual({
+      matching: { minimumAnswers: 3 },
+      testConditions: { A: { matching: { minimumAnswers: 2 } } }
+    });
+  });
 
   it.each([
     ['a name with a space', { A: {}, 'a b': {} }],

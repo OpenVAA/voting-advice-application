@@ -15,6 +15,7 @@ import { FEW_NOMINATIONS_PLACEMENTS } from '../../settings/fewNominationsWarning
 import { HEADER_BACKGROUNDS } from '../../settings/headerSettings';
 import { QuestionWeightsSettingSchema } from '../../settings/questionWeights';
 import { RESULTS_PREVIEW_ENTITY_TYPES } from '../../settings/resultsPreview';
+import { TEST_CONDITION_NAME_PATTERN } from '../../settings/testConditions';
 import { VIDEO_START_MODES } from '../../settings/videoSettings';
 
 /**
@@ -71,7 +72,7 @@ const ServedEntityTypesSchema = z
  *
  * 1. **Every field is optional here.** The column is `NOT NULL DEFAULT '{}'::jsonb` (`apps/supabase/supabase/schema/106-app-settings.sql`), and `SupabaseDataProvider._getAppSettings` reads the row with `maybeSingle`, so `{}` MUST parse. The provider merges the parsed value over the shipped `dynamicSettings` defaults, which is where the required members come from.
  *
- *    The claim is load-bearing rather than decorative, so it is stated as a rule the schema is checked against: a required INNER member that is missing fails its whole top-level member, because the provider parses with `parseWithPartialPreserve`, which drops the top-level member a failed parse at any depth lies under and keeps the other members. One rejected value inside `contestantApp.servedEntityTypes`, for example, drops the whole stored `contestantApp` root, and the shipped default applies to all of it. `contestantApp.questions`, `matching.questionWeights`, `matching.distanceMetric`, `questions.resultsPreview` and `elections.fewNominationsWarning` are the exceptions: an invalid one parses as absent, so it never resets the served entity types, the other `matching` members such as `matching.minimumAnswers`, the other `questions` members, or the other `elections` members, beside it. An absent `matching.questionWeights` offers no weights, an absent `matching.distanceMetric` matches with the shipped Manhattan metric, an absent `questions.resultsPreview` takes the shipped `enabled: false`, and an absent `elections.fewNominationsWarning` sets no threshold and so shows no warning. Its `contents` are plain strings for the same reason as `CardContentSchema`'s. Two members stay required. `survey.linkTemplate` is required because a survey without a link has nowhere to send the voter: a stored `survey` without one fails at `survey`, and partial preserve drops only that member. `CardContentSchema`'s `question` is not a settings field but the identifier of that union arm — optional there would make the arm match `{}`.
+ *    The claim is load-bearing rather than decorative, so it is stated as a rule the schema is checked against: a required INNER member that is missing fails its whole top-level member, because the provider parses with `parseWithPartialPreserve`, which drops the top-level member a failed parse at any depth lies under and keeps the other members. One rejected value inside `contestantApp.servedEntityTypes`, for example, drops the whole stored `contestantApp` root, and the shipped default applies to all of it. `contestantApp.questions`, `matching.questionWeights`, `matching.distanceMetric`, `questions.resultsPreview`, `elections.fewNominationsWarning` and `testConditions` are the exceptions: an invalid one parses as absent, so it never resets the served entity types, the other `matching` members such as `matching.minimumAnswers`, the other `questions` members, or the other `elections` members, beside it. An absent `matching.questionWeights` offers no weights, an absent `matching.distanceMetric` matches with the shipped Manhattan metric, an absent `questions.resultsPreview` takes the shipped `enabled: false`, and an absent `elections.fewNominationsWarning` sets no threshold and so shows no warning. `testConditions` is caught per condition as well: a variant is validated by the same strict schema without the `testConditions` member, so a variant with an unknown key, a failing inner member or a `testConditions` of its own drops only that condition, while a name outside `TEST_CONDITION_NAME_PATTERN` or a map that is not an object drops the whole map; absent, the deployment has no conditions. Its `contents` are plain strings for the same reason as `CardContentSchema`'s. Two members stay required. `survey.linkTemplate` is required because a survey without a link has nowhere to send the voter: a stored `survey` without one fails at `survey`, and partial preserve drops only that member. `CardContentSchema`'s `question` is not a settings field but the identifier of that union arm — optional there would make the arm match `{}`.
  *
  *    A member being optional does NOT mean an unknown member is tolerated; see the strictness note below. Optionality is about members this schema KNOWS and a writer may omit.
  * 2. **`notifications.*.title` and `.content` stay locale objects.** See {@link StoredNotificationSchema}.
@@ -80,7 +81,7 @@ const ServedEntityTypesSchema = z
  *
  * Strictness is a PER-OBJECT setting in zod and does not descend. This column nests objects three deep, as at `settings` -> `notifications` -> `contestantApp`, and four deep at `settings` -> `contestantApp` -> `servedEntityTypes` -> `candidate` and where a `results.cardContents` list holds a question object, so a top-level-only strict schema would parse an unknown key at any inner level with SUCCESS and silently strip it. Every object in this schema is therefore its own `z.strictObject`. `storedSettings.schema.test.ts` holds an unknown-key rejection case for the top level and for `notifications`, `notifications.contestantApp`, `analytics`, `contestantApp`, `contestantApp.servedEntityTypes`, `contestantApp.servedEntityTypes.candidate`, `video`, `frontPage`, `about`, `info` and `intro`.
  */
-export const StoredSettingsSchema = z.strictObject({
+const StoredSettingsBaseSchema = z.strictObject({
   survey: z
     .strictObject({
       linkTemplate: z.string().min(1),
@@ -247,6 +248,32 @@ export const StoredSettingsSchema = z.strictObject({
       trackEvents: z.boolean().optional()
     })
     .optional()
+});
+
+/**
+ * A test condition name: the token the usage relay admits in a batch envelope.
+ */
+const TestConditionNameSchema = z.string().regex(TEST_CONDITION_NAME_PATTERN);
+
+/**
+ * The stored `testConditions` map. Each variant is parsed by {@link StoredSettingsBaseSchema}, so it cannot name `testConditions`; a failing variant becomes `undefined` and is dropped from the map.
+ */
+const StoredTestConditionsSchema = z
+  .record(TestConditionNameSchema, StoredSettingsBaseSchema.optional().catch(undefined))
+  .transform((conditions) => {
+    const kept: Record<string, z.output<typeof StoredSettingsBaseSchema>> = {};
+    for (const [name, variant] of Object.entries(conditions)) if (variant !== undefined) kept[name] = variant;
+    return kept;
+  });
+
+/**
+ * The stored shape of the `app_settings.settings` JSONB column: every member of {@link StoredSettingsBaseSchema} and the deployment's `testConditions`. See the base schema's docblock for the rules.
+ */
+export const StoredSettingsSchema = StoredSettingsBaseSchema.extend({
+  /**
+   * Named setting variants a research deployment selects with `?testCondition=<name>`. An invalid variant drops only itself; an invalid name or a map that is not an object drops the whole map.
+   */
+  testConditions: StoredTestConditionsSchema.optional().catch(undefined)
 });
 
 /**

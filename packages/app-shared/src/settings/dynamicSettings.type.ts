@@ -7,6 +7,7 @@ import type { FewNominationsWarningSettings } from './fewNominationsWarning';
 import type { HeaderBackground } from './headerSettings';
 import type { QuestionWeightsSetting } from './questionWeights';
 import type { ResultsPreviewSettings } from './resultsPreview';
+import type { TestConditions } from './testConditions';
 import type { VideoStartMode } from './videoSettings';
 
 /**
@@ -18,7 +19,7 @@ export type DynamicSettings = {
    */
   survey?: {
     /**
-     * The link to the survey. This is passed to the translation function, which replaces `{sessionId}` with the in-memory visit id when this visitor's usage events carry it, and with nothing otherwise. The placeholder keeps its published name: it is the one place the visit id is spelled `sessionId`.
+     * The link to the survey. This is passed to the translation function, which replaces two placeholders: `{sessionId}` with the in-memory visit id when this visitor's usage events carry it, and with nothing otherwise, and `{trackingId}` with the research tracking id the tab holds from a `?trackingId=` link, and with nothing when it holds none. `{sessionId}` keeps its published name: it is the one place the visit id is spelled `sessionId`.
      */
     linkTemplate: string;
     /**
@@ -400,6 +401,10 @@ export type DynamicSettings = {
      */
     trackEvents: boolean;
   };
+  /**
+   * Named setting variants a research deployment selects with `?testCondition=<name>`; a variant is merged over the page settings, lists replace whole. Absent means none.
+   */
+  testConditions?: TestConditions;
 };
 
 /**
