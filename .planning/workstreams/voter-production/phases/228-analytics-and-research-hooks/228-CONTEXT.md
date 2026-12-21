@@ -56,6 +56,12 @@ The review is this discussion: Kalle approved the event list D-01..D-03, the bat
 ### D-11 Privacy notice — Kalle: yes, conditionally
 The voters' privacy page gains a line when a test condition is active and a line when a trackingId is held, following the existing conditional survey/visit-id notice (`routes/(voters)/privacy/+page.svelte`). All seven catalogues.
 
+### D-12 Research follow-ups — Kalle, 2026-12-21 (after 228-RESEARCH.md)
+- **Variant reach:** a condition applies to the page settings only. Route loads that merge settings on their own (election selection, the nominations gate) keep the base settings; the docs say so.
+- **Unknown name with a condition stored:** the stored condition is kept; the unknown value is ignored.
+- **Visit-id mode `none`:** `trackingId` is still sent whenever events are; the deployer checklist and docs state it.
+- **`resultsPreview_shown`:** sent once per visit when the strip first has results (minimum answers reached and matches shown), not when it first renders.
+
 ### Claude's Discretion
 - Exact names of the batch fields and the sessionStorage keys; the helper that reads the two parameters (outside the `(located)` load's tracked reads).
 - Whether `testCondition`/`trackingId` are dropped from the URL after being stored.

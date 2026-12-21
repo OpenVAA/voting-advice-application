@@ -19,5 +19,9 @@
 | Review | How | written sign-off; lens only; inline | Approve inline |
 | Review | Privacy notice | conditional line; no | Yes, conditionally |
 | Review | Approve event list | as written; trackingId on all events; change | trackingId on all events |
+| Follow-up | Variant reach | pages only; everywhere | Pages only |
+| Follow-up | Unknown name, condition stored | keep; reset | Keep the stored one |
+| Follow-up | trackingId with visit ids off | yes, documented; no | Yes, documented |
+| Follow-up | When "first shown" fires | first render; first has results | When it first has results |
 
 Deferred: random assignment, list-changed event, Admin UI for conditions.
