@@ -36,6 +36,7 @@
 import { expect } from '@playwright/test';
 import { escapeRegExp } from '../../../../apps/frontend/src/lib/utils/regexp';
 import {
+  CONTESTANT_HOME_SHOWN_TIMEOUT,
   followLinkInsideTheApp,
   PROFILE_SAVE_TIMEOUT,
   SIGN_IN_REDIRECT_TIMEOUT,
@@ -208,7 +209,7 @@ export function createContestantEntityPages(page: Page, admin: SupabaseAdminClie
      */
     async expectHomeShownAtAnyAddress(): Promise<void> {
       await expect(page.getByTestId(testIds.contestant.home.statusMessage)).toBeVisible({
-        timeout: TIMEOUTS.slowPage
+        timeout: CONTESTANT_HOME_SHOWN_TIMEOUT
       });
     },
 

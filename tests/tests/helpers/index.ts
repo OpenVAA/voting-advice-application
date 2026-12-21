@@ -28,6 +28,7 @@ export { iterateSelectOptions } from './select';
 export { settleNetworkIdle } from './settle';
 export {
   ADMIN_LOGIN_REDIRECT_TIMEOUT,
+  CONTESTANT_HOME_SHOWN_TIMEOUT,
   IDENTITY_PROVIDER_ROUND_TRIP_TIMEOUT,
   PASSWORD_RESET_REDIRECT_TIMEOUT,
   PROFILE_SAVE_TIMEOUT,

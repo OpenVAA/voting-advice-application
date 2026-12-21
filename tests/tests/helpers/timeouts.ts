@@ -83,6 +83,13 @@ export const SIGN_IN_REDIRECT_TIMEOUT = serverAnswersTimeout(3);
 export const IDENTITY_PROVIDER_ROUND_TRIP_TIMEOUT = serverAnswersTimeout(5);
 
 /**
+ * How long the Contestant App's entity home may take to show its status message once its address is reached: the page's document, after whose answer the browser still loads and runs the page's modules, and then the data the page reads, two server answers in a row.
+ *
+ * reason: measured on a 4-CPU host at three workers, a second tab's load of the home spent 9.5 s between the document's answer and its first data request, so a single slow page's time did not hold the chain.
+ */
+export const CONTESTANT_HOME_SHOWN_TIMEOUT = serverAnswersTimeout(2);
+
+/**
  * How long a profile save may take to leave the profile page: the answers' write, the new image's upload, the other properties' write, the names' write and, after any stored property, the re-read of the page's data, five server answers in a row for a save with no file answer, before the application navigates. Each file answer adds its upload before the answers' write, and no spec saves one. The destination inside the entity adds no answer.
  */
 export const PROFILE_SAVE_TIMEOUT = serverAnswersTimeout(5);
