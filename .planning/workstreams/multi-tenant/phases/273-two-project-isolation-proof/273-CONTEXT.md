@@ -43,7 +43,7 @@ Not in this phase: the full E2E run (Phase 274, S1); moving the scratch spec int
   - **H3, `resolution-by-host`:** `GET http://preflight-<8 random hex>.localhost:<port>/` and `GET <centralOriginFromEnv()>/` each answer 404 with no `data-project-id`. A fresh random label per run (pitfall P2); never a fixed label.
 - **D-02** Every failure reuses `FAILURE_HEADLINE` (`tests/tests/support/preflight.ts`), so the wrapper's exit 6 and its literal drift guard are unchanged. The block names, field by field: the check, the reason, the host asked, the observed project (or `(no project)`, `(attribute absent)`, the placeholder, or the status), the expected project, the database's answer, the port and base URL, and remedies that name the host mapping (`test_project_subdomain_set`, the wrapper's step 5a) and `PROJECT_RESOLUTION=host` / `DEPLOYMENT_HOSTS`, never `PUBLIC_PROJECT_ID`. A host-mode success prints one line, `E2E SERVED PROJECT OK <id> (host <hostname>)`.
 - **D-03** Q1 ★: the logic is a pure function with its I/O injected (`getHtml`, `projectForHost`, `freshLabel`), exported from `tests/tests/support/servedProject.ts` beside `describeServedProject`; `assertServedProject` moves there **unchanged** (only the `export` keyword added), so both are unit-testable; global setup stays a thin adapter that builds the real `getHtml` (Node `fetch`, `redirect: 'manual'` for H3 and `'follow'` for H2) and `projectForHost` (`POST <supabaseUrl()>/rest/v1/rpc/project_for_host` with `{ p_host }` and the publishable key as `apikey` and bearer). Unit tests in `tests/tests/utils/servedProject.test.ts`, the `preflight.test.ts` form, red first on the missing exports.
-- **D-04** Q3 ★: each abort is seen red twice. (i) Unit: one case per abort, each asserting both ids in the message, plus a planted control (H3 skipped → the single-mode-server and central-page cases go red). (ii) E2E: three planted wrapper runs, each a patch file under `plants/` applied to `tests/scripts/e2e-run.sh` for one run, each expected to end with **exit 6**, `preflight-failures` ≥ 1 and no spec body run:
+- **D-04** Q3 ★: each abort is seen red twice. (i) Unit: one case per abort, each asserting both ids in the message, plus a planted control (H3 skipped → the single-mode-server and central-page cases go red). (ii) E2E: three planted wrapper runs, each a patch file under `plants/` applied to `tests/scripts/e2e-run.sh` for one run, each expected to end with the wrapper's status **6** (`wrapper-exit` = 6; `exit`, Playwright's own status, = 1), `preflight-failures` ≥ 1, `preflight-successes` 1 (the checkout clause passes before the served-project check), no `E2E SERVED PROJECT OK` line and no spec body run:
   - **W1** the dev server spawned with `PROJECT_RESOLUTION=single` (272-06's plant): H3 aborts;
   - **W2** step 5a maps `e2e` to the default project `00000000-0000-0000-0000-000000000001`, the wrapper's own equality check disabled (pitfall P3): H1 and H2 abort, naming `…0001` and `…00e2`;
   - **W3** step 5a skips the mapping and its check: H1 ("no project") and H2 (404) abort.
@@ -56,12 +56,12 @@ Not in this phase: the full E2E run (Phase 274, S1); moving the scratch spec int
 
 ### The two projects (D4)
 
-- **D-07** Fixed ids `00000000-0000-0000-0000-000000273a01` (A) and `00000000-0000-0000-0000-000000273b01` (B), tenant labels `e2e-273-a` and `e2e-273-b` under the run's `tenant_zone = 'localhost'`, created in `beforeAll` with the 272-07 recipe (`SupabaseAdminClient(…, id).ensureProject()`, dev-seed `runPipeline` + `fanOutLocales` + `Writer({ projectId })`, settings, `test_project_subdomain_set`) and removed by a `projects` delete (cascading) at the start of `beforeAll` and in `afterAll`, which asserts no leftovers. Distinct by construction, each with a tag string unique to it (`TWOPROJ-A-273`, `TWOPROJ-B-273`; the executor may choose others, each appearing in no other project's data):
-  - data: each election's name carries the project's tag;
-  - settings: an explicit published contact per project;
-  - translation overrides: `dynamic.appName` per project and locale, carrying the tag and the locale;
+- **D-07** Fixed ids `00000000-0000-0000-0000-000000273a01` (A) and `00000000-0000-0000-0000-000000273b01` (B), tenant labels `e2e-273-a` and `e2e-273-b` under the run's `tenant_zone = 'localhost'`, created in `beforeAll` with the 272-07 recipe (`SupabaseAdminClient(…, id).ensureProject()`, dev-seed `runPipeline` + `fanOutLocales` + `Writer({ projectId })`, settings, `test_project_subdomain_set`) and removed by a `projects` delete (cascading) at the start of `beforeAll` and in `afterAll`, which asserts no leftovers. Distinct by construction, with three separate tokens per project so that one leak class cannot trip another class's check (revision 1):
+  - data: each election's name carries the data tag `TWOPROJ-A-273` / `TWOPROJ-B-273` **in every locale** the template's rows carry and the pool offers, so it is in the served document whatever locale a request is served in;
+  - settings: an explicit published contact per project, its address holding the contact token `contact-a-273` / `contact-b-273`;
+  - translation overrides: `dynamic.appName` per project and locale, `APPNAME-A-273 <locale>` / `APPNAME-B-273 <locale>`, read only by the override tests;
   - default locale: A `en`, B `fi`; locale subset: A `[en, fi]`, B `[fi, sv]`;
-  - admins (address prefix `e2e-273-`): α admin of A, β admin of B, γ admin of both; α opted in as A's notification recipient and β as B's (Claude's discretion: separate contact admins instead).
+  - admins (address prefix `e2e-273-`): α admin of A, β admin of B, γ admin of both through **two project-scope admin grant rows** (`forceRegisterAdmin` on A's client, then a spec-local service-role insert into `public.grants` of `{ scope: 'project', target_type: null, target_id: B, role: 'admin' }`); `grantAccount` and `grantGlobal` are forbidden here, because A and B sit under the default account `…0001` with the default project, and an account grant would change γ's landing and choices; α opted in as A's notification recipient and β as B's (Claude's discretion: separate contact admins instead).
 - **D-08** Every served value is written in `beforeAll` before any request reaches a tenant host, and nothing writes a served value afterwards. The wrapper starts a fresh dev server per run, so the memos hold nothing for A or B and the first read is fresh (pitfall P5); no fixed wait. The suite project is not used as A (global setup rewrites its locales; the other host-mode scratch specs use it). Neither project gets a custom host (the wrapper's teardown deletes every `*.localhost` subdomain host).
 
 ### Concurrency (F10)
@@ -72,8 +72,8 @@ Not in this phase: the full E2E run (Phase 274, S1); moving the scratch spec int
 
 - **D-10** In file order:
   - **(0)** both modes are served (central `/` answers 404; a project-less `account-access` call answers the host-mode signature, as `central-recovery.scratch.spec.ts` test (0)); `project_for_host` and the served `data-project-id` of `e2e-273-a.localhost` and `e2e-273-b.localhost` are A and B. 273-02.
-  - **(1)** data and settings under bursts: every answer's `data-project-id`, election tag and published contact are its own and never the other's. 273-03.
-  - **(2)** translation overrides under bursts: `dynamic.appName` per project and locale (A `/` en and `/fi`; B `/` fi and `/sv`). 273-03.
+  - **(1)** data and settings under bursts: every answer's `data-project-id`, data tag and contact token are its own and never the other's (override tokens are not read here). 273-03.
+  - **(2)** translation overrides under bursts: the `APPNAME-` token per project and locale (A `/` en and `/fi`; B `/` fi and `/sv`); plant P3's real target. 273-03.
   - **(3)** default locale under bursts: `/` answers `lang` and `data-default-locale` A `en`, B `fi`. 273-03.
   - **(4)** locale subset under bursts: `data-locales` A `en,fi`, B `fi,sv` (pool order); `/sv` on A → 307 to `/`; `/sv` on B → 200 `lang="sv"`; `/en` on A (its default's prefix) → 307; `/en` on B (not offered) → 307; `/fi` on B (its default's prefix) → 307. 273-03.
   - **(5)** hydrated view in two parallel contexts: the document title (`dynamic.appName`), `lang`, and the language switcher offering only the project's subset. 273-03.
@@ -137,6 +137,20 @@ Not in this phase: the full E2E run (Phase 274, S1); moving the scratch spec int
 - Multi-project load on `adapter-node` (272's k6 scenario; the operator's hosted run).
 - Custom domains per project; any multi-project UI.
 </deferred>
+
+## Revision 1
+
+2026-12-21, after `273-PLAN-CHECK.md` (REVISE: 2 blockers, 6 warnings, 6 info). Edits in place; no decision of the operator changed.
+
+- **B1 (273-01 Task 3, VALIDATION).** A W1–W3 abort is read from `wrapper-exit` = 6 and `exit` = 1: the wrapper writes Playwright's status to `exit` before its preflight verdict and its own status to `wrapper-exit`. `preflight-failures` ≥ 1 and no `E2E SERVED PROJECT OK` line in `stdout.log`. **Recorded deviation from the check's fix:** `preflight-successes` is 1, not 0, in such an abort, because `assertServedApp` prints `E2E PREFLIGHT OK` (the string the wrapper counts as a success) before the served-project check runs; the plan and VALIDATION state it so. D-04 reworded.
+- **B2 (273-01 Task 1).** The body-diff `sed` ranges are anchored on `assertServedProject(`, so they no longer also capture `assertServedProjectByHost`.
+- **W1 (D-07, D-10, 273-02, 273-03).** Three separate tokens per project: the data tag `TWOPROJ-<P>-273` in election names in every locale; the contact token `contact-<p>-273`; the override token `APPNAME-<P>-273 <locale>`. Test (1) reads only the first two, so it stays green under P2 and P3 for the right reason. Each plant's expected red and green sets are stated per test.
+- **W2 (D-07, 273-02).** γ's grant on B is a project-scope admin row inserted by the spec with the service role (the columns `forceRegisterAdmin` writes); `grantAccount`/`grantGlobal` forbidden; `beforeAll` asserts γ's two rows.
+- **W3 (273-02..05, VALIDATION).** Every red run's verify is `tests/scripts/e2e-spec-verdict.mjs` with `--failed-test`/`--failure-contains` (`answers crossed`, `bare 404`, `lands in its own project`, the host name for test (0)) and `--passed-test`; the test titles carry the matched parts.
+- **W4 (273-01..06).** Every green run's verify adds `wrapper-exit` = 0, `observed_expected`, `observed_unexpected=0`, `observed_skipped=0` from `env-posture.txt`, and a bare `e2e-spec-verdict.mjs` (or `--passed <spec>`).
+- **W5 (273-03, 04, 05).** The clean green run comes before the plants in each plan; a test change afterwards repeats it (`…-2`).
+- **W6.** `273-RESEARCH.md`'s "Open Questions" heading reads "(RESOLVED)", each question marked with the CONTEXT decision that adopts its ★.
+- **Info.** VALIDATION names test (2) as P3's real target (P3 cannot change `data-default-locale`/`data-locales`, rendered from `event.locals`). 273-04 Task 1 extends `makeEvent` with an optional project argument for γ's request-project-B case. 273-01's `getHtml` takes the redirect mode, `'follow'` for H2 and `'manual'` for H3, as D-03 says. "Answers applied" is written into `273-OPERATOR-ROUND.md` (now in 273-01's `files_modified`), and the SUMMARY references it. The fragile `grep -c PUBLIC_PROJECT_ID = 1` acceptance is replaced by a check over the host-mode function's body only (= 0). Under P5 the tickets land in the suite project (global setup's request primes the cache), which is expected and recorded; P5's expected red set is (7), (1), (2), (5).
 
 ---
 

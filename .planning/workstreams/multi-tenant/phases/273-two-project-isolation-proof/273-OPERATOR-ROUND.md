@@ -4,7 +4,7 @@
 **Written:** 2026-12-21, with the plans, by a planning subagent of the main session (no discuss-phase; `273-CONTEXT.md` is in assumptions style).
 **How to answer:** tick one box per item. The ★ box is the recommendation, and **every plan is written at the ★**. Leave an item as it is to accept the ★. Each item names the plan and task that change if another box is ticked, so a different answer is a located edit, not a re-plan, unless it says **stop**.
 
-Plan 273-01's first task reads this file. It stops and hands back only when a non-★ box marked **stop** is ticked. For every other non-★ box, the executor of the named task applies the named change and records it in its SUMMARY.
+Plan 273-01's first task reads this file and records the answers under "Answers applied" at its end. It stops and hands back only when a non-★ box marked **stop** is ticked. For every other non-★ box, the executor of the named task applies the named change and records it in its SUMMARY.
 
 **Already answered by the operator on 2026-12-21 (S1, S2, S3):** recorded below as ticked; they are locked, not open.
 
@@ -125,4 +125,4 @@ References: `273-RESEARCH.md` (F1–F13, D1–D8, P1–P16, A1–A6, Q1–Q7), `
 
 ## Answers applied
 
-(Filled by 273-01 Task 1 and each named executor.)
+(Filled here by 273-01 Task 1, one line per item: the box as found and, for a non-★ non-stop answer, the plan and task that apply it. Later executors record what they applied in their own SUMMARY; the SUMMARYs reference this section rather than repeating it.)

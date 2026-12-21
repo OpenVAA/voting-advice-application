@@ -586,15 +586,17 @@ Wave 0 gaps: the host-mode preflight module and its test; the scratch project an
 | A5 | A host-mode wrapper run costs ~4–6 min here; an abort at the preflight less | P16 | Phase takes longer | first run |
 | A6 | The default project `…0001` has no custom host, so W2's subdomain mapping and teardown are clean | P4 | OV104 warning, row kept | psql check before W2 |
 
-## Open Questions (★ answers)
+## Open Questions (RESOLVED)
 
-- **Q1 Where the host-mode function lives.** ★ `tests/tests/support/servedProject.ts`, beside `describeServedProject`, with `assertServedProject` moved there unchanged. Alternatively, a new `hostModePreflight.ts`.
-- **Q2 Should single mode gain a "not host mode" check?** ★ No. A host-mode server on `localhost` already answers 404 and fails the existing check ("attribute absent"). Keep single mode byte-identical (P1).
-- **Q3 Are W1–W3 worth three runs?** ★ Yes. Each aborts before any spec, and SC1's "aborts naming both ids" is otherwise only ever seen in unit form.
-- **Q4 A sequential control for P3** (the same assertions without bursts, expected green under P3). ★ Optional. Record it if cheap (it runs in the same red run as an extra `test.step`), since it shows that the bursts are what catch P3. It is not a test of its own (it would be red-never).
-- **Q5 Run the 272 host-mode scratch projects at close?** ★ Yes, both. The preflight branch they take changed.
-- **Q6 The per-project analytics switch.** ★ Out of the spec (no SSR observable; unit-proven by 263/267). Listed under Deferred.
-- **Q7 Plan count and waves.** See § Proposed plan breakdown.
+Each is resolved at its ★ by `273-CONTEXT.md` and `273-OPERATOR-ROUND.md` (2026-12-21); the operator may revise a non-stop item there.
+
+- **Q1 Where the host-mode function lives.** ★ `tests/tests/support/servedProject.ts`, beside `describeServedProject`, with `assertServedProject` moved there unchanged. Alternatively, a new `hostModePreflight.ts`. RESOLVED: ★ (CONTEXT D-03).
+- **Q2 Should single mode gain a "not host mode" check?** ★ No. A host-mode server on `localhost` already answers 404 and fails the existing check ("attribute absent"). Keep single mode byte-identical (P1). RESOLVED: ★ (CONTEXT D-01).
+- **Q3 Are W1–W3 worth three runs?** ★ Yes. Each aborts before any spec, and SC1's "aborts naming both ids" is otherwise only ever seen in unit form. RESOLVED: ★ (CONTEXT D-04).
+- **Q4 A sequential control for P3** (the same assertions without bursts, expected green under P3). ★ Optional. Record it if cheap (it runs in the same red run as an extra `test.step`), since it shows that the bursts are what catch P3. It is not a test of its own (it would be red-never). RESOLVED: ★ (CONTEXT D-12).
+- **Q5 Run the 272 host-mode scratch projects at close?** ★ Yes, both. The preflight branch they take changed. RESOLVED: ★ (CONTEXT D-14).
+- **Q6 The per-project analytics switch.** ★ Out of the spec (no SSR observable; unit-proven by 263/267). Listed under Deferred. RESOLVED: ★ (CONTEXT Deferred).
+- **Q7 Plan count and waves.** See § Proposed plan breakdown. RESOLVED: ★ (CONTEXT D-15).
 
 ## Proposed plan breakdown (for the planner; 6 plans, 5 waves)
 

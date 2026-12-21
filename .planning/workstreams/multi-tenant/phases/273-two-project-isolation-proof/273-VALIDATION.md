@@ -36,14 +36,14 @@ created: 2026-12-21
 |---|---|---|---|---|---|
 | RES-05 | SC1 | `assertServedProjectByHost`: H1 (database mapping), H2 (served id), H3 (a fresh unmapped host and the central `/` answer 404); each failure names the observed id, the expected id and the database's answer; success line | unit `tests/tests/utils/servedProject.test.ts` | red on the missing exports; planted H3 skip → the single-mode-server and central-page cases red | 01 |
 | RES-05 | SC1 | single mode unchanged: the moved `assertServedProject` differs only by `export`; its texts pinned | unit `servedProject.test.ts`; body diff against `94e4919e2` | — | 01 |
-| RES-05 | SC1 | aborts on a real server, naming both ids, before any spec body | E2E planted wrapper runs | W1 single-mode spawn, W2 tenant host mapped to `…0001`, W3 unmapped → each exit 6 | 01 |
+| RES-05 | SC1 | aborts on a real server, naming both ids, before any spec body | E2E planted wrapper runs | W1 single-mode spawn, W2 tenant host mapped to `…0001`, W3 unmapped → each `wrapper-exit` 6 (`exit` 1) | 01 |
 | RES-05 | SC1 | host mode green; single mode green | E2E `scratch-central-bank-id` (9), `invitation-contract` (18) | — | 01, 06 |
 | RES-05 | SC2 | the stage: both modes served, both hosts mapped to and serving their projects, the central `/` 404 | E2E scratch test (0) | red before the hooks (`273-02-two-project-red`) | 02 |
-| RES-05 | SC2 | data and settings under bursts | E2E scratch test (1) | plant P1 (unkeyed root-load cache) | 03 |
-| RES-05 | SC2 | translation overrides under bursts | E2E scratch test (2) | plants P1, P3 | 03 |
-| RES-05 | SC2 | default locale under bursts | E2E scratch test (3) | plants P2, P3 | 03 |
-| RES-05 | SC2 | locale subset and its redirects under bursts | E2E scratch test (4) | plants P2, P3 | 03 |
-| RES-05 | SC2 | hydrated view in two parallel contexts | E2E scratch test (5) | plants P1, P2 (recorded) | 03 |
+| RES-05 | SC2 | data (election tag in every locale) and settings (contact token) under bursts | E2E scratch test (1) | plant P1 (unkeyed root-load cache) | 03 |
+| RES-05 | SC2 | translation overrides (`APPNAME-` token) under bursts | E2E scratch test (2) | plants P1, P2, and **P3, whose real target it is** (P3 shares the scope that holds the overrides) | 03 |
+| RES-05 | SC2 | default locale under bursts | E2E scratch test (3) | plant P2 (P3 only through `lang`: `data-default-locale` is rendered from `event.locals`) | 03 |
+| RES-05 | SC2 | locale subset and its redirects under bursts | E2E scratch test (4) | plant P2 (P3 only through `lang`: `data-locales` is rendered from `event.locals`) | 03 |
+| RES-05 | SC2 | hydrated view in two parallel contexts | E2E scratch test (5) | plants P1, P2 | 03 |
 | RES-05 | SC2 | `projectChoices` per caller in host mode (α, β, γ) | unit `layout.server.test.ts` | admin-shape filter dropped → α sees B | 04 |
 | RES-05 | SC2 | Admin App landing, γ in both, exact bare 404s cross-project (page and jobs API), tenant `/admin` 404 | E2E scratch test (6) | plant P4 (admission cached per user) | 04 |
 | RES-05 | SC2 | a ticket lands in its own project, its queue only, its admins' notices only, links on the central origin | E2E scratch test (7) | plant P5 (page project from an unkeyed cache) | 05 |
@@ -52,7 +52,7 @@ created: 2026-12-21
 
 ## E2E runs (operator E2E policy, 2026-12-18; S1 of 2026-12-21)
 
-No full run in this phase: Phase 274 makes it and judges it against `tests/e2e-runs/270.1-full-4` (1199/1199) with the milestone's summed deltas; 273's canonical delta is 0. The new spec is a scratch spec under `tests/tests/specs/_scratch/` (opt-in project, refused without `--project`, no `tests/README.md` inventory row, no `E2E-EXPECTED.json` entry), seen red then green, **to be integrated into the canonical suite at milestone close (Phase 274)** as an opt-in project needing both host-mode flags. One run at a time (one stack, port 5173); the wrapper keeps only its last `--project`. Before every run of `scratch-two-project-isolation`: `support-throttle-clear.psql`. After every host-mode run: the stack clean (psql). Plants are applied from `plants/*.patch` just before their run and reverted after it.
+No full run in this phase: Phase 274 makes it and judges it against `tests/e2e-runs/270.1-full-4` (1199/1199) with the milestone's summed deltas; 273's canonical delta is 0. The new spec is a scratch spec under `tests/tests/specs/_scratch/` (opt-in project, refused without `--project`, no `tests/README.md` inventory row, no `E2E-EXPECTED.json` entry), seen red then green, **to be integrated into the canonical suite at milestone close (Phase 274)** as an opt-in project needing both host-mode flags. One run at a time (one stack, port 5173); the wrapper keeps only its last `--project`. Before every run of `scratch-two-project-isolation`: `support-throttle-clear.psql`. After every host-mode run: the stack clean (psql). Plants are applied from `plants/*.patch` just before their run and reverted after it. In each plan the clean green run comes **before** its plants, so a test wrong on the clean tree is never read as plant evidence. Every red run is judged by `tests/scripts/e2e-spec-verdict.mjs` with `--failed-test`/`--failure-contains` for the tests the plant must break (tying each red to its failure text: `answers crossed`, `bare 404`, `lands in its own project`) and `--passed-test` for the tests it must leave green; the script also fails on any test that did not run. Every green run checks `wrapper-exit` 0 (`exit` holds Playwright's own status), `observed_expected`, `observed_unexpected=0` and `observed_skipped=0` in `env-posture.txt`.
 
 Expected default count: `cd tests && npx playwright test --list --grep-invert @probe` → 1199 in 167 files, every project equal to `.planning/workstreams/multi-tenant/restack/E2E-EXPECTED.json`, no `scratch-` project. The new project's `--list` (both flags) → 8 (10 if 273-02 takes D-05's `data-setup-base` fallback).
 
@@ -60,21 +60,21 @@ Host flags below: **F** = `FRONTEND_PORT=5173 PLAYWRIGHT_FRONTEND_HOST_MODE=1`; 
 
 | Run | Flags, project, plant | Expected | Plan |
 |---|---|---|---|
-| `273-01-w1-single-spawn-red` | F, `scratch-central-bank-id`, W1 | exit 6, `preflight-failures` ≥ 1, no spec body; `resolution-by-host`, suite id named | 01 |
-| `273-01-w2-other-project-red` | F, `scratch-central-bank-id`, W2 | exit 6; `…0001` and `…00e2` named | 01 |
-| `273-01-w3-unmapped-red` | F, `scratch-central-bank-id`, W3 | exit 6; "no project" and `…00e2` named | 01 |
+| `273-01-w1-single-spawn-red` | F, `scratch-central-bank-id`, W1 | `wrapper-exit` 6, `exit` 1 (Playwright's status), `preflight-failures` ≥ 1, `preflight-successes` 1 (the checkout clause passed before the served-project check), no `E2E SERVED PROJECT OK` line, no spec body; `resolution-by-host`, suite id named | 01 |
+| `273-01-w2-other-project-red` | F, `scratch-central-bank-id`, W2 | as W1; `…0001` and `…00e2` named | 01 |
+| `273-01-w3-unmapped-red` | F, `scratch-central-bank-id`, W3 | as W1; "no project" and `…00e2` named | 01 |
 | `273-01-preflight-host` | F, `scratch-central-bank-id` | 9 green, `frontend_mode=host`, host-mode OK line | 01 |
 | `273-01-preflight-single` | none, `invitation-contract` | 18 green, `frontend_mode=single` | 01 |
-| `273-02-two-project-red` | FE, `scratch-two-project-isolation` (test (0) only, no hooks) | test (0) red on the mapping; preflight confirmed | 02 |
+| `273-02-two-project-red` | FE, `scratch-two-project-isolation` (test (0) only, no hooks) | test (0) red, failure text naming `e2e-273-a.localhost`; preflight confirmed | 02 |
 | `273-02-two-project` | FE, same | 1 green, `frontend_mode=host`, `edge_mode=host` | 02 |
-| `273-03-p1-root-load-cache-red` | FE, P1 | (1), (2) red; (0), (3), (4) green; none did not run | 03 |
-| `273-03-p2-locale-memo-red` | FE, P2 | (3), (4) red; (0), (1) green; none did not run | 03 |
-| `273-03-p3-shared-i18n-scope-red` | FE, P3 | at least one of (2)–(4) red, crossed count > 0 recorded; (0), (1) green | 03 |
-| `273-03-two-project` | FE | 6 green | 03 |
-| `273-04-p4-admission-cache-red` | FE, P4 | (6) red, the response recorded (A3); (0)–(5) green | 04 |
-| `273-04-two-project` | FE | 7 green | 04 |
-| `273-05-p5-page-project-cache-red` | FE, P5 | (7) red; every outcome recorded (A4) | 05 |
-| `273-05-two-project` | FE | 8 green | 05 |
+| `273-03-two-project` | FE | 6 green, before the plants | 03 |
+| `273-03-p1-root-load-cache-red` | FE, P1 | (1), (2) red with `answers crossed`, (5) red; (0), (3), (4) green; none did not run | 03 |
+| `273-03-p2-locale-memo-red` | FE, P2 | (3), (4) red with `answers crossed`, (2), (5) red; (0), (1) green | 03 |
+| `273-03-p3-shared-i18n-scope-red` | FE, P3 | (2) red with `answers crossed`, crossed count > 0 recorded; (3)–(5) may go red through `lang` only (recorded); (0), (1) green | 03 |
+| `273-04-two-project` | FE | 7 green, before the plant | 04 |
+| `273-04-p4-admission-cache-red` | FE, P4 | (6) red with `bare 404`, the response recorded (A3); (0)–(5) green | 04 |
+| `273-05-two-project` | FE | 8 green, before the plant | 05 |
+| `273-05-p5-page-project-cache-red` | FE, P5 | (7) red with `lands in its own project` (the tickets land in the suite project, which global setup's request cached); (1), (2), (5) red; (0), (3), (4), (6) green (A4) | 05 |
 | `273-close-invitation-contract` (1) | none, `invitation-contract` | 18 green, `frontend_mode=single`; titles equal `--list` at `94e4919e2` | 06 |
 | `273-close-central-recovery` (2) | FE, `scratch-central-recovery` | 6 green; titles equal `272-close-central-recovery` | 06 |
 | `273-close-central-bank-id` (3) | F, `scratch-central-bank-id` | 9 green; titles equal `272-close-central-bank-id` | 06 |
